@@ -9,6 +9,7 @@ import {
   materialMasters,
   ncrs,
   pmcActivityDefinitions,
+  pmcBaselines,
   pmcBlocks,
   pmcInspectionRequestUnits,
   pmcInspectionRequests,
@@ -21,9 +22,9 @@ import {
   pmcZones,
   siteDailyReportLines,
   siteDailyReports,
-  users,
-} from "../drizzle/schema";
+  users } from "../drizzle/schema";
 import { calculateUnitProgress, effectiveStatusFactors, type PmcUnitActivityStatus } from "./domain/pmc";
+import { plannedToday } from "./domain/plannedToday";
 import { riyadhDay } from "./domain/stalledUnits"; // review of #578 (C, note 1): the completion day is the site's (Riyadh) day, as in the completion report
 import { assertProjectWithinTenant, getDb, getTenantAccessSnapshot } from "./db";
 import { assertTenantAccess } from "./domain/authorization";
@@ -78,6 +79,10 @@ export async function getCellCardForTenant(input: Scope & { unitId: string; acti
   ]);
 
   const definitionById = new Map(definitions.map(definition => [definition.id, definition]));
+  // Q-63 (3): the baseline points of this villa's model's activities, for each item's plan today
+  const baselineRows = definitions.length && !activity ? await db.select({ definitionId: pmcBaselines.activityDefinitionId, at: pmcBaselines.periodAt, percent: pmcBaselines.plannedPercent }).from(pmcBaselines).where(and(mine(pmcBaselines), inArray(pmcBaselines.activityDefinitionId, definitions.map(definition => definition.id)))) : [];
+  const factors = effectiveStatusFactors(factorRows);
+  const now = new Date();
   const activityLabel = (id: string | null) => { const definition = id ? definitionById.get(id) : undefined; return definition ? `${definition.code} — ${definition.name}` : null; };
   const events: TimelineEvent[] = [
     ...reportLines.map(line => ({ kind: "daily_report" as const, at: `${line.reportDate}T00:00:00.000Z`, ref: line.reportId, title: line.lineType, detail: { reportStatus: line.reportStatus, label: line.label, quantity: line.quantity === null ? null : Number(line.quantity), hours: line.hours === null ? null : Number(line.hours), description: line.description, reportedStatus: line.reportedStatus } })),
@@ -100,7 +105,7 @@ export async function getCellCardForTenant(input: Scope & { unitId: string; acti
   }
   // Q-70 (4): the villa's items — each activity of its model with its weight, status now, the day it was completed and its QC receipt — and the villa's
   // progress by the PMC rule (a model whose weights do not total 100 gives no number, never a wrong one). Only for the whole villa, not one activity.
-  let items: Array<{ code: string; name: string; weightPercent: number; status: string; completedOn: string | null; qcReceived: boolean | null }> | null = null;
+  let items: Array<{ code: string; name: string; weightPercent: number; status: string; completedOn: string | null; qcReceived: boolean | null; plannedPercent: number | null; actualPercent: number }> | null = null;
   let progressPercent: number | null = null;
   if (!activity) {
     const statusOf = new Map(cells.map(cell => [cell.activityDefinitionId, cell.status as PmcUnitActivityStatus]));
@@ -110,7 +115,9 @@ export async function getCellCardForTenant(input: Scope & { unitId: string; acti
     for (const row of qcEvents) { const at = row.changedAt.toISOString(); const seen = qcNow.get(row.activityDefinitionId); if (!seen || at > seen.at) qcNow.set(row.activityDefinitionId, { at, received: row.to }); }
     items = [...definitions].sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true })).map(definition => {
       const status = statusOf.get(definition.id) ?? "NOT_STARTED";
-      return { code: definition.code, name: definition.name, weightPercent: Number(definition.weightPercent), status, completedOn: status === "COMPLETE" && completedOn.has(definition.id) ? riyadhDay(new Date(completedOn.get(definition.id)!)) : null, qcReceived: qcNow.get(definition.id)?.received ?? null };
+      return { code: definition.code, name: definition.name, weightPercent: Number(definition.weightPercent), status, completedOn: status === "COMPLETE" && completedOn.has(definition.id) ? riyadhDay(new Date(completedOn.get(definition.id)!)) : null, qcReceived: qcNow.get(definition.id)?.received ?? null,
+        // Q-63 (3): the plan for this item today (its baseline; null without one — never 0) against what it has actually earned (the status's credit, in %)
+        plannedPercent: plannedToday(baselineRows.filter(row => row.definitionId === definition.id).map(row => ({ at: row.at, percent: Number(row.percent) })), now), actualPercent: Math.round((factors[status as PmcUnitActivityStatus] ?? 0) * 10000) / 100 };
     });
     try { progressPercent = calculateUnitProgress({ statusFactors: effectiveStatusFactors(factorRows), activities: definitions.map(definition => ({ weightPercent: Number(definition.weightPercent), status: statusOf.get(definition.id) ?? "NOT_STARTED" })) }); }
     catch { progressPercent = null; }
@@ -118,6 +125,8 @@ export async function getCellCardForTenant(input: Scope & { unitId: string; acti
   return {
     unit, activity, status: activity ? (cells[0]?.status ?? "NOT_STARTED") : null, qc, items, progressPercent,
     openNcrs: ncrRows.filter(row => !["closed", "cancelled"].includes(row.status)).length,
+    // Q-63 (3): the numbers of the NCRs still open on this villa (or on this activity of it), so the card names them, not only counts them
+    openNcrNumbers: ncrRows.filter(row => !["closed", "cancelled"].includes(row.status)).map(row => row.number).sort((a, b) => a.localeCompare(b, "en", { numeric: true })),
     events,
   };
 }

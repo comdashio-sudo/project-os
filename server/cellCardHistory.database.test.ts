@@ -53,8 +53,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-70: the vi
     expect(changes.every(event => typeof event.detail.by === "string" && event.detail.by.length > 0)).toBe(true);
     expect(card.events.filter(event => event.kind === "qc_receipt").map(event => [event.title, event.detail.activity, event.detail.receivedOn])).toEqual([["— → RECEIVED", "ACT01 — Excavation", siteToday()]]);
     expect(card.items).toEqual([
-      { code: "ACT01", name: "Excavation", weightPercent: 40, status: "COMPLETE", completedOn: expect.any(String), qcReceived: true },
-      { code: "ACT02", name: "Footings", weightPercent: 60, status: "IN_PROGRESS", completedOn: null, qcReceived: null },
+      { code: "ACT01", name: "Excavation", weightPercent: 40, status: "COMPLETE", completedOn: expect.any(String), qcReceived: true, plannedPercent: null, actualPercent: 100 },
+      { code: "ACT02", name: "Footings", weightPercent: 60, status: "IN_PROGRESS", completedOn: null, qcReceived: null, plannedPercent: null, actualPercent: 0 },
     ]);
     expect(card.progressPercent).toBe(40); // ACT01 complete (40), ACT02 in progress earns 0 with the default factors
   });
@@ -64,6 +64,26 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-70: the vi
     await client.query("UPDATE pmc_unit_activity_history h SET changed_at = '2026-11-20T22:30:00Z' FROM pmc_unit_activity_progress p WHERE p.id = h.unit_activity_progress_id AND p.unit_id = $1 AND h.to_status = 'COMPLETE' AND h.tenant_id = $2", [unit, a.tenantId]);
     const card = await a.asOwner.cells.card({ ...scopeOf(a), unitId: unit });
     expect(card.items!.find(item => item.code === "ACT01")!.completedOn).toBe("2026-11-21");
+  });
+
+  it("Q-63 (3): each item shows its plan today against its actual, from its baseline (null without one), and the open NCRs are named on the villa — closed ones and other villas' are not", async () => {
+    const unit = await unitOf(a, 700);
+    const [def] = (await client.query("SELECT id FROM pmc_activity_definitions WHERE tenant_id = $1 AND model_code = 'C' AND code = 'ACT01'", [a.tenantId])).rows;
+    const before = await a.asOwner.cells.card({ ...scopeOf(a), unitId: unit });
+    expect(before.items!.every(item => item.plannedPercent === null)).toBe(true); // no baseline yet: no plan, never 0
+    expect(before.items!.find(item => item.code === "ACT01")!.actualPercent).toBe(100); // completed: the status's whole credit
+    expect(before.openNcrNumbers).toEqual([]);
+    // a baseline: ACT01 planned 100% by the end of last month → today's plan is 100
+    const lastMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 15));
+    await client.query("INSERT INTO pmc_baselines (id, tenant_id, project_id, activity_definition_id, period_at, planned_percent) VALUES ($1, $2, $3, $4, $5, 100)", [randomUUID(), a.tenantId, a.projectId, def.id, lastMonth]);
+    const ncr = (number: string, status: string, unit_id: string) => client.query("INSERT INTO ncrs (id, tenant_id, project_id, ncr_number, title, description, status, pmc_unit_id, created_by_user_id) VALUES ($1, $2, $3, $4, 'NCR (synthetic)', 'x', $5, $6, $7)", [randomUUID(), a.tenantId, a.projectId, number, status, unit_id, a.owner.id]);
+    await ncr("NCR-Q63-OPEN", "open", unit); await ncr("NCR-Q63-CLOSED", "closed", unit); await ncr("NCR-Q63-OTHER", "open", await unitOf(a, 701));
+    const card = await a.asOwner.cells.card({ ...scopeOf(a), unitId: unit });
+    expect(card.items!.find(item => item.code === "ACT01")!.plannedPercent).toBe(100);
+    expect(card.items!.find(item => item.code === "ACT02")!.plannedPercent).toBeNull(); // no baseline of its own
+    expect(card.openNcrNumbers).toEqual(["NCR-Q63-OPEN"]);
+    expect(card.openNcrs).toBe(1);
+    await client.query("DELETE FROM ncrs WHERE tenant_id = $1 AND ncr_number LIKE 'NCR-Q63-%'", [a.tenantId]); await client.query("DELETE FROM pmc_baselines WHERE tenant_id = $1", [a.tenantId]);
   });
 
   it("one activity of the villa keeps its own timeline and no items table", async () => {
