@@ -1,6 +1,7 @@
 // The numbers behind the PMC screens. Pure: the service loads one dataset for the
 // project and every screen is a function of it, so each figure can be checked by
 // hand against a small dataset (docs/PMC_PHASE_C_HAND_CHECKS.md).
+import { plannedToday as plannedTodayOf } from "./plannedToday";
 import { calculateUnitProgress, normalizeUnitRange, type PmcUnitActivityStatus as Status } from "./pmc";
 
 export const SCREEN_STATUSES: readonly Status[] = ["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"];
@@ -391,7 +392,9 @@ export function programme(ds: PmcDataset) {
  *   monthTarget: where the baseline puts the project at the end of this month; perWeekNeeded: what is left to reach it, over the weeks left in the month.
  *   per villa: its weighted progress and what this month added to it (the status history of this month, the same credit), for the map's two colourings.
  */
-export function progressBoard(ds: PmcDataset) {
+/** Q-63 (3): what the board takes besides the dataset — the open NCRs by villa number (a cell's NCR names its villa), read by the service. */
+export type ProgressBoardExtras = { openNcrsByUnit?: ReadonlyMap<number, readonly string[]> };
+export function progressBoard(ds: PmcDataset, extras: ProgressBoardExtras = {}) {
   const plan = programme(ds);
   const nowKey = monthKeyOf(ds.now);
   const actual = plan.progressFromCells;
@@ -413,9 +416,33 @@ export function progressBoard(ds: PmcDataset) {
     if (!definition) continue;
     addedThisMonth.set(h.unitId, (addedThisMonth.get(h.unitId) ?? 0) + definition.weightPercent * credit(ds, h));
   }
+  // Q-63 (3): each villa's inspection requests by their reply (A and B approve, C rejects, none yet is pending), counted once per request that names the villa
+  const repliesOfUnit = new Map<number, { approved: number; rejected: number; pending: number }>();
+  for (const request of ds.requests) for (const number of Array.from(new Set(request.unitNumbers))) {
+    const entry = repliesOfUnit.get(number) ?? { approved: 0, rejected: 0, pending: 0 };
+    const reply = replyOf(request);
+    if (reply === "A" || reply === "B") entry.approved += 1; else if (reply === "C") entry.rejected += 1; else entry.pending += 1;
+    repliesOfUnit.set(number, entry);
+  }
+  // Q-63 (2), review B on #604: a villa's plan today — each item of its model at its plan today, by the item's weight; null when no item of the model
+  // has a baseline (unknown, never 0). The item's plan today is the board's one rule (domain/plannedToday, from #605: a month's point is its end, today
+  // lies between last month's end and this month's point by the share of the month gone) — the same rule as the KPI and the villa card, so the phase
+  // cards, the map's «against plan» and the KPI never show two different plans (review D on #605, note 2).
+  const plannedNowOf = (definitionId: string) => plannedTodayOf(ds.baselines.get(definitionId) ?? [], ds.now);
+  const plannedByModel = new Map<string, number | null>();
+  for (const model of Array.from(new Set(ds.units.map(u => u.modelCode)))) {
+    const defs = ds.definitions.filter(d => d.modelCode === model);
+    const planned = defs.map(d => ({ weight: d.weightPercent, percent: plannedNowOf(d.id) }));
+    plannedByModel.set(model, planned.some(p => p.percent !== null) ? r4(planned.reduce((sum, p) => sum + p.weight * ((p.percent ?? 0) / 100), 0)) : null);
+  }
   const units = ds.units.slice().sort((a, b) => a.number - b.number).map(unit => {
     const progress = unitProgressOf(ds, unit);
-    return { unitNumber: unit.number, zoneCode: unit.zoneCode, blockCode: unit.blockCode, modelCode: unit.modelCode, hasGeometry: Boolean(unit.geometry), progressPercent: progress, thisMonthPercent: progress === null ? null : r4(addedThisMonth.get(unit.id) ?? 0) };
+    const plannedPercent = plannedByModel.get(unit.modelCode) ?? null;
+    return { unitNumber: unit.number, zoneCode: unit.zoneCode, blockCode: unit.blockCode, modelCode: unit.modelCode, phase: unit.phase ?? null, package: unit.package ?? null, weight: unit.weight, plannedPercent,
+      // Q-63 (3): the villa against ITS OWN plan today (its model's items at their baselines; null when there is no baseline or the villa has no number — never 0)
+      variancePercent: progress === null || plannedPercent === null ? null : r4(progress - plannedPercent),
+      approvals: repliesOfUnit.get(unit.number) ?? { approved: 0, rejected: 0, pending: 0 }, openNcrs: Array.from(extras.openNcrsByUnit?.get(unit.number) ?? []),
+      hasGeometry: Boolean(unit.geometry), progressPercent: progress, thisMonthPercent: progress === null ? null : r4(addedThisMonth.get(unit.id) ?? 0) };
   });
   const known = units.filter(u => u.progressPercent !== null);
   return {
@@ -430,6 +457,87 @@ export function progressBoard(ds: PmcDataset) {
       thisMonth: plan.months.find(m => m.month === nowKey)?.actualInMonth ?? 0,
     },
     counts: { villas: units.length, done: known.filter(u => (u.progressPercent ?? 0) >= 100).length, inProgress: known.filter(u => (u.progressPercent ?? 0) > 0 && (u.progressPercent ?? 0) < 100).length, notStarted: known.filter(u => u.progressPercent === 0).length, unknown: units.length - known.length },
+    phases: phaseCards(units),
+    // Q-63 (2): the S-curve — screen 10's months, planned (baseline) against actual, cumulative; and this month's works per item
+    curve: plan.months.map(m => ({ month: m.month, planned: m.planned, actual: m.actual })),
+    monthWorks: monthWorks(ds),
     units,
   };
+}
+
+/**
+ * Q-63 (2): this month's works, one row per item (activity) that the plan puts in this month or that the site moved this month.
+ *   planned: where the baseline puts the item at the month's end; plannedInMonth: that minus where it stood at the month's start (the month's share).
+ *   actual: the share of the item's villas complete now (as screen 11); completedThisMonth: villas the site marked complete this month.
+ *   An item with no baseline has planned null («—»), never 0; it is listed only when the site moved it this month.
+ */
+export function monthWorks(ds: PmcDataset) {
+  const monthStart = monthStartOf(ds.now);
+  const monthEnd = new Date(Date.UTC(ds.now.getUTCFullYear(), ds.now.getUTCMonth() + 1, 1));
+  const counts = new Map<string, { definition: PmcDefinition; included: number; complete: number }>();
+  for (const { definition, status } of grid(ds)) {
+    const c = counts.get(definition.id) ?? { definition, included: 0, complete: 0 };
+    c.included += 1;
+    if (status === "COMPLETE") c.complete += 1;
+    counts.set(definition.id, c);
+  }
+  const completedNow = new Map<string, Set<string>>();
+  for (const h of ds.history) if (h.to === "COMPLETE" && h.at >= monthStart && h.at < monthEnd) completedNow.set(h.definitionId, (completedNow.get(h.definitionId) ?? new Set()).add(h.unitId));
+  const lastBefore = (definitionId: string, before: Date) => { const points = (ds.baselines.get(definitionId) ?? []).filter(p => p.at < before); return points.length ? points.reduce((a, b) => (b.at > a.at ? b : a)).percent : null; };
+  const rows = Array.from(counts.values()).map(({ definition, included, complete }) => {
+    const hasPlan = (ds.baselines.get(definition.id) ?? []).length > 0;
+    const planned = hasPlan ? (lastBefore(definition.id, monthEnd) ?? 0) : null;
+    const plannedStart = hasPlan ? (lastBefore(definition.id, monthStart) ?? 0) : null;
+    const actual = included === 0 ? 0 : r2((complete / included) * 100);
+    return {
+      id: definition.id, code: definition.code, name: definition.name, model: definition.modelCode, villas: included, actual,
+      planned, plannedInMonth: planned === null || plannedStart === null ? null : r2(planned - plannedStart),
+      completedThisMonth: completedNow.get(definition.id)?.size ?? 0,
+      behind: planned !== null && actual < planned - 0.0001,
+    };
+  });
+  // an item is one activity of one model (the same code can stand in two models): sorted by code, then model
+  return rows.filter(r => (r.plannedInMonth ?? 0) > 0 || r.completedThisMonth > 0).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }) || a.model.localeCompare(b.model, undefined, { numeric: true }));
+}
+
+/** A phase's plan today: its villas' plans by weight, over the villas with a plan; null without one. Late = actual under it (review B on #604). */
+function plannedOf(list: Array<{ weight: number; progressPercent: number | null; plannedPercent?: number | null }>) {
+  const withPlan = list.filter(u => u.plannedPercent !== null && u.plannedPercent !== undefined);
+  const weight = withPlan.reduce((sum, u) => sum + u.weight, 0);
+  const planned = weight > 0 ? r4(withPlan.reduce((sum, u) => sum + u.weight * (u.plannedPercent ?? 0), 0) / weight) : null;
+  const known = withPlan.filter(u => u.progressPercent !== null);
+  const knownWeight = known.reduce((sum, u) => sum + u.weight, 0);
+  // compared over the same villas (with a plan and a known progress), so an unknown villa never makes a phase look late
+  const actualOfPlanned = knownWeight > 0 ? known.reduce((sum, u) => sum + u.weight * (u.progressPercent ?? 0), 0) / knownWeight : null;
+  const plannedOfKnown = knownWeight > 0 ? known.reduce((sum, u) => sum + u.weight * (u.plannedPercent ?? 0), 0) / knownWeight : null;
+  return { planned, late: actualOfPlanned !== null && plannedOfKnown !== null && actualOfPlanned < plannedOfKnown - 0.0001 };
+}
+
+/**
+ * Q-63 (2): one card per construction phase (the villa register's PH1–PH4). A phase's actual is its villas' progress weighted by each villa's weight —
+ * the same weighting as the project's — over the villas whose progress the PMC can say; a villa it cannot say is counted as unknown, never as 0.
+ * Villas with no phase are one card of their own («no phase», key null) so the cards add up to the project's villas. A phase delivery date is not
+ * stored yet, so the card carries none (the screen says so); it is not guessed from the project's plan.
+ */
+export function phaseCards(units: Array<{ phase: string | null; weight: number; progressPercent: number | null; thisMonthPercent: number | null; plannedPercent?: number | null }>) {
+  const byPhase = new Map<string | null, typeof units>();
+  for (const unit of units) byPhase.set(unit.phase, [...(byPhase.get(unit.phase) ?? []), unit]);
+  const keys = Array.from(byPhase.keys()).sort((a, b) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b, undefined, { numeric: true })));
+  return keys.map(phase => {
+    const list = byPhase.get(phase)!;
+    const known = list.filter(u => u.progressPercent !== null);
+    const weight = known.reduce((sum, u) => sum + u.weight, 0);
+    const weighted = (pick: (u: (typeof list)[number]) => number) => (weight > 0 ? r4(known.reduce((sum, u) => sum + u.weight * pick(u), 0) / weight) : null);
+    return {
+      phase,
+      villas: list.length,
+      done: known.filter(u => (u.progressPercent ?? 0) >= 100).length,
+      inProgress: known.filter(u => (u.progressPercent ?? 0) > 0 && (u.progressPercent ?? 0) < 100).length,
+      notStarted: known.filter(u => u.progressPercent === 0).length,
+      unknown: list.length - known.length,
+      actual: weighted(u => u.progressPercent ?? 0),
+      thisMonth: weighted(u => u.thisMonthPercent ?? 0),
+      ...plannedOf(list),
+    };
+  });
 }

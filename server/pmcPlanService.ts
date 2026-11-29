@@ -3,8 +3,8 @@
 // or the polygons needs project.pmc.manage.
 import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { auditLogs, pmcSitePlans, pmcUnits, projects } from "../drizzle/schema";
+import { and, desc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { auditLogs, ncrs, pmcSitePlans, pmcUnits, projects } from "../drizzle/schema";
 import { assertProjectWithinTenant, assertTenantFeatureAccess, ensureDefaultCommercialCatalog, getDb } from "./db";
 import { imageSize, parseGeoJsonUnits } from "./domain/pmcGeometry";
 import { progressBoard, siteMap, unitCard, withActivityNames, datasetHasEnglishNames } from "./domain/pmcScreens";
@@ -88,7 +88,13 @@ export async function getPmcSiteMap(input: Scope & { activityCode?: string; now?
 /** Q-63: the progress board — the KPI bar, the villa counts and each villa's progress and this month's increase — behind the PMC read gate. */
 export async function getPmcProgressBoard(input: Scope & { now?: Date }) {
   const db = await authorizePmcRead(input);
-  return progressBoard(await loadPmcDataset(db, input, input.now ?? new Date()));
+  const dataset = await loadPmcDataset(db, input, input.now ?? new Date());
+  // Q-63 (3): the NCRs still open (not closed, not cancelled) on a villa of this project, by villa number
+  const unitNumber = new Map(dataset.units.map(unit => [unit.id, unit.number]));
+  const open = await db.select({ unitId: ncrs.pmcUnitId, number: ncrs.ncrNumber }).from(ncrs).where(and(eq(ncrs.tenantId, input.tenantId), eq(ncrs.projectId, input.projectId), isNotNull(ncrs.pmcUnitId), notInArray(ncrs.status, ["closed", "cancelled"])));
+  const openNcrsByUnit = new Map<number, string[]>();
+  for (const row of open) { const number = unitNumber.get(row.unitId!); if (number !== undefined) openNcrsByUnit.set(number, [...(openNcrsByUnit.get(number) ?? []), row.number]); }
+  return progressBoard(dataset, { openNcrsByUnit });
 }
 
 export async function getPmcUnitCard(input: Scope & { unitNumber: number; now?: Date; names?: "ar" | "en"; language?: "ar" | "en" | "ur" }) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activitiesMatrix, approvals, filterDataset, freshnessOf, inspections, latestUpdates, pendingAtVerifier, periodReport, programme, progressBoard, siteMap, stagesView, unitCard, zones, type PmcDataset } from "./pmcScreens";
+import { activitiesMatrix, approvals, filterDataset, freshnessOf, inspections, latestUpdates, pendingAtVerifier, periodReport, programme, monthWorks, phaseCards, progressBoard, siteMap, stagesView, unitCard, zones, type PmcDataset } from "./pmcScreens";
 
 // The dataset and every expected number below are worked by hand in
 // docs/PMC_PHASE_C_HAND_CHECKS.md. Four units of one model (WALLS 60, PAINT 40).
@@ -184,6 +184,26 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(board.units.reduce((sum, u) => sum + (u.thisMonthPercent ?? 0), 0) / 4).toBeCloseTo(55, 4);
   });
 
+  it("Q-63 (3): each villa carries its variance to today's plan, its package, its inspection requests by reply and the NCRs open on it — by hand", () => {
+    const board = progressBoard({ ...ds, units: ds.units.map(u => ({ ...u, package: u.number === 1 ? "PKG-A" : null })) }, { openNcrsByUnit: new Map([[2, ["NCR-7", "NCR-9"]]]) });
+    const byNumber = Object.fromEntries(board.units.map(u => [u.unitNumber, u]));
+    // requests: IR-1 (A) on villas 1 and 2, IR-2 (B) on 3, IR-3 (no reply yet) on 1, IR-4 (no reply yet) on 4
+    expect(byNumber[1].approvals).toEqual({ approved: 1, rejected: 0, pending: 1 });
+    expect(byNumber[2].approvals).toEqual({ approved: 1, rejected: 0, pending: 0 });
+    expect(byNumber[3].approvals).toEqual({ approved: 1, rejected: 0, pending: 0 });
+    expect(byNumber[4].approvals).toEqual({ approved: 0, rejected: 0, pending: 1 });
+    expect(byNumber[1].package).toBe("PKG-A"); expect(byNumber[2].package).toBeNull();
+    expect(byNumber[2].openNcrs).toEqual(["NCR-7", "NCR-9"]); expect(byNumber[1].openNcrs).toEqual([]);
+    // the villa against ITS OWN plan today (its model's items at their baselines, #604): progress minus that plan; a villa with no plan or no number has no variance
+    for (const unit of board.units) expect(unit.variancePercent).toBe(unit.progressPercent === null || unit.plannedPercent === null ? null : Math.round((unit.progressPercent - unit.plannedPercent) * 10000) / 10000);
+    expect(board.units.some(unit => unit.variancePercent !== null)).toBe(true); // the fixture has plans and progress: at least one villa is compared
+  });
+
+  it("NEGATIVE Q-63 (3): without a baseline a villa's variance is unknown (null), never 0", () => {
+    const board = progressBoard({ ...ds, baselines: new Map() });
+    expect(board.units.every(u => u.variancePercent === null)).toBe(true);
+  });
+
   it("NEGATIVE Q-63: without a baseline, planned, variance, SPI and the targets are unknown (null, shown «—»), never 0 — the actual stays", () => {
     const board = progressBoard({ ...ds, baselines: new Map() });
     expect(board.hasBaseline).toBe(false);
@@ -201,4 +221,66 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(result.totals.updates).toBe(60_000);
     expect(took).toBeLessThan(2_000); // the quadratic copy took tens of seconds here; the linear one takes a few milliseconds
   }, 120_000);
+});
+
+describe("Q-63 (2): phase cards", () => {
+  const villa = (phase: string | null, weight: number, progressPercent: number | null, thisMonthPercent: number | null = 0) => ({ phase, weight, progressPercent, thisMonthPercent });
+  it("one card per phase in phase order (PH2 before PH10), each its villas' progress weighted by weight — by hand", () => {
+    const cards = phaseCards([villa("PH10", 1, 100), villa("PH2", 1, 50, 10), villa("PH2", 3, 10, 2), villa("PH2", 1, 0)]);
+    expect(cards.map(c => c.phase)).toEqual(["PH2", "PH10"]);
+    // PH2: (1×50 + 3×10 + 1×0) / 5 = 16; this month (1×10 + 3×2 + 1×0) / 5 = 3.2
+    expect(cards[0]).toEqual({ phase: "PH2", villas: 3, done: 0, inProgress: 2, notStarted: 1, unknown: 0, actual: 16, thisMonth: 3.2, planned: null, late: false }); // no plan: planned unknown, never «late»
+    expect(cards[1]).toMatchObject({ phase: "PH10", villas: 1, done: 1, actual: 100 });
+  });
+  it("NEGATIVE: a villa whose progress is unknown is counted as unknown, never as 0; a phase of only unknowns has no actual (null), not 0", () => {
+    const [card] = phaseCards([villa("PH1", 1, 80), villa("PH1", 5, null, null)]);
+    expect(card).toMatchObject({ villas: 2, unknown: 1, actual: 80 });
+    expect(phaseCards([villa("PH3", 1, null, null)])[0]).toMatchObject({ unknown: 1, actual: null, thisMonth: null });
+  });
+  it("review B on #604: a phase's plan is its villas' plans by weight, and it is late when its actual is under it — by hand", () => {
+    const v = (phase: string, weight: number, progressPercent: number | null, plannedPercent: number | null) => ({ phase, weight, progressPercent, thisMonthPercent: 0, plannedPercent });
+    // PH1: plan (1×60 + 1×40) / 2 = 50; actual (1×30 + 1×40) / 2 = 35 -> late. PH2: plan 20, actual 25 -> on plan
+    const [ph1, ph2] = phaseCards([v("PH1", 1, 30, 60), v("PH1", 1, 40, 40), v("PH2", 1, 25, 20)]);
+    expect(ph1).toMatchObject({ planned: 50, actual: 35, late: true });
+    expect(ph2).toMatchObject({ planned: 20, actual: 25, late: false });
+    // NEGATIVE: an unknown villa does not make its phase late (compared over the villas with a known progress), and no plan is never late
+    expect(phaseCards([v("PH3", 1, 50, 40), v("PH3", 9, null, 90)])[0]).toMatchObject({ late: false });
+    expect(phaseCards([v("PH4", 1, 0, null)])[0]).toMatchObject({ planned: null, late: false });
+  });
+  it("the board gives each villa its plan today from its model's items and the baseline — by hand", () => {
+    // one rule with the KPI (domain/plannedToday, review D on #605): on 15 Oct 12:00, 14.5 of 31 days gone —
+    // WALLS 50 + (80 − 50) × 14.5/31 = 64.03, PAINT 0 + 50 × 14.5/31 = 23.39 -> 0.6 × 64.03 + 0.4 × 23.39 = 47.774 for every villa of model A,
+    // which is the KPI's plan today (47.7742) up to the items' rounding: the phase cards, the map and the KPI read one plan
+    const board = progressBoard(ds);
+    expect(board.units.every(u => u.plannedPercent === 47.774)).toBe(true);
+    expect(board.units[0].plannedPercent).toBeCloseTo(board.kpi.plannedToday!, 2);
+    expect(progressBoard({ ...ds, baselines: new Map() }).units.every(u => u.plannedPercent === null)).toBe(true);
+  });
+  it("villas with no phase are one card of their own, last, so the cards add up to the project's villas", () => {
+    const cards = phaseCards([villa(null, 1, 10), villa("PH1", 1, 20), villa(null, 1, 30)]);
+    expect(cards.map(c => c.phase)).toEqual(["PH1", null]);
+    expect(cards.reduce((sum, c) => sum + c.villas, 0)).toBe(3);
+  });
+});
+
+describe("Q-63 (2): this month's works and the S-curve", () => {
+  it("one row per item the plan puts in October or the site moved in October — by hand", () => {
+    // WALLS: 3 of 4 villas complete = 75; plan 80 at the end of October (the 1 Oct point), 50 at its start: 30 this month; 3 completed in October; behind
+    // PAINT: 2 of 4 = 50; plan 50 at the end of October, nothing before: 50 this month; 1 completed in October (the other in September); not behind
+    expect(monthWorks(ds)).toEqual([
+      { id: "d2", code: "PAINT", name: "Paint", model: "A", villas: 4, actual: 50, planned: 50, plannedInMonth: 50, completedThisMonth: 1, behind: false },
+      { id: "d1", code: "WALLS", name: "Walls", model: "A", villas: 4, actual: 75, planned: 80, plannedInMonth: 30, completedThisMonth: 3, behind: true },
+    ]);
+  });
+  it("NEGATIVE: an item with no baseline has no plan (null), never 0, and is never «behind»; listed only when the site moved it this month", () => {
+    const rows = monthWorks({ ...ds, baselines: new Map() });
+    expect(rows.map(r => [r.code, r.planned, r.plannedInMonth, r.behind])).toEqual([["PAINT", null, null, false], ["WALLS", null, null, false]]);
+    expect(monthWorks({ ...ds, baselines: new Map(), history: [] })).toEqual([]);
+  });
+  it("the board carries the S-curve: the programme's months, planned against actual", () => {
+    const board = progressBoard(ds);
+    expect(board.curve.length).toBeGreaterThan(0);
+    expect(board.curve.at(-1)).toMatchObject({ month: expect.stringMatching(/^\d{4}-\d{2}-01$/) });
+    expect(board.curve.find(m => m.month === "2026-10-01")).toMatchObject({ planned: 68 });
+  });
 });
