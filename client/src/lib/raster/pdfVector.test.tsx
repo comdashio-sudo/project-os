@@ -3,11 +3,11 @@ import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { DOMMatrix } from "@napi-rs/canvas";
 import { matchDrawingToUnits } from "@/lib/dxf/dxfMatch";
-import { readPdfVector } from "./pdfVector";
+import { matrixOf, readPdfVector } from "./pdfVector";
 
 // Q-62 batch 3: a vector PDF the way CAD exports a master plan — each villa a closed turned outline with its number as text, a site outline around them all.
 // Written here by hand (synthetic), with an exact cross-reference table. Numbers 700… ; the turn of the street is 0.3 rad.
-function vectorPlan(villas: number, options: { boundary?: boolean; noText?: boolean; onlyLines?: boolean } = {}): Uint8Array {
+function vectorPlan(villas: number, options: { boundary?: boolean; noText?: boolean; onlyLines?: boolean; /** the whole drawing inside a form XObject with this /Matrix (iLovePDF and other exporters do) */ inForm?: number[] } = {}): Uint8Array {
   const columns = Math.ceil(Math.sqrt(villas)); const pitch = 30; const angle = 0.3;
   const width = columns * pitch + 60; const height = Math.ceil(villas / columns) * pitch + 60;
   const parts: string[] = ["0 0 0 RG 0.5 w"];
@@ -20,12 +20,14 @@ function vectorPlan(villas: number, options: { boundary?: boolean; noText?: bool
     if (!options.noText) parts.push(`BT /F1 4 Tf ${(cx - 4).toFixed(2)} ${(cy - 1.5).toFixed(2)} Td (${700 + index}) Tj ET`);
   }
   const content = parts.join("\n");
+  const pageContent = options.inForm ? "/Fm1 Do" : content;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>`,
-    `<< /Length ${Buffer.byteLength(content, "latin1")} >>\nstream\n${content}\nendstream`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width + 400} ${height + 400}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >>${options.inForm ? " /XObject << /Fm1 6 0 R >>" : ""} >> >>`,
+    `<< /Length ${Buffer.byteLength(pageContent, "latin1")} >>\nstream\n${pageContent}\nendstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ...(options.inForm ? [`<< /Type /XObject /Subtype /Form /BBox [0 0 ${width + 400} ${height + 400}] /Matrix [${options.inForm.join(" ")}] /Resources << /Font << /F1 5 0 R >> >> /Length ${Buffer.byteLength(content, "latin1")} >>\nstream\n${content}\nendstream`] : []),
   ];
   let body = "%PDF-1.4\n"; const offsets: number[] = [];
   objects.forEach((object, index) => { offsets.push(Buffer.byteLength(body, "latin1")); body += `${index + 1} 0 obj\n${object}\nendobj\n`; });
@@ -55,6 +57,28 @@ describe("a vector PDF master plan read from its own drawing (Q-62 batch 3)", ()
     expect(report.linked).toHaveLength(200);
     expect(report.unmatched.filter(item => item.kind === "polygon")).toEqual([]);
     expect(new Set(report.linked.map(link => link.polygonId)).size).toBe(200);
+  });
+
+  it("Q-77, the owner's real plan: a drawing inside a form XObject with an offset is read where it is, so every number still falls inside its own villa (it linked 239 of 1,230 before)", async () => {
+    // the form's /Matrix moves everything by (120, 60) and the drawing is as before: the numbers (which pdf.js already places) and the outlines must agree
+    const read = await readPdfVector(vectorPlan(200, { inForm: [1, 0, 0, 1, 120, 60] }), 1, loadLegacyPdfJs);
+    expect(read!.polygonCount).toBe(200);
+    const report = matchDrawingToUnits(read!.drawing, units(200));
+    expect(report.linked).toHaveLength(200);
+    expect(report.ambiguous).toEqual([]);
+    expect(report.unmatched.filter(item => item.kind === "text")).toEqual([]);
+    // and a scaled form too (the form's matrix may scale as well as move)
+    const scaled = await readPdfVector(vectorPlan(60, { inForm: [0.75, 0, 0, 0.75, 30, 20], boundary: false }), 1, loadLegacyPdfJs);
+    expect(matchDrawingToUnits(scaled!.drawing, units(60)).linked).toHaveLength(60);
+  });
+
+  it("a form matrix is read from a plain array, a typed array or an object keyed 0…5 — and nothing else", () => {
+    expect(matrixOf([1, 0, 0, 1, 7, 9])).toEqual([1, 0, 0, 1, 7, 9]);
+    expect(matrixOf(new Float32Array([1, 0, 0, 1, 7, 9]))).toEqual([1, 0, 0, 1, 7, 9]);
+    expect(matrixOf({ 0: 1, 1: 0, 2: 0, 3: 1, 4: 7, 5: 9 })).toEqual([1, 0, 0, 1, 7, 9]);
+    expect(matrixOf(null)).toBeNull();
+    expect(matrixOf([1, 0, 0, 1, 7])).toBeNull();
+    expect(matrixOf({ 0: 1, 1: 0, 2: 0, 3: 1, 4: "x", 5: 9 })).toBeNull();
   });
 
   it("1,300 villas are read and linked in under five seconds", async () => {
