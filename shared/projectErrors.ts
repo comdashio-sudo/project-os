@@ -2931,6 +2931,11 @@ export const projectErrorMessages = {
     en: "A server error occurred and was recorded for the operations team. Try again shortly.",
     ur: "سرور پر خرابی پیش آئی اور آپریشنز ٹیم کے لیے ریکارڈ کی گئی۔ کچھ دیر بعد دوبارہ کوشش کریں۔",
   },
+  PROJECT_OS_REQUEST_TIMEOUT: {
+    ar: "استغرق الطلب وقتًا أطول من المسموح فأُوقف. أعد المحاولة، وإن تكرر فضيّق ما تطلبه (فترة أقصر أو تصفية).",
+    en: "The request took longer than allowed and was stopped. Try again, and if it happens again, ask for less (a shorter period or a filter).",
+    ur: "درخواست میں اجازت سے زیادہ وقت لگا اس لیے روک دی گئی۔ دوبارہ کوشش کریں، اور اگر پھر ہو تو کم مانگیں (چھوٹی مدت یا فلٹر)۔",
+  },
   PROJECT_OS_REQUEST_TOO_LARGE: {
     ar: "حجم البيانات المرسلة أكبر من الحد المسموح به.",
     en: "The data sent is larger than allowed.",

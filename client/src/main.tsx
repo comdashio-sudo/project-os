@@ -9,6 +9,7 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { installCachedReads } from "@/lib/cachedReads";
 import { installReleaseReload } from "@/lib/chunkReload";
 import { createAppQueryClient } from "@/lib/queryDefaults";
+import { timedFetch } from "@/lib/requestTimeout";
 import "./index.css";
 
 // Q-73 (5): the fonts are hosted with the app (@font-face in index.css, files in client/public/fonts); no stylesheet from another host.
@@ -25,12 +26,8 @@ const trpcClient = trpc.createClient({
     httpBatchLink({
       url: "/api/trpc",
       transformer: superjson,
-      fetch(input, init) {
-        return globalThis.fetch(input, {
-          ...(init ?? {}),
-          credentials: "include",
-        });
-      },
+      // Q-73 (7): the session cookie, and a time limit (30 s for a read, 2 min for a change) so no request waits without end
+      fetch: timedFetch,
     }),
   ],
 });
