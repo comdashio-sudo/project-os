@@ -18,6 +18,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 //   yellow — corrected by the reader or by you (the file's value and the reason on hover and for screen readers)
 //   red    — a reason that stops the row
 //   orange — a warning that does not stop the import (Q-66 I68 (3)): the file's totals line says one thing and the rows read add up to another
+//   faded, at the end — Q-66 (I68 (2)): a column of the file no field reads, «will not be imported», with its values; never edited
 //   grey and struck through — a row the reader did not read (a totals line, a row you left out), with why
 // A cell is corrected in place (double click, or Enter on it): the corrections are sent together and the file is analysed again — nothing is written before
 // the report is confirmed. A column's source is changed from its header: the file is read again with those columns. Reads only the import's own grid.
@@ -37,7 +38,7 @@ const text = {
     why: { edited: "صحّحته أنت", replaced: "صحّحت كل خلية مثلها في هذا العمود", filledDown: "أُخذ من الصف أعلاه (القسم مكتوب مرة واحدة فوق بنوده)", fraction: "كسر في الملف قُرئ نسبة مئوية" } as Record<string, string>,
     differs: (file: string, sum: string, model?: string) => `تحذير: مكتوب في الملف ${file}، ومجموع ما قُرئ${model ? ` للنموذج ${model}` : ""} ${sum} — صف لم يُقرأ أو مجموع مكتوب يدويًا. راجع الصفوف المرفوضة والمتروكة.`,
     warnings: (count: number) => count === 1 ? "تحذير في صف واحد (برتقالي): لا يمنع الاستيراد، لكن راجعه." : `تحذيرات في ${count} صفوف (برتقالي): لا تمنع الاستيراد، لكن راجعها.`, warningRows: "الصفوف",
-    inFile: "في الملف", empty: "فارغ", ignoredTotal: "سطر مجموع: لا يُقرأ", ignoredLeftOut: "تركته أنت: لا يُقرأ", unused: "أعمدة في ملفك لن تُستورد",
+    inFile: "في الملف", empty: "فارغ", ignoredTotal: "سطر مجموع: لا يُقرأ", ignoredLeftOut: "تركته أنت: لا يُقرأ", unused: "أعمدة في ملفك لن تُستورد", notImported: "لن تُستورد",
     source: (field: string) => `عمود «${field}» في ملفك`, notRead: "لا يُقرأ", remap: "أعد القراءة بهذه الأعمدة", remapNote: "قراءة الملف بأعمدة أخرى تُسقط تصحيحات الخلايا.",
     edits: (count: number) => `${count} تصحيح لم يُحلَّل بعد`, offer: (to: string, from: string, field: string) => `طبّق «${to}» على كل خلية «${from}» في عمود ${field}`, notNow: "هذه الخلية فقط", applyAll: "طبّق على كل خلية مثلها",
     rules: "كل خلية مثلها", rule: (from: string, to: string, field: string) => `${field}: كل «${from}» ← «${to}»`, cells: (count: number) => `${count} خلية`, undo: "تراجع", undone: "سيُلغى", apply: "أعد التحليل بهذه التصحيحات", discard: "تراجع عنها", editLabel: (field: string, row: number) => `${field} · الصف ${row}`,
@@ -54,7 +55,7 @@ const text = {
     why: { edited: "You corrected it", replaced: "You corrected every cell like it in this column", filledDown: "Taken from the row above (the section is written once above its items)", fraction: "A fraction in the file read as a percent" } as Record<string, string>,
     differs: (file: string, sum: string, model?: string) => `Warning: the file says ${file}, while the sum read${model ? ` for model ${model}` : ""} is ${sum} — a row was not read or the total was typed by hand. Check the rejected and left-out rows.`,
     warnings: (count: number) => count === 1 ? "A warning on one row (orange): it does not stop the import, but check it." : `Warnings on ${count} rows (orange): they do not stop the import, but check them.`, warningRows: "Rows",
-    inFile: "In the file", empty: "empty", ignoredTotal: "Totals line: not read", ignoredLeftOut: "You left it out: not read", unused: "Columns of your file that will not be imported",
+    inFile: "In the file", empty: "empty", ignoredTotal: "Totals line: not read", ignoredLeftOut: "You left it out: not read", unused: "Columns of your file that will not be imported", notImported: "Will not be imported",
     source: (field: string) => `Column for «${field}» in your file`, notRead: "Not read", remap: "Read again with these columns", remapNote: "Reading the file with other columns drops the cell corrections.",
     edits: (count: number) => `${count} correction(s) not analysed yet`, offer: (to: string, from: string, field: string) => `Apply «${to}» to every «${from}» in the ${field} column`, notNow: "This cell only", applyAll: "Apply to every cell like it",
     rules: "Every cell like it", rule: (from: string, to: string, field: string) => `${field}: every «${from}» → «${to}»`, cells: (count: number) => `${count} cell(s)`, undo: "Undo", undone: "Will be removed", apply: "Analyse again with these corrections", discard: "Discard them", editLabel: (field: string, row: number) => `${field} · row ${row}`,
@@ -71,7 +72,7 @@ const text = {
     why: { edited: "آپ نے درست کیا", replaced: "آپ نے اس کالم میں اس جیسے ہر خانے کو درست کیا", filledDown: "اوپر والی قطار سے لیا گیا (سیکشن اپنی آئٹمز کے اوپر ایک بار لکھا ہے)", fraction: "فائل میں کسر کو فیصد کے طور پر پڑھا گیا" } as Record<string, string>,
     differs: (file: string, sum: string, model?: string) => `انتباہ: فائل میں ${file} لکھا ہے، جبکہ پڑھا گیا مجموعہ${model ? ` ماڈل ${model} کے لیے` : ""} ${sum} ہے — کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا۔ مسترد اور چھوڑی گئی قطاریں دیکھیں۔`,
     warnings: (count: number) => count === 1 ? "ایک قطار پر انتباہ (نارنجی): یہ امپورٹ نہیں روکتا، لیکن اسے دیکھیں۔" : `${count} قطاروں پر انتباہ (نارنجی): یہ امپورٹ نہیں روکتے، لیکن انہیں دیکھیں۔`, warningRows: "قطاریں",
-    inFile: "فائل میں", empty: "خالی", ignoredTotal: "میزان کی سطر: نہیں پڑھی جاتی", ignoredLeftOut: "آپ نے چھوڑ دی: نہیں پڑھی جاتی", unused: "آپ کی فائل کے کالم جو امپورٹ نہیں ہوں گے",
+    inFile: "فائل میں", empty: "خالی", ignoredTotal: "میزان کی سطر: نہیں پڑھی جاتی", ignoredLeftOut: "آپ نے چھوڑ دی: نہیں پڑھی جاتی", unused: "آپ کی فائل کے کالم جو امپورٹ نہیں ہوں گے", notImported: "امپورٹ نہیں ہوگا",
     source: (field: string) => `آپ کی فائل میں «${field}» کا کالم`, notRead: "نہیں پڑھا جاتا", remap: "ان کالموں کے ساتھ دوبارہ پڑھیں", remapNote: "دوسرے کالموں سے فائل پڑھنے پر خانوں کی درستیاں ختم ہو جاتی ہیں۔",
     edits: (count: number) => `${count} درستیاں جن کا ابھی تجزیہ نہیں ہوا`, offer: (to: string, from: string, field: string) => `${field} کالم میں ہر «${from}» پر «${to}» لاگو کریں`, notNow: "صرف یہ خانہ", applyAll: "اس جیسے ہر خانے پر لاگو کریں",
     rules: "اس جیسا ہر خانہ", rule: (from: string, to: string, field: string) => `${field}: ہر «${from}» ← «${to}»`, cells: (count: number) => `${count} خانے`, undo: "واپس لیں", undone: "ہٹا دیا جائے گا", apply: "ان درستیوں کے ساتھ دوبارہ تجزیہ کریں", discard: "انہیں واپس لیں", editLabel: (field: string, row: number) => `${field} · قطار ${row}`,
@@ -212,6 +213,7 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
 
   if (first.error) return <p role="alert" className="text-sm text-danger-soft-foreground" data-testid="import-grid">{t.failed}: {getLocalizedProjectError(first.error, language)}</p>;
   const counts = first.data?.counts;
+  const unusedColumns = first.data?.ignoredColumns ?? [];
   return (
     <section className="space-y-2 rounded-xl border border-border p-3 text-sm" aria-label={t.title} data-testid="import-grid">
       <div>
@@ -248,10 +250,16 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
                   <Select className="mt-1 w-full min-h-9 text-xs md:min-h-9" aria-label={t.source(label(field.key))} value={choice[field.key] ?? NOT_READ} options={headerOptions} onValueChange={value => setChoice(previous => ({ ...previous, [field.key]: value }))} />
                 </th>
               ))}
+              {unusedColumns.map(header => (
+                <th key={`unused:${header}`} scope="col" className="min-w-[8rem] border-b border-e border-border bg-muted px-2 py-1 text-start align-top font-normal text-muted-foreground" data-unused-column={header}>
+                  <span className="block truncate font-semibold opacity-70"><bdi>{header}</bdi></span>
+                  <span className="mt-1 block text-xs italic">{t.notImported}</span>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {start > 0 && <tr aria-hidden style={{ height: start * GRID_ROW_HEIGHT }}><td colSpan={fields.length + 1} /></tr>}
+            {start > 0 && <tr aria-hidden style={{ height: start * GRID_ROW_HEIGHT }}><td colSpan={fields.length + unusedColumns.length + 1} /></tr>}
             {rows.slice(start, end).map((row, offset) => {
               const ignored = row.status === "ignored";
               const why = row.class === "total" ? t.ignoredTotal : t.ignoredLeftOut;
@@ -273,10 +281,15 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
                       </td>
                     );
                   })}
+                  {unusedColumns.map(header => (
+                    <td key={`unused:${header}`} data-unused-cell={header} aria-label={`${header} — ${t.notImported}`} className="max-w-[14rem] border-b border-e border-border bg-muted/50 px-2 text-muted-foreground opacity-70">
+                      <span className="block truncate italic"><bdi>{row.unused?.[header] ?? ""}</bdi></span>
+                    </td>
+                  ))}
                 </tr>
               );
             })}
-            {end < rows.length && <tr aria-hidden style={{ height: (rows.length - end) * GRID_ROW_HEIGHT }}><td colSpan={fields.length + 1} /></tr>}
+            {end < rows.length && <tr aria-hidden style={{ height: (rows.length - end) * GRID_ROW_HEIGHT }}><td colSpan={fields.length + unusedColumns.length + 1} /></tr>}
           </tbody>
         </table>
         {first.isLoading || loadingMore ? <p className="p-3 text-muted-foreground">{t.loading}</p> : rows.length === 0 && <p className="p-3 text-muted-foreground">{t.noRows}</p>}

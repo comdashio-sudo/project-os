@@ -217,6 +217,8 @@ export type PmcAppliedReplace = { field: string; header: string; from: string; t
 export type PmcRowClass = "data" | "total" | "leftOut";
 /** Q-66 (grid): `filled` — a cell the reader filled (a section written once above its rows), with the value it read; the file's own cell is in `cells`. */
 export type PmcPreviewRow = { row: number; class: PmcRowClass; cells: Record<string, string>; filled?: Record<string, string>;
+  /** Q-66 (I68 (2)): for the review grid only, the row's values in the file's columns no field reads (by header), shown faded as «will not be imported». */
+  unused?: Record<string, string>;
   /** Q-66 (5b): the cells a «same value» rule changed, with the value the file holds. */
   replaced?: Record<string, string> };
 /** The rows the report shows with their class; a person classifies the rest in the file. */
@@ -517,7 +519,8 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
   const previewLimit = input.previewLimit ?? PMC_PREVIEW_ROWS;
   const classify = (index: number, rowClass: PmcRowClass, filled?: Record<string, string>) => {
     if (preview.length >= previewLimit) return;
-    preview.push({ row: rowNumbers[index], class: rowClass, cells: Object.fromEntries(fields.filter(field => mapping.has(field.key)).map(field => [field.key, String(rows[index][mapping.get(field.key)!] ?? "").trim()])), ...(filled ? { filled } : {}), ...(replacedAt[index] && Object.keys(replacedAt[index]).length ? { replaced: replacedAt[index] } : {}) });
+    const unused = input.previewLimit !== undefined && ignoredColumns.length ? Object.fromEntries(ignoredColumns.map(column => [column.header, String(rows[index][column.header] ?? "").trim()]).filter(([, value]) => value)) : {};
+    preview.push({ row: rowNumbers[index], class: rowClass, cells: Object.fromEntries(fields.filter(field => mapping.has(field.key)).map(field => [field.key, String(rows[index][mapping.get(field.key)!] ?? "").trim()])), ...(filled ? { filled } : {}), ...(replacedAt[index] && Object.keys(replacedAt[index]).length ? { replaced: replacedAt[index] } : {}), ...(Object.keys(unused).length ? { unused } : {}) });
   };
   // Q-48: a section merged over its rows and left with no name is empty on purpose — those rows do not take the section above them
   const csiColumn = mapping.has("csi") ? headers.indexOf(mapping.get("csi")!) + 1 : 0;
