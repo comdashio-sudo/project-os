@@ -15,7 +15,7 @@ const text = {
     setAside: (n: number) => `${formatNumber(n)} شكلًا كبيرًا (حدود أو مستطيل تسمية) تُرك خارج البلوكات`,
     proposeAll: "اقترح لكل الجاهزة", confirmAll: "أكّد كل الجاهزة",
     group: (i: number, n: number) => `مجموعة ${formatNumber(i)} · ${formatNumber(n)} فيلا`,
-    ready: "✓ جاهزة", readyChosen: "✓ باختيارك", choose: "⚠ تحتاج نقرة: عدّة بلوكات بهذا العدد", refused: "✕ لا اقتراح",
+    ready: "✓ جاهزة", readyByOrder: "✓ بترتيب البلوكات", readyChosen: "✓ باختيارك", choose: "⚠ تحتاج نقرة: عدّة بلوكات بهذا العدد", refused: "✕ لا اقتراح",
     pick: "اختر البلوك", mirror: "اعكس الاتجاه", swap: "اقلب الصفين", show: "اعرض", propose: "اقترح", confirm: "أكّد البلوك", proposed: "مقترحة",
     why: { no_block_of_this_size: "لا بلوك في المشروع بهذا العدد من الفلل — لن أخمّن", rows_uneven: "صفوفها غير متساوية — لن أخمّن", no_block_field: "وحدات المشروع بلا حقل بلوك", numbers_missing: "أرقام فلل البلوك ناقصة أو مكررة" } as Record<string, string>,
     list: "المجموعات",
@@ -26,7 +26,7 @@ const text = {
     setAside: (n: number) => `${formatNumber(n)} large shapes (a border or a title box) left out of the blocks`,
     proposeAll: "Propose for every ready block", confirmAll: "Confirm every ready block",
     group: (i: number, n: number) => `Group ${formatNumber(i)} · ${formatNumber(n)} villas`,
-    ready: "✓ Ready", readyChosen: "✓ By your choice", choose: "⚠ Needs one click: several blocks have this count", refused: "✕ No proposal",
+    ready: "✓ Ready", readyByOrder: "✓ By the blocks' order", readyChosen: "✓ By your choice", choose: "⚠ Needs one click: several blocks have this count", refused: "✕ No proposal",
     pick: "Choose the block", mirror: "Mirror the direction", swap: "Swap the rows", show: "Show", propose: "Propose", confirm: "Confirm the block", proposed: "proposed",
     why: { no_block_of_this_size: "No project block has this many villas — not guessed", rows_uneven: "Its rows are uneven — not guessed", no_block_field: "The project's villas carry no block", numbers_missing: "The block's villa numbers are missing or repeated" } as Record<string, string>,
     list: "Groups",
@@ -37,7 +37,7 @@ const text = {
     setAside: (n: number) => `${formatNumber(n)} بڑی شکلیں (حد یا نام کا خانہ) بلاکس سے باہر رکھی گئیں`,
     proposeAll: "تمام تیار بلاکس کے لیے تجویز", confirmAll: "تمام تیار بلاکس کی تصدیق",
     group: (i: number, n: number) => `گروپ ${formatNumber(i)} · ${formatNumber(n)} ولاز`,
-    ready: "✓ تیار", readyChosen: "✓ آپ کے انتخاب سے", choose: "⚠ ایک کلک چاہیے: کئی بلاکس میں یہ تعداد ہے", refused: "✕ کوئی تجویز نہیں",
+    ready: "✓ تیار", readyByOrder: "✓ بلاکس کی ترتیب سے", readyChosen: "✓ آپ کے انتخاب سے", choose: "⚠ ایک کلک چاہیے: کئی بلاکس میں یہ تعداد ہے", refused: "✕ کوئی تجویز نہیں",
     pick: "بلاک چنیں", mirror: "سمت الٹیں", swap: "قطاریں بدلیں", show: "دکھائیں", propose: "تجویز", confirm: "بلاک کی تصدیق", proposed: "تجویز شدہ",
     why: { no_block_of_this_size: "منصوبے کے کسی بلاک میں اتنے ولاز نہیں — اندازہ نہیں لگایا", rows_uneven: "قطاریں برابر نہیں — اندازہ نہیں لگایا", no_block_field: "منصوبے کے ولاز پر بلاک نہیں", numbers_missing: "بلاک کے ولا نمبر ناقص یا دہرائے ہوئے" } as Record<string, string>,
     list: "گروپس",
@@ -76,7 +76,7 @@ export function MasterPlanStructurePanel(props: StructurePanelProps) {
             <li key={group.id} data-group={group.id} data-verdict={verdict.state} className="space-y-2 rounded-lg bg-card p-2 text-foreground">
               <div className="flex flex-wrap items-center gap-2">
                 <b>{t.group(index + 1, group.polygonIds.length)}</b>
-                <span>{verdict.state === "ready" ? (verdict.chosen ? t.readyChosen : t.ready) : verdict.state === "choose" ? t.choose : t.refused}</span>
+                <span>{verdict.state === "ready" ? (verdict.chosen ? t.readyChosen : verdict.inferred ? t.readyByOrder : t.ready) : verdict.state === "choose" ? t.choose : t.refused}</span>
                 {verdict.state === "ready" ? <bdi dir="ltr" className="font-medium">{verdict.blockCode}</bdi> : null}
                 {proposed ? <span data-group-proposed>· {t.proposed}</span> : null}
               </div>

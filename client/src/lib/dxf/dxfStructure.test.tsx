@@ -35,25 +35,47 @@ describe("Q-74 part 1: the structure of a drawing with no texts", () => {
     expect(groups.every(group => group.rows.length === 2)).toBe(true);
   });
 
-  it("with one choice for each group of an equal count, proposes 1,230 links, every one on the right villa", () => {
+  it("the order the blocks are laid out in gives every block with NO click when the sizes in that order are the project's sizes: 1,230 links, none wrong", () => {
     const { drawing, units } = build();
     const { groups } = groupShapes(drawing);
-    let verdicts = matchGroups(groups, units);
-    expect(Object.values(verdicts).filter(v => v.state === "ready")).toHaveLength(0); // counts repeat: nothing is automatic, nothing guessed
-    // the person names each group's block (here: in drawing order, which is the blocks' order by construction)
-    const chosen: Record<string, string> = {};
-    groups.forEach(group => { chosen[group.id] = `BLK ${String(blockIndexOf(group, drawing) + 1).padStart(2, "0")}`; });
-    verdicts = matchGroups(groups, units, chosen);
-    expect(Object.values(verdicts).every(v => v.state === "ready")).toBe(true);
+    const verdicts = matchGroups(groups, units);
+    expect(Object.values(verdicts).every(v => v.state === "ready" && v.inferred === true)).toBe(true);
     const links = Object.values(proposalsOf(groups, units, verdicts)).flat();
     expect(links).toHaveLength(1230);
     expect(new Set(links.map(link => link.unitId)).size).toBe(1230); // no villa twice
     expect(new Set(links.map(link => link.polygonId)).size).toBe(1230); // no shape twice
-    // the construction put villa (2k+1) on the top row and (2k+2) below it: shape s{2m} is top, s{2m+1} bottom, so shape index i has villa index within the block by that rule
-    const first = links.find(link => link.polygonId === "s0")!;
-    expect(first.unitId).toBe("u1");
+    // the construction put villa (2k+1) on the top row and (2k+2) below it: shape s{2m} is top, s{2m+1} bottom
+    expect(links.find(link => link.polygonId === "s0")!.unitId).toBe("u1");
     expect(links.find(link => link.polygonId === "s1")!.unitId).toBe("u2");
     expect(links.find(link => link.polygonId === "s2")!.unitId).toBe("u3");
+    // every shape is on the villa its block holds: shape index → block by the cumulative sizes
+    for (const group of groups) { const verdict = verdicts[group.id]!; if (verdict.state !== "ready") continue; const first = Math.min(...group.polygonIds.filter(id => id.startsWith("s")).map(id => Number(id.slice(1)))); expect(verdict.blockCode).toBe(`BLK ${String(blockIndexOf({ polygonIds: [`s${first}`] }) + 1).padStart(2, "0")}`); }
+  });
+
+  it("equal block sizes cannot be told apart by the order alone: nothing is inferred until the person anchors blocks, and then only where every reading agrees", () => {
+    const polygons: DxfPolygon[] = []; const units: StructUnit[] = []; let next = 1; let n = 0;
+    for (let b = 0; b < 6; b += 1) {
+      const originX = (b % 3) * 300; const originY = -Math.floor(b / 3) * 60; // 2 bands of 3 blocks; the first band is the top one (larger y)
+      for (let k = 0; k < 2; k += 1) { polygons.push(square(`s${n++}`, originX + k * 11, originY + 11)); polygons.push(square(`s${n++}`, originX + k * 11, originY)); }
+      for (let i = 0; i < 4; i += 1) units.push({ id: `u${next + i}`, code: String(next + i), blockCode: `BLK ${b + 1}` });
+      next += 4;
+    }
+    const { groups } = groupShapes({ layers: [], polygons, texts: [], warnings: [], ignoredEntities: {} });
+    const at = (index: number) => groups.find(group => group.polygonIds.includes(`s${index * 4}`))!; // the group built as block index
+    const none = matchGroups(groups, units);
+    expect(Object.values(none).every(v => v.state === "choose")).toBe(true);
+    const anchored = matchGroups(groups, units, { [at(0).id]: "BLK 1", [at(1).id]: "BLK 2", [at(3).id]: "BLK 4" });
+    expect(Object.values(anchored).every(v => v.state === "ready")).toBe(true);
+    expect((anchored[at(5).id] as { blockCode: string }).blockCode).toBe("BLK 6");
+    expect((anchored[at(4).id] as { blockCode: string }).blockCode).toBe("BLK 5");
+  });
+
+  it("when the groups are not as many as the project's blocks, the order is not used: each group asks for its choice", () => {
+    const { drawing, units } = build();
+    const dropped = { ...drawing, polygons: drawing.polygons.filter(polygon => !(polygon.id.startsWith("s") && Number(polygon.id.slice(1)) < 24)) }; // block 1’s 24 shapes are missing from the drawing
+    const { groups } = groupShapes(dropped);
+    expect(groups).toHaveLength(57);
+    expect(Object.values(matchGroups(groups, units)).some(v => v.state === "ready" && v.inferred)).toBe(false);
   });
 
   it("a group whose count no block has is refused, not guessed — and its neighbours still link", () => {
@@ -96,7 +118,7 @@ describe("Q-74 part 1: the structure of a drawing with no texts", () => {
 });
 
 /** Which block (index) the group's first shape was built in: shape index → block by the cumulative sizes. */
-function blockIndexOf(group: { polygonIds: string[] }, _drawing: DxfDrawing): number {
+function blockIndexOf(group: { polygonIds: string[] }): number {
   const shapeNumbers = group.polygonIds.filter(id => id.startsWith("s")).map(id => Number(id.slice(1)));
   const first = Math.min(...shapeNumbers);
   let total = 0;
