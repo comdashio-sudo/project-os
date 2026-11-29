@@ -33,7 +33,7 @@ const scope = { tenantId: T, projectId: P };
 async function clear() {
   const t = [T, T_OTHER];
   await connection.query("DELETE FROM audit_logs WHERE tenantId IN (?, ?)", t);
-  for (const table of ["pmc_site_plans", "pmc_unit_activity_history", "pmc_unit_activity_progress", "pmc_verification_statuses", "pmc_activity_definitions", "pmc_activity_stages", "pmc_activity_groups", "pmc_units", "pmc_blocks", "pmc_zones"]) await connection.query(`DELETE FROM ${table} WHERE tenantId IN (?, ?)`, t);
+  for (const table of ["ncrs", "pmc_site_plans", "pmc_unit_activity_history", "pmc_unit_activity_progress", "pmc_verification_statuses", "pmc_activity_definitions", "pmc_activity_stages", "pmc_activity_groups", "pmc_units", "pmc_blocks", "pmc_zones"]) await connection.query(`DELETE FROM ${table} WHERE tenantId IN (?, ?)`, t);
   await connection.query("DELETE mr FROM membership_roles mr INNER JOIN roles r ON r.id = mr.roleId WHERE r.tenantId IN (?, ?)", t);
   await connection.query("DELETE rp FROM role_permissions rp INNER JOIN roles r ON r.id = rp.roleId WHERE r.tenantId IN (?, ?)", t);
   await connection.query("DELETE FROM roles WHERE tenantId IN (?, ?)", t);
@@ -140,6 +140,14 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC site plan on a real 
     // Q-63 (2): the phase cards add up to the project's villas (these villas carry no phase: one «no phase» card of all four, actual 25)
     expect(board.phases.reduce((sum, card) => sum + card.villas, 0)).toBe(4);
     expect(board.phases.at(-1)).toMatchObject({ phase: null, villas: 4, done: 1, notStarted: 3, actual: 25 });
+    // Q-63 (3): an NCR still open on villa 2 is named on it; a closed one, a site-wide one (no villa) and another company's are not
+    const [[villa2]] = await connection.query<{ id: string }[]>("SELECT id FROM pmc_units WHERE tenantId = ? AND projectId = ? AND unitNumber = 2", [T, P]);
+    const [[villa3]] = await connection.query<{ id: string }[]>("SELECT id FROM pmc_units WHERE tenantId = ? AND projectId = ? AND unitNumber = 3", [T, P]);
+    const ncr = (number: string, status: string, unitId: string | null) => connection.query("INSERT INTO ncrs (id, tenantId, projectId, ncrNumber, title, description, status, pmcUnitId, createdByUserId) VALUES (UUID(), ?, ?, ?, 'NCR (synthetic)', 'x', ?, ?, ?)", [T, P, number, status, unitId, users.reader]);
+    await ncr("NCR-P63-OPEN", "open", villa2.id); await ncr("NCR-P63-CLOSED", "closed", villa3.id); await ncr("NCR-P63-SITE", "open", null);
+    const withNcr = await reader.pmc.progressBoard(scope);
+    expect(withNcr.units.map(u => [u.unitNumber, u.openNcrs])).toEqual([[1, []], [2, ["NCR-P63-OPEN"]], [3, []], [4, []]]);
+    await connection.query("DELETE FROM ncrs WHERE tenantId = ? AND ncrNumber LIKE 'NCR-P63-%'", [T]);
     const none = callerFor(users.none, "pmcp-none");
     await expect(none.pmc.progressBoard(scope)).rejects.toThrow("PROJECT_OS_PERMISSION_DENIED");
     await expect(reader.pmc.progressBoard({ tenantId: T, projectId: P_OTHER })).rejects.toThrow("PROJECT_OS_PROJECT_NOT_FOUND");

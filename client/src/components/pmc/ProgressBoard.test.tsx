@@ -52,6 +52,17 @@ describe("ProgressBoard", () => {
     expect(document.querySelector("[data-board-legend]")!.textContent).toBe("A");
   });
 
+  it("Q-63 (3): the board offers seven colourings — against plan, package, approvals and open NCR as well — each with its own legend", () => {
+    h.query = { isLoading: false, data: data() };
+    render(<ProgressBoard tenantId="t1" projectId="p1" />);
+    expect(Array.from(document.querySelectorAll("[data-colour-mode]")).map(button => button.getAttribute("data-colour-mode"))).toEqual(["progress", "month", "variance", "model", "package", "approvals", "ncr"]);
+    const legendOf = (mode: string) => { fireEvent.click(document.querySelector(`[data-colour-mode="${mode}"]`)!); return document.querySelector("[data-board-legend]")!.textContent!; };
+    expect(legendOf("variance")).toContain("behind by 10 points or more");
+    expect(legendOf("approvals")).toContain("has a rejected request");
+    expect(legendOf("ncr")).toContain("has an open NCR");
+    expect(legendOf("package")).toContain("no package");
+  });
+
   it("a project with no villas says what to do instead of showing an empty map; a failed read says so", () => {
     h.query = { isLoading: false, data: data({ units: [], counts: { villas: 0, done: 0, inProgress: 0, notStarted: 0, unknown: 0 } }) };
     render(<ProgressBoard tenantId="t1" projectId="p1" />);

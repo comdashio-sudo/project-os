@@ -37,7 +37,7 @@ afterEach(cleanup);
 
 describe("UnitCard", () => {
   it("Q-70 (4) POSITIVE: the whole villa shows its model's items with status, completion day and QC, the villa's progress, and both tables export as shown; a status change names its activity and who", () => {
-    h.cardExtra = { items: [{ code: "WALLS", name: "Walls", weightPercent: 40, status: "COMPLETE", completedOn: "2026-11-20T09:00:00.000Z", qcReceived: true }, { code: "PAINT", name: "Paint", weightPercent: 60, status: "NOT_STARTED", completedOn: null, qcReceived: null }], progressPercent: 40 };
+    h.cardExtra = { items: [{ code: "WALLS", name: "Walls", weightPercent: 40, status: "COMPLETE", completedOn: "2026-11-20T09:00:00.000Z", qcReceived: true, plannedPercent: 100, actualPercent: 100 }, { code: "PAINT", name: "Paint", weightPercent: 60, status: "NOT_STARTED", completedOn: null, qcReceived: null, plannedPercent: 35.5, actualPercent: 0 }], progressPercent: 40 };
     render(<UnitCard />);
     expect(document.querySelector("[data-villa-progress]")!.textContent).toBe("40.00%");
     const rows = document.querySelectorAll("[data-villa-items] tbody tr");
@@ -45,6 +45,16 @@ describe("UnitCard", () => {
     expect(rows[0].textContent).toContain("Received");
     expect(h.exported["villa-12-items"]).toHaveLength(2);
     expect(h.exported["villa-12-timeline"]).toHaveLength(6);
+  });
+
+  it("Q-63 (3): each item shows its plan today against its actual — «Behind» only when below a plan it has; «—» (never 0) when there is no baseline — and the open NCRs are named, not only counted", () => {
+    h.cardExtra = { items: [{ code: "WALLS", name: "Walls", weightPercent: 40, status: "COMPLETE", completedOn: null, qcReceived: null, plannedPercent: 100, actualPercent: 100 }, { code: "PAINT", name: "Paint", weightPercent: 60, status: "NOT_STARTED", completedOn: null, qcReceived: null, plannedPercent: 35.5, actualPercent: 0 }, { code: "FLOOR", name: "Floor", weightPercent: 10, status: "IN_PROGRESS", completedOn: null, qcReceived: null, plannedPercent: null, actualPercent: 50 }], progressPercent: 40, openNcrs: 2, openNcrNumbers: ["NCR-12", "NCR-9"] };
+    render(<UnitCard />);
+    const rows = Array.from(document.querySelectorAll("[data-villa-items] tbody tr")).map(row => row.textContent!);
+    expect(rows[0]).not.toContain("Behind"); // on plan
+    expect(rows[1]).toContain("35.5"); expect(rows[1]).toContain("Behind"); // planned 35.5, earned 0
+    expect(rows[2]).toContain("—"); expect(rows[2]).not.toContain("Behind"); // no baseline: no plan to be behind
+    expect(document.querySelector("[data-open-ncr-numbers]")!.textContent).toBe("NCR-12 · NCR-9");
   });
 
   it("Q-70 (4): a change's note names its source in words — a progress update, never the save's internal identifier", () => {
@@ -56,7 +66,7 @@ describe("UnitCard", () => {
   });
 
   it("Q-70 (4) NEGATIVE: a model whose weights do not total 100 shows no progress number, and says why; one activity shows no items table", () => {
-    h.cardExtra = { items: [{ code: "WALLS", name: "Walls", weightPercent: 40, status: "COMPLETE", completedOn: null, qcReceived: null }], progressPercent: null };
+    h.cardExtra = { items: [{ code: "WALLS", name: "Walls", weightPercent: 40, status: "COMPLETE", completedOn: null, qcReceived: null, plannedPercent: null, actualPercent: 100 }], progressPercent: null };
     render(<UnitCard />);
     expect(document.querySelector("[data-villa-progress]")!.textContent).toBe("—");
     expect(screen.getByText(/do not total 100/)).toBeTruthy();

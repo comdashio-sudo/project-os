@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { DataTable, Select, type Column } from "@/components/ds";
+import { Badge, DataTable, Select, type Column } from "@/components/ds";
 import { formatNumber, formatPercent } from "@/components/ds/format";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 /** «all activities» on the ds list (which has no empty value); the address carries no activity then. */
@@ -18,7 +18,7 @@ import { useLocation, useParams, useSearch } from "wouter";
 const text = {
   ar: {
     title: "بطاقة الوحدة", back: "العودة إلى الإدخال الميداني", loading: "جارٍ التحميل…", retry: "إعادة المحاولة", unitUnknown: "لا وحدة بهذا الرقم في هذا المشروع.", unitLabel: "الوحدة", zone: "المنطقة", block: "البلوك", model: "النموذج", phase: "المرحلة", package: "الباقة", mockup: "فيلا نموذجية",
-    activity: "النشاط", allActivities: "كل الأنشطة (سجل الوحدة)", status: "الحالة", openNcrs: "NCR مفتوحة", quality: "الجودة",
+    activity: "النشاط", allActivities: "كل الأنشطة (سجل الوحدة)", status: "الحالة", openNcrs: "NCR مفتوحة", planned: "المخطط اليوم %", actual: "الفعلي %", behind: "متأخر", quality: "الجودة",
     qcReceipt: "استلام QC", qcReceived: "مستلم", qcNotReceived: "غير مستلم", qcNone: "لم يُسجَّل بعد", stalled: "متوقفة", longStalled: "متوقفة طويلًا", workingDays: "أيام عمل بلا حركة", nextActivity: "البند التالي", accepted: "فحص مقبول", notAccepted: "لا فحص مقبول", heldByNcr: "الفحص مقبول لكن NCR مفتوح يمنع احتسابه", policy: "قاعدة الإكمال", ncrRule: "قاعدة NCR",
     modeoff: "معطّلة", modewarn: "تحذير", modeblock: "منع",
     NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل",
@@ -28,7 +28,7 @@ const text = {
   },
   en: {
     title: "Unit card", back: "Back to quick entry", loading: "Loading…", retry: "Retry", unitUnknown: "No unit with that number in this project.", unitLabel: "Unit", zone: "Zone", block: "Block", model: "Model", phase: "Phase", package: "Package", mockup: "Mock-up villa",
-    activity: "Activity", allActivities: "All activities (the unit's record)", status: "Status", openNcrs: "Open NCRs", quality: "Quality",
+    activity: "Activity", allActivities: "All activities (the unit's record)", status: "Status", openNcrs: "Open NCRs", planned: "Planned today %", actual: "Actual %", behind: "Behind", quality: "Quality",
     qcReceipt: "QC receipt", qcReceived: "Received", qcNotReceived: "Not received", qcNone: "Not recorded yet", stalled: "Stalled", longStalled: "Long stalled", workingDays: "working days without movement", nextActivity: "Next activity", accepted: "Inspection accepted", notAccepted: "No accepted inspection", heldByNcr: "The inspection is accepted, but an open NCR keeps it from counting", policy: "Completion rule", ncrRule: "NCR rule",
     modeoff: "Off", modewarn: "Warn", modeblock: "Block",
     NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete",
@@ -38,7 +38,7 @@ const text = {
   },
   ur: {
     title: "یونٹ کارڈ", back: "فوری اندراج پر واپس", loading: "لوڈ ہو رہا ہے…", retry: "دوبارہ کوشش", unitUnknown: "اس پروجیکٹ میں اس نمبر کا کوئی یونٹ نہیں۔", unitLabel: "یونٹ", zone: "زون", block: "بلاک", model: "ماڈل", phase: "مرحلہ", package: "پیکج", mockup: "نمونے کا ولا",
-    activity: "سرگرمی", allActivities: "تمام سرگرمیاں (یونٹ کا ریکارڈ)", status: "حالت", openNcrs: "کھلے NCR", quality: "معیار",
+    activity: "سرگرمی", allActivities: "تمام سرگرمیاں (یونٹ کا ریکارڈ)", status: "حالت", openNcrs: "کھلے NCR", planned: "آج کا منصوبہ %", actual: "اصل %", behind: "پیچھے", quality: "معیار",
     qcReceipt: "کیو سی وصولی", qcReceived: "وصول شدہ", qcNotReceived: "وصول نہیں ہوا", qcNone: "ابھی درج نہیں", stalled: "رکی ہوئی", longStalled: "طویل عرصے سے رکی ہوئی", workingDays: "کام کے دن بغیر حرکت", nextActivity: "اگلی سرگرمی", accepted: "معائنہ قبول شدہ", notAccepted: "کوئی قبول شدہ معائنہ نہیں", heldByNcr: "معائنہ قبول ہے، مگر کھلا NCR اسے شمار ہونے سے روکتا ہے", policy: "تکمیل کا قاعدہ", ncrRule: "NCR کا قاعدہ",
     modeoff: "بند", modewarn: "تنبیہ", modeblock: "روک",
     NOT_STARTED: "شروع نہیں ہوا", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیرِ جائزہ", COMPLETE: "مکمل",
@@ -117,12 +117,17 @@ export default function UnitCard() {
     { key: "item", header: t.item, render: row => <span className="whitespace-nowrap">{row.code} — {row.name}</span> },
     { key: "weight", header: t.weight, numeric: true, render: row => formatNumber(row.weightPercent, 2) },
     { key: "status", header: t.status, render: row => <span className="whitespace-nowrap">{name(row.status)}</span> },
+    // Q-63 (3): what the item was planned to have done by today (its baseline; «—» without one) against what it has earned; «behind» when it is below its plan
+    { key: "planned", header: t.planned, numeric: true, render: row => (row.plannedPercent === null ? "—" : formatNumber(row.plannedPercent, 1)) },
+    { key: "actual", header: t.actual, numeric: true, render: row => <span className="whitespace-nowrap"><bdi dir="ltr">{formatNumber(row.actualPercent, 1)}</bdi>{row.plannedPercent !== null && row.actualPercent < row.plannedPercent ? <> <Badge tone="warning">{t.behind}</Badge></> : null}</span> },
     { key: "completed", header: t.completedOn, render: row => <bdi className="whitespace-nowrap">{row.completedOn ? showDate(row.completedOn, language) : "—"}</bdi> }, // the date as the language writes it: no forced direction
     { key: "qc", header: t.qcReceipt, render: row => <span className="whitespace-nowrap">{qcText(row.qcReceived)}</span> },
   ];
   const itemExport = [
     { header: t.item, value: (row: Item) => `${row.code} — ${row.name}` },
     { header: t.weight, kind: "number" as const, value: (row: Item) => row.weightPercent },
+    { header: t.planned, kind: "number" as const, value: (row: Item) => row.plannedPercent },
+    { header: t.actual, kind: "number" as const, value: (row: Item) => row.actualPercent },
     { header: t.status, value: (row: Item) => name(row.status) },
     { header: t.completedOn, kind: "date" as const, value: (row: Item) => (row.completedOn ? new Date(`${row.completedOn}T12:00:00Z`) : null) }, // a Riyadh day: noon UTC keeps it on that day in any time zone
     { header: t.qcReceipt, value: (row: Item) => qcText(row.qcReceived) },
@@ -144,7 +149,7 @@ export default function UnitCard() {
         <p><span className="block text-xs text-muted-foreground">{t.model}</span><b>{data.unit.modelCode}</b>{data.unit.isMockup ? <span data-mockup className="ms-2 rounded-full bg-info-soft px-2 py-0.5 text-xs text-info-soft-foreground">{t.mockup}</span> : null}</p>
         {/* Q-60: the phase and the package from the villa register, when the file had them ("—" when not, never empty) */}
         <p data-unit-phase><span className="block text-xs text-muted-foreground">{t.phase} / {t.package}</span><b><bdi dir="ltr">{data.unit.phase ?? "—"}</bdi> / <bdi dir="ltr">{data.unit.package ?? "—"}</bdi></b></p>
-        <p><span className="block text-xs text-muted-foreground">{t.openNcrs}</span><b className={data.openNcrs > 0 ? "text-danger-soft-foreground" : ""}>{data.openNcrs}</b></p>
+        <p><span className="block text-xs text-muted-foreground">{t.openNcrs}</span><b className={data.openNcrs > 0 ? "text-danger-soft-foreground" : ""}>{data.openNcrs}</b>{data.openNcrNumbers?.length ? <span className="mt-0.5 block text-xs text-danger-soft-foreground" data-open-ncr-numbers=""><bdi dir="ltr">{data.openNcrNumbers.join(" · ")}</bdi></span> : null}</p>
         <label className="block text-sm font-medium sm:col-span-4">{t.activity}
           <Select className="mt-1" aria-label={t.allActivities} value={activity?.code ?? ALL_ACTIVITIES} onValueChange={value => { setShownCount(PAGE); navigate(`${back}/unit/${encodeURIComponent(unitNumber)}${value !== ALL_ACTIVITIES ? `?activity=${encodeURIComponent(value)}` : ""}`); }} options={[{ value: ALL_ACTIVITIES, label: t.allActivities }, ...activities.map(item => ({ value: item.code, label: `${item.code} — ${item.name}` }))]} /></label>
         {data.activity && (
