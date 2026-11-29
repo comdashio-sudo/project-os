@@ -99,13 +99,15 @@ describe("Q-33: pages and links follow what the server answers", () => {
 
   it("the way back is drawn only to a page the person can open: the project manager on a field screen gets no link to the field entry or the controls page", () => {
     h.summary = summary(["project.manage", "project.pmc.read"]);
+    const backHrefs = () => Array.from(document.querySelectorAll("[data-field-back]")).map(link => link.getAttribute("href"));
     shell("/m/t1/p1");
-    expect(screen.queryByRole("link", { name: "Back" })).toBeNull();
+    // Q-75 (owner, 29-11): a way back is never missing — here the start page, still never the field entry or the controls page they cannot open
+    expect(backHrefs()).toEqual(["/"]);
     cleanup();
     shell("/projects/t1/p1/controls");
-    expect(screen.queryByRole("link", { name: "Back" })).toBeNull();
+    expect(backHrefs()).toEqual(["/"]);
     cleanup();
     shell("/projects/t1/p1/pmc");
-    expect(screen.getByRole("link", { name: "Back" })).toBeTruthy();
+    expect(backHrefs()).toEqual(["/projects/t1/p1/pmc"]);
   });
 });
