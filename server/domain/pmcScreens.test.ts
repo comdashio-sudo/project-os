@@ -248,8 +248,12 @@ describe("Q-63 (2): phase cards", () => {
     expect(phaseCards([v("PH4", 1, 0, null)])[0]).toMatchObject({ planned: null, late: false });
   });
   it("the board gives each villa its plan today from its model's items and the baseline — by hand", () => {
-    // model A: WALLS 60% at 80 (the 1 Oct point), PAINT 40% at 50 -> 0.6×80 + 0.4×50 = 68 for every villa of model A
-    expect(progressBoard(ds).units.every(u => u.plannedPercent === 68)).toBe(true);
+    // one rule with the KPI (domain/plannedToday, review D on #605): on 15 Oct 12:00, 14.5 of 31 days gone —
+    // WALLS 50 + (80 − 50) × 14.5/31 = 64.03, PAINT 0 + 50 × 14.5/31 = 23.39 -> 0.6 × 64.03 + 0.4 × 23.39 = 47.774 for every villa of model A,
+    // which is the KPI's plan today (47.7742) up to the items' rounding: the phase cards, the map and the KPI read one plan
+    const board = progressBoard(ds);
+    expect(board.units.every(u => u.plannedPercent === 47.774)).toBe(true);
+    expect(board.units[0].plannedPercent).toBeCloseTo(board.kpi.plannedToday!, 2);
     expect(progressBoard({ ...ds, baselines: new Map() }).units.every(u => u.plannedPercent === null)).toBe(true);
   });
   it("villas with no phase are one card of their own, last, so the cards add up to the project's villas", () => {

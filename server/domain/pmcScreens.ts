@@ -1,6 +1,7 @@
 // The numbers behind the PMC screens. Pure: the service loads one dataset for the
 // project and every screen is a function of it, so each figure can be checked by
 // hand against a small dataset (docs/PMC_PHASE_C_HAND_CHECKS.md).
+import { plannedToday as plannedTodayOf } from "./plannedToday";
 import { calculateUnitProgress, normalizeUnitRange, type PmcUnitActivityStatus as Status } from "./pmc";
 
 export const SCREEN_STATUSES: readonly Status[] = ["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"];
@@ -423,9 +424,11 @@ export function progressBoard(ds: PmcDataset, extras: ProgressBoardExtras = {}) 
     if (reply === "A" || reply === "B") entry.approved += 1; else if (reply === "C") entry.rejected += 1; else entry.pending += 1;
     repliesOfUnit.set(number, entry);
   }
-  // Q-63 (2), review B on #604: a villa's plan today — each item of its model at the baseline's last point up to now, by the item's weight; null when
-  // no item of the model has a baseline (unknown, never 0)
-  const plannedNowOf = (definitionId: string) => { const points = (ds.baselines.get(definitionId) ?? []).filter(p => p.at <= ds.now); return points.length ? points.reduce((a, b) => (b.at > a.at ? b : a)).percent : (ds.baselines.get(definitionId)?.length ? 0 : null); };
+  // Q-63 (2), review B on #604: a villa's plan today — each item of its model at its plan today, by the item's weight; null when no item of the model
+  // has a baseline (unknown, never 0). The item's plan today is the board's one rule (domain/plannedToday, from #605: a month's point is its end, today
+  // lies between last month's end and this month's point by the share of the month gone) — the same rule as the KPI and the villa card, so the phase
+  // cards, the map's «against plan» and the KPI never show two different plans (review D on #605, note 2).
+  const plannedNowOf = (definitionId: string) => plannedTodayOf(ds.baselines.get(definitionId) ?? [], ds.now);
   const plannedByModel = new Map<string, number | null>();
   for (const model of Array.from(new Set(ds.units.map(u => u.modelCode)))) {
     const defs = ds.definitions.filter(d => d.modelCode === model);
