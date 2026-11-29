@@ -56,6 +56,7 @@
   --map-progress-8: #0F5530; --map-progress-ink-8: #FFFFFF;
   --map-no-data:    #D6D9DE; --map-no-data-ink:    #30343B;
   --map-frame:      #EEF1F6; --map-frame-line:     #9AA3B2; --map-frame-ink: #2B3240;
+  --map-badge:      #2B3240; --map-badge-ink:      #FFFFFF;
   /* project status marks (maps, the site plan): the same states; late is the amber warning. The turquoise is never a status (it is a touch on dark only). */
   --status-todo:          var(--state-none);
   --status-progress:      var(--state-progress);
@@ -481,4 +482,12 @@ body { font-variant-numeric: lining-nums tabular-nums; }
   h1, h2, h3 { break-after: avoid; }
   a[href] { color: inherit; text-decoration: none; }
   .shadow-sm, .shadow, .shadow-md, .shadow-lg { box-shadow: none !important; }
+}
+
+/* Q-76 batch 2: «view only» prints the progress map and its key alone — everything else on the page is hidden on paper. */
+@media print {
+  body:has([data-site-map-clean]) * { visibility: hidden; }
+  [data-site-map-clean], [data-site-map-clean] * { visibility: visible; }
+  [data-site-map-clean] { position: absolute !important; inset: 0 !important; overflow: visible !important; }
+  [data-site-map-clean] [data-print-hide] { display: none !important; }
 }
