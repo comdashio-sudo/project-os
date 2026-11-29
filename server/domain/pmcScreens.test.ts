@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activitiesMatrix, approvals, filterDataset, freshnessOf, inspections, latestUpdates, pendingAtVerifier, periodReport, programme, phaseCards, progressBoard, siteMap, stagesView, unitCard, zones, type PmcDataset } from "./pmcScreens";
+import { activitiesMatrix, approvals, filterDataset, freshnessOf, inspections, latestUpdates, pendingAtVerifier, periodReport, programme, monthWorks, phaseCards, progressBoard, siteMap, stagesView, unitCard, zones, type PmcDataset } from "./pmcScreens";
 
 // The dataset and every expected number below are worked by hand in
 // docs/PMC_PHASE_C_HAND_CHECKS.md. Four units of one model (WALLS 60, PAINT 40).
@@ -221,5 +221,27 @@ describe("Q-63 (2): phase cards", () => {
     const cards = phaseCards([villa(null, 1, 10), villa("PH1", 1, 20), villa(null, 1, 30)]);
     expect(cards.map(c => c.phase)).toEqual(["PH1", null]);
     expect(cards.reduce((sum, c) => sum + c.villas, 0)).toBe(3);
+  });
+});
+
+describe("Q-63 (2): this month's works and the S-curve", () => {
+  it("one row per item the plan puts in October or the site moved in October — by hand", () => {
+    // WALLS: 3 of 4 villas complete = 75; plan 80 at the end of October (the 1 Oct point), 50 at its start: 30 this month; 3 completed in October; behind
+    // PAINT: 2 of 4 = 50; plan 50 at the end of October, nothing before: 50 this month; 1 completed in October (the other in September); not behind
+    expect(monthWorks(ds)).toEqual([
+      { code: "PAINT", name: "Paint", villas: 4, actual: 50, planned: 50, plannedInMonth: 50, completedThisMonth: 1, behind: false },
+      { code: "WALLS", name: "Walls", villas: 4, actual: 75, planned: 80, plannedInMonth: 30, completedThisMonth: 3, behind: true },
+    ]);
+  });
+  it("NEGATIVE: an item with no baseline has no plan (null), never 0, and is never «behind»; listed only when the site moved it this month", () => {
+    const rows = monthWorks({ ...ds, baselines: new Map() });
+    expect(rows.map(r => [r.code, r.planned, r.plannedInMonth, r.behind])).toEqual([["PAINT", null, null, false], ["WALLS", null, null, false]]);
+    expect(monthWorks({ ...ds, baselines: new Map(), history: [] })).toEqual([]);
+  });
+  it("the board carries the S-curve: the programme's months, planned against actual", () => {
+    const board = progressBoard(ds);
+    expect(board.curve.length).toBeGreaterThan(0);
+    expect(board.curve.at(-1)).toMatchObject({ month: expect.stringMatching(/^\d{4}-\d{2}-01$/) });
+    expect(board.curve.find(m => m.month === "2026-10-01")).toMatchObject({ planned: 68 });
   });
 });

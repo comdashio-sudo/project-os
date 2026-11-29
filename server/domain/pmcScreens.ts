@@ -431,8 +431,45 @@ export function progressBoard(ds: PmcDataset) {
     },
     counts: { villas: units.length, done: known.filter(u => (u.progressPercent ?? 0) >= 100).length, inProgress: known.filter(u => (u.progressPercent ?? 0) > 0 && (u.progressPercent ?? 0) < 100).length, notStarted: known.filter(u => u.progressPercent === 0).length, unknown: units.length - known.length },
     phases: phaseCards(units),
+    // Q-63 (2): the S-curve — screen 10's months, planned (baseline) against actual, cumulative; and this month's works per item
+    curve: plan.months.map(m => ({ month: m.month, planned: m.planned, actual: m.actual })),
+    monthWorks: monthWorks(ds),
     units,
   };
+}
+
+/**
+ * Q-63 (2): this month's works, one row per item (activity) that the plan puts in this month or that the site moved this month.
+ *   planned: where the baseline puts the item at the month's end; plannedInMonth: that minus where it stood at the month's start (the month's share).
+ *   actual: the share of the item's villas complete now (as screen 11); completedThisMonth: villas the site marked complete this month.
+ *   An item with no baseline has planned null («—»), never 0; it is listed only when the site moved it this month.
+ */
+export function monthWorks(ds: PmcDataset) {
+  const monthStart = monthStartOf(ds.now);
+  const monthEnd = new Date(Date.UTC(ds.now.getUTCFullYear(), ds.now.getUTCMonth() + 1, 1));
+  const counts = new Map<string, { definition: PmcDefinition; included: number; complete: number }>();
+  for (const { definition, status } of grid(ds)) {
+    const c = counts.get(definition.id) ?? { definition, included: 0, complete: 0 };
+    c.included += 1;
+    if (status === "COMPLETE") c.complete += 1;
+    counts.set(definition.id, c);
+  }
+  const completedNow = new Map<string, Set<string>>();
+  for (const h of ds.history) if (h.to === "COMPLETE" && h.at >= monthStart && h.at < monthEnd) completedNow.set(h.definitionId, (completedNow.get(h.definitionId) ?? new Set()).add(h.unitId));
+  const lastBefore = (definitionId: string, before: Date) => { const points = (ds.baselines.get(definitionId) ?? []).filter(p => p.at < before); return points.length ? points.reduce((a, b) => (b.at > a.at ? b : a)).percent : null; };
+  const rows = Array.from(counts.values()).map(({ definition, included, complete }) => {
+    const hasPlan = (ds.baselines.get(definition.id) ?? []).length > 0;
+    const planned = hasPlan ? (lastBefore(definition.id, monthEnd) ?? 0) : null;
+    const plannedStart = hasPlan ? (lastBefore(definition.id, monthStart) ?? 0) : null;
+    const actual = included === 0 ? 0 : r2((complete / included) * 100);
+    return {
+      code: definition.code, name: definition.name, villas: included, actual,
+      planned, plannedInMonth: planned === null || plannedStart === null ? null : r2(planned - plannedStart),
+      completedThisMonth: completedNow.get(definition.id)?.size ?? 0,
+      behind: planned !== null && actual < planned - 0.0001,
+    };
+  });
+  return rows.filter(r => (r.plannedInMonth ?? 0) > 0 || r.completedThisMonth > 0).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
 }
 
 /**

@@ -12,7 +12,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressBoard: { useQuery: () => h
 import { ProgressBoard } from "./ProgressBoard";
 afterEach(() => cleanup());
 const villa = (n: number, progress: number | null) => ({ unitNumber: n, zoneCode: "Z1", blockCode: n <= 2 ? "B1" : "B2", modelCode: "A", hasGeometry: false, progressPercent: progress, thisMonthPercent: progress === null ? null : 5 });
-const data = (overrides: Record<string, unknown> = {}) => ({ hasBaseline: true, kpi: { actual: 42.5, plannedToday: 50, variance: -7.5, spi: 0.85, monthTarget: 55, perWeekNeeded: 4.17, thisMonth: 6 }, counts: { villas: 4, done: 1, inProgress: 2, notStarted: 1, unknown: 0 }, units: [villa(1, 100), villa(2, 40), villa(3, 30), villa(4, 0)], phases: [], ...overrides });
+const data = (overrides: Record<string, unknown> = {}) => ({ hasBaseline: true, kpi: { actual: 42.5, plannedToday: 50, variance: -7.5, spi: 0.85, monthTarget: 55, perWeekNeeded: 4.17, thisMonth: 6 }, counts: { villas: 4, done: 1, inProgress: 2, notStarted: 1, unknown: 0 }, units: [villa(1, 100), villa(2, 40), villa(3, 30), villa(4, 0)], phases: [], curve: [], monthWorks: [], ...overrides });
 
 describe("ProgressBoard", () => {
   it("the KPI bar: actual, planned to date, a negative variance in the warning colour, SPI, the month's target and the weekly pace", () => {

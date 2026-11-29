@@ -9,6 +9,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { formatNumber, formatPercent } from "@/components/ds/format";
 import { ErrorState, LoadingState } from "@/components/ScreenStates";
+import { ProgressCurve } from "@/components/pmc/ProgressCurve";
 import { bandOf, cellAt, schematicLayout, type ColourMode, type Layout } from "@/lib/progressBoardLayout";
 
 const text = {
@@ -106,6 +107,8 @@ export function ProgressBoard({ tenantId, projectId }: { tenantId: string; proje
         </div>
         <ul className="flex flex-wrap gap-3 text-xs" data-board-legend="">{Object.entries(legend).map(([band, label]) => <li key={band} className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm" style={{ background: `var(${BAND_TOKEN[band] ?? "--muted"})` }} />{label}</li>)}</ul>
       </>}
+      {/* Q-63 (2): the S-curve and this month's works, under the map */}
+      <ProgressCurve curve={data.curve} works={data.monthWorks} hasBaseline={data.hasBaseline} />
     </section>
   );
 }
