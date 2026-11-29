@@ -18,7 +18,7 @@ const text = {
   ar: {
     title: "خريطة الإنجاز", hint: "كل فيلا بلون نسبة إنجازها، وكل بلوك في إطاره. المس فيلا لتفاصيلها.", block: (code: string, count: number) => `${blockName("ar", code)} · ${count} فيلا`,
     villa: "فيلا", model: "النموذج", progress: "الإنجاز", noData: "لا بيانات", classes: { notStarted: "لم تبدأ", inProgress: "قيد التنفيذ", complete: "مكتملة", noData: "لا بيانات" } as Record<ProgressClass, string>,
-    total: (villas: number, overall: number | null) => `${villas} فيلا · الإنجاز الكلي ${overall === null ? "—" : `${overall}%`}`, key: "مفتاح الألوان", scale: "تدرج الإنجاز",
+    total: (villas: number, overall: number | null) => `${villas} فيلا · الإنجاز الكلي ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "مفتاح الألوان", scale: "تدرج الإنجاز",
     png: "تصدير صورة PNG", chosen: (number: string, block: string, model: string, percent: string) => `فيلا ${number} · ${block} · النموذج ${model} · الإنجاز ${percent}`, map: "خريطة إنجاز الفلل",
   },
   en: {
@@ -30,15 +30,19 @@ const text = {
   ur: {
     title: "پیش رفت کا نقشہ", hint: "ہر ولا اپنی پیش رفت کے رنگ میں، ہر بلاک اپنے فریم میں۔ تفصیل کے لیے ولا کو چھوئیں۔", block: (code: string, count: number) => `${blockName("ur", code)} · ${count} ولاز`,
     villa: "ولا", model: "ماڈل", progress: "پیش رفت", noData: "کوئی ڈیٹا نہیں", classes: { notStarted: "شروع نہیں", inProgress: "جاری", complete: "مکمل", noData: "کوئی ڈیٹا نہیں" } as Record<ProgressClass, string>,
-    total: (villas: number, overall: number | null) => `${villas} ولاز · مجموعی پیش رفت ${overall === null ? "—" : `${overall}%`}`, key: "رنگوں کی کلید", scale: "پیش رفت کا درجہ",
+    total: (villas: number, overall: number | null) => `${villas} ولاز · مجموعی پیش رفت ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "رنگوں کی کلید", scale: "پیش رفت کا درجہ",
     png: "PNG تصویر برآمد کریں", chosen: (number: string, block: string, model: string, percent: string) => `ولا ${number} · ${block} · ماڈل ${model} · پیش رفت ${percent}`, map: "ولاز کی پیش رفت کا نقشہ",
   },
 };
 
+/** Bidi isolation inside one string (an SVG text has no <bdi>): a block code or a figure keeps its own direction inside Arabic or Urdu. */
+const isolate = (value: string) => `\u2068${value}\u2069`;
+const ltr = (value: string) => `\u2066${value}\u2069`;
+
 /** A code that already says it is a block («BLK 33», «Block 7», «بلوك 3») is shown as it is, otherwise «Block N» in the page's language (as Q-62). */
 function blockName(language: Language, code: string) {
-  if (/^(?:blk|block|بلوك|بلاک)(?:\s|-|\d|$)/i.test(code.trim())) return code;
-  return pickLanguage(language, { ar: `بلوك ${code}`, en: `Block ${code}`, ur: `بلاک ${code}` });
+  if (/^(?:blk|block|بلوك|بلاک)(?:\s|-|\d|$)/i.test(code.trim())) return isolate(code);
+  return pickLanguage(language, { ar: `بلوك ${isolate(code)}`, en: `Block ${code}`, ur: `بلاک ${isolate(code)}` });
 }
 
 const fillOf = (villa: SiteVilla) => { const step = progressStep(villa.percent); return step === null ? NO_DATA_FILL : PROGRESS_FILL[step]; };
@@ -74,7 +78,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   const [chosen, setChosen] = useState<string | null>(null);
   if (!bounds || !villas.length) return null;
   const pixelsPerUnit = width / bounds.width;
-  const percentText = (villa: SiteVilla) => (villa.percent === null ? t.noData : `${villa.percent}%`);
+  const percentText = (villa: SiteVilla) => (villa.percent === null ? t.noData : language === "en" ? `${villa.percent}%` : ltr(`${villa.percent}%`));
   const describe = (villa: SiteVilla) => t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa));
   const picked = villas.find(villa => villa.polygonId === chosen) ?? null;
   const labelSize = size * 0.55;

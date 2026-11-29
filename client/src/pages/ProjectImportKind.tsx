@@ -13,6 +13,7 @@ import { ProjectOperationalImports } from "./ProjectOperationalImports";
 import { ProjectReferenceLists } from "./ProjectReferenceLists";
 import { ProjectMasterPlan } from "./ProjectMasterPlan";
 import { MasterPlanDrawing } from "@/components/MasterPlanDrawing";
+import { MasterPlanSiteMap } from "@/components/MasterPlanSiteMap";
 import { SectionErrorBoundary } from "@/components/SectionResilience";
 
 type Text = { ar: string; en: string; ur: string };
@@ -38,7 +39,7 @@ export default function ProjectImportKind() {
       <PageTitle eyebrow={<Link href={`/projects/${tenantId}/${projectId}/import`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">{pickLanguage(language, back)}</Link>}
         title={known ? pickLanguage(language, IMPORT_KIND_TITLES[known]) : pickLanguage(language, PAGE_NAMES.imports)} />
       {/* each screen in its own boundary: a failure in one (the drawing, the plan board) never takes the page down (G-100) */}
-      {known ? (known === "master-plan" ? [MasterPlanDrawing, ProjectMasterPlan] : [...(known === "programme" ? [P6ImportCard] : []), { programme: ProjectImports, operational: ProjectOperationalImports, reference: ProjectReferenceLists }[known]]).map((Screen, index) => (
+      {known ? (known === "master-plan" ? [MasterPlanSiteMap, MasterPlanDrawing, ProjectMasterPlan] : [...(known === "programme" ? [P6ImportCard] : []), { programme: ProjectImports, operational: ProjectOperationalImports, reference: ProjectReferenceLists }[known]]).map((Screen, index) => (
         <SectionErrorBoundary key={index} title={pickLanguage(language, IMPORT_KIND_TITLES[known])} isArabic={isArabic}><Screen {...scope} /></SectionErrorBoundary>
       )) : null}
       {!known ? <p className="text-sm text-muted-foreground">{pickLanguage(language, back)}</p> : null}

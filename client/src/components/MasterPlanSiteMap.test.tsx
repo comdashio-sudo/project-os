@@ -51,7 +51,7 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     render(<MasterPlanSiteMapView villas={villas} language="ar" fallbackWidth={390} />);
     expect(document.querySelectorAll("[data-villa-number]")).toHaveLength(0);
     expect(document.querySelector('[data-villa="1001"] title')!.textContent).toContain("فيلا 1001");
-    expect(document.querySelector('[data-block-label="1"]')!.textContent).toBe("بلوك 1 · 22 فيلا");
+    expect(document.querySelector('[data-block-label="1"]')!.textContent).toBe("بلوك \u20681\u2069 · 22 فيلا"); // the code isolated: «BLK 01» keeps its order in Arabic
     cleanup();
     const { container } = render(<MasterPlanSiteMapView villas={[]} language="en" />);
     expect(container.innerHTML).toBe("");
