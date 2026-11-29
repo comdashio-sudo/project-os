@@ -10,9 +10,9 @@
 import type { DxfDrawing, DxfPolygon } from "./dxfReader";
 
 export type StructUnit = { id: string; code: string; blockCode: string | null };
-export type ShapeGroup = { id: string; polygonIds: string[]; rows: string[][] };
+export type ShapeGroup = { id: string; polygonIds: string[]; rows: string[][]; /** the group's centre and size, in drawing units (the order the blocks are laid out in is read from them) */ cx: number; cy: number; width: number; height: number };
 export type Verdict =
-  | { state: "ready"; blockCode: string; chosen: boolean }
+  | { state: "ready"; blockCode: string; chosen: boolean; /** found from the order the blocks are laid out in, not from a count alone */ inferred?: boolean }
   | { state: "choose"; candidates: string[] }
   | { state: "refused"; reason: "no_block_of_this_size" | "rows_uneven" | "no_block_field" | "numbers_missing" };
 export type Flips = { mirror: boolean; swapRows: boolean };
@@ -68,11 +68,14 @@ export function groupShapes(drawing: DxfDrawing): { groups: ShapeGroup[]; setAsi
   kept.forEach((box, i) => { const root = find(i); (byRoot.get(root) ?? byRoot.set(root, []).get(root)!).push(box); });
   const groups = Array.from(byRoot.values())
     .sort((a, b) => Math.max(...b.map(box => box.cy)) - Math.max(...a.map(box => box.cy)) || Math.min(...a.map(box => box.cx)) - Math.min(...b.map(box => box.cx)))
-    .map((members, index): ShapeGroup => ({ id: `G${index + 1}`, polygonIds: members.map(box => box.id), rows: rowsOf(members) }));
+    .map((members, index): ShapeGroup => {
+      const minX = Math.min(...members.map(box => box.minX)); const maxX = Math.max(...members.map(box => box.maxX)); const minY = Math.min(...members.map(box => box.minY)); const maxY = Math.max(...members.map(box => box.maxY));
+      return { id: `G${index + 1}`, polygonIds: members.map(box => box.id), rows: rowsOf(members), cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, width: maxX - minX, height: maxY - minY };
+    });
   return { groups, setAside };
 }
 
-type Block = { code: string; unitIds: string[] };
+type Block = { code: string; unitIds: string[]; firstNumber: number };
 /** The project's blocks, each with its villas in ascending number; a block with a missing or repeated number is left out (named by `numbersMissing`). */
 export function blocksOf(units: StructUnit[]): { blocks: Block[]; numbersMissing: string[]; hasBlockField: boolean } {
   const byBlock = new Map<string, Array<{ id: string; n: number | null }>>();
@@ -81,9 +84,50 @@ export function blocksOf(units: StructUnit[]): { blocks: Block[]; numbersMissing
   for (const [code, list] of Array.from(byBlock.entries())) {
     const numbers = list.map(entry => entry.n);
     if (numbers.some(n => n === null) || new Set(numbers).size !== numbers.length) { numbersMissing.push(code); continue; }
-    blocks.push({ code, unitIds: [...list].sort((a, b) => a.n! - b.n!).map(entry => entry.id) });
+    const sortedList = [...list].sort((a, b) => a.n! - b.n!);
+    blocks.push({ code, unitIds: sortedList.map(entry => entry.id), firstNumber: sortedList[0]!.n! });
   }
   return { blocks: blocks.sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true })), numbersMissing, hasBlockField: byBlock.size > 0 };
+}
+
+/**
+ * Q-74 part 1, learning the order: project blocks are numbered in the order they were laid out (block 1 holds villas 1…n1, block 2 the next n2…). Read the
+ * groups in each plausible scan — bands left to right or right to left, top down or bottom up, straight or snake, rows of blocks or columns of blocks (16 ways) —
+ * and keep a scan only if the sizes of the groups, in that order, are exactly the sizes of the project's blocks in their number order. A person's choice of block
+ * for a group (an anchor) removes the scans that disagree with it. A group is then given its block only where every scan left standing agrees.
+ */
+function scanOrders(groups: ShapeGroup[]): ShapeGroup[][] {
+  const orders: ShapeGroup[][] = []; const seen = new Set<string>();
+  for (const byColumn of [false, true]) {
+    const band = (group: ShapeGroup) => (byColumn ? group.cx : group.cy);
+    const along = (group: ShapeGroup) => (byColumn ? group.cy : group.cx);
+    const tolerance = median(groups.map(group => (byColumn ? group.width : group.height))) * 0.6;
+    const sorted = [...groups].sort((a, b) => band(a) - band(b));
+    const bands: ShapeGroup[][] = [];
+    for (const group of sorted) { const last = bands[bands.length - 1]; if (last && Math.abs(band(last[0]!) - band(group)) <= tolerance) last.push(group); else bands.push([group]); }
+    for (const bandsDescending of [false, true]) for (const firstAscending of [true, false]) for (const snake of [false, true]) {
+      const ordered = bandsDescending ? [...bands].reverse() : bands;
+      const list = ordered.flatMap((members, index) => { const ascending = snake && index % 2 === 1 ? !firstAscending : firstAscending; return [...members].sort((a, b) => (ascending ? along(a) - along(b) : along(b) - along(a))); });
+      const key = list.map(group => group.id).join(",");
+      if (!seen.has(key)) { seen.add(key); orders.push(list); }
+    }
+  }
+  return orders;
+}
+
+function inferBlocksByOrder(groups: ShapeGroup[], blocks: Block[], chosen: Record<string, string>): Record<string, string> {
+  if (groups.length < 2 || groups.length !== blocks.length) return {};
+  const unitsOf = new Map(blocks.map(block => [block.code, block.unitIds.length]));
+  const byFirstVilla = [...blocks].sort((a, b) => a.firstNumber - b.firstNumber);
+  const standing = scanOrders(groups).filter(order => order.every((group, i) => group.polygonIds.length === byFirstVilla[i]!.unitIds.length && unitsOf.has(byFirstVilla[i]!.code))
+    && Object.entries(chosen).every(([groupId, code]) => { const at = order.findIndex(group => group.id === groupId); return at < 0 || byFirstVilla[at]!.code === code; }));
+  if (!standing.length) return {};
+  const out: Record<string, string> = {};
+  for (const group of groups) {
+    const codes = new Set(standing.map(order => byFirstVilla[order.findIndex(entry => entry.id === group.id)]!.code));
+    if (codes.size === 1) out[group.id] = Array.from(codes)[0]!;
+  }
+  return out;
 }
 
 const evenRows = (group: ShapeGroup) => group.rows.length > 0 && group.rows.every(row => row.length === group.rows[0]!.length);
@@ -96,6 +140,7 @@ export function matchGroups(groups: ShapeGroup[], units: StructUnit[], chosen: R
   const { blocks, numbersMissing, hasBlockField } = blocksOf(units);
   const verdicts: Record<string, Verdict> = {};
   const taken = new Set(Object.values(chosen));
+  const inferred = hasBlockField ? inferBlocksByOrder(groups, blocks, chosen) : {};
   for (const group of groups) {
     const size = group.polygonIds.length;
     if (!hasBlockField) { verdicts[group.id] = { state: "refused", reason: "no_block_field" }; continue; }
@@ -108,6 +153,7 @@ export function matchGroups(groups: ShapeGroup[], units: StructUnit[], chosen: R
     }
     if (!sameSize.length) { verdicts[group.id] = { state: "refused", reason: numbersMissing.length ? "numbers_missing" : "no_block_of_this_size" }; continue; }
     if (!evenRows(group)) { verdicts[group.id] = { state: "refused", reason: "rows_uneven" }; continue; }
+    if (inferred[group.id]) { verdicts[group.id] = { state: "ready", blockCode: inferred[group.id]!, chosen: false, inferred: true }; continue; }
     const groupsOfSize = groups.filter(entry => entry.polygonIds.length === size).length;
     if (sameSize.length === 1 && groupsOfSize === 1 && !taken.has(sameSize[0]!.code)) verdicts[group.id] = { state: "ready", blockCode: sameSize[0]!.code, chosen: false };
     else verdicts[group.id] = { state: "choose", candidates: sameSize.filter(block => !taken.has(block.code)).map(block => block.code) };

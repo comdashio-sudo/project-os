@@ -34,10 +34,10 @@ const BLOCKS = [{ code: "BLK 01", size: 4 }, { code: "BLK 02", size: 6 }, { code
 function setup() {
   const villas: Villa[] = []; const polygons: Array<{ id: string; layer: string; points: Array<{ x: number; y: number }>; source: "lwpolyline" }> = [];
   const sq = (id: string, x: number, y: number) => ({ id, layer: "PDF", points: [{ x, y }, { x: x + 10, y }, { x: x + 10, y: y + 10 }, { x, y: y + 10 }], source: "lwpolyline" as const });
-  let next = 1; let shape = 0;
+  let next = 1; let shape = 0; // blocks are drawn in the order 6, 4, 6 (slots [1, 0, 2]), not the project order 4, 6, 6
   BLOCKS.forEach((block, b) => {
     for (let i = 0; i < block.size; i += 1) villas.push({ id: `v${next + i}`, masterPlanVersionId: "v1", code: String(next + i), name: String(next + i), entityType: "unit", status: "not_started", progressPercent: "0", blockCode: block.code, modelCode: "A" });
-    for (let k = 0; k < block.size / 2; k += 1) { polygons.push(sq(`s${shape++}`, b * 200 + k * 11, 11)); polygons.push(sq(`s${shape++}`, b * 200 + k * 11, 0)); }
+    for (let k = 0; k < block.size / 2; k += 1) { polygons.push(sq(`s${shape++}`, [1, 0, 2][b]! * 200 + k * 11, 11)); polygons.push(sq(`s${shape++}`, [1, 0, 2][b]! * 200 + k * 11, 0)); }
     next += block.size;
   });
   polygons.push({ id: "frame", layer: "PDF", points: [{ x: -50, y: -50 }, { x: 900, y: -50 }, { x: 900, y: 300 }, { x: -50, y: 300 }], source: "lwpolyline" });
