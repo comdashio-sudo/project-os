@@ -100,8 +100,8 @@ export function MasterPlanColourPanel(props: {
 /** The coloured drawing as a PNG: the SVG with its fills resolved to real colours (a canvas does not read CSS variables); a picture from another origin is left out. */
 export async function exportDrawingPng(svg: SVGSVGElement, fileName: string): Promise<void> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
-  const originals = Array.from(svg.querySelectorAll("polygon, polyline, line, circle, text"));
-  Array.from(clone.querySelectorAll("polygon, polyline, line, circle, text")).forEach((node, index) => {
+  const originals = Array.from(svg.querySelectorAll("polygon, polyline, line, circle, rect, text"));
+  Array.from(clone.querySelectorAll("polygon, polyline, line, circle, rect, text")).forEach((node, index) => {
     const style = getComputedStyle(originals[index]!);
     node.setAttribute("fill", style.fill); node.setAttribute("stroke", style.stroke);
   });

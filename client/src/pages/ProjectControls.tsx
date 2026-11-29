@@ -42,6 +42,7 @@ import { ProjectReferenceLists as ProjectReferenceListsContent } from "./Project
 import { ProjectDataExport as ProjectDataExportContent } from "./ProjectDataExport";
 import { ProjectMasterPlan as ProjectMasterPlanContent } from "./ProjectMasterPlan";
 import { MasterPlanDrawing as MasterPlanDrawingContent } from "@/components/MasterPlanDrawing";
+import { MasterPlanSiteMap as MasterPlanSiteMapContent } from "@/components/MasterPlanSiteMap";
 import { PlanningControlCenter } from "@/components/PlanningControlCenter";
 import { VillaPlannedCurve } from "@/components/VillaPlannedCurve";
 import { BudgetTreeSection } from "@/components/BudgetTreeSection";
@@ -97,6 +98,7 @@ const ProjectReferenceLists = withProjectSectionBoundary(ProjectReferenceListsCo
 const ProjectDataExport = withProjectSectionBoundary(ProjectDataExportContent, { ar: "تصدير البيانات", en: "Data exports", ur: "ڈیٹا ایکسپورٹس" });
 const ProjectMasterPlan = withProjectSectionBoundary(ProjectMasterPlanContent, { ar: "الخطة الرئيسية", en: "Master plan", ur: "ماسٹر پلان" });
 const MasterPlanDrawing = withProjectSectionBoundary(MasterPlanDrawingContent, { ar: "الماستر بلان", en: "Interactive drawing", ur: "انٹرایکٹو ڈرائنگ" });
+const MasterPlanSiteMap = withProjectSectionBoundary(MasterPlanSiteMapContent, { ar: "خريطة الإنجاز", en: "Progress map", ur: "پیش رفت کا نقشہ" });
 const ProjectAdvisor = withProjectSectionBoundary(ProjectAdvisorContent, { ar: "المستشار", en: "Project advisor", ur: "پروجیکٹ ایڈوائزر" });
 const ProjectNotifications = withProjectSectionBoundary(ProjectNotificationsContent, { ar: "إشعارات المشروع", en: "Project notifications", ur: "پروجیکٹ اطلاعات" });
 
@@ -409,7 +411,7 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
               <section className="rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border"><SectionHeading icon={Activity} title={t.cost} /><WriteGate permission={"project.cost.enter"} projectId={projectId} reason={{ ar: "لا تملك صلاحية تسجيل التكلفة الفعلية، فالشاشة للعرض فقط.", en: "You do not have permission to record actual cost; this view is read-only for you.", ur: "آپ کو اصل لاگت درج کرنے کی اجازت نہیں ہے؛ یہ اسکرین آپ کے لیے صرف دیکھنے کے لیے ہے۔" }}><CheckedForm className="mt-5 space-y-3" onSubmit={event => { event.preventDefault(); createCost.mutate({ tenantId, projectId, ...(cost.wbsItemId === "project" ? {} : { wbsItemId: cost.wbsItemId }), amount: Number(cost.amount), incurredAt: new Date(`${cost.incurredAt}T00:00:00.000Z`) }); setCost({ wbsItemId: "project", amount: "", incurredAt: today }); }}><WbsSelect value={cost.wbsItemId} onChange={wbsItemId => setCost({ ...cost, wbsItemId })} label={t.link} projectLabel={t.projectLevel} items={data.wbs} /><Input aria-label={t.amount} placeholder={t.amount} type="number" min="0.01" step="0.01" value={cost.amount} onChange={event => setCost({ ...cost, amount: event.target.value })} required /><Input aria-label={t.date} type="date" value={cost.incurredAt} onChange={event => setCost({ ...cost, incurredAt: event.target.value })} required /><Button className="w-full" disabled={disabled}>{createCost.isPending ? t.submitting : t.addCost}</Button></CheckedForm></WriteGate></section>
             </div>
           </OperationsGroup>
-          <OperationsGroup id="manager-assurance" level="planning" title={t.planningAndData}><ProjectReferenceLists tenantId={tenantId} projectId={projectId} /><ProjectImports tenantId={tenantId} projectId={projectId} /><ProjectOperationalImports tenantId={tenantId} projectId={projectId} /><ProjectDataExport tenantId={tenantId} projectId={projectId} /><ProjectMasterPlan tenantId={tenantId} projectId={projectId} /><MasterPlanDrawing tenantId={tenantId} projectId={projectId} /></OperationsGroup>
+          <OperationsGroup id="manager-assurance" level="planning" title={t.planningAndData}><ProjectReferenceLists tenantId={tenantId} projectId={projectId} /><ProjectImports tenantId={tenantId} projectId={projectId} /><ProjectOperationalImports tenantId={tenantId} projectId={projectId} /><ProjectDataExport tenantId={tenantId} projectId={projectId} /><ProjectMasterPlan tenantId={tenantId} projectId={projectId} /><MasterPlanDrawing tenantId={tenantId} projectId={projectId} /><MasterPlanSiteMap tenantId={tenantId} projectId={projectId} /></OperationsGroup>
           </LevelSection>
           </SectionErrorBoundary>
 

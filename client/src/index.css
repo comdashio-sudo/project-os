@@ -43,6 +43,19 @@
   --state-none-foreground:     #0C1023;
   --state-stopped:             #C2412D;
   --state-stopped-foreground:  #FFFFFF;
+  /* Q-76 (adviser's row 78, 29-11): the master-plan progress map — nine greens, light to dark, each with a text colour at ≥ 4.5:1 (masterPlanSiteMap.test),
+     «no data» a neutral grey apart from the lightest green, and the block frames. The map's own scale: the six state colours above keep their meaning. */
+  --map-progress-0: #F1F8F3; --map-progress-ink-0: #14301F;
+  --map-progress-1: #D9EFE0; --map-progress-ink-1: #14301F;
+  --map-progress-2: #BFE4CB; --map-progress-ink-2: #14301F;
+  --map-progress-3: #9DD5AE; --map-progress-ink-3: #14301F;
+  --map-progress-4: #74C08C; --map-progress-ink-4: #14301F;
+  --map-progress-5: #4EA56C; --map-progress-ink-5: #14301F;
+  --map-progress-6: #2A7D4B; --map-progress-ink-6: #FFFFFF;
+  --map-progress-7: #1D6F40; --map-progress-ink-7: #FFFFFF;
+  --map-progress-8: #0F5530; --map-progress-ink-8: #FFFFFF;
+  --map-no-data:    #D6D9DE; --map-no-data-ink:    #30343B;
+  --map-frame:      #EEF1F6; --map-frame-line:     #9AA3B2; --map-frame-ink: #2B3240;
   /* project status marks (maps, the site plan): the same states; late is the amber warning. The turquoise is never a status (it is a touch on dark only). */
   --status-todo:          var(--state-none);
   --status-progress:      var(--state-progress);
