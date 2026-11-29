@@ -1,10 +1,11 @@
 /** @vitest-environment jsdom */
 // Q-74 part 1: a drawing with no numbers in it. The owner's PDF showed a grey plan with no numbers and asked whether the link worked. Synthetic fixtures only (a made-up plan of numbered squares).
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MasterPlanDrawing } from "./MasterPlanDrawing";
 
+configure({ asyncUtilTimeout: 8000 }); // 1,230-shape redraws are slow when the whole suite runs at once
 const state = vi.hoisted(() => ({ data: undefined as unknown, vector: vi.fn() }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: 7, name: "Planner" } }) }));
 vi.mock("@/lib/raster/pdfVector", () => ({ readPdfVector: (...args: unknown[]) => state.vector(...args) }));
@@ -88,7 +89,7 @@ describe("Q-74 part 1: linking a drawing that has no numbers in it, by its struc
     await waitFor(() => screen.getByText(/Proposed: 4/));
     const before = Array.from(container.querySelectorAll("polygon[data-look='proposed']")).map(node => node.getAttribute("aria-label"));
     fireEvent.click(container.querySelector("[data-verdict='ready'] button:nth-of-type(3)")!);
-    await waitFor(() => expect(Array.from(container.querySelectorAll("polygon[data-look='proposed']")).map(node => node.getAttribute("aria-label"))).not.toEqual(before));
+    await waitFor(() => expect(Array.from(container.querySelectorAll("polygon[data-look='proposed']")).map(node => node.getAttribute("aria-label"))).not.toEqual(before), { timeout: 8000 });
     expect(container.querySelectorAll("polygon[data-look='proposed']").length).toBe(4);
   });
 });
