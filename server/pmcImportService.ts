@@ -4,7 +4,6 @@
 // re-checks them against the project as it is now, and applies the plan in one
 // transaction. Re-importing a file the project already holds changes nothing.
 import { cellsWithoutAcceptedInspection, loadTenantPolicy, ncrAcceptanceVerdict } from "./qualityGate";
-import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { refreshStatisticsAfterBulkLoad } from "./bulkLoadStats";
 import { TRPCError } from "@trpc/server";
@@ -94,10 +93,7 @@ function decode(base64: string) {
   return { bytes, fileHash: createHash("sha256").update(bytes).digest("hex") };
 }
 
-// Q-66 (grid): the review grid needs every reason, not the first MAX_REPORTED_ERRORS the stored report keeps — collected for the read that asks for them
-const fullErrors = new AsyncLocalStorage<PmcImportError[][]>();
-const report = (kind: PmcImportKind, fileHash: string, totalRows: number, errors: PmcImportError[], counts: PmcImportCounts, details: Record<string, unknown> = {}): PmcImportReport => {
-  fullErrors.getStore()?.push(errors);
+const reportOf = (kind: PmcImportKind, fileHash: string, totalRows: number, errors: PmcImportError[], counts: PmcImportCounts, details: Record<string, unknown> = {}): PmcImportReport => {
   return { kind, fileHash, totalRows, errorCount: errors.length, errors: errors.slice(0, MAX_REPORTED_ERRORS), counts, details, canConfirm: errors.length === 0 && counts.create + counts.update > 0 };
 };
 
@@ -153,7 +149,7 @@ async function prepare(db: Db, input: Scope & { kind: PmcImportKind; format: "xl
   const none: PmcImportCounts = { create: 0, update: 0, unchanged: 0 };
   // Q-31 (P0-02): the report says which column each field was read from (and whether a person chose it), so the screen can show it and offer to change it
   const columns = { ...(parsed.columns ? { columns: parsed.columns } : {}), ...(remembered ? { rememberedMapping: { name: remembered.name, fields: Object.keys(remembered.map).filter(key => key !== "__others__") } } : {}) };
-  if (parsed.errors.length) return { report: report(input.kind, fileHash, 0, parsed.errors, none, columns), apply: null };
+  if (parsed.errors.length) return { report: reportOf(input.kind, fileHash, 0, parsed.errors, none, columns), apply: null };
   const prepared = await prepareRows(db, input, parsed, fileHash);
   // what the reader did quietly is said in the report too: totals lines skipped, sections filled down (Q-31 review of #370, Q-47)
   // Q-48: and the columns no field reads, with a few of their values, so a person sees each was seen and left aside
@@ -164,7 +160,12 @@ async function prepare(db: Db, input: Scope & { kind: PmcImportKind; format: "xl
 }
 
 /** The checks and the plan for rows that are already read (a file's rows, or the rows a unit-completion matrix was turned into). `db` may be a transaction: later kinds then see what earlier ones wrote. */
-export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; totalTolerance?: number }, parsed: ParsedFile, fileHash: string): Promise<Prepared> {
+export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; totalTolerance?: number;
+  /** Q-66 (grid; review of #590, B): the review grid needs every reason, not the first MAX_REPORTED_ERRORS the stored report keeps. The caller that wants them
+   *  passes its own list (an explicit sink, not a store carried across awaits); each report made here adds its full list of reasons to it. */
+  errorsSink?: PmcImportError[][] }, parsed: ParsedFile, fileHash: string): Promise<Prepared> {
+  // every report of this preparation also hands its whole list of reasons to the caller's sink
+  const report = (...args: Parameters<typeof reportOf>) => { input.errorsSink?.push(args[3]); return reportOf(...args); };
   const total = parsed.rows.length;
   const scope = input;
 
@@ -441,7 +442,7 @@ export async function gridOfPmcImport(input: Scope & { kind: PmcImportKind; form
   const sheets = parsed.notes?.sheets ?? [];
   if (parsed.errors.length) return { fields, preview: [] as NonNullable<NonNullable<ParsedFile["notes"]>["preview"]>, errors: parsed.errors, edits: [] as PmcAppliedEdit[], scaledFromFractions: false, ignoredColumns: [] as string[], sheets, totalChecks: [] as PmcTotalCheck[] };
   const collected: PmcImportError[][] = [];
-  const prepared = await fullErrors.run(collected, () => prepareRows(db, input, parsed, fileHash));
+  const prepared = await prepareRows(db, { ...input, errorsSink: collected }, parsed, fileHash);
   const details = prepared.report.details as { scaledFromFractions?: boolean; totalChecks?: PmcTotalCheck[] };
   return {
     fields, preview: parsed.notes?.preview ?? [], errors: collected.at(-1) ?? prepared.report.errors, edits: parsed.notes?.edits ?? [], scaledFromFractions: Boolean(details.scaledFromFractions),
