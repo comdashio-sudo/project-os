@@ -1,14 +1,14 @@
 import { trpc } from "@/lib/trpc";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { OfflineCopyNotice } from "@/components/OfflineCopyNotice";
-import { shouldRetryQuery } from "@/components/ScreenStates";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { installCachedReads } from "@/lib/cachedReads";
 import { installReleaseReload } from "@/lib/chunkReload";
+import { createAppQueryClient } from "@/lib/queryDefaults";
 import "./index.css";
 
 // Q-18: the web font is fetched after the first paint instead of blocking it (index.html used to hold this stylesheet in its head, so a slow second
@@ -18,8 +18,8 @@ if (typeof document !== "undefined" && !document.querySelector(`link[href="${FON
   const link = document.createElement("link"); link.rel = "stylesheet"; link.href = FONT_STYLESHEET; document.head.appendChild(link);
 }
 
-// A refused or rejected query is final (G-160): a page shows its no-permission sentence at once, not after three retries of "loading".
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: shouldRetryQuery } } });
+// A refused or rejected query is final (G-160); a read is fresh for 30 s, except the session, permission and company reads (Q-73 (1), lib/queryDefaults).
+const queryClient = createAppQueryClient();
 // G-100: the shell's two allowlisted reads (who am I, which companies) survive an offline start; nothing financial is ever kept.
 const cachedReads = installCachedReads(queryClient);
 // Q-56 (7): a page opened before a new release reloads once for it instead of failing on a removed code file
