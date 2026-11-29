@@ -13,7 +13,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     drawingUnits: { useQuery: () => query("units", { source: "pmc", villasDenied: false, units: [{ id: "u-1", code: "101", name: "101", status: "", progressPercent: "", blockCode: "1", modelCode: "A" }] }) },
     drawingLayout: { useQuery: () => query("layout", { polygons: [{ id: "p-1", ref: "S1", label: "V", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 14 }, { x: 0, y: 14 }] }], links: state.linked ? [{ polygonId: "p-1", unitId: "u-1" }] : [] }) },
   },
-  pmc: { siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) } },
+  pmc: { siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) }, progressBoard: { useQuery: () => query("board", { units: [{ unitNumber: 101, variancePercent: -8 }] }) } },
 } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en" }) }));
 vi.mock("@/components/SectionResilience", () => ({ SectionMessage: ({ kind, onRetry }: { kind: string; onRetry?: () => void }) => <p data-section-message={kind}>{onRetry ? "retry" : ""}</p> }));
@@ -24,12 +24,13 @@ afterEach(() => { cleanup(); state.fail = ""; state.linked = true; });
 describe("MasterPlanSiteMap sources (Q-76 batch 1)", () => {
   it("POSITIVE: a linked villa is drawn with its block, number and progress", () => {
     render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
-    expect(document.querySelector('[data-villa="101"] title')!.textContent).toBe("Villa 101 · Block 1 · model A · progress 40%");
+    expect(document.querySelector('[data-villa="101"] title')!.textContent).toBe("Villa 101 · Block 1 · model A · progress 40% · behind its plan by 8 points");
+    expect(document.querySelector("[data-key-late]")!.getAttribute("data-key-late")).toBe("1");
     expect(document.querySelector("[data-site-map-total]")!.textContent).toBe("1 villas · overall progress 40%");
   });
 
   it("NEGATIVE: each failed source is an error with a retry, not an empty map; nothing linked is no map", () => {
-    for (const name of ["plans", "units", "layout", "progress"]) {
+    for (const name of ["plans", "units", "layout", "progress", "board"]) {
       state.fail = name;
       render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
       expect(document.querySelector('[data-section-message="error"]')?.textContent, name).toBe("retry");

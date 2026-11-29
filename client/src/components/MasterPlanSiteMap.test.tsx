@@ -107,4 +107,26 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(document.querySelector("[data-site-map-clean]")).toBeNull();
     print.mockRestore();
   });
+
+  it("Q-76 batch 3: a late villa is outlined in amber and says by how much; the key has «Behind its plan» with its count — or says it is not known without a plan", () => {
+    const site = syntheticSite();
+    const late = siteVillas({ ...site, plan: site.progress.map(row => ({ unitNumber: row.unitNumber, variancePercent: row.unitNumber === 1002 ? -12.5 : 2 })) });
+    const villa = late.find(item => item.number === "1002")!;
+    render(<MasterPlanSiteMapView villas={late} language="en" fallbackWidth={1280} />);
+    const outline = document.querySelector('[data-villa="1002"] polygon')!;
+    if (villa.percent === 100) { expect(outline.hasAttribute("data-late")).toBe(false); return; }
+    expect(outline.hasAttribute("data-late")).toBe(true);
+    expect(outline.getAttribute("stroke")).toBe("var(--map-late)");
+    expect(document.querySelector('[data-villa="1002"] title')!.textContent).toContain("behind its plan by 12.5 points");
+    expect(document.querySelector("[data-key-late]")!.textContent).toBe("Behind its plan1");
+    expect(document.querySelectorAll("[data-late]")).toHaveLength(1);
+    cleanup();
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
+    expect(document.querySelector("[data-key-late]")).toBeNull(); // the plan not read yet: the key says nothing about late villas
+    cleanup();
+    render(<MasterPlanSiteMapView villas={siteVillas({ ...site, plan: [] })} language="en" fallbackWidth={1280} />);
+    expect(document.querySelector("[data-key-late]")!.getAttribute("data-key-late")).toBe("none");
+    expect(document.querySelector("[data-key-late]")!.textContent).toBe("No baseline yet: late villas are not known");
+    expect(document.querySelectorAll("[data-late]")).toHaveLength(0);
+  });
 });

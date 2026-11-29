@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { syntheticSite } from "./masterPlanSiteMap.fixture";
-import { MIN_NUMBER_PX, NO_DATA_FILL, PROGRESS_FILL, blockFrames, numberFits, progressClass, progressStep, siteBounds, siteTotals, siteVillas } from "./masterPlanSiteMap";
+import { LATE_MARGIN, isLate, MIN_NUMBER_PX, NO_DATA_FILL, PROGRESS_FILL, blockFrames, numberFits, progressClass, progressStep, siteBounds, siteTotals, siteVillas } from "./masterPlanSiteMap";
 
 // Q-76 batch 1: the site map's rules — the nine-step progress scale, the villas read from the saved drawing, a frame per block from the villa list, when a
 // number is drawn, and the key's counts. A synthetic project of 1,230 villas in 58 blocks (21 or 22 a block) and seven models. Synthetic data only.
@@ -83,5 +83,32 @@ describe("Q-76: the map's tokens (index.css)", () => {
     const shades = Array.from({ length: 9 }, (_unused, step) => luminance(token(`map-progress-${step}`)));
     expect(shades.every((value, index) => index === 0 || value < shades[index - 1])).toBe(true);
     expect(token("map-no-data").toLowerCase()).not.toBe(token("map-progress-0").toLowerCase());
+  });
+});
+
+describe("Q-76 batch 3: late — a villa behind its own plan today", () => {
+  const site = syntheticSite();
+  const plan = site.progress.map(row => ({ unitNumber: row.unitNumber, variancePercent: row.unitNumber % 5 === 0 ? -12.5 : row.unitNumber % 7 === 0 ? -0.6 : 3 }));
+  const villas = siteVillas({ ...site, plan });
+
+  it("POSITIVE: more than one point behind and not complete is late; the key counts them over their progress classes", () => {
+    expect(LATE_MARGIN).toBe(1);
+    const late = villas.filter(isLate);
+    expect(late.length).toBeGreaterThan(0);
+    expect(late.every(villa => villa.againstPlan! < -1 && villa.percent !== 100)).toBe(true);
+    const totals = siteTotals(villas);
+    expect(totals.late).toBe(late.length);
+    expect(Object.values(totals.counts).reduce((sum, count) => sum + count, 0)).toBe(1230); // late is over the classes, never a fifth class
+  });
+
+  it("NEGATIVE: within a point is not late, ahead is not late, a complete villa is not late, and without any plan «late» is not known (null, not 0)", () => {
+    const one = (againstPlan: number | null, percent: number | null) => ({ ...villas[0], againstPlan, percent });
+    expect(isLate(one(-0.6, 40))).toBe(false);
+    expect(isLate(one(3, 40))).toBe(false);
+    expect(isLate(one(-20, 100))).toBe(false);
+    expect(isLate(one(null, 40))).toBe(false);
+    expect(isLate(one(-1.01, 40))).toBe(true);
+    expect(siteTotals(siteVillas(site)).late).toBeUndefined(); // the plan not read yet: nothing is said
+    expect(siteTotals(siteVillas({ ...site, plan: [] })).late).toBeNull(); // read, and no villa has a plan: «no baseline»
   });
 });

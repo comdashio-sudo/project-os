@@ -129,7 +129,7 @@ vi.mock("@/lib/trpc", () => ({
     },
     search: { quick: { useQuery: () => ({ data: undefined, error: null, isFetching: false }) } },
     navigation: { get: { useQuery: () => ({ isLoading: false, error: null, data: [] }) } },
-    pmc: { siteMap: { useQuery: () => ({ data: undefined, error: null }) }, qcMap: { useQuery: () => ({ data: undefined, error: null }) }, stalledUnits: { useQuery: () => ({ data: undefined, isError: false, error: null }) } },
+    pmc: { siteMap: { useQuery: () => ({ data: undefined, error: null }) }, progressBoard: { useQuery: () => ({ data: undefined, error: null }) }, qcMap: { useQuery: () => ({ data: undefined, error: null }) }, stalledUnits: { useQuery: () => ({ data: undefined, isError: false, error: null }) } },
     reportPeriods: { monthly: { useQuery: () => ({ isLoading: false, error: null, data: undefined }) } },
     siteReports: { list: { useQuery: () => ({ data: [], error: null }) }, get: { useQuery: () => ({ data: undefined, error: null }) } }, // Q-54: the labour card beside the hero
     masterPlans: {
