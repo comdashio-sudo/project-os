@@ -1,0 +1,124 @@
+// Q-76 (the owner, 29-11: «the map is not acceptable as a final result»; adviser's row 78): the master plan as a site map people read at a glance — each
+// block in a light frame with «Block N · X villas» under it, the villa's number inside it, its colour a clear green scale of its progress, and a colour key
+// with the total. Pure functions over what the page already loads (the saved drawing's shapes and links, the villas, their progress): nothing here links,
+// saves or changes anything, so the linking (Q-74) is untouched.
+
+export type SitePoint = { x: number; y: number };
+export type SiteBox = { x: number; y: number; width: number; height: number };
+/** A villa as the map draws it: its shape (y already pointing down, as on screen), its number, block, model and progress (null = no data). */
+export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; number: string; block: string | null; model: string | null; percent: number | null };
+
+/** Nine steps of progress: 0 (nothing done), 1–7 (under way, by sevenths), 8 (complete). */
+export const PROGRESS_STEPS = 9;
+/**
+ * The nine greens, light to dark, and the text that reads on each (dark text on the first six, white on the last three: each pair ≥ 4.5:1, the lowest 4.70 on step 5 and 5.08 on step 6).
+ * «No data» is a neutral grey, apart from the lightest green, so an empty villa never reads as «not started».
+ */
+export const PROGRESS_FILL = ["#f1f8f3", "#d9efe0", "#bfe4cb", "#9dd5ae", "#74c08c", "#4ea56c", "#2a7d4b", "#1d6f40", "#0f5530"] as const;
+export const PROGRESS_TEXT = ["#14301f", "#14301f", "#14301f", "#14301f", "#14301f", "#14301f", "#ffffff", "#ffffff", "#ffffff"] as const;
+export const NO_DATA_FILL = "#d6d9de";
+export const NO_DATA_TEXT = "#30343b";
+/** A villa's number is drawn only when its shape is at least this many screen pixels across; below, the tooltip and the tap still say it. */
+export const MIN_NUMBER_PX = 11;
+
+const clamp = (value: number) => Math.max(0, Math.min(100, value));
+
+/** The step of a percentage: null when there is no number, 0 at 0%, 8 at 100%, and 1–7 for the sevenths in between. */
+export function progressStep(percent: number | null | undefined): number | null {
+  if (percent === null || percent === undefined || !Number.isFinite(percent)) return null;
+  const value = clamp(percent);
+  if (value <= 0) return 0;
+  if (value >= 100) return PROGRESS_STEPS - 1;
+  return 1 + Math.min(6, Math.floor(value / (100 / 7)));
+}
+
+export type ProgressClass = "notStarted" | "inProgress" | "complete" | "noData";
+export const PROGRESS_CLASSES: ProgressClass[] = ["notStarted", "inProgress", "complete", "noData"];
+export function progressClass(percent: number | null): ProgressClass {
+  const step = progressStep(percent);
+  return step === null ? "noData" : step === 0 ? "notStarted" : step === PROGRESS_STEPS - 1 ? "complete" : "inProgress";
+}
+
+export function boxOf(points: ReadonlyArray<SitePoint>): SiteBox | null {
+  if (!points.length) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of points) { if (p.x < minX) minX = p.x; if (p.y < minY) minY = p.y; if (p.x > maxX) maxX = p.x; if (p.y > maxY) maxY = p.y; }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+const percentOf = (value: string | number | null | undefined) => {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? clamp(number) : null;
+};
+
+/**
+ * The villas on the map: each saved shape linked to a villa, with the villa's number, block and model, and its progress read by number. A shape with no
+ * link is not a villa (a frame, a road, a label) and is left out; a link to a villa the list no longer has is left out too. y is flipped once over all the
+ * shapes (the drawing's y grows upward), so the map keeps the drawing's layout whatever file it came from.
+ */
+export function siteVillas(input: {
+  polygons: ReadonlyArray<{ id: string; points: ReadonlyArray<SitePoint> }>;
+  links: ReadonlyArray<{ polygonId: string; unitId: string }>;
+  units: ReadonlyArray<{ id: string; code: string; blockCode: string | null; modelCode: string | null }>;
+  progress: ReadonlyArray<{ unitNumber: number; overallPercent?: number | string | null; progressPercent?: number | string | null }>;
+}): SiteVilla[] {
+  const unitById = new Map(input.units.map(unit => [unit.id, unit]));
+  const percentByNumber = new Map(input.progress.map(row => [String(row.unitNumber), percentOf(row.overallPercent ?? row.progressPercent)]));
+  const linked = input.links.map(link => ({ polygon: input.polygons.find(polygon => polygon.id === link.polygonId), unit: unitById.get(link.unitId) })).filter(entry => entry.polygon && entry.unit && entry.polygon.points.length >= 3);
+  const all = linked.flatMap(entry => entry.polygon!.points);
+  const box = boxOf(all);
+  if (!box) return [];
+  const flip = (y: number) => box.y + (box.y + box.height) - y;
+  return linked.map(({ polygon, unit }) => {
+    const points = polygon!.points.map(point => ({ x: point.x, y: flip(point.y) }));
+    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null };
+  }).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
+}
+
+export type BlockFrame = { block: string; count: number; box: SiteBox; labelAt: SitePoint };
+
+/** The typical villa size (the median of the smaller side), the unit the frames and the labels are measured in. */
+export function villaSize(villas: ReadonlyArray<SiteVilla>): number {
+  const sides = villas.map(villa => Math.min(villa.box.width, villa.box.height)).filter(side => side > 0).sort((a, b) => a - b);
+  return sides.length ? sides[Math.floor(sides.length / 2)] : 1;
+}
+
+/**
+ * One frame per block, from the villas' block (the villa list, not the drawing): the box around its villas with a margin of a third of a villa, and the
+ * point under it where «Block N · X villas» is written. Villas with no block get no frame.
+ */
+export function blockFrames(villas: ReadonlyArray<SiteVilla>): BlockFrame[] {
+  const margin = villaSize(villas) / 3;
+  const byBlock = new Map<string, SiteVilla[]>();
+  for (const villa of villas) if (villa.block) byBlock.set(villa.block, [...(byBlock.get(villa.block) ?? []), villa]);
+  return Array.from(byBlock, ([block, members]) => {
+    const inner = boxOf(members.flatMap(member => member.points))!;
+    const box = { x: inner.x - margin, y: inner.y - margin, width: inner.width + 2 * margin, height: inner.height + 2 * margin };
+    return { block, count: members.length, box, labelAt: { x: box.x + box.width / 2, y: box.y + box.height + margin * 1.6 } };
+  }).sort((a, b) => a.block.localeCompare(b.block, undefined, { numeric: true }));
+}
+
+/** The whole map: every villa and every frame with its label, and a margin — what «fit to screen» shows. */
+export function siteBounds(villas: ReadonlyArray<SiteVilla>, frames: ReadonlyArray<BlockFrame>): SiteBox | null {
+  const size = villaSize(villas);
+  const points = [...villas.flatMap(villa => villa.points), ...frames.flatMap(frame => [{ x: frame.box.x, y: frame.box.y }, { x: frame.box.x + frame.box.width, y: frame.labelAt.y + size * 0.6 }])];
+  const box = boxOf(points);
+  if (!box) return null;
+  const pad = size / 2;
+  return { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad };
+}
+
+/** Whether a villa's number is drawn at this scale (screen pixels per drawing unit). */
+export const numberFits = (villa: SiteVilla, pixelsPerUnit: number) => Math.min(villa.box.width, villa.box.height) * pixelsPerUnit >= MIN_NUMBER_PX;
+
+/** The key's counts and the total: how many villas, how many in each class, and the progress of the whole (the mean of the villas that have a number). */
+export function siteTotals(villas: ReadonlyArray<SiteVilla>) {
+  const counts = Object.fromEntries(PROGRESS_CLASSES.map(name => [name, 0])) as Record<ProgressClass, number>;
+  for (const villa of villas) counts[progressClass(villa.percent)] += 1;
+  const known = villas.map(villa => villa.percent).filter((value): value is number => value !== null);
+  return { villas: villas.length, counts, overall: known.length ? Math.round((known.reduce((sum, value) => sum + value, 0) / known.length) * 10) / 10 : null };
+}
+
+/** A shape's centre for its number: the centre of its box (the shapes of a villa plan are near-rectangles). */
+export const centreOf = (villa: SiteVilla): SitePoint => ({ x: villa.box.x + villa.box.width / 2, y: villa.box.y + villa.box.height / 2 });

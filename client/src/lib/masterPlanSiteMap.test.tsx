@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { syntheticSite } from "./masterPlanSiteMap.fixture";
+import { MIN_NUMBER_PX, NO_DATA_FILL, PROGRESS_FILL, blockFrames, numberFits, progressClass, progressStep, siteBounds, siteTotals, siteVillas } from "./masterPlanSiteMap";
+
+// Q-76 batch 1: the site map's rules — the nine-step progress scale, the villas read from the saved drawing, a frame per block from the villa list, when a
+// number is drawn, and the key's counts. A synthetic project of 1,230 villas in 58 blocks (21 or 22 a block) and seven models. Synthetic data only.
+describe("Q-76: the progress scale", () => {
+  it("nine steps: 0 at 0%, 8 at 100%, 1–7 in between by sevenths; no number is no step", () => {
+    expect([0, 0.1, 14.2, 14.3, 50, 85.8, 99.9, 100, 140, -5].map(progressStep)).toEqual([0, 1, 1, 2, 4, 7, 7, 8, 8, 0]);
+    expect([null, undefined, Number.NaN].map(value => progressStep(value as number | null))).toEqual([null, null, null]);
+    expect([0, 1, 100, null].map(progressClass)).toEqual(["notStarted", "inProgress", "complete", "noData"]);
+    expect(new Set(PROGRESS_FILL).size).toBe(9);
+    expect(PROGRESS_FILL).not.toContain(NO_DATA_FILL); // «no data» is never a shade of «not started»
+  });
+});
+
+describe("Q-76: the villas, the block frames and the key", () => {
+  const site = syntheticSite();
+  const villas = siteVillas(site);
+
+  it("POSITIVE: 1,230 villas in 58 frames, each frame around its villas with «N villas», the numbers in order", () => {
+    expect(villas).toHaveLength(1230);
+    const frames = blockFrames(villas);
+    expect(frames).toHaveLength(58);
+    expect(frames.reduce((sum, frame) => sum + frame.count, 0)).toBe(1230);
+    expect(frames.find(frame => frame.block === "1")!.count).toBe(22);
+    expect(frames.find(frame => frame.block === "58")!.count).toBe(21);
+    for (const frame of frames) for (const villa of villas.filter(item => item.block === frame.block)) {
+      expect(villa.box.x).toBeGreaterThan(frame.box.x); expect(villa.box.x + villa.box.width).toBeLessThan(frame.box.x + frame.box.width);
+      expect(villa.box.y).toBeGreaterThan(frame.box.y); expect(villa.box.y + villa.box.height).toBeLessThan(frame.box.y + frame.box.height);
+    }
+    expect(frames[0].labelAt.y).toBeGreaterThan(frames[0].box.y + frames[0].box.height); // the label is under its frame
+    const bounds = siteBounds(villas, frames)!;
+    for (const frame of frames) expect(frame.labelAt.y).toBeLessThan(bounds.y + bounds.height); // and inside the map
+    expect(villas[0].number).toBe("1001");
+  });
+
+  it("the key counts every villa once, and the overall progress is the mean of the villas that have a number", () => {
+    const totals = siteTotals(villas);
+    expect(totals.villas).toBe(1230);
+    expect(Object.values(totals.counts).reduce((sum, count) => sum + count, 0)).toBe(1230);
+    expect(totals.counts.noData).toBe(site.progress.filter(row => row.overallPercent === null).length);
+    const known = site.progress.map(row => row.overallPercent).filter((value): value is number => value !== null);
+    expect(totals.overall).toBe(Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 10) / 10);
+  });
+
+  it("a number is drawn only when its villa is at least 11 screen pixels across", () => {
+    const villa = villas[0]; // 10 × 14 drawing units: its smaller side is 10
+    expect(MIN_NUMBER_PX).toBe(11);
+    expect(numberFits(villa, 1.1)).toBe(true);
+    expect(numberFits(villa, 1.09)).toBe(false);
+  });
+
+  it("NEGATIVE: a shape with no link, a link to a villa no longer listed, and a villa with no block are not framed or not drawn", () => {
+    const some = siteVillas({
+      polygons: [{ id: "frame", points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }] }, ...site.polygons.slice(0, 2)],
+      links: [{ polygonId: site.polygons[0].id, unitId: "u-1001" }, { polygonId: site.polygons[1].id, unitId: "gone" }],
+      units: [{ id: "u-1001", code: "1001", blockCode: null, modelCode: "A" }], progress: [],
+    });
+    expect(some.map(villa => villa.number)).toEqual(["1001"]);
+    expect(some[0].percent).toBeNull(); // no progress row: «no data», never 0%
+    expect(blockFrames(some)).toEqual([]);
+    expect(siteVillas({ polygons: [], links: [], units: [], progress: [] })).toEqual([]);
+  });
+
+  it("y is flipped once over the drawing (its y grows upward): the villa highest on the drawing is at the top of the map", () => {
+    const flipped = siteVillas({ polygons: [{ id: "low", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }] }, { id: "high", points: [{ x: 0, y: 100 }, { x: 10, y: 100 }, { x: 10, y: 110 }, { x: 0, y: 110 }] }], links: [{ polygonId: "low", unitId: "a" }, { polygonId: "high", unitId: "b" }], units: [{ id: "a", code: "1", blockCode: "1", modelCode: null }, { id: "b", code: "2", blockCode: "1", modelCode: null }], progress: [] });
+    expect(flipped.find(villa => villa.number === "2")!.box.y).toBeLessThan(flipped.find(villa => villa.number === "1")!.box.y);
+  });
+});
