@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activitiesMatrix, approvals, filterDataset, freshnessOf, inspections, latestUpdates, pendingAtVerifier, periodReport, programme, progressBoard, siteMap, stagesView, unitCard, zones, type PmcDataset } from "./pmcScreens";
+import { activitiesMatrix, approvals, filterDataset, freshnessOf, inspections, latestUpdates, pendingAtVerifier, periodReport, programme, phaseCards, progressBoard, siteMap, stagesView, unitCard, zones, type PmcDataset } from "./pmcScreens";
 
 // The dataset and every expected number below are worked by hand in
 // docs/PMC_PHASE_C_HAND_CHECKS.md. Four units of one model (WALLS 60, PAINT 40).
@@ -201,4 +201,25 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(result.totals.updates).toBe(60_000);
     expect(took).toBeLessThan(2_000); // the quadratic copy took tens of seconds here; the linear one takes a few milliseconds
   }, 120_000);
+});
+
+describe("Q-63 (2): phase cards", () => {
+  const villa = (phase: string | null, weight: number, progressPercent: number | null, thisMonthPercent: number | null = 0) => ({ phase, weight, progressPercent, thisMonthPercent });
+  it("one card per phase in phase order (PH2 before PH10), each its villas' progress weighted by weight — by hand", () => {
+    const cards = phaseCards([villa("PH10", 1, 100), villa("PH2", 1, 50, 10), villa("PH2", 3, 10, 2), villa("PH2", 1, 0)]);
+    expect(cards.map(c => c.phase)).toEqual(["PH2", "PH10"]);
+    // PH2: (1×50 + 3×10 + 1×0) / 5 = 16; this month (1×10 + 3×2 + 1×0) / 5 = 3.2
+    expect(cards[0]).toEqual({ phase: "PH2", villas: 3, done: 0, inProgress: 2, notStarted: 1, unknown: 0, actual: 16, thisMonth: 3.2 });
+    expect(cards[1]).toMatchObject({ phase: "PH10", villas: 1, done: 1, actual: 100 });
+  });
+  it("NEGATIVE: a villa whose progress is unknown is counted as unknown, never as 0; a phase of only unknowns has no actual (null), not 0", () => {
+    const [card] = phaseCards([villa("PH1", 1, 80), villa("PH1", 5, null, null)]);
+    expect(card).toMatchObject({ villas: 2, unknown: 1, actual: 80 });
+    expect(phaseCards([villa("PH3", 1, null, null)])[0]).toMatchObject({ unknown: 1, actual: null, thisMonth: null });
+  });
+  it("villas with no phase are one card of their own, last, so the cards add up to the project's villas", () => {
+    const cards = phaseCards([villa(null, 1, 10), villa("PH1", 1, 20), villa(null, 1, 30)]);
+    expect(cards.map(c => c.phase)).toEqual(["PH1", null]);
+    expect(cards.reduce((sum, c) => sum + c.villas, 0)).toBe(3);
+  });
 });

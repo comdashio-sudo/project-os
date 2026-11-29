@@ -415,7 +415,7 @@ export function progressBoard(ds: PmcDataset) {
   }
   const units = ds.units.slice().sort((a, b) => a.number - b.number).map(unit => {
     const progress = unitProgressOf(ds, unit);
-    return { unitNumber: unit.number, zoneCode: unit.zoneCode, blockCode: unit.blockCode, modelCode: unit.modelCode, hasGeometry: Boolean(unit.geometry), progressPercent: progress, thisMonthPercent: progress === null ? null : r4(addedThisMonth.get(unit.id) ?? 0) };
+    return { unitNumber: unit.number, zoneCode: unit.zoneCode, blockCode: unit.blockCode, modelCode: unit.modelCode, phase: unit.phase ?? null, weight: unit.weight, hasGeometry: Boolean(unit.geometry), progressPercent: progress, thisMonthPercent: progress === null ? null : r4(addedThisMonth.get(unit.id) ?? 0) };
   });
   const known = units.filter(u => u.progressPercent !== null);
   return {
@@ -430,6 +430,35 @@ export function progressBoard(ds: PmcDataset) {
       thisMonth: plan.months.find(m => m.month === nowKey)?.actualInMonth ?? 0,
     },
     counts: { villas: units.length, done: known.filter(u => (u.progressPercent ?? 0) >= 100).length, inProgress: known.filter(u => (u.progressPercent ?? 0) > 0 && (u.progressPercent ?? 0) < 100).length, notStarted: known.filter(u => u.progressPercent === 0).length, unknown: units.length - known.length },
+    phases: phaseCards(units),
     units,
   };
+}
+
+/**
+ * Q-63 (2): one card per construction phase (the villa register's PH1–PH4). A phase's actual is its villas' progress weighted by each villa's weight —
+ * the same weighting as the project's — over the villas whose progress the PMC can say; a villa it cannot say is counted as unknown, never as 0.
+ * Villas with no phase are one card of their own («no phase», key null) so the cards add up to the project's villas. A phase delivery date is not
+ * stored yet, so the card carries none (the screen says so); it is not guessed from the project's plan.
+ */
+export function phaseCards(units: Array<{ phase: string | null; weight: number; progressPercent: number | null; thisMonthPercent: number | null }>) {
+  const byPhase = new Map<string | null, typeof units>();
+  for (const unit of units) byPhase.set(unit.phase, [...(byPhase.get(unit.phase) ?? []), unit]);
+  const keys = Array.from(byPhase.keys()).sort((a, b) => (a === null ? 1 : b === null ? -1 : a.localeCompare(b, undefined, { numeric: true })));
+  return keys.map(phase => {
+    const list = byPhase.get(phase)!;
+    const known = list.filter(u => u.progressPercent !== null);
+    const weight = known.reduce((sum, u) => sum + u.weight, 0);
+    const weighted = (pick: (u: (typeof list)[number]) => number) => (weight > 0 ? r4(known.reduce((sum, u) => sum + u.weight * pick(u), 0) / weight) : null);
+    return {
+      phase,
+      villas: list.length,
+      done: known.filter(u => (u.progressPercent ?? 0) >= 100).length,
+      inProgress: known.filter(u => (u.progressPercent ?? 0) > 0 && (u.progressPercent ?? 0) < 100).length,
+      notStarted: known.filter(u => u.progressPercent === 0).length,
+      unknown: list.length - known.length,
+      actual: weighted(u => u.progressPercent ?? 0),
+      thisMonth: weighted(u => u.thisMonthPercent ?? 0),
+    };
+  });
 }

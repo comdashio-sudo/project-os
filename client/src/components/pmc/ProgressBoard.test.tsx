@@ -12,7 +12,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressBoard: { useQuery: () => h
 import { ProgressBoard } from "./ProgressBoard";
 afterEach(() => cleanup());
 const villa = (n: number, progress: number | null) => ({ unitNumber: n, zoneCode: "Z1", blockCode: n <= 2 ? "B1" : "B2", modelCode: "A", hasGeometry: false, progressPercent: progress, thisMonthPercent: progress === null ? null : 5 });
-const data = (overrides: Record<string, unknown> = {}) => ({ hasBaseline: true, kpi: { actual: 42.5, plannedToday: 50, variance: -7.5, spi: 0.85, monthTarget: 55, perWeekNeeded: 4.17, thisMonth: 6 }, counts: { villas: 4, done: 1, inProgress: 2, notStarted: 1, unknown: 0 }, units: [villa(1, 100), villa(2, 40), villa(3, 30), villa(4, 0)], ...overrides });
+const data = (overrides: Record<string, unknown> = {}) => ({ hasBaseline: true, kpi: { actual: 42.5, plannedToday: 50, variance: -7.5, spi: 0.85, monthTarget: 55, perWeekNeeded: 4.17, thisMonth: 6 }, counts: { villas: 4, done: 1, inProgress: 2, notStarted: 1, unknown: 0 }, units: [villa(1, 100), villa(2, 40), villa(3, 30), villa(4, 0)], phases: [], ...overrides });
 
 describe("ProgressBoard", () => {
   it("the KPI bar: actual, planned to date, a negative variance in the warning colour, SPI, the month's target and the weekly pace", () => {
@@ -61,5 +61,25 @@ describe("ProgressBoard", () => {
     h.query = { isLoading: false, error: new Error("PROJECT_OS_PERMISSION_DENIED"), refetch: () => undefined };
     render(<ProgressBoard tenantId="t1" projectId="p1" />);
     expect(screen.getByText("The progress board could not be loaded")).toBeTruthy();
+  });
+  it("Q-63 (2): a card per phase with its villas, its weighted actual, its counts and this month; no delivery date is invented", () => {
+    h.query = { isLoading: false, data: data({ phases: [
+      { phase: "PH1", villas: 3, done: 1, inProgress: 1, notStarted: 1, unknown: 0, actual: 46.6667, thisMonth: 2.5 },
+      { phase: null, villas: 1, done: 0, inProgress: 0, notStarted: 0, unknown: 1, actual: null, thisMonth: null },
+    ] }) };
+    render(<ProgressBoard tenantId="t" projectId="p" />);
+    const cards = screen.getByRole("region", { name: "Phases" });
+    const ph1 = cards.querySelector('[data-phase-card="PH1"]') as HTMLElement;
+    expect(ph1.textContent).toContain("46.7%");
+    expect(ph1.textContent).toContain("3 villas");
+    expect(ph1.querySelector("[data-phase-no-delivery]")?.textContent).toBe("No delivery date set yet");
+    const none = cards.querySelector('[data-phase-card=""]') as HTMLElement;
+    expect(none.textContent).toContain("No phase");
+    expect(none.querySelector("[data-phase-actual]")?.textContent).toBe("—"); // NEGATIVE: unknown, never 0
+  });
+  it("NEGATIVE: a register with no phases draws no phase cards", () => {
+    h.query = { isLoading: false, data: data({ phases: [{ phase: null, villas: 4, done: 1, inProgress: 2, notStarted: 1, unknown: 0, actual: 40, thisMonth: 0 }] }) };
+    render(<ProgressBoard tenantId="t" projectId="p" />);
+    expect(screen.queryByRole("region", { name: "Phases" })).toBeNull();
   });
 });
