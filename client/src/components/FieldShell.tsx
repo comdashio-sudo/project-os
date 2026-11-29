@@ -48,11 +48,26 @@ function FieldTabs({ tenantId, projectId, current }: { tenantId: string; project
 
 /** Q-33: the way back is drawn only when it leads somewhere the person can open (the field entry and the controls page need project.read). */
 const pageOfHref = (href: string): PageKey | null => (/^\/m\/[^/]+\/[^/]+$/.test(href) ? "fieldEntry" : /^\/projects\/[^/]+\/[^/]+\/controls$/.test(href) ? "controls" : null);
-function BackLink({ href, label, projectId, className = "text-primary" }: { href: string; label: string; projectId?: string; className?: string }) {
+const backText = { ar: "رجوع", en: "Back", ur: "واپس" };
+/** Q-75 (owner, 29-11): a way back on every field screen, never none. A screen's own way back when the person may open it; else the previous page when it was a
+ * page of this platform (the browser's history); else the project's controls page when they may open it; else the start page. No link to a page they cannot open. */
+export function backTarget({ allowed, href, cameFromApp, controlsAllowed, controlsHref }: { allowed: boolean; href: string; cameFromApp: boolean; controlsAllowed: boolean; controlsHref: string | null }): { kind: "link"; href: string } | { kind: "history" } {
+  if (allowed) return { kind: "link", href };
+  if (cameFromApp) return { kind: "history" };
+  if (controlsHref && controlsAllowed) return { kind: "link", href: controlsHref };
+  return { kind: "link", href: "/" };
+}
+const cameFromThisApp = () => { try { return typeof window !== "undefined" && window.history.length > 1 && Boolean(document.referrer) && new URL(document.referrer).origin === window.location.origin; } catch { return false; } };
+function BackLink({ href, label, tenantId, projectId, className = "text-primary" }: { href: string; label: string; tenantId?: string; projectId?: string; className?: string }) {
+  const { language } = useLanguage();
   const page = pageOfHref(href);
   const allowed = useCanPage(page ?? "registry", projectId);
-  if (page && !allowed) return null;
-  return <Link href={href} className={`${tap} inline-flex items-center text-sm font-semibold ${className}`}>{label}</Link>;
+  const controlsAllowed = useCanPage("controls", projectId);
+  const target = backTarget({ allowed: !page || allowed, href, cameFromApp: cameFromThisApp(), controlsAllowed, controlsHref: tenantId && projectId ? `/projects/${tenantId}/${projectId}/controls` : null });
+  const classes = `${tap} inline-flex items-center gap-1 text-sm font-semibold ${className}`;
+  const text = target.kind === "link" && target.href === href ? label : pickLanguage(language, backText);
+  if (target.kind === "history") return <button type="button" data-field-back="history" onClick={() => window.history.back()} className={classes}><span aria-hidden className="rtl:rotate-180">←</span>{text}</button>;
+  return <Link href={target.href} data-field-back={target.href === href ? "own" : target.href === "/" ? "start" : "controls"} className={classes}>{text}</Link>;
 }
 
 /** The frame the field screens share: the language switch, a way back, the title, the ways between the field screens. Right to left for Arabic and Urdu, left to right for English. */
@@ -65,7 +80,7 @@ export function FieldShell({ title, backHref, backLabel, wide, tenantId, project
       <div className={`mx-auto space-y-4 ${wide ? "max-w-5xl" : "max-w-md"}`}>
         {/* Q-19 (4): the dark band of the reference's phone screens (way back, title, and what a screen adds, such as its steps) */}
         <div data-field-header className="rounded-[18px] bg-hero px-4 pb-4 pt-1 text-hero-foreground">
-          <BackLink href={backHref} label={backLabel} projectId={projectId} className="text-hero-foreground/75 hover:text-hero-foreground" />
+          <BackLink href={backHref} label={backLabel} tenantId={tenantId} projectId={projectId} className="text-hero-foreground/75 hover:text-hero-foreground" />
           <h1 className="text-2xl font-bold">{title}</h1>
           {header}
         </div>

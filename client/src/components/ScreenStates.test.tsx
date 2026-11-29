@@ -47,6 +47,19 @@ describe("LoadingState", () => {
     render(<LoadingState isArabic={true} />);
     expect(screen.getByRole("status").textContent).toContain("جارٍ التحميل");
   });
+
+  it("Q-73 (2): shows the screen's shape in grey blocks at once, not a spinner; stays a busy status; the blocks stop for less motion", () => {
+    const { container, rerender } = render(<LoadingState isArabic={false} label="Loading the register…" shape="table" rows={3} />);
+    const state = screen.getByRole("status");
+    expect(state.getAttribute("data-screen-state")).toBe("loading");
+    expect(state.getAttribute("aria-busy")).toBe("true");
+    expect(state.querySelector("[data-skeleton=table]")).toBeTruthy();
+    expect(container.querySelector(".animate-spin")).toBeNull();
+    const blocks = Array.from(state.querySelectorAll("[data-skeleton] span[aria-hidden=true]"));
+    expect(blocks.length).toBe(4); // the header and three rows
+    expect(blocks.every(block => block.className.includes("motion-reduce:animate-none"))).toBe(true);
+    for (const shape of ["list", "cards", "form"] as const) { rerender(<LoadingState isArabic={false} shape={shape} />); expect(screen.getByRole("status").querySelector(`[data-skeleton=${shape}]`), shape).toBeTruthy(); }
+  });
 });
 
 describe("EmptyState", () => {
