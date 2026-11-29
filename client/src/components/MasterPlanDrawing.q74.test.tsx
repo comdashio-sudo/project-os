@@ -60,7 +60,7 @@ describe("Q-74: did the link work, what is each colour, where are the numbers", 
     const sentence = container.querySelector("[data-link-sentence]")!;
     expect(sentence.textContent).toBe("Linked 200 of 200 villas");
     expect(sentence.getAttribute("data-link-sentence")).toBe("all");
-    expect(container.querySelector("[data-no-number]")?.textContent).toMatch(/^1 shapes carry no villa number/);
+    expect(container.querySelector("[data-no-number]")?.textContent).toMatch(/^1 shape carries no villa number/);
     expect(container.querySelector("[data-nothing-started]")?.textContent).toMatch(/Every villa is still at no progress/);
   });
 
