@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.arabic, language: (h.arabic) ? "ar" : "en", isRtl: h.arabic }) }));
 vi.mock("@/lib/uploadLimit", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/uploadLimit")>()), putToStorage: h.put }));
+const grids = vi.hoisted(() => [] as Array<{ editable?: boolean; fieldLabel?: (field: string) => string | undefined; reason?: (error: { code: string; field?: string }) => string }>);
+vi.mock("@/components/ImportGrid", () => ({ ImportGrid: (props: (typeof grids)[number]) => { grids.push(props); return <div data-testid="import-grid-stub" />; } }));
 vi.mock("@/lib/permissions", () => ({ WriteGate: ({ children, reason }: { children: React.ReactNode; reason?: { en: string } }) => (h.can ? <>{children}</> : <p role="note">{reason?.en}</p>) }));
 vi.mock("@/lib/trpc", async () => {
   const base = (await import("../test/importsTrpcMock")).importsTrpc(h.imports);
@@ -126,5 +128,26 @@ describe("ProjectOperationalImports", () => {
     await waitFor(() => expect(screen.getByText("Rows: 2")).toBeTruthy());
     expect(screen.queryByTestId("suggested-template")).toBeNull();
     expect(screen.queryByTestId("save-template")).toBeNull();
+  });
+
+  it("Q-66 (I68): the file is shown in the review grid — read-only, in the ledger's own field names and reasons — beside the column mapping", async () => {
+    grids.length = 0;
+    h.imports.progress = view({ external: { canConfirm: true, report: { ledger: { columns: { headers: ["Amount (SAR)", "Category"], fields: [{ key: "amount", required: true, header: "Amount (SAR)" }, { key: "category", required: true, header: "Category" }], overridden: false } } } } });
+    h.imports.diff = preview({ new: 1 }, []);
+    render(<ProjectOperationalImports tenantId="t" projectId="p" />);
+    await analyse();
+    await screen.findByTestId("import-grid-stub");
+    const props = grids.at(-1)!;
+    expect(props.editable).toBe(false);
+    expect(props.fieldLabel!("amount")).toBe("Amount (SAR)");
+    expect(props.reason!({ code: "COST_CATEGORY_INVALID", field: "category" })).toMatch(/· Category$/);
+  });
+
+  it("Q-66 (I68) NEGATIVE: no columns in the report (nothing was read), no grid", async () => {
+    h.imports.progress = view();
+    render(<ProjectOperationalImports tenantId="t" projectId="p" />);
+    await analyse();
+    await waitFor(() => expect(h.imports.registerUpload).toHaveBeenCalled());
+    expect(screen.queryByTestId("import-grid-stub")).toBeNull();
   });
 });

@@ -304,3 +304,24 @@ describe("ImportGrid: a file refused for its columns (B's note 2 on #590)", () =
     expect(document.querySelector("[data-grid-download]")).not.toBeNull();
   });
 });
+
+describe("ImportGrid in another importer's screen (Q-66, I68: one grid in every import screen)", () => {
+  it("POSITIVE: the importer's own names for its fields and its sentences for its reasons; the read-only hint", () => {
+    grid({ editable: false, fieldLabel: field => ({ unitNumber: "Employee number", modelCode: "Job title" } as Record<string, string>)[field], reason: error => `ledger says ${error.code}` });
+    expect(screen.getByRole("columnheader", { name: /Employee number/ })).toBeTruthy();
+    expect(cell(4, "unitNumber").textContent).toContain("ledger says IMPORT_INVALID_NUMBER");
+    expect(screen.getByText(/correct the file itself and upload it again/)).toBeTruthy();
+    expect(screen.queryByText(/Double-click a cell to correct it/)).toBeNull();
+  });
+
+  it("NEGATIVE: with editable={false} a double-click or Enter opens no editor and offers no correction; the column can still be chosen and read again", () => {
+    grid({ editable: false });
+    fireEvent.doubleClick(cell(2, "unitNumber"));
+    fireEvent.keyDown(cell(2, "unitNumber"), { key: "Enter" });
+    expect(screen.queryByLabelText("Villa number · row 2")).toBeNull();
+    expect(state.correct).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Column for «Model» in your file"), { target: { value: "Remarks" } });
+    fireEvent.click(screen.getByRole("button", { name: "Read again with these columns" }));
+    expect(state.reanalyze).toHaveBeenCalledTimes(1);
+  });
+});
