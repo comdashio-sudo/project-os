@@ -11,13 +11,14 @@ export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; 
 /** Nine steps of progress: 0 (nothing done), 1–7 (under way, by sevenths), 8 (complete). */
 export const PROGRESS_STEPS = 9;
 /**
- * The nine greens, light to dark, and the text that reads on each (dark text on the first six, white on the last three: each pair ≥ 4.5:1, the lowest 4.70 on step 5 and 5.08 on step 6).
+ * The nine greens, light to dark, and the text that reads on each — the tokens --map-progress-N / --map-progress-ink-N (index.css): dark text on the first six,
+ * white on the last three, each pair ≥ 4.5:1 (the lowest 4.70 on step 5 and 5.08 on step 6; checked in the test from index.css).
  * «No data» is a neutral grey, apart from the lightest green, so an empty villa never reads as «not started».
  */
-export const PROGRESS_FILL = ["#f1f8f3", "#d9efe0", "#bfe4cb", "#9dd5ae", "#74c08c", "#4ea56c", "#2a7d4b", "#1d6f40", "#0f5530"] as const;
-export const PROGRESS_TEXT = ["#14301f", "#14301f", "#14301f", "#14301f", "#14301f", "#14301f", "#ffffff", "#ffffff", "#ffffff"] as const;
-export const NO_DATA_FILL = "#d6d9de";
-export const NO_DATA_TEXT = "#30343b";
+export const PROGRESS_FILL = Array.from({ length: 9 }, (_unused, step) => `var(--map-progress-${step})`);
+export const PROGRESS_TEXT = Array.from({ length: 9 }, (_unused, step) => `var(--map-progress-ink-${step})`);
+export const NO_DATA_FILL = "var(--map-no-data)";
+export const NO_DATA_TEXT = "var(--map-no-data-ink)";
 /** A villa's number is drawn only when its shape is at least this many screen pixels across; below, the tooltip and the tap still say it. */
 export const MIN_NUMBER_PX = 11;
 

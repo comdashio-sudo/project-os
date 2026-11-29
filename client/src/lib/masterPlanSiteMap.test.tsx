@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { syntheticSite } from "./masterPlanSiteMap.fixture";
 import { MIN_NUMBER_PX, NO_DATA_FILL, PROGRESS_FILL, blockFrames, numberFits, progressClass, progressStep, siteBounds, siteTotals, siteVillas } from "./masterPlanSiteMap";
@@ -66,5 +67,20 @@ describe("Q-76: the villas, the block frames and the key", () => {
   it("y is flipped once over the drawing (its y grows upward): the villa highest on the drawing is at the top of the map", () => {
     const flipped = siteVillas({ polygons: [{ id: "low", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }] }, { id: "high", points: [{ x: 0, y: 100 }, { x: 10, y: 100 }, { x: 10, y: 110 }, { x: 0, y: 110 }] }], links: [{ polygonId: "low", unitId: "a" }, { polygonId: "high", unitId: "b" }], units: [{ id: "a", code: "1", blockCode: "1", modelCode: null }, { id: "b", code: "2", blockCode: "1", modelCode: null }], progress: [] });
     expect(flipped.find(villa => villa.number === "2")!.box.y).toBeLessThan(flipped.find(villa => villa.number === "1")!.box.y);
+  });
+});
+
+describe("Q-76: the map's tokens (index.css)", () => {
+  const css = readFileSync(new URL("../index.css", import.meta.url), "utf8");
+  const token = (name: string) => { const match = css.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6})`)); if (!match) throw new Error(name); return match[1]; };
+  const luminance = (hex: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+  it("each of the nine greens and «no data» has its text colour at ≥ 4.5:1, and the greens darken step by step", () => {
+    for (let step = 0; step < 9; step += 1) expect(contrast(token(`map-progress-${step}`), token(`map-progress-ink-${step}`)), `step ${step}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("map-no-data"), token("map-no-data-ink"))).toBeGreaterThanOrEqual(4.5);
+    const shades = Array.from({ length: 9 }, (_unused, step) => luminance(token(`map-progress-${step}`)));
+    expect(shades.every((value, index) => index === 0 || value < shades[index - 1])).toBe(true);
+    expect(token("map-no-data").toLowerCase()).not.toBe(token("map-progress-0").toLowerCase());
   });
 });

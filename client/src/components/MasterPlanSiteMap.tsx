@@ -9,6 +9,7 @@ import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
+import { SectionMessage } from "@/components/SectionResilience";
 import {
   NO_DATA_FILL, NO_DATA_TEXT, PROGRESS_CLASSES, PROGRESS_FILL, PROGRESS_TEXT, blockFrames, centreOf, numberFits, progressStep, siteBounds, siteTotals, siteVillas, villaSize,
   type ProgressClass, type SiteVilla,
@@ -96,15 +97,15 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
     <div ref={box} className="w-full overflow-hidden rounded-lg bg-background" data-site-map-box>
       <svg ref={svg} role="img" aria-label={`${t.map} — ${t.total(totals.villas, totals.overall)}`} viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} className="block h-auto w-full max-h-[78vh]" preserveAspectRatio="xMidYMid meet" data-site-map-svg>
         {frames.map(frame => <g key={frame.block} data-block-frame={frame.block}>
-          <rect x={frame.box.x} y={frame.box.y} width={frame.box.width} height={frame.box.height} rx={size / 4} fill="#eef1f6" stroke="#9aa3b2" strokeWidth={size / 30} />
-          <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="#2b3240" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
+          <rect x={frame.box.x} y={frame.box.y} width={frame.box.width} height={frame.box.height} rx={size / 4} fill="var(--map-frame)" stroke="var(--map-frame-line)" strokeWidth={size / 30} />
+          <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="var(--map-frame-ink)" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
         </g>)}
         {villas.map(villa => {
           const centre = centreOf(villa);
           const fit = Math.min(villa.box.width, villa.box.height) * 0.42;
           return <g key={villa.polygonId} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
-            <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={fillOf(villa)} stroke={chosen === villa.polygonId ? "#111827" : "#ffffff"} strokeWidth={chosen === villa.polygonId ? size / 10 : size / 40} vectorEffect="non-scaling-stroke" />
+            <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : "var(--card)"} strokeWidth={chosen === villa.polygonId ? size / 10 : size / 40} vectorEffect="non-scaling-stroke" />
             {numberFits(villa, pixelsPerUnit) && <text x={centre.x} y={centre.y + fit * 0.36} fontSize={fit} textAnchor="middle" fill={inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>}
           </g>;
         })}
@@ -138,6 +139,9 @@ export function MasterPlanSiteMap({ tenantId, projectId }: { tenantId: string; p
   const layout = trpc.masterPlans.drawingLayout.useQuery(scope, { enabled: versionId !== null });
   const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId }, { enabled: versionId !== null && units.data?.source === "pmc" });
   const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: progress.data?.units ?? [] }), [layout.data, units.data, progress.data]);
+  // a source that failed is said with a retry, never read as «no villa linked» (the map would silently vanish)
+  const failed = plans.error ?? units.error ?? layout.error ?? progress.error;
+  if (failed) return <SectionMessage title={pickLanguage(language, text).title} isArabic={language !== "en"} language={language} kind="error" error={failed} onRetry={() => { void plans.refetch(); void units.refetch(); void layout.refetch(); void progress.refetch(); }} />;
   if (!villas.length) return null;
   return <MasterPlanSiteMapView villas={villas} language={language} />;
 }
