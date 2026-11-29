@@ -4,11 +4,17 @@
 //   corrected — the reader changed the value (a person's correction, a section filled down from above, a fraction read as a percent): the file's value is kept
 //   error     — a reason that stops the row, on the cell of its field (or on the row when it names no field)
 //   ignored   — a totals line or a row left out: not read, with its reason
+//   warning   — Q-66 (I68 (3), orange): what does not stop the import but a person should see — a totals line of the file whose value is not what was read
+//               (a row was not read, or the total was typed by hand). Said, never fixed: the row is still not read.
 import type { PmcImportError } from "./pmcImport";
-import type { PmcAppliedEdit, PmcPreviewRow, PmcRowClass } from "./pmcImport";
+import type { PmcAppliedEdit, PmcPreviewRow, PmcRowClass, PmcTotalCheck } from "./pmcImport";
 
 export type GridWhy = "edited" | "replaced" | "filledDown" | "fraction";
-export type GridCell = { value: string; from?: string; why?: GridWhy; errors?: Array<{ code: string; detail?: string }> };
+/** Q-66 (I68 (3)): a warning on a cell — the file's totals line against the sum of what was read, in the file's units. */
+export type GridWarning = { code: "IMPORT_TOTAL_DIFFERS"; fileValue: number | null; readSum: number; model?: string;
+  /** The file wrote its weights as fractions: both numbers are given as percents, as the grid shows the weights (0.9 → 90). */
+  percent?: true };
+export type GridCell = { value: string; from?: string; why?: GridWhy; errors?: Array<{ code: string; detail?: string }>; warning?: GridWarning };
 export type GridStatus = "ready" | "corrected" | "error" | "ignored";
 export type GridRow = { index: number; row: number; class: PmcRowClass; status: GridStatus; cells: Record<string, GridCell>; rowErrors: Array<{ code: string; detail?: string }> };
 export const GRID_TABS = ["all", "ready", "corrected", "errors", "ignored"] as const;
@@ -25,11 +31,14 @@ export const WEIGHTS_FIELD_OF: Readonly<Record<string, string>> = { weightPercen
 
 export function buildImportGrid(input: { preview: PmcPreviewRow[]; fields: string[]; errors: PmcImportError[]; edits?: PmcAppliedEdit[]; scaledFromFractions?: boolean; weightField?: string;
   /** The column a reason's field is shown on, when the checks name another field than the file's (WEIGHTS_FIELD_OF). */
-  fieldOf?: Readonly<Record<string, string>> }): GridRow[] {
+  fieldOf?: Readonly<Record<string, string>>;
+  /** Q-66 (I68 (3)): the file's totals lines compared with what was read; a line that differs is a warning on its row. */
+  totalChecks?: PmcTotalCheck[] }): GridRow[] {
   const editOf = new Map((input.edits ?? []).map(edit => [`${edit.row}:${edit.field}`, edit]));
   const errorsOf = new Map<number, PmcImportError[]>();
   for (const error of input.errors) if (error.rowNumber > 0) errorsOf.set(error.rowNumber, [...(errorsOf.get(error.rowNumber) ?? []), error]);
   const weightField = input.weightField ?? "weight";
+  const differs = new Map((input.totalChecks ?? []).filter(check => check.status === "differs").map(check => [check.row, check]));
   return input.preview.map((source, index) => {
     const cells: Record<string, GridCell> = {};
     const rowErrors: GridRow["rowErrors"] = [];
@@ -47,6 +56,12 @@ export function buildImportGrid(input: { preview: PmcPreviewRow[]; fields: strin
       }
       cells[field] = cell;
     }
+    const check = source.class === "total" ? differs.get(source.row) : undefined;
+    if (check) {
+      const target = cells[weightField] ? weightField : input.fields.find(field => cells[field]);
+      const scale = (value: number) => (input.scaledFromFractions ? Math.round(value * 100 * 10000) / 10000 : value);
+      if (target) cells[target].warning = { code: "IMPORT_TOTAL_DIFFERS", fileValue: check.fileValue === null ? null : scale(check.fileValue), readSum: scale(check.readSum), ...(check.model ? { model: check.model } : {}), ...(input.scaledFromFractions ? { percent: true as const } : {}) };
+    }
     for (const error of errors) {
       const reason = { code: error.code, ...(error.detail ? { detail: error.detail } : {}) };
       const field = error.field ? input.fieldOf?.[error.field] ?? error.field : undefined;
@@ -60,6 +75,15 @@ export function buildImportGrid(input: { preview: PmcPreviewRow[]; fields: strin
 
 /** «Ready» is every row that will be read without a reason against it — the corrected ones included, so its count is what the confirmation writes from. */
 export const inTab = (row: GridRow, tab: GridTab) => tab === "all" || (tab === "ready" ? row.status === "ready" || row.status === "corrected" : tab === "corrected" ? row.status === "corrected" : tab === "errors" ? row.status === "error" : row.status === "ignored");
+
+/** Q-66 (I68 (3)): a warning's two numbers as words show them — «—» for a value that is not a number, «%» when the weights were fractions. */
+export const warningNumbers = (warning: GridWarning): [string, string] => {
+  const show = (value: number | null) => (value === null ? "—" : `${value}${warning.percent ? "%" : ""}`);
+  return [show(warning.fileValue), show(warning.readSum)];
+};
+
+/** Q-66 (I68 (3)): the rows that carry a warning (orange), counted apart from the tabs: a warning never moves a row out of its tab. */
+export const warnedRows = (rows: GridRow[]) => rows.filter(row => Object.values(row.cells).some(cell => cell.warning));
 
 export function countGrid(rows: GridRow[]): GridCounts {
   return Object.fromEntries(GRID_TABS.map(tab => [tab, rows.filter(row => inTab(row, tab)).length])) as GridCounts;
