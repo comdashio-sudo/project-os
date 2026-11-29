@@ -39,7 +39,7 @@ export function isRetryable(error: unknown): boolean {
 }
 
 export type LoadingShape = "list" | "table" | "cards" | "form";
-const block = (className: string, key?: number) => <span key={key} aria-hidden="true" className={`block animate-pulse rounded-[calc(var(--radius)-2px)] bg-muted motion-reduce:animate-none ${className}`} />;
+const block = (className: string, key?: number) => <span key={key} aria-hidden="true" className={`block animate-pulse rounded-[calc(var(--radius)-2px)] bg-foreground/10 motion-reduce:animate-none ${className}`} />;
 /** Q-73 (2): grey blocks in the screen's shape, from the first moment, instead of a spinner on a still page: a list, a table, cards or a form. */
 export function LoadingSkeleton({ shape = "list", rows = 4 }: { shape?: LoadingShape; rows?: number }) {
   const lines = Array.from({ length: rows }, (_, index) => index);

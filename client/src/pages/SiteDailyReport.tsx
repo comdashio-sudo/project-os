@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ScreenStates";
 import { DailyRangeExport } from "@/components/dailyReport/DailyRangeExport";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -377,7 +378,7 @@ export default function SiteDailyReport() {
   };
 
   if (sectionOnly) return <FieldShell wide tenantId={tenantId} projectId={projectId} current="report" title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}><SectionOnlyReport tenantId={tenantId} projectId={projectId} access={reportSections} /></FieldShell>;
-  if (options.isLoading || list.isLoading) return <FieldShell tenantId={tenantId} projectId={projectId} current="report" title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}><p role="status" className="text-sm text-muted-foreground">{t.loading}</p></FieldShell>;
+  if (options.isLoading || list.isLoading) return <FieldShell tenantId={tenantId} projectId={projectId} current="report" title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}><LoadingState isArabic={isArabic} label={t.loading} shape="form" rows={5} /></FieldShell>; // Q-73 (2): the report's shape while it is read
   const loadError = options.error ?? list.error;
   if (loadError) return <FieldShell tenantId={tenantId} projectId={projectId} current="report" title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}><p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(loadError, isArabic)}</p><Button className={tap} variant="outline" onClick={() => { void options.refetch(); void list.refetch(); }}>{t.retry}</Button></FieldShell>;
 
