@@ -63,7 +63,7 @@ export function ProgressBoard({ tenantId, projectId }: { tenantId: string; proje
     for (const block of layout.blocks) context.fillText(block.blockCode, isRtl ? layout.width - block.x : block.x, block.y + 2);
   }, [layout, units, mode, models, packages, isRtl]);
 
-  if (board.isLoading) return <LoadingState isArabic={isArabic} label={t.loading} />;
+  if (board.isLoading) return <LoadingState isArabic={isArabic} label={t.loading} shape="cards" rows={4} />;
   if (board.error) return <ErrorState isArabic={isArabic} error={board.error} title={t.failed} onRetry={() => board.refetch()} retrying={board.isFetching} />;
   const data = board.data!;
   const kpi = data.kpi;
