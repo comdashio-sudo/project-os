@@ -229,8 +229,8 @@ describe("Q-63 (2): this month's works and the S-curve", () => {
     // WALLS: 3 of 4 villas complete = 75; plan 80 at the end of October (the 1 Oct point), 50 at its start: 30 this month; 3 completed in October; behind
     // PAINT: 2 of 4 = 50; plan 50 at the end of October, nothing before: 50 this month; 1 completed in October (the other in September); not behind
     expect(monthWorks(ds)).toEqual([
-      { code: "PAINT", name: "Paint", villas: 4, actual: 50, planned: 50, plannedInMonth: 50, completedThisMonth: 1, behind: false },
-      { code: "WALLS", name: "Walls", villas: 4, actual: 75, planned: 80, plannedInMonth: 30, completedThisMonth: 3, behind: true },
+      { id: "d2", code: "PAINT", name: "Paint", model: "A", villas: 4, actual: 50, planned: 50, plannedInMonth: 50, completedThisMonth: 1, behind: false },
+      { id: "d1", code: "WALLS", name: "Walls", model: "A", villas: 4, actual: 75, planned: 80, plannedInMonth: 30, completedThisMonth: 3, behind: true },
     ]);
   });
   it("NEGATIVE: an item with no baseline has no plan (null), never 0, and is never «behind»; listed only when the site moved it this month", () => {

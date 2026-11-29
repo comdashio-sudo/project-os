@@ -8,12 +8,12 @@ import { formatNumber, formatPercent } from "@/components/ds/format";
 import { TableScroll } from "@/components/ds";
 
 export type CurvePoint = { month: string; planned: number | null; actual: number | null };
-export type MonthWork = { code: string; name: string; villas: number; actual: number; planned: number | null; plannedInMonth: number | null; completedThisMonth: number; behind: boolean };
+export type MonthWork = { id: string; code: string; name: string; model: string; villas: number; actual: number; planned: number | null; plannedInMonth: number | null; completedThisMonth: number; behind: boolean };
 
 const text = {
-  ar: { curve: "منحنى S: المخطط مقابل الفعلي", planned: "المخطط", actual: "الفعلي", noCurve: "يظهر المنحنى بعد استيراد البرنامج الزمني المخطط.", works: "أعمال الشهر", item: "البند", villas: "الفلل", actualNow: "الفعلي الآن", plannedEnd: "المخطط نهاية الشهر", plannedInMonth: "المخطط هذا الشهر", completed: "أُنجزت هذا الشهر", behind: "متأخر", onTrack: "على الخطة", noPlan: "بلا خطة", none: "لا أعمال مخططة ولا منجزة هذا الشهر." },
-  en: { curve: "S-curve: planned against actual", planned: "Planned", actual: "Actual", noCurve: "The curve appears once the planned programme is imported.", works: "This month's works", item: "Item", villas: "Villas", actualNow: "Actual now", plannedEnd: "Planned by month-end", plannedInMonth: "Planned this month", completed: "Completed this month", behind: "Behind", onTrack: "On plan", noPlan: "No plan", none: "No works planned or completed this month." },
-  ur: { curve: "S-منحنی: منصوبہ بند بمقابلہ اصل", planned: "منصوبہ بند", actual: "اصل", noCurve: "منصوبہ بند پروگرام درآمد ہونے کے بعد منحنی دکھائی دے گی۔", works: "اس مہینے کے کام", item: "آئٹم", villas: "ولاز", actualNow: "اب تک اصل", plannedEnd: "مہینے کے آخر تک منصوبہ بند", plannedInMonth: "اس مہینے منصوبہ بند", completed: "اس مہینے مکمل", behind: "پیچھے", onTrack: "منصوبے پر", noPlan: "کوئی منصوبہ نہیں", none: "اس مہینے کوئی کام منصوبہ بند یا مکمل نہیں۔" },
+  ar: { curve: "منحنى S: المخطط مقابل الفعلي", planned: "المخطط", actual: "الفعلي", noCurve: "يظهر المنحنى بعد استيراد البرنامج الزمني المخطط.", works: "أعمال الشهر", item: "البند", villas: "الفلل", actualNow: "الفعلي الآن", plannedEnd: "المخطط نهاية الشهر", plannedInMonth: "المخطط هذا الشهر", completed: "أُنجزت هذا الشهر", behind: "متأخر", onTrack: "على الخطة", noPlan: "بلا خطة", none: "لا أعمال مخططة ولا منجزة هذا الشهر.", model: "النموذج" },
+  en: { curve: "S-curve: planned against actual", planned: "Planned", actual: "Actual", noCurve: "The curve appears once the planned programme is imported.", works: "This month's works", item: "Item", villas: "Villas", actualNow: "Actual now", plannedEnd: "Planned by month-end", plannedInMonth: "Planned this month", completed: "Completed this month", behind: "Behind", onTrack: "On plan", noPlan: "No plan", none: "No works planned or completed this month.", model: "Model" },
+  ur: { curve: "S-منحنی: منصوبہ بند بمقابلہ اصل", planned: "منصوبہ بند", actual: "اصل", noCurve: "منصوبہ بند پروگرام درآمد ہونے کے بعد منحنی دکھائی دے گی۔", works: "اس مہینے کے کام", item: "آئٹم", villas: "ولاز", actualNow: "اب تک اصل", plannedEnd: "مہینے کے آخر تک منصوبہ بند", plannedInMonth: "اس مہینے منصوبہ بند", completed: "اس مہینے مکمل", behind: "پیچھے", onTrack: "منصوبے پر", noPlan: "کوئی منصوبہ نہیں", none: "اس مہینے کوئی کام منصوبہ بند یا مکمل نہیں۔", model: "ماڈل" },
 };
 const pct = (value: number | null) => (value === null ? "—" : formatPercent(value, 1));
 
@@ -29,6 +29,7 @@ export function ProgressCurve({ curve, works, hasBaseline }: { curve: CurvePoint
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(element); return () => observer?.disconnect();
   }, []);
+  const repeated = new Set(works.map(w => w.code).filter((code, index, all) => all.indexOf(code) !== index));
   const points = curve.map(point => ({ month: point.month.slice(0, 7), planned: point.planned, actual: point.actual }));
   return (
     <section className="flex flex-col gap-4" data-progress-curve="">
@@ -59,8 +60,9 @@ export function ProgressCurve({ curve, works, hasBaseline }: { curve: CurvePoint
             <table className="w-full text-sm" data-month-works="">
               <thead className="text-xs text-muted-foreground"><tr>{[t.item, t.villas, t.actualNow, t.plannedEnd, t.plannedInMonth, t.completed, ""].map((head, index) => <th key={index} scope="col" className="p-2 text-start font-medium">{head}</th>)}</tr></thead>
               <tbody className="divide-y">{works.map(row => (
-                <tr key={row.code} data-work={row.code}>
-                  <th scope="row" className="p-2 text-start font-normal"><bdi>{row.code}</bdi> · {row.name}</th>
+                <tr key={row.id} data-work={row.code}>
+                  {/* the same code in two models is two items: the model is named where the code repeats */}
+                  <th scope="row" className="p-2 text-start font-normal"><bdi>{row.code}</bdi> · {row.name}{repeated.has(row.code) ? <span className="text-muted-foreground" data-work-model=""> · {t.model} <bdi>{row.model}</bdi></span> : null}</th>
                   <td className="p-2 tabular-nums">{formatNumber(row.villas)}</td>
                   <td className="p-2 tabular-nums">{pct(row.actual)}</td>
                   <td className="p-2 tabular-nums">{pct(row.planned)}</td>

@@ -463,13 +463,14 @@ export function monthWorks(ds: PmcDataset) {
     const plannedStart = hasPlan ? (lastBefore(definition.id, monthStart) ?? 0) : null;
     const actual = included === 0 ? 0 : r2((complete / included) * 100);
     return {
-      code: definition.code, name: definition.name, villas: included, actual,
+      id: definition.id, code: definition.code, name: definition.name, model: definition.modelCode, villas: included, actual,
       planned, plannedInMonth: planned === null || plannedStart === null ? null : r2(planned - plannedStart),
       completedThisMonth: completedNow.get(definition.id)?.size ?? 0,
       behind: planned !== null && actual < planned - 0.0001,
     };
   });
-  return rows.filter(r => (r.plannedInMonth ?? 0) > 0 || r.completedThisMonth > 0).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+  // an item is one activity of one model (the same code can stand in two models): sorted by code, then model
+  return rows.filter(r => (r.plannedInMonth ?? 0) > 0 || r.completedThisMonth > 0).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }) || a.model.localeCompare(b.model, undefined, { numeric: true }));
 }
 
 /**

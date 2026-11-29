@@ -8,7 +8,7 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "
 afterEach(cleanup);
 
 // Q-63 (2): synthetic items only
-const work = (code: string, overrides: Partial<MonthWork> = {}): MonthWork => ({ code, name: `Item ${code}`, villas: 4, actual: 75, planned: 80, plannedInMonth: 30, completedThisMonth: 3, behind: true, ...overrides });
+const work = (code: string, overrides: Partial<MonthWork> = {}): MonthWork => ({ id: `id-${code}`, code, name: `Item ${code}`, model: "A", villas: 4, actual: 75, planned: 80, plannedInMonth: 30, completedThisMonth: 3, behind: true, ...overrides });
 
 describe("ProgressCurve (Q-63 (2))", () => {
   it("this month's works: a row per item with its figures, and «Behind» only where the actual is under the plan", () => {
@@ -33,5 +33,11 @@ describe("ProgressCurve (Q-63 (2))", () => {
   it("a month with nothing planned or done says so", () => {
     render(<ProgressCurve hasBaseline curve={[{ month: "2026-10-01", planned: 68, actual: 65 }]} works={[]} />);
     expect(screen.getByText("No works planned or completed this month.")).toBeTruthy();
+  });
+  it("the same code in two models is two rows, each naming its model; a code that does not repeat names none", () => {
+    render(<ProgressCurve hasBaseline curve={[]} works={[{ ...work("EXC"), id: "e1", model: "A" }, { ...work("EXC"), id: "e2", model: "B" }, work("FND")]} />);
+    const rows = Array.from(document.querySelectorAll('[data-work="EXC"]'));
+    expect(rows.map(row => row.querySelector("[data-work-model]")?.textContent)).toEqual([" · Model A", " · Model B"]);
+    expect(document.querySelector('[data-work="FND"] [data-work-model]')).toBeNull();
   });
 });
