@@ -108,6 +108,7 @@ describe("Q-76 batch 3: late — a villa behind its own plan today", () => {
     expect(isLate(one(-20, 100))).toBe(false);
     expect(isLate(one(null, 40))).toBe(false);
     expect(isLate(one(-1.01, 40))).toBe(true);
-    expect(siteTotals(siteVillas(site)).late).toBeNull();
+    expect(siteTotals(siteVillas(site)).late).toBeUndefined(); // the plan not read yet: nothing is said
+    expect(siteTotals(siteVillas({ ...site, plan: [] })).late).toBeNull(); // read, and no villa has a plan: «no baseline»
   });
 });

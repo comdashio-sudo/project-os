@@ -147,7 +147,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
           <span className="inline-block h-4 w-4 rounded-sm border border-border" style={{ background: CLASS_SWATCH[name] }} aria-hidden />
           <span>{t.classes[name]}</span><bdi className="tabular-nums text-muted-foreground">{totals.counts[name]}</bdi>
         </li>)}
-        {totals.late === null ? <li className="text-xs text-muted-foreground" data-key-late="none">{t.noPlan}</li>
+        {totals.late === undefined ? null : totals.late === null ? <li className="text-xs text-muted-foreground" data-key-late="none">{t.noPlan}</li>
           : <li className="flex items-center gap-2" data-key-late={totals.late}><span className="inline-block h-4 w-4 rounded-sm border-[3px]" style={{ borderColor: "var(--map-late)", background: CLASS_SWATCH.inProgress }} aria-hidden /><span>{t.late}</span><bdi className="tabular-nums text-muted-foreground">{totals.late}</bdi></li>}
       </ul>
       <div className="flex items-center gap-2 text-xs text-muted-foreground" aria-label={t.scale} data-site-map-scale>
@@ -171,7 +171,7 @@ export function MasterPlanSiteMap({ tenantId, projectId }: { tenantId: string; p
   const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId }, { enabled: versionId !== null && units.data?.source === "pmc" });
   // Q-76 batch 3: each villa against its own plan today (the progress board's rule), for «late»
   const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: versionId !== null && units.data?.source === "pmc" });
-  const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: progress.data?.units ?? [], plan: board.data?.units ?? [] }), [layout.data, units.data, progress.data, board.data]);
+  const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: progress.data?.units ?? [], plan: board.data?.units }), [layout.data, units.data, progress.data, board.data]);
   // a source that failed is said with a retry, never read as «no villa linked» (the map would silently vanish)
   const failed = plans.error ?? units.error ?? layout.error ?? progress.error ?? board.error;
   if (failed) return <SectionMessage title={pickLanguage(language, text).title} isArabic={language !== "en"} language={language} kind="error" error={failed} onRetry={() => { void plans.refetch(); void units.refetch(); void layout.refetch(); void progress.refetch(); void board.refetch(); }} />;

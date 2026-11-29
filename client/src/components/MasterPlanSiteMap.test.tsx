@@ -122,6 +122,9 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(document.querySelectorAll("[data-late]")).toHaveLength(1);
     cleanup();
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
+    expect(document.querySelector("[data-key-late]")).toBeNull(); // the plan not read yet: the key says nothing about late villas
+    cleanup();
+    render(<MasterPlanSiteMapView villas={siteVillas({ ...site, plan: [] })} language="en" fallbackWidth={1280} />);
     expect(document.querySelector("[data-key-late]")!.getAttribute("data-key-late")).toBe("none");
     expect(document.querySelector("[data-key-late]")!.textContent).toBe("No baseline yet: late villas are not known");
     expect(document.querySelectorAll("[data-late]")).toHaveLength(0);
