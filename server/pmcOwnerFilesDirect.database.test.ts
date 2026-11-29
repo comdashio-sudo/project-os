@@ -126,4 +126,20 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-56 (5): the owner's tw
     expect(ok.rows.find(row => row.row === 7)!.cells.weight.warning).toBeUndefined();
     expect(await activitiesOf()).toEqual(["A:5:100", "B:5:100"]);
   }, 120_000);
+
+  it("Q-66 (I68 (2)): a column of the file no field reads comes in the grid with each row's value, to be shown faded — and is never written", async () => {
+    const book = new ExcelJS.Workbook(); await book.xlsx.load(await ownerEditedWeights() as unknown as ArrayBuffer);
+    const sheet = book.worksheets[0];
+    sheet.getCell("I1").value = "ملاحظات الموقع"; // a column added after the weight, as people add one
+    sheet.getCell("I2").value = "تأكيد في الموقع (مختلق)";
+    const run = await directImport("pmc.weights", "edited-notes.xlsx", new Uint8Array(await book.xlsx.writeBuffer()));
+    expect(run.analysed.status).toBe("validated");
+    const page = await owner().dataImports.grid({ tenantId, projectId: P, importId: run.analysed.id });
+    expect(page.ignoredColumns).toContain("ملاحظات الموقع");
+    const withNote = page.rows.filter(row => row.unused?.["ملاحظات الموقع"]);
+    expect(withNote.map(row => row.unused!["ملاحظات الموقع"])).toEqual(["تأكيد في الموقع (مختلق)"]);
+    expect(Object.keys(withNote[0].cells)).not.toContain("ملاحظات الموقع");
+    // NEGATIVE: the grid reads only — the stored activities are as before
+    expect(await activitiesOf()).toEqual(["A:5:100", "B:5:100"]);
+  }, 120_000);
 });
