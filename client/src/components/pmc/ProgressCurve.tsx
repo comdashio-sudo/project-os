@@ -20,14 +20,16 @@ const pct = (value: number | null) => (value === null ? "—" : formatPercent(va
 export function ProgressCurve({ curve, works, hasBaseline }: { curve: CurvePoint[]; works: MonthWork[]; hasBaseline: boolean }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
-  const box = React.useRef<HTMLDivElement>(null);
+  // the chart's box is measured whenever it appears (review B on #604: a board first read without a programme, then refreshed with one, drew no chart
+  // until the page was reopened, because a one-time effect ran while the box did not exist)
   const [width, setWidth] = React.useState(0);
-  React.useEffect(() => {
-    const element = box.current; if (!element) return;
+  const observer = React.useRef<ResizeObserver | null>(null);
+  const box = React.useCallback((element: HTMLDivElement | null) => {
+    observer.current?.disconnect(); observer.current = null;
+    if (!element) return;
     const measure = () => setWidth(Math.floor(element.clientWidth));
     measure();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(element); return () => observer?.disconnect();
+    if (typeof ResizeObserver !== "undefined") { observer.current = new ResizeObserver(measure); observer.current.observe(element); }
   }, []);
   const repeated = new Set(works.map(w => w.code).filter((code, index, all) => all.indexOf(code) !== index));
   const points = curve.map(point => ({ month: point.month.slice(0, 7), planned: point.planned, actual: point.actual }));

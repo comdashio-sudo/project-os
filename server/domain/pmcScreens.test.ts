@@ -209,13 +209,28 @@ describe("Q-63 (2): phase cards", () => {
     const cards = phaseCards([villa("PH10", 1, 100), villa("PH2", 1, 50, 10), villa("PH2", 3, 10, 2), villa("PH2", 1, 0)]);
     expect(cards.map(c => c.phase)).toEqual(["PH2", "PH10"]);
     // PH2: (1×50 + 3×10 + 1×0) / 5 = 16; this month (1×10 + 3×2 + 1×0) / 5 = 3.2
-    expect(cards[0]).toEqual({ phase: "PH2", villas: 3, done: 0, inProgress: 2, notStarted: 1, unknown: 0, actual: 16, thisMonth: 3.2 });
+    expect(cards[0]).toEqual({ phase: "PH2", villas: 3, done: 0, inProgress: 2, notStarted: 1, unknown: 0, actual: 16, thisMonth: 3.2, planned: null, late: false }); // no plan: planned unknown, never «late»
     expect(cards[1]).toMatchObject({ phase: "PH10", villas: 1, done: 1, actual: 100 });
   });
   it("NEGATIVE: a villa whose progress is unknown is counted as unknown, never as 0; a phase of only unknowns has no actual (null), not 0", () => {
     const [card] = phaseCards([villa("PH1", 1, 80), villa("PH1", 5, null, null)]);
     expect(card).toMatchObject({ villas: 2, unknown: 1, actual: 80 });
     expect(phaseCards([villa("PH3", 1, null, null)])[0]).toMatchObject({ unknown: 1, actual: null, thisMonth: null });
+  });
+  it("review B on #604: a phase's plan is its villas' plans by weight, and it is late when its actual is under it — by hand", () => {
+    const v = (phase: string, weight: number, progressPercent: number | null, plannedPercent: number | null) => ({ phase, weight, progressPercent, thisMonthPercent: 0, plannedPercent });
+    // PH1: plan (1×60 + 1×40) / 2 = 50; actual (1×30 + 1×40) / 2 = 35 -> late. PH2: plan 20, actual 25 -> on plan
+    const [ph1, ph2] = phaseCards([v("PH1", 1, 30, 60), v("PH1", 1, 40, 40), v("PH2", 1, 25, 20)]);
+    expect(ph1).toMatchObject({ planned: 50, actual: 35, late: true });
+    expect(ph2).toMatchObject({ planned: 20, actual: 25, late: false });
+    // NEGATIVE: an unknown villa does not make its phase late (compared over the villas with a known progress), and no plan is never late
+    expect(phaseCards([v("PH3", 1, 50, 40), v("PH3", 9, null, 90)])[0]).toMatchObject({ late: false });
+    expect(phaseCards([v("PH4", 1, 0, null)])[0]).toMatchObject({ planned: null, late: false });
+  });
+  it("the board gives each villa its plan today from its model's items and the baseline — by hand", () => {
+    // model A: WALLS 60% at 80 (the 1 Oct point), PAINT 40% at 50 -> 0.6×80 + 0.4×50 = 68 for every villa of model A
+    expect(progressBoard(ds).units.every(u => u.plannedPercent === 68)).toBe(true);
+    expect(progressBoard({ ...ds, baselines: new Map() }).units.every(u => u.plannedPercent === null)).toBe(true);
   });
   it("villas with no phase are one card of their own, last, so the cards add up to the project's villas", () => {
     const cards = phaseCards([villa(null, 1, 10), villa("PH1", 1, 20), villa(null, 1, 30)]);

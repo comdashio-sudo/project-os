@@ -40,4 +40,14 @@ describe("ProgressCurve (Q-63 (2))", () => {
     expect(rows.map(row => row.querySelector("[data-work-model]")?.textContent)).toEqual([" · Model A", " · Model B"]);
     expect(document.querySelector('[data-work="FND"] [data-work-model]')).toBeNull();
   });
+  it("review B on #604: a board first read without a programme draws the chart once a programme arrives, without reopening the page", () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 600 });
+    try {
+      const { rerender } = render(<ProgressCurve hasBaseline={false} curve={[]} works={[]} />);
+      expect(document.querySelector("[data-curve-chart] svg")).toBeNull();
+      rerender(<ProgressCurve hasBaseline curve={[{ month: "2026-09-01", planned: 30, actual: 20 }, { month: "2026-10-01", planned: 68, actual: 65 }]} works={[]} />);
+      expect(document.querySelector("[data-curve-chart] svg")).not.toBeNull();
+    } finally { if (original) Object.defineProperty(HTMLElement.prototype, "clientWidth", original); }
+  });
 });

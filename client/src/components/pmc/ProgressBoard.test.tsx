@@ -64,8 +64,8 @@ describe("ProgressBoard", () => {
   });
   it("Q-63 (2): a card per phase with its villas, its weighted actual, its counts and this month; no delivery date is invented", () => {
     h.query = { isLoading: false, data: data({ phases: [
-      { phase: "PH1", villas: 3, done: 1, inProgress: 1, notStarted: 1, unknown: 0, actual: 46.6667, thisMonth: 2.5 },
-      { phase: null, villas: 1, done: 0, inProgress: 0, notStarted: 0, unknown: 1, actual: null, thisMonth: null },
+      { phase: "PH1", villas: 3, done: 1, inProgress: 1, notStarted: 1, unknown: 0, actual: 46.6667, thisMonth: 2.5, planned: 55, late: true },
+      { phase: null, villas: 1, done: 0, inProgress: 0, notStarted: 0, unknown: 1, actual: null, thisMonth: null, planned: null, late: false },
     ] }) };
     render(<ProgressBoard tenantId="t" projectId="p" />);
     const cards = screen.getByRole("region", { name: "Phases" });
@@ -76,9 +76,14 @@ describe("ProgressBoard", () => {
     const none = cards.querySelector('[data-phase-card=""]') as HTMLElement;
     expect(none.textContent).toContain("No phase");
     expect(none.querySelector("[data-phase-actual]")?.textContent).toBe("—"); // NEGATIVE: unknown, never 0
+    // review B on #604: planned to date and the «Late» badge where the actual is under it; none on a card with no plan
+    expect(ph1.querySelector("[data-phase-planned]")?.textContent).toBe("Planned to date: 55.0%");
+    expect(ph1.querySelector("[data-phase-late]")?.textContent).toBe("Late");
+    expect(none.querySelector("[data-phase-late]")).toBeNull();
+    expect(none.querySelector("[data-phase-planned]")?.textContent).toBe("Planned to date: —");
   });
   it("NEGATIVE: a register with no phases draws no phase cards", () => {
-    h.query = { isLoading: false, data: data({ phases: [{ phase: null, villas: 4, done: 1, inProgress: 2, notStarted: 1, unknown: 0, actual: 40, thisMonth: 0 }] }) };
+    h.query = { isLoading: false, data: data({ phases: [{ phase: null, villas: 4, done: 1, inProgress: 2, notStarted: 1, unknown: 0, actual: 40, thisMonth: 0, planned: null, late: false }] }) };
     render(<ProgressBoard tenantId="t" projectId="p" />);
     expect(screen.queryByRole("region", { name: "Phases" })).toBeNull();
   });
