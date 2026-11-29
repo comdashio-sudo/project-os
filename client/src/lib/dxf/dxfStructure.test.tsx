@@ -126,7 +126,7 @@ function blockIndexOf(group: { polygonIds: string[] }): number {
   return -1;
 }
 
-// Q-77: blocks that are not straight. 58 blocks, 15 of them on an arc (radius 30–120 m, turned to every side) and 12 straight but tilted at different angles, the
+// Q-77: blocks that are not straight. 58 blocks, 14 of them on an arc (radius 30–120 m, each turned a different way) and 9 straight but tilted at different angles, the
 // rest straight; two rows of villas in each; 1,230 villas; no text. The truth is written down by the generator from how each block was drawn (which row is on the
 // left of the way from the block's left or top end, and which villa is k-th along it), not by the code under test.
 describe("Q-77: bent and tilted blocks", () => {
@@ -187,7 +187,7 @@ describe("Q-77: bent and tilted blocks", () => {
     expect(groups.reduce((sum, group) => sum + group.polygonIds.length, 0)).toBe(1230);
   });
 
-  it("proposes at least 95% of the villas and not one on the wrong villa, with 15 arcs and 12 tilted blocks among them", () => {
+  it("proposes at least 95% of the villas and not one on the wrong villa, with 14 arcs and 9 tilted blocks among them", () => {
     const { drawing, units, truth } = curvedPlan();
     const { groups } = groupShapes(drawing);
     const verdicts = matchGroups(groups, units);
