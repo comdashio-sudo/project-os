@@ -464,7 +464,20 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
   const chosenKeys = new Set(Object.entries(override ?? {}).filter(([key, header]) => key !== "__others__" && header && header !== "ignore").map(([key]) => key));
   const hints = columnHints(fields, offered, resolved, chosenKeys);
   const columns: PmcImportColumns = { headers: offered, fields: fields.map(field => ({ key: field.key, required: field.required, header: resolved[field.key], ...hints[field.key] })), overridden: Boolean(override) };
-  if (errors.length) return { headers, rows: [], errors, columns, ...sheetsOnly };
+  if (errors.length) {
+    // Q-66 (review of #590, B: «a column-level problem shows an empty grid — exactly when seeing the rows would help the person choose the column»): for the
+    // review grid only, the file's rows as written — the columns found in their fields, every other column with its values — beside the reasons. Nothing is
+    // read from them: the file is still refused until its columns are chosen.
+    if (input.previewLimit === undefined) return { headers, rows: [], errors, columns, ...sheetsOnly };
+    const found = new Set(match.mapping.values());
+    const others = offered.filter(header => !found.has(header));
+    const preview: PmcPreviewRow[] = rows.slice(0, input.previewLimit).map((row, index) => {
+      const unused = Object.fromEntries(others.map(header => [header, String(row[header] ?? "").trim()]).filter(([, value]) => value));
+      return { row: rowNumbers[index], class: "data" as const, cells: Object.fromEntries(fields.filter(field => match.mapping.has(field.key)).map(field => [field.key, String(row[match.mapping.get(field.key)!] ?? "").trim()])), ...(Object.keys(unused).length ? { unused } : {}) };
+    });
+    const ignoredColumns = others.map(header => ({ header, samples: Array.from(new Set(rows.map(row => String(row[header] ?? "").trim()).filter(Boolean))).slice(0, 3) }));
+    return { headers, rows: [], errors, columns, notes: { skippedTotals: 0, filledDown: 0, ...(sheets ? { sheets } : {}), preview, ...(ignoredColumns.length ? { ignoredColumns } : {}) } };
+  }
   const mapping = match.mapping;
   const out: ParsedRow[] = [];
   const used = new Set(mapping.values());

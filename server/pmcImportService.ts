@@ -440,7 +440,13 @@ export async function gridOfPmcImport(input: Scope & { kind: PmcImportKind; form
   const { parsed } = await readPmcFile(db, { ...input, previewLimit: Number.MAX_SAFE_INTEGER });
   const fields = (parsed.columns?.fields ?? []).filter(field => field.header).map(field => ({ key: field.key, header: field.header!, required: field.required }));
   const sheets = parsed.notes?.sheets ?? [];
-  if (parsed.errors.length) return { fields, preview: [] as NonNullable<NonNullable<ParsedFile["notes"]>["preview"]>, errors: parsed.errors, edits: [] as PmcAppliedEdit[], scaledFromFractions: false, ignoredColumns: [] as string[], sheets, totalChecks: [] as PmcTotalCheck[] };
+  // Q-66 (review of #590, B): a column problem (missing, ambiguous, unknown) — the file is refused, but the grid shows its rows as written with every field
+  // (the one with no column too, so it can be chosen from its header) and the reasons; `blocked` says nothing here can be confirmed yet
+  if (parsed.errors.length) return {
+    fields: (parsed.columns?.fields ?? []).map(field => ({ key: field.key, header: field.header ?? "", required: field.required })),
+    preview: parsed.notes?.preview ?? [], errors: parsed.errors, edits: [] as PmcAppliedEdit[], scaledFromFractions: false,
+    ignoredColumns: (parsed.notes?.ignoredColumns ?? []).map(column => column.header), sheets, totalChecks: [] as PmcTotalCheck[], blocked: true,
+  };
   const collected: PmcImportError[][] = [];
   const prepared = await prepareRows(db, { ...input, errorsSink: collected }, parsed, fileHash);
   const details = prepared.report.details as { scaledFromFractions?: boolean; totalChecks?: PmcTotalCheck[] };
@@ -448,7 +454,7 @@ export async function gridOfPmcImport(input: Scope & { kind: PmcImportKind; form
     fields, preview: parsed.notes?.preview ?? [], errors: collected.at(-1) ?? prepared.report.errors, edits: parsed.notes?.edits ?? [], scaledFromFractions: Boolean(details.scaledFromFractions),
     ignoredColumns: (parsed.notes?.ignoredColumns ?? []).map(column => column.header), sheets,
     // Q-66 (I68 (3)): the file's totals lines against what was read, so the grid marks the one that differs (orange) where it sits
-    totalChecks: details.totalChecks ?? [],
+    totalChecks: details.totalChecks ?? [], blocked: false,
   };
 }
 

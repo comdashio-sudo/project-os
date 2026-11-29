@@ -310,6 +310,30 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC and master-plan impo
     expect(page.rows.map(row => row.cells.unitNumber.value)).toEqual(["77001", "77002"]);
   }, 120_000);
 
+  it("Q-66 (B's note 2 on #590): a file refused for its columns shows its rows in the grid beside the reasons — and still cannot be confirmed", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    const units = await count("pmc_units");
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-columns.csv", bytes: Buffer.from("Block Code,Unit Number,Kind of villa\nBQ8,78001,A\nBQ8,78002,B\n", "utf8"), format: "csv" });
+    await pollUntilDone(pmc, registered.id);
+    const page = await pmc.dataImports.grid({ ...scope, importId: registered.id });
+    expect(page.blocked).toBe(true);
+    expect(page.fileErrors.map(error => error.code)).toEqual(expect.arrayContaining(["IMPORT_REQUIRED_COLUMN_MISSING"]));
+    expect(page.rows.map(row => row.cells.unitNumber?.value)).toEqual(["78001", "78002"]);
+    expect(page.ignoredColumns).toContain("Kind of villa");
+    expect(page.rows.map(row => row.unused?.["Kind of villa"])).toEqual(["A", "B"]);
+    expect(page.fields.find(field => field.key === "modelCode")).toBeTruthy(); // the field with no column is in the header, to be chosen
+    // NEGATIVE: seeing the rows reads nothing — confirming is refused and no villa is written; another company reads nothing
+    await expect(pmc.dataImports.confirm({ ...scope, importId: registered.id })).rejects.toThrow("PROJECT_OS_IMPORT_NOT_CONFIRMABLE");
+    expect(await count("pmc_units")).toBe(units);
+    await expect(callerFor(users.pmc, "ext-pmc").dataImports.grid({ tenantId: T2, projectId: P2, importId: registered.id })).rejects.toThrow();
+    // a file that is read is not «blocked»
+    const fine = await upload(pmc, "pmc.locations", { name: "units-columns-ok.csv", bytes: Buffer.from("Block Code,Unit Number,Model Code\nBQ8,78003,A\n", "utf8"), format: "csv" });
+    await pollUntilDone(pmc, fine.registered.id);
+    const read = await pmc.dataImports.grid({ ...scope, importId: fine.registered.id });
+    expect(read.blocked).toBe(false);
+    expect(read.fileErrors).toEqual([]);
+  }, 120_000);
+
   it("Q-66 (7): a file of several sheets — the grid lists every sheet, the one read and why; the rows are that sheet's only, as written", async () => {
     const pmc = callerFor(users.pmc, "ext-pmc");
     const book = new ExcelJS.Workbook();

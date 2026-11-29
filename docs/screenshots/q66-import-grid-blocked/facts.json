@@ -1,0 +1,224 @@
+[
+ {
+  "lang": "ar",
+  "width": 390,
+  "tabs": [],
+  "states": {
+   "ok": 48
+  },
+  "rows": [
+   "4:ready",
+   "5:ready",
+   "6:ready",
+   "7:ready",
+   "8:ready",
+   "9:ready"
+  ],
+  "summary": null,
+  "offer": null,
+  "download": null,
+  "blocked": "لا يُقرأ الملف بعد: مشكلة في أعمدته. هذه صفوفه كما كُتبت — اختر العمود الصحيح من رأس الجدول ثم «أعد القراءة بهذه الأعمدة».عمود مطلوب غير موجود في الملف · الوزن · الأعمدة الموجودة في الملف: القسم | النشاط | النموذج | قيمة البند | ملاحظات",
+  "hScroll": false,
+  "unusedHeaders": [
+   "قيمة البندلن تُستورد",
+   "ملاحظاتلن تُستورد"
+  ],
+  "unusedValues": [
+   "0.15",
+   "0.35",
+   "تشمل الأسقف",
+   "0.2",
+   "0.18",
+   "0.12",
+   "0.9",
+   "مكتوب يدويًا"
+  ],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "ar",
+  "width": 1280,
+  "tabs": [],
+  "states": {
+   "ok": 48
+  },
+  "rows": [
+   "4:ready",
+   "5:ready",
+   "6:ready",
+   "7:ready",
+   "8:ready",
+   "9:ready"
+  ],
+  "summary": null,
+  "offer": null,
+  "download": null,
+  "blocked": "لا يُقرأ الملف بعد: مشكلة في أعمدته. هذه صفوفه كما كُتبت — اختر العمود الصحيح من رأس الجدول ثم «أعد القراءة بهذه الأعمدة».عمود مطلوب غير موجود في الملف · الوزن · الأعمدة الموجودة في الملف: القسم | النشاط | النموذج | قيمة البند | ملاحظات",
+  "hScroll": false,
+  "unusedHeaders": [
+   "قيمة البندلن تُستورد",
+   "ملاحظاتلن تُستورد"
+  ],
+  "unusedValues": [
+   "0.15",
+   "0.35",
+   "تشمل الأسقف",
+   "0.2",
+   "0.18",
+   "0.12",
+   "0.9",
+   "مكتوب يدويًا"
+  ],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 390,
+  "tabs": [],
+  "states": {
+   "ok": 48
+  },
+  "rows": [
+   "4:ready",
+   "5:ready",
+   "6:ready",
+   "7:ready",
+   "8:ready",
+   "9:ready"
+  ],
+  "summary": null,
+  "offer": null,
+  "download": null,
+  "blocked": "The file is not read yet: a problem with its columns. These are its rows as written — choose the right column from the table's header, then «Read again with these columns».A required column is missing from the file · Weight · Columns found in the file: القسم | النشاط | النموذج | قيمة البند | ملاحظات",
+  "hScroll": false,
+  "unusedHeaders": [
+   "قيمة البندWill not be imported",
+   "ملاحظاتWill not be imported"
+  ],
+  "unusedValues": [
+   "0.15",
+   "0.35",
+   "تشمل الأسقف",
+   "0.2",
+   "0.18",
+   "0.12",
+   "0.9",
+   "مكتوب يدويًا"
+  ],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 1280,
+  "tabs": [],
+  "states": {
+   "ok": 48
+  },
+  "rows": [
+   "4:ready",
+   "5:ready",
+   "6:ready",
+   "7:ready",
+   "8:ready",
+   "9:ready"
+  ],
+  "summary": null,
+  "offer": null,
+  "download": null,
+  "blocked": "The file is not read yet: a problem with its columns. These are its rows as written — choose the right column from the table's header, then «Read again with these columns».A required column is missing from the file · Weight · Columns found in the file: القسم | النشاط | النموذج | قيمة البند | ملاحظات",
+  "hScroll": false,
+  "unusedHeaders": [
+   "قيمة البندWill not be imported",
+   "ملاحظاتWill not be imported"
+  ],
+  "unusedValues": [
+   "0.15",
+   "0.35",
+   "تشمل الأسقف",
+   "0.2",
+   "0.18",
+   "0.12",
+   "0.9",
+   "مكتوب يدويًا"
+  ],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 390,
+  "tabs": [],
+  "states": {
+   "ok": 48
+  },
+  "rows": [
+   "4:ready",
+   "5:ready",
+   "6:ready",
+   "7:ready",
+   "8:ready",
+   "9:ready"
+  ],
+  "summary": null,
+  "offer": null,
+  "download": null,
+  "blocked": "فائل ابھی نہیں پڑھی گئی: اس کے کالموں میں مسئلہ ہے۔ یہ اس کی قطاریں ہیں جیسی لکھی گئیں — جدول کے ہیڈر سے درست کالم چنیں، پھر «ان کالموں کے ساتھ دوبارہ پڑھیں»۔فائل میں لازمی کالم موجود نہیں · وزن · فائل میں موجود کالم: القسم | النشاط | النموذج | قيمة البند | ملاحظات",
+  "hScroll": false,
+  "unusedHeaders": [
+   "قيمة البندامپورٹ نہیں ہوگا",
+   "ملاحظاتامپورٹ نہیں ہوگا"
+  ],
+  "unusedValues": [
+   "0.15",
+   "0.35",
+   "تشمل الأسقف",
+   "0.2",
+   "0.18",
+   "0.12",
+   "0.9",
+   "مكتوب يدويًا"
+  ],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 1280,
+  "tabs": [],
+  "states": {
+   "ok": 48
+  },
+  "rows": [
+   "4:ready",
+   "5:ready",
+   "6:ready",
+   "7:ready",
+   "8:ready",
+   "9:ready"
+  ],
+  "summary": null,
+  "offer": null,
+  "download": null,
+  "blocked": "فائل ابھی نہیں پڑھی گئی: اس کے کالموں میں مسئلہ ہے۔ یہ اس کی قطاریں ہیں جیسی لکھی گئیں — جدول کے ہیڈر سے درست کالم چنیں، پھر «ان کالموں کے ساتھ دوبارہ پڑھیں»۔فائل میں لازمی کالم موجود نہیں · وزن · فائل میں موجود کالم: القسم | النشاط | النموذج | قيمة البند | ملاحظات",
+  "hScroll": false,
+  "unusedHeaders": [
+   "قيمة البندامپورٹ نہیں ہوگا",
+   "ملاحظاتامپورٹ نہیں ہوگا"
+  ],
+  "unusedValues": [
+   "0.15",
+   "0.35",
+   "تشمل الأسقف",
+   "0.2",
+   "0.18",
+   "0.12",
+   "0.9",
+   "مكتوب يدويًا"
+  ],
+  "detail": null,
+  "errors": []
+ }
+]
