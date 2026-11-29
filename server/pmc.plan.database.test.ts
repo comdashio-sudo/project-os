@@ -137,6 +137,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC site plan on a real 
     expect(board.kpi).toMatchObject({ actual: 25, plannedToday: null, variance: null, spi: null, monthTarget: null, perWeekNeeded: null });
     expect(board.counts).toEqual({ villas: 4, done: 1, inProgress: 0, notStarted: 3, unknown: 0 });
     expect(board.units.map(u => [u.unitNumber, u.blockCode, u.progressPercent, u.hasGeometry])).toEqual([[1, "B1", 100, true], [2, "B1", 0, true], [3, "B1", 0, true], [4, "B1", 0, false]]);
+    // Q-63 (2): the phase cards add up to the project's villas (these villas carry no phase: one «no phase» card of all four, actual 25)
+    expect(board.phases.reduce((sum, card) => sum + card.villas, 0)).toBe(4);
+    expect(board.phases.at(-1)).toMatchObject({ phase: null, villas: 4, done: 1, notStarted: 3, actual: 25 });
     const none = callerFor(users.none, "pmcp-none");
     await expect(none.pmc.progressBoard(scope)).rejects.toThrow("PROJECT_OS_PERMISSION_DENIED");
     await expect(reader.pmc.progressBoard({ tenantId: T, projectId: P_OTHER })).rejects.toThrow("PROJECT_OS_PROJECT_NOT_FOUND");
