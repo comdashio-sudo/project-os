@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/trpc", () => ({ trpc: {} }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en" }) }));
@@ -55,5 +55,56 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     cleanup();
     const { container } = render(<MasterPlanSiteMapView villas={[]} language="en" />);
     expect(container.innerHTML).toBe("");
+  });
+
+  it("Q-76 batch 2 POSITIVE: on a phone the hint says to zoom; zooming in with the button brings the numbers, «fit to screen» takes them back", () => {
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={390} />);
+    expect(document.querySelectorAll("[data-villa-number]")).toHaveLength(0);
+    expect(document.querySelector("[data-site-map-zoom-hint]")!.textContent).toBe("Zoom in to see the villa numbers");
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+    for (let i = 0; i < 12 && !document.querySelectorAll("[data-villa-number]").length; i += 1) fireEvent.click(zoomIn);
+    expect(document.querySelectorAll("[data-villa-number]")).toHaveLength(1230);
+    expect(document.querySelector("[data-site-map-zoom-hint]")).toBeNull();
+    expect(Number(document.querySelector("[data-site-map-svg]")!.getAttribute("data-zoom"))).toBeGreaterThan(100);
+    fireEvent.click(screen.getByRole("button", { name: "Fit to screen" }));
+    expect(document.querySelectorAll("[data-villa-number]")).toHaveLength(0);
+  });
+
+  it("NEGATIVE: where every number already fits there is no zoom hint", () => {
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
+    expect(document.querySelector("[data-site-map-zoom-hint]")).toBeNull();
+  });
+
+  it("Q-76 batch 2 (4): model badges on the villas big enough for them, hidden on request; none on a villa too small", () => {
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={390} />);
+    expect(document.querySelectorAll("[data-villa-badge]")).toHaveLength(0); // 390: villas far under 26 pixels
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+    for (let i = 0; i < 40 && !document.querySelectorAll("[data-villa-badge]").length; i += 1) fireEvent.click(zoomIn); // the zoom grows by a quarter a click, up to 800%
+    const badge = document.querySelector('[data-villa="1001"] [data-villa-badge]')!;
+    expect(badge.getAttribute("data-villa-badge")).toBe(villas.find(villa => villa.number === "1001")!.model);
+    expect(document.querySelectorAll("[data-villa-badge]")).toHaveLength(1230);
+    fireEvent.click(document.querySelector("[data-site-map-badges-toggle]")!);
+    expect(document.querySelectorAll("[data-villa-badge]")).toHaveLength(0);
+    expect(document.querySelectorAll("[data-villa-number]")).toHaveLength(1230); // the numbers stay
+  });
+
+  it("Q-76 batch 2 (6): «view only» fills the screen with the map alone (Escape or «close» leaves it), and «print» prints it", () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
+    expect(document.querySelector("[data-site-map-clean]")).toBeNull();
+    expect(document.querySelector("[data-site-map-print]")).toBeNull();
+    fireEvent.click(document.querySelector("[data-site-map-open-clean]")!);
+    const clean = document.querySelector("[data-site-map-clean]")!;
+    expect(clean.getAttribute("role")).toBe("dialog");
+    expect(clean.className).toContain("fixed inset-0");
+    fireEvent.click(document.querySelector("[data-site-map-print]")!);
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(clean.querySelectorAll("[data-print-hide]").length).toBeGreaterThanOrEqual(2); // the buttons and the zoom are left off the paper
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.querySelector("[data-site-map-clean]")).toBeNull();
+    fireEvent.click(document.querySelector("[data-site-map-open-clean]")!);
+    fireEvent.click(document.querySelector("[data-site-map-close]")!);
+    expect(document.querySelector("[data-site-map-clean]")).toBeNull();
+    print.mockRestore();
   });
 });

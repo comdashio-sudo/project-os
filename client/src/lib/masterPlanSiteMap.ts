@@ -110,6 +110,10 @@ export function siteBounds(villas: ReadonlyArray<SiteVilla>, frames: ReadonlyArr
   return { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad };
 }
 
+/** A model badge is drawn only when its villa is at least this many screen pixels across (it sits on the villa's top edge, above the number). */
+export const MIN_BADGE_PX = 26;
+export const badgeFits = (villa: SiteVilla, pixelsPerUnit: number) => Boolean(villa.model) && Math.min(villa.box.width, villa.box.height) * pixelsPerUnit >= MIN_BADGE_PX;
+
 /** Whether a villa's number is drawn at this scale (screen pixels per drawing unit). */
 export const numberFits = (villa: SiteVilla, pixelsPerUnit: number) => Math.min(villa.box.width, villa.box.height) * pixelsPerUnit >= MIN_NUMBER_PX;
 

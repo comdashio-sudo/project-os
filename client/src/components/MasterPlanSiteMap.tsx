@@ -3,15 +3,16 @@
 // separate grey), the exact figure on hover and on tap, and a colour key under the map with the total. The map fills the width of the screen. Read only:
 // it draws the saved drawing's linked shapes and the villas the page already loads; the linking itself (Q-74) is untouched.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Maximize2, Printer, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
+import { PanZoomControls, usePanZoom } from "@/components/PanZoomMap";
 import {
-  NO_DATA_FILL, NO_DATA_TEXT, PROGRESS_CLASSES, PROGRESS_FILL, PROGRESS_TEXT, blockFrames, centreOf, numberFits, progressStep, siteBounds, siteTotals, siteVillas, villaSize,
+  NO_DATA_FILL, NO_DATA_TEXT, PROGRESS_CLASSES, PROGRESS_FILL, PROGRESS_TEXT, badgeFits, blockFrames, centreOf, numberFits, progressStep, siteBounds, siteTotals, siteVillas, villaSize,
   type ProgressClass, type SiteVilla,
 } from "@/lib/masterPlanSiteMap";
 
@@ -20,19 +21,19 @@ const text = {
     title: "خريطة الإنجاز", hint: "كل فيلا بلون نسبة إنجازها، وكل بلوك في إطاره. المس فيلا لتفاصيلها.", block: (code: string, count: number) => `${blockName("ar", code)} · ${count} فيلا`,
     villa: "فيلا", model: "النموذج", progress: "الإنجاز", noData: "لا بيانات", classes: { notStarted: "لم تبدأ", inProgress: "قيد التنفيذ", complete: "مكتملة", noData: "لا بيانات" } as Record<ProgressClass, string>,
     total: (villas: number, overall: number | null) => `${villas} فيلا · الإنجاز الكلي ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "مفتاح الألوان", scale: "تدرج الإنجاز",
-    png: "تصدير صورة PNG", chosen: (number: string, block: string, model: string, percent: string) => `فيلا ${number} · ${block} · النموذج ${model} · الإنجاز ${percent}`, map: "خريطة إنجاز الفلل",
+    png: "تصدير صورة PNG", zoom: { zoomIn: "تكبير", zoomOut: "تصغير", reset: "ملاءمة الشاشة", slider: "مستوى التكبير" }, zoomHint: "كبّر لترى أرقام الفلل", badges: "نوع الفيلا على الخريطة", clean: "عرض فقط", close: "إغلاق العرض", print: "طباعة", chosen: (number: string, block: string, model: string, percent: string) => `فيلا ${number} · ${block} · النموذج ${model} · الإنجاز ${percent}`, map: "خريطة إنجاز الفلل",
   },
   en: {
     title: "Progress map", hint: "Each villa in the colour of its progress, each block in its frame. Tap a villa for its details.", block: (code: string, count: number) => `${blockName("en", code)} · ${count} villas`,
     villa: "Villa", model: "Model", progress: "Progress", noData: "No data", classes: { notStarted: "Not started", inProgress: "In progress", complete: "Complete", noData: "No data" } as Record<ProgressClass, string>,
     total: (villas: number, overall: number | null) => `${villas} villas · overall progress ${overall === null ? "—" : `${overall}%`}`, key: "Colour key", scale: "Progress scale",
-    png: "Export PNG image", chosen: (number: string, block: string, model: string, percent: string) => `Villa ${number} · ${block} · model ${model} · progress ${percent}`, map: "Villa progress map",
+    png: "Export PNG image", zoom: { zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Fit to screen", slider: "Zoom level" }, zoomHint: "Zoom in to see the villa numbers", badges: "Villa type on the map", clean: "View only", close: "Close the view", print: "Print", chosen: (number: string, block: string, model: string, percent: string) => `Villa ${number} · ${block} · model ${model} · progress ${percent}`, map: "Villa progress map",
   },
   ur: {
     title: "پیش رفت کا نقشہ", hint: "ہر ولا اپنی پیش رفت کے رنگ میں، ہر بلاک اپنے فریم میں۔ تفصیل کے لیے ولا کو چھوئیں۔", block: (code: string, count: number) => `${blockName("ur", code)} · ${count} ولاز`,
     villa: "ولا", model: "ماڈل", progress: "پیش رفت", noData: "کوئی ڈیٹا نہیں", classes: { notStarted: "شروع نہیں", inProgress: "جاری", complete: "مکمل", noData: "کوئی ڈیٹا نہیں" } as Record<ProgressClass, string>,
     total: (villas: number, overall: number | null) => `${villas} ولاز · مجموعی پیش رفت ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "رنگوں کی کلید", scale: "پیش رفت کا درجہ",
-    png: "PNG تصویر برآمد کریں", chosen: (number: string, block: string, model: string, percent: string) => `ولا ${number} · ${block} · ماڈل ${model} · پیش رفت ${percent}`, map: "ولاز کی پیش رفت کا نقشہ",
+    png: "PNG تصویر برآمد کریں", zoom: { zoomIn: "بڑا کریں", zoomOut: "چھوٹا کریں", reset: "اسکرین پر فٹ", slider: "زوم کی سطح" }, zoomHint: "ولا نمبر دیکھنے کے لیے بڑا کریں", badges: "نقشے پر ولا کی قسم", clean: "صرف دیکھیں", close: "منظر بند کریں", print: "پرنٹ", chosen: (number: string, block: string, model: string, percent: string) => `ولا ${number} · ${block} · ماڈل ${model} · پیش رفت ${percent}`, map: "ولاز کی پیش رفت کا نقشہ",
   },
 };
 
@@ -74,28 +75,47 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   const totals = useMemo(() => siteTotals(villas), [villas]);
   const size = useMemo(() => villaSize(villas), [villas]);
   const box = useRef<HTMLDivElement>(null);
-  const svg = useRef<SVGSVGElement>(null);
   const width = useWidth(box, fallbackWidth);
+  // Q-76 batch 2: drag, pinch and the buttons zoom the map; the numbers come as the villas grow past 11 pixels
+  const pan = usePanZoom(bounds);
+  const svg = pan.svgProps.ref;
   const [chosen, setChosen] = useState<string | null>(null);
+  // Q-76 batch 2: the model badges (on by default, hidden on request) and the clean «view only» screen for looking and printing
+  const [badges, setBadges] = useState(true);
+  const [clean, setClean] = useState(false);
+  useEffect(() => { if (!clean) return; const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setClean(false); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [clean]);
   if (!bounds || !villas.length) return null;
-  const pixelsPerUnit = width / bounds.width;
+  const shownWidth = Number(pan.svgProps.viewBox.split(/\s+/)[2]) || bounds.width;
+  const pixelsPerUnit = width / shownWidth;
+  const hidden = villas.some(villa => !numberFits(villa, pixelsPerUnit));
   const percentText = (villa: SiteVilla) => (villa.percent === null ? t.noData : language === "en" ? `${villa.percent}%` : ltr(`${villa.percent}%`));
   const describe = (villa: SiteVilla) => t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa));
   const picked = villas.find(villa => villa.polygonId === chosen) ?? null;
   const labelSize = size * 0.55;
 
-  return <section className="mt-5 space-y-3 rounded-[18px] border border-border bg-card p-3 md:p-4" data-site-map aria-label={t.map}>
+  return <section className={clean ? "fixed inset-0 z-[60] space-y-3 overflow-auto bg-card p-3 md:p-6" : "mt-5 space-y-3 rounded-[18px] border border-border bg-card p-3 md:p-4"} data-site-map {...(clean ? { "data-site-map-clean": "", role: "dialog", "aria-modal": true } : {})} aria-label={t.map}>
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <h4 className="text-base font-semibold">{t.title}</h4>
         <p className="text-xs text-muted-foreground">{t.hint}</p>
       </div>
-      <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => { if (svg.current) void exportDrawingPng(svg.current, `progress-map-${new Date().toISOString().slice(0, 10)}.png`); }} data-site-map-png>
-        <Download className="h-4 w-4" aria-hidden />{t.png}
-      </button>
+      <div className="flex shrink-0 flex-wrap gap-2" data-print-hide>
+        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => { if (svg.current) void exportDrawingPng(svg.current, `progress-map-${new Date().toISOString().slice(0, 10)}.png`); }} data-site-map-png>
+          <Download className="h-4 w-4" aria-hidden />{t.png}
+        </button>
+        {clean ? <>
+          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => window.print()} data-site-map-print><Printer className="h-4 w-4" aria-hidden />{t.print}</button>
+          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm text-primary-foreground md:min-h-9" onClick={() => setClean(false)} data-site-map-close><X className="h-4 w-4" aria-hidden />{t.close}</button>
+        </> : <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => setClean(true)} data-site-map-open-clean><Maximize2 className="h-4 w-4" aria-hidden />{t.clean}</button>}
+      </div>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2" data-print-hide>
+      <PanZoomControls pan={pan} labels={t.zoom} />
+      <label className="inline-flex min-h-11 items-center gap-2 text-sm md:min-h-9"><input type="checkbox" className="h-4 w-4" checked={badges} onChange={event => setBadges(event.target.checked)} data-site-map-badges-toggle />{t.badges}</label>
+      {hidden && <p className="text-xs text-muted-foreground" data-site-map-zoom-hint>{t.zoomHint}</p>}
     </div>
     <div ref={box} className="w-full overflow-hidden rounded-lg bg-background" data-site-map-box>
-      <svg ref={svg} role="img" aria-label={`${t.map} — ${t.total(totals.villas, totals.overall)}`} viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} className="block h-auto w-full max-h-[78vh]" preserveAspectRatio="xMidYMid meet" data-site-map-svg>
+      <svg {...pan.svgProps} role="img" aria-label={`${t.map} — ${t.total(totals.villas, totals.overall)}`} className="block h-auto w-full max-h-[78vh]" preserveAspectRatio="xMidYMid meet" data-site-map-svg data-zoom={pan.percent}>
         {frames.map(frame => <g key={frame.block} data-block-frame={frame.block}>
           <rect x={frame.box.x} y={frame.box.y} width={frame.box.width} height={frame.box.height} rx={size / 4} fill="var(--map-frame)" stroke="var(--map-frame-line)" strokeWidth={size / 30} />
           <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="var(--map-frame-ink)" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
@@ -107,6 +127,15 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
             <title>{describe(villa)}</title>
             <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : "var(--card)"} strokeWidth={chosen === villa.polygonId ? size / 10 : size / 40} vectorEffect="non-scaling-stroke" />
             {numberFits(villa, pixelsPerUnit) && <text x={centre.x} y={centre.y + fit * 0.36} fontSize={fit} textAnchor="middle" fill={inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>}
+            {badges && badgeFits(villa, pixelsPerUnit) && (() => {
+              // the model as a small dark label on the villa's top edge (the number stays in the middle); it shrinks with the villa, never wider than it
+              const badgeSize = Math.min(villa.box.width, villa.box.height) * 0.2;
+              const badgeWidth = Math.min(villa.box.width * 0.9, badgeSize * (villa.model!.length * 0.62 + 1));
+              return <g pointerEvents="none" data-villa-badge={villa.model}>
+                <rect x={centre.x - badgeWidth / 2} y={villa.box.y + badgeSize * 0.25} width={badgeWidth} height={badgeSize * 1.3} rx={badgeSize * 0.3} fill="var(--map-badge)" />
+                <text x={centre.x} y={villa.box.y + badgeSize * 1.25} fontSize={badgeSize} textAnchor="middle" fill="var(--map-badge-ink)" fontWeight={700} direction="ltr">{villa.model}</text>
+              </g>;
+            })()}
           </g>;
         })}
       </svg>

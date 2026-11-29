@@ -79,6 +79,7 @@ describe("Q-76: the map's tokens (index.css)", () => {
   it("each of the nine greens and «no data» has its text colour at ≥ 4.5:1, and the greens darken step by step", () => {
     for (let step = 0; step < 9; step += 1) expect(contrast(token(`map-progress-${step}`), token(`map-progress-ink-${step}`)), `step ${step}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token("map-no-data"), token("map-no-data-ink"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("map-badge"), token("map-badge-ink"))).toBeGreaterThanOrEqual(4.5);
     const shades = Array.from({ length: 9 }, (_unused, step) => luminance(token(`map-progress-${step}`)));
     expect(shades.every((value, index) => index === 0 || value < shades[index - 1])).toBe(true);
     expect(token("map-no-data").toLowerCase()).not.toBe(token("map-progress-0").toLowerCase());
