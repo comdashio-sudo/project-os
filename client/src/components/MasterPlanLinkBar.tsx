@@ -118,7 +118,7 @@ export function NumbersNote({ shown, onZoom }: { shown: boolean; onZoom: () => v
   return (
     <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground" data-numbers-note>
       {t.zoomNote}
-      <button type="button" className="min-h-11 rounded-lg border border-border bg-white px-3 text-sm text-foreground" onClick={onZoom}>{t.zoomButton}</button>
+      <button type="button" className="min-h-11 rounded-lg border border-border bg-card px-3 text-sm text-foreground" onClick={onZoom}>{t.zoomButton}</button>
     </p>
   );
 }
