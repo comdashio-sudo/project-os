@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { labelFor, numbersVisible, screenWidthOf, zoomForNumbers } from "./masterPlanLabels";
+import { CHAR_WIDTH, INNER, labelFor, LINE_HEIGHT, MAX_TEXT_PX, MIN_TEXT_PX, numbersVisible, screenWidthOf, shortStep, villaDetail, zoomForNumbers, zoomForReadableNumbers } from "./masterPlanLabels";
 import { linkStatus, nothingStartedYet, shapeLook, type ReviewItem } from "./dxf/dxfReview";
 
 const item = (state: ReviewItem["state"], id: string, unitId: string | null = null): ReviewItem => ({ polygonId: id, layer: "L", state, unitId, unitCode: unitId, reason: null, candidateUnitIds: [] } as ReviewItem);
@@ -47,5 +47,47 @@ describe("Q-74 link status and the look of a shape", () => {
     expect(none.dash).toBeTruthy();
     expect(none.stroke).not.toBe(todo.stroke);
     expect(shapeLook(item("unlinked", "b"), null, { ...base, dimmed: true }).fillOpacity).toBe(0.08);
+  });
+});
+
+describe("Q-78 (2): what a villa shows follows its size on screen", () => {
+  const villa = (widthPx: number, heightPx: number, extra: Partial<Parameters<typeof villaDetail>[0]> = {}) => villaDetail({ widthPx, heightPx, code: "1042", number: 1042, percent: 37.6, step: "استلام القطعة والرفع", ...extra });
+
+  it("POSITIVE: richer with size — colour only, then the number, then number and progress, then also the step; every line ≥ 9 px and whole", () => {
+    expect(villa(20, 10)).toEqual({ level: "colour", fontPx: 0, lines: [] });
+    expect(villa(34, 14)).toMatchObject({ level: "number", lines: ["1042"] }); // «1042» at 9 px: 4 × 0.8 × 9 / 0.9 = 32 px wide, 12 px tall
+    expect(villa(40, 26)).toMatchObject({ level: "numberPercent", lines: ["1042", "38%"] });
+    expect(villa(170, 40)).toMatchObject({ level: "full", lines: ["1042", "استلام القطعة والرفع", "38%"] }); // 20 characters: 160 px wide
+    for (const size of [[34, 14], [40, 26], [170, 40], [400, 300]]) {
+      const shown = villa(size[0]!, size[1]!);
+      expect(shown.fontPx).toBeGreaterThanOrEqual(MIN_TEXT_PX);
+      expect(shown.fontPx).toBeLessThanOrEqual(MAX_TEXT_PX);
+      // the lines fit the villa: their height, and the longest line's width
+      expect(shown.lines.length * shown.fontPx * LINE_HEIGHT).toBeLessThanOrEqual(size[1]! * INNER + 1e-9);
+      expect(Math.max(...shown.lines.map(line => line.length)) * shown.fontPx * CHAR_WIDTH).toBeLessThanOrEqual(size[0]! * INNER + 1e-9);
+    }
+  });
+
+  it("the villa's code when it fits, else its own number; a long step is cut at a word with «…», never inside a word", () => {
+    expect(villaDetail({ widthPx: 80, heightPx: 14, code: "B1-U-1042", number: 1042 }).lines).toEqual(["B1-U-1042"]);
+    expect(villaDetail({ widthPx: 34, heightPx: 14, code: "B1-U-1042", number: 1042 }).lines).toEqual(["1042"]);
+    expect(shortStep("أعمال الخرسانة المسلحة للأسقف والجسور والأعمدة")).toBe("أعمال الخرسانة…"); // ≤ 22 characters with the «…»
+    expect(shortStep("أعمال الخرسانة المسلحة للأسقف والجسور والأعمدة").length).toBeLessThanOrEqual(22);
+    expect(shortStep("Excavation")).toBe("Excavation");
+    expect(shortStep("x".repeat(30))).toBe("x".repeat(30)); // one long word is not cut (the full level then needs room for it)
+  });
+
+  it("NEGATIVE: no progress known ⇒ the number only, never «0%» invented; nothing under 9 px ever drawn", () => {
+    expect(villaDetail({ widthPx: 400, heightPx: 300, code: "1042", number: 1042 })).toMatchObject({ level: "number", lines: ["1042"] });
+    expect(villaDetail({ widthPx: 400, heightPx: 300, code: "1042", number: 1042, percent: null, step: "Excavation" }).level).toBe("number");
+    expect(villa(400, 11.9).level).toBe("colour"); // 11.9 px tall: a 9 px line needs 1.2 × 9 / 0.9 = 12
+  });
+
+  it("«zoom to where numbers show» lands on the lowest zoom at which a typical villa holds its number — not further", () => {
+    // villas of 10 × 14 units in a 4,000-unit plan fitted into 1,000 px: 2.5 × 3.5 px at 100%; «1042» needs 32 × 12 px ⇒ beyond 800% → capped at 800
+    expect(zoomForReadableNumbers([{ width: 10, height: 14 }], 4000, 1000, "1042")).toBe(800);
+    // villas of 40 × 40 units: 10 px at 100%; «1042» needs 32 px wide ⇒ 320% ⇒ 325
+    expect(zoomForReadableNumbers([{ width: 40, height: 40 }, { width: 40, height: 40 }, { width: 400, height: 400 }], 4000, 1000, "1042")).toBe(325);
+    expect(zoomForReadableNumbers([], 4000, 1000)).toBe(200);
   });
 });

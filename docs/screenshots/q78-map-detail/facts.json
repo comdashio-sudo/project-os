@@ -1,0 +1,266 @@
+[
+ {
+  "lang": "ar",
+  "width": 390,
+  "fit": {
+   "levels": {},
+   "inView": 0,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 99,
+   "zoom": "100% / 100%",
+   "note": "كبّر لترى أرقام الفللكبّر إلى مستوى الأرقام"
+  },
+  "medium": {
+   "levels": {
+    "numberPercent": 966,
+    "number": 33
+   },
+   "inView": 29,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 10.2,
+   "zoom": "100% / 739%",
+   "note": null
+  },
+  "large": {
+   "levels": {
+    "numberPercent": 966,
+    "number": 33
+   },
+   "inView": 29,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.1,
+   "zoom": "100% / 800%",
+   "note": null
+  },
+  "pageScrollY": 1319,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "ar",
+  "width": 1280,
+  "fit": {
+   "levels": {
+    "number": 9
+   },
+   "inView": 9,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.4,
+   "zoom": "100% / 100%",
+   "note": null
+  },
+  "medium": {
+   "levels": {
+    "numberPercent": 966,
+    "number": 33
+   },
+   "inView": 202,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.1,
+   "zoom": "100% / 272%",
+   "note": null
+  },
+  "large": {
+   "levels": {
+    "full": 223,
+    "numberPercent": 1007
+   },
+   "inView": 50,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 9.2,
+   "zoom": "100% / 529%",
+   "note": null
+  },
+  "pageScrollY": 1582,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 390,
+  "fit": {
+   "levels": {},
+   "inView": 0,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 99,
+   "zoom": "100% / 100%",
+   "note": "Zoom in to see the villa numbersZoom to where numbers show"
+  },
+  "medium": {
+   "levels": {
+    "numberPercent": 966,
+    "number": 33
+   },
+   "inView": 19,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 10.2,
+   "zoom": "100% / 739%",
+   "note": null
+  },
+  "large": {
+   "levels": {
+    "numberPercent": 966,
+    "number": 33
+   },
+   "inView": 19,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.1,
+   "zoom": "100% / 800%",
+   "note": null
+  },
+  "pageScrollY": 1502,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 1280,
+  "fit": {
+   "levels": {
+    "number": 9
+   },
+   "inView": 9,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.4,
+   "zoom": "100% / 100%",
+   "note": null
+  },
+  "medium": {
+   "levels": {
+    "numberPercent": 966,
+    "number": 33
+   },
+   "inView": 202,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.1,
+   "zoom": "100% / 272%",
+   "note": null
+  },
+  "large": {
+   "levels": {
+    "full": 86,
+    "numberPercent": 1144
+   },
+   "inView": 50,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 9.2,
+   "zoom": "100% / 529%",
+   "note": null
+  },
+  "pageScrollY": 1630,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 390,
+  "fit": {
+   "levels": {},
+   "inView": 0,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 99,
+   "zoom": "100% / 100%",
+   "note": "ولا نمبر دیکھنے کے لیے بڑا کریںنمبروں کی سطح تک بڑا کریں"
+  },
+  "medium": {
+   "levels": {
+    "numberPercent": 966,
+    "number": 33
+   },
+   "inView": 29,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 10.2,
+   "zoom": "100% / 739%",
+   "note": null
+  },
+  "large": {
+   "levels": {
+    "numberPercent": 966,
+    "number": 33
+   },
+   "inView": 29,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.1,
+   "zoom": "100% / 800%",
+   "note": null
+  },
+  "pageScrollY": 1287,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 1280,
+  "fit": {
+   "levels": {
+    "number": 9
+   },
+   "inView": 9,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.4,
+   "zoom": "100% / 100%",
+   "note": null
+  },
+  "medium": {
+   "levels": {
+    "numberPercent": 966,
+    "number": 33
+   },
+   "inView": 202,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.1,
+   "zoom": "100% / 272%",
+   "note": null
+  },
+  "large": {
+   "levels": {
+    "numberPercent": 1093,
+    "full": 137
+   },
+   "inView": 86,
+   "overlaps": 0,
+   "outside": 0,
+   "outsideSample": [],
+   "minFontPx": 11.6,
+   "zoom": "100% / 379%",
+   "note": null
+  },
+  "pageScrollY": 1582,
+  "hScroll": false,
+  "errors": []
+ }
+]
