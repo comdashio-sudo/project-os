@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertCircle, Inbox, Lock, LoaderCircle } from "lucide-react";
+import { AlertCircle, Inbox, Lock } from "lucide-react";
 import { Link } from "wouter";
 import type { BilingualMessage } from "@shared/projectErrors";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -38,13 +38,27 @@ export function isRetryable(error: unknown): boolean {
   return !(code && (FINAL_CODES.has(code) || code === "CONFLICT"));
 }
 
-/** Loading: a short line that names what is being read, so the place is never blank. */
-export function LoadingState({ isArabic, label }: { isArabic: boolean; label?: string }) {
+export type LoadingShape = "list" | "table" | "cards" | "form";
+const block = (className: string, key?: number) => <span key={key} aria-hidden="true" className={`block animate-pulse rounded-[calc(var(--radius)-2px)] bg-muted motion-reduce:animate-none ${className}`} />;
+/** Q-73 (2): grey blocks in the screen's shape, from the first moment, instead of a spinner on a still page: a list, a table, cards or a form. */
+export function LoadingSkeleton({ shape = "list", rows = 4 }: { shape?: LoadingShape; rows?: number }) {
+  const lines = Array.from({ length: rows }, (_, index) => index);
+  if (shape === "table") return <div className="flex flex-col gap-2" data-skeleton="table">{block("h-8 w-full")}{lines.map(index => block("h-6 w-full", index))}</div>;
+  if (shape === "cards") return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-skeleton="cards">{lines.map(index => <div key={index} className="flex flex-col gap-2 rounded-[14px] border border-border p-3">{block("h-3 w-1/2")}{block("h-7 w-2/3")}{block("h-2 w-full")}</div>)}</div>;
+  if (shape === "form") return <div className="flex flex-col gap-4" data-skeleton="form">{lines.map(index => <div key={index} className="flex flex-col gap-2">{block("h-3 w-1/3")}{block("h-11 w-full")}</div>)}</div>;
+  return <div className="flex flex-col gap-3" data-skeleton="list">{lines.map(index => <div key={index} className="flex items-center gap-3">{block("h-9 w-9 shrink-0 rounded-full")}<div className="flex flex-1 flex-col gap-2">{block("h-3.5 w-2/3")}{block("h-3 w-1/3")}</div></div>)}</div>;
+}
+
+/**
+ * Loading: the screen's shape in grey blocks at once (Q-73 (2): never a still page), with the wait named for a screen reader. The state stays a status
+ * (role=status, data-screen-state=loading) and says it is busy (aria-busy); the blocks do not pulse for a person who asked for less motion.
+ */
+export function LoadingState({ isArabic, label, shape = "list", rows }: { isArabic: boolean; label?: string; shape?: LoadingShape; rows?: number }) {
   const lang = useOptionalLanguage() ?? resolveLanguage(isArabic);
-  return <p role="status" data-screen-state="loading" className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-    <span>{label ?? pickLanguage(lang, { ar: "جارٍ التحميل…", en: "Loading…", ur: "لوڈ ہو رہا ہے…" })}</span>
-  </p>;
+  return <div role="status" aria-busy="true" data-screen-state="loading" className="py-4">
+    <span className="sr-only">{label ?? pickLanguage(lang, { ar: "جارٍ التحميل…", en: "Loading…", ur: "لوڈ ہو رہا ہے…" })}</span>
+    <LoadingSkeleton shape={shape} rows={rows} />
+  </div>;
 }
 
 export type NextAction = { label: string; href: string };
