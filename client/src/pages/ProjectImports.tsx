@@ -16,6 +16,8 @@ import { MAX_IMPORT_UPLOAD_BYTES, MAX_IMPORT_UPLOAD_MB, putToStorage, UploadFail
 import { getProjectError } from "@shared/projectErrors";
 import { anyImportPermission, importModulePermissions, isGeneralImportModule } from "@shared/importPermissions";
 import { ImportDiffPreview } from "@/components/ImportDiffPreview";
+import { ImportGrid, type GridReason } from "@/components/ImportGrid";
+import { pmcImportReason } from "@/lib/pmcImportMessages";
 import { templateHeadersIn } from "@shared/importTemplateHeaders";
 import { pickLanguage } from "@/lib/language";
 import { permissionLabel } from "@/lib/labels";
@@ -321,6 +323,17 @@ export function ProjectImports({ tenantId, projectId, initialModule = "wbs" }: {
       ur: ` — ${group.count} قطار${group.count === 1 ? "" : "یں"}: ${group.rows.join("، ")}${more ? " …" : ""}${values ? ` — قدر: ${values}` : ""}`,
     });
   };
+  // Q-66 (I68): the grid's columns from the analysis (each field with the column it was read from, or none) and its reasons in this screen's words
+  const gridColumns = (analysis: { headers: string[]; mapping?: Record<string, unknown> | null }) => {
+    const mapping = (analysis.mapping ?? {}) as Record<string, string>;
+    const keys = Array.from(new Set([...requiredFields, ...Object.keys(mapping)]));
+    return { headers: analysis.headers, fields: keys.map(key => ({ key, required: requiredFields.includes(key), header: mapping[key] ?? null })), overridden: false };
+  };
+  const gridReason = (error: GridReason) => {
+    const own = importErrorLabel(error.code);
+    const said = own !== error.code ? own : pmcImportReason({ ...error, field: undefined, rowNumber: error.rowNumber ?? 0 } as Parameters<typeof pmcImportReason>[0], language);
+    return error.field ? `${said} · ${t.field[error.field as keyof typeof t.field] ?? error.field}` : said;
+  };
   const importErrorLabel = (code: string) => ({
     IMPORT_REFERENCE_NOT_FOUND: pickLanguage(language, { ar: "المستودع أو المادة غير موجود في هذا المشروع أو غير فعّال.", en: "The warehouse or material does not exist in this project or is not active.", ur: "یہ گودام یا مادّہ اس پروجیکٹ میں موجود نہیں یا فعال نہیں ہے۔" }),
     IMPORT_SINGLE_SHEET_REQUIRED: pickLanguage(language, { ar: "يجب أن يحتوي الملف على ورقة عمل واحدة فقط.", en: "The file must contain exactly one worksheet.", ur: "فائل میں صرف ایک ورک شیٹ ہونی چاہیے۔" }),
@@ -365,6 +378,9 @@ export function ProjectImports({ tenantId, projectId, initialModule = "wbs" }: {
           {(current.analysis.warnings ?? []).length > 0 && <p className="mt-2 rounded-[var(--radius-sm)] border border-warning/30 bg-warning-soft p-2 text-warning-soft-foreground" data-testid="import-ignored">{t.ignored} <bdi dir="ltr">{(current.analysis.warnings ?? []).map(warning => warning.field).filter(Boolean).join(" · ")}</bdi></p>}
           {Object.keys(current.analysis.mapping ?? {}).length > 0 && <div className="mt-2"><p className="font-medium">{t.mapping}</p><ul className="mt-1 list-disc ps-4">{Object.entries(current.analysis.mapping ?? {}).map(([field, header]) => <li key={field}>{t.field[field as keyof typeof t.field] ?? field}: {String(header)}</li>)}</ul></div>}
           {current.analysis.errors.length > 0 && <div className="mt-3 rounded-[var(--radius-sm)] border border-destructive/30 bg-danger-soft p-3 text-xs text-danger-soft-foreground"><p className="font-semibold">{t.errors}</p><ul className="mt-1 space-y-1" data-testid="import-error-groups">{errorGroupsOf(current.analysis).map(group => <li key={`${group.code}-${group.field ?? ""}`}>{importErrorLabel(group.code)}{group.field ? ` (${group.field})` : ""}{errorGroupDetail(group)}</li>)}</ul>{errorGroupsOf(current.analysis).length >= 100 && <p className="mt-1">{t.moreErrors}</p>}</div>}
+          {/* Q-66 (adviser's I68: one grid in every import screen): the file as the importer read it — every row, each reason on its cell, the columns not read
+              beside them — to look at before confirming; read-only here (the file is corrected and uploaded again), its column chosen from its header */}
+          {current.analysis.headers.length > 0 && <ImportGrid key={`${current.id}:grid:${JSON.stringify(current.analysis.mapping ?? {})}`} tenantId={tenantId} projectId={projectId} importId={current.id} columns={gridColumns(current.analysis)} applied={[]} ignoredRows={[]} readRows={[]} language={language} editable={false} fieldLabel={field => t.field[field as keyof typeof t.field]} reason={gridReason} />}
           {current.analysis.errors.length > 0 && current.analysis.headers.length > 0 && <WriteGate permission={importModulePermissions[moduleCode]} projectId={projectId}><div className="mt-3 space-y-2"><p className="font-medium">{t.chooseMapping}</p>{requiredFields.map(field => <label className="block" key={field}>{t.field[field as keyof typeof t.field] ?? field}<Select className="mt-1" value={mappingOverride[field] || AUTO_MAPPING} onValueChange={value => setMappingOverride(existing => ({ ...existing, [field]: value === AUTO_MAPPING ? "" : value }))} options={[{ value: AUTO_MAPPING, label: t.chooseMapping }, ...current.analysis!.headers.map(header => ({ value: header, label: header }))]} /></label>)}<Button type="button" disabled={reanalyze.isPending || requiredFields.some(field => !mappingOverride[field])} onClick={() => reanalyze.mutate({ tenantId, projectId, importId: current.id, mappingOverride })}>{t.reanalyze}</Button></div></WriteGate>}
           {current.status === "validated" && !current.analysis.errors.length ? <WriteGate permission={importModulePermissions[moduleCode]} projectId={projectId}>{diffReady && <ImportDiffPreview diff={diffReady} isArabic={isArabic} fieldLabel={field => t.field[field as keyof typeof t.field]} />}{diff.error && <p role="alert" className="mt-3 text-xs text-destructive">{getLocalizedProjectError(diff.error, isArabic)}</p>}{/* Q-69: the confirm stays in reach below a long preview — on the shared action bar, with the step it closes as its line; what it sends is unchanged */}<StickyActionBar label={t.confirm} summary={t.step3}><Button size="lg" className="min-h-12 w-full sm:w-auto sm:min-w-64" type="button" disabled={confirm.isPending || diff.isLoading || Boolean(diffReady && diffReady.summary.conflict > 0)} onClick={() => confirm.mutate({ tenantId, projectId, importId: current.id, approvedDiffHash: diffReady?.diffHash })}>{t.confirm}</Button></StickyActionBar></WriteGate> : <p className="mt-3 text-xs font-medium text-warning">{t.blocked}</p>}
         </>}

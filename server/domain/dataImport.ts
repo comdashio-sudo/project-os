@@ -387,3 +387,24 @@ export async function buildLedgerTemplateFile(input: { moduleCode: LedgerModule;
   return { bytes, fileName: `${input.moduleCode}-template.xlsx`, contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
 }
 
+
+/** Q-66 (I68): a general module's fields, in the template's order (the grid's columns). */
+export const importFieldsOf = (moduleCode: ImportModuleCode) => templates[moduleCode].map(field => ({ key: field.key, required: field.required }));
+
+/**
+ * Q-66 (adviser's I68: «one ImportGrid in every import screen»): the review grid of a general import (WBS, budget, contracts, materials, schedule and its XER,
+ * opening balances) from the importer's own analysis — every row as the file writes it under the field its column was read into, each reason on its row and
+ * field, the columns no field reads beside them. A file refused for its columns keeps its rows and every field (the missing one can be chosen). Pure.
+ */
+export function gridOfGeneralAnalysis(moduleCode: ImportModuleCode, analysis: { headers?: string[]; mapping: Record<string, string>; rows: Record<string, unknown>[]; errors: ImportError[] }) {
+  const cell = (value: unknown) => (value instanceof Date ? value.toISOString().slice(0, 10) : String(value ?? "").trim());
+  const blocked = analysis.errors.some(error => error.rowNumber === 0);
+  const all = importFieldsOf(moduleCode).map(field => ({ ...field, header: analysis.mapping[field.key] ?? "" }));
+  const read = new Set(Object.values(analysis.mapping));
+  const ignoredColumns = (analysis.headers ?? []).filter(header => header && !read.has(header) && !RESERVED_EXPORT_HEADERS.includes(header));
+  const preview = analysis.rows.map((row, index) => {
+    const unused = Object.fromEntries(ignoredColumns.map(header => [header, cell(row[header])]).filter(([, value]) => value));
+    return { row: index + 2, class: "data" as const, cells: Object.fromEntries(all.filter(field => field.header).map(field => [field.key, cell(row[field.header])])), ...(Object.keys(unused).length ? { unused } : {}) };
+  });
+  return { fields: blocked ? all : all.filter(field => field.header), preview, errors: analysis.errors, ignoredColumns, blocked };
+}
