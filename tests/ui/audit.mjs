@@ -120,7 +120,9 @@ async function auditPage(browser, route, vp, token) {
       // a box inside the page's content that starts before the left edge or ends after the right one. Fixed bars and scrolling tables are not counted.
       const vw = document.documentElement.clientWidth;
       const insideScroller = element => { for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) { const style = getComputedStyle(node); if (/(auto|scroll)/.test(style.overflowX)) return true; } return false; };
-      const offscreen = [...document.querySelectorAll("[data-page-content] *")].filter(element => { const box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0 && (box.left < -1 || box.right > vw + 1) && getComputedStyle(element).position !== "fixed" && !insideScroller(element); }).length;
+      const offscreenList = [...document.querySelectorAll("[data-page-content] *")].filter(element => { const box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0 && (box.left < -1 || box.right > vw + 1) && getComputedStyle(element).position !== "fixed" && !insideScroller(element); });
+      const offscreen = offscreenList.length;
+      const offscreenSample = offscreenList.slice(0, 6).map(element => { const box = element.getBoundingClientRect(); return `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 50)} ${Math.round(box.left)}..${Math.round(box.right)} "${(element.textContent ?? "").trim().slice(0, 30)}"`; });
       const targets = [...document.querySelectorAll("button, a[href], [role='button'], input, select, textarea")].filter(visible);
       // D-76: what a finger hits. A checkbox, a radio or a visually hidden input inside its <label> (or named by one) is tapped through that label, so the label's box is the target; an input the
       // keyboard and the screen reader skip (a hidden file input behind its own button) is not a target at all.
@@ -143,7 +145,7 @@ async function auditPage(browser, route, vp, token) {
       const denied = new RegExp(denialSource).test(text);
       // a section that still says it is loading after the network settled never reached a state (Arabic: جارٍ / جاري)
       const loading = /جارٍ|جاري/.test(text);
-      return { textLength: raw.trim().length, overflow, offscreen, targets: targets.length, small, smallSample, easternDigits, latin, shortWords, attributeWords, denied, loading, dir: document.documentElement.dir, lang: document.documentElement.lang };
+      return { textLength: raw.trim().length, overflow, offscreen, offscreenSample, targets: targets.length, small, smallSample, easternDigits, latin, shortWords, attributeWords, denied, loading, dir: document.documentElement.dir, lang: document.documentElement.lang };
     }, [vp.mobile, NO_PERMISSION_TEXT.source, LANGUAGE_NAMES]);
     let screenshot = null;
     if (SCREENSHOTS) {
@@ -157,7 +159,7 @@ async function auditPage(browser, route, vp, token) {
     if (serverFailures.length) note("server-failure", route, vp.name, [...new Set(serverFailures)].slice(0, 5));
     if (measured.textLength < 30) note("blank-page", route, vp.name, `text length ${measured.textLength}`);
     if (vp.mobile && measured.overflow > 1) note("horizontal-scroll", route, vp.name, `overflow ${measured.overflow}px`);
-    if (vp.mobile && measured.offscreen > 0) note("offscreen-content", route, vp.name, `${measured.offscreen} boxes past the screen's edge`);
+    if (vp.mobile && measured.offscreen > 0) note("offscreen-content", route, vp.name, `${measured.offscreen} boxes past the screen's edge: ${measured.offscreenSample.join(" | ")}`);
     if (vp.mobile && measured.small > 0) note("small-touch-target", route, vp.name, { summary: `${measured.small} of ${measured.targets} controls under 44px`, sample: measured.smallSample });
     if (measured.lang !== LANGUAGE) note("wrong-language", route, vp.name, `lang=${measured.lang}, audited ${LANGUAGE}`);
     if (measured.dir !== EXPECTED_DIR) note("not-rtl", route, vp.name, `dir=${measured.dir}, expected ${EXPECTED_DIR} in ${LANGUAGE}`);
