@@ -9,15 +9,16 @@
     <title>Dashio</title>
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#4338ca" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0e1e" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Q-18: the font stylesheet is added by src/main.tsx after the first paint (it used to block every paint behind a second host on slow networks);
-         the text shows in the system Arabic font and swaps once the font arrives (display=swap). -->
+    <!-- Q-73 (5): the fonts are hosted with the app (index.css @font-face); the base Arabic weight is preloaded so the first text swaps early. -->
+    <link rel="preload" href="/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Q-18: first paint. Before any script or stylesheet, the page is already the platform's background and the frame's shape in calm grey (no white
          screen, no accent colour). React replaces #root's contents when it mounts; the app then fades in once. Values are the light-theme tokens of
          src/index.css (paper #F3F4F9, white cards, line #DEE1EE); a static test keeps them equal. -->
     <style>
-      html, body { margin: 0; background: #F3F4F9; color: #0C1023; font-family: "IBM Plex Sans Arabic", system-ui, "Segoe UI", Tahoma, sans-serif; }
+      html, body { margin: 0; background: #F3F4F9; color: #0C1023; }
+      /* Q-73 (5): the first-paint face is set on html only. On body this unlayered rule beat index.css's layered body rules, so Inter (Latin and figures)
+         and the Urdu face never applied. */
+      html { font-family: "IBM Plex Sans Arabic", system-ui, "Segoe UI", Tahoma, sans-serif; }
       .boot { display: flex; min-height: 100vh; flex-direction: column; }
       .boot-top { display: flex; height: 56px; align-items: center; gap: 12px; border-bottom: 1px solid #DEE1EE; background: #FFFFFF; padding: 0 12px; box-sizing: border-box; }
       .boot-top img { height: 26px; width: auto; }

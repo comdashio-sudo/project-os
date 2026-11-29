@@ -27,6 +27,8 @@ import { MasterPlanColourPanel, exportDrawingPng, useColourText } from "@/compon
 import { SITE_COLOUR, colourUnits, passesFilter, type SiteUnit, unitNumberOf } from "@/lib/masterPlanColouring";
 import { boundsOf, hatchIndexOf, pickVilla, type ListedVilla } from "@/lib/masterPlanSelection";
 import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from "@/components/MasterPlanVillaList";
+import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
+import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, type HintHandle } from "@/components/MasterPlanLinkBar";
 import { labelFor, screenWidthOf, zoomForNumbers } from "@/lib/masterPlanLabels";
 import { MANUAL_LAYER, addManualShape, markerSide, removeManualShape, shapeAt, squareAround, unlinkedUnits } from "@/lib/dxf/manualLinks";
@@ -394,6 +396,44 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const link = linkStatus(items, units);
   const nothingStarted = nothingStartedYet(items, unitId => unitById.get(unitId)?.status ?? null) && !activityCode;
   const gotoOptions = mappedVillas.map(item => { const number = unitNumberOf(item.unitCode!); const villa = villaByCode(item.unitCode!); return { value: item.polygonId, label: number !== null ? String(number) : item.unitCode!, code: item.unitCode!, description: [villa?.blockCode, villa?.modelCode].filter(Boolean).join(" · ") || undefined, keywords: item.unitCode! }; });
+  // Q-74 part 1: a drawing with no numbers in it (the text matcher linked next to nothing) is linked by its structure, as proposals the person confirms
+  const structUnits: StructUnit[] = useMemo(() => (unitsQuery.data?.units ?? []).map(unit => ({ id: unit.id, code: unit.code, blockCode: (unit as { blockCode?: string | null }).blockCode ?? null })), [unitsQuery.data]);
+  const structureDecision = React.useRef<{ drawing: unknown; active: boolean } | null>(null);
+  if (drawing && structureDecision.current?.drawing !== drawing) structureDecision.current = { drawing, active: units.length > 0 && structUnits.some(unit => unit.blockCode) && items.filter(item => item.state !== "unlinked").length < units.length * 0.05 }; // decided once when a drawing opens, not after the links made from it
+  const structureActive = Boolean(drawing && structureDecision.current?.active);
+  const structure = useMemo(() => (drawing && structureActive ? groupShapes(drawing) : null), [drawing, structureActive]);
+  const [chosenBlocks, setChosenBlocks] = useState<Record<string, string>>({});
+  const [flips, setFlips] = useState<Record<string, Flips>>({});
+  const [proposedGroups, setProposedGroups] = useState<Set<string>>(() => new Set());
+  useEffect(() => { setChosenBlocks({}); setFlips({}); setProposedGroups(new Set()); }, [drawing]);
+  const verdicts = useMemo(() => (structure ? matchGroups(structure.groups, structUnits, chosenBlocks) : {}), [structure, structUnits, chosenBlocks]);
+  function proposeGroups(ids: string[], withFlips: Record<string, Flips> = flips) {
+    if (!structure) return;
+    const proposals = proposalsOf(structure.groups, structUnits, verdicts, withFlips);
+    const unitCode = new Map(units.map(unit => [unit.id, unit.code]));
+    const wanted = new Map(ids.flatMap(id => (proposals[id] ?? []).map(link => [link.polygonId, link.unitId] as const)));
+    const groupOf = new Set(ids.flatMap(id => structure.groups.find(group => group.id === id)?.polygonIds ?? []));
+    setItems(current => current.map(item => {
+      if (!groupOf.has(item.polygonId) || item.state === "confirmed") return item;
+      const unitId = wanted.get(item.polygonId);
+      if (!unitId) return item.state === "proposed" && !item.reason ? { ...item, state: "unlinked", unitId: null, unitCode: null } : item;
+      return { ...item, state: "proposed", unitId, unitCode: unitCode.get(unitId) ?? null, reason: null, candidateUnitIds: [] };
+    }));
+    setProposedGroups(current => new Set([...Array.from(current), ...ids.filter(id => proposals[id]?.length)]));
+  }
+  function confirmGroups(ids: string[]) {
+    if (!structure) return;
+    const polygons = new Set(ids.flatMap(id => structure.groups.find(group => group.id === id)?.polygonIds ?? []));
+    setItems(current => {
+      const taken = new Set(current.filter(item => item.state === "confirmed").map(item => item.unitId));
+      return current.map(item => {
+        if (!polygons.has(item.polygonId) || item.state !== "proposed" || !item.unitId || taken.has(item.unitId)) return item;
+        taken.add(item.unitId);
+        return { ...item, state: "confirmed" as const, reason: null, candidateUnitIds: [] };
+      });
+    });
+    setProposedGroups(current => { const next = new Set(current); ids.forEach(id => next.delete(id)); return next; });
+  }
   function showHint(item: (typeof items)[number], index: number) {
     const villa = item.unitCode ? villaByCode(item.unitCode) : undefined;
     const status = item.state !== "confirmed" ? t.state[item.state] : colouring && item.unitCode ? colourText.keys[colouring.keyOf(item.unitCode)] : item.unitId && unitById.get(item.unitId)?.status ? unitStatusText(unitById.get(item.unitId)!.status) : t.state.confirmed;
@@ -645,9 +685,21 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
           {vectorStats ? (
             <div className="space-y-2 rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground" data-vector-note>
               <p>{t.vectorNote(vectorStats.shapes, vectorStats.proposed, vectorStats.villas, vectorStats.outlines)}</p>
-              {items.some(item => item.state === "proposed") ? <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white" data-confirm-all onClick={() => { const result = confirmAllProposals(items); setItems(result.items); setConfirmAllNote(result.leftForPerson); }}>{t.confirmAll(items.filter(item => item.state === "proposed").length)}</button> : null}
+              {items.some(item => item.state === "proposed") && !structure ? <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white" data-confirm-all onClick={() => { const result = confirmAllProposals(items); setItems(result.items); setConfirmAllNote(result.leftForPerson); }}>{t.confirmAll(items.filter(item => item.state === "proposed").length)}</button> : null}
               {confirmAllNote ? <p data-confirm-all-left>{t.confirmAllLeft(confirmAllNote)}</p> : null}
             </div>
+          ) : null}
+          {structure ? (
+            <MasterPlanStructurePanel
+              groups={structure.groups} verdicts={verdicts} setAside={structure.setAside.length} proposedGroups={proposedGroups}
+              onChoose={(groupId, blockCode) => setChosenBlocks(current => ({ ...current, [groupId]: blockCode }))}
+              onFlip={(groupId, which) => { const next = { ...flips, [groupId]: { mirror: flips[groupId]?.mirror ?? false, swapRows: flips[groupId]?.swapRows ?? false, [which]: !(flips[groupId]?.[which] ?? false) } }; setFlips(next); if (proposedGroups.has(groupId)) proposeGroups([groupId], next); }}
+              onShow={groupId => focusShapes(structure.groups.find(group => group.id === groupId)?.polygonIds ?? [])}
+              onPropose={groupId => proposeGroups([groupId])}
+              onConfirm={groupId => confirmGroups([groupId])}
+              onProposeAll={() => proposeGroups(structure.groups.filter(group => verdicts[group.id]?.state === "ready").map(group => group.id))}
+              onConfirmAll={() => confirmGroups(Array.from(proposedGroups))}
+            />
           ) : null}
           {/* review of #554 (A): a find far below the project's villas (under 80%) is said to be partial, so it is not read as the whole plan */}
           {rasterStats ? (() => { const partial = rasterStats.shapes > 0 && units.length > 0 && rasterStats.shapes < units.length * 0.8; return <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-foreground" data-raster-note={rasterStats.shapes === 0 ? "none" : partial ? "partial" : "found"}>{rasterStats.shapes === 0 ? t.rasterNone : <>{t.rasterNote(rasterStats.shapes, rasterStats.labels)}{partial ? <><br />{t.rasterPartial(rasterStats.shapes, units.length)}</> : null}</>}</p>; })() : null}

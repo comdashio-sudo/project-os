@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImportGrid } from "./ImportGrid";
 
 // Q-66 batch 1: the review grid of a PMC import. Synthetic rows and values only.
-type Row = { index: number; row: number; class: "data" | "total" | "leftOut"; status: "ready" | "corrected" | "error" | "ignored"; cells: Record<string, { value: string; from?: string; why?: string; errors?: Array<{ code: string }>; warning?: { code: string; fileValue: number | null; readSum: number; model?: string } }>; rowErrors: Array<{ code: string }> };
+type Row = { index: number; row: number; class: "data" | "total" | "leftOut"; status: "ready" | "corrected" | "error" | "ignored"; cells: Record<string, { value: string; from?: string; why?: string; errors?: Array<{ code: string }>; warning?: { code: string; fileValue: number | null; readSum: number; model?: string } }>; rowErrors: Array<{ code: string }>; unused?: Record<string, string> };
 const state = vi.hoisted(() => ({ answer: null as unknown, inputs: [] as unknown[], rows: [] as unknown[], total: 0, counts: {} as Record<string, number>, sheets: [] as unknown[], warnings: [] as number[], fetch: vi.fn(), correct: vi.fn(), reanalyze: vi.fn(), download: vi.fn() }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ dataImports: { progress: { invalidate: vi.fn() }, grid: { invalidate: vi.fn(), fetch: state.fetch } } }),
@@ -243,5 +243,31 @@ describe("ImportGrid (Q-66 batch 1)", () => {
     cleanup(); state.answer = null;
     grid({ language: "ur" });
     expect(document.querySelector("[data-grid-warnings]")!.textContent).toContain("2 قطاروں پر انتباہ (نارنجی)");
+  });
+
+  it("Q-66 (I68 (2)) POSITIVE: a column the import does not read is shown at the end, faded, «Will not be imported», with each row's value — never editable", () => {
+    state.rows = [{ ...sample[0], unused: { Remarks: "check on site" } }, ...sample.slice(1)];
+    grid();
+    const header = document.querySelector('th[data-unused-column="Remarks"]') as HTMLElement;
+    expect(header.textContent).toBe("RemarksWill not be imported");
+    expect(header.className).toContain("text-muted-foreground");
+    const value = document.querySelector('tr[data-row="2"] td[data-unused-cell="Remarks"]') as HTMLElement;
+    expect(value.textContent).toBe("check on site");
+    expect(value.getAttribute("aria-label")).toBe("Remarks — Will not be imported");
+    expect(value.className).toContain("opacity-70");
+    expect(value.hasAttribute("tabindex")).toBe(false);
+    fireEvent.doubleClick(value);
+    expect(value.querySelector("input")).toBeNull();
+    expect(document.querySelector('tr[data-row="3"] td[data-unused-cell="Remarks"]')!.textContent).toBe(""); // a row with nothing there
+    // it is the last column: after every field read
+    const headers = Array.from(document.querySelectorAll("thead th")).map(cell => (cell as HTMLElement).dataset.field ?? (cell as HTMLElement).dataset.unusedColumn ?? "row");
+    expect(headers).toEqual(["row", "unitNumber", "modelCode", "Remarks"]);
+  });
+
+  it("NEGATIVE: a file with every column read has no faded column", () => {
+    state.answer = { data: { fields: [{ key: "unitNumber", header: "Villa No", required: true }], ignoredColumns: [], sheets: [], warnings: [], counts: state.counts, tab: "all", shownTotal: 1, offset: 0, pageSize: 200, rows: [sample[0]], fileErrors: [] }, dataUpdatedAt: 1, isLoading: false, error: null };
+    grid({ language: "ar" });
+    expect(document.querySelector("[data-unused-column]")).toBeNull();
+    expect(document.querySelector("[data-unused-cell]")).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { AlertCircle, Inbox, Lock } from "lucide-react";
 import { Link } from "wouter";
 import type { BilingualMessage } from "@shared/projectErrors";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
+import { isTimeout } from "@/lib/requestTimeout";
 import { pickLanguage, resolveLanguage, type Language } from "@/lib/language";
 import { useOptionalLanguage } from "@/contexts/optionalLanguage";
 
@@ -26,6 +27,8 @@ const FINAL_CODES = new Set(["FORBIDDEN", "UNAUTHORIZED", "NOT_FOUND", "BAD_REQU
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   const code = (error as ErrorLike)?.data?.code;
   if (code && FINAL_CODES.has(code)) return false;
+  // Q-73 (7): a read stopped for taking too long is not asked again by itself (three more waits); the screen offers «Try again»
+  if (isTimeout(error)) return false;
   return failureCount < 3;
 }
 

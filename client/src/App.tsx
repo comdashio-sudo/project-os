@@ -4,15 +4,12 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { LanguageAccountSync } from "./contexts/LanguageAccountSync";
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import NotFound from "./pages/NotFound";
 import RequireAuth from "./components/RequireAuth";
 import { ContentSkeleton } from "./components/ShellSkeleton";
 import { PageGate, PermissionProvider } from "./lib/permissions";
 import { IMPORT_HUB_READERS, REPORTS_HUB_READERS, SITE_HUB_READERS, type PageKey } from "@shared/pageAccess";
 import { RouteBoundary } from "./components/RouteBoundary";
-import { ProductShell, isFramedPath } from "./components/ProductShell";
+import { isFramedPath } from "./components/framedPath";
 import { Suspense, lazy, type ComponentType } from "react";
 import { Route, Switch, useLocation, useParams } from "wouter";
 
@@ -22,6 +19,12 @@ const DesignPreviewFrame = lazy(() => import("./pages/DesignPreviewFrame"));
 // Q-18: every page but the first ones (home, sign-in, not found) is its own chunk, fetched when it is opened, so the first visit downloads the frame and
 // one page instead of all of them. While a page's chunk is on its way, a grey placeholder with the page's shape (never a blank or green screen).
 const lazyPage = (Page: ComponentType<any>) => function LazyRoute(props: any) { return <Suspense fallback={<ContentSkeleton />}><Page {...props} /></Suspense>; };
+// Q-73 (4): the start page is a page of its own too — its 30 KB (and what only it uses) leave the bundle every other page waits for
+// Q-73 (4): the product frame is its own chunk; the sign-in screen and the phone screens never load it
+const ProductShell = lazy(() => import("./components/ProductShell").then(m => ({ default: m.ProductShell })));
+const Home = lazyPage(lazy(() => import("./pages/Home")));
+const Login = lazyPage(lazy(() => import("./pages/Login")));
+const NotFound = lazyPage(lazy(() => import("./pages/NotFound")));
 const EvmCalculator = lazyPage(lazy(() => import("./pages/EvmCalculator")));
 const ExecutiveDashboard = lazyPage(lazy(() => import("./pages/ExecutiveDashboard")));
 const ProjectControls = lazyPage(lazy(() => import("./pages/ProjectControls")));
@@ -87,7 +90,7 @@ function withAuth(Component: ComponentType<any>) {
     const [location] = useLocation();
     // every company route carries :tenantId; the provider asks the server once what this person may do there (client/src/lib/permissions.tsx)
     // the company routes sit in the one product frame, except the phone screens and the setup wizard (isFramedPath)
-    return <RequireAuth><PermissionProvider tenantId={props.params?.tenantId}><RouteBoundary>{props.params?.tenantId && isFramedPath(location) ? <ProductShell tenantId={props.params.tenantId} projectId={props.params?.projectId}><Component {...props} /></ProductShell> : <Component {...props} />}</RouteBoundary></PermissionProvider></RequireAuth>;
+    return <RequireAuth><PermissionProvider tenantId={props.params?.tenantId}><RouteBoundary>{props.params?.tenantId && isFramedPath(location) ? <Suspense fallback={<ContentSkeleton />}><ProductShell tenantId={props.params.tenantId} projectId={props.params?.projectId}><Component {...props} /></ProductShell></Suspense> : <Component {...props} />}</RouteBoundary></PermissionProvider></RequireAuth>;
   };
 }
 

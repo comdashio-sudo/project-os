@@ -56,10 +56,12 @@ describe("first paint (Q-18)", () => {
     expect(read("src", "components", "ShellSkeleton.tsx")).toContain("bg-[var(--dashio-line)]");
   });
 
-  it("the first download is the frame and one page: only home, sign-in and not-found are imported up front", () => {
+  // Q-73 (4) (2026-11-29) superseded «home, sign-in and not-found up front»: no page is imported up front now; index.html's inline frame is the first
+  // paint and the skeleton covers the one fetch (client/src/bundleSplit.test.tsx holds the split)
+  it("the first download carries no page: every page, home, sign-in and not-found included, is fetched when it is opened", () => {
     const app = read("src", "App.tsx");
     const eager = Array.from(app.matchAll(/^import (\w+) from "\.\/pages\/[\w/]+";$/gm), match => match[1]);
-    expect(eager.sort()).toEqual(["Home", "Login", "NotFound"]);
-    expect((app.match(/lazyPage\(lazy\(\(\) => import\("\.\/pages\//g) ?? []).length).toBeGreaterThanOrEqual(40);
+    expect(eager).toEqual([]);
+    expect((app.match(/lazyPage\(lazy\(\(\) => import\("\.\/pages\//g) ?? []).length).toBeGreaterThanOrEqual(43);
   });
 });

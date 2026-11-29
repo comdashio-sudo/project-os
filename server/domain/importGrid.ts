@@ -16,7 +16,9 @@ export type GridWarning = { code: "IMPORT_TOTAL_DIFFERS"; fileValue: number | nu
   percent?: true };
 export type GridCell = { value: string; from?: string; why?: GridWhy; errors?: Array<{ code: string; detail?: string }>; warning?: GridWarning };
 export type GridStatus = "ready" | "corrected" | "error" | "ignored";
-export type GridRow = { index: number; row: number; class: PmcRowClass; status: GridStatus; cells: Record<string, GridCell>; rowErrors: Array<{ code: string; detail?: string }> };
+export type GridRow = { index: number; row: number; class: PmcRowClass; status: GridStatus; cells: Record<string, GridCell>; rowErrors: Array<{ code: string; detail?: string }>;
+  /** Q-66 (I68 (2)): the row's values in the file's columns that will not be imported (by header) — shown faded, never read, never edited. */
+  unused?: Record<string, string> };
 export const GRID_TABS = ["all", "ready", "corrected", "errors", "ignored"] as const;
 export type GridTab = (typeof GRID_TABS)[number];
 export type GridCounts = Record<GridTab, number>;
@@ -69,7 +71,7 @@ export function buildImportGrid(input: { preview: PmcPreviewRow[]; fields: strin
       else rowErrors.push(reason);
     }
     const status: GridStatus = source.class !== "data" ? "ignored" : errors.length ? "error" : Object.values(cells).some(cell => cell.why) ? "corrected" : "ready";
-    return { index, row: source.row, class: source.class, status, cells, rowErrors };
+    return { index, row: source.row, class: source.class, status, cells, rowErrors, ...(source.unused && Object.keys(source.unused).length ? { unused: source.unused } : {}) };
   });
 }
 

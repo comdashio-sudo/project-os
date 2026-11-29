@@ -15,6 +15,7 @@ import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { auditLogs, dataImportErrors, dataImportRowResults, dataImportSources, dataImports, importSourceProfiles } from "../drizzle/schema";
 import { runAfterResponse } from "./_core/afterResponse";
+import { IMPORT_STATEMENT_TIMEOUT_MS, withStatementTimeout } from "./_core/database";
 import { logError } from "./_core/logger";
 import { assertFileNotAlreadyImported, assertImportAccess, assertProjectWithinTenant, getTenantAccessSnapshot, previewDataImportDiff, recordApprovedDiffHash, authorizeNewImport, addOpeningBalanceReferenceErrors, confirmAndImportData, getDataImportDetailForTenant, getDb, importPermissionFor, isDuplicateEntryError, reanalyzeDataImport } from "./db";
 import { analysisWarnings, analyzeImportFile, type ImportModuleCode } from "./domain/dataImport";
@@ -188,7 +189,9 @@ async function confirmExternal(db: Db, job: JobIdentity, onStage: (stage: string
 }
 
 /** The analysis job: read the stored file, validate every row, and write the verdict (rows, errors, mapping) in one transaction. */
-export async function runImportAnalysis(job: JobIdentity, options: { resume?: boolean } = {}) {
+/** Q-73 (7): an import job runs after the response with a longer statement limit than a request (a 50 MB file is written in large batches). */
+export const runImportAnalysis = (job: JobIdentity, options: { resume?: boolean } = {}) => withStatementTimeout(IMPORT_STATEMENT_TIMEOUT_MS, () => analyseJob(job, options));
+async function analyseJob(job: JobIdentity, options: { resume?: boolean } = {}) {
   const db = await database();
   if (!(await claim(db, job.importId, "analyzing", options.resume ?? false))) return;
   let stage = "downloading";
@@ -227,7 +230,8 @@ export async function runImportAnalysis(job: JobIdentity, options: { resume?: bo
 }
 
 /** The confirmation job: write the validated rows (the same code the synchronous confirmation runs), reporting progress as it goes. */
-export async function runImportConfirmation(job: JobIdentity, options: { resume?: boolean } = {}) {
+export const runImportConfirmation = (job: JobIdentity, options: { resume?: boolean } = {}) => withStatementTimeout(IMPORT_STATEMENT_TIMEOUT_MS, () => confirmJob(job, options));
+async function confirmJob(job: JobIdentity, options: { resume?: boolean } = {}) {
   const db = await database();
   if (!(await claim(db, job.importId, "importing", options.resume ?? false))) return;
   let stage = "downloading";

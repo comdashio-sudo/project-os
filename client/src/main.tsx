@@ -1,25 +1,21 @@
 import { trpc } from "@/lib/trpc";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { OfflineCopyNotice } from "@/components/OfflineCopyNotice";
-import { shouldRetryQuery } from "@/components/ScreenStates";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { installCachedReads } from "@/lib/cachedReads";
 import { installReleaseReload } from "@/lib/chunkReload";
+import { createAppQueryClient } from "@/lib/queryDefaults";
+import { timedFetch } from "@/lib/requestTimeout";
 import "./index.css";
 
-// Q-18: the web font is fetched after the first paint instead of blocking it (index.html used to hold this stylesheet in its head, so a slow second
-// host held back every paint). The text shows in the system Arabic font until it arrives (display=swap). Added once.
-export const FONT_STYLESHEET = "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap";
-if (typeof document !== "undefined" && !document.querySelector(`link[href="${FONT_STYLESHEET}"]`)) {
-  const link = document.createElement("link"); link.rel = "stylesheet"; link.href = FONT_STYLESHEET; document.head.appendChild(link);
-}
+// Q-73 (5): the fonts are hosted with the app (@font-face in index.css, files in client/public/fonts); no stylesheet from another host.
 
-// A refused or rejected query is final (G-160): a page shows its no-permission sentence at once, not after three retries of "loading".
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: shouldRetryQuery } } });
+// A refused or rejected query is final (G-160); a read is fresh for 30 s, except the session, permission and company reads (Q-73 (1), lib/queryDefaults).
+const queryClient = createAppQueryClient();
 // G-100: the shell's two allowlisted reads (who am I, which companies) survive an offline start; nothing financial is ever kept.
 const cachedReads = installCachedReads(queryClient);
 // Q-56 (7): a page opened before a new release reloads once for it instead of failing on a removed code file
@@ -30,12 +26,8 @@ const trpcClient = trpc.createClient({
     httpBatchLink({
       url: "/api/trpc",
       transformer: superjson,
-      fetch(input, init) {
-        return globalThis.fetch(input, {
-          ...(init ?? {}),
-          credentials: "include",
-        });
-      },
+      // Q-73 (7): the session cookie, and a time limit (30 s for a read, 2 min for a change) so no request waits without end
+      fetch: timedFetch,
     }),
   ],
 });
