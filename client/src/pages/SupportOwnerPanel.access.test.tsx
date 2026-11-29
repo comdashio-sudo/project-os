@@ -43,6 +43,10 @@ describe("SupportOwnerPanel write controls follow tenant.manage", () => {
     expect(labels.length).toBe(3);
     for (const label of labels) { expect(label.className).toContain("flex-col"); expect(label.className).toContain("items-stretch"); }
     expect(form.className).toContain("min-w-0");
+    // the column holding the form and the tickets is one column that may shrink (minmax(0, 1fr)), and a ticket's subject truncates instead of widening it: the CI
+    // failure was a long ticket subject (a flex child with min-width:auto) pushing the whole column, and the form with it, to 357 px on a 333 px screen
+    expect(container.querySelector("#support-owner > div:last-child")!.className).toContain("grid-cols-1");
+    expect(container.querySelector("#support-owner strong")!.className).toContain("min-w-0");
   });
 
   it("a support manager sees the claim, tag and publish controls", () => {
