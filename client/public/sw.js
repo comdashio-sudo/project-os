@@ -6,7 +6,7 @@
 // screen in this device's storage (FieldEntry, offlineQueue), under the signed-in person, not here.
 // Pages: network first (a new release is picked up at once when online), the kept shell when the network is gone.
 // Files: kept on first use; a hashed file never changes, so the kept copy is served first.
-const VERSION = "dashio-shell-v1";
+const VERSION = "dashio-shell-v2"; // v2 (Q-73 (5)): the interface fonts are now same-origin files under /fonts/, kept like the rest
 const SHELL = "/index.html";
 const KEPT_FILES = /^\/(?:assets\/|fonts\/|brand\/|favicon\.ico$|manifest\.webmanifest$)/;
 

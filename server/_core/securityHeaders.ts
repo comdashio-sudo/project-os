@@ -1,14 +1,14 @@
 import type { RequestHandler } from "express";
 
-// The page is one React bundle served from this origin. What it fetches from elsewhere is only the two Google Fonts hosts named in
-// client/index.html, and (as images and previews) signed Supabase Storage links. Everything else is refused by the browser.
+// The page is one React bundle served from this origin. What it fetches from elsewhere is only signed Supabase Storage links (images,
+// previews, import uploads); the fonts are hosted with the app (Q-73 (5)). Everything else is refused by the browser.
 const policy = (connectSources: readonly string[]) => [
   "default-src 'self'",
   // wasm-unsafe-eval lets the browser compile WebAssembly (OpenCV.js and Tesseract.js in the master-plan drawing); it does not allow JavaScript eval.
   "script-src 'self' 'wasm-unsafe-eval'",
   // Component libraries inject <style> elements and React sets style attributes, so styles need 'unsafe-inline'; scripts do not.
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   "img-src 'self' data: blob: https://*.supabase.co",
   // the browser PUTs an import file straight to the project's Supabase Storage (signed URL); nothing else is reachable from page scripts
   ["connect-src 'self' https://*.supabase.co", ...connectSources].join(" "),
