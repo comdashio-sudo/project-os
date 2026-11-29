@@ -116,15 +116,18 @@ export function usePanZoom(drawing: Bounds | null, options: { storageKey?: strin
     }
   }
 
-  // Q-20: Ctrl (or ⌘) + wheel zooms around the pointer; a plain wheel still scrolls the page. The listener is not passive, so the page does not also zoom.
+  // Q-78 (1) (the owner, 29-11, on the live map): the mouse wheel over the map zooms around the pointer — a plain wheel, Ctrl (or ⌘) + wheel and a touchpad
+  // pinch (which the browser sends as Ctrl + wheel) alike. The listener is on the map only and not passive, so over the map the page neither scrolls nor
+  // zooms, and with the pointer anywhere else the page scrolls as before. The buttons, the slider and the percent follow the same view.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       const rect = svg.getBoundingClientRect();
-      const factor = Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) / 300);
+      // a wheel that reports lines or pages (Firefox) is turned into pixels first, so every mouse zooms at the same pace
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
+      const factor = Math.exp(-Math.max(-100, Math.min(100, pixels)) / 300);
       update(current => zoomAt(bounds, current, factor, { x: event.clientX - rect.left, y: event.clientY - rect.top }, { width: rect.width, height: rect.height }));
     };
     svg.addEventListener("wheel", onWheel, { passive: false });

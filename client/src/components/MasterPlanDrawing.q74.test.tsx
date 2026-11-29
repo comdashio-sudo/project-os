@@ -87,9 +87,23 @@ describe("Q-74: did the link work, what is each colour, where are the numbers", 
     expect(Array.from(container.querySelectorAll("[data-shape-key] li")).map(node => node.textContent)).toEqual(["Not started", "In progress", "Complete", "Stopped", "Proposed", "Not linked"]);
   });
 
-  it("(6) at the fitted size no number is drawn and the screen says so; the zoom button reaches the level where they show", async () => {
+  it("(6) + Q-78 (2): what a villa shows follows its size on screen — at the fitted size a 12-pixel villa holds only its short number (9 px or more), never the step's lines", async () => {
     const { container } = await open(200, 200);
-    expect(container.querySelectorAll("[data-villa-number]").length).toBe(0);
+    // 40 villas of 10 units across an ~800-unit plan fitted into 1,000 px: about 12 px each — at most a one-digit number at 9 px, never the step's lines
+    const fitted = Array.from(container.querySelectorAll("[data-villa-number]")).map(text => text.textContent);
+    expect(fitted.every(text => /^\d$/.test(text ?? ""))).toBe(true);
+    expect(container.querySelectorAll("[data-villa-detail]").length).toBe(0);
+    // two steps in (150%, about 19 px a villa): «42» fits (16 px wide at 9 px), «123» does not (24 px) — so exactly villas 1–99 show their number, whole
+    fireEvent.change(container.querySelector('input[type="range"]')!, { target: { value: "150" } });
+    await waitFor(() => expect(container.querySelector("[data-zoom-percent]")?.textContent).toBe("150%"));
+    await waitFor(() => expect(container.querySelectorAll("[data-villa-number]").length).toBe(99));
+    expect(Array.from(container.querySelectorAll("[data-villa-number]")).every(text => /^\d{1,2}$/.test(text.textContent ?? ""))).toBe(true);
+    expect(container.querySelectorAll("[data-villa-detail]").length).toBe(0);
+    fireEvent.change(container.querySelector('input[type="range"]')!, { target: { value: "100" } });
+    await waitFor(() => expect(container.querySelector("[data-zoom-percent]")?.textContent).toBe("100%"));
+    // NEGATIVE: zoomed out below the fit, every villa is colour only and the screen says how to see the numbers, with the button to get there
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    await waitFor(() => expect(container.querySelectorAll("[data-villa-number]").length).toBe(0));
     expect(container.querySelector("[data-numbers-note]")?.textContent).toMatch(/Zoom in to see the villa numbers/);
     fireEvent.click(screen.getByRole("button", { name: "Zoom to where numbers show" }));
     await waitFor(() => expect(container.querySelectorAll("[data-villa-number]").length).toBeGreaterThan(0));

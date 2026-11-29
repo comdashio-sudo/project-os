@@ -30,7 +30,7 @@ import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from
 import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, type HintHandle } from "@/components/MasterPlanLinkBar";
-import { labelFor, screenWidthOf, zoomForNumbers } from "@/lib/masterPlanLabels";
+import { villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
 import { MANUAL_LAYER, addManualShape, markerSide, removeManualShape, shapeAt, squareAround, unlinkedUnits } from "@/lib/dxf/manualLinks";
 import { confirmAllProposals,
   assignUnit,
@@ -378,21 +378,23 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     setSelectedId(polygonId);
     if (from === "plan") setRevealId(polygonId); else if (!many) focusShapes([polygonId]);
   }
-  const detailed = pan.percent >= 150;
   // Q-74: the plan's width on screen, so a villa's number is drawn only where it can be read; the hint line has its own state (the drawing is not redrawn by it)
   const [svgPx, setSvgPx] = useState(0);
+  // Q-78 (2): the map's box on screen (width and height): the plan is fitted inside it, so a drawing unit's size on screen is set by whichever side is tighter
+  const [svgHeightPx, setSvgHeightPx] = useState(0);
   const hint = React.useRef<HintHandle>(null);
   useEffect(() => {
     const node = svgRef.current;
     if (!node || !geometry) return;
-    const measure = () => setSvgPx(node.getBoundingClientRect().width);
+    const measure = () => { const rect = node.getBoundingClientRect(); setSvgPx(rect.width); setSvgHeightPx(rect.height); };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
   }, [Boolean(geometry)]); // eslint-disable-line react-hooks/exhaustive-deps -- the node changes only when a drawing opens
-  const boxWidthOf = useMemo(() => new Map((drawing?.polygons ?? []).map(polygon => { const xs = polygon.points.map(p => p.x); return [polygon.id, Math.max(...xs) - Math.min(...xs)] as const; })), [drawing]);
+  // Q-78 (2): each villa's box (width and height in drawing units), for the text its size on screen can hold
+  const boxOf = useMemo(() => new Map((drawing?.polygons ?? []).map(polygon => { const xs = polygon.points.map(p => p.x); const ys = polygon.points.map(p => p.y); return [polygon.id, { width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }] as const; })), [drawing]);
   const link = linkStatus(items, units);
   const nothingStarted = nothingStartedYet(items, unitId => unitById.get(unitId)?.status ?? null) && !activityCode;
   const gotoOptions = mappedVillas.map(item => { const number = unitNumberOf(item.unitCode!); const villa = villaByCode(item.unitCode!); return { value: item.polygonId, label: number !== null ? String(number) : item.unitCode!, code: item.unitCode!, description: [villa?.blockCode, villa?.modelCode].filter(Boolean).join(" · ") || undefined, keywords: item.unitCode! }; });
@@ -448,8 +450,16 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     const first = items.find(item => item.state === "proposed") ?? items.find(item => item.state === "unlinked");
     if (first) { setSelectedId(first.polygonId); focusShapes([first.polygonId]); }
   }
-  const numbersShown = geometry ? mappedVillas.some(item => screenWidthOf(boxWidthOf.get(item.polygonId) ?? 0, geometry.width, svgPx, pan.percent) >= 14) : true;
-  const zoomToNumbers = () => { if (geometry) pan.setPercent(zoomForNumbers(mappedVillas.map(item => boxWidthOf.get(item.polygonId) ?? 0), geometry.width, svgPx)); };
+  // Q-78 (2): the screen size of a villa, and whether any villa shows its number at a readable size; «zoom to where numbers show» lands on the lowest zoom
+  // at which a typical villa holds its number at 9 px or more without overlap
+  // screen pixels a drawing unit takes now: the viewBox shown, fitted into the map's box («meet»: the tighter side decides); 1,000 px wide before it is measured
+  const [, , viewWidth, viewHeight] = pan.svgProps.viewBox.split(" ").map(Number);
+  const pxPerUnit = svgPx > 0 && viewWidth! > 0 ? Math.min(svgPx / viewWidth!, svgHeightPx > 0 && viewHeight! > 0 ? svgHeightPx / viewHeight! : Infinity) : geometry ? (1000 / geometry.width) * (pan.percent / 100) : 0;
+  const screenBox = (polygonId: string) => { const box = boxOf.get(polygonId) ?? { width: 0, height: 0 }; return { widthPx: box.width * pxPerUnit, heightPx: box.height * pxPerUnit }; };
+  // the same scale at the fitted size, as the width the whole plan would take: what «zoom to where numbers show» measures from
+  const fitPlanPx = geometry ? pxPerUnit * geometry.width / Math.max(pan.percent / 100, 1e-9) : 0;
+  const numbersShown = geometry ? mappedVillas.some(item => villaDetail({ ...screenBox(item.polygonId), code: item.unitCode!, number: unitNumberOf(item.unitCode!) }).level !== "colour") : true;
+  const zoomToNumbers = () => { if (geometry) pan.setPercent(zoomForReadableNumbers(mappedVillas.map(item => boxOf.get(item.polygonId) ?? { width: 0, height: 0 }), geometry.width, fitPlanPx, String(unitNumberOf(mappedVillas[0]?.unitCode ?? "") ?? "0000"))); };
   // Q-74 (5): a plan whose frame is mostly empty page is opened on its villas, once per drawing
   const fitted = React.useRef<unknown>(null);
   useEffect(() => {
@@ -805,21 +815,18 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                       {hatch !== undefined ? <polygon points={points} fill={`url(#mp-hatch-${hatch})`} pointerEvents="none" data-hatch={hatch} aria-hidden="true" /> : null}
                       {item.unitCode ? (() => {
                         const detail = villaByCode(item.unitCode);
-                        const xs = polygon.points.map(p => p.x); const ys = polygon.points.map(p => p.y); const boxHeight = Math.max(...ys) - Math.min(...ys); const boxWidth = Math.max(...xs) - Math.min(...xs);
-                        if (!detailed || !detail) {
-                          // Q-74 (6): the number only where the villa is wide enough on screen to hold it, fitted to the shape; the hint and the search give it everywhere else
-                          const label = labelFor(item.unitCode, unitNumberOf(item.unitCode), screenWidthOf(boxWidth, geometry.width, svgPx, pan.percent));
-                          if (!label) return null;
-                          const fit = Math.max(Math.min(boxHeight * 0.5, boxWidth / (label.length * 0.62)), geometry.width / 4000);
-                          return <text x={centre.x} y={geometry.flipY(centre.y) + fit * 0.35} fontSize={fit} textAnchor="middle" fill="var(--foreground)" pointerEvents="none" data-villa-number={item.unitCode}>{label}</text>;
-                        }
-                        // three short lines sized to the villa's own shape, so they stay inside it however far the plan is zoomed
-                        const size = Math.max(Math.min(boxHeight / 4.2, boxWidth / 9, geometry.width / 60), geometry.width / 2000);
-                        const y = geometry.flipY(centre.y);
-                        return <text x={centre.x} y={y - size} fontSize={size} textAnchor="middle" fill="var(--foreground)" pointerEvents="none" data-villa-detail={item.unitCode}>
-                          <tspan x={centre.x} fontWeight={700}>{item.unitCode}</tspan>
-                          <tspan x={centre.x} dy={size * 1.15}>{detail.currentActivity ? detail.currentActivity.name.slice(0, 22) : t.villaComplete}</tspan>
-                          <tspan x={centre.x} dy={size * 1.15} direction="ltr">{`${Math.round(detail.overallPercent ?? 0)}%`}</tspan>
+                        // Q-78 (2): what this villa can hold at its size on screen — its colour only, its number, the number and progress, or also the step —
+                        // every line at least 9 px and whole, centred in the villa, so no text overlaps a neighbour at any zoom
+                        const shown = villaDetail({ ...screenBox(polygon.id), code: item.unitCode, number: unitNumberOf(item.unitCode), percent: detail ? detail.overallPercent ?? 0 : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null });
+                        if (shown.level === "colour") return null;
+                        const unitsPerPx = pxPerUnit > 0 ? 1 / pxPerUnit : 1;
+                        const size = shown.fontPx * unitsPerPx;
+                        const top = geometry.flipY(centre.y) - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;
+                        // the map's text in the compact sans (Inter's figures, IBM Plex Sans Arabic's letters) in every language: the Urdu Nastaliq's tall lines would
+                        // otherwise run into the line above inside a small villa (seen in the Q-78 screenshots)
+                        if (shown.level === "number") return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill="var(--foreground)" pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number">{shown.lines[0]}</text>;
+                        return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill="var(--foreground)" pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level}>
+                          {shown.lines.map((line, row) => <tspan key={row} x={centre.x} dy={row ? size * 1.2 : 0} fontWeight={row === 0 ? 700 : undefined} direction={line.endsWith("%") ? "ltr" : undefined}>{line}</tspan>)}
                         </text>;
                       })() : null}
                     </g>
