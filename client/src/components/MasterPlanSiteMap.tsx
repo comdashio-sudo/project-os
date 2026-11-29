@@ -12,26 +12,26 @@ import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
 import { PanZoomControls, usePanZoom } from "@/components/PanZoomMap";
 import {
-  NO_DATA_FILL, NO_DATA_TEXT, PROGRESS_CLASSES, PROGRESS_FILL, PROGRESS_TEXT, badgeFits, blockFrames, centreOf, numberFits, progressStep, siteBounds, siteTotals, siteVillas, villaSize,
+  NO_DATA_FILL, NO_DATA_TEXT, PROGRESS_CLASSES, PROGRESS_FILL, PROGRESS_TEXT, badgeFits, blockFrames, isLate, centreOf, numberFits, progressStep, siteBounds, siteTotals, siteVillas, villaSize,
   type ProgressClass, type SiteVilla,
 } from "@/lib/masterPlanSiteMap";
 
 const text = {
   ar: {
     title: "خريطة الإنجاز", hint: "كل فيلا بلون نسبة إنجازها، وكل بلوك في إطاره. المس فيلا لتفاصيلها.", block: (code: string, count: number) => `${blockName("ar", code)} · ${count} فيلا`,
-    villa: "فيلا", model: "النموذج", progress: "الإنجاز", noData: "لا بيانات", classes: { notStarted: "لم تبدأ", inProgress: "قيد التنفيذ", complete: "مكتملة", noData: "لا بيانات" } as Record<ProgressClass, string>,
+    villa: "فيلا", model: "النموذج", progress: "الإنجاز", noData: "لا بيانات", classes: { notStarted: "لم تبدأ", inProgress: "قيد التنفيذ", complete: "مكتملة", noData: "لا بيانات" } as Record<ProgressClass, string>, late: "متأخرة عن خطتها", behind: (points: string) => `متأخرة عن خطتها بـ ${points} نقطة`, noPlan: "لا خطة أساس بعد: لا تُعرف المتأخرة",
     total: (villas: number, overall: number | null) => `${villas} فيلا · الإنجاز الكلي ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "مفتاح الألوان", scale: "تدرج الإنجاز",
     png: "تصدير صورة PNG", zoom: { zoomIn: "تكبير", zoomOut: "تصغير", reset: "ملاءمة الشاشة", slider: "مستوى التكبير" }, zoomHint: "كبّر لترى أرقام الفلل", badges: "نوع الفيلا على الخريطة", clean: "عرض فقط", close: "إغلاق العرض", print: "طباعة", chosen: (number: string, block: string, model: string, percent: string) => `فيلا ${number} · ${block} · النموذج ${model} · الإنجاز ${percent}`, map: "خريطة إنجاز الفلل",
   },
   en: {
     title: "Progress map", hint: "Each villa in the colour of its progress, each block in its frame. Tap a villa for its details.", block: (code: string, count: number) => `${blockName("en", code)} · ${count} villas`,
-    villa: "Villa", model: "Model", progress: "Progress", noData: "No data", classes: { notStarted: "Not started", inProgress: "In progress", complete: "Complete", noData: "No data" } as Record<ProgressClass, string>,
+    villa: "Villa", model: "Model", progress: "Progress", noData: "No data", classes: { notStarted: "Not started", inProgress: "In progress", complete: "Complete", noData: "No data" } as Record<ProgressClass, string>, late: "Behind its plan", behind: (points: string) => `behind its plan by ${points} points`, noPlan: "No baseline yet: late villas are not known",
     total: (villas: number, overall: number | null) => `${villas} villas · overall progress ${overall === null ? "—" : `${overall}%`}`, key: "Colour key", scale: "Progress scale",
     png: "Export PNG image", zoom: { zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Fit to screen", slider: "Zoom level" }, zoomHint: "Zoom in to see the villa numbers", badges: "Villa type on the map", clean: "View only", close: "Close the view", print: "Print", chosen: (number: string, block: string, model: string, percent: string) => `Villa ${number} · ${block} · model ${model} · progress ${percent}`, map: "Villa progress map",
   },
   ur: {
     title: "پیش رفت کا نقشہ", hint: "ہر ولا اپنی پیش رفت کے رنگ میں، ہر بلاک اپنے فریم میں۔ تفصیل کے لیے ولا کو چھوئیں۔", block: (code: string, count: number) => `${blockName("ur", code)} · ${count} ولاز`,
-    villa: "ولا", model: "ماڈل", progress: "پیش رفت", noData: "کوئی ڈیٹا نہیں", classes: { notStarted: "شروع نہیں", inProgress: "جاری", complete: "مکمل", noData: "کوئی ڈیٹا نہیں" } as Record<ProgressClass, string>,
+    villa: "ولا", model: "ماڈل", progress: "پیش رفت", noData: "کوئی ڈیٹا نہیں", classes: { notStarted: "شروع نہیں", inProgress: "جاری", complete: "مکمل", noData: "کوئی ڈیٹا نہیں" } as Record<ProgressClass, string>, late: "اپنے منصوبے سے پیچھے", behind: (points: string) => `اپنے منصوبے سے ${points} پوائنٹ پیچھے`, noPlan: "ابھی بیس لائن نہیں: پیچھے رہ جانے والے معلوم نہیں",
     total: (villas: number, overall: number | null) => `${villas} ولاز · مجموعی پیش رفت ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "رنگوں کی کلید", scale: "پیش رفت کا درجہ",
     png: "PNG تصویر برآمد کریں", zoom: { zoomIn: "بڑا کریں", zoomOut: "چھوٹا کریں", reset: "اسکرین پر فٹ", slider: "زوم کی سطح" }, zoomHint: "ولا نمبر دیکھنے کے لیے بڑا کریں", badges: "نقشے پر ولا کی قسم", clean: "صرف دیکھیں", close: "منظر بند کریں", print: "پرنٹ", chosen: (number: string, block: string, model: string, percent: string) => `ولا ${number} · ${block} · ماڈل ${model} · پیش رفت ${percent}`, map: "ولاز کی پیش رفت کا نقشہ",
   },
@@ -89,7 +89,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   const pixelsPerUnit = width / shownWidth;
   const hidden = villas.some(villa => !numberFits(villa, pixelsPerUnit));
   const percentText = (villa: SiteVilla) => (villa.percent === null ? t.noData : language === "en" ? `${villa.percent}%` : ltr(`${villa.percent}%`));
-  const describe = (villa: SiteVilla) => t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa));
+  const describe = (villa: SiteVilla) => [t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa)), ...(isLate(villa) ? [t.behind(language === "en" ? String(Math.abs(villa.againstPlan!)) : ltr(String(Math.abs(villa.againstPlan!))))] : [])].join(" · ");
   const picked = villas.find(villa => villa.polygonId === chosen) ?? null;
   const labelSize = size * 0.55;
 
@@ -125,7 +125,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
           const fit = Math.min(villa.box.width, villa.box.height) * 0.42;
           return <g key={villa.polygonId} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
-            <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : "var(--card)"} strokeWidth={chosen === villa.polygonId ? size / 10 : size / 40} vectorEffect="non-scaling-stroke" />
+            <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "var(--card)"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 3 : 1} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
             {numberFits(villa, pixelsPerUnit) && <text x={centre.x} y={centre.y + fit * 0.36} fontSize={fit} textAnchor="middle" fill={inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>}
             {badges && badgeFits(villa, pixelsPerUnit) && (() => {
               // the model as a small dark label on the villa's top edge (the number stays in the middle); it shrinks with the villa, never wider than it
@@ -147,6 +147,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
           <span className="inline-block h-4 w-4 rounded-sm border border-border" style={{ background: CLASS_SWATCH[name] }} aria-hidden />
           <span>{t.classes[name]}</span><bdi className="tabular-nums text-muted-foreground">{totals.counts[name]}</bdi>
         </li>)}
+        {totals.late === null ? <li className="text-xs text-muted-foreground" data-key-late="none">{t.noPlan}</li>
+          : <li className="flex items-center gap-2" data-key-late={totals.late}><span className="inline-block h-4 w-4 rounded-sm border-[3px]" style={{ borderColor: "var(--map-late)", background: CLASS_SWATCH.inProgress }} aria-hidden /><span>{t.late}</span><bdi className="tabular-nums text-muted-foreground">{totals.late}</bdi></li>}
       </ul>
       <div className="flex items-center gap-2 text-xs text-muted-foreground" aria-label={t.scale} data-site-map-scale>
         <span>0%</span>
@@ -167,10 +169,12 @@ export function MasterPlanSiteMap({ tenantId, projectId }: { tenantId: string; p
   const units = trpc.masterPlans.drawingUnits.useQuery(scope, { enabled: versionId !== null });
   const layout = trpc.masterPlans.drawingLayout.useQuery(scope, { enabled: versionId !== null });
   const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId }, { enabled: versionId !== null && units.data?.source === "pmc" });
-  const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: progress.data?.units ?? [] }), [layout.data, units.data, progress.data]);
+  // Q-76 batch 3: each villa against its own plan today (the progress board's rule), for «late»
+  const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: versionId !== null && units.data?.source === "pmc" });
+  const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: progress.data?.units ?? [], plan: board.data?.units ?? [] }), [layout.data, units.data, progress.data, board.data]);
   // a source that failed is said with a retry, never read as «no villa linked» (the map would silently vanish)
-  const failed = plans.error ?? units.error ?? layout.error ?? progress.error;
-  if (failed) return <SectionMessage title={pickLanguage(language, text).title} isArabic={language !== "en"} language={language} kind="error" error={failed} onRetry={() => { void plans.refetch(); void units.refetch(); void layout.refetch(); void progress.refetch(); }} />;
+  const failed = plans.error ?? units.error ?? layout.error ?? progress.error ?? board.error;
+  if (failed) return <SectionMessage title={pickLanguage(language, text).title} isArabic={language !== "en"} language={language} kind="error" error={failed} onRetry={() => { void plans.refetch(); void units.refetch(); void layout.refetch(); void progress.refetch(); void board.refetch(); }} />;
   if (!villas.length) return null;
   return <MasterPlanSiteMapView villas={villas} language={language} />;
 }

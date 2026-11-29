@@ -57,6 +57,7 @@
   --map-no-data:    #D6D9DE; --map-no-data-ink:    #30343B;
   --map-frame:      #EEF1F6; --map-frame-line:     #9AA3B2; --map-frame-ink: #2B3240;
   --map-badge:      #2B3240; --map-badge-ink:      #FFFFFF;
+  --map-late:       #B45309; /* «late»: an amber outline over the villa's green (3:1 or more on the frame and on every green but the darkest two, where the width carries it) */
   /* project status marks (maps, the site plan): the same states; late is the amber warning. The turquoise is never a status (it is a touch on dark only). */
   --status-todo:          var(--state-none);
   --status-progress:      var(--state-progress);

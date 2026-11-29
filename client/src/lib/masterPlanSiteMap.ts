@@ -6,7 +6,9 @@
 export type SitePoint = { x: number; y: number };
 export type SiteBox = { x: number; y: number; width: number; height: number };
 /** A villa as the map draws it: its shape (y already pointing down, as on screen), its number, block, model and progress (null = no data). */
-export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; number: string; block: string | null; model: string | null; percent: number | null };
+export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; number: string; block: string | null; model: string | null; percent: number | null;
+  /** Q-76 batch 3: the villa against its own plan today, in percentage points (progress − plan; negative = behind); null without a baseline. */
+  againstPlan?: number | null };
 
 /** Nine steps of progress: 0 (nothing done), 1–7 (under way, by sevenths), 8 (complete). */
 export const PROGRESS_STEPS = 9;
@@ -63,9 +65,12 @@ export function siteVillas(input: {
   links: ReadonlyArray<{ polygonId: string; unitId: string }>;
   units: ReadonlyArray<{ id: string; code: string; blockCode: string | null; modelCode: string | null }>;
   progress: ReadonlyArray<{ unitNumber: number; overallPercent?: number | string | null; progressPercent?: number | string | null }>;
+  /** Q-76 batch 3: each villa against its plan today (pmc.progressBoard's variancePercent, by number). */
+  plan?: ReadonlyArray<{ unitNumber: number; variancePercent: number | null }>;
 }): SiteVilla[] {
   const unitById = new Map(input.units.map(unit => [unit.id, unit]));
   const percentByNumber = new Map(input.progress.map(row => [String(row.unitNumber), percentOf(row.overallPercent ?? row.progressPercent)]));
+  const planByNumber = new Map((input.plan ?? []).map(row => [String(row.unitNumber), row.variancePercent === null || !Number.isFinite(row.variancePercent) ? null : row.variancePercent]));
   const linked = input.links.map(link => ({ polygon: input.polygons.find(polygon => polygon.id === link.polygonId), unit: unitById.get(link.unitId) })).filter(entry => entry.polygon && entry.unit && entry.polygon.points.length >= 3);
   const all = linked.flatMap(entry => entry.polygon!.points);
   const box = boxOf(all);
@@ -73,7 +78,7 @@ export function siteVillas(input: {
   const flip = (y: number) => box.y + (box.y + box.height) - y;
   return linked.map(({ polygon, unit }) => {
     const points = polygon!.points.map(point => ({ x: point.x, y: flip(point.y) }));
-    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null };
+    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null, againstPlan: planByNumber.get(unit!.code) ?? null };
   }).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
 }
 
@@ -118,11 +123,18 @@ export const badgeFits = (villa: SiteVilla, pixelsPerUnit: number) => Boolean(vi
 export const numberFits = (villa: SiteVilla, pixelsPerUnit: number) => Math.min(villa.box.width, villa.box.height) * pixelsPerUnit >= MIN_NUMBER_PX;
 
 /** The key's counts and the total: how many villas, how many in each class, and the progress of the whole (the mean of the villas that have a number). */
+/** A villa is late when it is more than this many percentage points behind its own plan today (below, a rounding of the plan is not a delay). */
+export const LATE_MARGIN = 1;
+/** Late: behind its plan today by more than the margin, and not complete. Without a plan (no baseline) a villa is never late — it is not known. */
+export const isLate = (villa: SiteVilla) => villa.againstPlan !== null && villa.againstPlan !== undefined && villa.againstPlan < -LATE_MARGIN && progressStep(villa.percent) !== PROGRESS_STEPS - 1;
+
 export function siteTotals(villas: ReadonlyArray<SiteVilla>) {
   const counts = Object.fromEntries(PROGRESS_CLASSES.map(name => [name, 0])) as Record<ProgressClass, number>;
   for (const villa of villas) counts[progressClass(villa.percent)] += 1;
+  // late is said over the colour (an outline), so a late villa is also counted in its progress class; null when no villa has a plan to be late against
+  const late = villas.some(villa => villa.againstPlan !== null && villa.againstPlan !== undefined) ? villas.filter(isLate).length : null;
   const known = villas.map(villa => villa.percent).filter((value): value is number => value !== null);
-  return { villas: villas.length, counts, overall: known.length ? Math.round((known.reduce((sum, value) => sum + value, 0) / known.length) * 10) / 10 : null };
+  return { villas: villas.length, counts, late, overall: known.length ? Math.round((known.reduce((sum, value) => sum + value, 0) / known.length) * 10) / 10 : null };
 }
 
 /** A shape's centre for its number: the centre of its box (the shapes of a villa plan are near-rectangles). */
