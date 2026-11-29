@@ -45,10 +45,10 @@ export function ModelHatchDefs({ size, idPrefix = "mp-hatch" }: { size: number; 
     <defs>
       {MODEL_HATCHES.map((hatch, index) => {
         const step = size * hatch.spacing;
-        const line = { stroke: "var(--foreground)", strokeWidth: step / 6, strokeOpacity: 0.7 };
+        const line = { stroke: "var(--foreground)", strokeWidth: step / 4, strokeOpacity: 0.95 };
         return (
           <pattern key={index} id={`${idPrefix}-${index}`} patternUnits="userSpaceOnUse" width={step} height={step} patternTransform={hatch.angle ? `rotate(${hatch.angle})` : undefined}>
-            {hatch.kind === "dots" ? <circle cx={step / 2} cy={step / 2} r={step / 5} fill="var(--foreground)" fillOpacity={0.7} /> : <line x1={0} y1={step / 2} x2={step} y2={step / 2} {...line} />}
+            {hatch.kind === "dots" ? <circle cx={step / 2} cy={step / 2} r={step / 4} fill="var(--foreground)" fillOpacity={0.95} /> : <line x1={0} y1={step / 2} x2={step} y2={step / 2} {...line} />}
             {hatch.kind === "cross" || hatch.kind === "grid" ? <line x1={step / 2} y1={0} x2={step / 2} y2={step} {...line} /> : null}
           </pattern>
         );

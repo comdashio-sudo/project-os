@@ -194,3 +194,38 @@ export function polygonFill(item: ReviewItem, unitStatus: string | null): string
   if (item.state === "unlinked") return UNLINKED_COLOUR;
   return (unitStatus && UNIT_STATUS_COLOUR[unitStatus]) || FALLBACK_STATUS_COLOUR;
 }
+
+/**
+ * Q-74 (1): the one sentence over the drawing. «Linked N of M villas»; the shapes still unlinked that are not villas (a border, a title box) are named
+ * apart and are not a shortage: of the unlinked shapes, as many as there are villas still without a shape (less the proposals) could be villas.
+ */
+export type LinkStatus = { total: number; linked: number; remaining: number; noNumber: number; complete: boolean };
+export function linkStatus(items: ReviewItem[], units: ProjectUnit[]): LinkStatus {
+  const summary = summarizeReview(items, units);
+  const couldBeVillas = Math.max(0, summary.unitsRemaining - summary.proposed);
+  return { total: summary.unitsTotal, linked: summary.unitsConfirmed, remaining: summary.unitsRemaining, noNumber: Math.max(0, summary.unlinked - couldBeVillas), complete: summary.unitsTotal > 0 && summary.unitsRemaining === 0 };
+}
+
+/** Q-74 (4): linked villas exist and none has started — said in words, so a grey plan is not read as a failed link. */
+export function nothingStartedYet(items: ReviewItem[], statusOf: (unitId: string) => string | null): boolean {
+  const linked = items.filter(item => item.state === "confirmed" && item.unitId);
+  return linked.length > 0 && linked.every(item => { const status = statusOf(item.unitId!); return !status || status === "not_started"; });
+}
+
+export type ShapeLook = { fill: string; fillOpacity: number; stroke: string; strokeWidth: number; dash: string | undefined };
+
+/**
+ * Q-74 (2): «not started» and «not linked» must differ at a glance, in both themes. A not-started villa is a solid fill with a solid border; a shape with no
+ * link has NO fill and a red dashed border. Widths are screen pixels (the shapes draw with a non-scaling stroke), so a thin line never vanishes when the
+ * plan is fitted to a phone.
+ */
+export function shapeLook(item: ReviewItem, unitStatus: string | null, o: { colourFill?: string; dimmed: boolean; background: boolean; picked: boolean; selected: boolean }): ShapeLook {
+  const unlinked = item.state === "unlinked";
+  return {
+    fill: unlinked ? "none" : o.colourFill ?? polygonFill(item, unitStatus),
+    fillOpacity: o.dimmed ? 0.08 : o.background ? 0.55 : 0.92,
+    stroke: o.picked ? "var(--primary)" : o.selected ? "var(--foreground)" : unlinked ? "var(--status-blocked)" : "var(--muted-foreground)",
+    strokeWidth: o.picked ? 3 : o.selected ? 2 : unlinked ? 1.25 : 1,
+    dash: unlinked ? "5 3" : undefined,
+  };
+}

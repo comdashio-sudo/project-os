@@ -1,7 +1,7 @@
 import React from "react";
-import { AlertCircle, LoaderCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
-import { isRefusal, refusalSentence } from "@/components/ScreenStates";
+import { isRefusal, LoadingSkeleton, refusalSentence } from "@/components/ScreenStates";
 import { type Language, pickLanguage, resolveLanguage } from "@/lib/language";
 import { useOptionalLanguage } from "@/contexts/optionalLanguage";
 
@@ -70,9 +70,14 @@ export function SectionMessage({ title, isArabic, language, kind, detail, onRetr
         partial: "صرف جزوی ڈیٹا دستیاب ہے؛ غائب ذرائع نیچے بتائے گئے ہیں۔",
       } });
   const tone = kind === "error" ? "border-destructive/30 bg-danger-soft text-danger-soft-foreground" : kind === "partial" ? "border-warning/40 bg-warning-soft text-warning-soft-foreground" : "border-border bg-muted/30 text-muted-foreground";
+  // Q-73 (2): a section still loading shows its title and grey rows in the shape of a table, never a spinner on a still panel
+  if (kind === "loading") return <section aria-label={title} role="status" aria-busy="true" data-screen-state="loading" className={`rounded-[var(--radius-lg)] border p-5 ${tone}`}>
+    <p className="text-sm font-semibold">{title}</p><span className="sr-only">{detail ?? copy.loading}</span>
+    <div className="mt-3"><LoadingSkeleton shape="table" rows={3} /></div>
+  </section>;
   return <section aria-label={title} className={`rounded-[var(--radius-lg)] border p-5 ${tone}`}>
     <div className="flex items-center gap-2 text-sm">
-      {kind === "loading" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <AlertCircle className="h-4 w-4" />}
+      <AlertCircle className="h-4 w-4" />
       <div><p className="font-semibold">{title}</p><p className="mt-1">{detail ?? (kind === "error" && isRefusal(error) ? refusalSentence(error, lang, "section") : copy[kind])}</p>{onRetry && <button type="button" className="mt-2 min-h-[44px] rounded-lg border border-current bg-white px-4 text-sm font-semibold" onClick={onRetry}>{pickLanguage(lang, { ar: "أعد المحاولة", en: "Try again", ur: "دوبارہ کوشش کریں" })}</button>}{actions ? <div className="mt-3">{actions}</div> : null}</div>
     </div>
   </section>;

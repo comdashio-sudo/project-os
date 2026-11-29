@@ -1,4 +1,6 @@
+import { LoadingState } from "@/components/ScreenStates";
 import { DailyRangeExport } from "@/components/dailyReport/DailyRangeExport";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CameraCapture, Select } from "@/components/ds";
 import { StickyActionBar } from "@/components/layout/pageLayout";
@@ -46,7 +48,7 @@ const text = {
   ar: {
     keptOffline: "حُفظ التقرير على هذا الهاتف وسيُرسل عند عودة الاتصال.", notKept: "تعذّر حفظ التقرير على الهاتف (مساحة ممتلئة أو محظورة). أعد الحفظ عند الاتصال.",
     header: "الرأس", weekday: "اليوم", windHours: "الرياح وساعات العمل", inspections: "الفحوصات (WIR/RFI)", materials: "المواد المستلمة", hse: "السلامة (HSE)", tomorrow: "خطة الغد", approval: "الاعتماد", pickRole: "اختر الدور", pickEquipment: "اختر المعدة", noRoles: "لا أدوار عمالة في قائمة المشروع بعد.", seedRoles: "انسخ القائمة الافتراضية", seeded: "أُضيفت الأدوار الافتراضية", noEquipment: "لا معدات في سجل المشروع بعد.", askManager: "يضيفها مدير المشروع.", workers: (n: number) => `المجموع: ${n === 1 ? "عامل واحد" : n === 2 ? "عاملان" : n >= 3 && n <= 10 ? `${n} عمال` : `${n} عاملًا`}`, units: (n: number) => `المجموع: ${n}`, lineCount: (n: number) => `${n} سطر`, matrix: "مصفوفة الشركات والأدوار ونسخ الأمس", statusNow: "حالة التقرير", chain: "سلسلة أعدّه ← راجعه ← اعتمده", 
-    title: "التقرير اليومي", back: "العودة إلى الإدخال الميداني", loading: "جارٍ التحميل…", retry: "إعادة المحاولة",
+    title: "التقرير اليومي", back: "العودة إلى الإدخال الميداني", toList: "قائمة التقارير", leaveUnsaved: "في التقرير تعديل لم يُحفظ لأن فيه حقولًا ناقصة. المغادرة تُسقط هذا التعديل. هل تغادر؟", loading: "جارٍ التحميل…", retry: "إعادة المحاولة",
     day: "يوم العمل", weather: "الطقس", temperature: "الحرارة (°م)", summary: "ملخص اليوم", obstacles: "العوائق",
     weatherClear: "صافٍ", weatherCloudy: "غائم", weatherRain: "مطر", weatherDust: "غبار", weatherHot: "حرارة شديدة", weatherWindy: "رياح",
     labour: "العمالة", equipment: "المعدات", work: "الأعمال المنفذة", addLabour: "إضافة عمالة", addEquipment: "إضافة معدة", addWork: "إضافة عمل",
@@ -64,7 +66,7 @@ const text = {
   en: {
     keptOffline: "The report is kept on this phone and will be sent when the connection returns.", notKept: "Could not keep the report on this phone (storage full or blocked). Save again when online.",
     header: "Header", weekday: "Day", windHours: "Wind and working hours", inspections: "Inspections (WIR/RFI)", materials: "Materials received", hse: "Safety (HSE)", tomorrow: "Plan for tomorrow", approval: "Approval", pickRole: "Pick the role", pickEquipment: "Pick the equipment", noRoles: "The project has no labour roles yet.", seedRoles: "Copy the default list", seeded: "Default roles added", noEquipment: "The project has no equipment yet.", askManager: "The project manager adds them.", workers: (n: number) => `Total: ${n} workers`, units: (n: number) => `Total: ${n}`, lineCount: (n: number) => `${n} lines`, matrix: "Company × role matrix and copy from yesterday", statusNow: "Report status", chain: "Prepared → reviewed → approved chain", 
-    title: "Daily report", back: "Back to quick entry", loading: "Loading…", retry: "Retry",
+    title: "Daily report", back: "Back to quick entry", toList: "Reports list", leaveUnsaved: "This report has a change that was not saved because some fields are missing. Leaving drops that change. Leave anyway?", loading: "Loading…", retry: "Retry",
     day: "Work day", weather: "Weather", temperature: "Temperature (°C)", summary: "Summary of the day", obstacles: "Obstacles",
     weatherClear: "Clear", weatherCloudy: "Cloudy", weatherRain: "Rain", weatherDust: "Dust", weatherHot: "Extreme heat", weatherWindy: "Windy",
     labour: "Labour", equipment: "Equipment", work: "Work done", addLabour: "Add labour", addEquipment: "Add equipment", addWork: "Add work",
@@ -82,7 +84,7 @@ const text = {
   ur: {
     keptOffline: "رپورٹ اس فون پر محفوظ ہو گئی، کنکشن واپس آنے پر بھیجی جائے گی۔", notKept: "رپورٹ فون پر محفوظ نہ ہو سکی (اسٹوریج بھرا یا بند)۔ کنکشن پر دوبارہ محفوظ کریں۔",
     header: "سرخی", weekday: "دن", windHours: "ہوا اور کام کے اوقات", inspections: "معائنے (WIR/RFI)", materials: "موصول شدہ مواد", hse: "حفاظت (HSE)", tomorrow: "کل کا منصوبہ", approval: "منظوری", pickRole: "کردار منتخب کریں", pickEquipment: "سازوسامان منتخب کریں", noRoles: "پروجیکٹ میں ابھی مزدوروں کے کردار نہیں۔", seedRoles: "پہلے سے طے شدہ فہرست نقل کریں", seeded: "پہلے سے طے شدہ کردار شامل ہو گئے", noEquipment: "پروجیکٹ میں ابھی کوئی سازوسامان نہیں۔", askManager: "پروجیکٹ مینیجر انہیں شامل کرتا ہے۔", workers: (n: number) => `کل: ${n} مزدور`, units: (n: number) => `کل: ${n}`, lineCount: (n: number) => `${n} سطریں`, matrix: "کمپنی × کردار میٹرکس اور کل سے نقل", statusNow: "رپورٹ کی حالت", chain: "تیار ← جائزہ ← منظوری کا سلسلہ", 
-    title: "روزانہ رپورٹ", back: "فوری اندراج پر واپس", loading: "لوڈ ہو رہا ہے…", retry: "دوبارہ کوشش",
+    title: "روزانہ رپورٹ", back: "فوری اندراج پر واپس", toList: "رپورٹس کی فہرست", leaveUnsaved: "اس رپورٹ میں ایک تبدیلی محفوظ نہیں ہوئی کیونکہ کچھ خانے نامکمل ہیں۔ جانے سے یہ تبدیلی ضائع ہو جائے گی۔ کیا آپ جانا چاہتے ہیں؟", loading: "لوڈ ہو رہا ہے…", retry: "دوبارہ کوشش",
     day: "کام کا دن", weather: "موسم", temperature: "درجۂ حرارت (°C)", summary: "دن کا خلاصہ", obstacles: "رکاوٹیں",
     weatherClear: "صاف", weatherCloudy: "ابر آلود", weatherRain: "بارش", weatherDust: "گرد و غبار", weatherHot: "شدید گرمی", weatherWindy: "تیز ہوا",
     labour: "مزدور", equipment: "سازوسامان", work: "مکمل کیا گیا کام", addLabour: "مزدور شامل کریں", addEquipment: "سازوسامان شامل کریں", addWork: "کام شامل کریں",
@@ -199,11 +201,13 @@ export default function SiteDailyReport() {
   const queue = useOfflineQueue(me.data?.id ? `${me.data.id}:${tenantId}:${projectId}:siteReport` : null, sendKept);
   // Q-58 (2): the draft saves itself a few seconds after a change (autoSaving marks those saves: no «saved» banner, no offline queue)
   const autoSaving = useRef(false);
+  // Q-75: set while «reports list» closes the open report and saves its last change: the save then does not reopen it
+  const closing = useRef(false);
   // the form's content as it was sent: once the server has it, that is the saved state the autosave compares with
   const sending = useRef<string | null>(null);
   const [autoSavedAt, setAutoSavedAt] = useState<Date | null>(null);
   const save = trpc.siteReports.save.useMutation({
-    onSuccess: result => { setReportId(result.id); if (sending.current !== null) { setSavedSignature(sending.current); sending.current = null; } if (autoSaving.current) setAutoSavedAt(new Date()); else setMessage(t.saved); autoSaving.current = false; void utils.siteReports.list.invalidate(); },
+    onSuccess: result => { if (!closing.current) setReportId(result.id); closing.current = false; if (sending.current !== null) { setSavedSignature(sending.current); sending.current = null; } if (autoSaving.current) setAutoSavedAt(new Date()); else setMessage(t.saved); autoSaving.current = false; void utils.siteReports.list.invalidate(); },
     onError: (error, variables) => {
       sending.current = null;
       // an automatic save that fails is retried by the next change or by «save draft»; only the person's own save goes to the offline queue
@@ -245,6 +249,16 @@ export default function SiteDailyReport() {
   });
 
   const startNew = () => { setBaselinePending(true); setAutoSavedAt(null); setCurrent("header"); setReportId(null); setNewReportId(crypto.randomUUID()); setLabel(""); setCopyChoices(null); setLocked(false); setRejectedNote(null); setDate(today()); setWeather(""); setTemperature(""); setSummary(""); setObstacles(""); setLines([]); setSections(emptySections()); setWind(""); setWorkHours(""); setLabourCells({}); setDayEquipment({}); setMessage(null); setPhotoMessage(null); };
+  // Q-75 (owner, 29-11): back from an open report to the list without losing a draft — the last change is saved first (as the autosave would), a change that
+  // cannot be saved (missing fields) is dropped only after the person confirms; then the form is the empty new report and the list is in view
+  const listRef = useRef<HTMLDivElement>(null);
+  const closeReport = () => {
+    const dirty = !baselinePending && !locked && canWrite && signature !== savedSignature;
+    if (dirty && problems.length > 0 && !window.confirm(t.leaveUnsaved)) return;
+    if (dirty && problems.length === 0) { closing.current = true; autoSaving.current = true; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }); }
+    startNew();
+    listRef.current?.scrollIntoView?.({ block: "start" });
+  };
   const openReport = async (id: string) => {
     const full = await utils.siteReports.get.fetch({ ...scope, reportId: id });
     const unitNumber = (unitId: string | null) => String(units.find(unit => unit.id === unitId)?.number ?? "");
@@ -364,7 +378,7 @@ export default function SiteDailyReport() {
   };
 
   if (sectionOnly) return <FieldShell wide tenantId={tenantId} projectId={projectId} current="report" title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}><SectionOnlyReport tenantId={tenantId} projectId={projectId} access={reportSections} /></FieldShell>;
-  if (options.isLoading || list.isLoading) return <FieldShell tenantId={tenantId} projectId={projectId} current="report" title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}><p role="status" className="text-sm text-muted-foreground">{t.loading}</p></FieldShell>;
+  if (options.isLoading || list.isLoading) return <FieldShell tenantId={tenantId} projectId={projectId} current="report" title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}><LoadingState isArabic={isArabic} label={t.loading} shape="form" rows={5} /></FieldShell>; // Q-73 (2): the report's shape while it is read
   const loadError = options.error ?? list.error;
   if (loadError) return <FieldShell tenantId={tenantId} projectId={projectId} current="report" title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}><p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(loadError, isArabic)}</p><Button className={tap} variant="outline" onClick={() => { void options.refetch(); void list.refetch(); }}>{t.retry}</Button></FieldShell>;
 
@@ -372,12 +386,16 @@ export default function SiteDailyReport() {
     <FieldShell wide tenantId={tenantId} projectId={projectId} current="report" title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}>
       <OfflineQueuePanel identityError={me.error} items={queue.items} online={queue.online} flushing={queue.flushing} onFlush={() => void queue.flush()} onDiscard={queue.discard} reason={item => offlineReasons(item.error, {}, language)} language={language} />
       {/* Q-58 (2): the page opens with «new report» and the reports with what each waits for */}
+      <div ref={listRef} className="scroll-mt-4">
       <ReportsHeader scope={scope} reports={reports} me={me.data?.id ?? null} activeId={reportId} showDate={day => showDate(day, language)} onNew={startNew} newDisabled={!canWrite}
         onOpen={id => { void openReport(id); }} />
+      </div>
+      {/* Q-75: an open report has a way back to the list, kept in reach at the top of a phone's screen while its sections scroll */}
+      {reportId ? <div className="sticky top-0 z-20 -mx-1 bg-background/95 px-1 py-1 backdrop-blur"><button type="button" data-back-to-list="" onClick={closeReport} className={`${tap} inline-flex items-center gap-2 rounded-xl border bg-card px-3 text-sm font-semibold shadow-sm`}><ArrowLeft aria-hidden className="h-4 w-4 rtl:rotate-180" />{t.toList}</button></div> : null}
       <WriteGate permission="project.field.manage" projectId={projectId} reason={{ ar: text.ar.noPermission, en: text.en.noPermission, ur: text.ur.noPermission }}>
         {/* specification §3: sections 0 to 10 in order; one column on a phone (the site engineer), two on a desk (the planning engineer) */}
         {/* room under the last section for the save bar, which is fixed to the bottom of a phone's screen (a sticky bar would be lost in an overflow ancestor) */}
-        <CheckedForm className="space-y-3" onSubmit={event => { event.preventDefault(); if (locked || problems.length > 0 || save.isPending) return; setMessage(null); autoSaving.current = false; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }); }}>
+        <CheckedForm className="space-y-3" style={reportId ? ({ "--report-strip-top": "3.25rem" } as React.CSSProperties) : undefined} onSubmit={event => { event.preventDefault(); if (locked || problems.length > 0 || save.isPending) return; setMessage(null); autoSaving.current = false; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }); }}>
           {!reportId && !locked && (
             <div className="space-y-1 rounded-xl border bg-card p-3" data-copy-yesterday>
               <Button type="button" variant="outline" className={tap} disabled={copy.isPending} onClick={() => { setMessage(null); copy.mutate({ ...scope, reportDate: date }); }}>{coreText.copy}</Button>
