@@ -38,6 +38,19 @@ describe("bandOf", () => {
     expect([0, 3, 10, 20].map(m => bandOf(unit(50, m), "month", []))).toEqual(["none", "low", "mid", "high"]);
     expect(bandOf(unit(50, 0, "B"), "model", ["A", "B"])).toBe("model:1");
   });
+  it("Q-63 (3): the colourings against plan, by package, by approvals and by open NCR", () => {
+    const base = unit(50, 0);
+    expect([20, 0, -4, -12].map(v => bandOf({ ...base, variancePercent: v }, "variance", []))).toEqual(["ahead", "ahead", "near", "behind"]);
+    expect(bandOf({ ...base, variancePercent: null }, "variance", [])).toBe("unknown"); // never drawn as on plan
+    expect(bandOf({ ...base, package: "P2" }, "package", [], ["P1", "P2"])).toBe("package:1");
+    expect(bandOf(base, "package", [], ["P1"])).toBe("none");
+    expect(bandOf({ ...base, approvals: { approved: 3, rejected: 1, pending: 2 } }, "approvals", [])).toBe("rejected"); // a rejection outranks a wait, a wait outranks an approval
+    expect(bandOf({ ...base, approvals: { approved: 3, rejected: 0, pending: 2 } }, "approvals", [])).toBe("pending");
+    expect(bandOf({ ...base, approvals: { approved: 3, rejected: 0, pending: 0 } }, "approvals", [])).toBe("approved");
+    expect(bandOf({ ...base, approvals: { approved: 0, rejected: 0, pending: 0 } }, "approvals", [])).toBe("none");
+    expect(bandOf({ ...base, openNcrs: ["NCR-1"] }, "ncr", [])).toBe("ncr");
+    expect(bandOf({ ...base, openNcrs: [] }, "ncr", [])).toBe("none");
+  });
   it("NEGATIVE: a villa whose progress is unknown is drawn as unknown, never as 0", () => {
     expect(bandOf(unit(null, null), "progress", [])).toBe("unknown");
     expect(bandOf(unit(null, null), "month", [])).toBe("unknown");
