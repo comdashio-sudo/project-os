@@ -11,6 +11,8 @@ export type ImportsMockState = {
   diff?: unknown; template?: ReturnType<typeof vi.fn>;
   /** Q-50 2b: the company's column templates; absent in a test that does not exercise them (an empty list). */
   templates?: unknown[]; saveTemplate?: ReturnType<typeof vi.fn>; deleteTemplate?: ReturnType<typeof vi.fn>;
+  /** Q-66 (I68): the review grid's page; absent in a test that does not exercise it (the grid shows its loading state). */
+  grid?: unknown;
 };
 
 export function importsTrpc(state: ImportsMockState) {
@@ -22,7 +24,7 @@ export function importsTrpc(state: ImportsMockState) {
   const invalidate = { invalidate: vi.fn() };
   return {
     // pmc.columnProfiles: the remembered-columns list (Q-66 (6)) refreshes itself after a forget; without it the PMC page test threw after it had passed (main red since #598)
-    useUtils: () => ({ dataImports: { progress: invalidate, diff: invalidate, templates: invalidate }, pmc: { columnProfiles: invalidate } }),
+    useUtils: () => ({ dataImports: { progress: invalidate, diff: invalidate, templates: invalidate, grid: { invalidate: vi.fn(), fetch: vi.fn() } }, pmc: { columnProfiles: invalidate } }),
     dataImports: {
       list: { useQuery: () => ({ data: state.list, refetch: vi.fn() }) },
       detail: { useQuery: () => ({ data: state.detail, refetch: vi.fn(), error: null }) },
@@ -37,6 +39,9 @@ export function importsTrpc(state: ImportsMockState) {
       templates: { useQuery: () => ({ data: state.templates ?? [], error: null }) },
       saveTemplate: { useMutation: mutation(() => state.saveTemplate ?? vi.fn()) },
       deleteTemplate: { useMutation: mutation(() => state.deleteTemplate ?? vi.fn()) },
+      grid: { useQuery: () => ({ data: state.grid, dataUpdatedAt: 1, isLoading: state.grid === undefined, error: null }) },
+      correct: { useMutation: mutation(() => vi.fn()) },
+      gridDownload: { useMutation: mutation(() => vi.fn()) },
       diff: { useQuery: (_input: unknown, options?: { enabled?: boolean }) => ({ data: options?.enabled === false ? undefined : state.diff, isLoading: false, error: null, refetch: vi.fn() }) },
     },
   };

@@ -110,6 +110,25 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("export → edit → re-i
     await expect(reader.dataImports.confirm({ ...scope, importId: uploaded.id })).rejects.toThrow();
   });
 
+  it("Q-66 (I68): the review grid shows a WBS file as the importer read it, each reason on its cell — reads only; a reader and another company see nothing", async () => {
+    const importer = callerFor(users.importer, "icy-importer");
+    const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet("WBS");
+    for (const line of [["WBS Code", "WBS Name", "Planned Value"], ["G-1", "Grid case one", 1000], ["G-2", "Grid case two", "abc"]]) sheet.addRow(line);
+    const wbsCount = async () => Number(((await connection.query<{ n: number }[]>("SELECT COUNT(*) AS n FROM wbs_items WHERE tenantId = ?", [T]))[0][0] as { n: number }).n);
+    const before = await wbsCount();
+    const uploaded = await uploadWbs(importer, Buffer.from(await workbook.xlsx.writeBuffer()), "wbs-grid.xlsx");
+    expect(uploaded.status).toBe("uploaded");
+    const page = await importer.dataImports.grid({ ...scope, importId: uploaded.id });
+    expect(page.kind).toBe("wbs");
+    expect(page.blocked).toBe(false);
+    expect(page.rows.map(row => [row.row, row.status])).toEqual([[2, "ready"], [3, "error"]]);
+    expect(page.rows[1].cells.plannedValue).toMatchObject({ value: "abc", errors: [{ code: "IMPORT_INVALID_NUMBER" }] });
+    expect(await wbsCount()).toBe(before); // the grid reads only
+    // NEGATIVE: the module's import permission, not mere read access, as its preview; and another company reads nothing
+    await expect(callerFor(users.reader, "icy-reader").dataImports.grid({ ...scope, importId: uploaded.id })).rejects.toThrow();
+    await expect(callerFor(users.outsider, "icy-outsider").dataImports.grid({ ...scope, importId: uploaded.id })).rejects.toThrow();
+  });
+
   it("export then re-import with no edit shows zero changes and writes nothing; one edited cell shows exactly one change; the approved hash applies it", async () => {
     const importer = callerFor(users.importer, "icy-importer");
     const exported = await exportWbs(importer);

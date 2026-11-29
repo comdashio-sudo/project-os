@@ -18,7 +18,7 @@ import { runAfterResponse } from "./_core/afterResponse";
 import { IMPORT_STATEMENT_TIMEOUT_MS, withStatementTimeout } from "./_core/database";
 import { logError } from "./_core/logger";
 import { assertFileNotAlreadyImported, assertImportAccess, assertProjectWithinTenant, getTenantAccessSnapshot, previewDataImportDiff, recordApprovedDiffHash, authorizeNewImport, addOpeningBalanceReferenceErrors, confirmAndImportData, getDataImportDetailForTenant, getDb, importPermissionFor, isDuplicateEntryError, reanalyzeDataImport } from "./db";
-import { analysisWarnings, analyzeImportFile, type ImportModuleCode } from "./domain/dataImport";
+import { analysisWarnings, analyzeImportFile, gridOfGeneralAnalysis, importFieldsOf, type ImportModuleCode } from "./domain/dataImport";
 import { analyzeExternalImport, applyExternalImport, authorizeExternalImport, isExternalModule, pmcKindOf, type ExternalContext, type ExternalModule } from "./externalImports";
 import type { PmcImportEdits } from "./domain/pmcImport";
 import { buildImportGrid, countGrid, filterGrid, GRID_PAGE_SIZE, warnedRows, WEIGHTS_FIELD_OF, type GridTab } from "./domain/importGrid";
@@ -28,6 +28,7 @@ import type { InterfaceLanguage } from "../shared/interfaceLanguages";
 import { DIFF_PAGE_SIZE, summariseDiff } from "./domain/importCycle";
 import { auditEmployeeRecordsRead, gridOfLedgerImport, isLedgerModule, ledgerPlanHash, planLedgerImport, type LedgerModule } from "./ledgerImports";
 import { ledgerColumns } from "@shared/ledgerImportColumns";
+import { templateHeadersIn } from "@shared/importTemplateHeaders";
 import { assertTenantAccess } from "./domain/authorization";
 import { insertChunked } from "./importBulk";
 import { confirmP6Import } from "./p6Import";
@@ -536,14 +537,18 @@ export async function previewImportDiff(input: { userId: number; tenantId: strin
  * only, behind the same gates as the report; an import that is not waiting for its confirmation has no grid.
  */
 /** The grid of an import whose caller has passed `importAccess` (each exported caller calls it first, and hands its connection here). */
-async function loadImportGrid(input: { userId: number; tenantId: string; projectId: string; importId: string }, db: Db) {
+async function loadImportGrid(input: { userId: number; tenantId: string; projectId: string; importId: string }, db: Db, snapshot: Awaited<ReturnType<typeof importAccess>>["snapshot"]) {
   const record = await readRecord(db, input);
   const pmcKind = isExternalModule(record.moduleCode) ? pmcKindOf(record.moduleCode) : null;
   // Q-66 (I68): the ledger files (costs, purchase orders, employees, time entries) have the grid too, read by their own reader
   const ledger = isLedgerModule(record.moduleCode) ? record.moduleCode : null;
-  const kind: GridKind | null = pmcKind ?? ledger;
+  // and the general importer's modules (WBS, budget, contracts, materials, schedule and its XER, opening balances), read by its own analysis
+  const general = !isExternalModule(record.moduleCode) && IMPORT_MODULES.includes(record.moduleCode) ? (record.moduleCode as ImportModuleCode) : null;
+  const kind: GridKind | null = pmcKind ?? ledger ?? general;
   if (!kind) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_GRID_UNAVAILABLE" });
-  await authorizeExternalImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode as ExternalModule, context: contextOf(record.summaryJson) });
+  // the module's own gate, as its preview and its confirmation: an external module's, or the general module's import permission (not mere read access)
+  if (general) assertTenantAccess(snapshot!, { tenantId: input.tenantId, product: "PROJECT", permission: importPermissionFor(record.moduleCode), scope: { type: "project", id: input.projectId } });
+  else await authorizeExternalImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode as ExternalModule, context: contextOf(record.summaryJson) });
   if (record.status !== "uploaded" && record.status !== "validated") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_GRID_UNAVAILABLE" });
   const [file] = await db.select({ fileKey: dataImports.fileKey, fileHash: dataImports.fileHash, sourceFormat: dataImports.sourceFormat, mappingJson: dataImports.mappingJson }).from(dataImports).where(and(eq(dataImports.id, input.importId), eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId))).limit(1);
   // Review of #590 (B): a page, a tab or a search letter must not read and check the whole file again. The rows built for this reading are kept for a short
@@ -556,7 +561,9 @@ async function loadImportGrid(input: { userId: number; tenantId: string; project
   const bytes = await storageRead(file!.fileKey);
   if (!bytes.length || bytes.length > MAX_DIRECT_UPLOAD_BYTES || createHash("sha256").update(bytes).digest("hex") !== file!.fileHash) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_FILE_INVALID" });
   const format = file!.sourceFormat as "xlsx" | "csv";
-  const read: GridRead = ledger
+  const read: GridRead = general
+    ? { ...(await generalGrid(db, input, general, file!.sourceFormat as "xlsx" | "csv" | "xer", bytes, storedMapping(file!.mappingJson))), edits: [], scaledFromFractions: false, sheets: [], totalChecks: [] }
+    : ledger
     ? { ...(await gridOfLedgerImport(db, input, ledger, format, bytes, storedMapping(file!.mappingJson))), edits: [], scaledFromFractions: false, sheets: [], totalChecks: [] }
     : await gridOfPmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind: pmcKind!, format, bytes, mappingOverride: storedMapping(file!.mappingJson), edits: editsOf(record.summaryJson) });
   const rows = buildImportGrid({ preview: read.preview, fields: read.fields.map(field => field.key), errors: read.errors, edits: read.edits, scaledFromFractions: read.scaledFromFractions, totalChecks: read.totalChecks, ...(kind === "weights" ? { fieldOf: WEIGHTS_FIELD_OF } : {}) });
@@ -568,13 +575,19 @@ async function loadImportGrid(input: { userId: number; tenantId: string; project
 /** How long, and how many, built grids are kept per server instance. */
 export const GRID_CACHE_MS = 30_000;
 const GRID_CACHE_ENTRIES = 8;
-type GridKind = NonNullable<ReturnType<typeof pmcKindOf>> | LedgerModule;
+type GridKind = NonNullable<ReturnType<typeof pmcKindOf>> | LedgerModule | ImportModuleCode;
+/** Q-66 (I68): a general import's grid — its own analysis again, with the reference checks the analysis adds (opening balances' warehouses and materials). */
+async function generalGrid(db: Db, scope: { tenantId: string; projectId: string }, moduleCode: ImportModuleCode, format: "xlsx" | "csv" | "xer", bytes: Buffer, mappingOverride?: Record<string, string>) {
+  const analysis = await analyzeImportFile({ moduleCode, format, bytes, mappingOverride });
+  await addOpeningBalanceReferenceErrors(db, { tenantId: scope.tenantId, projectId: scope.projectId, moduleCode, analysis });
+  return gridOfGeneralAnalysis(moduleCode, analysis);
+}
 type GridRead = Awaited<ReturnType<typeof gridOfPmcImport>>;
 const gridCache = new Map<string, { at: number; value: { kind: GridKind; read: GridRead; rows: ReturnType<typeof buildImportGrid> } }>();
 
 export async function getImportGrid(input: { userId: number; tenantId: string; projectId: string; importId: string; tab?: GridTab; search?: string; offset?: number }) {
-  const { db } = await importAccess(input);
-  const { kind, read, rows } = await loadImportGrid(input, db);
+  const { db, snapshot } = await importAccess(input);
+  const { kind, read, rows } = await loadImportGrid(input, db, snapshot);
   const tab = input.tab ?? "all";
   const shown = filterGrid(rows, tab, input.search);
   const offset = input.offset ?? 0;
@@ -587,11 +600,13 @@ export async function getImportGrid(input: { userId: number; tenantId: string; p
  * grid's gates; the copy is removed by the import sweep after a day.
  */
 export async function downloadCleanedImport(input: { userId: number; tenantId: string; projectId: string; importId: string; language: InterfaceLanguage }) {
-  const { db } = await importAccess(input);
-  const { kind, read, rows } = await loadImportGrid(input, db);
-  const labels = isLedgerModule(kind) ? Object.fromEntries(ledgerColumns[kind].map(column => [column.key, column[input.language]])) : undefined;
+  const { db, snapshot } = await importAccess(input);
+  const { kind, read, rows } = await loadImportGrid(input, db, snapshot);
+  // a ledger's or a general module's own names for its fields (the template's headers, in the template's order); PMC's by default
+  const labels = isLedgerModule(kind) ? Object.fromEntries(ledgerColumns[kind].map(column => [column.key, column[input.language]]))
+    : IMPORT_MODULES.includes(kind) ? Object.fromEntries(importFieldsOf(kind as ImportModuleCode).map((field, index) => [field.key, templateHeadersIn(kind as ImportModuleCode, input.language)[index] ?? field.key])) : undefined;
   const bytes = await cleanedWorkbook({ rows, fields: read.fields, language: input.language, ...(labels ? { labels } : {}) });
-  const fileName = `${isLedgerModule(kind) ? kind : `pmc-${kind}`}-${input.importId.slice(0, 8)}-cleaned.xlsx`;
+  const fileName = `${isLedgerModule(kind) || IMPORT_MODULES.includes(kind) ? kind : `pmc-${kind}`}-${input.importId.slice(0, 8)}-cleaned.xlsx`;
   const stored = await storagePut(`imports/${input.tenantId}/${input.projectId}/cleaned/${input.importId}/${randomUUID()}/${fileName}`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   return { url: stored.url, fileName, rows: rows.length };
 }
