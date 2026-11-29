@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Q-70 (1): the progress log screen. Synthetic data only.
-const h = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>>, exported: { rows: [] as unknown[], columns: [] as Array<{ header: string; value: (row: unknown) => unknown }> } }));
+const h = vi.hoisted(() => ({ loading: false, calls: [] as Array<Record<string, unknown>>, exported: { rows: [] as unknown[], columns: [] as Array<{ header: string; value: (row: unknown) => unknown }> } }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/components/ExportExcelButton", () => ({ ExportExcelButton: (props: { rows: unknown[]; columns: Array<{ header: string; value: (row: unknown) => unknown }> }) => { h.exported.rows = props.rows; h.exported.columns = props.columns; return <button type="button">Export</button>; } }));
@@ -22,7 +22,7 @@ const answer = (input: Record<string, unknown>) => entries
   .filter(entry => !input.blockCode || entry.blocks.includes(String(input.blockCode)))
   .map(entry => (input.blockCode ? { ...entry, villas: entry.villas.filter(villa => villaBlock[villa] === input.blockCode), blocks: [String(input.blockCode)] } : entry))
   .map(entry => ({ ...entry, villaCount: entry.villas.length }));
-vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressLog: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); return { data: { entries: answer(input), truncated: false, maxRows: 20000, filters: { people: [{ id: 1, name: "Site engineer (synthetic)" }, { id: 2, name: "QC engineer (synthetic)" }], blocks: ["BLK 33", "BLK 34"], activities: [{ code: "ACT01", name: "Excavation" }, { code: "ACT02", name: "Backfill" }] } }, isError: false, error: null, refetch: vi.fn() }; } } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressLog: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); if (h.loading) return { data: undefined, isLoading: true, error: null }; return { data: { entries: answer(input), truncated: false, maxRows: 20000, filters: { people: [{ id: 1, name: "Site engineer (synthetic)" }, { id: 2, name: "QC engineer (synthetic)" }], blocks: ["BLK 33", "BLK 34"], activities: [{ code: "ACT01", name: "Excavation" }, { code: "ACT02", name: "Backfill" }] } }, isError: false, error: null, refetch: vi.fn() }; } } } } }));
 
 import ProgressLog, { villaRanges } from "./ProgressLog";
 
@@ -30,6 +30,16 @@ afterEach(() => cleanup());
 const select = (label: string, value: string) => fireEvent.change(document.getElementById(screen.getAllByText(label).find(node => node.closest("label"))!.closest("label")!.getAttribute("for")!)!, { target: { value } });
 
 describe("ProgressLog (Q-70 1)", () => {
+  it("Q-73 (2): while the log is read, its rows' shape shows as a busy status, not an empty list", () => {
+    h.loading = true;
+    try {
+      render(<ProgressLog />);
+      const state = document.querySelector("[data-screen-state=loading]")!;
+      expect(state.getAttribute("aria-busy")).toBe("true");
+      expect(state.querySelector("[data-skeleton=list]")).toBeTruthy();
+      expect(document.querySelector("[data-log-entry]")).toBeNull();
+    } finally { h.loading = false; }
+  });
   it("POSITIVE: one row per entry, its villas as ranges, before → after and the source; the Excel export is exactly the rows shown", () => {
     render(<ProgressLog />);
     const rows = Array.from(document.querySelectorAll("[data-log-entry]"));

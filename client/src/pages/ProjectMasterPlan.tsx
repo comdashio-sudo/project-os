@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ScreenStates";
 import { DirectImportRunner } from "@/components/DirectImportRunner";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ds";
@@ -85,7 +86,7 @@ export function ProjectMasterPlan({ tenantId, projectId }: { tenantId: string; p
 
   return <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-border">
     <div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-primary"><Layers3 className="h-5 w-5" /></span><div><h2 className="font-semibold">{t.title}</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">{t.note}</p></div></div>
-    {query.isLoading ? <p className="mt-5 text-sm text-muted-foreground">{t.loading}</p> : null}
+    {query.isLoading ? <div className="mt-5"><LoadingState isArabic={isArabic} label={t.loading} shape="cards" rows={4} /></div> : null}
     {query.error || error ? <p className="mt-4 rounded-lg bg-danger-soft p-3 text-xs text-danger-soft-foreground">{getLocalizedProjectError(query.error ?? error, isArabic)}</p> : null}
     {mappingDone ? <p className="mt-4 rounded-lg bg-success-soft p-3 text-xs text-success-soft-foreground">{t.mappingSuccess}</p> : null}
     {spatialDone ? <p className="mt-4 rounded-lg bg-success-soft p-3 text-xs text-success-soft-foreground">{t.spatialImportSuccess}</p> : null}
