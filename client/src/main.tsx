@@ -9,6 +9,7 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { installCachedReads } from "@/lib/cachedReads";
 import { installReleaseReload } from "@/lib/chunkReload";
 import { createAppQueryClient } from "@/lib/queryDefaults";
+import { timedFetch } from "@/lib/requestTimeout";
 import "./index.css";
 
 // Q-18: the web font is fetched after the first paint instead of blocking it (index.html used to hold this stylesheet in its head, so a slow second
@@ -30,12 +31,8 @@ const trpcClient = trpc.createClient({
     httpBatchLink({
       url: "/api/trpc",
       transformer: superjson,
-      fetch(input, init) {
-        return globalThis.fetch(input, {
-          ...(init ?? {}),
-          credentials: "include",
-        });
-      },
+      // Q-73 (7): the session cookie, and a time limit (30 s for a read, 2 min for a change) so no request waits without end
+      fetch: timedFetch,
     }),
   ],
 });
