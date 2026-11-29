@@ -8,6 +8,7 @@ import { formatDateTime } from "@/components/ds/format";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SourceNotice } from "@/components/SectionResilience";
+import { LoadingState } from "@/components/ScreenStates";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
@@ -106,6 +107,8 @@ export default function ProgressLog() {
             {query.data ? <Badge tone="neutral"><bdi dir="ltr">{shown.length}</bdi> {t.entries}</Badge> : <span />}
             <ExportExcelButton fileName="progress-log" sheetName={t.title} title={t.title} rows={shown} columns={exportColumns} />
           </div>
+          {/* Q-73 (2): while the log is read, its rows' shape, not an empty list */}
+          {query.isLoading ? <LoadingState isArabic={isArabic} shape="list" rows={6} /> : null}
           {query.data?.truncated ? <p role="note" className="rounded-xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30">{t.cut}</p> : null}
           <ul className="flex flex-col gap-2">
             {shown.slice(0, shownCount).map(entry => (

@@ -27,6 +27,8 @@ import { MasterPlanColourPanel, exportDrawingPng, useColourText } from "@/compon
 import { SITE_COLOUR, colourUnits, passesFilter, type SiteUnit, unitNumberOf } from "@/lib/masterPlanColouring";
 import { boundsOf, hatchIndexOf, pickVilla, type ListedVilla } from "@/lib/masterPlanSelection";
 import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from "@/components/MasterPlanVillaList";
+import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, type HintHandle } from "@/components/MasterPlanLinkBar";
+import { labelFor, screenWidthOf, zoomForNumbers } from "@/lib/masterPlanLabels";
 import { MANUAL_LAYER, addManualShape, markerSide, removeManualShape, shapeAt, squareAround, unlinkedUnits } from "@/lib/dxf/manualLinks";
 import { confirmAllProposals,
   assignUnit,
@@ -35,7 +37,10 @@ import { confirmAllProposals,
   confirmLink,
   exportLinksCsv,
   exportLinksJson,
+  linkStatus,
+  nothingStartedYet,
   polygonFill,
+  shapeLook,
   rejectLink,
   summarizeReview,
   type ReviewItem,
@@ -372,6 +377,50 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     if (from === "plan") setRevealId(polygonId); else if (!many) focusShapes([polygonId]);
   }
   const detailed = pan.percent >= 150;
+  // Q-74: the plan's width on screen, so a villa's number is drawn only where it can be read; the hint line has its own state (the drawing is not redrawn by it)
+  const [svgPx, setSvgPx] = useState(0);
+  const hint = React.useRef<HintHandle>(null);
+  useEffect(() => {
+    const node = svgRef.current;
+    if (!node || !geometry) return;
+    const measure = () => setSvgPx(node.getBoundingClientRect().width);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [Boolean(geometry)]); // eslint-disable-line react-hooks/exhaustive-deps -- the node changes only when a drawing opens
+  const boxWidthOf = useMemo(() => new Map((drawing?.polygons ?? []).map(polygon => { const xs = polygon.points.map(p => p.x); return [polygon.id, Math.max(...xs) - Math.min(...xs)] as const; })), [drawing]);
+  const link = linkStatus(items, units);
+  const nothingStarted = nothingStartedYet(items, unitId => unitById.get(unitId)?.status ?? null) && !activityCode;
+  const gotoOptions = mappedVillas.map(item => { const number = unitNumberOf(item.unitCode!); const villa = villaByCode(item.unitCode!); return { value: item.polygonId, label: number !== null ? String(number) : item.unitCode!, code: item.unitCode!, description: [villa?.blockCode, villa?.modelCode].filter(Boolean).join(" · ") || undefined, keywords: item.unitCode! }; });
+  function showHint(item: (typeof items)[number], index: number) {
+    const villa = item.unitCode ? villaByCode(item.unitCode) : undefined;
+    const status = item.state !== "confirmed" ? t.state[item.state] : colouring && item.unitCode ? colourText.keys[colouring.keyOf(item.unitCode)] : item.unitId && unitById.get(item.unitId)?.status ? unitStatusText(unitById.get(item.unitId)!.status) : t.state.confirmed;
+    hint.current?.show({ code: item.unitCode ?? t.shape(index + 1), number: item.unitCode ? unitNumberOf(item.unitCode) : null, modelCode: villa?.modelCode, blockCode: villa?.blockCode, statusText: status });
+  }
+  function goToVilla(polygonId: string) {
+    choose(polygonId, false, "list");
+    const entry = itemByPolygon.get(polygonId);
+    if (entry) showHint(entry.item, entry.index);
+  }
+  function showRemaining() {
+    const first = items.find(item => item.state === "proposed") ?? items.find(item => item.state === "unlinked");
+    if (first) { setSelectedId(first.polygonId); focusShapes([first.polygonId]); }
+  }
+  const numbersShown = geometry ? mappedVillas.some(item => screenWidthOf(boxWidthOf.get(item.polygonId) ?? 0, geometry.width, svgPx, pan.percent) >= 14) : true;
+  const zoomToNumbers = () => { if (geometry) pan.setPercent(zoomForNumbers(mappedVillas.map(item => boxWidthOf.get(item.polygonId) ?? 0), geometry.width, svgPx)); };
+  // Q-74 (5): a plan whose frame is mostly empty page is opened on its villas, once per drawing
+  const fitted = React.useRef<unknown>(null);
+  useEffect(() => {
+    if (!drawing || !geometry || fitted.current === drawing) return;
+    const shapes = items.filter(item => item.state !== "unlinked").map(item => polygonById.get(item.polygonId)).filter((polygon): polygon is NonNullable<typeof polygon> => Boolean(polygon));
+    if (!shapes.length) return;
+    fitted.current = drawing;
+    const box = boundsOf(shapes.flatMap(polygon => polygon.points.map(point => ({ x: point.x, y: geometry.flipY(point.y) }))));
+    if (box && (box.width * box.height) / (geometry.width * geometry.height) < 0.7) pan.focus(box);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per drawing: a later edit of the links does not move the view
+  }, [drawing, items.length > 0]);
   // Q-20: choosing a block in the filter brings its villas into view.
   useEffect(() => {
     if (!blockFilter || !drawing || !geometry) return;
@@ -605,7 +654,8 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
           {ignoredCount > 0 ? <p className="text-xs text-muted-foreground">{t.ignored}: {ignoredCount}</p> : null}
 
           {geometry ? (
-            <div>
+            <div className="space-y-3">
+              <LinkStatusBar status={link} nothingStarted={nothingStarted} onShowRemaining={showRemaining} />
               <PanZoomControls pan={pan} labels={{ zoomIn: t.zoomIn, zoomOut: t.zoomOut, reset: t.resetView, hundred: "100%", slider: t.zoomSlider }} />
               <MeasurePanel
                 tool={tool}
@@ -653,6 +703,11 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                 {pickLanguage(language, { ar: "إظهار أنواع الفلل بنقش", en: "Show villa types as hatching", ur: "ولا کی اقسام نقش سے دکھائیں" })}
               </label>}
               {showTypes ? <ModelLegend models={modelCodes} hatchOf={hatchOf} /> : null}
+              <div className="flex flex-wrap items-center gap-3">
+                <GoToVilla options={gotoOptions} onGo={goToVilla} />
+                <div className="min-w-0 flex-1"><VillaHint ref={hint} /></div>
+              </div>
+              <NumbersNote shown={numbersShown} onZoom={zoomToNumbers} />
               <svg role="img" aria-label={t.map} aria-describedby="mp-map-summary" {...pan.svgProps} ref={node => { svgRef.current = node; (pan.svgProps.ref as React.MutableRefObject<SVGSVGElement | null>).current = node; }} onClick={onMapClick} className={`h-auto w-full rounded-lg bg-muted ring-1 ring-border ${tool !== "none" || linkTool ? "cursor-crosshair" : ""}`}>
                 <desc id="mp-map-summary">{pickLanguage(language, { ar: `${mappedVillas.length} فيلا مربوطة، والمحدد ${picked.size}`, en: `${mappedVillas.length} linked villas, ${picked.size} selected`, ur: `${mappedVillas.length} منسلک ولاز، ${picked.size} منتخب` })}</desc>
                 {showTypes ? <ModelHatchDefs size={Math.max(geometry.width, geometry.height) / 250} /> : null}
@@ -668,19 +723,24 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                   const villa = item.state === "confirmed" && item.unitCode ? villaByCode(item.unitCode) : undefined;
                   const isPicked = picked.has(polygon.id);
                   const hatch = showTypes && villa?.modelCode ? hatchOf.get(villa.modelCode) : undefined;
+                  const look = shapeLook(item, unit?.status ?? null, { colourFill: colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : undefined, dimmed: Boolean(item.unitCode) && !passesFilter(villa ?? null, blockFilter, modelFilter, phaseFilter), background: Boolean(background), picked: isPicked, selected: isSelected });
                   return (
                     <g key={polygon.id}>
                       <polygon
                         points={points}
-                        fill={colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : polygonFill(item, unit?.status ?? null)}
-                        fillOpacity={item.unitCode && !passesFilter(villa ?? null, blockFilter, modelFilter, phaseFilter) ? 0.08 : background ? 0.45 : 0.75}
+                        fill={look.fill}
+                        fillOpacity={look.fillOpacity}
                         data-colour={colouring && item.state === "confirmed" && item.unitCode ? colouring.keyOf(item.unitCode) : undefined}
-                        stroke={isPicked ? "var(--primary)" : isSelected ? "var(--foreground)" : "var(--muted-foreground)"}
-                        strokeWidth={isPicked ? 3 : isSelected ? 0.4 : 0.15}
-                        vectorEffect={isPicked ? "non-scaling-stroke" : undefined}
+                        data-look={item.state === "unlinked" ? "unlinked" : item.state === "proposed" ? "proposed" : "linked"}
+                        stroke={look.stroke}
+                        strokeWidth={look.strokeWidth}
+                        vectorEffect="non-scaling-stroke"
+                        onPointerEnter={() => showHint(item, index)}
+                        onPointerLeave={event => { if (event.pointerType === "mouse") hint.current?.show(null); }}
+                        onFocus={() => showHint(item, index)}
                         data-picked={isPicked || undefined}
                         data-model={villa?.modelCode || undefined}
-                        strokeDasharray={item.state === "unlinked" ? "1 0.6" : undefined}
+                        strokeDasharray={look.dash}
                         role="button"
                         aria-pressed={isPicked || isSelected}
                         tabIndex={0}
@@ -694,7 +754,13 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                       {item.unitCode ? (() => {
                         const detail = villaByCode(item.unitCode);
                         const xs = polygon.points.map(p => p.x); const ys = polygon.points.map(p => p.y); const boxHeight = Math.max(...ys) - Math.min(...ys); const boxWidth = Math.max(...xs) - Math.min(...xs);
-                        if (!detailed || !detail) return <text x={centre.x} y={geometry.flipY(centre.y)} fontSize={geometry.width / 60} textAnchor="middle" fill="var(--foreground)" pointerEvents="none">{item.unitCode}</text>;
+                        if (!detailed || !detail) {
+                          // Q-74 (6): the number only where the villa is wide enough on screen to hold it, fitted to the shape; the hint and the search give it everywhere else
+                          const label = labelFor(item.unitCode, unitNumberOf(item.unitCode), screenWidthOf(boxWidth, geometry.width, svgPx, pan.percent));
+                          if (!label) return null;
+                          const fit = Math.max(Math.min(boxHeight * 0.5, boxWidth / (label.length * 0.62)), geometry.width / 4000);
+                          return <text x={centre.x} y={geometry.flipY(centre.y) + fit * 0.35} fontSize={fit} textAnchor="middle" fill="var(--foreground)" pointerEvents="none" data-villa-number={item.unitCode}>{label}</text>;
+                        }
                         // three short lines sized to the villa's own shape, so they stay inside it however far the plan is zoomed
                         const size = Math.max(Math.min(boxHeight / 4.2, boxWidth / 9, geometry.width / 60), geometry.width / 2000);
                         const y = geometry.flipY(centre.y);
@@ -710,7 +776,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                 {linkPicks.length > 0 ? <polyline data-testid="link-polygon" points={linkPicks.map(p => `${p.x},${geometry.flipY(p.y)}`).join(" ")} fill="none" stroke="currentColor" className="text-danger-soft-foreground" strokeWidth={Math.max(geometry.width, geometry.height) / 400} pointerEvents="none" /> : null}
                 <MeasureOverlay picks={picks} flipY={geometry.flipY} size={Math.max(geometry.width, geometry.height) / 150} />
               </svg>
-              <p className="mt-2 text-xs text-muted-foreground">{t.legend}</p>
+              <ShapeKey />
             </div>
           ) : null}
 

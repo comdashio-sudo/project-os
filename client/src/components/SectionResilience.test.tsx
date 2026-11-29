@@ -7,6 +7,15 @@ import { GuardedPanels, SectionErrorBoundary, SectionMessage } from "./SectionRe
 afterEach(cleanup);
 
 describe("SectionMessage", () => {
+  it("Q-73 (2): a section still loading shows its title and grey table rows as a busy status, not a spinner", () => {
+    const { container } = render(<SectionMessage title="Schedule and WBS" isArabic={false} kind="loading" />);
+    const state = screen.getByRole("status");
+    expect(state.getAttribute("aria-busy")).toBe("true");
+    expect(state.getAttribute("data-screen-state")).toBe("loading");
+    expect(state.textContent).toContain("Schedule and WBS");
+    expect(state.querySelector("[data-skeleton=table]")).toBeTruthy();
+    expect(container.querySelector(".animate-spin")).toBeNull();
+  });
   it("distinguishes the four localized section states", () => {
     const { rerender } = render(<SectionMessage title="Section" isArabic={false} kind="loading" />);
     expect(screen.getByText("Loading this section…")).toBeTruthy();
