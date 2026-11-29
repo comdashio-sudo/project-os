@@ -120,7 +120,10 @@ async function auditPage(browser, route, vp, token) {
       // a box inside the page's content that starts before the left edge or ends after the right one. Fixed bars and scrolling tables are not counted.
       const vw = document.documentElement.clientWidth;
       const insideScroller = element => { for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) { const style = getComputedStyle(node); if (/(auto|scroll)/.test(style.overflowX)) return true; } return false; };
-      const offscreen = [...document.querySelectorAll("[data-page-content] *")].filter(element => { const box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0 && (box.left < -1 || box.right > vw + 1) && getComputedStyle(element).position !== "fixed" && !insideScroller(element); }).length;
+      const offscreenBoxes = [...document.querySelectorAll("[data-page-content] *")].filter(element => { const box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0 && (box.left < -1 || box.right > vw + 1) && getComputedStyle(element).position !== "fixed" && !insideScroller(element); });
+      const offscreen = offscreenBoxes.length;
+      // which boxes: the outermost few (a box whose parent is also past the edge is that parent's content), with their edges, so a red run names what to fix
+      const offscreenSample = offscreenBoxes.filter(element => !offscreenBoxes.includes(element.parentElement)).slice(0, 4).map(element => { const box = element.getBoundingClientRect(); return `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}.${String(element.className?.baseVal ?? element.className ?? "").trim().split(/\s+/).slice(0, 6).join(".")} [${Math.round(box.left)}..${Math.round(box.right)} of ${vw}] «${(element.textContent ?? "").trim().slice(0, 40)}»`; });
       const targets = [...document.querySelectorAll("button, a[href], [role='button'], input, select, textarea")].filter(visible);
       // D-76: what a finger hits. A checkbox, a radio or a visually hidden input inside its <label> (or named by one) is tapped through that label, so the label's box is the target; an input the
       // keyboard and the screen reader skip (a hidden file input behind its own button) is not a target at all.
@@ -143,7 +146,7 @@ async function auditPage(browser, route, vp, token) {
       const denied = new RegExp(denialSource).test(text);
       // a section that still says it is loading after the network settled never reached a state (Arabic: جارٍ / جاري)
       const loading = /جارٍ|جاري/.test(text);
-      return { textLength: raw.trim().length, overflow, offscreen, targets: targets.length, small, smallSample, easternDigits, latin, shortWords, attributeWords, denied, loading, dir: document.documentElement.dir, lang: document.documentElement.lang };
+      return { textLength: raw.trim().length, overflow, offscreen, offscreenSample, targets: targets.length, small, smallSample, easternDigits, latin, shortWords, attributeWords, denied, loading, dir: document.documentElement.dir, lang: document.documentElement.lang };
     }, [vp.mobile, NO_PERMISSION_TEXT.source, LANGUAGE_NAMES]);
     let screenshot = null;
     if (SCREENSHOTS) {
@@ -157,7 +160,7 @@ async function auditPage(browser, route, vp, token) {
     if (serverFailures.length) note("server-failure", route, vp.name, [...new Set(serverFailures)].slice(0, 5));
     if (measured.textLength < 30) note("blank-page", route, vp.name, `text length ${measured.textLength}`);
     if (vp.mobile && measured.overflow > 1) note("horizontal-scroll", route, vp.name, `overflow ${measured.overflow}px`);
-    if (vp.mobile && measured.offscreen > 0) note("offscreen-content", route, vp.name, `${measured.offscreen} boxes past the screen's edge`);
+    if (vp.mobile && measured.offscreen > 0) note("offscreen-content", route, vp.name, { summary: `${measured.offscreen} boxes past the screen's edge`, sample: measured.offscreenSample });
     if (vp.mobile && measured.small > 0) note("small-touch-target", route, vp.name, { summary: `${measured.small} of ${measured.targets} controls under 44px`, sample: measured.smallSample });
     if (measured.lang !== LANGUAGE) note("wrong-language", route, vp.name, `lang=${measured.lang}, audited ${LANGUAGE}`);
     if (measured.dir !== EXPECTED_DIR) note("not-rtl", route, vp.name, `dir=${measured.dir}, expected ${EXPECTED_DIR} in ${LANGUAGE}`);
@@ -214,6 +217,6 @@ const soft = findings.filter(f => !hard.includes(f));
 const report = { role: ROLE, language: LANGUAGE, routes: ROUTES.length, viewports: VIEWPORTS.map(v => v.name), pages, hard, soft, summary: { hard: hard.length, soft: soft.length } };
 writeFileSync(path.join(OUT_DIR, "audit.json"), JSON.stringify(report, null, 2));
 // The CI log shows each hard finding (kind, route, viewport, the first 300 characters of its detail): audit.json is only an artifact, and a failing run was a number with no page.
-for (const finding of hard) console.log(`HARD ${finding.kind} ${finding.route ?? ""} ${finding.viewport?.name ?? finding.viewport ?? ""} ${JSON.stringify(finding.detail ?? finding.message ?? finding.text ?? finding).slice(0, 300)}`);
+for (const finding of hard) console.log(`HARD ${finding.kind} ${finding.route ?? ""} ${finding.viewport?.name ?? finding.viewport ?? ""} ${JSON.stringify(finding.detail ?? finding.message ?? finding.text ?? finding).slice(0, 900)}`);
 console.log(JSON.stringify({ routes: ROUTES.length, pages: pages.length, hard: hard.length, soft: soft.length, outDir: OUT_DIR }));
 process.exit(hard.length > 0 ? 1 : 0);
