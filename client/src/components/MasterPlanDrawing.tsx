@@ -691,7 +691,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
           ) : null}
           {structure ? (
             <MasterPlanStructurePanel
-              groups={structure.groups} verdicts={verdicts} setAside={structure.setAside.length} proposedGroups={proposedGroups}
+              groups={structure.groups} verdicts={verdicts} setAside={structure.setAside.length} proposedGroups={proposedGroups} totalVillas={units.length}
               onChoose={(groupId, blockCode) => setChosenBlocks(current => ({ ...current, [groupId]: blockCode }))}
               onFlip={(groupId, which) => { const next = { ...flips, [groupId]: { mirror: flips[groupId]?.mirror ?? false, swapRows: flips[groupId]?.swapRows ?? false, [which]: !(flips[groupId]?.[which] ?? false) } }; setFlips(next); if (proposedGroups.has(groupId)) proposeGroups([groupId], next); }}
               onShow={groupId => focusShapes(structure.groups.find(group => group.id === groupId)?.polygonIds ?? [])}

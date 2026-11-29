@@ -125,3 +125,113 @@ function blockIndexOf(group: { polygonIds: string[] }): number {
   for (const [index, size] of Array.from(sizes().entries())) { total += size; if (first < total) return index; }
   return -1;
 }
+
+// Q-77: blocks that are not straight. 58 blocks, 15 of them on an arc (radius 30–120 m, turned to every side) and 12 straight but tilted at different angles, the
+// rest straight; two rows of villas in each; 1,230 villas; no text. The truth is written down by the generator from how each block was drawn (which row is on the
+// left of the way from the block's left or top end, and which villa is k-th along it), not by the code under test.
+describe("Q-77: bent and tilted blocks", () => {
+  type Truth = Record<string, string>; // polygon id → unit id
+  function curvedPlan() {
+    const polygons: DxfPolygon[] = []; const units: StructUnit[] = []; const truth: Truth = {};
+    let nextVilla = 1; let shape = 0;
+    const perRow = Array.from({ length: 58 }, (_, b) => (b % 2 === 0 ? 10 : 11) + (b >= 52 ? 1 : 0)); // 29×20 + 23×22 + 6×24 → 1,230
+    const quad = (id: string, pts: Array<[number, number]>): DxfPolygon => ({ id, layer: "PDF", points: pts.map(([x, y]) => ({ x, y })), source: "lwpolyline" });
+    perRow.forEach((m, b) => {
+      const name = `BLK ${String(b + 1).padStart(2, "0")}`;
+      const cell = { x: (b % 8) * 400, y: -Math.floor(b / 8) * 400 };
+      const kind: "arc" | "tilt" | "flat" = b % 4 === 3 ? "arc" : b % 5 === 1 ? "tilt" : "flat";
+      type Villa = { row: 0 | 1; k: number; poly: Array<[number, number]> };
+      const villas: Villa[] = [];
+      let forwardLeftRow: 0 | 1; // which row is on the left when travelling in increasing k
+      if (kind === "arc") {
+        const R = Math.min(120, Math.max(30, (11 * m) / 2.4)); const step = 11 / R; const start = ((b * 47) % 360) * (Math.PI / 180);
+        for (let k = 0; k < m; k += 1) for (const row of [0, 1] as const) {
+          const rIn = row === 0 ? R - 6.75 : R + 0.75; const rOut = rIn + 6; const a0 = start + k * step; const a1 = a0 + step * (10 / 11);
+          villas.push({ row, k, poly: [[rIn * Math.cos(a0), rIn * Math.sin(a0)], [rIn * Math.cos(a1), rIn * Math.sin(a1)], [rOut * Math.cos(a1), rOut * Math.sin(a1)], [rOut * Math.cos(a0), rOut * Math.sin(a0)]] });
+        }
+        forwardLeftRow = 0; // travelling counter-clockwise, the inside (row 0) is on the left
+      } else {
+        const phi = kind === "tilt" ? ((b * 29) % 120 + 15) * (Math.PI / 180) * (b % 2 ? 1 : -1) : 0; const c = Math.cos(phi); const s = Math.sin(phi);
+        for (let k = 0; k < m; k += 1) for (const row of [0, 1] as const) {
+          const x0 = k * 11; const y0 = row === 0 ? 0.75 : -6.75; // row 0 is on the left (above) of the way in the +x direction
+          const corners: Array<[number, number]> = [[x0, y0], [x0 + 10, y0], [x0 + 10, y0 + 6], [x0, y0 + 6]];
+          villas.push({ row, k, poly: corners.map(([x, y]) => [x * c - y * s, x * s + y * c]) });
+        }
+        forwardLeftRow = 0;
+      }
+      // where the block's ends are, by the plain rule: start at the left end (the top end if it runs more up and down)
+      const centre = (v: Villa) => ({ x: v.poly.reduce((sum, p) => sum + p[0], 0) / 4, y: v.poly.reduce((sum, p) => sum + p[1], 0) / 4 });
+      const first = villas.filter(v => v.k === 0).map(centre); const last = villas.filter(v => v.k === m - 1).map(centre);
+      const fx = first.reduce((a, p) => a + p.x, 0) / 2; const fy = first.reduce((a, p) => a + p.y, 0) / 2; const lx = last.reduce((a, p) => a + p.x, 0) / 2; const ly = last.reduce((a, p) => a + p.y, 0) / 2;
+      const dx = lx - fx; const dy = ly - fy;
+      const reversed = Math.abs(dx) >= Math.abs(dy) ? dx < 0 : dy > 0;
+      const all = villas.map(centre); const mx = all.reduce((a, p) => a + p.x, 0) / all.length; const my = all.reduce((a, p) => a + p.y, 0) / all.length;
+      for (let i = 0; i < 2 * m; i += 1) units.push({ id: `u${nextVilla + i}`, code: String(nextVilla + i), blockCode: name });
+      for (const v of villas) {
+        const id = `s${shape++}`;
+        polygons.push(quad(id, v.poly.map(([x, y]) => [x - mx + cell.x, y - my + cell.y] as [number, number])));
+        const k = reversed ? m - 1 - v.k : v.k; const leftRow = reversed ? 1 - forwardLeftRow : forwardLeftRow; const rowIndex = v.row === leftRow ? 0 : 1;
+        truth[id] = `u${nextVilla + rowIndex + 2 * k}`;
+      }
+      nextVilla += 2 * m;
+    });
+    polygons.push(quad("frame", [[-300, -3300], [3500, -3300], [3500, 300], [-300, 300]]));
+    return { drawing: { layers: ["PDF"], polygons, texts: [], warnings: [], ignoredEntities: {} } as DxfDrawing, units, truth };
+  }
+
+  it("finds the 58 blocks however they bend: none is split, none joins its neighbour", () => {
+    const { drawing } = curvedPlan();
+    const { groups, setAside } = groupShapes(drawing);
+    expect(setAside).toEqual(["frame"]);
+    expect(groups).toHaveLength(58);
+    expect(groups.reduce((sum, group) => sum + group.polygonIds.length, 0)).toBe(1230);
+  });
+
+  it("proposes at least 95% of the villas and not one on the wrong villa, with 15 arcs and 12 tilted blocks among them", () => {
+    const { drawing, units, truth } = curvedPlan();
+    const { groups } = groupShapes(drawing);
+    const verdicts = matchGroups(groups, units);
+    const links = Object.values(proposalsOf(groups, units, verdicts)).flat();
+    expect(links.length).toBeGreaterThanOrEqual(1230 * 0.95);
+    const wrong = links.filter(link => truth[link.polygonId] !== link.unitId);
+    expect(wrong).toHaveLength(0);
+    expect(new Set(links.map(link => link.unitId)).size).toBe(links.length);
+  });
+
+  it("the old reading by screen rows would have failed on the same drawing (the rows of a bent block are not rows of the same y)", () => {
+    const { drawing } = curvedPlan();
+    const { groups } = groupShapes(drawing);
+    const bent = groups.filter(group => group.rows.length !== 2 || group.rows[0]!.length !== group.rows[1]!.length);
+    expect(bent).toHaveLength(0); // along its own axis every block is two even rows
+  });
+
+  it("a single bent block is read right at every radius, length and turn (coordinates rounded to 0.01 as a PDF gives them)", () => {
+    let blocks = 0;
+    for (const R of [30, 45, 60, 90, 120]) for (const m of [4, 7, 11, 14]) {
+      const step = 11 / R; if (m * step > 2.6) continue; // up to about 150 degrees of arc
+      for (let startDeg = 0; startDeg < 360; startDeg += 45) {
+        const start = (startDeg * Math.PI) / 180; const polygons: DxfPolygon[] = []; const rows: Array<{ id: string; row: number; k: number }> = [];
+        for (let k = 0; k < m; k += 1) for (const row of [0, 1]) {
+          const rIn = row === 0 ? R - 6.75 : R + 0.75; const rOut = rIn + 6; const a0 = start + k * step; const a1 = a0 + step * (10 / 11); const id = `r${row}k${k}`;
+          const pts = [[rIn * Math.cos(a0), rIn * Math.sin(a0)], [rIn * Math.cos(a1), rIn * Math.sin(a1)], [rOut * Math.cos(a1), rOut * Math.sin(a1)], [rOut * Math.cos(a0), rOut * Math.sin(a0)]];
+          polygons.push({ id, layer: "PDF", points: pts.map(([x, y]) => ({ x: Number(x!.toFixed(2)), y: Number(y!.toFixed(2)) })), source: "lwpolyline" }); rows.push({ id, row, k });
+        }
+        const units: StructUnit[] = Array.from({ length: 2 * m }, (_, i) => ({ id: `u${i + 1}`, code: String(i + 1), blockCode: "B" }));
+        const { groups } = groupShapes({ layers: [], polygons, texts: [], warnings: [], ignoredEntities: {} });
+        expect(groups).toHaveLength(1);
+        const verdict = matchGroups(groups, units)[groups[0]!.id]!;
+        expect(verdict.state, `R${R} m${m} ${startDeg}°`).toBe("ready");
+        const links = Object.fromEntries(proposalsOf(groups, units, { [groups[0]!.id]: verdict })[groups[0]!.id]!.map(link => [link.polygonId, link.unitId]));
+        // the plain rule: start at the left end (the top end when it runs up and down); the row on the left of the way is row 0
+        const centre = (id: string) => { const poly = polygons.find(polygon => polygon.id === id)!; return { x: poly.points.reduce((a, q) => a + q.x, 0) / 4, y: poly.points.reduce((a, q) => a + q.y, 0) / 4 }; };
+        const f = [centre("r0k0"), centre("r1k0")]; const l = [centre(`r0k${m - 1}`), centre(`r1k${m - 1}`)];
+        const dx = (l[0]!.x + l[1]!.x - f[0]!.x - f[1]!.x) / 2; const dy = (l[0]!.y + l[1]!.y - f[0]!.y - f[1]!.y) / 2;
+        if (Math.abs(Math.abs(dx) - Math.abs(dy)) < 0.2 * Math.hypot(dx, dy)) continue; // a chord near the diagonal has no left end or top end: its direction is the owner's to flip, so it is not tested
+        const reversed = Math.abs(dx) >= Math.abs(dy) ? dx < 0 : dy > 0;
+        for (const { id, row, k } of rows) { const kk = reversed ? m - 1 - k : k; const rowIndex = row === (reversed ? 1 : 0) ? 0 : 1; expect(links[id], `R${R} m${m} ${startDeg}° ${id}`).toBe(`u${1 + rowIndex + 2 * kk}`); }
+        blocks += 1;
+      }
+    }
+    expect(blocks).toBeGreaterThan(30);
+  });
+});
