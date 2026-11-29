@@ -35,6 +35,16 @@ describe("SupportOwnerPanel write controls follow tenant.manage", () => {
   beforeEach(() => { state.permission = { data: undefined, error: null, isLoading: false }; });
   afterEach(cleanup);
 
+  it("the article form's fields stack: label above its control, so a long document title never pushes the select past a phone's edge (CI: 27 boxes past the edge on /support, English)", () => {
+    state.permission = { data: summary(), error: null, isLoading: false };
+    const { container } = render(panel());
+    const form = container.querySelector("#support-owner form")!;
+    const labels = Array.from(form.querySelectorAll("label"));
+    expect(labels.length).toBe(3);
+    for (const label of labels) { expect(label.className).toContain("flex-col"); expect(label.className).toContain("items-stretch"); }
+    expect(form.className).toContain("min-w-0");
+  });
+
   it("a support manager sees the claim, tag and publish controls", () => {
     state.permission = { data: summary(), error: null, isLoading: false };
     render(panel());
