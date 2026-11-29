@@ -213,5 +213,7 @@ const hard = findings.filter(f => ["console-error", "uncaught-error", "server-fa
 const soft = findings.filter(f => !hard.includes(f));
 const report = { role: ROLE, language: LANGUAGE, routes: ROUTES.length, viewports: VIEWPORTS.map(v => v.name), pages, hard, soft, summary: { hard: hard.length, soft: soft.length } };
 writeFileSync(path.join(OUT_DIR, "audit.json"), JSON.stringify(report, null, 2));
+// The CI log shows each hard finding (kind, route, viewport, the first 300 characters of its detail): audit.json is only an artifact, and a failing run was a number with no page.
+for (const finding of hard) console.log(`HARD ${finding.kind} ${finding.route ?? ""} ${finding.viewport?.name ?? finding.viewport ?? ""} ${JSON.stringify(finding.detail ?? finding.message ?? finding.text ?? finding).slice(0, 300)}`);
 console.log(JSON.stringify({ routes: ROUTES.length, pages: pages.length, hard: hard.length, soft: soft.length, outDir: OUT_DIR }));
 process.exit(hard.length > 0 ? 1 : 0);
