@@ -16,6 +16,18 @@ const LAYER = "PDF";
 // pdf.js 5: a path is a flat list of drawing operators and their coordinates (DrawOPS)
 const DRAW = { moveTo: 0, lineTo: 1, curveTo: 2, quadraticCurveTo: 3, closePath: 4 } as const;
 
+/**
+ * A form XObject's matrix as pdf.js hands it over: a plain array in the browser's worker, but a typed array or an object keyed 0…5 (a Float32Array that went through
+ * a structured clone) elsewhere — `Array.isArray` is false for both, and the whole form's offset was then silently dropped. Q-77 (the owner's real plan): every
+ * villa's outline sat 5 to 22 points from where its number is, so 239 of 1,230 matched. Null for anything that is not six finite numbers.
+ */
+export function matrixOf(value: unknown): Matrix | null {
+  if (!value || typeof value !== "object") return null;
+  const source = value as Record<number, unknown>;
+  const numbers = [0, 1, 2, 3, 4, 5].map(index => Number(source[index]));
+  return numbers.every(number => Number.isFinite(number)) ? (numbers as Matrix) : null;
+}
+
 /** The closed subpaths of one path, in user space. A curve's end point stands for the curve: a villa outline is straight lines. */
 function closedSubpaths(data: ArrayLike<number>, m: Matrix): DxfPoint[][] {
   const out: DxfPoint[][] = [];
@@ -74,7 +86,7 @@ export async function readPdfVector(bytes: Uint8Array, pageNumber: number, loadP
       if (fn === OPS.save) stack.push(ctm);
       else if (fn === OPS.restore) ctm = stack.pop() ?? IDENTITY;
       else if (fn === OPS.transform) ctm = multiply(ctm, args as unknown as Matrix);
-      else if (fn === OPS.paintFormXObjectBegin) { stack.push(ctm); const matrix = args?.[0] as Matrix | null; if (Array.isArray(matrix) && matrix.length === 6) ctm = multiply(ctm, matrix); }
+      else if (fn === OPS.paintFormXObjectBegin) { stack.push(ctm); const matrix = matrixOf(args?.[0]); if (matrix) ctm = multiply(ctm, matrix); }
       else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? IDENTITY;
       else if (fn === OPS.constructPath) {
         const data = (args?.[1] as unknown[] | undefined)?.[0];
