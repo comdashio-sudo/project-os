@@ -656,4 +656,18 @@ describe("SiteDailyReport — the entry page in the paper report's order (Q-58 2
       expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ reportId: "r9", summary: "Walls, with the subcontractor's labour" });
     } finally { vi.useRealTimers(); }
   });
+  it("Q-75 (owner): an open report has «Reports list»; it saves the last change first (no draft lost) and returns to the list; with no report open there is none", async () => {
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "draft", weather: "clear" }];
+    h.detail.report.status = "draft";
+    render(<SiteDailyReport />);
+    expect(document.querySelector("[data-back-to-list]")).toBeNull(); // NEGATIVE: nothing open, nothing to go back from
+    fireEvent.click(screen.getAllByText("Open")[0]!);
+    const back = await waitFor(() => { const button = document.querySelector("[data-back-to-list]") as HTMLElement | null; expect(button?.textContent).toBe("Reports list"); return button!; });
+    fireEvent.change(screen.getByLabelText(/Shift \/ area \/ contractor/), { target: { value: "Zone C day" } });
+    const before = h.save.mock.calls.length;
+    fireEvent.click(back);
+    expect(h.save.mock.calls.length).toBe(before + 1);
+    expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ reportId: "r9", label: "Zone C day" }); // the change was saved, on the report it belongs to
+    await waitFor(() => expect(document.querySelector("[data-back-to-list]")).toBeNull()); // back on the list: no report open
+  });
 });

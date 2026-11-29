@@ -32,7 +32,7 @@ export const useLayoutText = () => pickLanguage(useLanguage().language, text);
 export function SectionStrip({ titles, states, current, onPick }: { titles: Record<SectionKey, string>; states: Partial<Record<SectionKey, SectionState>>; current: SectionKey; onPick: (key: SectionKey) => void }) {
   const t = useLayoutText();
   return (
-    <nav aria-label={t.strip} data-section-strip className="sticky top-0 z-10 -mx-1 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur">
+    <nav aria-label={t.strip} data-section-strip style={{ top: "var(--report-strip-top, 0px)" }} className="sticky z-10 -mx-1 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur">
       <ol className="flex gap-2">
         {SECTION_ORDER.map(key => {
           const state = states[key] ?? "empty";
