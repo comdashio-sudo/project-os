@@ -1,8 +1,10 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { DashboardLayoutSkeleton } from "@/components/DashboardLayoutSkeleton";
-import { MfaGate } from "@/components/MfaGate";
 import { startLogin } from "@/const";
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
+
+// Q-73 (4): the two-step gate is its own chunk, fetched once a session exists (the sign-in screen never needs it)
+const MfaGate = lazy(() => import("@/components/MfaGate").then(m => ({ default: m.MfaGate })));
 
 export default function RequireAuth({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
@@ -12,5 +14,5 @@ export default function RequireAuth({ children }: { children: React.ReactNode })
   }, [loading, user]);
 
   if (loading || !user) return <DashboardLayoutSkeleton />;
-  return <MfaGate>{children}</MfaGate>;
+  return <Suspense fallback={<DashboardLayoutSkeleton />}><MfaGate>{children}</MfaGate></Suspense>;
 }

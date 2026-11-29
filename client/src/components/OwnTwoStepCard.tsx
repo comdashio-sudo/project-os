@@ -1,5 +1,4 @@
 import { CheckedForm } from "@/components/CheckedForm";
-import QRCode from "qrcode";
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,7 +30,7 @@ export function OwnTwoStepCard() {
   const begin = trpc.mfa.beginEnrolment.useMutation();
   const confirm = trpc.mfa.confirmEnrolment.useMutation({ onSuccess: async result => { setRecoveryCodes(result.recoveryCodes); await finish(); } });
   const setOwn = trpc.mfa.setOwn.useMutation({ onSuccess: finish });
-  useEffect(() => { if (begin.data) void QRCode.toDataURL(begin.data.otpauthUri, { margin: 1, width: 192 }).then(setQr).catch(() => setQr(null)); }, [begin.data]);
+  useEffect(() => { if (begin.data) void import("qrcode").then(({ default: QRCode }) => QRCode.toDataURL(begin.data.otpauthUri, { margin: 1, width: 192 })).then(setQr).catch(() => setQr(null)); }, [begin.data]);
   if (status.isLoading || status.isError || !status.data) return null;
   const { selfRequired, companyRequired, enrolled } = status.data;
   const on = selfRequired || companyRequired;
