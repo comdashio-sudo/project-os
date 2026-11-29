@@ -26,6 +26,8 @@ type Grid = inferRouterOutputs<AppRouter>["dataImports"]["grid"];
 type GridRow = Grid["rows"][number];
 type Tab = Grid["tab"];
 export type ImportGridCheck = { label: string; ok: boolean; detail?: string };
+/** A reason the grid says (a cell's, a row's or the file's): the importer's code, the field or column it names, and its detail. */
+export type GridReason = { code: string; rowNumber?: number; field?: string; detail?: string };
 
 const text = {
   ar: {
@@ -33,7 +35,7 @@ const text = {
     sheetWhy: { complete: (name: string, row?: number) => `قُرئت ورقة «${name}»: رأسها في الصف ${row} يسمّي كل الأعمدة المطلوبة.`, closest: (name: string, row?: number) => `قُرئت ورقة «${name}»: لا ورقة تسمّي كل الأعمدة المطلوبة، وهذه أقربها (رأسها في الصف ${row}).`, wide: (name: string) => `قُرئت ورقة «${name}»: جدول أوزان فيه عمود لكل نموذج.`,
       missing: (name: string, _row?: number, missing?: string) => missing ? `لم تُقرأ ورقة «${name}»: ينقصها ${missing}.` : `لم تُقرأ ورقة «${name}»: لا تسمّي الأعمدة المطلوبة.`, ambiguous: (name: string) => `لم تُقرأ ورقة «${name}»: فيها كل الأعمدة المطلوبة مثل ورقة أخرى، فلا يُختار أيٌّ منهما قبل أن تبقي واحدة.`,
       hidden: (name: string) => `لم تُقرأ ورقة «${name}»: مخفية في الملف.`, notRead: (name: string) => `لم تُقرأ ورقة «${name}»: قُرئ جدول الأوزان من ورقة أخرى.` },
-    title: "الملف بعد المعالجة", hint: "هكذا قرأ النظام ملفك. انقر مرتين على خلية لتصحيحها؛ لا يُحفظ شيء قبل تأكيدك.", row: "الصف",
+    title: "الملف بعد المعالجة", hint: "هكذا قرأ النظام ملفك. انقر مرتين على خلية لتصحيحها؛ لا يُحفظ شيء قبل تأكيدك.", hintReadOnly: "هكذا قرأ النظام ملفك، كل صف وما وُجد فيه؛ صحّح الملف نفسه ثم ارفعه من جديد. لا يُحفظ شيء قبل تأكيدك.", row: "الصف",
     tabs: { all: "الكل", ready: "جاهز", corrected: "صُحّح", errors: "أخطاء", ignored: "متجاهَل" } as Record<Tab, string>, search: "ابحث في الجدول",
     why: { edited: "صحّحته أنت", replaced: "صحّحت كل خلية مثلها في هذا العمود", filledDown: "أُخذ من الصف أعلاه (القسم مكتوب مرة واحدة فوق بنوده)", fraction: "كسر في الملف قُرئ نسبة مئوية" } as Record<string, string>,
     differs: (file: string, sum: string, model?: string) => `تحذير: مكتوب في الملف ${file}، ومجموع ما قُرئ${model ? ` للنموذج ${model}` : ""} ${sum} — صف لم يُقرأ أو مجموع مكتوب يدويًا. راجع الصفوف المرفوضة والمتروكة.`,
@@ -51,7 +53,7 @@ const text = {
     sheetWhy: { complete: (name: string, row?: number) => `Sheet «${name}» was read: its header on row ${row} names every required column.`, closest: (name: string, row?: number) => `Sheet «${name}» was read: no sheet names every required column, and this one is the closest (header on row ${row}).`, wide: (name: string) => `Sheet «${name}» was read: a weights table with a column per model.`,
       missing: (name: string, _row?: number, missing?: string) => missing ? `Sheet «${name}» was not read: it lacks ${missing}.` : `Sheet «${name}» was not read: it does not name the required columns.`, ambiguous: (name: string) => `Sheet «${name}» was not read: it holds every required column like another sheet, so neither is chosen until you keep one.`,
       hidden: (name: string) => `Sheet «${name}» was not read: it is hidden in the file.`, notRead: (name: string) => `Sheet «${name}» was not read: the weights table was read from another sheet.` },
-    title: "The file after processing", hint: "This is how the platform read your file. Double-click a cell to correct it; nothing is saved before you confirm.", row: "Row",
+    title: "The file after processing", hint: "This is how the platform read your file. Double-click a cell to correct it; nothing is saved before you confirm.", hintReadOnly: "This is how the platform read your file, every row and what was found in it; correct the file itself and upload it again. Nothing is saved before you confirm.", row: "Row",
     tabs: { all: "All", ready: "Ready", corrected: "Corrected", errors: "Errors", ignored: "Ignored" } as Record<Tab, string>, search: "Search the table",
     why: { edited: "You corrected it", replaced: "You corrected every cell like it in this column", filledDown: "Taken from the row above (the section is written once above its items)", fraction: "A fraction in the file read as a percent" } as Record<string, string>,
     differs: (file: string, sum: string, model?: string) => `Warning: the file says ${file}, while the sum read${model ? ` for model ${model}` : ""} is ${sum} — a row was not read or the total was typed by hand. Check the rejected and left-out rows.`,
@@ -69,7 +71,7 @@ const text = {
     sheetWhy: { complete: (name: string, row?: number) => `شیٹ «${name}» پڑھی گئی: قطار ${row} میں اس کا ہیڈر ہر لازمی کالم کا نام رکھتا ہے۔`, closest: (name: string, row?: number) => `شیٹ «${name}» پڑھی گئی: کوئی شیٹ ہر لازمی کالم کا نام نہیں رکھتی، اور یہ سب سے قریب ہے (ہیڈر قطار ${row} میں)۔`, wide: (name: string) => `شیٹ «${name}» پڑھی گئی: وزن کا جدول جس میں ہر ماڈل کا ایک کالم ہے۔`,
       missing: (name: string, _row?: number, missing?: string) => missing ? `شیٹ «${name}» نہیں پڑھی گئی: اس میں ${missing} نہیں ہے۔` : `شیٹ «${name}» نہیں پڑھی گئی: یہ لازمی کالموں کے نام نہیں رکھتی۔`, ambiguous: (name: string) => `شیٹ «${name}» نہیں پڑھی گئی: اس میں ایک اور شیٹ کی طرح ہر لازمی کالم ہے، اس لیے جب تک آپ ایک نہ رکھیں کوئی نہیں چنی جاتی۔`,
       hidden: (name: string) => `شیٹ «${name}» نہیں پڑھی گئی: یہ فائل میں چھپی ہوئی ہے۔`, notRead: (name: string) => `شیٹ «${name}» نہیں پڑھی گئی: وزن کا جدول دوسری شیٹ سے پڑھا گیا۔` },
-    title: "پروسیسنگ کے بعد فائل", hint: "پلیٹ فارم نے آپ کی فائل ایسے پڑھی۔ کسی خانے کو درست کرنے کے لیے اس پر دو بار کلک کریں؛ آپ کی تصدیق سے پہلے کچھ محفوظ نہیں ہوتا۔", row: "قطار",
+    title: "پروسیسنگ کے بعد فائل", hint: "پلیٹ فارم نے آپ کی فائل ایسے پڑھی۔ کسی خانے کو درست کرنے کے لیے اس پر دو بار کلک کریں؛ آپ کی تصدیق سے پہلے کچھ محفوظ نہیں ہوتا۔", hintReadOnly: "پلیٹ فارم نے آپ کی فائل ایسے پڑھی، ہر قطار اور اس میں جو ملا؛ فائل خود درست کر کے دوبارہ اپ لوڈ کریں۔ آپ کی تصدیق سے پہلے کچھ محفوظ نہیں ہوتا۔", row: "قطار",
     tabs: { all: "سب", ready: "تیار", corrected: "درست کیا گیا", errors: "غلطیاں", ignored: "نظرانداز" } as Record<Tab, string>, search: "جدول میں تلاش کریں",
     why: { edited: "آپ نے درست کیا", replaced: "آپ نے اس کالم میں اس جیسے ہر خانے کو درست کیا", filledDown: "اوپر والی قطار سے لیا گیا (سیکشن اپنی آئٹمز کے اوپر ایک بار لکھا ہے)", fraction: "فائل میں کسر کو فیصد کے طور پر پڑھا گیا" } as Record<string, string>,
     differs: (file: string, sum: string, model?: string) => `انتباہ: فائل میں ${file} لکھا ہے، جبکہ پڑھا گیا مجموعہ${model ? ` ماڈل ${model} کے لیے` : ""} ${sum} ہے — کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا۔ مسترد اور چھوڑی گئی قطاریں دیکھیں۔`,
@@ -99,7 +101,7 @@ const warningNumbers = (warning: { fileValue: number | null; readSum: number; pe
   return [show(warning.fileValue), show(warning.readSum)];
 };
 
-export function ImportGrid({ tenantId, projectId, importId, columns, applied, ignoredRows, readRows, replaced = [], checks = [], language }: {
+export function ImportGrid({ tenantId, projectId, importId, columns, applied, ignoredRows, readRows, replaced = [], checks = [], language, fieldLabel, reason, editable = true }: {
   tenantId: string; projectId: string; importId: string;
   /** The columns the analysis read (each field's header can be changed from the grid). */
   columns: ColumnReport;
@@ -109,10 +111,16 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
   replaced?: AppliedReplace[];
   /** The totals the importer checked (each model's weights = 100%, …), shown with ✅ / ❌ in the summary bar. */
   checks?: ImportGridCheck[]; language: Language;
+  /** Q-66 (I68: the grid in every import screen): another importer's names for its fields and its sentences for its reasons; PMC's by default. */
+  fieldLabel?: (field: string) => string | undefined;
+  reason?: (error: GridReason) => string;
+  /** Whether a cell can be corrected in place (the PMC importer keeps the corrections; another importer shows its rows and its columns only). */
+  editable?: boolean;
 }) {
   const t = pickLanguage(language, text);
   const labels = pickLanguage<Record<string, string>>(language, PMC_FIELD_LABELS);
-  const label = (field: string) => labels[field] ?? field;
+  const label = (field: string) => fieldLabel?.(field) ?? labels[field] ?? field;
+  const reasonOf = (error: GridReason) => (reason ? reason(error) : pmcImportReason(error as Parameters<typeof pmcImportReason>[0], language));
   const [tab, setTab] = useState<Tab>("all");
   const [sheetShown, setSheetShown] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -191,7 +199,7 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
   const noteOf = (row: GridRow, field: string) => {
     const cell = row.cells[field];
     const draft = drafts[cellKey(row.row, field)];
-    const reasons = (cell?.errors ?? []).map(error => pmcImportReason(error, language)); // the column is said already (the header, or «field:» in the detail)
+    const reasons = (cell?.errors ?? []).map(error => reasonOf(error)); // the column is said already (the header, or «field:» in the detail)
     const change = draft !== undefined ? `${t.why.edited} · ${t.inFile}: «${cell?.value || t.empty}»` : cell?.why ? `${t.why[cell.why]} · ${t.inFile}: «${cell.from || t.empty}»` : "";
     const warning = cell?.warning ? t.differs(...warningNumbers(cell.warning), cell.warning.model) : "";
     return [change, ...reasons, warning].filter(Boolean).join(" · ");
@@ -221,11 +229,11 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
     <section className="space-y-2 rounded-xl border border-border p-3 text-sm" aria-label={t.title} data-testid="import-grid">
       <div>
         <h4 className="font-semibold">{t.title}</h4>
-        <p className="text-xs text-muted-foreground">{t.hint}</p>
+        <p className="text-xs text-muted-foreground">{editable ? t.hint : t.hintReadOnly}</p>
       </div>
       {first.data?.blocked && <div role="alert" className="rounded-md border-2 border-danger bg-danger-soft p-2 text-sm text-danger-soft-foreground" data-grid-blocked>
         <p className="font-medium">{t.blocked}</p>
-        <ul className="ms-4 list-disc">{first.data.fileErrors.map((error, index) => <li key={index}><bdi>{pmcImportReason(error, language)}</bdi></li>)}</ul>
+        <ul className="ms-4 list-disc">{first.data.fileErrors.map((error, index) => <li key={index}><bdi>{reasonOf(error)}</bdi></li>)}</ul>
       </div>}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         {first.data?.blocked ? <span /> : <div role="tablist" aria-label={t.title} className="flex flex-wrap gap-1">
@@ -270,7 +278,7 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
             {rows.slice(start, end).map((row, offset) => {
               const ignored = row.status === "ignored";
               const why = row.class === "total" ? t.ignoredTotal : t.ignoredLeftOut;
-              const rowReasons = row.rowErrors.map(error => pmcImportReason(error, language));
+              const rowReasons = row.rowErrors.map(error => reasonOf(error));
               return (
                 <tr key={`${row.index}:${row.row}`} aria-rowindex={start + offset + 2} data-row={row.row} data-status={row.status} style={{ height: GRID_ROW_HEIGHT }} className={ignored ? "bg-muted text-muted-foreground" : ""}>
                   <th scope="row" onClick={() => setFocused(row.row)} className={`sticky z-10 border-b border-e border-border px-2 text-start font-medium tabular-nums [inset-inline-start:0] ${row.status === "error" ? "bg-danger-soft text-danger-soft-foreground" : "bg-muted"}`} title={ignored ? why : rowReasons.join(" · ") || undefined}>
@@ -282,8 +290,8 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
                       <td key={field.key} data-cell={field.key} data-state={state} tabIndex={ignored ? undefined : 0}
                         className={`max-w-[18rem] border-b border-e border-border px-2 ${state === "ignored" ? "line-through" : tone[state]} ${NUMERIC.test(drafts[cellKey(row.row, field.key)] ?? row.cells[field.key]?.value ?? "") ? "text-end [direction:ltr]" : ""}`}
                         onClick={() => setFocused(row.row)} onFocus={() => setFocused(row.row)}
-                        onDoubleClick={() => { if (!ignored) setEditing({ row: row.row, field: field.key, value: drafts[cellKey(row.row, field.key)] ?? row.cells[field.key]?.value ?? "" }); }}
-                        onKeyDown={event => { if (!ignored && event.key === "Enter" && !editing) setEditing({ row: row.row, field: field.key, value: drafts[cellKey(row.row, field.key)] ?? row.cells[field.key]?.value ?? "" }); }}>
+                        onDoubleClick={() => { if (editable && !ignored) setEditing({ row: row.row, field: field.key, value: drafts[cellKey(row.row, field.key)] ?? row.cells[field.key]?.value ?? "" }); }}
+                        onKeyDown={event => { if (editable && !ignored && event.key === "Enter" && !editing) setEditing({ row: row.row, field: field.key, value: drafts[cellKey(row.row, field.key)] ?? row.cells[field.key]?.value ?? "" }); }}>
                         {cellView(row, field.key)}
                       </td>
                     );
@@ -325,7 +333,7 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
         if (!row) return null;
         const warned = fields.map(field => { const cell = row.cells[field.key]; return cell?.warning ? t.differs(...warningNumbers(cell.warning), cell.warning.model) : ""; }).filter(Boolean);
         const lines = row.status === "ignored" ? [row.class === "total" ? t.ignoredTotal : t.ignoredLeftOut, ...warned]
-          : [...row.rowErrors.map(error => pmcImportReason(error, language)), ...fields.map(field => { const note = noteOf(row, field.key); return note ? `${label(field.key)}: ${note}` : ""; }).filter(Boolean)];
+          : [...row.rowErrors.map(error => reasonOf(error)), ...fields.map(field => { const note = noteOf(row, field.key); return note ? `${label(field.key)}: ${note}` : ""; }).filter(Boolean)];
         return <div className="rounded-lg border border-border bg-muted/40 p-2 text-xs" aria-live="polite" data-grid-detail={row.row}>
           <p className="font-medium">{t.row} <bdi>{row.row}</bdi> · {t.tabs[row.status === "error" ? "errors" : row.status === "ignored" ? "ignored" : row.status === "corrected" ? "corrected" : "ready"]}</p>
           {lines.length > 0 && <ul className="ms-4 list-disc">{lines.map((line, index) => <li key={index}><bdi>{line}</bdi></li>)}</ul>}

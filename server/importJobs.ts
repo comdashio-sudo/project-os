@@ -26,7 +26,8 @@ import { gridOfPmcImport } from "./pmcImportService";
 import { cleanedWorkbook } from "./domain/importGridWorkbook";
 import type { InterfaceLanguage } from "../shared/interfaceLanguages";
 import { DIFF_PAGE_SIZE, summariseDiff } from "./domain/importCycle";
-import { auditEmployeeRecordsRead, isLedgerModule, ledgerPlanHash, planLedgerImport } from "./ledgerImports";
+import { auditEmployeeRecordsRead, gridOfLedgerImport, isLedgerModule, ledgerPlanHash, planLedgerImport, type LedgerModule } from "./ledgerImports";
+import { ledgerColumns } from "@shared/ledgerImportColumns";
 import { assertTenantAccess } from "./domain/authorization";
 import { insertChunked } from "./importBulk";
 import { confirmP6Import } from "./p6Import";
@@ -537,7 +538,10 @@ export async function previewImportDiff(input: { userId: number; tenantId: strin
 /** The grid of an import whose caller has passed `importAccess` (each exported caller calls it first, and hands its connection here). */
 async function loadImportGrid(input: { userId: number; tenantId: string; projectId: string; importId: string }, db: Db) {
   const record = await readRecord(db, input);
-  const kind = isExternalModule(record.moduleCode) ? pmcKindOf(record.moduleCode) : null;
+  const pmcKind = isExternalModule(record.moduleCode) ? pmcKindOf(record.moduleCode) : null;
+  // Q-66 (I68): the ledger files (costs, purchase orders, employees, time entries) have the grid too, read by their own reader
+  const ledger = isLedgerModule(record.moduleCode) ? record.moduleCode : null;
+  const kind: GridKind | null = pmcKind ?? ledger;
   if (!kind) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_GRID_UNAVAILABLE" });
   await authorizeExternalImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode as ExternalModule, context: contextOf(record.summaryJson) });
   if (record.status !== "uploaded" && record.status !== "validated") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_GRID_UNAVAILABLE" });
@@ -551,7 +555,10 @@ async function loadImportGrid(input: { userId: number; tenantId: string; project
   if (cached) return cached.value;
   const bytes = await storageRead(file!.fileKey);
   if (!bytes.length || bytes.length > MAX_DIRECT_UPLOAD_BYTES || createHash("sha256").update(bytes).digest("hex") !== file!.fileHash) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_FILE_INVALID" });
-  const read = await gridOfPmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind, format: file!.sourceFormat as "xlsx" | "csv", bytes, mappingOverride: storedMapping(file!.mappingJson), edits: editsOf(record.summaryJson) });
+  const format = file!.sourceFormat as "xlsx" | "csv";
+  const read: GridRead = ledger
+    ? { ...(await gridOfLedgerImport(db, input, ledger, format, bytes, storedMapping(file!.mappingJson))), edits: [], scaledFromFractions: false, sheets: [], totalChecks: [] }
+    : await gridOfPmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind: pmcKind!, format, bytes, mappingOverride: storedMapping(file!.mappingJson), edits: editsOf(record.summaryJson) });
   const rows = buildImportGrid({ preview: read.preview, fields: read.fields.map(field => field.key), errors: read.errors, edits: read.edits, scaledFromFractions: read.scaledFromFractions, totalChecks: read.totalChecks, ...(kind === "weights" ? { fieldOf: WEIGHTS_FIELD_OF } : {}) });
   const value = { kind, read, rows };
   gridCache.set(key, { at: now, value });
@@ -561,7 +568,9 @@ async function loadImportGrid(input: { userId: number; tenantId: string; project
 /** How long, and how many, built grids are kept per server instance. */
 export const GRID_CACHE_MS = 30_000;
 const GRID_CACHE_ENTRIES = 8;
-const gridCache = new Map<string, { at: number; value: { kind: NonNullable<ReturnType<typeof pmcKindOf>>; read: Awaited<ReturnType<typeof gridOfPmcImport>>; rows: ReturnType<typeof buildImportGrid> } }>();
+type GridKind = NonNullable<ReturnType<typeof pmcKindOf>> | LedgerModule;
+type GridRead = Awaited<ReturnType<typeof gridOfPmcImport>>;
+const gridCache = new Map<string, { at: number; value: { kind: GridKind; read: GridRead; rows: ReturnType<typeof buildImportGrid> } }>();
 
 export async function getImportGrid(input: { userId: number; tenantId: string; projectId: string; importId: string; tab?: GridTab; search?: string; offset?: number }) {
   const { db } = await importAccess(input);
@@ -580,8 +589,9 @@ export async function getImportGrid(input: { userId: number; tenantId: string; p
 export async function downloadCleanedImport(input: { userId: number; tenantId: string; projectId: string; importId: string; language: InterfaceLanguage }) {
   const { db } = await importAccess(input);
   const { kind, read, rows } = await loadImportGrid(input, db);
-  const bytes = await cleanedWorkbook({ rows, fields: read.fields, language: input.language });
-  const fileName = `pmc-${kind}-${input.importId.slice(0, 8)}-cleaned.xlsx`;
+  const labels = isLedgerModule(kind) ? Object.fromEntries(ledgerColumns[kind].map(column => [column.key, column[input.language]])) : undefined;
+  const bytes = await cleanedWorkbook({ rows, fields: read.fields, language: input.language, ...(labels ? { labels } : {}) });
+  const fileName = `${isLedgerModule(kind) ? kind : `pmc-${kind}`}-${input.importId.slice(0, 8)}-cleaned.xlsx`;
   const stored = await storagePut(`imports/${input.tenantId}/${input.projectId}/cleaned/${input.importId}/${randomUUID()}/${fileName}`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   return { url: stored.url, fileName, rows: rows.length };
 }

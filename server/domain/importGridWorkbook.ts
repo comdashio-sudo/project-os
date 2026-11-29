@@ -44,9 +44,11 @@ export function cleanedRowNote(row: GridRow, fields: Array<{ key: string }>, lan
   return parts.join(" · ");
 }
 
-export async function cleanedWorkbook(input: { rows: GridRow[]; fields: Array<{ key: string; header: string }>; language: InterfaceLanguage }): Promise<Buffer> {
+export async function cleanedWorkbook(input: { rows: GridRow[]; fields: Array<{ key: string; header: string }>; language: InterfaceLanguage;
+  /** Q-66 (I68): another importer's names for its fields (a ledger's), in the same language; PMC's by default. */
+  labels?: Record<string, string> }): Promise<Buffer> {
   const t = TEXT[input.language];
-  const labels = PMC_FIELD_LABELS[input.language] as Record<string, string>;
+  const labels = input.labels ?? (PMC_FIELD_LABELS[input.language] as Record<string, string>);
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet(t.sheet, { views: [{ state: "frozen", xSplit: 1, ySplit: 1, rightToLeft: input.language !== "en" }] });
   sheet.columns = [

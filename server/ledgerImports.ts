@@ -61,7 +61,9 @@ function dayOf(value: unknown): Date | undefined {
 }
 const dayKey = (date: Date | null | undefined) => (date ? date.toISOString().slice(0, 10) : "");
 
-type ParsedRow = { rowNumber: number; cells: Record<string, unknown>; fileId?: string; fileVersion?: string };
+type ParsedRow = { rowNumber: number; cells: Record<string, unknown>; fileId?: string; fileVersion?: string;
+  /** Q-66 (the review grid only, `withPreview`): the file's other columns with this row's values — shown faded, never read. */
+  unused?: Record<string, string> };
 
 /** Which column of the file each field was read from (Q-31, P0-02): shown with the report so a person can choose another and analyse again. Same shape as PMC's. */
 export type LedgerColumns = { headers: string[]; fields: Array<{ key: string; required: boolean; header: string | null; source?: FieldSource; suggestion?: ColumnSuggestion | null }>; overridden: boolean };
@@ -93,7 +95,7 @@ function applyChoice(columns: LedgerColumn[], headers: string[], found: Map<stri
 }
 
 /** Exported for unit tests (no database): the table a ledger file holds, read through the shared reader (Q-50). */
-export async function readLedgerTable(moduleCode: LedgerModule, format: "xlsx" | "csv", bytes: Buffer, override?: Record<string, string>): Promise<Table> {
+export async function readLedgerTable(moduleCode: LedgerModule, format: "xlsx" | "csv", bytes: Buffer, override?: Record<string, string>, options: { withPreview?: boolean } = {}): Promise<Table> {
   // the offending field or column travels as `field` (the stored error row keeps it, and the screen shows it beside the sentence)
   const fail = (code: string, field?: string): Table => ({ rows: [], errors: [{ rowNumber: 0, code, ...(field ? { field } : {}) }] });
   const parsed = await readSpreadsheetSafely(format === "csv" ? bytes.toString("utf8") : bytes, format);
@@ -131,17 +133,21 @@ export async function readLedgerTable(moduleCode: LedgerModule, format: "xlsx" |
   const errors: LedgerError[] = [];
   if (!ignoreOthers) for (const header of fileColumns) if (!known.has(header)) errors.push({ rowNumber: 0, code: "IMPORT_UNSUPPORTED_COLUMN", field: header });
   for (const column of columns) if (column.required && !headerOf.has(column.key)) errors.push({ rowNumber: 0, code: "IMPORT_REQUIRED_COLUMN_MISSING", field: column.key });
-  if (errors.length) return { rows: [], errors, columns: report };
-  return {
-    errors,
-    columns: report,
-    rows: rows.map((row, index) => ({
+  // Q-66 (the review grid): the file's rows as written — on a column problem too (B on #590: «exactly when seeing the rows would help»), with the columns no
+  // field reads beside them. Only with `withPreview`: the analysis and the write still read nothing from a file refused for its columns.
+  const others = fileColumns.filter(header => !known.has(header));
+  const parsedRows = () => rows.map((row, index) => {
+    const unused = options.withPreview ? Object.fromEntries(others.map(header => [header, text(row[header])]).filter(([, value]) => value)) : {};
+    return {
       rowNumber: rowNumbers[index]!,
       cells: Object.fromEntries(columns.map(column => [column.key, headerOf.has(column.key) ? row[headerOf.get(column.key)!] : undefined])),
       fileId: text(row[LEDGER_ID_HEADER]) || undefined,
       fileVersion: text(row[LEDGER_VERSION_HEADER]) || undefined,
-    })),
-  };
+      ...(Object.keys(unused).length ? { unused } : {}),
+    };
+  });
+  if (errors.length) return { rows: options.withPreview ? parsedRows() : [], errors, columns: report };
+  return { errors, columns: report, rows: parsedRows() };
 }
 
 const change = (field: string, before: unknown, after: unknown): FieldChange[] => (String(before ?? "") === String(after ?? "") ? [] : [{ field, oldValue: String(before ?? ""), newValue: String(after ?? "") }]);
@@ -429,6 +435,27 @@ async function planRows(db: Db, scope: LedgerScope, moduleCode: LedgerModule, ro
   if (moduleCode === "purchaseOrders") return planPurchaseOrders(db, scope, rows);
   if (moduleCode === "employees") return planEmployees(db, scope, rows);
   return planTimeEntries(db, scope, rows);
+}
+
+/**
+ * Q-66 (adviser's I68: «one ImportGrid in every import screen»): the review grid of a stored ledger file — every row as the ledger's own reader read it,
+ * each reason of the analysis on its row and field, the file's other columns faded beside them. Reads only: nothing is written, and what the person
+ * confirms is still the analysis's plan. A read of employee records is audited as the analysis's is (who, which module, how many rows; never the content).
+ */
+export async function gridOfLedgerImport(db: Db, scope: LedgerScope, moduleCode: LedgerModule, format: "xlsx" | "csv", bytes: Buffer, mappingOverride?: Record<string, string>) {
+  const table = await readLedgerTable(moduleCode, format, bytes, mappingOverride, { withPreview: true });
+  const cell = (value: unknown) => (value instanceof Date ? value.toISOString().slice(0, 10) : text(value));
+  const preview = table.rows.map(row => ({ row: row.rowNumber, class: "data" as const, cells: Object.fromEntries(Object.entries(row.cells).filter(([, value]) => value !== undefined).map(([key, value]) => [key, cell(value)])), ...(row.unused ? { unused: row.unused } : {}) }));
+  const blocked = table.errors.length > 0;
+  const all = (table.columns?.fields ?? []).map(field => ({ key: field.key, header: field.header ?? "", required: field.required }));
+  // as the PMC grid: a file that is read shows the fields it read; a file refused for its columns shows every field, so the missing one can be chosen
+  const fields = blocked ? all : all.filter(field => field.header);
+  const read = new Set(all.map(field => field.header).filter(Boolean));
+  const ignoredColumns = (table.columns?.headers ?? []).filter(header => !read.has(header));
+  if (blocked) return { fields, preview, errors: table.errors, ignoredColumns, blocked };
+  const plan = await planRows(db, scope, moduleCode, table.rows);
+  if (plan.readsEmployeeRecords) await auditEmployeeRecordsRead(db, scope, moduleCode, "preview", plan.totalRows);
+  return { fields, preview, errors: plan.errors, ignoredColumns, blocked };
 }
 
 export const ledgerPlanHash = (plan: LedgerPlan) => diffHash({ entries: plan.entries, missing: plan.missing });

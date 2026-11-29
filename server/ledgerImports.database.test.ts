@@ -145,6 +145,31 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Excel cycle for costs, p
       expect(await countOf("cost_entries")).toBe(1); // only the template's row from the previous case
     });
 
+    it("Q-66 (I68): the review grid shows every row as the ledger's reader read it, each refusal on its cell — reads only; a reader sees nothing", async () => {
+      const ops = callerFor(users.ops, "led-ops");
+      const before = await countOf("cost_entries");
+      const view = await upload(ops, "costs", await sheet("costs", [["1.1", "", "materials", "2026-09-01", 100], ["1.1", "", "bogus", "2026-09-01", 106]]), "costs-grid.xlsx");
+      const page = await ops.dataImports.grid({ ...scope, importId: view.id });
+      expect(page.kind).toBe("costs");
+      expect(page.blocked).toBe(false);
+      expect(page.counts).toMatchObject({ all: 2, errors: 1 });
+      const bad = page.rows.find(row => row.status === "error")!;
+      expect(bad.cells.category.value).toBe("bogus");
+      expect(bad.cells.category.errors?.map(error => error.code)).toEqual(["COST_CATEGORY_INVALID"]);
+      expect(page.rows.find(row => row.status === "ready")!.cells.amount.value).toBe("100");
+      expect(await countOf("cost_entries")).toBe(before); // the grid reads only
+      // NEGATIVE: a reader (no cost permission) reads nothing
+      await expect(callerFor(users.reader, "led-reader").dataImports.grid({ ...scope, importId: view.id })).rejects.toThrow();
+      // a file refused for an unknown column: its rows are shown with that column beside them, the reason said, and it still cannot be confirmed
+      const refused = await upload(ops, "costs", await sheet("costs", [["1.1", "", "materials", "2026-09-01", 100, "check on site"]], ["Notes"]), "costs-grid-notes.xlsx");
+      const blocked = await ops.dataImports.grid({ ...scope, importId: refused.id });
+      expect(blocked.blocked).toBe(true);
+      expect(blocked.fileErrors.map(error => error.code)).toContain("IMPORT_UNSUPPORTED_COLUMN");
+      expect(blocked.rows.map(row => row.unused?.Notes)).toEqual(["check on site"]);
+      await expect(ops.dataImports.confirm({ ...scope, importId: refused.id })).rejects.toThrow("PROJECT_OS_IMPORT_NOT_CONFIRMABLE");
+      expect(await countOf("cost_entries")).toBe(before);
+    });
+
     it("a budget line linked to a WBS item is enough; re-importing an export changes nothing; a posted cost cannot be rewritten from the sheet", async () => {
       const ops = callerFor(users.ops, "led-ops");
       const added = await upload(ops, "costs", await sheet("costs", [["", "CIVIL", "labour", "2026-09-02", 2000]]), "costs-by-budget.xlsx");
@@ -329,6 +354,17 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Excel cycle for costs, p
       await expect(costOnly.dataImports.export({ ...scope, moduleCode: "employees", format: "xlsx", locale: "en" })).rejects.toThrow();
       await expect(costOnly.dataImports.createUpload({ ...scope, moduleCode: "employees", fileName: "e.xlsx", sourceFormat: "xlsx" })).rejects.toThrow();
       await expect(costOnly.dataImports.export({ ...scope, moduleCode: "timeEntries", format: "xlsx", locale: "en" })).rejects.toThrow();
+    });
+
+    it("Q-66 (I68): the employees grid is behind the HR gate, and building it is an audited read of the records", async () => {
+      const ops = callerFor(users.ops, "led-ops");
+      const view = await upload(ops, "employees", await sheet("employees", [["E-200", "Example TwoHundred", "Clerk", "Admin", "2026-02-01", "active"]]), "employees-grid.xlsx");
+      const reads = await auditCount("hr.employee_records_read");
+      const page = await ops.dataImports.grid({ ...scope, importId: view.id });
+      expect(page.rows.map(row => row.cells.employeeNumber?.value)).toEqual(["E-200"]);
+      expect(await auditCount("hr.employee_records_read")).toBe(reads + 1);
+      // NEGATIVE: cost permission only — no employee records through the grid either
+      await expect(callerFor(users.costOnly, "led-cost").dataImports.grid({ ...scope, importId: view.id })).rejects.toThrow();
     });
   });
 
