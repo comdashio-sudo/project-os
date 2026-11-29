@@ -17,12 +17,18 @@ export type Verdict =
   | { state: "refused"; reason: "no_block_of_this_size" | "rows_uneven" | "no_block_field" | "numbers_missing" };
 export type Flips = { mirror: boolean; swapRows: boolean };
 
-type Box = { id: string; minX: number; minY: number; maxX: number; maxY: number; cx: number; cy: number; width: number; height: number; area: number };
+type Pt = { x: number; y: number };
+type Shape = { id: string; pts: Pt[]; area: number; cx: number; cy: number; size: number; minX: number; minY: number; maxX: number; maxY: number };
 
-function boxOf(polygon: DxfPolygon): Box {
-  const xs = polygon.points.map(point => point.x); const ys = polygon.points.map(point => point.y);
+/** A shape's true area and centroid (not its bounding box: a villa turned on a slope has a bigger box than itself). */
+function shapeOf(polygon: DxfPolygon): Shape {
+  const pts = polygon.points; let twice = 0; let sx = 0; let sy = 0;
+  pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]!; const cross = p.x * q.y - q.x * p.y; twice += cross; sx += (p.x + q.x) * cross; sy += (p.y + q.y) * cross; });
+  const area = Math.abs(twice) / 2;
+  const xs = pts.map(p => p.x); const ys = pts.map(p => p.y);
   const minX = Math.min(...xs); const maxX = Math.max(...xs); const minY = Math.min(...ys); const maxY = Math.max(...ys);
-  return { id: polygon.id, minX, minY, maxX, maxY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, width: maxX - minX, height: maxY - minY, area: (maxX - minX) * (maxY - minY) };
+  const centroid = Math.abs(twice) > 1e-9 ? { x: sx / (3 * twice), y: sy / (3 * twice) } : { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+  return { id: polygon.id, pts, area, cx: centroid.x, cy: centroid.y, size: Math.sqrt(area), minX, minY, maxX, maxY };
 }
 const median = (values: number[]): number => { const sorted = [...values].sort((a, b) => a - b); return sorted[Math.floor(sorted.length / 2)] ?? 0; };
 
@@ -34,43 +40,125 @@ export function numberOfCode(code: string): number | null {
   return Number.isInteger(n) ? n : null;
 }
 
-/** Rows of a group, top to bottom (larger y first: a drawing's y grows upward), each left to right. */
-function rowsOf(boxes: Box[]): string[][] {
-  const tolerance = median(boxes.map(box => box.height)) * 0.5;
-  const sorted = [...boxes].sort((a, b) => b.cy - a.cy);
-  const rows: Box[][] = [];
-  for (const box of sorted) {
-    const last = rows[rows.length - 1];
-    if (last && Math.abs(last[0]!.cy - box.cy) <= tolerance) last.push(box); else rows.push([box]);
-  }
-  return rows.map(row => row.sort((a, b) => a.cx - b.cx).map(box => box.id));
+function segmentDistance(a: Pt, b: Pt, c: Pt, d: Pt): number {
+  const pointToSegment = (p: Pt, u: Pt, v: Pt) => { const dx = v.x - u.x; const dy = v.y - u.y; const len = dx * dx + dy * dy; const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - u.x) * dx + (p.y - u.y) * dy) / len)); return Math.hypot(p.x - (u.x + t * dx), p.y - (u.y + t * dy)); };
+  const orient = (p: Pt, q: Pt, r: Pt) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  if (orient(a, b, c) * orient(a, b, d) < 0 && orient(c, d, a) * orient(c, d, b) < 0) return 0; // the segments cross
+  return Math.min(pointToSegment(a, c, d), pointToSegment(b, c, d), pointToSegment(c, a, b), pointToSegment(d, a, b));
+}
+/** The nearest two outlines come to each other (0 when they touch or overlap): the gap between two villas, however they are turned. */
+function shapeGap(a: Shape, b: Shape, limit: number): number {
+  if (a.minX - b.maxX > limit || b.minX - a.maxX > limit || a.minY - b.maxY > limit || b.minY - a.maxY > limit) return Infinity;
+  let best = Infinity;
+  for (let i = 0; i < a.pts.length; i += 1) for (let j = 0; j < b.pts.length; j += 1) { best = Math.min(best, segmentDistance(a.pts[i]!, a.pts[(i + 1) % a.pts.length]!, b.pts[j]!, b.pts[(j + 1) % b.pts.length]!)); if (best === 0) return 0; }
+  return best;
 }
 
-/** Setting aside the shapes far larger than a villa, then grouping the rest into blocks. Deterministic: groups are numbered from the top-left. */
+/**
+ * Q-77: the rows of a block along ITS OWN axis, not the screen's. A block may be tilted or bent on an arc, so rows are not "the same y".
+ *   1. the shapes' centres are linked to their four nearest neighbours; one end of the block is the centre farthest along that net from any shape, and the
+ *      distance along the net from it is each shape's place along the block (s);
+ *   2. the block's centre line is a smooth curve fitted through all the centres by least squares (so it runs between the rows, with no bias at the bent ends);
+ *   3. each shape's side is its signed distance from that line, measured across the line's own direction; shapes whose sides are close are one row;
+ *   4. rows come out left of the direction of travel first, each in order of s.
+ * The block is read from its left end (its top end when it runs more up and down than across), judged by the two ends of the centre line, so a straight block reads as before: top row, left to right.
+ */
+function rowsAlong(members: Shape[]): string[][] {
+  const n = members.length;
+  if (n === 1) return [[members[0]!.id]];
+  const size = median(members.map(shape => shape.size));
+  const straight = rowsStraight(members, size);
+  if (straight && (n <= 6 || straight.every(row => row.length === straight[0]!.length))) return straight; // a handful of shapes has no curve to read
+  return rowsCurved(members, size);
+}
+
+/** A block that runs straight, at any angle: its rows are the lines parallel to its principal axis. Null when its rows are not tight lines (then it is bent). */
+function rowsStraight(members: Shape[], size: number): string[][] | null {
+  const n = members.length;
+  const mx = members.reduce((sum, shape) => sum + shape.cx, 0) / n; const my = members.reduce((sum, shape) => sum + shape.cy, 0) / n;
+  let cxx = 0; let cyy = 0; let cxy = 0;
+  for (const shape of members) { cxx += (shape.cx - mx) ** 2; cyy += (shape.cy - my) ** 2; cxy += (shape.cx - mx) * (shape.cy - my); }
+  const flat = Math.abs(cxx - cyy) < 1e-6 * (cxx + cyy + 1) && Math.abs(cxy) < 1e-6 * (cxx + cyy + 1); // a square block: no axis of its own, take the horizontal
+  const theta = flat ? 0 : 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+  let dx = Math.cos(theta); let dy = Math.sin(theta);
+  if (Math.abs(dx) >= Math.abs(dy) ? dx < 0 : dy > 0) { dx = -dx; dy = -dy; } // start at the left end (the top end when it runs up and down)
+  const t = members.map(shape => (shape.cx - mx) * dx + (shape.cy - my) * dy);
+  const side = members.map(shape => dx * (shape.cy - my) - dy * (shape.cx - mx));
+  const order = members.map((_, i) => i).sort((a, b) => side[b]! - side[a]!);
+  const rows: number[][] = [];
+  for (const i of order) { const last = rows[rows.length - 1]; if (last && Math.abs(side[last[last.length - 1]!]! - side[i]!) <= 0.4 * size) last.push(i); else rows.push([i]); }
+  if (rows.some(row => Math.max(...row.map(i => side[i]!)) - Math.min(...row.map(i => side[i]!)) > 0.5 * size)) return null;
+  return rows.map(row => row.sort((a, b) => t[a]! - t[b]!).map(i => members[i]!.id));
+}
+
+function rowsCurved(members: Shape[], size: number): string[][] {
+  const n = members.length;
+  const dist = (i: number, j: number) => Math.hypot(members[i]!.cx - members[j]!.cx, members[i]!.cy - members[j]!.cy);
+  const edges: number[][] = members.map(() => []);
+  for (let i = 0; i < n; i += 1) { const order = members.map((_, j) => j).filter(j => j !== i).sort((a, b) => dist(i, a) - dist(i, b)).slice(0, 4); for (const j of order) { if (!edges[i]!.includes(j)) edges[i]!.push(j); if (!edges[j]!.includes(i)) edges[j]!.push(i); } }
+  const along = (from: number): number[] => { // shortest distance along the net (Dijkstra on a few dozen shapes)
+    const d = members.map(() => Infinity); const done = members.map(() => false); d[from] = 0;
+    for (let step = 0; step < n; step += 1) { let u = -1; for (let i = 0; i < n; i += 1) if (!done[i] && (u < 0 || d[i]! < d[u]!)) u = i; if (u < 0 || d[u] === Infinity) break; done[u] = true; for (const v of edges[u]!) d[v] = Math.min(d[v]!, d[u]! + dist(u, v)); }
+    return d.map(value => (value === Infinity ? 0 : value));
+  };
+  const farthest = (d: number[]) => d.reduce((best, value, i) => (value > d[best]! ? i : best), 0);
+  const start = farthest(along(0));
+  const s = along(start);
+  const order = members.map((_, i) => i).sort((a, b) => s[a]! - s[b]!);
+  // the block's centre line: a smooth curve through the centres, fitted by least squares over the whole block (a running mean is biased at the ends of a bend)
+  const span = Math.max(...s) - Math.min(...s) || 1; const t = s.map(value => (2 * (value - Math.min(...s))) / span - 1);
+  const degree = Math.min(5, Math.max(2, Math.floor(n / 4)), n - 1); // few parameters for few shapes: a curve that passes through every centre would have no rows
+  const coefficients = (values: number[]): number[] => {
+    const size1 = degree + 1; const a: number[][] = Array.from({ length: size1 }, () => new Array(size1 + 1).fill(0));
+    for (let i = 0; i < n; i += 1) for (let r = 0; r < size1; r += 1) { for (let c = 0; c < size1; c += 1) a[r]![c]! += t[i]! ** (r + c); a[r]![size1]! += values[i]! * t[i]! ** r; }
+    for (let col = 0; col < size1; col += 1) { let pivot = col; for (let r = col + 1; r < size1; r += 1) if (Math.abs(a[r]![col]!) > Math.abs(a[pivot]![col]!)) pivot = r; [a[col], a[pivot]] = [a[pivot]!, a[col]!]; const lead = a[col]![col]! || 1e-12; for (let r = 0; r < size1; r += 1) { if (r === col) continue; const factor = a[r]![col]! / lead; for (let c = col; c <= size1; c += 1) a[r]![c]! -= factor * a[col]![c]!; } }
+    return a.map((row, i) => row[size1]! / (row[i]! || 1e-12));
+  };
+  const cx = coefficients(members.map(shape => shape.cx)); const cy = coefficients(members.map(shape => shape.cy));
+  const at = (c: number[], u: number) => c.reduce((sum, value, power) => sum + value * u ** power, 0);
+  const SAMPLES = 256; const curve = Array.from({ length: SAMPLES }, (_, i) => { const u = -1.02 + (2.04 * i) / (SAMPLES - 1); return { x: at(cx, u), y: at(cy, u) }; });
+  const lateral = new Map<number, number>();
+  order.forEach(i => {
+    let nearest = 0; let best = Infinity;
+    curve.forEach((point, j) => { const d = Math.hypot(point.x - members[i]!.cx, point.y - members[i]!.cy); if (d < best) { best = d; nearest = j; } });
+    const before = curve[Math.max(0, nearest - 1)]!; const after = curve[Math.min(SAMPLES - 1, nearest + 1)]!;
+    const tx = after.x - before.x; const ty = after.y - before.y; const length = Math.hypot(tx, ty) || 1;
+    lateral.set(i, (tx * (members[i]!.cy - curve[nearest]!.y) - ty * (members[i]!.cx - curve[nearest]!.x)) / length);
+  });
+  const sides = [...order].sort((a, b) => lateral.get(b)! - lateral.get(a)!);
+  const rows: number[][] = [];
+  for (const i of sides) { const last = rows[rows.length - 1]; if (last && Math.abs(lateral.get(last[last.length - 1]!)! - lateral.get(i)!) <= 0.4 * size) last.push(i); else rows.push([i]); }
+  const ordered = rows.map(row => row.sort((a, b) => s[a]! - s[b]!).map(i => members[i]!.id));
+  // the way of travel: from the block's left end (its top end when it runs more up and down), judged by the centre line's two ends, not by two single shapes
+  const dx = at(cx, 1) - at(cx, -1); const dy = at(cy, 1) - at(cy, -1);
+  if (Math.abs(dx) >= Math.abs(dy) ? dx < 0 : dy > 0) return ordered.reverse().map(row => row.reverse()); // travelling the other way: the left row is the other one and every row is read backwards
+  return ordered;
+}
+
+/** Setting aside the shapes far larger than a villa, then grouping the rest into blocks by how near their outlines come. Deterministic: groups are numbered from the top-left. */
 export function groupShapes(drawing: DxfDrawing): { groups: ShapeGroup[]; setAside: string[] } {
-  const boxes = drawing.polygons.map(boxOf).filter(box => box.width > 0 && box.height > 0);
-  if (!boxes.length) return { groups: [], setAside: [] };
-  const typical = median(boxes.map(box => box.area));
-  const kept = boxes.filter(box => box.area <= typical * 6);
-  const setAside = boxes.filter(box => box.area > typical * 6).map(box => box.id);
-  const reach = median(kept.map(box => box.width)); // a gap under one villa width joins two shapes into one block
-  const cell = Math.max(reach, 1e-6);
+  const shapes = drawing.polygons.filter(polygon => polygon.points.length >= 3).map(shapeOf).filter(shape => shape.area > 0);
+  if (!shapes.length) return { groups: [], setAside: [] };
+  const typical = median(shapes.map(shape => shape.area));
+  const kept = shapes.filter(shape => shape.area <= typical * 6);
+  const setAside = shapes.filter(shape => shape.area > typical * 6).map(shape => shape.id);
+  const reach = median(kept.map(shape => shape.size)); // a gap under one villa joins two shapes into one block
+  const cell = Math.max(reach * 2, 1e-6);
   const grid = new Map<string, number[]>();
-  kept.forEach((box, index) => { const key = `${Math.floor(box.cx / cell)},${Math.floor(box.cy / cell)}`; (grid.get(key) ?? grid.set(key, []).get(key)!).push(index); });
+  kept.forEach((shape, index) => { const key = `${Math.floor(shape.cx / cell)},${Math.floor(shape.cy / cell)}`; (grid.get(key) ?? grid.set(key, []).get(key)!).push(index); });
   const parent = kept.map((_, index) => index);
   const find = (i: number): number => { while (parent[i] !== i) { parent[i] = parent[parent[i]!]!; i = parent[i]!; } return i; };
-  const near = (a: Box, b: Box) => Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX)) <= reach && Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY)) <= reach;
-  kept.forEach((box, i) => {
-    const gx = Math.floor(box.cx / cell); const gy = Math.floor(box.cy / cell);
-    for (let dx = -2; dx <= 2; dx += 1) for (let dy = -2; dy <= 2; dy += 1) for (const j of grid.get(`${gx + dx},${gy + dy}`) ?? []) if (j > i && near(box, kept[j]!)) parent[find(j)] = find(i);
+  kept.forEach((shape, i) => {
+    const gx = Math.floor(shape.cx / cell); const gy = Math.floor(shape.cy / cell);
+    for (let ox = -2; ox <= 2; ox += 1) for (let oy = -2; oy <= 2; oy += 1) for (const j of grid.get(`${gx + ox},${gy + oy}`) ?? []) if (j > i && find(i) !== find(j) && shapeGap(shape, kept[j]!, reach) <= reach) parent[find(j)] = find(i);
   });
-  const byRoot = new Map<number, Box[]>();
-  kept.forEach((box, i) => { const root = find(i); (byRoot.get(root) ?? byRoot.set(root, []).get(root)!).push(box); });
+  const byRoot = new Map<number, Shape[]>();
+  kept.forEach((shape, i) => { const root = find(i); (byRoot.get(root) ?? byRoot.set(root, []).get(root)!).push(shape); });
   const groups = Array.from(byRoot.values())
-    .sort((a, b) => Math.max(...b.map(box => box.cy)) - Math.max(...a.map(box => box.cy)) || Math.min(...a.map(box => box.cx)) - Math.min(...b.map(box => box.cx)))
+    .sort((a, b) => Math.max(...b.map(shape => shape.cy)) - Math.max(...a.map(shape => shape.cy)) || Math.min(...a.map(shape => shape.cx)) - Math.min(...b.map(shape => shape.cx)))
     .map((members, index): ShapeGroup => {
-      const minX = Math.min(...members.map(box => box.minX)); const maxX = Math.max(...members.map(box => box.maxX)); const minY = Math.min(...members.map(box => box.minY)); const maxY = Math.max(...members.map(box => box.maxY));
-      return { id: `G${index + 1}`, polygonIds: members.map(box => box.id), rows: rowsOf(members), cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, width: maxX - minX, height: maxY - minY };
+      const minX = Math.min(...members.map(shape => shape.minX)); const maxX = Math.max(...members.map(shape => shape.maxX)); const minY = Math.min(...members.map(shape => shape.minY)); const maxY = Math.max(...members.map(shape => shape.maxY));
+      return { id: `G${index + 1}`, polygonIds: members.map(shape => shape.id), rows: rowsAlong(members), cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, width: maxX - minX, height: maxY - minY };
     });
   return { groups, setAside };
 }
@@ -101,7 +189,8 @@ function scanOrders(groups: ShapeGroup[]): ShapeGroup[][] {
   for (const byColumn of [false, true]) {
     const band = (group: ShapeGroup) => (byColumn ? group.cx : group.cy);
     const along = (group: ShapeGroup) => (byColumn ? group.cy : group.cx);
-    const tolerance = median(groups.map(group => (byColumn ? group.width : group.height))) * 0.6;
+    // two blocks are in one band when their centres are within a third of the usual distance between neighbouring blocks (a bent block's centre is off its cell by less than that)
+    const tolerance = 0.35 * median(groups.map(group => Math.min(...groups.filter(other => other !== group).map(other => Math.hypot(group.cx - other.cx, group.cy - other.cy)))));
     const sorted = [...groups].sort((a, b) => band(a) - band(b));
     const bands: ShapeGroup[][] = [];
     for (const group of sorted) { const last = bands[bands.length - 1]; if (last && Math.abs(band(last[0]!) - band(group)) <= tolerance) last.push(group); else bands.push([group]); }

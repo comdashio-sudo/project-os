@@ -12,6 +12,8 @@ const text = {
   ar: {
     title: "ربط ببنية الرسم", intro: "لا أرقام داخل هذا الرسم. جمّعتُ الأشكال إلى بلوكات بتلاصقها وطابقتُ كل بلوك بعدد فلله. هذه اقتراحات وليست مؤكَّدة: أنت تؤكّد.",
     confidence: (high: number, total: number) => `ثقة مرتفعة ${formatNumber(high)} من ${formatNumber(total)} بلوكًا`,
+    honest: (proposed: number, total: number, need: number) => `يمكن اقتراح ربط ${formatNumber(proposed)} من ${formatNumber(total)} فيلا${need > 0 ? ` · ${need === 1 ? "بلوك واحد يحتاج" : need === 2 ? "بلوكان يحتاجان" : need <= 10 ? `${formatNumber(need)} بلوكات تحتاج` : `${formatNumber(need)} بلوكًا يحتاج`} نقرة` : ""}`,
+    needs: "تحتاج نقرة:",
     setAside: (n: number) => `${formatNumber(n)} شكلًا كبيرًا (حدود أو مستطيل تسمية) تُرك خارج البلوكات`,
     proposeAll: "اقترح لكل الجاهزة", confirmAll: "أكّد كل الجاهزة",
     group: (i: number, n: number) => `مجموعة ${formatNumber(i)} · ${formatNumber(n)} فيلا`,
@@ -23,6 +25,8 @@ const text = {
   en: {
     title: "Link by the drawing's structure", intro: "This drawing carries no numbers. Shapes are grouped into blocks by touching, and each block is matched to a project block by its count of villas. These are proposals, not confirmed: you confirm.",
     confidence: (high: number, total: number) => `High confidence ${formatNumber(high)} of ${formatNumber(total)} blocks`,
+    honest: (proposed: number, total: number, need: number) => `Can propose ${formatNumber(proposed)} of ${formatNumber(total)} villas${need > 0 ? ` · ${formatNumber(need)} ${need === 1 ? "block needs" : "blocks need"} a click` : ""}`,
+    needs: "Needs a click:",
     setAside: (n: number) => `${formatNumber(n)} large shapes (a border or a title box) left out of the blocks`,
     proposeAll: "Propose for every ready block", confirmAll: "Confirm every ready block",
     group: (i: number, n: number) => `Group ${formatNumber(i)} · ${formatNumber(n)} villas`,
@@ -34,6 +38,8 @@ const text = {
   ur: {
     title: "ڈرائنگ کی ساخت سے ربط", intro: "اس ڈرائنگ میں نمبر نہیں ہیں۔ شکلوں کو ملاپ سے بلاکس میں جمع کیا اور ہر بلاک کو ولاز کی تعداد سے ملایا۔ یہ تجاویز ہیں، تصدیق شدہ نہیں: آپ تصدیق کریں۔",
     confidence: (high: number, total: number) => `${formatNumber(total)} میں سے ${formatNumber(high)} بلاکس پر اعلیٰ اعتماد`,
+    honest: (proposed: number, total: number, need: number) => `${formatNumber(total)} میں سے ${formatNumber(proposed)} ولاز کی تجویز ممکن${need > 0 ? ` · ${formatNumber(need)} بلاکس کو کلک چاہیے` : ""}`,
+    needs: "کلک چاہیے:",
     setAside: (n: number) => `${formatNumber(n)} بڑی شکلیں (حد یا نام کا خانہ) بلاکس سے باہر رکھی گئیں`,
     proposeAll: "تمام تیار بلاکس کے لیے تجویز", confirmAll: "تمام تیار بلاکس کی تصدیق",
     group: (i: number, n: number) => `گروپ ${formatNumber(i)} · ${formatNumber(n)} ولاز`,
@@ -48,7 +54,7 @@ const NONE = "__none";
 
 export type StructurePanelProps = {
   groups: ShapeGroup[]; verdicts: Record<string, Verdict>; setAside: number;
-  proposedGroups: ReadonlySet<string>;
+  proposedGroups: ReadonlySet<string>; totalVillas: number;
   onChoose: (groupId: string, blockCode: string) => void;
   onFlip: (groupId: string, which: "mirror" | "swapRows") => void;
   onShow: (groupId: string) => void; onPropose: (groupId: string) => void; onConfirm: (groupId: string) => void;
@@ -58,11 +64,20 @@ export type StructurePanelProps = {
 export function MasterPlanStructurePanel(props: StructurePanelProps) {
   const t = useStructureText();
   const high = props.groups.filter(group => props.verdicts[group.id]?.state === "ready").length;
+  const proposable = props.groups.filter(group => props.verdicts[group.id]?.state === "ready").reduce((sum, group) => sum + group.polygonIds.length, 0);
+  const needing = props.groups.map((group, index) => ({ group, index })).filter(({ group }) => props.verdicts[group.id]?.state !== "ready");
   return (
     <section aria-label={t.title} className="space-y-3 rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground" data-structure-panel>
       <h4 className="font-semibold">{t.title}</h4>
       <p>{t.intro}</p>
       <p role="status" data-structure-confidence className="font-medium">{t.confidence(high, props.groups.length)}</p>
+      <p data-structure-honest>{t.honest(proposable, props.totalVillas, needing.length)}</p>
+      {needing.length > 0 ? (
+        <p className="flex flex-wrap items-center gap-2" data-structure-needs>
+          <span>{t.needs}</span>
+          {needing.map(({ group, index }) => <button key={group.id} type="button" className="min-h-11 rounded-lg border border-border bg-card px-3 text-foreground" data-needs-group={group.id} onClick={() => props.onShow(group.id)}>{index + 1}</button>)}
+        </p>
+      ) : null}
       {props.setAside > 0 ? <p className="text-xs" data-structure-set-aside>{t.setAside(props.setAside)}</p> : null}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="min-h-11 rounded-lg bg-primary px-4 text-white disabled:opacity-50" disabled={high === 0} data-propose-all onClick={props.onProposeAll}>{t.proposeAll}</button>

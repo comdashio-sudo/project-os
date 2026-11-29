@@ -58,6 +58,8 @@ describe("Q-74 part 1: linking a drawing that has no numbers in it, by its struc
     const { container } = await openPlan();
     expect(container.querySelector("[data-structure-confidence]")!.textContent).toBe("High confidence 1 of 3 blocks");
     expect(container.querySelector("[data-structure-set-aside]")!.textContent).toMatch(/^1 large shapes/);
+    expect(container.querySelector("[data-structure-honest]")!.textContent).toBe("Can propose 4 of 16 villas · 2 blocks need a click"); // honest: the villas not yet proposable are counted out
+    expect(Array.from(container.querySelectorAll("[data-needs-group]")).map(node => node.textContent)).toEqual(["1", "3"]); // the two blocks that need a click, by number
     expect(container.querySelector("[data-confirm-all]")).toBeNull(); // the generic «confirm all» is not offered on structure proposals
     expect(container.querySelectorAll("[data-verdict='ready']").length).toBe(1);
     expect(container.querySelectorAll("[data-verdict='choose']").length).toBe(2);
