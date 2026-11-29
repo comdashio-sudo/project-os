@@ -137,6 +137,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC site plan on a real 
     expect(board.kpi).toMatchObject({ actual: 25, plannedToday: null, variance: null, spi: null, monthTarget: null, perWeekNeeded: null });
     expect(board.counts).toEqual({ villas: 4, done: 1, inProgress: 0, notStarted: 3, unknown: 0 });
     expect(board.units.map(u => [u.unitNumber, u.blockCode, u.progressPercent, u.hasGeometry])).toEqual([[1, "B1", 100, true], [2, "B1", 0, true], [3, "B1", 0, true], [4, "B1", 0, false]]);
+    // Q-63 (2): the phase cards add up to the project's villas (these villas carry no phase: one «no phase» card of all four, actual 25)
+    expect(board.phases.reduce((sum, card) => sum + card.villas, 0)).toBe(4);
+    expect(board.phases.at(-1)).toMatchObject({ phase: null, villas: 4, done: 1, notStarted: 3, actual: 25 });
     // Q-63 (3): an NCR still open on villa 2 is named on it; a closed one, a site-wide one (no villa) and another company's are not
     const [[villa2]] = await connection.query<{ id: string }[]>("SELECT id FROM pmc_units WHERE tenantId = ? AND projectId = ? AND unitNumber = 2", [T, P]);
     const [[villa3]] = await connection.query<{ id: string }[]>("SELECT id FROM pmc_units WHERE tenantId = ? AND projectId = ? AND unitNumber = 3", [T, P]);
