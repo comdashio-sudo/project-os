@@ -43,6 +43,7 @@ vi.mock("./ProjectDataExport", () => ({ ProjectDataExport: () => null }));
 vi.mock("./ProjectMasterPlan", () => ({ ProjectMasterPlan: () => null }));
 vi.mock("./ProjectReferenceLists", () => ({ ProjectReferenceLists: () => null }));
 vi.mock("@/components/MasterPlanDrawing", () => ({ MasterPlanDrawing: () => null }));
+vi.mock("@/components/MasterPlanSiteMap", () => ({ MasterPlanSiteMap: () => null }));
 
 vi.mock("@/components/ProjectBoardAttention", () => ({ ProjectBoardAttention: () => <div data-board-attention /> }));
 vi.mock("@/lib/trpc", () => {

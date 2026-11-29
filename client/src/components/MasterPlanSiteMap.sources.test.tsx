@@ -1,0 +1,43 @@
+/** @vitest-environment jsdom */
+import React from "react";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// Q-76 batch 1: the page's progress map reads four sources. A source that fails is said with a retry (never read as «no villa linked», which would make the
+// map silently vanish); with nothing linked there is no map at all; with linked villas the map is drawn. Synthetic data only.
+const state = vi.hoisted(() => ({ fail: "" as string, linked: true }));
+const query = (name: string, data: unknown) => ({ data: state.fail === name ? undefined : data, error: state.fail === name ? { message: "PROJECT_OS_REQUEST_FAILED" } : null, refetch: vi.fn() });
+vi.mock("@/lib/trpc", () => ({ trpc: {
+  masterPlans: {
+    list: { useQuery: () => query("plans", { plans: [{ id: "plan-1" }], versions: [{ id: "version-1", masterPlanId: "plan-1", versionNumber: 1 }] }) },
+    drawingUnits: { useQuery: () => query("units", { source: "pmc", villasDenied: false, units: [{ id: "u-1", code: "101", name: "101", status: "", progressPercent: "", blockCode: "1", modelCode: "A" }] }) },
+    drawingLayout: { useQuery: () => query("layout", { polygons: [{ id: "p-1", ref: "S1", label: "V", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 14 }, { x: 0, y: 14 }] }], links: state.linked ? [{ polygonId: "p-1", unitId: "u-1" }] : [] }) },
+  },
+  pmc: { siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) } },
+} }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en" }) }));
+vi.mock("@/components/SectionResilience", () => ({ SectionMessage: ({ kind, onRetry }: { kind: string; onRetry?: () => void }) => <p data-section-message={kind}>{onRetry ? "retry" : ""}</p> }));
+import { MasterPlanSiteMap } from "./MasterPlanSiteMap";
+
+afterEach(() => { cleanup(); state.fail = ""; state.linked = true; });
+
+describe("MasterPlanSiteMap sources (Q-76 batch 1)", () => {
+  it("POSITIVE: a linked villa is drawn with its block, number and progress", () => {
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
+    expect(document.querySelector('[data-villa="101"] title')!.textContent).toBe("Villa 101 · Block 1 · model A · progress 40%");
+    expect(document.querySelector("[data-site-map-total]")!.textContent).toBe("1 villas · overall progress 40%");
+  });
+
+  it("NEGATIVE: each failed source is an error with a retry, not an empty map; nothing linked is no map", () => {
+    for (const name of ["plans", "units", "layout", "progress"]) {
+      state.fail = name;
+      render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
+      expect(document.querySelector('[data-section-message="error"]')?.textContent, name).toBe("retry");
+      expect(document.querySelector("[data-site-map]"), name).toBeNull();
+      cleanup();
+    }
+    state.fail = ""; state.linked = false;
+    const { container } = render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
+    expect(container.innerHTML).toBe("");
+  });
+});
