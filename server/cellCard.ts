@@ -22,7 +22,8 @@ import {
   pmcZones,
   siteDailyReportLines,
   siteDailyReports,
-  users } from "../drizzle/schema";
+  users,
+} from "../drizzle/schema";
 import { calculateUnitProgress, effectiveStatusFactors, type PmcUnitActivityStatus } from "./domain/pmc";
 import { plannedToday } from "./domain/plannedToday";
 import { riyadhDay } from "./domain/stalledUnits"; // review of #578 (C, note 1): the completion day is the site's (Riyadh) day, as in the completion report
