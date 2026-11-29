@@ -184,6 +184,25 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(board.units.reduce((sum, u) => sum + (u.thisMonthPercent ?? 0), 0) / 4).toBeCloseTo(55, 4);
   });
 
+  it("Q-63 (3): each villa carries its variance to today's plan, its package, its inspection requests by reply and the NCRs open on it — by hand", () => {
+    const board = progressBoard({ ...ds, units: ds.units.map(u => ({ ...u, package: u.number === 1 ? "PKG-A" : null })) }, { openNcrsByUnit: new Map([[2, ["NCR-7", "NCR-9"]]]) });
+    const byNumber = Object.fromEntries(board.units.map(u => [u.unitNumber, u]));
+    // requests: IR-1 (A) on villas 1 and 2, IR-2 (B) on 3, IR-3 (no reply yet) on 1, IR-4 (no reply yet) on 4
+    expect(byNumber[1].approvals).toEqual({ approved: 1, rejected: 0, pending: 1 });
+    expect(byNumber[2].approvals).toEqual({ approved: 1, rejected: 0, pending: 0 });
+    expect(byNumber[3].approvals).toEqual({ approved: 1, rejected: 0, pending: 0 });
+    expect(byNumber[4].approvals).toEqual({ approved: 0, rejected: 0, pending: 1 });
+    expect(byNumber[1].package).toBe("PKG-A"); expect(byNumber[2].package).toBeNull();
+    expect(byNumber[2].openNcrs).toEqual(["NCR-7", "NCR-9"]); expect(byNumber[1].openNcrs).toEqual([]);
+    // the villa against the plan today (47.7742): a villa at 100 is 52.2258 ahead; a villa with no progress number has no variance
+    expect(byNumber[1].variancePercent).toBeCloseTo((byNumber[1].progressPercent ?? 0) - 47.7742, 3);
+  });
+
+  it("NEGATIVE Q-63 (3): without a baseline a villa's variance is unknown (null), never 0", () => {
+    const board = progressBoard({ ...ds, baselines: new Map() });
+    expect(board.units.every(u => u.variancePercent === null)).toBe(true);
+  });
+
   it("NEGATIVE Q-63: without a baseline, planned, variance, SPI and the targets are unknown (null, shown «—»), never 0 — the actual stays", () => {
     const board = progressBoard({ ...ds, baselines: new Map() });
     expect(board.hasBaseline).toBe(false);

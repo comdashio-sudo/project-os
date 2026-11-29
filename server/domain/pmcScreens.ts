@@ -391,7 +391,9 @@ export function programme(ds: PmcDataset) {
  *   monthTarget: where the baseline puts the project at the end of this month; perWeekNeeded: what is left to reach it, over the weeks left in the month.
  *   per villa: its weighted progress and what this month added to it (the status history of this month, the same credit), for the map's two colourings.
  */
-export function progressBoard(ds: PmcDataset) {
+/** Q-63 (3): what the board takes besides the dataset — the open NCRs by villa number (a cell's NCR names its villa), read by the service. */
+export type ProgressBoardExtras = { openNcrsByUnit?: ReadonlyMap<number, readonly string[]> };
+export function progressBoard(ds: PmcDataset, extras: ProgressBoardExtras = {}) {
   const plan = programme(ds);
   const nowKey = monthKeyOf(ds.now);
   const actual = plan.progressFromCells;
@@ -413,9 +415,21 @@ export function progressBoard(ds: PmcDataset) {
     if (!definition) continue;
     addedThisMonth.set(h.unitId, (addedThisMonth.get(h.unitId) ?? 0) + definition.weightPercent * credit(ds, h));
   }
+  // Q-63 (3): each villa's inspection requests by their reply (A and B approve, C rejects, none yet is pending), counted once per request that names the villa
+  const repliesOfUnit = new Map<number, { approved: number; rejected: number; pending: number }>();
+  for (const request of ds.requests) for (const number of Array.from(new Set(request.unitNumbers))) {
+    const entry = repliesOfUnit.get(number) ?? { approved: 0, rejected: 0, pending: 0 };
+    const reply = replyOf(request);
+    if (reply === "A" || reply === "B") entry.approved += 1; else if (reply === "C") entry.rejected += 1; else entry.pending += 1;
+    repliesOfUnit.set(number, entry);
+  }
   const units = ds.units.slice().sort((a, b) => a.number - b.number).map(unit => {
     const progress = unitProgressOf(ds, unit);
-    return { unitNumber: unit.number, zoneCode: unit.zoneCode, blockCode: unit.blockCode, modelCode: unit.modelCode, hasGeometry: Boolean(unit.geometry), progressPercent: progress, thisMonthPercent: progress === null ? null : r4(addedThisMonth.get(unit.id) ?? 0) };
+    return { unitNumber: unit.number, zoneCode: unit.zoneCode, blockCode: unit.blockCode, modelCode: unit.modelCode, phase: unit.phase ?? null, package: unit.package ?? null,
+      // the villa against the project's plan today (the plan is the project's; null when there is no baseline or the villa has no number — never 0)
+      variancePercent: progress === null || plannedToday === null ? null : r4(progress - plannedToday),
+      approvals: repliesOfUnit.get(unit.number) ?? { approved: 0, rejected: 0, pending: 0 }, openNcrs: Array.from(extras.openNcrsByUnit?.get(unit.number) ?? []),
+      hasGeometry: Boolean(unit.geometry), progressPercent: progress, thisMonthPercent: progress === null ? null : r4(addedThisMonth.get(unit.id) ?? 0) };
   });
   const known = units.filter(u => u.progressPercent !== null);
   return {
