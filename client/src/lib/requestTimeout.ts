@@ -13,10 +13,19 @@ function eitherSignal(a: AbortSignal, b: AbortSignal): AbortSignal {
   return controller.signal;
 }
 
+/** AbortSignal.timeout where the browser has it (Safari 16+, Chrome 103+); before that (iOS 15) the same TimeoutError by hand — never a missing function on every request. */
+export function timeoutSignal(ms: number): AbortSignal {
+  const timeout = (AbortSignal as unknown as { timeout?: (ms: number) => AbortSignal }).timeout;
+  if (typeof timeout === "function") return timeout.call(AbortSignal, ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(new DOMException("signal timed out", "TimeoutError")), ms);
+  return controller.signal;
+}
+
 /** The fetch the API link uses: the session cookie, and a time limit by kind (a GET is a read, anything else a change). */
 export function timedFetch(input: RequestInfo | URL, init?: RequestInit, limits = { read: READ_TIMEOUT_MS, write: WRITE_TIMEOUT_MS }): Promise<Response> {
   const read = (init?.method ?? "GET").toUpperCase() === "GET";
-  const timeout = AbortSignal.timeout(read ? limits.read : limits.write);
+  const timeout = timeoutSignal(read ? limits.read : limits.write);
   return globalThis.fetch(input, { ...(init ?? {}), credentials: "include", signal: init?.signal ? eitherSignal(init.signal, timeout) : timeout });
 }
 

@@ -21,7 +21,7 @@ import { assertFileNotAlreadyImported, assertImportAccess, assertProjectWithinTe
 import { analysisWarnings, analyzeImportFile, type ImportModuleCode } from "./domain/dataImport";
 import { analyzeExternalImport, applyExternalImport, authorizeExternalImport, isExternalModule, pmcKindOf, type ExternalContext, type ExternalModule } from "./externalImports";
 import type { PmcImportEdits } from "./domain/pmcImport";
-import { buildImportGrid, countGrid, filterGrid, GRID_PAGE_SIZE, WEIGHTS_FIELD_OF, type GridTab } from "./domain/importGrid";
+import { buildImportGrid, countGrid, filterGrid, GRID_PAGE_SIZE, warnedRows, WEIGHTS_FIELD_OF, type GridTab } from "./domain/importGrid";
 import { gridOfPmcImport } from "./pmcImportService";
 import { cleanedWorkbook } from "./domain/importGridWorkbook";
 import type { InterfaceLanguage } from "../shared/interfaceLanguages";
@@ -552,7 +552,7 @@ async function loadImportGrid(input: { userId: number; tenantId: string; project
   const bytes = await storageRead(file!.fileKey);
   if (!bytes.length || bytes.length > MAX_DIRECT_UPLOAD_BYTES || createHash("sha256").update(bytes).digest("hex") !== file!.fileHash) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_FILE_INVALID" });
   const read = await gridOfPmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind, format: file!.sourceFormat as "xlsx" | "csv", bytes, mappingOverride: storedMapping(file!.mappingJson), edits: editsOf(record.summaryJson) });
-  const rows = buildImportGrid({ preview: read.preview, fields: read.fields.map(field => field.key), errors: read.errors, edits: read.edits, scaledFromFractions: read.scaledFromFractions, ...(kind === "weights" ? { fieldOf: WEIGHTS_FIELD_OF } : {}) });
+  const rows = buildImportGrid({ preview: read.preview, fields: read.fields.map(field => field.key), errors: read.errors, edits: read.edits, scaledFromFractions: read.scaledFromFractions, totalChecks: read.totalChecks, ...(kind === "weights" ? { fieldOf: WEIGHTS_FIELD_OF } : {}) });
   const value = { kind, read, rows };
   gridCache.set(key, { at: now, value });
   while (gridCache.size > GRID_CACHE_ENTRIES) gridCache.delete(gridCache.keys().next().value!);
@@ -569,7 +569,7 @@ export async function getImportGrid(input: { userId: number; tenantId: string; p
   const tab = input.tab ?? "all";
   const shown = filterGrid(rows, tab, input.search);
   const offset = input.offset ?? 0;
-  return { kind, fields: read.fields, ignoredColumns: read.ignoredColumns, sheets: read.sheets, counts: countGrid(rows), tab, shownTotal: shown.length, offset, pageSize: GRID_PAGE_SIZE, rows: shown.slice(offset, offset + GRID_PAGE_SIZE), fileErrors: rows.length ? [] : read.errors.slice(0, 20) };
+  return { kind, fields: read.fields, ignoredColumns: read.ignoredColumns, sheets: read.sheets, counts: countGrid(rows), warnings: warnedRows(rows).map(row => row.row), tab, shownTotal: shown.length, offset, pageSize: GRID_PAGE_SIZE, rows: shown.slice(offset, offset + GRID_PAGE_SIZE), fileErrors: rows.length ? [] : read.errors.slice(0, 20) };
 }
 
 /**

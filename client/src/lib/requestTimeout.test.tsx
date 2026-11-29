@@ -20,6 +20,15 @@ describe("Q-73 (7): the request time limit in the browser", () => {
     expect(Date.now() - started).toBeLessThan(2_000);
     expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: "include" });
   });
+  it("review of #611 (A): a browser without AbortSignal.timeout (iOS 15) still sends every request, and still stops one that hangs", async () => {
+    vi.stubGlobal("AbortSignal", Object.assign(function AbortSignalWithoutTimeout() {}, { any: undefined, timeout: undefined, prototype: AbortSignal.prototype }));
+    const answered = vi.fn(async () => new Response("{}")); vi.stubGlobal("fetch", answered);
+    expect((await timedFetch("/api/trpc/auth.me", { method: "GET" })).ok).toBe(true);
+    const fetch = hanging(); vi.stubGlobal("fetch", fetch);
+    const error = await timedFetch("/api/trpc/pmc.progressBoard", { method: "GET" }, { read: 40, write: 5_000 }).catch(e => e);
+    expect(isTimeout(error)).toBe(true);
+    expect((error as DOMException).name).toBe("TimeoutError");
+  });
   it("a change gets the longer limit; the defaults are 30 s and 2 min", async () => {
     const fetch = hanging(); vi.stubGlobal("fetch", fetch);
     const change = timedFetch("/api/trpc/x", { method: "POST" }, { read: 20, write: 200 }).catch(e => e);

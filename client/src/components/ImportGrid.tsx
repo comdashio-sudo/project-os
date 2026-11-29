@@ -9,7 +9,7 @@ import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import type { AppRouter } from "../../../server/routers";
 import type { inferRouterOutputs } from "@trpc/server";
-import { CheckCircle2, Download, Search, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Search, XCircle } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 // Q-66 batch 1 (the owner, 26-11: «when importing, the files should show like an Excel table, clearer than one row at a time, after processing, to confirm it»;
@@ -17,6 +17,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 // scrolled to (a page is fetched as the end comes near, and only the rows in view are drawn), and each cell says what the reader did to it:
 //   yellow — corrected by the reader or by you (the file's value and the reason on hover and for screen readers)
 //   red    — a reason that stops the row
+//   orange — a warning that does not stop the import (Q-66 I68 (3)): the file's totals line says one thing and the rows read add up to another
 //   grey and struck through — a row the reader did not read (a totals line, a row you left out), with why
 // A cell is corrected in place (double click, or Enter on it): the corrections are sent together and the file is analysed again — nothing is written before
 // the report is confirmed. A column's source is changed from its header: the file is read again with those columns. Reads only the import's own grid.
@@ -34,6 +35,8 @@ const text = {
     title: "الملف بعد المعالجة", hint: "هكذا قرأ النظام ملفك. انقر مرتين على خلية لتصحيحها؛ لا يُحفظ شيء قبل تأكيدك.", row: "الصف",
     tabs: { all: "الكل", ready: "جاهز", corrected: "صُحّح", errors: "أخطاء", ignored: "متجاهَل" } as Record<Tab, string>, search: "ابحث في الجدول",
     why: { edited: "صحّحته أنت", replaced: "صحّحت كل خلية مثلها في هذا العمود", filledDown: "أُخذ من الصف أعلاه (القسم مكتوب مرة واحدة فوق بنوده)", fraction: "كسر في الملف قُرئ نسبة مئوية" } as Record<string, string>,
+    differs: (file: string, sum: string, model?: string) => `تحذير: مكتوب في الملف ${file}، ومجموع ما قُرئ${model ? ` للنموذج ${model}` : ""} ${sum} — صف لم يُقرأ أو مجموع مكتوب يدويًا. راجع الصفوف المرفوضة والمتروكة.`,
+    warnings: (count: number) => count === 1 ? "تحذير في صف واحد (برتقالي): لا يمنع الاستيراد، لكن راجعه." : `تحذيرات في ${count} صفوف (برتقالي): لا تمنع الاستيراد، لكن راجعها.`, warningRows: "الصفوف",
     inFile: "في الملف", empty: "فارغ", ignoredTotal: "سطر مجموع: لا يُقرأ", ignoredLeftOut: "تركته أنت: لا يُقرأ", unused: "أعمدة في ملفك لن تُستورد",
     source: (field: string) => `عمود «${field}» في ملفك`, notRead: "لا يُقرأ", remap: "أعد القراءة بهذه الأعمدة", remapNote: "قراءة الملف بأعمدة أخرى تُسقط تصحيحات الخلايا.",
     edits: (count: number) => `${count} تصحيح لم يُحلَّل بعد`, offer: (to: string, from: string, field: string) => `طبّق «${to}» على كل خلية «${from}» في عمود ${field}`, notNow: "هذه الخلية فقط", applyAll: "طبّق على كل خلية مثلها",
@@ -49,6 +52,8 @@ const text = {
     title: "The file after processing", hint: "This is how the platform read your file. Double-click a cell to correct it; nothing is saved before you confirm.", row: "Row",
     tabs: { all: "All", ready: "Ready", corrected: "Corrected", errors: "Errors", ignored: "Ignored" } as Record<Tab, string>, search: "Search the table",
     why: { edited: "You corrected it", replaced: "You corrected every cell like it in this column", filledDown: "Taken from the row above (the section is written once above its items)", fraction: "A fraction in the file read as a percent" } as Record<string, string>,
+    differs: (file: string, sum: string, model?: string) => `Warning: the file says ${file}, while the sum read${model ? ` for model ${model}` : ""} is ${sum} — a row was not read or the total was typed by hand. Check the rejected and left-out rows.`,
+    warnings: (count: number) => count === 1 ? "A warning on one row (orange): it does not stop the import, but check it." : `Warnings on ${count} rows (orange): they do not stop the import, but check them.`, warningRows: "Rows",
     inFile: "In the file", empty: "empty", ignoredTotal: "Totals line: not read", ignoredLeftOut: "You left it out: not read", unused: "Columns of your file that will not be imported",
     source: (field: string) => `Column for «${field}» in your file`, notRead: "Not read", remap: "Read again with these columns", remapNote: "Reading the file with other columns drops the cell corrections.",
     edits: (count: number) => `${count} correction(s) not analysed yet`, offer: (to: string, from: string, field: string) => `Apply «${to}» to every «${from}» in the ${field} column`, notNow: "This cell only", applyAll: "Apply to every cell like it",
@@ -64,6 +69,8 @@ const text = {
     title: "پروسیسنگ کے بعد فائل", hint: "پلیٹ فارم نے آپ کی فائل ایسے پڑھی۔ کسی خانے کو درست کرنے کے لیے اس پر دو بار کلک کریں؛ آپ کی تصدیق سے پہلے کچھ محفوظ نہیں ہوتا۔", row: "قطار",
     tabs: { all: "سب", ready: "تیار", corrected: "درست کیا گیا", errors: "غلطیاں", ignored: "نظرانداز" } as Record<Tab, string>, search: "جدول میں تلاش کریں",
     why: { edited: "آپ نے درست کیا", replaced: "آپ نے اس کالم میں اس جیسے ہر خانے کو درست کیا", filledDown: "اوپر والی قطار سے لیا گیا (سیکشن اپنی آئٹمز کے اوپر ایک بار لکھا ہے)", fraction: "فائل میں کسر کو فیصد کے طور پر پڑھا گیا" } as Record<string, string>,
+    differs: (file: string, sum: string, model?: string) => `انتباہ: فائل میں ${file} لکھا ہے، جبکہ پڑھا گیا مجموعہ${model ? ` ماڈل ${model} کے لیے` : ""} ${sum} ہے — کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا۔ مسترد اور چھوڑی گئی قطاریں دیکھیں۔`,
+    warnings: (count: number) => count === 1 ? "ایک قطار پر انتباہ (نارنجی): یہ امپورٹ نہیں روکتا، لیکن اسے دیکھیں۔" : `${count} قطاروں پر انتباہ (نارنجی): یہ امپورٹ نہیں روکتے، لیکن انہیں دیکھیں۔`, warningRows: "قطاریں",
     inFile: "فائل میں", empty: "خالی", ignoredTotal: "میزان کی سطر: نہیں پڑھی جاتی", ignoredLeftOut: "آپ نے چھوڑ دی: نہیں پڑھی جاتی", unused: "آپ کی فائل کے کالم جو امپورٹ نہیں ہوں گے",
     source: (field: string) => `آپ کی فائل میں «${field}» کا کالم`, notRead: "نہیں پڑھا جاتا", remap: "ان کالموں کے ساتھ دوبارہ پڑھیں", remapNote: "دوسرے کالموں سے فائل پڑھنے پر خانوں کی درستیاں ختم ہو جاتی ہیں۔",
     edits: (count: number) => `${count} درستیاں جن کا ابھی تجزیہ نہیں ہوا`, offer: (to: string, from: string, field: string) => `${field} کالم میں ہر «${from}» پر «${to}» لاگو کریں`, notNow: "صرف یہ خانہ", applyAll: "اس جیسے ہر خانے پر لاگو کریں",
@@ -82,6 +89,11 @@ const NUMERIC = /^[-+]?[\d.,\u0660-\u0669\u066B\u066C]+%?$/;
 /** «Not read from any column» in a header's list (mappingOf sends it as an empty header). */
 const NOT_READ = "__none";
 const cellKey = (row: number, field: string) => `${row}:${field}`;
+/** A warning's two numbers as they are said: «—» for a value that is not a number, «%» when the file's weights were fractions (shown as percents). */
+const warningNumbers = (warning: { fileValue: number | null; readSum: number; percent?: boolean }): [string, string] => {
+  const show = (value: number | null) => (value === null ? "—" : `${value}${warning.percent ? "%" : ""}`);
+  return [show(warning.fileValue), show(warning.readSum)];
+};
 
 export function ImportGrid({ tenantId, projectId, importId, columns, applied, ignoredRows, readRows, replaced = [], checks = [], language }: {
   tenantId: string; projectId: string; importId: string;
@@ -177,7 +189,8 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
     const draft = drafts[cellKey(row.row, field)];
     const reasons = (cell?.errors ?? []).map(error => pmcImportReason(error, language)); // the column is said already (the header, or «field:» in the detail)
     const change = draft !== undefined ? `${t.why.edited} · ${t.inFile}: «${cell?.value || t.empty}»` : cell?.why ? `${t.why[cell.why]} · ${t.inFile}: «${cell.from || t.empty}»` : "";
-    return [change, ...reasons].filter(Boolean).join(" · ");
+    const warning = cell?.warning ? t.differs(...warningNumbers(cell.warning), cell.warning.model) : "";
+    return [change, ...reasons, warning].filter(Boolean).join(" · ");
   };
   const cellView = (row: GridRow, field: string) => {
     const cell = row.cells[field];
@@ -188,12 +201,14 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
     const value = draft ?? cell?.value ?? "";
     const note = noteOf(row, field);
     return <span className="block truncate" title={note || undefined}>
+      {cell?.warning && <AlertTriangle className="me-1 inline h-4 w-4 align-[-3px] text-warning" aria-hidden />}
       <bdi dir={NUMERIC.test(value) ? "ltr" : undefined}>{value}</bdi>
       {note && <span className="sr-only"> — {note}</span>}
     </span>;
   };
   const stateOf = (row: GridRow, field: string) => (drafts[cellKey(row.row, field)] !== undefined || row.cells[field]?.why ? "corrected" : row.cells[field]?.errors?.length ? "error" : "ok");
-  const tone: Record<string, string> = { corrected: "bg-warning-soft text-warning-soft-foreground", error: "bg-danger-soft text-danger-soft-foreground ring-1 ring-inset ring-danger", ok: "" };
+  // orange is the strong warning colour as a frame on the card colour, apart from yellow (the soft warning fill) — and the icon says it without colour
+  const tone: Record<string, string> = { corrected: "bg-warning-soft text-warning-soft-foreground", error: "bg-danger-soft text-danger-soft-foreground ring-1 ring-inset ring-danger", warning: "bg-card font-semibold text-foreground ring-2 ring-inset ring-warning", ok: "" };
 
   if (first.error) return <p role="alert" className="text-sm text-danger-soft-foreground" data-testid="import-grid">{t.failed}: {getLocalizedProjectError(first.error, language)}</p>;
   const counts = first.data?.counts;
@@ -218,6 +233,10 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
         </label>
       </div>
       {(first.data?.ignoredColumns ?? []).length > 0 && <p className="text-xs text-muted-foreground" data-unused-columns>{t.unused}: {first.data!.ignoredColumns.map((header, index) => <React.Fragment key={header}>{index ? "، " : ""}<bdi className="text-foreground/60 line-through">{header}</bdi></React.Fragment>)}</p>}
+      {(first.data?.warnings ?? []).length > 0 && <p className="flex items-start gap-1 rounded-md border-2 border-warning bg-card px-2 py-1 text-sm" data-grid-warnings>
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+        <span>{t.warnings(first.data!.warnings.length)} {t.warningRows}: <bdi className="tabular-nums">{t.list(first.data!.warnings.map(String))}</bdi></span>
+      </p>}
       <div ref={scroller} className="relative max-h-[60vh] overflow-auto rounded-lg border border-border" style={{ height: rows.length ? Math.min(rows.length + 2, VIEWPORT_ROWS) * GRID_ROW_HEIGHT : undefined }} onScroll={event => setScrollTop(event.currentTarget.scrollTop)} data-grid-scroller>
         <table className="w-max min-w-full border-separate border-spacing-0 text-sm" aria-rowcount={total + 1}>
           <thead className="sticky top-0 z-20 bg-card">
@@ -243,10 +262,10 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
                     <bdi>{row.row}</bdi>{(ignored || rowReasons.length > 0) && <span className="sr-only"> — {ignored ? why : rowReasons.join(" · ")}</span>}
                   </th>
                   {fields.map(field => {
-                    const state = ignored ? "ignored" : stateOf(row, field.key);
+                    const state = row.cells[field.key]?.warning ? "warning" : ignored ? "ignored" : stateOf(row, field.key);
                     return (
                       <td key={field.key} data-cell={field.key} data-state={state} tabIndex={ignored ? undefined : 0}
-                        className={`max-w-[18rem] border-b border-e border-border px-2 ${ignored ? "line-through" : tone[state]} ${NUMERIC.test(drafts[cellKey(row.row, field.key)] ?? row.cells[field.key]?.value ?? "") ? "text-end [direction:ltr]" : ""}`}
+                        className={`max-w-[18rem] border-b border-e border-border px-2 ${state === "ignored" ? "line-through" : tone[state]} ${NUMERIC.test(drafts[cellKey(row.row, field.key)] ?? row.cells[field.key]?.value ?? "") ? "text-end [direction:ltr]" : ""}`}
                         onClick={() => setFocused(row.row)} onFocus={() => setFocused(row.row)}
                         onDoubleClick={() => { if (!ignored) setEditing({ row: row.row, field: field.key, value: drafts[cellKey(row.row, field.key)] ?? row.cells[field.key]?.value ?? "" }); }}
                         onKeyDown={event => { if (!ignored && event.key === "Enter" && !editing) setEditing({ row: row.row, field: field.key, value: drafts[cellKey(row.row, field.key)] ?? row.cells[field.key]?.value ?? "" }); }}>
@@ -284,7 +303,8 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
       {(() => {
         const row = focused === null ? undefined : rows.find(item => item.row === focused);
         if (!row) return null;
-        const lines = row.status === "ignored" ? [row.class === "total" ? t.ignoredTotal : t.ignoredLeftOut]
+        const warned = fields.map(field => { const cell = row.cells[field.key]; return cell?.warning ? t.differs(...warningNumbers(cell.warning), cell.warning.model) : ""; }).filter(Boolean);
+        const lines = row.status === "ignored" ? [row.class === "total" ? t.ignoredTotal : t.ignoredLeftOut, ...warned]
           : [...row.rowErrors.map(error => pmcImportReason(error, language)), ...fields.map(field => { const note = noteOf(row, field.key); return note ? `${label(field.key)}: ${note}` : ""; }).filter(Boolean)];
         return <div className="rounded-lg border border-border bg-muted/40 p-2 text-xs" aria-live="polite" data-grid-detail={row.row}>
           <p className="font-medium">{t.row} <bdi>{row.row}</bdi> · {t.tabs[row.status === "error" ? "errors" : row.status === "ignored" ? "ignored" : row.status === "corrected" ? "corrected" : "ready"]}</p>

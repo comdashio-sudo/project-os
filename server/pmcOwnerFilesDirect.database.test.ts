@@ -106,4 +106,24 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-56 (5): the owner's tw
     expect(reportOf(run.analysed)?.errors.map(error => error.code)).toEqual(["PMC_MODEL_ACTIVITY_OMITTED", "PMC_MODEL_ACTIVITY_OMITTED"]);
     expect(await activitiesOf()).toEqual(["A:5:100", "B:5:100"]);
   });
+
+  it("Q-66 (I68 (3)): a totals line that is not what was read is an orange warning in the review grid, on its row and its weight — it stops nothing and writes nothing", async () => {
+    const book = new ExcelJS.Workbook(); await book.xlsx.load(await ownerEditedWeights({ withTotal: true }) as unknown as ArrayBuffer);
+    book.worksheets[0].getCell("H7").value = 90; // the file's total says 90; the five activities read add up to 100
+    const run = await directImport("pmc.weights", "edited-total-90.xlsx", new Uint8Array(await book.xlsx.writeBuffer()));
+    expect(run.analysed.status).toBe("validated");
+    expect(reportOf(run.analysed)?.errors).toEqual([]); // a warning, not an error
+    const page = await owner().dataImports.grid({ tenantId, projectId: P, importId: run.analysed.id });
+    expect(page.warnings).toEqual([7]);
+    const line = page.rows.find(row => row.row === 7)!;
+    expect(line).toMatchObject({ class: "total", status: "ignored" });
+    expect(line.cells.weight.warning).toEqual({ code: "IMPORT_TOTAL_DIFFERS", fileValue: 90, readSum: 100 });
+    expect(page.counts.errors).toBe(0);
+    // NEGATIVE: the file's own total (99.999, the rounded sum) is no warning; the grid reads only — nothing new is stored
+    const rounded = await directImport("pmc.weights", "edited-total-ok.xlsx", await ownerEditedWeights({ withTotal: true }));
+    const ok = await owner().dataImports.grid({ tenantId, projectId: P, importId: rounded.analysed.id });
+    expect(ok.warnings).toEqual([]);
+    expect(ok.rows.find(row => row.row === 7)!.cells.weight.warning).toBeUndefined();
+    expect(await activitiesOf()).toEqual(["A:5:100", "B:5:100"]);
+  }, 120_000);
 });

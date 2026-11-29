@@ -5,15 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImportGrid } from "./ImportGrid";
 
 // Q-66 batch 1: the review grid of a PMC import. Synthetic rows and values only.
-type Row = { index: number; row: number; class: "data" | "total" | "leftOut"; status: "ready" | "corrected" | "error" | "ignored"; cells: Record<string, { value: string; from?: string; why?: string; errors?: Array<{ code: string }> }>; rowErrors: Array<{ code: string }> };
-const state = vi.hoisted(() => ({ answer: null as unknown, inputs: [] as unknown[], rows: [] as unknown[], total: 0, counts: {} as Record<string, number>, sheets: [] as unknown[], fetch: vi.fn(), correct: vi.fn(), reanalyze: vi.fn(), download: vi.fn() }));
+type Row = { index: number; row: number; class: "data" | "total" | "leftOut"; status: "ready" | "corrected" | "error" | "ignored"; cells: Record<string, { value: string; from?: string; why?: string; errors?: Array<{ code: string }>; warning?: { code: string; fileValue: number | null; readSum: number; model?: string } }>; rowErrors: Array<{ code: string }> };
+const state = vi.hoisted(() => ({ answer: null as unknown, inputs: [] as unknown[], rows: [] as unknown[], total: 0, counts: {} as Record<string, number>, sheets: [] as unknown[], warnings: [] as number[], fetch: vi.fn(), correct: vi.fn(), reanalyze: vi.fn(), download: vi.fn() }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ dataImports: { progress: { invalidate: vi.fn() }, grid: { invalidate: vi.fn(), fetch: state.fetch } } }),
   dataImports: {
     // one answer per state (as react-query keeps it): a new object only when the test changes what the server holds
     grid: { useQuery: (input: unknown) => {
       state.inputs.push(input);
-      state.answer ??= { data: { fields: [{ key: "unitNumber", header: "Villa No", required: true }, { key: "modelCode", header: "Type", required: true }], ignoredColumns: ["Remarks"], sheets: state.sheets, counts: state.counts, tab: "all", shownTotal: state.total, offset: 0, pageSize: 200, rows: state.rows, fileErrors: [] }, dataUpdatedAt: 1, isLoading: false, error: null };
+      state.answer ??= { data: { fields: [{ key: "unitNumber", header: "Villa No", required: true }, { key: "modelCode", header: "Type", required: true }], ignoredColumns: ["Remarks"], sheets: state.sheets, warnings: state.warnings, counts: state.counts, tab: "all", shownTotal: state.total, offset: 0, pageSize: 200, rows: state.rows, fileErrors: [] }, dataUpdatedAt: 1, isLoading: false, error: null };
       return state.answer;
     } },
     correct: { useMutation: () => ({ mutate: state.correct, isPending: false, error: null }) },
@@ -34,7 +34,7 @@ const sample: Row[] = [
   { index: 3, row: 5, class: "total", status: "ignored", cells: { unitNumber: { value: "Total" }, modelCode: { value: "" } }, rowErrors: [] },
 ];
 const grid = (props: Partial<React.ComponentProps<typeof ImportGrid>> = {}) => render(<ImportGrid {...scope} columns={columns} applied={[{ row: 3, field: "unitNumber", header: "Villa No", from: "102x", to: "102" }]} ignoredRows={[9]} readRows={[]} language="en" {...props} />);
-beforeEach(() => { state.answer = null; state.inputs = []; state.sheets = []; state.rows = sample; state.total = sample.length; state.counts = { all: 4, ready: 2, corrected: 1, errors: 1, ignored: 1 }; state.fetch.mockReset(); state.correct.mockReset(); state.reanalyze.mockReset(); });
+beforeEach(() => { state.answer = null; state.inputs = []; state.sheets = []; state.warnings = []; state.rows = sample; state.total = sample.length; state.counts = { all: 4, ready: 2, corrected: 1, errors: 1, ignored: 1 }; state.fetch.mockReset(); state.correct.mockReset(); state.reanalyze.mockReset(); });
 afterEach(() => cleanup());
 const cell = (row: number, field: string) => document.querySelector(`tr[data-row="${row}"] td[data-cell="${field}"]`) as HTMLElement;
 
@@ -211,5 +211,37 @@ describe("ImportGrid (Q-66 batch 1)", () => {
     cleanup(); state.answer = null; state.sheets = [{ name: "Only", read: true, why: "complete", headerRow: 1 }];
     grid();
     expect(document.querySelector("[data-grid-sheets]")).toBeNull();
+  });
+
+  it("Q-66 (I68 (3)) POSITIVE: a totals line that differs from what was read is orange — framed, with an icon, not struck through — and says why in words", () => {
+    state.rows = [...sample.slice(0, 3), { index: 3, row: 5, class: "total", status: "ignored", cells: { unitNumber: { value: "120", warning: { code: "IMPORT_TOTAL_DIFFERS", fileValue: 120, readSum: 118, model: "A" } }, modelCode: { value: "" } }, rowErrors: [] }];
+    state.warnings = [5];
+    grid();
+    const warned = cell(5, "unitNumber");
+    expect(warned.dataset.state).toBe("warning");
+    expect(warned.className).toContain("ring-warning");
+    expect(warned.className).not.toContain("line-through");
+    expect(warned.querySelector("svg")).toBeTruthy(); // said without colour too
+    expect(warned.textContent).toContain("Warning: the file says 120, while the sum read for model A is 118");
+    expect(cell(5, "modelCode").dataset.state).toBe("ignored"); // the rest of the line is still not read
+    expect(document.querySelector("[data-grid-warnings]")!.textContent).toBe("A warning on one row (orange): it does not stop the import, but check it. Rows: 5");
+    fireEvent.click(document.querySelector('tr[data-row="5"] th')!);
+    expect(document.querySelector("[data-grid-detail]")!.textContent).toContain("Totals line: not read");
+    expect(document.querySelector("[data-grid-detail]")!.textContent).toContain("the sum read for model A is 118");
+    // a warned cell is not a correction: a row not read cannot be edited
+    fireEvent.doubleClick(warned);
+    expect(warned.querySelector("input")).toBeNull();
+  });
+
+  it("NEGATIVE: no warning — no orange cell and no warnings line; Urdu and Arabic say it in their words", () => {
+    grid();
+    expect(document.querySelector("[data-grid-warnings]")).toBeNull();
+    expect(document.querySelectorAll('td[data-state="warning"]').length).toBe(0);
+    cleanup(); state.answer = null; state.warnings = [5, 9];
+    grid({ language: "ar" });
+    expect(document.querySelector("[data-grid-warnings]")!.textContent).toContain("تحذيرات في 2 صفوف (برتقالي)");
+    cleanup(); state.answer = null;
+    grid({ language: "ur" });
+    expect(document.querySelector("[data-grid-warnings]")!.textContent).toContain("2 قطاروں پر انتباہ (نارنجی)");
   });
 });

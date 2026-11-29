@@ -52,6 +52,7 @@ import {
   type PmcStatus,
   type PmcImportEdits,
   type PmcAppliedEdit,
+  type PmcTotalCheck,
 } from "./domain/pmcImport";
 import { lockProjectCells, PMC_INSPECTION_STEPS } from "./pmcService";
 
@@ -438,13 +439,15 @@ export async function gridOfPmcImport(input: Scope & { kind: PmcImportKind; form
   const { parsed } = await readPmcFile(db, { ...input, previewLimit: Number.MAX_SAFE_INTEGER });
   const fields = (parsed.columns?.fields ?? []).filter(field => field.header).map(field => ({ key: field.key, header: field.header!, required: field.required }));
   const sheets = parsed.notes?.sheets ?? [];
-  if (parsed.errors.length) return { fields, preview: [] as NonNullable<NonNullable<ParsedFile["notes"]>["preview"]>, errors: parsed.errors, edits: [] as PmcAppliedEdit[], scaledFromFractions: false, ignoredColumns: [] as string[], sheets };
+  if (parsed.errors.length) return { fields, preview: [] as NonNullable<NonNullable<ParsedFile["notes"]>["preview"]>, errors: parsed.errors, edits: [] as PmcAppliedEdit[], scaledFromFractions: false, ignoredColumns: [] as string[], sheets, totalChecks: [] as PmcTotalCheck[] };
   const collected: PmcImportError[][] = [];
   const prepared = await fullErrors.run(collected, () => prepareRows(db, input, parsed, fileHash));
-  const details = prepared.report.details as { scaledFromFractions?: boolean };
+  const details = prepared.report.details as { scaledFromFractions?: boolean; totalChecks?: PmcTotalCheck[] };
   return {
     fields, preview: parsed.notes?.preview ?? [], errors: collected.at(-1) ?? prepared.report.errors, edits: parsed.notes?.edits ?? [], scaledFromFractions: Boolean(details.scaledFromFractions),
     ignoredColumns: (parsed.notes?.ignoredColumns ?? []).map(column => column.header), sheets,
+    // Q-66 (I68 (3)): the file's totals lines against what was read, so the grid marks the one that differs (orange) where it sits
+    totalChecks: details.totalChecks ?? [],
   };
 }
 
