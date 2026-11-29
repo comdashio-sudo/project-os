@@ -1,4 +1,3 @@
-import QRCode from "qrcode";
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Card, CardBody, CardHeader, CardTitle, DirectionProvider, Field, Logo, TextInput, notify } from "@/components/ds";
 import { DashboardLayoutSkeleton } from "@/components/DashboardLayoutSkeleton";
@@ -58,7 +57,7 @@ function MfaPanel({ enrolled, canPostpone }: { enrolled: boolean; canPostpone: b
   // There is at most ONE pending enrolment per person, and asking for it again returns the same one (server/mfa.ts): so the setup starts by itself, once, and a reload shows the same code.
   const started = useRef(false);
   useEffect(() => { if (!enrolled && !started.current) { started.current = true; begin.mutate(); } }, [enrolled]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (setup) void QRCode.toDataURL(setup.otpauthUri, { margin: 1, width: 224 }).then(setQr).catch(() => setQr(null)); }, [setup]);
+  useEffect(() => { if (setup) void import("qrcode").then(({ default: QRCode }) => QRCode.toDataURL(setup.otpauthUri, { margin: 1, width: 224 })).then(setQr).catch(() => setQr(null)); }, [setup]);
   const error = begin.error ?? confirm.error ?? verify.error ?? postpone.error;
   // the error is said in the page's language (Urdu included) and, on the code forms, beside the field it is about (Field ties it by aria-describedby)
   const errorText = error ? getLocalizedProjectError(error, language) : undefined;

@@ -82,11 +82,7 @@ const SOURCE_TITLES = {
   projects: { ar: "قائمة المشاريع", en: "project list", ur: "پروجیکٹوں کی فہرست" },
 };
 
-// The phone screens (/m/…) and the setup wizard (/setup/…) carry :tenantId but are full-screen flows of their own: they are not framed.
-const UNFRAMED_ROOTS = new Set(["m", "setup"]);
-export function isFramedPath(path: string): boolean {
-  return !UNFRAMED_ROOTS.has(path.split("?")[0].split("/")[1] ?? "");
-}
+export { isFramedPath } from "@/components/framedPath";
 
 // Choosing another project keeps the person on the same screen of the other project when the current address names a project
 // (/projects/t/p/quality → /projects/t/q/quality, /levels/t/projects/p → /levels/t/projects/q); otherwise it opens that project's controls page.
