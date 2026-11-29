@@ -38,6 +38,7 @@ const text = {
     why: { edited: "صحّحته أنت", replaced: "صحّحت كل خلية مثلها في هذا العمود", filledDown: "أُخذ من الصف أعلاه (القسم مكتوب مرة واحدة فوق بنوده)", fraction: "كسر في الملف قُرئ نسبة مئوية" } as Record<string, string>,
     differs: (file: string, sum: string, model?: string) => `تحذير: مكتوب في الملف ${file}، ومجموع ما قُرئ${model ? ` للنموذج ${model}` : ""} ${sum} — صف لم يُقرأ أو مجموع مكتوب يدويًا. راجع الصفوف المرفوضة والمتروكة.`,
     warnings: (count: number) => count === 1 ? "تحذير في صف واحد (برتقالي): لا يمنع الاستيراد، لكن راجعه." : `تحذيرات في ${count} صفوف (برتقالي): لا تمنع الاستيراد، لكن راجعها.`, warningRows: "الصفوف",
+    blocked: "لا يُقرأ الملف بعد: مشكلة في أعمدته. هذه صفوفه كما كُتبت — اختر العمود الصحيح من رأس الجدول ثم «أعد القراءة بهذه الأعمدة».",
     inFile: "في الملف", empty: "فارغ", ignoredTotal: "سطر مجموع: لا يُقرأ", ignoredLeftOut: "تركته أنت: لا يُقرأ", unused: "أعمدة في ملفك لن تُستورد", notImported: "لن تُستورد",
     source: (field: string) => `عمود «${field}» في ملفك`, notRead: "لا يُقرأ", remap: "أعد القراءة بهذه الأعمدة", remapNote: "قراءة الملف بأعمدة أخرى تُسقط تصحيحات الخلايا.",
     edits: (count: number) => `${count} تصحيح لم يُحلَّل بعد`, offer: (to: string, from: string, field: string) => `طبّق «${to}» على كل خلية «${from}» في عمود ${field}`, notNow: "هذه الخلية فقط", applyAll: "طبّق على كل خلية مثلها",
@@ -55,6 +56,7 @@ const text = {
     why: { edited: "You corrected it", replaced: "You corrected every cell like it in this column", filledDown: "Taken from the row above (the section is written once above its items)", fraction: "A fraction in the file read as a percent" } as Record<string, string>,
     differs: (file: string, sum: string, model?: string) => `Warning: the file says ${file}, while the sum read${model ? ` for model ${model}` : ""} is ${sum} — a row was not read or the total was typed by hand. Check the rejected and left-out rows.`,
     warnings: (count: number) => count === 1 ? "A warning on one row (orange): it does not stop the import, but check it." : `Warnings on ${count} rows (orange): they do not stop the import, but check them.`, warningRows: "Rows",
+    blocked: "The file is not read yet: a problem with its columns. These are its rows as written — choose the right column from the table's header, then «Read again with these columns».",
     inFile: "In the file", empty: "empty", ignoredTotal: "Totals line: not read", ignoredLeftOut: "You left it out: not read", unused: "Columns of your file that will not be imported", notImported: "Will not be imported",
     source: (field: string) => `Column for «${field}» in your file`, notRead: "Not read", remap: "Read again with these columns", remapNote: "Reading the file with other columns drops the cell corrections.",
     edits: (count: number) => `${count} correction(s) not analysed yet`, offer: (to: string, from: string, field: string) => `Apply «${to}» to every «${from}» in the ${field} column`, notNow: "This cell only", applyAll: "Apply to every cell like it",
@@ -72,6 +74,7 @@ const text = {
     why: { edited: "آپ نے درست کیا", replaced: "آپ نے اس کالم میں اس جیسے ہر خانے کو درست کیا", filledDown: "اوپر والی قطار سے لیا گیا (سیکشن اپنی آئٹمز کے اوپر ایک بار لکھا ہے)", fraction: "فائل میں کسر کو فیصد کے طور پر پڑھا گیا" } as Record<string, string>,
     differs: (file: string, sum: string, model?: string) => `انتباہ: فائل میں ${file} لکھا ہے، جبکہ پڑھا گیا مجموعہ${model ? ` ماڈل ${model} کے لیے` : ""} ${sum} ہے — کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا۔ مسترد اور چھوڑی گئی قطاریں دیکھیں۔`,
     warnings: (count: number) => count === 1 ? "ایک قطار پر انتباہ (نارنجی): یہ امپورٹ نہیں روکتا، لیکن اسے دیکھیں۔" : `${count} قطاروں پر انتباہ (نارنجی): یہ امپورٹ نہیں روکتے، لیکن انہیں دیکھیں۔`, warningRows: "قطاریں",
+    blocked: "فائل ابھی نہیں پڑھی گئی: اس کے کالموں میں مسئلہ ہے۔ یہ اس کی قطاریں ہیں جیسی لکھی گئیں — جدول کے ہیڈر سے درست کالم چنیں، پھر «ان کالموں کے ساتھ دوبارہ پڑھیں»۔",
     inFile: "فائل میں", empty: "خالی", ignoredTotal: "میزان کی سطر: نہیں پڑھی جاتی", ignoredLeftOut: "آپ نے چھوڑ دی: نہیں پڑھی جاتی", unused: "آپ کی فائل کے کالم جو امپورٹ نہیں ہوں گے", notImported: "امپورٹ نہیں ہوگا",
     source: (field: string) => `آپ کی فائل میں «${field}» کا کالم`, notRead: "نہیں پڑھا جاتا", remap: "ان کالموں کے ساتھ دوبارہ پڑھیں", remapNote: "دوسرے کالموں سے فائل پڑھنے پر خانوں کی درستیاں ختم ہو جاتی ہیں۔",
     edits: (count: number) => `${count} درستیاں جن کا ابھی تجزیہ نہیں ہوا`, offer: (to: string, from: string, field: string) => `${field} کالم میں ہر «${from}» پر «${to}» لاگو کریں`, notNow: "صرف یہ خانہ", applyAll: "اس جیسے ہر خانے پر لاگو کریں",
@@ -220,14 +223,18 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
         <h4 className="font-semibold">{t.title}</h4>
         <p className="text-xs text-muted-foreground">{t.hint}</p>
       </div>
+      {first.data?.blocked && <div role="alert" className="rounded-md border-2 border-danger bg-danger-soft p-2 text-sm text-danger-soft-foreground" data-grid-blocked>
+        <p className="font-medium">{t.blocked}</p>
+        <ul className="ms-4 list-disc">{first.data.fileErrors.map((error, index) => <li key={index}><bdi>{pmcImportReason(error, language)}</bdi></li>)}</ul>
+      </div>}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div role="tablist" aria-label={t.title} className="flex flex-wrap gap-1">
+        {first.data?.blocked ? <span /> : <div role="tablist" aria-label={t.title} className="flex flex-wrap gap-1">
           {TABS.map(name => (
             <button key={name} type="button" role="tab" aria-selected={tab === name} data-tab={name} className={`min-h-[44px] rounded-full border px-3 text-sm ${tab === name ? "border-primary bg-primary text-primary-foreground" : "border-border"}`} onClick={() => { setTab(name); scroller.current?.scrollTo?.({ top: 0 }); setScrollTop(0); }}>
               {t.tabs[name]} <bdi className="tabular-nums">{counts?.[name] ?? "…"}</bdi>
             </button>
           ))}
-        </div>
+        </div>}
         <label className="relative block sm:w-64">
           <span className="sr-only">{t.search}</span>
           <Search className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground [inset-inline-start:0.75rem]" aria-hidden />
@@ -357,12 +364,12 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
           <Button type="button" className="min-h-[44px]" disabled={correct.isPending} onClick={() => correct.mutate({ tenantId, projectId, importId, edits: correctionsOf(applied, new Set(), drafts, new Set(ignoredRows), new Set(readRows), ruleSet()) })}>{t.apply}</Button>
         </div>
       </div>}
-      {first.data && rows.length > 0 && <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between" data-grid-download>
+      {first.data && !first.data.blocked && rows.length > 0 && <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between" data-grid-download>
         <p className="text-xs text-muted-foreground">{t.downloadHint}</p>
         <Button type="button" variant="outline" className="min-h-[44px]" disabled={download.isPending} onClick={() => download.mutate({ tenantId, projectId, importId, language })}><Download className="me-2 h-4 w-4" aria-hidden />{download.isPending ? t.downloading : t.download}</Button>
       </div>}
       {(correct.error || reanalyze.error || download.error) && <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError((correct.error ?? reanalyze.error ?? download.error)!, language)}</p>}
-      {counts && <div className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2" data-grid-summary>
+      {counts && !first.data?.blocked && <div className="sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2" data-grid-summary>
         <span className="rounded-full bg-success-soft px-2 py-0.5 text-success-soft-foreground">{t.ready(counts.ready)}</span>
         <span className={`rounded-full px-2 py-0.5 ${counts.errors ? "bg-danger-soft text-danger-soft-foreground" : "bg-muted"}`}>{t.rejected(counts.errors)}</span>
         {checks.length > 0 && <span className="text-xs text-muted-foreground">{t.checks}:</span>}

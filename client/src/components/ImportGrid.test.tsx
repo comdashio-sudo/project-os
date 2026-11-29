@@ -271,3 +271,36 @@ describe("ImportGrid (Q-66 batch 1)", () => {
     expect(document.querySelector("[data-unused-cell]")).toBeNull();
   });
 });
+
+describe("ImportGrid: a file refused for its columns (B's note 2 on #590)", () => {
+  const blockedAnswer = (blocked: boolean) => ({ data: { fields: [{ key: "unitNumber", header: "Villa No", required: true }, { key: "modelCode", header: "", required: true }], ignoredColumns: ["Kind of villa"], sheets: [], warnings: [], counts: { all: 2, ready: 2, corrected: 0, errors: 0, ignored: 0 }, tab: "all", shownTotal: 2, offset: 0, pageSize: 200,
+    rows: [{ index: 0, row: 2, class: "data", status: "ready", cells: { unitNumber: { value: "101" } }, rowErrors: [], unused: { "Kind of villa": "A" } }, { index: 1, row: 3, class: "data", status: "ready", cells: { unitNumber: { value: "102" } }, rowErrors: [], unused: { "Kind of villa": "B" } }],
+    fileErrors: blocked ? [{ rowNumber: 1, code: "IMPORT_REQUIRED_COLUMN_MISSING", field: "modelCode", detail: "Villa No | Kind of villa" }] : [], blocked }, dataUpdatedAt: 1, isLoading: false, error: null });
+  const blockedColumns = { headers: ["Villa No", "Kind of villa"], fields: [{ key: "unitNumber", required: true, header: "Villa No" }, { key: "modelCode", required: true, header: null }], overridden: false };
+
+  it("POSITIVE: the rows are shown with the reason, no tabs and no «ready» count; choosing the column reads the file again", () => {
+    state.answer = blockedAnswer(true);
+    grid({ columns: blockedColumns as never });
+    const banner = document.querySelector("[data-grid-blocked]")!;
+    expect(banner.getAttribute("role")).toBe("alert");
+    expect(banner.textContent).toContain("The file is not read yet");
+    expect(banner.querySelectorAll("li").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(document.querySelector("[data-grid-summary]")).toBeNull(); // «2 ready» would say what is not true
+    expect(document.querySelector("[data-grid-download]")).toBeNull(); // nor a «cleaned copy» of a file that was not read
+    expect(document.querySelectorAll("tr[data-row]")).toHaveLength(2);
+    expect(document.querySelector('tr[data-row="2"] [data-unused-cell]')!.textContent).toContain("A");
+    fireEvent.change(screen.getByLabelText("Column for «Model» in your file"), { target: { value: "Kind of villa" } });
+    fireEvent.click(screen.getByRole("button", { name: "Read again with these columns" }));
+    expect(state.reanalyze).toHaveBeenCalledWith(expect.objectContaining({ ...scope, mappingOverride: expect.objectContaining({ modelCode: "Kind of villa" }) }));
+  });
+
+  it("NEGATIVE: a file that is read shows neither the banner nor hides the tabs", () => {
+    state.answer = blockedAnswer(false);
+    grid({ columns: blockedColumns as never });
+    expect(document.querySelector("[data-grid-blocked]")).toBeNull();
+    expect(screen.getAllByRole("tab").length).toBe(5);
+    expect(document.querySelector("[data-grid-summary]")).not.toBeNull();
+    expect(document.querySelector("[data-grid-download]")).not.toBeNull();
+  });
+});
