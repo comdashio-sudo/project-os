@@ -276,6 +276,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
 
   const [drawing, setDrawing] = useState<DxfDrawing | null>(null);
   const [items, setItems] = useState<ReviewItem[]>([]);
+  const [reviewPage, setReviewPage] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [choice, setChoice] = useState<Record<string, string>>({});
   const [pdfSource, setPdfSource] = useState<{ file: File; pageCount: number; page: number } | null>(null);
@@ -365,6 +366,14 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const [revealId, setRevealId] = useState<string | null>(null);
   // one pass over the shapes for 500 villas: lookups by id, never a search per shape
   const itemByPolygon = useMemo(() => new Map(items.map((item, index) => [item.polygonId, { item, index }])), [items]);
+  const reviewPageSize = 40;
+  const reviewPageCount = Math.max(1, Math.ceil(items.length / reviewPageSize));
+  const visibleReviewPage = Math.min(reviewPage, reviewPageCount - 1);
+  const reviewStart = visibleReviewPage * reviewPageSize;
+  useEffect(() => {
+    const selected = selectedId && itemByPolygon.get(selectedId);
+    if (selected) setReviewPage(Math.floor(selected.index / reviewPageSize));
+  }, [selectedId, itemByPolygon]);
   const polygonById = useMemo(() => new Map((drawing?.polygons ?? []).map(polygon => [polygon.id, polygon])), [drawing]);
   const mappedVillas = items.filter(item => item.state === "confirmed" && item.unitCode);
   const listedVillas: ListedVilla[] = mappedVillas.map(item => ({ polygonId: item.polygonId, unitCode: item.unitCode!, modelCode: villaByCode(item.unitCode!)?.modelCode ?? null }));
@@ -856,8 +865,14 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
 
           <div className="space-y-2">
             <h4 className="font-semibold">{t.shapes}</h4>
+            {reviewPageCount > 1 && <div className="flex items-center gap-3">
+              <button type="button" disabled={!visibleReviewPage} onClick={() => setReviewPage(visibleReviewPage - 1)}>{pickLanguage(language, { ar: "السابق", en: "Previous", ur: "پچھلا" })}</button>
+              <span dir="ltr">{visibleReviewPage + 1} / {reviewPageCount}</span>
+              <button type="button" disabled={visibleReviewPage + 1 >= reviewPageCount} onClick={() => setReviewPage(visibleReviewPage + 1)}>{pickLanguage(language, { ar: "التالي", en: "Next", ur: "اگلا" })}</button>
+            </div>}
             <ul className="divide-y divide-border">
-              {items.map((item, index) => {
+              {items.slice(reviewStart, reviewStart + reviewPageSize).map((item, offset) => {
+                const index = reviewStart + offset;
                 return (
                   <li key={item.polygonId} className={`py-3 ${selectedId === item.polygonId ? "bg-muted" : ""}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
