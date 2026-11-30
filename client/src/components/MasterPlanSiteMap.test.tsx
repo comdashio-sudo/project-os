@@ -26,6 +26,8 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(first.querySelector("polygon")!.getAttribute("fill")).toBe(PROGRESS_FILL[step]);
     // 1,280 pixels over the map's width: a 10-unit villa is ≥ 11 pixels, so every number is drawn
     expect(document.querySelectorAll("[data-villa-number]")).toHaveLength(1230);
+    const sizes = Array.from(document.querySelectorAll("[data-villa-number]"), label => label.getAttribute("font-size"));
+    expect(new Set(sizes).size).toBe(1);
     const empty = document.querySelector('[data-villa][data-step="none"]')!;
     expect(empty.querySelector("polygon")!.getAttribute("fill")).toBe(NO_DATA_FILL);
     expect(empty.querySelector("title")!.textContent).toContain("progress No data");
