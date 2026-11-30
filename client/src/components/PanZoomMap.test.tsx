@@ -1,9 +1,13 @@
 /** @vitest-environment jsdom */
 // The buttons and the reset, on an invented drawing. Drags and pinches need a real pointer, so they are checked in a browser instead.
 import React from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PanZoomControls, usePanZoom } from "./PanZoomMap";
+
+// The wheel is applied on an animation frame; when the whole suite runs at once on CI a frame can come later than the default 1 s wait (main went red on it).
+configure({ asyncUtilTimeout: 8000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 const DRAWING = { x: 0, y: 0, width: 400, height: 200 };
 const labels = { zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Reset view" };
