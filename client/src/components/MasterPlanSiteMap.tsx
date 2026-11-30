@@ -132,7 +132,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2" data-print-hide>
       <div className="w-full"><PanZoomControls pan={pan} labels={t.zoom} /></div>
-      <form onSubmit={findVilla} className="flex min-w-0 flex-wrap items-center gap-2">
+      <form noValidate onSubmit={findVilla} className="flex min-w-0 flex-wrap items-center gap-2">
         <input value={unitCode} onChange={event => { setUnitCode(event.target.value); setUnitMissing(false); }} aria-label={unitSearch.label} placeholder={unitSearch.label} className="min-h-11 w-36 rounded-lg border border-border bg-background px-3 text-sm" />
         <button type="submit" disabled={!unitCode.trim()} className="min-h-11 rounded-lg bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50">{unitSearch.find}</button>
         {unitMissing && <span role="status" className="text-sm text-muted-foreground">{unitSearch.missing}</span>}
