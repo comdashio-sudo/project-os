@@ -119,6 +119,16 @@ describe("Q-20: the zoom toolbar", () => {
     expect(shown()[2]).toBeCloseTo(pinched * Math.exp(48 / 300), 6); // by 48 px' worth (3 lines × 16), not by 3 px' worth
   });
 
+  it("Q-78 (1) after #637: a wheel is not lost when the map re-renders before the next frame (main went red on CI when it was)", async () => {
+    const view = render(<Kept />);
+    const map = screen.getByRole("img", { name: "map" });
+    map.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 200, right: 400, bottom: 200, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.wheel(map, { deltaY: -100, clientX: 100, clientY: 50 });
+    view.rerender(<Kept />); // any render between the wheel and the frame (a parent's, a percent, a query) used to cancel the frame and drop the wheel
+    await waitFor(() => expect(shown()[2]).toBeLessThan(400));
+    expect(shown()[2]).toBeCloseTo(400 * Math.exp(-100 / 300), 6); // one wheel, applied once
+  });
+
   it("Q-78 (1) NEGATIVE: a wheel with the pointer outside the map is the page's: not prevented, and the view does not move", () => {
     render(<><Kept /><div data-testid="outside">page</div></>);
     const before = shown();
