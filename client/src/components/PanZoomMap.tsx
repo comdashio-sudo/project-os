@@ -119,35 +119,38 @@ export function usePanZoom(drawing: Bounds | null, options: { storageKey?: strin
   // Q-78 (1) (the owner, 29-11, on the live map): the mouse wheel over the map zooms around the pointer — a plain wheel, Ctrl (or ⌘) + wheel and a touchpad
   // pinch (which the browser sends as Ctrl + wheel) alike. The listener is on the map only and not passive, so over the map the page neither scrolls nor
   // zooms, and with the pointer anywhere else the page scrolls as before. The buttons, the slider and the percent follow the same view.
+  // The wheels of one frame are added up and applied once. What is waiting lives in refs, not in the effect, so a render between a wheel and its frame
+  // (the effect re-attaches the listener on every render) does not cancel the frame and lose the wheel — main went red on CI when it did (after #637).
+  const wheel = useRef({ frame: 0, delta: 0, anchor: { x: 0, y: 0 } as Point, size: { width: 0, height: 0 } as BoxSize });
+  const latest = useRef({ bounds, update });
+  latest.current = { bounds, update };
+  useEffect(() => () => { cancelAnimationFrame(wheel.current.frame); wheel.current.frame = 0; }, []);
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
-    let frame = 0;
-    let delta = 0;
-    let anchor: Point = { x: 0, y: 0 };
     const onWheel = (event: WheelEvent) => {
       if (event.deltaY === 0) return;
       event.preventDefault();
       const rect = svg.getBoundingClientRect();
       // a wheel that reports lines or pages (Firefox) is turned into pixels first, so every mouse zooms at the same pace
       const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
-      delta += Math.max(-100, Math.min(100, pixels));
-      anchor = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        const factor = Math.exp(-Math.max(-180, Math.min(180, delta)) / 300);
-        const point = anchor;
-        delta = 0;
-        const size = { width: rect.width, height: rect.height };
-        update(current => zoomAt(bounds, current, factor, point, size));
+      const waiting = wheel.current;
+      waiting.delta += Math.max(-100, Math.min(100, pixels));
+      waiting.anchor = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      waiting.size = { width: rect.width, height: rect.height };
+      if (waiting.frame) return;
+      waiting.frame = requestAnimationFrame(() => {
+        waiting.frame = 0;
+        const factor = Math.exp(-Math.max(-180, Math.min(180, waiting.delta)) / 300);
+        const point = waiting.anchor;
+        const size = waiting.size;
+        waiting.delta = 0;
+        const { bounds: now, update: apply } = latest.current;
+        apply(current => zoomAt(now, current, factor, point, size));
       });
     };
     svg.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      svg.removeEventListener("wheel", onWheel);
-      cancelAnimationFrame(frame);
-    };
+    return () => svg.removeEventListener("wheel", onWheel);
   });
 
   // Q-20: a double click (or double tap) zooms in around that point.
