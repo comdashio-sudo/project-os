@@ -101,7 +101,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   const labelSize = size * 0.45;
   const findVilla = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const code = unitCode.trim().replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+    const code = unitCode.trim().replace(/[\u0660-\u0669\u06f0-\u06f9]/g, digit => String(digit.charCodeAt(0) & 0xf));
     const villa = villas.find(item => item.number.toLowerCase() === code.toLowerCase());
     setUnitMissing(!villa);
     if (!villa) return;
