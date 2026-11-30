@@ -94,7 +94,11 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   if (!bounds || !villas.length) return null;
   const shownWidth = Number(pan.svgProps.viewBox.split(/\s+/)[2]) || bounds.width;
   const pixelsPerUnit = width / shownWidth;
-  const hidden = villas.some(villa => !numberFits(villa, pixelsPerUnit));
+  const numberSize = Math.min(size * 0.42, 13 / pixelsPerUnit);
+  const showsNumber = (villa: SiteVilla) => numberFits(villa, pixelsPerUnit)
+    && numberSize <= villa.box.height * 0.65
+    && numberSize * villa.number.length * 0.65 <= villa.box.width * 0.9;
+  const hidden = villas.some(villa => !showsNumber(villa));
   const percentText = (villa: SiteVilla) => (villa.percent === null ? t.noData : language === "en" ? `${villa.percent}%` : ltr(`${villa.percent}%`));
   const describe = (villa: SiteVilla) => [t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa)), ...(isLate(villa) ? [t.behind(language === "en" ? String(Math.abs(villa.againstPlan!)) : ltr(String(Math.abs(villa.againstPlan!))))] : [])].join(" · ");
   const picked = villas.find(villa => villa.polygonId === chosen) ?? null;
@@ -143,11 +147,10 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
         </g>)}
         {villas.map(villa => {
           const centre = centreOf(villa);
-          const fit = Math.min(villa.box.height * 0.42, villa.box.width * 0.78 / (Math.max(1, villa.number.length) * 0.65));
           return <g key={villa.polygonId} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
             <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "var(--card)"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 3 : 1} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
-            {numberFits(villa, pixelsPerUnit) && <text x={centre.x} y={centre.y + fit * 0.36} fontSize={fit} textAnchor="middle" fill={inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>}
+            {showsNumber(villa) && <text x={centre.x} y={centre.y + numberSize * 0.36} fontSize={numberSize} textAnchor="middle" fill={inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>}
             {badges && badgeFits(villa, pixelsPerUnit) && (() => {
               // the model as a small dark label on the villa's top edge (the number stays in the middle); it shrinks with the villa, never wider than it
               const badgeSize = Math.min(villa.box.width, villa.box.height) * 0.2;
