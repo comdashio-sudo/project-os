@@ -69,10 +69,11 @@ export function siteVillas(input: {
   /** Q-76 batch 3: each villa against its plan today (pmc.progressBoard's variancePercent, by number). */
   plan?: ReadonlyArray<{ unitNumber: number; variancePercent: number | null }>;
 }): SiteVilla[] {
+  const polygonById = new Map(input.polygons.map(polygon => [polygon.id, polygon]));
   const unitById = new Map(input.units.map(unit => [unit.id, unit]));
   const percentByNumber = new Map(input.progress.map(row => [String(row.unitNumber), percentOf(row.overallPercent ?? row.progressPercent)]));
   const planByNumber = new Map((input.plan ?? []).map(row => [String(row.unitNumber), row.variancePercent === null || !Number.isFinite(row.variancePercent) ? null : row.variancePercent]));
-  const linked = input.links.map(link => ({ polygon: input.polygons.find(polygon => polygon.id === link.polygonId), unit: unitById.get(link.unitId) })).filter(entry => entry.polygon && entry.unit && entry.polygon.points.length >= 3);
+  const linked = input.links.map(link => ({ polygon: polygonById.get(link.polygonId), unit: unitById.get(link.unitId) })).filter(entry => entry.polygon && entry.unit && entry.polygon.points.length >= 3);
   const all = linked.flatMap(entry => entry.polygon!.points);
   const box = boxOf(all);
   if (!box) return [];

@@ -83,6 +83,13 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   // Q-76 batch 2: the model badges (on by default, hidden on request) and the clean «view only» screen for looking and printing
   const [badges, setBadges] = useState(true);
   const [clean, setClean] = useState(false);
+  const [unitCode, setUnitCode] = useState("");
+  const [unitMissing, setUnitMissing] = useState(false);
+  const unitSearch = pickLanguage(language, {
+    ar: { label: "رقم الفيلا", find: "اذهب إلى الفيلا", missing: "لا توجد فيلا مرتبطة بهذا الرقم." },
+    en: { label: "Villa number", find: "Go to villa", missing: "No linked villa has that number." },
+    ur: { label: "ولا نمبر", find: "ولا پر جائیں", missing: "اس نمبر کا کوئی منسلک ولا نہیں ملا۔" },
+  });
   useEffect(() => { if (!clean) return; const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setClean(false); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [clean]);
   if (!bounds || !villas.length) return null;
   const shownWidth = Number(pan.svgProps.viewBox.split(/\s+/)[2]) || bounds.width;
@@ -91,7 +98,16 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   const percentText = (villa: SiteVilla) => (villa.percent === null ? t.noData : language === "en" ? `${villa.percent}%` : ltr(`${villa.percent}%`));
   const describe = (villa: SiteVilla) => [t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa)), ...(isLate(villa) ? [t.behind(language === "en" ? String(Math.abs(villa.againstPlan!)) : ltr(String(Math.abs(villa.againstPlan!))))] : [])].join(" · ");
   const picked = villas.find(villa => villa.polygonId === chosen) ?? null;
-  const labelSize = size * 0.55;
+  const labelSize = size * 0.45;
+  const findVilla = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const code = unitCode.trim().replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+    const villa = villas.find(item => item.number.toLowerCase() === code.toLowerCase());
+    setUnitMissing(!villa);
+    if (!villa) return;
+    setChosen(villa.polygonId);
+    pan.focus(villa.box);
+  };
 
   return <section className={clean ? "fixed inset-0 z-[60] space-y-3 overflow-auto bg-card p-3 md:p-6" : "mt-5 space-y-3 rounded-[18px] border border-border bg-card p-3 md:p-4"} data-site-map {...(clean ? { "data-site-map-clean": "", role: "dialog", "aria-modal": true } : {})} aria-label={t.map}>
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -110,19 +126,24 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
       </div>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2" data-print-hide>
-      <PanZoomControls pan={pan} labels={t.zoom} />
+      <div className="w-full"><PanZoomControls pan={pan} labels={t.zoom} /></div>
+      <form onSubmit={findVilla} className="flex min-w-0 flex-wrap items-center gap-2">
+        <input value={unitCode} onChange={event => { setUnitCode(event.target.value); setUnitMissing(false); }} aria-label={unitSearch.label} placeholder={unitSearch.label} className="min-h-11 w-36 rounded-lg border border-border bg-background px-3 text-sm" />
+        <button type="submit" disabled={!unitCode.trim()} className="min-h-11 rounded-lg bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50">{unitSearch.find}</button>
+        {unitMissing && <span role="status" className="text-sm text-muted-foreground">{unitSearch.missing}</span>}
+      </form>
       <label className="inline-flex min-h-11 items-center gap-2 text-sm md:min-h-9"><input type="checkbox" className="h-4 w-4" checked={badges} onChange={event => setBadges(event.target.checked)} data-site-map-badges-toggle />{t.badges}</label>
       {hidden && <p className="text-xs text-muted-foreground" data-site-map-zoom-hint>{t.zoomHint}</p>}
     </div>
     <div ref={box} className="w-full overflow-hidden rounded-lg bg-background" data-site-map-box>
       <svg {...pan.svgProps} role="img" aria-label={`${t.map} — ${t.total(totals.villas, totals.overall)}`} className="block h-auto w-full max-h-[78vh]" preserveAspectRatio="xMidYMid meet" data-site-map-svg data-zoom={pan.percent}>
         {frames.map(frame => <g key={frame.block} data-block-frame={frame.block}>
-          <rect x={frame.box.x} y={frame.box.y} width={frame.box.width} height={frame.box.height} rx={size / 4} fill="var(--map-frame)" stroke="var(--map-frame-line)" strokeWidth={size / 30} />
+          <rect x={frame.box.x} y={frame.box.y} width={frame.box.width} height={frame.box.height} rx={size / 4} fill="none" stroke="var(--map-frame-line)" strokeWidth={size / 30} />
           <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="var(--map-frame-ink)" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
         </g>)}
         {villas.map(villa => {
           const centre = centreOf(villa);
-          const fit = Math.min(villa.box.width, villa.box.height) * 0.42;
+          const fit = Math.min(villa.box.height * 0.42, villa.box.width * 0.78 / (Math.max(1, villa.number.length) * 0.65));
           return <g key={villa.polygonId} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
             <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "var(--card)"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 3 : 1} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />

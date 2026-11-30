@@ -122,16 +122,32 @@ export function usePanZoom(drawing: Bounds | null, options: { storageKey?: strin
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
+    let frame = 0;
+    let delta = 0;
+    let anchor: Point = { x: 0, y: 0 };
     const onWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
       event.preventDefault();
       const rect = svg.getBoundingClientRect();
       // a wheel that reports lines or pages (Firefox) is turned into pixels first, so every mouse zooms at the same pace
       const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
-      const factor = Math.exp(-Math.max(-100, Math.min(100, pixels)) / 300);
-      update(current => zoomAt(bounds, current, factor, { x: event.clientX - rect.left, y: event.clientY - rect.top }, { width: rect.width, height: rect.height }));
+      delta += Math.max(-100, Math.min(100, pixels));
+      anchor = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const factor = Math.exp(-Math.max(-180, Math.min(180, delta)) / 300);
+        const point = anchor;
+        delta = 0;
+        const size = { width: rect.width, height: rect.height };
+        update(current => zoomAt(bounds, current, factor, point, size));
+      });
     };
     svg.addEventListener("wheel", onWheel, { passive: false });
-    return () => svg.removeEventListener("wheel", onWheel);
+    return () => {
+      svg.removeEventListener("wheel", onWheel);
+      cancelAnimationFrame(frame);
+    };
   });
 
   // Q-20: a double click (or double tap) zooms in around that point.
