@@ -74,6 +74,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
   const totals = useMemo(() => siteTotals(villas), [villas]);
   const size = useMemo(() => villaSize(villas), [villas]);
+  const maxDigits = useMemo(() => villas.reduce((longest, villa) => Math.max(longest, villa.number.length), 1), [villas]);
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, fallbackWidth);
   // Q-76 batch 2: drag, pinch and the buttons zoom the map; the numbers come as the villas grow past 11 pixels
@@ -94,7 +95,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   if (!bounds || !villas.length) return null;
   const shownWidth = Number(pan.svgProps.viewBox.split(/\s+/)[2]) || bounds.width;
   const pixelsPerUnit = width / shownWidth;
-  const numberSize = Math.min(size * 0.42, 13 / pixelsPerUnit);
+  const numberSize = Math.min(size * 0.42, size * 0.88 / (maxDigits * 0.65), 13 / pixelsPerUnit);
   const showsNumber = (villa: SiteVilla) => numberFits(villa, pixelsPerUnit)
     && numberSize <= villa.box.height * 0.65
     && numberSize * villa.number.length * 0.65 <= villa.box.width * 0.9;
