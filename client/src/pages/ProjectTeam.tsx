@@ -1,5 +1,5 @@
 import React from "react";
-import { useParams } from "wouter";
+import { Link, useParams } from "wouter";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, Select, TextInput, formatDate } from "@/components/ds";
 import { CheckedForm } from "@/components/CheckedForm";
 import { PageMain, PageTitle } from "@/components/pageFrame";
@@ -7,7 +7,7 @@ import { SectionErrorBoundary, SourceNotice } from "@/components/SectionResilien
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getOperationalRoleName } from "@/lib/operationalRolePresentation";
-import { WriteGate } from "@/lib/permissions";
+import { useCan, WriteGate } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 
@@ -56,6 +56,7 @@ export function InviteForm({ tenantId, projectId }: { tenantId: string; projectI
 export default function ProjectTeam() {
   const { tenantId = "", projectId = "" } = useParams<{ tenantId: string; projectId: string }>();
   const { language, isRtl } = useLanguage(); const t = pickLanguage(language, text);
+  const canManageRoles = useCan("tenant.manage");
   const team = trpc.projects.team.list.useQuery({ tenantId, projectId });
   const invitations = trpc.projects.team.invitations.useQuery({ tenantId, projectId });
   const isArabic = language === "ar";
@@ -63,6 +64,8 @@ export default function ProjectTeam() {
     <PageMain className="py-2 text-foreground" dir={isRtl ? "rtl" : "ltr"}>
       <div className="mx-auto max-w-4xl space-y-4">
         <PageTitle title={t.title} description={t.intro} />
+        {canManageRoles && <Link className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium text-primary" href={`/tenants/${tenantId}/administration`}>{pickLanguage(language, { ar: "إدارة الأدوار وصلاحيات الأعضاء", en: "Manage roles and member permissions", ur: "کردار اور رکن کی اجازتوں کا انتظام" })}</Link>}
+        <WriteGate permission="project.team.invite" projectId={projectId}><SectionErrorBoundary title={t.invite} isArabic={isArabic}><InviteForm tenantId={tenantId} projectId={projectId} /></SectionErrorBoundary></WriteGate>
         <Card>
           <CardHeader><CardTitle>{t.members}</CardTitle></CardHeader>
           <CardBody>
@@ -87,7 +90,6 @@ export default function ProjectTeam() {
             </ul>
           </CardBody>
         </Card>
-        <WriteGate permission="project.team.invite" projectId={projectId}><SectionErrorBoundary title={t.invite} isArabic={isArabic}><InviteForm tenantId={tenantId} projectId={projectId} /></SectionErrorBoundary></WriteGate>
       </div>
     </PageMain>
   );
