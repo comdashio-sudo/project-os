@@ -12,7 +12,7 @@ import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
 import { PanZoomControls, usePanZoom } from "@/components/PanZoomMap";
 import {
-  NO_DATA_FILL, NO_DATA_TEXT, PROGRESS_CLASSES, PROGRESS_FILL, PROGRESS_TEXT, badgeFits, blockFrames, isLate, centreOf, numberFits, progressStep, siteBounds, siteTotals, siteVillas, villaSize,
+  NO_DATA_FILL, NO_DATA_TEXT, PROGRESS_CLASSES, PROGRESS_FILL, PROGRESS_TEXT, blockFrames, isLate, centreOf, progressStep, siteBounds, siteTotals, siteVillas, villaSize,
   type ProgressClass, type SiteVilla,
 } from "@/lib/masterPlanSiteMap";
 
@@ -21,7 +21,7 @@ const text = {
     title: "خريطة الإنجاز", hint: "كل فيلا بلون نسبة إنجازها، وكل بلوك في إطاره. المس فيلا لتفاصيلها.", block: (code: string, count: number) => `${blockName("ar", code)} · ${count} فيلا`,
     villa: "فيلا", model: "النموذج", progress: "الإنجاز", noData: "لا بيانات", classes: { notStarted: "لم تبدأ", inProgress: "قيد التنفيذ", complete: "مكتملة", noData: "لا بيانات" } as Record<ProgressClass, string>, late: "متأخرة عن خطتها", behind: (points: string) => `متأخرة عن خطتها بـ ${points} نقطة`, noPlan: "لا خطة أساس بعد: لا تُعرف المتأخرة",
     total: (villas: number, overall: number | null) => `${villas} فيلا · الإنجاز الكلي ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "مفتاح الألوان", scale: "تدرج الإنجاز",
-    png: "تصدير صورة PNG", zoom: { zoomIn: "تكبير", zoomOut: "تصغير", reset: "ملاءمة الشاشة", slider: "مستوى التكبير" }, zoomHint: "كبّر لترى أرقام الفلل", badges: "نوع الفيلا على الخريطة", clean: "عرض فقط", close: "إغلاق العرض", print: "طباعة", chosen: (number: string, block: string, model: string, percent: string) => `فيلا ${number} · ${block} · النموذج ${model} · الإنجاز ${percent}`, map: "خريطة إنجاز الفلل",
+    png: "تصدير صورة PNG", zoom: { zoomIn: "تكبير", zoomOut: "تصغير", reset: "ملاءمة الشاشة", slider: "مستوى التكبير" }, zoomHint: "كبّر لترى أرقام الفلل", badges: "تلوين الفلل حسب النوع", clean: "عرض فقط", close: "إغلاق العرض", print: "طباعة", chosen: (number: string, block: string, model: string, percent: string) => `فيلا ${number} · ${block} · النموذج ${model} · الإنجاز ${percent}`, map: "خريطة إنجاز الفلل",
   },
   en: {
     title: "Progress map", hint: "Each villa in the colour of its progress, each block in its frame. Tap a villa for its details.", block: (code: string, count: number) => `${blockName("en", code)} · ${count} villas`,
@@ -74,7 +74,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
   const totals = useMemo(() => siteTotals(villas), [villas]);
   const size = useMemo(() => villaSize(villas), [villas]);
-  const maxDigits = useMemo(() => villas.reduce((longest, villa) => Math.max(longest, villa.number.length), 1), [villas]);
+  const models = useMemo(() => [...new Set(villas.map(v => v.model).filter((m): m is string => !!m))].sort(), [villas]);
+  const modelColors = useMemo(() => new Map(models.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${(index * 137.508) % 360} 50% 74%)`])), [models]);
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, fallbackWidth);
   // Q-76 batch 2: drag, pinch and the buttons zoom the map; the numbers come as the villas grow past 11 pixels
@@ -95,11 +96,6 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   if (!bounds || !villas.length) return null;
   const shownWidth = Number(pan.svgProps.viewBox.split(/\s+/)[2]) || bounds.width;
   const pixelsPerUnit = width / shownWidth;
-  const numberSize = Math.min(size * 0.42, size * 0.88 / (maxDigits * 0.65), 13 / pixelsPerUnit);
-  const showsNumber = (villa: SiteVilla) => numberFits(villa, pixelsPerUnit)
-    && numberSize <= villa.box.height * 0.65
-    && numberSize * villa.number.length * 0.65 <= villa.box.width * 0.9;
-  const hidden = villas.some(villa => !showsNumber(villa));
   const percentText = (villa: SiteVilla) => (villa.percent === null ? t.noData : language === "en" ? `${villa.percent}%` : ltr(`${villa.percent}%`));
   const describe = (villa: SiteVilla) => [t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa)), ...(isLate(villa) ? [t.behind(language === "en" ? String(Math.abs(villa.againstPlan!)) : ltr(String(Math.abs(villa.againstPlan!))))] : [])].join(" · ");
   const picked = villas.find(villa => villa.polygonId === chosen) ?? null;
@@ -138,29 +134,32 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
         {unitMissing && <span role="status" className="text-sm text-muted-foreground">{unitSearch.missing}</span>}
       </form>
       <label className="inline-flex min-h-11 items-center gap-2 text-sm md:min-h-9"><input type="checkbox" className="h-4 w-4" checked={badges} onChange={event => setBadges(event.target.checked)} data-site-map-badges-toggle />{t.badges}</label>
-      {hidden && <p className="text-xs text-muted-foreground" data-site-map-zoom-hint>{t.zoomHint}</p>}
     </div>
     <div ref={box} className="w-full overflow-hidden rounded-lg bg-background" data-site-map-box>
       <svg {...pan.svgProps} role="img" aria-label={`${t.map} — ${t.total(totals.villas, totals.overall)}`} className="block h-auto w-full max-h-[78vh]" preserveAspectRatio="xMidYMid meet" data-site-map-svg data-zoom={pan.percent}>
-        {frames.map(frame => <g key={frame.block} data-block-frame={frame.block}>
+        {!badges && frames.map(frame => <g key={frame.block} data-block-frame={frame.block}>
           <rect x={frame.box.x} y={frame.box.y} width={frame.box.width} height={frame.box.height} rx={size / 4} fill="none" stroke="var(--map-frame-line)" strokeWidth={size / 30} />
           <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="var(--map-frame-ink)" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
         </g>)}
         {villas.map(villa => {
           const centre = centreOf(villa);
+          let angle = 0, longest = 0;
+          villa.points.forEach((point, i) => {
+            const next = villa.points[(i + 1) % villa.points.length];
+            const dx = next.x - point.x, dy = next.y - point.y;
+            if (dx * dx + dy * dy > longest) {
+              longest = dx * dx + dy * dy;
+              angle = Math.atan2(dy, dx);
+            }
+          });
+          const along = villa.points.map(p => p.x * Math.cos(angle) + p.y * Math.sin(angle));
+          const across = villa.points.map(p => p.y * Math.cos(angle) - p.x * Math.sin(angle));
+          const numberSize = Math.min((Math.max(...along) - Math.min(...along)) * 1.3 / villa.number.length, (Math.max(...across) - Math.min(...across)) * 0.7, 16 / pixelsPerUnit);
+          const rotation = ((angle * 180 / Math.PI + 270) % 180) - 90;
           return <g key={villa.polygonId} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
-            <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "var(--card)"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 3 : 1} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
-            {showsNumber(villa) && <text x={centre.x} y={centre.y + numberSize * 0.36} fontSize={numberSize} textAnchor="middle" fill={inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>}
-            {badges && badgeFits(villa, pixelsPerUnit) && (() => {
-              // the model as a small dark label on the villa's top edge (the number stays in the middle); it shrinks with the villa, never wider than it
-              const badgeSize = Math.min(villa.box.width, villa.box.height) * 0.2;
-              const badgeWidth = Math.min(villa.box.width * 0.9, badgeSize * (villa.model!.length * 0.62 + 1));
-              return <g pointerEvents="none" data-villa-badge={villa.model}>
-                <rect x={centre.x - badgeWidth / 2} y={villa.box.y + badgeSize * 0.25} width={badgeWidth} height={badgeSize * 1.3} rx={badgeSize * 0.3} fill="var(--map-badge)" />
-                <text x={centre.x} y={villa.box.y + badgeSize * 1.25} fontSize={badgeSize} textAnchor="middle" fill="var(--map-badge-ink)" fontWeight={700} direction="ltr">{villa.model}</text>
-              </g>;
-            })()}
+            <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={badges ? modelColors.get(villa.model ?? '') ?? '#e1e5e9' : fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "#596979"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
+            <text transform={`rotate(${rotation} ${centre.x} ${centre.y})`} direction="ltr" x={centre.x} y={centre.y + numberSize * 0.36} fontSize={numberSize} textAnchor="middle" fill={badges ? '#102536' : inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>
           </g>;
         })}
       </svg>
@@ -168,7 +167,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
     {picked && <p className="rounded-lg bg-muted px-3 py-2 text-sm" aria-live="polite" data-site-map-chosen={picked.number}><bdi>{describe(picked)}</bdi></p>}
     <div className="flex flex-col gap-3 border-t border-border pt-3 lg:flex-row lg:items-center lg:justify-between" data-site-map-key>
       <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label={t.key}>
-        {PROGRESS_CLASSES.map(name => <li key={name} className="flex items-center gap-2" data-key-class={name}>
+        {badges && models.map(model => <li key={model} className="flex items-center gap-2"><span className="h-4 w-4 rounded-sm border" style={{background: modelColors.get(model)}} /><bdi>{model}</bdi></li>)}
+        {!badges && PROGRESS_CLASSES.map(name => <li key={name} className="flex items-center gap-2" data-key-class={name}>
           <span className="inline-block h-4 w-4 rounded-sm border border-border" style={{ background: CLASS_SWATCH[name] }} aria-hidden />
           <span>{t.classes[name]}</span><bdi className="tabular-nums text-muted-foreground">{totals.counts[name]}</bdi>
         </li>)}
