@@ -111,7 +111,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
     pan.focus(villa.box);
   };
 
-  return <section className={clean ? "fixed inset-0 z-[60] space-y-3 overflow-auto bg-card p-3 md:p-6" : "mt-5 space-y-3 rounded-[18px] border border-border bg-card p-3 md:p-4"} data-site-map {...(clean ? { "data-site-map-clean": "", role: "dialog", "aria-modal": true } : {})} aria-label={t.map}>
+  return <section className={clean ? "fixed inset-0 z-[60] space-y-3 overflow-auto bg-card p-3 md:p-6" : "min-w-0 space-y-3 shadow-sm rounded-[18px] border border-border bg-card p-3 md:p-4"} data-site-map {...(clean ? { "data-site-map-clean": "", role: "dialog", "aria-modal": true } : {})} aria-label={t.map}>
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <h4 className="text-base font-semibold">{t.title}</h4>
@@ -136,7 +136,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
       </form>
       <label className="inline-flex min-h-11 items-center gap-2 text-sm md:min-h-9"><input type="checkbox" className="h-4 w-4" checked={badges} onChange={event => setBadges(event.target.checked)} data-site-map-badges-toggle />{t.badges}</label>
     </div>
-    <div ref={box} className="w-full overflow-hidden rounded-lg bg-background" data-site-map-box>
+    <div ref={box} className="w-full overflow-hidden rounded-xl border border-border bg-background" style={{backgroundImage:"radial-gradient(color-mix(in srgb, currentColor 12%, transparent) 0.8px, transparent 0.8px)",backgroundSize:"16px 16px"}} data-site-map-box>
       <svg {...pan.svgProps} role="img" aria-label={`${t.map} — ${t.total(totals.villas, totals.overall)}`} className="block h-auto w-full max-h-[78vh]" preserveAspectRatio="xMidYMid meet" data-site-map-svg data-zoom={pan.percent}>
         {!badges && frames.map(frame => <g key={frame.block} data-block-frame={frame.block}>
           <rect x={frame.box.x} y={frame.box.y} width={frame.box.width} height={frame.box.height} rx={size / 4} fill="none" stroke="var(--map-frame-line)" strokeWidth={size / 30} />
@@ -214,12 +214,26 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   });
   const label = (ar: string, en: string, ur: string) => pickLanguage(language, { ar, en, ur });
   const options = (values: Array<string | null>) => [...new Set(values.filter((v): v is string => !!v))].sort().map(v => [v,v]);
-  const field = (key: keyof typeof filters, title: string, choices: string[][]) => <label className="grid gap-1 text-sm">{title}
-    <select className="min-h-11 rounded-lg border border-border bg-card px-2" value={filters[key]} onChange={event => setFilters({...filters, ...(key === "activity" ? {status: ""} : {}), [key]: event.target.value})}>
+  const field = (key: keyof typeof filters, title: string, choices: string[][]) => <label className="grid min-w-0 gap-1.5 text-xs font-medium">{title}
+    <select className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm" value={filters[key]} onChange={event => setFilters({...filters, ...(key === "activity" ? {status: ""} : {}), [key]: event.target.value})}>
       <option value="">{label("الكل","All","تمام")}</option>{choices.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
     </select></label>;
-  return <div className="mt-5 space-y-3">
-    <div className="flex flex-wrap items-end gap-3">
+  const summary = siteTotals(visible);
+  const metrics = [
+    [label("الفلل المطابقة", "Matching villas", "مماثل ولاز"), `${visible.length} / ${villas.length}`],
+    [label("متوسط إنجاز الفلل", "Mean villa progress", "اوسط پیش رفت"), summary.overall == null ? "—" : `${summary.overall}%`],
+    [label("متأخرة عن الخطة", "Behind plan", "منصوبے سے پیچھے"), summary.late ?? "—"],
+    [label("فلل مكتملة", "Completed villas", "مکمل ولاز"), summary.counts.complete],
+  ];
+  return <div className="mt-6 space-y-3">
+    <header className="rounded-2xl bg-gradient-to-l from-slate-900 via-slate-800 to-teal-900 p-5 text-white shadow-sm">
+      <h3 className="mb-4 text-xl font-semibold">{label("متابعة تنفيذ الفلل", "Villa delivery overview", "ولاز کی پیش رفت")}</h3>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-live="polite">{metrics.map(([name,value]) =>
+        <div key={name} className="border-s border-white/25 ps-3"><dt className="text-xs text-slate-200">{name}</dt><dd className="mt-1 text-xl font-semibold tabular-nums"><bdi>{value}</bdi></dd></div>)}</dl>
+    </header>
+    <div className="grid items-start gap-3 lg:grid-cols-[13rem_minmax(0,1fr)]">
+    <aside className="grid min-w-0 grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm lg:grid-cols-1">
+      <h4 className="col-span-full border-b border-border pb-3 font-semibold">{label("فلاتر الخريطة","Map filters","نقشے کے فلٹر")}</h4>
       {field("model", label("نوع الفيلا","Villa model","ولا ماڈل"), options(villas.map(v => v.model)))}
       {field("block", label("البلوك","Block","بلاک"), options(villas.map(v => v.block)))}
       {field("activity", label("بند الأعمال","Work item","سرگرمی"), (progress.data?.activities ?? []).map(a => [a.code, a.code + " · " + a.name]))}
@@ -230,9 +244,9 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       {field("schedule", label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), [
         ["late",label("متأخرة","Behind","تاخیر")],["on",label("على الخطة أو متقدمة","On track or ahead","منصوبے کے مطابق یا آگے")],["unknown",label("بلا مقارنة","No comparison","موازنہ دستیاب نہیں")]])}
       <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:"",completion:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
-    </div>
-    <p role="status">{label("الفلل المطابقة","Matching villas","مماثل ولاز")} <bdi>{visible.length} / {villas.length}</bdi></p>
+    </aside>
     <MasterPlanSiteMapView initialModelColors={initialModelColors} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} />
+    </div>
   </div>;
 }
 
