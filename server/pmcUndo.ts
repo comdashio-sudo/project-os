@@ -20,14 +20,14 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 const refuse = (code: "BAD_REQUEST" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT", message: string, cause?: unknown) => new TRPCError({ code, message, cause });
 
 /** The batch's audit row, checked against the three rules that do not need the cells: it exists on this project, it is the caller's, it is recent. */
-async function batchOf(tx: Tx, input: Scope & { batchId: string }, saved: string, undone: string) {
+async function batchOf(tx: Tx, input: Scope & { batchId: string }, saved: string, undone: string, allowOlder = false) {
   // one undo of a batch at a time: a second request waits here and then finds the first one's audit row
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`undo:${input.batchId}`}))`);
   const [row] = await tx.select({ id: auditLogs.id, actorUserId: auditLogs.actorUserId, createdAt: auditLogs.createdAt }).from(auditLogs)
     .where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.action, saved), eq(auditLogs.entityId, input.projectId), sql`(${auditLogs.metadata})::jsonb ->> 'batchId' = ${input.batchId}`)).limit(1);
   if (!row) throw refuse("NOT_FOUND", "PROJECT_OS_UNDO_BATCH_NOT_FOUND");
   if (row.actorUserId !== input.userId) throw refuse("FORBIDDEN", "PROJECT_OS_UNDO_NOT_YOURS");
-  if (Date.now() - row.createdAt.getTime() > UNDO_WINDOW_MINUTES * 60_000) throw refuse("BAD_REQUEST", "PROJECT_OS_UNDO_EXPIRED");
+  if (!allowOlder && Date.now() - row.createdAt.getTime() > UNDO_WINDOW_MINUTES * 60_000) throw refuse("BAD_REQUEST", "PROJECT_OS_UNDO_EXPIRED");
   const [already] = await tx.select({ id: auditLogs.id }).from(auditLogs)
     .where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.action, undone), eq(auditLogs.entityId, input.projectId), sql`(${auditLogs.metadata})::jsonb ->> 'batchId' = ${input.batchId}`)).limit(1);
   if (already) throw refuse("CONFLICT", "PROJECT_OS_UNDO_ALREADY_DONE");
@@ -42,10 +42,11 @@ async function villaNames(tx: Tx, input: Scope, unitIds: string[]) {
 }
 
 /** Undo a «progress update» batch (updatePmcProgress): each cell it changed goes back to its status before the batch. */
-export async function undoPmcProgressBatch(input: Scope & { batchId: string }) {
+export async function undoPmcProgressBatch(input: Scope & { batchId: string; correctHistorical?: boolean }) {
   const db = await authorize(input, "project.pmc.update");
+  if (input.correctHistorical) await authorize(input, "project.manage");
   return db.transaction(async tx => {
-    const batch = await batchOf(tx, input, "pmc.progress_batch_updated", "pmc.progress_batch_undone");
+    const batch = await batchOf(tx, input, "pmc.progress_batch_updated", "pmc.progress_batch_undone", input.correctHistorical);
     const note = `batch ${input.batchId}`;
     await lockProjectCells(tx, input.projectId); // before the cell rows are locked below: the same order as every other cell write
     const rows = await tx.select({ id: pmcUnitActivityHistory.id, progressId: pmcUnitActivityHistory.unitActivityProgressId, fromStatus: pmcUnitActivityHistory.fromStatus, toStatus: pmcUnitActivityHistory.toStatus, changedAt: pmcUnitActivityHistory.changedAt, changedByUserId: pmcUnitActivityHistory.changedByUserId })
