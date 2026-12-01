@@ -240,6 +240,18 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
           className={`min-h-9 rounded-lg px-3 text-sm font-medium ${selected ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card"}`}>{view.title}</button>;
       })}</div>
     </header>
+    <section className="grid gap-4 border-b border-border bg-muted/25 p-4 md:grid-cols-[1fr_2fr] sm:p-6">
+      <div className="rounded-xl bg-slate-900 p-4 text-white">
+        <h4 className="text-sm">{label("تغطية بيانات الإنجاز","Progress data coverage","پیش رفت کے ڈیٹا کی دستیابی")}</h4>
+        <p className="my-2 text-3xl font-semibold tabular-nums" dir="ltr"><bdi>{visible.length ? Math.round(100 * (visible.length-summary.counts.noData) / visible.length) + "%" : "—"}</bdi></p>
+        <span className="text-xs">{label("فلل لها نسبة مسجلة","Villas with reported progress","درج شدہ پیش رفت والے ولاز")} · <bdi>{visible.length-summary.counts.noData} / {visible.length}</bdi></span>
+      </div>
+      <div className="rounded-xl border border-border bg-card p-4">
+        <h4 className="font-semibold">{label("توزيع حالة التنفيذ","Delivery status distribution","کام کی حالت")}</h4>
+        <div className="my-3 flex h-4 overflow-hidden rounded bg-muted">{PROGRESS_CLASSES.map(key => <span key={key} style={{width: (visible.length ? 100 * summary.counts[key] / visible.length : 0) + "%",background:CLASS_SWATCH[key]}} />)}</div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{PROGRESS_CLASSES.map(key => <div key={key} className="border-s border-border ps-2"><div className="text-xs text-muted-foreground">{pickLanguage(language,text).classes[key]}</div><bdi className="text-lg font-semibold">{summary.counts[key]}</bdi></div>)}</div>
+      </div>
+    </section>
     <details className="border-b border-border bg-muted/30">
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold sm:px-6">{label("تصفية المخطط","Filter plan","نقشے کے فلٹر")}{activeFilters > 0 && <bdi className="ms-2 rounded-full bg-primary px-2 text-primary-foreground">{activeFilters}</bdi>}</summary>
       <div className="grid grid-cols-2 items-end gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-6">
