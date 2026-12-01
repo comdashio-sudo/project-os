@@ -241,12 +241,16 @@ const text = {
 
 // Map box: DXF y grows upward, SVG y grows downward, so each y is flipped inside the box.
 function mapGeometry(drawing: DxfDrawing) {
-  const points = drawing.polygons.flatMap(polygon => polygon.points);
-  if (points.length === 0) return null;
-  const minX = Math.min(...points.map(p => p.x));
-  const maxX = Math.max(...points.map(p => p.x));
-  const minY = Math.min(...points.map(p => p.y));
-  const maxY = Math.max(...points.map(p => p.y));
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const polygon of drawing.polygons) {
+    for (const point of polygon.points) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+  }
+  if (!Number.isFinite(minX)) return null;
   const pad = Math.max(maxX - minX, maxY - minY) * 0.02 || 1;
   return { x: minX - pad, y: minY - pad, width: maxX - minX + 2 * pad, height: maxY - minY + 2 * pad, flipY: (y: number) => minY + maxY - y };
 }
@@ -347,7 +351,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const remaining = units.filter(unit => !items.some(entry => entry.state === "confirmed" && entry.unitId === unit.id));
   const selected = items.find(item => item.polygonId === selectedId) ?? null;
   // A raster drawing is framed by its picture, so the picture and the shapes line up; a DXF by its shapes.
-  const geometry = drawing ? (background ? { x: 0, y: 0, width: background.width, height: background.height, flipY: (y: number) => background.height - y } : mapGeometry(drawing)) : null;
+  const geometry = useMemo(() => drawing ? (background ? { x: 0, y: 0, width: background.width, height: background.height, flipY: (y: number) => background.height - y } : mapGeometry(drawing)) : null, [drawing, background]);
   const ignoredCount = drawing ? Object.values(drawing.ignoredEntities).reduce((sum, value) => sum + value, 0) : 0;
   // Q-20: the last zoom and position, kept on this device for this person and this project.
   const { user } = useAuth();
