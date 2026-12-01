@@ -2,7 +2,7 @@
 // update, an import, a daily report, an undo, a single cell, a QC receipt). The dates are read on the server (pmc.progressLog); person, block, activity and
 // source are lists chosen on the screen, and the Excel export is exactly the rows the screen shows. Q-69 layout: the log first and wide, the filters beside it.
 import React, { useMemo, useState } from "react";
-import { useParams } from "wouter";
+import { Link, useParams } from "wouter";
 import { Badge, Button, Field, Select, TextInput } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
@@ -100,6 +100,7 @@ export default function ProgressLog() {
   return (
     <PageMain className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6">
       <PageTitle title={t.title} description={t.intro} />
+      <Link href={`/projects/${tenantId}/${projectId}/pmc?tab=editors`} className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium text-primary">{pickLanguage(language, { ar: "فتح جدول تعديل حالة الفلل والأوزان", en: "Open villa status and weights editor", ur: "ولاز کی حالت اور اوزان میں ترمیم" })}</Link>
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="flex min-w-0 flex-col gap-3" aria-label={t.title} data-progress-log>
