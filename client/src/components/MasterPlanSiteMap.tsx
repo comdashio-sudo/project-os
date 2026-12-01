@@ -198,7 +198,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
 /** The page's map: the newest plan version's saved drawing, its linked villas and their progress. Shows nothing while there is no linked villa. */
 export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = true }: { tenantId: string; projectId: string; initialModelColors?: boolean }) {
   const { language } = useLanguage();
-  const [filters, setFilters] = useState({ activity: "", model: "", block: "", schedule: "", status: "", completion: "", phase: "" });
+  const [filters, setFilters] = useState({ activity: "", model: "", block: "", schedule: "", status: "", completion: "", phase: "", workPackage: "", approval: "", ncr: "" });
   const plans = trpc.masterPlans.list.useQuery({ tenantId, projectId });
   const versionId = latestVersionId(plans.data);
   const scope = { tenantId, projectId, masterPlanVersionId: versionId ?? "00000000-0000-4000-8000-000000000000" };
@@ -213,10 +213,17 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   if (failed) return <SectionMessage title={pickLanguage(language, text).title} isArabic={language !== "en"} language={language} kind="error" error={failed} onRetry={() => { void plans.refetch(); void units.refetch(); void layout.refetch(); void progress.refetch(); void board.refetch(); }} />;
   if (!villas.length) return null;
   const rows = new Map((progress.data?.units ?? []).map(row => [row.unitNumber, row]));
+  const boardRows = new Map((board.data?.units ?? []).map(row => [row.unitNumber,row]));
   const visible = villas.filter(villa => {
     const row = rows.get(unitNumberOf(villa.number) ?? -1);
     const completion = villa.percent == null ? "unknown" : villa.percent === 0 ? "zero" : villa.percent === 100 ? "done" : villa.percent < 50 ? "early" : "advanced";
-    return (!filters.phase || (row as {phase?: string} | undefined)?.phase === filters.phase) && (!filters.completion || completion === filters.completion) && (!filters.model || villa.model === filters.model)
+    const record = boardRows.get(unitNumberOf(villa.number) ?? -1);
+    const replies = record?.approvals;
+    const approvalCount = filters.approval === "pending" ? replies?.pending : filters.approval === "rejected" ? replies?.rejected : replies?.approved;
+    return (!filters.approval || (approvalCount ?? 0) > 0)
+      && (!filters.ncr || (record && ((record.openNcrs.length > 0) === (filters.ncr === "open"))))
+      && (!filters.workPackage || record?.package === filters.workPackage)
+      && (!filters.phase || record?.phase === filters.phase) && (!filters.completion || completion === filters.completion) && (!filters.model || villa.model === filters.model)
       && (!filters.block || villa.block === filters.block)
       && (!filters.activity || (row?.status != null && (!filters.status || row.status === filters.status)))
       && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
@@ -265,7 +272,10 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold sm:px-6">{label("تصفية المخطط","Filter plan","نقشے کے فلٹر")}{activeFilters > 0 && <bdi className="ms-2 rounded-full bg-primary px-2 text-primary-foreground">{activeFilters}</bdi>}</summary>
       <div className="grid grid-cols-2 items-end gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-6">
       {field("model", label("نوع الفيلا","Villa model","ولا ماڈل"), options(villas.map(v => v.model)))}
-      {field("phase", label("المرحلة","Phase","مرحلہ"), options((progress.data?.units ?? []).map(row => (row as {phase?: string}).phase ?? null)))}
+      {field("workPackage",label("حزمة الأعمال","Work package","ورک پیکیج"),options((board.data?.units ?? []).map(row => row.package ?? null)))}
+      {field("approval",label("طلبات الفحص","Inspection requests","معائنہ درخواستیں"),[["pending",label("بانتظار الرد","Pending","زیر التوا")],["rejected",label("مرفوضة","Rejected","مسترد")],["approved",label("معتمدة","Approved","منظور")]])}
+      {field("ncr",label("عدم المطابقة","Nonconformances","عدم مطابقت"),[["open",label("لها NCR مفتوح","Has open NCR","کھلا NCR")],["none",label("بلا NCR مفتوح","No open NCR","کوئی کھلا NCR نہیں")]])}
+      {field("phase", label("المرحلة","Phase","مرحلہ"), options((board.data?.units ?? []).map(row => row.phase ?? null)))}
       {field("block", label("البلوك","Block","بلاک"), options(villas.map(v => v.block)))}
       {field("activity", label("بند الأعمال","Work item","سرگرمی"), (progress.data?.activities ?? []).map(a => [a.code, a.code + " · " + a.name]))}
       {filters.activity && field("status",label("حالة البند","Item status","سرگرمی کی حالت"),[
@@ -274,7 +284,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
         ["zero","0%"],["early","0% < x < 50%"],["advanced","50% ≤ x < 100%"],["done","100%"],["unknown",label("بلا بيانات","No data","ڈیٹا دستیاب نہیں")]])}
       {field("schedule", label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), [
         ["late",label("متأخرة","Behind","تاخیر")],["on",label("على الخطة أو متقدمة","On track or ahead","منصوبے کے مطابق یا آگے")],["unknown",label("بلا مقارنة","No comparison","موازنہ دستیاب نہیں")]])}
-      <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:"",completion:"",phase:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
+      <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:"",completion:"",phase:"",workPackage:"",approval:"",ncr:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
       </div>
     </details>
     {villas.every(villa => villa.percent === null) && <p className="mx-4 mt-3 border-s-2 border-amber-500 ps-3 text-sm text-muted-foreground">{label("لا تتوفر نسب إنجاز مرتبطة بهذه الفلل.", "Linked progress percentages are unavailable for these villas.", "ان ولاز کے لیے منسلک پیش رفت دستیاب نہیں ہے۔")}</p>}
