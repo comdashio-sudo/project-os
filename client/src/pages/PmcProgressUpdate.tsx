@@ -102,6 +102,7 @@ export default function PmcProgressUpdate() {
 
   return (
     <FieldShell title={c.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={c.back} tenantId={tenantId} projectId={projectId} current="progress" header={<>
+      <a className="inline-flex min-h-11 items-center underline" href={`/projects/${tenantId}/${projectId}/controls`}>{pickLanguage(language, {ar:"العودة إلى لوحة المشروع",en:"Return to project dashboard",ur:"پروجیکٹ ڈیش بورڈ پر واپس جائیں"})}</a>
       {/* Q-54: the dark band and three steps of the reference «تحديث الإنجاز 390»; the steps fill as the form is filled, nothing is hidden */}
       <div data-progress-steps className="mt-2">
         <p className="text-sm text-hero-foreground/75">{c.summary}</p>
