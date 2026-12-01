@@ -223,7 +223,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
     return (!filters.approval || (approvalCount ?? 0) > 0)
       && (!filters.ncr || (record && ((record.openNcrs.length > 0) === (filters.ncr === "open"))))
       && (!filters.workPackage || record?.package === filters.workPackage)
-      && (!filters.phase || record?.phase === filters.phase) && (!filters.completion || completion === filters.completion) && (!filters.model || villa.model === filters.model)
+      && (!filters.phase || record?.phase === filters.phase) && (!filters.completion || completion === filters.completion || (filters.completion === "ongoing" && (completion === "early" || completion === "advanced"))) && (!filters.model || villa.model === filters.model)
       && (!filters.block || villa.block === filters.block)
       && (!filters.activity || (row?.status != null && (!filters.status || row.status === filters.status)))
       && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
@@ -256,6 +256,9 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
           className={`min-h-9 rounded-lg px-3 text-sm font-medium ${selected ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card"}`}>{view.title}</button>;
       })}</div>
     </header>
+    <dl className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4" aria-live="polite">{metrics.map(([name,value]) =>
+      <div key={name} className="bg-card px-4 py-3 sm:px-6"><dt className="text-xs text-muted-foreground">{name}</dt>
+        <dd className="mt-1 text-xl font-semibold tabular-nums"><bdi>{value}</bdi></dd></div>)}</dl>
     <section className="grid gap-4 border-b border-border bg-muted/25 p-4 md:grid-cols-[1fr_2fr] sm:p-6">
       <div className="rounded-xl bg-slate-900 p-4 text-white">
         <h4 className="text-sm">{label("تغطية بيانات الإنجاز","Progress data coverage","پیش رفت کے ڈیٹا کی دستیابی")}</h4>
@@ -265,10 +268,19 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       <div className="rounded-xl border border-border bg-card p-4">
         <h4 className="font-semibold">{label("توزيع حالة التنفيذ","Delivery status distribution","کام کی حالت")}</h4>
         <div className="my-3 flex h-4 overflow-hidden rounded bg-muted">{PROGRESS_CLASSES.map(key => <span key={key} style={{width: (visible.length ? 100 * summary.counts[key] / visible.length : 0) + "%",background:CLASS_SWATCH[key]}} />)}</div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{PROGRESS_CLASSES.map(key => <div key={key} className="border-s border-border ps-2"><div className="text-xs text-muted-foreground">{pickLanguage(language,text).classes[key]}</div><bdi className="text-lg font-semibold">{summary.counts[key]}</bdi></div>)}</div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{PROGRESS_CLASSES.map(key => {
+          const value = { notStarted: "zero", inProgress: "ongoing", complete: "done", noData: "unknown" }[key];
+          const selected = filters.completion === value;
+          return <button type="button" key={key} aria-pressed={selected}
+            onClick={() => setFilters(current => ({...current, completion: current.completion === value ? "" : value}))}
+            className={`rounded-lg border p-2 text-start transition-colors hover:bg-muted ${selected ? "border-primary bg-muted" : "border-border"}`}>
+            <span className="block text-xs text-muted-foreground">{pickLanguage(language,text).classes[key]}</span>
+            <bdi className="text-lg font-semibold">{summary.counts[key]}</bdi>
+          </button>;
+        })}</div>
       </div>
     </section>
-    <details open className="border-b border-border bg-muted/30">
+    <details className="border-b border-border bg-muted/30">
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold sm:px-6">{label("تصفية المخطط","Filter plan","نقشے کے فلٹر")}{activeFilters > 0 && <bdi className="ms-2 rounded-full bg-primary px-2 text-primary-foreground">{activeFilters}</bdi>}</summary>
       <div className="grid grid-cols-2 items-end gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-6">
       {field("model", label("نوع الفيلا","Villa model","ولا ماڈل"), options(villas.map(v => v.model)))}
@@ -281,7 +293,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       {filters.activity && field("status",label("حالة البند","Item status","سرگرمی کی حالت"),[
         ["NOT_STARTED",label("لم يبدأ","Not started","شروع نہیں ہوا")],["IN_PROGRESS",label("قيد التنفيذ","In progress","جاری")],["UNDER_REVIEW",label("قيد المراجعة","Under review","زیر جائزہ")],["COMPLETE",label("مكتمل","Complete","مکمل")]])}
       {field("completion", label("نسبة إنجاز الفيلا","Villa completion","ولا کی پیش رفت"), [
-        ["zero","0%"],["early","0% < x < 50%"],["advanced","50% ≤ x < 100%"],["done","100%"],["unknown",label("بلا بيانات","No data","ڈیٹا دستیاب نہیں")]])}
+        ["ongoing",label("قيد التنفيذ","In progress","جاری")],["zero","0%"],["early","0% < x < 50%"],["advanced","50% ≤ x < 100%"],["done","100%"],["unknown",label("بلا بيانات","No data","ڈیٹا دستیاب نہیں")]])}
       {field("schedule", label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), [
         ["late",label("متأخرة","Behind","تاخیر")],["on",label("على الخطة أو متقدمة","On track or ahead","منصوبے کے مطابق یا آگے")],["unknown",label("بلا مقارنة","No comparison","موازنہ دستیاب نہیں")]])}
       <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:"",completion:"",phase:"",workPackage:"",approval:"",ncr:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
@@ -289,9 +301,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
     </details>
     {villas.every(villa => villa.percent === null) && <p className="mx-4 mt-3 border-s-2 border-amber-500 ps-3 text-sm text-muted-foreground">{label("لا تتوفر نسب إنجاز مرتبطة بهذه الفلل.", "Linked progress percentages are unavailable for these villas.", "ان ولاز کے لیے منسلک پیش رفت دستیاب نہیں ہے۔")}</p>}
     <MasterPlanSiteMapView initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} />
-    <dl className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4" aria-live="polite">{metrics.map(([name,value]) =>
-      <div key={name} className="bg-card px-4 py-3 sm:px-6"><dt className="text-xs text-muted-foreground">{name}</dt>
-        <dd className="mt-1 text-xl font-semibold tabular-nums"><bdi>{value}</bdi></dd></div>)}</dl>
+
   </div>;
 }
 
