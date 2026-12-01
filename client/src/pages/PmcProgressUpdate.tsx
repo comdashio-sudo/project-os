@@ -140,6 +140,7 @@ export default function PmcProgressUpdate() {
           </CardBody>
           {/* the save stays at the bottom of the screen on a phone, as in the owner's own tool (Q-69: the shared action bar) */}
           <StickyActionBar label={t.update.save} spacer={false}>
+            <a className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-3 text-sm font-semibold" href={`/projects/${tenantId}/${projectId}/controls`}>{pickLanguage(language,{ar:"خروج إلى لوحة المشروع",en:"Exit to dashboard",ur:"ڈیش بورڈ پر جائیں"})}</a>
             {confirmCount !== null ? (
               <div role="alertdialog" aria-label={c.confirmSave(confirmCount)} data-confirm-count={confirmCount} className="flex w-full flex-col gap-2 rounded-md border border-warning bg-warning-soft p-3 text-sm text-warning-soft-foreground">
                 <p>{c.confirmMany(confirmCount)}</p>
