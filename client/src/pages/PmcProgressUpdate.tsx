@@ -102,18 +102,19 @@ export default function PmcProgressUpdate() {
 
   return (
     <FieldShell title={c.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={c.back} tenantId={tenantId} projectId={projectId} current="progress" header={<>
-      <a className="inline-flex min-h-11 items-center underline" href={`/projects/${tenantId}/${projectId}/controls`}>{pickLanguage(language, {ar:"العودة إلى لوحة المشروع",en:"Return to project dashboard",ur:"پروجیکٹ ڈیش بورڈ پر واپس جائیں"})}</a>
+      <a className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/50 bg-white/10 px-4 font-semibold hover:bg-white/20" href={`/projects/${tenantId}/${projectId}/controls`}>{pickLanguage(language, {ar:"العودة إلى لوحة المشروع",en:"Return to project dashboard",ur:"پروجیکٹ ڈیش بورڈ پر واپس جائیں"})}</a>
       {/* Q-54: the dark band and three steps of the reference «تحديث الإنجاز 390»; the steps fill as the form is filled, nothing is hidden */}
       <div data-progress-steps className="mt-2">
         <p className="text-sm text-hero-foreground/75">{c.summary}</p>
         <ol aria-label={c.stepsLabel} className="mt-3 grid grid-cols-3 gap-2">{c.steps.map((label, index) => { const done = stepsDone > index; const current = stepsDone === index; return <li key={label} aria-current={current ? "step" : undefined} className="flex flex-col gap-1.5"><span className={`h-1 rounded-full ${done || current ? "bg-sidebar-mark" : "bg-hero-foreground/20"}`} /><span className={`text-xs ${current ? "font-bold text-hero-foreground" : "text-hero-foreground/75"}`}>{label}</span></li>; })}</ol>
       </div>
       </>}>
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-24">
+      <div className="mx-auto flex w-full min-w-0 flex-col gap-4 pb-24">
       <OfflineQueuePanel identityError={me.error} items={queue.items} online={queue.online} flushing={queue.flushing} onFlush={() => void queue.flush()} onDiscard={queue.discard} reason={item => offlineReasons(item.error, t.issues, language)} language={language} />
       <WriteGate permission="project.pmc.update" projectId={projectId} reason={{ ar: wo22Text.ar.noUpdatePermission, en: wo22Text.en.noUpdatePermission, ur: wo22Text.ur.noUpdatePermission }}>
         <Card>
-          <CardBody className="flex flex-col gap-4">
+          <CardBody className="grid gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,3fr)] lg:items-start">
+            <div className="grid min-w-0 gap-4 lg:col-start-1 lg:row-start-1">
             {ask(0)}
             <SourceNotice query={activities} isArabic={language === "ar"} title={t.update.activity} />
             {activities.isLoading ? <SkeletonRows rows={3} /> : (
@@ -122,10 +123,10 @@ export default function PmcProgressUpdate() {
                 <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={options} value={activityCode} onChange={chooseActivity} recent={recent} placeholder={t.update.activity} disabled={!options.length} />}</Field>
               </>
             )}
-            <div className="border-t border-border" />{ask(1)}
+            </div><div className="grid min-w-0 gap-3 border-t border-border pt-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-s lg:border-t-0 lg:ps-5 lg:pt-0 [&_svg[viewBox]]:lg:max-h-[72vh]">{ask(1)}
             <SourceNotice query={picker} isArabic={language === "ar"} title={t.update.villas} />
             {picker.isLoading ? <SkeletonRows rows={2} /> : picker.data ? <VillaPicker data={picker.data} choice={choice} onChoice={setChoice} models={activityCode ? activityModels : null} map={mapShapes.isError ? null : mapShapes.data ?? null} /> : null}
-            <div className="border-t border-border" />{ask(2)}
+            </div><div className="grid min-w-0 gap-4 border-t border-border pt-4 lg:col-start-1 lg:row-start-2">{ask(2)}
             <Segmented label={t.update.status} value={status} onValueChange={value => setStatus(value as Status)} options={STATUSES.map(value => ({ value, label: c.statuses[value] }))} />
             <Field label={t.update.date} required>{props => <TextInput {...props} type="date" dir="ltr" max={siteTodayInBrowser()} value={date} onChange={event => setDate(event.target.value)} />}</Field>
             <SelectionSummaryNote summary={summary} />
@@ -135,6 +136,7 @@ export default function PmcProgressUpdate() {
                 <ul className="mt-2 list-disc ps-5">{issues.map((issue, index) => <li key={`${issue.code}-${issue.villa ?? ""}-${index}`}>{reason(issue)}</li>)}</ul>
               </div>
             )}
+            </div>
           </CardBody>
           {/* the save stays at the bottom of the screen on a phone, as in the owner's own tool (Q-69: the shared action bar) */}
           <StickyActionBar label={t.update.save} spacer={false}>
