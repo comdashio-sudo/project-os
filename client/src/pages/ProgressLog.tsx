@@ -11,6 +11,8 @@ import { SourceNotice } from "@/components/SectionResilience";
 import { LoadingState } from "@/components/ScreenStates";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
+import { useCan } from "@/lib/permissions";
+import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 
 const ALL = "__all";
@@ -72,6 +74,11 @@ export default function ProgressLog() {
   const activeFilters = [person, block, activity, source].filter(value => value !== ALL).length;
   // review of #569 (C, change 1): every filter goes to the server, which narrows an entry to the chosen block's villas — the screen and the export show
   // exactly what the server answers, never a whole-project answer filtered here (which kept another block's villas inside a two-block entry)
+  const canCorrect = useCan("project.manage", projectId);
+  const canUpdate = useCan("project.pmc.update", projectId);
+  const me = trpc.auth.me.useQuery();
+  const utils = trpc.useUtils();
+  const correction = trpc.pmc.undoProgressBatch.useMutation({onSuccess: () => utils.pmc.invalidate()});
   const query = trpc.pmc.progressLog.useQuery({
     tenantId, projectId, from: from || undefined, to: to || undefined,
     ...(person !== ALL ? { byUserId: Number(person) } : {}), ...(block !== ALL ? { blockCode: block } : {}), ...(activity !== ALL ? { activityCode: activity } : {}), ...(source !== ALL ? { source: source as "manual" } : {}),
@@ -111,6 +118,8 @@ export default function ProgressLog() {
           {/* Q-73 (2): while the log is read, its rows' shape, not an empty list */}
           {query.isLoading ? <LoadingState isArabic={isArabic} shape="list" rows={6} /> : null}
           {query.data?.truncated ? <p role="note" className="rounded-xl bg-warning/10 px-4 py-3 text-sm ring-1 ring-warning/30">{t.cut}</p> : null}
+          {correction.error && <p role="alert">{getLocalizedProjectError(correction.error, language)}</p>}
+          {correction.isSuccess && <p role="status">{pickLanguage(language, { ar: "تم التراجع عن التحديث.", en: "Update reversed.", ur: "اپڈیٹ واپس کر دی گئی۔" })}</p>}
           <ul className="flex flex-col gap-2">
             {shown.slice(0, shownCount).map(entry => (
               <li key={entry.key} className="rounded-[var(--radius)] border border-border bg-card p-3" data-log-entry={entry.source}>
@@ -120,6 +129,11 @@ export default function ProgressLog() {
                 </div>
                 <p className="mt-1 text-sm">{statusLabel(entry.from)} {arrow} <strong>{statusLabel(entry.to)}</strong> · {t.villas} (<bdi dir="ltr">{entry.villaCount}</bdi>): <bdi dir="ltr">{villaRanges(entry.villas)}</bdi></p>
                 <p className="mt-1 text-xs text-muted-foreground"><bdi>{when(entry.at)}</bdi> · {entry.byName ?? t.unknown}{entry.blocks.length ? <> · {entry.blocks.join(", ")}</> : null}</p>
+                {canCorrect && canUpdate && entry.byUserId === me.data?.id && entry.source === "manual" && /^batch [0-9a-f-]{36}\|/i.test(entry.key) &&
+                  <Button variant="secondary" disabled={correction.isPending} onClick={() => {
+                    const confirm = pickLanguage(language, { ar: "التراجع عن عملية الحفظ كاملة، بما فيها الفلل الأخرى في نفس الدفعة؟", en: "Reverse this entire save, including every villa in the batch?", ur: "اسی بیچ کے تمام ولاز سمیت پوری اپڈیٹ واپس کریں؟" });
+                    if (window.confirm(confirm)) correction.mutate({tenantId, projectId, batchId: entry.key.slice(6, 42), correctHistorical: true});
+                  }}>{pickLanguage(language, { ar: "تراجع عن دفعة التحديث", en: "Reverse update batch", ur: "اپڈیٹ بیچ واپس کریں" })}</Button>}
               </li>
             ))}
             {query.data && shown.length === 0 && <li className="rounded-[var(--radius)] border border-dashed p-6 text-center text-sm text-muted-foreground">{t.none}</li>}
