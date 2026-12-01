@@ -69,7 +69,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>, fallback: number) {
 }
 
 /** The map itself, from villas already put together (siteVillas): exported for the page and for tests. */
-export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean }) {
+export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string> }) {
   const t = pickLanguage(language, text);
   const frames = useMemo(() => blockFrames(villas), [villas]);
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
@@ -157,7 +157,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           const across = villa.points.map(p => p.y * Math.cos(angle) - p.x * Math.sin(angle));
           const numberSize = Math.min((Math.max(...along) - Math.min(...along)) * 1.3 / villa.number.length, (Math.max(...across) - Math.min(...across)) * 0.7, 16 / pixelsPerUnit);
           const rotation = ((angle * 180 / Math.PI + 270) % 180) - 90;
-          return <g key={villa.polygonId} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
+          return <g key={villa.polygonId} opacity={matchingIds && !matchingIds.has(villa.polygonId) ? 0.24 : 1} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
             <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={badges ? modelColors.get(villa.model ?? '') ?? '#e1e5e9' : fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "#596979"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
             <text transform={`rotate(${rotation} ${centre.x} ${centre.y})`} direction="ltr" x={centre.x} y={centre.y + numberSize * 0.36} fontSize={numberSize} textAnchor="middle" fill={badges ? '#102536' : inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>
@@ -189,7 +189,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
 /** The page's map: the newest plan version's saved drawing, its linked villas and their progress. Shows nothing while there is no linked villa. */
 export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = true }: { tenantId: string; projectId: string; initialModelColors?: boolean }) {
   const { language } = useLanguage();
-  const [filters, setFilters] = useState({ activity: "", model: "", block: "", schedule: "", status: "" });
+  const [filters, setFilters] = useState({ activity: "", model: "", block: "", schedule: "", status: "", completion: "" });
   const plans = trpc.masterPlans.list.useQuery({ tenantId, projectId });
   const versionId = latestVersionId(plans.data);
   const scope = { tenantId, projectId, masterPlanVersionId: versionId ?? "00000000-0000-4000-8000-000000000000" };
@@ -206,7 +206,8 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const rows = new Map((progress.data?.units ?? []).map(row => [row.unitNumber, row]));
   const visible = villas.filter(villa => {
     const row = rows.get(unitNumberOf(villa.number) ?? -1);
-    return (!filters.model || villa.model === filters.model)
+    const completion = villa.percent == null ? "unknown" : villa.percent === 0 ? "zero" : villa.percent === 100 ? "done" : villa.percent < 50 ? "early" : "advanced";
+    return (!filters.completion || completion === filters.completion) && (!filters.model || villa.model === filters.model)
       && (!filters.block || villa.block === filters.block)
       && (!filters.activity || (row?.status != null && (!filters.status || row.status === filters.status)))
       && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
@@ -224,12 +225,14 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       {field("activity", label("بند الأعمال","Work item","سرگرمی"), (progress.data?.activities ?? []).map(a => [a.code, a.code + " · " + a.name]))}
       {filters.activity && field("status",label("حالة البند","Item status","سرگرمی کی حالت"),[
         ["NOT_STARTED",label("لم يبدأ","Not started","شروع نہیں ہوا")],["IN_PROGRESS",label("قيد التنفيذ","In progress","جاری")],["UNDER_REVIEW",label("قيد المراجعة","Under review","زیر جائزہ")],["COMPLETE",label("مكتمل","Complete","مکمل")]])}
+      {field("completion", label("نسبة إنجاز الفيلا","Villa completion","ولا کی پیش رفت"), [
+        ["zero","0%"],["early","0% < x < 50%"],["advanced","50% ≤ x < 100%"],["done","100%"],["unknown",label("بلا بيانات","No data","ڈیٹا دستیاب نہیں")]])}
       {field("schedule", label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), [
         ["late",label("متأخرة","Behind","تاخیر")],["on",label("على الخطة أو متقدمة","On track or ahead","منصوبے کے مطابق یا آگے")],["unknown",label("بلا مقارنة","No comparison","موازنہ دستیاب نہیں")]])}
-      <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
+      <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:"",completion:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
     </div>
-    {visible.length ? <MasterPlanSiteMapView initialModelColors={initialModelColors} villas={visible} language={language} /> :
-      <p role="status">{label("لا توجد فلل مطابقة","No matching villas","کوئی مماثل ولا نہیں")}</p>}
+    <p role="status">{label("الفلل المطابقة","Matching villas","مماثل ولاز")} <bdi>{visible.length} / {villas.length}</bdi></p>
+    <MasterPlanSiteMapView initialModelColors={initialModelColors} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} />
   </div>;
 }
 
