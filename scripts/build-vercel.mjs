@@ -63,6 +63,8 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
   routes: [
     // The page and its files come from the CDN, not from Express, so the security headers (CSP, HSTS, ...) are attached here to every response.
     { src: "/(.*)", headers: responseSecurityHeaders(true), continue: true },
+    // Vite fingerprints these build assets, so repeat visits can reuse them locally.
+    { src: "/assets/([^/]+-[A-Za-z0-9_-]{8}\\.(?:js|css))$", dest: "/assets/$1", check: true, headers: { "Cache-Control": "public, max-age=31536000, immutable" } },
     { src: "/api/(.*)", dest: "/api" },
     { src: "/healthz", dest: "/api" },
     { handle: "filesystem" },
