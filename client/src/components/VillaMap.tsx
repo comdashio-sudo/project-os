@@ -39,7 +39,27 @@ export function VillaMap({ shapes: rawShapes, yUp, villas, models, chosen, onCho
   const svgRef = React.useRef<SVGSVGElement | null>(null);
   const size = bounds ? Math.max(bounds.width, bounds.height) : 1;
   // the points as SVG text and the centre, once per drawing (not on every tap)
-  const drawn = React.useMemo(() => shapes.map(shape => ({ villa: shape.villa, points: shape.points.map(point => `${point.x},${point.y}`).join(" "), centre: centreOf(shape.points), labelSize: (() => { const box = boundsOf(shape.points); return box ? Math.min(box.height * 0.6, box.width * 1.4 / Math.max(1,shape.villa.length)) : 0; })() })), [shapes]);
+  const [showBlocks, setShowBlocks] = React.useState(false);
+  const [modelMode, setModelMode] = React.useState(true);
+  const modelNames = React.useMemo(() => [...new Set(villas.map(v => v.model).filter(Boolean))].sort(), [villas]);
+  const colors = React.useMemo(() => new Map(modelNames.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${index * 137.508 % 360} 50% 74%)`])), [modelNames]);
+  const drawn = React.useMemo(() => shapes.map(shape => {
+          let angle = 0, longest = 0;
+          shape.points.forEach((point, i) => {
+            const next = shape.points[(i + 1) % shape.points.length];
+            const dx = next.x - point.x, dy = next.y - point.y;
+            if (dx * dx + dy * dy > longest) {
+              longest = dx * dx + dy * dy;
+              angle = Math.atan2(dy, dx);
+            }
+          });
+          const along = shape.points.map(p => p.x * Math.cos(angle) + p.y * Math.sin(angle));
+          const across = shape.points.map(p => p.y * Math.cos(angle) - p.x * Math.sin(angle));
+          const numberSize = Math.min((Math.max(...along) - Math.min(...along)) * 1.3 / Math.max(1, shape.villa.length), (Math.max(...across) - Math.min(...across)) * 0.7);
+          const rotation = ((angle * 180 / Math.PI + 270) % 180) - 90;
+
+    return {villa: shape.villa, points: shape.points.map(p => `${p.x},${p.y}`).join(" "), centre: centreOf(shape.points), labelSize: numberSize, rotation};
+  }), [shapes]);
 
   const choose = (list: string[]) => onChosen(toggleVillas(chosen, list.filter(applies)));
   const focusPhase = (value: string) => {
@@ -74,6 +94,10 @@ export function VillaMap({ shapes: rawShapes, yUp, villas, models, chosen, onCho
         <Button type="button" variant={area ? "primary" : "secondary"} size="sm" aria-pressed={area} data-map-area onClick={() => setArea(value => !value)}>{t.area}</Button>
         {phases.length > 0 && <div className="min-w-32 flex-1 sm:flex-none"><Select aria-label={t.phase} value={phase} onValueChange={focusPhase} options={[{ value: ALL, label: t.all }, ...phases.map(code => ({ value: code, label: code }))]} /></div>}
       </div>
+      <div className="flex flex-wrap gap-4 text-sm">
+        <label><input type="checkbox" checked={modelMode} onChange={e => setModelMode(e.target.checked)} /> {pickLanguage(language,{ar:"تلوين الفلل حسب النوع",en:"Villa type colours",ur:"ولا کی قسم کے رنگ"})}</label>
+        <label><input type="checkbox" checked={showBlocks} onChange={e => setShowBlocks(e.target.checked)} /> {pickLanguage(language,{ar:"إظهار أسماء البلوكات",en:"Show block names",ur:"بلاک کے نام دکھائیں"})}</label>
+      </div>
       {area && <p className="text-xs text-muted-foreground">{t.areaOn}</p>}
       <PanZoomControls pan={pan} labels={{ zoomIn: t.zoomIn, zoomOut: t.zoomOut, reset: t.reset }} />
       {/* the box takes the plan's own proportions (a wide plan is not lost in a tall box), between 14rem and 36rem high */}
@@ -81,16 +105,17 @@ export function VillaMap({ shapes: rawShapes, yUp, villas, models, chosen, onCho
         className="max-h-[36rem] min-h-56 w-full rounded-[var(--radius)] border border-border bg-muted/30" data-aspect={`${Math.round(bounds.width)}/${Math.round(bounds.height)}`}>
         {/* one delegated click for all the villas, and each villa drawn by a memoised shape: a tap redraws the villa it changed, not the 1,300 others */}
         <g onClick={event => { const villa = (event.target as Element).closest("[data-map-villa]")?.getAttribute("data-map-villa"); if (villa && applies(villa) && !area) onChosen(toggleVillas(chosen, [villa])); }}>
-          {drawn.map(shape => <VillaShapeView key={shape.villa} villa={shape.villa} points={shape.points} centre={shape.centre} fill={FILL[byVilla.get(shape.villa)?.status ?? "NOT_STARTED"] ?? FILL.NOT_STARTED} ok={applies(shape.villa)} chosen={chosenSet.has(shape.villa)} label={`${t.villa} ${shape.villa}`} markSize={shape.labelSize} />)}
+          {drawn.map(shape => <VillaShapeView key={shape.villa} villa={shape.villa} points={shape.points} centre={shape.centre} fill={FILL[byVilla.get(shape.villa)?.status ?? "NOT_STARTED"] ?? FILL.NOT_STARTED} ok={applies(shape.villa)} chosen={chosenSet.has(shape.villa)} label={`${t.villa} ${shape.villa}`} rotation={shape.rotation} modelColor={modelMode ? colors.get(byVilla.get(shape.villa)?.model ?? "") ?? "#e1e5e9" : undefined} markSize={shape.labelSize} />)}
         </g>
-        {blocks.map(block => (
-          <text key={block.key} x={block.at.x} y={block.at.y} textAnchor="middle" dominantBaseline="central" fontSize={size / 60} role="button" aria-label={block.key} data-map-block={block.key}
+        {showBlocks && blocks.map(block => (
+          <text key={block.key} x={block.at.x} y={block.at.y} textAnchor="middle" dominantBaseline="central" fontSize={size / 145} role="button" aria-label={block.key} data-map-block={block.key}
             onClick={() => { if (!area) choose(block.villas); }} className="cursor-pointer fill-foreground font-semibold" paintOrder="stroke" stroke="var(--card)" strokeWidth={size / 400}>{block.key}</text>
         ))}
         {drag && (() => { const x = Math.min(drag.from.x, drag.to.x); const y = Math.min(drag.from.y, drag.to.y); return <rect x={x} y={y} width={Math.abs(drag.to.x - drag.from.x)} height={Math.abs(drag.to.y - drag.from.y)} vectorEffect="non-scaling-stroke" className="pointer-events-none fill-primary/10 stroke-primary" strokeDasharray="4 3" />; })()}
       </svg>
+      {modelMode && <ul className="flex flex-wrap gap-3 text-xs">{modelNames.map(name => <li key={name} className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded-sm border" style={{background:colors.get(name)}} /><bdi>{name}</bdi></li>)}</ul>}
       <ul className="flex flex-wrap gap-3 text-xs text-muted-foreground" aria-label={t.map}>
-        {(["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"] as const).map(status => <li key={status} className="flex items-center gap-1"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" className={FILL[status]} /></svg>{t.key[status]}</li>)}
+        {!modelMode && (["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"] as const).map(status => <li key={status} className="flex items-center gap-1"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="2" className={FILL[status]} /></svg>{t.key[status]}</li>)}
         <li className="flex items-center gap-1"><svg width="12" height="12" aria-hidden="true"><rect x="0.5" y="0.5" width="11" height="11" rx="2" strokeDasharray="3 2" className={NOT_APPLICABLE} /></svg>{t.key.none}</li>
       </ul>
     </div>
@@ -98,11 +123,11 @@ export function VillaMap({ shapes: rawShapes, yUp, villas, models, chosen, onCho
 }
 
 /** One villa on the map; redrawn only when its own colour, applicability or choice changes. */
-const VillaShapeView = React.memo(function VillaShapeView({ villa, points, centre, fill, ok, chosen, label, markSize }: { villa: string; points: string; centre: Point; fill: string; ok: boolean; chosen: boolean; label: string; markSize: number }) {
+const VillaShapeView = React.memo(function VillaShapeView({ villa, points, centre, fill, ok, chosen, label, markSize, rotation, modelColor }: { villa: string; points: string; centre: Point; fill: string; ok: boolean; chosen: boolean; label: string; markSize: number; rotation: number; modelColor?: string }) {
   return (
     <g data-map-villa={villa} data-chosen={chosen || undefined} aria-label={label} role="button" aria-pressed={chosen} aria-disabled={!ok || undefined} className={cn(ok ? "cursor-pointer" : "cursor-not-allowed")}>
-      <polygon points={points} vectorEffect="non-scaling-stroke" className={cn(ok ? fill : NOT_APPLICABLE, chosen ? "stroke-primary" : ok ? "stroke-border" : "")} strokeWidth={chosen ? 3 : 1} strokeDasharray={ok ? undefined : "3 2"} />
-      <text direction="ltr" x={centre.x} y={centre.y} textAnchor="middle" dominantBaseline="central" fontSize={markSize} className="pointer-events-none fill-foreground font-semibold" paintOrder="stroke" stroke="var(--card)" strokeWidth={markSize * 0.10}>{villa}</text>
+      <polygon style={{fill: ok ? modelColor : undefined, stroke: chosen ? "var(--primary)" : "#596979"}} points={points} vectorEffect="non-scaling-stroke" className={cn(ok ? fill : NOT_APPLICABLE, chosen ? "stroke-primary" : ok ? "stroke-border" : "")} strokeWidth={chosen ? 2.5 : 0.55} strokeDasharray={ok ? undefined : "3 2"} />
+      <text transform={`rotate(${rotation} ${centre.x} ${centre.y})`} direction="ltr" x={centre.x} y={centre.y} textAnchor="middle" dominantBaseline="central" fontSize={markSize} className="pointer-events-none fill-foreground font-semibold" paintOrder="stroke" stroke="var(--card)" strokeWidth={markSize * 0.10}>{villa}</text>
     </g>
   );
 });
