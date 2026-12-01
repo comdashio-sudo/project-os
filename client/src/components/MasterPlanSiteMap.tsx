@@ -111,11 +111,11 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
     pan.focus(villa.box);
   };
 
-  return <section className={clean ? "fixed inset-0 z-[60] space-y-3 overflow-auto bg-card p-3 md:p-6" : "min-w-0 space-y-3 shadow-sm rounded-[18px] border border-border bg-card p-3 md:p-4"} data-site-map {...(clean ? { "data-site-map-clean": "", role: "dialog", "aria-modal": true } : {})} aria-label={t.map}>
+  return <section className={clean ? "fixed inset-0 z-[60] space-y-3 overflow-auto bg-card p-3 md:p-6" : "min-w-0 space-y-3 bg-card p-3 sm:p-5"} data-site-map {...(clean ? { "data-site-map-clean": "", role: "dialog", "aria-modal": true } : {})} aria-label={t.map}>
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <h4 className="text-base font-semibold">{t.title}</h4>
-        <p className="text-xs text-muted-foreground">{t.hint}</p>
+        
       </div>
       <div className="flex shrink-0 flex-wrap gap-2" data-print-hide>
         <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => { if (svg.current) void exportDrawingPng(svg.current, `progress-map-${new Date().toISOString().slice(0, 10)}.png`); }} data-site-map-png>
@@ -225,15 +225,24 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
     [label("متأخرة عن الخطة", "Behind plan", "منصوبے سے پیچھے"), summary.late ?? "—"],
     [label("فلل مكتملة", "Completed villas", "مکمل ولاز"), summary.counts.complete],
   ];
-  return <div className="mt-6 space-y-3">
-    <header className="rounded-2xl bg-gradient-to-l from-slate-900 via-slate-800 to-teal-900 p-5 text-white shadow-sm">
-      <h3 className="mb-4 text-xl font-semibold">{label("متابعة تنفيذ الفلل", "Villa delivery overview", "ولاز کی پیش رفت")}</h3>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-live="polite">{metrics.map(([name,value]) =>
-        <div key={name} className="border-s border-white/25 ps-3"><dt className="text-xs text-slate-200">{name}</dt><dd className="mt-1 text-xl font-semibold tabular-nums"><bdi>{value}</bdi></dd></div>)}</dl>
+  const activeFilters = Object.values(filters).filter(Boolean).length;
+  const quickViews = [
+    { title: label("كل الحالات","All statuses","تمام حالتیں"), schedule: "", completion: "" },
+    { title: label("متأخرة","Behind plan","تاخیر"), schedule: "late", completion: "" },
+    { title: label("مكتملة","Completed","مکمل"), schedule: "", completion: "done" },
+  ];
+  return <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-6">
+      <h3 className="text-lg font-bold tracking-tight">{label("متابعة تنفيذ الفلل","Villa delivery overview","ولاز کی پیش رفت")}</h3>
+      <div className="flex gap-1 rounded-xl bg-muted p-1">{quickViews.map(view => {
+        const selected = filters.schedule === view.schedule && filters.completion === view.completion;
+        return <button type="button" key={view.title} aria-pressed={selected} onClick={() => setFilters({...filters,schedule:view.schedule,completion:view.completion})}
+          className={`min-h-9 rounded-lg px-3 text-sm font-medium ${selected ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card"}`}>{view.title}</button>;
+      })}</div>
     </header>
-    <div className="grid items-start gap-3 lg:grid-cols-[13rem_minmax(0,1fr)]">
-    <aside className="grid min-w-0 grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm lg:grid-cols-1">
-      <h4 className="col-span-full border-b border-border pb-3 font-semibold">{label("فلاتر الخريطة","Map filters","نقشے کے فلٹر")}</h4>
+    <details className="border-b border-border bg-muted/30">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold sm:px-6">{label("تصفية المخطط","Filter plan","نقشے کے فلٹر")}{activeFilters > 0 && <bdi className="ms-2 rounded-full bg-primary px-2 text-primary-foreground">{activeFilters}</bdi>}</summary>
+      <div className="grid grid-cols-2 items-end gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-6">
       {field("model", label("نوع الفيلا","Villa model","ولا ماڈل"), options(villas.map(v => v.model)))}
       {field("block", label("البلوك","Block","بلاک"), options(villas.map(v => v.block)))}
       {field("activity", label("بند الأعمال","Work item","سرگرمی"), (progress.data?.activities ?? []).map(a => [a.code, a.code + " · " + a.name]))}
@@ -244,9 +253,12 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       {field("schedule", label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), [
         ["late",label("متأخرة","Behind","تاخیر")],["on",label("على الخطة أو متقدمة","On track or ahead","منصوبے کے مطابق یا آگے")],["unknown",label("بلا مقارنة","No comparison","موازنہ دستیاب نہیں")]])}
       <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:"",completion:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
-    </aside>
+      </div>
+    </details>
     <MasterPlanSiteMapView initialModelColors={initialModelColors} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} />
-    </div>
+    <dl className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4" aria-live="polite">{metrics.map(([name,value]) =>
+      <div key={name} className="bg-card px-4 py-3 sm:px-6"><dt className="text-xs text-muted-foreground">{name}</dt>
+        <dd className="mt-1 text-xl font-semibold tabular-nums"><bdi>{value}</bdi></dd></div>)}</dl>
   </div>;
 }
 
