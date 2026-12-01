@@ -16,32 +16,6 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { localizedHealthException, parseStoredHealthExceptions, parseStoredHealthSources } from "@/lib/healthPresentation";
 import { trpc } from "@/lib/trpc";
-import { ProjectDesign as ProjectDesignContent } from "./ProjectDesign";
-import { ProjectTenders as ProjectTendersContent } from "./ProjectTenders";
-import { ProjectContracts as ProjectContractsContent } from "./ProjectContracts";
-import { ProjectDocuments as ProjectDocumentsContent } from "./ProjectDocuments";
-import { ProjectRfis as ProjectRfisContent } from "./ProjectRfis";
-import { ProjectNcrs as ProjectNcrsContent } from "./ProjectNcrs";
-import { ProjectHse as ProjectHseContent } from "./ProjectHse";
-import { ProjectFieldReports as ProjectFieldReportsContent } from "./ProjectFieldReports";
-import { ProjectQualityInspections as ProjectQualityInspectionsContent } from "./ProjectQualityInspections";
-import { ProjectPurchaseOrders as ProjectPurchaseOrdersContent } from "./ProjectPurchaseOrders";
-import { ProjectGoodsReceipts as ProjectGoodsReceiptsContent } from "./ProjectGoodsReceipts";
-import { ProjectProcurement as ProjectProcurementContent } from "./ProjectProcurement";
-import { ProjectChanges as ProjectChangesContent } from "./ProjectChanges";
-import { ProjectNotifications as ProjectNotificationsContent } from "./ProjectNotifications";
-import { ProjectResources as ProjectResourcesContent } from "./ProjectResources";
-import { ProjectWorkforce as ProjectWorkforceContent } from "./ProjectWorkforce";
-import { ProjectMaterials as ProjectMaterialsContent } from "./ProjectMaterials";
-import { ProjectWarehouses as ProjectWarehousesContent } from "./ProjectWarehouses";
-import { ProjectClaims as ProjectClaimsContent } from "./ProjectClaims";
-import { ProjectAdvisor as ProjectAdvisorContent } from "./ProjectAdvisor";
-import { ProjectImports as ProjectImportsContent } from "./ProjectImports";
-import { ProjectOperationalImports as ProjectOperationalImportsContent } from "./ProjectOperationalImports";
-import { ProjectReferenceLists as ProjectReferenceListsContent } from "./ProjectReferenceLists";
-import { ProjectDataExport as ProjectDataExportContent } from "./ProjectDataExport";
-import { ProjectMasterPlan as ProjectMasterPlanContent } from "./ProjectMasterPlan";
-import { MasterPlanDrawing as MasterPlanDrawingContent } from "@/components/MasterPlanDrawing";
 import { MasterPlanSiteMap as MasterPlanSiteMapContent } from "@/components/MasterPlanSiteMap";
 import { PlanningControlCenter } from "@/components/PlanningControlCenter";
 import { VillaPlannedCurve } from "@/components/VillaPlannedCurve";
@@ -67,10 +41,37 @@ import { GridEditor, gridNumber } from "@/components/GridEditor";
 const today = new Date().toISOString().slice(0, 10);
 const emptyPlanningQuery = { data: undefined, isLoading: false, error: null, refetch: async () => undefined };
 
+const ProjectDesignContent = React.lazy(() => import("./ProjectDesign").then(module => ({ default: module.ProjectDesign })));
+const ProjectTendersContent = React.lazy(() => import("./ProjectTenders").then(module => ({ default: module.ProjectTenders })));
+const ProjectContractsContent = React.lazy(() => import("./ProjectContracts").then(module => ({ default: module.ProjectContracts })));
+const ProjectDocumentsContent = React.lazy(() => import("./ProjectDocuments").then(module => ({ default: module.ProjectDocuments })));
+const ProjectRfisContent = React.lazy(() => import("./ProjectRfis").then(module => ({ default: module.ProjectRfis })));
+const ProjectNcrsContent = React.lazy(() => import("./ProjectNcrs").then(module => ({ default: module.ProjectNcrs })));
+const ProjectHseContent = React.lazy(() => import("./ProjectHse").then(module => ({ default: module.ProjectHse })));
+const ProjectFieldReportsContent = React.lazy(() => import("./ProjectFieldReports").then(module => ({ default: module.ProjectFieldReports })));
+const ProjectQualityInspectionsContent = React.lazy(() => import("./ProjectQualityInspections").then(module => ({ default: module.ProjectQualityInspections })));
+const ProjectPurchaseOrdersContent = React.lazy(() => import("./ProjectPurchaseOrders").then(module => ({ default: module.ProjectPurchaseOrders })));
+const ProjectGoodsReceiptsContent = React.lazy(() => import("./ProjectGoodsReceipts").then(module => ({ default: module.ProjectGoodsReceipts })));
+const ProjectProcurementContent = React.lazy(() => import("./ProjectProcurement").then(module => ({ default: module.ProjectProcurement })));
+const ProjectChangesContent = React.lazy(() => import("./ProjectChanges").then(module => ({ default: module.ProjectChanges })));
+const ProjectNotificationsContent = React.lazy(() => import("./ProjectNotifications").then(module => ({ default: module.ProjectNotifications })));
+const ProjectResourcesContent = React.lazy(() => import("./ProjectResources").then(module => ({ default: module.ProjectResources })));
+const ProjectWorkforceContent = React.lazy(() => import("./ProjectWorkforce").then(module => ({ default: module.ProjectWorkforce })));
+const ProjectMaterialsContent = React.lazy(() => import("./ProjectMaterials").then(module => ({ default: module.ProjectMaterials })));
+const ProjectWarehousesContent = React.lazy(() => import("./ProjectWarehouses").then(module => ({ default: module.ProjectWarehouses })));
+const ProjectClaimsContent = React.lazy(() => import("./ProjectClaims").then(module => ({ default: module.ProjectClaims })));
+const ProjectAdvisorContent = React.lazy(() => import("./ProjectAdvisor").then(module => ({ default: module.ProjectAdvisor })));
+const ProjectImportsContent = React.lazy(() => import("./ProjectImports").then(module => ({ default: module.ProjectImports })));
+const ProjectOperationalImportsContent = React.lazy(() => import("./ProjectOperationalImports").then(module => ({ default: module.ProjectOperationalImports })));
+const ProjectReferenceListsContent = React.lazy(() => import("./ProjectReferenceLists").then(module => ({ default: module.ProjectReferenceLists })));
+const ProjectDataExportContent = React.lazy(() => import("./ProjectDataExport").then(module => ({ default: module.ProjectDataExport })));
+const ProjectMasterPlanContent = React.lazy(() => import("./ProjectMasterPlan").then(module => ({ default: module.ProjectMasterPlan })));
+const MasterPlanDrawingContent = React.lazy(() => import("@/components/MasterPlanDrawing").then(module => ({ default: module.MasterPlanDrawing })));
+
 function withProjectSectionBoundary<P extends object>(Component: React.ComponentType<P>, titles: { ar: string; en: string; ur: string }) {
   return function ProjectSectionBoundary(props: P) {
     const { isArabic, language } = useLanguage();
-    return <SectionErrorBoundary title={pickLanguage(language, titles)} isArabic={isArabic}><Component {...props} /></SectionErrorBoundary>;
+    return <SectionErrorBoundary title={pickLanguage(language, titles)} isArabic={isArabic}><React.Suspense fallback={<div role="status" aria-label={pickLanguage(language, titles)} className="h-16 animate-pulse rounded-lg bg-muted" />}><Component {...props} /></React.Suspense></SectionErrorBoundary>;
   };
 }
 
@@ -499,7 +500,7 @@ function OperationsGroup({ id, level, title, children, defaultOpen = false, lazy
     // Q-64: the group is open and in view; its internal name stays out of the address (it read «planning#manager-assurance»). The page keeps the group open from its own state.
     if (id.startsWith("manager-") && typeof window !== "undefined") window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   }, [hash, id]);
-  return <details id={id} className="scroll-mt-32 rounded-[var(--radius-lg)] border border-border bg-card shadow-sm" open={defaultOpen || linked} onToggle={event => { if ((event.currentTarget as HTMLDetailsElement).open) setOpened(true); }}><summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-foreground marker:content-none"><span>{title}</span><span className="text-xs font-medium text-primary">+</span></summary><div className="space-y-5 border-t border-border p-4 sm:p-5">{!lazy || opened || defaultOpen || linked ? children : null}</div></details>;
+  return <details id={id} className="scroll-mt-32 rounded-[var(--radius-lg)] border border-border bg-card shadow-sm" open={defaultOpen || linked} onToggle={event => { if ((event.currentTarget as HTMLDetailsElement).open) setOpened(true); }}><summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-foreground marker:content-none"><span>{title}</span><span className="text-xs font-medium text-primary">+</span></summary><div className="space-y-5 border-t border-border p-4 sm:p-5">{opened || defaultOpen || linked ? children : null}</div></details>;
 }
 
 /** Q-14: the project's stalled villas as a link with their count (stalled + long-stalled); a failed reading shows the link without a count. */
