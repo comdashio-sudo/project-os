@@ -367,7 +367,7 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
 
         {/* D-84: a grid item's minimum width is its content's, so a wide table inside a section (even inside its own scroller) pushed the whole column past a phone's width; min-w-0 lets the scroller scroll */}
         {/* Q-59 (2): the board is a summary — what needs attention today and a card for each level, each its own page; the levels' groups live there */}
-        {!focus ? <><BoardLevelCards tenantId={tenantId} projectId={projectId} titles={focusTitles} /></> :
+        {!focus ? <><div id="villa-progress-map" className="scroll-mt-24"><MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} /></div><BoardLevelCards tenantId={tenantId} projectId={projectId} titles={focusTitles} /></> :
         <div className="grid gap-6 [&>*]:min-w-0">
           <SectionErrorBoundary title={pickLanguage(language, { ar: "تحديث التخطيط والتكلفة", en: "Schedule & cost updates", ur: "شیڈول اور لاگت کی تازہ کاری" })} isArabic={isArabic}>
           <LevelSection id="planning" title={level.planning}>
