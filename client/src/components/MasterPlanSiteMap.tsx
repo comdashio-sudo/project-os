@@ -7,6 +7,7 @@ import { Download, Maximize2, Printer, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
+import { unitNumberOf } from "@/lib/masterPlanColouring";
 import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
@@ -188,12 +189,13 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
 /** The page's map: the newest plan version's saved drawing, its linked villas and their progress. Shows nothing while there is no linked villa. */
 export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = true }: { tenantId: string; projectId: string; initialModelColors?: boolean }) {
   const { language } = useLanguage();
+  const [filters, setFilters] = useState({ activity: "", model: "", block: "", schedule: "", status: "" });
   const plans = trpc.masterPlans.list.useQuery({ tenantId, projectId });
   const versionId = latestVersionId(plans.data);
   const scope = { tenantId, projectId, masterPlanVersionId: versionId ?? "00000000-0000-4000-8000-000000000000" };
   const units = trpc.masterPlans.drawingUnits.useQuery(scope, { enabled: versionId !== null });
   const layout = trpc.masterPlans.drawingLayout.useQuery(scope, { enabled: versionId !== null });
-  const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId }, { enabled: versionId !== null && units.data?.source === "pmc" });
+  const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId, activityCode: filters.activity || undefined }, { enabled: versionId !== null && units.data?.source === "pmc" });
   // Q-76 batch 3: each villa against its own plan today (the progress board's rule), for «late»
   const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: versionId !== null && units.data?.source === "pmc" });
   const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: progress.data?.units ?? [], plan: board.data?.units }), [layout.data, units.data, progress.data, board.data]);
@@ -201,6 +203,33 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const failed = plans.error ?? units.error ?? layout.error ?? progress.error ?? board.error;
   if (failed) return <SectionMessage title={pickLanguage(language, text).title} isArabic={language !== "en"} language={language} kind="error" error={failed} onRetry={() => { void plans.refetch(); void units.refetch(); void layout.refetch(); void progress.refetch(); void board.refetch(); }} />;
   if (!villas.length) return null;
-  return <MasterPlanSiteMapView initialModelColors={initialModelColors} villas={villas} language={language} />;
+  const rows = new Map((progress.data?.units ?? []).map(row => [row.unitNumber, row]));
+  const visible = villas.filter(villa => {
+    const row = rows.get(unitNumberOf(villa.number) ?? -1);
+    return (!filters.model || villa.model === filters.model)
+      && (!filters.block || villa.block === filters.block)
+      && (!filters.activity || (row?.status != null && (!filters.status || row.status === filters.status)))
+      && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
+  });
+  const label = (ar: string, en: string, ur: string) => pickLanguage(language, { ar, en, ur });
+  const options = (values: Array<string | null>) => [...new Set(values.filter((v): v is string => !!v))].sort().map(v => [v,v]);
+  const field = (key: keyof typeof filters, title: string, choices: string[][]) => <label className="grid gap-1 text-sm">{title}
+    <select className="min-h-11 rounded-lg border border-border bg-card px-2" value={filters[key]} onChange={event => setFilters({...filters, ...(key === "activity" ? {status: ""} : {}), [key]: event.target.value})}>
+      <option value="">{label("الكل","All","تمام")}</option>{choices.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+    </select></label>;
+  return <div className="mt-5 space-y-3">
+    <div className="flex flex-wrap items-end gap-3">
+      {field("model", label("نوع الفيلا","Villa model","ولا ماڈل"), options(villas.map(v => v.model)))}
+      {field("block", label("البلوك","Block","بلاک"), options(villas.map(v => v.block)))}
+      {field("activity", label("بند الأعمال","Work item","سرگرمی"), (progress.data?.activities ?? []).map(a => [a.code, a.code + " · " + a.name]))}
+      {filters.activity && field("status",label("حالة البند","Item status","سرگرمی کی حالت"),[
+        ["NOT_STARTED",label("لم يبدأ","Not started","شروع نہیں ہوا")],["IN_PROGRESS",label("قيد التنفيذ","In progress","جاری")],["UNDER_REVIEW",label("قيد المراجعة","Under review","زیر جائزہ")],["COMPLETE",label("مكتمل","Complete","مکمل")]])}
+      {field("schedule", label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), [
+        ["late",label("متأخرة","Behind","تاخیر")],["on",label("على الخطة أو متقدمة","On track or ahead","منصوبے کے مطابق یا آگے")],["unknown",label("بلا مقارنة","No comparison","موازنہ دستیاب نہیں")]])}
+      <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
+    </div>
+    {visible.length ? <MasterPlanSiteMapView initialModelColors={initialModelColors} villas={visible} language={language} /> :
+      <p role="status">{label("لا توجد فلل مطابقة","No matching villas","کوئی مماثل ولا نہیں")}</p>}
+  </div>;
 }
 
