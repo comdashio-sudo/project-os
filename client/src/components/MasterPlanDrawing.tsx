@@ -65,7 +65,7 @@ const text = {
     intro: "ارفع الرسم: صورة PNG أو JPG، أو PDF، أو DXF. كبّر وحرّك بالإصبعين أو بالأزرار. تُربط الأشكال بالوحدات تلقائيًا، ويجب أن تؤكد كل ربط قبل أن يُحسب.",
     upload: "اختيار ملف الرسم",
     noUnits: "لا توجد فلل لهذا المشروع بعد. استورد «قائمة الفلل» من صفحة الاستيراد، فتظهر هنا للربط بالرسم.",
-    noPlan: "لا توجد خطة رئيسية لهذا المشروع بعد. أنشئ الخطة من «الخطة الرئيسية» أعلاه ثم احفظ الرسم فيها.",
+    noPlan: "لا توجد خطة رئيسية لهذا المشروع بعد. أدخل الرمز والعنوان في قسم «الخطة الرئيسية» واضغط «إنشاء الخطة الرئيسية». ثم عُد إلى «اختيار ملف الرسم» لقراءة الوحدات وحفظ الرسم.",
     summary: (c: { confirmed: number; proposed: number; unlinked: number; unitsRemaining: number; unitsTotal: number }) =>
       `مؤكَّد: ${c.confirmed} · مقترح: ${c.proposed} · غير مربوط: ${c.unlinked} · وحدات متبقية: ${c.unitsRemaining} من ${c.unitsTotal}`,
     shapes: "الأشكال",
@@ -124,7 +124,7 @@ const text = {
     intro: "Upload the drawing: a PNG or JPG image, a PDF, or a DXF. Zoom and move with two fingers or the buttons. Shapes are matched to units automatically, and each link must be confirmed before it counts.",
     upload: "Choose a drawing file",
     noUnits: "This project has no villas yet. Import the \u201cvilla list\u201d from the import page and they appear here to link to the drawing.",
-    noPlan: "This project has no master plan yet. Create it under \u201cMaster plan\u201d above, then save the drawing into it.",
+    noPlan: "This project has no master plan yet. Create it under \u201cMaster plan\u201d using its code and title, then return to the drawing picker to read units and save the drawing.",
     summary: (c: { confirmed: number; proposed: number; unlinked: number; unitsRemaining: number; unitsTotal: number }) =>
       `Confirmed: ${c.confirmed} · Proposed: ${c.proposed} · Unlinked: ${c.unlinked} · Units remaining: ${c.unitsRemaining} of ${c.unitsTotal}`,
     shapes: "Shapes",
@@ -183,7 +183,7 @@ const text = {
     intro: "DXF ڈرائنگ اپ لوڈ کریں۔ شکلیں خودکار طور پر یونٹوں سے ملائی جاتی ہیں، اور ہر جوڑ کو شمار ہونے سے پہلے تصدیق کرنا ہوگا۔",
     upload: "ڈرائنگ کی فائل منتخب کریں",
     noUnits: "اس منصوبے میں ابھی کوئی ولا نہیں۔ امپورٹ صفحے سے «ولاز کی فہرست» امپورٹ کریں، پھر وہ ڈرائنگ سے جوڑنے کے لیے یہاں نظر آئیں گی۔",
-    noPlan: "اس منصوبے کا ابھی کوئی ماسٹر پلان نہیں۔ اوپر «ماسٹر پلان» سے بنائیں، پھر ڈرائنگ اس میں محفوظ کریں۔",
+    noPlan: "اس منصوبے کا ابھی کوئی ماسٹر پلان نہیں۔ «ماسٹر پلان» سے بنائیں، پھر ڈرائنگ اس میں محفوظ کریں۔",
     summary: (c: { confirmed: number; proposed: number; unlinked: number; unitsRemaining: number; unitsTotal: number }) =>
       `تصدیق شدہ: ${c.confirmed} · تجویز شدہ: ${c.proposed} · غیر جڑا ہوا: ${c.unlinked} · باقی یونٹ: ${c.unitsRemaining} از ${c.unitsTotal}`,
     shapes: "شکلیں",
