@@ -179,7 +179,7 @@ export function AppShell(props: Props) {
             </button>
           </div>
         </aside>
-        <main className={cn("min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7 print:p-0", props.bottomBar?.items.length && "pb-24 md:pb-7")}><div className="mx-auto flex max-w-5xl flex-col gap-5 print:max-w-none [&>*]:min-w-0">
+        <main className={cn("min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7 print:p-0", props.bottomBar?.items.length && "pb-24 md:pb-7")}><div className="mx-auto flex w-full max-w-5xl flex-col gap-5 lg:has-[#villa-progress-map]:max-w-none print:max-w-none [&>*]:min-w-0">
           {props.printHeader}
           <div className="flex flex-wrap items-center justify-between gap-3 print:hidden" data-page-toolbar-row><Breadcrumbs items={props.breadcrumbs} onNavigate={href => props.onNavigate?.({ id: href, label: href, icon: MenuIcon, href })} />{props.actions}</div>
           <div data-page-content className="flex min-w-0 flex-col gap-5 [&>*]:min-w-0">{props.children}</div>
