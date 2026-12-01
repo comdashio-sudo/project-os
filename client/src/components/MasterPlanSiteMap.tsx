@@ -75,6 +75,28 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
   const totals = useMemo(() => siteTotals(villas), [villas]);
   const size = useMemo(() => villaSize(villas), [villas]);
+  const plotted = useMemo(() => villas.map(villa => {
+          const centre = centreOf(villa);
+          let angle = 0, longest = 0;
+          villa.points.forEach((point, i) => {
+            const next = villa.points[(i + 1) % villa.points.length];
+            const dx = next.x - point.x, dy = next.y - point.y;
+            if (dx * dx + dy * dy > longest) {
+              longest = dx * dx + dy * dy;
+              angle = Math.atan2(dy, dx);
+            }
+          });
+          const cos = Math.cos(angle), sin = Math.sin(angle);
+          let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+          for (const p of villa.points) {
+            const x = p.x * cos + p.y * sin, y = p.y * cos - p.x * sin;
+            left = Math.min(left, x); right = Math.max(right, x);
+            top = Math.min(top, y); bottom = Math.max(bottom, y);
+          }
+          const labelSize = Math.min((right-left)*1.3/Math.max(1,villa.number.length), (bottom-top)*0.7);
+          const rotation = ((angle * 180 / Math.PI + 270) % 180) - 90;
+          return {villa, centre, rotation, labelSize, points:villa.points.map(p => `${p.x},${p.y}`).join(" ")};
+  }), [villas]);
   const models = useMemo(() => [...new Set(villas.map(v => v.model).filter((m): m is string => !!m))].sort(), [villas]);
   const modelColors = useMemo(() => new Map(models.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${(index * 137.508) % 360} 50% 74%)`])), [models]);
   const box = useRef<HTMLDivElement>(null);
@@ -142,24 +164,11 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           <rect x={frame.box.x} y={frame.box.y} width={frame.box.width} height={frame.box.height} rx={size / 4} fill="none" stroke="var(--map-frame-line)" strokeWidth={size / 30} />
           <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="var(--map-frame-ink)" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
         </g>)}
-        {villas.map(villa => {
-          const centre = centreOf(villa);
-          let angle = 0, longest = 0;
-          villa.points.forEach((point, i) => {
-            const next = villa.points[(i + 1) % villa.points.length];
-            const dx = next.x - point.x, dy = next.y - point.y;
-            if (dx * dx + dy * dy > longest) {
-              longest = dx * dx + dy * dy;
-              angle = Math.atan2(dy, dx);
-            }
-          });
-          const along = villa.points.map(p => p.x * Math.cos(angle) + p.y * Math.sin(angle));
-          const across = villa.points.map(p => p.y * Math.cos(angle) - p.x * Math.sin(angle));
-          const numberSize = Math.min((Math.max(...along) - Math.min(...along)) * 1.3 / villa.number.length, (Math.max(...across) - Math.min(...across)) * 0.7, 16 / pixelsPerUnit);
-          const rotation = ((angle * 180 / Math.PI + 270) % 180) - 90;
+        {plotted.map(({villa, centre, rotation, labelSize, points}) => {
+          const numberSize = Math.min(labelSize,16 / pixelsPerUnit);
           return <g key={villa.polygonId} opacity={matchingIds && !matchingIds.has(villa.polygonId) ? 0.24 : 1} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
-            <polygon points={villa.points.map(point => `${point.x},${point.y}`).join(" ")} fill={badges ? modelColors.get(villa.model ?? '') ?? '#e1e5e9' : fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "#596979"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
+            <polygon points={points} fill={badges ? modelColors.get(villa.model ?? '') ?? '#e1e5e9' : fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "#596979"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
             <text transform={`rotate(${rotation} ${centre.x} ${centre.y})`} direction="ltr" x={centre.x} y={centre.y + numberSize * 0.36} fontSize={numberSize} textAnchor="middle" fill={badges ? '#102536' : inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>
           </g>;
         })}
@@ -189,7 +198,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
 /** The page's map: the newest plan version's saved drawing, its linked villas and their progress. Shows nothing while there is no linked villa. */
 export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = true }: { tenantId: string; projectId: string; initialModelColors?: boolean }) {
   const { language } = useLanguage();
-  const [filters, setFilters] = useState({ activity: "", model: "", block: "", schedule: "", status: "", completion: "" });
+  const [filters, setFilters] = useState({ activity: "", model: "", block: "", schedule: "", status: "", completion: "", phase: "" });
   const plans = trpc.masterPlans.list.useQuery({ tenantId, projectId });
   const versionId = latestVersionId(plans.data);
   const scope = { tenantId, projectId, masterPlanVersionId: versionId ?? "00000000-0000-4000-8000-000000000000" };
@@ -207,7 +216,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const visible = villas.filter(villa => {
     const row = rows.get(unitNumberOf(villa.number) ?? -1);
     const completion = villa.percent == null ? "unknown" : villa.percent === 0 ? "zero" : villa.percent === 100 ? "done" : villa.percent < 50 ? "early" : "advanced";
-    return (!filters.completion || completion === filters.completion) && (!filters.model || villa.model === filters.model)
+    return (!filters.phase || (row as {phase?: string} | undefined)?.phase === filters.phase) && (!filters.completion || completion === filters.completion) && (!filters.model || villa.model === filters.model)
       && (!filters.block || villa.block === filters.block)
       && (!filters.activity || (row?.status != null && (!filters.status || row.status === filters.status)))
       && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
@@ -252,10 +261,11 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{PROGRESS_CLASSES.map(key => <div key={key} className="border-s border-border ps-2"><div className="text-xs text-muted-foreground">{pickLanguage(language,text).classes[key]}</div><bdi className="text-lg font-semibold">{summary.counts[key]}</bdi></div>)}</div>
       </div>
     </section>
-    <details className="border-b border-border bg-muted/30">
+    <details open className="border-b border-border bg-muted/30">
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold sm:px-6">{label("تصفية المخطط","Filter plan","نقشے کے فلٹر")}{activeFilters > 0 && <bdi className="ms-2 rounded-full bg-primary px-2 text-primary-foreground">{activeFilters}</bdi>}</summary>
       <div className="grid grid-cols-2 items-end gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-6">
       {field("model", label("نوع الفيلا","Villa model","ولا ماڈل"), options(villas.map(v => v.model)))}
+      {field("phase", label("المرحلة","Phase","مرحلہ"), options((progress.data?.units ?? []).map(row => (row as {phase?: string}).phase ?? null)))}
       {field("block", label("البلوك","Block","بلاک"), options(villas.map(v => v.block)))}
       {field("activity", label("بند الأعمال","Work item","سرگرمی"), (progress.data?.activities ?? []).map(a => [a.code, a.code + " · " + a.name]))}
       {filters.activity && field("status",label("حالة البند","Item status","سرگرمی کی حالت"),[
@@ -264,7 +274,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
         ["zero","0%"],["early","0% < x < 50%"],["advanced","50% ≤ x < 100%"],["done","100%"],["unknown",label("بلا بيانات","No data","ڈیٹا دستیاب نہیں")]])}
       {field("schedule", label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), [
         ["late",label("متأخرة","Behind","تاخیر")],["on",label("على الخطة أو متقدمة","On track or ahead","منصوبے کے مطابق یا آگے")],["unknown",label("بلا مقارنة","No comparison","موازنہ دستیاب نہیں")]])}
-      <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:"",completion:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
+      <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:"",completion:"",phase:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
       </div>
     </details>
     {villas.every(villa => villa.percent === null) && <p className="mx-4 mt-3 border-s-2 border-amber-500 ps-3 text-sm text-muted-foreground">{label("لا تتوفر نسب إنجاز مرتبطة بهذه الفلل.", "Linked progress percentages are unavailable for these villas.", "ان ولاز کے لیے منسلک پیش رفت دستیاب نہیں ہے۔")}</p>}
