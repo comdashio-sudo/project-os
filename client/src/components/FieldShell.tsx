@@ -77,7 +77,7 @@ export function FieldShell({ title, backHref, backLabel, wide, tenantId, project
   return (
     <PageMain className={`min-h-screen bg-background px-4 py-4 text-foreground ${language === "ur" ? "[&_*]:!leading-[2.1]" : ""}`} dir={isRtl ? "rtl" : "ltr"}>
       <div className="mb-2 flex justify-end"><LanguageToggle /></div>
-      <div className={`mx-auto space-y-4 ${wide ? "max-w-5xl" : "max-w-md"}`}>
+      <div className={`mx-auto space-y-4 ${current === "progress" ? "max-w-md md:max-w-none xl:max-w-[112rem]" : wide ? "max-w-5xl" : "max-w-md"}`}>
         {/* Q-19 (4): the dark band of the reference's phone screens (way back, title, and what a screen adds, such as its steps) */}
         <div data-field-header className="rounded-[18px] bg-hero px-4 pb-4 pt-1 text-hero-foreground">
           <BackLink href={backHref} label={backLabel} tenantId={tenantId} projectId={projectId} className="text-hero-foreground/75 hover:text-hero-foreground" />
