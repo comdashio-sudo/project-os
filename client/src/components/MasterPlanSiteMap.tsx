@@ -68,7 +68,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>, fallback: number) {
 }
 
 /** The map itself, from villas already put together (siteVillas): exported for the page and for tests. */
-export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number }) {
+export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean }) {
   const t = pickLanguage(language, text);
   const frames = useMemo(() => blockFrames(villas), [villas]);
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
@@ -83,7 +83,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
   const svg = pan.svgProps.ref;
   const [chosen, setChosen] = useState<string | null>(null);
   // Q-76 batch 2: the model badges (on by default, hidden on request) and the clean «view only» screen for looking and printing
-  const [badges, setBadges] = useState(true);
+  const [badges, setBadges] = useState(initialModelColors);
   const [clean, setClean] = useState(false);
   const [unitCode, setUnitCode] = useState("");
   const [unitMissing, setUnitMissing] = useState(false);
@@ -186,7 +186,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000 }
 }
 
 /** The page's map: the newest plan version's saved drawing, its linked villas and their progress. Shows nothing while there is no linked villa. */
-export function MasterPlanSiteMap({ tenantId, projectId }: { tenantId: string; projectId: string }) {
+export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = true }: { tenantId: string; projectId: string; initialModelColors?: boolean }) {
   const { language } = useLanguage();
   const plans = trpc.masterPlans.list.useQuery({ tenantId, projectId });
   const versionId = latestVersionId(plans.data);
@@ -201,6 +201,6 @@ export function MasterPlanSiteMap({ tenantId, projectId }: { tenantId: string; p
   const failed = plans.error ?? units.error ?? layout.error ?? progress.error ?? board.error;
   if (failed) return <SectionMessage title={pickLanguage(language, text).title} isArabic={language !== "en"} language={language} kind="error" error={failed} onRetry={() => { void plans.refetch(); void units.refetch(); void layout.refetch(); void progress.refetch(); void board.refetch(); }} />;
   if (!villas.length) return null;
-  return <MasterPlanSiteMapView villas={villas} language={language} />;
+  return <MasterPlanSiteMapView initialModelColors={initialModelColors} villas={villas} language={language} />;
 }
 
