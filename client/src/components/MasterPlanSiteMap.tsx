@@ -255,7 +255,8 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFilters({activity:"",model:"",block:"",schedule:"",status:"",completion:""})}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>
       </div>
     </details>
-    <MasterPlanSiteMapView initialModelColors={initialModelColors} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} />
+    {villas.every(villa => villa.percent === null) && <p className="mx-4 mt-3 border-s-2 border-amber-500 ps-3 text-sm text-muted-foreground">{label("لا تتوفر نسب إنجاز مرتبطة بهذه الفلل.", "Linked progress percentages are unavailable for these villas.", "ان ولاز کے لیے منسلک پیش رفت دستیاب نہیں ہے۔")}</p>}
+    <MasterPlanSiteMapView initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} />
     <dl className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4" aria-live="polite">{metrics.map(([name,value]) =>
       <div key={name} className="bg-card px-4 py-3 sm:px-6"><dt className="text-xs text-muted-foreground">{name}</dt>
         <dd className="mt-1 text-xl font-semibold tabular-nums"><bdi>{value}</bdi></dd></div>)}</dl>
