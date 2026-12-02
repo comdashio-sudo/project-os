@@ -9,7 +9,7 @@ import DailyReportEntries from "./DailyReportEntries";
 import QcEntries from "./QcEntries";
 import { formatDateTime } from "@/components/ds/format";
 import { PageMain, PageTitle } from "@/components/pageFrame";
-import { SourceNotice } from "@/components/SectionResilience";
+import { SectionErrorBoundary, SourceNotice } from "@/components/SectionResilience";
 import { LoadingState } from "@/components/ScreenStates";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -119,7 +119,8 @@ export default function EntriesTable() {
       <p className="text-sm text-muted-foreground" data-entries-rule>{t.rule}</p>
       <Link href={`/projects/${tenantId}/${projectId}/progress-log`} className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium text-primary">{t.log}</Link>
       <Segmented label={t.tabsLabel} value={tab} onValueChange={value => setTab(value as "villas" | "reports" | "qc")} options={[{ value: "villas", label: t.tabs.villas }, { value: "reports", label: t.tabs.reports }, { value: "qc", label: t.tabs.qc }]} />
-      {tab === "reports" ? <DailyReportEntries tenantId={tenantId} projectId={projectId} from={from} to={to} setFrom={setFrom} setTo={setTo} today={today} /> : tab === "qc" ? <QcEntries tenantId={tenantId} projectId={projectId} from={from} to={to} setFrom={setFrom} setTo={setTo} today={today} /> : <>
+      {tab === "reports" ? <SectionErrorBoundary key="reports" title={t.tabs.reports} isArabic={isArabic}><DailyReportEntries tenantId={tenantId} projectId={projectId} from={from} to={to} setFrom={setFrom} setTo={setTo} today={today} /></SectionErrorBoundary>
+        : tab === "qc" ? <SectionErrorBoundary key="qc" title={t.tabs.qc} isArabic={isArabic}><QcEntries tenantId={tenantId} projectId={projectId} from={from} to={to} setFrom={setFrom} setTo={setTo} today={today} /></SectionErrorBoundary> : <>
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
       <div className="grid gap-3 rounded-[var(--radius)] border border-border bg-card p-4 sm:grid-cols-3 lg:grid-cols-6" data-entries-filters>
         <Field label={t.from}>{props => <TextInput {...props} type="date" dir="ltr" max={to || today} value={from} onChange={event => setFrom(event.target.value)} />}</Field>

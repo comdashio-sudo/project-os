@@ -139,7 +139,8 @@ export async function editQcEntry(input: Scope & { id: string; received: boolean
     const [row] = await checkChosen(tx, input, [input.id], manager);
     if (row.received === input.received && row.receivedOn === input.date) throw refuse("BAD_REQUEST", "PROJECT_OS_ENTRY_SAME_STATUS");
     const now = new Date();
-    await tx.update(pmcQcReceipts).set({ received: input.received, receivedOn: input.date, updatedByUserId: input.userId, updatedAt: now }).where(and(mine(pmcQcReceipts, input), eq(pmcQcReceipts.id, row.receiptId)));
+    const [updated] = await tx.update(pmcQcReceipts).set({ received: input.received, receivedOn: input.date, updatedByUserId: input.userId, updatedAt: now }).where(and(mine(pmcQcReceipts, input), eq(pmcQcReceipts.id, row.receiptId))).returning({ id: pmcQcReceipts.id });
+    if (!updated) throw refuse("NOT_FOUND", "PROJECT_OS_ENTRY_NOT_FOUND"); // the receipt was read and locked above; a zero count is never taken for a save
     await tx.insert(pmcQcReceiptEvents).values({ id: randomUUID(), tenantId: input.tenantId, projectId: input.projectId, receiptId: row.receiptId, fromReceived: row.received, toReceived: input.received, receivedOn: input.date, changedByUserId: input.userId, changedAt: now, batchId: null });
     await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.qc_entry_edited", entityType: "project", entityId: input.projectId,
       metadata: JSON.stringify({ entryId: row.id, from: { received: row.received, on: row.receivedOn }, to: { received: input.received, on: input.date }, byUserId: row.byUserId, at: row.at.toISOString(), asManager: manager }) });
