@@ -569,6 +569,11 @@ export const projectErrorMessages = {
     en: "The sign-in service could not be reached to create the account. Nothing was created; try again shortly.",
     ur: "اکاؤنٹ بنانے کے لیے سائن اِن سروس تک رسائی نہ ہو سکی۔ کچھ نہیں بنا؛ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
   },
+  PROJECT_OS_MEMBERSHIP_NOT_FOUND: {
+    ar: "لم تُعثر على العضوية المطلوبة في هذه الشركة.",
+    en: "The requested membership was not found in this company.",
+    ur: "اس کمپنی میں مطلوبہ رکنیت نہیں ملی۔",
+  },
   PROJECT_OS_PASSWORD_ALREADY_CHOSEN: {
     ar: "اختار هذا الشخص كلمة مروره بنفسه، فلا يمكن تعيين كلمة مرور مؤقتة جديدة له.",
     en: "This person has chosen their own password, so a new temporary one cannot be set.",
