@@ -129,6 +129,13 @@ export default function ProgressLog() {
                 </div>
                 <p className="mt-1 text-sm">{statusLabel(entry.from)} {arrow} <strong>{statusLabel(entry.to)}</strong> · {t.villas} (<bdi dir="ltr">{entry.villaCount}</bdi>): <bdi dir="ltr">{villaRanges(entry.villas)}</bdi></p>
                 <p className="mt-1 text-xs text-muted-foreground"><bdi>{when(entry.at)}</bdi> · {entry.byName ?? t.unknown}{entry.blocks.length ? <> · {entry.blocks.join(", ")}</> : null}</p>
+                {canCorrect && canUpdate && entry.byUserId === me.data?.id && entry.source === "manual" && entry.manualRows?.length && <details className="mt-2">
+                  <summary className="cursor-pointer">{pickLanguage(language, { ar: "إزالة تحديث فيلا واحدة", en: "Reverse one villa update", ur: "ایک ولا کی اپڈیٹ واپس کریں" })}</summary>
+                  {entry.manualRows.filter(row => block === ALL || row.block === block).map(row => <Button key={row.id} variant="secondary" disabled={correction.isPending} onClick={() => {
+                    const message = pickLanguage(language, { ar: "إرجاع هذه الفيلا إلى حالتها السابقة؟", en: "Restore the previous status of this villa?", ur: "اس ولا کی سابقہ حالت بحال کریں؟" });
+                    if (window.confirm(message + " " + row.villa + " · " + entry.activityCode)) correction.mutate({ tenantId, projectId, batchId: entry.key.slice(6, 42), historyId: row.id, correctHistorical: true });
+                  }}>{row.villa} · {entry.activityCode}</Button>)}
+                </details>}
                 {canCorrect && canUpdate && entry.byUserId === me.data?.id && entry.source === "manual" && /^batch [0-9a-f-]{36}\|/i.test(entry.key) &&
                   <Button variant="secondary" disabled={correction.isPending} onClick={() => {
                     const confirm = pickLanguage(language, { ar: "التراجع عن عملية الحفظ كاملة، بما فيها الفلل الأخرى في نفس الدفعة؟", en: "Reverse this entire save, including every villa in the batch?", ur: "اسی بیچ کے تمام ولاز سمیت پوری اپڈیٹ واپس کریں؟" });
