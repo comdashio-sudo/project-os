@@ -104,12 +104,12 @@ export default function CompletionReport() {
     ...(canEdit ? [{ key: "actions", header: labels.actions, render: (row: Row) => <details className="min-w-28">
       <summary className="cursor-pointer font-medium text-primary">{labels.actions}</summary>
       <label className="block py-2">{labels.edit}
-        <select className="block rounded border bg-card p-2" value={row.status} disabled={edit.isPending || reverse.isPending} onChange={event => {
-          const status = event.target.value as Row["status"];
+        <Select  value={row.status} disabled={edit.isPending || reverse.isPending} onValueChange={value => {
+          const status = value as Row["status"];
           if (row.unitId && row.activityId && window.confirm([labels.confirm, row.villa, row.activityCode, statusLabel(status)].join(" · "))) {
             edit.mutate({ tenantId, projectId, unitId: row.unitId, activityDefinitionId: row.activityId, status });
           }
-        }}>{(["NOT_STARTED","IN_PROGRESS","UNDER_REVIEW","COMPLETE"] as const).map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}</select>
+        }} options={(["NOT_STARTED","IN_PROGRESS","UNDER_REVIEW","COMPLETE"] as const).map(value => ({value,label:statusLabel(value)}))} />
       </label>
       {canReverse && row.manualUpdate && row.manualUpdate.userId === me.data?.id && <Button variant="secondary" disabled={edit.isPending || reverse.isPending} onClick={() => {
         const update = row.manualUpdate;
