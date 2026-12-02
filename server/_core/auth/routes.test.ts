@@ -15,7 +15,7 @@ const GOOGLE = { clientId: "client-id.example.test", clientSecret: "client-secre
 const servers: Server[] = [];
 afterEach(async () => { await Promise.all(servers.splice(0).map(s => new Promise(resolve => s.close(resolve)))); });
 
-async function harness(options: { withGoogle?: boolean; fetchImpl?: typeof fetch; clock?: { value: number }; eligible?: (email: string) => boolean } = {}) {
+async function harness(options: { withGoogle?: boolean; fetchImpl?: typeof fetch; clock?: { value: number }; eligible?: (email: string) => boolean; temporary?: Set<string> } = {}) {
   const clock = options.clock ?? { value: Date.now() };
   const upserts: Array<Parameters<AuthRoutesDependencies["upsertUser"]>[0]> = [];
   const { publicKey, privateKey } = await generateKeyPair("RS256");
@@ -36,6 +36,8 @@ async function harness(options: { withGoogle?: boolean; fetchImpl?: typeof fetch
     upsertUser: async user => { upserts.push(user); },
     createSessionToken: async (openId, o) => `session:${openId}:${o.name}`,
     now: () => clock.value,
+    passwordChangeRequired: async email => options.temporary?.has(email) ?? false,
+    markPasswordChosen: async email => { options.temporary?.delete(email); },
   });
   const server: Server = await new Promise(resolve => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
   servers.push(server);
@@ -339,5 +341,74 @@ describe("password sign-in (D-82)", () => {
       expect(lines.join("\n")).toContain("auth.password_sign_in_failed");
       expect(lines.join("\n")).not.toContain(SECRET_PASSWORD);
     } finally { restore(); }
+  });
+});
+
+
+describe("Q-79: the first sign-in with a temporary password", () => {
+  const TEMP = "Kf7m-Qx2P-vN8c-Rt4w";
+  const setup = async () => { const temporary = new Set(["temp@example.test"]); const h = await harness({ temporary }); h.fake.passwords.set("temp@example.test", TEMP); return { h, temporary }; };
+
+  it("a temporary password opens NO session: the answer says to choose a new one and sets no cookie", async () => {
+    const { h, temporary } = await setup();
+    const response = await h.post("/api/auth/password/sign-in", { email: "temp@example.test", password: TEMP });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, mustChangePassword: true });
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(h.upserts).toHaveLength(0);
+    expect(temporary.has("temp@example.test")).toBe(true);
+  });
+
+  it("choosing a new password replaces the temporary one, clears the mark and only then opens the session", async () => {
+    const { h, temporary } = await setup();
+    const response = await h.post("/api/auth/password/change-temporary", { email: "Temp@Example.test", password: TEMP, newPassword: "my own new password" });
+    expect(response.status).toBe(200);
+    expect(decoded(response.headers.get("set-cookie"))).toContain(`${COOKIE_NAME}=session:${openIdForEmail("temp@example.test")}`);
+    expect(temporary.has("temp@example.test")).toBe(false);
+    expect(h.fake.passwords.get("temp@example.test")).toBe("my own new password");
+    // the temporary password no longer works; the new one signs in normally (a session, no second change)
+    expect((await h.post("/api/auth/password/sign-in", { email: "temp@example.test", password: TEMP })).status).toBe(401);
+    const again = await h.post("/api/auth/password/sign-in", { email: "temp@example.test", password: "my own new password" });
+    expect(await again.json()).toEqual({ ok: true });
+    expect(again.headers.get("set-cookie")).not.toBeNull();
+  });
+
+  it("NEGATIVE: a wrong temporary password, a weak or unchanged new one, and an account that is not on a temporary password all open nothing and change nothing", async () => {
+    const { h, temporary } = await setup();
+    h.fake.passwords.set("normal@example.test", "a normal password");
+    const attempts = [
+      { email: "temp@example.test", password: "not the temporary one", newPassword: "my own new password" },
+      { email: "temp@example.test", password: TEMP, newPassword: "short" },
+      { email: "temp@example.test", password: TEMP, newPassword: TEMP },
+      { email: "normal@example.test", password: "a normal password", newPassword: "another good password" },
+      { email: "stranger@example.test", password: TEMP, newPassword: "my own new password" },
+    ];
+    for (const body of attempts) {
+      const response = await h.post("/api/auth/password/change-temporary", body);
+      expect([400, 401], JSON.stringify(body.email) + body.newPassword).toContain(response.status);
+      expect(response.headers.get("set-cookie")).toBeNull();
+    }
+    expect(h.fake.passwords.get("temp@example.test")).toBe(TEMP);
+    expect(h.fake.passwords.get("normal@example.test")).toBe("a normal password");
+    expect(temporary.has("temp@example.test")).toBe(true);
+  });
+
+  it("NEGATIVE: an address nobody invited cannot use the route, and wrong guesses lock the account like a password sign-in does", async () => {
+    const temporary = new Set(["temp@example.test", "uninvited@example.test"]);
+    const h = await harness({ temporary, eligible: email => email !== "uninvited@example.test" });
+    h.fake.passwords.set("temp@example.test", TEMP); h.fake.passwords.set("uninvited@example.test", TEMP);
+    expect((await h.post("/api/auth/password/change-temporary", { email: "uninvited@example.test", password: TEMP, newPassword: "my own new password" })).status).toBe(401);
+    for (let i = 0; i < 5; i += 1) await h.post("/api/auth/password/change-temporary", { email: "temp@example.test", password: `guess ${i}`, newPassword: "my own new password" });
+    const locked = await h.post("/api/auth/password/change-temporary", { email: "temp@example.test", password: TEMP, newPassword: "my own new password" });
+    expect(locked.status).toBe(429);
+    expect(locked.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("setting a password with a mailed code also ends the temporary state", async () => {
+    const { h, temporary } = await setup();
+    await h.post("/api/auth/email/request", { email: "temp@example.test" });
+    const response = await h.post("/api/auth/password/set", { email: "temp@example.test", code: "424242", password: "chosen with a code" });
+    expect(response.status).toBe(200);
+    expect(temporary.has("temp@example.test")).toBe(false);
   });
 });

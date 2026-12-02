@@ -74,8 +74,12 @@ export function createSupabaseAdminProvider(config: SupabaseAdminConfig): AdminU
 }
 
 let cached: { key: string; provider: AdminUserProvider } | null | undefined;
+let forTests: AdminUserProvider | null | undefined;
+/** Tests only: a stand-in for Supabase Auth's admin API (null = "not configured"); undefined puts the real one back. */
+export function useAdminUserProviderForTests(provider: AdminUserProvider | null | undefined) { forTests = provider; }
 /** The provider for this process, or null when SUPABASE_SERVICE_ROLE_KEY is not set (the feature then says "not configured"). */
 export function adminUserProvider(): AdminUserProvider | null {
+  if (forTests !== undefined) return forTests;
   const config = supabaseAdminConfigFromEnv();
   if (!config) { cached = null; return null; }
   const key = `${config.url}|${config.authUrl ?? ""}|${config.serviceRoleKey.length}`;

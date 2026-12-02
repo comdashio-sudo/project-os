@@ -2,6 +2,7 @@ import React from "react";
 import { Link, useParams } from "wouter";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, Select, TextInput, formatDate } from "@/components/ds";
 import { CheckedForm } from "@/components/CheckedForm";
+import { MemberAccountLine, MemberAccountOutcome, memberAccountText, type MemberAccountResult } from "@/components/MemberPasswordAccount";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SectionErrorBoundary, SourceNotice } from "@/components/SectionResilience";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -27,6 +28,11 @@ export function InviteForm({ tenantId, projectId }: { tenantId: string; projectI
   const admin = trpc.projects.team.invitableRoles.useQuery({ tenantId, projectId });
   const [email, setEmail] = React.useState(""); const [roleId, setRoleId] = React.useState("");
   const invite = trpc.tenant.createInvitation.useMutation({ onSuccess: () => { setEmail(""); void utils.projects.team.invitations.invalidate(); } });
+  // Q-79: the same person, role and scope, but the account is made now with a temporary password (the production site sends no e-mail)
+  const [account, setAccount] = React.useState<MemberAccountResult | null>(null);
+  const make = trpc.tenant.createMemberWithPassword.useMutation({ onSuccess: result => { setAccount(result); setEmail(""); void utils.projects.team.invitations.invalidate(); void utils.projects.team.list.invalidate(); } });
+  const m = pickLanguage(language, memberAccountText);
+  const placement = () => (chosen?.scope === "company" ? { tenantId, email, roleId, scopeType: "company" as const } : { tenantId, email, roleId, scopeType: "project" as const, scopeId: projectId });
   // Q-58 (3): the roles in the reader's language, in two groups — this project's roles first, then the company-wide ones the company manager may give
   // (the planning engineer…); the invitation takes the scope the server gave each role
   const listed = (admin.data ?? []).map(role => ({ ...role, label: getOperationalRoleName(role, language) }));
@@ -44,10 +50,13 @@ export function InviteForm({ tenantId, projectId }: { tenantId: string; projectI
           <Field label={t.email} required>{props => <TextInput {...props} className="md:min-h-11" type="email" dir="ltr" required value={email} onChange={event => setEmail(event.target.value)} />}</Field>
           <Field label={t.role} required>{props => <Select {...props} className="md:min-h-11" placeholder={t.pick} options={roles} value={roleId || undefined} onValueChange={setRoleId} />}</Field>
           <Button type="submit" className="min-h-11 md:min-h-11" loading={invite.isPending} disabled={!roleId}>{invite.isPending ? t.sending : t.send}</Button>
+          <Button type="button" variant="secondary" className="min-h-11 sm:col-span-3" loading={make.isPending} disabled={!roleId || !email} onClick={() => { setAccount(null); make.mutate(placement()); }} data-create-with-password>{make.isPending ? m.creating : m.createNow}</Button>
         </CheckedForm>
         {chosen?.scope === "company" ? <p className="mt-2 text-sm text-muted-foreground" data-company-scope>{t.companyScope}</p> : null}
         {invite.error ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{getLocalizedProjectError(invite.error, language)}</p> : null}
-        {result ? (result.emailed ? <p role="status" className="mt-2 text-sm text-success">{t.emailed}</p> : <div role="status" className="mt-2 space-y-2 text-sm" data-invite-link><p>{t.copy}</p><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{link}</code><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? t.copied : t.copyLink}</Button><span className="text-muted-foreground">{t.whatsapp}</span></div></div>) : null}
+        {make.error ? <p role="alert" className="mt-2 text-sm font-medium text-destructive" data-make-error>{getLocalizedProjectError(make.error, language)}</p> : null}
+        {account ? <MemberAccountOutcome result={account} onClose={() => setAccount(null)} /> : null}
+        {result ? (result.emailed ? <p role="status" className="mt-2 text-sm text-success">{t.emailed}</p> : <div role="status" className="mt-2 space-y-2 text-sm" data-invite-link><p>{t.copy}</p><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{link}</code><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? t.copied : t.copyLink}</Button><span className="text-muted-foreground">{t.whatsapp}</span></div><Button type="button" variant="secondary" className="min-h-11" loading={make.isPending} onClick={() => { setAccount(null); make.mutate({ ...placement(), email: result.email }); }} data-create-instead>{m.instead}</Button></div>) : null}
       </CardBody>
     </Card>
   );
@@ -57,6 +66,7 @@ export default function ProjectTeam() {
   const { tenantId = "", projectId = "" } = useParams<{ tenantId: string; projectId: string }>();
   const { language, isRtl } = useLanguage(); const t = pickLanguage(language, text);
   const canManageRoles = useCan("tenant.manage");
+  const canInviteHere = useCan("project.team.invite", projectId);
   const team = trpc.projects.team.list.useQuery({ tenantId, projectId });
   const invitations = trpc.projects.team.invitations.useQuery({ tenantId, projectId });
   const isArabic = language === "ar";
@@ -74,7 +84,7 @@ export default function ProjectTeam() {
             <ul className="divide-y divide-border" data-testid="team-members">
               {(team.data ?? []).map(member => (
                 <li key={member.membershipId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <div className="min-w-0"><p className="font-medium">{member.name ?? member.email}</p>{member.email ? <p dir="ltr" className="text-xs text-muted-foreground">{member.email}</p> : null}</div>
+                  <div className="min-w-0"><p className="font-medium">{member.name ?? member.email}</p>{member.email ? <p dir="ltr" className="text-xs text-muted-foreground">{member.email}</p> : null}<MemberAccountLine tenantId={tenantId} membershipId={member.membershipId} mustSetPassword={member.mustSetPassword} lastSignedIn={member.lastSignedIn} email={member.email} canManage={canInviteHere} canSuspend={canManageRoles} onChanged={() => { void team.refetch(); }} /></div>
                   <div className="flex flex-wrap gap-1">{member.roles.map(role => <Badge key={`${role.roleId}-${role.scope}`} tone="neutral">{getOperationalRoleName(role, language)}{role.scope === "company" ? ` · ${t.company}` : ""}</Badge>)}{member.status === "invited" ? <Badge tone="warning">{t.invited}</Badge> : null}</div>
                 </li>
               ))}
