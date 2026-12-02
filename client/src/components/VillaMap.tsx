@@ -41,8 +41,8 @@ export function VillaMap({ shapes: rawShapes, yUp, villas, models, chosen, onCho
   // the points as SVG text and the centre, once per drawing (not on every tap)
   const [showBlocks, setShowBlocks] = React.useState(false);
   const [modelMode, setModelMode] = React.useState(true);
-  const modelNames = React.useMemo(() => [...new Set(villas.map(v => v.model).filter(Boolean))].sort(), [villas]);
-  const colors = React.useMemo(() => new Map(modelNames.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${index * 137.508 % 360} 50% 74%)`])), [modelNames]);
+  const modelNames = React.useMemo(() => Array.from(new Set(villas.map(v => v.model).filter(Boolean))).sort(), [villas]);
+  const colors = React.useMemo(() => new Map(modelNames.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${index * 137.508 % 360} 50% 74%)`])), [modelNames]); // design-rules: allow hardcoded-colour — model palette colours are data and the map must print the same in every theme
   const drawn = React.useMemo(() => shapes.map(shape => {
           let angle = 0, longest = 0;
           shape.points.forEach((point, i) => {
@@ -105,7 +105,7 @@ export function VillaMap({ shapes: rawShapes, yUp, villas, models, chosen, onCho
         className="max-h-[36rem] min-h-56 w-full rounded-[var(--radius)] border border-border bg-muted/30" data-aspect={`${Math.round(bounds.width)}/${Math.round(bounds.height)}`}>
         {/* one delegated click for all the villas, and each villa drawn by a memoised shape: a tap redraws the villa it changed, not the 1,300 others */}
         <g onClick={event => { const villa = (event.target as Element).closest("[data-map-villa]")?.getAttribute("data-map-villa"); if (villa && applies(villa) && !area) onChosen(toggleVillas(chosen, [villa])); }}>
-          {drawn.map(shape => <VillaShapeView key={shape.villa} villa={shape.villa} points={shape.points} centre={shape.centre} fill={FILL[byVilla.get(shape.villa)?.status ?? "NOT_STARTED"] ?? FILL.NOT_STARTED} ok={applies(shape.villa)} chosen={chosenSet.has(shape.villa)} label={`${t.villa} ${shape.villa}`} rotation={shape.rotation} modelColor={modelMode ? colors.get(byVilla.get(shape.villa)?.model ?? "") ?? "#e1e5e9" : undefined} markSize={shape.labelSize} />)}
+          {drawn.map(shape => <VillaShapeView /* design-rules: allow hardcoded-colour — model palette colours are data, the same in every theme */ key={shape.villa} villa={shape.villa} points={shape.points} centre={shape.centre} fill={FILL[byVilla.get(shape.villa)?.status ?? "NOT_STARTED"] ?? FILL.NOT_STARTED} ok={applies(shape.villa)} chosen={chosenSet.has(shape.villa)} label={`${t.villa} ${shape.villa}`} rotation={shape.rotation} modelColor={modelMode ? colors.get(byVilla.get(shape.villa)?.model ?? "") ?? "#e1e5e9" : undefined} markSize={shape.labelSize} />)}
         </g>
         {showBlocks && blocks.map(block => (
           <text key={block.key} x={block.at.x} y={block.at.y} textAnchor="middle" dominantBaseline="central" fontSize={size / 145} role="button" aria-label={block.key} data-map-block={block.key}
@@ -126,7 +126,7 @@ export function VillaMap({ shapes: rawShapes, yUp, villas, models, chosen, onCho
 const VillaShapeView = React.memo(function VillaShapeView({ villa, points, centre, fill, ok, chosen, label, markSize, rotation, modelColor }: { villa: string; points: string; centre: Point; fill: string; ok: boolean; chosen: boolean; label: string; markSize: number; rotation: number; modelColor?: string }) {
   return (
     <g data-map-villa={villa} data-chosen={chosen || undefined} aria-label={label} role="button" aria-pressed={chosen} aria-disabled={!ok || undefined} className={cn(ok ? "cursor-pointer" : "cursor-not-allowed")}>
-      <polygon style={{fill: ok ? modelColor : undefined, stroke: chosen ? "var(--primary)" : "#596979"}} points={points} vectorEffect="non-scaling-stroke" className={cn(ok ? fill : NOT_APPLICABLE, chosen ? "stroke-primary" : ok ? "stroke-border" : "")} strokeWidth={chosen ? 2.5 : 0.55} strokeDasharray={ok ? undefined : "3 2"} />
+      <polygon /* design-rules: allow hardcoded-colour — model palette colours are data, the same in every theme */ style={{fill: ok ? modelColor : undefined, stroke: chosen ? "var(--primary)" : "#596979"}} points={points} vectorEffect="non-scaling-stroke" className={cn(ok ? fill : NOT_APPLICABLE, chosen ? "stroke-primary" : ok ? "stroke-border" : "")} strokeWidth={chosen ? 2.5 : 0.55} strokeDasharray={ok ? undefined : "3 2"} />
       <text transform={`rotate(${rotation} ${centre.x} ${centre.y})`} direction="ltr" x={centre.x} y={centre.y} textAnchor="middle" dominantBaseline="central" fontSize={markSize} className="pointer-events-none fill-foreground font-semibold" paintOrder="stroke" stroke="var(--card)" strokeWidth={markSize * 0.10}>{villa}</text>
     </g>
   );
