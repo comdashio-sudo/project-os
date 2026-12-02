@@ -15,7 +15,7 @@ const GOOGLE = { clientId: "client-id.example.test", clientSecret: "client-secre
 const servers: Server[] = [];
 afterEach(async () => { await Promise.all(servers.splice(0).map(s => new Promise(resolve => s.close(resolve)))); });
 
-async function harness(options: { withGoogle?: boolean; fetchImpl?: typeof fetch; clock?: { value: number }; eligible?: (email: string) => boolean; temporary?: Set<string> } = {}) {
+async function harness(options: { withGoogle?: boolean; fetchImpl?: typeof fetch; clock?: { value: number }; eligible?: (email: string) => boolean; temporary?: Set<string>; retired?: string[] } = {}) {
   const clock = options.clock ?? { value: Date.now() };
   const upserts: Array<Parameters<AuthRoutesDependencies["upsertUser"]>[0]> = [];
   const { publicKey, privateKey } = await generateKeyPair("RS256");
@@ -38,6 +38,7 @@ async function harness(options: { withGoogle?: boolean; fetchImpl?: typeof fetch
     now: () => clock.value,
     passwordChangeRequired: async email => options.temporary?.has(email) ?? false,
     markPasswordChosen: async email => { options.temporary?.delete(email); },
+    retireTemporaryPassword: async email => { options.retired?.push(email); },
   });
   const server: Server = await new Promise(resolve => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
   servers.push(server);
@@ -410,5 +411,14 @@ describe("Q-79: the first sign-in with a temporary password", () => {
     const response = await h.post("/api/auth/password/set", { email: "temp@example.test", code: "424242", password: "chosen with a code" });
     expect(response.status).toBe(200);
     expect(temporary.has("temp@example.test")).toBe(false);
+  });
+
+  it("a sign-in by mailed code retires the temporary password ", async () => {
+    const retired: string[] = [];
+    const h = await harness({ retired });
+    await h.post("/api/auth/email/request", { email: "temp@example.test" });
+    const response = await h.post("/api/auth/email/verify", { email: "temp@example.test", code: "424242" });
+    expect(response.status).toBe(200);
+    expect(retired).toEqual(["temp@example.test"]);
   });
 });

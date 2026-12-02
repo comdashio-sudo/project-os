@@ -824,36 +824,54 @@ export async function createMemberWithPassword(input: MemberAdditionInput & { pa
   const [pending] = await db.select({ id: membershipInvitations.id }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).limit(1);
   await db.transaction(tx => assertTenantSeatAvailability(tx, input.tenantId, pending ? "activate" : "reserve"));
   const openId = openIdForEmail(email);
-  const [known] = await db.select({ id: users.id, mustSetPassword: users.mustSetPassword }).from(users).where(eq(users.openId, openId)).limit(1);
+  const [known] = await db.select({ id: users.id }).from(users).where(eq(users.openId, openId)).limit(1);
+  // Review of #652 (D): a person who already has an account somebody uses is never made a member without their say, and a password is never set on an account this path did not make.
+  // Such an address goes down the ordinary invitation path (a pending membership the person accepts). Only an address nobody ever proved they own is given the manager's password.
+  const invitationInstead = async () => {
+    const invitation = await createMembershipInvitation({ actorUserId: input.actorUserId, tenantId: input.tenantId, email, roleId: role.id, scopeType: input.scopeType, ...(input.scopeId ? { scopeId: input.scopeId } : {}) });
+    return { membershipId: null, userId: null, email, accountExisted: true, passwordIssued: false, temporaryPassword: null as string | null, invitation: { inviteToken: invitation.inviteToken, emailed: invitation.emailed } };
+  };
+  if (known) return invitationInstead();
   const password = passwordFor(input.password);
-  // The identity provider first (nothing of ours has changed yet, so a refusal leaves no half-made member), then everything of ours in one transaction.
-  let authUserId: string | null = null; let passwordIssued = false; let accountExisted = false;
+  let authUserId: string;
   try {
     const created = await adminUsers.createConfirmedUser(email, password);
     if (created === "exists") {
-      accountExisted = true;
-      // an address that never signed in here has no password anyone chose: the manager may give it one. Anyone who has signed in keeps theirs.
-      if (!known) {
-        const id = await adminUsers.findUserId(email);
-        if (id) { await adminUsers.setPassword(id, password); authUserId = id; passwordIssued = true; }
-      }
-    } else { authUserId = created.id; passwordIssued = true; }
+      const account = await adminUsers.findUser(email);
+      if (!account || account.confirmed) return invitationInstead();
+      await adminUsers.setPassword(account.id, password); // nobody ever proved they own this mailbox (a code requested and never used): no one is dispossessed
+      authUserId = account.id;
+    } else authUserId = created.id;
   } catch (error) { adminFailure(error); }
   const membershipId = crypto.randomUUID();
   const assignmentId = crypto.randomUUID();
   const userId = await db.transaction(async tx => {
-    await tx.insert(users).values({ openId, email, name: email.split("@")[0], loginMethod: "password", role: defaultRoleFor(openId), ...(passwordIssued ? { mustSetPassword: true, authUserId } : {}) }).onConflictDoNothing({ target: users.openId });
+    await tx.insert(users).values({ openId, email, name: email.split("@")[0], loginMethod: "password", role: defaultRoleFor(openId), mustSetPassword: true, authUserId }).onConflictDoNothing({ target: users.openId });
     const [row] = await tx.select({ id: users.id }).from(users).where(eq(users.openId, openId)).limit(1);
     if (!row) throw new Error("the member's user row is missing after it was written");
     await assertTenantSeatAvailability(tx, input.tenantId, pending ? "activate" : "reserve");
     await tx.insert(memberships).values({ id: membershipId, tenantId: input.tenantId, userId: row.id, status: "active", joinedAt: new Date() });
     await tx.insert(membershipRoles).values({ id: assignmentId, membershipId, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null });
     if (pending) await tx.update(membershipInvitations).set({ status: "accepted", acceptedByUserId: row.id, acceptedAt: new Date() }).where(eq(membershipInvitations.id, pending.id));
-    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_created_with_password", entityType: "membership", entityId: membershipId, metadata: JSON.stringify({ email, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, accountExisted, passwordIssued, fromInvitationId: pending?.id ?? null }) });
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_created_with_password", entityType: "membership", entityId: membershipId, metadata: JSON.stringify({ email, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, fromInvitationId: pending?.id ?? null }) });
     return row.id;
   });
-  return { membershipId, userId, email, accountExisted, passwordIssued, temporaryPassword: passwordIssued ? password : null };
+  return { membershipId, userId, email, accountExisted: false, passwordIssued: true, temporaryPassword: password as string | null, invitation: null as { inviteToken: string; emailed: boolean } | null };
 }
+
+/**
+ * Review of #652 (D): a temporary password a manager knows must not outlive the moment the person proves the mailbox is theirs another way (a mailed code, Google).
+ * That sign-in replaces it with a random password nobody knows and clears the mark. Never blocks the sign-in: when the provider cannot be reached the mark stays, and
+ * a password sign-in with the old temporary one still only leads to "choose your own".
+ */
+export const retireTemporaryPassword = (rawEmail: string, adminUsers: AdminUserProvider | null) => withSystemContext("sign-in: the person proved the mailbox, so the temporary password is retired", async () => {
+  const db = await getDb(); if (!db) return;
+  const [user] = await db.select({ id: users.id, mustSetPassword: users.mustSetPassword, authUserId: users.authUserId }).from(users).where(eq(users.openId, openIdForEmail(rawEmail.trim().toLowerCase()))).limit(1);
+  if (!user?.mustSetPassword) return;
+  if (!adminUsers || !user.authUserId) return;
+  await adminUsers.setPassword(user.authUserId, generateTemporaryPassword());
+  await db.update(users).set({ mustSetPassword: false }).where(eq(users.id, user.id));
+});
 
 /**
  * Q-79: a new temporary password for someone a manager created and who has not signed in yet (must_set_password is still true). Once the person chose their own

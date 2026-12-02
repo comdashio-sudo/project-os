@@ -42,9 +42,13 @@ describe("Supabase Auth admin provider (Q-79)", () => {
     const page = (emails: string[]) => ({ status: 200, body: { users: emails.map((email, index) => ({ id: `id-${email}`, email, index })) } });
     const full = Array.from({ length: 200 }, (_, index) => `u${index}@example.test`);
     const found = admin([page(full), page(["Target@Example.test", "x@example.test"])]);
-    expect(await found.provider.findUserId("target@example.test")).toBe("id-Target@Example.test");
+    expect(await found.provider.findUser("target@example.test")).toEqual({ id: "id-Target@Example.test", confirmed: false });
     expect(found.calls.map(call => call.url)).toEqual(["https://auth.example.test/auth/v1/admin/users?page=1&per_page=200", "https://auth.example.test/auth/v1/admin/users?page=2&per_page=200"]);
-    expect(await admin([page(["x@example.test"])]).provider.findUserId("target@example.test")).toBeNull();
+    expect(await admin([page(["x@example.test"])]).provider.findUser("target@example.test")).toBeNull();
+    // an account whose mailbox was ever proven (a verified code, a sign-in) is somebody's
+    const proven = admin([{ status: 200, body: { users: [{ id: "a", email: "a@example.test", email_confirmed_at: "2026-12-01T00:00:00Z" }, { id: "b", email: "b@example.test", last_sign_in_at: "2026-12-01T00:00:00Z" }] } }]);
+    expect(await proven.provider.findUser("a@example.test")).toEqual({ id: "a", confirmed: true });
+    expect(await admin([{ status: 200, body: { users: [{ id: "b", email: "b@example.test", last_sign_in_at: "2026-12-01T00:00:00Z" }] } }]).provider.findUser("b@example.test")).toEqual({ id: "b", confirmed: true });
   });
 
   it("sets a password by the account's id", async () => {

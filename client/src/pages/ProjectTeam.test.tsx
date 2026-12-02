@@ -135,12 +135,13 @@ describe("ProjectTeam", () => {
     render(<ProjectTeam />);
     expect((document.querySelector("[data-create-with-password]") as HTMLButtonElement).disabled).toBe(true);
     cleanup();
-    h.made = { email: "known@q79.example.test", temporaryPassword: null, accountExisted: true, passwordIssued: false };
+    h.made = { email: "known@q79.example.test", temporaryPassword: null, accountExisted: true, passwordIssued: false, invitation: { inviteToken: "tok-known", emailed: false } };
     render(<ProjectTeam />);
     await choose("Site Engineer");
     fireEvent.change(document.querySelector('input[type="email"]')!, { target: { value: "known@q79.example.test" } });
     await act(async () => { fireEvent.click(document.querySelector("[data-create-with-password]")!); });
     expect(document.querySelector("[data-account-existed]")?.textContent).toContain("password was not changed");
+    expect(document.querySelector("[data-invitation-link]")?.textContent).toContain("/invite/accept?token=tok-known");
     expect(document.querySelector("[data-temporary-password]")).toBeNull();
     cleanup();
     h.made = undefined; h.makeError = { message: "PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", data: { projectError: { code: "PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", messages: { ar: "x", en: "Creating an account with a password is not switched on yet", ur: "x" } } } };

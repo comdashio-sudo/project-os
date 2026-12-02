@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
 import { openIdForEmail } from "./_core/auth/emailCode";
 import { AdminUserError, useAdminUserProviderForTests, type AdminUserProvider } from "./_core/auth/supabaseAdmin";
-import { markPasswordChosen, passwordChangeRequired } from "./db";
+import { markPasswordChosen, passwordChangeRequired, retireTemporaryPassword } from "./db";
 import { appRouter } from "./routers";
 
 // Q-79 on a real database, through the real router, as the restricted application role: a manager adds a member whose account works at once (a temporary password shown
@@ -22,7 +22,7 @@ let connection: fixtureDb.Connection; let tenantId = ""; let otherTenantId = "";
 const count = async (sql: string, params: unknown[]) => Number(((await connection.query<{ n: number }[]>(sql, params))[0] as Array<{ n: number }>)[0].n);
 
 /** What the identity provider was asked, and who already has an account there. */
-const idp = { accounts: new Map<string, { id: string; password: string }>(), created: [] as Array<{ email: string }>, passwordSets: [] as Array<{ id: string }>, down: false };
+const idp = { accounts: new Map<string, { id: string; password: string; confirmed?: boolean }>(), created: [] as Array<{ email: string }>, passwordSets: [] as Array<{ id: string }>, down: false };
 const provider: AdminUserProvider = {
   async createConfirmedUser(email, password) {
     if (idp.down) throw new AdminUserError("UNAVAILABLE");
@@ -31,7 +31,7 @@ const provider: AdminUserProvider = {
     idp.accounts.set(email, { id, password }); idp.created.push({ email });
     return { id };
   },
-  async findUserId(email) { return idp.accounts.get(email)?.id ?? null; },
+  async findUser(email) { const account = idp.accounts.get(email); return account ? { id: account.id, confirmed: account.confirmed ?? true } : null; },
   async setPassword(authUserId, password) {
     for (const account of idp.accounts.values()) if (account.id === authUserId) { account.password = password; idp.passwordSets.push({ id: authUserId }); return; }
     throw new AdminUserError("UNAVAILABLE");
@@ -122,22 +122,42 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("a member created with a 
     expect(await count("SELECT COUNT(*) AS n FROM audit_logs WHERE tenantId = ? AND entityType = 'membership' AND metadata LIKE '%down@mp.example.test%'", [tenantId])).toBe(0);
   });
 
-  it("an address that already signed in here keeps the password it has; one that never did gets the temporary password", async () => {
-    // already known to the app (signed in before) and to the identity provider, with a password its owner chose
+  it("an existing account (known here, or whose mailbox was ever proven) is never given a password nor made a member without its say: the invitation path instead", async () => {
+    // known to the app (signed in before) and to the identity provider, with a password its owner chose
     await connection.query("INSERT INTO users (openId, name, email, role) VALUES (?, 'MP known', 'known@mp.example.test', 'user')", [openIdForEmail("known@mp.example.test")]);
     idp.accounts.set("known@mp.example.test", { id: "11111111-0000-4000-8000-000000000001", password: "their-own-password" });
-    const kept = await callers.owner.tenant.createMemberWithPassword({ tenantId, email: "known@mp.example.test", roleId, scopeType: "company" });
-    expect(kept).toMatchObject({ accountExisted: true, passwordIssued: false, temporaryPassword: null });
-    expect(idp.accounts.get("known@mp.example.test")!.password).toBe("their-own-password");
+    const known = await callers.owner.tenant.createMemberWithPassword({ tenantId, email: "known@mp.example.test", roleId, scopeType: "company" });
+    expect(known).toMatchObject({ accountExisted: true, passwordIssued: false, temporaryPassword: null, membershipId: null });
+    expect(known.invitation?.inviteToken).toMatch(/\S{20,}/);
+    // known to the identity provider with a proven mailbox, never seen by the app
+    idp.accounts.set("proven@mp.example.test", { id: "33333333-0000-4000-8000-000000000003", password: "their-own-password", confirmed: true });
+    const proven = await callers.owner.tenant.createMemberWithPassword({ tenantId, email: "proven@mp.example.test", roleId, scopeType: "company" });
+    expect(proven).toMatchObject({ accountExisted: true, passwordIssued: false, temporaryPassword: null });
+    for (const email of ["known@mp.example.test", "proven@mp.example.test"]) {
+      expect(idp.accounts.get(email)!.password).toBe("their-own-password");
+      expect(await count("SELECT COUNT(*) AS n FROM memberships m INNER JOIN users u ON u.id = m.userId WHERE m.tenantId = ? AND u.email = ?", [tenantId, email])).toBe(0);
+      expect(await count("SELECT COUNT(*) AS n FROM membership_invitations WHERE tenantId = ? AND email = ? AND status = 'pending'", [tenantId, email])).toBe(1);
+    }
     expect(idp.passwordSets).toHaveLength(0);
     expect(Boolean((await userRow("known@mp.example.test")).mustSetPassword)).toBe(false);
-    // the identity provider knows the address (it asked for a code once) but it never signed in here: nobody chose a password, so the manager's one is set
-    idp.accounts.set("asked@mp.example.test", { id: "22222222-0000-4000-8000-000000000002", password: "unknown" });
+  });
+
+  it("an address nobody ever proved they own (a code requested and never used) is given the manager's password; a sign-in by mailed code later retires that password", async () => {
+    idp.accounts.set("asked@mp.example.test", { id: "22222222-0000-4000-8000-000000000002", password: "unknown", confirmed: false });
     const given = await callers.owner.tenant.createMemberWithPassword({ tenantId, email: "asked@mp.example.test", roleId, scopeType: "company" });
-    expect(given).toMatchObject({ accountExisted: true, passwordIssued: true });
+    expect(given).toMatchObject({ accountExisted: false, passwordIssued: true });
     expect(idp.accounts.get("asked@mp.example.test")!.password).toBe(given.temporaryPassword);
     const asked = await userRow("asked@mp.example.test");
     expect({ ...asked, mustSetPassword: Boolean(asked.mustSetPassword) }).toMatchObject({ mustSetPassword: true, authUserId: "22222222-0000-4000-8000-000000000002" });
+    // the manager knows the temporary password; the person proves the mailbox another way: the password the manager knows stops working
+    await retireTemporaryPassword("asked@mp.example.test", null);
+    expect(idp.accounts.get("asked@mp.example.test")!.password).toBe(given.temporaryPassword); // no provider: nothing changes, the mark stays
+    expect(await passwordChangeRequired("asked@mp.example.test")).toBe(true);
+    await retireTemporaryPassword("asked@mp.example.test", provider);
+    expect(idp.accounts.get("asked@mp.example.test")!.password).not.toBe(given.temporaryPassword);
+    expect(await passwordChangeRequired("asked@mp.example.test")).toBe(false);
+    await retireTemporaryPassword("asked@mp.example.test", provider); // nothing left to retire
+    expect(idp.passwordSets.filter(item => item.id === "22222222-0000-4000-8000-000000000002")).toHaveLength(2);
   });
 
   it("a new temporary password is possible until the person chose their own; then it is refused; another company cannot reach the membership", async () => {

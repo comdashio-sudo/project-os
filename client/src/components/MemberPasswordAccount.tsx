@@ -13,7 +13,7 @@ const text = {
     notSent: "لم يُرسل البريد (البريد غير مُعدّ). يمكنك نسخ رابط الدعوة وإرساله، أو إنشاء الحساب الآن بكلمة مرور مؤقتة.",
     created: "أُنشئ الحساب لـ", tempTitle: "كلمة المرور المؤقتة (تظهر هذه المرة فقط)", copy: "نسخ", copied: "تم النسخ", copyMessage: "نسخ رسالة جاهزة للإرسال",
     once: "لا تُحفظ كلمة المرور في أي مكان بعد إغلاق هذه الرسالة. سيختار الشخص كلمة مروره بنفسه عند أول دخول.",
-    existed: "هذا البريد له حساب دخول سابق بكلمة مرور يملكها صاحبه، فلم تُغيَّر كلمة مروره. أُضيف إلى الفريق ويدخل بطريقته المعتادة.",
+    existed: "هذا البريد له حساب سابق على المنصة: لم تُغيَّر كلمة مروره ولم يُضف إلى الفريق مباشرة. أُنشئت له دعوة يقبلها بنفسه؛ انسخ رابطها وأرسله له.", inviteLink: "رابط الدعوة",
     message: (email: string, password: string, link: string) => `مرحبًا،\nأُنشئ لك حساب في Dashio.\nرابط الدخول: ${link}\nالبريد: ${email}\nكلمة المرور المؤقتة: ${password}\nستختار كلمة مرور جديدة عند أول دخول.`,
     pending: "حساب بكلمة مؤقتة لم يدخل بعد", active: "نشط", lastIn: "آخر دخول", never: "لم يدخل بعد",
     reset: "كلمة مؤقتة جديدة", resetting: "جارٍ التغيير…", resetDone: "كلمة المرور المؤقتة الجديدة (تظهر هذه المرة فقط)",
@@ -24,7 +24,7 @@ const text = {
     notSent: "The e-mail was not sent (e-mail is not set up). You can copy the invitation link and send it, or create the account now with a temporary password.",
     created: "Account created for", tempTitle: "Temporary password (shown this once only)", copy: "Copy", copied: "Copied", copyMessage: "Copy a ready message to send",
     once: "The password is kept nowhere once you close this message. The person chooses their own password at the first sign-in.",
-    existed: "This address already has a sign-in account with a password its owner holds, so its password was not changed. The person was added to the team and signs in the way they do.",
+    existed: "This address already has an account on the platform: its password was not changed and the person was not added to the team directly. An invitation was created for them to accept; copy its link and send it.", inviteLink: "Invitation link",
     message: (email: string, password: string, link: string) => `Hello,\nAn account was created for you on Dashio.\nSign in: ${link}\nE-mail: ${email}\nTemporary password: ${password}\nYou will choose a new password at your first sign-in.`,
     pending: "Temporary password, not signed in yet", active: "Active", lastIn: "Last sign-in", never: "Not signed in yet",
     reset: "New temporary password", resetting: "Changing…", resetDone: "The new temporary password (shown this once only)",
@@ -35,7 +35,7 @@ const text = {
     notSent: "ای میل نہیں بھیجی گئی (ای میل سیٹ اپ نہیں)۔ آپ دعوت کا لنک نقل کر کے بھیج سکتے ہیں، یا ابھی عارضی پاس ورڈ کے ساتھ اکاؤنٹ بنا سکتے ہیں۔",
     created: "اکاؤنٹ بن گیا برائے", tempTitle: "عارضی پاس ورڈ (صرف اسی بار دکھایا جاتا ہے)", copy: "نقل کریں", copied: "نقل ہو گیا", copyMessage: "بھیجنے کے لیے تیار پیغام نقل کریں",
     once: "اس پیغام کو بند کرنے کے بعد پاس ورڈ کہیں محفوظ نہیں رہتا۔ شخص پہلی بار داخل ہو کر اپنا پاس ورڈ خود چنتا ہے۔",
-    existed: "اس پتے کا سائن اِن اکاؤنٹ پہلے سے ہے اور اس کا پاس ورڈ اس کے مالک کے پاس ہے، اس لیے پاس ورڈ نہیں بدلا گیا۔ شخص ٹیم میں شامل ہو گیا اور اپنے طریقے سے داخل ہوتا ہے۔",
+    existed: "اس پتے کا پلیٹ فارم پر اکاؤنٹ پہلے سے ہے: پاس ورڈ نہیں بدلا گیا اور شخص براہِ راست ٹیم میں شامل نہیں ہوا۔ اس کے لیے دعوت بنائی گئی جسے وہ خود قبول کرے گا؛ اس کا لنک نقل کر کے بھیجیں۔", inviteLink: "دعوت کا لنک",
     message: (email: string, password: string, link: string) => `السلام علیکم،\nDashio پر آپ کا اکاؤنٹ بن گیا ہے۔\nداخلہ: ${link}\nای میل: ${email}\nعارضی پاس ورڈ: ${password}\nپہلی بار داخل ہونے پر آپ نیا پاس ورڈ چنیں گے۔`,
     pending: "عارضی پاس ورڈ، ابھی داخل نہیں ہوا", active: "فعال", lastIn: "آخری داخلہ", never: "ابھی داخل نہیں ہوا",
     reset: "نیا عارضی پاس ورڈ", resetting: "بدلا جا رہا ہے…", resetDone: "نیا عارضی پاس ورڈ (صرف اسی بار دکھایا جاتا ہے)",
@@ -70,13 +70,20 @@ export function TemporaryPasswordCard({ email, password, title, onClose }: { ema
   );
 }
 
-export type MemberAccountResult = { email: string; temporaryPassword: string | null; accountExisted: boolean };
+export type MemberAccountResult = { email: string; temporaryPassword: string | null; accountExisted: boolean; invitation?: { inviteToken: string; emailed: boolean } | null };
 
 /** What the manager sees after the account was made: the one-time password, or the note that an existing account kept its own. */
 export function MemberAccountOutcome({ result, onClose }: { result: MemberAccountResult; onClose: () => void }) {
   const { language } = useLanguage(); const t = pickLanguage(language, text);
   if (result.temporaryPassword) return <TemporaryPasswordCard email={result.email} password={result.temporaryPassword} title={`${t.created} ${result.email} — ${t.tempTitle}`} onClose={onClose} />;
-  return <div role="status" className="mt-2 space-y-2 text-sm" data-account-existed><p>{t.existed}</p><Button type="button" variant="ghost" className="min-h-11" onClick={onClose}>{t.close}</Button></div>;
+  const link = result.invitation ? `${window.location.origin}/invite/accept?token=${result.invitation.inviteToken}` : null;
+  return (
+    <div role="status" className="mt-2 space-y-2 text-sm" data-account-existed>
+      <p>{t.existed}</p>
+      {link ? <><p className="text-xs text-muted-foreground">{t.inviteLink}</p><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs" data-invitation-link>{link}</code><Button type="button" variant="secondary" className="min-h-11" onClick={() => { void navigator.clipboard?.writeText(link); }}>{t.copy}</Button></> : null}
+      <Button type="button" variant="ghost" className="min-h-11" onClick={onClose}>{t.close}</Button>
+    </div>
+  );
 }
 
 /** One member's account line on the team page: its status, the last sign-in, and what a manager may do with a temporary password. */

@@ -14,8 +14,8 @@ export type SupabaseAdminConfig = { url: string; serviceRoleKey: string; authUrl
 export interface AdminUserProvider {
   /** A new, e-mail-confirmed account with this password. "exists" when Supabase Auth already knows the address (nothing is changed then). */
   createConfirmedUser(email: string, password: string): Promise<{ id: string } | "exists">;
-  /** The Supabase Auth id of an address, or null. */
-  findUserId(email: string): Promise<string | null>;
+  /** The Supabase Auth account of an address (its id, and whether anyone ever proved they own the mailbox), or null. */
+  findUser(email: string): Promise<{ id: string; confirmed: boolean } | null>;
   setPassword(authUserId: string, password: string): Promise<void>;
 }
 
@@ -26,7 +26,7 @@ export function supabaseAdminConfigFromEnv(env: NodeJS.ProcessEnv = process.env)
   return url && serviceRoleKey ? { url, serviceRoleKey, ...(authUrl ? { authUrl } : {}) } : null;
 }
 
-type AdminBody = { error_code?: string; id?: string; users?: Array<{ id?: string; email?: string | null }> };
+type AdminBody = { error_code?: string; id?: string; users?: Array<{ id?: string; email?: string | null; email_confirmed_at?: string | null; confirmed_at?: string | null; last_sign_in_at?: string | null }> };
 const PAGE_SIZE = 200;
 const MAX_PAGES = 25; // 5,000 accounts: an address not found by then is reported as not found, never guessed
 
@@ -53,13 +53,14 @@ export function createSupabaseAdminProvider(config: SupabaseAdminConfig): AdminU
       if (status === 422 && body.error_code === "weak_password") throw new AdminUserError("PASSWORD_WEAK");
       throw new AdminUserError("UNAVAILABLE");
     },
-    async findUserId(email) {
+    async findUser(email) {
       for (let page = 1; page <= MAX_PAGES; page += 1) {
         const { status, body } = await call("GET", `/admin/users?page=${page}&per_page=${PAGE_SIZE}`);
         if (status !== 200) throw new AdminUserError("UNAVAILABLE");
         const users = Array.isArray(body.users) ? body.users : [];
         const found = users.find(user => user.email?.trim().toLowerCase() === email && typeof user.id === "string");
-        if (found?.id) return found.id;
+        // "confirmed" = someone once proved they own the mailbox (a code was verified, or a sign-in happened): such an account is somebody's, whatever the app knows of it
+        if (found?.id) return { id: found.id, confirmed: Boolean(found.email_confirmed_at || found.confirmed_at || found.last_sign_in_at) };
         if (users.length < PAGE_SIZE) return null;
       }
       return null;

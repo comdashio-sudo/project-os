@@ -37,6 +37,8 @@ export type AuthRoutesDependencies = {
   passwordChangeRequired?: (email: string) => Promise<boolean>;
   /** Q-79: the person has their own password now (chosen at the first sign-in, or set with a mailed code): the temporary-password mark is cleared. */
   markPasswordChosen?: (email: string) => Promise<void>;
+  /** Q-79 (review of #652): the person proved the mailbox by a mailed code or Google, so a temporary password a manager knows is replaced by one nobody knows. Failure never blocks the sign-in. */
+  retireTemporaryPassword?: (email: string) => Promise<void>;
 };
 
 const statusFor: Record<string, number> = { EMAIL_INVALID: 400, RATE_LIMITED: 429, MAIL_UNAVAILABLE: 503, CODE_INVALID: 401, CREDENTIALS_INVALID: 401, PASSWORD_WEAK: 400 };
@@ -81,6 +83,7 @@ export function registerAuthRoutes(app: Express, dependencies: AuthRoutesDepende
     try {
       const { email } = await dependencies.emailCodes.verifyCode(req.body?.email, req.body?.code);
       if (!(await dependencies.isEligible(email))) throw new EmailCodeError("CODE_INVALID"); // a code obtained straight from the identity provider opens nothing here
+      await dependencies.retireTemporaryPassword?.(email).catch(error => logError("auth.temporary_password_not_retired", error));
       await startSession(req, res, email, "email");
       return res.status(200).json({ ok: true });
     } catch (error) {
@@ -182,6 +185,7 @@ export function registerAuthRoutes(app: Express, dependencies: AuthRoutesDepende
       const identity = await completeGoogleSignIn(google.config, { code, verifier: saved.verifier, nonce: saved.nonce }, { keys: google.keys, fetchImpl: google.fetchImpl });
       const email = normalizeEmail(identity.email);
       if (!(await dependencies.isEligible(email))) return fail("not_invited");
+      await dependencies.retireTemporaryPassword?.(email).catch(error => logError("auth.temporary_password_not_retired", error));
       await startSession(req, res, email, "google", identity.name);
       return res.redirect(302, safeNextPath(saved.next));
     } catch (error) {
