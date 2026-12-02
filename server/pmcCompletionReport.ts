@@ -13,6 +13,7 @@ export const COMPLETION_PAGE_MAX = 5000;
 export const COMPLETION_STATUSES = ["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"] as const;
 export type CompletionFilter = { blockCode?: string; phase?: string; activityCode?: string; status?: (typeof COMPLETION_STATUSES)[number]; villa?: string };
 export type CompletionRow = {
+  unitId?: string; activityId?: string; manualUpdate?: { historyId: string; batchId: string; userId: number } | null;
   villa: string; blockCode: string; phase: string | null; modelCode: string; activityCode: string; activityName: string; weightPercent: number;
   status: (typeof COMPLETION_STATUSES)[number]; startedOn: string | null; completedOn: string | null; qcReceived: boolean | null; qcOn: string | null; lastBy: string | null; lastAt: string | null;
 };
@@ -39,7 +40,7 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
     LEFT JOIN pmc_unit_activity_progress c ON c.unit_id = u.id AND c.activity_definition_id = d.id AND c.tenant_id = ${t} AND c.project_id = ${p}`;
   const [countResult, pageResult, optionResult] = await Promise.all([
     db.execute(sql`SELECT count(*)::int AS n ${from} WHERE ${where}`),
-    db.execute(sql`SELECT u.unit_number AS "unitNumber", u.villa_label AS "villaLabel", b.code AS "blockCode", u.phase, u.model_code AS "modelCode",
+    db.execute(sql`SELECT u.id AS "unitId", d.id AS "activityId", recent.id AS "historyId", recent.note AS "historyNote", c.last_changed_by_user_id AS "userId", u.unit_number AS "unitNumber", u.villa_label AS "villaLabel", b.code AS "blockCode", u.phase, u.model_code AS "modelCode",
         d.code AS "activityCode", d.name AS "activityName", d.weight_percent AS "weightPercent", coalesce(c.status::text, 'NOT_STARTED') AS status,
         h.started_at AS "startedAt", h.completed_at AS "completedAt", q.received AS "qcReceived", q.received_on AS "qcOn", who.name AS "lastBy", c.last_changed_at AS "lastAt"
       ${from}
@@ -48,6 +49,7 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
         FROM pmc_unit_activity_history x WHERE x.unit_activity_progress_id = c.id AND x.tenant_id = ${t} AND x.project_id = ${p}
       ) h ON c.id IS NOT NULL
       LEFT JOIN pmc_qc_receipts q ON q.unit_id = u.id AND q.activity_definition_id = d.id AND q.tenant_id = ${t} AND q.project_id = ${p}
+      LEFT JOIN LATERAL (SELECT x.id, x.note FROM pmc_unit_activity_history x WHERE x.unit_activity_progress_id = c.id AND x.tenant_id = ${t} AND x.project_id = ${p} ORDER BY x.changed_at DESC, x.id DESC LIMIT 1) recent ON c.id IS NOT NULL
       LEFT JOIN users who ON who.id = c.last_changed_by_user_id
       WHERE ${where}
       ORDER BY u.unit_number, d.code, d.id
@@ -59,6 +61,8 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
   ]);
   const total = Number((countResult.rows[0] as { n: number } | undefined)?.n ?? 0);
   const rows: CompletionRow[] = (pageResult.rows as Array<Record<string, unknown>>).map(row => ({
+    unitId: String(row.unitId), activityId: String(row.activityId),
+    manualUpdate: /^batch [0-9a-f-]{36}$/i.test(String(row.historyNote)) ? { historyId: String(row.historyId), batchId: String(row.historyNote).slice(6), userId: Number(row.userId) } : null,
     villa: villaKey((row.villaLabel as string | null) ?? Number(row.unitNumber)), blockCode: String(row.blockCode), phase: (row.phase as string | null) ?? null, modelCode: String(row.modelCode),
     activityCode: String(row.activityCode), activityName: String(row.activityName), weightPercent: Number(row.weightPercent),
     status: row.status as CompletionRow["status"],
