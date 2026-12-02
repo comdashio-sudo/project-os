@@ -45,11 +45,19 @@ describe("ImportedFilesList (Q-81)", () => {
     expect(first.textContent).toContain("Planner (synthetic)");
     expect(first.textContent).toContain("1,250");
     expect(first.textContent).toContain("Imported");
-    expect(within(first as HTMLElement).getByText("Open / replace").getAttribute("href")).toBe("/projects/t/p/import/programme");
+    expect(within(first as HTMLElement).getByText("Open its page").getAttribute("href")).toBe("/projects/t/p/import/programme");
+    expect(within(first as HTMLElement).queryByText("Replace with a new file")).toBeNull(); // a full XER is replaced through the smart import box, not from here
     const second = document.querySelector("[data-imported-file='00000000-0000-4000-8000-000000000002']")!;
     expect(second.textContent).toContain("PMC: units and locations");
     expect(second.textContent).toContain("Awaiting confirmation");
-    expect(within(second as HTMLElement).getByText("Open / replace").getAttribute("href")).toBe("/projects/t/p/pmc?tab=import");
+    expect(within(second as HTMLElement).getByText("Open its page").getAttribute("href")).toBe("/projects/t/p/pmc?tab=import");
+    expect(within(second as HTMLElement).queryByText("Replace with a new file")).toBeNull(); // not imported yet
+  });
+
+  it("Q-81 (1): an imported budget offers «replace with a new file», opening its page ready to replace it", () => {
+    h.rows = [row({ id: "00000000-0000-4000-8000-000000000009", moduleCode: "budget", fileName: "budget-v1.xlsx" })];
+    render(<ImportedFilesList tenantId="t" projectId="p" language="en" />);
+    expect(screen.getByText("Replace with a new file").getAttribute("href")).toBe("/projects/t/p/import/programme?replace=00000000-0000-4000-8000-000000000009");
   });
 
   it("(5) an attempt that wrote nothing is deleted from the list itself; a confirmed import offers no «delete attempt»", () => {
