@@ -89,6 +89,10 @@ export const operationalRoleDefinitions = [
   { code: "HR_MANAGER", name: "HR Manager", permissions: ["project.hr.manage", "project.hr.sensitive.read", "project.payroll.structure", "project.payroll.sensitive.read", "project.attendance.manage", "project.performance.manage", "project.performance.read_own"] },
   // Q-12 (d): the planning engineer sets projects up (project.create, held at company scope): creates one, writes its profile and companies, and invites its team, the project manager included
   { code: "PLANNING_ENGINEER", name: "Planning Engineer", permissions: ["project.create", "project.pmc.read", "project.pmc.manage", "project.wbs.manage", "project.schedule.manage", "project.evm.manage", "project.team.invite", "project.consultant.respond", "project.performance.read_own"] },
+  // Q-80 (1): the planning engineer of ONE project (project scope; the owner's request of 02-12): opens the project board, map and updates, enters the daily
+  // report (field.manage), the progress update (pmc.update) and the operational imports (PMC files: pmc.manage; the programme: schedule.manage). No money
+  // (none of PROJECT_MONEY_READERS, CONTRACT_MONEY_READERS or BOQ_MONEY_READERS), no team, no permissions, no project set-up — that stays PLANNING_ENGINEER (Q-12 (d)).
+  { code: "PROJECT_PLANNING_ENGINEER", name: "Project Planning Engineer", permissions: ["project.read", "project.pmc.read", "project.pmc.update", "project.pmc.manage", "project.schedule.manage", "project.field.manage", "project.performance.read_own"] },
   // Q-17 (205-3): the field and technical roles open the project page (project.read); its money stays behind project.cashflow.read (205-1).
   // Q-17 (205-5, G-162): the site engineer records attendance on site, as the HR manager does.
   { code: "SITE_ENGINEER", name: "Site Engineer", permissions: ["project.read", "project.pmc.read", "project.pmc.update", "project.progress.manage", "project.field.manage", "project.quality.manage", "project.hse.manage", "project.rfi.manage", "project.ncr.manage", "project.material.request", "project.attendance.manage", "project.performance.read_own", "project.subcontract.progress.record"] },
