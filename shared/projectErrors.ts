@@ -1229,6 +1229,21 @@ export const projectErrorMessages = {
     en: "The date is not valid.",
     ur: "تاریخ درست نہیں۔",
   },
+  PROJECT_OS_REPORT_ENTRY_FIELD_INVALID: {
+    ar: "هذا الحقل لا يُعدَّل من الجدول.",
+    en: "This field cannot be edited from the table.",
+    ur: "یہ خانہ جدول سے تبدیل نہیں ہوتا۔",
+  },
+  PROJECT_OS_REPORT_ENTRY_VALUE_INVALID: {
+    ar: "القيمة خارج حدودها: رقم موجب للأعداد والساعات (حتى 24) والنسبة (حتى 100)، ونص حتى 5000 حرف.",
+    en: "The value is out of range: a positive number for counts, hours (up to 24) and the percentage (up to 100), and text up to 5,000 characters.",
+    ur: "قدر حد سے باہر ہے: تعداد، گھنٹوں (24 تک) اور فیصد (100 تک) کے لیے مثبت عدد، اور 5000 حروف تک متن۔",
+  },
+  PROJECT_OS_REPORT_ENTRY_SAME_VALUE: {
+    ar: "القيمة الجديدة هي القيمة الحالية نفسها.",
+    en: "The new value is the same as the current one.",
+    ur: "نئی قدر موجودہ قدر جیسی ہی ہے۔",
+  },
   PROJECT_OS_UNDO_NOT_YOURS: {
     ar: "لا يتراجع عن الحفظ إلا من حفظه؛ صحّح بحفظ جديد.",
     en: "Only the person who saved it can undo a save; correct it with a new save.",

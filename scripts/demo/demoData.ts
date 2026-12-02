@@ -57,6 +57,8 @@ export const DEMO_PEOPLE: readonly DemoPerson[] = [
   { key: "accountant", email: "accountant@show.example.test", name: "المحاسب (عرض)", role: "ACCOUNTANT", scope: "company", level: "المحاسبة" },
   { key: "hr", email: "hr.manager@show.example.test", name: "مدير الموارد البشرية (عرض)", role: "HR_MANAGER", scope: "company", level: "الموارد البشرية" },
   { key: "viewer", email: "management.viewer@show.example.test", name: "مطّلع الإدارة (عرض)", role: "MANAGEMENT_VIEWER", scope: "company", level: "الاطلاع" },
+  // #648 added the project planning engineer template; its made-up account (main's database suite asks for one per template)
+  { key: "projplan", email: "project.planning.engineer@show.example.test", name: "مهندس تخطيط المشروع (عرض)", role: "PROJECT_PLANNING_ENGINEER", scope: "project", level: "تخطيط المشروع" },
 ];
 
 export const CONSULTANTS = ["استشاري العرض أ", "استشاري العرض ب", "استشاري العرض ج"] as const;
