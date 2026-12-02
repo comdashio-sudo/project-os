@@ -42,15 +42,16 @@ async function villaNames(tx: Tx, input: Scope, unitIds: string[]) {
 }
 
 /** Undo a «progress update» batch (updatePmcProgress): each cell it changed goes back to its status before the batch. */
-export async function undoPmcProgressBatch(input: Scope & { batchId: string; correctHistorical?: boolean }) {
+export async function undoPmcProgressBatch(input: Scope & { batchId: string; correctHistorical?: boolean; historyId?: string }) {
   const db = await authorize(input, "project.pmc.update");
-  if (input.correctHistorical) await authorize(input, "project.manage");
+  if (input.correctHistorical || input.historyId) await authorize(input, "project.manage");
   return db.transaction(async tx => {
     const batch = await batchOf(tx, input, "pmc.progress_batch_updated", "pmc.progress_batch_undone", input.correctHistorical);
     const note = `batch ${input.batchId}`;
     await lockProjectCells(tx, input.projectId); // before the cell rows are locked below: the same order as every other cell write
     const rows = await tx.select({ id: pmcUnitActivityHistory.id, progressId: pmcUnitActivityHistory.unitActivityProgressId, fromStatus: pmcUnitActivityHistory.fromStatus, toStatus: pmcUnitActivityHistory.toStatus, changedAt: pmcUnitActivityHistory.changedAt, changedByUserId: pmcUnitActivityHistory.changedByUserId })
-      .from(pmcUnitActivityHistory).where(and(eq(pmcUnitActivityHistory.tenantId, input.tenantId), eq(pmcUnitActivityHistory.projectId, input.projectId), eq(pmcUnitActivityHistory.note, note)));
+      .from(pmcUnitActivityHistory).where(and(eq(pmcUnitActivityHistory.tenantId, input.tenantId), eq(pmcUnitActivityHistory.projectId, input.projectId), eq(pmcUnitActivityHistory.note, note), input.historyId ? eq(pmcUnitActivityHistory.id, input.historyId) : undefined));
+    if (input.historyId && !rows.length) throw refuse("NOT_FOUND", "PROJECT_OS_UNDO_BATCH_NOT_FOUND");
     const cells = rows.length
       ? await tx.select().from(pmcUnitActivityProgress).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), inArray(pmcUnitActivityProgress.id, rows.map(row => row.progressId)))).for("update")
       : [];
@@ -82,7 +83,7 @@ export async function undoPmcProgressBatch(input: Scope & { batchId: string; cor
       // a cell the batch created had no row before: «not started» is what the progress read counts for a missing row
       await applyCellStatus(tx, { ...input, unitId: cell.unitId, activityDefinitionId: cell.activityDefinitionId, status: row.fromStatus ?? "NOT_STARTED", note: `undo ${input.batchId}` }, now);
     }
-    await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.progress_batch_undone", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ batchId: input.batchId, cells: rows.length, savedAuditId: batch.id }) });
+    await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: input.historyId ? "pmc.progress_row_undone" : "pmc.progress_batch_undone", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ batchId: input.batchId, historyId: input.historyId, cells: rows.length, savedAuditId: batch.id }) });
     return { batchId: input.batchId, cells: rows.length };
   });
 }

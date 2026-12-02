@@ -1,6 +1,8 @@
 // Q-70 (2): «تقرير الإنجاز» — one row per villa × activity of the villa's model: block, phase, model, weight, status, the day it started, the day it was
 // completed, the QC receipt, and who moved it last. The filters (block, phase, activity, status, villa) run on the server (pmc.completionReport), the table
 // shows a page of PAGE rows, and the Excel export fetches every page of the same filters in turn — a whole project is about 265 thousand rows. Q-69 layout.
+import { useCan } from "@/lib/permissions";
+import { getLocalizedProjectError } from "@/lib/projectErrors";
 import React, { useState } from "react";
 import { useParams } from "wouter";
 import { Badge, Button, DataTable, Field, Select, TextInput, type Column } from "@/components/ds";
@@ -46,6 +48,17 @@ export default function CompletionReport() {
   const { language, isArabic } = useLanguage();
   const t = pickLanguage(language, text);
   const utils = trpc.useUtils();
+  const me = trpc.auth.me.useQuery();
+  const canEdit = useCan("project.pmc.update", projectId);
+  const canReverse = useCan("project.manage", projectId);
+  const refresh = () => utils.pmc.invalidate();
+  const edit = trpc.pmc.setUnitActivityStatus.useMutation({ onSuccess: refresh });
+  const reverse = trpc.pmc.undoProgressBatch.useMutation({ onSuccess: refresh });
+  const labels = pickLanguage(language, {
+    ar: { actions: "إجراءات", edit: "تعديل الحالة", undo: "إزالة أثر التحديث", confirm: "تأكيد التغيير", saved: "تم حفظ التغيير" },
+    en: { actions: "Actions", edit: "Edit status", undo: "Reverse update", confirm: "Confirm change", saved: "Change saved" },
+    ur: { actions: "اقدامات", edit: "حالت بدلیں", undo: "اپڈیٹ واپس کریں", confirm: "تبدیلی کی تصدیق", saved: "تبدیلی محفوظ ہوگئی" },
+  });
   const [block, setBlock] = useState(ALL); const [phase, setPhase] = useState(ALL); const [activity, setActivity] = useState(ALL); const [status, setStatus] = useState(ALL); const [villa, setVilla] = useState("");
   const [offset, setOffset] = useState(0);
   const [exporting, setExporting] = useState<{ done: number; all: number } | null>(null); const [exportFailed, setExportFailed] = useState(false);
@@ -88,10 +101,25 @@ export default function CompletionReport() {
   };
   const columns: Column<Row>[] = [
     { key: "villa", header: t.villa, numeric: true, render: row => <span className="whitespace-nowrap">{<bdi dir="ltr">{row.villa}</bdi>}</span> },
+    ...(canEdit ? [{ key: "actions", header: labels.actions, render: (row: Row) => <details className="min-w-28">
+      <summary className="cursor-pointer font-medium text-primary">{labels.actions}</summary>
+      <label className="block py-2">{labels.edit}
+        <Select  value={row.status} disabled={edit.isPending || reverse.isPending} onValueChange={value => {
+          const status = value as Row["status"];
+          if (row.unitId && row.activityId && window.confirm([labels.confirm, row.villa, row.activityCode, statusLabel(status)].join(" · "))) {
+            edit.mutate({ tenantId, projectId, unitId: row.unitId, activityDefinitionId: row.activityId, status });
+          }
+        }} options={(["NOT_STARTED","IN_PROGRESS","UNDER_REVIEW","COMPLETE"] as const).map(value => ({value,label:statusLabel(value)}))} />
+      </label>
+      {canReverse && row.manualUpdate && row.manualUpdate.userId === me.data?.id && <Button variant="secondary" disabled={edit.isPending || reverse.isPending} onClick={() => {
+        const update = row.manualUpdate;
+        if (update && window.confirm([labels.undo, row.villa, row.activityCode].join(" · "))) reverse.mutate({ tenantId, projectId, historyId: update.historyId, batchId: update.batchId, correctHistorical: true });
+      }}>{labels.undo}</Button>}
+    </details> }] : []),
     { key: "block", header: t.block, render: row => <span className="whitespace-nowrap">{row.blockCode}</span> },
     { key: "phase", header: t.phase, render: row => <span className="whitespace-nowrap">{row.phase ?? t.unknown}</span> },
     { key: "model", header: t.model, render: row => <span className="whitespace-nowrap">{row.modelCode}</span> },
-    { key: "activity", header: t.activity, render: row => <span className="whitespace-nowrap">{<span>{row.activityCode} — {row.activityName}</span>}</span> },
+    { key: "activity", header: t.activity, render: row => <span className="block min-w-52 max-w-96 whitespace-normal leading-6"><bdi>{row.activityCode}</bdi> — {row.activityName}</span> },
     { key: "weight", header: t.weight, numeric: true, render: row => <span className="whitespace-nowrap">{formatNumber(row.weightPercent, 2)}</span> },
     { key: "status", header: t.status, render: row => <span className="whitespace-nowrap">{<Badge tone={row.status === "COMPLETE" ? "success" : row.status === "UNDER_REVIEW" ? "warning" : row.status === "IN_PROGRESS" ? "info" : "neutral"}>{statusLabel(row.status)}</Badge>}</span> },
     { key: "started", header: t.started, render: row => <span className="whitespace-nowrap">{<bdi dir="ltr">{row.startedOn ?? t.unknown}</bdi>}</span> },
@@ -103,7 +131,7 @@ export default function CompletionReport() {
   const activeFilters = [block, phase, activity, status].filter(value => value !== ALL).length + (villa.trim() ? 1 : 0);
 
   return (
-    <PageMain className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">
+    <PageMain className="flex min-w-0 w-full max-w-none flex-col gap-4 p-4 md:p-6">
       <PageTitle title={t.title} description={t.intro} />
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
       <SourceNotice query={options} isArabic={isArabic} title={t.filters} />
@@ -117,6 +145,8 @@ export default function CompletionReport() {
               {exportFailed ? <span role="alert" className="text-xs text-danger-soft-foreground">{t.exportFailed}</span> : null}
             </span>
           </div>
+          {(edit.error || reverse.error) && <p role="alert">{getLocalizedProjectError(edit.error ?? reverse.error, language)}</p>}
+          {(edit.isSuccess || reverse.isSuccess) && !edit.error && !reverse.error && <p role="status">{labels.saved}</p>}
           <DataTable caption={t.title} columns={columns} rows={query.data?.rows ?? []} rowKey={row => `${row.villa}/${row.activityCode}`} empty={query.data ? t.none : undefined} />
           {total > PAGE ? (
             <div className="flex items-center justify-between gap-2">

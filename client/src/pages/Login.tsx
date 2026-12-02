@@ -103,7 +103,7 @@ export default function Login() {
   const [googleEnabled, setGoogleEnabled] = React.useState(false);
   const [emailProblem, setEmailProblem] = React.useState<string | null>(null);
   const [method, setMethod] = React.useState<Method>("code");
-  const [forgot, setForgot] = React.useState(false);
+  const [forgot, setForgot] = React.useState(() => params.get("step") === "set-password");
   const [password, setPassword] = React.useState("");
   const [passwordProblem, setPasswordProblem] = React.useState<string | null>(null);
   const passwordForm = React.useRef<HTMLFormElement>(null);

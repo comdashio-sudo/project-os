@@ -1,3 +1,4 @@
+import { Select } from "@/components/ds";
 // Q-76 batch 1 (the owner, 29-11: «the map is not acceptable as a final result»; adviser's row 78): the master plan as a site map — every block in a light
 // frame with «Block N · X villas» under it, each villa's number drawn inside it when it fits, its colour a nine-step green of its progress («no data» a
 // separate grey), the exact figure on hover and on tap, and a colour key under the map with the total. The map fills the width of the screen. Read only:
@@ -97,8 +98,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           const rotation = ((angle * 180 / Math.PI + 270) % 180) - 90;
           return {villa, centre, rotation, labelSize, points:villa.points.map(p => `${p.x},${p.y}`).join(" ")};
   }), [villas]);
-  const models = useMemo(() => [...new Set(villas.map(v => v.model).filter((m): m is string => !!m))].sort(), [villas]);
-  const modelColors = useMemo(() => new Map(models.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${(index * 137.508) % 360} 50% 74%)`])), [models]);
+  const models = useMemo(() => Array.from(new Set(villas.map(v => v.model).filter((m): m is string => !!m))).sort(), [villas]);
+  const modelColors = useMemo(() => new Map(models.map((model, index) => [model, ["var(--map-palette-1)","var(--map-palette-2)","var(--map-palette-3)","var(--map-palette-4)","var(--map-palette-5)","var(--map-palette-6)","var(--map-palette-7)"][index] ?? `var(--map-palette-${index % 7 + 1})`])), [models]);
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, fallbackWidth);
   // Q-76 batch 2: drag, pinch and the buttons zoom the map; the numbers come as the villas grow past 11 pixels
@@ -168,8 +169,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           const numberSize = Math.min(labelSize,16 / pixelsPerUnit);
           return <g key={villa.polygonId} opacity={matchingIds && !matchingIds.has(villa.polygonId) ? 0.24 : 1} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
-            <polygon points={points} fill={badges ? modelColors.get(villa.model ?? '') ?? '#e1e5e9' : fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "#596979"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
-            <text transform={`rotate(${rotation} ${centre.x} ${centre.y})`} direction="ltr" x={centre.x} y={centre.y + numberSize * 0.36} fontSize={numberSize} textAnchor="middle" fill={badges ? '#102536' : inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>
+            <polygon points={points} fill={badges ? modelColors.get(villa.model ?? '') ?? 'var(--map-palette-8)' : fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "var(--map-palette-9)"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
+            <text transform={`rotate(${rotation} ${centre.x} ${centre.y})`} direction="ltr" x={centre.x} y={centre.y + numberSize * 0.36} fontSize={numberSize} textAnchor="middle" fill={badges ? 'var(--map-palette-10)' : inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>
           </g>;
         })}
       </svg>
@@ -229,11 +230,9 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
   });
   const label = (ar: string, en: string, ur: string) => pickLanguage(language, { ar, en, ur });
-  const options = (values: Array<string | null>) => [...new Set(values.filter((v): v is string => !!v))].sort().map(v => [v,v]);
+  const options = (values: Array<string | null>) => Array.from(new Set(values.filter((v): v is string => !!v))).sort().map(v => [v,v]);
   const field = (key: keyof typeof filters, title: string, choices: string[][]) => <label className="grid min-w-0 gap-1.5 text-xs font-medium">{title}
-    <select className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm" value={filters[key]} onChange={event => setFilters({...filters, ...(key === "activity" ? {status: ""} : {}), [key]: event.target.value})}>
-      <option value="">{label("الكل","All","تمام")}</option>{choices.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-    </select></label>;
+    <Select aria-label={title} value={filters[key] || "__all"} onValueChange={value => setFilters({...filters, ...(key === "activity" ? {status: ""} : {}), [key]: value === "__all" ? "" : value})} options={[{value:"__all",label:label("الكل","All","تمام")}, ...choices.map(([value,label]) => ({value,label}))]} /></label>;
   const summary = siteTotals(visible);
   const metrics = [
     [label("الفلل المطابقة", "Matching villas", "مماثل ولاز"), `${visible.length} / ${villas.length}`],

@@ -735,7 +735,7 @@ export async function assignTenantMember(input: { actorUserId: number; tenantId:
   return { membershipId, assignmentId, status: "invited" as const };
 }
 
-export async function createMembershipInvitation(input: { actorUserId: number; tenantId: string; email: string; roleId: string; scopeType: "company" | "portfolio" | "program" | "project"; scopeId?: string }) {
+export async function createMembershipInvitation(input: { actorUserId: number; tenantId: string; email: string; roleId: string; scopeType: "company" | "portfolio" | "program" | "project"; scopeId?: string; replacePending?: boolean }) {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
   // A company manager (tenant.manage) invites anywhere in the company. Q-12 (c): someone holding project.team.invite on ONE project (the planning engineer, the
@@ -759,13 +759,18 @@ export async function createMembershipInvitation(input: { actorUserId: number; t
   if (role.productCode) await assertRoleProductEntitled({ userId: input.actorUserId, tenantId: input.tenantId, productCode: role.productCode as ProductCode });
   const [existingMembership] = await db.select({ id: memberships.id }).from(memberships).innerJoin(users, eq(memberships.userId, users.id)).where(and(eq(memberships.tenantId, input.tenantId), eq(users.email, email))).limit(1);
   if (existingMembership) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_MEMBER_ALREADY_EXISTS" });
-  const [pendingInvitation] = await db.select({ id: membershipInvitations.id }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).limit(1);
-  if (pendingInvitation) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_ALREADY_PENDING" });
   const invitationId = crypto.randomUUID();
   const inviteToken = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(inviteToken).digest("hex");
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   await db.transaction(async tx => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${input.tenantId}), hashtext(${email}))`);
+    const [pending] = await tx.select({ id: membershipInvitations.id }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).for("update").limit(1);
+    if (pending) {
+      if (!input.replacePending || projectInviter) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_ALREADY_PENDING" });
+      await tx.update(membershipInvitations).set({ status: "revoked", updatedAt: new Date() }).where(eq(membershipInvitations.id, pending.id));
+      await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.invitation_replaced", entityType: "membership_invitation", entityId: pending.id, metadata: JSON.stringify({ replacement: invitationId }) });
+    }
     await assertTenantSeatAvailability(tx, input.tenantId, "reserve");
     await tx.insert(membershipInvitations).values({ id: invitationId, tenantId: input.tenantId, email, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, tokenHash, status: "pending", invitedByUserId: input.actorUserId, expiresAt });
     await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_invited", entityType: "membership_invitation", entityId: invitationId, metadata: JSON.stringify({ email, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt: expiresAt.toISOString() }) });
@@ -790,6 +795,8 @@ async function acceptMembershipInvitationUnscoped(input: { userId: number; invit
   const membershipId = crypto.randomUUID();
   const assignmentId = crypto.randomUUID();
   await db.transaction(async tx => {
+    const [active] = await tx.select({ id: membershipInvitations.id }).from(membershipInvitations).where(and(eq(membershipInvitations.id, invitation.id), eq(membershipInvitations.status, "pending"), gt(membershipInvitations.expiresAt, new Date()))).for("update").limit(1);
+    if (!active) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_INVITATION_INVALID_OR_EXPIRED" });
     await assertTenantSeatAvailability(tx, invitation.tenantId, "activate");
     await tx.insert(memberships).values({ id: membershipId, tenantId: invitation.tenantId, userId: input.userId, status: "active", joinedAt: new Date() });
     await tx.insert(membershipRoles).values({ id: assignmentId, membershipId, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId });

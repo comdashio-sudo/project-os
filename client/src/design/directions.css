@@ -310,3 +310,16 @@
 html[data-direction][data-lang] body { font-family: var(--font-lat); background: var(--background); color: var(--foreground); }
 html[data-direction][data-lang][dir="rtl"] body { font-family: var(--font-ar); }
 html[data-direction][data-lang="ur"] body { font-family: var(--font-ur); line-height: 1.95; }
+
+:root {
+  --map-palette-1: #91bed7;
+  --map-palette-2: #c1dae9;
+  --map-palette-3: #86c6c3;
+  --map-palette-4: #57b3af;
+  --map-palette-5: #ffca73;
+  --map-palette-6: #ef9999;
+  --map-palette-7: #ac9bc8;
+  --map-palette-8: #e1e5e9;
+  --map-palette-9: #596979;
+  --map-palette-10: #102536;
+}

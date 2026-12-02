@@ -14,7 +14,7 @@ export type LogRow = {
 };
 export type LogEntry = {
   key: string; at: Date; day: string; source: LogSource; activityCode: string; activityName: string; from: string | null; to: string;
-  byUserId: number | null; byName: string | null; villas: string[]; blocks: string[];
+  byUserId: number | null; byName: string | null; villas: string[]; blocks: string[]; manualRows?: { id: string; villa: string; block: string }[];
 };
 
 export function sourceOf(row: Pick<LogRow, "note" | "isQc">): LogSource {
@@ -41,8 +41,9 @@ export function groupProgressLog(rows: LogRow[]): LogEntry[] {
       : source === "manual" || source === "undo" ? `${row.note}|${who}`
       : `${source}|${row.note}|${day}|${who}`;
     const entry = entries.get(key);
-    if (!entry) entries.set(key, { key, at: row.at, day, source, activityCode: row.activityCode, activityName: row.activityName, from: row.from, to: row.to, byUserId: row.byUserId, byName: row.byName, villas: [row.villa], blocks: row.blockCode ? [row.blockCode] : [] });
+    if (!entry) entries.set(key, { key, at: row.at, day, source, activityCode: row.activityCode, activityName: row.activityName, from: row.from, to: row.to, byUserId: row.byUserId, byName: row.byName, villas: [row.villa], ...(source === "manual" ? { manualRows: [{ id: row.id, villa: row.villa, block: row.blockCode }] } : {}), blocks: row.blockCode ? [row.blockCode] : [] });
     else {
+      entry.manualRows?.push({ id: row.id, villa: row.villa, block: row.blockCode });
       if (row.at > entry.at) { entry.at = row.at; entry.day = day; }
       if (!entry.villas.includes(row.villa)) entry.villas.push(row.villa);
       if (row.blockCode && !entry.blocks.includes(row.blockCode)) entry.blocks.push(row.blockCode);
