@@ -141,13 +141,14 @@ describe("ProjectControls section resilience", () => {
     expect(navigate).toHaveBeenCalledWith("/projects/tenant-1/project-1/contracts#manager-commercial", undefined);
   });
 
-  it("contains a deliberate operational render failure while the schedule section remains available", () => {
+  it("contains a deliberate operational render failure while the schedule section remains available", async () => {
     state.performancePartial = true;
     state.contractsRenderFailure = true;
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(<ProjectControls focus="contracts" />);
-    expect(screen.getAllByText("This section could not be loaded. The rest of the dashboard remains available.").length).toBeGreaterThan(0);
-    expect(screen.getByText("Documents panel alive")).toBeTruthy(); // the page's other panels stay (the schedule is on the planning page now)
+    // the panels load on demand (React.lazy): the failure shows once the contracts panel has loaded and thrown
+    expect((await screen.findAllByText("This section could not be loaded. The rest of the dashboard remains available.")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Documents panel alive")).toBeTruthy(); // the page's other panels stay (the schedule is on the planning page now)
     consoleError.mockRestore();
   });
 

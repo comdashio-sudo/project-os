@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Q-70 (1): the progress log screen. Synthetic data only.
 const h = vi.hoisted(() => ({ loading: false, calls: [] as Array<Record<string, unknown>>, exported: { rows: [] as unknown[], columns: [] as Array<{ header: string; value: (row: unknown) => unknown }> } }));
-vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }) }));
+vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }), Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
+vi.mock("@/lib/permissions", () => ({ useCan: () => false }));
+vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: 1 }, loading: false }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/components/ExportExcelButton", () => ({ ExportExcelButton: (props: { rows: unknown[]; columns: Array<{ header: string; value: (row: unknown) => unknown }> }) => { h.exported.rows = props.rows; h.exported.columns = props.columns; return <button type="button">Export</button>; } }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: ({ id, options, value, onValueChange }: { id?: string; options: Array<{ value: string; label: string }>; value?: string; onValueChange: (value: string) => void }) => (
@@ -22,7 +24,7 @@ const answer = (input: Record<string, unknown>) => entries
   .filter(entry => !input.blockCode || entry.blocks.includes(String(input.blockCode)))
   .map(entry => (input.blockCode ? { ...entry, villas: entry.villas.filter(villa => villaBlock[villa] === input.blockCode), blocks: [String(input.blockCode)] } : entry))
   .map(entry => ({ ...entry, villaCount: entry.villas.length }));
-vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressLog: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); if (h.loading) return { data: undefined, isLoading: true, error: null }; return { data: { entries: answer(input), truncated: false, maxRows: 20000, filters: { people: [{ id: 1, name: "Site engineer (synthetic)" }, { id: 2, name: "QC engineer (synthetic)" }], blocks: ["BLK 33", "BLK 34"], activities: [{ code: "ACT01", name: "Excavation" }, { code: "ACT02", name: "Backfill" }] } }, isError: false, error: null, refetch: vi.fn() }; } } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { useUtils: () => ({ pmc: new Proxy({}, { get: () => ({ invalidate: vi.fn() }) }) }), pmc: { undoProgressBatch: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }) }, progressLog: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); if (h.loading) return { data: undefined, isLoading: true, error: null }; return { data: { entries: answer(input), truncated: false, maxRows: 20000, filters: { people: [{ id: 1, name: "Site engineer (synthetic)" }, { id: 2, name: "QC engineer (synthetic)" }], blocks: ["BLK 33", "BLK 34"], activities: [{ code: "ACT01", name: "Excavation" }, { code: "ACT02", name: "Backfill" }] } }, isError: false, error: null, refetch: vi.fn() }; } } } } }));
 
 import ProgressLog, { villaRanges } from "./ProgressLog";
 

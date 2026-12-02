@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 // Q-12 (c): the project team page. Fabricated names only.
 const h = vi.hoisted(() => ({ canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar" }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language === "ar", setLanguage: vi.fn() }) }));
-vi.mock("@/lib/permissions", () => ({ WriteGate: ({ children, permission }: { children: React.ReactNode; permission: string }) => (permission === "project.team.invite" && !h.canManage ? null : <>{children}</>) }));
+vi.mock("@/lib/permissions", () => ({ useCan: () => false, WriteGate: ({ children, permission }: { children: React.ReactNode; permission: string }) => (permission === "project.team.invite" && !h.canManage ? null : <>{children}</>) }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t1", projectId: "p1" }) }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {

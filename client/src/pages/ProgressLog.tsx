@@ -14,6 +14,7 @@ import { pickLanguage } from "@/lib/language";
 import { useCan } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 const ALL = "__all";
 const PAGE = 100;
@@ -76,7 +77,7 @@ export default function ProgressLog() {
   // exactly what the server answers, never a whole-project answer filtered here (which kept another block's villas inside a two-block entry)
   const canCorrect = useCan("project.manage", projectId);
   const canUpdate = useCan("project.pmc.update", projectId);
-  const me = trpc.auth.me.useQuery();
+  const { user: me } = useAuth(); // who is signed in, from the shared session read (its failure is the shell's), not a second query
   const utils = trpc.useUtils();
   const correction = trpc.pmc.undoProgressBatch.useMutation({onSuccess: () => utils.pmc.invalidate()});
   const query = trpc.pmc.progressLog.useQuery({
@@ -129,7 +130,7 @@ export default function ProgressLog() {
                 </div>
                 <p className="mt-1 text-sm">{statusLabel(entry.from)} {arrow} <strong>{statusLabel(entry.to)}</strong> · {t.villas} (<bdi dir="ltr">{entry.villaCount}</bdi>): <bdi dir="ltr">{villaRanges(entry.villas)}</bdi></p>
                 <p className="mt-1 text-xs text-muted-foreground"><bdi>{when(entry.at)}</bdi> · {entry.byName ?? t.unknown}{entry.blocks.length ? <> · {entry.blocks.join(", ")}</> : null}</p>
-                {canCorrect && canUpdate && entry.byUserId === me.data?.id && entry.source === "manual" && /^batch [0-9a-f-]{36}\|/i.test(entry.key) &&
+                {canCorrect && canUpdate && entry.byUserId === me?.id && entry.source === "manual" && /^batch [0-9a-f-]{36}\|/i.test(entry.key) &&
                   <Button variant="secondary" disabled={correction.isPending} onClick={() => {
                     const confirm = pickLanguage(language, { ar: "التراجع عن عملية الحفظ كاملة، بما فيها الفلل الأخرى في نفس الدفعة؟", en: "Reverse this entire save, including every villa in the batch?", ur: "اسی بیچ کے تمام ولاز سمیت پوری اپڈیٹ واپس کریں؟" });
                     if (window.confirm(confirm)) correction.mutate({tenantId, projectId, batchId: entry.key.slice(6, 42), correctHistorical: true});
