@@ -925,6 +925,8 @@ export const projects = pgTable(
     plannedStartAt: timestamp("planned_start_at", { withTimezone: true }),
     plannedFinishAt: timestamp("planned_finish_at", { withTimezone: true }),
     forecastFinishAt: timestamp("forecast_finish_at", { withTimezone: true }),
+    // Q-82 batch 4: a trial project, where the manager may wipe the trial data (cells and QC receipts back by reverse saves). Migration 0063.
+    isTrial: boolean("is_trial").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

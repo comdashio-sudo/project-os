@@ -63,6 +63,7 @@
     "0060_daily_report_corrections.sql": "8169fc4b11c21667c154d3d311402412f28221284974f5e769a6e704a96e1655",
     "0061_pmc_scope_engineers.sql": "6f2617d9f4d106e8280e887711acb0cdc26ff7be67ca7cbe9a05e2d6dea5ea12",
     "0062_budget_line_activity_no.sql": "24e4c1fa2cd3e0be919bbc2a1fc36ed3f20cb07fb525420170bd025016c9c480",
-    "0065_membership_permission_overrides.sql": "3189a18b2700d55cf232cf056bf7c32a141983f63ecb9eb201e6a557c737986f"
+    "0063_project_trial_flag.sql": "9ddf6f331c5362a33586bc55f79c0f69d8dcf073da39ea80cbf2872500d490dc",
+    "0064_membership_permission_overrides.sql": "3189a18b2700d55cf232cf056bf7c32a141983f63ecb9eb201e6a557c737986f"
   }
 }

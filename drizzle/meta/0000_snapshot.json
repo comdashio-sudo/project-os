@@ -1,5 +1,5 @@
 {
-  "id": "c6ccac73-f9a2-43fb-a5ed-0b9f02caf3fd",
+  "id": "bf3867c2-6c2d-41e7-9e25-83c7714919bc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -23785,6 +23785,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "is_trial": {
+          "name": "is_trial",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
