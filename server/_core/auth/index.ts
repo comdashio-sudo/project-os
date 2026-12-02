@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { isEligibleToSignIn, upsertUser } from "../../db";
+import { isEligibleToSignIn, markPasswordChosen, passwordChangeRequired, upsertUser } from "../../db";
 import { ENV } from "../env";
 import { sdk } from "../sdk";
 import { createDbAttemptLimiter } from "./attemptRepository";
@@ -18,6 +18,8 @@ export function registerDefaultAuthRoutes(app: Express) {
     secret: ENV.cookieSecret,
     isEligible: (email, options) => isEligibleToSignIn(email, options),
     upsertUser: user => upsertUser(user),
+    passwordChangeRequired: email => passwordChangeRequired(email),
+    markPasswordChosen: email => markPasswordChosen(email),
     createSessionToken: (openId, options) => sdk.issueSession(openId, { name: options.name, expiresInMs: options.expiresInMs }),
   });
 }

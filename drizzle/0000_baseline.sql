@@ -3054,6 +3054,8 @@ CREATE TABLE "users" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_signed_in" timestamp with time zone DEFAULT now() NOT NULL,
+	"must_set_password" boolean DEFAULT false NOT NULL,
+	"auth_user_id" varchar(36),
 	CONSTRAINT "users_open_id_unique" UNIQUE("open_id")
 );
 --> statement-breakpoint
