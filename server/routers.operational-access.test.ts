@@ -70,6 +70,7 @@ function configureActiveMembershipWithoutProjectEntitlement() {
     if (keys === "productCode") return queryResult([]);
     if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
     if (keys === "code") return queryResult(ownerPermissionRows);
+    if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
     throw new Error(`Unexpected select shape: ${keys}`);
   });
 }
@@ -85,6 +86,7 @@ function configureAuthorizedOperationalAccess(input: { productCode: "PMO" | "EXE
     if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
     if (keys === "code") return queryResult(input.permissionCode === "project.write" ? ownerPermissionRows : [{ code: input.permissionCode }]);
     if (keys === "id") return queryResult([{ id: projectB }]);
+    if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
     throw new Error(`Unexpected select shape: ${keys}`);
   });
   databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -108,6 +110,7 @@ function configureAuthorizedTenantMemberAssignment() {
       return queryResult(idSelectionCount === 1 ? [{ id: "target-user" }] : []);
     }
     if (keys === "id,productCode,tenantId") return queryResult([{ id: "55555555-5555-4555-8555-555555555555", tenantId: tenantA, productCode: null }]);
+    if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
     throw new Error(`Unexpected select shape: ${keys}`);
   });
   databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -126,6 +129,7 @@ function configureAuthorizedRoleCreation(permissionProductCode: "EXECUTIVE" | "P
     if (keys === "code") return queryResult([{ code: "tenant.manage" }]);
     if (keys === "id") return queryResult([]);
     if (keys === "code,id,productCode") return queryResult([{ id: "permission-1", code: "tenant.manage", productCode: permissionProductCode }]);
+    if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
     throw new Error(`Unexpected select shape: ${keys}`);
   });
   databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -151,6 +155,7 @@ function configureAuthorizedMembershipRoleAssignment(input: { membershipTenantId
     if (keys === "code,roleId,scopeId,scopeType") return queryResult([]);
     if (keys === "membershipId,scopeId,scopeType") return queryResult([]);
     if (keys === "permissionCode") return queryResult([{ permissionCode: "project.field.manage" }]);
+    if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
     throw new Error(`Unexpected select shape: ${keys}`);
   });
   databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -169,6 +174,7 @@ function configureAuthorizedMembershipRoleRevocation(input: { assignmentTenantId
     if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
     if (keys === "code") return queryResult([{ code: "tenant.manage" }]);
     if (keys === "assignmentId,membershipId,roleId,scopeId,scopeType,tenantId,userId") return queryResult([{ assignmentId: "77777777-7777-4777-8777-777777777777", membershipId: "member-target", roleId: "55555555-5555-4555-8555-555555555555", scopeType: "company", scopeId: null, tenantId: input.assignmentTenantId ?? tenantA, userId: input.assignmentUserId ?? 99 }]);
+    if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
     throw new Error(`Unexpected select shape: ${keys}`);
   });
   databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -194,6 +200,7 @@ function configureAuthorizedRoleUpdate(input: { systemManaged?: boolean; actorHa
     if (keys === "code,roleId,scopeId,scopeType") return queryResult([]);
     if (keys === "membershipId,scopeId,scopeType") return queryResult([]);
     if (keys === "permissionCode") return queryResult([{ permissionCode: "project.field.manage" }]);
+    if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
     throw new Error(`Unexpected select shape: ${keys}`);
   });
   databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -250,6 +257,7 @@ describe("operational API authorization", () => {
         membershipCheckCount += 1;
         return queryResult(membershipCheckCount === 1 ? [] : [{ id: "existing-membership" }]);
       }
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -305,6 +313,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
       if (keys === "id") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -322,6 +331,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id,lifecycleStage") return queryResult([{ id: projectA, lifecycleStage: "planning" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -340,6 +350,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id,lifecycleStage") return queryResult([{ id: projectA, lifecycleStage: "planning" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -382,6 +393,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -404,6 +416,7 @@ describe("operational API authorization", () => {
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") { idSelectionCount += 1; return queryResult([{ id: idSelectionCount === 1 ? projectA : "99999999-9999-4999-8999-999999999999" }]); }
       if (keys === "versionNumber") return queryResult([{ versionNumber: 1 }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -436,6 +449,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -457,6 +471,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -482,6 +497,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -501,6 +517,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult([{ code: "project.read" }]);
       if (keys === "id") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -519,6 +536,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") { idSelectionCount += 1; return queryResult(idSelectionCount === 1 ? [{ id: projectA }] : []); }
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -548,6 +566,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -566,6 +585,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -585,6 +605,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -603,6 +624,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult([{ code: "project.read" }]);
       if (keys === "id") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -620,6 +642,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -647,6 +670,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -665,6 +689,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -685,6 +710,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -713,6 +739,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult([{ code: "project.read" }]);
       if (keys === "id") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -731,6 +758,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -765,6 +793,7 @@ describe("operational API authorization", () => {
       if (keys === "dueAt,rfiNumber,status") return queryResult([{ rfiNumber: "RFI-01", dueAt: new Date("2020-01-01T00:00:00.000Z"), status: "submitted" }]);
       if (keys === "dueAt,ncrNumber,status") return queryResult([{ ncrNumber: "NCR-01", dueAt: new Date("2020-01-01T00:00:00.000Z"), status: "under_investigation" }]);
       if (keys === "dueAt,observationNumber,status") return queryResult([{ observationNumber: "HSE-01", dueAt: new Date("2020-01-01T00:00:00.000Z"), status: "remediation" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -790,6 +819,7 @@ describe("operational API authorization", () => {
       if (keys === "dueAt,status") return queryResult([{ dueAt: new Date("2020-01-01T00:00:00.000Z"), status: "open" }]);
       if (keys === "dueAt,rfiNumber,status") return queryResult([]);
       if (keys === "dueAt,ncrNumber,status") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -816,6 +846,7 @@ describe("operational API authorization", () => {
       if (keys === "dueAt,status") return queryResult([{ dueAt: new Date("2020-01-01T00:00:00.000Z"), status: "open" }]);
       if (keys === "dueAt,rfiNumber,status") return queryResult([]);
       if (keys === "dueAt,ncrNumber,status") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -842,6 +873,7 @@ describe("operational API authorization", () => {
       if (keys === "dueAt,status") return queryResult([{ dueAt: new Date("2020-01-01T00:00:00.000Z"), status: "open" }]);
       if (keys === "dueAt,rfiNumber,status") return queryResult([]);
       if (keys === "dueAt,ncrNumber,status") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -860,6 +892,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") { idSelectionCount += 1; return queryResult(idSelectionCount === 1 ? [{ id: projectA }] : []); }
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -878,6 +911,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -898,6 +932,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") { idSelectionCount += 1; return queryResult([{ id: idSelectionCount === 1 ? projectA : "contract-a" }]); }
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -925,6 +960,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult([{ code: "project.read" }]);
       if (keys === "id") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -943,6 +979,7 @@ describe("operational API authorization", () => {
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
       if (keys === "id") return queryResult([{ id: projectA }]);
       if (keys === "id,portfolioId") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -962,6 +999,7 @@ describe("operational API authorization", () => {
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
       if (keys === "id") return queryResult([{ id: projectA }]);
       if (keys === "id,portfolioId") return queryResult([{ id: "program-a", portfolioId: null }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -987,6 +1025,7 @@ describe("operational API authorization", () => {
         idLookups += 1;
         return queryResult(idLookups === 1 ? [{ id: projectA }] : []);
       }
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -1004,6 +1043,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
       if (keys === "id") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -1021,6 +1061,7 @@ describe("operational API authorization", () => {
       if (keys === "productCode") return queryResult([{ productCode: "PMO" }]);
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -1042,6 +1083,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
       if (keys === "id") return queryResult([{ id: "portfolio-a" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -1062,6 +1104,7 @@ describe("operational API authorization", () => {
       if (keys === "productCode") return queryResult([{ productCode: "PMO" }]);
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -1248,7 +1291,7 @@ describe("operational API authorization", () => {
 
     await expect(caller.tenant.assignMember({ tenantId: tenantA, targetUserId: 99, roleId: "55555555-5555-4555-8555-555555555555", scopeType: "company" })).rejects.toThrow("PROJECT_OS_PRODUCT_NOT_ENTITLED");
 
-    expect(databaseDouble.select).toHaveBeenCalledTimes(4);
+    expect(databaseDouble.select).toHaveBeenCalledTimes(5); // the access snapshot: membership, entitlements, scopes, role permissions, Q-80 (2) overrides
     expect(databaseDouble.transaction).not.toHaveBeenCalled();
   });
 
@@ -1258,7 +1301,7 @@ describe("operational API authorization", () => {
 
     await expect(caller.tenant.assignMember({ tenantId: tenantA, targetUserId: 42, roleId: "55555555-5555-4555-8555-555555555555", scopeType: "company" })).rejects.toThrow("PROJECT_OS_SELF_PRIVILEGE_CHANGE_FORBIDDEN");
 
-    expect(databaseDouble.select).toHaveBeenCalledTimes(4);
+    expect(databaseDouble.select).toHaveBeenCalledTimes(5); // the access snapshot: membership, entitlements, scopes, role permissions, Q-80 (2) overrides
     expect(databaseDouble.transaction).not.toHaveBeenCalled();
   });
 
@@ -1317,7 +1360,7 @@ describe("operational API authorization", () => {
 
     await expect(execute(caller)).rejects.toThrow("PROJECT_OS_PRODUCT_NOT_ENTITLED");
     expect(databaseDouble.transaction).not.toHaveBeenCalled();
-    expect(databaseDouble.select).toHaveBeenCalledTimes(4);
+    expect(databaseDouble.select).toHaveBeenCalledTimes(5); // the access snapshot: membership, entitlements, scopes, role permissions, Q-80 (2) overrides
   });
 
   it.each([
@@ -1373,6 +1416,7 @@ describe("operational API authorization", () => {
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
       if (keys === "id") return queryResult([{ id: projectA }]);
       if (keys === "escalationStatus,id,priority,status") return queryResult([]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -1391,6 +1435,7 @@ describe("operational API authorization", () => {
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
       if (keys === "id") return queryResult([{ id: projectA }]);
       if (keys === "dueAt,escalationStatus,id,status") return queryResult([{ id: "99999999-9999-4999-8999-999999999999", dueAt: new Date("2099-01-01T00:00:00.000Z"), status: "open", escalationStatus: "none" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -1410,6 +1455,7 @@ describe("operational API authorization", () => {
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
       if (keys === "id") return queryResult([{ id: projectA }]);
       if (keys === "escalationStatus,id,priority,status") return queryResult([{ id: "99999999-9999-4999-8999-999999999999", priority: "critical", status: "open", escalationStatus: "none" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -1431,6 +1477,7 @@ describe("operational API authorization", () => {
       if (keys === "code") return queryResult([{ code: "pmo.write" }]);
       if (keys === "id") return queryResult([{ id: projectA }]);
       if (keys === "dueAt,escalationStatus,id,status") return queryResult([{ id: "99999999-9999-4999-8999-999999999999", dueAt: new Date("2020-01-01T00:00:00.000Z"), status: "open", escalationStatus: "none" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -1460,6 +1507,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -1495,6 +1543,7 @@ describe("operational API authorization", () => {
       if (keys === "scopeId,scopeType") return queryResult([{ scopeType: "company", scopeId: null }]);
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));
@@ -1513,6 +1562,7 @@ describe("operational API authorization", () => {
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
       if (keys === "allocatedUnits,id,plannedUnits") return queryResult([{ id: "99999999-9999-4999-8999-999999999999", plannedUnits: "10.00", allocatedUnits: "5.00" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     const caller = appRouter.createCaller(context());
@@ -1531,6 +1581,7 @@ describe("operational API authorization", () => {
       if (keys === "code") return queryResult(ownerPermissionRows);
       if (keys === "id") return queryResult([{ id: projectA }]);
       if (keys === "allocatedUnits,id,plannedUnits") return queryResult([{ id: "99999999-9999-4999-8999-999999999999", plannedUnits: "10.00", allocatedUnits: "5.00" }]);
+      if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
       throw new Error(`Unexpected select shape: ${keys}`);
     });
     databaseDouble.transaction.mockImplementation(async (callback: (tx: typeof transactionDouble) => Promise<unknown>) => callback(transactionDouble));

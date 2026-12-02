@@ -1,3 +1,4 @@
+import { getMemberProjectPermissions, resetMemberProjectPermissions, saveMemberProjectPermissions } from "./memberPermissionOverrides";
 import { isCalendarDay } from "../shared/siteReportRange";
 import { exportFilledProjectWorkbook } from "./projectWorkbookExport";
 import { applyProjectWorkbook, previewProjectWorkbook } from "./projectWorkbookImport";
@@ -298,8 +299,8 @@ export const appRouter = router({
   accessSummary: router({
     mine: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const snapshot = await getTenantAccessSnapshot({ userId: ctx.user.id, tenantId: input.tenantId });
-      if (!snapshot || snapshot.membershipStatus !== "active") return { member: false as const, products: [] as string[], permissions: [] as string[], scopes: [] as { scopeType: string; scopeId: string | null }[] };
-      return { member: true as const, products: snapshot.entitledProducts as string[], permissions: [...snapshot.permissionCodes].sort(), scopes: snapshot.scopes.map(scope => ({ scopeType: scope.scopeType as string, scopeId: (scope.scopeId ?? null) as string | null })) };
+      if (!snapshot || snapshot.membershipStatus !== "active") return { member: false as const, products: [] as string[], permissions: [] as string[], scopes: [] as { scopeType: string; scopeId: string | null }[], denied: [] as { code: string; projectId: string }[] };
+      return { member: true as const, products: snapshot.entitledProducts as string[], permissions: [...snapshot.permissionCodes].sort(), scopes: snapshot.scopes.map(scope => ({ scopeType: scope.scopeType as string, scopeId: (scope.scopeId ?? null) as string | null })), denied: (snapshot.denials ?? []).map(denial => ({ code: denial.code, projectId: denial.projectId })) };
     }),
   }),
   navigation: router({
@@ -896,6 +897,12 @@ export const appRouter = router({
     // Work order 23, P-18 (D-42 b): the people on the project (put there by tenant.createInvitation / tenant.assignMembershipRole with scope «project») and the report chain
     team: router({
       list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectTeam({ userId: ctx.user.id, ...input })),
+      // Q-80 (2): one member's permissions on this project, widened or narrowed on top of the role (server/memberPermissionOverrides.ts)
+      permissions: router({
+        get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), membershipId: z.string().uuid() })).query(({ ctx, input }) => getMemberProjectPermissions({ actorUserId: ctx.user.id, ...input })),
+        save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), membershipId: z.string().uuid(), grants: z.array(z.string().trim().min(1).max(100)).max(100), revokes: z.array(z.string().trim().min(1).max(100)).max(100) })).mutation(({ ctx, input }) => saveMemberProjectPermissions({ actorUserId: ctx.user.id, ...input })),
+        reset: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), membershipId: z.string().uuid() })).mutation(({ ctx, input }) => resetMemberProjectPermissions({ actorUserId: ctx.user.id, ...input })),
+      }),
       // Q-12 (c): the invitations still waiting for this project (project.manage). Inviting itself stays tenant.createInvitation with scope «project».
       invitations: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectInvitations({ userId: ctx.user.id, ...input })),
       // Q-12 (c): the roles a project invitation may give (project.team.invite)
