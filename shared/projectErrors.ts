@@ -6,6 +6,27 @@ export type BilingualMessage = {
 };
 
 export const projectErrorMessages = {
+  // Q-80 (2): a member's permissions on one project
+  PROJECT_OS_MEMBER_NOT_ON_PROJECT: {
+    ar: "هذا العضو غير مُسند إلى هذا المشروع.",
+    en: "This member is not placed on this project.",
+    ur: "یہ رکن اس پروجیکٹ پر مقرر نہیں ہے۔",
+  },
+  PROJECT_OS_PERMISSION_OVERRIDE_NOT_ALLOWED: {
+    ar: "لا تُمنح هذه الصلاحية لعضو في مشروع (صلاحيات الشركة والدعوة وبيانات الموظفين والرواتب خارج هذه الشاشة).",
+    en: "This permission cannot be given to a member on a project (company, invitation, staff and payroll permissions are outside this screen).",
+    ur: "یہ اجازت کسی پروجیکٹ پر رکن کو نہیں دی جا سکتی (کمپنی، دعوت، عملے اور تنخواہ کی اجازتیں اس اسکرین سے باہر ہیں)۔",
+  },
+  PROJECT_OS_PERMISSION_OVERRIDE_EXCEEDS_GRANTOR: {
+    ar: "لا تستطيع منح صلاحية لا تملكها أنت في هذا المشروع.",
+    en: "You cannot give a permission you do not hold on this project.",
+    ur: "آپ وہ اجازت نہیں دے سکتے جو اس پروجیکٹ پر آپ کے پاس نہیں ہے۔",
+  },
+  PROJECT_OS_PERMISSION_OVERRIDE_CONFLICT: {
+    ar: "لا تُضاف الصلاحية وتُسحب في الوقت نفسه.",
+    en: "A permission cannot be added and taken away at the same time.",
+    ur: "ایک اجازت ایک ساتھ دی اور واپس نہیں لی جا سکتی۔",
+  },
   PROJECT_OS_AUTH_REQUIRED: {
     ar: "يلزم تسجيل الدخول لمتابعة هذه العملية.",
     en: "You must sign in to continue this operation.",
