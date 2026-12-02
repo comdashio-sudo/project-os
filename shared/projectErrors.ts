@@ -2112,6 +2112,26 @@ export const projectErrorMessages = {
     en: "The review table is available only for a PMC file waiting for your confirmation: upload the file or wait for its analysis to finish.",
     ur: "جائزے کی جدول صرف اس PMC فائل کے لیے دستیاب ہے جو آپ کی تصدیق کی منتظر ہو: فائل اپ لوڈ کریں یا اس کے تجزیے کے ختم ہونے کا انتظار کریں۔",
   },
+  PROJECT_OS_IMPORT_VERSION_UNAVAILABLE: {
+    ar: "التعديل كنسخة جديدة متاح لاستيراد مؤكَّد فقط؛ المحاولة التي لم تُؤكَّد تُصحَّح في جدولها.",
+    en: "Editing as a new version is available only for a confirmed import; an unconfirmed attempt is corrected in its own table.",
+    ur: "نئے ورژن کے طور پر ترمیم صرف تصدیق شدہ درآمد کے لیے دستیاب ہے؛ غیر تصدیق شدہ کوشش اپنی جدول میں درست کی جاتی ہے۔",
+  },
+  PROJECT_OS_IMPORT_VERSION_UNSUPPORTED: {
+    ar: "هذا الملف لا يُعدَّل هنا (ملف جدول زمني XER أو مصنف بأكثر من ورقة): عدّله في برنامجه واستبدله بملف جديد.",
+    en: "This file cannot be edited here (an XER schedule or a workbook of several sheets): edit it in its own program and replace it with a new file.",
+    ur: "یہ فائل یہاں ترمیم نہیں ہو سکتی (XER شیڈول یا کئی شیٹس والی ورک بک): اسے اس کے اپنے پروگرام میں ترمیم کریں اور نئی فائل سے بدلیں۔",
+  },
+  PROJECT_OS_IMPORT_VERSION_NO_CHANGES: {
+    ar: "لم تعدّل شيئًا بعد: غيّر خلية أو احذف صفًا أو أضف صفًا ثم احفظ.",
+    en: "You have not changed anything yet: change a cell, remove a row or add one, then save.",
+    ur: "آپ نے ابھی کچھ نہیں بدلا: کوئی خانہ بدلیں، قطار حذف کریں یا شامل کریں، پھر محفوظ کریں۔",
+  },
+  PROJECT_OS_IMPORT_VERSION_EDIT_INVALID: {
+    ar: "بعض التعديلات تشير إلى صف أو عمود ليس في هذا الاستيراد. أعد فتح الجدول وحاول مرة أخرى.",
+    en: "Some edits name a row or a column that is not in this import. Open the table again and retry.",
+    ur: "کچھ ترامیم ایسی قطار یا کالم کی طرف اشارہ کرتی ہیں جو اس درآمد میں نہیں۔ جدول دوبارہ کھولیں اور پھر کوشش کریں۔",
+  },
   PROJECT_OS_WORKBOOK_NOT_RECOGNISED: {
     ar: "هذا الملف ليس كراسة بيانات المشروع من داشيو (أو من إصدار آخر). نزّل الكراسة من المنصة واملأها ثم ارفعها.",
     en: "This file is not the Dashio project workbook (or is from another version). Download the workbook from the platform, fill it in and upload it.",
