@@ -2123,6 +2123,7 @@ CREATE TABLE "projects" (
 	"planned_start_at" timestamp with time zone,
 	"planned_finish_at" timestamp with time zone,
 	"forecast_finish_at" timestamp with time zone,
+	"is_trial" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );

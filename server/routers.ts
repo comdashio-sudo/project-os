@@ -123,6 +123,7 @@ import { undoPmcProgressBatch, undoPmcQcReceiptBatch } from "./pmcUndo";
 import { editPmcEntry, listPmcEntries, reversePmcEntries } from "./pmcEntries";
 import { correctDailyReportField, listDailyReportEntries, REPORT_FIELD_KEYS } from "./dailyReportEntries";
 import { editQcEntry, listQcEntries, reverseQcEntries } from "./qcEntries";
+import { setTrialProject, trialProjectStatus, wipeTrialData } from "./trialProject";
 import { LOG_SOURCES as ENTRY_SOURCES } from "./domain/progressLog";
 import { beginEnrolment, confirmEnrolment, getCompanySecurity, mfaStatus, setCompanyRequireTwoStep, setOwnTwoStep, verifySecondStep } from "./mfa";
 import { deferralEnds, MFA_DEFERRAL_COOKIE, MFA_DEFERRAL_COOKIE_MAX_AGE_MS, signDeferral } from "./_core/mfaDeferral";
@@ -346,6 +347,12 @@ export const appRouter = router({
       .mutation(({ ctx, input }) => reverseQcEntries({ userId: ctx.user.id, ...input })),
     editQcEntry: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), received: z.boolean(), date: z.string().trim().max(10) }))
       .mutation(({ ctx, input }) => editQcEntry({ userId: ctx.user.id, ...input })),
+    // Q-82 batch 4: «حذف كل بيانات التجربة» — only in a project marked as a trial, by the project manager after typing the name; reverse saves (server/trialProject.ts)
+    trialProject: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => trialProjectStatus({ userId: ctx.user.id, ...input })),
+    setTrialProject: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), isTrial: z.boolean(), confirmName: z.string().max(255) }))
+      .mutation(({ ctx, input }) => setTrialProject({ userId: ctx.user.id, ...input })),
+    wipeTrialData: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), confirmName: z.string().max(255).optional(), dryRun: z.boolean().optional() }))
+      .mutation(({ ctx, input }) => wipeTrialData({ userId: ctx.user.id, ...input })),
     editEntry: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), status: z.enum(["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"]) })).mutation(({ ctx, input }) => editPmcEntry({ userId: ctx.user.id, ...input })),
     undoProgressBatch: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), batchId: z.string().uuid(), correctHistorical: z.boolean().optional() })).mutation(({ ctx, input }) => undoPmcProgressBatch({ userId: ctx.user.id, ...input })),
     undoQcReceiptBatch: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), batchId: z.string().uuid() })).mutation(({ ctx, input }) => undoPmcQcReceiptBatch({ userId: ctx.user.id, ...input })),

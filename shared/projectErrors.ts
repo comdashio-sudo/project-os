@@ -1214,6 +1214,31 @@ export const projectErrorMessages = {
     en: "The new status is the same as the current one.",
     ur: "نئی حالت موجودہ حالت جیسی ہی ہے۔",
   },
+  PROJECT_OS_TRIAL_NAME_MISMATCH: {
+    ar: "اكتب اسم المشروع كما هو تماماً للتأكيد.",
+    en: "Type the project's name exactly as it is to confirm.",
+    ur: "تصدیق کے لیے پروجیکٹ کا نام بالکل ویسا ہی لکھیں۔",
+  },
+  PROJECT_OS_TRIAL_SAME: {
+    ar: "المشروع على هذه الحالة أصلاً.",
+    en: "The project is already in this state.",
+    ur: "پروجیکٹ پہلے ہی اسی حالت میں ہے۔",
+  },
+  PROJECT_OS_TRIAL_HAS_APPROVALS: {
+    ar: "في المشروع مستخلص أعمال مقاول باطن مُقدَّم أو معتمد: لا تُمسح بيانات مشروع عليه اعتمادات. ألغِ المستخلص أو ارفضه أولاً.",
+    en: "The project has a subcontract work confirmation submitted or approved: the data of a project with approvals is not wiped. Cancel or reject the confirmation first.",
+    ur: "پروجیکٹ میں ذیلی ٹھیکیدار کی کام کی تصدیق جمع یا منظور شدہ ہے: منظوریوں والے پروجیکٹ کا ڈیٹا صاف نہیں ہوتا۔ پہلے تصدیق منسوخ یا مسترد کریں۔",
+  },
+  PROJECT_OS_PROJECT_NOT_TRIAL: {
+    ar: "حذف بيانات التجربة متاح في مشروع تجريبي فقط.",
+    en: "Wiping the trial data is available in a trial project only.",
+    ur: "آزمائشی ڈیٹا صاف کرنا صرف آزمائشی پروجیکٹ میں دستیاب ہے۔",
+  },
+  PROJECT_OS_TRIAL_CHANGED: {
+    ar: "تغيّرت البيانات أثناء الحذف ولم يُحفظ شيء. أعد المحاولة.",
+    en: "The data changed during the wipe and nothing was saved. Try again.",
+    ur: "صاف کرنے کے دوران ڈیٹا بدل گیا اور کچھ محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔",
+  },
   PROJECT_OS_ENTRY_STATUS_INVALID: {
     ar: "اختر حالة من القائمة.",
     en: "Choose a status from the list.",
