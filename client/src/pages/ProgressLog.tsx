@@ -108,6 +108,7 @@ export default function ProgressLog() {
     <PageMain className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6">
       <PageTitle title={t.title} description={t.intro} />
       <Link href={`/projects/${tenantId}/${projectId}/pmc?tab=editors`} className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium text-primary">{pickLanguage(language, { ar: "فتح جدول تعديل حالة الفلل والأوزان", en: "Open villa status and weights editor", ur: "ولاز کی حالت اور اوزان میں ترمیم" })}</Link>
+      <Link href={`/projects/${tenantId}/${projectId}/entries`} className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium text-primary" data-entries-link>{pickLanguage(language, { ar: "تعديل الإدخالات وحذفها صفاً صفاً", en: "Edit and delete entries row by row", ur: "اندراجات میں قطار بہ قطار ترمیم اور حذف" })}</Link>
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
       {/* who is signed in decides whether the «reverse update batch» button shows: a failure is said, never read as «nobody may reverse» */}
       <SourceNotice query={me} isArabic={isArabic} title={pickLanguage(language, { ar: "هوية المستخدم", en: "Signed-in user", ur: "سائن ان صارف" })} />
