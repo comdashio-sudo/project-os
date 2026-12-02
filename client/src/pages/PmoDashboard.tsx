@@ -142,6 +142,8 @@ export default function PmoDashboard() {
   const submitProgram = (event: FormEvent) => { event.preventDefault(); programMutation.mutate({ tenantId, code: programForm.code, name: programForm.name, ...(programForm.portfolioId ? { portfolioId: programForm.portfolioId } : {}) }); };
   const submitProjectLink = (event: FormEvent) => { event.preventDefault(); projectLinkMutation.mutate({ tenantId, projectId: projectLinkForm.projectId, ...(projectLinkForm.programId ? { programId: projectLinkForm.programId } : {}), ...(projectLinkForm.portfolioId ? { portfolioId: projectLinkForm.portfolioId } : {}) }); };
 
+  const comparison = [{ label: planningCopy.critical, value: planningOverview.summary.criticalProjects }, { label: planningCopy.warning, value: planningOverview.summary.warningProjects }, { label: t.projects, value: planningOverview.summary.totalProjects }];
+  const comparisonMax = Math.max(1, ...comparison.map(item => Math.abs(item.value)));
   return (
     <PageMain className="min-h-screen bg-muted text-foreground">
       <PageHeader className="border-b bg-white">
@@ -158,10 +160,18 @@ export default function PmoDashboard() {
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_actions" state={actionsQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_planning" state={planningQuery.error ? "error" : planningOverview.summary.dataRequiredProjects > 0 ? "partial" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_today_exceptions" state={exceptionsQuery.error ? "error" : null} />
-        <section className="rounded-3xl bg-primary p-7 text-white">
-          <p className="text-xs font-bold tracking-[.16em] text-secondary">Dashio</p>
-          <h1 className="mt-2 text-3xl font-semibold">{t.title}</h1>
-          <p className="mt-2 text-primary-foreground/85">{t.sub}</p>
+        <section className="grid items-center gap-6 rounded-3xl border border-indigo-200 bg-gradient-to-br from-white via-indigo-50 to-violet-100 p-5 shadow-sm sm:p-8 lg:grid-cols-2">
+          <div>
+            <p className="text-sm font-bold text-indigo-700">Dashio</p>
+            <h1 className="mt-2 text-3xl font-semibold text-slate-950 sm:text-4xl">{t.title}</h1>
+            <p className="mt-3 max-w-xl text-slate-700">{t.sub}</p>
+          </div>
+          {planningQuery.data && !planningQuery.error && <dl className="space-y-3 rounded-2xl bg-slate-900 p-5 text-white">
+            {comparison.map(({ label, value }) => <div key={label}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3"><dt className="text-sm text-indigo-100">{label}</dt><dd className="font-semibold tabular-nums">{value}</dd></div>
+              <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-700"><div className="h-full rounded-full bg-violet-300" style={{ width: `${100 * Math.abs(value) / comparisonMax}%` }} /></div>
+            </div>)}
+          </dl>}
         </section>
         <div className="mt-6 grid gap-3 md:grid-cols-2">
           {setupQuery.isLoading && <SectionMessage title={pickLanguage(language, { ar: "إعداد المحفظة والبرنامج", en: "Portfolio and program setup", ur: "پورٹ فولیو اور پروگرام کی ترتیب" })} isArabic={isArabic} kind="loading" />}
