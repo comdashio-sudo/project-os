@@ -7,6 +7,7 @@ const operationalRoleNames = {
   ACCOUNTANT: { ar: "المحاسب", en: "Accountant", ur: "اکاؤنٹنٹ" },
   HR_MANAGER: { ar: "مدير الموارد البشرية", en: "HR Manager", ur: "HR مینیجر" },
   PLANNING_ENGINEER: { ar: "مهندس التخطيط", en: "Planning Engineer", ur: "منصوبہ بندی انجینئر" },
+  PROJECT_PLANNING_ENGINEER: { ar: "مهندس تخطيط المشروع", en: "Project Planning Engineer", ur: "پروجیکٹ منصوبہ بندی انجینئر" },
   SITE_ENGINEER: { ar: "مهندس الموقع", en: "Site Engineer", ur: "سائٹ انجینئر" },
   QA_QC_MANAGER: { ar: "مدير الجودة وضبط الجودة", en: "QA/QC Manager", ur: "QA/QC مینیجر" },
   HSE_MANAGER: { ar: "مدير الصحة والسلامة والبيئة", en: "HSE Manager", ur: "HSE مینیجر" },
@@ -30,6 +31,10 @@ export const operationalRoleProfiles = {
   PLANNING_ENGINEER: {
     ar: { purpose: "ضبط الخطة والقياس", focus: "WBS والجدول وEVM", boundary: "لا يثبت تكلفة فعلية أو يعتمد صرفًا" },
     en: { purpose: "Control planning and measurement", focus: "WBS, schedule, and EVM", boundary: "Does not post actual cost or approve disbursement" }, ur: { purpose: "منصوبہ بندی اور پیمائش کا کنٹرول", focus: "WBS، شیڈول اور EVM", boundary: "اصل لاگت درج نہیں کرتا اور ادائیگی کی منظوری نہیں دیتا" },
+  },
+  PROJECT_PLANNING_ENGINEER: {
+    ar: { purpose: "إدخال بيانات مشروع واحد", focus: "التقرير اليومي وتحديث الإنجاز والاستيراد التشغيلي", boundary: "لا يرى المالية ولا الفريق ولا الصلاحيات" },
+    en: { purpose: "Enter one project's data", focus: "Daily report, progress update, and operational imports", boundary: "Sees no finance, team, or permissions" }, ur: { purpose: "ایک پروجیکٹ کا ڈیٹا درج کریں", focus: "روزانہ رپورٹ، پیش رفت کی تازہ کاری اور آپریشنل درآمد", boundary: "مالیات، ٹیم یا اجازتیں نہیں دیکھتا" },
   },
   SITE_ENGINEER: {
     ar: { purpose: "تشغيل الموقع والإبلاغ", focus: "التقدم والتقارير والجودة وHSE وRFI/NCR", boundary: "لا يغير الخط الأساس أو ميزانية المشروع" },

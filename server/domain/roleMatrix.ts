@@ -171,6 +171,7 @@ export const roleNamesAr = {
   ACCOUNTANT: "المحاسب",
   HR_MANAGER: "مدير الموارد البشرية",
   PLANNING_ENGINEER: "مهندس التخطيط",
+  PROJECT_PLANNING_ENGINEER: "مهندس تخطيط المشروع",
   SITE_ENGINEER: "مهندس الموقع",
   QA_QC_MANAGER: "مدير الجودة وضبط الجودة",
   HSE_MANAGER: "مدير الصحة والسلامة والبيئة",
