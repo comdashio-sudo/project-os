@@ -863,7 +863,8 @@ export async function resetMemberTemporaryPassword(input: { actorUserId: number;
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
   const [target] = await db.select({ userId: memberships.userId, email: users.email, mustSetPassword: users.mustSetPassword, authUserId: users.authUserId }).from(memberships).innerJoin(users, eq(memberships.userId, users.id)).where(and(eq(memberships.id, input.membershipId), eq(memberships.tenantId, input.tenantId))).limit(1);
-  if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_MEMBERSHIP_NOT_FOUND" });
+  // who is asking is settled before anything about the membership is said: a stranger is refused, only a manager of this company learns that the membership is not there
+  if (!target) { await assertTenantManager(input.actorUserId, input.tenantId); throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_MEMBERSHIP_NOT_FOUND" }); }
   await assertMayManageMember(db, input.actorUserId, input.tenantId, input.membershipId);
   if (!adminUsers) throw memberAccountError("PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", "PRECONDITION_FAILED");
   if (!target.mustSetPassword || !target.authUserId) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_PASSWORD_ALREADY_CHOSEN" });
