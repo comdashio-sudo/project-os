@@ -74,6 +74,12 @@
   - ملف XER ومصنف المشروع لا يقرآن الأعمدة المخصصة.
   - لا تعديل لاسم العمود أو نوعه بعد إنشائه: يُحذف ويُعاد.
   - الحالة: `PROVEN` محليًا لمسار الأنشطة عبر xlsx، و`UNVERIFIED` على الإنتاج حتى تُطبَّق الترحيلة.
+### Q-80 (1): قالب «مهندس تخطيط المشروع» (2026-12-02، المبرمج د، صلاحيات: مراجعة إلزامية من ب؛ بلا ترحيلة)
+
+- **ما تغيّر:** قالب جاهز جديد `PROJECT_PLANNING_ENGINEER` «مهندس تخطيط المشروع» (`server/domain/operationalRoles.ts`)، يُمنح بنطاق مشروع واحد: `project.read` و`project.pmc.read` و`project.pmc.update` (تحديث الإنجاز) و`project.pmc.manage` (استيراد ملفات PMC) و`project.schedule.manage` (البرنامج الزمني) و`project.field.manage` (التقرير اليومي) و`project.performance.read_own`. لا رمز من قوائم المال (`PROJECT_MONEY_READERS` و`CONTRACT_MONEY_READERS` و`BOQ_MONEY_READERS`)، ولا `project.team.invite` ولا `project.manage` ولا `project.create` ولا `tenant.manage`.
+- **قرار خارج الأمر:** لم يُغيَّر `PLANNING_ENGINEER` القائم: هو قالب إعداد المشاريع بنطاق الشركة (Q-12 (d): ينشئ المشروع ويدعو فريقه، ويحمل `project.evm.manage`)، وتغييره حذف ميزة. الطلب المفتوح #606 (`project.read` لذلك القالب) مستقل ولم يُمسّ.
+- **الدليل:** `server/projectPlanningEngineer.database.test.ts` (4 اختبارات، قاعدة الاختبار بحساب `project_os_app`): يسقط على القديم (exit 1: الدور غير موجود)؛ يُدخل تقريرًا يوميًا في مشروعه ويقرؤه؛ سلبي: `profitability.cashFlow` و`projects.team.list` مرفوضان `PROJECT_OS_PERMISSION_DENIED`؛ سلبي: مشروع آخر في الشركة نفسها وشركة أخرى مرفوضان ولا صف يُكتب. `docs/ROLE_MATRIX.md` أُعيد توليده (21 صفًا). `pnpm check` أخضر و`pnpm test` 5033 ناجحًا بلا فاشل بعد دمج `main` 9d86845 (#650 أصلح `main`).
+- **حدود:** الدفعتان (2) استثناءات العضو +/− بفحص الخادم و(3) شاشة الصلاحيات لكل عضو لم تُبنيا بعد؛ لا لقطات لأن لا واجهة جديدة في هذه الدفعة.
 ### Q-81 الدفعة 3 (البند 3): «تعديل» استيراد مؤكَّد في جدول وحفظه نسخة جديدة تُطبَّق بعد diff (2026-12-02، المبرمج ب، بلا ترحيلة ولا صلاحية جديدة)
 
 - **الموجود قبلها:** جدول المراجعة (`dataImports.grid`) يعمل للمحاولات التي تنتظر التأكيد فقط، والاستيراد المؤكَّد بلا جدول (`PROJECT_OS_IMPORT_GRID_UNAVAILABLE`). ولا طريق لتعديل ملف مؤكَّد إلا إعادة رفعه من خارج المنصة.
