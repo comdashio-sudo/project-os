@@ -178,6 +178,8 @@ export default function ExecutiveDashboard() {
         unassigned: "بغیر پورٹ فولیو کے پروجیکٹس",
         projects: "پروجیکٹس",
       } });
+  const comparison = [{ label: t.budget, value: data.totals.budget }, { label: t.actual, value: data.totals.actual }, { label: t.forecast, value: data.totals.forecast }];
+  const comparisonMax = Math.max(1, ...comparison.map(item => Math.abs(item.value)));
   return (
     <PageMain className="min-h-screen bg-muted text-foreground">
       <PageHeader className="border-b bg-white">
@@ -201,12 +203,18 @@ export default function ExecutiveDashboard() {
         <DashboardSectionReporter tenantId={tenantId} product="EXECUTIVE" sectionKey="executive_projects" state={projectsQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="EXECUTIVE" sectionKey="executive_decisions" state={decisionsQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="EXECUTIVE" sectionKey="executive_cash_flow" state={cashFlowQuery.error ? "error" : null} />
-        <section className="rounded-3xl bg-primary p-7 text-white">
-          <p className="text-xs font-bold tracking-[.16em] text-secondary">
-            {t.projectOs}
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold">{t.title}</h1>
-          <p className="mt-2 text-primary-foreground/90">{t.sub}</p>
+        <section className="grid items-center gap-6 rounded-3xl border border-indigo-200 bg-gradient-to-br from-white via-indigo-50 to-violet-100 p-5 shadow-sm sm:p-8 lg:grid-cols-2">
+          <div>
+            <p className="text-sm font-bold text-indigo-700">Dashio</p>
+            <h1 className="mt-2 text-3xl font-semibold text-slate-950 sm:text-4xl">{t.title}</h1>
+            <p className="mt-3 max-w-xl text-slate-700">{t.sub}</p>
+          </div>
+          {metricsQuery.data && !metricsQuery.error && <dl className="space-y-3 rounded-2xl bg-slate-900 p-5 text-white">
+            {comparison.map(({ label, value }) => <div key={label}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3"><dt className="text-sm text-indigo-100">{label}</dt><dd className="font-semibold tabular-nums">{money(value)}</dd></div>
+              <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-700"><div className="h-full rounded-full bg-violet-300" style={{ width: `${100 * Math.abs(value) / comparisonMax}%` }} /></div>
+            </div>)}
+          </dl>}
         </section>
         <SectionErrorBoundary title={t.title} isArabic={isArabic}>
         {metricsQuery.isLoading ? <div className="mt-6"><SectionMessage title={t.title} isArabic={isArabic} kind="loading" /></div> : metricsQuery.error || !metricsQuery.data ? <div className="mt-6"><SectionMessage title={t.title} isArabic={isArabic} kind="error" detail={metricsQuery.error ? getLocalizedProjectError(metricsQuery.error, isArabic) : undefined} onRetry={() => void metricsQuery.refetch()} /></div> : <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
