@@ -82,6 +82,14 @@ export function ProjectImports({ tenantId, projectId, initialModule = "wbs" }: {
   const busy = uploadPercent !== null || createUpload.isPending || registerUpload.isPending;
   // Q-23: a full XER import can be rolled back, but not «replaced» here — an .xer file goes through the smart import box, not this screen's uploader
   const isReplaceable = (code: string): code is typeof moduleCode => canRollbackModule(code) && code !== "p6";
+  // Q-81 (1): «replace with a new file» from the list of imported files opens this page with ?replace=<import>: once the list is read, the importer is set
+  // for it exactly as this page's own «replace» button does (its kind, update-existing-and-add-new, the note), and nothing is written before the diff
+  const asked = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("replace");
+  React.useEffect(() => {
+    if (!asked || replacing) return;
+    const record = imports.data?.find(row => row.id === asked);
+    if (record && record.status === "completed" && isReplaceable(record.moduleCode)) { setModuleCode(record.moduleCode); setDuplicateMode("upsert"); setReplacing(record.id); }
+  }, [asked, imports.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const t = pickLanguage(language, { ar: {
         title: "استيراد بيانات",
         note: "ارفع XLSX أو CSV، واختر سياسة التكرار، ثم راجع النتيجة قبل تأكيد الكتابة التشغيلية.",
