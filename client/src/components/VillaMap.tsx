@@ -41,7 +41,7 @@ export function VillaMap({ shapes: rawShapes, yUp, villas, models, chosen, onCho
   // the points as SVG text and the centre, once per drawing (not on every tap)
   const [showBlocks, setShowBlocks] = React.useState(false);
   const [modelMode, setModelMode] = React.useState(true);
-  const modelNames = React.useMemo(() => [...new Set(villas.map(v => v.model).filter(Boolean))].sort(), [villas]);
+  const modelNames = React.useMemo(() => Array.from(new Set(villas.map(v => v.model).filter(Boolean))).sort(), [villas]);
   const colors = React.useMemo(() => new Map(modelNames.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${index * 137.508 % 360} 50% 74%)`])), [modelNames]);
   const drawn = React.useMemo(() => shapes.map(shape => {
           let angle = 0, longest = 0;
