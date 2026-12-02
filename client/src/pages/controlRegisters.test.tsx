@@ -4,9 +4,16 @@ import { describe, expect, it, vi } from "vitest";
 import ExecutiveDashboard from "./ExecutiveDashboard";
 import PmoDashboard from "./PmoDashboard";
 import ProjectControls from "./ProjectControls";
-import { commitmentFormAfterResponse, contractFormAfterResponse } from "./ProjectContracts";
+import { ProjectContracts, commitmentFormAfterResponse, contractFormAfterResponse } from "./ProjectContracts";
+import { ProjectDocuments } from "./ProjectDocuments";
+import { ProjectNcrs } from "./ProjectNcrs";
+import { ProjectRfis } from "./ProjectRfis";
 import ProjectRegistry, { lifecycleFeedbackTargetsProject } from "./ProjectRegistry";
 import TenantAdministration from "./TenantAdministration";
+
+// the optional tools (contracts, documents, RFIs, NCRs) are loaded on demand inside ProjectControls (React.lazy), which a synchronous server render cannot
+// wait for: their registers are rendered as the panels themselves, with the props the page gives them
+const panel = (Component: typeof ProjectContracts) => <Component tenantId="tenant-1" projectId="project-1" />;
 
 const state = vi.hoisted(() => ({
   isArabic: false,
@@ -403,7 +410,7 @@ describe("control-register dashboards", () => {
 
   it("يعرض نموذج النشاط وسجل الجدولة وحالة النشاط باللغتين", () => {
     // Q-59 (2): the registers live on their levels' pages now (planning, site records, contracts); read together they hold what the board held
-    const allLevels = () => (["planning", "site", "supply", "contracts"] as const).map(focus => renderToStaticMarkup(<ProjectControls focus={focus} />)).join("");
+    const allLevels = () => (["planning", "site", "supply", "contracts"] as const).map(focus => renderToStaticMarkup(<ProjectControls focus={focus} />)).concat([ProjectContracts, ProjectDocuments, ProjectRfis, ProjectNcrs].map(Component => renderToStaticMarkup(panel(Component)))).join("");
     state.isArabic = false;
     let markup = allLevels();
     expect(markup).toContain("Activities &amp; schedule");
@@ -458,11 +465,11 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ سجل العقود والالتزامات موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.contractRegisterError = {};
-    let markup = renderToStaticMarkup(<ProjectControls focus="contracts" />);
+    let markup = renderToStaticMarkup(panel(ProjectContracts));
     expect(markup).toContain("Localized error");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls focus="contracts" />);
+    markup = renderToStaticMarkup(panel(ProjectContracts));
     expect(markup).toContain("خطأ موضّع");
     state.contractRegisterError = null;
     state.isArabic = false;
@@ -471,11 +478,11 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ سجل NCR موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.ncrError = {};
-    let markup = renderToStaticMarkup(<ProjectControls focus="site" />);
+    let markup = renderToStaticMarkup(panel(ProjectNcrs));
     expect(markup).toContain("Localized error");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls focus="site" />);
+    markup = renderToStaticMarkup(panel(ProjectNcrs));
     expect(markup).toContain("خطأ موضّع");
     state.ncrError = null;
     state.isArabic = false;
@@ -507,11 +514,11 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ سجل المستندات موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.documentRegisterError = {};
-    let markup = renderToStaticMarkup(<ProjectControls focus="contracts" />);
+    let markup = renderToStaticMarkup(panel(ProjectDocuments));
     expect(markup).toContain("Localized error");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls focus="contracts" />);
+    markup = renderToStaticMarkup(panel(ProjectDocuments));
     expect(markup).toContain("خطأ موضّع");
     state.documentRegisterError = null;
     state.isArabic = false;
@@ -520,11 +527,11 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ انتقال مراجعة المستند موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.documentTransitionError = {};
-    let markup = renderToStaticMarkup(<ProjectControls focus="contracts" />);
+    let markup = renderToStaticMarkup(panel(ProjectDocuments));
     expect(markup).toContain("Localized error");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls focus="contracts" />);
+    markup = renderToStaticMarkup(panel(ProjectDocuments));
     expect(markup).toContain("خطأ موضّع");
     state.documentTransitionError = null;
     state.isArabic = false;
@@ -692,10 +699,10 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ سجل RFI موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.rfiError = {};
-    let markup = renderToStaticMarkup(<ProjectControls focus="site" />);
+    let markup = renderToStaticMarkup(panel(ProjectRfis));
     expect(markup).toContain("Localized error");
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls focus="site" />);
+    markup = renderToStaticMarkup(panel(ProjectRfis));
     expect(markup).toContain("خطأ موضّع");
     state.rfiError = null;
     state.isArabic = false;
