@@ -29,9 +29,10 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     rollback: { useMutation: h.mutation("rollback") },
   },
 } }));
+vi.mock("@/components/ImportVersionEditor", () => ({ ImportVersionEditor: ({ importId, pagePath }: { importId: string; pagePath: string }) => <div data-editor-for={importId} data-path={pagePath} /> }));
 import { ImportedFilesList } from "./ImportedFilesList";
 
-const row = (over: Record<string, unknown>) => ({ id: "00000000-0000-4000-8000-000000000001", fileName: "programme.xer", moduleCode: "p6", status: "completed", errorCount: 0, totalRows: 1250, createdAt: new Date("2026-11-30T09:15:00Z"), createdByName: "Planner (synthetic)", ...over });
+const row = (over: Record<string, unknown>) => ({ id: "00000000-0000-4000-8000-000000000001", fileName: "programme.xer", moduleCode: "p6", sourceFormat: "xer", status: "completed", errorCount: 0, totalRows: 1250, createdAt: new Date("2026-11-30T09:15:00Z"), createdByName: "Planner (synthetic)", ...over });
 beforeEach(() => { h.language = "en"; h.canManage = true; h.calls = []; h.preview = null; vi.spyOn(window, "confirm").mockReturnValue(true); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -58,6 +59,18 @@ describe("ImportedFilesList (Q-81)", () => {
     h.rows = [row({ id: "00000000-0000-4000-8000-000000000009", moduleCode: "budget", fileName: "budget-v1.xlsx" })];
     render(<ImportedFilesList tenantId="t" projectId="p" language="en" />);
     expect(screen.getByText("Replace with a new file").getAttribute("href")).toBe("/projects/t/p/import/programme?replace=00000000-0000-4000-8000-000000000009");
+  });
+
+  it("Q-81 (3): a confirmed spreadsheet import offers «edit», which opens the sheet for that import; an XER or an unconfirmed attempt does not", () => {
+    h.rows = [row({ id: "00000000-0000-4000-8000-000000000005", moduleCode: "wbs", sourceFormat: "xlsx", fileName: "wbs.xlsx" }), row({}), row({ id: "00000000-0000-4000-8000-000000000006", moduleCode: "wbs", sourceFormat: "xlsx", status: "uploaded" })];
+    render(<ImportedFilesList tenantId="t" projectId="p" language="en" />);
+    const buttons = screen.getAllByRole("button", { name: "Edit" });
+    expect(buttons).toHaveLength(1);
+    expect(document.querySelector("[data-editor-for]")).toBeNull();
+    fireEvent.click(buttons[0]!);
+    const editor = document.querySelector("[data-editor-for]")!;
+    expect(editor.getAttribute("data-editor-for")).toBe("00000000-0000-4000-8000-000000000005");
+    expect(editor.getAttribute("data-path")).toBe("/projects/t/p/import/programme");
   });
 
   it("(5) an attempt that wrote nothing is deleted from the list itself; a confirmed import offers no «delete attempt»", () => {
