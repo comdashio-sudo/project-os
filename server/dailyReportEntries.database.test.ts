@@ -15,7 +15,7 @@ const R_SENT = "82200000-0000-4000-8000-000000000001";
 const R_DRAFT = "82200000-0000-4000-8000-000000000002";
 const R_CLERK = "82200000-0000-4000-8000-000000000003";
 const R_CLERK_OLD = "82200000-0000-4000-8000-000000000004";
-const R_OTHER_PROJECT = "82200000-0000-4000-8000-000000000005";
+const R_OTHER_COMPANY_REPORT = "82200000-0000-4000-8000-000000000005";
 const isUrl = (value: string | undefined) => { try { const url = new URL(value ?? ""); return /^postgres(?:ql)?:$/.test(url.protocol) && Boolean(url.hostname); } catch { return false; } };
 
 let connection: fixtureDb.Connection;
@@ -68,7 +68,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-82 batch 2: daily repo
     await connection.query(report, [R_DRAFT, T, P, "2026-12-01", "draft", users.manager, null, 10, 2, 8, 119, 1, "Draft day"]);
     await connection.query(report, [R_CLERK, T, P, "2026-12-01", "submitted", users.clerk, new Date(), 8, 0, 8, 119, 1, "Clerk's day"]);
     await connection.query(report, [R_CLERK_OLD, T, P, "2026-11-28", "submitted", users.clerk, new Date(Date.now() - 48 * 3_600_000), 7, 0, 8, 122, 1, "Clerk's older day"]);
-    await connection.query(report, [R_OTHER_PROJECT, T_OTHER, P_OTHER, "2026-11-30", "submitted", users.manager, new Date(), 30, 0, 8, 90, 2, "Another company's day"]);
+    await connection.query(report, [R_OTHER_COMPANY_REPORT, T_OTHER, P_OTHER, "2026-11-30", "submitted", users.manager, new Date(), 30, 0, 8, 90, 2, "Another company's day"]);
   }, 60_000);
 
   afterAll(async () => { await clear(); await connection.end(); });
@@ -129,9 +129,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-82 batch 2: daily repo
 
   it("ISOLATION: another company's report is not found from this scope, and this company's reports are not seen or changed from the other one", async () => {
     const before = await writes();
-    expect(await code(manager().pmc.correctReportField({ ...scope, reportId: R_OTHER_PROJECT, field: "mainLabourCount", value: "31" }))).toBe("PROJECT_OS_SITE_REPORT_NOT_FOUND");
+    expect(await code(manager().pmc.correctReportField({ ...scope, reportId: R_OTHER_COMPANY_REPORT, field: "mainLabourCount", value: "31" }))).toBe("PROJECT_OS_SITE_REPORT_NOT_FOUND");
     expect(await code(manager().pmc.reportEntries({ tenantId: T_OTHER, projectId: P_OTHER }))).toBe("PROJECT_OS_TENANT_ACCESS_DENIED");
-    expect(await code(manager().pmc.correctReportField({ tenantId: T, projectId: P_OTHER, reportId: R_OTHER_PROJECT, field: "mainLabourCount", value: "31" }))).not.toBe("no error");
+    expect(await code(manager().pmc.correctReportField({ tenantId: T, projectId: P_OTHER, reportId: R_OTHER_COMPANY_REPORT, field: "mainLabourCount", value: "31" }))).not.toBe("no error");
     expect(await writes()).toBe(before);
     const [[other]] = await connection.query<{ n: number }[]>("SELECT count(*)::int AS n FROM site_daily_report_corrections WHERE tenantId = ?", [T_OTHER]);
     expect(other.n).toBe(0);
