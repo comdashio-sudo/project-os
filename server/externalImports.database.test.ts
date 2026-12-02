@@ -292,9 +292,10 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC and master-plan impo
     const plan = await upload(planner, "masterPlanMapping", { name: "mp-grid.csv", bytes: Buffer.from("Code,Status,Progress\nV-1,in_progress,40\n", "utf8"), format: "csv" }, { masterPlanVersionId: MPV });
     await pollUntilDone(planner, plan.registered.id);
     await expect(planner.dataImports.grid({ ...scope, importId: plan.registered.id })).rejects.toThrow("PROJECT_OS_IMPORT_GRID_UNAVAILABLE");
-    // once written, the import is no longer waiting for a confirmation: no grid
+    // once written, the import is no longer waiting for a confirmation: Q-81 (3) reads its grid (to edit it as a new version), but nothing corrects it in place
     await pmc.dataImports.confirm({ ...scope, importId: registered.id });
-    await expect(grid()).rejects.toThrow("PROJECT_OS_IMPORT_GRID_UNAVAILABLE");
+    await expect(grid()).resolves.toMatchObject({ kind: "locations" });
+    await expect(pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [{ row: 3, field: "unitNumber", value: "72002" }], ignoreRows: [] } })).rejects.toThrow();
   }, 120_000);
 
   it("Q-66 batch 1: a file read with the company's remembered columns (Q-66 (6)) is shown in the grid read the same way", async () => {
