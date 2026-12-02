@@ -31,6 +31,7 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   setPmcUnitActivityStatus: "delegates to applyCellStatus (pmcService.ts), which writes the pmc.unit_activity_changed audit row in the same transaction",
   issueMaterialToCellForTenant: "delegates to createMaterialIssueForTenant, which writes the warehouse.material_issued_to_work audit row in the same transaction",
   analyzePmcImport: "analysis only: nothing is written until the approved file is confirmed, and confirmation is audited",
+  previewImportRollback: "Q-81: a dry run — the undo runs in a transaction that is rolled back at its end, so nothing is written and no audit row is kept; the real undo (rollbackImport) is audited",
   exportPmcScreen: "a read-only export; PMC reads are not audited (listed as a gap in docs/GATE6_RECORDS.md)",
   exportPmcCatalog: "Q-49: a read-only export of the project's own catalogue (both names); PMC reads are not audited (the same gap as exportPmcScreen)",
   claimSupportTicket: "delegates to transitionSupportTicket, which writes the audit row",
