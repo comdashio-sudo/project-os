@@ -109,6 +109,8 @@ export default function ProgressLog() {
       <PageTitle title={t.title} description={t.intro} />
       <Link href={`/projects/${tenantId}/${projectId}/pmc?tab=editors`} className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium text-primary">{pickLanguage(language, { ar: "فتح جدول تعديل حالة الفلل والأوزان", en: "Open villa status and weights editor", ur: "ولاز کی حالت اور اوزان میں ترمیم" })}</Link>
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
+      {/* who is signed in decides whether the «reverse update batch» button shows: a failure is said, never read as «nobody may reverse» */}
+      <SourceNotice query={me} isArabic={isArabic} title={pickLanguage(language, { ar: "هوية المستخدم", en: "Signed-in user", ur: "سائن ان صارف" })} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="flex min-w-0 flex-col gap-3" aria-label={t.title} data-progress-log>
           <div className="flex flex-wrap items-center justify-between gap-2">
