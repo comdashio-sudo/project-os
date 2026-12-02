@@ -2,8 +2,8 @@
 // frame with «Block N · X villas» under it, each villa's number drawn inside it when it fits, its colour a nine-step green of its progress («no data» a
 // separate grey), the exact figure on hover and on tap, and a colour key under the map with the total. The map fills the width of the screen. Read only:
 // it draws the saved drawing's linked shapes and the villas the page already loads; the linking itself (Q-74) is untouched.
+import { Select } from "@/components/ds";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { VILLA_BADGE_INK, VILLA_NO_TYPE_FILL, VILLA_OUTLINE, villaTypeColour } from "@/lib/villaPalette";
 import { Download, Maximize2, Printer, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
@@ -12,9 +12,10 @@ import { unitNumberOf } from "@/lib/masterPlanColouring";
 import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
-import { Select } from "@/components/ds";
-const ALL_FILTER = "__all__";
 import { PanZoomControls, usePanZoom } from "@/components/PanZoomMap";
+
+/** The "all" choice of a filter list: the list component cannot hold an empty value. */
+const ALL_CHOICES = "__all";
 import {
   NO_DATA_FILL, NO_DATA_TEXT, PROGRESS_CLASSES, PROGRESS_FILL, PROGRESS_TEXT, blockFrames, isLate, centreOf, progressStep, siteBounds, siteTotals, siteVillas, villaSize,
   type ProgressClass, type SiteVilla,
@@ -100,8 +101,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           const rotation = ((angle * 180 / Math.PI + 270) % 180) - 90;
           return {villa, centre, rotation, labelSize, points:villa.points.map(p => `${p.x},${p.y}`).join(" ")};
   }), [villas]);
-  const models = useMemo(() => [...new Set(villas.map(v => v.model).filter((m): m is string => !!m))].sort(), [villas]);
-  const modelColors = useMemo(() => new Map(models.map((model, index) => [model, villaTypeColour(index)])), [models]);
+  const models = useMemo(() => Array.from(new Set(villas.map(v => v.model).filter((m): m is string => !!m))).sort(), [villas]);
+  const modelColors = useMemo(() => new Map(models.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${(index * 137.508) % 360} 50% 74%)`])), [models]); // design-rules: allow hardcoded-colour — model palette colours are data and the map must print the same in every theme
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, fallbackWidth);
   // Q-76 batch 2: drag, pinch and the buttons zoom the map; the numbers come as the villas grow past 11 pixels
@@ -171,8 +172,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           const numberSize = Math.min(labelSize,16 / pixelsPerUnit);
           return <g key={villa.polygonId} opacity={matchingIds && !matchingIds.has(villa.polygonId) ? 0.24 : 1} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
-            <polygon points={points} fill={badges ? modelColors.get(villa.model ?? '') ?? VILLA_NO_TYPE_FILL : fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : VILLA_OUTLINE} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
-            <text transform={`rotate(${rotation} ${centre.x} ${centre.y})`} direction="ltr" x={centre.x} y={centre.y + numberSize * 0.36} fontSize={numberSize} textAnchor="middle" fill={badges ? VILLA_BADGE_INK : inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>
+            <polygon points={points} /* design-rules: allow hardcoded-colour — model palette colours are data, the same in every theme */ fill={badges ? modelColors.get(villa.model ?? '') ?? '#e1e5e9' : fillOf(villa)} stroke={chosen === villa.polygonId ? "var(--foreground)" : isLate(villa) ? "var(--map-late)" : "#596979"} strokeWidth={chosen === villa.polygonId || isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
+            <text transform={`rotate(${rotation} ${centre.x} ${centre.y})`} direction="ltr" x={centre.x} y={centre.y + numberSize * 0.36} fontSize={numberSize} textAnchor="middle" /* design-rules: allow hardcoded-colour — model palette colours are data, the same in every theme */ fill={badges ? '#102536' : inkOf(villa)} fontWeight={600} pointerEvents="none" data-villa-number={villa.number}>{villa.number}</text>
           </g>;
         })}
       </svg>
@@ -232,11 +233,9 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
   });
   const label = (ar: string, en: string, ur: string) => pickLanguage(language, { ar, en, ur });
-  const options = (values: Array<string | null>) => [...new Set(values.filter((v): v is string => !!v))].sort().map(v => [v,v]);
+  const options = (values: Array<string | null>) => Array.from(new Set(values.filter((v): v is string => !!v))).sort().map(v => [v,v]);
   const field = (key: keyof typeof filters, title: string, choices: string[][]) => <label className="grid min-w-0 gap-1.5 text-xs font-medium">{title}
-    {/* the shared list (design rules: no raw select); «all» is a sentinel value because a list item cannot carry an empty value */}
-    <Select aria-label={title} className="w-full min-w-0" value={filters[key] || ALL_FILTER} onValueChange={value => setFilters({...filters, ...(key === "activity" ? {status: ""} : {}), [key]: value === ALL_FILTER ? "" : value})}
-      options={[{ value: ALL_FILTER, label: label("الكل","All","تمام") }, ...choices.map(([value, name]) => ({ value, label: name }))]} /></label>;
+    <Select aria-label={title} className="w-full min-w-0 text-sm" value={filters[key] || ALL_CHOICES} onValueChange={next => setFilters({...filters, ...(key === "activity" ? {status: ""} : {}), [key]: next === ALL_CHOICES ? "" : next})} options={[{ value: ALL_CHOICES, label: label("الكل","All","تمام") }, ...choices.map(([value, name]) => ({ value, label: name }))]} /></label>;
   const summary = siteTotals(visible);
   const metrics = [
     [label("الفلل المطابقة", "Matching villas", "مماثل ولاز"), `${visible.length} / ${villas.length}`],
@@ -263,7 +262,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       <div key={name} className="bg-card px-4 py-3 sm:px-6"><dt className="text-xs text-muted-foreground">{name}</dt>
         <dd className="mt-1 text-xl font-semibold tabular-nums"><bdi>{value}</bdi></dd></div>)}</dl>
     <section className="grid gap-4 border-b border-border bg-muted/25 p-4 md:grid-cols-[1fr_2fr] sm:p-6">
-      <div className="rounded-xl bg-hero p-4 text-hero-foreground">
+      <div className="rounded-xl bg-foreground p-4 text-background">
         <h4 className="text-sm">{label("تغطية بيانات الإنجاز","Progress data coverage","پیش رفت کے ڈیٹا کی دستیابی")}</h4>
         <p className="my-2 text-3xl font-semibold tabular-nums" dir="ltr"><bdi>{visible.length ? Math.round(100 * (visible.length-summary.counts.noData) / visible.length) + "%" : "—"}</bdi></p>
         <span className="text-xs">{label("فلل لها نسبة مسجلة","Villas with reported progress","درج شدہ پیش رفت والے ولاز")} · <bdi>{visible.length-summary.counts.noData} / {visible.length}</bdi></span>

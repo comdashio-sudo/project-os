@@ -14,7 +14,6 @@ import { pickLanguage } from "@/lib/language";
 import { useCan } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
 
 const ALL = "__all";
 const PAGE = 100;
@@ -77,7 +76,7 @@ export default function ProgressLog() {
   // exactly what the server answers, never a whole-project answer filtered here (which kept another block's villas inside a two-block entry)
   const canCorrect = useCan("project.manage", projectId);
   const canUpdate = useCan("project.pmc.update", projectId);
-  const { user: me } = useAuth(); // who is signed in, from the shared session read (its failure is the shell's), not a second query
+  const me = trpc.auth.me.useQuery();
   const utils = trpc.useUtils();
   const correction = trpc.pmc.undoProgressBatch.useMutation({onSuccess: () => utils.pmc.invalidate()});
   const query = trpc.pmc.progressLog.useQuery({
@@ -110,6 +109,8 @@ export default function ProgressLog() {
       <PageTitle title={t.title} description={t.intro} />
       <Link href={`/projects/${tenantId}/${projectId}/pmc?tab=editors`} className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium text-primary">{pickLanguage(language, { ar: "فتح جدول تعديل حالة الفلل والأوزان", en: "Open villa status and weights editor", ur: "ولاز کی حالت اور اوزان میں ترمیم" })}</Link>
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
+      {/* who is signed in decides whether the «reverse update batch» button shows: a failure is said, never read as «nobody may reverse» */}
+      <SourceNotice query={me} isArabic={isArabic} title={pickLanguage(language, { ar: "هوية المستخدم", en: "Signed-in user", ur: "سائن ان صارف" })} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="flex min-w-0 flex-col gap-3" aria-label={t.title} data-progress-log>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -130,7 +131,7 @@ export default function ProgressLog() {
                 </div>
                 <p className="mt-1 text-sm">{statusLabel(entry.from)} {arrow} <strong>{statusLabel(entry.to)}</strong> · {t.villas} (<bdi dir="ltr">{entry.villaCount}</bdi>): <bdi dir="ltr">{villaRanges(entry.villas)}</bdi></p>
                 <p className="mt-1 text-xs text-muted-foreground"><bdi>{when(entry.at)}</bdi> · {entry.byName ?? t.unknown}{entry.blocks.length ? <> · {entry.blocks.join(", ")}</> : null}</p>
-                {canCorrect && canUpdate && entry.byUserId === me?.id && entry.source === "manual" && /^batch [0-9a-f-]{36}\|/i.test(entry.key) &&
+                {canCorrect && canUpdate && entry.byUserId === me.data?.id && entry.source === "manual" && /^batch [0-9a-f-]{36}\|/i.test(entry.key) &&
                   <Button variant="secondary" disabled={correction.isPending} onClick={() => {
                     const confirm = pickLanguage(language, { ar: "التراجع عن عملية الحفظ كاملة، بما فيها الفلل الأخرى في نفس الدفعة؟", en: "Reverse this entire save, including every villa in the batch?", ur: "اسی بیچ کے تمام ولاز سمیت پوری اپڈیٹ واپس کریں؟" });
                     if (window.confirm(confirm)) correction.mutate({tenantId, projectId, batchId: entry.key.slice(6, 42), correctHistorical: true});

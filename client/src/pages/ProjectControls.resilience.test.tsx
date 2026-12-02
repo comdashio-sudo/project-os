@@ -146,21 +146,21 @@ describe("ProjectControls section resilience", () => {
     state.contractsRenderFailure = true;
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(<ProjectControls focus="contracts" />);
-    // the panels load on demand (React.lazy): the failure shows once the contracts panel has loaded and thrown
+    // the optional tools are loaded on demand (React.lazy): the panels arrive after the first draw, so the page is waited for, not read at once
     expect((await screen.findAllByText("This section could not be loaded. The rest of the dashboard remains available.")).length).toBeGreaterThan(0);
     expect(await screen.findByText("Documents panel alive")).toBeTruthy(); // the page's other panels stay (the schedule is on the planning page now)
     consoleError.mockRestore();
   });
 
-  it("contains a failing panel to itself: it is named, offers a retry, and the panel next to it keeps working (G-100)", () => {
+  it("contains a failing panel to itself: it is named, offers a retry, and the panel next to it keeps working (G-100)", async () => {
     state.performancePartial = true;
     state.contractsRenderFailure = true;
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(<ProjectControls focus="contracts" />);
-    const failed = screen.getByRole("region", { name: "Contracts", hidden: true });
+    const failed = await screen.findByRole("region", { name: "Contracts", hidden: true });
     expect(failed.textContent).toContain("This section could not be loaded");
     expect(within(failed).getByRole("button", { name: "Try again", hidden: true })).toBeTruthy();
-    expect(screen.getByText("Documents panel alive")).toBeTruthy(); // same group, next panel
+    expect(await screen.findByText("Documents panel alive")).toBeTruthy(); // same group, next panel
     state.contractsRenderFailure = false;
     fireEvent.click(within(failed).getByRole("button", { name: "Try again", hidden: true }));
     expect(screen.queryByRole("region", { name: "Contracts", hidden: true })).toBeNull(); // retried and rendered

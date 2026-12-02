@@ -13,10 +13,10 @@ const readsData = (name: string) => /\btrpc\.[a-zA-Z]+/.test(source(`${name}.tsx
 const CONTAINMENT = /GuardedPanels|SectionErrorBoundary|withProjectSectionBoundary|RouteBoundary/;
 
 function dataPanelsOf(file: string) {
+  // a panel is a sibling component imported statically, or on demand (`React.lazy(() => import("./Panel"))`: a page may split its optional tools into chunks)
   const imported = Array.from(source(file).matchAll(/import (?:\{ ([A-Za-z, ]+) \}|([A-Za-z]+)) from "\.\/([A-Za-z]+)";/g)).map(match => match[3]);
-  // a panel loaded on demand (lazy(() => import("./X"))) is a panel of the page too
-  const lazyLoaded = Array.from(source(file).matchAll(/import\("\.\/([A-Za-z]+)"\)/g)).map(match => match[1]);
-  return Array.from(new Set([...imported, ...lazyLoaded])).filter(name => files.includes(`${name}.tsx`) && readsData(name));
+  const lazy = Array.from(source(file).matchAll(/\bimport\("\.\/([A-Za-z]+)"\)/g)).map(match => match[1]);
+  return Array.from(new Set([...imported, ...lazy])).filter(name => files.includes(`${name}.tsx`) && readsData(name));
 }
 
 describe("a failing panel does not take its page down (G-100)", () => {
