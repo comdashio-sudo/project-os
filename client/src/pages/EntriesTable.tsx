@@ -7,6 +7,7 @@ import { Link, useParams } from "wouter";
 import { Badge, Button, Checkbox, Field, Modal, Segmented, Select, TableScroll, TextInput } from "@/components/ds";
 import DailyReportEntries from "./DailyReportEntries";
 import QcEntries from "./QcEntries";
+import TrialData from "./TrialData";
 import { formatDateTime } from "@/components/ds/format";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SectionErrorBoundary, SourceNotice } from "@/components/SectionResilience";
@@ -27,7 +28,7 @@ const text = {
     reversed: "محذوف/معدَّل", older: "ليس الأحدث", locked: "غير مسموح", none: "لا إدخالات بهذه التصفية.", cut: "القائمة أطول من الحد: ضيّق التواريخ.", unknown: "—", log: "سجل الإنجاز المجمّع",
     sources: { manual: "تحديث الإنجاز", import: "استيراد", dailyReport: "تقرير يومي", undo: "تراجع", cell: "خلية واحدة", qc: "استلام QC" },
     statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" },
-    tabs: { villas: "إدخالات الفلل", reports: "التقارير اليومية", qc: "استلام QC" }, tabsLabel: "نوع الإدخال",
+    tabs: { villas: "إدخالات الفلل", reports: "التقارير اليومية", qc: "استلام QC" }, tabsLabel: "نوع الإدخال", trial: "بيانات التجربة",
     rule: "مدير المشروع يعدّل ويحذف أي إدخال في مشروعه؛ وغيره إدخالاته هو خلال 24 ساعة.",
   },
   en: {
@@ -39,7 +40,7 @@ const text = {
     reversed: "Deleted/edited", older: "Not the latest", locked: "Not allowed", none: "No entries with this filter.", cut: "The list is longer than the limit: narrow the dates.", unknown: "—", log: "Grouped progress log",
     sources: { manual: "Progress update", import: "Import", dailyReport: "Daily report", undo: "Undo", cell: "Single cell", qc: "QC receipt" },
     statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" },
-    tabs: { villas: "Villa entries", reports: "Daily reports", qc: "QC receipts" }, tabsLabel: "Kind of entry",
+    tabs: { villas: "Villa entries", reports: "Daily reports", qc: "QC receipts" }, tabsLabel: "Kind of entry", trial: "Trial data",
     rule: "The project manager edits and deletes any entry of the project; anyone else, their own entries of the last 24 hours.",
   },
   ur: {
@@ -51,7 +52,7 @@ const text = {
     reversed: "حذف/ترمیم شدہ", older: "تازہ ترین نہیں", locked: "اجازت نہیں", none: "اس فلٹر کے ساتھ کوئی اندراج نہیں۔", cut: "فہرست حد سے لمبی ہے: تاریخیں محدود کریں۔", unknown: "—", log: "مجموعی پیش رفت لاگ",
     sources: { manual: "پیش رفت اپ ڈیٹ", import: "درآمد", dailyReport: "روزانہ رپورٹ", undo: "واپسی", cell: "ایک خانہ", qc: "کیو سی وصولی" },
     statuses: { NOT_STARTED: "شروع نہیں", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیر جائزہ", COMPLETE: "مکمل" },
-    tabs: { villas: "ولا اندراجات", reports: "روزانہ رپورٹیں", qc: "کیو سی وصولی" }, tabsLabel: "اندراج کی قسم",
+    tabs: { villas: "ولا اندراجات", reports: "روزانہ رپورٹیں", qc: "کیو سی وصولی" }, tabsLabel: "اندراج کی قسم", trial: "آزمائشی ڈیٹا",
     rule: "پروجیکٹ مینیجر پروجیکٹ کے کسی بھی اندراج میں ترمیم اور حذف کر سکتا ہے؛ دیگر صرف پچھلے 24 گھنٹوں کے اپنے اندراجات۔",
   },
 };
@@ -180,6 +181,7 @@ export default function EntriesTable() {
         </TableScroll>
       ) : null}
       </>}
+      <SectionErrorBoundary key="trial" title={t.trial} isArabic={isArabic}><TrialData tenantId={tenantId} projectId={projectId} /></SectionErrorBoundary>
       <Modal open={preview !== null} onOpenChange={open => { if (!open) setPreview(null); }} title={t.previewTitle} line={preview ? t.previewLine(preview.entries, preview.villas) : undefined}
         confirmLabel={t.confirm} danger loading={reverse.isPending} onConfirm={() => void confirmDelete()} />
     </PageMain>
