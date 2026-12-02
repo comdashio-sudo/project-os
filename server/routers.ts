@@ -121,6 +121,7 @@ import { quickSearch } from "./quickSearch";
 import { listPmcProgressHistory, listProgressActivities, listProgressMapShapes, listProgressPicker, PROGRESS_STATUSES, updatePmcProgress } from "./pmcProgressUpdate";
 import { undoPmcProgressBatch, undoPmcQcReceiptBatch } from "./pmcUndo";
 import { editPmcEntry, listPmcEntries, reversePmcEntries } from "./pmcEntries";
+import { correctDailyReportField, listDailyReportEntries, REPORT_FIELD_KEYS } from "./dailyReportEntries";
 import { LOG_SOURCES as ENTRY_SOURCES } from "./domain/progressLog";
 import { beginEnrolment, confirmEnrolment, getCompanySecurity, mfaStatus, setCompanyRequireTwoStep, setOwnTwoStep, verifySecondStep } from "./mfa";
 import { deferralEnds, MFA_DEFERRAL_COOKIE, MFA_DEFERRAL_COOKIE_MAX_AGE_MS, signDeferral } from "./_core/mfaDeferral";
@@ -332,6 +333,11 @@ export const appRouter = router({
     // Q-82: the entries table — one row per change to a villa activity; «delete» and «edit» are reverse saves (server/pmcEntries.ts)
     entries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().trim().max(10).optional(), to: z.string().trim().max(10).optional(), byUserId: z.number().int().positive().optional(), villa: z.string().trim().max(40).optional(), activityCode: z.string().trim().max(80).optional(), source: z.enum(ENTRY_SOURCES as [string, ...string[]]).optional() })).query(({ ctx, input }) => listPmcEntries({ userId: ctx.user.id, ...input, source: input.source as (typeof ENTRY_SOURCES)[number] | undefined })),
     reverseEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), ids: z.array(z.string().uuid()).min(1, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }).max(500, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }), dryRun: z.boolean().optional() })).mutation(({ ctx, input }) => reversePmcEntries({ userId: ctx.user.id, ...input })),
+    // Q-82 batch 2: the daily reports in the entries table; «edit» of a sent figure is a correction record beside it (server/dailyReportEntries.ts)
+    reportEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().optional(), to: z.string().optional(), status: z.enum(["draft", "submitted", "approved", "rejected"]).optional() }))
+      .query(({ ctx, input }) => listDailyReportEntries({ userId: ctx.user.id, ...input })),
+    correctReportField: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), field: z.enum(REPORT_FIELD_KEYS as [string, ...string[]]), value: z.string().max(5_000) }))
+      .mutation(({ ctx, input }) => correctDailyReportField({ userId: ctx.user.id, ...input, field: input.field as (typeof REPORT_FIELD_KEYS)[number] })),
     editEntry: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), status: z.enum(["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"]) })).mutation(({ ctx, input }) => editPmcEntry({ userId: ctx.user.id, ...input })),
     undoProgressBatch: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), batchId: z.string().uuid(), correctHistorical: z.boolean().optional() })).mutation(({ ctx, input }) => undoPmcProgressBatch({ userId: ctx.user.id, ...input })),
     undoQcReceiptBatch: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), batchId: z.string().uuid() })).mutation(({ ctx, input }) => undoPmcQcReceiptBatch({ userId: ctx.user.id, ...input })),
