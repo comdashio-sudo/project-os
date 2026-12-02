@@ -9,7 +9,7 @@
 // a QC receipt changed after the entry. A preview (dryRun) counts the entries, cells and villas and names what would refuse, before anything is written.
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, gt, gte, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, lt, ne } from "drizzle-orm";
 import { auditLogs, pmcActivityDefinitions, pmcBlocks, pmcQcReceiptEvents, pmcQcReceipts, pmcUnitActivityHistory, pmcUnitActivityProgress, pmcUnits, subcontractWorkConfirmationLines, subcontractWorkConfirmations, users } from "../drizzle/schema";
 import type { PmcUnitActivityStatus } from "./domain/pmc";
 import { sourceOf, type LogSource } from "./domain/progressLog";
@@ -56,13 +56,24 @@ export async function listPmcEntries(input: Scope & EntriesFilter) {
     .orderBy(desc(pmcUnitActivityHistory.changedAt), desc(pmcUnitActivityHistory.id)).limit(ENTRIES_MAX_ROWS * 4);
   const blocks = await db.select({ id: pmcBlocks.id, code: pmcBlocks.code }).from(pmcBlocks).where(mine(pmcBlocks, scope));
   const blockCode = new Map(blocks.map(block => [block.id, block.code]));
-  // the latest change of each cell, and the entries a reverse or an edit already answered — from the rows read (newest first)
-  const latestOfCell = new Map<string, string>();
+  // the latest change of each listed cell, and the entries a reverse or an edit already answered — read from every change of those cells, whatever
+  // the filters hid (a later change outside the date range still makes an entry not the latest). Two changes of a cell at the same instant: neither is
+  // «the latest» (their order is unknown), as checkChosen refuses them.
+  const cellIds = Array.from(new Set(rows.map(row => row.progressId)));
+  const latestAt = new Map<string, number>();
+  const latestOfCell = new Map<string, string | null>();
   const answered = new Set<string>();
-  for (const row of rows) {
-    if (!latestOfCell.has(row.progressId)) latestOfCell.set(row.progressId, row.id);
-    const match = /^(?:reverse|edit) ([0-9a-f-]{36})$/.exec(row.note ?? "");
-    if (match) answered.add(match[1]);
+  for (let start = 0; start < cellIds.length; start += 5_000) {
+    const cellRows = await db.select({ id: pmcUnitActivityHistory.id, progressId: pmcUnitActivityHistory.unitActivityProgressId, at: pmcUnitActivityHistory.changedAt, note: pmcUnitActivityHistory.note })
+      .from(pmcUnitActivityHistory).where(and(mine(pmcUnitActivityHistory, scope), inArray(pmcUnitActivityHistory.unitActivityProgressId, cellIds.slice(start, start + 5_000))));
+    for (const row of cellRows) {
+      const at = row.at.getTime();
+      const best = latestAt.get(row.progressId);
+      if (best === undefined || at > best) { latestAt.set(row.progressId, at); latestOfCell.set(row.progressId, row.id); }
+      else if (at === best) latestOfCell.set(row.progressId, null);
+      const match = /^(?:reverse|edit) ([0-9a-f-]{36})$/.exec(row.note ?? "");
+      if (match) answered.add(match[1]);
+    }
   }
   const now = Date.now();
   const wantedVilla = input.villa?.trim() ? villaKey(input.villa.trim()) : null;
@@ -77,7 +88,8 @@ export async function listPmcEntries(input: Scope & EntriesFilter) {
         reversed: answered.has(row.id), latest, canChange: allowed && latest && !answered.has(row.id) };
     })
     .filter(entry => (!wantedVilla || entry.villa === wantedVilla) && (!input.source || entry.source === input.source));
-  return { entries: entries.slice(0, ENTRIES_MAX_ROWS), truncated: entries.length > ENTRIES_MAX_ROWS, manager, statuses: PMC_STATUSES };
+  // the villa and source filters run on the rows read: when the read hit its limit, more matching entries may lie beyond it
+  return { entries: entries.slice(0, ENTRIES_MAX_ROWS), truncated: entries.length > ENTRIES_MAX_ROWS || rows.length === ENTRIES_MAX_ROWS * 4, manager, statuses: PMC_STATUSES };
 }
 
 type Chosen = { id: string; progressId: string; at: Date; from: PmcUnitActivityStatus | null; to: PmcUnitActivityStatus; byUserId: number; unitId: string; activityDefinitionId: string };
@@ -106,8 +118,9 @@ async function checkChosen(tx: Tx, input: Scope, ids: string[], manager: boolean
   const chosenIds = new Set(ids);
   const blocked: string[] = [];
   for (const row of chosen) {
+    // a change at the same instant counts as later: the order of the two is unknown, so neither is safely the latest
     const later = await tx.select({ id: pmcUnitActivityHistory.id }).from(pmcUnitActivityHistory)
-      .where(and(eq(pmcUnitActivityHistory.unitActivityProgressId, row.progressId), gt(pmcUnitActivityHistory.changedAt, row.at)));
+      .where(and(mine(pmcUnitActivityHistory, scope), eq(pmcUnitActivityHistory.unitActivityProgressId, row.progressId), gte(pmcUnitActivityHistory.changedAt, row.at), ne(pmcUnitActivityHistory.id, row.id)));
     if (later.some(item => !chosenIds.has(item.id))) blocked.push(row.unitId);
   }
   if (blocked.length) throw refuse("CONFLICT", "PROJECT_OS_ENTRY_NOT_LATEST", { villas: await villasOf(blocked) });
@@ -144,11 +157,13 @@ export async function reversePmcEntries(input: Scope & { ids: string[]; dryRun?:
     const unitIds = Array.from(new Set(chosen.map(row => row.unitId)));
     const cells = new Set(chosen.map(row => row.progressId)).size;
     if (input.dryRun) return { entries: chosen.length, cells, villas: unitIds.length, written: false as const };
-    const now = new Date();
+    const now = Date.now();
     const ordered = [...chosen].sort((a, b) => b.at.getTime() - a.at.getTime() || b.id.localeCompare(a.id));
-    for (const row of ordered) {
-      // an entry that created the cell had no status before: «not started» is what the progress read counts for a missing row
-      await applyCellStatus(tx, { ...input, unitId: row.unitId, activityDefinitionId: row.activityDefinitionId, status: row.from ?? "NOT_STARTED", note: `reverse ${row.id}` }, now);
+    for (let index = 0; index < ordered.length; index++) {
+      const row = ordered[index];
+      // an entry that created the cell had no status before: «not started» is what the progress read counts for a missing row. Each reverse a millisecond
+      // after the one before, so that the reverses of one cell keep their order (the reverse of the oldest entry is the cell's latest change)
+      await applyCellStatus(tx, { ...input, unitId: row.unitId, activityDefinitionId: row.activityDefinitionId, status: row.from ?? "NOT_STARTED", note: `reverse ${row.id}` }, new Date(now + index));
     }
     await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.entries_reversed", entityType: "project", entityId: input.projectId,
       metadata: JSON.stringify({ entries: ordered.map(row => ({ id: row.id, from: row.to, to: row.from ?? "NOT_STARTED", byUserId: row.byUserId, at: row.at.toISOString() })), cells, villas: unitIds.length, asManager: manager }) });

@@ -141,6 +141,28 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-82: the entries table 
     expect(await writes()).toBe(before);
   });
 
+  it("NEGATIVE (review on #647): two entries of one cell reversed together keep their order — the reverse of the older entry is the cell's latest change; reversing the other reverse is refused, nothing written", async () => {
+    await manager().pmc.updateProgress({ ...scope, activityCode: "PAINT", villas: ["2"], status: "IN_PROGRESS", date: today });
+    await manager().pmc.updateProgress({ ...scope, activityCode: "PAINT", villas: ["2"], status: "COMPLETE", date: today });
+    const [newer, older] = (await manager().pmc.entries({ ...scope, villa: "2", activityCode: "PAINT" })).entries;
+    await manager().pmc.reverseEntries({ ...scope, ids: [newer.id, older.id] });
+    expect(await statusOf(2, "PAINT")).toBe("NOT_STARTED");
+    const rows = (await manager().pmc.entries({ ...scope, villa: "2", activityCode: "PAINT" })).entries;
+    const reverseOfNewer = rows.find(row => row.note === `reverse ${newer.id}`)!;
+    const reverseOfOlder = rows.find(row => row.note === `reverse ${older.id}`)!;
+    expect(new Date(reverseOfOlder.at).getTime()).toBeGreaterThan(new Date(reverseOfNewer.at).getTime());
+    expect(rows.filter(row => row.latest).map(row => row.id)).toEqual([reverseOfOlder.id]);
+    expect(reverseOfNewer).toMatchObject({ latest: false, canChange: false });
+    const before = await writes();
+    expect(await code(manager().pmc.reverseEntries({ ...scope, ids: [reverseOfNewer.id] }))).toBe("PROJECT_OS_ENTRY_NOT_LATEST");
+    expect(await code(manager().pmc.editEntry({ ...scope, id: reverseOfNewer.id, status: "COMPLETE" }))).toBe("PROJECT_OS_ENTRY_NOT_LATEST");
+    expect(await writes()).toBe(before);
+    expect(await statusOf(2, "PAINT")).toBe("NOT_STARTED");
+    // the latest reverse may itself be reversed: the cell goes back to the status before it
+    await manager().pmc.reverseEntries({ ...scope, ids: [reverseOfOlder.id] });
+    expect(await statusOf(2, "PAINT")).toBe("IN_PROGRESS");
+  });
+
   it("PERMISSIONS: a clerk changes only their own rows of the last 24 hours, never another person's; a reader changes nothing — refused by the server, nothing written", async () => {
     await clerk().pmc.updateProgress({ ...scope, activityCode: "FOOT", villas: ["3"], status: "IN_PROGRESS", date: today });
     const own = await entryOf("3", "FOOT");
