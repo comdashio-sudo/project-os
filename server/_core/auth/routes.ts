@@ -53,6 +53,8 @@ export function registerAuthRoutes(app: Express, dependencies: AuthRoutesDepende
 
   async function startSession(req: Request, res: Response, email: string, loginMethod: string, name?: string | null) {
     const openId = openIdForEmail(email);
+    // Q-79 (review of #652): a mailed code or Google proved the mailbox, so a temporary password a manager knows is retired; it never blocks the sign-in
+    if (loginMethod === "email" || loginMethod === "google") await dependencies.retireTemporaryPassword?.(email).catch(error => logError("auth.temporary_password_not_retired", error));
     await dependencies.upsertUser({ openId, email, name: name ?? undefined, loginMethod, lastSignedIn: new Date(now()) });
     const token = await dependencies.createSessionToken(openId, { name: displayName(email, name), expiresInMs: SESSION_MAX_AGE_MS });
     res.cookie(COOKIE_NAME, token, { ...getSessionCookieOptions(req), maxAge: SESSION_MAX_AGE_MS });
@@ -83,7 +85,6 @@ export function registerAuthRoutes(app: Express, dependencies: AuthRoutesDepende
     try {
       const { email } = await dependencies.emailCodes.verifyCode(req.body?.email, req.body?.code);
       if (!(await dependencies.isEligible(email))) throw new EmailCodeError("CODE_INVALID"); // a code obtained straight from the identity provider opens nothing here
-      await dependencies.retireTemporaryPassword?.(email).catch(error => logError("auth.temporary_password_not_retired", error));
       await startSession(req, res, email, "email");
       return res.status(200).json({ ok: true });
     } catch (error) {
@@ -185,7 +186,6 @@ export function registerAuthRoutes(app: Express, dependencies: AuthRoutesDepende
       const identity = await completeGoogleSignIn(google.config, { code, verifier: saved.verifier, nonce: saved.nonce }, { keys: google.keys, fetchImpl: google.fetchImpl });
       const email = normalizeEmail(identity.email);
       if (!(await dependencies.isEligible(email))) return fail("not_invited");
-      await dependencies.retireTemporaryPassword?.(email).catch(error => logError("auth.temporary_password_not_retired", error));
       await startSession(req, res, email, "google", identity.name);
       return res.redirect(302, safeNextPath(saved.next));
     } catch (error) {
