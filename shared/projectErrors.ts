@@ -1210,6 +1210,46 @@ export const projectErrorMessages = {
     en: "There is no save with this id on this project to undo.",
     ur: "اس پروجیکٹ میں اس شناخت کے ساتھ کوئی محفوظ کردہ عمل نہیں جسے واپس لیا جا سکے۔",
   },
+  PROJECT_OS_ENTRY_NOT_FOUND: {
+    ar: "لا يوجد إدخال بهذا المعرّف في هذا المشروع.",
+    en: "There is no entry with this id on this project.",
+    ur: "اس پروجیکٹ میں اس شناخت کے ساتھ کوئی اندراج نہیں۔",
+  },
+  PROJECT_OS_ENTRY_NOT_YOURS: {
+    ar: "تعدّل أو تحذف إدخالاتك أنت خلال 24 ساعة فقط؛ وما سواها لمدير المشروع.",
+    en: "You can edit or delete only your own entries of the last 24 hours; anything else is for the project manager.",
+    ur: "آپ صرف پچھلے 24 گھنٹوں کے اپنے اندراجات میں ترمیم یا حذف کر سکتے ہیں؛ باقی پروجیکٹ مینیجر کے لیے ہے۔",
+  },
+  PROJECT_OS_ENTRY_NOT_LATEST: {
+    ar: "هذا الإدخال ليس آخر تغيير على خليته: احذف التغييرات الأحدث أولاً أو اخترها معه.",
+    en: "This entry is not its cell's latest change: delete the newer changes first, or choose them with it.",
+    ur: "یہ اندراج اپنے خانے کی آخری تبدیلی نہیں: پہلے نئی تبدیلیاں حذف کریں یا انہیں ساتھ منتخب کریں۔",
+  },
+  PROJECT_OS_ENTRY_ALREADY_REVERSED: {
+    ar: "حُذف هذا الإدخال أو عُدّل من قبل.",
+    en: "This entry has already been deleted or edited.",
+    ur: "یہ اندراج پہلے ہی حذف یا ترمیم ہو چکا ہے۔",
+  },
+  PROJECT_OS_ENTRY_SAME_STATUS: {
+    ar: "الحالة الجديدة هي الحالة الحالية نفسها.",
+    en: "The new status is the same as the current one.",
+    ur: "نئی حالت موجودہ حالت جیسی ہی ہے۔",
+  },
+  PROJECT_OS_ENTRY_STATUS_INVALID: {
+    ar: "اختر حالة من القائمة.",
+    en: "Choose a status from the list.",
+    ur: "فہرست سے حالت منتخب کریں۔",
+  },
+  PROJECT_OS_ENTRIES_CHOSEN_INVALID: {
+    ar: "اختر من صف واحد إلى 500 صف.",
+    en: "Choose between 1 and 500 rows.",
+    ur: "1 سے 500 قطاریں منتخب کریں۔",
+  },
+  PROJECT_OS_ENTRIES_DATE_INVALID: {
+    ar: "التاريخ غير صالح.",
+    en: "The date is not valid.",
+    ur: "تاریخ درست نہیں۔",
+  },
   PROJECT_OS_UNDO_NOT_YOURS: {
     ar: "لا يتراجع عن الحفظ إلا من حفظه؛ صحّح بحفظ جديد.",
     en: "Only the person who saved it can undo a save; correct it with a new save.",
