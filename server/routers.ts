@@ -82,7 +82,7 @@ const riskPatchSchema = z.object({
   residualProbability: riskScale.nullable(), residualSeverity: riskScale.nullable(), response: riskText(4000), mitigation: riskText(4000), trigger: riskText(2000),
   ownerMembershipId: z.string().uuid().nullable(), nextReviewAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), status: z.enum(["open", "mitigating", "accepted"]),
 }).partial().strict();
-import { createImportUpload, deleteImportTemplate, downloadCleanedImport, getImportGrid, getImportProgress, listImportTemplates, previewImportDiff, registerImportUpload, requestImportConfirmation, requestImportCorrection, requestImportReanalysis, saveImportTemplate } from "./importJobs";
+import { createImportUpload, createImportVersion, deleteImportTemplate, downloadCleanedImport, getImportGrid, getImportProgress, listImportTemplates, previewImportDiff, registerImportUpload, requestImportConfirmation, requestImportCorrection, requestImportReanalysis, saveImportTemplate, MAX_VERSION_EDITS } from "./importJobs";
 import { createMaterialIssueForTenant, createProjectWarehouseForTenant, getProjectWarehousesForTenant, recordWarehouseInventoryTransactionForTenant, transferWarehouseInventoryForTenant } from "./db";
 import { createProcurementRequisitionForTenant, createSupplierForTenant, getProcurementRegisterForTenant, linkProcurementRequisitionPurchaseOrderForTenant, transitionProcurementRequisitionForTenant } from "./db";
 import { createGoodsReceiptNoteForTenant, getGoodsReceiptNotesForTenant } from "./db";
@@ -407,6 +407,12 @@ export const appRouter = router({
     grid: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), tab: z.enum(["all", "ready", "corrected", "errors", "ignored"]).optional(), search: z.string().max(200).optional(), offset: z.number().int().min(0).max(10_000_000).optional() })).query(({ ctx, input }) => getImportGrid({ userId: ctx.user.id, ...input })),
     // Q-66 batch 1 (8): the cleaned copy (xlsx in the grid's colours, with notes) as a signed link
     gridDownload: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), language: z.enum(INTERFACE_LANGUAGES) })).mutation(({ ctx, input }) => downloadCleanedImport({ userId: ctx.user.id, ...input })),
+    // Q-81 (3): a confirmed import edited in its grid, saved as a NEW attempt of the same kind (analysed, compared and confirmed like any file)
+    createVersion: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), edits: z.object({
+      cells: z.array(z.object({ index: z.number().int().min(0), field: z.string().min(1).max(100), value: z.string().max(2000) })).max(MAX_VERSION_EDITS),
+      removeRows: z.array(z.number().int().min(0)).max(MAX_VERSION_EDITS),
+      addRows: z.array(z.record(z.string().max(100), z.string().max(2000))).max(MAX_VERSION_EDITS),
+    }) })).mutation(({ ctx, input }) => createImportVersion({ userId: ctx.user.id, ...input })),
     // The blank import template of a module, generated from the importer's own field table.
     template: protectedProcedure.input(z.object({ moduleCode: z.union([importModuleSchema, z.enum(LEDGER_MODULES)]), locale: z.enum(EXPORT_LOCALES) })).mutation(({ input }) => buildImportTemplateForUser(input)),
     // Q-51 batch 1: «كراسة بيانات المشروع» — the whole project in one workbook, built from the importers' own field tables (server/domain/projectWorkbook.ts)
