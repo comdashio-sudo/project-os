@@ -166,6 +166,51 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("export → edit → re-i
     expect((await wbsRow("1.3")).name).toBe("Piling (revised in platform)");
   });
 
+  it("Q-81 (3): a CONFIRMED import edited in its grid becomes a new attempt with the same columns — nothing changes until that attempt is confirmed", async () => {
+    const importer = callerFor(users.importer, "icy-importer");
+    const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet("WBS");
+    for (const line of [["WBS Code", "WBS Name", "Planned Value"], ["V-1", "Version one", 100], ["V-2", "Version two", 200]]) sheet.addRow(line);
+    const first = await uploadWbs(importer, Buffer.from(await workbook.xlsx.writeBuffer()), "wbs-version.xlsx");
+    const firstDiff = await importer.dataImports.diff({ ...scope, importId: first.id });
+    await importer.dataImports.confirm({ ...scope, importId: first.id, approvedDiffHash: firstDiff.supported ? firstDiff.diffHash : undefined });
+    // the confirmed import's grid can now be read (it was refused before Q-81)
+    const grid = await importer.dataImports.grid({ ...scope, importId: first.id });
+    expect(grid.rows.map(row => [row.row, row.cells.code?.value])).toEqual([[2, "V-1"], [3, "V-2"]]);
+    const [one, two] = grid.rows;
+    const edits = { cells: [{ index: one!.index, field: "name", value: "Version one (edited)" }], removeRows: [two!.index], addRows: [{ code: "V-3", name: "Version three", plannedValue: "300" }] };
+
+    // NEGATIVE: no edit, an edit naming a column the import did not read, a reader, another company — refused, and no attempt is made
+    const attempts = async () => Number(((await connection.query<{ n: number }[]>("SELECT COUNT(*) AS n FROM data_imports WHERE tenantId = ?", [T]))[0][0] as { n: number }).n);
+    const before = await attempts();
+    await expect(importer.dataImports.createVersion({ ...scope, importId: first.id, edits: { cells: [], removeRows: [], addRows: [] } })).rejects.toThrow("PROJECT_OS_IMPORT_VERSION_NO_CHANGES");
+    await expect(importer.dataImports.createVersion({ ...scope, importId: first.id, edits: { ...edits, cells: [{ index: one!.index, field: "costCode", value: "x" }] } })).rejects.toThrow("PROJECT_OS_IMPORT_VERSION_EDIT_INVALID");
+    await expect(callerFor(users.reader, "icy-reader").dataImports.createVersion({ ...scope, importId: first.id, edits })).rejects.toThrow();
+    await expect(callerFor(users.outsider, "icy-outsider").dataImports.createVersion({ ...scope, importId: first.id, edits })).rejects.toThrow();
+    await expect(callerFor(users.outsider, "icy-outsider").dataImports.createVersion({ tenantId: T2, projectId: P2, importId: first.id, edits })).rejects.toThrow();
+    expect(await attempts()).toBe(before);
+
+    const version = await importer.dataImports.createVersion({ ...scope, importId: first.id, edits });
+    expect(version.fileName).toBe("wbs-version-edited.xlsx");
+    const deadline = Date.now() + 60_000;
+    while ((await importer.dataImports.progress({ ...scope, importId: version.id })).status === "analyzing") { if (Date.now() > deadline) throw new Error("analysis did not finish"); await new Promise(resolve => setTimeout(resolve, 100)); }
+    expect((await wbsRow("V-1")).name).toBe("Version one"); // nothing written before the new attempt is confirmed
+    const page = await importer.dataImports.grid({ ...scope, importId: version.id });
+    expect(page.rows.map(row => [row.cells.code?.value, row.cells.name?.value, row.cells.plannedValue?.value])).toEqual([["V-1", "Version one (edited)", "100"], ["V-3", "Version three", "300"]]);
+    expect(page.ignoredColumns).toEqual([]);
+    const preview = await importer.dataImports.diff({ ...scope, importId: version.id });
+    expect(preview).toMatchObject({ supported: true, summary: { new: 1, modified: 1 } });
+    if (!preview.supported) throw new Error("diff unsupported");
+    await importer.dataImports.confirm({ ...scope, importId: version.id, approvedDiffHash: preview.diffHash });
+    expect((await wbsRow("V-1")).name).toBe("Version one (edited)");
+    expect((await wbsRow("V-3")).name).toBe("Version three");
+    const [audit] = await connection.query<{ action: string; metadata: string }[]>("SELECT action, metadata FROM audit_logs WHERE tenantId = ? AND entityId = ? AND action = 'data_import_version_created'", [T, version.id]);
+    expect(audit).toHaveLength(1);
+    expect(JSON.parse(audit[0]!.metadata)).toMatchObject({ fromImportId: first.id, cellsEdited: 1, rowsRemoved: 1, rowsAdded: 1 });
+    // NEGATIVE: an attempt that is not confirmed is corrected in its own grid, not versioned
+    const pending = await uploadWbs(importer, await editCell(Buffer.from(await workbook.xlsx.writeBuffer()), 2, 2, "Pending one"), "wbs-pending.xlsx");
+    await expect(importer.dataImports.createVersion({ ...scope, importId: pending.id, edits })).rejects.toThrow("PROJECT_OS_IMPORT_VERSION_UNAVAILABLE");
+  });
+
   it("the server generates the blank template of a module, with an example row the importer accepts", async () => {
     const importer = callerFor(users.importer, "icy-importer");
     const template = await importer.dataImports.template({ moduleCode: "wbs", locale: "en" });

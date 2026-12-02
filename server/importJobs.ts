@@ -10,6 +10,7 @@
 //   5. confirm of a large import is the same: `importing` with progress, then `completed` or `failed` with a reason.
 // The job is claimed atomically (heartbeat), so two requests never run one import. A function killed at its time limit leaves a stale heartbeat;
 // the next poll or the periodic sweep resumes it, at most IMPORT_JOB_MAX_ATTEMPTS times, then marks it failed (IMPORT_JOB_STALLED).
+import ExcelJS from "exceljs";
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -538,7 +539,7 @@ export async function previewImportDiff(input: { userId: number; tenantId: strin
  * only, behind the same gates as the report; an import that is not waiting for its confirmation has no grid.
  */
 /** The grid of an import whose caller has passed `importAccess` (each exported caller calls it first, and hands its connection here). */
-async function loadImportGrid(input: { userId: number; tenantId: string; projectId: string; importId: string }, db: Db, snapshot: Awaited<ReturnType<typeof importAccess>>["snapshot"]) {
+async function loadImportGrid(input: { userId: number; tenantId: string; projectId: string; importId: string }, db: Db, snapshot: Awaited<ReturnType<typeof importAccess>>["snapshot"], options: { completed?: boolean } = {}) {
   const record = await readRecord(db, input);
   const pmcKind = isExternalModule(record.moduleCode) ? pmcKindOf(record.moduleCode) : null;
   // Q-66 (I68): the ledger files (costs, purchase orders, employees, time entries) have the grid too, read by their own reader
@@ -550,7 +551,8 @@ async function loadImportGrid(input: { userId: number; tenantId: string; project
   // the module's own gate, as its preview and its confirmation: an external module's, or the general module's import permission (not mere read access)
   if (general) assertTenantAccess(snapshot!, { tenantId: input.tenantId, product: "PROJECT", permission: importPermissionFor(record.moduleCode), scope: { type: "project", id: input.projectId } });
   else await authorizeExternalImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode as ExternalModule, context: contextOf(record.summaryJson) });
-  if (record.status !== "uploaded" && record.status !== "validated") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_GRID_UNAVAILABLE" });
+  // Q-81 (3): a CONFIRMED import's grid is read too (to read it and to edit it as a new version) — reading only; its corrections stay with the attempts
+  if (record.status !== "uploaded" && record.status !== "validated" && !(options.completed && record.status === "completed")) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_GRID_UNAVAILABLE" });
   const [file] = await db.select({ fileKey: dataImports.fileKey, fileHash: dataImports.fileHash, sourceFormat: dataImports.sourceFormat, mappingJson: dataImports.mappingJson }).from(dataImports).where(and(eq(dataImports.id, input.importId), eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId))).limit(1);
   // Review of #590 (B): a page, a tab or a search letter must not read and check the whole file again. The rows built for this reading are kept for a short
   // while — after the gates above, which every call passes — keyed by the import, its file, its columns, its corrections and when it was last analysed.
@@ -589,7 +591,7 @@ const gridCache = new Map<string, { at: number; value: { kind: GridKind; read: G
 
 export async function getImportGrid(input: { userId: number; tenantId: string; projectId: string; importId: string; tab?: GridTab; search?: string; offset?: number }) {
   const { db, snapshot } = await importAccess(input);
-  const { kind, read, rows } = await loadImportGrid(input, db, snapshot);
+  const { kind, read, rows } = await loadImportGrid(input, db, snapshot, { completed: true });
   const tab = input.tab ?? "all";
   const shown = filterGrid(rows, tab, input.search);
   const offset = input.offset ?? 0;
@@ -611,6 +613,62 @@ export async function downloadCleanedImport(input: { userId: number; tenantId: s
   const fileName = `${isLedgerModule(kind) || IMPORT_MODULES.includes(kind) ? kind : `pmc-${kind}`}-${input.importId.slice(0, 8)}-cleaned.xlsx`;
   const stored = await storagePut(`imports/${input.tenantId}/${input.projectId}/cleaned/${input.importId}/${randomUUID()}/${fileName}`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   return { url: stored.url, fileName, rows: rows.length };
+}
+
+/** Q-81 (3): the edits a person made to a confirmed import's grid — cells by the grid's row index, rows removed, rows added (field key → value). */
+export type ImportVersionEdits = { cells: Array<{ index: number; field: string; value: string }>; removeRows: number[]; addRows: Array<Record<string, string>> };
+export const MAX_VERSION_EDITS = 5_000;
+
+/**
+ * Q-81 (3) (I3 02-12): «edit» a CONFIRMED import — its grid with the person's edits written back to a spreadsheet with the file's own column headers (and the
+ * columns it did not read, so nothing is lost), registered as a NEW attempt of the same kind with the same column mapping. Nothing is written to the project
+ * here: the new attempt is analysed, shows its differences and waits for its confirmation like any file; the confirmed import stays as it was until then.
+ * Behind the grid's gates and the upload's (the module's import permission), in the caller's company and project only; an audit row names both imports.
+ * A schedule's XER and a workbook of several sheets have no single sheet to write back, and are refused readably.
+ */
+export async function createImportVersion(input: { userId: number; tenantId: string; projectId: string; importId: string; edits: ImportVersionEdits }) {
+  const { db, snapshot } = await importAccess(input);
+  const record = await readRecord(db, input);
+  if (record.status !== "completed") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_VERSION_UNAVAILABLE" });
+  const [file] = await db.select({ fileName: dataImports.fileName, sourceFormat: dataImports.sourceFormat, summaryJson: dataImports.summaryJson }).from(dataImports).where(and(eq(dataImports.id, input.importId), eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId))).limit(1);
+  if (file!.sourceFormat !== "xlsx" && file!.sourceFormat !== "csv") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_VERSION_UNSUPPORTED" });
+  const { read, rows } = await loadImportGrid(input, db, snapshot, { completed: true });
+  if (read.sheets.length > 1) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_VERSION_UNSUPPORTED" });
+  const { cells, removeRows, addRows } = input.edits;
+  if (!cells.length && !removeRows.length && !addRows.length) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_VERSION_NO_CHANGES" });
+  const fields = read.fields.filter(field => field.header);
+  const known = new Set(fields.map(field => field.key));
+  const indexes = new Set(rows.map(row => row.index));
+  // an edit names a row of this grid and a column this import read; anything else is refused whole, never half applied
+  if (cells.some(cell => !indexes.has(cell.index) || !known.has(cell.field)) || removeRows.some(index => !indexes.has(index)) || addRows.some(row => Object.keys(row).some(key => !known.has(key))))
+    throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_VERSION_EDIT_INVALID" });
+  const removed = new Set(removeRows);
+  const edited = new Map<number, Record<string, string>>();
+  for (const cell of cells) edited.set(cell.index, { ...(edited.get(cell.index) ?? {}), [cell.field]: cell.value });
+  const unread = read.ignoredColumns.filter(header => !fields.some(field => field.header === header));
+  const headers = [...fields.map(field => field.header), ...unread];
+  const value = (text: string) => (/^-?\d+(\.\d+)?$/.test(text.trim()) ? Number(text.trim()) : text);
+  const lines: unknown[][] = [];
+  for (const row of rows) {
+    if (removed.has(row.index)) continue;
+    const changes = edited.get(row.index) ?? {};
+    lines.push([...fields.map(field => value(changes[field.key] ?? row.cells[field.key]?.value ?? "")), ...unread.map(header => row.unused?.[header] ?? "")]);
+  }
+  for (const added of addRows) lines.push([...fields.map(field => value(added[field.key] ?? "")), ...unread.map(() => "")]);
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Sheet1");
+  sheet.addRow(headers);
+  for (const line of lines) sheet.addRow(line);
+  const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
+  const base = file!.fileName.replace(/\.(xlsx|csv)$/i, "");
+  const fileName = `${base}-edited.xlsx`;
+  // the stored key carries the storage's own suffix: the key handed back is the one registered
+  const { key: uploadKey } = await storagePut(`imports/${input.tenantId}/${input.projectId}/pending/${randomUUID()}/${safeFileName(fileName)}`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  const mappingOverride = Object.fromEntries(fields.map(field => [field.key, field.header]));
+  const context = contextOf(file!.summaryJson);
+  const created = await registerImportUpload({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode as ImportModuleCode | ExternalModule, fileName, sourceFormat: "xlsx", uploadKey, duplicateMode: "upsert", mappingOverride, ...(context ? { context } : {}) });
+  await db.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "data_import_version_created", entityType: "data_import", entityId: created.id, metadata: JSON.stringify({ projectId: input.projectId, moduleCode: record.moduleCode, fromImportId: input.importId, cellsEdited: cells.length, rowsRemoved: removeRows.length, rowsAdded: addRows.length }) });
+  return { id: created.id, status: created.status, fileName };
 }
 
 /*
