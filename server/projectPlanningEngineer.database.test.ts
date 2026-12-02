@@ -51,12 +51,12 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the project planning eng
   }, 60_000);
   afterAll(async () => { if (connection) { await clear(); await connection.end(); } });
 
-  it("every company receives the template, holding no money, team or set-up permission", async () => {
+  it("every company receives the template, holding no money, team or set-up permission, and nothing that writes money (review B on #648: no schedule.manage, whose import writes plannedValue)", async () => {
     expect(roleIds.PROJECT_PLANNING_ENGINEER).toBeTruthy();
     const [held] = await connection.query<{ code: string }[]>("SELECT p.code FROM role_permissions rp INNER JOIN permissions p ON p.id = rp.permissionId WHERE rp.roleId = ?", [roleIds.PROJECT_PLANNING_ENGINEER]);
     const codes = (held as Array<{ code: string }>).map(row => row.code);
     expect(codes).toEqual(expect.arrayContaining(["project.read", "project.field.manage", "project.pmc.update", "project.pmc.manage"]));
-    for (const refused of ["project.evm.manage", "project.cashflow.read", "project.budget.manage", "project.cost.enter", "project.wbs.manage", "project.commitment.manage", "project.team.invite", "project.manage", "project.create", "tenant.manage"]) expect(codes, refused).not.toContain(refused);
+    for (const refused of ["project.schedule.manage", "project.evm.manage", "project.cashflow.read", "project.budget.manage", "project.cost.enter", "project.wbs.manage", "project.commitment.manage", "project.team.invite", "project.manage", "project.create", "tenant.manage"]) expect(codes, refused).not.toContain(refused);
   });
 
   it("on its project it enters a daily report (audited by the report itself) and reads the reports", async () => {
