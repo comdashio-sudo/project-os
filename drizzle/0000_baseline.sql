@@ -516,6 +516,31 @@ CREATE TABLE "cost_entries" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "custom_field_values" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"field_id" varchar(36) NOT NULL,
+	"entity_id" varchar(36) NOT NULL,
+	"value" varchar(2000) NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "custom_fields" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"entity" varchar(16) NOT NULL,
+	"label" varchar(80) NOT NULL,
+	"data_type" varchar(8) NOT NULL,
+	"created_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "custom_fields_entity_check" CHECK ("custom_fields"."entity" IN ('activity', 'unit')),
+	CONSTRAINT "custom_fields_type_check" CHECK ("custom_fields"."data_type" IN ('text', 'number', 'date'))
+);
+--> statement-breakpoint
 CREATE TABLE "data_import_errors" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"import_id" varchar(36) NOT NULL,
@@ -3280,6 +3305,12 @@ ALTER TABLE "control_record_links" ADD CONSTRAINT "control_record_links_created_
 ALTER TABLE "cost_entries" ADD CONSTRAINT "cost_entries_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cost_entries" ADD CONSTRAINT "cost_entries_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cost_entries" ADD CONSTRAINT "cost_entries_wbs_item_id_wbs_items_id_fk" FOREIGN KEY ("wbs_item_id") REFERENCES "public"."wbs_items"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_field_values" ADD CONSTRAINT "custom_field_values_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_field_values" ADD CONSTRAINT "custom_field_values_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_field_values" ADD CONSTRAINT "custom_field_values_field_id_custom_fields_id_fk" FOREIGN KEY ("field_id") REFERENCES "public"."custom_fields"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_fields" ADD CONSTRAINT "custom_fields_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_fields" ADD CONSTRAINT "custom_fields_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_fields" ADD CONSTRAINT "custom_fields_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "data_import_errors" ADD CONSTRAINT "data_import_errors_import_id_data_imports_id_fk" FOREIGN KEY ("import_id") REFERENCES "public"."data_imports"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "data_import_row_results" ADD CONSTRAINT "data_import_row_results_import_id_data_imports_id_fk" FOREIGN KEY ("import_id") REFERENCES "public"."data_imports"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "data_import_sources" ADD CONSTRAINT "data_import_sources_import_id_data_imports_id_fk" FOREIGN KEY ("import_id") REFERENCES "public"."data_imports"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3931,6 +3962,10 @@ CREATE UNIQUE INDEX "control_record_links_project_source_target_unique" ON "cont
 CREATE INDEX "control_record_links_tenant_project_source_idx" ON "control_record_links" USING btree ("tenant_id","project_id","source_type","source_id");--> statement-breakpoint
 CREATE INDEX "control_record_links_tenant_project_target_idx" ON "control_record_links" USING btree ("tenant_id","project_id","target_type","target_id");--> statement-breakpoint
 CREATE INDEX "cost_entries_tenant_project_date_idx" ON "cost_entries" USING btree ("tenant_id","project_id","incurred_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "custom_field_values_field_entity_unique" ON "custom_field_values" USING btree ("field_id","entity_id");--> statement-breakpoint
+CREATE INDEX "custom_field_values_tenant_project_idx" ON "custom_field_values" USING btree ("tenant_id","project_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "custom_fields_project_entity_label_unique" ON "custom_fields" USING btree ("project_id","entity","label");--> statement-breakpoint
+CREATE INDEX "custom_fields_tenant_project_idx" ON "custom_fields" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE INDEX "data_import_errors_import_row_idx" ON "data_import_errors" USING btree ("import_id","row_number");--> statement-breakpoint
 CREATE INDEX "data_import_row_results_import_row_idx" ON "data_import_row_results" USING btree ("import_id","row_number");--> statement-breakpoint
 CREATE UNIQUE INDEX "data_import_row_results_import_row_action_unique" ON "data_import_row_results" USING btree ("import_id","row_number","action");--> statement-breakpoint

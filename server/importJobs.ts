@@ -13,6 +13,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+import { importCustomFields } from "./customFieldsRead";
 import { auditLogs, dataImportErrors, dataImportRowResults, dataImportSources, dataImports, importSourceProfiles } from "../drizzle/schema";
 import { runAfterResponse } from "./_core/afterResponse";
 import { IMPORT_STATEMENT_TIMEOUT_MS, withStatementTimeout } from "./_core/database";
@@ -208,7 +209,7 @@ async function analyseJob(job: JobIdentity, options: { resume?: boolean } = {}) 
     if (isExternalModule(record.moduleCode)) { await analyseExternal(db, job, { ...record, sourceFormat: record.sourceFormat as Format, moduleCode: record.moduleCode }, bytes, touch); return; }
     const override = record.mappingJson ? JSON.parse(record.mappingJson) as Record<string, string> : undefined;
     if (!IMPORT_MODULES.includes(record.moduleCode)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_MODULE_INVALID" });
-    const analysis = await analyzeImportFile({ moduleCode: record.moduleCode as ImportModuleCode, format: record.sourceFormat as "xlsx" | "csv" | "xer", bytes, mappingOverride: override });
+    const analysis = await analyzeImportFile({ moduleCode: record.moduleCode as ImportModuleCode, format: record.sourceFormat as "xlsx" | "csv" | "xer", bytes, mappingOverride: override, customFields: await importCustomFields(db, job, record.moduleCode) });
     stage = "validating"; await touch(db, job.importId, stage, 60);
     await addOpeningBalanceReferenceErrors(db, { tenantId: job.tenantId, projectId: job.projectId, moduleCode: record.moduleCode, analysis });
     stage = "writing"; await touch(db, job.importId, stage, 80);
@@ -578,9 +579,10 @@ const GRID_CACHE_ENTRIES = 8;
 type GridKind = NonNullable<ReturnType<typeof pmcKindOf>> | LedgerModule | ImportModuleCode;
 /** Q-66 (I68): a general import's grid — its own analysis again, with the reference checks the analysis adds (opening balances' warehouses and materials). */
 async function generalGrid(db: Db, scope: { tenantId: string; projectId: string }, moduleCode: ImportModuleCode, format: "xlsx" | "csv" | "xer", bytes: Buffer, mappingOverride?: Record<string, string>) {
-  const analysis = await analyzeImportFile({ moduleCode, format, bytes, mappingOverride });
+  const customFields = await importCustomFields(db, scope, moduleCode);
+  const analysis = await analyzeImportFile({ moduleCode, format, bytes, mappingOverride, customFields });
   await addOpeningBalanceReferenceErrors(db, { tenantId: scope.tenantId, projectId: scope.projectId, moduleCode, analysis });
-  return gridOfGeneralAnalysis(moduleCode, analysis);
+  return gridOfGeneralAnalysis(moduleCode, analysis, customFields);
 }
 type GridRead = Awaited<ReturnType<typeof gridOfPmcImport>>;
 const gridCache = new Map<string, { at: number; value: { kind: GridKind; read: GridRead; rows: ReturnType<typeof buildImportGrid> } }>();
