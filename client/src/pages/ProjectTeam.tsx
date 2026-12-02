@@ -32,6 +32,7 @@ export function InviteForm({ tenantId, projectId }: { tenantId: string; projectI
   const listed = (admin.data ?? []).map(role => ({ ...role, label: getOperationalRoleName(role, language) }));
   const roles = (["project", "company"] as const).flatMap(scope => listed.filter(role => role.scope === scope).sort((a, b) => a.label.localeCompare(b.label, language)).map(role => ({ value: role.id, label: role.label, group: scope === "project" ? t.forProject : t.forCompany })));
   const chosen = listed.find(role => role.id === roleId);
+  const canReplace = useCan("tenant.manage");
   const result = invite.data;
   const link = result ? `${window.location.origin}/invite/accept?token=${result.inviteToken}` : "";
   const [copied, setCopied] = React.useState(false);
@@ -47,6 +48,10 @@ export function InviteForm({ tenantId, projectId }: { tenantId: string; projectI
         </CheckedForm>
         {chosen?.scope === "company" ? <p className="mt-2 text-sm text-muted-foreground" data-company-scope>{t.companyScope}</p> : null}
         {invite.error ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{getLocalizedProjectError(invite.error, language)}</p> : null}
+        {canReplace && invite.error?.message === "PROJECT_OS_INVITATION_ALREADY_PENDING" && chosen && email && <Button variant="secondary" disabled={invite.isPending} onClick={() => {
+          const prompt = pickLanguage(language, {ar:"إبطال رابط الدعوة السابقة وإصدار دعوة جديدة؟",en:"Invalidate the previous link and issue a replacement?",ur:"پرانا دعوتی لنک منسوخ کرکے نیا بھیجیں؟"});
+          if (window.confirm([prompt,email,chosen.label,chosen.scope === "company" ? t.forCompany : t.forProject].join(" · "))) invite.mutate({tenantId,email,roleId,scopeType:chosen.scope,scopeId:chosen.scope === "project" ? projectId : undefined,replacePending:true});
+        }}>{pickLanguage(language,{ar:"استبدال الدعوة المعلقة",en:"Replace pending invitation",ur:"زیر التوا دعوت تبدیل کریں"})}</Button>}
         {result ? (result.emailed ? <p role="status" className="mt-2 text-sm text-success">{t.emailed}</p> : <div role="status" className="mt-2 space-y-2 text-sm" data-invite-link><p>{t.copy}</p><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{link}</code><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? t.copied : t.copyLink}</Button><span className="text-muted-foreground">{t.whatsapp}</span></div></div>) : null}
       </CardBody>
     </Card>

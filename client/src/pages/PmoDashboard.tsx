@@ -160,16 +160,16 @@ export default function PmoDashboard() {
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_actions" state={actionsQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_planning" state={planningQuery.error ? "error" : planningOverview.summary.dataRequiredProjects > 0 ? "partial" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_today_exceptions" state={exceptionsQuery.error ? "error" : null} />
-        <section className="grid items-center gap-6 rounded-3xl border border-indigo-200 bg-gradient-to-br from-white via-indigo-50 to-violet-100 p-5 shadow-sm sm:p-8 lg:grid-cols-2">
+        <section className="grid items-center gap-6 rounded-3xl border border-border bg-gradient-to-br from-white via-muted to-accent p-5 shadow-sm sm:p-8 lg:grid-cols-2">
           <div>
-            <p className="text-sm font-bold text-indigo-700">Dashio</p>
-            <h1 className="mt-2 text-3xl font-semibold text-slate-950 sm:text-4xl">{t.title}</h1>
-            <p className="mt-3 max-w-xl text-slate-700">{t.sub}</p>
+            <p className="text-sm font-bold text-primary">Dashio</p>
+            <h1 className="mt-2 text-3xl font-semibold text-foreground sm:text-4xl">{t.title}</h1>
+            <p className="mt-3 max-w-xl text-muted-foreground">{t.sub}</p>
           </div>
-          {planningQuery.data && !planningQuery.error && <dl className="space-y-3 rounded-2xl bg-slate-900 p-5 text-white">
+          {planningQuery.data && !planningQuery.error && <dl className="space-y-3 rounded-2xl bg-primary p-5 text-white">
             {comparison.map(({ label, value }) => <div key={label}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3"><dt className="text-sm text-indigo-100">{label}</dt><dd className="font-semibold tabular-nums">{value}</dd></div>
-              <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-700"><div className="h-full rounded-full bg-violet-300" style={{ width: `${100 * Math.abs(value) / comparisonMax}%` }} /></div>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3"><dt className="text-sm text-primary-foreground">{label}</dt><dd className="font-semibold tabular-nums">{value}</dd></div>
+              <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary-foreground/20"><div className="h-full rounded-full bg-secondary" style={{ width: `${100 * Math.abs(value) / comparisonMax}%` }} /></div>
             </div>)}
           </dl>}
         </section>
