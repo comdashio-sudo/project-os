@@ -97,7 +97,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           const rotation = ((angle * 180 / Math.PI + 270) % 180) - 90;
           return {villa, centre, rotation, labelSize, points:villa.points.map(p => `${p.x},${p.y}`).join(" ")};
   }), [villas]);
-  const models = useMemo(() => [...new Set(villas.map(v => v.model).filter((m): m is string => !!m))].sort(), [villas]);
+  const models = useMemo(() => Array.from(new Set(villas.map(v => v.model).filter((m): m is string => !!m))).sort(), [villas]);
   const modelColors = useMemo(() => new Map(models.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${(index * 137.508) % 360} 50% 74%)`])), [models]);
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, fallbackWidth);
@@ -229,7 +229,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
   });
   const label = (ar: string, en: string, ur: string) => pickLanguage(language, { ar, en, ur });
-  const options = (values: Array<string | null>) => [...new Set(values.filter((v): v is string => !!v))].sort().map(v => [v,v]);
+  const options = (values: Array<string | null>) => Array.from(new Set(values.filter((v): v is string => !!v))).sort().map(v => [v,v]);
   const field = (key: keyof typeof filters, title: string, choices: string[][]) => <label className="grid min-w-0 gap-1.5 text-xs font-medium">{title}
     <select className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm" value={filters[key]} onChange={event => setFilters({...filters, ...(key === "activity" ? {status: ""} : {}), [key]: event.target.value})}>
       <option value="">{label("الكل","All","تمام")}</option>{choices.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
