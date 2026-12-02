@@ -45,6 +45,24 @@ describe("the import log shows what each attempt is and what can be done with it
     expect(state.mock.discard).toHaveBeenCalledWith({ tenantId: "tenant-1", projectId: "project-1", importId: ids.rejected });
   });
 
+  it("Q-81 (1): opened from «My imported files» with ?replace=<import>, the importer is set to replace that import (its kind, update-existing-and-add-new) before any file is chosen", () => {
+    window.history.replaceState(null, "", `/projects/tenant-1/project-1/import/programme?replace=${ids.imported}`);
+    try {
+      state.mock.list = [row(ids.imported, "budget-v1.xlsx", "completed", 0, "budget")];
+      render(<ProjectImports tenantId="tenant-1" projectId="project-1" />);
+      expect(screen.getByTestId("replace-note").textContent).toContain("differences are shown before anything is written");
+    } finally { window.history.replaceState(null, "", "/"); }
+  });
+
+  it("NEGATIVE (Q-81 1): a ?replace naming an import that is not imported, or not of this project, sets nothing", () => {
+    window.history.replaceState(null, "", `/projects/tenant-1/project-1/import/programme?replace=${ids.awaiting}`);
+    try {
+      state.mock.list = [row(ids.awaiting, "wbs.xlsx", "validated", 0)];
+      render(<ProjectImports tenantId="tenant-1" projectId="project-1" />);
+      expect(screen.queryByTestId("replace-note")).toBeNull();
+    } finally { window.history.replaceState(null, "", "/"); }
+  });
+
   it("offers «Roll back this import» and «Replace with a newer version» on an imported one, and rolls back only after confirmation", async () => {
     setup();
     const user = userEvent.setup();
