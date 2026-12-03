@@ -2,12 +2,12 @@ import type { Language } from "@/lib/language";
 import { projectErrorMessages } from "@shared/projectErrors";
 
 // D-83: the sign-in requests (plain HTTP, not tRPC: the contract in the description of #241) and their messages, shared by the sign-in page and the profile's «set a password».
-export type AuthReply = { ok: boolean; code?: string; retryAfterSeconds?: number };
+export type AuthReply = { ok: boolean; code?: string; retryAfterSeconds?: number; /** Q-79: the password was a temporary one: no session is open until the person chooses their own. */ mustChangePassword?: boolean };
 export async function authPost(path: string, body: unknown): Promise<AuthReply> {
   try {
     const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(body) });
-    const data = (await response.json().catch(() => ({}))) as { code?: string; retryAfterSeconds?: number };
-    return { ok: response.ok, code: data.code, retryAfterSeconds: data.retryAfterSeconds };
+    const data = (await response.json().catch(() => ({}))) as { code?: string; retryAfterSeconds?: number; mustChangePassword?: boolean };
+    return { ok: response.ok, code: data.code, retryAfterSeconds: data.retryAfterSeconds, ...(data.mustChangePassword ? { mustChangePassword: true } : {}) };
   } catch {
     return { ok: false, code: "network" };
   }
