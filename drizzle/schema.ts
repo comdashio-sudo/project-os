@@ -31,6 +31,10 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   lastSignedIn: timestamp("last_signed_in", { withTimezone: true }).defaultNow().notNull(),
+  // Q-79: an account a manager created with a temporary password (no e-mail involved). While true, a password sign-in opens no session: the person must first
+  // choose their own password. `authUserId` is the Supabase Auth id of that account, kept only so the manager can issue a fresh temporary password before the first sign-in.
+  mustSetPassword: boolean("must_set_password").default(false).notNull(),
+  authUserId: varchar("auth_user_id", { length: 36 }),
 });
 
 export const productCodes = ["EXECUTIVE", "PMO", "PROJECT"] as const;

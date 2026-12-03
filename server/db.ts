@@ -145,6 +145,7 @@ import { buildPmoPlanningOverview } from "./domain/pmoPlanning";
 import { buildPmoTodayExceptions } from "./domain/pmoTodayExceptions";
 import { ENV } from "./_core/env";
 import { openIdForEmail } from "./_core/auth/emailCode";
+import { AdminUserError, generateTemporaryPassword, type AdminUserProvider } from "./_core/auth/supabaseAdmin";
 import { invokeLLM, isLlmEnabled } from "./_core/llm";
 import { MAX_DIRECT_UPLOAD_BYTES, storageGetSignedUrl, storagePut } from "./storage";
 import { takeDirectUpload } from "./directUploadKeys";
@@ -745,9 +746,12 @@ export async function assignTenantMember(input: { actorUserId: number; tenantId:
   return { membershipId, assignmentId, status: "invited" as const };
 }
 
-export async function createMembershipInvitation(input: { actorUserId: number; tenantId: string; email: string; roleId: string; scopeType: "company" | "portfolio" | "program" | "project"; scopeId?: string }) {
-  const db = await getDb();
-  if (!db) throw new Error("Database connection is not available");
+type MemberAdditionInput = { actorUserId: number; tenantId: string; email: string; roleId: string; scopeType: "company" | "portfolio" | "program" | "project"; scopeId?: string };
+/**
+ * Who may add someone to a company, and with which role: one rule for the invitation and for the account created with a temporary password (Q-79), so neither can
+ * give more than the other. Returns the role and the normalised address.
+ */
+async function assertMayAddMember(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, input: MemberAdditionInput) {
   // A company manager (tenant.manage) invites anywhere in the company. Q-12 (c): someone holding project.team.invite on ONE project (the planning engineer, the
   // project manager) may invite onto that project only, with a project role that passes projectInviteRoleRefusal; anything else stays refused as before.
   let projectInviter = false; let setsUpProjects = false;
@@ -767,6 +771,13 @@ export async function createMembershipInvitation(input: { actorUserId: number; t
     if (projectInviteRoleRefusal(role, roleCodes, { setsUpProjects }) !== null) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_INVITATION_ROLE_NOT_ALLOWED" });
   }
   if (role.productCode) await assertRoleProductEntitled({ userId: input.actorUserId, tenantId: input.tenantId, productCode: role.productCode as ProductCode });
+  return { role, email };
+}
+
+export async function createMembershipInvitation(input: { actorUserId: number; tenantId: string; email: string; roleId: string; scopeType: "company" | "portfolio" | "program" | "project"; scopeId?: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const { role, email } = await assertMayAddMember(db, input);
   const [existingMembership] = await db.select({ id: memberships.id }).from(memberships).innerJoin(users, eq(memberships.userId, users.id)).where(and(eq(memberships.tenantId, input.tenantId), eq(users.email, email))).limit(1);
   if (existingMembership) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_MEMBER_ALREADY_EXISTS" });
   const [pendingInvitation] = await db.select({ id: membershipInvitations.id }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).limit(1);
@@ -783,6 +794,127 @@ export async function createMembershipInvitation(input: { actorUserId: number; t
   // Q-12 (c): the invitation is mailed (company, project and role named); never fails the invitation, which already stands
   const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId, email, inviteToken, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt }).catch(() => "failed" as const);
   return { invitationId, email, expiresAt, inviteToken, emailed: emailOutcome === "sent", emailOutcome };
+}
+
+// ───────── Q-79: a member's account created by a manager with a temporary password (no e-mail involved) ─────────
+
+/** True while this address's account holds a temporary password a manager issued and its owner has not yet chosen their own. */
+export const passwordChangeRequired = (rawEmail: string) => withSystemContext("sign-in: is this account still on a temporary password", async () => {
+  const db = await getDb(); if (!db) return false;
+  const [user] = await db.select({ mustSetPassword: users.mustSetPassword }).from(users).where(eq(users.openId, openIdForEmail(rawEmail.trim().toLowerCase()))).limit(1);
+  return user?.mustSetPassword === true;
+});
+export const markPasswordChosen = (rawEmail: string) => withSystemContext("sign-in: the person chose their own password", async () => {
+  const db = await getDb(); if (!db) return;
+  await db.update(users).set({ mustSetPassword: false }).where(and(eq(users.openId, openIdForEmail(rawEmail.trim().toLowerCase())), eq(users.mustSetPassword, true)));
+});
+
+const memberAccountError = (code: string, trpcCode: "PRECONDITION_FAILED" | "BAD_GATEWAY" | "BAD_REQUEST" = "BAD_REQUEST") => new TRPCError({ code: trpcCode, message: code });
+function adminFailure(error: unknown): never {
+  if (error instanceof AdminUserError) {
+    if (error.code === "PASSWORD_WEAK") throw memberAccountError("PROJECT_OS_AUTH_PASSWORD_WEAK");
+    throw memberAccountError("PROJECT_OS_ADMIN_USER_UNAVAILABLE", "BAD_GATEWAY");
+  }
+  throw error;
+}
+const passwordFor = (given?: string) => given ?? generateTemporaryPassword();
+
+/**
+ * Q-79 (owner's order 2026-12-02): add a member with an account that already works, because the production site sends no e-mail. The caller holds the same authority
+ * the invitation needs (assertMayAddMember: the same role and scope rules, so this cannot give more). The temporary password is returned ONCE and is kept nowhere: not in
+ * the database, not in the audit log, not in a log line. An address Supabase Auth already knows keeps whatever password it has unless it has never signed in here.
+ */
+export async function createMemberWithPassword(input: MemberAdditionInput & { password?: string }, adminUsers: AdminUserProvider | null) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const { role, email } = await assertMayAddMember(db, input);
+  if (!adminUsers) throw memberAccountError("PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", "PRECONDITION_FAILED");
+  const [existingMembership] = await db.select({ id: memberships.id }).from(memberships).innerJoin(users, eq(memberships.userId, users.id)).where(and(eq(memberships.tenantId, input.tenantId), eq(users.email, email))).limit(1);
+  if (existingMembership) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_MEMBER_ALREADY_EXISTS" });
+  const [pending] = await db.select({ id: membershipInvitations.id }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).limit(1);
+  await db.transaction(tx => assertTenantSeatAvailability(tx, input.tenantId, pending ? "activate" : "reserve"));
+  const openId = openIdForEmail(email);
+  const [known] = await db.select({ id: users.id }).from(users).where(eq(users.openId, openId)).limit(1);
+  // Review of #652 (D): a person who already has an account somebody uses is never made a member without their say, and a password is never set on an account this path did not make.
+  // Such an address goes down the ordinary invitation path (a pending membership the person accepts). Only an address nobody ever proved they own is given the manager's password.
+  const invitationInstead = async () => {
+    const invitation = await createMembershipInvitation({ actorUserId: input.actorUserId, tenantId: input.tenantId, email, roleId: role.id, scopeType: input.scopeType, ...(input.scopeId ? { scopeId: input.scopeId } : {}) });
+    return { membershipId: null, userId: null, email, accountExisted: true, passwordIssued: false, temporaryPassword: null as string | null, invitation: { inviteToken: invitation.inviteToken, emailed: invitation.emailed } };
+  };
+  if (known) return invitationInstead();
+  const password = passwordFor(input.password);
+  let authUserId: string;
+  try {
+    const created = await adminUsers.createConfirmedUser(email, password);
+    if (created === "exists") {
+      const account = await adminUsers.findUser(email);
+      if (!account || account.confirmed) return invitationInstead();
+      await adminUsers.setPassword(account.id, password); // nobody ever proved they own this mailbox (a code requested and never used): no one is dispossessed
+      authUserId = account.id;
+    } else authUserId = created.id;
+  } catch (error) { adminFailure(error); }
+  const membershipId = crypto.randomUUID();
+  const assignmentId = crypto.randomUUID();
+  const userId = await db.transaction(async tx => {
+    await tx.insert(users).values({ openId, email, name: email.split("@")[0], loginMethod: "password", role: defaultRoleFor(openId), mustSetPassword: true, authUserId }).onConflictDoNothing({ target: users.openId });
+    const [row] = await tx.select({ id: users.id }).from(users).where(eq(users.openId, openId)).limit(1);
+    if (!row) throw new Error("the member's user row is missing after it was written");
+    await assertTenantSeatAvailability(tx, input.tenantId, pending ? "activate" : "reserve");
+    await tx.insert(memberships).values({ id: membershipId, tenantId: input.tenantId, userId: row.id, status: "active", joinedAt: new Date() });
+    await tx.insert(membershipRoles).values({ id: assignmentId, membershipId, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null });
+    if (pending) await tx.update(membershipInvitations).set({ status: "accepted", acceptedByUserId: row.id, acceptedAt: new Date() }).where(eq(membershipInvitations.id, pending.id));
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_created_with_password", entityType: "membership", entityId: membershipId, metadata: JSON.stringify({ email, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, fromInvitationId: pending?.id ?? null }) });
+    return row.id;
+  });
+  return { membershipId, userId, email, accountExisted: false, passwordIssued: true, temporaryPassword: password as string | null, invitation: null as { inviteToken: string; emailed: boolean } | null };
+}
+
+/**
+ * Review of #652 (D): a temporary password a manager knows must not outlive the moment the person proves the mailbox is theirs another way (a mailed code, Google).
+ * That sign-in replaces it with a random password nobody knows and clears the mark. Never blocks the sign-in: when the provider cannot be reached the mark stays, and
+ * a password sign-in with the old temporary one still only leads to "choose your own".
+ */
+export const retireTemporaryPassword = (rawEmail: string, adminUsers: AdminUserProvider | null) => withSystemContext("sign-in: the person proved the mailbox, so the temporary password is retired", async () => {
+  const db = await getDb(); if (!db) return;
+  const [user] = await db.select({ id: users.id, mustSetPassword: users.mustSetPassword, authUserId: users.authUserId }).from(users).where(eq(users.openId, openIdForEmail(rawEmail.trim().toLowerCase()))).limit(1);
+  if (!user?.mustSetPassword) return;
+  if (!adminUsers || !user.authUserId) return;
+  await adminUsers.setPassword(user.authUserId, generateTemporaryPassword());
+  await db.update(users).set({ mustSetPassword: false }).where(eq(users.id, user.id));
+});
+
+/**
+ * Q-79: a new temporary password for someone a manager created and who has not signed in yet (must_set_password is still true). Once the person chose their own
+ * password this refuses: a manager can never set a password that someone is using. Same authority as adding the member.
+ */
+export async function resetMemberTemporaryPassword(input: { actorUserId: number; tenantId: string; membershipId: string; password?: string }, adminUsers: AdminUserProvider | null) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const [target] = await db.select({ userId: memberships.userId, email: users.email, mustSetPassword: users.mustSetPassword, authUserId: users.authUserId }).from(memberships).innerJoin(users, eq(memberships.userId, users.id)).where(and(eq(memberships.id, input.membershipId), eq(memberships.tenantId, input.tenantId))).limit(1);
+  // who is asking is settled before anything about the membership is said: a stranger is refused, only a manager of this company learns that the membership is not there
+  if (!target) { await assertTenantManager(input.actorUserId, input.tenantId); throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_MEMBERSHIP_NOT_FOUND" }); }
+  await assertMayManageMember(db, input.actorUserId, input.tenantId, input.membershipId);
+  if (!adminUsers) throw memberAccountError("PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", "PRECONDITION_FAILED");
+  if (!target.mustSetPassword || !target.authUserId) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_PASSWORD_ALREADY_CHOSEN" });
+  // review of #652 (B): the account is shared by every company the person belongs to, so a manager of one company never sets the password of someone who also belongs to another
+  // (row-level security hides other companies from the caller, so this one read runs in the system view)
+  const elsewhere = await withSystemContext("password reset: does this person belong to another company", async () => { const system = await getDb(); if (!system) return true; const [other] = await system.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.userId, target.userId), ne(memberships.tenantId, input.tenantId))).limit(1); return Boolean(other); });
+  if (elsewhere) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PASSWORD_RESET_SHARED_ACCOUNT" });
+  const password = passwordFor(input.password);
+  try { await adminUsers.setPassword(target.authUserId, password); } catch (error) { adminFailure(error); }
+  await db.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_temporary_password_reset", entityType: "membership", entityId: input.membershipId, metadata: JSON.stringify({ email: target.email }) });
+  return { email: target.email, temporaryPassword: password };
+}
+
+/** The company manager, or someone holding project.team.invite on every project this member is placed on (and no wider placement). */
+async function assertMayManageMember(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, actorUserId: number, tenantId: string, membershipId: string): Promise<void> {
+  try { await assertTenantManager(actorUserId, tenantId); return; } catch (refusal) {
+    const placements = await db.select({ scopeType: membershipRoles.scopeType, scopeId: membershipRoles.scopeId }).from(membershipRoles).where(eq(membershipRoles.membershipId, membershipId));
+    if (!placements.length || placements.some(placement => placement.scopeType !== "project" || !placement.scopeId)) throw refusal;
+    const snapshot = await getTenantAccessSnapshot({ userId: actorUserId, tenantId });
+    if (!snapshot) throw refusal;
+    for (const placement of placements) assertTenantAccess(snapshot, { tenantId, product: "PROJECT", permission: "project.team.invite", scope: { type: "project", id: placement.scopeId! } });
+  }
 }
 
 /** Accepting proves possession of the invitation token, and the invitation names a company the caller cannot see yet: it runs as system, then the caller learns the company. */

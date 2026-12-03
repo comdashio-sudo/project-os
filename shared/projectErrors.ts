@@ -579,6 +579,32 @@ export const projectErrorMessages = {
     en: "The password is too short or too weak: at least 8 characters.",
     ur: "پاس ورڈ چھوٹا یا کمزور ہے: کم از کم 8 حروف۔",
   },
+  // Q-79: a member's account created by a manager with a temporary password
+  PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED: {
+    ar: "إنشاء حساب بكلمة مرور غير مُفعَّل بعد: يحتاج المالك إلى إضافة مفتاح الخادم SUPABASE_SERVICE_ROLE_KEY في إعدادات Vercel (الخطوات في ملف OWNER_ACTIONS). الدعوة العادية بالرابط تعمل كما هي.",
+    en: "Creating an account with a password is not switched on yet: the owner must add the server key SUPABASE_SERVICE_ROLE_KEY in the Vercel settings (steps in OWNER_ACTIONS). The ordinary invitation by link works as before.",
+    ur: "پاس ورڈ کے ساتھ اکاؤنٹ بنانا ابھی فعال نہیں: مالک کو Vercel کی سیٹنگز میں سرور کی SUPABASE_SERVICE_ROLE_KEY شامل کرنی ہوگی (مراحل OWNER_ACTIONS میں)۔ لنک والی عام دعوت پہلے کی طرح کام کرتی ہے۔",
+  },
+  PROJECT_OS_ADMIN_USER_UNAVAILABLE: {
+    ar: "تعذّر الوصول إلى خدمة الدخول لإنشاء الحساب. لم يُنشأ شيء؛ أعد المحاولة بعد قليل.",
+    en: "The sign-in service could not be reached to create the account. Nothing was created; try again shortly.",
+    ur: "اکاؤنٹ بنانے کے لیے سائن اِن سروس تک رسائی نہ ہو سکی۔ کچھ نہیں بنا؛ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_MEMBERSHIP_NOT_FOUND: {
+    ar: "لم تُعثر على العضوية المطلوبة في هذه الشركة.",
+    en: "The requested membership was not found in this company.",
+    ur: "اس کمپنی میں مطلوبہ رکنیت نہیں ملی۔",
+  },
+  PROJECT_OS_PASSWORD_RESET_SHARED_ACCOUNT: {
+    ar: "هذا الشخص عضو في شركة أخرى أيضًا، فلا يمكن لمدير هذه الشركة تعيين كلمة مرور لحسابه.",
+    en: "This person also belongs to another company, so a manager of this company cannot set a password for the account.",
+    ur: "یہ شخص کسی اور کمپنی کا بھی رکن ہے، اس لیے اس کمپنی کا مینیجر اس کے اکاؤنٹ کا پاس ورڈ مقرر نہیں کر سکتا۔",
+  },
+  PROJECT_OS_PASSWORD_ALREADY_CHOSEN: {
+    ar: "اختار هذا الشخص كلمة مروره بنفسه، فلا يمكن تعيين كلمة مرور مؤقتة جديدة له.",
+    en: "This person has chosen their own password, so a new temporary one cannot be set.",
+    ur: "اس شخص نے اپنا پاس ورڈ خود چن لیا ہے، اس لیے نیا عارضی پاس ورڈ نہیں دیا جا سکتا۔",
+  },
   // D-79: storage inside the database
   PROJECT_OS_STORAGE_FILE_TOO_LARGE: {
     ar: "الملف أكبر من 5 ميغابايت، وهو الحد الحالي للتخزين. صغّر الملف أو قسّمه ثم أعد الرفع.",
