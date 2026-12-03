@@ -13,6 +13,7 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "
 vi.mock("@/lib/permissions", () => ({ useCan: () => h.can }));
 vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: (error: { message?: string }) => `Localized: ${error?.message ?? "error"}` }));
 vi.mock("@/lib/uploadLimit", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/uploadLimit")>()), putToStorage: h.put }));
+vi.mock("@/components/P6ActivitiesTable", () => ({ P6ActivitiesTable: ({ uploadKey }: { uploadKey: string }) => <div data-activities-for={uploadKey} /> })); // Q-66: its own test
 vi.mock("@/lib/trpc", () => ({ trpc: {
   smartImport: { createUpload: { useMutation: () => ({ mutateAsync: h.createUpload, isPending: false }) }, analyze: { useMutation: () => ({ mutateAsync: h.analyze, isPending: false }) }, confirm: { useMutation: () => ({ mutateAsync: h.confirm, isPending: false }) } },
   dataImports: { progress: { useQuery: () => ({ data: h.progress, isError: h.progressError, error: h.progressError ? new Error("offline") : null }) } },
@@ -44,6 +45,8 @@ describe("P6ImportCard (Q-61 P6)", () => {
     // Q-66 (4): a note does not block, and it is said in words, not as its code
     expect(document.querySelector("[data-smart-notes]")!.textContent).toContain("The schedule's currency differs from the project's (SAR->USD).");
     expect(document.body.textContent).not.toContain("XER_CURRENCY_DIFFERS");
+    // Q-66 (I68): the activities as read are shown for this upload before confirming
+    expect(document.querySelector("[data-activities-for]")!.getAttribute("data-activities-for")).toBe("imports/t/p/smart/k/schedule.xer");
     await user.click(screen.getByRole("button", { name: "Confirm the import" }));
     expect(h.confirm).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", uploadKey: "imports/t/p/smart/k/schedule.xer", fileName: "schedule.xer", kind: "xer", forced: {}, approvedHash: "a".repeat(64) });
     h.progress = { status: "importing", progressPercent: 30, progressStage: "writing", failureReason: null, createdRows: 0, updatedRows: 0 };
