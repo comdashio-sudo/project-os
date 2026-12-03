@@ -168,6 +168,11 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("a member created with a 
     const again = await callers.owner.tenant.resetMemberTemporaryPassword({ tenantId, membershipId: row.id });
     expect(again.temporaryPassword).not.toBe(made.temporaryPassword);
     expect(idp.accounts.get("reset.me@mp.example.test")!.password).toBe(again.temporaryPassword);
+    // a person who also belongs to another company: this company's manager cannot set the account's password
+    const [[mine]] = await connection.query<{ userId: number }[]>("SELECT userId FROM memberships WHERE id = ?", [row.id]) as unknown as [Array<{ userId: number }>];
+    await connection.query("INSERT INTO memberships (id, tenantId, userId, status, joinedAt) VALUES (?, ?, ?, 'active', NOW())", [crypto.randomUUID(), otherTenantId, mine.userId]);
+    expect(await code(callers.owner.tenant.resetMemberTemporaryPassword({ tenantId, membershipId: row.id }))).toBe("PROJECT_OS_PASSWORD_RESET_SHARED_ACCOUNT");
+    await connection.query("DELETE FROM memberships WHERE tenantId = ? AND userId = ?", [otherTenantId, mine.userId]);
     await markPasswordChosen("reset.me@mp.example.test");
     expect(await passwordChangeRequired("reset.me@mp.example.test")).toBe(false);
     expect(await code(callers.owner.tenant.resetMemberTemporaryPassword({ tenantId, membershipId: row.id }))).toBe("PROJECT_OS_PASSWORD_ALREADY_CHOSEN");

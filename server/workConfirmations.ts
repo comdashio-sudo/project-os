@@ -12,7 +12,7 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { auditLogs, boqItems, pmcActivityDefinitions, pmcBlocks, pmcQcReceipts, pmcUnitActivityProgress, pmcUnits, subcontractActivityBoqLinks, subcontractContracts, subcontractWorkConfirmationLines, subcontractWorkConfirmations } from "../drizzle/schema";
-import { assertTenantAccess } from "./domain/authorization";
+import { assertTenantAccess, holdsPermission } from "./domain/authorization";
 import { assertProjectWithinTenant, getDb, getTenantAccessSnapshot } from "./db";
 
 const RECORD = "project.subcontract.progress.record";
@@ -155,7 +155,7 @@ export async function transitionWorkConfirmation(input: Scope & { confirmationId
   const db = await authorized(input, input.nextStatus === "approved" || input.nextStatus === "rejected" ? APPROVE : [RECORD, APPROVE]);
   if (input.nextStatus === "rejected" && !input.reason?.trim()) throw fail("BAD_REQUEST", "PROJECT_OS_WORK_CONFIRMATION_REASON_REQUIRED");
   const snapshot = (await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId }))!;
-  const approver = snapshot.grants.some(grant => grant.code === APPROVE && (grant.scopeType === "company" || grant.scopeId === input.projectId));
+  const approver = holdsPermission(snapshot, APPROVE, { type: "project", id: input.projectId }); // Q-80 (2): honours a denial on this project
   return db.transaction(async tx => {
     const { row, lines } = await loadConfirmation(tx, input);
     const allowed = { submitted: ["draft"], approved: ["submitted"], rejected: ["submitted"], cancelled: ["draft", "submitted"] }[input.nextStatus];

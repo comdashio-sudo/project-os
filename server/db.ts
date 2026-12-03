@@ -26,6 +26,7 @@ import {
   memberships,
   membershipInvitations,
   membershipRoles,
+  membershipPermissionOverrides,
   changeRequests,
   internalNotifications,
   fieldReports,
@@ -228,7 +229,7 @@ export async function getTenantAccessSnapshot(input: { userId: number; tenantId:
   const currentMembership = membership[0];
   if (!currentMembership) return null;
 
-  const [entitlements, scopes, grantedPermissions] = await Promise.all([
+  const [entitlements, scopes, grantedPermissions, overrides] = await Promise.all([
     db.select({ productCode: tenantEntitlements.productCode }).from(tenantEntitlements).where(and(eq(tenantEntitlements.tenantId, input.tenantId), eq(tenantEntitlements.active, true))),
     db.select({ scopeType: membershipRoles.scopeType, scopeId: membershipRoles.scopeId }).from(membershipRoles).where(eq(membershipRoles.membershipId, currentMembership.id)),
     // one row per (assignment, permission it carries), so the scope stays with the permission it was granted on (G-142, D-18)
@@ -239,15 +240,22 @@ export async function getTenantAccessSnapshot(input: { userId: number; tenantId:
       .innerJoin(rolePermissions, eq(roles.id, rolePermissions.roleId))
       .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
       .where(eq(membershipRoles.membershipId, currentMembership.id)),
+    // Q-80 (2): this member's per-project overrides, only for projects of this company
+    db.select({ code: membershipPermissionOverrides.permissionCode, projectId: membershipPermissionOverrides.projectId, effect: membershipPermissionOverrides.effect })
+      .from(membershipPermissionOverrides)
+      .where(and(eq(membershipPermissionOverrides.tenantId, input.tenantId), eq(membershipPermissionOverrides.membershipId, currentMembership.id))),
   ]);
+  const addedGrants = overrides.filter(row => row.effect === "grant").map(row => ({ code: row.code, scopeType: "project" as ScopeType, scopeId: row.projectId }));
+  const denials = overrides.filter(row => row.effect === "revoke").map(row => ({ code: row.code, projectId: row.projectId }));
 
   return {
     tenantId: input.tenantId,
     membershipStatus: currentMembership.status,
     entitledProducts: Array.from(new Set(entitlements.map(item => item.productCode as ProductCode))),
-    permissionCodes: Array.from(new Set(grantedPermissions.map(item => item.code))),
-    scopes,
-    grants: grantedPermissions.map(item => ({ code: item.code, scopeType: item.scopeType as ScopeType, scopeId: item.scopeId ?? null })),
+    permissionCodes: Array.from(new Set([...grantedPermissions.map(item => item.code), ...addedGrants.map(item => item.code)])),
+    scopes: [...scopes, ...addedGrants.filter(grant => !scopes.some(scope => scope.scopeType === "project" && scope.scopeId === grant.scopeId)).map(grant => ({ scopeType: grant.scopeType, scopeId: grant.scopeId }))],
+    grants: [...grantedPermissions.map(item => ({ code: item.code, scopeType: item.scopeType as ScopeType, scopeId: item.scopeId ?? null })), ...addedGrants],
+    denials,
   };
 }
 
@@ -886,6 +894,10 @@ export async function resetMemberTemporaryPassword(input: { actorUserId: number;
   await assertMayManageMember(db, input.actorUserId, input.tenantId, input.membershipId);
   if (!adminUsers) throw memberAccountError("PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", "PRECONDITION_FAILED");
   if (!target.mustSetPassword || !target.authUserId) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_PASSWORD_ALREADY_CHOSEN" });
+  // review of #652 (B): the account is shared by every company the person belongs to, so a manager of one company never sets the password of someone who also belongs to another
+  // (row-level security hides other companies from the caller, so this one read runs in the system view)
+  const elsewhere = await withSystemContext("password reset: does this person belong to another company", async () => { const system = await getDb(); if (!system) return true; const [other] = await system.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.userId, target.userId), ne(memberships.tenantId, input.tenantId))).limit(1); return Boolean(other); });
+  if (elsewhere) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PASSWORD_RESET_SHARED_ACCOUNT" });
   const password = passwordFor(input.password);
   try { await adminUsers.setPassword(target.authUserId, password); } catch (error) { adminFailure(error); }
   await db.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_temporary_password_reset", entityType: "membership", entityId: input.membershipId, metadata: JSON.stringify({ email: target.email }) });

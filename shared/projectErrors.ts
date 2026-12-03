@@ -6,6 +6,27 @@ export type BilingualMessage = {
 };
 
 export const projectErrorMessages = {
+  // Q-80 (2): a member's permissions on one project
+  PROJECT_OS_MEMBER_NOT_ON_PROJECT: {
+    ar: "هذا العضو غير مُسند إلى هذا المشروع.",
+    en: "This member is not placed on this project.",
+    ur: "یہ رکن اس پروجیکٹ پر مقرر نہیں ہے۔",
+  },
+  PROJECT_OS_PERMISSION_OVERRIDE_NOT_ALLOWED: {
+    ar: "لا تُمنح هذه الصلاحية لعضو في مشروع (صلاحيات الشركة والدعوة وبيانات الموظفين والرواتب خارج هذه الشاشة).",
+    en: "This permission cannot be given to a member on a project (company, invitation, staff and payroll permissions are outside this screen).",
+    ur: "یہ اجازت کسی پروجیکٹ پر رکن کو نہیں دی جا سکتی (کمپنی، دعوت، عملے اور تنخواہ کی اجازتیں اس اسکرین سے باہر ہیں)۔",
+  },
+  PROJECT_OS_PERMISSION_OVERRIDE_EXCEEDS_GRANTOR: {
+    ar: "لا تستطيع منح صلاحية لا تملكها أنت في هذا المشروع.",
+    en: "You cannot give a permission you do not hold on this project.",
+    ur: "آپ وہ اجازت نہیں دے سکتے جو اس پروجیکٹ پر آپ کے پاس نہیں ہے۔",
+  },
+  PROJECT_OS_PERMISSION_OVERRIDE_CONFLICT: {
+    ar: "لا تُضاف الصلاحية وتُسحب في الوقت نفسه.",
+    en: "A permission cannot be added and taken away at the same time.",
+    ur: "ایک اجازت ایک ساتھ دی اور واپس نہیں لی جا سکتی۔",
+  },
   PROJECT_OS_AUTH_REQUIRED: {
     ar: "يلزم تسجيل الدخول لمتابعة هذه العملية.",
     en: "You must sign in to continue this operation.",
@@ -573,6 +594,11 @@ export const projectErrorMessages = {
     ar: "لم تُعثر على العضوية المطلوبة في هذه الشركة.",
     en: "The requested membership was not found in this company.",
     ur: "اس کمپنی میں مطلوبہ رکنیت نہیں ملی۔",
+  },
+  PROJECT_OS_PASSWORD_RESET_SHARED_ACCOUNT: {
+    ar: "هذا الشخص عضو في شركة أخرى أيضًا، فلا يمكن لمدير هذه الشركة تعيين كلمة مرور لحسابه.",
+    en: "This person also belongs to another company, so a manager of this company cannot set a password for the account.",
+    ur: "یہ شخص کسی اور کمپنی کا بھی رکن ہے، اس لیے اس کمپنی کا مینیجر اس کے اکاؤنٹ کا پاس ورڈ مقرر نہیں کر سکتا۔",
   },
   PROJECT_OS_PASSWORD_ALREADY_CHOSEN: {
     ar: "اختار هذا الشخص كلمة مروره بنفسه، فلا يمكن تعيين كلمة مرور مؤقتة جديدة له.",
@@ -1209,6 +1235,86 @@ export const projectErrorMessages = {
     ar: "لا يوجد حفظ بهذا المعرّف في هذا المشروع يمكن التراجع عنه.",
     en: "There is no save with this id on this project to undo.",
     ur: "اس پروجیکٹ میں اس شناخت کے ساتھ کوئی محفوظ کردہ عمل نہیں جسے واپس لیا جا سکے۔",
+  },
+  PROJECT_OS_ENTRY_NOT_FOUND: {
+    ar: "لا يوجد إدخال بهذا المعرّف في هذا المشروع.",
+    en: "There is no entry with this id on this project.",
+    ur: "اس پروجیکٹ میں اس شناخت کے ساتھ کوئی اندراج نہیں۔",
+  },
+  PROJECT_OS_ENTRY_NOT_YOURS: {
+    ar: "تعدّل أو تحذف إدخالاتك أنت خلال 24 ساعة فقط؛ وما سواها لمدير المشروع.",
+    en: "You can edit or delete only your own entries of the last 24 hours; anything else is for the project manager.",
+    ur: "آپ صرف پچھلے 24 گھنٹوں کے اپنے اندراجات میں ترمیم یا حذف کر سکتے ہیں؛ باقی پروجیکٹ مینیجر کے لیے ہے۔",
+  },
+  PROJECT_OS_ENTRY_NOT_LATEST: {
+    ar: "هذا الإدخال ليس آخر تغيير على خليته: احذف التغييرات الأحدث أولاً أو اخترها معه.",
+    en: "This entry is not its cell's latest change: delete the newer changes first, or choose them with it.",
+    ur: "یہ اندراج اپنے خانے کی آخری تبدیلی نہیں: پہلے نئی تبدیلیاں حذف کریں یا انہیں ساتھ منتخب کریں۔",
+  },
+  PROJECT_OS_ENTRY_ALREADY_REVERSED: {
+    ar: "حُذف هذا الإدخال أو عُدّل من قبل.",
+    en: "This entry has already been deleted or edited.",
+    ur: "یہ اندراج پہلے ہی حذف یا ترمیم ہو چکا ہے۔",
+  },
+  PROJECT_OS_ENTRY_SAME_STATUS: {
+    ar: "الحالة الجديدة هي الحالة الحالية نفسها.",
+    en: "The new status is the same as the current one.",
+    ur: "نئی حالت موجودہ حالت جیسی ہی ہے۔",
+  },
+  PROJECT_OS_TRIAL_NAME_MISMATCH: {
+    ar: "اكتب اسم المشروع كما هو تماماً للتأكيد.",
+    en: "Type the project's name exactly as it is to confirm.",
+    ur: "تصدیق کے لیے پروجیکٹ کا نام بالکل ویسا ہی لکھیں۔",
+  },
+  PROJECT_OS_TRIAL_SAME: {
+    ar: "المشروع على هذه الحالة أصلاً.",
+    en: "The project is already in this state.",
+    ur: "پروجیکٹ پہلے ہی اسی حالت میں ہے۔",
+  },
+  PROJECT_OS_TRIAL_HAS_APPROVALS: {
+    ar: "في المشروع مستخلص أعمال مقاول باطن مُقدَّم أو معتمد: لا تُمسح بيانات مشروع عليه اعتمادات. ألغِ المستخلص أو ارفضه أولاً.",
+    en: "The project has a subcontract work confirmation submitted or approved: the data of a project with approvals is not wiped. Cancel or reject the confirmation first.",
+    ur: "پروجیکٹ میں ذیلی ٹھیکیدار کی کام کی تصدیق جمع یا منظور شدہ ہے: منظوریوں والے پروجیکٹ کا ڈیٹا صاف نہیں ہوتا۔ پہلے تصدیق منسوخ یا مسترد کریں۔",
+  },
+  PROJECT_OS_PROJECT_NOT_TRIAL: {
+    ar: "حذف بيانات التجربة متاح في مشروع تجريبي فقط.",
+    en: "Wiping the trial data is available in a trial project only.",
+    ur: "آزمائشی ڈیٹا صاف کرنا صرف آزمائشی پروجیکٹ میں دستیاب ہے۔",
+  },
+  PROJECT_OS_TRIAL_CHANGED: {
+    ar: "تغيّرت البيانات أثناء الحذف ولم يُحفظ شيء. أعد المحاولة.",
+    en: "The data changed during the wipe and nothing was saved. Try again.",
+    ur: "صاف کرنے کے دوران ڈیٹا بدل گیا اور کچھ محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_ENTRY_STATUS_INVALID: {
+    ar: "اختر حالة من القائمة.",
+    en: "Choose a status from the list.",
+    ur: "فہرست سے حالت منتخب کریں۔",
+  },
+  PROJECT_OS_ENTRIES_CHOSEN_INVALID: {
+    ar: "اختر من صف واحد إلى 500 صف.",
+    en: "Choose between 1 and 500 rows.",
+    ur: "1 سے 500 قطاریں منتخب کریں۔",
+  },
+  PROJECT_OS_ENTRIES_DATE_INVALID: {
+    ar: "التاريخ غير صالح.",
+    en: "The date is not valid.",
+    ur: "تاریخ درست نہیں۔",
+  },
+  PROJECT_OS_REPORT_ENTRY_FIELD_INVALID: {
+    ar: "هذا الحقل لا يُعدَّل من الجدول.",
+    en: "This field cannot be edited from the table.",
+    ur: "یہ خانہ جدول سے تبدیل نہیں ہوتا۔",
+  },
+  PROJECT_OS_REPORT_ENTRY_VALUE_INVALID: {
+    ar: "القيمة خارج حدودها: رقم موجب للأعداد والساعات (حتى 24) والنسبة (حتى 100)، ونص حتى 5000 حرف.",
+    en: "The value is out of range: a positive number for counts, hours (up to 24) and the percentage (up to 100), and text up to 5,000 characters.",
+    ur: "قدر حد سے باہر ہے: تعداد، گھنٹوں (24 تک) اور فیصد (100 تک) کے لیے مثبت عدد، اور 5000 حروف تک متن۔",
+  },
+  PROJECT_OS_REPORT_ENTRY_SAME_VALUE: {
+    ar: "القيمة الجديدة هي القيمة الحالية نفسها.",
+    en: "The new value is the same as the current one.",
+    ur: "نئی قدر موجودہ قدر جیسی ہی ہے۔",
   },
   PROJECT_OS_UNDO_NOT_YOURS: {
     ar: "لا يتراجع عن الحفظ إلا من حفظه؛ صحّح بحفظ جديد.",

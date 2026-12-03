@@ -112,7 +112,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("operational permissions 
     expect(await nobodyCaller.accessSummary.mine({ tenantId })).toMatchObject({ member: true, permissions: [] });
     // somebody with no membership in this company learns nothing about it
     const strangerCaller = callerFor(userIds.get("custom")!, openIdOf("custom"));
-    expect(await strangerCaller.accessSummary.mine({ tenantId })).toEqual({ member: false, products: [], permissions: [], scopes: [] });
+    expect(await strangerCaller.accessSummary.mine({ tenantId })).toEqual({ member: false, products: [], permissions: [], scopes: [], denied: [] });
   }, 120_000);
 
   it("the tenant owner (all powers) passes every governed check", async () => {
