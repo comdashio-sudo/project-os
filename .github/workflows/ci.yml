@@ -54,6 +54,9 @@ jobs:
       # On a pull request the build and the unit tests were run locally before the push; they run here once main has the change.
       - if: github.event_name != 'pull_request'
         run: pnpm build
+      # Q-73 (6): the start-up assets of the build stay within scripts/perf-budget.json (main script and stylesheet gzip size, start-up requests)
+      - if: github.event_name != 'pull_request'
+        run: pnpm perf:budget
       - if: github.event_name != 'pull_request'
         run: pnpm test
 

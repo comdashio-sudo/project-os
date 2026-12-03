@@ -10,6 +10,7 @@
     "check": "tsc --noEmit && node scripts/check-design-rules.mjs",
     "format": "prettier --write .",
     "test": "vitest run",
+    "perf:budget": "node scripts/perf-budget.mjs",
     "coverage:trpc": "node --import tsx scripts/inventory-trpc-procedures.mjs --validate",
     "verify:db-security": "node --import tsx scripts/verify-db-security.mjs",
     "verify:migration-results": "node scripts/verify-migration-results.mjs",
@@ -124,6 +125,7 @@
     "tailwindcss-animate": "^1.0.7",
     "tesseract.js": "7.0.0",
     "vaul": "^1.1.2",
+    "web-vitals": "4.2.4",
     "wouter": "^3.3.5",
     "zod": "^4.1.12"
   },
