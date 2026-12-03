@@ -72,8 +72,8 @@ export async function savePmcUnitGeometries(input: Scope & { geojson: string }) 
 export async function getPmcSiteMap(input: Scope & { activityCode?: string; now?: Date; names?: "ar" | "en"; language?: "ar" | "en" | "ur" }) {
   const db = await authorizePmcRead(input);
   const [plan] = await db.select().from(pmcSitePlans).where(and(eq(pmcSitePlans.tenantId, input.tenantId), eq(pmcSitePlans.projectId, input.projectId))).orderBy(desc(pmcSitePlans.createdAt)).limit(1);
-  // Q-49: the activity names in the chosen language (display only)
-  const dataset = withActivityNames(await loadPmcDataset(db, input, input.now ?? new Date()), input.names, input.language);
+  // Q-49: the activity names in the chosen language (display only). Q-83 (4): the site map never reads the status history (the largest table), so it is not loaded
+  const dataset = withActivityNames(await loadPmcDataset(db, input, input.now ?? new Date(), { history: false }), input.names, input.language);
   const [project] = await db.select({ currency: projects.currency }).from(projects).where(and(eq(projects.id, input.projectId), eq(projects.tenantId, input.tenantId))).limit(1);
   return {
     currency: project?.currency ?? "SAR",
