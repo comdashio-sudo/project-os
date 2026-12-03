@@ -237,7 +237,11 @@ export type PmcAppliedEdit = { row: number; field: string; header: string; from:
  * also has every field (ambiguous: nothing is read), it is hidden, or it was not looked at because a wide weights table was read (notRead).
  */
 export type PmcSheetNote = { name: string; read: boolean; why: "complete" | "closest" | "wide" | "missing" | "ambiguous" | "hidden" | "notRead"; headerRow?: number; missing?: string[] };
-export type ParsedFile = { headers: string[]; rows: ParsedRow[]; errors: PmcImportError[]; columns?: PmcImportColumns; notes?: { sheets?: PmcSheetNote[]; skippedTotals: number; filledDown: number; ignoredColumns?: PmcIgnoredColumn[]; edits?: PmcAppliedEdit[]; replaced?: PmcAppliedReplace[]; ignoredRows?: number[]; fileTotals?: PmcFileTotal[]; readRows?: number[]; preview?: PmcPreviewRow[]; outlineHeadings?: number; chosenColumns?: Array<{ field: string; header: string; over: string[] }>; errorColumns?: string[]; wide?: { sheetName: string; models: string[]; groups: number; phases: number } } };
+export type ParsedFile = { headers: string[]; rows: ParsedRow[]; errors: PmcImportError[];
+  /** Q-81 (4): the company's own unit columns found in the file (key `custom:<id>`, the file's header), for the review grid. */
+  customColumns?: Array<{ key: string; header: string }>;
+  /** Q-81 (4): a value of a company's own unit column that does not fit its type — a row error the locations plan reports (never a column problem). */
+  customErrors?: PmcImportError[]; columns?: PmcImportColumns; notes?: { sheets?: PmcSheetNote[]; skippedTotals: number; filledDown: number; ignoredColumns?: PmcIgnoredColumn[]; edits?: PmcAppliedEdit[]; replaced?: PmcAppliedReplace[]; ignoredRows?: number[]; fileTotals?: PmcFileTotal[]; readRows?: number[]; preview?: PmcPreviewRow[]; outlineHeadings?: number; chosenColumns?: Array<{ field: string; header: string; over: string[] }>; errorColumns?: string[]; wide?: { sheetName: string; models: string[]; groups: number; phases: number } } };
 /** Q-50 batch 5a: a totals line the reader skipped, with the weight it carries in the file (compared with the sum read, never used as data). */
 export type PmcFileTotal = { row: number; value: string; model?: string };
 /** The comparison of the file's own totals line with what was read, in the file's units (fractions or percent). */
@@ -466,6 +470,7 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
   const customKey = (value: string) => value.replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[_\s-]+/g, " ");
   const customColumns = input.kind === "locations" ? (input.customFields ?? []).flatMap(field => { const header = match.unsupported.find(candidate => customKey(candidate) === customKey(field.label)); return header ? [{ field, header }] : []; }) : [];
   if (customColumns.length) match = { ...match, unsupported: match.unsupported.filter(header => !customColumns.some(column => column.header === header)) };
+  const customErrors: PmcImportError[] = [];
   // a weights table exported from a spreadsheet tool carries its own extra columns (ids, totals, notes): they are ignored, not refused
   if (input.kind !== "weights") for (const header of match.unsupported) errors.push({ rowNumber: headerRow, code: "IMPORT_UNSUPPORTED_COLUMN", field: header });
   for (const item of match.ambiguous) errors.push({ rowNumber: headerRow, code: "IMPORT_COLUMN_AMBIGUOUS", field: item.field, detail: item.headers.join(" | ") });
@@ -561,7 +566,7 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
         const text = raw instanceof Date ? raw.toISOString().slice(0, 10) : String(raw ?? "").trim();
         if (!text) continue;
         const problem = customValueProblem(field.dataType, text);
-        if (problem) errors.push({ rowNumber: rowNumbers[index], code: problem, field: header });
+        if (problem) customErrors.push({ rowNumber: rowNumbers[index], code: problem, field: header });
         else custom[field.id] = field.dataType === "number" ? text.replace(/,/g, "") : text;
       }
       if (Object.keys(custom).length) cells.__custom = custom;
@@ -591,7 +596,7 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
     if (outline.headings) notes.outlineHeadings = outline.headings;
   }
   if (preview.length) notes.preview = preview;
-  return { headers, errors, rows: out, columns, notes };
+  return { headers, errors, rows: out, columns, notes, ...(customColumns.length ? { customColumns: customColumns.map(({ field, header }) => ({ key: `${PMC_CUSTOM_PREFIX}${field.id}`, header })) } : {}), ...(customErrors.length ? { customErrors } : {}) };
 }
 
 // ------------------------------------------------------------------ stage 2
