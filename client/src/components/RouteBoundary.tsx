@@ -2,12 +2,13 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { type Language, pickLanguage, resolveLanguage } from "@/lib/language";
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { isChunkLoadError, reloadOnceForNewRelease } from "@/lib/chunkReload";
+import { isChunkLoadError } from "@/lib/chunkReload";
+import { ReleaseMessage, notePageShowedReleaseMessage } from "@/components/ReleaseNotice";
 
 // G-100: a page that fails to render is contained to its own route. The rest of the app (navigation, the other
 // workspaces) keeps working, and the person is given a way out instead of the app-wide failure screen.
 type Props = { children: React.ReactNode; isArabic: boolean; language?: Language; isRtl?: boolean };
-type State = { failed: boolean; code: string; updating: boolean };
+type State = { failed: boolean; code: string; chunk: boolean };
 
 // Q-56 (7): a short code the person can read out; the same code is in the server's log, so a report «I saw R-7KQ2M» finds its line.
 // Letters and digits without the ones read alike (0/O, 1/I/L); never six digits in a row, which the log would take for a sign-in code.
@@ -23,20 +24,20 @@ export function reportRenderFailure(report: { code: string; errorName: string; r
 }
 
 class RouteErrorBoundary extends React.Component<Props, State> {
-  state: State = { failed: false, code: "", updating: false };
-  static getDerivedStateFromError(): Partial<State> { return { failed: true, code: failureCode() }; }
+  state: State = { failed: false, code: "", chunk: false };
+  static getDerivedStateFromError(error: unknown): Partial<State> { return { failed: true, code: failureCode(), chunk: isChunkLoadError(error) }; }
   componentDidCatch(error: Error) {
     const chunk = isChunkLoadError(error);
     console.error("[Route] render failed", error.name, this.state.code); // name only: a message can carry data
     void reportRenderFailure({ code: this.state.code, errorName: error.name, route: typeof window === "undefined" ? "" : window.location.pathname, chunk });
-    // a page opened before a new release asks for a file the release removed: the new release, once, instead of the error screen
-    if (chunk && reloadOnceForNewRelease()) this.setState({ updating: true });
+    if (chunk) notePageShowedReleaseMessage();
+    // Q-84: a page opened before a new release asks for a file the release removed. The platform no longer reloads itself here (the reload is what
+    // the owner saw as «an error, then it goes, and the platform reloads», and it threw away what was typed): render() says so and waits.
   }
   render() {
     if (!this.state.failed) return this.props.children;
-    if (this.state.updating) {
-      const u = pickLanguage(this.props.language ?? resolveLanguage(this.props.isArabic), { ar: "صدر تحديث للمنصة، جارٍ التحديث…", en: "A new version of the platform was released; updating…", ur: "پلیٹ فارم کا نیا ورژن جاری ہوا ہے؛ اپ ڈیٹ ہو رہا ہے…" });
-      return <main role="status" data-release-reload="" dir={(this.props.isRtl ?? this.props.isArabic) ? "rtl" : "ltr"} className="mx-auto mt-16 max-w-md rounded-2xl border border-border bg-card p-6 text-sm">{u}</main>;
+    if (this.state.chunk) {
+      return <main className="mx-auto mt-16 max-w-md px-4"><ReleaseMessage language={this.props.language ?? resolveLanguage(this.props.isArabic)} rtl={this.props.isRtl ?? this.props.isArabic} code={this.state.code} onClose={() => this.setState({ failed: false, code: "", chunk: false })} /></main>;
     }
     const language = this.props.language ?? resolveLanguage(this.props.isArabic);
     const t = pickLanguage(language, {
@@ -50,7 +51,7 @@ class RouteErrorBoundary extends React.Component<Props, State> {
         <p className="mt-2 text-sm">{t.body}</p>
         <p className="mt-2 text-xs">{t.code} <bdi dir="ltr" data-failure-code="" className="font-mono font-semibold">{this.state.code}</bdi></p>
         <div className="mt-4 flex gap-3">
-          <button type="button" className="min-h-[44px] rounded-lg border border-destructive/30 bg-white px-4 text-sm font-semibold" onClick={() => this.setState({ failed: false, code: "", updating: false })}>{t.retry}</button>
+          <button type="button" className="min-h-[44px] rounded-lg border border-destructive/30 bg-white px-4 text-sm font-semibold" onClick={() => this.setState({ failed: false, code: "", chunk: false })}>{t.retry}</button>
           <Link href="/" className="inline-flex min-h-[44px] items-center rounded-lg border border-destructive/30 bg-white px-4 text-sm font-semibold">{t.home}</Link>
         </div>
       </main>
