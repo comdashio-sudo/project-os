@@ -37,8 +37,9 @@ import { villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
 import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
 import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, type ProgressClass } from "@/lib/masterPlanSiteMap";
 import { PROPOSED_COLOUR, UNIT_STATUS_COLOUR } from "@/lib/dxf/dxfReview";
-import { MasterPlanShapeEditor, type Direction, type ShapeTool } from "@/components/MasterPlanShapeEditor";
-import { applyEdits, emptyHistory, moveNearestCorner, moveTo, nudgeStep, pushEdit, shapesNeedingReview, transformGroup, translate, undo as undoEdit } from "@/lib/dxf/shapeEdit";
+import { MasterPlanShapeEditor, type Direction, type ShapeTool, type TopologyNotice } from "@/components/MasterPlanShapeEditor";
+import { addedShapeId, applyEdits, emptyHistory, moveNearestCorner, moveTo, nudgeStep, pushEdit, shapesNeedingReview, syncItems, transformGroup, translate, undo as undoEdit } from "@/lib/dxf/shapeEdit";
+import { mergeEdit, splitEdit } from "@/lib/dxf/shapeTopology";
 import { MANUAL_LAYER, addManualShape, markerSide, removeManualShape, shapeAt, squareAround, unlinkedUnits } from "@/lib/dxf/manualLinks";
 import { confirmAllProposals,
   assignUnit,
@@ -306,6 +307,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   // Q-83 (1): outlines moved by hand, kept apart from the drawing as read (so the view and the block reading stay), with their undo history
   const [edits, setEdits] = useState(emptyHistory);
   const [shapeTool, setShapeTool] = useState<ShapeTool>(null);
+  const [topologyNotice, setTopologyNotice] = useState<TopologyNotice | null>(null);
   // Q-83 (4): the 1,230 shapes mount as interruptible work after the urgent render, so the progress map above paints first instead of both in one long task
   // (the drawing changes only when a layout loads; hand edits stay urgent through `edits`)
   const drawnDrawing = useDeferredValue(drawing);
@@ -457,7 +459,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const [chosenBlocks, setChosenBlocks] = useState<Record<string, string>>({});
   const [flips, setFlips] = useState<Record<string, Flips>>({});
   const [proposedGroups, setProposedGroups] = useState<Set<string>>(() => new Set());
-  useEffect(() => { setChosenBlocks({}); setFlips({}); setProposedGroups(new Set()); setEdits(emptyHistory()); setShapeTool(null); }, [drawing]);
+  useEffect(() => { setChosenBlocks({}); setFlips({}); setProposedGroups(new Set()); setEdits(emptyHistory()); setShapeTool(null); setTopologyNotice(null); }, [drawing]);
   const verdicts = useMemo(() => (structure ? matchGroups(structure.groups, structUnits, chosenBlocks) : {}), [structure, structUnits, chosenBlocks]);
   function proposeGroups(ids: string[], withFlips: Record<string, Flips> = flips) {
     if (!structure) return;
@@ -759,11 +761,40 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     setLinkUnitId(unlinkedUnits(units, result.items)[0]?.id ?? "");
   }
 
+  // Q-83 (5): a merge or a split is one more edit in the same history (so «undo» takes it back), and the villa list follows the shapes: the merged-away
+  // shape leaves it, a split's new piece joins it unlinked. The merged outline keeps the linked villa's shape; the larger piece of a split keeps the link.
+  function applyShapeHistory(next: ReturnType<typeof emptyHistory>) {
+    setEdits(next);
+    if (drawing) { const after = applyEdits(drawing, next.edits); setItems(current => syncItems(current, after)); }
+  }
+  function changeTopology(kind: "merge" | "split", chosenId: string, point: PlanPoint) {
+    if (kind === "merge") {
+      const tappedId = shapeAt(shown ?? drawing!, point);
+      if (!tappedId) { setTopologyNotice("NO_SHAPE"); return; }
+      const result = mergeEdit({ chosenId, tappedId, pointsOf: id => polygonById.get(id)?.points, itemOf: id => itemByPolygon.get(id)?.item });
+      if (!result.ok) { setTopologyNotice(result.code); return; }
+      applyShapeHistory(pushEdit(edits, result.edits));
+      setSelectedId(result.keptId);
+      setShapeTool(null);
+      setTopologyNotice("merged");
+      return;
+    }
+    const points = polygonById.get(chosenId)?.points;
+    if (!points) return;
+    const result = splitEdit({ chosenId, at: point, points, newId: addedShapeId(chosenId, [...Array.from(polygonById.keys()), ...Object.keys(edits.edits), ...edits.past.flatMap(past => Object.keys(past))]) });
+    if (!result.ok) { setTopologyNotice(result.code); return; }
+    applyShapeHistory(pushEdit(edits, result.edits));
+    setShapeTool(null);
+    setTopologyNotice("split");
+  }
+
   function onMapClick(event: React.MouseEvent<SVGSVGElement>) {
     if (shapeTool && selectedId && geometry) {
       const point = drawingPointFromClient(event.currentTarget, event.clientX, event.clientY, geometry.flipY);
       const points = polygonById.get(selectedId)?.points;
-      if (point && points) setEdits(history => pushEdit(history, { [selectedId]: shapeTool === "move" ? moveTo(points, point) : moveNearestCorner(points, point) }));
+      if (!point || !points) return;
+      if (shapeTool === "merge" || shapeTool === "split") { changeTopology(shapeTool, selectedId, point); return; }
+      setEdits(history => pushEdit(history, { [selectedId]: shapeTool === "move" ? moveTo(points, point) : moveNearestCorner(points, point) }));
       return;
     }
     if (linkTool && geometry && drawing) {
@@ -1093,12 +1124,13 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
             <MasterPlanShapeEditor
               chosenName={selectedId && polygonById.has(selectedId) ? nameOfShape(selectedId) : null}
               tool={shapeTool}
-              onTool={next => { setShapeTool(next); if (next) { setTool("none"); setPicks([]); setLinkTool(null); setLinkPicks([]); } }}
+              onTool={next => { setShapeTool(next); setTopologyNotice(null); if (next) { setTool("none"); setPicks([]); setLinkTool(null); setLinkPicks([]); } }}
               onNudge={nudge}
               onScaleBlock={scaleBlock}
               hasBlock={Boolean(blockOfChosen)}
               undoCount={edits.past.length}
-              onUndo={() => setEdits(undoEdit)}
+              onUndo={() => { applyShapeHistory(undoEdit(edits)); setTopologyNotice(null); }}
+              notice={topologyNotice}
               flagged={flagged}
               nameOf={nameOfShape}
               onGo={goToVilla}

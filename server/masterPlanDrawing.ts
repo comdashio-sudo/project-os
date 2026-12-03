@@ -195,6 +195,10 @@ export async function saveMasterPlanDrawingLayout(input: Scope & { masterPlanVer
   const pointsBefore = new Map(existing.map(row => [row.id, normalisedPoints(row.points)]));
   const movedRefs = input.polygons.filter(polygon => polygon.id !== undefined && pointsBefore.get(polygon.id) !== JSON.stringify(polygon.points.map(point => ({ x: point.x, y: point.y })))).map(polygon => polygon.ref);
   const updated = input.polygons.length - added;
+  // Q-83 (5): a merge leaves a shape out and a split adds one: the audit row names them too (the first 50 of each)
+  const addedRefs = input.polygons.filter(polygon => polygon.id === undefined).map(polygon => polygon.ref);
+  const refById = new Map(existing.map(row => [row.id, row.ref]));
+  const removedRefs = removedIds.map(id => refById.get(id) ?? id);
   try {
     await db.transaction(async tx => {
       // A DXF clears the raster background (null); leaving it out keeps what is stored.
@@ -208,7 +212,7 @@ export async function saveMasterPlanDrawingLayout(input: Scope & { masterPlanVer
         if (polygon.id !== undefined) continue;
         await tx.insert(masterPlanDrawingPolygons).values({ id: randomUUID(), tenantId: input.tenantId, projectId: input.projectId, drawingId, ref: polygon.ref, label: polygon.label, points: JSON.stringify(polygon.points) });
       }
-      await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "master_plans.drawing_layout_saved", entityType: "master_plan_drawing", entityId: drawingId, metadata: JSON.stringify({ projectId: input.projectId, masterPlanVersionId: input.masterPlanVersionId, polygonCount: input.polygons.length, added, updated, removed: removedIds.length, moved: movedRefs.length, movedRefs: movedRefs.slice(0, 50) }) });
+      await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "master_plans.drawing_layout_saved", entityType: "master_plan_drawing", entityId: drawingId, metadata: JSON.stringify({ projectId: input.projectId, masterPlanVersionId: input.masterPlanVersionId, polygonCount: input.polygons.length, added, updated, removed: removedIds.length, moved: movedRefs.length, movedRefs: movedRefs.slice(0, 50), addedRefs: addedRefs.slice(0, 50), removedRefs: removedRefs.slice(0, 50) }) });
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw refuse("BAD_REQUEST", "PROJECT_OS_MASTER_PLAN_DRAWING_LAYOUT_INVALID");

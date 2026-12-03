@@ -9,7 +9,18 @@
 import type { DxfDrawing, DxfPoint, DxfPolygon } from "./dxfReader";
 import type { ReviewItem } from "./dxfReview";
 
-export type ShapeEdits = Record<string, DxfPoint[]>;
+/**
+ * Each edited outline by polygon id. Q-83 (5): `null` takes a shape away (the second shape of a merge), and an id the drawing does not have is a shape
+ * added by a split, named `<id of the shape it came from>~<n>` so it is drawn on that shape's layer, next to it.
+ */
+export type ShapeEdits = Record<string, DxfPoint[] | null>;
+
+/** The id a split gives its new piece: the root shape's id, `~`, and a number no shape (current or undone) has used. */
+export function addedShapeId(parentId: string, taken: Iterable<string>): string {
+  const root = parentId.split("~")[0]!;
+  const used = new Set(taken);
+  for (let n = 1; ; n += 1) { const id = `${root}~${n}`; if (!used.has(id)) return id; }
+}
 
 export function centroidOf(points: readonly DxfPoint[]): DxfPoint {
   // the centre of the outline's area (a villa drawn with more corners on one side keeps its centre), the corners' mean for a degenerate outline
@@ -62,10 +73,50 @@ export function transformGroup(current: (polygonId: string) => DxfPoint[] | unde
   return Object.fromEntries(shapes.map(([id, points]) => [id, translate(scaleAbout(points, centre, factor), change.dx ?? 0, change.dy ?? 0)]));
 }
 
-/** The drawing as it will be saved: each edited outline takes its edited points. The same object when nothing is edited. */
+/**
+ * The drawing as it will be saved: each edited outline takes its edited points, a shape edited to `null` is gone, and a shape added by a split comes
+ * right after the shape it was cut from, on its layer. The same object when nothing is edited.
+ */
 export function applyEdits(drawing: DxfDrawing, edits: ShapeEdits): DxfDrawing {
-  if (!Object.keys(edits).length) return drawing;
-  return { ...drawing, polygons: drawing.polygons.map(polygon => (edits[polygon.id] ? { ...polygon, points: edits[polygon.id]! } : polygon)) };
+  const keys = Object.keys(edits);
+  if (!keys.length) return drawing;
+  const known = new Set(drawing.polygons.map(polygon => polygon.id));
+  const addedByRoot = new Map<string, string[]>();
+  for (const id of keys) if (!known.has(id) && edits[id]) { const root = id.split("~")[0]!; (addedByRoot.get(root) ?? addedByRoot.set(root, []).get(root)!).push(id); }
+  const polygons: DxfPolygon[] = [];
+  for (const polygon of drawing.polygons) {
+    const edit = edits[polygon.id];
+    if (edit !== null) polygons.push(edit ? { ...polygon, points: edit } : polygon);
+    for (const id of addedByRoot.get(polygon.id) ?? []) polygons.push({ id, layer: polygon.layer, source: polygon.source, points: edits[id]! });
+    addedByRoot.delete(polygon.id);
+  }
+  // a piece whose root is not in this drawing (it cannot be, edits are cleared with a new drawing) is still kept rather than lost
+  for (const ids of Array.from(addedByRoot.values())) for (const id of ids) polygons.push({ id, layer: drawing.polygons[0]?.layer ?? "", source: "lines", points: edits[id]! });
+  return { ...drawing, polygons };
+}
+
+/**
+ * The villa list kept in step with the shapes on the drawing: an entry for a shape that is gone is dropped, and a shape with no entry (a piece added
+ * by a split, or a merged-away shape brought back by «undo») gets an unlinked one, right after the entry of the shape it came from.
+ * The same array when nothing changes.
+ */
+export function syncItems(items: readonly ReviewItem[], drawing: DxfDrawing): ReviewItem[] {
+  const present = new Set(drawing.polygons.map(polygon => polygon.id));
+  const listed = new Set(items.map(item => item.polygonId));
+  const missing = drawing.polygons.filter(polygon => !listed.has(polygon.id));
+  const gone = items.some(item => !present.has(item.polygonId));
+  if (!missing.length && !gone) return items as ReviewItem[];
+  const unlinked = (polygon: DxfPolygon): ReviewItem => ({ polygonId: polygon.id, layer: polygon.layer, unitId: null, unitCode: null, state: "unlinked", reason: null, candidateUnitIds: [] });
+  const after = new Map<string, DxfPolygon[]>();
+  const loose: DxfPolygon[] = [];
+  for (const polygon of missing) { const root = polygon.id.split("~")[0]!; if (root !== polygon.id && listed.has(root) && present.has(root)) (after.get(root) ?? after.set(root, []).get(root)!).push(polygon); else loose.push(polygon); }
+  const result: ReviewItem[] = [];
+  for (const item of items) {
+    if (!present.has(item.polygonId)) continue;
+    result.push(item);
+    for (const polygon of after.get(item.polygonId) ?? []) result.push(unlinked(polygon));
+  }
+  return [...result, ...loose.map(unlinked)];
 }
 
 // ── undo ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
