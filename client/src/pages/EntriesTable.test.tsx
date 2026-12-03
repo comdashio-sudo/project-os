@@ -24,6 +24,9 @@ vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<t
 vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ pmc: { invalidate: vi.fn() } }),
   pmc: {
+    trialProject: { useQuery: () => ({ data: undefined, isLoading: false, isError: false, error: null }) },
+    setTrialProject: { useMutation: () => ({ isPending: false, error: null, mutateAsync: vi.fn() }) },
+    wipeTrialData: { useMutation: () => ({ isPending: false, error: null, mutateAsync: vi.fn() }) },
     entries: { useQuery: () => ({ data: { entries: h.entries, truncated: false, manager: true, statuses: ["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"] }, isLoading: false, isError: false, error: null, refetch: vi.fn() }) },
     reverseEntries: h.mutation(h.reverseCalls, input => ({ entries: (input.ids as string[]).length, cells: (input.ids as string[]).length, villas: 2, written: !input.dryRun })),
     editEntry: h.mutation(h.editCalls, input => ({ id: input.id, from: "COMPLETE", to: input.status })),

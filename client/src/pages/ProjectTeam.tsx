@@ -10,6 +10,7 @@ import { getOperationalRoleName } from "@/lib/operationalRolePresentation";
 import { useCan, WriteGate } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { MemberPermissions } from "@/components/MemberPermissions";
 
 // Q-12 (c): the project's team — the people on this project with their roles, the invitations still waiting, and one form to invite someone onto THIS project with a role.
 // The company is the one chosen in the top bar and the project is this page's, so the invitation is always «company → project → role». The server decides everything:
@@ -58,6 +59,9 @@ export default function ProjectTeam() {
   const { language, isRtl } = useLanguage(); const t = pickLanguage(language, text);
   const canManageRoles = useCan("tenant.manage");
   const team = trpc.projects.team.list.useQuery({ tenantId, projectId });
+  // Q-80 (3): the company manager or whoever invites on this project opens a member's page-by-page permissions (the server refuses everyone else)
+  const canManageMembers = useCan("project.team.invite", projectId) || canManageRoles;
+  const [openMember, setOpenMember] = React.useState<string | null>(null);
   const invitations = trpc.projects.team.invitations.useQuery({ tenantId, projectId });
   const isArabic = language === "ar";
   return (
@@ -75,7 +79,9 @@ export default function ProjectTeam() {
               {(team.data ?? []).map(member => (
                 <li key={member.membershipId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <div className="min-w-0"><p className="font-medium">{member.name ?? member.email}</p>{member.email ? <p dir="ltr" className="text-xs text-muted-foreground">{member.email}</p> : null}</div>
-                  <div className="flex flex-wrap gap-1">{member.roles.map(role => <Badge key={`${role.roleId}-${role.scope}`} tone="neutral">{getOperationalRoleName(role, language)}{role.scope === "company" ? ` · ${t.company}` : ""}</Badge>)}{member.status === "invited" ? <Badge tone="warning">{t.invited}</Badge> : null}</div>
+                  <div className="flex flex-wrap items-center gap-1">{member.roles.map(role => <Badge key={`${role.roleId}-${role.scope}`} tone="neutral">{getOperationalRoleName(role, language)}{role.scope === "company" ? ` · ${t.company}` : ""}</Badge>)}{member.status === "invited" ? <Badge tone="warning">{t.invited}</Badge> : null}
+                    {canManageMembers && member.status !== "invited" ? <Button variant="secondary" size="sm" data-open-permissions={member.membershipId} aria-expanded={openMember === member.membershipId} onClick={() => setOpenMember(current => (current === member.membershipId ? null : member.membershipId))}>{pickLanguage(language, { ar: "الصلاحيات", en: "Permissions", ur: "اجازتیں" })}</Button> : null}</div>
+                  {openMember === member.membershipId ? <div className="w-full"><SectionErrorBoundary title={member.name ?? member.email ?? ""} isArabic={isArabic}><MemberPermissions tenantId={tenantId} projectId={projectId} membershipId={member.membershipId} memberName={member.name ?? member.email ?? ""} onClose={() => setOpenMember(null)} /></SectionErrorBoundary></div> : null}
                 </li>
               ))}
             </ul>

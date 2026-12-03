@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 // Q-12 (c): the project team page. Fabricated names only.
 const h = vi.hoisted(() => ({ canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar" }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language === "ar", setLanguage: vi.fn() }) }));
-vi.mock("@/lib/permissions", () => ({ WriteGate: ({ children, permission }: { children: React.ReactNode; permission: string }) => (permission === "project.team.invite" && !h.canManage ? null : <>{children}</>), useCan: () => true }));
+vi.mock("@/lib/permissions", () => ({ WriteGate: ({ children, permission }: { children: React.ReactNode; permission: string }) => (permission === "project.team.invite" && !h.canManage ? null : <>{children}</>), useCan: () => h.canManage }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t1", projectId: "p1" }), Link: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => <a href={href} className={className}>{children}</a> }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
@@ -38,6 +38,15 @@ beforeEach(() => { h.canManage = true; h.invite.mockReset(); h.result = undefine
 afterEach(() => cleanup());
 
 describe("ProjectTeam", () => {
+  it("Q-80 (3): a manager sees «Permissions» on each active member; someone who may not manage members does not", () => {
+    render(<ProjectTeam />);
+    expect(document.querySelector('[data-open-permissions="m1"]')).not.toBeNull();
+    cleanup();
+    h.canManage = false;
+    render(<ProjectTeam />);
+    expect(document.querySelector("[data-open-permissions]")).toBeNull();
+  });
+
   it("lists the members with their roles and the invitations waiting for this project", () => {
     render(<ProjectTeam />);
     expect(screen.getByTestId("team-members").textContent).toContain("Site Engineer A");

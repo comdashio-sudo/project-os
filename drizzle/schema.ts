@@ -925,6 +925,8 @@ export const projects = pgTable(
     plannedStartAt: timestamp("planned_start_at", { withTimezone: true }),
     plannedFinishAt: timestamp("planned_finish_at", { withTimezone: true }),
     forecastFinishAt: timestamp("forecast_finish_at", { withTimezone: true }),
+    // Q-82 batch 4: a trial project, where the manager may wipe the trial data (cells and QC receipts back by reverse saves). Migration 0063.
+    isTrial: boolean("is_trial").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -3067,6 +3069,25 @@ export const siteDailyReportPhotos = pgTable(
 );
 
 // Q-72 (5), 0060: a daily report that was sent is frozen; a correction is an ADDITIONAL record beside it (who, when, which part, what), never an edit of the sent figures.
+// Q-80 (2): one member's permission widened ('grant') or narrowed ('revoke') on ONE project, on top of the role (server/memberPermissionOverrides.ts).
+export const membershipPermissionOverrides = pgTable(
+  "membership_permission_overrides",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    membershipId: varchar("membership_id", { length: 36 }).notNull().references(() => memberships.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    permissionCode: varchar("permission_code", { length: 100 }).notNull(),
+    effect: varchar("effect", { length: 8 }).notNull(),
+    createdByUserId: integer("created_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("membership_permission_overrides_member_project_code_uq").on(table.membershipId, table.projectId, table.permissionCode),
+    check("membership_permission_overrides_effect_check", sql`${table.effect} IN ('grant', 'revoke')`),
+  ],
+);
+
 // Append-only by design (the application has no function that updates or deletes one; the database does not forbid it as it does for audit_logs); tied to a report of the SAME project.
 export const siteDailyReportCorrections = pgTable(
   "site_daily_report_corrections",

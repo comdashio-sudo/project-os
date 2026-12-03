@@ -1,3 +1,4 @@
+import { getMemberProjectPermissions, resetMemberProjectPermissions, saveMemberProjectPermissions } from "./memberPermissionOverrides";
 import { isCalendarDay } from "../shared/siteReportRange";
 import { exportFilledProjectWorkbook } from "./projectWorkbookExport";
 import { applyProjectWorkbook, previewProjectWorkbook } from "./projectWorkbookImport";
@@ -123,6 +124,9 @@ import { quickSearch } from "./quickSearch";
 import { listPmcProgressHistory, listProgressActivities, listProgressMapShapes, listProgressPicker, PROGRESS_STATUSES, updatePmcProgress } from "./pmcProgressUpdate";
 import { undoPmcProgressBatch, undoPmcQcReceiptBatch } from "./pmcUndo";
 import { editPmcEntry, listPmcEntries, reversePmcEntries } from "./pmcEntries";
+import { correctDailyReportField, listDailyReportEntries, REPORT_FIELD_KEYS } from "./dailyReportEntries";
+import { editQcEntry, listQcEntries, reverseQcEntries } from "./qcEntries";
+import { setTrialProject, trialProjectStatus, wipeTrialData } from "./trialProject";
 import { LOG_SOURCES as ENTRY_SOURCES } from "./domain/progressLog";
 import { beginEnrolment, confirmEnrolment, getCompanySecurity, mfaStatus, setCompanyRequireTwoStep, setOwnTwoStep, verifySecondStep } from "./mfa";
 import { deferralEnds, MFA_DEFERRAL_COOKIE, MFA_DEFERRAL_COOKIE_MAX_AGE_MS, signDeferral } from "./_core/mfaDeferral";
@@ -297,8 +301,8 @@ export const appRouter = router({
   accessSummary: router({
     mine: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const snapshot = await getTenantAccessSnapshot({ userId: ctx.user.id, tenantId: input.tenantId });
-      if (!snapshot || snapshot.membershipStatus !== "active") return { member: false as const, products: [] as string[], permissions: [] as string[], scopes: [] as { scopeType: string; scopeId: string | null }[] };
-      return { member: true as const, products: snapshot.entitledProducts as string[], permissions: [...snapshot.permissionCodes].sort(), scopes: snapshot.scopes.map(scope => ({ scopeType: scope.scopeType as string, scopeId: (scope.scopeId ?? null) as string | null })) };
+      if (!snapshot || snapshot.membershipStatus !== "active") return { member: false as const, products: [] as string[], permissions: [] as string[], scopes: [] as { scopeType: string; scopeId: string | null }[], denied: [] as { code: string; projectId: string }[] };
+      return { member: true as const, products: snapshot.entitledProducts as string[], permissions: [...snapshot.permissionCodes].sort(), scopes: snapshot.scopes.map(scope => ({ scopeType: scope.scopeType as string, scopeId: (scope.scopeId ?? null) as string | null })), denied: (snapshot.denials ?? []).map(denial => ({ code: denial.code, projectId: denial.projectId })) };
     }),
   }),
   navigation: router({
@@ -334,6 +338,24 @@ export const appRouter = router({
     // Q-82: the entries table — one row per change to a villa activity; «delete» and «edit» are reverse saves (server/pmcEntries.ts)
     entries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().trim().max(10).optional(), to: z.string().trim().max(10).optional(), byUserId: z.number().int().positive().optional(), villa: z.string().trim().max(40).optional(), activityCode: z.string().trim().max(80).optional(), source: z.enum(ENTRY_SOURCES as [string, ...string[]]).optional() })).query(({ ctx, input }) => listPmcEntries({ userId: ctx.user.id, ...input, source: input.source as (typeof ENTRY_SOURCES)[number] | undefined })),
     reverseEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), ids: z.array(z.string().uuid()).min(1, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }).max(500, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }), dryRun: z.boolean().optional() })).mutation(({ ctx, input }) => reversePmcEntries({ userId: ctx.user.id, ...input })),
+    // Q-82 batch 2: the daily reports in the entries table; «edit» of a sent figure is a correction record beside it (server/dailyReportEntries.ts)
+    reportEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().optional(), to: z.string().optional(), status: z.enum(["draft", "submitted", "approved", "rejected"]).optional() }))
+      .query(({ ctx, input }) => listDailyReportEntries({ userId: ctx.user.id, ...input })),
+    correctReportField: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), field: z.enum(REPORT_FIELD_KEYS as [string, ...string[]]), value: z.string().max(5_000) }))
+      .mutation(({ ctx, input }) => correctDailyReportField({ userId: ctx.user.id, ...input, field: input.field as (typeof REPORT_FIELD_KEYS)[number] })),
+    // Q-82 batch 3: the QC receipts in the entries table; «delete» and «edit» are new receipt events beside the old ones (server/qcEntries.ts)
+    qcEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().trim().max(10).optional(), to: z.string().trim().max(10).optional(), villa: z.string().trim().max(40).optional(), activityCode: z.string().trim().max(80).optional() }))
+      .query(({ ctx, input }) => listQcEntries({ userId: ctx.user.id, ...input })),
+    reverseQcEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), ids: z.array(z.string().uuid()).min(1, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }).max(500, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }), dryRun: z.boolean().optional() }))
+      .mutation(({ ctx, input }) => reverseQcEntries({ userId: ctx.user.id, ...input })),
+    editQcEntry: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), received: z.boolean(), date: z.string().trim().max(10) }))
+      .mutation(({ ctx, input }) => editQcEntry({ userId: ctx.user.id, ...input })),
+    // Q-82 batch 4: «حذف كل بيانات التجربة» — only in a project marked as a trial, by the project manager after typing the name; reverse saves (server/trialProject.ts)
+    trialProject: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => trialProjectStatus({ userId: ctx.user.id, ...input })),
+    setTrialProject: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), isTrial: z.boolean(), confirmName: z.string().max(255) }))
+      .mutation(({ ctx, input }) => setTrialProject({ userId: ctx.user.id, ...input })),
+    wipeTrialData: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), confirmName: z.string().max(255).optional(), dryRun: z.boolean().optional() }))
+      .mutation(({ ctx, input }) => wipeTrialData({ userId: ctx.user.id, ...input })),
     editEntry: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), status: z.enum(["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"]) })).mutation(({ ctx, input }) => editPmcEntry({ userId: ctx.user.id, ...input })),
     undoProgressBatch: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), batchId: z.string().uuid(), correctHistorical: z.boolean().optional() })).mutation(({ ctx, input }) => undoPmcProgressBatch({ userId: ctx.user.id, ...input })),
     undoQcReceiptBatch: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), batchId: z.string().uuid() })).mutation(({ ctx, input }) => undoPmcQcReceiptBatch({ userId: ctx.user.id, ...input })),
@@ -883,6 +905,12 @@ export const appRouter = router({
     // Work order 23, P-18 (D-42 b): the people on the project (put there by tenant.createInvitation / tenant.assignMembershipRole with scope «project») and the report chain
     team: router({
       list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectTeam({ userId: ctx.user.id, ...input })),
+      // Q-80 (2): one member's permissions on this project, widened or narrowed on top of the role (server/memberPermissionOverrides.ts)
+      permissions: router({
+        get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), membershipId: z.string().uuid() })).query(({ ctx, input }) => getMemberProjectPermissions({ actorUserId: ctx.user.id, ...input })),
+        save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), membershipId: z.string().uuid(), grants: z.array(z.string().trim().min(1).max(100)).max(100), revokes: z.array(z.string().trim().min(1).max(100)).max(100) })).mutation(({ ctx, input }) => saveMemberProjectPermissions({ actorUserId: ctx.user.id, ...input })),
+        reset: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), membershipId: z.string().uuid() })).mutation(({ ctx, input }) => resetMemberProjectPermissions({ actorUserId: ctx.user.id, ...input })),
+      }),
       // Q-12 (c): the invitations still waiting for this project (project.manage). Inviting itself stays tenant.createInvitation with scope «project».
       invitations: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectInvitations({ userId: ctx.user.id, ...input })),
       // Q-12 (c): the roles a project invitation may give (project.team.invite)

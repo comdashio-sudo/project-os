@@ -26,6 +26,7 @@ import {
   memberships,
   membershipInvitations,
   membershipRoles,
+  membershipPermissionOverrides,
   changeRequests,
   internalNotifications,
   fieldReports,
@@ -229,7 +230,7 @@ export async function getTenantAccessSnapshot(input: { userId: number; tenantId:
   const currentMembership = membership[0];
   if (!currentMembership) return null;
 
-  const [entitlements, scopes, grantedPermissions] = await Promise.all([
+  const [entitlements, scopes, grantedPermissions, overrides] = await Promise.all([
     db.select({ productCode: tenantEntitlements.productCode }).from(tenantEntitlements).where(and(eq(tenantEntitlements.tenantId, input.tenantId), eq(tenantEntitlements.active, true))),
     db.select({ scopeType: membershipRoles.scopeType, scopeId: membershipRoles.scopeId }).from(membershipRoles).where(eq(membershipRoles.membershipId, currentMembership.id)),
     // one row per (assignment, permission it carries), so the scope stays with the permission it was granted on (G-142, D-18)
@@ -240,15 +241,22 @@ export async function getTenantAccessSnapshot(input: { userId: number; tenantId:
       .innerJoin(rolePermissions, eq(roles.id, rolePermissions.roleId))
       .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
       .where(eq(membershipRoles.membershipId, currentMembership.id)),
+    // Q-80 (2): this member's per-project overrides, only for projects of this company
+    db.select({ code: membershipPermissionOverrides.permissionCode, projectId: membershipPermissionOverrides.projectId, effect: membershipPermissionOverrides.effect })
+      .from(membershipPermissionOverrides)
+      .where(and(eq(membershipPermissionOverrides.tenantId, input.tenantId), eq(membershipPermissionOverrides.membershipId, currentMembership.id))),
   ]);
+  const addedGrants = overrides.filter(row => row.effect === "grant").map(row => ({ code: row.code, scopeType: "project" as ScopeType, scopeId: row.projectId }));
+  const denials = overrides.filter(row => row.effect === "revoke").map(row => ({ code: row.code, projectId: row.projectId }));
 
   return {
     tenantId: input.tenantId,
     membershipStatus: currentMembership.status,
     entitledProducts: Array.from(new Set(entitlements.map(item => item.productCode as ProductCode))),
-    permissionCodes: Array.from(new Set(grantedPermissions.map(item => item.code))),
-    scopes,
-    grants: grantedPermissions.map(item => ({ code: item.code, scopeType: item.scopeType as ScopeType, scopeId: item.scopeId ?? null })),
+    permissionCodes: Array.from(new Set([...grantedPermissions.map(item => item.code), ...addedGrants.map(item => item.code)])),
+    scopes: [...scopes, ...addedGrants.filter(grant => !scopes.some(scope => scope.scopeType === "project" && scope.scopeId === grant.scopeId)).map(grant => ({ scopeType: grant.scopeType, scopeId: grant.scopeId }))],
+    grants: [...grantedPermissions.map(item => ({ code: item.code, scopeType: item.scopeType as ScopeType, scopeId: item.scopeId ?? null })), ...addedGrants],
+    denials,
   };
 }
 

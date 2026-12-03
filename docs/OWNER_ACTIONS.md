@@ -278,6 +278,7 @@
 | `accountant@show.example.test` | المحاسب (عرض) | `ACCOUNTANT` |
 | `hr.manager@show.example.test` | مدير الموارد البشرية (عرض) | `HR_MANAGER` |
 | `management.viewer@show.example.test` | مطّلع الإدارة (عرض) | `MANAGEMENT_VIEWER` |
+| `project.planning.engineer@show.example.test` | مهندس تخطيط المشروع (عرض) | `PROJECT_PLANNING_ENGINEER` |
 
 **للسحب لاحقًا:** من الشاشة نفسها ← المستخدم ← **Delete user**. محو شركة العرض لا يحذف الأشخاص، وإنما يزيل عضويتهم.
 
