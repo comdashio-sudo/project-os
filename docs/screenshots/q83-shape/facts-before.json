@@ -1,0 +1,71 @@
+{
+ "underWay": 144,
+ "results": [
+  {
+   "lang": "ar",
+   "width": 390,
+   "frames": 0,
+   "names": 0,
+   "namesInside": 0,
+   "fit": {
+    "visible": 0,
+    "rotated": 0,
+    "outside": 0,
+    "overlaps": 0,
+    "minFontPx": null
+   },
+   "numbers": {
+    "visible": 0,
+    "rotated": 0,
+    "outside": 0,
+    "overlaps": 0,
+    "minFontPx": null
+   },
+   "namesAtNumbers": 0,
+   "close": {
+    "visible": 40,
+    "rotated": 0,
+    "outside": 40,
+    "overlaps": 21,
+    "minFontPx": 9.3
+   },
+   "export_png_ms": 280,
+   "export_png_note": null,
+   "hScroll": false,
+   "errors": []
+  },
+  {
+   "lang": "ar",
+   "width": 1280,
+   "frames": 0,
+   "names": 0,
+   "namesInside": 0,
+   "fit": {
+    "visible": 9,
+    "rotated": 0,
+    "outside": 9,
+    "overlaps": 0,
+    "minFontPx": 9.2
+   },
+   "numbers": {
+    "visible": 9,
+    "rotated": 0,
+    "outside": 9,
+    "overlaps": 0,
+    "minFontPx": 9.2
+   },
+   "namesAtNumbers": 0,
+   "close": {
+    "visible": 39,
+    "rotated": 0,
+    "outside": 33,
+    "overlaps": 0,
+    "minFontPx": 12.1
+   },
+   "export_png_ms": 349,
+   "export_png_note": null,
+   "hScroll": false,
+   "errors": []
+  }
+ ]
+}
