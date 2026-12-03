@@ -10,6 +10,7 @@ import { TRPCError } from "@trpc/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { headerOverlap, headerSignature, PROFILE_MATCH } from "./domain/importProfiles";
 import { syncPmcProgressToEvm } from "./pmcEvmBridge";
+import { readCustomFields, readCustomValues } from "./customFieldsRead";
 import {
   auditLogs,
   importSourceProfiles,
@@ -25,6 +26,7 @@ import {
   pmcUnitActivityHistory,
   pmcUnitActivityProgress,
   pmcUnits,
+  customFieldValues,
   pmcVerificationStatuses,
   pmcZones,
   users,
@@ -128,7 +130,9 @@ async function rememberedMapping(db: Db, tenantId: string, kind: PmcImportKind, 
  * does not use. `previewLimit`: how many rows the preview classes (the grid reads them all).
  */
 async function readPmcFile(db: Db, input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; bytes: Uint8Array; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; previewLimit?: number }) {
-  const read = (mappingOverride?: Record<string, string>) => parsePmcImportFile({ kind: input.kind, format: input.format, bytes: input.bytes, mappingOverride, edits: input.edits, ...(input.previewLimit !== undefined ? { previewLimit: input.previewLimit } : {}) });
+  // Q-81 (4): the company's own unit columns, read by the locations import beside the template's
+  const customFields = input.kind === "locations" ? await readCustomFields(db, input, "unit") : [];
+  const read = (mappingOverride?: Record<string, string>) => parsePmcImportFile({ kind: input.kind, format: input.format, bytes: input.bytes, mappingOverride, edits: input.edits, ...(customFields.length ? { customFields } : {}), ...(input.previewLimit !== undefined ? { previewLimit: input.previewLimit } : {}) });
   let parsed = await read(input.mappingOverride);
   // Q-66 (6): columns the reader could not settle by name, in a file of a shape this company has mapped before → read with that remembered choice, when it reads better
   let remembered: { id: string; name: string; map: Record<string, string> } | null = null;
@@ -209,6 +213,16 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
       blocks: new Map(blocks.map(block => [block.code, { id: block.id, zoneCode: zoneById.get(block.zoneId) ?? "" }])),
       units: new Map(units.map(unit => [unit.unitNumber, { id: unit.id, blockCode: blockById.get(unit.blockId) ?? "", modelCode: unit.modelCode, saleStatus: unit.saleStatus, unitWeight: Number(unit.unitWeight), phase: unit.phase, package: unit.package, isMockup: unit.isMockup }])),
     });
+    // Q-81 (4): an existing unit whose own columns change in this file is a change too (otherwise a file that only fills those columns has «nothing to confirm»)
+    const customRows = parsed.rows.filter(row => row.cells.__custom);
+    if (customRows.length && !plan.errors.length) {
+      const unitByNumber = new Map(units.map(unit => [unit.unitNumber, unit.id]));
+      const updated = new Set(plan.updatedUnits.map(unit => unit.id));
+      const touched = customRows.map(row => unitByNumber.get(Number(row.cells.unitNumber))).filter((id): id is string => Boolean(id) && !updated.has(id!));
+      const stored = touched.length ? await readCustomValues(db, scope, Array.from(new Set(customRows.flatMap(row => Object.keys(row.cells.__custom as Record<string, string>))))) : new Map<string, Record<string, string>>();
+      const changed = new Set(customRows.flatMap(row => { const id = unitByNumber.get(Number(row.cells.unitNumber)); if (!id || updated.has(id)) return []; const own = stored.get(id) ?? {}; return Object.entries(row.cells.__custom as Record<string, string>).some(([fieldId, value]) => own[fieldId] !== value) ? [id] : []; }));
+      if (changed.size) plan.counts = { ...plan.counts, update: plan.counts.update + changed.size, unchanged: Math.max(0, plan.counts.unchanged - changed.size) };
+    }
     const details = { zones: plan.newZones.length, blocks: plan.newBlocks.length };
     if (plan.errors.length) return { report: report("locations", fileHash, total, plan.errors, plan.counts, details), apply: null };
     return {
@@ -220,6 +234,15 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
         for (const block of plan.newBlocks) { const id = crypto.randomUUID(); blockIds.set(block.code, id); await tx.insert(pmcBlocks).values({ id, tenantId: input.tenantId, projectId: input.projectId, zoneId: zoneIds.get(block.zoneCode)!, code: block.code, name: block.name }); }
         for (const batch of chunks(plan.newUnits)) await tx.insert(pmcUnits).values(batch.map(unit => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, blockId: blockIds.get(unit.blockCode)!, unitNumber: unit.unitNumber, modelCode: unit.modelCode, saleStatus: unit.saleStatus, unitWeight: String(unit.unitWeight), phase: unit.phase, package: unit.package, isMockup: unit.isMockup })));
         for (const unit of plan.updatedUnits) await tx.update(pmcUnits).set({ saleStatus: unit.saleStatus, unitWeight: String(unit.unitWeight), phase: unit.phase, package: unit.package, isMockup: unit.isMockup }).where(and(eq(pmcUnits.id, unit.id), eq(pmcUnits.tenantId, input.tenantId), eq(pmcUnits.projectId, input.projectId)));
+        // Q-81 (4): the company's own unit columns read on each row, written in this same transaction (a newer value replaces the older; an empty cell leaves it)
+        const withCustom = parsed.rows.filter(row => row.cells.__custom && Number.isFinite(Number(row.cells.unitNumber)));
+        if (withCustom.length) {
+          const numbers = Array.from(new Set(withCustom.map(row => Number(row.cells.unitNumber))));
+          const ids = new Map<number, string>();
+          for (const batch of chunks(numbers)) for (const unit of await tx.select({ id: pmcUnits.id, unitNumber: pmcUnits.unitNumber }).from(pmcUnits).where(and(eq(pmcUnits.tenantId, input.tenantId), eq(pmcUnits.projectId, input.projectId), inArray(pmcUnits.unitNumber, batch)))) ids.set(unit.unitNumber, unit.id);
+          const values = withCustom.flatMap(row => { const unitId = ids.get(Number(row.cells.unitNumber)); return unitId ? Object.entries(row.cells.__custom as Record<string, string>).map(([fieldId, value]) => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, fieldId, entityId: unitId, value })) : []; });
+          for (const batch of chunks(values)) await tx.insert(customFieldValues).values(batch).onConflictDoUpdate({ target: [customFieldValues.fieldId, customFieldValues.entityId], set: { value: sql`excluded.value`, updatedAt: new Date() }, setWhere: and(eq(customFieldValues.tenantId, input.tenantId), eq(customFieldValues.projectId, input.projectId)) });
+        }
       },
     };
   }

@@ -18,7 +18,8 @@ vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: (error: { mess
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: h.language, isArabic: h.language === "ar", isRtl: h.language !== "en", setLanguage: () => undefined }) }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ customFields: { list: { invalidate: vi.fn() } } }),
-  customFields: { list: { useQuery: () => ({ data: h.fields, isLoading: false, error: null }) }, create: { useMutation: h.mutation("create") }, delete: { useMutation: h.mutation("delete") } },
+  customFields: { list: { useQuery: (input: unknown) => { h.calls.push(["list", input]); return { data: h.fields, isLoading: false, error: null }; } }, create: { useMutation: h.mutation("create") }, delete: { useMutation: h.mutation("delete") } },
+  pmc: { exportUnits: { useMutation: (options: { onSuccess: (result: unknown) => void }) => ({ mutate: (input: unknown) => { h.calls.push(["exportUnits", input]); }, isPending: false, error: null }) } },
 } }));
 import { CustomColumnsPanel } from "./CustomColumnsPanel";
 
@@ -36,7 +37,7 @@ describe("CustomColumnsPanel (Q-81 (4))", () => {
     render(<CustomColumnsPanel tenantId="t" projectId="p" language="en" />);
     fireEvent.change(screen.getByLabelText("Column name"), { target: { value: "Crew size" } });
     fireEvent.click(screen.getByRole("button", { name: "Add column" }));
-    expect(h.calls).toEqual([["create", { tenantId: "t", projectId: "p", entity: "activity", label: "Crew size", dataType: "text" }]]);
+    expect(h.calls.filter(([name]) => name !== "list")).toEqual([["create", { tenantId: "t", projectId: "p", entity: "activity", label: "Crew size", dataType: "text" }]]);
     expect(screen.getByRole("status").textContent).toBe("The column was added.");
   });
 
@@ -45,9 +46,9 @@ describe("CustomColumnsPanel (Q-81 (4))", () => {
     render(<CustomColumnsPanel tenantId="t" projectId="p" language="en" />);
     fireEvent.click(screen.getByRole("button", { name: "Delete column" }));
     expect(ask).toHaveBeenLastCalledWith("Delete the column «Supplier»? 12 saved value(s) will be deleted with it.");
-    expect(h.calls).toEqual([]); // declined: nothing sent
+    expect(h.calls.filter(([name]) => name !== "list")).toEqual([]); // declined: nothing sent
     fireEvent.click(screen.getByRole("button", { name: "Delete column" }));
-    expect(h.calls).toEqual([["delete", { tenantId: "t", projectId: "p", fieldId: FIELD.id }]]);
+    expect(h.calls.filter(([name]) => name !== "list")).toEqual([["delete", { tenantId: "t", projectId: "p", fieldId: FIELD.id }]]);
   });
 
   it("NEGATIVE: without the schedule import's permission there is no add and no delete; the list is still read", () => {
@@ -56,6 +57,25 @@ describe("CustomColumnsPanel (Q-81 (4))", () => {
     expect(screen.queryByRole("button", { name: "Add column" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete column" })).toBeNull();
     expect(screen.getByText("Supplier")).toBeTruthy();
+  });
+
+  it("batch 5: the units' columns — listed for the units, added as a unit column, and the units can be downloaded with them (the PMC importer)", () => {
+    h.can = new Set(["project.pmc.manage"]);
+    render(<CustomColumnsPanel tenantId="t" projectId="p" language="en" entity="unit" />);
+    expect(screen.getByRole("heading").textContent).toBe("Columns added to units");
+    expect(h.calls[0]).toEqual(["list", { tenantId: "t", projectId: "p", entity: "unit" }]);
+    fireEvent.change(screen.getByLabelText("Column name"), { target: { value: "Plot area" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add column" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download the units with their columns" }));
+    expect(h.calls.filter(([name]) => name !== "list")).toEqual([["create", { tenantId: "t", projectId: "p", entity: "unit", label: "Plot area", dataType: "text" }], ["exportUnits", { tenantId: "t", projectId: "p", locale: "en" }]]);
+  });
+
+  it("NEGATIVE batch 5: the schedule import's permission alone adds, deletes and downloads no unit column", () => {
+    h.can = new Set(["project.schedule.manage", "project.wbs.manage"]);
+    render(<CustomColumnsPanel tenantId="t" projectId="p" language="en" entity="unit" />);
+    expect(screen.queryByRole("button", { name: "Add column" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete column" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Download the units with their columns" })).toBeNull();
   });
 
   it("NEGATIVE: the server's refusal is shown in the person's language (Arabic)", () => {
