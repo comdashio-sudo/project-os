@@ -7,13 +7,13 @@ import { ProjectFieldReports } from "./ProjectFieldReports";
 import { expectEmptySubmitRefused } from "@/test/checkedFormExpect";
 import { TYPING_TEST } from "@/test/typing";
 
-const state = vi.hoisted(() => ({ arabic: false, create: vi.fn(), transition: vi.fn() }));
+const state = vi.hoisted(() => ({ arabic: false, create: vi.fn(), transition: vi.fn(), createOptions: {} as { onMutate?: () => void; onSuccess?: () => void } }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: (await import("../test/dsSelectStandIn")).NativeSelect }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: state.arabic, language: (state.arabic) ? "ar" : "en", isRtl: state.arabic }) }));
 vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: () => "Localized field report error" }));
 vi.mock("@/lib/trpc", () => ({ trpc: { fieldReports: {
   list: { useQuery: () => ({ data: [{ id: "00000000-0000-4000-8000-0000000000f4", reportNumber: "FR-001", reportType: "daily", reportedAt: new Date("2026-08-19T00:00:00.000Z"), shift: "day", workforceCount: 12, weather: "Clear", summary: "Existing daily report summary.", status: "draft" }], refetch: vi.fn(), error: null, isLoading: false }) },
-  create: { useMutation: () => ({ mutate: state.create, isPending: false, error: null }) },
+  create: { useMutation: (options: typeof state.createOptions) => { state.createOptions = options; return { mutate: state.create, isPending: false, error: null }; } },
   transitionStatus: { useMutation: () => ({ mutate: state.transition, isPending: false, error: null }) },
 } } }));
 
@@ -49,4 +49,31 @@ describe("ProjectFieldReports checks its forms in the page's language (D-65)", (
     render(<ProjectFieldReports tenantId="tenant-1" projectId="project-1" />);
     expectEmptySubmitRefused(document.querySelector("form")!, "en", state.create);
   });
+});
+
+// I3 03-12: after one saved report, a second save that the server refuses (the duplicate number, now a 409) showed the refusal *and* the earlier
+// "Field report saved." together. A new save clears the earlier notice the moment it starts.
+describe("ProjectFieldReports: a new save clears the earlier saved notice (I3 03-12)", () => {
+  const fill = async (user: ReturnType<typeof userEvent.setup>, number: string) => {
+    await user.type(screen.getByLabelText("Report number"), number);
+    await user.type(screen.getByLabelText("Workforce count"), "6");
+    await user.type(screen.getByLabelText("Site summary"), "Synthetic daily summary.");
+    await user.click(screen.getByRole("button", { name: "Save field report" }));
+  };
+  it("saved, then a refused save: the saved notice is gone; a second success shows it again", async () => {
+    cleanup(); state.arabic = false; state.create.mockReset();
+    const user = userEvent.setup();
+    render(<ProjectFieldReports tenantId="tenant-1" projectId="project-1" />);
+    state.create.mockImplementation(() => { state.createOptions.onMutate?.(); state.createOptions.onSuccess?.(); });
+    await fill(user, "FR-DUP");
+    expect(screen.getByRole("status").textContent).toBe("Field report saved.");
+    // NEGATIVE: the server refuses this one (no onSuccess) — nothing may still claim it was saved
+    state.create.mockImplementation(() => { state.createOptions.onMutate?.(); });
+    await fill(user, "FR-DUP");
+    expect(screen.queryByRole("status")).toBeNull();
+    // positive: a later save that succeeds says so again
+    state.create.mockImplementation(() => { state.createOptions.onMutate?.(); state.createOptions.onSuccess?.(); });
+    await fill(user, "FR-003");
+    expect(screen.getByRole("status").textContent).toBe("Field report saved.");
+  }, 30_000);
 });

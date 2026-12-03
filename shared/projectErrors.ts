@@ -1855,6 +1855,37 @@ export const projectErrorMessages = {
     en: "Too many attempts. Wait a moment and try again.",
     ur: "بہت زیادہ کوششیں۔ کچھ دیر انتظار کریں اور دوبارہ کوشش کریں۔",
   },
+  // The /field-records page's registers: a number already used in the project is the user's input (409 with its own message), never a 500 (I3 03-12)
+  PROJECT_OS_FIELD_REPORT_NUMBER_EXISTS: {
+    ar: "رقم التقرير الميداني مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This field report number is already used in this project. Choose another number.",
+    ur: "یہ فیلڈ رپورٹ نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_INSPECTION_NUMBER_EXISTS: {
+    ar: "رقم فحص الجودة مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This quality inspection number is already used in this project. Choose another number.",
+    ur: "یہ کوالٹی معائنہ نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_HSE_NUMBER_EXISTS: {
+    ar: "رقم ملاحظة HSE مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This HSE observation number is already used in this project. Choose another number.",
+    ur: "یہ HSE مشاہدہ نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_RFI_NUMBER_EXISTS: {
+    ar: "رقم طلب المعلومات مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This RFI number is already used in this project. Choose another number.",
+    ur: "یہ RFI نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_NCR_NUMBER_EXISTS: {
+    ar: "رقم حالة عدم المطابقة مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This NCR number is already used in this project. Choose another number.",
+    ur: "یہ NCR نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_CHANGE_NUMBER_EXISTS: {
+    ar: "رقم طلب التغيير مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This change request number is already used in this project. Choose another number.",
+    ur: "یہ تبدیلی کی درخواست کا نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
   PROJECT_OS_WBS_CODE_EXISTS: {
     ar: "رمز بند هيكل تجزئة العمل مستعمل في هذا المشروع. اختر رمزًا آخر.",
     en: "This WBS code is already used in this project. Choose another code.",
