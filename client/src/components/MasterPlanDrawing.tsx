@@ -31,6 +31,8 @@ import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel"
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, type HintHandle } from "@/components/MasterPlanLinkBar";
 import { villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
+import { MasterPlanShapeEditor, type Direction, type ShapeTool } from "@/components/MasterPlanShapeEditor";
+import { applyEdits, emptyHistory, moveNearestCorner, moveTo, nudgeStep, pushEdit, shapesNeedingReview, transformGroup, translate, undo as undoEdit } from "@/lib/dxf/shapeEdit";
 import { MANUAL_LAYER, addManualShape, markerSide, removeManualShape, shapeAt, squareAround, unlinkedUnits } from "@/lib/dxf/manualLinks";
 import { confirmAllProposals,
   assignUnit,
@@ -280,6 +282,10 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
 
   const [drawing, setDrawing] = useState<DxfDrawing | null>(null);
   const [items, setItems] = useState<ReviewItem[]>([]);
+  // Q-83 (1): outlines moved by hand, kept apart from the drawing as read (so the view and the block reading stay), with their undo history
+  const [edits, setEdits] = useState(emptyHistory);
+  const [shapeTool, setShapeTool] = useState<ShapeTool>(null);
+  const shown = useMemo(() => (drawing ? applyEdits(drawing, edits.edits) : null), [drawing, edits.edits]);
   const [reviewPage, setReviewPage] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [choice, setChoice] = useState<Record<string, string>>({});
@@ -378,7 +384,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     const selected = selectedId && itemByPolygon.get(selectedId);
     if (selected) setReviewPage(Math.floor(selected.index / reviewPageSize));
   }, [selectedId, itemByPolygon]);
-  const polygonById = useMemo(() => new Map((drawing?.polygons ?? []).map(polygon => [polygon.id, polygon])), [drawing]);
+  const polygonById = useMemo(() => new Map((shown?.polygons ?? []).map(polygon => [polygon.id, polygon])), [shown]);
   const mappedVillas = items.filter(item => item.state === "confirmed" && item.unitCode);
   const listedVillas: ListedVilla[] = mappedVillas.map(item => ({ polygonId: item.polygonId, unitCode: item.unitCode!, modelCode: villaByCode(item.unitCode!)?.modelCode ?? null }));
   function focusShapes(ids: Iterable<string>) {
@@ -407,7 +413,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     return () => observer.disconnect();
   }, [Boolean(geometry)]); // eslint-disable-line react-hooks/exhaustive-deps -- the node changes only when a drawing opens
   // Q-78 (2): each villa's box (width and height in drawing units), for the text its size on screen can hold
-  const boxOf = useMemo(() => new Map((drawing?.polygons ?? []).map(polygon => { const xs = polygon.points.map(p => p.x); const ys = polygon.points.map(p => p.y); return [polygon.id, { width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }] as const; })), [drawing]);
+  const boxOf = useMemo(() => new Map((shown?.polygons ?? []).map(polygon => { const xs = polygon.points.map(p => p.x); const ys = polygon.points.map(p => p.y); return [polygon.id, { width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }] as const; })), [shown]);
   const link = linkStatus(items, units);
   const nothingStarted = nothingStartedYet(items, unitId => unitById.get(unitId)?.status ?? null) && !activityCode;
   const gotoOptions = mappedVillas.map(item => { const number = unitNumberOf(item.unitCode!); const villa = villaByCode(item.unitCode!); return { value: item.polygonId, label: number !== null ? String(number) : item.unitCode!, code: item.unitCode!, description: [villa?.blockCode, villa?.modelCode].filter(Boolean).join(" · ") || undefined, keywords: item.unitCode! }; });
@@ -420,7 +426,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const [chosenBlocks, setChosenBlocks] = useState<Record<string, string>>({});
   const [flips, setFlips] = useState<Record<string, Flips>>({});
   const [proposedGroups, setProposedGroups] = useState<Set<string>>(() => new Set());
-  useEffect(() => { setChosenBlocks({}); setFlips({}); setProposedGroups(new Set()); }, [drawing]);
+  useEffect(() => { setChosenBlocks({}); setFlips({}); setProposedGroups(new Set()); setEdits(emptyHistory()); setShapeTool(null); }, [drawing]);
   const verdicts = useMemo(() => (structure ? matchGroups(structure.groups, structUnits, chosenBlocks) : {}), [structure, structUnits, chosenBlocks]);
   function proposeGroups(ids: string[], withFlips: Record<string, Flips> = flips) {
     if (!structure) return;
@@ -607,7 +613,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     setError(null);
     setSavedNotice(false);
     // A new raster file stores the size it was read at; a new DXF clears it; saving links only keeps what is stored.
-    const outcome = await saved.save({ file, drawing, items, background: file ? (background ? { width: background.width, height: background.height, page: background.page } : null) : undefined });
+    const outcome = await saved.save({ file, drawing: shown ?? drawing, items, background: file ? (background ? { width: background.width, height: background.height, page: background.page } : null) : undefined });
     if (outcome.ok) {
       setFile(null);
       setSavedNotice(true);
@@ -632,7 +638,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   function placeShape(points: PlanPoint[]) {
     const unit = units.find(entry => entry.id === linkUnitId);
     if (!drawing || !unit) return;
-    const result = addManualShape(drawing, items, points, unit);
+    const result = addManualShape(shown ?? drawing, items, points, unit);
     if (!result.ok) { setLinkNotice({ kind: result.code === "UNIT_ALREADY_LINKED" ? "already" : "few" }); return; }
     setDrawing(result.drawing);
     setItems(result.items);
@@ -642,12 +648,18 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   }
 
   function onMapClick(event: React.MouseEvent<SVGSVGElement>) {
+    if (shapeTool && selectedId && geometry) {
+      const point = drawingPointFromClient(event.currentTarget, event.clientX, event.clientY, geometry.flipY);
+      const points = polygonById.get(selectedId)?.points;
+      if (point && points) setEdits(history => pushEdit(history, { [selectedId]: shapeTool === "move" ? moveTo(points, point) : moveNearestCorner(points, point) }));
+      return;
+    }
     if (linkTool && geometry && drawing) {
       const point = drawingPointFromClient(event.currentTarget, event.clientX, event.clientY, geometry.flipY);
       if (!point) return;
       if (linkTool === "point") {
         // a tap inside a read shape that is not confirmed links that shape; elsewhere it places a small marker
-        const under = shapeAt(drawing, point);
+        const under = shapeAt(shown ?? drawing, point);
         const item = under ? items.find(entry => entry.polygonId === under) : undefined;
         const unit = units.find(entry => entry.id === linkUnitId);
         if (item && item.state !== "confirmed" && unit) {
@@ -667,6 +679,24 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     const point = drawingPointFromClient(event.currentTarget, event.clientX, event.clientY, geometry.flipY);
     if (point) setPicks(previous => (previous.length >= 2 ? [point] : [...previous, point]));
   }
+
+  // Q-83 (1) the needs-review list and the hand corrections of the chosen villa and of its block
+  const flagged = useMemo(() => (shown ? shapesNeedingReview(shown.polygons, items) : []), [shown, items]);
+  const blockOfChosen = useMemo(() => {
+    if (!drawing || !selectedId) return null;
+    return (structure ?? groupShapes(drawing)).groups.find(group => group.polygonIds.includes(selectedId))?.polygonIds ?? null;
+  }, [drawing, selectedId, structure]);
+  const nameOfShape = (polygonId: string) => { const entry = itemByPolygon.get(polygonId); return entry?.item.unitCode ?? t.shape((entry?.index ?? 0) + 1); };
+  function nudge(direction: Direction, target: "villa" | "block") {
+    const points = selectedId ? polygonById.get(selectedId)?.points : undefined;
+    if (!selectedId || !points) return;
+    const step = nudgeStep(points);
+    const dx = direction === "right" ? step : direction === "left" ? -step : 0;
+    const dy = direction === "up" ? step : direction === "down" ? -step : 0; // the drawing's y grows upward
+    if (target === "villa") setEdits(history => pushEdit(history, { [selectedId]: translate(points, dx, dy) }));
+    else if (blockOfChosen) setEdits(history => pushEdit(history, transformGroup(id => polygonById.get(id)?.points, blockOfChosen, { dx, dy })));
+  }
+  const scaleBlock = (factor: number) => { if (blockOfChosen) setEdits(history => pushEdit(history, transformGroup(id => polygonById.get(id)?.points, blockOfChosen, { factor }))); };
 
   const unitStatusText = (status: string) => (t.unitStatus as Record<string, string>)[status] ?? status; // a PMC villa has none: its site status is the colouring
   const reasonText = (reason: string | null) => (reason && (t.reason as Record<string, string>)[reason]) || null;
@@ -787,7 +817,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                 <desc id="mp-map-summary">{pickLanguage(language, { ar: `${mappedVillas.length} فيلا مربوطة، والمحدد ${picked.size}`, en: `${mappedVillas.length} linked villas, ${picked.size} selected`, ur: `${mappedVillas.length} منسلک ولاز، ${picked.size} منتخب` })}</desc>
                 {showTypes ? <ModelHatchDefs size={Math.max(geometry.width, geometry.height) / 250} /> : null}
                 {background ? <image href={background.href} x={0} y={0} width={background.width} height={background.height} preserveAspectRatio="none" data-testid="drawing-background" /> : null}
-                {drawing?.polygons.map(polygon => {
+                {shown?.polygons.map(polygon => {
                   const entry = itemByPolygon.get(polygon.id);
                   if (!entry) return null;
                   const { item, index } = entry;
@@ -820,10 +850,10 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         aria-pressed={isPicked || isSelected}
                         tabIndex={0}
                         aria-label={`${t.shape(index + 1)}: ${item.unitCode ?? t.state[item.state]}${villa?.modelCode ? ` · ${pickLanguage(language, { ar: "النوع", en: "Type", ur: "قسم" })} ${villa.modelCode}` : ""}`}
-                        onClick={event => { if (tool === "none") choose(polygon.id, several || event.ctrlKey || event.metaKey || event.shiftKey, "plan"); }}
+                        onClick={event => { if (tool === "none" && !shapeTool) choose(polygon.id, several || event.ctrlKey || event.metaKey || event.shiftKey, "plan"); }}
                         onKeyDown={event => { if (tool === "none" && !linkTool && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); choose(polygon.id, several || event.ctrlKey || event.metaKey || event.shiftKey, "plan"); } }}
                         // While calibrating or measuring the shapes take no taps: a phone would otherwise move a tap onto the nearest shape.
-                        style={tool === "none" && !linkTool ? { cursor: "pointer" } : { pointerEvents: "none" }}
+                        style={tool === "none" && !linkTool && !shapeTool ? { cursor: "pointer" } : { pointerEvents: "none" }}
                       />
                       {hatch !== undefined ? <polygon points={points} fill={`url(#mp-hatch-${hatch})`} pointerEvents="none" data-hatch={hatch} aria-hidden="true" /> : null}
                       {item.unitCode ? (() => {
@@ -933,6 +963,21 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
             {items.length === 0 ? <p className="text-sm text-muted-foreground">{t.none}</p> : null}
           </div>
 
+          {shown && items.length > 0 ? (
+            <MasterPlanShapeEditor
+              chosenName={selectedId && polygonById.has(selectedId) ? nameOfShape(selectedId) : null}
+              tool={shapeTool}
+              onTool={next => { setShapeTool(next); if (next) { setTool("none"); setPicks([]); setLinkTool(null); setLinkPicks([]); } }}
+              onNudge={nudge}
+              onScaleBlock={scaleBlock}
+              hasBlock={Boolean(blockOfChosen)}
+              undoCount={edits.past.length}
+              onUndo={() => setEdits(undoEdit)}
+              flagged={flagged}
+              nameOf={nameOfShape}
+              onGo={goToVilla}
+            />
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white disabled:opacity-50" disabled={!drawing || !hasVersion || saved.busy || (!file && !saved.layout?.latestVersion)} onClick={onSave}>{t.save}</button>
             <button type="button" className="min-h-[44px] rounded-lg border border-border px-4 text-sm" onClick={() => download("master-plan-links.csv", exportLinksCsv(items), "text/csv")}>{t.exportCsv}</button>
