@@ -5,7 +5,7 @@ import { FileButton, Select } from "@/components/ds";
 
 /** Radix lists carry no empty value: "no unit chosen" is this sentinel, never a unit id. */
 const NO_CHOICE = "__none";
-import React, { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { trpc } from "@/lib/trpc";
 import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { useMasterPlanDrawingLayout } from "@/lib/useMasterPlanDrawingLayout";
@@ -306,7 +306,10 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   // Q-83 (1): outlines moved by hand, kept apart from the drawing as read (so the view and the block reading stay), with their undo history
   const [edits, setEdits] = useState(emptyHistory);
   const [shapeTool, setShapeTool] = useState<ShapeTool>(null);
-  const shown = useMemo(() => (drawing ? applyEdits(drawing, edits.edits) : null), [drawing, edits.edits]);
+  // Q-83 (4): the 1,230 shapes mount as interruptible work after the urgent render, so the progress map above paints first instead of both in one long task
+  // (the drawing changes only when a layout loads; hand edits stay urgent through `edits`)
+  const drawnDrawing = useDeferredValue(drawing);
+  const shown = useMemo(() => (drawnDrawing ? applyEdits(drawnDrawing, edits.edits) : null), [drawnDrawing, edits.edits]);
   const [reviewPage, setReviewPage] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [choice, setChoice] = useState<Record<string, string>>({});
