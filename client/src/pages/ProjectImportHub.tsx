@@ -3,6 +3,7 @@ import { Link, useParams } from "wouter";
 import { CalendarClock, FileSpreadsheet, FolderInput, LayoutGrid, ListChecks, Map as MapIcon, type LucideIcon } from "lucide-react";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { ProjectWorkbookPanel } from "@/components/ProjectWorkbookPanel";
+import { CustomColumnsPanel } from "@/components/CustomColumnsPanel";
 import { ImportedFilesList } from "@/components/ImportedFilesList";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -65,6 +66,7 @@ export default function ProjectImportHub() {
       ) : <p role="note" className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground ring-1 ring-border">{pickLanguage(language, text.nothing)}</p>}
       {/* Q-81: every file imported into the project, in one place, with what may be done with each (the server decides) */}
       {shown.length ? <ImportedFilesList tenantId={tenantId} projectId={projectId} language={language} /> : null}
+      {shown.length ? <CustomColumnsPanel tenantId={tenantId} projectId={projectId} language={language} /> : null}
       {/* Q-51: the whole project in one workbook — saved through the PMC importer's permission, so offered to whoever opens the PMC pages */}
       {can.pmc ? <ProjectWorkbookPanel tenantId={tenantId} projectId={projectId} /> : null}
     </PageMain>
