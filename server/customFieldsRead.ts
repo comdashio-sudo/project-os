@@ -6,7 +6,7 @@ import type { CustomFieldType } from "@shared/customFields";
 import type { getDb } from "./_core/database";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
-export type CustomEntity = "activity";
+export type CustomEntity = "activity" | "unit";
 export type CustomField = { id: string; label: string; dataType: CustomFieldType };
 const mine = (input: { tenantId: string; projectId: string }) => and(eq(customFields.tenantId, input.tenantId), eq(customFields.projectId, input.projectId));
 

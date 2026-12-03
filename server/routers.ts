@@ -120,6 +120,7 @@ import { LOG_SOURCES } from "./domain/progressLog";
 import { COMPLETION_STATUSES, getPmcCompletionReport } from "./pmcCompletionReport";
 import { listScopeEngineerCandidates, setPmcScopeEngineer } from "./pmcScopeEngineers";
 import { createCustomField, deleteCustomField, listCustomFields } from "./customFields";
+import { exportPmcUnits } from "./pmcUnitsExport";
 import { CUSTOM_FIELD_TYPES } from "@shared/customFields";
 import { getPmcActivitySummary } from "./pmcActivitySummary";
 import { quickSearch } from "./quickSearch";
@@ -376,6 +377,8 @@ export const appRouter = router({
     createUnits: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), blockId: z.string().uuid(), modelCode: z.string().trim().min(1).max(80), from: z.number().int().min(1), to: z.number().int().min(1) })).mutation(({ ctx, input }) => createPmcUnits({ userId: ctx.user.id, ...input })),
     // Q-49: the catalogue as a file that imports back (each name beside its English one); project.pmc.read
     exportCatalog: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportPmcCatalog({ userId: ctx.user.id, ...input })),
+    // Q-81 (4), batch 5: the units with the company's own unit columns, in a sheet the locations import reads back (the PMC importer's permission)
+    exportUnits: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportPmcUnits({ userId: ctx.user.id, ...input })),
     // Q-49: an activity's optional English name (every model's definition of the code); project.pmc.manage, audited
     saveActivityEnglishName: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().min(1).max(80), nameEn: z.string().trim().max(255).nullable() })).mutation(({ ctx, input }) => savePmcActivityEnglishName({ userId: ctx.user.id, ...input })),
     saveActivityWeights: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), modelCode: z.string().trim().min(1).max(80), weights: z.array(z.object({ activityDefinitionId: z.string().uuid(), weightPercent: z.number().min(0).max(100) })).min(1).max(500) })).mutation(({ ctx, input }) => savePmcActivityWeights({ userId: ctx.user.id, ...input })),
@@ -423,8 +426,8 @@ export const appRouter = router({
   }),
   // Q-81 (4): custom columns of a project's activities — read with project.read; added and deleted with the schedule import's permission, each audited
   customFields: router({
-    list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entity: z.enum(["activity"]) })).query(({ ctx, input }) => listCustomFields({ userId: ctx.user.id, ...input })),
-    create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entity: z.enum(["activity"]), label: z.string().trim().min(1).max(80), dataType: z.enum(CUSTOM_FIELD_TYPES) })).mutation(({ ctx, input }) => createCustomField({ userId: ctx.user.id, ...input })),
+    list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entity: z.enum(["activity", "unit"]) })).query(({ ctx, input }) => listCustomFields({ userId: ctx.user.id, ...input })),
+    create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entity: z.enum(["activity", "unit"]), label: z.string().trim().min(1).max(80), dataType: z.enum(CUSTOM_FIELD_TYPES) })).mutation(({ ctx, input }) => createCustomField({ userId: ctx.user.id, ...input })),
     delete: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fieldId: z.string().uuid() })).mutation(({ ctx, input }) => deleteCustomField({ userId: ctx.user.id, ...input })),
   }),
   dataImports: router({
