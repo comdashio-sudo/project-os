@@ -8,19 +8,19 @@ import { QC_KEYS, SITE_COLOUR, SITE_KEYS, type ColourKey } from "@/lib/masterPla
 
 const text = {
   ar: {
-    colourBy: "التلوين حسب", planStatus: "حالة الوحدة في الخطة", villaProgress: "إنجاز الفيلا الكلي", block: "البلوك", model: "النموذج", phase: "المرحلة", all: "الكل", exportPng: "تصدير PNG", card: "بطاقة الفيلا",
+    colourBy: "التلوين حسب", planStatus: "حالة الوحدة في الخطة", villaProgress: "إنجاز الفيلا الكلي", block: "البلوك", model: "النموذج", phase: "المرحلة", all: "الكل", exportPng: "تصدير PNG", exportPdf: "تصدير PDF للطباعة", exporting: "جارٍ تجهيز الملف…", exportWhole: "يُصدَّر المخطط كاملًا بكل الأرقام وإطارات البلوكات والمفتاح، أيًّا كان التكبير على الشاشة.", card: "بطاقة الفيلا",
     rule: "تُطابَق الوحدة مع الفيلا برقمها في الرمز (\u2066V-04\u2069 ← الفيلا 4).", noSource: "تعذّر تحميل حالات الموقع؛ التلوين بحالة الوحدة في الخطة.",
     source: "المصدر", site: "الموقع", qc: "استلام QC",
     keys: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل", RECEIVED: "مستلم", NOT_RECEIVED: "غير مستلم", NOT_IN_MODEL: "ليس في نموذج الفيلا", NOT_MATCHED: "بلا فيلا مطابقة" },
   },
   en: {
-    colourBy: "Colour by", planStatus: "Unit status in the plan", villaProgress: "The villa's overall progress", block: "Block", model: "Model", phase: "Phase", all: "All", exportPng: "Export PNG", card: "Villa card",
+    colourBy: "Colour by", planStatus: "Unit status in the plan", villaProgress: "The villa's overall progress", block: "Block", model: "Model", phase: "Phase", all: "All", exportPng: "Export PNG", exportPdf: "Export PDF for print", exporting: "Preparing the file…", exportWhole: "The whole plan is exported with every number, the block frames and the key, whatever the zoom on screen.", card: "Villa card",
     rule: "A unit is matched to a villa by the number in its code (V-04 → villa 4).", noSource: "Site statuses could not be loaded; colouring by the plan's unit status.",
     source: "Source", site: "Site", qc: "QC receipt",
     keys: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete", RECEIVED: "Received", NOT_RECEIVED: "Not received", NOT_IN_MODEL: "Not in the villa's model", NOT_MATCHED: "No matching villa" },
   },
   ur: {
-    colourBy: "رنگ بلحاظ", planStatus: "منصوبے میں یونٹ کی حالت", villaProgress: "ولا کی مجموعی پیش رفت", block: "بلاک", model: "ماڈل", phase: "مرحلہ", all: "سب", exportPng: "PNG برآمد کریں", card: "ولا کارڈ",
+    colourBy: "رنگ بلحاظ", planStatus: "منصوبے میں یونٹ کی حالت", villaProgress: "ولا کی مجموعی پیش رفت", block: "بلاک", model: "ماڈل", phase: "مرحلہ", all: "سب", exportPng: "PNG برآمد کریں", exportPdf: "پرنٹ کے لیے PDF برآمد کریں", exporting: "فائل تیار ہو رہی ہے…", exportWhole: "پورا نقشہ ہر نمبر، بلاک کے فریم اور کنجی کے ساتھ برآمد ہوتا ہے، اسکرین پر زوم جو بھی ہو۔", card: "ولا کارڈ",
     rule: "یونٹ کو اس کے کوڈ کے نمبر سے ولا سے ملایا جاتا ہے (\u2066V-04\u2069 ← ولا 4)۔", noSource: "سائٹ کی حالتیں لوڈ نہیں ہو سکیں؛ منصوبے کی یونٹ حالت سے رنگ۔",
     source: "ماخذ", site: "سائٹ", qc: "QC وصولی",
     keys: { NOT_STARTED: "شروع نہیں", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیر جائزہ", COMPLETE: "مکمل", RECEIVED: "وصول", NOT_RECEIVED: "وصول نہیں", NOT_IN_MODEL: "ولا کے ماڈل میں نہیں", NOT_MATCHED: "مطابق ولا نہیں" },
@@ -49,7 +49,11 @@ export function MasterPlanColourPanel(props: {
   onPhase?: (value: string) => void;
   counts: Record<ColourKey, number> | null;
   failed: boolean;
-  onExportPng: () => void;
+  /** Q-83 (3): the whole plan as a page for print, PNG or PDF (drawingExport.ts) */
+  onExport: (format: "png" | "pdf") => void;
+  exporting?: boolean;
+  /** what the last export made (its size and how many villas carry their number), or why it failed */
+  exportNote?: string | null;
   /** Q-83 (2): a PMC project's drawing is coloured by each villa's progress when no activity is chosen (a PMC villa has no status in the plan) */
   byProgress?: boolean;
 }) {
@@ -79,8 +83,11 @@ export function MasterPlanColourPanel(props: {
             ) : null}
           </>
         ) : null}
-        <button type="button" className="min-h-[44px] rounded-lg border border-border bg-white px-3 text-sm" onClick={props.onExportPng}>{t.exportPng}</button>
+        <button type="button" className="min-h-[44px] rounded-lg border border-border bg-card px-3 text-sm disabled:opacity-60" disabled={props.exporting} data-export="png" onClick={() => props.onExport("png")}>{t.exportPng}</button>
+        <button type="button" className="min-h-[44px] rounded-lg border border-border bg-card px-3 text-sm disabled:opacity-60" disabled={props.exporting} data-export="pdf" onClick={() => props.onExport("pdf")}>{t.exportPdf}</button>
       </div>
+      <p className="text-xs text-muted-foreground">{t.exportWhole}</p>
+      {props.exporting ? <p role="status" className="text-xs" data-export-state="busy">{t.exporting}</p> : props.exportNote ? <p role="status" className="text-xs" data-export-state="done">{props.exportNote}</p> : null}
       {props.failed ? <p role="note" className="text-xs text-warning-soft-foreground">{t.noSource}</p> : null}
       {props.activityCode && props.counts ? (
         <>
