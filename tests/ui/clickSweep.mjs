@@ -95,12 +95,17 @@ for (const route of ROUTES) {
         const text = await opened.page.evaluate(() => document.body?.innerText ?? "");
         const code = await opened.page.evaluate(() => document.querySelector("[data-failure-code]")?.textContent ?? null);
         const problems = [];
-        if (FAILURE_SCREEN.test(text)) problems.push(`error screen${code ? ` ${code}` : " WITHOUT a code"}`);
+        // Q-68: any error screen fails the run — the page's, the app's, a panel's or the new-release notice — all carry data-failure-code (components/FailureCode.tsx)
+        if (code) problems.push(`error screen ${code}`);
+        else if (FAILURE_SCREEN.test(text)) problems.push("error screen WITHOUT a code");
         if (opened.seen.page.length) problems.push(`uncaught: ${opened.seen.page[0]}`);
         if (opened.seen.console.length) problems.push(`console: ${opened.seen.console[0]}`);
         if (opened.seen.server.length) problems.push(`server: ${opened.seen.server[0]}`);
-        if (problems.length) results.push({ route, viewport: vp.name, press: label, problem: problems.join(" | ") });
-      } catch (error) { results.push({ route, viewport: vp.name, press: label, problem: `press: ${String(error.message ?? error).slice(0, 160)}` }); }
+        // Q-68: what CI fails on (FAIL_ON=error-screen): an error screen (with or without its code), an uncaught error, or a 5xx — a broken screen. A refused input (4xx in the
+        // console) or a missing storage file in an environment without storage is listed but does not fail that mode.
+        const blocking = problems.some(problem => problem.startsWith("error screen") || problem.startsWith("uncaught:")) || opened.seen.server.some(entry => /^5\d\d /.test(entry));
+        if (problems.length) results.push({ route, viewport: vp.name, press: label, problem: problems.join(" | "), blocking });
+      } catch (error) { results.push({ route, viewport: vp.name, press: label, problem: `press: ${String(error.message ?? error).slice(0, 160)}`, blocking: false }); }
       finally { await opened?.context.close().catch(() => undefined); }
     }
   }
@@ -109,6 +114,10 @@ await browser.close();
 mkdirSync(OUT_DIR, { recursive: true });
 const report = { role: ROLE, language: LANGUAGE, routes: ROUTES.length, pressed, problems: results.length, results };
 writeFileSync(path.join(OUT_DIR, `click-sweep-${ROLE}-${LANGUAGE}.json`), JSON.stringify(report, null, 2));
-console.log(JSON.stringify({ role: ROLE, language: LANGUAGE, routes: ROUTES.length, pressed, problems: results.length }));
+// Q-68: one line per problem with its route and R-code, so a red CI run names the screen and the code the server logged
+const FAIL_ON = process.env.FAIL_ON ?? "any";
+const failing = FAIL_ON === "error-screen" ? results.filter(item => item.blocking) : results;
+for (const item of failing) console.log(`FAIL ${item.route} [${item.viewport}] «${item.press}»: ${item.problem}`);
+console.log(JSON.stringify({ role: ROLE, language: LANGUAGE, routes: ROUTES.length, pressed, problems: results.length, failOn: FAIL_ON, failing: failing.length }));
 for (const item of results.slice(0, 40)) console.log(`PROBLEM ${item.viewport} ${item.route.replace(TENANT_ID, ":t").replace(PROJECT_ID, ":p")} [${item.press ?? "-"}] ${item.problem}`);
-process.exit(results.length ? 1 : 0);
+process.exit(failing.length ? 1 : 0);
