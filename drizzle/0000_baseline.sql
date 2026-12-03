@@ -892,6 +892,19 @@ CREATE TABLE "evm_wbs_snapshots" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "field_report_corrections" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"report_id" varchar(36) NOT NULL,
+	"field" varchar(24) NOT NULL,
+	"from_value" text NOT NULL,
+	"to_value" text NOT NULL,
+	"created_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "field_report_corrections_field_check" CHECK ("field_report_corrections"."field" IN ('workforceCount', 'shift', 'weather', 'summary'))
+);
+--> statement-breakpoint
 CREATE TABLE "field_reports" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"tenant_id" varchar(36) NOT NULL,
@@ -906,7 +919,8 @@ CREATE TABLE "field_reports" (
 	"status" "field_reports_status" DEFAULT 'draft' NOT NULL,
 	"created_by_user_id" integer NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "field_reports_id_tenant_project_unique" UNIQUE("id","tenant_id","project_id")
 );
 --> statement-breakpoint
 CREATE TABLE "goods_receipt_notes" (
@@ -3406,6 +3420,10 @@ ALTER TABLE "evm_wbs_snapshots" ADD CONSTRAINT "evm_wbs_snapshots_tenant_id_comp
 ALTER TABLE "evm_wbs_snapshots" ADD CONSTRAINT "evm_wbs_snapshots_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "evm_wbs_snapshots" ADD CONSTRAINT "evm_wbs_snapshots_snapshot_id_evm_snapshots_id_fk" FOREIGN KEY ("snapshot_id") REFERENCES "public"."evm_snapshots"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "evm_wbs_snapshots" ADD CONSTRAINT "evm_wbs_snapshots_wbs_item_id_wbs_items_id_fk" FOREIGN KEY ("wbs_item_id") REFERENCES "public"."wbs_items"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "field_report_corrections" ADD CONSTRAINT "field_report_corrections_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "field_report_corrections" ADD CONSTRAINT "field_report_corrections_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "field_report_corrections" ADD CONSTRAINT "field_report_corrections_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "field_report_corrections" ADD CONSTRAINT "field_report_corrections_report_fk" FOREIGN KEY ("report_id","tenant_id","project_id") REFERENCES "public"."field_reports"("id","tenant_id","project_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "field_reports" ADD CONSTRAINT "field_reports_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "field_reports" ADD CONSTRAINT "field_reports_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "field_reports" ADD CONSTRAINT "field_reports_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -4025,6 +4043,7 @@ CREATE UNIQUE INDEX "evm_snapshots_project_period_unique" ON "evm_snapshots" USI
 CREATE INDEX "evm_snapshots_tenant_project_idx" ON "evm_snapshots" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "evm_wbs_snapshots_unique" ON "evm_wbs_snapshots" USING btree ("snapshot_id","wbs_item_id");--> statement-breakpoint
 CREATE INDEX "evm_wbs_snapshots_project_idx" ON "evm_wbs_snapshots" USING btree ("tenant_id","project_id");--> statement-breakpoint
+CREATE INDEX "field_report_corrections_report_idx" ON "field_report_corrections" USING btree ("report_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "field_reports_project_number_unique" ON "field_reports" USING btree ("project_id","report_number");--> statement-breakpoint
 CREATE INDEX "field_reports_tenant_project_date_status_idx" ON "field_reports" USING btree ("tenant_id","project_id","reported_at","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "grn_project_number_unique" ON "goods_receipt_notes" USING btree ("project_id","grn_number");--> statement-breakpoint

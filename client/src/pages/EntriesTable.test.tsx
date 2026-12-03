@@ -24,6 +24,8 @@ vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<t
 vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ pmc: { invalidate: vi.fn() } }),
   pmc: {
+    siteRecordEntries: { useQuery: () => ({ data: { records: [], truncated: false, manager: false, fields: [] }, isLoading: false, isError: false, error: null }) },
+    correctSiteRecordField: { useMutation: () => ({ isPending: false, error: null, mutate: vi.fn() }) },
     trialProject: { useQuery: () => ({ data: undefined, isLoading: false, isError: false, error: null }) },
     setTrialProject: { useMutation: () => ({ isPending: false, error: null, mutateAsync: vi.fn() }) },
     wipeTrialData: { useMutation: () => ({ isPending: false, error: null, mutateAsync: vi.fn() }) },

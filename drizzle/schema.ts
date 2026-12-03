@@ -1389,6 +1389,7 @@ export const fieldReports = pgTable(
   table => [
     uniqueIndex("field_reports_project_number_unique").on(table.projectId, table.reportNumber),
     index("field_reports_tenant_project_date_status_idx").on(table.tenantId, table.projectId, table.reportedAt, table.status),
+    unique("field_reports_id_tenant_project_unique").on(table.id, table.tenantId, table.projectId),
   ],
 );
 
@@ -4516,5 +4517,27 @@ export const strategyVariances = pgTable(
     check("strategy_variances_period_order", sql`${table.periodEnd} >= ${table.periodStart}`),
     check("strategy_variances_sample_size", sql`${table.sampleSize} >= 0`),
     check("strategy_variances_decision_shape", sql`(${table.decision} IS NULL AND ${table.initiativeId} IS NULL AND ${table.decidedByUserId} IS NULL) OR (${table.decision} = 'adjust_assumption' AND ${table.initiativeId} IS NULL AND ${table.decidedByUserId} IS NOT NULL) OR (${table.decision} = 'initiative' AND ${table.initiativeId} IS NOT NULL AND ${table.decidedByUserId} IS NOT NULL)`),
+  ],
+);
+
+// Q-82 (I3 03-12 (3)), 0065: a correction to a site record (field_reports), written beside it from the entries table — the field, the value before and after,
+// who and when. The record itself keeps what was entered; the table shows the latest corrected value.
+export const fieldReportCorrections = pgTable(
+  "field_report_corrections",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    reportId: varchar("report_id", { length: 36 }).notNull(),
+    field: varchar("field", { length: 24 }).notNull(),
+    fromValue: text("from_value").notNull(),
+    toValue: text("to_value").notNull(),
+    createdByUserId: integer("created_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    foreignKey({ name: "field_report_corrections_report_fk", columns: [table.reportId, table.tenantId, table.projectId], foreignColumns: [fieldReports.id, fieldReports.tenantId, fieldReports.projectId] }),
+    index("field_report_corrections_report_idx").on(table.reportId),
+    check("field_report_corrections_field_check", sql`${table.field} IN ('workforceCount', 'shift', 'weather', 'summary')`),
   ],
 );

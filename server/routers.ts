@@ -125,6 +125,7 @@ import { listPmcProgressHistory, listProgressActivities, listProgressMapShapes, 
 import { undoPmcProgressBatch, undoPmcQcReceiptBatch } from "./pmcUndo";
 import { editPmcEntry, listPmcEntries, reversePmcEntries } from "./pmcEntries";
 import { correctDailyReportField, listDailyReportEntries, REPORT_FIELD_KEYS } from "./dailyReportEntries";
+import { correctSiteRecordField, listSiteRecordEntries, SITE_RECORD_FIELD_KEYS } from "./siteRecordEntries";
 import { editQcEntry, listQcEntries, reverseQcEntries } from "./qcEntries";
 import { setTrialProject, trialProjectStatus, wipeTrialData } from "./trialProject";
 import { LOG_SOURCES as ENTRY_SOURCES } from "./domain/progressLog";
@@ -343,6 +344,11 @@ export const appRouter = router({
       .query(({ ctx, input }) => listDailyReportEntries({ userId: ctx.user.id, ...input })),
     correctReportField: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), field: z.enum(REPORT_FIELD_KEYS as [string, ...string[]]), value: z.string().max(5_000) }))
       .mutation(({ ctx, input }) => correctDailyReportField({ userId: ctx.user.id, ...input, field: input.field as (typeof REPORT_FIELD_KEYS)[number] })),
+    // Q-82 (I3 03-12): the site record (field_reports) in the entries table; «edit» is a correction record beside it (server/siteRecordEntries.ts, 0065)
+    siteRecordEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().optional(), to: z.string().optional(), status: z.enum(["draft", "submitted", "reviewed", "approved", "rejected"]).optional() }))
+      .query(({ ctx, input }) => listSiteRecordEntries({ userId: ctx.user.id, ...input })),
+    correctSiteRecordField: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), field: z.enum(SITE_RECORD_FIELD_KEYS as [string, ...string[]]), value: z.string().max(10_000) }))
+      .mutation(({ ctx, input }) => correctSiteRecordField({ userId: ctx.user.id, ...input, field: input.field as (typeof SITE_RECORD_FIELD_KEYS)[number] })),
     // Q-82 batch 3: the QC receipts in the entries table; «delete» and «edit» are new receipt events beside the old ones (server/qcEntries.ts)
     qcEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().trim().max(10).optional(), to: z.string().trim().max(10).optional(), villa: z.string().trim().max(40).optional(), activityCode: z.string().trim().max(80).optional() }))
       .query(({ ctx, input }) => listQcEntries({ userId: ctx.user.id, ...input })),
