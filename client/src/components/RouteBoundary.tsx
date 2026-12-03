@@ -2,6 +2,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { type Language, pickLanguage, resolveLanguage } from "@/lib/language";
 import React from "react";
 import { Link, useLocation } from "wouter";
+import { FailureCode } from "@/components/FailureCode";
 import { isChunkLoadError } from "@/lib/chunkReload";
 import { ReleaseMessage, notePageShowedReleaseMessage } from "@/components/ReleaseNotice";
 
@@ -49,7 +50,7 @@ class RouteErrorBoundary extends React.Component<Props, State> {
       <main role="alert" dir={(this.props.isRtl ?? this.props.isArabic) ? "rtl" : "ltr"} className="mx-auto mt-16 max-w-md rounded-2xl border border-destructive/30 bg-danger-soft p-6 text-danger-soft-foreground">
         <h1 className="text-lg font-semibold">{t.title}</h1>
         <p className="mt-2 text-sm">{t.body}</p>
-        <p className="mt-2 text-xs">{t.code} <bdi dir="ltr" data-failure-code="" className="font-mono font-semibold">{this.state.code}</bdi></p>
+        <FailureCode label={t.code} code={this.state.code} />
         <div className="mt-4 flex gap-3">
           <button type="button" className="min-h-[44px] rounded-lg border border-destructive/30 bg-white px-4 text-sm font-semibold" onClick={() => this.setState({ failed: false, code: "", chunk: false })}>{t.retry}</button>
           <Link href="/" className="inline-flex min-h-[44px] items-center rounded-lg border border-destructive/30 bg-white px-4 text-sm font-semibold">{t.home}</Link>
