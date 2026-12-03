@@ -43,7 +43,7 @@ vi.mock("@/lib/trpc", () => {
       updateRole: { useMutation: mutation },
       assignMembershipRole: { useMutation: mutation },
       revokeMembershipRole: { useMutation: mutation },
-      createInvitation: { useMutation: () => ({ mutate: state.invite, isPending: false, error: null, isSuccess: false }) },
+      createMemberWithPassword: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) }, resetMemberTemporaryPassword: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) }, createInvitation: { useMutation: () => ({ mutate: state.invite, isPending: false, error: null, isSuccess: false }) },
       transitionMembershipStatus: { useMutation: mutation },
     },
   } };

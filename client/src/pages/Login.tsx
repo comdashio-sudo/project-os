@@ -7,6 +7,7 @@ import { emailFieldError } from "@/lib/formValidation";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { SetPassword } from "@/components/auth/SetPassword";
 import { authErrorText, authPost, PASSWORD_MAX } from "@/lib/authRequest";
+import { ChoosePasswordForm } from "@/components/ChoosePasswordForm";
 
 type Step = "email" | "code";
 /** D-83: two equal ways in (#241): a code by e-mail, or the e-mail and a password; «forgot the password» is a view of its own. */
@@ -104,6 +105,8 @@ export default function Login() {
   const [emailProblem, setEmailProblem] = React.useState<string | null>(null);
   const [method, setMethod] = React.useState<Method>("code");
   const [forgot, setForgot] = React.useState(false);
+  // Q-79: the password just typed was a temporary one: the person must choose their own before any session opens
+  const [choosing, setChoosing] = React.useState(false);
   const [password, setPassword] = React.useState("");
   const [passwordProblem, setPasswordProblem] = React.useState<string | null>(null);
   const passwordForm = React.useRef<HTMLFormElement>(null);
@@ -138,6 +141,7 @@ export default function Login() {
     setBusy(true);
     setErrorKey(null);
     const result = await authPost("/api/auth/password/sign-in", { email: email.trim(), password });
+    if (result.ok && result.mustChangePassword) { setBusy(false); setChoosing(true); return; }
     if (result.ok) { window.location.assign(next); return; }
     setBusy(false);
     // a wrong pair is said beside the password (the server does not say which of the two is wrong); a lock says how long it lasts
@@ -205,7 +209,9 @@ export default function Login() {
         <div className="flex w-full max-w-[400px] justify-end"><LanguageToggle showNote /></div>
         <Card className="w-full max-w-[400px] border-0 bg-transparent p-0 shadow-none" data-login-form>
           <h1 className="text-start text-[30px] font-bold leading-tight">{forgot ? t.forgotTitle : t.title}</h1>{forgot ? null : <p className="mt-2 text-[15px] text-muted-foreground">{t.subtitle}</p>}
-          {forgot ? (
+          {choosing ? (
+            <ChoosePasswordForm email={email.trim()} temporaryPassword={password} next={next} language={language} />
+          ) : forgot ? (
             <div className="mt-5 grid gap-4">
               <p className="text-sm text-muted-foreground">{t.forgotHelp}</p>
               <SetPassword initialEmail={email} onDone={() => window.location.assign(next)}>
