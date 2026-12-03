@@ -64,6 +64,8 @@ const percentOf = (value: string | number | null | undefined) => {
  * link is not a villa (a frame, a road, a label) and is left out; a link to a villa the list no longer has is left out too. y is flipped once over all the
  * shapes (the drawing's y grows upward), so the map keeps the drawing's layout whatever file it came from.
  */
+// Q-83 (4): one collator for the 1,230-villa sort (localeCompare with options builds one per comparison: ~13,000 of them, ~0.2 s on a phone)
+const numericOrder = new Intl.Collator(undefined, { numeric: true });
 export function siteVillas(input: {
   polygons: ReadonlyArray<{ id: string; points: ReadonlyArray<SitePoint> }>;
   links: ReadonlyArray<{ polygonId: string; unitId: string }>;
@@ -85,7 +87,7 @@ export function siteVillas(input: {
   return linked.map(({ polygon, unit }) => {
     const points = polygon!.points.map(point => ({ x: point.x, y: flip(point.y) }));
     return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null, againstPlan: input.plan === undefined ? undefined : planByNumber.get(unit!.code) ?? null, weight: input.plan === undefined ? undefined : weightByNumber.get(unit!.code) ?? null };
-  }).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
+  }).sort((a, b) => numericOrder.compare(a.number, b.number));
 }
 
 export type BlockFrame = { block: string; count: number; box: SiteBox; labelAt: SitePoint };
