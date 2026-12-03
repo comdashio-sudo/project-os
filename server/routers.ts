@@ -109,7 +109,7 @@ import { sdk } from "./_core/sdk";
 import { sessionStore } from "./_core/sessionStore";
 import { systemRouter } from "./_core/systemRouter";
 import { mfaProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { logWarn, safePath } from "./_core/logger";
+import { logInfo, logWarn, safePath } from "./_core/logger";
 import { createCompanyLogoUpload, getCompanyProfile, updateCompanyProfile } from "./companyProfile";
 import { listPmcQcHistory, pmcQcCounters, pmcVillaStates, updatePmcQcReceipts, pmcQcMap } from "./pmcQcReceipts";
 import { getStalledUnits, setStallThreshold } from "./stalledUnits";
@@ -231,6 +231,10 @@ const strategyAssumptionFields = {
 // Q-31 (P0-02): a person's choice of columns for a baseline file sent inside the request (field key → the header as the file writes it; "" = no column)
 const baselineColumnChoice = z.record(z.string().min(1).max(64), z.string().max(128)).refine(value => Object.keys(value).length <= 8, { message: "PROJECT_OS_IMPORT_MAPPING_INVALID" }).optional();
 
+/** Q-73 (6): a route with every id-like part replaced by «:id» (the browser does it too; the server never trusts that it did). */
+const VITALS_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+|[A-Za-z0-9_-]{20,})$/i;
+export const vitalsRoute = (path: string) => (path.split(/[?#]/)[0] ?? "/").split("/").map(part => (part && VITALS_ID.test(part) ? ":id" : part)).join("/") || "/";
+
 export const appRouter = router({
   system: systemRouter,
   // Work order 16, item 4 (G-203): the interface language kept on the signed-in person's account. Only their own row (server/userLanguage.ts).
@@ -243,6 +247,10 @@ export const appRouter = router({
   diagnostics: router({
     renderFailed: protectedProcedure.input(z.object({ code: z.string().regex(/^R-[A-Z0-9]{5}$/), errorName: z.string().regex(/^[A-Za-z]{1,60}$/), route: z.string().max(200), chunk: z.boolean() }).strict())
       .mutation(({ ctx, input }) => { logWarn("client.render_failed", { code: input.code, errorName: input.errorName, route: safePath(input.route), chunk: input.chunk, userId: ctx.user.id }); return { logged: true }; }),
+    // Q-73 (6): the three Web Vitals of one page view, from the person's own browser. Closed, bounded numbers and the route with every id replaced (again here,
+    // whatever the browser sent); no user id: the numbers are about the platform, not the person. Writes nothing but one log line.
+    webVitals: protectedProcedure.input(z.object({ route: z.string().max(200), lcp: z.number().int().min(0).max(120_000).optional(), inp: z.number().int().min(0).max(60_000).optional(), cls: z.number().min(0).max(10).optional(), navigation: z.enum(["navigate", "reload", "back-forward", "prerender", "other"]).optional() }).strict())
+      .mutation(({ input }) => { logInfo("client.web_vitals", { route: safePath(vitalsRoute(input.route)), ...(input.lcp !== undefined ? { lcp: input.lcp } : {}), ...(input.inp !== undefined ? { inp: input.inp } : {}), ...(input.cls !== undefined ? { cls: input.cls } : {}), ...(input.navigation ? { navigation: input.navigation } : {}) }); return { logged: true }; }),
   }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
