@@ -5,21 +5,24 @@ import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-12 (c): the project team page. Fabricated names only.
-const h = vi.hoisted(() => ({ canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar" }));
+const h = vi.hoisted(() => ({ canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar", make: vi.fn(), made: undefined as unknown, makeError: null as unknown, reset: vi.fn(), resetData: undefined as unknown, pendingPassword: false }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language === "ar", setLanguage: vi.fn() }) }));
 vi.mock("@/lib/permissions", () => ({ WriteGate: ({ children, permission }: { children: React.ReactNode; permission: string }) => (permission === "project.team.invite" && !h.canManage ? null : <>{children}</>), useCan: () => h.canManage }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t1", projectId: "p1" }), Link: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => <a href={href} className={className}>{children}</a> }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
-    useUtils: () => ({ projects: { team: { invitations: { invalidate: vi.fn() } } } }),
+    useUtils: () => ({ projects: { team: { invitations: { invalidate: vi.fn() }, list: { invalidate: vi.fn() } } } }),
     projects: { team: {
       invitableRoles: { useQuery: () => ({ isSuccess: true, data: [{ id: "r1", code: "SITE_ENGINEER", name: "Site Engineer", scope: "project" }, { id: "r2", code: "QC_CUSTOM", name: "QC engineer", scope: "project" }, { id: "r3", code: "PLANNING_ENGINEER", name: "Planning Engineer", scope: "company" }] }) },
-      list: { useQuery: () => ({ isSuccess: true, data: [{ membershipId: "m1", userId: 1, status: "active", name: "Site Engineer A", email: "a@example.test", roles: [{ roleId: "r1", code: "SITE_ENGINEER", name: "Site Engineer", scope: "project" }] }] }) },
+      list: { useQuery: () => ({ isSuccess: true, data: [{ membershipId: "m1", userId: 1, status: "active", name: "Site Engineer A", email: "a@example.test", mustSetPassword: h.pendingPassword, lastSignedIn: null, roles: [{ roleId: "r1", code: "SITE_ENGINEER", name: "Site Engineer", scope: "project" }] }], refetch: vi.fn() }) },
       invitations: { useQuery: () => ({ isSuccess: true, data: [{ id: "i1", email: "b@example.test", roleCode: "QC_CUSTOM", roleName: "QC engineer", expiresAt: new Date("2026-11-19T00:00:00Z") }] }) },
     } },
     tenant: {
       administration: { useQuery: () => ({ isSuccess: true, data: { roles: [{ id: "r1", name: "Site engineer" }, { id: "r2", name: "QC engineer" }] } }) },
       createInvitation: { useMutation: () => ({ mutate: h.invite, isPending: false, error: null, data: h.result }) },
+      createMemberWithPassword: { useMutation: (options?: { onSuccess?: (result: unknown) => void }) => ({ mutate: (input: unknown) => { h.make(input); if (h.made) options?.onSuccess?.(h.made); }, isPending: false, error: h.makeError }) },
+      resetMemberTemporaryPassword: { useMutation: (options?: { onSuccess?: (result: unknown) => void }) => ({ mutate: (input: unknown) => { h.reset(input); if (h.resetData) options?.onSuccess?.(h.resetData); }, isPending: false, error: null }) },
+      transitionMembershipStatus: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }) },
     },
   },
 }));
@@ -34,7 +37,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? (() => undefined);
   globalThis.ResizeObserver = globalThis.ResizeObserver ?? class { observe() {} unobserve() {} disconnect() {} };
 });
-beforeEach(() => { h.canManage = true; h.invite.mockReset(); h.result = undefined; h.language = "en"; });
+beforeEach(() => { h.canManage = true; h.invite.mockReset(); h.result = undefined; h.language = "en"; h.make.mockReset(); h.made = undefined; h.makeError = null; h.reset.mockReset(); h.resetData = undefined; h.pendingPassword = false; });
 afterEach(() => cleanup());
 
 describe("ProjectTeam", () => {
@@ -118,5 +121,63 @@ describe("ProjectTeam", () => {
     render(<ProjectTeam />);
     expect(screen.queryByRole("button", { name: "Send the invitation" })).toBeNull();
     expect(screen.getByTestId("team-members")).toBeTruthy();
+  });
+
+  it("Q-79: «create the account now with a password» makes the member with the same role and scope as the invitation would, and shows the password once with Copy", async () => {
+    h.made = { email: "site@q79.example.test", temporaryPassword: "Kf7m-Qx2P-vN8c-Rt4w", accountExisted: false, passwordIssued: true };
+    render(<ProjectTeam />);
+    await choose("Site Engineer");
+    fireEvent.change(document.querySelector('input[type="email"]')!, { target: { value: "site@q79.example.test" } });
+    await act(async () => { fireEvent.click(document.querySelector("[data-create-with-password]")!); });
+    expect(h.make).toHaveBeenCalledWith({ tenantId: "t1", email: "site@q79.example.test", roleId: "r1", scopeType: "project", scopeId: "p1" });
+    expect(h.invite).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-temporary-password-value]")?.textContent).toBe("Kf7m-Qx2P-vN8c-Rt4w");
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy a ready message to send" })).toBeTruthy();
+    // closing it removes the password from the screen
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Close" })); });
+    expect(document.querySelector("[data-temporary-password]")).toBeNull();
+    expect(document.body.textContent).not.toContain("Kf7m-Qx2P-vN8c-Rt4w");
+  });
+
+  it("Q-79: NEGATIVE: with no role chosen the button is off; an account that already had its own password says so and shows no password; a refusal is said in words, not as a success", async () => {
+    render(<ProjectTeam />);
+    expect((document.querySelector("[data-create-with-password]") as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    h.made = { email: "known@q79.example.test", temporaryPassword: null, accountExisted: true, passwordIssued: false, invitation: { inviteToken: "tok-known", emailed: false } };
+    render(<ProjectTeam />);
+    await choose("Site Engineer");
+    fireEvent.change(document.querySelector('input[type="email"]')!, { target: { value: "known@q79.example.test" } });
+    await act(async () => { fireEvent.click(document.querySelector("[data-create-with-password]")!); });
+    expect(document.querySelector("[data-account-existed]")?.textContent).toContain("password was not changed");
+    expect(document.querySelector("[data-invitation-link]")?.textContent).toContain("/invite/accept?token=tok-known");
+    expect(document.querySelector("[data-temporary-password]")).toBeNull();
+    cleanup();
+    h.made = undefined; h.makeError = { message: "PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", data: { projectError: { code: "PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", messages: { ar: "x", en: "Creating an account with a password is not switched on yet", ur: "x" } } } };
+    render(<ProjectTeam />);
+    expect(document.querySelector("[data-make-error]")?.textContent).toContain("not switched on yet");
+  });
+
+  it("Q-79: an invitation whose e-mail was not sent says so and offers the account with a password instead, for the address just invited", async () => {
+    h.result = { emailed: false, inviteToken: "tok-9", email: "later@q79.example.test" };
+    h.made = { email: "later@q79.example.test", temporaryPassword: "Zz9y-Xx8W-vV7u-Tt6s", accountExisted: false, passwordIssued: true };
+    render(<ProjectTeam />);
+    await choose("Site Engineer");
+    await act(async () => { fireEvent.click(document.querySelector("[data-create-instead]")!); });
+    expect(h.make).toHaveBeenCalledWith({ tenantId: "t1", email: "later@q79.example.test", roleId: "r1", scopeType: "project", scopeId: "p1" });
+    expect(document.querySelector("[data-temporary-password-value]")?.textContent).toBe("Zz9y-Xx8W-vV7u-Tt6s");
+  });
+
+  it("Q-79: the team shows who is still on a temporary password; the manager issues a new one only for those", async () => {
+    render(<ProjectTeam />);
+    expect(within(screen.getByTestId("team-members")).getByText("Active")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "New temporary password" })).toBeNull();
+    cleanup();
+    h.pendingPassword = true; h.resetData = { email: "a@example.test", temporaryPassword: "Aa2b-Cc3D-eE4f-Gg5h" };
+    render(<ProjectTeam />);
+    expect(within(screen.getByTestId("team-members")).getByText("Temporary password, not signed in yet")).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "New temporary password" })); });
+    expect(h.reset).toHaveBeenCalledWith({ tenantId: "t1", membershipId: "m1" });
+    expect(document.querySelector("[data-temporary-password-value]")?.textContent).toBe("Aa2b-Cc3D-eE4f-Gg5h");
   });
 });

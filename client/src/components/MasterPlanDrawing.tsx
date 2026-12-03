@@ -31,6 +31,7 @@ import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel"
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, type HintHandle } from "@/components/MasterPlanLinkBar";
 import { villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
+import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
 import { MasterPlanShapeEditor, type Direction, type ShapeTool } from "@/components/MasterPlanShapeEditor";
 import { applyEdits, emptyHistory, moveNearestCorner, moveTo, nudgeStep, pushEdit, shapesNeedingReview, transformGroup, translate, undo as undoEdit } from "@/lib/dxf/shapeEdit";
 import { MANUAL_LAYER, addManualShape, markerSide, removeManualShape, shapeAt, squareAround, unlinkedUnits } from "@/lib/dxf/manualLinks";
@@ -366,6 +367,11 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const detailOf = new Map((siteMap.data?.units ?? []).map(unit => [unit.unitNumber, unit as SiteUnit & { overallPercent?: number | null; currentActivity?: { code: string; name: string } | null }]));
   // the villa a plan code names, from the site map itself (with or without an activity chosen for colouring)
   const villaByCode = (code: string) => { const number = unitNumberOf(code); return number === null ? undefined : detailOf.get(number); };
+  // Q-83 (2): a PMC villa has no «status in the plan» (the server sends ""), so with no activity chosen the drawing is coloured by each villa's own weighted
+  // progress, on the site map's scale; until the site map has answered nothing is coloured as if it were known
+  const progressMode = unitSource === "pmc" && !activityCode && Boolean(siteMap.data);
+  const progressOfCode = (code: string) => villaByCode(code);
+  const progressKey = progressMode ? progressCounts(confirmedCodes, progressOfCode) : null;
   // Q-40: villa types are told apart by a hatch drawn over the shape, so the fill keeps showing progress; the choice of villas is shared by the
   // drawing and the side list (one tap chooses one villa; with «several» on, or Ctrl/Shift held, taps add and remove).
   const [showTypes, setShowTypes] = useState(false);
@@ -415,7 +421,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   // Q-78 (2): each villa's box (width and height in drawing units), for the text its size on screen can hold
   const boxOf = useMemo(() => new Map((shown?.polygons ?? []).map(polygon => { const xs = polygon.points.map(p => p.x); const ys = polygon.points.map(p => p.y); return [polygon.id, { width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }] as const; })), [shown]);
   const link = linkStatus(items, units);
-  const nothingStarted = nothingStartedYet(items, unitId => unitById.get(unitId)?.status ?? null) && !activityCode;
+  const nothingStarted = !activityCode && (unitSource === "pmc" ? progressMode && allNotStarted(confirmedCodes, progressOfCode) : nothingStartedYet(items, unitId => unitById.get(unitId)?.status ?? null));
   const gotoOptions = mappedVillas.map(item => { const number = unitNumberOf(item.unitCode!); const villa = villaByCode(item.unitCode!); return { value: item.polygonId, label: number !== null ? String(number) : item.unitCode!, code: item.unitCode!, description: [villa?.blockCode, villa?.modelCode].filter(Boolean).join(" · ") || undefined, keywords: item.unitCode! }; });
   // Q-74 part 1: a drawing with no numbers in it (the text matcher linked next to nothing) is linked by its structure, as proposals the person confirms
   const structUnits: StructUnit[] = useMemo(() => (unitsQuery.data?.units ?? []).map(unit => ({ id: unit.id, code: unit.code, blockCode: (unit as { blockCode?: string | null }).blockCode ?? null })), [unitsQuery.data]);
@@ -800,6 +806,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                 phase={phaseFilter}
                 onPhase={setPhaseFilter}
                 counts={colouring?.counts ?? null}
+                byProgress={unitSource === "pmc"}
                 failed={Boolean(colourSource === "qc" ? qcMap.error : siteMap.error)}
                 onExportPng={() => { if (svgRef.current) void exportDrawingPng(svgRef.current, `master-plan-${activityCode ? `${activityCode}-${colourSource}` : "status"}-${new Date().toISOString().slice(0, 10)}.png`); }}
               />
@@ -828,7 +835,8 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                   const villa = item.state === "confirmed" && item.unitCode ? villaByCode(item.unitCode) : undefined;
                   const isPicked = picked.has(polygon.id);
                   const hatch = showTypes && villa?.modelCode ? hatchOf.get(villa.modelCode) : undefined;
-                  const look = shapeLook(item, unit?.status ?? null, { colourFill: colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : undefined, dimmed: Boolean(item.unitCode) && !passesFilter(villa ?? null, blockFilter, modelFilter, phaseFilter), background: Boolean(background), picked: isPicked, selected: isSelected });
+                  const progressLook_ = progressMode && item.state === "confirmed" && item.unitCode ? progressLook(villa) : null;
+                  const look = shapeLook(item, unit?.status ?? null, { colourFill: colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : progressLook_ ? progressLook_.fill : undefined, dimmed: Boolean(item.unitCode) && !passesFilter(villa ?? null, blockFilter, modelFilter, phaseFilter), background: Boolean(background), picked: isPicked, selected: isSelected });
                   return (
                     <g key={polygon.id}>
                       <polygon
@@ -836,6 +844,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         fill={look.fill}
                         fillOpacity={look.fillOpacity}
                         data-colour={colouring && item.state === "confirmed" && item.unitCode ? colouring.keyOf(item.unitCode) : undefined}
+                        data-progress-step={progressLook_ ? progressLook_.step ?? "none" : undefined}
                         data-look={item.state === "unlinked" ? "unlinked" : item.state === "proposed" ? "proposed" : "linked"}
                         stroke={look.stroke}
                         strokeWidth={look.strokeWidth}
@@ -860,15 +869,17 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         const detail = villaByCode(item.unitCode);
                         // Q-78 (2): what this villa can hold at its size on screen — its colour only, its number, the number and progress, or also the step —
                         // every line at least 9 px and whole, centred in the villa, so no text overlaps a neighbour at any zoom
-                        const shown = villaDetail({ ...screenBox(polygon.id), code: item.unitCode, number: unitNumberOf(item.unitCode), percent: detail ? detail.overallPercent ?? 0 : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null });
+                        const shown = villaDetail({ ...screenBox(polygon.id), code: item.unitCode, number: unitNumberOf(item.unitCode), percent: detail ? detail.overallPercent ?? null : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null });
                         if (shown.level === "colour") return null;
                         const unitsPerPx = pxPerUnit > 0 ? 1 / pxPerUnit : 1;
                         const size = shown.fontPx * unitsPerPx;
+                        // on a dark green the number is white (each pair ≥ 4.5:1, the site map's inks)
+                        const ink = progressLook_ ? progressLook_.ink : "var(--foreground)";
                         const top = geometry.flipY(centre.y) - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;
                         // the map's text in the compact sans (Inter's figures, IBM Plex Sans Arabic's letters) in every language: the Urdu Nastaliq's tall lines would
                         // otherwise run into the line above inside a small villa (seen in the Q-78 screenshots)
-                        if (shown.level === "number") return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill="var(--foreground)" pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number">{shown.lines[0]}</text>;
-                        return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill="var(--foreground)" pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level}>
+                        if (shown.level === "number") return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number">{shown.lines[0]}</text>;
+                        return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level}>
                           {shown.lines.map((line, row) => <tspan key={row} x={centre.x} dy={row ? size * 1.2 : 0} fontWeight={row === 0 ? 700 : undefined} direction={line.endsWith("%") ? "ltr" : undefined}>{line}</tspan>)}
                         </text>;
                       })() : null}
@@ -878,7 +889,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                 {linkPicks.length > 0 ? <polyline data-testid="link-polygon" points={linkPicks.map(p => `${p.x},${geometry.flipY(p.y)}`).join(" ")} fill="none" stroke="currentColor" className="text-danger-soft-foreground" strokeWidth={Math.max(geometry.width, geometry.height) / 400} pointerEvents="none" /> : null}
                 <MeasureOverlay picks={picks} flipY={geometry.flipY} size={Math.max(geometry.width, geometry.height) / 150} />
               </svg>
-              <ShapeKey />
+              <ShapeKey progress={progressKey} />
             </div>
           ) : null}
 
