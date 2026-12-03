@@ -1,0 +1,66 @@
+{
+ "displacedNumber": 601,
+ "neighbourNumber": 602,
+ "results": [
+  {
+   "lang": "ar",
+   "width": 390,
+   "firstDrawMs": 17603,
+   "shapes": 1230,
+   "editor": 1,
+   "zoom": "725%",
+   "needsReview": 3,
+   "flagged": [
+    "601\nتتراكب مع جارتها",
+    "602\nتتراكب مع جارتها",
+    "901\nأصغر من نصف الفيلا المعتادة"
+   ],
+   "chosen": "الفيلا المختارة: 601",
+   "pressed": "true",
+   "screenPoint": {
+    "x": 185.14256286621094,
+    "y": 500.8856506347656
+   },
+   "hit": "svgخريطة الرسم",
+   "afterMove": {
+    "needsReview": 1,
+    "flagged": [
+     "901\nأصغر من نصف الفيلا المعتادة"
+    ],
+    "undo": "1"
+   },
+   "hScroll": false,
+   "errors": []
+  },
+  {
+   "lang": "ar",
+   "width": 1280,
+   "firstDrawMs": 13827,
+   "shapes": 1230,
+   "editor": 1,
+   "zoom": "725%",
+   "needsReview": 3,
+   "flagged": [
+    "601\nتتراكب مع جارتها",
+    "602\nتتراكب مع جارتها",
+    "901\nأصغر من نصف الفيلا المعتادة"
+   ],
+   "chosen": "الفيلا المختارة: 601",
+   "pressed": "true",
+   "screenPoint": {
+    "x": 490.9859619140625,
+    "y": 503.5863037109375
+   },
+   "hit": "svgخريطة الرسم",
+   "afterMove": {
+    "needsReview": 1,
+    "flagged": [
+     "901\nأصغر من نصف الفيلا المعتادة"
+    ],
+    "undo": "1"
+   },
+   "hScroll": false,
+   "errors": []
+  }
+ ]
+}
