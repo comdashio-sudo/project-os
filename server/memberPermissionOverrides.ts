@@ -5,7 +5,7 @@
 // every code granted must be held by the manager on that project, must be a project code of the operational catalogue, and never one a project inviter may not give
 // (project.create, project.team.invite, staff or pay data). Each change writes one audit row in the same transaction.
 import { TRPCError } from "@trpc/server";
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { auditLogs, membershipPermissionOverrides, membershipRoles, memberships, permissions, rolePermissions, roles } from "../drizzle/schema";
 import { assertProjectWithinTenant, assertTenantManager, getDb, getTenantAccessSnapshot } from "./db";
 import { holdsPermission } from "./domain/authorization";
@@ -60,15 +60,31 @@ async function overridesOf(input: Target) {
     .where(and(eq(membershipPermissionOverrides.tenantId, input.tenantId), eq(membershipPermissionOverrides.membershipId, input.membershipId), eq(membershipPermissionOverrides.projectId, input.projectId)));
 }
 
+/** Q-80 (3): the member's permission changes on this project, newest first (the audit rows the save and the reset write). */
+async function historyOf(input: Target) {
+  const db = await database();
+  const rows = await db.select({ action: auditLogs.action, actorUserId: auditLogs.actorUserId, metadata: auditLogs.metadata, createdAt: auditLogs.createdAt }).from(auditLogs)
+    .where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.entityType, "membership"), eq(auditLogs.entityId, input.membershipId), inArray(auditLogs.action, ["tenant.member_permissions_changed", "tenant.member_permissions_reset"])))
+    .orderBy(desc(auditLogs.createdAt)).limit(50);
+  return rows.flatMap(row => {
+    let meta: { projectId?: string; granted?: string[]; revoked?: string[]; removed?: string[] } = {};
+    try { meta = JSON.parse(row.metadata ?? "{}"); } catch { meta = {}; }
+    if (meta.projectId !== input.projectId) return [];
+    return [{ kind: row.action === "tenant.member_permissions_reset" ? "reset" as const : "changed" as const, actorUserId: row.actorUserId, at: row.createdAt, granted: meta.granted ?? [], revoked: meta.revoked ?? [] }];
+  });
+}
+
 export async function getMemberProjectPermissions(input: Target & { actorUserId: number }) {
-  await authorizeManager(input.actorUserId, input);
+  const { snapshot } = await authorizeManager(input.actorUserId, input);
   await loadMember(input.actorUserId, input);
   const roleCodes = await roleCodesOnProject(input.membershipId, input.projectId);
   const rows = await overridesOf(input);
   const granted = rows.filter(row => row.effect === "grant").map(row => row.code).sort();
   const revoked = rows.filter(row => row.effect === "revoke").map(row => row.code).sort();
   const effective = Array.from(new Set([...roleCodes, ...granted])).filter(code => !revoked.includes(code)).sort();
-  return { roleCodes, granted, revoked, effective };
+  // Q-80 (3): what this actor may add (the same rule the save applies), so the screen never offers a widening the server would refuse
+  const grantable = Array.from(CATALOGUE).filter(code => !projectInviteRoleRefusal({ productCode: "PROJECT" }, [code]) && holdsPermission(snapshot, code, { type: "project", id: input.projectId })).sort();
+  return { roleCodes, granted, revoked, effective, grantable, history: await historyOf(input) };
 }
 
 export async function saveMemberProjectPermissions(input: Target & { actorUserId: number; grants: readonly string[]; revokes: readonly string[] }) {
