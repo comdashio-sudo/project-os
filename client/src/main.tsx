@@ -7,7 +7,8 @@ import App from "./App";
 import { OfflineCopyNotice } from "@/components/OfflineCopyNotice";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { installCachedReads } from "@/lib/cachedReads";
-import { installReleaseReload } from "@/lib/chunkReload";
+import { installReleaseNotice } from "@/lib/chunkReload";
+import { ReleaseNotice } from "@/components/ReleaseNotice";
 import { createAppQueryClient } from "@/lib/queryDefaults";
 import { timedFetch } from "@/lib/requestTimeout";
 import "./index.css";
@@ -18,8 +19,8 @@ import "./index.css";
 const queryClient = createAppQueryClient();
 // G-100: the shell's two allowlisted reads (who am I, which companies) survive an offline start; nothing financial is ever kept.
 const cachedReads = installCachedReads(queryClient);
-// Q-56 (7): a page opened before a new release reloads once for it instead of failing on a removed code file
-installReleaseReload();
+// Q-56 (7) / Q-84: a page opened before a new release says so and waits for the person; it never reloads by itself
+installReleaseNotice();
 
 const trpcClient = trpc.createClient({
   links: [
@@ -47,7 +48,7 @@ if (import.meta.env.PROD && typeof navigator !== "undefined" && "serviceWorker" 
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
-      <LanguageProvider><OfflineCopyNotice copiedAt={cachedReads.hydratedAt} /></LanguageProvider>
+      <LanguageProvider><OfflineCopyNotice copiedAt={cachedReads.hydratedAt} /><ReleaseNotice /></LanguageProvider>
       <App />
     </QueryClientProvider>
   </trpc.Provider>
