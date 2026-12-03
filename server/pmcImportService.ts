@@ -224,7 +224,9 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
       if (changed.size) plan.counts = { ...plan.counts, update: plan.counts.update + changed.size, unchanged: Math.max(0, plan.counts.unchanged - changed.size) };
     }
     const details = { zones: plan.newZones.length, blocks: plan.newBlocks.length };
-    if (plan.errors.length) return { report: report("locations", fileHash, total, plan.errors, plan.counts, details), apply: null };
+    // Q-81 (4): a unit column's value that does not fit its type is a row error, beside the plan's own (the row and the column named)
+    const rowErrors = [...plan.errors, ...(parsed.customErrors ?? [])].sort((a, b) => a.rowNumber - b.rowNumber);
+    if (rowErrors.length) return { report: report("locations", fileHash, total, rowErrors, plan.counts, details), apply: null };
     return {
       report: report("locations", fileHash, total, [], plan.counts, details),
       apply: async tx => {
@@ -461,20 +463,24 @@ export async function gridOfPmcImport(input: Scope & { kind: PmcImportKind; form
   const db = await authorize(input);
   const fileHash = createHash("sha256").update(input.bytes).digest("hex");
   const { parsed } = await readPmcFile(db, { ...input, previewLimit: Number.MAX_SAFE_INTEGER });
-  const fields = (parsed.columns?.fields ?? []).filter(field => field.header).map(field => ({ key: field.key, header: field.header!, required: field.required }));
+  // Q-81 (4): the company's own unit columns are columns of the grid too, after the template's; a value's problem is reported on the file's header and shown on that cell
+  const custom = (parsed.customColumns ?? []).map(column => ({ key: column.key, header: column.header, required: false }));
+  const keyOfHeader = new Map(custom.map(column => [column.header, column.key]));
+  const onCell = (errors: PmcImportError[]) => (custom.length ? errors.map(error => (error.field && keyOfHeader.has(error.field) && error.rowNumber > 0 ? { ...error, field: keyOfHeader.get(error.field)! } : error)) : errors);
+  const fields = [...(parsed.columns?.fields ?? []).filter(field => field.header).map(field => ({ key: field.key, header: field.header!, required: field.required })), ...custom];
   const sheets = parsed.notes?.sheets ?? [];
   // Q-66 (review of #590, B): a column problem (missing, ambiguous, unknown) — the file is refused, but the grid shows its rows as written with every field
   // (the one with no column too, so it can be chosen from its header) and the reasons; `blocked` says nothing here can be confirmed yet
   if (parsed.errors.length) return {
-    fields: (parsed.columns?.fields ?? []).map(field => ({ key: field.key, header: field.header ?? "", required: field.required })),
-    preview: parsed.notes?.preview ?? [], errors: parsed.errors, edits: [] as PmcAppliedEdit[], scaledFromFractions: false,
+    fields: [...(parsed.columns?.fields ?? []).map(field => ({ key: field.key, header: field.header ?? "", required: field.required })), ...custom],
+    preview: parsed.notes?.preview ?? [], errors: onCell(parsed.errors), edits: [] as PmcAppliedEdit[], scaledFromFractions: false,
     ignoredColumns: (parsed.notes?.ignoredColumns ?? []).map(column => column.header), sheets, totalChecks: [] as PmcTotalCheck[], blocked: true,
   };
   const collected: PmcImportError[][] = [];
   const prepared = await prepareRows(db, { ...input, errorsSink: collected }, parsed, fileHash);
   const details = prepared.report.details as { scaledFromFractions?: boolean; totalChecks?: PmcTotalCheck[] };
   return {
-    fields, preview: parsed.notes?.preview ?? [], errors: collected.at(-1) ?? prepared.report.errors, edits: parsed.notes?.edits ?? [], scaledFromFractions: Boolean(details.scaledFromFractions),
+    fields, preview: parsed.notes?.preview ?? [], errors: onCell(collected.at(-1) ?? prepared.report.errors), edits: parsed.notes?.edits ?? [], scaledFromFractions: Boolean(details.scaledFromFractions),
     ignoredColumns: (parsed.notes?.ignoredColumns ?? []).map(column => column.header), sheets,
     // Q-66 (I68 (3)): the file's totals lines against what was read, so the grid marks the one that differs (orange) where it sits
     totalChecks: details.totalChecks ?? [], blocked: false,
