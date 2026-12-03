@@ -2249,6 +2249,31 @@ export const projectErrorMessages = {
     en: "The review table is available only for a PMC file waiting for your confirmation: upload the file or wait for its analysis to finish.",
     ur: "جائزے کی جدول صرف اس PMC فائل کے لیے دستیاب ہے جو آپ کی تصدیق کی منتظر ہو: فائل اپ لوڈ کریں یا اس کے تجزیے کے ختم ہونے کا انتظار کریں۔",
   },
+  PROJECT_OS_CUSTOM_FIELD_INVALID: {
+    ar: "اكتب اسمًا للعمود (حتى 80 حرفًا) واختر نوعه: نص أو رقم أو تاريخ.",
+    en: "Give the column a name (up to 80 characters) and choose its type: text, number or date.",
+    ur: "کالم کا نام لکھیں (80 حروف تک) اور اس کی قسم چنیں: متن، عدد یا تاریخ۔",
+  },
+  PROJECT_OS_CUSTOM_FIELD_RESERVED: {
+    ar: "هذا الاسم عمود أساسي في قالب الأنشطة؛ اختر اسمًا آخر حتى لا يختلط به.",
+    en: "This name is one of the activities template's own columns; choose another so the two are not confused.",
+    ur: "یہ نام سرگرمیوں کے سانچے کا اپنا کالم ہے؛ کوئی اور نام چنیں تاکہ دونوں میں الجھن نہ ہو۔",
+  },
+  PROJECT_OS_CUSTOM_FIELD_DUPLICATE: {
+    ar: "في المشروع عمود بهذا الاسم من قبل.",
+    en: "The project already has a column with this name.",
+    ur: "منصوبے میں اس نام کا کالم پہلے سے موجود ہے۔",
+  },
+  PROJECT_OS_CUSTOM_FIELD_LIMIT: {
+    ar: "بلغ المشروع الحد الأعلى للأعمدة المضافة (20). احذف عمودًا لا تحتاجه ثم أضف الجديد.",
+    en: "The project has reached the most added columns (20). Delete one you do not need, then add the new one.",
+    ur: "منصوبہ شامل کیے گئے کالموں کی حد (20) تک پہنچ گیا ہے۔ غیر ضروری کالم حذف کریں پھر نیا شامل کریں۔",
+  },
+  PROJECT_OS_CUSTOM_FIELD_NOT_FOUND: {
+    ar: "هذا العمود غير موجود في المشروع (ربما حُذف من قبل).",
+    en: "This column is not in the project (it may already have been deleted).",
+    ur: "یہ کالم منصوبے میں نہیں (شاید پہلے ہی حذف ہو چکا ہے)۔",
+  },
   PROJECT_OS_IMPORT_VERSION_UNAVAILABLE: {
     ar: "التعديل كنسخة جديدة متاح لاستيراد مؤكَّد فقط؛ المحاولة التي لم تُؤكَّد تُصحَّح في جدولها.",
     en: "Editing as a new version is available only for a confirmed import; an unconfirmed attempt is corrected in its own table.",
