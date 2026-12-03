@@ -23,15 +23,20 @@ import type { OcrWorker } from "@/lib/raster/ocrWorker";
 import { MeasureOverlay, MeasurePanel, drawingPointFromClient, type MeasureTool } from "@/components/MasterPlanMeasure";
 import type { DrawingCalibration, PlanPoint } from "@shared/masterPlanCalibration";
 import { ManualLinkPanel, useManualText, type LinkTool } from "@/components/MasterPlanManualLink";
-import { MasterPlanColourPanel, exportDrawingPng, useColourText } from "@/components/MasterPlanColourPanel";
+import { MasterPlanColourPanel, useColourText } from "@/components/MasterPlanColourPanel";
+import { DETAIL_RANK, blockFrames, labelRun, orientedBox, placeBlockNames, type OrientedBox } from "@/lib/drawingShape";
+import { PAPER, exportDrawingFile, type ExportKeyEntry, type ExportSpec } from "@/lib/drawingExport";
+import { formatNumber } from "@/components/ds/format";
 import { SITE_COLOUR, colourUnits, passesFilter, type SiteUnit, unitNumberOf } from "@/lib/masterPlanColouring";
 import { boundsOf, hatchIndexOf, pickVilla, type ListedVilla } from "@/lib/masterPlanSelection";
 import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from "@/components/MasterPlanVillaList";
 import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
-import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, type HintHandle } from "@/components/MasterPlanLinkBar";
+import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, useLinkBarText, type HintHandle } from "@/components/MasterPlanLinkBar";
 import { villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
 import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
+import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, type ProgressClass } from "@/lib/masterPlanSiteMap";
+import { PROPOSED_COLOUR, UNIT_STATUS_COLOUR } from "@/lib/dxf/dxfReview";
 import { MasterPlanShapeEditor, type Direction, type ShapeTool } from "@/components/MasterPlanShapeEditor";
 import { applyEdits, emptyHistory, moveNearestCorner, moveTo, nudgeStep, pushEdit, shapesNeedingReview, transformGroup, translate, undo as undoEdit } from "@/lib/dxf/shapeEdit";
 import { MANUAL_LAYER, addManualShape, markerSide, removeManualShape, shapeAt, squareAround, unlinkedUnits } from "@/lib/dxf/manualLinks";
@@ -91,6 +96,11 @@ const text = {
     selected: "المحدد",
     none: "لم يُحدَّد شكل بعد",
     map: "خريطة الرسم",
+    exportTitle: "مخطط الماستر بلان",
+    exportSubtitle: (date: string, mode: string, villas: number) => `${date} · التلوين: ${mode} · ${formatNumber(villas)} فيلا مربوطة`,
+    exportModeStatus: "حالة الوحدة في الخطة", exportModeProgress: "إنجاز الفيلا الكلي (موزون)",
+    exported: (width: number, height: number, labelled: number, total: number, names: number, blocks: number) => `صُدِّر المخطط كاملًا: ${formatNumber(width)}×${formatNumber(height)} بكسل، ${formatNumber(labelled)} من ${formatNumber(total)} فيلا برقمها، و${names} من ${blocks} بلوكًا باسمه.`,
+    exportFailed: "تعذّر التصدير على هذا الجهاز. جرّب مرة أخرى أو من جهاز آخر.",
     zoomIn: "تكبير",
     zoomOut: "تصغير",
     resetView: "ملاءمة الشاشة",
@@ -150,6 +160,11 @@ const text = {
     selected: "Selected",
     none: "No shape selected yet",
     map: "Drawing map",
+    exportTitle: "Master plan",
+    exportSubtitle: (date: string, mode: string, villas: number) => `${date} · Coloured by: ${mode} · ${formatNumber(villas)} linked villas`,
+    exportModeStatus: "Unit status in the plan", exportModeProgress: "The villa's overall progress (weighted)",
+    exported: (width: number, height: number, labelled: number, total: number, names: number, blocks: number) => `The whole plan was exported: ${formatNumber(width)}×${formatNumber(height)} px, ${formatNumber(labelled)} of ${formatNumber(total)} villas with their number, ${names} of ${blocks} blocks named.`,
+    exportFailed: "The export failed on this device. Try again, or from another device.",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     resetView: "Fit to screen",
@@ -209,6 +224,11 @@ const text = {
     selected: "منتخب شدہ",
     none: "ابھی کوئی شکل منتخب نہیں",
     map: "ڈرائنگ کا نقشہ",
+    exportTitle: "ماسٹر پلان کا نقشہ",
+    exportSubtitle: (date: string, mode: string, villas: number) => `${date} · رنگ: ${mode} · ${formatNumber(villas)} منسلک ولاز`,
+    exportModeStatus: "منصوبے میں یونٹ کی حالت", exportModeProgress: "ولا کی مجموعی پیش رفت (وزنی)",
+    exported: (width: number, height: number, labelled: number, total: number, names: number, blocks: number) => `پورا نقشہ برآمد ہوا: ${formatNumber(width)}×${formatNumber(height)} پکسل، ${formatNumber(total)} میں سے ${formatNumber(labelled)} ولاز نمبر کے ساتھ، ${blocks} میں سے ${names} بلاک نام کے ساتھ۔`,
+    exportFailed: "اس آلے پر برآمد ناکام ہوئی۔ دوبارہ کوشش کریں یا کسی اور آلے سے۔",
     zoomIn: "زوم بڑھائیں",
     zoomOut: "زوم کم کریں",
     resetView: "اسکرین کے مطابق",
@@ -419,7 +439,9 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     return () => observer.disconnect();
   }, [Boolean(geometry)]); // eslint-disable-line react-hooks/exhaustive-deps -- the node changes only when a drawing opens
   // Q-78 (2): each villa's box (width and height in drawing units), for the text its size on screen can hold
-  const boxOf = useMemo(() => new Map((shown?.polygons ?? []).map(polygon => { const xs = polygon.points.map(p => p.x); const ys = polygon.points.map(p => p.y); return [polygon.id, { width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }] as const; })), [shown]);
+  // Q-83 (3): each villa's oriented box on the picture (y flipped): its text is written along the villa and sized to the villa itself — the square around a
+  // turned villa (what was measured before) let a number run over its neighbours on an oblique plan
+  const boxOf = useMemo(() => new Map<string, OrientedBox>(geometry ? (shown?.polygons ?? []).map(polygon => [polygon.id, orientedBox(polygon.points.map(p => ({ x: p.x, y: geometry.flipY(p.y) })))] as const) : []), [shown, geometry]);
   const link = linkStatus(items, units);
   const nothingStarted = !activityCode && (unitSource === "pmc" ? progressMode && allNotStarted(confirmedCodes, progressOfCode) : nothingStartedYet(items, unitId => unitById.get(unitId)?.status ?? null));
   const gotoOptions = mappedVillas.map(item => { const number = unitNumberOf(item.unitCode!); const villa = villaByCode(item.unitCode!); return { value: item.polygonId, label: number !== null ? String(number) : item.unitCode!, code: item.unitCode!, description: [villa?.blockCode, villa?.modelCode].filter(Boolean).join(" · ") || undefined, keywords: item.unitCode! }; });
@@ -480,11 +502,92 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   // screen pixels a drawing unit takes now: the viewBox shown, fitted into the map's box («meet»: the tighter side decides); 1,000 px wide before it is measured
   const [, , viewWidth, viewHeight] = pan.svgProps.viewBox.split(" ").map(Number);
   const pxPerUnit = svgPx > 0 && viewWidth! > 0 ? Math.min(svgPx / viewWidth!, svgHeightPx > 0 && viewHeight! > 0 ? svgHeightPx / viewHeight! : Infinity) : geometry ? (1000 / geometry.width) * (pan.percent / 100) : 0;
-  const screenBox = (polygonId: string) => { const box = boxOf.get(polygonId) ?? { width: 0, height: 0 }; return { widthPx: box.width * pxPerUnit, heightPx: box.height * pxPerUnit }; };
   // the same scale at the fitted size, as the width the whole plan would take: what «zoom to where numbers show» measures from
   const fitPlanPx = geometry ? pxPerUnit * geometry.width / Math.max(pan.percent / 100, 1e-9) : 0;
-  const numbersShown = geometry ? mappedVillas.some(item => villaDetail({ ...screenBox(item.polygonId), code: item.unitCode!, number: unitNumberOf(item.unitCode!) }).level !== "colour") : true;
-  const zoomToNumbers = () => { if (geometry) pan.setPercent(zoomForReadableNumbers(mappedVillas.map(item => boxOf.get(item.polygonId) ?? { width: 0, height: 0 }), geometry.width, fitPlanPx, String(unitNumberOf(mappedVillas[0]?.unitCode ?? "") ?? "0000"))); };
+  // whether a villa shows its number at this zoom, along it or along its length (labelRun, as the drawing writes it)
+  const showsNumber = (polygonId: string, code: string) => { const box = boxOf.get(polygonId); return Boolean(box && labelRun(box, (width, height) => villaDetail({ widthPx: width * pxPerUnit, heightPx: height * pxPerUnit, code, number: unitNumberOf(code) }), level => DETAIL_RANK[level] ?? 0).detail.level !== "colour"); };
+  const numbersShown = geometry ? mappedVillas.some(item => showsNumber(item.polygonId, item.unitCode!)) : true;
+  // Q-83 (3): measured with the longest villa number (the first villa's «1» landed at a zoom where a 4-digit number did not fit: 5 numbers shown of 1,230),
+  // and with each villa's box laid the way its text can run (along its length when it is narrow, as labelRun writes it)
+  const zoomToNumbers = () => {
+    if (!geometry) return;
+    const longest = mappedVillas.reduce((best, item) => { const text = String(unitNumberOf(item.unitCode!) ?? item.unitCode!); return text.length > best.length ? text : best; }, "0");
+    pan.setPercent(zoomForReadableNumbers(mappedVillas.map(item => { const box = boxOf.get(item.polygonId); return box ? { width: Math.max(box.width, box.height), height: Math.min(box.width, box.height) } : { width: 0, height: 0 }; }), geometry.width, fitPlanPx, longest));
+  };
+  // Q-83 (3): the whole plan as a page for print — every villa as the map paints it, its number along it, the block frames and names, a header and the key
+  const linkText = useLinkBarText();
+  const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState<string | null>(null);
+  function exportSpec(): ExportSpec | null {
+    if (!geometry || !shown) return null;
+    const villasOut: ExportSpec["villas"] = [];
+    for (const polygon of shown.polygons) {
+      const entry = itemByPolygon.get(polygon.id);
+      if (!entry) continue;
+      const { item } = entry;
+      const { villa, progressLook_, look } = lookOf(item);
+      const confirmed = item.state === "confirmed" && Boolean(item.unitCode);
+      villasOut.push({ points: polygon.points.map(p => ({ x: p.x, y: geometry.flipY(p.y) })), fill: look.fill, fillOpacity: look.fillOpacity, stroke: look.stroke, dashed: Boolean(look.dash),
+        code: confirmed ? item.unitCode! : null, number: confirmed ? unitNumberOf(item.unitCode!) : null, percent: confirmed && villa ? villa.overallPercent ?? null : null,
+        ink: progressLook_ ? progressLook_.ink : PAPER.ink, block: confirmed ? villa?.blockCode ?? null : null });
+    }
+    const classFill: Record<ProgressClass, string> = { notStarted: PROGRESS_FILL[0]!, inProgress: PROGRESS_FILL[4]!, complete: PROGRESS_FILL[8]!, noData: NO_DATA_FILL };
+    const classLabel: Record<ProgressClass, string> = { notStarted: linkText.todo, inProgress: linkText.progress, complete: linkText.done, noData: linkText.noData };
+    const key: ExportKeyEntry[] = colouring
+      ? (Object.entries(colouring.counts) as Array<[keyof typeof SITE_COLOUR, number]>).filter(([, count]) => count > 0).map(([name, count]) => ({ colour: SITE_COLOUR[name], label: colourText.keys[name], count }))
+      : progressKey
+        ? PROGRESS_CLASSES.map(name => ({ colour: classFill[name], label: classLabel[name], count: progressKey[name] }))
+        : (["not_started", "in_progress", "completed", "blocked"] as const).map(status => ({ colour: UNIT_STATUS_COLOUR[status]!, label: { not_started: linkText.todo, in_progress: linkText.progress, completed: linkText.done, blocked: linkText.blocked }[status], count: mappedVillas.filter(item => (item.unitId ? unitById.get(item.unitId)?.status : null) === status).length }));
+    const proposedCount = items.filter(item => item.state === "proposed").length; const unlinkedCount = items.filter(item => item.state === "unlinked").length;
+    if (proposedCount) key.push({ colour: PROPOSED_COLOUR, label: linkText.proposed, count: proposedCount });
+    if (unlinkedCount) key.push({ colour: "none", label: linkText.unlinked, count: unlinkedCount, dashed: true });
+    const mode = activityCode ? `${activityCode} · ${colourSource === "qc" ? colourText.qc : colourText.site}` : progressMode ? t.exportModeProgress : t.exportModeStatus;
+    return { villas: villasOut, title: t.exportTitle, subtitle: t.exportSubtitle(new Date().toISOString().slice(0, 10), mode, mappedVillas.length), key, dir: language === "en" ? "ltr" : "rtl", background: background ? { href: background.href, width: background.width, height: background.height } : null };
+  }
+  async function runExport(format: "png" | "pdf") {
+    const spec = exportSpec();
+    if (!spec) return;
+    setExporting(true); setExportNote(null);
+    try {
+      const facts = await exportDrawingFile(format, spec, `master-plan-${activityCode ? `${activityCode}-${colourSource}` : progressMode ? "progress" : "status"}-${new Date().toISOString().slice(0, 10)}.${format}`);
+      setExportNote(t.exported(facts.width, facts.height, facts.labelled, spec.villas.filter(villa => villa.code).length, facts.names, blockFrameData?.frames.length ?? 0));
+    } catch {
+      setExportNote(t.exportFailed);
+    } finally {
+      setExporting(false);
+    }
+  }
+  // one villa's look on the drawing, shared by the map and the export
+  function lookOf(item: (typeof items)[number], isPicked = false, isSelected = false) {
+    const unit = item.unitId ? unitById.get(item.unitId) : undefined;
+    const villa = item.state === "confirmed" && item.unitCode ? villaByCode(item.unitCode) : undefined;
+    const progressLook_ = progressMode && item.state === "confirmed" && item.unitCode ? progressLook(villa) : null;
+    const look = shapeLook(item, unit?.status ?? null, { colourFill: colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : progressLook_ ? progressLook_.fill : undefined, dimmed: Boolean(item.unitCode) && !passesFilter(villa ?? null, blockFilter, modelFilter, phaseFilter), background: Boolean(background), picked: isPicked, selected: isSelected });
+    return { unit, villa, progressLook_, look };
+  }
+  // Q-83 (3): each block framed (the hull of its villas, a margin out) and named — inside the block while its villas show no numbers, else above or below it;
+  // a name that would cover another name or another block waits for a closer zoom
+  const blockFrameData = useMemo(() => {
+    if (!geometry) return null;
+    const members: Array<{ block: string | null; points: Array<{ x: number; y: number }>; polygonId: string }> = [];
+    for (const item of items) {
+      if (item.state !== "confirmed" || !item.unitCode) continue;
+      const polygon = polygonById.get(item.polygonId); const block = villaByCode(item.unitCode)?.blockCode ?? null;
+      if (polygon && block) members.push({ block, points: polygon.points.map(p => ({ x: p.x, y: geometry.flipY(p.y) })), polygonId: item.polygonId });
+    }
+    if (!members.length) return null;
+    const sides = members.map(member => { const box = boxOf.get(member.polygonId); return box ? Math.min(box.width, box.height) : 0; }).filter(side => side > 0).sort((a, b) => a - b);
+    const typical = sides[Math.floor(sides.length / 2)] ?? 1;
+    const sample = new Map<string, string>(); for (const member of members) if (!sample.has(member.block!)) sample.set(member.block!, member.polygonId);
+    return { frames: blockFrames(members, typical * 0.22), sample };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- villaByCode reads siteMap.data, which is in the list
+  }, [geometry, items, polygonById, boxOf, siteMap.data]);
+  const blockNames = useMemo(() => {
+    if (!blockFrameData || !(pxPerUnit > 0)) return [];
+    const shows = (block: string) => { const id = blockFrameData.sample.get(block); const code = id ? itemByPolygon.get(id)?.item.unitCode : null; return Boolean(id && code && showsNumber(id, code)); };
+    return placeBlockNames(blockFrameData.frames, { fontSize: 12 / pxPerUnit, insideFontSize: 18 / pxPerUnit, numbersShown: shows });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- showsNumber follows pxPerUnit and boxOf
+  }, [blockFrameData, pxPerUnit, itemByPolygon]);
   // Q-74 (5): a plan whose frame is mostly empty page is opened on its villas, once per drawing
   const fitted = React.useRef<unknown>(null);
   useEffect(() => {
@@ -808,7 +911,9 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                 counts={colouring?.counts ?? null}
                 byProgress={unitSource === "pmc"}
                 failed={Boolean(colourSource === "qc" ? qcMap.error : siteMap.error)}
-                onExportPng={() => { if (svgRef.current) void exportDrawingPng(svgRef.current, `master-plan-${activityCode ? `${activityCode}-${colourSource}` : "status"}-${new Date().toISOString().slice(0, 10)}.png`); }}
+                onExport={format => void runExport(format)}
+                exporting={exporting}
+                exportNote={exportNote}
               />
               {modelCodes.length > 0 && <label className="inline-flex min-h-11 items-center gap-2 text-sm">
                 <input type="checkbox" className="h-5 w-5" checked={showTypes} onChange={event => setShowTypes(event.target.checked)} />
@@ -828,15 +933,11 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                   const entry = itemByPolygon.get(polygon.id);
                   if (!entry) return null;
                   const { item, index } = entry;
-                  const unit = item.unitId ? unitById.get(item.unitId) : undefined;
                   const points = polygon.points.map(p => `${p.x},${geometry.flipY(p.y)}`).join(" ");
-                  const centre = polygon.points.reduce((acc, p) => ({ x: acc.x + p.x / polygon.points.length, y: acc.y + p.y / polygon.points.length }), { x: 0, y: 0 });
                   const isSelected = selectedId === polygon.id;
-                  const villa = item.state === "confirmed" && item.unitCode ? villaByCode(item.unitCode) : undefined;
                   const isPicked = picked.has(polygon.id);
+                  const { villa, progressLook_, look } = lookOf(item, isPicked, isSelected);
                   const hatch = showTypes && villa?.modelCode ? hatchOf.get(villa.modelCode) : undefined;
-                  const progressLook_ = progressMode && item.state === "confirmed" && item.unitCode ? progressLook(villa) : null;
-                  const look = shapeLook(item, unit?.status ?? null, { colourFill: colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : progressLook_ ? progressLook_.fill : undefined, dimmed: Boolean(item.unitCode) && !passesFilter(villa ?? null, blockFilter, modelFilter, phaseFilter), background: Boolean(background), picked: isPicked, selected: isSelected });
                   return (
                     <g key={polygon.id}>
                       <polygon
@@ -869,23 +970,34 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         const detail = villaByCode(item.unitCode);
                         // Q-78 (2): what this villa can hold at its size on screen — its colour only, its number, the number and progress, or also the step —
                         // every line at least 9 px and whole, centred in the villa, so no text overlaps a neighbour at any zoom
-                        const shown = villaDetail({ ...screenBox(polygon.id), code: item.unitCode, number: unitNumberOf(item.unitCode), percent: detail ? detail.overallPercent ?? null : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null });
+                        const box = boxOf.get(polygon.id);
+                        if (!box) return null;
+                        const run = labelRun(box, (width, height) => villaDetail({ widthPx: width * pxPerUnit, heightPx: height * pxPerUnit, code: item.unitCode!, number: unitNumberOf(item.unitCode!), percent: detail ? detail.overallPercent ?? null : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null }), level => DETAIL_RANK[level] ?? 0);
+                        const shown = run.detail;
                         if (shown.level === "colour") return null;
                         const unitsPerPx = pxPerUnit > 0 ? 1 / pxPerUnit : 1;
                         const size = shown.fontPx * unitsPerPx;
                         // on a dark green the number is white (each pair ≥ 4.5:1, the site map's inks)
                         const ink = progressLook_ ? progressLook_.ink : "var(--foreground)";
-                        const top = geometry.flipY(centre.y) - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;
+                        const top = box.cy - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;
+                        // Q-83 (3): written along the villa — its box's angle, or along its length when the villa is too narrow across (never upside down)
+                        const turn = run.angleDeg ? `rotate(${Math.round(run.angleDeg * 100) / 100} ${box.cx} ${box.cy})` : undefined;
                         // the map's text in the compact sans (Inter's figures, IBM Plex Sans Arabic's letters) in every language: the Urdu Nastaliq's tall lines would
                         // otherwise run into the line above inside a small villa (seen in the Q-78 screenshots)
-                        if (shown.level === "number") return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number">{shown.lines[0]}</text>;
-                        return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level}>
-                          {shown.lines.map((line, row) => <tspan key={row} x={centre.x} dy={row ? size * 1.2 : 0} fontWeight={row === 0 ? 700 : undefined} direction={line.endsWith("%") ? "ltr" : undefined}>{line}</tspan>)}
+                        if (shown.level === "number") return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number">{shown.lines[0]}</text>;
+                        return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level}>
+                          {shown.lines.map((line, row) => <tspan key={row} x={box.cx} dy={row ? size * 1.2 : 0} fontWeight={row === 0 ? 700 : undefined} direction={line.endsWith("%") ? "ltr" : undefined}>{line}</tspan>)}
                         </text>;
                       })() : null}
                     </g>
                   );
                 })}
+                {blockFrameData ? (
+                  <g data-block-frames={blockFrameData.frames.length} data-block-names={blockNames.length} pointerEvents="none" aria-hidden="true">
+                    {blockFrameData.frames.map(frame => <polygon key={frame.block} data-block-frame={frame.block} points={frame.frame.map(p => `${p.x},${p.y}`).join(" ")} fill="none" stroke="var(--foreground)" strokeOpacity={0.6} strokeWidth={1.25} vectorEffect="non-scaling-stroke" />)}
+                    {blockNames.map(name => <text key={name.block} data-block-name={name.block} data-name-where={name.where} x={name.x} y={name.y} fontSize={name.fontSize} fontWeight={700} fontFamily="var(--font-arabic)" textAnchor="middle" dominantBaseline="central" direction="ltr" fill="var(--foreground)" stroke="var(--background)" strokeWidth={name.fontSize * 0.28} paintOrder="stroke">{name.block}</text>)}
+                  </g>
+                ) : null}
                 {linkPicks.length > 0 ? <polyline data-testid="link-polygon" points={linkPicks.map(p => `${p.x},${geometry.flipY(p.y)}`).join(" ")} fill="none" stroke="currentColor" className="text-danger-soft-foreground" strokeWidth={Math.max(geometry.width, geometry.height) / 400} pointerEvents="none" /> : null}
                 <MeasureOverlay picks={picks} flipY={geometry.flipY} size={Math.max(geometry.width, geometry.height) / 150} />
               </svg>
