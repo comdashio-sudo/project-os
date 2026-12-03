@@ -86,6 +86,18 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("a member's permissions o
     expect((await callers.planner.accessSummary.mine({ tenantId })).permissions).toContain("project.rfi.manage");
   });
 
+  it("Q-80 (3): the read gives the screen what this manager may add (never more than they hold) and the member's change history on this project", async () => {
+    const byManager = await callers.manager.projects.team.permissions.get({ tenantId, projectId: A, membershipId: memberOf.planner });
+    expect(byManager.grantable).toContain("project.rfi.manage");
+    expect(byManager.grantable).not.toContain("project.team.invite");
+    expect(byManager.grantable).not.toContain("project.read");
+    // the lead holds only project.read and project.team.invite on A: nothing they may add
+    expect((await callers.lead.projects.team.permissions.get({ tenantId, projectId: A, membershipId: memberOf.planner })).grantable).toEqual([]);
+    expect(byManager.history.map(entry => entry.kind)).toEqual(["changed", "reset", "changed"]);
+    expect(byManager.history[0]!.granted).toEqual(["project.rfi.manage"]);
+    expect(byManager.history[2]!.revoked).toEqual(["project.field.manage"]);
+  });
+
   it("NEGATIVE: never wider than the manager — a lead cannot give what they lack; nobody gives company, invitation or staff codes; nothing is written", async () => {
     const [before] = await connection.query<{ n: number }[]>("SELECT COUNT(*) AS n FROM membership_permission_overrides WHERE tenantId = ?", [tenantId]);
     expect(await code(save("lead", A, ["project.field.manage"], []))).toBe("PROJECT_OS_PERMISSION_OVERRIDE_EXCEEDS_GRANTOR");
