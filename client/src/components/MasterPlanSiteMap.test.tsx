@@ -45,7 +45,9 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
   });
 
   it("the key: four classes with their counts adding to 1,230, the nine-step scale, and «1230 villas · overall progress X%»", () => {
-    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} initialModelColors={false} />);
+    // Q-83 (2): the board's weights read (each villa weighs 1), so the overall is said
+    const site = syntheticSite();
+    render(<MasterPlanSiteMapView villas={siteVillas({ ...site, plan: site.progress.map(row => ({ unitNumber: row.unitNumber, variancePercent: null, weight: 1 })) })} language="en" fallbackWidth={1280} initialModelColors={false} />);
     const counts = Array.from(document.querySelectorAll("[data-key-class]")).map(item => Number(item.querySelector("bdi")!.textContent));
     expect(counts).toHaveLength(4);
     expect(counts.reduce((sum, count) => sum + count, 0)).toBe(1230);

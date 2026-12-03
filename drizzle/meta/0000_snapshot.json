@@ -1,5 +1,5 @@
 {
-  "id": "d0aabb8d-498e-41e4-bc98-6bb064d90b18",
+  "id": "e3d651f2-7f8e-4f67-8d9f-bb12afd25193",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -34271,6 +34271,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "must_set_password": {
+          "name": "must_set_password",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "auth_user_id": {
+          "name": "auth_user_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

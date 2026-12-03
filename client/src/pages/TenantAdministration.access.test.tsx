@@ -43,7 +43,7 @@ vi.mock("@/lib/trpc", () => {
       updateRole: { useMutation: mutation },
       assignMembershipRole: { useMutation: mutation },
       revokeMembershipRole: { useMutation: mutation },
-      createInvitation: { useMutation: () => ({ mutate: state.invite, isPending: false, error: null, isSuccess: false }) },
+      createMemberWithPassword: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) }, resetMemberTemporaryPassword: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) }, createInvitation: { useMutation: () => ({ mutate: state.invite, isPending: false, error: null, isSuccess: false }) },
       transitionMembershipStatus: { useMutation: mutation },
     },
   } };
@@ -170,5 +170,19 @@ describe("D-75: the invitation's role is a design-system list", () => {
     expect(badges.length).toBeGreaterThan(0);
     // NEGATIVE: no permission badge keeps the no-wrap that forced the width
     for (const badge of badges) { expect(badge.className).toContain("whitespace-normal"); expect(badge.className).not.toMatch(/(^|\s)whitespace-nowrap(\s|$)/); }
+  });
+});
+
+// Q-79 regression (main CI red since 165605f): the account-with-password hooks sat after the loading/error early returns, so the first render
+// with data called more hooks than the loading render — React error #310 and the route's error screen. The page must survive loading → data.
+describe("TenantAdministration survives the loading → loaded transition (hooks order)", () => {
+  beforeEach(() => { state.permission = { data: summary(), error: null, isLoading: false }; });
+  afterEach(cleanup);
+  it("renders the loaded page after a loading render without «Rendered more hooks» (fails on the old code)", () => {
+    state.administration = { isLoading: true, error: null, data: undefined };
+    const view = render(page());
+    state.administration = { isLoading: false, error: null, data: administrationData };
+    expect(() => view.rerender(page())).not.toThrow();
+    expect(screen.getByRole("button", { name: "Create invitation link" })).toBeTruthy();
   });
 });

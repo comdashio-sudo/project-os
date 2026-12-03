@@ -22,12 +22,12 @@ const ON_PROJECT_STATUSES = ["invited", "active"] as const;
 const coversProject = (projectId: string) => or(eq(membershipRoles.scopeType, "company"), and(eq(membershipRoles.scopeType, "project"), eq(membershipRoles.scopeId, projectId)));
 
 async function team(db: Db, input: Scope, membershipIds?: string[]) {
-  const rows = await db.select({ membershipId: memberships.id, userId: memberships.userId, status: memberships.status, name: users.name, email: users.email, roleId: roles.id, roleCode: roles.code, roleName: roles.name, scopeType: membershipRoles.scopeType })
+  const rows = await db.select({ membershipId: memberships.id, userId: memberships.userId, status: memberships.status, name: users.name, email: users.email, mustSetPassword: users.mustSetPassword, lastSignedIn: users.lastSignedIn, roleId: roles.id, roleCode: roles.code, roleName: roles.name, scopeType: membershipRoles.scopeType })
     .from(memberships).innerJoin(users, eq(users.id, memberships.userId)).innerJoin(membershipRoles, eq(membershipRoles.membershipId, memberships.id)).innerJoin(roles, eq(roles.id, membershipRoles.roleId))
     .where(and(eq(memberships.tenantId, input.tenantId), inArray(memberships.status, [...ON_PROJECT_STATUSES]), coversProject(input.projectId), membershipIds ? inArray(memberships.id, membershipIds.length ? membershipIds : ["-"]) : undefined));
-  const byMember = new Map<string, { membershipId: string; userId: number; status: string; name: string | null; email: string | null; roles: Array<{ roleId: string; code: string; name: string; scope: "company" | "project" }> }>();
+  const byMember = new Map<string, { membershipId: string; userId: number; status: string; name: string | null; email: string | null; mustSetPassword: boolean; lastSignedIn: Date | null; roles: Array<{ roleId: string; code: string; name: string; scope: "company" | "project" }> }>();
   for (const row of rows) {
-    const member = byMember.get(row.membershipId) ?? { membershipId: row.membershipId, userId: row.userId, status: row.status, name: row.name, email: row.email, roles: [] };
+    const member = byMember.get(row.membershipId) ?? { membershipId: row.membershipId, userId: row.userId, status: row.status, name: row.name, email: row.email, mustSetPassword: row.mustSetPassword, lastSignedIn: row.lastSignedIn, roles: [] };
     member.roles.push({ roleId: row.roleId, code: row.roleCode, name: row.roleName, scope: row.scopeType === "company" ? "company" : "project" });
     byMember.set(row.membershipId, member);
   }
