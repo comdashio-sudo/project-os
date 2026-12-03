@@ -1,5 +1,5 @@
 {
-  "id": "bf3867c2-6c2d-41e7-9e25-83c7714919bc",
+  "id": "d0aabb8d-498e-41e4-bc98-6bb064d90b18",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -8327,6 +8327,152 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.field_report_corrections": {
+      "name": "field_report_corrections",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(36)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "report_id": {
+          "name": "report_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field": {
+          "name": "field",
+          "type": "varchar(24)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_value": {
+          "name": "from_value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_value": {
+          "name": "to_value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by_user_id": {
+          "name": "created_by_user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "field_report_corrections_report_idx": {
+          "name": "field_report_corrections_report_idx",
+          "columns": [
+            {
+              "expression": "report_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "field_report_corrections_tenant_id_companies_id_fk": {
+          "name": "field_report_corrections_tenant_id_companies_id_fk",
+          "tableFrom": "field_report_corrections",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "field_report_corrections_project_id_projects_id_fk": {
+          "name": "field_report_corrections_project_id_projects_id_fk",
+          "tableFrom": "field_report_corrections",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "field_report_corrections_created_by_user_id_users_id_fk": {
+          "name": "field_report_corrections_created_by_user_id_users_id_fk",
+          "tableFrom": "field_report_corrections",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "field_report_corrections_report_fk": {
+          "name": "field_report_corrections_report_fk",
+          "tableFrom": "field_report_corrections",
+          "tableTo": "field_reports",
+          "columnsFrom": [
+            "report_id",
+            "tenant_id",
+            "project_id"
+          ],
+          "columnsTo": [
+            "id",
+            "tenant_id",
+            "project_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "field_report_corrections_field_check": {
+          "name": "field_report_corrections_field_check",
+          "value": "\"field_report_corrections\".\"field\" IN ('workforceCount', 'shift', 'weather', 'summary')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.field_reports": {
       "name": "field_reports",
       "schema": "",
@@ -8522,7 +8668,17 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "field_reports_id_tenant_project_unique": {
+          "name": "field_reports_id_tenant_project_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "tenant_id",
+            "project_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
