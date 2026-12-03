@@ -20,6 +20,7 @@ import { analyzeMatrixImport, confirmMatrixImport, type MatrixPlan } from "./mat
 import { analyzeConsultantImport, confirmConsultantImport, type ConsultantPlan } from "./consultantImport";
 import { analyzeSiteLegacyImport, confirmSiteLegacyImport, type SiteLegacyPlan } from "./siteLegacyImport";
 import { analyzeP6Import, confirmP6Import, type P6Plan } from "./p6Import";
+import { parseXerFile, readP6 } from "./domain/smartImport/p6Xer";
 import { startP6ImportJob } from "./importJobs";
 import { analyzeScheduleUpdate, confirmScheduleUpdate, type ScheduleUpdatePlan } from "./p6Update";
 import { readTableWithAi, smartReadingQuote } from "./smartReading";
@@ -149,6 +150,32 @@ export const P6_BACKGROUND_MIN_BYTES = 2 * 1024 * 1024;
 export type SmartConfirmation = { importId: string; status: string; module: string; rowsSent: number; rowsExcluded: number; excluded: Array<{ rowNumber: number; reason: string }>; notes: string[]; profileId: string | null; matrixChanges?: MatrixPlan["changes"]; consultantPlan?: ConsultantPlan; siteLegacyPlan?: SiteLegacyPlan; p6Counts?: P6Plan["counts"]; scheduleUpdate?: Pick<ScheduleUpdatePlan, "updated" | "started" | "finished" | "moved" | "unknown" | "unchanged"> };
 
 /** Step 3: the person approved. The rows go to the existing importer in its own template; the original file is kept and linked to the import. */
+/** Q-66 (I68): how many activities the P6 card's review table shows at once (a file of 16,000 activities is never sent whole). */
+export const P6_GRID_PAGE_SIZE = 200;
+
+/**
+ * Q-66 (I68, the limit left by #632): the review table of a Primavera file uploaded from the P6 card, BEFORE it is confirmed — that path has no import
+ * attempt yet, so the attempts' grid cannot read it. The stored upload is read again by the P6 importer's own reader (the same reading the confirmation
+ * writes), one page of activities at a time, with a search by code, name or WBS. Reads only, behind the same gate as the analysis (the schedule import's
+ * permission) and the same key check (an upload of this company and project only).
+ */
+export async function p6ImportGrid(input: Identity & { uploadKey: string; search?: string; offset?: number }) {
+  await authorizeNewImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: "schedule" });
+  const model = readP6(parseXerFile(await takeSmartUpload(input)));
+  const wbsCode = new Map(model.wbs.map(node => [node.externalId, node.code]));
+  const day = (value: string | null) => (value ? value.slice(0, 10) : "");
+  const all = model.activities.map((activity, index) => ({
+    row: index + 1, code: activity.code, name: activity.name, wbsCode: wbsCode.get(activity.wbsExternalId) ?? "", plannedStart: day(activity.plannedStart), plannedFinish: day(activity.plannedFinish),
+    percentComplete: activity.percentComplete, status: activity.statusCode,
+    // a date the schedule does not carry is said on the row (it is written as the schedule has it, never invented)
+    missingDates: !activity.plannedStart || !activity.plannedFinish,
+  }));
+  const query = input.search?.trim().toLowerCase();
+  const shown = query ? all.filter(row => row.code.toLowerCase().includes(query) || row.name.toLowerCase().includes(query) || row.wbsCode.toLowerCase().includes(query)) : all;
+  const offset = Math.max(0, input.offset ?? 0);
+  return { total: all.length, wbs: model.wbs.length, missingDates: all.filter(row => row.missingDates).length, shownTotal: shown.length, offset, pageSize: P6_GRID_PAGE_SIZE, rows: shown.slice(offset, offset + P6_GRID_PAGE_SIZE), issues: model.issues };
+}
+
 export async function confirmSmartImport(input: Identity & { uploadKey: string; fileName: string; kind: KindCode; sheet?: string; forced: Record<number, string | null>; approvedHash?: string; profileName?: string; profileId?: string | null; duplicateMode?: "create_only" | "update_existing" | "upsert" | "skip_duplicates" | "fail_on_duplicate" }): Promise<SmartConfirmation> {
   const db = await database();
   const bytes = await takeSmartUpload(input);
