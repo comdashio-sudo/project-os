@@ -14,6 +14,13 @@ import { authorize as authorizePmc } from "./pmcService";
 import { calibrationProblem, parseBackground, parseCalibration, type DrawingBackground, type DrawingCalibration } from "../shared/masterPlanCalibration";
 
 type Scope = { userId: number; tenantId: string; projectId: string };
+/** A stored outline's points as the same JSON a save would write, so an unchanged outline compares equal whatever the column handed back. */
+function normalisedPoints(stored: unknown): string {
+  try {
+    const parsed = typeof stored === "string" ? JSON.parse(stored) : stored;
+    return Array.isArray(parsed) ? JSON.stringify(parsed.map((point: { x: number; y: number }) => ({ x: point.x, y: point.y }))) : "";
+  } catch { return ""; }
+}
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type Permission = "project.read" | "project.write";
 
@@ -174,7 +181,7 @@ export async function saveMasterPlanDrawingLayout(input: Scope & { masterPlanVer
   if (layoutProblem(input.polygons)) throw refuse("BAD_REQUEST", "PROJECT_OS_MASTER_PLAN_DRAWING_LAYOUT_INVALID");
   const givenIds = input.polygons.flatMap(polygon => (polygon.id === undefined ? [] : [polygon.id]));
   if (new Set(givenIds).size !== givenIds.length) throw refuse("BAD_REQUEST", "PROJECT_OS_MASTER_PLAN_DRAWING_LAYOUT_INVALID");
-  const existing = await db.select({ id: masterPlanDrawingPolygons.id }).from(masterPlanDrawingPolygons).where(and(eq(masterPlanDrawingPolygons.drawingId, drawingId), eq(masterPlanDrawingPolygons.tenantId, input.tenantId), eq(masterPlanDrawingPolygons.projectId, input.projectId)));
+  const existing = await db.select({ id: masterPlanDrawingPolygons.id, ref: masterPlanDrawingPolygons.ref, points: masterPlanDrawingPolygons.points }).from(masterPlanDrawingPolygons).where(and(eq(masterPlanDrawingPolygons.drawingId, drawingId), eq(masterPlanDrawingPolygons.tenantId, input.tenantId), eq(masterPlanDrawingPolygons.projectId, input.projectId)));
   const existingIds = new Set(existing.map(row => row.id));
   for (const polygon of input.polygons) if (polygon.id !== undefined && !existingIds.has(polygon.id)) throw refuse("NOT_FOUND", "PROJECT_OS_MASTER_PLAN_DRAWING_POLYGON_NOT_FOUND");
   const keptIds = new Set(givenIds);
@@ -184,6 +191,9 @@ export async function saveMasterPlanDrawingLayout(input: Scope & { masterPlanVer
     if (linked) throw refuse("CONFLICT", "PROJECT_OS_MASTER_PLAN_DRAWING_POLYGON_LINKED");
   }
   const added = input.polygons.filter(polygon => polygon.id === undefined).length;
+  // Q-83 (1): which kept outlines moved (a corner, the whole outline, or a block shifted or scaled by hand), named in the save's audit row (the first 50)
+  const pointsBefore = new Map(existing.map(row => [row.id, normalisedPoints(row.points)]));
+  const movedRefs = input.polygons.filter(polygon => polygon.id !== undefined && pointsBefore.get(polygon.id) !== JSON.stringify(polygon.points.map(point => ({ x: point.x, y: point.y })))).map(polygon => polygon.ref);
   const updated = input.polygons.length - added;
   try {
     await db.transaction(async tx => {
@@ -198,7 +208,7 @@ export async function saveMasterPlanDrawingLayout(input: Scope & { masterPlanVer
         if (polygon.id !== undefined) continue;
         await tx.insert(masterPlanDrawingPolygons).values({ id: randomUUID(), tenantId: input.tenantId, projectId: input.projectId, drawingId, ref: polygon.ref, label: polygon.label, points: JSON.stringify(polygon.points) });
       }
-      await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "master_plans.drawing_layout_saved", entityType: "master_plan_drawing", entityId: drawingId, metadata: JSON.stringify({ projectId: input.projectId, masterPlanVersionId: input.masterPlanVersionId, polygonCount: input.polygons.length, added, updated, removed: removedIds.length }) });
+      await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "master_plans.drawing_layout_saved", entityType: "master_plan_drawing", entityId: drawingId, metadata: JSON.stringify({ projectId: input.projectId, masterPlanVersionId: input.masterPlanVersionId, polygonCount: input.polygons.length, added, updated, removed: removedIds.length, moved: movedRefs.length, movedRefs: movedRefs.slice(0, 50) }) });
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw refuse("BAD_REQUEST", "PROJECT_OS_MASTER_PLAN_DRAWING_LAYOUT_INVALID");
