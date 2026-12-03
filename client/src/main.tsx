@@ -8,6 +8,7 @@ import { OfflineCopyNotice } from "@/components/OfflineCopyNotice";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { installCachedReads } from "@/lib/cachedReads";
 import { installReleaseNotice } from "@/lib/chunkReload";
+import { installWebVitals } from "@/lib/webVitals";
 import { ReleaseNotice } from "@/components/ReleaseNotice";
 import { createAppQueryClient } from "@/lib/queryDefaults";
 import { timedFetch } from "@/lib/requestTimeout";
@@ -21,6 +22,8 @@ const queryClient = createAppQueryClient();
 const cachedReads = installCachedReads(queryClient);
 // Q-56 (7) / Q-84: a page opened before a new release says so and waits for the person; it never reloads by itself
 installReleaseNotice();
+// Q-73 (6): LCP, INP and CLS of each page view, sent once when the page is hidden (no personal data; the library loads after start-up)
+void installWebVitals();
 
 const trpcClient = trpc.createClient({
   links: [
