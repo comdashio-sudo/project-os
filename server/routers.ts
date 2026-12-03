@@ -119,6 +119,8 @@ import { getPmcProgressLog } from "./pmcProgressLog";
 import { LOG_SOURCES } from "./domain/progressLog";
 import { COMPLETION_STATUSES, getPmcCompletionReport } from "./pmcCompletionReport";
 import { listScopeEngineerCandidates, setPmcScopeEngineer } from "./pmcScopeEngineers";
+import { createCustomField, deleteCustomField, listCustomFields } from "./customFields";
+import { CUSTOM_FIELD_TYPES } from "@shared/customFields";
 import { getPmcActivitySummary } from "./pmcActivitySummary";
 import { quickSearch } from "./quickSearch";
 import { listPmcProgressHistory, listProgressActivities, listProgressMapShapes, listProgressPicker, PROGRESS_STATUSES, updatePmcProgress } from "./pmcProgressUpdate";
@@ -426,6 +428,12 @@ export const appRouter = router({
   controlLinks: router({
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getControlRecordLinksForTenant({ userId: ctx.user.id, ...input })),
     create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), sourceType: z.enum(["risk", "issue", "action", "decision"]), sourceId: z.string().uuid(), targetType: z.enum(["risk", "issue", "action", "decision", "rfi", "ncr"]), targetId: z.string().uuid() })).mutation(({ ctx, input }) => createControlRecordLinkForTenant({ userId: ctx.user.id, ...input })),
+  }),
+  // Q-81 (4): custom columns of a project's activities — read with project.read; added and deleted with the schedule import's permission, each audited
+  customFields: router({
+    list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entity: z.enum(["activity"]) })).query(({ ctx, input }) => listCustomFields({ userId: ctx.user.id, ...input })),
+    create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entity: z.enum(["activity"]), label: z.string().trim().min(1).max(80), dataType: z.enum(CUSTOM_FIELD_TYPES) })).mutation(({ ctx, input }) => createCustomField({ userId: ctx.user.id, ...input })),
+    delete: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fieldId: z.string().uuid() })).mutation(({ ctx, input }) => deleteCustomField({ userId: ctx.user.id, ...input })),
   }),
   dataImports: router({
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid().optional() })).query(({ ctx, input }) => getDataImportsForTenant({ userId: ctx.user.id, ...input })),

@@ -3134,6 +3134,48 @@ export const pmcScopeEngineers = pgTable(
   ],
 );
 
+// Q-81 (4): a column a company adds to its activities (later its units) — a name and a type (text, number, date) — shown in the export and read by the
+// next import, beside the template's own columns (which it never replaces). Unique by label per project and entity.
+export const customFields = pgTable(
+  "custom_fields",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    entity: varchar("entity", { length: 16 }).notNull(),
+    label: varchar("label", { length: 80 }).notNull(),
+    dataType: varchar("data_type", { length: 8 }).notNull(),
+    createdByUserId: integer("created_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("custom_fields_project_entity_label_unique").on(table.projectId, table.entity, table.label),
+    index("custom_fields_tenant_project_idx").on(table.tenantId, table.projectId),
+    check("custom_fields_entity_check", sql`${table.entity} IN ('activity', 'unit')`),
+    check("custom_fields_type_check", sql`${table.dataType} IN ('text', 'number', 'date')`),
+  ],
+);
+
+// Q-81 (4): one value of a custom column for one row (an activity's id), stored as written after its type is checked.
+export const customFieldValues = pgTable(
+  "custom_field_values",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    fieldId: varchar("field_id", { length: 36 }).notNull().references(() => customFields.id),
+    entityId: varchar("entity_id", { length: 36 }).notNull(),
+    value: varchar("value", { length: 2000 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("custom_field_values_field_entity_unique").on(table.fieldId, table.entityId),
+    index("custom_field_values_tenant_project_idx").on(table.tenantId, table.projectId),
+  ],
+);
+
 export const consultantSubmittalsTypeEnum = pgEnum("consultant_submittals_type", ["shop_drawing", "material_approval", "method_statement", "sample"]);
 export const consultantSubmittalsStatusEnum = pgEnum("consultant_submittals_status", ["draft", "sent", "replied", "closed"]);
 // What the contractor sends the consultant for approval: execution drawings, a material, a method statement, a sample. A resubmission is a new row with the next revision.
