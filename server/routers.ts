@@ -74,7 +74,7 @@ import { getPmcProjectSummaryForTenant } from "./db";
 import { createMemberWithPassword, resetMemberTemporaryPassword } from "./db";
 import { adminUserProvider } from "./_core/auth/supabaseAdmin";
 import { getPmcImportStatus } from "./pmcImportStatus";
-import { analyzeSmartUpload, confirmSmartImport, createSmartUpload, getImportSourceLink, listImportProfiles } from "./smartImport";
+import { analyzeSmartUpload, confirmSmartImport, createSmartUpload, getImportSourceLink, listImportProfiles, p6ImportGrid } from "./smartImport";
 import { closeWorkPermit, getSafetyRegister, issueWorkPermit, recordSafetyIncident, updateSafetyIncident } from "./safety";
 import { closeProjectRisk, convertRiskToIssue, listProjectRisks, projectRiskHistory, updateProjectRisk } from "./projectRisks";
 // Q-27 (P-115): what a risk update may change. Text fields take null to clear; scores are 1–5; the review date is a calendar day; "closed" goes through closeRisk.
@@ -511,6 +511,8 @@ export const appRouter = router({
     createUpload: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileName: z.string().trim().min(1).max(255) })).mutation(({ ctx, input }) => createSmartUpload({ userId: ctx.user.id, ...input })),
     analyze: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255), sheet: z.string().max(160).optional(), kind: smartKindSchema.optional(), forced: smartForcedSchema.optional(), useAi: z.boolean().optional() })).mutation(({ ctx, input }) => analyzeSmartUpload({ userId: ctx.user.id, ...input })),
     confirm: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255), kind: smartKindSchema, sheet: z.string().max(160).optional(), forced: smartForcedSchema, approvedHash: z.string().regex(/^[0-9a-f]{64}$/).optional(), profileName: z.string().trim().min(1).max(160).optional(), profileId: z.string().uuid().nullable().optional(), duplicateMode: importDuplicateModeSchema.optional() })).mutation(({ ctx, input }) => confirmSmartImport({ userId: ctx.user.id, ...input })),
+    // Q-66 (I68): the review table of a P6 file from the P6 card, before it is confirmed (reads the upload again; writes nothing)
+    p6Grid: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), search: z.string().max(200).optional(), offset: z.number().int().min(0).max(1_000_000).optional() })).query(({ ctx, input }) => p6ImportGrid({ userId: ctx.user.id, ...input })),
     profiles: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listImportProfiles({ userId: ctx.user.id, ...input })),
     source: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entityId: z.string().uuid().optional(), importId: z.string().uuid().optional() }).refine(value => Boolean(value.entityId || value.importId), { message: "PROJECT_OS_IMPORT_NOT_FOUND" })).query(({ ctx, input }) => getImportSourceLink({ userId: ctx.user.id, ...input })),
   }),
