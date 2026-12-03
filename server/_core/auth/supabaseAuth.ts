@@ -17,6 +17,8 @@ export interface CodeProvider {
   signInWithPassword(email: string, password: string): Promise<{ email: string }>;
   /** D-82: "set a password" and "forgot my password" are one path: a mailed code proves the address, then the new password is stored at GoTrue. No reset link. */
   setPasswordWithCode(email: string, code: string, password: string): Promise<{ email: string }>;
+  /** Q-79: replaces a password the person already holds (the temporary one a manager issued) with their own; no mailed code involved. CREDENTIALS_INVALID when the current one is wrong. */
+  changePassword(email: string, currentPassword: string, newPassword: string): Promise<{ email: string }>;
 }
 
 type GoTrueBody = { error_code?: string; msg?: string; access_token?: string; user?: { email?: string; email_confirmed_at?: string | null } };
@@ -84,6 +86,19 @@ export function createSupabaseCodeProvider(config: SupabaseAuthConfig): CodeProv
         if (status === 422 && body.error_code === "weak_password") throw new EmailCodeError("PASSWORD_WEAK");
         if ((status < 200 || status >= 300) && body.error_code !== "same_password") throw new EmailCodeError("MAIL_UNAVAILABLE");
       } finally { await logout(accessToken); }
+      return { email };
+    },
+
+    async changePassword(email, currentPassword, newPassword) {
+      const { status, body } = await call("/token?grant_type=password", { email, password: currentPassword });
+      if (status >= 500) throw new EmailCodeError("MAIL_UNAVAILABLE");
+      if (status === 429) throw new EmailCodeError("RATE_LIMITED");
+      if (status !== 200 || !body.access_token || !body.user?.email_confirmed_at || body.user.email?.trim().toLowerCase() !== email) throw new EmailCodeError("CREDENTIALS_INVALID");
+      try {
+        const updated = await call("/user", { password: newPassword }, { Authorization: `Bearer ${body.access_token}` }, "PUT");
+        if (updated.status === 422 && updated.body.error_code === "weak_password") throw new EmailCodeError("PASSWORD_WEAK");
+        if (updated.status < 200 || updated.status >= 300) throw new EmailCodeError("MAIL_UNAVAILABLE");
+      } finally { await logout(body.access_token); }
       return { email };
     },
   };

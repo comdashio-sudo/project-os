@@ -1,0 +1,59 @@
+{
+ "noDataVilla": 7,
+ "underWay": 144,
+ "lastModel": "D",
+ "boardActual": 45.0639,
+ "plainMean": 52.5,
+ "results": [
+  {
+   "lang": "ar",
+   "width": 390,
+   "siteMapTotalFirst": "1230 فيلا · الإنجاز الكلي ⁦52.5%⁩",
+   "siteMapTotal": "1230 فيلا · الإنجاز الكلي ⁦52.5%⁩",
+   "totalSettledMs": 90107,
+   "boardActual": 45.0639,
+   "shapeKey": "true",
+   "keyCounts": [
+    "not_started=",
+    "in_progress=",
+    "completed=",
+    "blocked=",
+    "proposed=",
+    "unlinked="
+   ],
+   "fills": {
+    "var(--status-todo)": 1230
+   },
+   "nothingStarted": 1,
+   "noDataLabel": "7",
+   "underWayLabel": "144",
+   "hScroll": false,
+   "errors": []
+  },
+  {
+   "lang": "ar",
+   "width": 1280,
+   "siteMapTotalFirst": "1230 فيلا · الإنجاز الكلي ⁦52.5%⁩",
+   "siteMapTotal": "1230 فيلا · الإنجاز الكلي ⁦52.5%⁩",
+   "totalSettledMs": 90181,
+   "boardActual": 45.0639,
+   "shapeKey": "true",
+   "keyCounts": [
+    "not_started=",
+    "in_progress=",
+    "completed=",
+    "blocked=",
+    "proposed=",
+    "unlinked="
+   ],
+   "fills": {
+    "var(--status-todo)": 1230
+   },
+   "nothingStarted": 1,
+   "noDataLabel": "7",
+   "underWayLabel": "144",
+   "hScroll": false,
+   "errors": []
+  }
+ ]
+}
