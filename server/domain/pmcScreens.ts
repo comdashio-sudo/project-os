@@ -267,17 +267,39 @@ export const freshnessOf = (ds: PmcDataset) => ds.sources.map(s => ({ source: s.
 // ---------------------------------------------------------------- screen 3 (site plan) and the unit card
 
 /** A unit's progress, or null with the reason when its model's weights do not total 100. */
+// Q-83 (4): each villa's statuses and each model's activities, indexed once per dataset. Scanning every cell of the project once per villa
+// (and three times per villa on the site map) made pmc.siteMap take ~17 s for 1,230 villas × ~30 activities; the dataset is not changed after it is loaded
+// (withActivityNames returns a new one), so the index is kept beside it.
+type DatasetIndex = { statusByUnit: Map<string, Map<string, Status>>; definitionsByModel: Map<string, PmcDefinition[]>; orderedByModel: Map<string, PmcDefinition[]> };
+const datasetIndexes = new WeakMap<PmcDataset, DatasetIndex>();
+const numericOrder = new Intl.Collator(undefined, { numeric: true });
+function indexOf(ds: PmcDataset): DatasetIndex {
+  const known = datasetIndexes.get(ds);
+  if (known) return known;
+  const statusByUnit = new Map<string, Map<string, Status>>();
+  for (const cell of ds.cells) { let own = statusByUnit.get(cell.unitId); if (!own) statusByUnit.set(cell.unitId, (own = new Map())); own.set(cell.definitionId, cell.status); }
+  const definitionsByModel = new Map<string, PmcDefinition[]>();
+  for (const definition of ds.definitions) { const list = definitionsByModel.get(definition.modelCode); if (list) list.push(definition); else definitionsByModel.set(definition.modelCode, [definition]); }
+  const orderedByModel = new Map<string, PmcDefinition[]>();
+  definitionsByModel.forEach((list, model) => orderedByModel.set(model, list.slice().sort((a, b) => numericOrder.compare(a.groupName, b.groupName) || numericOrder.compare(a.code, b.code))));
+  const index = { statusByUnit, definitionsByModel, orderedByModel };
+  datasetIndexes.set(ds, index);
+  return index;
+}
+const NO_STATUSES = new Map<string, Status>();
+
 export function unitProgressOf(ds: PmcDataset, unit: PmcUnit) {
-  const definitions = ds.definitions.filter(d => d.modelCode === unit.modelCode);
-  const statusOf = new Map(ds.cells.filter(c => c.unitId === unit.id).map(c => [c.definitionId, c.status]));
+  const index = indexOf(ds);
+  const definitions = index.definitionsByModel.get(unit.modelCode) ?? [];
+  const statusOf = index.statusByUnit.get(unit.id) ?? NO_STATUSES;
   try { return calculateUnitProgress({ statusFactors: ds.factors, activities: definitions.map(d => ({ weightPercent: d.weightPercent, status: statusOf.get(d.id) ?? "NOT_STARTED" })) }); } catch { return null; }
 }
 
 /** Q-20: the villa's current activity: the first of its model's activities, in the same order as its card (group, then code), that is not complete. */
 export function currentActivityOf(ds: PmcDataset, unit: PmcUnit): { code: string; name: string } | null {
-  const statusOf = new Map(ds.cells.filter(c => c.unitId === unit.id).map(c => [c.definitionId, c.status]));
-  const ordered = ds.definitions.filter(d => d.modelCode === unit.modelCode).sort((a, b) => a.groupName.localeCompare(b.groupName, undefined, { numeric: true }) || a.code.localeCompare(b.code, undefined, { numeric: true }));
-  const current = ordered.find(d => (statusOf.get(d.id) ?? "NOT_STARTED") !== "COMPLETE");
+  const index = indexOf(ds);
+  const statusOf = index.statusByUnit.get(unit.id) ?? NO_STATUSES;
+  const current = (index.orderedByModel.get(unit.modelCode) ?? []).find(d => (statusOf.get(d.id) ?? "NOT_STARTED") !== "COMPLETE");
   return current ? { code: current.code, name: current.name } : null;
 }
 
@@ -287,10 +309,11 @@ export function siteMap(ds: PmcDataset, activityCode?: string) {
   const cellOf = new Map(ds.cells.map(c => [`${c.unitId}:${c.definitionId}`, c]));
   return ds.units.slice().sort((a, b) => a.number - b.number).map(unit => {
     const definition = activityCode ? definitionOf.get(unit.modelCode + "\u0000" + activityCode) : undefined;
+    const overallPercent = unitProgressOf(ds, unit);
     const cell = definition ? cellOf.get(`${unit.id}:${definition.id}`) : undefined;
-    return { unitNumber: unit.number, modelCode: unit.modelCode, zoneCode: unit.zoneCode, blockCode: unit.blockCode, phase: unit.phase ?? null, geometry: unit.geometry ?? null, status: activityCode ? (definition ? (cell?.status ?? ("NOT_STARTED" as Status)) : null) : null, progressPercent: activityCode ? null : unitProgressOf(ds, unit),
+    return { unitNumber: unit.number, modelCode: unit.modelCode, zoneCode: unit.zoneCode, blockCode: unit.blockCode, phase: unit.phase ?? null, geometry: unit.geometry ?? null, status: activityCode ? (definition ? (cell?.status ?? ("NOT_STARTED" as Status)) : null) : null, progressPercent: activityCode ? null : overallPercent,
       // Q-20: what the plan shows inside a villa when zoomed in: its weighted progress, and the first activity of its model (in order) not yet complete.
-      overallPercent: unitProgressOf(ds, unit), currentActivity: currentActivityOf(ds, unit) };
+      overallPercent, currentActivity: currentActivityOf(ds, unit) };
   });
 }
 

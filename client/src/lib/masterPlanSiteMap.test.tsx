@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { syntheticSite } from "./masterPlanSiteMap.fixture";
 import { LATE_MARGIN, isLate, MIN_NUMBER_PX, NO_DATA_FILL, PROGRESS_FILL, blockFrames, numberFits, progressClass, progressStep, siteBounds, siteTotals, siteVillas } from "./masterPlanSiteMap";
 
@@ -119,5 +119,34 @@ describe("Q-76 batch 3: late — a villa behind its own plan today", () => {
     expect(isLate(one(-1.01, 40))).toBe(true);
     expect(siteTotals(siteVillas(site)).late).toBeUndefined(); // the plan not read yet: nothing is said
     expect(siteTotals(siteVillas({ ...site, plan: [] })).late).toBeNull(); // read, and no villa has a plan: «no baseline»
+  });
+});
+
+describe("Q-83 (4) 1,230 villas are put in number order without a fresh locale comparison per pair", () => {
+  const many = (count: number) => {
+    const order = Array.from({ length: count }, (_, i) => (i * 7919) % count); // a scrambled order
+    return {
+      polygons: order.map(i => ({ id: `p${i}`, points: [{ x: i, y: 0 }, { x: i + 1, y: 0 }, { x: i + 1, y: 1 }, { x: i, y: 1 }] })),
+      links: order.map(i => ({ polygonId: `p${i}`, unitId: `u${i}` })),
+      units: order.map(i => ({ id: `u${i}`, code: String(i + 1), blockCode: "1", modelCode: null })),
+      progress: [],
+    };
+  };
+
+  it("sorts 1,230 villas 1, 2, … 10, … 1230 without calling String.localeCompare (the old sort called it ~11,000 times, each building a new collator)", () => {
+    const spy = vi.spyOn(String.prototype, "localeCompare");
+    try {
+      const villas = siteVillas(many(1230));
+      expect(spy).not.toHaveBeenCalled();
+      expect(villas.map(villa => villa.number)).toEqual(Array.from({ length: 1230 }, (_, i) => String(i + 1)));
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("numbers that are not plain digits keep the numeric order (A-2 before A-10)", () => {
+    const site = many(2);
+    site.units = [{ id: "u0", code: "A-10", blockCode: "1", modelCode: null }, { id: "u1", code: "A-2", blockCode: "1", modelCode: null }];
+    expect(siteVillas(site).map(villa => villa.number)).toEqual(["A-2", "A-10"]);
   });
 });
