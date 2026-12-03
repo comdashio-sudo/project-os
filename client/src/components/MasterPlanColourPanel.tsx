@@ -8,19 +8,19 @@ import { QC_KEYS, SITE_COLOUR, SITE_KEYS, type ColourKey } from "@/lib/masterPla
 
 const text = {
   ar: {
-    colourBy: "التلوين حسب", planStatus: "حالة الوحدة في الخطة", block: "البلوك", model: "النموذج", phase: "المرحلة", all: "الكل", exportPng: "تصدير PNG", card: "بطاقة الفيلا",
+    colourBy: "التلوين حسب", planStatus: "حالة الوحدة في الخطة", villaProgress: "إنجاز الفيلا الكلي", block: "البلوك", model: "النموذج", phase: "المرحلة", all: "الكل", exportPng: "تصدير PNG", card: "بطاقة الفيلا",
     rule: "تُطابَق الوحدة مع الفيلا برقمها في الرمز (\u2066V-04\u2069 ← الفيلا 4).", noSource: "تعذّر تحميل حالات الموقع؛ التلوين بحالة الوحدة في الخطة.",
     source: "المصدر", site: "الموقع", qc: "استلام QC",
     keys: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل", RECEIVED: "مستلم", NOT_RECEIVED: "غير مستلم", NOT_IN_MODEL: "ليس في نموذج الفيلا", NOT_MATCHED: "بلا فيلا مطابقة" },
   },
   en: {
-    colourBy: "Colour by", planStatus: "Unit status in the plan", block: "Block", model: "Model", phase: "Phase", all: "All", exportPng: "Export PNG", card: "Villa card",
+    colourBy: "Colour by", planStatus: "Unit status in the plan", villaProgress: "The villa's overall progress", block: "Block", model: "Model", phase: "Phase", all: "All", exportPng: "Export PNG", card: "Villa card",
     rule: "A unit is matched to a villa by the number in its code (V-04 → villa 4).", noSource: "Site statuses could not be loaded; colouring by the plan's unit status.",
     source: "Source", site: "Site", qc: "QC receipt",
     keys: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete", RECEIVED: "Received", NOT_RECEIVED: "Not received", NOT_IN_MODEL: "Not in the villa's model", NOT_MATCHED: "No matching villa" },
   },
   ur: {
-    colourBy: "رنگ بلحاظ", planStatus: "منصوبے میں یونٹ کی حالت", block: "بلاک", model: "ماڈل", phase: "مرحلہ", all: "سب", exportPng: "PNG برآمد کریں", card: "ولا کارڈ",
+    colourBy: "رنگ بلحاظ", planStatus: "منصوبے میں یونٹ کی حالت", villaProgress: "ولا کی مجموعی پیش رفت", block: "بلاک", model: "ماڈل", phase: "مرحلہ", all: "سب", exportPng: "PNG برآمد کریں", card: "ولا کارڈ",
     rule: "یونٹ کو اس کے کوڈ کے نمبر سے ولا سے ملایا جاتا ہے (\u2066V-04\u2069 ← ولا 4)۔", noSource: "سائٹ کی حالتیں لوڈ نہیں ہو سکیں؛ منصوبے کی یونٹ حالت سے رنگ۔",
     source: "ماخذ", site: "سائٹ", qc: "QC وصولی",
     keys: { NOT_STARTED: "شروع نہیں", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیر جائزہ", COMPLETE: "مکمل", RECEIVED: "وصول", NOT_RECEIVED: "وصول نہیں", NOT_IN_MODEL: "ولا کے ماڈل میں نہیں", NOT_MATCHED: "مطابق ولا نہیں" },
@@ -50,6 +50,8 @@ export function MasterPlanColourPanel(props: {
   counts: Record<ColourKey, number> | null;
   failed: boolean;
   onExportPng: () => void;
+  /** Q-83 (2): a PMC project's drawing is coloured by each villa's progress when no activity is chosen (a PMC villa has no status in the plan) */
+  byProgress?: boolean;
 }) {
   const t = useColourText();
   return (
@@ -57,7 +59,7 @@ export function MasterPlanColourPanel(props: {
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col text-xs">{t.colourBy}
           <Select className="mt-1 min-w-48" aria-label={t.colourBy} value={props.activityCode || ANY} onValueChange={value => props.onActivity(value === ANY ? "" : value)}
-            options={[{ value: ANY, label: t.planStatus }, ...props.activities.map(activity => ({ value: activity.code, label: `${activity.code} · ${activity.name}` }))]} />
+            options={[{ value: ANY, label: props.byProgress ? t.villaProgress : t.planStatus }, ...props.activities.map(activity => ({ value: activity.code, label: `${activity.code} · ${activity.name}` }))]} />
         </label>
         {props.activityCode ? (
           <>

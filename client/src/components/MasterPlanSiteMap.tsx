@@ -25,19 +25,19 @@ const text = {
   ar: {
     title: "خريطة الإنجاز", hint: "كل فيلا بلون نسبة إنجازها، وكل بلوك في إطاره. المس فيلا لتفاصيلها.", block: (code: string, count: number) => `${blockName("ar", code)} · ${count} فيلا`,
     villa: "فيلا", model: "النموذج", progress: "الإنجاز", noData: "لا بيانات", classes: { notStarted: "لم تبدأ", inProgress: "قيد التنفيذ", complete: "مكتملة", noData: "لا بيانات" } as Record<ProgressClass, string>, late: "متأخرة عن خطتها", behind: (points: string) => `متأخرة عن خطتها بـ ${points} نقطة`, noPlan: "لا خطة أساس بعد: لا تُعرف المتأخرة",
-    total: (villas: number, overall: number | null) => `${villas} فيلا · الإنجاز الكلي ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "مفتاح الألوان", scale: "تدرج الإنجاز",
+    total: (villas: number, overall: number | null, of?: number) => `${villas}${of && of > villas ? ` من ${of} فيلا على الخريطة` : " فيلا"} · الإنجاز الكلي ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "مفتاح الألوان", scale: "تدرج الإنجاز",
     png: "تصدير صورة PNG", zoom: { zoomIn: "تكبير", zoomOut: "تصغير", reset: "ملاءمة الشاشة", slider: "مستوى التكبير" }, zoomHint: "كبّر لترى أرقام الفلل", badges: "تلوين الفلل حسب النوع", clean: "عرض فقط", close: "إغلاق العرض", print: "طباعة", chosen: (number: string, block: string, model: string, percent: string) => `فيلا ${number} · ${block} · النموذج ${model} · الإنجاز ${percent}`, map: "خريطة إنجاز الفلل",
   },
   en: {
     title: "Progress map", hint: "Each villa in the colour of its progress, each block in its frame. Tap a villa for its details.", block: (code: string, count: number) => `${blockName("en", code)} · ${count} villas`,
     villa: "Villa", model: "Model", progress: "Progress", noData: "No data", classes: { notStarted: "Not started", inProgress: "In progress", complete: "Complete", noData: "No data" } as Record<ProgressClass, string>, late: "Behind its plan", behind: (points: string) => `behind its plan by ${points} points`, noPlan: "No baseline yet: late villas are not known",
-    total: (villas: number, overall: number | null) => `${villas} villas · overall progress ${overall === null ? "—" : `${overall}%`}`, key: "Colour key", scale: "Progress scale",
+    total: (villas: number, overall: number | null, of?: number) => `${villas}${of && of > villas ? ` of ${of} villas on the map` : " villas"} · overall progress ${overall === null ? "—" : `${overall}%`}`, key: "Colour key", scale: "Progress scale",
     png: "Export PNG image", zoom: { zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Fit to screen", slider: "Zoom level" }, zoomHint: "Zoom in to see the villa numbers", badges: "Villa type on the map", clean: "View only", close: "Close the view", print: "Print", chosen: (number: string, block: string, model: string, percent: string) => `Villa ${number} · ${block} · model ${model} · progress ${percent}`, map: "Villa progress map",
   },
   ur: {
     title: "پیش رفت کا نقشہ", hint: "ہر ولا اپنی پیش رفت کے رنگ میں، ہر بلاک اپنے فریم میں۔ تفصیل کے لیے ولا کو چھوئیں۔", block: (code: string, count: number) => `${blockName("ur", code)} · ${count} ولاز`,
     villa: "ولا", model: "ماڈل", progress: "پیش رفت", noData: "کوئی ڈیٹا نہیں", classes: { notStarted: "شروع نہیں", inProgress: "جاری", complete: "مکمل", noData: "کوئی ڈیٹا نہیں" } as Record<ProgressClass, string>, late: "اپنے منصوبے سے پیچھے", behind: (points: string) => `اپنے منصوبے سے ${points} پوائنٹ پیچھے`, noPlan: "ابھی بیس لائن نہیں: پیچھے رہ جانے والے معلوم نہیں",
-    total: (villas: number, overall: number | null) => `${villas} ولاز · مجموعی پیش رفت ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "رنگوں کی کلید", scale: "پیش رفت کا درجہ",
+    total: (villas: number, overall: number | null, of?: number) => `${of && of > villas ? `${of} میں سے ${villas} ولاز نقشے پر` : `${villas} ولاز`} · مجموعی پیش رفت ${overall === null ? "—" : ltr(`${overall}%`)}`, key: "رنگوں کی کلید", scale: "پیش رفت کا درجہ",
     png: "PNG تصویر برآمد کریں", zoom: { zoomIn: "بڑا کریں", zoomOut: "چھوٹا کریں", reset: "اسکرین پر فٹ", slider: "زوم کی سطح" }, zoomHint: "ولا نمبر دیکھنے کے لیے بڑا کریں", badges: "نقشے پر ولا کی قسم", clean: "صرف دیکھیں", close: "منظر بند کریں", print: "پرنٹ", chosen: (number: string, block: string, model: string, percent: string) => `ولا ${number} · ${block} · ماڈل ${model} · پیش رفت ${percent}`, map: "ولاز کی پیش رفت کا نقشہ",
   },
 };
@@ -73,7 +73,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>, fallback: number) {
 }
 
 /** The map itself, from villas already put together (siteVillas): exported for the page and for tests. */
-export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string> }) {
+export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds, projectVillas }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string>; /** Q-83 (2): the project's villa count, so a map missing some says «X of Y» */ projectVillas?: number }) {
   const t = pickLanguage(language, text);
   const frames = useMemo(() => blockFrames(villas), [villas]);
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
@@ -163,7 +163,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
       <label className="inline-flex min-h-11 items-center gap-2 text-sm md:min-h-9"><input type="checkbox" className="h-4 w-4" checked={badges} onChange={event => setBadges(event.target.checked)} data-site-map-badges-toggle />{t.badges}</label>
     </div>
     <div ref={box} className="w-full overflow-hidden rounded-xl border border-border bg-background" style={{backgroundImage:"radial-gradient(color-mix(in srgb, currentColor 12%, transparent) 0.8px, transparent 0.8px)",backgroundSize:"16px 16px"}} data-site-map-box>
-      <svg {...pan.svgProps} role="img" aria-label={`${t.map} — ${t.total(totals.villas, totals.overall)}`} className="block h-auto w-full max-h-[78vh]" preserveAspectRatio="xMidYMid meet" data-site-map-svg data-zoom={pan.percent}>
+      <svg {...pan.svgProps} role="img" aria-label={`${t.map} — ${t.total(totals.villas, totals.overall, projectVillas)}`} className="block h-auto w-full max-h-[78vh]" preserveAspectRatio="xMidYMid meet" data-site-map-svg data-zoom={pan.percent}>
         {!badges && frames.map(frame => <g key={frame.block} data-block-frame={frame.block}>
           <rect x={frame.box.x} y={frame.box.y} width={frame.box.width} height={frame.box.height} rx={size / 4} fill="none" stroke="var(--map-frame-line)" strokeWidth={size / 30} />
           <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="var(--map-frame-ink)" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
@@ -194,7 +194,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
         <span className="flex h-3 w-40 overflow-hidden rounded-sm border border-border" dir="ltr">{PROGRESS_FILL.map(colour => <span key={colour} className="h-full flex-1" style={{ background: colour }} />)}</span>
         <span>100%</span>
       </div>
-      <p className="text-sm font-semibold" data-site-map-total><bdi>{t.total(totals.villas, totals.overall)}</bdi></p>
+      <p className="text-sm font-semibold" data-site-map-total><bdi>{t.total(totals.villas, totals.overall, projectVillas)}</bdi></p>
     </div>
   </section>;
 }
@@ -239,7 +239,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const summary = siteTotals(visible);
   const metrics = [
     [label("الفلل المطابقة", "Matching villas", "مماثل ولاز"), `${visible.length} / ${villas.length}`],
-    [label("متوسط إنجاز الفلل", "Mean villa progress", "اوسط پیش رفت"), summary.overall == null ? "—" : `${summary.overall}%`],
+    [summary.weighted ? label("إنجاز الفلل (موزون)", "Villa progress (weighted)", "ولاز کی پیش رفت (وزنی)") : label("متوسط إنجاز الفلل", "Mean villa progress", "اوسط پیش رفت"), summary.overall == null ? "—" : `${summary.overall}%`],
     [label("متأخرة عن الخطة", "Behind plan", "منصوبے سے پیچھے"), summary.late ?? "—"],
     [label("فلل مكتملة", "Completed villas", "مکمل ولاز"), summary.counts.complete],
   ];
@@ -302,7 +302,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       </div>
     </details>
     {villas.every(villa => villa.percent === null) && <p className="mx-4 mt-3 border-s-2 border-warning ps-3 text-sm text-muted-foreground">{label("لا تتوفر نسب إنجاز مرتبطة بهذه الفلل.", "Linked progress percentages are unavailable for these villas.", "ان ولاز کے لیے منسلک پیش رفت دستیاب نہیں ہے۔")}</p>}
-    <MasterPlanSiteMapView initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} />
+    <MasterPlanSiteMapView initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length} />
 
   </div>;
 }

@@ -9,7 +9,10 @@ export type SiteBox = { x: number; y: number; width: number; height: number };
 export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; number: string; block: string | null; model: string | null; percent: number | null;
   /** Q-76 batch 3: the villa against its own plan today, in percentage points (progress − plan; negative = behind); null without a baseline; undefined while the
    *  plan is not read yet (so «no baseline» is never said before the board has answered). */
-  againstPlan?: number | null };
+  againstPlan?: number | null;
+  /** Q-83 (2): the villa's weight in the project's progress (the villa register's weight, the progress board's), for the total the dashboard shows;
+   *  undefined while the board is not read yet, null when it has no weight for this villa */
+  weight?: number | null };
 
 /** Nine steps of progress: 0 (nothing done), 1–7 (under way, by sevenths), 8 (complete). */
 export const PROGRESS_STEPS = 9;
@@ -67,11 +70,12 @@ export function siteVillas(input: {
   units: ReadonlyArray<{ id: string; code: string; blockCode: string | null; modelCode: string | null }>;
   progress: ReadonlyArray<{ unitNumber: number; overallPercent?: number | string | null; progressPercent?: number | string | null }>;
   /** Q-76 batch 3: each villa against its plan today (pmc.progressBoard's variancePercent, by number). */
-  plan?: ReadonlyArray<{ unitNumber: number; variancePercent: number | null }>;
+  plan?: ReadonlyArray<{ unitNumber: number; variancePercent: number | null; weight?: number | null }>;
 }): SiteVilla[] {
   const polygonById = new Map(input.polygons.map(polygon => [polygon.id, polygon]));
   const unitById = new Map(input.units.map(unit => [unit.id, unit]));
   const percentByNumber = new Map(input.progress.map(row => [String(row.unitNumber), percentOf(row.overallPercent ?? row.progressPercent)]));
+  const weightByNumber = new Map((input.plan ?? []).map(row => [String(row.unitNumber), typeof row.weight === "number" && Number.isFinite(row.weight) ? row.weight : null]));
   const planByNumber = new Map((input.plan ?? []).map(row => [String(row.unitNumber), row.variancePercent === null || !Number.isFinite(row.variancePercent) ? null : row.variancePercent]));
   const linked = input.links.map(link => ({ polygon: polygonById.get(link.polygonId), unit: unitById.get(link.unitId) })).filter(entry => entry.polygon && entry.unit && entry.polygon.points.length >= 3);
   const all = linked.flatMap(entry => entry.polygon!.points);
@@ -80,7 +84,7 @@ export function siteVillas(input: {
   const flip = (y: number) => box.y + (box.y + box.height) - y;
   return linked.map(({ polygon, unit }) => {
     const points = polygon!.points.map(point => ({ x: point.x, y: flip(point.y) }));
-    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null, againstPlan: input.plan === undefined ? undefined : planByNumber.get(unit!.code) ?? null };
+    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null, againstPlan: input.plan === undefined ? undefined : planByNumber.get(unit!.code) ?? null, weight: input.plan === undefined ? undefined : weightByNumber.get(unit!.code) ?? null };
   }).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
 }
 
@@ -136,8 +140,18 @@ export function siteTotals(villas: ReadonlyArray<SiteVilla>) {
   // late is said over the colour (an outline), so a late villa is also counted in its progress class; null when no villa has a plan to be late against
   // undefined: the plan is not read yet (nothing is said); null: read, and no villa has a plan (no baseline); else how many are late
   const late = villas.every(villa => villa.againstPlan === undefined) ? undefined : villas.some(villa => villa.againstPlan !== null && villa.againstPlan !== undefined) ? villas.filter(isLate).length : null;
+  // Q-83 (2): the overall is the dashboard's rule (the progress board's «actual», screen 10's progressFromCells): each villa by its weight, a villa with no
+  // number counted as 0 — so with every villa of the project on the map, the map and the dashboard say the same number. While the board is not read yet
+  // the overall is not said (null, «—»): a plain mean shown first would jump to another number seconds later (52.5% → 45.1% on 1,230 villas). With the
+  // board read but a villa without a weight, it falls back to the plain mean of the villas that have a number, and says so (weighted: false).
+  const pending = villas.some(villa => villa.weight === undefined && "weight" in villa);
+  const weighted = villas.length > 0 && villas.every(villa => typeof villa.weight === "number" && villa.weight > 0);
   const known = villas.map(villa => villa.percent).filter((value): value is number => value !== null);
-  return { villas: villas.length, counts, late, overall: known.length ? Math.round((known.reduce((sum, value) => sum + value, 0) / known.length) * 10) / 10 : null };
+  const totalWeight = weighted ? villas.reduce((sum, villa) => sum + villa.weight!, 0) : 0;
+  const overall = pending ? null : weighted
+    ? Math.round((villas.reduce((sum, villa) => sum + villa.weight! * (villa.percent ?? 0), 0) / totalWeight) * 10) / 10
+    : known.length ? Math.round((known.reduce((sum, value) => sum + value, 0) / known.length) * 10) / 10 : null;
+  return { villas: villas.length, counts, late, overall, weighted };
 }
 
 /** A shape's centre for its number: the centre of its box (the shapes of a villa plan are near-rectangles). */
