@@ -160,10 +160,12 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Master Plan drawing layo
     // Q-83 (1): the save's audit row names the outline that moved (P1) and not the one kept in place (P2) nor the added one (P4)
     const [audit] = await connection.query<{ metadata: string }[]>("SELECT metadata FROM audit_logs WHERE tenantId = ? AND action = ? ORDER BY createdAt DESC, id DESC LIMIT 1", [tenantId, "master_plans.drawing_layout_saved"]);
     expect(JSON.parse(audit[0]!.metadata)).toMatchObject({ added: 1, updated: 2, removed: 1, moved: 1, movedRefs: ["P1"] });
+    // Q-83 (5): and the shapes a merge or a split took away or added, by their names on the drawing
+    expect(JSON.parse(audit[0]!.metadata)).toMatchObject({ addedRefs: ["P4"], removedRefs: ["P3"] });
     // NEGATIVE: saving the same outlines again moves nothing
     await callers.owner.masterPlans.saveDrawingLayout({ ...plan(), polygons: later.polygons.map(item => ({ id: item.id, ref: item.ref, label: item.label, points: item.points })) });
     const [again] = await connection.query<{ metadata: string }[]>("SELECT metadata FROM audit_logs WHERE tenantId = ? AND action = ? ORDER BY createdAt DESC, id DESC LIMIT 1", [tenantId, "master_plans.drawing_layout_saved"]);
-    expect(JSON.parse(again[0]!.metadata)).toMatchObject({ moved: 0, movedRefs: [] });
+    expect(JSON.parse(again[0]!.metadata)).toMatchObject({ moved: 0, movedRefs: [], addedRefs: [], removedRefs: [] });
   });
 
   it("a polygon that still has a confirmed link cannot be left out of a save; unlinking it first makes that possible", async () => {
