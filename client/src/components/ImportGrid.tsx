@@ -120,7 +120,8 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
   const t = pickLanguage(language, text);
   const labels = pickLanguage<Record<string, string>>(language, PMC_FIELD_LABELS);
   // Q-81 (4): a project's own column (key `custom:<id>`) is named by its header in the file, which is the column's name
-  const label = (field: string) => fieldLabel?.(field) ?? labels[field] ?? (field.startsWith("custom:") ? columns.fields.find(column => column.key === field)?.header ?? field : field);
+  // a company's own column (key `custom:<id>`) is named by its header in the file, which is the column's name — from the grid's own fields, or the analysis columns
+  const label = (field: string) => fieldLabel?.(field) ?? labels[field] ?? (field.startsWith("custom:") ? first.data?.fields.find(column => column.key === field)?.header ?? columns.fields.find(column => column.key === field)?.header ?? field : field);
   const reasonOf = (error: GridReason) => (reason ? reason(error) : pmcImportReason(error as Parameters<typeof pmcImportReason>[0], language));
   const [tab, setTab] = useState<Tab>("all");
   const [sheetShown, setSheetShown] = useState<string | null>(null);
@@ -263,7 +264,9 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
               {fields.map(field => (
                 <th key={field.key} scope="col" className="min-w-[10rem] border-b border-e border-border bg-card px-2 py-1 text-start align-top font-normal" data-field={field.key}>
                   <span className="block font-semibold">{label(field.key)}</span>
-                  <Select className="mt-1 w-full min-h-9 text-xs md:min-h-9" aria-label={t.source(label(field.key))} value={choice[field.key] ?? NOT_READ} options={headerOptions} onValueChange={value => setChoice(previous => ({ ...previous, [field.key]: value }))} />
+                  {/* Q-81 (4): a company's own column is read by its name — no column to choose, the file's column is named instead */}
+                  {field.key.startsWith("custom:") ? <span className="mt-1 block text-xs text-muted-foreground" data-custom-source><bdi>{field.header}</bdi></span>
+                    : <Select className="mt-1 w-full min-h-9 text-xs md:min-h-9" aria-label={t.source(label(field.key))} value={choice[field.key] ?? NOT_READ} options={headerOptions} onValueChange={value => setChoice(previous => ({ ...previous, [field.key]: value }))} />}
                 </th>
               ))}
               {unusedColumns.map(header => (

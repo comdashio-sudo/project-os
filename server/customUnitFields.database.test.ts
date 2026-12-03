@@ -94,9 +94,16 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-81 (4) batch 5: custom
     // NEGATIVE: a value that does not fit its type is an error on its cell, and nothing is importable (before batch 5 the column itself was refused)
     const bad = await importLocations(pmc, "units-bad.csv", Buffer.from("Zone Code,Zone Name,Block Code,Block Name,Unit Number,Model Code,Plot area,Handover date\nZ1,Zone 1,B1,Block 1,81001,A,big,2027-01-15\n", "utf8"), "csv");
     expect(bad.view.analysis?.errors).toEqual([expect.objectContaining({ rowNumber: 2, code: "IMPORT_INVALID_NUMBER", field: "Plot area" })]);
+    // the review grid shows the unit columns as columns, after the template's, and the problem on its own cell
+    const badGrid = await pmc.dataImports.grid({ ...scope, importId: bad.id });
+    expect(badGrid.blocked).toBe(false); // a value's problem is a row's problem, not a column problem: the columns stay as read
+    expect(badGrid.fields.slice(-2).map(field => [field.key, field.header])).toEqual([[`custom:${area.id}`, "Plot area"], [`custom:${handover.id}`, "Handover date"]]);
+    expect(badGrid.rows[0]!.cells[`custom:${area.id}`]).toMatchObject({ value: "big", errors: [expect.objectContaining({ code: "IMPORT_INVALID_NUMBER" })] });
 
     const good = await importLocations(pmc, "units-good.csv", Buffer.from("Zone Code,Zone Name,Block Code,Block Name,Unit Number,Model Code,Plot area,Handover date\nZ1,Zone 1,B1,Block 1,81001,A,450,2027-01-15\nZ1,,B1,,81002,A,,2027-02-01\n", "utf8"), "csv");
     expect(good.view.analysis?.errors).toEqual([]);
+    const goodGrid = await pmc.dataImports.grid({ ...scope, importId: good.id });
+    expect(goodGrid.rows.map(row => [row.cells.unitNumber?.value, row.cells[`custom:${area.id}`]?.value, row.cells[`custom:${handover.id}`]?.value])).toEqual([["81001", "450", "2027-01-15"], ["81002", "", "2027-02-01"]]);
     await pmc.dataImports.confirm({ ...scope, importId: good.id });
     expect(await stored()).toEqual([[81001, "Handover date", "2027-01-15"], [81001, "Plot area", "450"], [81002, "Handover date", "2027-02-01"]]);
 
