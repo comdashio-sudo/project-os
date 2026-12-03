@@ -1,4 +1,5 @@
 import { LoadingState } from "@/components/ScreenStates";
+import { compressPhoto } from "@/lib/compressPhoto";
 import { DailyRangeExport } from "@/components/dailyReport/DailyRangeExport";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -283,8 +284,10 @@ export default function SiteDailyReport() {
     if (!file || !reportId) return;
     setPhotoMessage(t.uploading);
     try {
-      const key = await upload.upload(file, file.type || "image/jpeg");
-      await attach.mutateAsync({ ...scope, reportId, uploadKey: key, fileName: file.name || "photo.jpg", zone: photoZone.trim() || undefined, pmcUnitId: photoUnit.trim() ? unitOf(photoUnit)?.id : undefined });
+      // Q-73 (3): made smaller on the phone first (1600 px, WebP), or sent as taken when that would not help
+      const ready = await compressPhoto(file);
+      const key = await upload.upload(ready, ready.type || "image/jpeg");
+      await attach.mutateAsync({ ...scope, reportId, uploadKey: key, fileName: ready.name || "photo.jpg", zone: photoZone.trim() || undefined, pmcUnitId: photoUnit.trim() ? unitOf(photoUnit)?.id : undefined });
     } catch { setPhotoMessage(null); }
   };
 
