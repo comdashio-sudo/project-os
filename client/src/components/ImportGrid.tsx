@@ -119,7 +119,8 @@ export function ImportGrid({ tenantId, projectId, importId, columns, applied, ig
 }) {
   const t = pickLanguage(language, text);
   const labels = pickLanguage<Record<string, string>>(language, PMC_FIELD_LABELS);
-  const label = (field: string) => fieldLabel?.(field) ?? labels[field] ?? field;
+  // Q-81 (4): a project's own column (key `custom:<id>`) is named by its header in the file, which is the column's name
+  const label = (field: string) => fieldLabel?.(field) ?? labels[field] ?? (field.startsWith("custom:") ? columns.fields.find(column => column.key === field)?.header ?? field : field);
   const reasonOf = (error: GridReason) => (reason ? reason(error) : pmcImportReason(error as Parameters<typeof pmcImportReason>[0], language));
   const [tab, setTab] = useState<Tab>("all");
   const [sheetShown, setSheetShown] = useState<string | null>(null);
