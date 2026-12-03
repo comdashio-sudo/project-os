@@ -2139,10 +2139,10 @@ export async function createRfiForTenant(input: { userId: number; tenantId: stri
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.rfi.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => {
+  await conflictOnDuplicate("PROJECT_OS_RFI_NUMBER_EXISTS", () => db.transaction(async tx => {
     await tx.insert(rfis).values({ id, tenantId: input.tenantId, projectId: input.projectId, rfiNumber: input.rfiNumber, subject: input.subject, question: input.question, dueAt: input.dueAt, createdByUserId: input.userId });
     await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "rfis.created", entityType: "rfi", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, rfiNumber: input.rfiNumber }) });
-  });
+  }));
   return { id, status: "draft" as const };
 }
 
@@ -2190,10 +2190,10 @@ export async function createNcrForTenant(input: { userId: number; tenantId: stri
   if (input.pmcActivityDefinitionId && !activity) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PMC_ACTIVITY_NOT_FOUND" });
   if (unit && activity && unit.modelCode !== activity.modelCode) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL" });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => {
+  await conflictOnDuplicate("PROJECT_OS_NCR_NUMBER_EXISTS", () => db.transaction(async tx => {
     await tx.insert(ncrs).values({ id, tenantId: input.tenantId, projectId: input.projectId, ncrNumber: input.ncrNumber, title: input.title, description: input.description, dueAt: input.dueAt, pmcUnitId: input.pmcUnitId, pmcActivityDefinitionId: input.pmcActivityDefinitionId, createdByUserId: input.userId });
     await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "ncrs.created", entityType: "ncr", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, ncrNumber: input.ncrNumber, ...(input.pmcUnitId ? { pmcUnitId: input.pmcUnitId } : {}), ...(input.pmcActivityDefinitionId ? { pmcActivityDefinitionId: input.pmcActivityDefinitionId } : {}) }) });
-  });
+  }));
   return { id, status: "open" as const };
 }
 
@@ -2279,7 +2279,7 @@ export async function createChangeRequestForTenant(input: { userId: number; tena
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: ["project.manage", "project.commitment.manage"], scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(changeRequests).values({ id, tenantId: input.tenantId, projectId: input.projectId, changeNumber: input.changeNumber, title: input.title, description: input.description, impactScheduleDays: input.impactScheduleDays, impactCost: String(input.impactCost), contractValueImpact: String(input.contractValueImpact ?? 0), currency: input.currency, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "project.change_request_created", entityType: "change_request", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, changeNumber: input.changeNumber, impactScheduleDays: input.impactScheduleDays, impactCost: input.impactCost, currency: input.currency }) }); });
+  await conflictOnDuplicate("PROJECT_OS_CHANGE_NUMBER_EXISTS", () => db.transaction(async tx => { await tx.insert(changeRequests).values({ id, tenantId: input.tenantId, projectId: input.projectId, changeNumber: input.changeNumber, title: input.title, description: input.description, impactScheduleDays: input.impactScheduleDays, impactCost: String(input.impactCost), contractValueImpact: String(input.contractValueImpact ?? 0), currency: input.currency, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "project.change_request_created", entityType: "change_request", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, changeNumber: input.changeNumber, impactScheduleDays: input.impactScheduleDays, impactCost: input.impactCost, currency: input.currency }) }); }));
   return { id, status: "draft" as const };
 }
 
@@ -2313,7 +2313,7 @@ export async function createHseObservationForTenant(input: { userId: number; ten
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.hse.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(hseObservations).values({ id, tenantId: input.tenantId, projectId: input.projectId, observationNumber: input.observationNumber, title: input.title, description: input.description, category: input.category, severity: input.severity, dueAt: input.dueAt, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "hse.observation_created", entityType: "hse_observation", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, observationNumber: input.observationNumber, category: input.category, severity: input.severity }) }); });
+  await conflictOnDuplicate("PROJECT_OS_HSE_NUMBER_EXISTS", () => db.transaction(async tx => { await tx.insert(hseObservations).values({ id, tenantId: input.tenantId, projectId: input.projectId, observationNumber: input.observationNumber, title: input.title, description: input.description, category: input.category, severity: input.severity, dueAt: input.dueAt, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "hse.observation_created", entityType: "hse_observation", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, observationNumber: input.observationNumber, category: input.category, severity: input.severity }) }); }));
   return { id, status: "open" as const };
 }
 
@@ -2347,7 +2347,7 @@ export async function createFieldReportForTenant(input: { userId: number; tenant
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.field.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(fieldReports).values({ id, tenantId: input.tenantId, projectId: input.projectId, reportNumber: input.reportNumber, reportType: input.reportType, reportedAt: input.reportedAt, shift: input.shift, workforceCount: input.workforceCount, weather: input.weather?.trim() || null, summary: input.summary, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "field_report.created", entityType: "field_report", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, reportNumber: input.reportNumber, reportType: input.reportType, reportedAt: input.reportedAt.toISOString(), shift: input.shift, workforceCount: input.workforceCount }) }); });
+  await conflictOnDuplicate("PROJECT_OS_FIELD_REPORT_NUMBER_EXISTS", () => db.transaction(async tx => { await tx.insert(fieldReports).values({ id, tenantId: input.tenantId, projectId: input.projectId, reportNumber: input.reportNumber, reportType: input.reportType, reportedAt: input.reportedAt, shift: input.shift, workforceCount: input.workforceCount, weather: input.weather?.trim() || null, summary: input.summary, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "field_report.created", entityType: "field_report", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, reportNumber: input.reportNumber, reportType: input.reportType, reportedAt: input.reportedAt.toISOString(), shift: input.shift, workforceCount: input.workforceCount }) }); }));
   return { id, status: "draft" as const };
 }
 
@@ -2380,7 +2380,7 @@ export async function createQualityInspectionForTenant(input: { userId: number; 
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.quality.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(qualityInspections).values({ id, tenantId: input.tenantId, projectId: input.projectId, inspectionNumber: input.inspectionNumber, inspectionType: input.inspectionType, inspectedAt: input.inspectedAt, outcome: input.outcome, summary: input.summary, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "quality.inspection_created", entityType: "quality_inspection", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, inspectionNumber: input.inspectionNumber, inspectionType: input.inspectionType, outcome: input.outcome, inspectedAt: input.inspectedAt.toISOString() }) }); });
+  await conflictOnDuplicate("PROJECT_OS_INSPECTION_NUMBER_EXISTS", () => db.transaction(async tx => { await tx.insert(qualityInspections).values({ id, tenantId: input.tenantId, projectId: input.projectId, inspectionNumber: input.inspectionNumber, inspectionType: input.inspectionType, inspectedAt: input.inspectedAt, outcome: input.outcome, summary: input.summary, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "quality.inspection_created", entityType: "quality_inspection", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, inspectionNumber: input.inspectionNumber, inspectionType: input.inspectionType, outcome: input.outcome, inspectedAt: input.inspectedAt.toISOString() }) }); }));
   return { id, status: "draft" as const };
 }
 
