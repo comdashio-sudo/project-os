@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { isChunkLoadError, reloadOnceForNewRelease } from "./chunkReload";
+/** @vitest-environment jsdom */
+import { describe, expect, it, vi } from "vitest";
+import { RELEASE_EVENT, announceNewRelease, installReleaseNotice, isChunkLoadError } from "./chunkReload";
 
 // Q-56 (7): which failures are «the page's code file is gone», and the one-reload-a-minute guard.
-const memory = () => { const map = new Map<string, string>(); return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => { map.set(k, v); } }; };
 
 describe("isChunkLoadError", () => {
   it("knows the browsers' words for a code file that could not be fetched", () => {
@@ -18,17 +18,24 @@ describe("isChunkLoadError", () => {
   });
 });
 
-describe("reloadOnceForNewRelease", () => {
-  it("reloads once, then not again within the minute, then again after it", () => {
-    const store = memory(); let reloads = 0; const reload = () => { reloads += 1; };
-    expect(reloadOnceForNewRelease({ now: 1_000, store, reload })).toBe(true);
-    expect(reloadOnceForNewRelease({ now: 30_000, store, reload })).toBe(false);
-    expect(reloadOnceForNewRelease({ now: 62_000, store, reload })).toBe(true);
-    expect(reloads).toBe(2);
+// Q-84 (the owner, 03-12): Q-56's one-reload-a-minute is superseded — the platform never reloads by itself; a failed preload announces the release.
+describe("installReleaseNotice (Q-84)", () => {
+  it("a failed preload announces the new release and never reloads the page", () => {
+    const target = new EventTarget() as unknown as Window;
+    const reload = vi.fn();
+    Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, reload } });
+    let announced = 0; target.addEventListener(RELEASE_EVENT, () => { announced += 1; });
+    installReleaseNotice(target);
+    const event = new Event("vite:preloadError", { cancelable: true });
+    target.dispatchEvent(event);
+    expect(announced).toBe(1);
+    expect(reload).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false); // the failure still reaches the page's boundary, which shows the same message with its code
   });
-  it("NEGATIVE: without storage there is no guard, so it never reloads (a loop is worse than the error screen)", () => {
-    let reloads = 0;
-    expect(reloadOnceForNewRelease({ now: 1, store: null, reload: () => { reloads += 1; } })).toBe(false);
-    expect(reloads).toBe(0);
+  it("announceNewRelease dispatches the event the notice listens to", () => {
+    const target = new EventTarget() as unknown as Window; let seen = false;
+    target.addEventListener(RELEASE_EVENT, () => { seen = true; });
+    announceNewRelease(target);
+    expect(seen).toBe(true);
   });
 });
