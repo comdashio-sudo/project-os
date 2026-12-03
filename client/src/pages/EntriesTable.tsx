@@ -6,6 +6,7 @@ import React, { useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import { Badge, Button, Checkbox, Field, Modal, Segmented, Select, TableScroll, TextInput } from "@/components/ds";
 import DailyReportEntries from "./DailyReportEntries";
+import SiteRecordEntries from "./SiteRecordEntries";
 import QcEntries from "./QcEntries";
 import TrialData from "./TrialData";
 import { formatDateTime } from "@/components/ds/format";
@@ -28,7 +29,7 @@ const text = {
     reversed: "محذوف/معدَّل", older: "ليس الأحدث", locked: "غير مسموح", none: "لا إدخالات بهذه التصفية.", cut: "القائمة أطول من الحد: ضيّق التواريخ.", unknown: "—", log: "سجل الإنجاز المجمّع",
     sources: { manual: "تحديث الإنجاز", import: "استيراد", dailyReport: "تقرير يومي", undo: "تراجع", cell: "خلية واحدة", qc: "استلام QC" },
     statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" },
-    tabs: { villas: "إدخالات الفلل", reports: "التقارير اليومية", qc: "استلام QC" }, tabsLabel: "نوع الإدخال", trial: "بيانات التجربة",
+    tabs: { villas: "إدخالات الفلل", reports: "التقارير اليومية", site: "سجل الموقع", qc: "استلام QC" }, tabsLabel: "نوع الإدخال", trial: "بيانات التجربة",
     rule: "مدير المشروع يعدّل ويحذف أي إدخال في مشروعه؛ وغيره إدخالاته هو خلال 24 ساعة.",
   },
   en: {
@@ -40,7 +41,7 @@ const text = {
     reversed: "Deleted/edited", older: "Not the latest", locked: "Not allowed", none: "No entries with this filter.", cut: "The list is longer than the limit: narrow the dates.", unknown: "—", log: "Grouped progress log",
     sources: { manual: "Progress update", import: "Import", dailyReport: "Daily report", undo: "Undo", cell: "Single cell", qc: "QC receipt" },
     statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" },
-    tabs: { villas: "Villa entries", reports: "Daily reports", qc: "QC receipts" }, tabsLabel: "Kind of entry", trial: "Trial data",
+    tabs: { villas: "Villa entries", reports: "Daily reports", site: "Site record", qc: "QC receipts" }, tabsLabel: "Kind of entry", trial: "Trial data",
     rule: "The project manager edits and deletes any entry of the project; anyone else, their own entries of the last 24 hours.",
   },
   ur: {
@@ -52,7 +53,7 @@ const text = {
     reversed: "حذف/ترمیم شدہ", older: "تازہ ترین نہیں", locked: "اجازت نہیں", none: "اس فلٹر کے ساتھ کوئی اندراج نہیں۔", cut: "فہرست حد سے لمبی ہے: تاریخیں محدود کریں۔", unknown: "—", log: "مجموعی پیش رفت لاگ",
     sources: { manual: "پیش رفت اپ ڈیٹ", import: "درآمد", dailyReport: "روزانہ رپورٹ", undo: "واپسی", cell: "ایک خانہ", qc: "کیو سی وصولی" },
     statuses: { NOT_STARTED: "شروع نہیں", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیر جائزہ", COMPLETE: "مکمل" },
-    tabs: { villas: "ولا اندراجات", reports: "روزانہ رپورٹیں", qc: "کیو سی وصولی" }, tabsLabel: "اندراج کی قسم", trial: "آزمائشی ڈیٹا",
+    tabs: { villas: "ولا اندراجات", reports: "روزانہ رپورٹیں", site: "سائٹ ریکارڈ", qc: "کیو سی وصولی" }, tabsLabel: "اندراج کی قسم", trial: "آزمائشی ڈیٹا",
     rule: "پروجیکٹ مینیجر پروجیکٹ کے کسی بھی اندراج میں ترمیم اور حذف کر سکتا ہے؛ دیگر صرف پچھلے 24 گھنٹوں کے اپنے اندراجات۔",
   },
 };
@@ -68,7 +69,7 @@ export default function EntriesTable() {
   const today = siteToday();
   const [from, setFrom] = useState(() => daysBefore(today, 30)); const [to, setTo] = useState(today);
   const [villa, setVilla] = useState(""); const [person, setPerson] = useState(ALL); const [activity, setActivity] = useState(ALL); const [source, setSource] = useState(ALL);
-  const [tab, setTab] = useState<"villas" | "reports" | "qc">("villas");
+  const [tab, setTab] = useState<"villas" | "reports" | "site" | "qc">("villas");
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<{ id: string; status: Status } | null>(null);
   const [preview, setPreview] = useState<{ entries: number; villas: number } | null>(null);
@@ -119,8 +120,9 @@ export default function EntriesTable() {
       <PageTitle title={t.title} description={t.intro} />
       <p className="text-sm text-muted-foreground" data-entries-rule>{t.rule}</p>
       <Link href={`/projects/${tenantId}/${projectId}/progress-log`} className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium text-primary">{t.log}</Link>
-      <Segmented label={t.tabsLabel} value={tab} onValueChange={value => setTab(value as "villas" | "reports" | "qc")} options={[{ value: "villas", label: t.tabs.villas }, { value: "reports", label: t.tabs.reports }, { value: "qc", label: t.tabs.qc }]} />
+      <Segmented label={t.tabsLabel} value={tab} onValueChange={value => setTab(value as "villas" | "reports" | "site" | "qc")} options={[{ value: "villas", label: t.tabs.villas }, { value: "reports", label: t.tabs.reports }, { value: "site", label: t.tabs.site }, { value: "qc", label: t.tabs.qc }]} />
       {tab === "reports" ? <SectionErrorBoundary key="reports" title={t.tabs.reports} isArabic={isArabic}><DailyReportEntries tenantId={tenantId} projectId={projectId} from={from} to={to} setFrom={setFrom} setTo={setTo} today={today} /></SectionErrorBoundary>
+        : tab === "site" ? <SectionErrorBoundary key="site" title={t.tabs.site} isArabic={isArabic}><SiteRecordEntries tenantId={tenantId} projectId={projectId} from={from} to={to} setFrom={setFrom} setTo={setTo} today={today} /></SectionErrorBoundary>
         : tab === "qc" ? <SectionErrorBoundary key="qc" title={t.tabs.qc} isArabic={isArabic}><QcEntries tenantId={tenantId} projectId={projectId} from={from} to={to} setFrom={setFrom} setTo={setTo} today={today} /></SectionErrorBoundary> : <>
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
       <div className="grid gap-3 rounded-[var(--radius)] border border-border bg-card p-4 sm:grid-cols-3 lg:grid-cols-6" data-entries-filters>
