@@ -2,6 +2,7 @@
 // file the release removed, the platform says so and WAITS. It stays on screen until the person closes it, carries a short code (R-XXXXX, Q-68)
 // the server logs too, and reloads only when the person presses «حدّث الآن» — so nothing they typed is lost by an automatic reload.
 import React from "react";
+import { FailureCode } from "@/components/FailureCode";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { RELEASE_EVENT } from "@/lib/chunkReload";
@@ -20,7 +21,7 @@ export function ReleaseMessage({ language, rtl, code, onClose }: { language: Lan
     <div role="alert" data-release-notice="" dir={rtl ? "rtl" : "ltr"} className="rounded-2xl border border-border bg-card p-4 text-sm shadow-lg">
       <p className="font-semibold">{t.title}</p>
       <p className="mt-1 text-muted-foreground">{t.body}</p>
-      <p className="mt-2 text-xs">{t.code} <bdi dir="ltr" data-failure-code="" className="font-mono font-semibold">{code}</bdi></p>
+      <FailureCode label={t.code} code={code} />
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" data-release-update="" className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => window.location.reload()}>{t.update}</button>
         <button type="button" data-release-close="" className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold" onClick={onClose}>{t.close}</button>
