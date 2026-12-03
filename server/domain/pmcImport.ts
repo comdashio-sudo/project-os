@@ -3,6 +3,7 @@
 // (2) check the rows against what the project already holds and produce a plan
 // (what would be created, updated, left alone) plus every rejected row with its
 // reason. The service executes a plan only when it has no errors.
+import { customValueProblem } from "@shared/customFields";
 import { applyOutline } from "./importEngine/outline";
 import { columnHints, type ColumnSuggestion, type FieldSource } from "./importEngine/hints";
 import type ExcelJS from "exceljs";
@@ -43,6 +44,11 @@ export function splitMixedName(value: string): { ar: string; en: string | null }
   const englishFirst = /^([A-Za-z][^\u0600-\u06FF]*?)([^A-Za-z]*[\u0600-\u06FF][^A-Za-z]*)$/.exec(whole);
   return (englishLast && cut(englishLast[1], englishLast[2])) || (englishFirst && cut(englishFirst[2], englishFirst[1])) || { ar: whole, en: null };
 }
+/** Q-81 (4): every name the PMC importer reads for a kind's columns (each field's key and its aliases) — a company's own column may not take one. */
+export const pmcTemplateNames = (kind: PmcImportKind): string[] => FIELDS[kind].flatMap(field => [field.key, ...field.aliases]);
+/** Q-81 (4): a company's own column of its units, read by the locations import beside the template's columns (each value checked by its type). */
+export type PmcCustomField = { id: string; label: string; dataType: "text" | "number" | "date" };
+export const PMC_CUSTOM_PREFIX = "custom:";
 const FIELDS: Record<PmcImportKind, Field[]> = {
   locations: [
     // Q-3: a villa list often has no zone column (البلوك | الفيلا | النموذج); the units then go to one zone, DEFAULT_ZONE_CODE
@@ -384,6 +390,8 @@ function applyOverride(fields: Field[], headers: string[], match: HeaderMatch, o
 }
 
 export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "xlsx" | "csv"; bytes: Uint8Array; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; wideRead?: boolean;
+  /** Q-81 (4): the company's own columns of its units (the locations kind only): a column of the file named like one is read into it, not refused. */
+  customFields?: PmcCustomField[];
   /** Q-66 (grid): how many rows the preview classes — the report keeps PMC_PREVIEW_ROWS; the review grid reads every row the same way. */
   previewLimit?: number }): Promise<ParsedFile> {
   const fail = (code: string, detail?: string): ParsedFile => ({ headers: [], rows: [], errors: [{ rowNumber: 0, code, ...(detail ? { detail } : {}) }] });
@@ -454,6 +462,10 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
   const SHEET_ERROR = /^#(?:REF!|N\/A|VALUE!|DIV\/0!|NAME\?|NULL!|NUM!|SPILL!|CALC!)$/i;
   const errorColumns = match.unsupported.filter(header => { const values = rows.map(row => String(row[header] ?? "").trim()).filter(Boolean); return values.length > 0 && values.every(value => SHEET_ERROR.test(value)); });
   if (errorColumns.length) match = { ...match, unsupported: match.unsupported.filter(header => !errorColumns.includes(header)) };
+  // Q-81 (4): a column named like one of the company's own unit columns is read into it (after the template's columns, never instead of one)
+  const customKey = (value: string) => value.replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[_\s-]+/g, " ");
+  const customColumns = input.kind === "locations" ? (input.customFields ?? []).flatMap(field => { const header = match.unsupported.find(candidate => customKey(candidate) === customKey(field.label)); return header ? [{ field, header }] : []; }) : [];
+  if (customColumns.length) match = { ...match, unsupported: match.unsupported.filter(header => !customColumns.some(column => column.header === header)) };
   // a weights table exported from a spreadsheet tool carries its own extra columns (ids, totals, notes): they are ignored, not refused
   if (input.kind !== "weights") for (const header of match.unsupported) errors.push({ rowNumber: headerRow, code: "IMPORT_UNSUPPORTED_COLUMN", field: header });
   for (const item of match.ambiguous) errors.push({ rowNumber: headerRow, code: "IMPORT_COLUMN_AMBIGUOUS", field: item.field, detail: item.headers.join(" | ") });
@@ -480,7 +492,7 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
   }
   const mapping = match.mapping;
   const out: ParsedRow[] = [];
-  const used = new Set(mapping.values());
+  const used = new Set([...Array.from(mapping.values()), ...customColumns.map(column => column.header)]);
   const ignoredColumns: PmcIgnoredColumn[] = headers.filter(header => header && !used.has(header) && holdsData(header))
     .map(header => ({ header, samples: Array.from(new Set(rows.map(row => String(row[header] ?? "").trim()).filter(Boolean))).slice(0, 3) }));
   const notes: NonNullable<ParsedFile["notes"]> = { skippedTotals: 0, filledDown: 0, ...(sheets ? { sheets } : {}), ...(ignoredColumns.length ? { ignoredColumns } : {}), ...(chosenColumns.length ? { chosenColumns } : {}), ...(errorColumns.length ? { errorColumns } : {}) };
@@ -533,7 +545,7 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
   const classify = (index: number, rowClass: PmcRowClass, filled?: Record<string, string>) => {
     if (preview.length >= previewLimit) return;
     const unused = input.previewLimit !== undefined && ignoredColumns.length ? Object.fromEntries(ignoredColumns.map(column => [column.header, String(rows[index][column.header] ?? "").trim()]).filter(([, value]) => value)) : {};
-    preview.push({ row: rowNumbers[index], class: rowClass, cells: Object.fromEntries(fields.filter(field => mapping.has(field.key)).map(field => [field.key, String(rows[index][mapping.get(field.key)!] ?? "").trim()])), ...(filled ? { filled } : {}), ...(replacedAt[index] && Object.keys(replacedAt[index]).length ? { replaced: replacedAt[index] } : {}), ...(Object.keys(unused).length ? { unused } : {}) });
+    preview.push({ row: rowNumbers[index], class: rowClass, cells: { ...Object.fromEntries(fields.filter(field => mapping.has(field.key)).map(field => [field.key, String(rows[index][mapping.get(field.key)!] ?? "").trim()])), ...Object.fromEntries(customColumns.map(({ field, header }) => { const raw = rows[index][header]; return [`${PMC_CUSTOM_PREFIX}${field.id}`, raw instanceof Date ? raw.toISOString().slice(0, 10) : String(raw ?? "").trim()]; })) }, ...(filled ? { filled } : {}), ...(replacedAt[index] && Object.keys(replacedAt[index]).length ? { replaced: replacedAt[index] } : {}), ...(Object.keys(unused).length ? { unused } : {}) });
   };
   // Q-48: a section merged over its rows and left with no name is empty on purpose — those rows do not take the section above them
   const csiColumn = mapping.has("csi") ? headers.indexOf(mapping.get("csi")!) + 1 : 0;
@@ -542,6 +554,18 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
   rows.forEach((row, index) => {
     if (ignored.has(rowNumbers[index])) { classify(index, "leftOut"); return; }
     const cells = Object.fromEntries(fields.map(field => [field.key, mapping.has(field.key) ? row[mapping.get(field.key)!] : undefined]));
+    if (customColumns.length) {
+      const custom: Record<string, string> = {};
+      for (const { field, header } of customColumns) {
+        const raw = row[header];
+        const text = raw instanceof Date ? raw.toISOString().slice(0, 10) : String(raw ?? "").trim();
+        if (!text) continue;
+        const problem = customValueProblem(field.dataType, text);
+        if (problem) errors.push({ rowNumber: rowNumbers[index], code: problem, field: header });
+        else custom[field.id] = field.dataType === "number" ? text.replace(/,/g, "") : text;
+      }
+      if (Object.keys(custom).length) cells.__custom = custom;
+    }
     let filled: Record<string, string> | undefined;
     if (input.kind === "weights") {
       // a totals line: every filled label of the row (section, sub-item, activity) is total words — skipped, and COUNTED in the report (never silent)

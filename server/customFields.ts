@@ -2,7 +2,8 @@
 // the activities export, and the next schedule import reads a column with that name beside the template's own columns (it never replaces one: a name
 // the template already uses, in any of its languages, is refused). Its values are kept per activity, after their type is checked.
 //
-// Reading the columns takes project.read; adding or deleting one takes the schedule import's permission (the same as importing activities), in the
+// Reading the columns takes project.read; adding or deleting one takes the permission to import that entity (activities: the schedule import's; units:
+// project.pmc.manage), in the
 // caller's company and project only. Every change writes its audit row in the same transaction. Deleting a column deletes its values with it, after the
 // screen has shown how many there are; the audit row keeps that count. Units are a later batch (the table allows the entity already).
 import { TRPCError } from "@trpc/server";
@@ -12,6 +13,7 @@ import { readCustomFields } from "./customFieldsRead";
 import { assertProjectWithinTenant, getDb, getTenantAccessSnapshot } from "./db";
 import { assertTenantAccess } from "./domain/authorization";
 import { importTemplateNames } from "./domain/dataImport";
+import { pmcTemplateNames } from "./domain/pmcImport";
 import { RESERVED_EXPORT_HEADERS } from "./domain/importCycle";
 import { importPermissionFor } from "@shared/importPermissions";
 import { CUSTOM_FIELD_TYPES, customValueProblem, type CustomFieldType } from "@shared/customFields";
@@ -23,12 +25,17 @@ export const MAX_CUSTOM_FIELDS = 20;
 
 const normalize = (value: string) => value.replace(/^﻿/, "").trim().toLowerCase().replace(/[_\s-]+/g, " ");
 
-async function authorize(input: Scope, permission: "read" | "manage") {
+/** Who may add or delete a column: whoever may import that entity (activities: the schedule import's permission; units: the PMC import's). */
+const MANAGE_PERMISSION: Record<CustomEntity, readonly string[]> = { activity: importPermissionFor("schedule"), unit: ["project.pmc.manage"] };
+/** The template names a column of that entity may not take (any of its names, in any language), with the export's id and version columns. */
+const TEMPLATE_NAMES: Record<CustomEntity, () => string[]> = { activity: () => importTemplateNames("schedule"), unit: () => pmcTemplateNames("locations") };
+
+async function authorize(input: Scope, permission: "read" | CustomEntity) {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
-  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: permission === "read" ? "project.read" : importPermissionFor("schedule"), scope: { type: "project", id: input.projectId } });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: permission === "read" ? "project.read" : MANAGE_PERMISSION[permission], scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   return db;
 }
@@ -43,11 +50,11 @@ export async function listCustomFields(input: Scope & { entity: CustomEntity }) 
 }
 
 export async function createCustomField(input: Scope & { entity: CustomEntity; label: string; dataType: CustomFieldType }) {
-  const db = await authorize(input, "manage");
+  const db = await authorize(input, input.entity);
   const label = input.label.trim().replace(/\s+/g, " ");
   if (!label || label.length > 80 || !CUSTOM_FIELD_TYPES.includes(input.dataType)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_CUSTOM_FIELD_INVALID" });
   // never one of the template's own columns (any of its names, in any language) nor the export's id and version columns: the base columns stay as they are
-  const taken = new Set([...importTemplateNames("schedule"), ...RESERVED_EXPORT_HEADERS].map(normalize));
+  const taken = new Set([...TEMPLATE_NAMES[input.entity](), ...RESERVED_EXPORT_HEADERS].map(normalize));
   if (taken.has(normalize(label))) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_CUSTOM_FIELD_RESERVED" });
   const existing = await readCustomFields(db, input, input.entity);
   if (existing.some(field => normalize(field.label) === normalize(label))) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_CUSTOM_FIELD_DUPLICATE" });
@@ -61,7 +68,11 @@ export async function createCustomField(input: Scope & { entity: CustomEntity; l
 }
 
 export async function deleteCustomField(input: Scope & { fieldId: string }) {
-  const db = await authorize(input, "manage");
+  // the column's entity decides who may delete it: read it first (in this company and project only), then check that entity's permission
+  const reader = await authorize(input, "read");
+  const [found] = await reader.select({ entity: customFields.entity }).from(customFields).where(and(mine(input), eq(customFields.id, input.fieldId))).limit(1);
+  if (!found) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_CUSTOM_FIELD_NOT_FOUND" });
+  const db = await authorize(input, found.entity as CustomEntity);
   return db.transaction(async tx => {
     const [field] = await tx.select({ id: customFields.id, label: customFields.label, entity: customFields.entity }).from(customFields).where(and(mine(input), eq(customFields.id, input.fieldId))).limit(1).for("update");
     // another company's column, or one already deleted, is not found (rows = 0 is never taken for success)
