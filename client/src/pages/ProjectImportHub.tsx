@@ -67,6 +67,7 @@ export default function ProjectImportHub() {
       {/* Q-81: every file imported into the project, in one place, with what may be done with each (the server decides) */}
       {shown.length ? <ImportedFilesList tenantId={tenantId} projectId={projectId} language={language} /> : null}
       {shown.length ? <CustomColumnsPanel tenantId={tenantId} projectId={projectId} language={language} /> : null}
+      {shown.length ? <CustomColumnsPanel tenantId={tenantId} projectId={projectId} language={language} entity="unit" /> : null}
       {/* Q-51: the whole project in one workbook — saved through the PMC importer's permission, so offered to whoever opens the PMC pages */}
       {can.pmc ? <ProjectWorkbookPanel tenantId={tenantId} projectId={projectId} /> : null}
     </PageMain>
