@@ -6,6 +6,7 @@ import { pickLanguage } from "@/lib/language";
 import { formatNumber } from "@/components/ds/format";
 import { SearchCombobox, type ComboOption } from "@/components/SearchCombobox";
 import { UNIT_STATUS_COLOUR, PROPOSED_COLOUR, type LinkStatus } from "@/lib/dxf/dxfReview";
+import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, type ProgressClass } from "@/lib/masterPlanSiteMap";
 
 const text = {
   ar: {
@@ -13,7 +14,7 @@ const text = {
     linkedSome: (linked: number, total: number, left: number) => `رُبطت ${formatNumber(linked)} من ${formatNumber(total)} فيلا، الباقي ${formatNumber(left)}`,
     showLeft: "اعرض الباقي",
     noNumber: (n: number) => `${n === 1 ? "شكل واحد لا يحمل" : n === 2 ? "شكلان لا يحملان" : n <= 10 ? `${formatNumber(n)} أشكال لا تحمل` : `${formatNumber(n)} شكلًا لا تحمل`} رقم فيلا (حدود أو مستطيل تسمية) وليس نقصًا`,
-    nothingStarted: "كل الفلل بلا إنجاز بعد — اللون الرمادي يعني «لم تبدأ» وليس أن الربط فشل.",
+    nothingStarted: "كل الفلل بلا إنجاز بعد — لونها هو لون «لم تبدأ» في المفتاح، وليس أن الربط فشل.", noData: "لا بيانات", scale: "تدرج الإنجاز",
     key: "مفتاح الألوان", todo: "لم تبدأ", progress: "قيد التنفيذ", done: "مكتملة", blocked: "متوقفة", proposed: "مقترح", unlinked: "غير مربوط",
     zoomNote: "كبّر لترى أرقام الفلل", zoomButton: "كبّر إلى مستوى الأرقام",
     goto: "اذهب إلى فيلا", gotoPlaceholder: "رقم الفيلا",
@@ -24,7 +25,7 @@ const text = {
     linkedSome: (linked: number, total: number, left: number) => `Linked ${formatNumber(linked)} of ${formatNumber(total)} villas, ${formatNumber(left)} left`,
     showLeft: "Show the rest",
     noNumber: (n: number) => `${formatNumber(n)} ${n === 1 ? "shape carries" : "shapes carry"} no villa number (a border or a title box) — not a shortage`,
-    nothingStarted: "Every villa is still at no progress — grey means «not started», not that the link failed.",
+    nothingStarted: "Every villa is still at no progress — their colour is «Not started» in the key, not a failed link.", noData: "No data", scale: "Progress scale",
     key: "Colour key", todo: "Not started", progress: "In progress", done: "Complete", blocked: "Stopped", proposed: "Proposed", unlinked: "Not linked",
     zoomNote: "Zoom in to see the villa numbers", zoomButton: "Zoom to where numbers show",
     goto: "Go to a villa", gotoPlaceholder: "Villa number",
@@ -35,7 +36,7 @@ const text = {
     linkedSome: (linked: number, total: number, left: number) => `${formatNumber(total)} میں سے ${formatNumber(linked)} ولا جڑے، ${formatNumber(left)} باقی`,
     showLeft: "باقی دکھائیں",
     noNumber: (n: number) => `${formatNumber(n)} شکلوں پر ولا نمبر نہیں (حد یا نام کا خانہ) — کمی نہیں`,
-    nothingStarted: "تمام ولاز میں ابھی کوئی پیش رفت نہیں — خاکستری کا مطلب «شروع نہیں» ہے، ربط ناکام نہیں۔",
+    nothingStarted: "تمام ولاز میں ابھی کوئی پیش رفت نہیں — ان کا رنگ کلید میں «شروع نہیں» ہے، ربط ناکام نہیں۔", noData: "کوئی ڈیٹا نہیں", scale: "پیش رفت کا درجہ",
     key: "رنگوں کی کنجی", todo: "شروع نہیں", progress: "جاری", done: "مکمل", blocked: "رکی ہوئی", proposed: "تجویز شدہ", unlinked: "غیر جڑا ہوا",
     zoomNote: "ولا نمبر دیکھنے کے لیے بڑا کریں", zoomButton: "نمبروں کی سطح تک بڑا کریں",
     goto: "ولا پر جائیں", gotoPlaceholder: "ولا نمبر",
@@ -60,25 +61,43 @@ export function LinkStatusBar({ status, nothingStarted, onShowRemaining }: { sta
 }
 
 /** The six looks of a shape, as the drawing paints them: a not-started villa is a solid fill, a shape with no link is empty with a dashed red border. */
-export function ShapeKey() {
+/** Q-83 (2): coloured by the villas' progress (a PMC project, no activity chosen), the four status looks give way to the site map's four classes, each with
+ *  its count over the linked villas, and its 0–100% scale. */
+export function ShapeKey({ progress }: { progress?: Record<ProgressClass, number> | null }) {
   const t = useLinkBarText();
-  const entries: Array<{ key: string; label: string; fill: string; dash?: boolean }> = [
-    { key: "not_started", label: t.todo, fill: UNIT_STATUS_COLOUR.not_started! },
-    { key: "in_progress", label: t.progress, fill: UNIT_STATUS_COLOUR.in_progress! },
-    { key: "completed", label: t.done, fill: UNIT_STATUS_COLOUR.completed! },
-    { key: "blocked", label: t.blocked, fill: UNIT_STATUS_COLOUR.blocked! },
+  const classFill: Record<ProgressClass, string> = { notStarted: PROGRESS_FILL[0]!, inProgress: PROGRESS_FILL[4]!, complete: PROGRESS_FILL[8]!, noData: NO_DATA_FILL };
+  const classLabel: Record<ProgressClass, string> = { notStarted: t.todo, inProgress: t.progress, complete: t.done, noData: t.noData };
+  const entries: Array<{ key: string; label: string; fill: string; dash?: boolean; count?: number }> = [
+    ...(progress
+      ? PROGRESS_CLASSES.map(name => ({ key: name, label: classLabel[name], fill: classFill[name], count: progress[name] }))
+      : [
+        { key: "not_started", label: t.todo, fill: UNIT_STATUS_COLOUR.not_started! },
+        { key: "in_progress", label: t.progress, fill: UNIT_STATUS_COLOUR.in_progress! },
+        { key: "completed", label: t.done, fill: UNIT_STATUS_COLOUR.completed! },
+        { key: "blocked", label: t.blocked, fill: UNIT_STATUS_COLOUR.blocked! },
+      ]),
     { key: "proposed", label: t.proposed, fill: PROPOSED_COLOUR },
     { key: "unlinked", label: t.unlinked, fill: "none", dash: true },
   ];
   return (
-    <ul aria-label={t.key} data-shape-key className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-      {entries.map(entry => (
-        <li key={entry.key} data-key={entry.key} className="inline-flex items-center gap-1.5">
-          <svg aria-hidden="true" width="22" height="16" viewBox="0 0 22 16"><rect x="1" y="1" width="20" height="14" rx="2" fill={entry.fill} fillOpacity={entry.dash ? 1 : 0.92} stroke={entry.dash ? "var(--status-blocked)" : "var(--muted-foreground)"} strokeWidth={entry.dash ? 1.5 : 1} strokeDasharray={entry.dash ? "4 2.5" : undefined} /></svg>
-          {entry.label}
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <ul aria-label={t.key} data-shape-key={progress ? "progress" : "status"} className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+        {entries.map(entry => (
+          <li key={entry.key} data-key={entry.key} className="inline-flex items-center gap-1.5">
+            <svg aria-hidden="true" width="22" height="16" viewBox="0 0 22 16"><rect x="1" y="1" width="20" height="14" rx="2" fill={entry.fill} fillOpacity={entry.dash ? 1 : 0.92} stroke={entry.dash ? "var(--status-blocked)" : "var(--muted-foreground)"} strokeWidth={entry.dash ? 1.5 : 1} strokeDasharray={entry.dash ? "4 2.5" : undefined} /></svg>
+            {entry.label}
+            {entry.count !== undefined ? <bdi className="tabular-nums text-muted-foreground" data-count>{formatNumber(entry.count)}</bdi> : null}
+          </li>
+        ))}
+      </ul>
+      {progress ? (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground" aria-label={t.scale} data-shape-scale>
+          <span>0%</span>
+          <span className="flex h-3 w-32 overflow-hidden rounded-sm border border-border" dir="ltr">{PROGRESS_FILL.map(colour => <span key={colour} className="h-full flex-1" style={{ background: colour }} />)}</span>
+          <span>100%</span>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

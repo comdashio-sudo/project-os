@@ -181,6 +181,21 @@ jobs:
           BASE_URL: http://127.0.0.1:3200
           SESSION_FILE: ${{ runner.temp }}/ui-session
           OUT_DIR: ${{ runner.temp }}/ui-screenshots
+      # Q-68: the route sweep (tests/ui/clickSweep.mjs) on every route at 1280px and 390px presses the page's own buttons and fails on any error screen — a page's, the app's,
+      # a panel's or the new-release notice, all of which carry an R-XXXXX code (components/FailureCode.tsx) — and on an uncaught error, a console error or a 5xx. Each failure is
+      # printed as «FAIL route [viewport] «button»: error screen R-XXXXX», the same code the server logged (client.render_failed). Main only, like every heavy job (CLAUDE.md §7).
+      - name: Route sweep (error screens with their R-code, 1280px and 390px, Arabic)
+        if: matrix.language == 'ar'
+        timeout-minutes: 45
+        run: node tests/ui/clickSweep.mjs
+        env:
+          AUDIT_LANGUAGE: ar
+          ROLE: owner
+          MAX_PRESSES: "1" # one press per route: the whole sweep at 3 presses took about 40 minutes locally, too much for rationed minutes (Q-68 limit in STATE)
+          FAIL_ON: error-screen # fails on an error screen, an uncaught error or a 5xx; refused inputs (4xx) and missing storage files are listed only
+          BASE_URL: http://127.0.0.1:3200
+          SESSION_FILE: ${{ runner.temp }}/ui-session
+          OUT_DIR: ${{ runner.temp }}/ui-screenshots
       # Q-54 (4): the side menu must open, scroll and close on a phone and fold on a desktop, with no overlap and no page error: a broken menu fails the run.
       - name: Side menu check (390px touch and 1280px, ${{ matrix.label }})
         run: node --import tsx scripts/e2e-mobile-menu.mjs

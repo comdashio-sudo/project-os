@@ -49,6 +49,13 @@ export function createFakeCodeProvider(options: FakeCodeProviderOptions = {}) {
       passwords.set(email, password);
       return { email };
     },
+    async changePassword(email, currentPassword, newPassword) {
+      if (unavailable) throw new EmailCodeError("MAIL_UNAVAILABLE");
+      if (passwords.get(email) !== currentPassword) throw new EmailCodeError("CREDENTIALS_INVALID");
+      if (newPassword.length < 6) throw new EmailCodeError("PASSWORD_WEAK");
+      passwords.set(email, newPassword);
+      return { email };
+    },
   };
   return { provider, sent, passwords, setUnavailable: (value: boolean) => { unavailable = value; } };
 }

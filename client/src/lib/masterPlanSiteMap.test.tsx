@@ -36,13 +36,22 @@ describe("Q-76: the villas, the block frames and the key", () => {
     expect(villas[0].number).toBe("1001");
   });
 
-  it("the key counts every villa once, and the overall progress is the mean of the villas that have a number", () => {
-    const totals = siteTotals(villas);
-    expect(totals.villas).toBe(1230);
-    expect(Object.values(totals.counts).reduce((sum, count) => sum + count, 0)).toBe(1230);
-    expect(totals.counts.noData).toBe(site.progress.filter(row => row.overallPercent === null).length);
+  it("the key counts every villa once; the overall is the progress board's (weighted, no number = 0), and the plain mean only when the board has no weights", () => {
+    // Q-83 (2): with the board read (each villa weighs 1 here), the overall is the dashboard's number: the sum of the villas' progress, a villa with no number
+    // counting 0, over all 1,230 — not the mean of the villas that have a number (that one is higher, and the map then disagreed with the dashboard)
+    const weighted = siteTotals(siteVillas({ ...site, plan: site.progress.map(row => ({ unitNumber: row.unitNumber, variancePercent: null, weight: 1 })) }));
+    expect(weighted.villas).toBe(1230);
+    expect(Object.values(weighted.counts).reduce((sum, count) => sum + count, 0)).toBe(1230);
+    expect(weighted.counts.noData).toBe(site.progress.filter(row => row.overallPercent === null).length);
+    expect(weighted.overall).toBe(Math.round((site.progress.reduce((sum, row) => sum + (row.overallPercent ?? 0), 0) / 1230) * 10) / 10);
+    expect(weighted.weighted).toBe(true);
+    // the board read but with no weight for the villas: the mean of the villas that have a number, said as not weighted
+    const unweighted = siteTotals(siteVillas({ ...site, plan: [] }));
     const known = site.progress.map(row => row.overallPercent).filter((value): value is number => value !== null);
-    expect(totals.overall).toBe(Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 10) / 10);
+    expect(unweighted.overall).toBe(Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 10) / 10);
+    expect(unweighted.weighted).toBe(false);
+    // the board not read yet: no overall at all
+    expect(siteTotals(villas).overall).toBeNull();
   });
 
   it("a number is drawn only when its villa is at least 11 screen pixels across", () => {
