@@ -50,7 +50,8 @@ export default function UserGuide() {
                       <h3 className="text-lg font-semibold"><span className="text-primary">{t.step} {ordered.findIndex(item => item.index === index && item.step === step) + 1} {t.of} {ordered.length} — </span>{step.title[lang]}</h3>
                       <p className="mt-2 leading-7 text-foreground">{step.body[lang]}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{t.needs}: {permissionLabel(step.needs, step.needs, language)}</p>
-                      {step.image ? <figure className="mt-3"><img src={step.image} alt={`${step.title[lang]}`} loading="lazy" width={1100} height={620} className="w-full rounded-xl border border-border bg-muted" /></figure> : null}
+                      {/* Q-73 (3): the WebP copy where the browser takes it, the JPEG otherwise; sized, decoded off the main thread, loaded when near */}
+                      {step.image ? <figure className="mt-3"><picture>{step.image.endsWith(".jpg") ? <source srcSet={step.image.replace(/\.jpg$/, ".webp")} type="image/webp" /> : null}<img src={step.image} alt={`${step.title[lang]}`} loading="lazy" decoding="async" width={1100} height={620} className="w-full rounded-xl border border-border bg-muted" /></picture></figure> : null}
                       <Link href={guideStepHref(step.screen, tenantId, projectId)} className="mt-3 inline-flex min-h-[44px] items-center rounded-xl border border-primary px-4 text-sm font-semibold text-primary">{t.open}</Link>
                     </li>
                   ))}
