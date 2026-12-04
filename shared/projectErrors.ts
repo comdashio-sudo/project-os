@@ -508,6 +508,11 @@ export const projectErrorMessages = {
     en: "The file is not an accepted drawing (PDF, PNG, JPEG or text DXF), or its pages cannot be read.",
     ur: "یہ فائل قابلِ قبول ڈرائنگ نہیں (PDF، PNG، JPEG یا متنی DXF)، یا اس کے صفحات نہیں پڑھے جا سکتے۔",
   },
+  PROJECT_OS_MASTER_PLAN_DRAWING_SAVE_CONFLICT: {
+    ar: "حُفظ الرسم من شاشة أخرى في اللحظة نفسها، فلم يُحفظ شيء من هذا الحفظ. أعد فتح الصفحة ثم احفظ مرة أخرى.",
+    en: "The drawing was saved from another screen at the same moment, so nothing of this save was kept. Reopen the page and save again.",
+    ur: "ڈرائنگ اسی لمحے کسی دوسری اسکرین سے محفوظ ہوئی، اس لیے اس بار کچھ محفوظ نہیں ہوا۔ صفحہ دوبارہ کھولیں اور پھر محفوظ کریں۔",
+  },
   PROJECT_OS_MASTER_PLAN_LINK_EXISTS: {
     ar: "هذا الشكل مرتبط بوحدة بالفعل. ألغِ الربط الحالي قبل ربطه من جديد.",
     en: "This shape is already linked to a unit. Unlink it before linking it again.",

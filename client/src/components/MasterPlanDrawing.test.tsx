@@ -45,6 +45,7 @@ vi.mock("@/lib/trpc", () => {
         } },
         drawingLayout: { useQuery: () => ({ data: state.layout, isLoading: false, error: null, refetch: vi.fn() }) },
         uploadDrawingVersion: mutation(),
+        saveDrawing: mutation(),
         saveDrawingLayout: mutation(),
         linkDrawingUnit: mutation(),
         unlinkDrawingUnit: mutation(),

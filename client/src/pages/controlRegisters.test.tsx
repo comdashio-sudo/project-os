@@ -154,6 +154,7 @@ vi.mock("@/lib/trpc", () => ({
       drawingLayout: { useQuery: () => ({ isLoading: false, error: null, data: undefined, refetch: vi.fn() }) },
       drawingUnits: { useQuery: () => ({ isLoading: false, error: null, data: undefined, refetch: vi.fn() }) },
       uploadDrawingVersion: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
+      saveDrawing: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
       saveDrawingLayout: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
       linkDrawingUnit: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
       unlinkDrawingUnit: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
