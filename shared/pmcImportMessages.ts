@@ -9,6 +9,11 @@ const pickLanguage = <T,>(language: Language, texts: { ar: T; en: T; ur: T }): T
 // page's language; any other code is shown as it was.
 const MESSAGES = {
   ar: {
+    // WO20 check (04-12): the unit-completion matrix's row reasons, which the Tracker box showed as raw codes
+    MATRIX_UNIT_SERIAL_MISSING: "الصف بلا رقم متسلسل للفيلا (عمود «م»)", MATRIX_UNIT_SERIAL_DUPLICATE: "الرقم المتسلسل مكرر في صف آخر",
+    MATRIX_VILLA_CODE_DUPLICATE: "كود الفيلا مكرر في صف آخر", MATRIX_UNIT_LOCATION_MISSING: "الصف ينقصه الزون أو البلوك أو النموذج",
+    MATRIX_VILLA_NUMBER_DUPLICATE: "رقم فيلا في الملف مسجّل لفيلا أخرى في المشروع، فلم يُكتب شيء", MATRIX_ORACLE_CODE_NOT_WRITTEN: "تعذّر حفظ كود Oracle لفيلا، فلم يُكتب شيء",
+    MATRIX_VILLA_LABEL_NOT_SET: "تعذّر حفظ كود الفيلا، فلم يُكتب شيء",
     // Q-31: the file-level reasons that showed as codes, and the two new ones (a sheet or a column the server will not guess)
     IMPORT_SHEET_AMBIGUOUS: "أكثر من ورقة في الملف فيها الأعمدة المطلوبة: احذف الورقة الزائدة أو انقل الجدول إلى ورقة واحدة. الأوراق", IMPORT_COLUMN_AMBIGUOUS: "عمودان في الملف يحملان المعنى نفسه: أبقِ واحدًا أو غيّر اسم الآخر. الأعمدة",
     IMPORT_EMPTY_WORKBOOK: "الملف بلا ورقة ظاهرة فيها بيانات", IMPORT_TOO_MANY_COLUMNS: "أعمدة الجدول أكثر من 20 عمودًا مملوءًا", IMPORT_TOO_MANY_ROWS: "صفوف الجدول أكثر من الحد المسموح",
@@ -23,6 +28,10 @@ const MESSAGES = {
     PMC_BLOCK_ZONE_CONFLICT: "البلوك مسجل تحت زون آخر",
   },
   en: {
+    MATRIX_UNIT_SERIAL_MISSING: "The row has no villa serial number (column «م»)", MATRIX_UNIT_SERIAL_DUPLICATE: "The serial number repeats in another row",
+    MATRIX_VILLA_CODE_DUPLICATE: "The villa code repeats in another row", MATRIX_UNIT_LOCATION_MISSING: "The row is missing its zone, block or model",
+    MATRIX_VILLA_NUMBER_DUPLICATE: "A villa number in the file belongs to another villa of the project, so nothing was written", MATRIX_ORACLE_CODE_NOT_WRITTEN: "A villa's Oracle code could not be saved, so nothing was written",
+    MATRIX_VILLA_LABEL_NOT_SET: "A villa code could not be saved, so nothing was written",
     IMPORT_SHEET_AMBIGUOUS: "More than one sheet in the file holds the required columns: remove the extra sheet or keep the table on one sheet. Sheets", IMPORT_COLUMN_AMBIGUOUS: "Two columns in the file mean the same thing: keep one or rename the other. Columns",
     IMPORT_EMPTY_WORKBOOK: "The file has no visible sheet with data", IMPORT_TOO_MANY_COLUMNS: "The table has more than 20 filled columns", IMPORT_TOO_MANY_ROWS: "The table has more rows than allowed",
     IMPORT_WORKBOOK_INVALID: "The file could not be read: save it again as xlsx or csv", IMPORT_FILE_TOO_LARGE: "The file is larger than allowed", IMPORT_MACRO_WORKBOOK_REJECTED: "The file holds macros: save it as a plain xlsx",
@@ -36,6 +45,10 @@ const MESSAGES = {
     PMC_BLOCK_ZONE_CONFLICT: "The block is recorded under another zone",
   },
   ur: {
+    MATRIX_UNIT_SERIAL_MISSING: "اس قطار میں ولا کا سیریل نمبر نہیں (کالم «م»)", MATRIX_UNIT_SERIAL_DUPLICATE: "سیریل نمبر کسی اور قطار میں دہرایا گیا ہے",
+    MATRIX_VILLA_CODE_DUPLICATE: "ولا کا کوڈ کسی اور قطار میں دہرایا گیا ہے", MATRIX_UNIT_LOCATION_MISSING: "اس قطار میں زون، بلاک یا ماڈل نہیں",
+    MATRIX_VILLA_NUMBER_DUPLICATE: "فائل کا ایک ولا نمبر پروجیکٹ کے کسی اور ولا کا ہے، اس لیے کچھ نہیں لکھا گیا", MATRIX_ORACLE_CODE_NOT_WRITTEN: "ایک ولا کا Oracle کوڈ محفوظ نہیں ہو سکا، اس لیے کچھ نہیں لکھا گیا",
+    MATRIX_VILLA_LABEL_NOT_SET: "ایک ولا کا کوڈ محفوظ نہیں ہو سکا، اس لیے کچھ نہیں لکھا گیا",
     IMPORT_SHEET_AMBIGUOUS: "فائل میں ایک سے زیادہ شیٹس میں لازمی کالم ہیں: اضافی شیٹ ہٹائیں یا جدول ایک شیٹ پر رکھیں۔ شیٹس", IMPORT_COLUMN_AMBIGUOUS: "فائل کے دو کالم ایک ہی معنی رکھتے ہیں: ایک رکھیں یا دوسرے کا نام بدلیں۔ کالم",
     IMPORT_EMPTY_WORKBOOK: "فائل میں ڈیٹا والی کوئی نظر آنے والی شیٹ نہیں", IMPORT_TOO_MANY_COLUMNS: "جدول میں 20 سے زیادہ بھرے ہوئے کالم ہیں", IMPORT_TOO_MANY_ROWS: "جدول کی قطاریں حد سے زیادہ ہیں",
     IMPORT_WORKBOOK_INVALID: "فائل پڑھی نہیں جا سکی: اسے xlsx یا csv میں دوبارہ محفوظ کریں", IMPORT_FILE_TOO_LARGE: "فائل حد سے بڑی ہے", IMPORT_MACRO_WORKBOOK_REJECTED: "فائل میں میکرو ہیں: اسے سادہ xlsx میں محفوظ کریں",
@@ -57,6 +70,11 @@ export const PMC_FIELD_LABELS = {
   en: { consultant: "Consultant", contractor: "Contractor", csi: "Group (section or CSI item)", endDate: "End date", notes: "Notes", period: "Period", plannedPercent: "Planned percent", requestCode: "Request number", requestedAt: "Requested on", responseCode: "Response code", startDate: "Start date", sub: "Stage (grouping within the section)", activityNameEn: "Activity name in English", outline: "Hierarchy numbering (1 / 1.2 / 1.2.3)", groupNameEn: "Group name in English", stageNameEn: "Stage name in English", unitNumbers: "Villa numbers", weight: "Weight", zoneCode: "Zone code", zoneName: "Zone name", blockCode: "Block code", blockName: "Block name", unitNumber: "Villa number", modelCode: "Model", saleStatus: "Sale status", unitWeight: "Villa weight", phase: "Phase", package: "Package", mockup: "Mock-up villa", groupCode: "Group code", groupName: "Group name", stageCode: "Stage code", stageName: "Stage name", activityCode: "Activity code", activityName: "Activity name", weightPercent: "Weight percent", wbsCode: "WBS code", status: "Status", verificationStatus: "Verification status", changedAt: "Changed on", engineerEmail: "Engineer e-mail" },
   ur: { consultant: "کنسلٹنٹ", contractor: "ٹھیکیدار", csi: "گروپ (سیکشن یا CSI آئٹم)", endDate: "اختتامی تاریخ", notes: "نوٹس", period: "مدت", plannedPercent: "منصوبہ بند فیصد", requestCode: "درخواست نمبر", requestedAt: "درخواست کی تاریخ", responseCode: "جواب کا کوڈ", startDate: "آغاز کی تاریخ", sub: "مرحلہ (سیکشن کے اندر گروپ)", activityNameEn: "سرگرمی کا انگریزی نام", outline: "درجہ بندی نمبرنگ (1 / 1.2 / 1.2.3)", groupNameEn: "گروپ کا انگریزی نام", stageNameEn: "مرحلے کا انگریزی نام", unitNumbers: "ولا نمبرز", weight: "وزن", zoneCode: "زون کوڈ", zoneName: "زون کا نام", blockCode: "بلاک کوڈ", blockName: "بلاک کا نام", unitNumber: "ولا نمبر", modelCode: "ماڈل", saleStatus: "فروخت کی حالت", unitWeight: "ولا کا وزن", phase: "مرحلہ (Phase)", package: "پیکج", mockup: "نمونے کا ولا", groupCode: "گروپ کوڈ", groupName: "گروپ کا نام", stageCode: "مرحلے کا کوڈ", stageName: "مرحلے کا نام", activityCode: "سرگرمی کوڈ", activityName: "سرگرمی کا نام", weightPercent: "وزن فیصد", wbsCode: "WBS کوڈ", status: "حالت", verificationStatus: "تصدیق کی حالت", changedAt: "تبدیلی کی تاریخ", engineerEmail: "انجینئر کی ای میل" },
 } as const;
+
+/** The sentence for one PMC import code in this language, or undefined when the catalogue has none (WO20 check: the Tracker box asks here before showing a code). */
+export function pmcImportMessage(code: string, language: Language): string | undefined {
+  return pickLanguage<Record<string, string>>(language, MESSAGES)[code];
+}
 
 export function pmcImportReason(error: { code: string; field?: string; detail?: string }, language: Language): string {
   const messages = pickLanguage<Record<string, string>>(language, MESSAGES);
