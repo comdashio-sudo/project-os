@@ -107,7 +107,7 @@ function Table({ label, headers, rows }: { label: string; headers: string[]; row
   return (
     <TableScroll label={label}>
       <table className="w-full min-w-[32rem] text-sm">
-        <thead><tr className="text-xs text-muted-foreground">{headers.map(h => <th key={h} className="py-1 pe-3 text-start font-medium">{h}</th>)}</tr></thead>
+        <thead><tr className="text-[13px] text-muted-foreground">{headers.map(h => <th key={h} className="py-1 pe-3 text-start font-medium">{h}</th>)}</tr></thead>
         <tbody>{rows.map((row, i) => <tr key={i} className="border-t">{row.map((cell, j) => <td key={j} className="whitespace-nowrap py-1.5 pe-3">{cell}</td>)}</tr>)}</tbody>
       </table>
     </TableScroll>
