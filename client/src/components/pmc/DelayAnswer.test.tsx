@@ -4,10 +4,10 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // I4 (4 د): the four first-view answers. Synthetic data only.
-const h = vi.hoisted(() => ({ board: null as unknown, language: "ar" }));
+const h = vi.hoisted(() => ({ board: null as unknown, language: "ar", options: [] as Array<{ enabled?: boolean }> }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language === "ar" }) }));
-vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressBoard: { useQuery: () => ({ data: h.board, isLoading: false, error: null }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressBoard: { useQuery: (_input: unknown, options: { enabled?: boolean }) => { h.options.push(options); return options.enabled === false ? { data: undefined, isLoading: false, error: null } : { data: h.board, isLoading: false, error: null }; } } } } }));
 import { DelayAnswer, delayRanking, progressLogHref } from "./DelayAnswer";
 
 const unit = (unitNumber: number, variancePercent: number | null) => ({ unitNumber, blockCode: `B${unitNumber % 3}`, progressPercent: variancePercent === null ? null : 40, plannedPercent: variancePercent === null ? null : 40 - variancePercent, variancePercent });
@@ -42,5 +42,17 @@ describe("DelayAnswer (I4 4 د)", () => {
     for (const key of ["date", "planned", "actual", "variance"]) expect(document.querySelector(`[data-answer="${key}"]`)!.textContent).toContain("البيانات غير متاحة");
     expect(document.querySelector('[data-answer="actual"]')!.textContent).not.toMatch(/\d/);
     expect(document.querySelector("[data-late-villas]")!.textContent).toContain("البيانات غير متاحة");
+  });
+  it("I4 regression: enabled=false holds the board read back and says it is reading — never «could not be read» while held", () => {
+    h.board = board(); h.options.length = 0;
+    render(<DelayAnswer tenantId="t" projectId="p" enabled={false} />);
+    expect(h.options.at(-1)!.enabled).toBe(false);
+    expect(document.querySelector('[data-delay-answer]')!.getAttribute("data-delay-answer")).toBe("loading");
+  });
+  it("NEGATIVE: villas with nothing ever recorded (no data date) have an unknown actual — «البيانات غير متاحة», not 0.0%", () => {
+    h.board = board({ dataDate: null, kpi: { actual: 0, plannedToday: 50, variance: -50 } });
+    render(<DelayAnswer tenantId="t" projectId="p" />);
+    expect(document.querySelector('[data-answer="actual"]')!.textContent).toContain("البيانات غير متاحة");
+    expect(document.querySelector('[data-answer="variance"]')!.textContent).toContain("البيانات غير متاحة");
   });
 });

@@ -7,6 +7,7 @@ import { expectEmptySubmitRefused } from "@/test/checkedFormExpect";
 
 const state = vi.hoisted(() => ({ exceptionsError: null as unknown, risksError: null as unknown, risksLoading: false, setupEmpty: false, planningPartial: false, materialShortage: false, delayed: false, controlLinksRenderFailure: false, linkMutate: vi.fn() }));
 
+vi.mock("@/components/pmc/PortfolioDelayAnswer", () => ({ PortfolioDelayAnswer: ({ tenantId, enabled }: { tenantId: string; enabled?: boolean }) => <section data-portfolio-delay="mock" data-tenant={tenantId} data-enabled={String(enabled ?? true)} /> }));
 vi.mock("@/components/OwnerSelect", () => ({ OwnerSelect: () => null }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: (await import("../test/dsSelectStandIn")).NativeSelect }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "tenant-1" }), Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
@@ -21,7 +22,7 @@ vi.mock("@/lib/trpc", () => {
   return { trpc: {
     useUtils: () => ({ dashboards: { invalidate: vi.fn() } }),
     dashboards: {
-      pmoPortfolioSetup: { useQuery: () => ({ isLoading: false, error: null, data: { portfolios: [], programs: [], projects: state.setupEmpty ? [] : [{ id: "critical", code: "P-01", name: "Needs intervention" }, { id: "steady", code: "P-02", name: "On track project" }], decisions: [], rfis: [], ncrs: [] } }) },
+      pmoPortfolioSetup: { useQuery: () => ({ isLoading: Boolean((state as { setupLoading?: boolean }).setupLoading), error: null, data: { portfolios: [], programs: [], projects: state.setupEmpty ? [] : [{ id: "critical", code: "P-01", name: "Needs intervention" }, { id: "steady", code: "P-02", name: "On track project" }], decisions: [], rfis: [], ncrs: [] } }) },
       pmoRisks: { useQuery: () => ({ isLoading: state.risksLoading, error: state.risksError, data: state.risksError || state.risksLoading ? undefined : { risks: [] } }) },
       pmoIssues: { useQuery: () => ({ isLoading: false, error: null, data: { issues: [] } }) },
       pmoActions: { useQuery: () => ({ isLoading: false, error: null, data: { actions: [] } }) },
@@ -38,7 +39,7 @@ vi.mock("@/lib/trpc", () => {
 });
 
 describe("PmoDashboard planning control center", () => {
-  afterEach(() => { cleanup(); state.exceptionsError = null; state.risksError = null; state.risksLoading = false; state.setupEmpty = false; state.planningPartial = false; state.materialShortage = false; state.controlLinksRenderFailure = false; });
+  afterEach(() => { cleanup(); state.exceptionsError = null; state.risksError = null; state.risksLoading = false; state.setupEmpty = false; state.planningPartial = false; state.materialShortage = false; state.controlLinksRenderFailure = false; (state as { setupLoading?: boolean }).setupLoading = false; });
 
   it("starts with actionable exceptions and reveals all projects through the filter", () => {
     render(<PmoDashboard />);
@@ -50,6 +51,18 @@ describe("PmoDashboard planning control center", () => {
     expect(screen.getAllByText("P-02 · On track project")).toHaveLength(4);
     fireEvent.change(screen.getByLabelText("Projects"), { target: { value: "all" } });
     expect(screen.getAllByText("P-02 · On track project")).toHaveLength(5);
+  });
+
+  it("I4 (4 د): the first-view answer «where the projects stand» opens the PMO board, before the planning centre, and reads only after the setup has answered", () => {
+    render(<PmoDashboard />);
+    const answer = document.querySelector("[data-portfolio-delay]")!;
+    expect(answer.getAttribute("data-tenant")).toBe("tenant-1");
+    expect(answer.getAttribute("data-enabled")).toBe("true");
+    expect(answer.compareDocumentPosition(screen.getByRole("heading", { name: "Planning control center" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    (state as { setupLoading?: boolean }).setupLoading = true;
+    render(<PmoDashboard />);
+    expect(document.querySelector("[data-portfolio-delay]")!.getAttribute("data-enabled")).toBe("false");
   });
 
   it("Q-37 (a): the portfolio and program setup explains the three levels and puts a required/optional line under every field", () => {

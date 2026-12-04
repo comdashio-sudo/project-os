@@ -8,8 +8,8 @@ import { formatDateTime, formatPercent } from "@/components/ds/format";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
+import { delayRanking as sharedDelayRanking } from "@shared/delayRanking";
 
-const TOP = 5;
 const text = {
   ar: { title: "أين المشروع الآن", dataDate: "تاريخ البيانات", planned: "المخطط حتى اليوم", actual: "الفعلي", variance: "الفرق", unavailable: "البيانات غير متاحة", lateVillas: "الفلل الأبعد عن خطتها", lateActivities: "البنود المتأخرة هذا الشهر (الفعلي / مخطط نهاية الشهر)", noLate: "لا تأخر عن الخطة.", loading: "جارٍ قراءة الخطة والفعلي…", failed: "تعذّرت قراءة الخطة والفعلي.", villa: "فيلا", log: "كل سجل الإنجاز" },
   en: { title: "Where the project stands", dataDate: "Data date", planned: "Planned to date", actual: "Actual", variance: "Variance", unavailable: "Data not available", lateVillas: "Villas furthest behind their plan", lateActivities: "Activities behind this month (actual / month-end plan)", noLate: "Nothing behind the plan.", loading: "Reading plan and actual…", failed: "Plan and actual could not be read.", villa: "Villa", log: "Whole progress log" },
@@ -26,20 +26,19 @@ export function progressLogHref(tenantId: string, projectId: string, filter: { v
 
 type Board = { dataDate: Date | string | null; kpi: { actual: number; plannedToday: number | null; variance: number | null }; counts: { villas: number; unknown: number }; units: Array<{ unitNumber: number; blockCode: string; progressPercent: number | null; plannedPercent: number | null; variancePercent: number | null }>; monthWorks: Array<{ code: string; name: string; model: string; actual: number; planned: number | null; behind: boolean }> };
 
-/** The ranking the strip shows: the villas furthest under their own plan today and the activities furthest under this month's plan (pure, tested). */
-export function delayRanking(board: Board) {
-  const villas = board.units.filter(u => u.variancePercent !== null && u.variancePercent < -0.0001).sort((a, b) => a.variancePercent! - b.variancePercent! || a.unitNumber - b.unitNumber).slice(0, TOP);
-  const activities = board.monthWorks.filter(w => w.behind && w.planned !== null).map(w => ({ ...w, gap: w.actual - (w.planned ?? 0) })).sort((a, b) => a.gap - b.gap || a.code.localeCompare(b.code)).slice(0, TOP);
-  // with no villa known at all the actual is unknown, not 0
-  const actualKnown = board.counts.villas > board.counts.unknown;
-  return { villas, activities, actualKnown };
-}
+/** The ranking the strip shows (shared with the company dashboards: @shared/delayRanking). */
+export function delayRanking(board: Board) { return sharedDelayRanking(board); }
 
-export function DelayAnswer({ tenantId, projectId }: { tenantId: string; projectId: string }) {
+/**
+ * `enabled` false holds the read back: the update log passes it until its own first page has answered. The board is the heavy read (~2.6 s on
+ * ~244k rows) and tRPC batches the queries a render starts together into one request, so read with the log it made the log's first entry wait
+ * for the board (I4 regression after #699: ~2.0–2.6 s → ~4.6–5.5 s).
+ */
+export function DelayAnswer({ tenantId, projectId, enabled = true }: { tenantId: string; projectId: string; enabled?: boolean }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
-  const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: Boolean(tenantId && projectId) });
-  if (board.isLoading) return <p role="status" className="rounded-[var(--radius)] border border-border bg-card p-4 text-sm text-muted-foreground" data-delay-answer="loading">{t.loading}</p>;
+  const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: Boolean(tenantId && projectId) && enabled });
+  if (!enabled || board.isLoading) return <p role="status" className="rounded-[var(--radius)] border border-border bg-card p-4 text-sm text-muted-foreground" data-delay-answer="loading">{t.loading}</p>;
   if (board.error || !board.data) return <p role="alert" className="rounded-[var(--radius)] border border-border bg-card p-4 text-sm" data-delay-answer="error">{t.failed}</p>;
   const data = board.data as unknown as Board;
   const { villas, activities, actualKnown } = delayRanking(data);
