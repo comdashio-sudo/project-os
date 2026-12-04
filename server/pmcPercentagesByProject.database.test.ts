@@ -78,4 +78,16 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("D-6: the three percentag
     expect(await code(callerFor(users.other, "d6-other").pmcSite.percentagesByProject({ tenantId: T }))).not.toBe("no error");
     expect(await callerFor(users.other, "d6-other").pmcSite.percentagesByProject({ tenantId: T_OTHER })).toEqual([]);
   });
+  it("I3 04-12 17:38 ب (3): progress entered through «تحديث الإنجاز» feeds «التقرير الشهري» only — the site figure has no record behind it, and says so", async () => {
+    // the case the owner saw: «الموقع» 0.00% beside a real monthly figure. Two definitions, two tables: the site figure reads the site record (pmc_site_cells,
+    // from the site workbook or «تحديث الموقع»), the monthly figure reads the progress cells. The read now counts each source's records so the screen can say
+    // «data not available» rather than a zero that looks like a measurement.
+    const result = await callerFor(users.manager, "d6-manager").pmcSite.percentages({ tenantId: T, projectId: P1 });
+    expect(result.project.monthly).toBeCloseTo(0.2, 6);
+    expect(result.project.site).toBe(0);
+    expect(result.readiness).toMatchObject({ siteActivities: 0, records: { site: 0, consultant: 0, monthly: 1 } });
+    // NEGATIVE: the second project has no progress cell at all — its monthly figure is no record, not a measured zero
+    const other = await callerFor(users.manager, "d6-manager").pmcSite.percentages({ tenantId: T, projectId: P2 });
+    expect(other.readiness.records).toEqual({ site: 0, consultant: 0, monthly: 0 });
+  });
 });
