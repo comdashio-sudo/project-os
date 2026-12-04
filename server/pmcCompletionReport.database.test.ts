@@ -85,4 +85,18 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-70: the co
     await expect(a.asOwner.pmc.completionReport({ ...scopeOf(a), villa: "abc" })).rejects.toThrow("PROJECT_OS_COMPLETION_FILTER_INVALID");
     await expect(a.callerFor(a.people.hr).pmc.completionReport(scopeOf(a))).rejects.toThrow();
   });
+
+  // I4 04-12 15:45 (4 د): the first cold load timed out on a large project because a cell's history (its start, completion and latest change) and a page's
+  // batches had no index to be read by, so each page row scanned the project's whole history. The plan of exactly those reads must use their indexes
+  // (timed on ~244k rows in pmcCompletionReport.scale.database.test.ts).
+  it("I4: a cell's history and a batch's size are read through their indexes, not by scanning the project's history", async () => {
+    const plan = async (text: string, values: unknown[]) => {
+      await client.query("BEGIN"); await client.query("SET LOCAL enable_seqscan = off"); await client.query("SET LOCAL enable_sort = off"); await client.query("SET LOCAL enable_incremental_sort = off");
+      try { return JSON.stringify((await client.query(`EXPLAIN (FORMAT JSON) ${text}`, values)).rows[0]); } finally { await client.query("ROLLBACK"); }
+    };
+    const recent = await plan("SELECT x.id FROM pmc_unit_activity_history x WHERE x.unit_activity_progress_id = $1 AND x.tenant_id = $2 AND x.project_id = $3 ORDER BY x.changed_at DESC, x.id DESC LIMIT 1", ["00000000-0000-0000-0000-000000000000", a.tenantId, a.projectId]);
+    expect(recent).toContain("pmc_history_progress_changed_idx");
+    const batch = await plan("SELECT note, count(*) FROM pmc_unit_activity_history WHERE tenant_id = $1 AND project_id = $2 AND note IN ($3) GROUP BY note", [a.tenantId, a.projectId, "batch 00000000-0000-0000-0000-000000000000"]);
+    expect(batch).toContain("pmc_history_tenant_project_note_idx");
+  });
 });

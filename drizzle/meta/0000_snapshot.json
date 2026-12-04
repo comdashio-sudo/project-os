@@ -1,5 +1,5 @@
 {
-  "id": "360fd507-e33d-4ab0-9f0f-3f87845a5c92",
+  "id": "be6ab153-7c1c-45f1-a6f8-68a025ad2b8b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -19711,6 +19711,60 @@
             },
             {
               "expression": "changed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pmc_history_progress_changed_idx": {
+          "name": "pmc_history_progress_changed_idx",
+          "columns": [
+            {
+              "expression": "unit_activity_progress_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "changed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pmc_history_tenant_project_note_idx": {
+          "name": "pmc_history_tenant_project_note_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "note",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

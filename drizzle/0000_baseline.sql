@@ -4175,6 +4175,8 @@ CREATE INDEX "pmc_site_plans_tenant_project_idx" ON "pmc_site_plans" USING btree
 CREATE UNIQUE INDEX "pmc_status_factor_unique" ON "pmc_status_factors" USING btree ("project_id","status");--> statement-breakpoint
 CREATE INDEX "pmc_status_factors_tenant_project_idx" ON "pmc_status_factors" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE INDEX "pmc_history_tenant_project_changed_idx" ON "pmc_unit_activity_history" USING btree ("tenant_id","project_id","changed_at");--> statement-breakpoint
+CREATE INDEX "pmc_history_progress_changed_idx" ON "pmc_unit_activity_history" USING btree ("unit_activity_progress_id","changed_at","id");--> statement-breakpoint
+CREATE INDEX "pmc_history_tenant_project_note_idx" ON "pmc_unit_activity_history" USING btree ("tenant_id","project_id","note");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_unit_activity_unique" ON "pmc_unit_activity_progress" USING btree ("unit_id","activity_definition_id");--> statement-breakpoint
 CREATE INDEX "pmc_unit_progress_tenant_project_status_idx" ON "pmc_unit_activity_progress" USING btree ("tenant_id","project_id","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_units_project_number_unique" ON "pmc_units" USING btree ("project_id","unit_number");--> statement-breakpoint
