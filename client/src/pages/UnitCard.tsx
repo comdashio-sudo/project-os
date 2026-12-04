@@ -10,7 +10,7 @@ import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
-import { useLocation, useParams, useSearch } from "wouter";
+import { Link, useLocation, useParams, useSearch } from "wouter";
 
 // The card of a unit — or of one of its activities — with ONE timeline (work order 14, item 1): what the site reported, what was sent to the consultant, the inspections and
 // their answers, the NCRs, the material issued into it and every change of its status, newest first. It shows no money: a material line says what and how much. The card does
@@ -18,7 +18,7 @@ import { useLocation, useParams, useSearch } from "wouter";
 const text = {
   ar: {
     title: "بطاقة الوحدة", back: "العودة إلى الإدخال الميداني", loading: "جارٍ التحميل…", retry: "إعادة المحاولة", unitUnknown: "لا وحدة بهذا الرقم في هذا المشروع.", unitLabel: "الوحدة", zone: "المنطقة", block: "البلوك", model: "النموذج", phase: "المرحلة", package: "الباقة", mockup: "فيلا نموذجية",
-    activity: "النشاط", allActivities: "كل الأنشطة (سجل الوحدة)", status: "الحالة", openNcrs: "NCR مفتوحة", planned: "المخطط اليوم %", actual: "الفعلي %", behind: "متأخر", quality: "الجودة",
+    updateThis: "تحديث إنجاز هذه الفيلا", activity: "النشاط", allActivities: "كل الأنشطة (سجل الوحدة)", status: "الحالة", openNcrs: "NCR مفتوحة", planned: "المخطط اليوم %", actual: "الفعلي %", behind: "متأخر", quality: "الجودة",
     qcReceipt: "استلام QC", qcReceived: "مستلم", qcNotReceived: "غير مستلم", qcNone: "لم يُسجَّل بعد", stalled: "متوقفة", longStalled: "متوقفة طويلًا", workingDays: "أيام عمل بلا حركة", nextActivity: "البند التالي", accepted: "فحص مقبول", notAccepted: "لا فحص مقبول", heldByNcr: "الفحص مقبول لكن NCR مفتوح يمنع احتسابه", policy: "قاعدة الإكمال", ncrRule: "قاعدة NCR",
     modeoff: "معطّلة", modewarn: "تحذير", modeblock: "منع",
     NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل",
@@ -28,7 +28,7 @@ const text = {
   },
   en: {
     title: "Unit card", back: "Back to quick entry", loading: "Loading…", retry: "Retry", unitUnknown: "No unit with that number in this project.", unitLabel: "Unit", zone: "Zone", block: "Block", model: "Model", phase: "Phase", package: "Package", mockup: "Mock-up villa",
-    activity: "Activity", allActivities: "All activities (the unit's record)", status: "Status", openNcrs: "Open NCRs", planned: "Planned today %", actual: "Actual %", behind: "Behind", quality: "Quality",
+    updateThis: "Update this villa's progress", activity: "Activity", allActivities: "All activities (the unit's record)", status: "Status", openNcrs: "Open NCRs", planned: "Planned today %", actual: "Actual %", behind: "Behind", quality: "Quality",
     qcReceipt: "QC receipt", qcReceived: "Received", qcNotReceived: "Not received", qcNone: "Not recorded yet", stalled: "Stalled", longStalled: "Long stalled", workingDays: "working days without movement", nextActivity: "Next activity", accepted: "Inspection accepted", notAccepted: "No accepted inspection", heldByNcr: "The inspection is accepted, but an open NCR keeps it from counting", policy: "Completion rule", ncrRule: "NCR rule",
     modeoff: "Off", modewarn: "Warn", modeblock: "Block",
     NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete",
@@ -38,7 +38,7 @@ const text = {
   },
   ur: {
     title: "یونٹ کارڈ", back: "فوری اندراج پر واپس", loading: "لوڈ ہو رہا ہے…", retry: "دوبارہ کوشش", unitUnknown: "اس پروجیکٹ میں اس نمبر کا کوئی یونٹ نہیں۔", unitLabel: "یونٹ", zone: "زون", block: "بلاک", model: "ماڈل", phase: "مرحلہ", package: "پیکج", mockup: "نمونے کا ولا",
-    activity: "سرگرمی", allActivities: "تمام سرگرمیاں (یونٹ کا ریکارڈ)", status: "حالت", openNcrs: "کھلے NCR", planned: "آج کا منصوبہ %", actual: "اصل %", behind: "پیچھے", quality: "معیار",
+    updateThis: "اس ولا کی پیش رفت اپ ڈیٹ کریں", activity: "سرگرمی", allActivities: "تمام سرگرمیاں (یونٹ کا ریکارڈ)", status: "حالت", openNcrs: "کھلے NCR", planned: "آج کا منصوبہ %", actual: "اصل %", behind: "پیچھے", quality: "معیار",
     qcReceipt: "کیو سی وصولی", qcReceived: "وصول شدہ", qcNotReceived: "وصول نہیں ہوا", qcNone: "ابھی درج نہیں", stalled: "رکی ہوئی", longStalled: "طویل عرصے سے رکی ہوئی", workingDays: "کام کے دن بغیر حرکت", nextActivity: "اگلی سرگرمی", accepted: "معائنہ قبول شدہ", notAccepted: "کوئی قبول شدہ معائنہ نہیں", heldByNcr: "معائنہ قبول ہے، مگر کھلا NCR اسے شمار ہونے سے روکتا ہے", policy: "تکمیل کا قاعدہ", ncrRule: "NCR کا قاعدہ",
     modeoff: "بند", modewarn: "تنبیہ", modeblock: "روک",
     NOT_STARTED: "شروع نہیں ہوا", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیرِ جائزہ", COMPLETE: "مکمل",
@@ -152,6 +152,8 @@ export default function UnitCard() {
         <p><span className="block text-xs text-muted-foreground">{t.openNcrs}</span><b className={data.openNcrs > 0 ? "text-danger-soft-foreground" : ""}>{data.openNcrs}</b>{data.openNcrNumbers?.length ? <span className="mt-0.5 block text-xs text-danger-soft-foreground" data-open-ncr-numbers=""><bdi dir="ltr">{data.openNcrNumbers.join(" · ")}</bdi></span> : null}</p>
         <label className="block text-sm font-medium sm:col-span-4">{t.activity}
           <Select className="mt-1" aria-label={t.allActivities} value={activity?.code ?? ALL_ACTIVITIES} onValueChange={value => { setShownCount(PAGE); navigate(`${back}/unit/${encodeURIComponent(unitNumber)}${value !== ALL_ACTIVITIES ? `?activity=${encodeURIComponent(value)}` : ""}`); }} options={[{ value: ALL_ACTIVITIES, label: t.allActivities }, ...activities.map(item => ({ value: item.code, label: `${item.code} — ${item.name}` }))]} /></label>
+        {/* asala video path (04-12): «تحديث الإنجاز» from the card keeps this villa and the item shown, and the progress screen leads back here */}
+        <Link href={`${back}/progress?villa=${encodeURIComponent(unitNumber)}${activity ? `&activity=${encodeURIComponent(activity.code)}` : ""}`} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium text-primary sm:col-span-4" data-update-this-villa>{t.updateThis}</Link>
         {data.activity && (
           <div className="space-y-1 sm:col-span-4" data-cell-status>
             <p className="text-sm"><b>{t.status}:</b> {name(data.status ?? "NOT_STARTED")}</p>

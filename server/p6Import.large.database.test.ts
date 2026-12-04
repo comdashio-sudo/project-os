@@ -60,7 +60,12 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-61 (1): a large Primav
     const put = await fetch(target.uploadUrl, { method: "PUT", headers: target.headers, body: Buffer.from(file.bytes) });
     expect(put.ok).toBe(true);
 
-    const t0 = Date.now(); const analysis = await manager.smartImport.analyze({ ...scope, uploadKey: target.uploadKey, fileName: "large-schedule.xer" });
+    // the asala import sweep (04-12): a request statement may run 1 s here (production: 25 s, Q-73 (7)); the analysis of a large schedule is not stopped by
+    // it (before: its rolled-back bulk insert was cancelled, SQLSTATE 57014, and the screen said the request took too long)
+    const requestLimit = process.env.DATABASE_STATEMENT_TIMEOUT_MS; process.env.DATABASE_STATEMENT_TIMEOUT_MS = "1000";
+    const t0 = Date.now(); let analysis: Awaited<ReturnType<typeof manager.smartImport.analyze>>;
+    try { analysis = await manager.smartImport.analyze({ ...scope, uploadKey: target.uploadKey, fileName: "large-schedule.xer" }); }
+    finally { if (requestLimit === undefined) delete process.env.DATABASE_STATEMENT_TIMEOUT_MS; else process.env.DATABASE_STATEMENT_TIMEOUT_MS = requestLimit; }
     console.log(`analyze ${Date.now() - t0} ms`);
     const plan = analysis.p6Plan!;
     expect(plan.issues).toEqual([]); expect(plan.canConfirm).toBe(true);

@@ -14,7 +14,9 @@ import { parseNumber, toLatinDigits } from "./smartImport/numbers";
 import { inferDateOrder, parseDate, type DateOrder } from "./smartImport/dates";
 import { decodeCsv } from "./smartImport/sheetReader";
 
-export const PMC_IMPORT_LIMITS = { maxRows: 60_000, maxColumns: 20 } as const;
+// the asala import sweep (04-12): a status file of one row per villa and activity is 491 × 136 = 66,776 rows (and 1,230 × 136 = 167,280 for the largest
+// drawing tried); 60,000 refused it whole. The background job reads it (the file stays under the 50 MB upload limit: about 3 MB as .xlsx).
+export const PMC_IMPORT_LIMITS = { maxRows: 200_000, maxColumns: 20 } as const;
 import { unpivotWideWeights } from "./weightsWide";
 export const PMC_IMPORT_KINDS = ["locations", "catalog", "status", "requests", "baseline", "baselineDates", "weights"] as const;
 export type PmcImportKind = (typeof PMC_IMPORT_KINDS)[number];
@@ -448,7 +450,7 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
   const { headers, rows, rowNumbers } = worksheetToRows(sheet, PMC_IMPORT_LIMITS, headerRow, { uniqueHeaders: true });
   // a column with no name and nothing in it (a formatted margin) is not a column of the table
   const holdsData = (header: string) => !/^\([A-Z]+\)$/.test(header) || rows.some(row => String(row[header] ?? "").trim() !== "");
-  if (sheet.rowCount - headerRow > PMC_IMPORT_LIMITS.maxRows) return { headers, rows: [], errors: [{ rowNumber: 0, code: "IMPORT_TOO_MANY_ROWS" }], ...sheetsOnly };
+  if (sheet.rowCount - headerRow > PMC_IMPORT_LIMITS.maxRows) return { headers, rows: [], errors: [{ rowNumber: 0, code: "IMPORT_TOO_MANY_ROWS", detail: `${sheet.rowCount - headerRow} > ${PMC_IMPORT_LIMITS.maxRows}` }], ...sheetsOnly };
   const errors: PmcImportError[] = [];
   // Q-60 (the owner's register): «Villa» written twice — «Villa 700» and «700». For the unit number, the one column whose every value is a whole number is read
   // and the other is left aside (said in the notes), instead of «ambiguous column». Any other ambiguity stays one, for a person to choose.

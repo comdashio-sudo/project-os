@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Q-4: the site engineer's progress update on the weights table. Synthetic data only.
 const h = vi.hoisted(() => ({ send: vi.fn(), mutate: vi.fn(), result: undefined as unknown, error: null as unknown, options: {} as { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }, undo: vi.fn() }));
 vi.mock("@/components/UnitJump", () => ({ UnitJump: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</> }));
-vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }), useLocation: () => ["/", vi.fn()] }));
+vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }), useLocation: () => ["/", vi.fn()], useSearch: () => (globalThis as { __search?: string }).__search ?? "" }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
 vi.mock("@/lib/permissions", () => ({ useCanPage: () => true, WriteGate: ({ children }: { children: React.ReactNode }) => <>{children}</>, useCan: () => true }));
@@ -45,7 +45,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
 
 import PmcProgressUpdate from "./PmcProgressUpdate";
 
-beforeEach(() => { (globalThis as { __q67Map?: unknown }).__q67Map = undefined; (globalThis as { __q49Activities?: unknown[] }).__q49Activities = undefined; h.mutate.mockReset(); h.send.mockReset(); h.result = undefined; try { localStorage.clear(); } catch { /* none */ } });
+beforeEach(() => { (globalThis as { __search?: string }).__search = undefined; (globalThis as { __q67Map?: unknown }).__q67Map = undefined; (globalThis as { __q49Activities?: unknown[] }).__q49Activities = undefined; h.mutate.mockReset(); h.send.mockReset(); h.result = undefined; try { localStorage.clear(); } catch { /* none */ } });
 afterEach(() => cleanup());
 
 const activity = (code: string) => fireEvent.change(screen.getByRole("combobox", { name: "Activity" }), { target: { value: code } });
@@ -54,6 +54,30 @@ const mode = (name: string) => fireEvent.click(screen.getByRole("radio", { name 
 const many = (name: string, values: string[]) => { const list = screen.getByRole("listbox", { name }) as HTMLSelectElement; for (const option of Array.from(list.options)) option.selected = values.includes(option.value); fireEvent.change(list); };
 const tick = (...villas: string[]) => { mode("Chosen villas"); for (const villa of villas) fireEvent.click(screen.getByRole("checkbox", { name: `Villa ${villa}` })); };
 const save = () => fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+describe("PmcProgressUpdate opened from a villa's card (asala video path, 04-12)", () => {
+  it("starts on that villa and that item, saves them as they are, and leads back to the villa's card on the item", () => {
+    (globalThis as { __search?: string }).__search = "?villa=3&activity=FOOT";
+    render(<PmcProgressUpdate />);
+    expect((screen.getAllByRole("combobox", { name: "Activity" })[0] as HTMLSelectElement).value).toBe("FOOT");
+    expect((screen.getByRole("checkbox", { name: "Villa 3" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("link", { name: "Back to villa 3" }).getAttribute("href")).toBe("/m/t/p/unit/3?activity=FOOT");
+    save();
+    expect(h.mutate).toHaveBeenCalledWith(expect.objectContaining({ activityCode: "FOOT", villas: ["3"], status: "COMPLETE" }));
+  });
+
+  it("NEGATIVE: opened without a villa it starts empty, with no way back to a villa; an unknown item chooses nothing", () => {
+    render(<PmcProgressUpdate />);
+    expect((screen.getAllByRole("combobox", { name: "Activity" })[0] as HTMLSelectElement).value).toBe("");
+    expect(screen.queryByRole("link", { name: /Back to villa/ })).toBeNull();
+    save();
+    expect(h.mutate).not.toHaveBeenCalled();
+    cleanup();
+    (globalThis as { __search?: string }).__search = "?activity=NOPE";
+    render(<PmcProgressUpdate />);
+    expect((screen.getAllByRole("combobox", { name: "Activity" })[0] as HTMLSelectElement).value).toBe("");
+  });
+});
 
 describe("PmcProgressUpdate (Q-4)", () => {
   it("the activity comes from the weights table with its section and weight; one save sends the activity, the villas, the status and the date", () => {
