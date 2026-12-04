@@ -8,7 +8,8 @@ import { formatDateTime, formatNumber } from "@/components/ds/format";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SourceNotice } from "@/components/SectionResilience";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { buildTableWorkbook, downloadWorkbook, exportFileName, type ExportColumn } from "@/lib/excelExport";
+import { completionExportColumns, completionFigureLines } from "@/lib/completionExport";
+import { buildTableWorkbook, downloadWorkbook, exportFileName } from "@/lib/excelExport";
 import { pickLanguage } from "@/lib/language";
 import { useCan } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -69,6 +70,13 @@ const fieldText = {
   ur: { title: "ہر فیلڈ کہاں سے آتا ہے؟", field: "فیلڈ", kind: "تبدیلی", where: "ماخذ", kinds: { row: "قطار میں (اقدامات)", source: "اپنے ماخذ پر", computed: "حساب شدہ — لکھا نہیں جاتا" }, via: { units: "یونٹس اور وزن فائل (PMC)", progress: "پیش رفت اپڈیٹ", log: "اپڈیٹ لاگ", qcReceipt: "کیو سی وصولی" } },
 };
 
+// I3 04-12 (5) ب: the report's figure — the same numbers as «ملخص الأنشطة» for the same filters and data date — on the screen and in the file
+const summaryText = {
+  ar: { dataAsOf: "تاريخ البيانات", progress: "تقدم المشروع", villas: (n: string) => `${n} فيلا`, activity: (code: string) => `البند ${code}: مكتمل`, of: "من", byStatus: "الصفوف حسب الحالة", unavailable: "البيانات غير متاحة", notForFilter: "لا رقم مرجّح مع تصفية البند أو الحالة أو الفيلا", noData: "لا تحديث مسجّل بعد" },
+  en: { dataAsOf: "Data as of", progress: "Project progress", villas: (n: string) => `${n} villas`, activity: (code: string) => `Activity ${code}: complete`, of: "of", byStatus: "Rows by status", unavailable: "Data not available", notForFilter: "No weighted figure with an activity, status or villa filter", noData: "No update recorded yet" },
+  ur: { dataAsOf: "ڈیٹا کی تاریخ", progress: "منصوبے کی پیش رفت", villas: (n: string) => `${n} ولاز`, activity: (code: string) => `سرگرمی ${code}: مکمل`, of: "میں سے", byStatus: "حالت کے لحاظ سے قطاریں", unavailable: "ڈیٹا دستیاب نہیں", notForFilter: "سرگرمی، حالت یا ولا فلٹر کے ساتھ وزنی عدد نہیں", noData: "ابھی کوئی اپڈیٹ درج نہیں" },
+};
+
 const actionText = {
   ar: {
     actions: "إجراءات", title: (villa: string) => `إجراءات الفيلا ${villa}`, edit: "تعديل الحالة", row: "التراجع عن تحديث هذه الفيلا", batch: "التراجع عن الدفعة كاملة",
@@ -103,6 +111,7 @@ export default function CompletionReport() {
   const utils = trpc.useUtils();
   const a = pickLanguage(language, actionText);
   const f = pickLanguage(language, fieldText);
+  const sm = pickLanguage(language, summaryText);
   const canUpdate = useCan("project.pmc.update", projectId);
   const canCorrect = useCan("project.manage", projectId);
   const me = trpc.auth.me.useQuery(undefined, { enabled: canUpdate });
@@ -128,19 +137,9 @@ export default function CompletionReport() {
   const statusLabel = (value: string) => (t.statuses as Record<string, string>)[value] ?? value;
   const qcLabel = (row: { qcReceived: boolean | null; qcOn: string | null }) => (row.qcReceived === null ? t.unknown : `${row.qcReceived ? t.received : t.notReceived}${row.qcOn ? ` · ${row.qcOn}` : ""}`);
   type Row = NonNullable<typeof query.data>["rows"][number];
-  const exportColumns: ExportColumn<Row>[] = [
-    { header: t.villa, kind: "number", value: row => Number(row.villa) },
-    { header: t.block, value: row => row.blockCode },
-    { header: t.phase, value: row => row.phase ?? "" },
-    { header: t.model, value: row => row.modelCode },
-    { header: t.activity, value: row => `${row.activityCode} — ${row.activityName}` },
-    { header: t.weight, kind: "number", value: row => row.weightPercent },
-    { header: t.status, value: row => statusLabel(row.status) },
-    { header: t.started, kind: "date", value: row => (row.startedOn ? new Date(`${row.startedOn}T12:00:00Z`) : null) },
-    { header: t.completed, kind: "date", value: row => (row.completedOn ? new Date(`${row.completedOn}T12:00:00Z`) : null) },
-    { header: t.qc, value: row => qcLabel(row) },
-    { header: t.lastBy, value: row => row.lastBy ?? "" },
-  ];
+  const exportColumns = completionExportColumns<Row>(t);
+  const figure = query.data?.summary ?? null;
+  const summaryLines = (data: NonNullable<typeof figure>) => completionFigureLines(data, sm, t, language);
   // every page of the same filters, in turn, then one workbook: the file is the whole filtered report, not only the page on screen
   const exportAll = async () => {
     setExportFailed(false);
@@ -152,7 +151,7 @@ export default function CompletionReport() {
         all.push(...page.rows); next = page.nextOffset; setExporting({ done: all.length, all: page.total });
       }
       const exportedAt = new Date();
-      downloadWorkbook(exportFileName("completion-report", exportedAt), await buildTableWorkbook({ sheetName: t.title, columns: exportColumns, rows: all, meta: { title: t.title, exportedAt, locale: language } }));
+      downloadWorkbook(exportFileName("completion-report", exportedAt), await buildTableWorkbook({ sheetName: t.title, columns: exportColumns, rows: all, meta: { title: t.title, exportedAt, locale: language, ...(figure ? { extra: summaryLines(figure) } : {}) } }));
     } catch { setExportFailed(true); } finally { setExporting(null); }
   };
   // the signed-in user not read (or its read failed): no undo is offered — the dialog says why — rather than guessing whose save it is
@@ -215,6 +214,11 @@ export default function CompletionReport() {
               {exportFailed ? <span role="alert" className="text-xs text-danger-soft-foreground">{t.exportFailed}</span> : null}
             </span>
           </div>
+          {figure ? (
+            <dl className="grid gap-x-4 gap-y-1 rounded-[var(--radius)] border border-border bg-card p-3 text-sm sm:grid-cols-[auto_1fr]" data-report-figure>
+              {summaryLines(figure).map(([label, value]) => <React.Fragment key={label}><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd></React.Fragment>)}
+            </dl>
+          ) : null}
           {savedNote && !actionError ? <p role="status" className="text-sm text-success-soft-foreground" data-action-saved>{a.saved}</p> : null}
           <DataTable caption={t.title} columns={columns} rows={query.data?.rows ?? []} rowKey={row => `${row.villa}/${row.activityCode}`} empty={query.data ? t.none : undefined} />
           {total > PAGE ? (
