@@ -3,6 +3,7 @@
 // what the site wrote (pmc_unit_activity_progress, pmc_unit_activity_history, pmc_qc_receipts); a cell never touched is «not started» with no dates.
 // Read with project.pmc.read; every table in the query is filtered by the company and the project. A whole project is 1,230 villas × 216 activities ≈ 265
 // thousand rows, so the rows come in pages (at most PAGE_MAX) in a stable order, with the total, and the screen exports them page by page.
+import { getPmcActivitySummary } from "./pmcActivitySummary";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { authorize, type Scope } from "./pmcService";
@@ -31,12 +32,7 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
   // the villa as a person writes it: the number of «Villa 700» (the same key as everywhere else)
   const villaNumber = input.villa ? Number((input.villa.match(/\d+/g) ?? []).pop()) : null;
   if (input.villa && !Number.isFinite(villaNumber)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_COMPLETION_FILTER_INVALID" });
-  const where = sql`u.tenant_id = ${t} AND u.project_id = ${p} AND d.tenant_id = ${t} AND d.project_id = ${p} AND b.tenant_id = ${t} AND b.project_id = ${p}
-    ${input.blockCode ? sql`AND b.code = ${input.blockCode}` : sql``}
-    ${input.phase ? sql`AND upper(u.phase) = upper(${input.phase})` : sql``}
-    ${input.activityCode ? sql`AND d.code = ${input.activityCode}` : sql``}
-    ${input.status ? sql`AND coalesce(c.status::text, 'NOT_STARTED') = ${input.status}` : sql``}
-    ${villaNumber !== null ? sql`AND u.unit_number = ${villaNumber}` : sql``}`;
+  const where = filterWhere(input, villaNumber);
   const from = sql`FROM pmc_units u
     JOIN pmc_blocks b ON b.id = u.block_id
     JOIN pmc_activity_definitions d ON d.model_code = u.model_code
@@ -87,8 +83,51 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
     qcReceived: (row.qcReceived as boolean | null) ?? null, qcOn: row.qcOn ? String(row.qcOn).slice(0, 10) : null,
     lastBy: (row.lastBy as string | null) ?? null, lastAt: row.lastAt ? new Date(row.lastAt as string).toISOString() : null,
   }));
+  // I3 04-12 15:45 (5) ب / 15:55 ب: «the dashboard's number = the completion report = its Excel export, for the same filters and the same data date». The
+  // report's own figure is not computed again here: it is the activity summary's (pmc.activitySummary — the same function, the same block and phase), and
+  // the status counts are counted over exactly the rows the filters select, so the table, the figure and the file cannot drift apart. Read with the first page.
+  const summary = offset === 0 ? await completionSummary(input, total) : null;
   const options = optionResult ? (optionResult.rows as Array<{ kind: string; value: string; label: string | null }>) : null;
   const pick = (kind: string) => (options ?? []).filter(option => option.kind === kind).sort((a, b) => a.value.localeCompare(b.value, "en", { numeric: true }));
   const filters = options ? { blocks: pick("block").map(option => option.value), phases: pick("phase").map(option => option.value), activities: pick("activity").map(option => ({ code: option.value, name: option.label ?? option.value })) } : null;
-  return { total, offset, limit, rows, filters, nextOffset: offset + rows.length < total ? offset + rows.length : null };
+  return { total, offset, limit, rows, filters, summary, nextOffset: offset + rows.length < total ? offset + rows.length : null };
+}
+
+/** The one WHERE of the report's rows: the table, its count and its figure select exactly the same villa × activity rows (tenant and project on every table). */
+function filterWhere(input: Scope & CompletionFilter, villaNumber: number | null) {
+  const { tenantId: t, projectId: p } = input;
+  return sql`u.tenant_id = ${t} AND u.project_id = ${p} AND d.tenant_id = ${t} AND d.project_id = ${p} AND b.tenant_id = ${t} AND b.project_id = ${p}
+    ${input.blockCode ? sql`AND b.code = ${input.blockCode}` : sql``}
+    ${input.phase ? sql`AND upper(u.phase) = upper(${input.phase})` : sql``}
+    ${input.activityCode ? sql`AND d.code = ${input.activityCode}` : sql``}
+    ${input.status ? sql`AND coalesce(c.status::text, 'NOT_STARTED') = ${input.status}` : sql``}
+    ${villaNumber !== null && Number.isFinite(villaNumber) ? sql`AND u.unit_number = ${villaNumber}` : sql``}`;
+}
+
+/** The report's figure for its filters (see getPmcCompletionReport): the data date, the weighted progress, the activity's tally, the rows by status. */
+export async function completionSummary(input: Scope & CompletionFilter, total: number) {
+  const db = await authorize(input, "project.pmc.read");
+  const { tenantId: t, projectId: p } = input;
+  const villaNumber = input.villa ? Number((input.villa.match(/\d+/g) ?? []).pop()) : null;
+  const where = filterWhere(input, villaNumber);
+  const [counts, latest, activity] = await Promise.all([
+    db.execute(sql`SELECT coalesce(c.status::text, 'NOT_STARTED') AS status, count(*)::int AS n FROM pmc_units u JOIN pmc_blocks b ON b.id = u.block_id JOIN pmc_activity_definitions d ON d.model_code = u.model_code
+      LEFT JOIN pmc_unit_activity_progress c ON c.unit_id = u.id AND c.activity_definition_id = d.id AND c.tenant_id = ${t} AND c.project_id = ${p} WHERE ${where} GROUP BY 1`),
+    // the data date: the project's last recorded change of a cell (a save, an import, an approval, an undo) — the same for the dashboard and the report
+    db.execute(sql`SELECT max(last_changed_at) AS at FROM pmc_unit_activity_progress WHERE tenant_id = ${t} AND project_id = ${p}`),
+    getPmcActivitySummary({ userId: input.userId, tenantId: t, projectId: p, ...(input.blockCode ? { blockCode: input.blockCode } : {}), ...(input.phase ? { phase: input.phase } : {}) }),
+  ]);
+  const byStatus = Object.fromEntries(COMPLETION_STATUSES.map(status => [status, 0])) as Record<(typeof COMPLETION_STATUSES)[number], number>;
+  for (const row of counts.rows as Array<{ status: string; n: number }>) byStatus[row.status as (typeof COMPLETION_STATUSES)[number]] = Number(row.n);
+  const at = (latest.rows[0] as { at: unknown } | undefined)?.at;
+  // a weighted figure is one of villas over ALL their activities: with an activity, a status or a villa filter it is not that figure, so none is given (no guess)
+  const whole = !input.activityCode && !input.status && !input.villa;
+  const tally = input.activityCode ? activity.activities.find(item => item.code === input.activityCode) ?? null : null;
+  return {
+    dataAsOf: at ? new Date(at as string).toISOString() : null,
+    progressPercent: whole ? activity.project.progressPercent : null,
+    villas: whole ? activity.project.villas : null,
+    activity: tally && !input.status && !input.villa ? { code: tally.code, villas: tally.villas, complete: tally.complete, completionPercent: tally.completionPercent, earnedPercent: tally.earnedPercent } : null,
+    byStatus, rows: total,
+  };
 }

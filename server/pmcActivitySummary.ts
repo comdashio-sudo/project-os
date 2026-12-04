@@ -4,7 +4,7 @@ import { pmcActivityDefinitions, pmcBlocks, pmcStatusFactors, ncrs, pmcUnitActiv
 import { effectiveStatusFactors, type PmcUnitActivityStatus } from "./domain/pmc";
 import { periodChange, statusesAsOf } from "./domain/progressPeriod";
 import { summarizeProgress } from "./domain/progressSummary";
-import { and, lte, notInArray, isNotNull } from "drizzle-orm";
+import { and, lte, notInArray, isNotNull, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { unitWeightOf } from "./domain/plannedCurve";
 import { authorize, mine, type Scope } from "./pmcService";
@@ -51,5 +51,7 @@ export async function getPmcActivitySummary(input: Scope & { blockCode?: string;
   // Q-72 (4): the engineer in charge of each block and phase, beside its row
   const engineers = await readPmcScopeEngineers(db, scope);
   const withEngineer = <T extends { key: string }>(rows: T[], by: Map<string, { userId: number; name: string }>, upper: boolean) => rows.map(row => ({ ...row, engineer: by.get(upper ? row.key.toUpperCase() : row.key) ?? null }));
-  return { ...summary, blocks: withEngineer(summary.blocks, engineers.blocks, false), phases: withEngineer(summary.phases, engineers.phases, true), period, filters: { blocks: sorted(all.map(unit => unit.blockCode)), phases: sorted(all.map(unit => unit.phase)) } };
+  // I3 04-12 (5) ب: the data date the dashboard and the completion report both show — the project's last recorded cell change
+  const latest = cells.length ? (await db.select({ at: sql<string | null>`max(${pmcUnitActivityProgress.lastChangedAt})` }).from(pmcUnitActivityProgress).where(mine(pmcUnitActivityProgress, scope)))[0]?.at : null;
+  return { ...summary, dataAsOf: latest ? new Date(latest).toISOString() : null, blocks: withEngineer(summary.blocks, engineers.blocks, false), phases: withEngineer(summary.phases, engineers.phases, true), period, filters: { blocks: sorted(all.map(unit => unit.blockCode)), phases: sorted(all.map(unit => unit.phase)) } };
 }
