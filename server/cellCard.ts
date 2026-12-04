@@ -112,8 +112,10 @@ export async function getCellCardForTenant(input: Scope & { unitId: string; acti
     const statusOf = new Map(cells.map(cell => [cell.activityDefinitionId, cell.status as PmcUnitActivityStatus]));
     const completedOn = new Map<string, string>();
     for (const row of history) if (row.to === "COMPLETE") { const day = row.changedAt.toISOString(); if (!completedOn.has(row.activityDefinitionId) || day > completedOn.get(row.activityDefinitionId)!) completedOn.set(row.activityDefinitionId, day); }
-    const qcNow = new Map<string, { at: string; received: boolean }>();
-    for (const row of qcEvents) { const at = row.changedAt.toISOString(); const seen = qcNow.get(row.activityDefinitionId); if (!seen || at > seen.at) qcNow.set(row.activityDefinitionId, { at, received: row.to }); }
+    // 04-12 15:45 (5) د: the receipt as it stands now is the receipt row itself — the very row the completion report (and its Excel file) reads — so the card and
+    // the report cannot disagree; no row = no QC receipt (a historical import writes none), which the screen says next to «complete»
+    const receiptRows = await db.select({ activityDefinitionId: pmcQcReceipts.activityDefinitionId, received: pmcQcReceipts.received }).from(pmcQcReceipts).where(and(mine(pmcQcReceipts), eq(pmcQcReceipts.unitId, input.unitId)));
+    const qcNow = new Map(receiptRows.map(row => [row.activityDefinitionId, { received: row.received }]));
     items = [...definitions].sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true })).map(definition => {
       const status = statusOf.get(definition.id) ?? "NOT_STARTED";
       return { code: definition.code, name: definition.name, weightPercent: Number(definition.weightPercent), status, completedOn: status === "COMPLETE" && completedOn.has(definition.id) ? riyadhDay(new Date(completedOn.get(definition.id)!)) : null, qcReceived: qcNow.get(definition.id)?.received ?? null,

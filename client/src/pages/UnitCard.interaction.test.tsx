@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import UnitCard from "./UnitCard";
 
-const h = vi.hoisted(() => ({ cardExtra: {} as Record<string, unknown>, exported: {} as Record<string, unknown[]>, unitExtra: {} as Record<string, unknown>, language: "en" as "ar" | "en" | "ur", unit: "12", search: "", navigate: vi.fn(), cardInput: vi.fn(), held: false, events: 3 }));
+const h = vi.hoisted(() => ({ cardExtra: {} as Record<string, unknown>, exported: {} as Record<string, unknown[]>, exportedCells: {} as Record<string, unknown[][]>, unitExtra: {} as Record<string, unknown>, language: "en" as "ar" | "en" | "ur", unit: "12", search: "", navigate: vi.fn(), cardInput: vi.fn(), held: false, events: 3 }));
 const options = {
   units: [{ id: "u12", number: 12, modelCode: "A", block: "B1", zone: "Z1" }, { id: "u21", number: 21, modelCode: "B", block: "B2", zone: "Z1" }],
   activities: [{ id: "a-walls", modelCode: "A", code: "WALLS", name: "Walls" }, { id: "a-paint", modelCode: "A", code: "PAINT", name: "Paint" }, { id: "b-walls", modelCode: "B", code: "WALLS", name: "Walls" }],
@@ -24,7 +24,7 @@ vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<t
 vi.mock("wouter", () => ({ useLocation: () => ["/", h.navigate], useParams: () => ({ tenantId: "t", projectId: "p", unitNumber: h.unit }), useSearch: () => h.search, Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language !== "en" }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
-vi.mock("@/components/ExportExcelButton", () => ({ ExportExcelButton: (props: { fileName: string; rows: unknown[] }) => { h.exported[props.fileName] = props.rows; return <button type="button">Export</button>; } }));
+vi.mock("@/components/ExportExcelButton", () => ({ ExportExcelButton: (props: { fileName: string; rows: unknown[]; columns?: Array<{ value: (row: never) => unknown }> }) => { h.exported[props.fileName] = props.rows; h.exportedCells[props.fileName] = props.rows.map(row => (props.columns ?? []).map(column => column.value(row as never))); return <button type="button">Export</button>; } }));
 vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: () => "localized error" }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
   siteReports: { options: { useQuery: () => ({ data: options, isLoading: false, error: null, refetch: vi.fn() }) } },
@@ -65,6 +65,17 @@ describe("UnitCard", () => {
     expect(rows[1]).toContain("35.5"); expect(rows[1]).toContain("Behind"); // planned 35.5, earned 0
     expect(rows[2]).toContain("—"); expect(rows[2]).not.toContain("Behind"); // no baseline: no plan to be behind
     expect(document.querySelector("[data-open-ncr-numbers]")!.textContent).toBe("NCR-12 · NCR-9");
+  });
+
+  it("04-12 15:45 (5) د: a COMPLETE item with no QC receipt (a historical import) shows both «Complete» and «No quality receipt», on screen and in the Excel file; one not done stays «—»", () => {
+    h.cardExtra = { items: [{ code: "WALLS", name: "Walls", weightPercent: 40, status: "COMPLETE", completedOn: "2026-11-20", qcReceived: null, plannedPercent: null, actualPercent: 100 }, { code: "PAINT", name: "Paint", weightPercent: 60, status: "NOT_STARTED", completedOn: null, qcReceived: null, plannedPercent: null, actualPercent: 0 }], progressPercent: 40 };
+    render(<UnitCard />);
+    const rows = Array.from(document.querySelectorAll("[data-villa-items] tbody tr")).map(row => row.textContent!);
+    expect(rows[0]).toContain("Complete"); expect(rows[0]).toContain("No quality receipt");
+    expect(rows[1]).not.toContain("No quality receipt");
+    const [walls, paint] = h.exportedCells["villa-12-items"];
+    expect(walls).toContain("Complete"); expect(walls).toContain("No quality receipt");
+    expect(paint).not.toContain("No quality receipt");
   });
 
   it("Q-70 (4): a change's note names its source in words — a progress update, never the save's internal identifier", () => {

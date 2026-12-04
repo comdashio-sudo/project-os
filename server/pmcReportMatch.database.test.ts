@@ -24,7 +24,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("I3 (5): dash
   const scope = () => ({ tenantId: a.tenantId, projectId: a.projectId });
   const code = (n: number) => `A${String(n).padStart(3, "0")}`;
   const text: CompletionExportText = { villa: "Villa", block: "Block", phase: "Phase", model: "Model", activity: "Activity", weight: "Weight", status: "Status", started: "Started", completed: "Completed", qc: "QC", lastBy: "Last by",
-    statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" }, received: "Received", notReceived: "Not received", unknown: "—" };
+    statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" }, received: "Received", notReceived: "Not received", unknown: "—", noReceipt: "No quality receipt" };
   const figureText: CompletionFigureText = { dataAsOf: "Data as of", progress: "Project progress", villas: n => `${n} villas`, activity: c => `Activity ${c}: complete`, of: "of", byStatus: "Rows by status", unavailable: "n/a", notForFilter: "no weighted figure", noData: "none" };
   const STATUS_OF_LABEL = Object.fromEntries(Object.entries(text.statuses).map(([key, label]) => [label, key]));
   const log: Array<Record<string, unknown>> = [];

@@ -8,7 +8,7 @@ import { formatDateTime, formatNumber } from "@/components/ds/format";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SourceNotice } from "@/components/SectionResilience";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { completionExportColumns, completionFigureLines } from "@/lib/completionExport";
+import { completionExportColumns, completionFigureLines, completionQcLabel } from "@/lib/completionExport";
 import { buildTableWorkbook, downloadWorkbook, exportFileName } from "@/lib/excelExport";
 import { pickLanguage } from "@/lib/language";
 import { useCan } from "@/lib/permissions";
@@ -24,21 +24,21 @@ const text = {
     filters: "التصفية", block: "البلوك", phase: "المرحلة", activity: "البند", status: "الحالة", villa: "رقم الفيلا", all: "الكل", model: "النموذج", weight: "الوزن %",
     started: "بدأ", completed: "اكتمل", qc: "استلام QC", lastBy: "آخر من حرّكه", rows: "صفًا", previous: "السابق", next: "التالي", none: "لا صفوف بهذه التصفية.",
     exportAll: (n: string) => `تصدير ${n} صف إلى Excel`, exporting: (done: string, all: string) => `جارٍ التصدير… ${done} من ${all}`, exportFailed: "تعذّر إنشاء ملف Excel. حاول مرة أخرى.", unknown: "—",
-    received: "مستلم", notReceived: "غير مستلم", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" },
+    received: "مستلم", notReceived: "غير مستلم", noReceipt: "لا استلام جودة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" },
   },
   en: {
     title: "Completion report", intro: "One row per villa × activity of its model: the status now, the day it started and the day it was completed, the QC receipt, and who moved it last — computed from the site's records.",
     filters: "Filters", block: "Block", phase: "Phase", activity: "Activity", status: "Status", villa: "Villa number", all: "All", model: "Model", weight: "Weight %",
     started: "Started", completed: "Completed", qc: "QC receipt", lastBy: "Last moved by", rows: "rows", previous: "Previous", next: "Next", none: "No rows with this filter.",
     exportAll: (n: string) => `Export ${n} rows to Excel`, exporting: (done: string, all: string) => `Exporting… ${done} of ${all}`, exportFailed: "The Excel file could not be created. Try again.", unknown: "—",
-    received: "Received", notReceived: "Not received", statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" },
+    received: "Received", notReceived: "Not received", noReceipt: "No quality receipt", statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" },
   },
   ur: {
     title: "تکمیل رپورٹ", intro: "ہر ولا × اس کے ماڈل کی سرگرمی کے لیے ایک قطار: موجودہ حالت، شروع اور تکمیل کا دن، کیو سی وصولی، اور آخری بار کس نے بدلا — سائٹ کے ریکارڈ سے۔",
     filters: "فلٹر", block: "بلاک", phase: "مرحلہ", activity: "سرگرمی", status: "حالت", villa: "ولا نمبر", all: "سب", model: "ماڈل", weight: "وزن %",
     started: "شروع", completed: "مکمل", qc: "کیو سی وصولی", lastBy: "آخری بار بدلا", rows: "قطاریں", previous: "پچھلا", next: "اگلا", none: "اس فلٹر کے ساتھ کوئی قطار نہیں۔",
     exportAll: (n: string) => `${n} قطاریں Excel میں برآمد کریں`, exporting: (done: string, all: string) => `برآمد ہو رہا ہے… ${all} میں سے ${done}`, exportFailed: "Excel فائل نہیں بن سکی۔ دوبارہ کوشش کریں۔", unknown: "—",
-    received: "وصول", notReceived: "وصول نہیں", statuses: { NOT_STARTED: "شروع نہیں", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیر جائزہ", COMPLETE: "مکمل" },
+    received: "وصول", notReceived: "وصول نہیں", noReceipt: "کوالٹی وصولی نہیں", statuses: { NOT_STARTED: "شروع نہیں", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیر جائزہ", COMPLETE: "مکمل" },
   },
 };
 
@@ -135,7 +135,7 @@ export default function CompletionReport() {
   const lists = options.data?.filters;
   const change = (setter: (value: string) => void) => (value: string) => { setter(value); setOffset(0); };
   const statusLabel = (value: string) => (t.statuses as Record<string, string>)[value] ?? value;
-  const qcLabel = (row: { qcReceived: boolean | null; qcOn: string | null }) => (row.qcReceived === null ? t.unknown : `${row.qcReceived ? t.received : t.notReceived}${row.qcOn ? ` · ${row.qcOn}` : ""}`);
+  const qcLabel = (row: { status: string; qcReceived: boolean | null; qcOn: string | null }) => completionQcLabel(t, row);
   type Row = NonNullable<typeof query.data>["rows"][number];
   const exportColumns = completionExportColumns<Row>(t);
   const figure = query.data?.summary ?? null;
