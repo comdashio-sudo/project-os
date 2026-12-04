@@ -226,7 +226,9 @@ export async function pmcSourcePercentages(input: Scope) {
   return {
     project: average(perUnit), byZone: group(row => row.zone), byBlock: group(row => row.block),
     byUnit: perUnit.map(row => ({ unitId: row.unitId, villa: row.villa, zone: row.zone, block: row.block, modelCode: row.modelCode, monthly: row.monthly, consultant: row.consultant, site: row.site })),
-    readiness: { siteActivities: state.site.length, confirmedLinks: state.confirmedLinks, consultantColumns: state.columns.length, unlinkedColumns: state.unlinkedColumns },
+    // I3 04-12 17:38 ب (3): how many records each source holds — a source with none has no figure («data not available»), not 0.00%
+    readiness: { siteActivities: state.site.length, confirmedLinks: state.confirmedLinks, consultantColumns: state.columns.length, unlinkedColumns: state.unlinkedColumns,
+      records: { site: state.siteCellByKey.size, consultant: state.consultantByKey.size, monthly: state.progressByKey.size } },
   };
 }
 
