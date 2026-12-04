@@ -19,6 +19,8 @@ export type CompletionFigure = {
 export type CompletionExportText = {
   villa: string; block: string; phase: string; model: string; activity: string; weight: string; status: string; started: string; completed: string; qc: string; lastBy: string;
   statuses: Record<Status, string>; received: string; notReceived: string; unknown: string;
+  /** owner order 04-12 15:45 (5) د: a COMPLETE item with no QC receipt at all (a historical import writes none) says so — not «—» */
+  noReceipt: string;
 };
 export type CompletionFigureText = {
   dataAsOf: string; progress: string; villas: (n: string) => string; activity: (code: string) => string; of: string; byStatus: string;
@@ -26,8 +28,8 @@ export type CompletionFigureText = {
 };
 
 export const completionStatusLabel = (t: CompletionExportText, value: string) => (t.statuses as Record<string, string>)[value] ?? value;
-export const completionQcLabel = (t: CompletionExportText, row: { qcReceived: boolean | null; qcOn: string | null }) =>
-  row.qcReceived === null ? t.unknown : `${row.qcReceived ? t.received : t.notReceived}${row.qcOn ? ` · ${row.qcOn}` : ""}`;
+export const completionQcLabel = (t: CompletionExportText, row: { status?: string; qcReceived: boolean | null; qcOn: string | null }) =>
+  row.qcReceived === null ? (row.status === "COMPLETE" ? t.noReceipt : t.unknown) : `${row.qcReceived ? t.received : t.notReceived}${row.qcOn ? ` · ${row.qcOn}` : ""}`;
 
 /** A figure with its sign kept in reading order inside Arabic or Urdu text, on the screen and in the Excel cell alike (Unicode isolate: LRI … PDI). */
 const ltr = (value: string) => `\u2066${value}\u2069`;

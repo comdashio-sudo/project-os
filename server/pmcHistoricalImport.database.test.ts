@@ -9,6 +9,10 @@ import { analyzePmcImport, confirmPmcImport } from "./pmcImportService";
 import { authorizeExternalImport } from "./externalImports";
 import { deleteTenantData } from "./tenantData";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
+import { completionExportColumns, type CompletionExportText } from "../client/src/lib/completionExport";
+
+const qcText: CompletionExportText = { villa: "Villa", block: "Block", phase: "Phase", model: "Model", activity: "Activity", weight: "Weight", status: "Status", started: "Started", completed: "Completed", qc: "QC", lastBy: "Last by",
+  statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" }, received: "Received", notReceived: "Not received", unknown: "—", noReceipt: "No quality receipt" };
 
 // Q-17 item 10 — the owner's decision 210-5 (2026-11-13): a status file of work finished before the platform is imported as «historical». Under the company's
 // "block" quality rule its completions are not refused for want of an inspection; every cell it writes carries the mark; a later save on the site clears it and
@@ -71,6 +75,22 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("210-5: the h
     // the villa card shows the mark
     const card = await a.asOwner.pmc.unitCard({ tenantId: a.tenantId, projectId: a.projectId, unitNumber: 700 });
     expect(card?.activities.map(activity => activity.historical)).toEqual([true]);
+    // 04-12 15:45 (5) د: the import completes the execution and writes no QC receipt — the completion report (and its Excel file, built from the same
+    // columns) shows both: «Complete» and «No quality receipt», never «—»
+    const completion = await a.asOwner.pmc.completionReport({ tenantId: a.tenantId, projectId: a.projectId, villa: "700" });
+    expect(completion.rows.map(row => ({ status: row.status, qcReceived: row.qcReceived }))).toEqual([{ status: "COMPLETE", qcReceived: null }]);
+    const cellsOut = completionExportColumns(qcText).map(column => column.value(completion.rows[0]));
+    expect(cellsOut).toContain("Complete"); expect(cellsOut).toContain("No quality receipt");
+    const villaCard = await a.asOwner.cells.card({ tenantId: a.tenantId, projectId: a.projectId, unitId: units["700"] });
+    expect(villaCard.items?.map(item => ({ status: item.status, qcReceived: item.qcReceived }))).toEqual([{ status: "COMPLETE", qcReceived: null }]);
+    // the card reads the receipt row the report reads: a receipt written later (here with no event beside it) is «received» on both, never one of each
+    const receipt = randomUUID();
+    await client.query("INSERT INTO pmc_qc_receipts (id, tenant_id, project_id, unit_id, activity_definition_id, received, received_on) VALUES ($1, $2, $3, $4, $5, true, current_date)", [receipt, a.tenantId, a.projectId, units["700"], act01]);
+    try {
+      const [after] = (await a.asOwner.pmc.completionReport({ tenantId: a.tenantId, projectId: a.projectId, villa: "700" })).rows;
+      const cardAfter = await a.asOwner.cells.card({ tenantId: a.tenantId, projectId: a.projectId, unitId: units["700"] });
+      expect([after.qcReceived, cardAfter.items?.[0]?.qcReceived]).toEqual([true, true]);
+    } finally { await client.query("DELETE FROM pmc_qc_receipts WHERE id = $1", [receipt]); }
   });
 
   it("NEGATIVE: a save on the site clears the mark, and the cell is back under the rule — completing it again without an inspection is refused", async () => {
