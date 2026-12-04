@@ -2,7 +2,8 @@
 // update, an import, a daily report, an undo, a single cell, a QC receipt). The dates are read on the server (pmc.progressLog); person, block, activity and
 // source are lists chosen on the screen, and the Excel export is exactly the rows the screen shows. Q-69 layout: the log first and wide, the filters beside it.
 import React, { useMemo, useState } from "react";
-import { Link, useParams } from "wouter";
+import { Link, useLocation, useParams, useSearch } from "wouter";
+import { DelayAnswer } from "@/components/pmc/DelayAnswer";
 import { Badge, Button, Field, Select, TextInput, Modal } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
@@ -20,7 +21,7 @@ const PAGE = 100;
 const text = {
   ar: {
     title: "سجل الإنجاز", intro: "كل إدخال إنجاز في صف واحد: متى، ومن، والبند، والفلل، وما كان وما صار، ومن أين جاء. القائمة تُصدَّر إلى Excel كما تظهر. يغطي إنجاز جدول الأوزان واستلامات QC؛ وتحديثات سجل الموقع نفسه لها تاريخها في شاشة الموقع ↔ الاستشاري.",
-    filters: "التصفية", from: "من تاريخ", to: "إلى تاريخ", person: "المستخدم", block: "البلوك", activity: "البند", source: "المصدر", all: "الكل",
+    filters: "التصفية", villa: "رقم الفيلا", from: "من تاريخ", to: "إلى تاريخ", person: "المستخدم", block: "البلوك", activity: "البند", source: "المصدر", all: "الكل",
     when: "التاريخ والوقت", who: "المستخدم", villas: "الفلل", count: "عدد الفلل", change: "قبل ← بعد", entries: "إدخالًا", more: "أظهر المزيد",
     none: "لا إدخالات بهذه التصفية.", cut: "السجل أطول من الحد في هذه المدة: ضيّق التواريخ لترى الأقدم.", unknown: "—",
     sources: { manual: "تحديث الإنجاز", import: "استيراد", dailyReport: "تقرير يومي", undo: "تراجع", cell: "خلية واحدة", qc: "استلام QC" },
@@ -28,7 +29,7 @@ const text = {
   },
   en: {
     title: "Progress log", intro: "Every progress entry in one row: when, who, the activity, the villas, what it was and what it became, and where it came from. The list exports to Excel as shown. It covers the weights-table progress and QC receipts; the site record's own updates have their history on the site ↔ consultant screen.",
-    filters: "Filters", from: "From", to: "To", person: "User", block: "Block", activity: "Activity", source: "Source", all: "All",
+    filters: "Filters", villa: "Villa number", from: "From", to: "To", person: "User", block: "Block", activity: "Activity", source: "Source", all: "All",
     when: "Date and time", who: "User", villas: "Villas", count: "Villas", change: "Before → after", entries: "entries", more: "Show more",
     none: "No entries with this filter.", cut: "The log is longer than the limit in these dates: narrow the dates to see older entries.", unknown: "—",
     sources: { manual: "Progress update", import: "Import", dailyReport: "Daily report", undo: "Undo", cell: "Single cell", qc: "QC receipt" },
@@ -36,7 +37,7 @@ const text = {
   },
   ur: {
     title: "پیش رفت لاگ", intro: "ہر پیش رفت اندراج ایک قطار میں: کب، کس نے، سرگرمی، ولاز، پہلے کیا تھا اور کیا ہوا، اور کہاں سے آیا۔ فہرست جیسی دکھتی ہے ویسی Excel میں برآمد ہوتی ہے۔ یہ وزن کی جدول کی پیش رفت اور کیو سی وصولیوں کا احاطہ کرتا ہے؛ سائٹ ریکارڈ کی اپنی تبدیلیوں کی تاریخ سائٹ ↔ مشیر اسکرین پر ہے۔",
-    filters: "فلٹر", from: "تاریخ سے", to: "تاریخ تک", person: "صارف", block: "بلاک", activity: "سرگرمی", source: "ذریعہ", all: "سب",
+    filters: "فلٹر", villa: "ولا نمبر", from: "تاریخ سے", to: "تاریخ تک", person: "صارف", block: "بلاک", activity: "سرگرمی", source: "ذریعہ", all: "سب",
     when: "تاریخ اور وقت", who: "صارف", villas: "ولاز", count: "ولاز کی تعداد", change: "پہلے ← بعد", entries: "اندراجات", more: "مزید دکھائیں",
     none: "اس فلٹر کے ساتھ کوئی اندراج نہیں۔", cut: "ان تاریخوں میں لاگ حد سے لمبا ہے: پرانے دیکھنے کے لیے تاریخیں محدود کریں۔", unknown: "—",
     sources: { manual: "پیش رفت اپ ڈیٹ", import: "درآمد", dailyReport: "روزانہ رپورٹ", undo: "واپسی", cell: "ایک خانہ", qc: "کیو سی وصولی" },
@@ -67,11 +68,21 @@ export default function ProgressLog() {
   const arrow = isRtl ? "←" : "→"; // before → after, read in the page's own direction
   const t = pickLanguage(language, text);
   const today = siteToday();
-  const [from, setFrom] = useState(() => daysBefore(siteToday(), 30)); const [to, setTo] = useState(today);
-  const [person, setPerson] = useState(ALL); const [block, setBlock] = useState(ALL); const [activity, setActivity] = useState(ALL); const [source, setSource] = useState(ALL);
+  // I4 (4 د): the filters live in the address (?from=&to=&person=&block=&activity=&source=&villa=), so an indicator elsewhere opens the log already
+  // filtered and «back» returns to the same view; a missing «from» is the last 30 days, an empty one is every date
+  const search = useSearch(); const [location, navigate] = useLocation();
+  const params = useMemo(() => new URLSearchParams(search), [search]);
+  const from = params.has("from") ? params.get("from")! : daysBefore(today, 30); const to = params.has("to") ? params.get("to")! : today;
+  const person = params.get("person") || ALL; const block = params.get("block") || ALL; const activity = params.get("activity") || ALL; const source = params.get("source") || ALL; const villa = params.get("villa") ?? "";
+  const setParam = (key: string) => (value: string) => {
+    const next = new URLSearchParams(search);
+    if (value === ALL || (key === "villa" && !value)) next.delete(key); else next.set(key, value);
+    navigate(`${location}?${next.toString()}`, { replace: true });
+  };
+  const setFrom = setParam("from"); const setTo = setParam("to"); const setPerson = setParam("person"); const setBlock = setParam("block"); const setActivity = setParam("activity"); const setSource = setParam("source"); const setVilla = setParam("villa");
   const [shownCount, setShownCount] = useState(PAGE);
   const [filtersOpen, setFiltersOpen] = useState(() => { try { return window.matchMedia("(min-width: 1024px)").matches; } catch { return false; } });
-  const activeFilters = [person, block, activity, source].filter(value => value !== ALL).length;
+  const activeFilters = [person, block, activity, source].filter(value => value !== ALL).length + (villa ? 1 : 0);
   // review of #569 (C, change 1): every filter goes to the server, which narrows an entry to the chosen block's villas — the screen and the export show
   // exactly what the server answers, never a whole-project answer filtered here (which kept another block's villas inside a two-block entry)
   const canCorrect = useCan("project.manage", projectId);
@@ -89,7 +100,7 @@ export default function ProgressLog() {
   });
   const query = trpc.pmc.progressLog.useQuery({
     tenantId, projectId, from: from || undefined, to: to || undefined,
-    ...(person !== ALL ? { byUserId: Number(person) } : {}), ...(block !== ALL ? { blockCode: block } : {}), ...(activity !== ALL ? { activityCode: activity } : {}), ...(source !== ALL ? { source: source as "manual" } : {}),
+    ...(person !== ALL ? { byUserId: Number(person) } : {}), ...(block !== ALL ? { blockCode: block } : {}), ...(activity !== ALL ? { activityCode: activity } : {}), ...(source !== ALL ? { source: source as "manual" } : {}), ...(villa.trim() ? { villa: villa.trim() } : {}),
   }, { enabled: Boolean(tenantId && projectId) });
   const entries = query.data?.entries ?? [];
   type Entry = (typeof entries)[number];
@@ -117,6 +128,7 @@ export default function ProgressLog() {
       <PageTitle title={t.title} description={t.intro} />
       <Link href={`/projects/${tenantId}/${projectId}/pmc?tab=editors`} className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium text-primary">{pickLanguage(language, { ar: "فتح جدول تعديل حالة الفلل والأوزان", en: "Open villa status and weights editor", ur: "ولاز کی حالت اور اوزان میں ترمیم" })}</Link>
       <Link href={`/projects/${tenantId}/${projectId}/entries`} className="inline-flex min-h-11 items-center self-start rounded-lg border border-border px-4 font-medium text-primary" data-entries-link>{pickLanguage(language, { ar: "تعديل الإدخالات وحذفها صفاً صفاً", en: "Edit and delete entries row by row", ur: "اندراجات میں قطار بہ قطار ترمیم اور حذف" })}</Link>
+      <DelayAnswer tenantId={tenantId} projectId={projectId} />
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
       {/* who is signed in decides whether the «reverse update batch» button shows: a failure is said, never read as «nobody may reverse» */}
       <SourceNotice query={me} isArabic={isArabic} title={pickLanguage(language, { ar: "هوية المستخدم", en: "Signed-in user", ur: "سائن ان صارف" })} />
@@ -175,6 +187,7 @@ export default function ProgressLog() {
               <Field label={t.block}>{props => <Select id={props.id} options={blocks} value={block} onValueChange={setBlock} />}</Field>
               <Field label={t.activity}>{props => <Select id={props.id} options={activityOptions} value={activity} onValueChange={setActivity} />}</Field>
               <Field label={t.source}>{props => <Select id={props.id} options={sources} value={source} onValueChange={setSource} />}</Field>
+              <Field label={t.villa}>{props => <TextInput {...props} dir="ltr" inputMode="numeric" value={villa} onChange={event => setVilla(event.target.value)} data-villa-filter="" />}</Field>
             </div>
           </details>
         </aside>

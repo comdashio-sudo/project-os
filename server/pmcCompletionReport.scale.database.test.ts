@@ -63,4 +63,18 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL) || process.env
     // Vercel's function limit is the hard wall; the screen must answer well before it
     for (const ms of [first.ms, deep.ms, filtered.ms]) expect(ms).toBeLessThan(5_000);
   });
+
+  it("I4 (4 د): the first-view answers on the same rows — the board (data date, plan, actual, late villas/activities) and the log filtered to one villa or one activity", async () => {
+    const scope = { tenantId: a.tenantId, projectId: a.projectId };
+    const time = async <T>(run: () => Promise<T>) => { const start = performance.now(); const value = await run(); return { value, ms: Math.round(performance.now() - start) }; };
+    const board = await time(() => a.asOwner.pmc.progressBoard(scope));
+    const log = await time(() => a.asOwner.pmc.progressLog(scope));
+    const villa = await time(() => a.asOwner.pmc.progressLog({ ...scope, from: undefined, villa: "3" }));
+    const activity = await time(() => a.asOwner.pmc.progressLog({ ...scope, activityCode: "ACT077" }));
+    console.log(`[I4 scale] board=${board.ms}ms log(30 days)=${log.ms}ms log(villa 3)=${villa.ms}ms (${villa.value.entries.length} entries) log(ACT077)=${activity.ms}ms`);
+    expect(board.value.dataDate).not.toBeNull();
+    expect(villa.value.entries.length).toBeGreaterThan(0);
+    expect(villa.value.entries.every(entry => entry.villas.length === 1 && entry.villas[0] === "3")).toBe(true);
+    for (const ms of [board.ms, log.ms, villa.ms, activity.ms]) expect(ms).toBeLessThan(10_000);
+  });
 });
