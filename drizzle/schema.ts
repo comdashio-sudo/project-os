@@ -2518,7 +2518,9 @@ export const pmcUnitActivityHistory = pgTable(
     changedAt: timestamp("changed_at", { withTimezone: true }).defaultNow().notNull(),
     note: varchar("note", { length: 1000 }),
   },
-  table => [index("pmc_history_tenant_project_changed_idx").on(table.tenantId, table.projectId, table.changedAt), foreignKey({ columns: [table.unitActivityProgressId], foreignColumns: [pmcUnitActivityProgress.id], name: "pmc_hist_progress_fk" })],
+  // I4 (4 د): the completion report reads each cell's history by its cell (its first start, last completion and latest change) and a page's batches by
+  // their note; without these each page row scanned the project's whole history and the first cold load timed out (drizzle/0069)
+  table => [index("pmc_history_tenant_project_changed_idx").on(table.tenantId, table.projectId, table.changedAt), index("pmc_history_progress_changed_idx").on(table.unitActivityProgressId, table.changedAt, table.id), index("pmc_history_tenant_project_note_idx").on(table.tenantId, table.projectId, table.note), foreignKey({ columns: [table.unitActivityProgressId], foreignColumns: [pmcUnitActivityProgress.id], name: "pmc_hist_progress_fk" })],
 );
 
 // Q-5: the QC engineer's receipt of a villa's activity — «received» or «not received» — kept apart from the site's progress (pmc_unit_activity_progress), so the
