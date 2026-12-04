@@ -9,7 +9,7 @@ import { auditLogs, masterPlanDrawingLinks, masterPlanDrawingPolygons, masterPla
 import { countPdfPages, detectDrawingKind, layoutProblem, type DrawingPolygonInput } from "./domain/masterPlanDrawing";
 import { assertProjectWithinTenant, assertTenantFeatureAccess, getDb } from "./db";
 import { safeUploadFileName, takeDirectUpload } from "./directUploadKeys";
-import { storageGetSignedUrl, storagePut } from "./storage";
+import { storageDelete, storageGetSignedUrl, storagePut } from "./storage";
 import { authorize as authorizePmc } from "./pmcService";
 import { calibrationProblem, parseBackground, parseCalibration, type DrawingBackground, type DrawingCalibration } from "../shared/masterPlanCalibration";
 
@@ -311,3 +311,128 @@ async function ensureDrawing(db: Db, scope: Scope, masterPlanVersionId: string):
   await db.insert(masterPlanDrawings).values({ id: randomUUID(), tenantId: scope.tenantId, projectId: scope.projectId, masterPlanVersionId, createdByUserId: scope.userId }).onConflictDoNothing({ target: masterPlanDrawings.masterPlanVersionId });
   return requireDrawing(db, scope, masterPlanVersionId);
 }
+
+/**
+ * 15:45 (3): save a drawing in ONE transaction — the new file (when there is one), the shapes, and the links to units — so a save that fails part way leaves
+ * the drawing exactly as it was. Before, the screen sent these as separate requests (store the file, unlink the leaving shapes, save the shapes, link), each
+ * committed on its own: a failure after the file left the new file as the drawing's latest version over the old shapes, with links already taken away, and
+ * that is what reopening the page showed.
+ * The shapes are matched to the stored ones by their reference; `links` is the whole set of confirmed links the screen holds (shape reference → unit), and
+ * only the difference is written. Every link and every unlink keeps its own audit row, as in linkMasterPlanDrawingUnit / unlinkMasterPlanDrawingUnit, and the
+ * rules are the same: a unit of the drawing's source, one unit per shape, one shape per unit.
+ */
+export async function saveMasterPlanDrawing(input: Scope & { masterPlanVersionId: string; uploadKey?: string; fileName?: string; polygons: Array<Omit<DrawingPolygonInput, "id">>; background?: DrawingBackground | null; links: Array<{ ref: string; unitId: string }> }) {
+  const db = await open(input, "project.write");
+  await requireVersion(db, input, input.masterPlanVersionId);
+  if (layoutProblem(input.polygons)) throw refuse("BAD_REQUEST", "PROJECT_OS_MASTER_PLAN_DRAWING_LAYOUT_INVALID");
+  const refs = new Set(input.polygons.map(polygon => polygon.ref));
+  const wanted = new Map<string, string>(); const wantedUnits = new Set<string>();
+  for (const link of input.links) {
+    if (!refs.has(link.ref)) throw refuse("NOT_FOUND", "PROJECT_OS_MASTER_PLAN_DRAWING_POLYGON_NOT_FOUND");
+    if (wanted.has(link.ref)) throw refuse("CONFLICT", "PROJECT_OS_MASTER_PLAN_LINK_EXISTS");
+    if (wantedUnits.has(link.unitId)) throw refuse("CONFLICT", "PROJECT_OS_MASTER_PLAN_UNIT_ALREADY_LINKED");
+    wanted.set(link.ref, link.unitId); wantedUnits.add(link.unitId);
+  }
+  const existingDrawing = await findDrawing(db, input, input.masterPlanVersionId);
+  if (!existingDrawing && !input.uploadKey) throw refuse("NOT_FOUND", "PROJECT_OS_MASTER_PLAN_DRAWING_NOT_FOUND");
+
+  // the units the links may name: the drawing's one source, read with its own permission (a PMC villa needs project.pmc.read, as for a single link)
+  const source = await unitSourceOf(db, input, input.masterPlanVersionId);
+  const unitCode = new Map<string, string>();
+  if (wanted.size > 0) {
+    if (source === "plan") {
+      const rows = await db.select({ id: masterPlanSpatialEntities.id, code: masterPlanSpatialEntities.code }).from(masterPlanSpatialEntities).where(and(eq(masterPlanSpatialEntities.masterPlanVersionId, input.masterPlanVersionId), eq(masterPlanSpatialEntities.entityType, "unit"), eq(masterPlanSpatialEntities.tenantId, input.tenantId), eq(masterPlanSpatialEntities.projectId, input.projectId)));
+      for (const row of rows) unitCode.set(row.id, row.code);
+    } else {
+      if (!(await mayReadVillas(input))) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PERMISSION_DENIED" });
+      const rows = await db.select({ id: pmcUnits.id, unitNumber: pmcUnits.unitNumber }).from(pmcUnits).where(and(eq(pmcUnits.tenantId, input.tenantId), eq(pmcUnits.projectId, input.projectId)));
+      for (const row of rows) unitCode.set(row.id, String(row.unitNumber));
+    }
+    for (const unitId of Array.from(wantedUnits)) if (!unitCode.has(unitId)) throw refuse("NOT_FOUND", "PROJECT_OS_MASTER_PLAN_UNIT_NOT_FOUND");
+  }
+
+  // the new file: checked and stored before the transaction; if the transaction does not commit, the stored copy is removed again
+  const upload = input.uploadKey ? await takeDirectUpload({ tenantId: input.tenantId, projectId: input.projectId, purpose: "masterPlanDrawing", uploadKey: input.uploadKey }) : null;
+  let storedKey: string | null = null;
+  try {
+    let file: { mimeType: string; pageCount: number; checksumSha256: string; sizeBytes: number; fileName: string } | null = null;
+    let drawingId = existingDrawing?.id ?? "";
+    let versionNumber = 0;
+    if (upload) {
+      const kind = detectDrawingKind(upload.bytes);
+      if (!kind) throw refuse("BAD_REQUEST", "PROJECT_OS_MASTER_PLAN_DRAWING_FILE_INVALID");
+      const pageCount = kind.kind === "pdf" ? await countPdfPages(upload.bytes) : 1;
+      if (pageCount < 1) throw refuse("BAD_REQUEST", "PROJECT_OS_MASTER_PLAN_DRAWING_FILE_INVALID");
+      if (!existingDrawing) drawingId = randomUUID(); // created inside the transaction below, so a failed first save leaves no empty drawing behind
+      const [latest] = await db.select({ versionNumber: masterPlanDrawingVersions.versionNumber }).from(masterPlanDrawingVersions).where(and(eq(masterPlanDrawingVersions.drawingId, drawingId), eq(masterPlanDrawingVersions.tenantId, input.tenantId), eq(masterPlanDrawingVersions.projectId, input.projectId))).orderBy(desc(masterPlanDrawingVersions.versionNumber)).limit(1);
+      versionNumber = (latest?.versionNumber ?? 0) + 1;
+      const fileName = input.fileName ?? "drawing";
+      const stored = await storagePut(`tenants/${input.tenantId}/projects/${input.projectId}/master-plan-drawings/${drawingId}/v${versionNumber}-${randomUUID().slice(0, 8)}/${safeUploadFileName(fileName)}`, upload.bytes, kind.mimeType);
+      storedKey = stored.key;
+      file = { mimeType: kind.mimeType, pageCount, checksumSha256: createHash("sha256").update(upload.bytes).digest("hex"), sizeBytes: upload.bytes.length, fileName };
+    }
+    const audit = (action: string, entityType: string, entityId: string, metadata: Record<string, unknown>) => ({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action, entityType, entityId, metadata: JSON.stringify({ projectId: input.projectId, masterPlanVersionId: input.masterPlanVersionId, drawingId, ...metadata }) });
+    const counts = { added: 0, updated: 0, removed: 0, linked: 0, unlinked: 0 };
+    let versionId: string | null = null;
+    await db.transaction(async tx => {
+      if (!existingDrawing) {
+        await tx.insert(masterPlanDrawings).values({ id: drawingId, tenantId: input.tenantId, projectId: input.projectId, masterPlanVersionId: input.masterPlanVersionId, createdByUserId: input.userId }).onConflictDoNothing({ target: masterPlanDrawings.masterPlanVersionId });
+        const [row] = await tx.select({ id: masterPlanDrawings.id }).from(masterPlanDrawings).where(and(eq(masterPlanDrawings.masterPlanVersionId, input.masterPlanVersionId), eq(masterPlanDrawings.tenantId, input.tenantId), eq(masterPlanDrawings.projectId, input.projectId))).limit(1);
+        if (!row) throw refuse("NOT_FOUND", "PROJECT_OS_MASTER_PLAN_DRAWING_NOT_FOUND");
+        drawingId = row.id; // another save may have created it a moment earlier
+      }
+      if (file && storedKey) {
+        versionId = randomUUID();
+        await tx.insert(masterPlanDrawingVersions).values({ id: versionId, tenantId: input.tenantId, projectId: input.projectId, drawingId, versionNumber, fileName: file.fileName, mimeType: file.mimeType, sizeBytes: file.sizeBytes, pageCount: file.pageCount, checksumSha256: file.checksumSha256, storageKey: storedKey, uploadedByUserId: input.userId });
+        await tx.insert(auditLogs).values(audit("master_plans.drawing_version_uploaded", "master_plan_drawing_version", versionId, { versionNumber, pageCount: file.pageCount, sizeBytes: file.sizeBytes, checksumSha256: file.checksumSha256 }));
+      }
+      const mine = <T extends { drawingId: unknown; tenantId: unknown; projectId: unknown }>(table: T) => and(eq(table.drawingId as never, drawingId), eq(table.tenantId as never, input.tenantId), eq(table.projectId as never, input.projectId));
+      const existing = await tx.select({ id: masterPlanDrawingPolygons.id, ref: masterPlanDrawingPolygons.ref, points: masterPlanDrawingPolygons.points }).from(masterPlanDrawingPolygons).where(mine(masterPlanDrawingPolygons));
+      const links = await tx.select({ id: masterPlanDrawingLinks.id, polygonId: masterPlanDrawingLinks.polygonId, entityId: masterPlanDrawingLinks.entityId, pmcUnitId: masterPlanDrawingLinks.pmcUnitId }).from(masterPlanDrawingLinks).where(mine(masterPlanDrawingLinks));
+      const idByRef = new Map(existing.map(row => [row.ref, row.id])); const refById = new Map(existing.map(row => [row.id, row.ref]));
+      // 1. unlinks: a link whose shape leaves, or whose shape now holds another unit (first, so a unit can move from one shape to another)
+      const kept = new Map<string, string>();
+      const leaving = links.filter(link => { const ref = refById.get(link.polygonId) ?? ""; const unit = (link.entityId ?? link.pmcUnitId)!; if (wanted.get(ref) === unit) { kept.set(ref, unit); return false; } return true; });
+      if (leaving.length) {
+        await tx.delete(masterPlanDrawingLinks).where(and(inArray(masterPlanDrawingLinks.id, leaving.map(link => link.id)), mine(masterPlanDrawingLinks)));
+        for (const batch of chunked(leaving)) await tx.insert(auditLogs).values(batch.map(link => audit("master_plans.drawing_unit_unlinked", "master_plan_drawing_link", link.id, { polygonId: link.polygonId, polygonRef: refById.get(link.polygonId), entityId: link.entityId, pmcUnitId: link.pmcUnitId })));
+        counts.unlinked = leaving.length;
+      }
+      // 2. shapes: a reference that is gone is removed, a kept one updated, a new one added
+      const removedIds = existing.filter(row => !refs.has(row.ref)).map(row => row.id);
+      if (removedIds.length) await tx.delete(masterPlanDrawingPolygons).where(and(inArray(masterPlanDrawingPolygons.id, removedIds), mine(masterPlanDrawingPolygons)));
+      const pointsBefore = new Map(existing.map(row => [row.ref, normalisedPoints(row.points)]));
+      const movedRefs: string[] = []; const addedRefs: string[] = [];
+      const fresh: Array<typeof masterPlanDrawingPolygons.$inferInsert> = [];
+      for (const polygon of input.polygons) {
+        const id = idByRef.get(polygon.ref);
+        if (id === undefined) { const newId = randomUUID(); idByRef.set(polygon.ref, newId); addedRefs.push(polygon.ref); fresh.push({ id: newId, tenantId: input.tenantId, projectId: input.projectId, drawingId, ref: polygon.ref, label: polygon.label, points: JSON.stringify(polygon.points) }); continue; }
+        const points = JSON.stringify(polygon.points.map(point => ({ x: point.x, y: point.y })));
+        if (pointsBefore.get(polygon.ref) !== points) movedRefs.push(polygon.ref);
+        await tx.update(masterPlanDrawingPolygons).set({ label: polygon.label, points: JSON.stringify(polygon.points), updatedAt: new Date() }).where(and(eq(masterPlanDrawingPolygons.id, id), mine(masterPlanDrawingPolygons)));
+      }
+      for (const batch of chunked(fresh)) await tx.insert(masterPlanDrawingPolygons).values(batch);
+      counts.added = fresh.length; counts.removed = removedIds.length; counts.updated = input.polygons.length - fresh.length;
+      if (input.background !== undefined) await tx.update(masterPlanDrawings).set({ background: input.background ? JSON.stringify(input.background) : null, updatedAt: new Date() }).where(and(eq(masterPlanDrawings.id, drawingId), eq(masterPlanDrawings.tenantId, input.tenantId), eq(masterPlanDrawings.projectId, input.projectId)));
+      const removedRefs = removedIds.map(id => refById.get(id) ?? id);
+      await tx.insert(auditLogs).values(audit("master_plans.drawing_layout_saved", "master_plan_drawing", drawingId, { polygonCount: input.polygons.length, added: counts.added, updated: counts.updated, removed: counts.removed, moved: movedRefs.length, movedRefs: movedRefs.slice(0, 50), addedRefs: addedRefs.slice(0, 50), removedRefs: removedRefs.slice(0, 50), ...(versionId ? { drawingVersionId: versionId } : {}) }));
+      // 3. links: what the screen confirmed and is not stored yet
+      const toLink = Array.from(wanted.entries()).filter(([ref]) => !kept.has(ref)).map(([ref, unitId]) => ({ id: randomUUID(), ref, unitId, polygonId: idByRef.get(ref)! }));
+      for (const batch of chunked(toLink)) {
+        await tx.insert(masterPlanDrawingLinks).values(batch.map(link => ({ id: link.id, tenantId: input.tenantId, projectId: input.projectId, drawingId, polygonId: link.polygonId, ...(source === "plan" ? { entityId: link.unitId } : { pmcUnitId: link.unitId }), confirmedByUserId: input.userId })));
+        await tx.insert(auditLogs).values(batch.map(link => audit("master_plans.drawing_unit_linked", "master_plan_drawing_link", link.id, { polygonId: link.polygonId, polygonRef: link.ref, ...(source === "plan" ? { entityId: link.unitId } : { pmcUnitId: link.unitId }), unitSource: source, unitCode: unitCode.get(link.unitId) })));
+      }
+      counts.linked = toLink.length;
+    });
+    storedKey = null; // committed: the file is the drawing's
+    return { drawingId, versionId: versionId as string | null, versionNumber: file ? versionNumber : null, ...counts };
+  } catch (error) {
+    if (isUniqueViolation(error)) throw refuse("CONFLICT", "PROJECT_OS_MASTER_PLAN_DRAWING_SAVE_CONFLICT");
+    throw error;
+  } finally {
+    if (storedKey) await storageDelete(storedKey).catch(() => undefined);
+    if (upload) await upload.discard();
+  }
+}
+
+const chunked = <T,>(items: T[], size = 500) => Array.from({ length: Math.ceil(items.length / size) }, (_unused, index) => items.slice(index * size, (index + 1) * size));
