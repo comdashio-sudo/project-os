@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { SectionNav } from "@/components/layout/pageLayout";
 import { AwaitingApprovalNote } from "@/components/dailyReport/ApprovalWho";
 import { Link, useParams } from "wouter";
@@ -33,7 +33,9 @@ export default function MonthlyReport() {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
   const scope = { tenantId, projectId };
-  const [month, setMonth] = useState(currentMonth());
+  // Q-19 (D): the month comes from the address (?month=YYYY-MM, the board's links) and is written back, so going back keeps it
+  const [month, setMonth] = useState(() => { const asked = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("month"); return asked && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : currentMonth(); });
+  useEffect(() => { if (typeof window === "undefined" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return; const params = new URLSearchParams(window.location.search); params.set("month", month); window.history.replaceState(window.history.state, "", `${window.location.pathname}?${params}${window.location.hash}`); }, [month]);
   const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   const report = trpc.reportPeriods.monthly.useQuery({ ...scope, month }, { enabled: Boolean(tenantId && projectId && valid) });
   const profile = trpc.projects.profile.get.useQuery(scope, { enabled: Boolean(tenantId && projectId) });

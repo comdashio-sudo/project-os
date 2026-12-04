@@ -1,15 +1,30 @@
 import React from "react";
+import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { useCanPage } from "@/lib/permissions";
 import { formatDate, formatNumber, formatPercent, formatWeekday } from "@/components/ds/format";
 
+type Point = { month: string; planned: number | null; actual: number | null };
+
 const text = {
-  ar: { today: "اليوم", programmeDay: (n: number) => `اليوم ${formatNumber(n)} من البرنامج`, title: "الإنجاز الموزون", actual: "الفعلي", planned: "المخطط (P6)", deviation: "الانحراف", ahead: "متقدم", behind: "متأخر", onPlan: "على الخطة", noPlan: "لا جدول P6 مستورد، فلا خط مخطط.", noData: "لا قيم بعد: يظهر الإنجاز من اليوميات المعتمدة وأوزان الأنشطة.", curve: "منحنى الإنجاز: الفعلي مقابل المخطط", loading: "جارٍ تحميل الإنجاز…", failed: "تعذّر تحميل الإنجاز الآن." },
-  en: { today: "Today", programmeDay: (n: number) => `Day ${formatNumber(n)} of the programme`, title: "Weighted progress", actual: "Actual", planned: "Planned (P6)", deviation: "Deviation", ahead: "Ahead", behind: "Behind", onPlan: "On plan", noPlan: "No P6 schedule imported, so no planned line.", noData: "No figures yet: progress comes from approved daily reports and activity weights.", curve: "Progress curve: actual against planned", loading: "Loading progress…", failed: "Progress could not be loaded right now." },
-  ur: { today: "آج", programmeDay: (n: number) => `پروگرام کا دن ${formatNumber(n)}`, title: "وزنی پیش رفت", actual: "اصل", planned: "منصوبہ (P6)", deviation: "فرق", ahead: "آگے", behind: "پیچھے", onPlan: "منصوبے پر", noPlan: "P6 شیڈول درآمد نہیں ہوا، اس لیے منصوبے کی لکیر نہیں۔", noData: "ابھی اعداد نہیں: پیش رفت منظور شدہ روزانہ رپورٹوں اور سرگرمیوں کے وزن سے آتی ہے۔", curve: "پیش رفت کا منحنی: اصل بمقابلہ منصوبہ", loading: "پیش رفت لوڈ ہو رہی ہے…", failed: "پیش رفت ابھی لوڈ نہیں ہو سکی۔" },
+  ar: { today: "اليوم", programmeDay: (n: number) => `اليوم ${formatNumber(n)} من البرنامج`, title: "الإنجاز الموزون", actual: "الفعلي", planned: "المخطط (P6)", deviation: "الانحراف", ahead: "متقدم", behind: "متأخر", onPlan: "على الخطة", noPlan: "لا جدول P6 مستورد، فلا خط مخطط.", noData: "لا قيم بعد: يظهر الإنجاز من اليوميات المعتمدة وأوزان الأنشطة.", curve: "منحنى الإنجاز: الفعلي مقابل المخطط", loading: "جارٍ تحميل الإنجاز…", failed: "تعذّر تحميل الإنجاز الآن.", dataDate: "تاريخ البيانات", open: "افتح التقرير الشهري لهذا الشهر" },
+  en: { today: "Today", programmeDay: (n: number) => `Day ${formatNumber(n)} of the programme`, title: "Weighted progress", actual: "Actual", planned: "Planned (P6)", deviation: "Deviation", ahead: "Ahead", behind: "Behind", onPlan: "On plan", noPlan: "No P6 schedule imported, so no planned line.", noData: "No figures yet: progress comes from approved daily reports and activity weights.", curve: "Progress curve: actual against planned", loading: "Loading progress…", failed: "Progress could not be loaded right now.", dataDate: "Data date", open: "Open the monthly report of this month" },
+  ur: { today: "آج", programmeDay: (n: number) => `پروگرام کا دن ${formatNumber(n)}`, title: "وزنی پیش رفت", actual: "اصل", planned: "منصوبہ (P6)", deviation: "فرق", ahead: "آگے", behind: "پیچھے", onPlan: "منصوبے پر", noPlan: "P6 شیڈول درآمد نہیں ہوا، اس لیے منصوبے کی لکیر نہیں۔", noData: "ابھی اعداد نہیں: پیش رفت منظور شدہ روزانہ رپورٹوں اور سرگرمیوں کے وزن سے آتی ہے۔", curve: "پیش رفت کا منحنی: اصل بمقابلہ منصوبہ", loading: "پیش رفت لوڈ ہو رہی ہے…", failed: "پیش رفت ابھی لوڈ نہیں ہو سکی۔", dataDate: "ڈیٹا کی تاریخ", open: "اس مہینے کی ماہانہ رپورٹ کھولیں" },
 };
+
+/** Q-19 (D): what a figure with no approved plan or no actual says — never 0 or a bare dash. */
+export const NOT_AVAILABLE = { ar: "البيانات غير متاحة", en: "Data not available", ur: "ڈیٹا دستیاب نہیں" } as const;
+
+/** The monthly report the board's progress figures explain, on the month of the data date; the month stays in the address so going back keeps it. */
+export const monthlyReportHref = (tenantId: string, projectId: string, month: string) => `/projects/${tenantId}/${projectId}/monthly-report?month=${month}#month-curve`;
+
+/** The latest progress the board may show: none when the report says there is no counted daily report yet (dataDate null) — never a 0. */
+export function boardProgress(data: { dataDate?: string | null; sCurve?: { points: Point[] } } | undefined): { actual: number; planned: number | null } | null {
+  if (!data?.sCurve || data.dataDate === null) return null;
+  return latestProgress(data.sCurve.points);
+}
 
 /** The site's calendar day (Riyadh, UTC+3) as YYYY-MM-DD, the same day the daily report uses. */
 export function siteDay(now = new Date()): string {
@@ -25,7 +40,6 @@ export function programmeDay(starts: ReadonlyArray<Date | string | null | undefi
   return n >= 1 ? n : null;
 }
 
-type Point = { month: string; planned: number | null; actual: number | null };
 
 /** The latest month with an actual, and the planned value of that month (null when there is no plan). */
 export function latestProgress(points: readonly Point[]): { actual: number; planned: number | null } | null {
@@ -40,26 +54,32 @@ function Curve({ points, label }: { points: readonly Point[]; label: string }) {
   return (
     <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="h-20 w-full max-w-xs" preserveAspectRatio="none" data-hero-curve>
       <polyline points={line("planned")} fill="none" stroke="currentColor" strokeOpacity={0.55} strokeWidth={2} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
-      <polyline points={line("actual")} fill="none" stroke="var(--sidebar-mark, var(--dashio-aqua))" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
+      <polyline points={line("actual")} fill="none" stroke="var(--primary)" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
 /**
- * Q-19 (3): the head of the project board in the approved identity — the date and the day of the programme, then the dark hero card of weighted
- * progress against the P6 plan (the monthly report's S-curve, the same figures, read for whoever may open that report). Nothing is computed here.
+ * Q-19 (3): the head of the project board — the date and the day of the programme, then the hero card of weighted progress against the P6 plan
+ * (the monthly report's S-curve, read for whoever may open that report). Nothing is computed here.
+ * Q-19 (D): the card is light (a card on the near-white page), carries the data date (the latest counted daily report), says «البيانات غير متاحة»
+ * where there is no plan or no actual (never 0), and opens the monthly report of the data month.
  */
 export function ProjectBoardHero({ tenantId, projectId, starts }: { tenantId: string; projectId: string; starts: ReadonlyArray<Date | string | null | undefined> }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
+  const na = pickLanguage(language, NOT_AVAILABLE);
   const today = siteDay();
   const day = programmeDay(starts, today);
   const canRead = useCanPage("monthlyReport", projectId);
   const report = trpc.reportPeriods.monthly.useQuery({ tenantId, projectId, month: today.slice(0, 7) }, { enabled: canRead });
-  const curve = (report.data as { sCurve?: { plannedSource: string | null; points: Point[] } } | undefined)?.sCurve;
-  const latest = curve ? latestProgress(curve.points) : null;
+  const data = report.data as { dataDate?: string | null; sCurve?: { plannedSource: string | null; points: Point[] } } | undefined;
+  const curve = data?.sCurve;
+  const latest = boardProgress(data);
+  const dataDate = data?.dataDate ?? null;
   const deviation = latest && latest.planned !== null ? latest.actual - latest.planned : null;
   const state = deviation === null ? null : Math.abs(deviation) < 0.5 ? t.onPlan : deviation > 0 ? t.ahead : t.behind;
+  const href = monthlyReportHref(tenantId, projectId, (dataDate ?? today).slice(0, 7));
   return (
     <div className="flex flex-col gap-3" data-board-hero>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground" data-board-date>
@@ -68,24 +88,24 @@ export function ProjectBoardHero({ tenantId, projectId, starts }: { tenantId: st
         {day !== null ? <span data-programme-day>{t.programmeDay(day)}</span> : null}
       </p>
       {canRead ? (
-        <section className="flex flex-col gap-4 rounded-[var(--radius-card,var(--radius))] bg-hero p-5 text-hero-foreground md:flex-row md:items-center md:justify-between md:p-6" aria-label={t.title}>
-          <div className="flex flex-col gap-1">
-            <p className="text-sm opacity-80">{t.title}</p>
+        <section className="flex flex-col gap-4 rounded-[var(--radius-card,var(--radius))] border border-border bg-card p-5 text-foreground shadow-sm md:flex-row md:items-center md:justify-between md:p-6" aria-label={t.title}>
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-base font-semibold text-foreground" data-data-date>{t.dataDate}: <bdi>{report.isLoading || report.error ? "…" : dataDate ? formatDate(dataDate, language) : na}</bdi></p>
+            <p className="text-sm text-muted-foreground">{t.title}</p>
             {report.isLoading ? <p className="text-sm">{t.loading}</p> : report.error ? <p className="text-sm">{t.failed}</p> : latest ? (
               <>
-                <p className="text-5xl font-bold leading-none tracking-tight md:text-6xl" data-hero-actual><bdi dir="ltr">{formatPercent(latest.actual, 1)}</bdi></p>
-                <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm opacity-90">
-                  <span>{t.planned}: <bdi dir="ltr" data-hero-planned>{latest.planned === null ? "—" : formatPercent(latest.planned, 1)}</bdi></span>
-                  {deviation !== null ? <span>{t.deviation}: <bdi dir="ltr">{`${deviation > 0 ? "+" : ""}${formatNumber(Math.round(deviation * 10) / 10, 1)}`}</bdi> · {state}</span> : null}
+                <Link href={href} aria-label={t.open} className="w-fit rounded-md text-5xl font-bold leading-none tracking-tight text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-6xl" data-hero-actual data-hero-link><bdi dir="ltr">{formatPercent(latest.actual, 1)}</bdi></Link>
+                <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  <span>{t.planned}: <bdi dir={latest.planned === null ? undefined : "ltr"} data-hero-planned className="font-semibold text-foreground">{latest.planned === null ? na : formatPercent(latest.planned, 1)}</bdi></span>
+                  {deviation !== null ? <span>{t.deviation}: <bdi dir="ltr" className="font-semibold text-foreground">{`${deviation > 0 ? "+" : ""}${formatNumber(Math.round(deviation * 10) / 10, 1)}`}</bdi> · <span className={deviation < -0.5 ? "font-semibold text-status-late" : "font-semibold text-foreground"}>{state}</span></span> : null}
                 </p>
-                {/* Q-54: the reference's bar — the actual in turquoise (a touch on dark), the plan a white line across it */}
-                <div className="relative mt-2 h-3 w-full max-w-md overflow-hidden rounded-full bg-hero-foreground/15" role="img" aria-label={`${t.actual} ${formatPercent(latest.actual, 1)}${latest.planned === null ? "" : ` · ${t.planned} ${formatPercent(latest.planned, 1)}`}`} data-hero-bar>
-                  <div className="absolute inset-y-0 start-0 rounded-full bg-sidebar-mark" style={{ width: `${Math.max(0, Math.min(100, latest.actual))}%` }} />
-                  {latest.planned !== null ? <div aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-hero-foreground" style={{ insetInlineStart: `${Math.max(0, Math.min(100, latest.planned))}%` }} /> : null}
+                <div className="relative mt-2 h-3 w-full max-w-md overflow-hidden rounded-full bg-muted" role="img" aria-label={`${t.actual} ${formatPercent(latest.actual, 1)}${latest.planned === null ? "" : ` · ${t.planned} ${formatPercent(latest.planned, 1)}`}`} data-hero-bar>
+                  <div className="absolute inset-y-0 start-0 rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, latest.actual))}%` }} />
+                  {latest.planned !== null ? <div aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-foreground" style={{ insetInlineStart: `${Math.max(0, Math.min(100, latest.planned))}%` }} /> : null}
                 </div>
-                {curve?.plannedSource ? null : <p className="text-xs opacity-80">{t.noPlan}</p>}
+                {curve?.plannedSource ? null : <p className="text-xs text-muted-foreground">{t.noPlan}</p>}
               </>
-            ) : <p className="max-w-md text-sm opacity-90">{t.noData}</p>}
+            ) : <><p className="text-3xl font-bold text-muted-foreground" data-hero-actual data-not-available>{na}</p><p className="max-w-md text-sm text-muted-foreground">{t.noData}</p></>}
           </div>
           {curve && latest ? <Curve points={curve.points} label={t.curve} /> : null}
         </section>

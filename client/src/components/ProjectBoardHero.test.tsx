@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ canRead: true, query: {} as unknown, input: undefined as unknown, options: undefined as unknown }));
+vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", isArabic: false, isRtl: false }) }));
 vi.mock("@/lib/permissions", () => ({ useCanPage: () => state.canRead }));
 vi.mock("@/lib/trpc", () => ({ trpc: { reportPeriods: { monthly: { useQuery: (input: unknown, options: unknown) => { state.input = input; state.options = options; return state.query; } } } } }));
@@ -58,7 +59,22 @@ describe("Q-19 (3): the project board's hero", () => {
     cleanup();
     state.query = { isLoading: false, error: null, data: { sCurve: { plannedSource: null, points: [{ month: "2026-11", planned: null, actual: 12 }] } } };
     render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
-    expect(document.querySelector("[data-hero-planned]")?.textContent).toBe("—");
+    expect(document.querySelector("[data-hero-planned]")?.textContent).toBe("Data not available");
     expect(screen.getByText("No P6 schedule imported, so no planned line.")).toBeTruthy();
+  });
+
+  it("Q-19 (D): shows the data date and opens the monthly report of that month; no counted report is «Data not available», never 0%", () => {
+    state.query = { isLoading: false, error: null, data: { dataDate: "2026-10-28", sCurve: { plannedSource: "p6", points } } };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(document.querySelector("[data-data-date]")?.textContent).toMatch(/Data date/);
+    expect(document.querySelector("[data-data-date]")?.textContent).not.toMatch(/not available/);
+    expect(document.querySelector("[data-hero-link]")?.getAttribute("href")).toBe("/projects/t/p/monthly-report?month=2026-10#month-curve");
+    expect(screen.getByRole("region", { name: "Weighted progress" }).className).toContain("bg-card");
+    cleanup();
+    state.query = { isLoading: false, error: null, data: { dataDate: null, sCurve: { plannedSource: "p6", points: [{ month: "2026-11", planned: 48, actual: 0 }] } } };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(document.querySelector("[data-hero-actual]")?.textContent).toBe("Data not available");
+    expect(document.querySelector("[data-data-date]")?.textContent).toMatch(/Data not available/);
+    expect(document.body.textContent).not.toMatch(/0(\.0)?%/);
   });
 });

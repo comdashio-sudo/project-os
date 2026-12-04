@@ -26,7 +26,7 @@ export async function getMonthlyReport(input: Scope & { month: string; includeUn
   // Q-71 (2): approved only when the company's daily reports need approval; otherwise a sent report counts too
   const counted = await countedReportCondition(db, input.tenantId, input.includeUnapproved);
 
-  const [schedule, firsts, definitions, unitCount, snapshot] = await Promise.all([
+  const [schedule, firsts, definitions, unitCount, snapshot, lastReport] = await Promise.all([
     // the imported P6 schedule: activities that came from P6 (an external id) with both planned dates
     db.select({ code: activities.code, name: activities.name, start: activities.plannedStartAt, finish: activities.plannedFinishAt, actualStart: activities.actualStartAt, actualFinish: activities.actualFinishAt, plannedValue: activities.plannedValue, durationHours: activities.durationHours, taskType: activities.taskType })
       .from(activities).where(and(mine(activities, input), isNotNull(activities.externalId), or(isNotNull(activities.plannedStartAt), isNotNull(activities.plannedFinishAt)))),
@@ -38,6 +38,8 @@ export async function getMonthlyReport(input: Scope & { month: string; includeUn
     db.select({ id: pmcActivityDefinitions.id, weightPercent: pmcActivityDefinitions.weightPercent }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, input)),
     db.select({ units: sql<number>`count(*)::int` }).from(pmcUnits).where(mine(pmcUnits, input)),
     db.select().from(evmSnapshots).where(and(mine(evmSnapshots, input), sql`(${evmSnapshots.periodAt} AT TIME ZONE 'UTC')::date <= ${end}::date`)).orderBy(desc(evmSnapshots.periodAt)).limit(1),
+    // Q-19 (D): the data date — the latest counted daily report up to the month's end; none means there is no actual yet (never a 0)
+    db.select({ date: sql<string | null>`max(${siteDailyReports.reportDate})::text` }).from(siteDailyReports).where(and(mine(siteDailyReports, input), counted, sql`${siteDailyReports.reportDate} <= ${end}`)),
   ]);
 
   const tasks = schedule.filter(row => !MILESTONE_TYPES.includes(row.taskType ?? "")).map(row => {
@@ -59,6 +61,7 @@ export async function getMonthlyReport(input: Scope & { month: string; includeUn
 
   return {
     ...period,
+    dataDate: lastReport[0]?.date ?? null,
     sCurve: {
       plannedSource: tasks.length ? "p6" as const : null, // no imported P6 schedule: the planned line is absent, never invented
       points: dates.map((date, index) => ({ month: date.slice(0, 7), date, planned: planned[index], actual: date <= end ? actual[index] : null, deviation: planned[index] === null || actual[index] === null ? null : Math.round((actual[index]! - planned[index]!) * 10_000) / 10_000 })),
