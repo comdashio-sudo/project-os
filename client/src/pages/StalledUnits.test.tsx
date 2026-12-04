@@ -24,7 +24,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: { pmc: {
 import StalledUnits from "./StalledUnits";
 
 beforeEach(() => h.save.mockReset());
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
 
 describe("StalledUnits (Q-14 a)", () => {
   it("lists the stalled villas by working days with last and next activity, each opening its card; the active ones are hidden until asked for", () => {
@@ -45,6 +45,17 @@ describe("StalledUnits (Q-14 a)", () => {
     fireEvent.change(screen.getAllByRole("spinbutton")[0], { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: "Save the threshold" }));
     expect(h.save).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", thresholdDays: 5 });
+  });
+
+  it("Q-19 (D): the filters come from the address and are written back, so going back to the screen keeps them", () => {
+    window.history.replaceState(null, "", "/projects/t/p/stalled?block=B2&state=stalled");
+    render(<StalledUnits />);
+    expect(Array.from(document.querySelectorAll("[data-stall-rows] a")).map(item => item.getAttribute("href"))).toEqual(["/m/t/p/unit/2"]);
+    fireEvent.click(screen.getByLabelText("Show the active ones too"));
+    expect(new URLSearchParams(window.location.search).get("state")).toBe("all");
+    expect(new URLSearchParams(window.location.search).get("block")).toBe("B2");
+    fireEvent.change(document.getElementById(screen.getByText("Block").closest("label")!.getAttribute("for")!)!, { target: { value: "__all" } });
+    expect(new URLSearchParams(window.location.search).has("block")).toBe(false);
   });
 
   it("Q-60 batch 2c: filters by phase, shown because the villas carry phases", () => {

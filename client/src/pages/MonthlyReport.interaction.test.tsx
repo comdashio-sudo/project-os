@@ -24,7 +24,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
 } }));
 
 beforeEach(() => { h.language = "en"; h.asked = []; h.error = null; h.profileError = null; h.data = monthly("p6"); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
 const exportButtons = () => Array.from(document.querySelector("[data-weekly-exports]")!.querySelectorAll("button")).filter(button => /PowerPoint|PDF/.test(button.textContent ?? "")) as HTMLButtonElement[];
 
 describe("the monthly report page (D-53 b)", () => {
@@ -37,6 +37,14 @@ describe("the monthly report page (D-53 b)", () => {
     expect(screen.getByText("Milestones: 1")).toBeTruthy();
     expect(exportButtons().map(button => button.disabled)).toEqual([false, false]);
     expect(screen.getByRole("heading", { name: "Export the monthly report" })).toBeTruthy();
+  });
+
+  it("Q-19 (D): opens on the month in the address (the board's link) and writes the month it moves to back, so going back keeps it", () => {
+    window.history.replaceState(null, "", "/projects/t/p/monthly-report?month=2026-10");
+    render(<MonthlyReport />);
+    expect(h.asked[0]).toBe("2026-10");
+    fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
+    expect(new URLSearchParams(window.location.search).get("month")).toBe("2026-09");
   });
 
   it("moves a month back and forward, across the year", () => {
