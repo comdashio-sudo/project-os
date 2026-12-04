@@ -19,7 +19,8 @@ export type DirectImportModule = "pmc.weights" | "pmc.locations" | "pmc.catalog"
 type Props = {
   tenantId: string; projectId: string; moduleCode: DirectImportModule;
   /** The master-plan version a master-plan file belongs to. */
-  context?: { masterPlanVersionId: string };
+  /** `historical` (210-5): a PMC status file of work finished before the platform */
+  context?: { masterPlanVersionId?: string; historical?: boolean };
   isArabic: boolean;
   /** The label of the file chooser. */
   fileLabel: string; analyzeLabel: string;
@@ -104,7 +105,7 @@ export function DirectImportRunner({ tenantId, projectId, moduleCode, context, i
   const busy = uploadPercent !== null || createUpload.isPending || registerUpload.isPending;
 
   // a different module (the PMC kind, the master-plan version) is a different import: start clean
-  const identity = `${moduleCode}|${context?.masterPlanVersionId ?? ""}`;
+  const identity = `${moduleCode}|${context?.masterPlanVersionId ?? ""}|${context?.historical ? "historical" : ""}`;
   const lastIdentity = useRef(identity);
   useEffect(() => { if (lastIdentity.current !== identity) { lastIdentity.current = identity; setImportId(null); setLocalError(null); setUploadError(null); confirm.reset(); } }, [identity, confirm]);
 

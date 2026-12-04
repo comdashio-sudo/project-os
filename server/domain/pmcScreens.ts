@@ -20,7 +20,7 @@ export function withActivityNames(ds: PmcDataset, names: "ar" | "en" | undefined
   const pick = (arabic: string, english: string | null | undefined, mark: boolean) => (english?.trim() ? english.trim() : mark ? `${arabic} · ${OTHER_LANGUAGE_MARK[language]}` : arabic);
   return { ...ds, definitions: ds.definitions.map(d => ({ ...d, name: pick(d.name, d.nameEn, true), groupName: pick(d.groupName, d.groupNameEn, false), stageName: pick(d.stageName, d.stageNameEn, false) })) };
 }
-export type PmcCell = { id: string; unitId: string; definitionId: string; status: Status; verificationStatusId: string | null; assignedUserId: number | null; lastChangedAt: Date };
+export type PmcCell = { id: string; unitId: string; definitionId: string; status: Status; verificationStatusId: string | null; assignedUserId: number | null; lastChangedAt: Date; /** 210-5: written by a historical status import (outside the quality block) */ historical?: boolean };
 export type PmcHistory = { unitId: string; definitionId: string; from: Status | null; to: Status; userId: number; at: Date };
 export type PmcVerification = { id: string; code: string; label: string; pending: boolean; sortOrder: number };
 export type PmcRequest = { id: string; code: string; definitionId: string; contractor: string | null; consultant: string | null; response: "A" | "B" | "C" | "UR" | null; requestedAt: Date; unitNumbers: number[]; steps: Array<{ code: string; status: string; holder: string | null; order: number }> };
@@ -324,7 +324,7 @@ export function unitCard(ds: PmcDataset, unitNumber: number) {
   const verification = new Map(ds.verification.map(v => [v.id, v.label]));
   return {
     unitId: unit.id, unitNumber: unit.number, modelCode: unit.modelCode, zoneCode: unit.zoneCode, blockCode: unit.blockCode, phase: unit.phase ?? null, package: unit.package ?? null, isMockup: unit.isMockup ?? null, progressPercent: unitProgressOf(ds, unit),
-    activities: ds.definitions.filter(d => d.modelCode === unit.modelCode).map(d => { const cell = cellOf.get(d.id); return { definitionId: d.id, code: d.code, name: d.name, groupName: d.groupName, stageName: d.stageName, weightPercent: d.weightPercent, status: (cell?.status ?? "NOT_STARTED") as Status, verificationStatus: cell?.verificationStatusId ? (verification.get(cell.verificationStatusId) ?? null) : null, engineer: personName(ds, cell?.assignedUserId ?? null), lastChangedAt: cell?.lastChangedAt ?? null }; }).sort((a, b) => a.groupName.localeCompare(b.groupName, undefined, { numeric: true }) || a.code.localeCompare(b.code, undefined, { numeric: true })),
+    activities: ds.definitions.filter(d => d.modelCode === unit.modelCode).map(d => { const cell = cellOf.get(d.id); return { definitionId: d.id, code: d.code, name: d.name, groupName: d.groupName, stageName: d.stageName, weightPercent: d.weightPercent, status: (cell?.status ?? "NOT_STARTED") as Status, verificationStatus: cell?.verificationStatusId ? (verification.get(cell.verificationStatusId) ?? null) : null, engineer: personName(ds, cell?.assignedUserId ?? null), lastChangedAt: cell?.lastChangedAt ?? null, historical: cell?.historical === true }; }).sort((a, b) => a.groupName.localeCompare(b.groupName, undefined, { numeric: true }) || a.code.localeCompare(b.code, undefined, { numeric: true })),
   };
 }
 

@@ -152,7 +152,7 @@ async function failJob(db: Db, job: JobIdentity, reason: string, stage: string |
 /** Analysis of a PMC / master-plan file: the importer's own verdict is kept on the import (its counts in `summaryJson.report`), its errors in the same table the general importer uses. */
 async function analyseExternal(db: Db, job: JobIdentity, record: { moduleCode: ExternalModule; sourceFormat: Format; fileHash: string; summaryJson: string | null; mappingJson: string | null }, bytes: Buffer, progress: typeof touch) {
   await progress(db, job.importId, "validating", 45);
-  const analysis = await analyzeExternalImport({ userId: job.userId, tenantId: job.tenantId, projectId: job.projectId, moduleCode: record.moduleCode, format: record.sourceFormat as "xlsx" | "csv", bytes, mappingOverride: storedMapping(record.mappingJson), edits: editsOf(record.summaryJson) });
+  const analysis = await analyzeExternalImport({ userId: job.userId, tenantId: job.tenantId, projectId: job.projectId, moduleCode: record.moduleCode, format: record.sourceFormat as "xlsx" | "csv", bytes, mappingOverride: storedMapping(record.mappingJson), edits: editsOf(record.summaryJson), context: contextOf(record.summaryJson) });
   await progress(db, job.importId, "writing", 80);
   await db.transaction(async tx => {
     await tx.delete(dataImportErrors).where(eq(dataImportErrors.importId, job.importId));
