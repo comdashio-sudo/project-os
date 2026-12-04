@@ -86,6 +86,25 @@ describe("UnitCard", () => {
     expect(item.textContent).not.toContain("44444444");
   });
 
+  it("I3 04-12 (4): an import's note — which names the import since #693 — reads «Import», with or without «(historical)», and never shows the id", () => {
+    h.cardExtra = { events: [
+      event(0, "status_change", "— → COMPLETE", { note: "import 55555555-5555-4555-8555-555555555555", activityDefinitionId: "a-walls", activity: "WALLS — Walls", by: "Site engineer (synthetic)" }),
+      event(1, "status_change", "— → IN_PROGRESS", { note: "import (historical) 66666666-6666-4666-8666-666666666666", activityDefinitionId: "a-walls", activity: "WALLS — Walls", by: "Site engineer (synthetic)" }),
+    ] };
+    render(<UnitCard />);
+    const items = Array.from(document.querySelectorAll('[data-kind="status_change"]'));
+    expect(items).toHaveLength(2);
+    for (const item of items) { expect(item.textContent).toContain("· Import"); expect(item.textContent).not.toMatch(/55555555|66666666/); }
+  });
+
+  it("I3 04-12 (4) NEGATIVE: a note that only starts with «import» is not taken for an import — it is shown as written", () => {
+    h.cardExtra = { events: [event(0, "status_change", "— → COMPLETE", { note: "imported by hand", activityDefinitionId: "a-walls", activity: "WALLS — Walls", by: "Site engineer (synthetic)" })] };
+    render(<UnitCard />);
+    const item = document.querySelector('[data-kind="status_change"]')!;
+    expect(item.textContent).toContain("imported by hand");
+    expect(item.textContent).not.toContain("· Import");
+  });
+
   it("Q-70 (4) NEGATIVE: a model whose weights do not total 100 shows no progress number, and says why; one activity shows no items table", () => {
     h.cardExtra = { items: [{ code: "WALLS", name: "Walls", weightPercent: 40, status: "COMPLETE", completedOn: null, qcReceived: null, plannedPercent: null, actualPercent: 100 }], progressPercent: null };
     render(<UnitCard />);
