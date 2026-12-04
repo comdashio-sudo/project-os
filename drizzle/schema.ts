@@ -2495,6 +2495,8 @@ export const pmcUnitActivityProgress = pgTable(
     assignedUserId: integer("assigned_user_id").references(() => users.id),
     lastChangedByUserId: integer("last_changed_by_user_id").references(() => users.id),
     lastChangedAt: timestamp("last_changed_at", { withTimezone: true }).defaultNow().notNull(),
+    // 210-5 (0068): written by a «historical» status import (work finished before the platform, outside the quality block); a later site save clears it
+    historical: boolean("historical").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

@@ -149,7 +149,7 @@ export async function applyCellStatus(tx: Tx, input: Scope & { unitId: string; a
     }
   }
   const progressId = existing?.id ?? crypto.randomUUID();
-  if (existing) await tx.update(pmcUnitActivityProgress).set({ status: input.status, verificationStatusId, lastChangedByUserId: input.userId, lastChangedAt: now }).where(eq(pmcUnitActivityProgress.id, existing.id));
+  if (existing) await tx.update(pmcUnitActivityProgress).set({ status: input.status, verificationStatusId, lastChangedByUserId: input.userId, lastChangedAt: now, historical: false }).where(eq(pmcUnitActivityProgress.id, existing.id));
   else await tx.insert(pmcUnitActivityProgress).values({ id: progressId, tenantId: input.tenantId, projectId: input.projectId, unitId: input.unitId, activityDefinitionId: input.activityDefinitionId, status: input.status, verificationStatusId, lastChangedByUserId: input.userId, lastChangedAt: now });
   const from = existing?.status ?? null;
   if (from !== input.status) await tx.insert(pmcUnitActivityHistory).values({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: progressId, fromStatus: from, toStatus: input.status, changedByUserId: input.userId, changedAt: now, note: input.note });
@@ -196,7 +196,7 @@ export async function applyCellStatuses(tx: Tx, input: Scope & { status: PmcUnit
     history.push({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: progressId, fromStatus: from, toStatus: input.status, changedByUserId: input.userId, changedAt: now, note: input.note });
     audits.push({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.unit_activity_changed", entityType: "pmc_unit_activity_progress", entityId: progressId, metadata: JSON.stringify({ projectId: input.projectId, unitId: target.unitId, activityDefinitionId: target.activityDefinitionId, from, to: input.status, verificationStatusId, ...(notAccepted.has(key(target.unitId, target.activityDefinitionId)) ? { warnings: ["QC_NOT_ACCEPTED"] } : {}) }) });
   }
-  for (let index = 0; index < updates.length; index += 500) await tx.update(pmcUnitActivityProgress).set({ status: input.status, lastChangedByUserId: input.userId, lastChangedAt: now }).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), inArray(pmcUnitActivityProgress.id, updates.slice(index, index + 500))));
+  for (let index = 0; index < updates.length; index += 500) await tx.update(pmcUnitActivityProgress).set({ status: input.status, lastChangedByUserId: input.userId, lastChangedAt: now, historical: false }).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), inArray(pmcUnitActivityProgress.id, updates.slice(index, index + 500))));
   for (let index = 0; index < inserts.length; index += 500) await tx.insert(pmcUnitActivityProgress).values(inserts.slice(index, index + 500));
   for (let index = 0; index < history.length; index += 500) await tx.insert(pmcUnitActivityHistory).values(history.slice(index, index + 500));
   for (let index = 0; index < audits.length; index += 500) await tx.insert(auditLogs).values(audits.slice(index, index + 500));
