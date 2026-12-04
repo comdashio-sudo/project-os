@@ -1,7 +1,7 @@
 import { type ExportLocale } from "@shared/exportLocale";
 // Loads one dataset for the project and answers each PMC screen from it.
 import { TRPCError } from "@trpc/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray } from "drizzle-orm";
 import {
   pmcActivityDefinitions,
   pmcActivityGroups,
@@ -49,7 +49,9 @@ export async function loadPmcDataset(db: Db, input: Scope, now: Date, options: {
  * then built per project exactly as for one. A level of 50 projects runs the same statements as a level of 1; the one-project loader above is
  * this with one id. Every project asked for is in the map (one with no PMC data gets an empty dataset).
  */
-export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: string[], now: Date, options: { history?: boolean } = {}): Promise<Map<string, PmcDataset>> {
+export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: string[], now: Date, options: { history?: boolean; historySince?: Date } = {}): Promise<Map<string, PmcDataset>> {
+  // I4 (4 د): `historySince` reads only the history from that moment on (pmc_history_tenant_project_changed_idx) — for a caller that uses this month's
+  // history alone (the company dashboards' per-project answer); every other caller reads all of it as before
   // Q-68 (3): the status history is the largest table of the set (one row per change, more than the cells). A screen that never reads it (approvals, inspections, the
   // activities matrix, zones, pending, stages) says `history: false` and is not made to wait for it; every other caller gets it as before.
   const needHistory = options.history !== false;
@@ -65,7 +67,7 @@ export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: stri
     db.select({ projectId: pmcActivityStages.projectId, id: pmcActivityStages.id, code: pmcActivityStages.code, name: pmcActivityStages.name, nameEn: pmcActivityStages.nameEn }).from(pmcActivityStages).where(ours(pmcActivityStages)),
     db.select({ projectId: pmcActivityDefinitions.projectId, id: pmcActivityDefinitions.id, modelCode: pmcActivityDefinitions.modelCode, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, nameEn: pmcActivityDefinitions.nameEn, weightPercent: pmcActivityDefinitions.weightPercent, groupId: pmcActivityDefinitions.groupId, stageId: pmcActivityDefinitions.stageId, updatedAt: pmcActivityDefinitions.updatedAt }).from(pmcActivityDefinitions).where(ours(pmcActivityDefinitions)),
     db.select({ projectId: pmcUnitActivityProgress.projectId, id: pmcUnitActivityProgress.id, unitId: pmcUnitActivityProgress.unitId, definitionId: pmcUnitActivityProgress.activityDefinitionId, status: pmcUnitActivityProgress.status, verificationStatusId: pmcUnitActivityProgress.verificationStatusId, assignedUserId: pmcUnitActivityProgress.assignedUserId, lastChangedAt: pmcUnitActivityProgress.lastChangedAt, historical: pmcUnitActivityProgress.historical }).from(pmcUnitActivityProgress).where(ours(pmcUnitActivityProgress)),
-    needHistory ? db.select({ projectId: pmcUnitActivityHistory.projectId, cellId: pmcUnitActivityHistory.unitActivityProgressId, from: pmcUnitActivityHistory.fromStatus, to: pmcUnitActivityHistory.toStatus, userId: pmcUnitActivityHistory.changedByUserId, at: pmcUnitActivityHistory.changedAt }).from(pmcUnitActivityHistory).where(ours(pmcUnitActivityHistory)) : Promise.resolve([] as never[]),
+    needHistory ? db.select({ projectId: pmcUnitActivityHistory.projectId, cellId: pmcUnitActivityHistory.unitActivityProgressId, from: pmcUnitActivityHistory.fromStatus, to: pmcUnitActivityHistory.toStatus, userId: pmcUnitActivityHistory.changedByUserId, at: pmcUnitActivityHistory.changedAt }).from(pmcUnitActivityHistory).where(and(ours(pmcUnitActivityHistory), options.historySince ? gte(pmcUnitActivityHistory.changedAt, options.historySince) : undefined)) : Promise.resolve([] as never[]),
     db.select({ projectId: pmcVerificationStatuses.projectId, id: pmcVerificationStatuses.id, code: pmcVerificationStatuses.code, label: pmcVerificationStatuses.label, pending: pmcVerificationStatuses.pending, sortOrder: pmcVerificationStatuses.sortOrder }).from(pmcVerificationStatuses).where(and(ours(pmcVerificationStatuses), eq(pmcVerificationStatuses.active, true))),
     db.select({ projectId: pmcInspectionRequests.projectId, id: pmcInspectionRequests.id, code: pmcInspectionRequests.requestCode, definitionId: pmcInspectionRequests.activityDefinitionId, contractor: pmcInspectionRequests.contractorLabel, consultant: pmcInspectionRequests.consultantLabel, response: pmcInspectionRequests.responseCode, requestedAt: pmcInspectionRequests.requestedAt, updatedAt: pmcInspectionRequests.updatedAt }).from(pmcInspectionRequests).where(ours(pmcInspectionRequests)),
     db.select({ projectId: pmcInspectionRequestUnits.projectId, requestId: pmcInspectionRequestUnits.inspectionRequestId, unitId: pmcInspectionRequestUnits.unitId }).from(pmcInspectionRequestUnits).where(ours(pmcInspectionRequestUnits)),

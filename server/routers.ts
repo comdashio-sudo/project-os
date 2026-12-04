@@ -45,6 +45,7 @@ import { closeConsultantSubmittalForTenant, createConsultantSubmittalForTenant, 
 import { getEffectivePolicyForProject, getTenantPolicyForManager, setTenantPolicyForManager } from "./qualityGate";
 import { addSiteDailyReportCorrectionForTenant, CORRECTION_SECTIONS, attachSiteReportPhotoForTenant, getSiteDailyReportForTenant, listFieldOptionsForTenant, listSiteDailyReportsForTenant, reviewSiteDailyReportForTenant, listSiteReportApproversForTenant, checkSiteDailyReportForTenant, copySiteDailyReportFromYesterday, HSE_KINDS, saveSiteDailyReportForTenant, saveSiteDailyReportSectionForTenant, submitSiteDailyReportForTenant } from "./siteReports";
 import { findMaterialForTenant, getIssueCellOptionsForTenant, issueMaterialToCellForTenant, listReturnableIssuesForTenant, listTransferTargetsForTenant, recordStocktakeForTenant, returnMaterialToWarehouseForTenant, transferBetweenProjectsForTenant } from "./warehouseOps";
+import { getPortfolioDelay } from "./portfolioDelay";
 import { getCompanyLevel, getPortfolioLevel, getProjectLevel, getWarehouseLevel } from "./scopeDashboards";
 import { levelReadsRouter } from "./levelReads";
 import { z } from "zod";
@@ -718,6 +719,8 @@ export const appRouter = router({
       const dashboard = await getPmoDashboard({ userId: ctx.user.id, ...input });
       return { planningOverview: dashboard.planningOverview, activitySignals: dashboard.activitySignals, commercialSignals: dashboard.commercialSignals, programTotals: dashboard.programTotals, portfolioTotals: dashboard.portfolioTotals, programs: dashboard.programs, portfolios: dashboard.portfolios, projects: dashboard.projects.map(project => ({ id: project.id, code: project.code, name: project.name })) };
     }),
+    // I4 (4 د): the company dashboards' first-view answer per project (data date, planned vs actual, the villa and activity behind) — project.pmc.read per assignment
+    portfolioDelay: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPortfolioDelay({ userId: ctx.user.id, ...input })),
     pmoTodayExceptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getPmoDashboard({ userId: ctx.user.id, ...input });
       return { todayExceptions: dashboard.todayExceptions };

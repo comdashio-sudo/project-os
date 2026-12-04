@@ -23,6 +23,7 @@ import {
 import React, { FormEvent, useState } from "react";
 import { Link, useParams } from "wouter";
 import { PortfolioProfitability } from "./PortfolioProfitability";
+import { PortfolioDelayAnswer } from "@/components/pmc/PortfolioDelayAnswer";
 import { enumLabel } from "@/lib/labels";
 import { WriteGate } from "@/lib/permissions";
 import { pickLanguage } from "@/lib/language";
@@ -208,6 +209,8 @@ export default function ExecutiveDashboard() {
           <h1 className="mt-2 text-3xl font-semibold">{t.title}</h1>
           <p className="mt-2 text-primary-foreground/90">{t.sub}</p>
         </section>
+        {/* I4 (4 د): the first-view answer — data date, planned vs actual, where the delay is and which villa/activity explains it; read after the headline */}
+        <SectionErrorBoundary title={t.title} isArabic={isArabic}><PortfolioDelayAnswer tenantId={tenantId} enabled={!metricsQuery.isLoading} /></SectionErrorBoundary>
         <SectionErrorBoundary title={t.title} isArabic={isArabic}>
         {metricsQuery.isLoading ? <div className="mt-6"><SectionMessage title={t.title} isArabic={isArabic} kind="loading" /></div> : metricsQuery.error || !metricsQuery.data ? <div className="mt-6"><SectionMessage title={t.title} isArabic={isArabic} kind="error" detail={metricsQuery.error ? getLocalizedProjectError(metricsQuery.error, isArabic) : undefined} onRetry={() => void metricsQuery.refetch()} /></div> : <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Metric

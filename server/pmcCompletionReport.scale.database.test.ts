@@ -77,4 +77,21 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL) || process.env
     expect(villa.value.entries.every(entry => entry.villas.length === 1 && entry.villas[0] === "3")).toBe(true);
     for (const ms of [board.ms, log.ms, villa.ms, activity.ms]) expect(ms).toBeLessThan(10_000);
   });
+
+  it("I4 (4 د): the company dashboards' per-project answer (dashboards.portfolioDelay) on the same rows, with a synthetic plan — timed against the project's own board", async () => {
+    const t = a.tenantId; const p = a.projectId;
+    // a synthetic plan: each activity rises linearly to 100% over twelve monthly points, the last three months ahead
+    await client.query(`INSERT INTO pmc_baselines (id, tenant_id, project_id, activity_definition_id, period_at, planned_percent)
+      SELECT gen_random_uuid(), $1::varchar, $2::varchar, d.id, date_trunc('month', now()) + (m - 9) * interval '1 month' + interval '27 days', round(100.0 * m / 12, 4)
+      FROM pmc_activity_definitions d, generate_series(1, 12) m WHERE d.tenant_id = $1 AND d.project_id = $2 ON CONFLICT DO NOTHING`, [t, p]);
+    const time = async <T>(run: () => Promise<T>) => { const start = performance.now(); const value = await run(); return { value, ms: Math.round(performance.now() - start) }; };
+    const board = await time(() => a.asOwner.pmc.progressBoard({ tenantId: t, projectId: p }));
+    const runs = [] as number[]; let answer: Awaited<ReturnType<typeof a.asOwner.dashboards.portfolioDelay>> | null = null;
+    for (let i = 0; i < 3; i++) { const run = await time(() => a.asOwner.dashboards.portfolioDelay({ tenantId: t })); runs.push(run.ms); answer = run.value; }
+    const row = answer!.projects.find(project => project.projectId === p)!;
+    console.log(`[I4 scale] portfolioDelay=${runs.join("/")}ms (board alone ${board.ms}ms) planned=${row.planned} actual=${row.actual} variance=${row.variance} worstVilla=${row.worstVilla?.unitNumber} worstActivity=${row.worstActivity?.code} lateVillas=${row.lateVillas}`);
+    expect(row).toMatchObject({ planned: board.value.kpi.plannedToday, actual: board.value.kpi.actual, variance: board.value.kpi.variance });
+    expect(row.planned).not.toBeNull();
+    for (const ms of runs) expect(ms).toBeLessThan(10_000);
+  });
 });

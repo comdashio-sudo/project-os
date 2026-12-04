@@ -14,6 +14,7 @@ import { GovernedProjectControlLink } from "@/components/GovernedProjectControlL
 import { DashboardSectionReporter } from "@/components/DashboardSectionReporter";
 import { SectionErrorBoundary, SectionMessage } from "@/components/SectionResilience";
 import { PmoControlLinks } from "./PmoControlLinks";
+import { PortfolioDelayAnswer } from "@/components/pmc/PortfolioDelayAnswer";
 import { ArrowLeft, CheckSquare, CircleAlert, Clock3, FolderTree, ShieldAlert, TriangleAlert } from "lucide-react";
 import React, { FormEvent, useState } from "react";
 import { Link, useParams } from "wouter";
@@ -163,6 +164,8 @@ export default function PmoDashboard() {
           <h1 className="mt-2 text-3xl font-semibold">{t.title}</h1>
           <p className="mt-2 text-primary-foreground/85">{t.sub}</p>
         </section>
+        {/* I4 (4 د): the first-view answer — data date, planned vs actual, where the delay is and which villa/activity explains it; read after the setup */}
+        <SectionErrorBoundary title={t.title} isArabic={isArabic}><PortfolioDelayAnswer tenantId={tenantId} enabled={!setupQuery.isLoading} /></SectionErrorBoundary>
         <div className="mt-6 grid gap-3 md:grid-cols-2">
           {setupQuery.isLoading && <SectionMessage title={pickLanguage(language, { ar: "إعداد المحفظة والبرنامج", en: "Portfolio and program setup", ur: "پورٹ فولیو اور پروگرام کی ترتیب" })} isArabic={isArabic} kind="loading" />}
           {setupQuery.error && <SectionMessage title={pickLanguage(language, { ar: "إعداد المحفظة والبرنامج", en: "Portfolio and program setup", ur: "پورٹ فولیو اور پروگرام کی ترتیب" })} isArabic={isArabic} kind="error" detail={getLocalizedProjectError(setupQuery.error, isArabic)} onRetry={() => void setupQuery.refetch()} />}
