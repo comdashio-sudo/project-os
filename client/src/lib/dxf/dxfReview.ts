@@ -115,6 +115,31 @@ export function confirmAllProposals(items: ReviewItem[]): { items: ReviewItem[];
   return { items: next, confirmed, leftForPerson };
 }
 
+/**
+ * Asala order (04-12 17:38, C item 3): after the preview, the shapes a person must decide — listed with why, so «confirm all» never hides a doubtful match.
+ * - the matcher could not decide (two texts in one shape, a code shared by two villas, a villa claimed by two shapes);
+ * - a proposal «confirm all» leaves (its villa is confirmed on another shape, or proposed on two shapes).
+ * Confirmed and rejected shapes, and shapes with no text at all, are not doubtful — they are not listed.
+ */
+export const AMBIGUOUS_REASONS = ["several_texts_in_polygon", "duplicate_unit_code", "several_polygons_for_unit"] as const;
+export type ReviewQueueReason = (typeof AMBIGUOUS_REASONS)[number] | "unit_confirmed_elsewhere" | "unit_proposed_twice";
+export function reviewQueue(items: ReviewItem[]): { polygonId: string; index: number; reason: ReviewQueueReason; unitCode: string | null }[] {
+  const confirmedUnits = new Set(items.filter(item => item.state === "confirmed" && item.unitId).map(item => item.unitId!));
+  const proposedCount = new Map<string, number>();
+  for (const item of items) if (item.state === "proposed" && item.unitId) proposedCount.set(item.unitId, (proposedCount.get(item.unitId) ?? 0) + 1);
+  const queue: { polygonId: string; index: number; reason: ReviewQueueReason; unitCode: string | null }[] = [];
+  items.forEach((item, index) => {
+    if (item.state === "confirmed") return;
+    if (item.state === "proposed" && item.unitId) {
+      if (confirmedUnits.has(item.unitId)) queue.push({ polygonId: item.polygonId, index, reason: "unit_confirmed_elsewhere", unitCode: item.unitCode });
+      else if ((proposedCount.get(item.unitId) ?? 0) > 1) queue.push({ polygonId: item.polygonId, index, reason: "unit_proposed_twice", unitCode: item.unitCode });
+      return;
+    }
+    if (item.state === "unlinked" && (AMBIGUOUS_REASONS as readonly string[]).includes(item.reason ?? "")) queue.push({ polygonId: item.polygonId, index, reason: item.reason as ReviewQueueReason, unitCode: item.unitCode });
+  });
+  return queue;
+}
+
 export function assignUnit(items: ReviewItem[], polygonId: string, unit: ProjectUnit): ReviewResult {
   if (confirmedOnOtherShape(items, unit.id, polygonId)) return { ok: false, error: { code: "UNIT_ALREADY_CONFIRMED", message: ERRORS.UNIT_ALREADY_CONFIRMED } };
   return replaceItem(items, polygonId, item => ({ ...item, state: "confirmed", unitId: unit.id, unitCode: unit.code, reason: null, candidateUnitIds: [] }));
