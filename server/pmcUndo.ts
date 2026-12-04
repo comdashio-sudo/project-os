@@ -49,8 +49,12 @@ export async function undoPmcProgressBatch(input: Scope & { batchId: string; cor
     const batch = await batchOf(tx, input, "pmc.progress_batch_updated", "pmc.progress_batch_undone", input.correctHistorical);
     const note = `batch ${input.batchId}`;
     await lockProjectCells(tx, input.projectId); // before the cell rows are locked below: the same order as every other cell write
-    const rows = await tx.select({ id: pmcUnitActivityHistory.id, progressId: pmcUnitActivityHistory.unitActivityProgressId, fromStatus: pmcUnitActivityHistory.fromStatus, toStatus: pmcUnitActivityHistory.toStatus, changedAt: pmcUnitActivityHistory.changedAt, changedByUserId: pmcUnitActivityHistory.changedByUserId })
+    const allRows = await tx.select({ id: pmcUnitActivityHistory.id, progressId: pmcUnitActivityHistory.unitActivityProgressId, fromStatus: pmcUnitActivityHistory.fromStatus, toStatus: pmcUnitActivityHistory.toStatus, changedAt: pmcUnitActivityHistory.changedAt, changedByUserId: pmcUnitActivityHistory.changedByUserId })
       .from(pmcUnitActivityHistory).where(and(eq(pmcUnitActivityHistory.tenantId, input.tenantId), eq(pmcUnitActivityHistory.projectId, input.projectId), eq(pmcUnitActivityHistory.note, note)));
+    // I3 04-12 15:45 (2): a villa of the batch already taken back on its own (undoPmcProgressRow) is back where it was — the batch's undo leaves it alone
+    const rowsUndone = await undoneRowsOf(tx, input, input.batchId);
+    const rows = allRows.filter(row => !rowsUndone.has(row.id));
+    if (allRows.length && !rows.length) throw refuse("CONFLICT", "PROJECT_OS_UNDO_ALREADY_DONE");
     const cells = rows.length
       ? await tx.select().from(pmcUnitActivityProgress).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), inArray(pmcUnitActivityProgress.id, rows.map(row => row.progressId)))).for("update")
       : [];
@@ -82,8 +86,59 @@ export async function undoPmcProgressBatch(input: Scope & { batchId: string; cor
       // a cell the batch created had no row before: «not started» is what the progress read counts for a missing row
       await applyCellStatus(tx, { ...input, unitId: cell.unitId, activityDefinitionId: cell.activityDefinitionId, status: row.fromStatus ?? "NOT_STARTED", note: `undo ${input.batchId}` }, now);
     }
-    await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.progress_batch_undone", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ batchId: input.batchId, cells: rows.length, savedAuditId: batch.id }) });
-    return { batchId: input.batchId, cells: rows.length };
+    await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.progress_batch_undone", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ batchId: input.batchId, cells: rows.length, skippedRowsUndone: allRows.length - rows.length, savedAuditId: batch.id }) });
+    return { batchId: input.batchId, cells: rows.length, ...(allRows.length > rows.length ? { skipped: allRows.length - rows.length } : {}) };
+  });
+}
+
+/** The history rows of a batch already taken back one villa at a time (their audit rows carry the row's id). */
+async function undoneRowsOf(tx: Tx, input: Scope, batchId: string) {
+  const rows = await tx.select({ metadata: auditLogs.metadata }).from(auditLogs)
+    .where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.action, "pmc.progress_row_undone"), eq(auditLogs.entityId, input.projectId), sql`(${auditLogs.metadata})::jsonb ->> 'batchId' = ${batchId}`));
+  return new Set(rows.map(row => String((typeof row.metadata === "string" ? JSON.parse(row.metadata) : row.metadata as unknown as Record<string, unknown> | null)?.historyId ?? "")));
+}
+
+/**
+ * I3 04-12 15:45 (2) (the owner): «take back the update of THIS villa» from its row in the completion report or the progress log — one line of a «progress
+ * update» batch, not the whole save. The same rules as the batch's correction (undoPmcProgressBatch with correctHistorical), for one cell:
+ *  - who: the person who saved the batch, with project.pmc.update AND project.manage on the project (the correction's permissions — not widened);
+ *  - never a delete: the cell goes back to its status before the batch by a new write (history noted `undo <batchId> row <historyId>`), audited as
+ *    `pmc.progress_row_undone`; the batch's other villas are not touched;
+ *  - refused, naming the villa, when the cell changed after the save (another user's save while this screen was open, a report's approval, a QC receipt
+ *    recorded after the save), or when a submitted/approved subcontractor work confirmation claims it (a payment would stand on nothing);
+ *  - once: a second request for the same row (a retry after a dropped connection, a double click, a second tab) is refused PROJECT_OS_UNDO_ALREADY_DONE
+ *    and writes nothing; the same clientRequestId replays the first answer instead (routers.ts). A batch already undone whole is refused the same way.
+ */
+export async function undoPmcProgressRow(input: Scope & { historyId: string }) {
+  const db = await authorize(input, "project.pmc.update");
+  await authorize(input, "project.manage");
+  return db.transaction(async tx => {
+    const [line] = await tx.select({ id: pmcUnitActivityHistory.id, progressId: pmcUnitActivityHistory.unitActivityProgressId, fromStatus: pmcUnitActivityHistory.fromStatus, toStatus: pmcUnitActivityHistory.toStatus, changedAt: pmcUnitActivityHistory.changedAt, changedByUserId: pmcUnitActivityHistory.changedByUserId, note: pmcUnitActivityHistory.note })
+      .from(pmcUnitActivityHistory).where(and(eq(pmcUnitActivityHistory.tenantId, input.tenantId), eq(pmcUnitActivityHistory.projectId, input.projectId), eq(pmcUnitActivityHistory.id, input.historyId))).limit(1);
+    const batchId = /^batch ([0-9a-f-]{36})$/i.exec(line?.note ?? "")?.[1];
+    if (!line || !batchId) throw refuse("NOT_FOUND", "PROJECT_OS_UNDO_BATCH_NOT_FOUND");
+    // the batch's lock first (the same lock its whole undo takes), then the row's: a whole undo and a row undo of the same batch run one after the other
+    const batch = await batchOf(tx, { ...input, batchId }, "pmc.progress_batch_updated", "pmc.progress_batch_undone", true);
+    if ((await undoneRowsOf(tx, input, batchId)).has(line.id)) throw refuse("CONFLICT", "PROJECT_OS_UNDO_ALREADY_DONE");
+    await lockProjectCells(tx, input.projectId);
+    const [cell] = await tx.select().from(pmcUnitActivityProgress).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), eq(pmcUnitActivityProgress.id, line.progressId))).for("update").limit(1);
+    if (!cell) throw refuse("NOT_FOUND", "PROJECT_OS_UNDO_BATCH_NOT_FOUND");
+    const note = `batch ${batchId}`;
+    const moved = cell.status !== line.toStatus || cell.lastChangedByUserId !== line.changedByUserId || cell.lastChangedAt?.getTime() !== line.changedAt.getTime();
+    const [later] = moved ? [] : await tx.select({ id: pmcUnitActivityHistory.id }).from(pmcUnitActivityHistory)
+      .where(and(eq(pmcUnitActivityHistory.unitActivityProgressId, line.progressId), ne(pmcUnitActivityHistory.id, line.id), sql`${pmcUnitActivityHistory.changedAt} >= ${line.changedAt}`, sql`coalesce(${pmcUnitActivityHistory.note}, '') <> ${note}`)).limit(1);
+    const [qcAfter] = moved || later ? [] : await tx.select({ id: pmcQcReceiptEvents.id }).from(pmcQcReceiptEvents).innerJoin(pmcQcReceipts, eq(pmcQcReceipts.id, pmcQcReceiptEvents.receiptId))
+      .where(and(eq(pmcQcReceipts.tenantId, input.tenantId), eq(pmcQcReceipts.unitId, cell.unitId), eq(pmcQcReceipts.activityDefinitionId, cell.activityDefinitionId), gt(pmcQcReceiptEvents.changedAt, batch.createdAt))).limit(1);
+    if (moved || later || qcAfter) throw refuse("CONFLICT", "PROJECT_OS_UNDO_CELLS_CHANGED", { villas: await villaNames(tx, input, [cell.unitId]) });
+    const [claim] = await tx.select({ id: subcontractWorkConfirmationLines.id }).from(subcontractWorkConfirmationLines)
+      .innerJoin(subcontractWorkConfirmations, and(eq(subcontractWorkConfirmations.id, subcontractWorkConfirmationLines.confirmationId), eq(subcontractWorkConfirmations.tenantId, subcontractWorkConfirmationLines.tenantId), eq(subcontractWorkConfirmations.projectId, subcontractWorkConfirmationLines.projectId)))
+      .where(and(eq(subcontractWorkConfirmationLines.tenantId, input.tenantId), eq(subcontractWorkConfirmationLines.projectId, input.projectId), eq(subcontractWorkConfirmationLines.kind, "unit"),
+        inArray(subcontractWorkConfirmations.status, ["submitted", "approved"]), eq(subcontractWorkConfirmationLines.pmcUnitId, cell.unitId), eq(subcontractWorkConfirmationLines.pmcActivityDefinitionId, cell.activityDefinitionId))).limit(1);
+    if (claim) throw refuse("CONFLICT", "PROJECT_OS_UNDO_CELLS_CONFIRMED", { villas: await villaNames(tx, input, [cell.unitId]) });
+    const to = line.fromStatus ?? "NOT_STARTED";
+    await applyCellStatus(tx, { ...input, unitId: cell.unitId, activityDefinitionId: cell.activityDefinitionId, status: to, note: `undo ${batchId} row ${line.id}` }, new Date());
+    await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.progress_row_undone", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ batchId, historyId: line.id, unitId: cell.unitId, activityDefinitionId: cell.activityDefinitionId, from: cell.status, to, savedAuditId: batch.id }) });
+    return { batchId, historyId: line.id, villa: (await villaNames(tx, input, [cell.unitId]))[0], from: cell.status, to };
   });
 }
 

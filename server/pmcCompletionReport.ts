@@ -12,7 +12,11 @@ export const COMPLETION_PAGE_MAX = 5000;
 // review of #574 (C, change 1): the cell has four statuses (pmc_unit_activity_progress_status), «under review» among them
 export const COMPLETION_STATUSES = ["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"] as const;
 export type CompletionFilter = { blockCode?: string; phase?: string; activityCode?: string; status?: (typeof COMPLETION_STATUSES)[number]; villa?: string };
+/** I3 04-12 15:45 (2): the cell's latest change, when it is one villa's line of a «progress update» batch — what the row's two undo actions name. */
+export type CompletionManualUpdate = { historyId: string; batchId: string; byUserId: number | null; from: (typeof COMPLETION_STATUSES)[number]; to: (typeof COMPLETION_STATUSES)[number]; batchVillas: number };
 export type CompletionRow = {
+  /** the ids the row's actions write with (never shown, never exported) */
+  unitId: string; activityId: string; manualUpdate: CompletionManualUpdate | null;
   villa: string; blockCode: string; phase: string | null; modelCode: string; activityCode: string; activityName: string; weightPercent: number;
   status: (typeof COMPLETION_STATUSES)[number]; startedOn: string | null; completedOn: string | null; qcReceived: boolean | null; qcOn: string | null; lastBy: string | null; lastAt: string | null;
 };
@@ -39,7 +43,7 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
     LEFT JOIN pmc_unit_activity_progress c ON c.unit_id = u.id AND c.activity_definition_id = d.id AND c.tenant_id = ${t} AND c.project_id = ${p}`;
   const [countResult, pageResult, optionResult] = await Promise.all([
     db.execute(sql`SELECT count(*)::int AS n ${from} WHERE ${where}`),
-    db.execute(sql`SELECT u.unit_number AS "unitNumber", u.villa_label AS "villaLabel", b.code AS "blockCode", u.phase, u.model_code AS "modelCode",
+    db.execute(sql`SELECT u.id AS "unitId", d.id AS "activityId", recent.id AS "recentId", recent.note AS "recentNote", recent.from_status AS "recentFrom", recent.to_status AS "recentTo", recent.changed_by_user_id AS "recentBy", u.unit_number AS "unitNumber", u.villa_label AS "villaLabel", b.code AS "blockCode", u.phase, u.model_code AS "modelCode",
         d.code AS "activityCode", d.name AS "activityName", d.weight_percent AS "weightPercent", coalesce(c.status::text, 'NOT_STARTED') AS status,
         h.started_at AS "startedAt", h.completed_at AS "completedAt", q.received AS "qcReceived", q.received_on AS "qcOn", who.name AS "lastBy", c.last_changed_at AS "lastAt"
       ${from}
@@ -48,6 +52,10 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
         FROM pmc_unit_activity_history x WHERE x.unit_activity_progress_id = c.id AND x.tenant_id = ${t} AND x.project_id = ${p}
       ) h ON c.id IS NOT NULL
       LEFT JOIN pmc_qc_receipts q ON q.unit_id = u.id AND q.activity_definition_id = d.id AND q.tenant_id = ${t} AND q.project_id = ${p}
+      LEFT JOIN LATERAL (
+        SELECT x.id, x.note, x.from_status, x.to_status, x.changed_by_user_id FROM pmc_unit_activity_history x
+        WHERE x.unit_activity_progress_id = c.id AND x.tenant_id = ${t} AND x.project_id = ${p} ORDER BY x.changed_at DESC, x.id DESC LIMIT 1
+      ) recent ON c.id IS NOT NULL
       LEFT JOIN users who ON who.id = c.last_changed_by_user_id
       WHERE ${where}
       ORDER BY u.unit_number, d.code, d.id
@@ -58,12 +66,24 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
       UNION SELECT DISTINCT 'activity', code, min(name) FROM pmc_activity_definitions WHERE tenant_id = ${t} AND project_id = ${p} GROUP BY code`) : Promise.resolve(null),
   ]);
   const total = Number((countResult.rows[0] as { n: number } | undefined)?.n ?? 0);
-  const rows: CompletionRow[] = (pageResult.rows as Array<Record<string, unknown>>).map(row => ({
+  const pageRows = pageResult.rows as Array<Record<string, unknown>>;
+  const batchOf = (note: unknown) => /^batch ([0-9a-f-]{36})$/i.exec(String(note ?? ""))?.[1] ?? null;
+  // how many villas each batch on this page touched: the «undo the whole batch» action says it before the confirmation (one query for the page's batches)
+  const batchNotes = Array.from(new Set(pageRows.map(row => batchOf(row.recentNote)).filter((id): id is string => Boolean(id)).map(id => `batch ${id}`)));
+  const batchSizes = new Map<string, number>();
+  if (batchNotes.length) {
+    const sizes = await db.execute(sql`SELECT note, count(*)::int AS n FROM pmc_unit_activity_history WHERE tenant_id = ${t} AND project_id = ${p} AND note IN (${sql.join(batchNotes.map(note => sql`${note}`), sql`, `)}) GROUP BY note`);
+    for (const size of sizes.rows as Array<{ note: string; n: number }>) batchSizes.set(size.note.slice(6), Number(size.n));
+  }
+  const rows: CompletionRow[] = pageRows.map(row => ({
+    unitId: String(row.unitId), activityId: String(row.activityId),
+    manualUpdate: batchOf(row.recentNote) ? { historyId: String(row.recentId), batchId: batchOf(row.recentNote)!, byUserId: row.recentBy == null ? null : Number(row.recentBy), from: (row.recentFrom as CompletionManualUpdate["from"] | null) ?? "NOT_STARTED", to: row.recentTo as CompletionManualUpdate["to"], batchVillas: batchSizes.get(batchOf(row.recentNote)!) ?? 1 } : null,
     villa: villaKey((row.villaLabel as string | null) ?? Number(row.unitNumber)), blockCode: String(row.blockCode), phase: (row.phase as string | null) ?? null, modelCode: String(row.modelCode),
     activityCode: String(row.activityCode), activityName: String(row.activityName), weightPercent: Number(row.weightPercent),
     status: row.status as CompletionRow["status"],
-    // a COMPLETE cell completed without passing through «in progress» has no start day: «—», not a guess
-    startedOn: riyadhDay(row.startedAt), completedOn: row.status === "COMPLETE" ? riyadhDay(row.completedAt) : null,
+    // a COMPLETE cell completed without passing through «in progress» has no start day: «—», not a guess; and a cell back at «not started» (an undo, a
+    // correction — I3 04-12 (2)) has none either: the day it once started is in the log, not a start the report still claims
+    startedOn: row.status === "NOT_STARTED" ? null : riyadhDay(row.startedAt), completedOn: row.status === "COMPLETE" ? riyadhDay(row.completedAt) : null,
     qcReceived: (row.qcReceived as boolean | null) ?? null, qcOn: row.qcOn ? String(row.qcOn).slice(0, 10) : null,
     lastBy: (row.lastBy as string | null) ?? null, lastAt: row.lastAt ? new Date(row.lastAt as string).toISOString() : null,
   }));

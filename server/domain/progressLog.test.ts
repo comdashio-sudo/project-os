@@ -23,4 +23,16 @@ describe("the progress log's entries (Q-70 1)", () => {
     expect([sourceOf({ note: "batch x" }), sourceOf({ note: "undo x" }), sourceOf({ note: "import" }), sourceOf({ note: "Daily report 2026-11-20" }), sourceOf({ note: null }), sourceOf({ note: null, isQc: true })])
       .toEqual(["manual", "undo", "import", "dailyReport", "cell", "qc"]);
   });
+
+  it("I3 (2): a save's entry carries one line per villa (to take back ONE); a line taken back alone, or the whole save, is marked; other sources carry none", () => {
+    const B = "11111111-1111-4111-8111-111111111111"; const L2 = "22222222-2222-4222-8222-222222222222";
+    const entries = groupProgressLog([row("aaaaaaaa-0000-4000-8000-000000000001", "702", { note: `batch ${B}` }), row(L2, "700", { note: `batch ${B}` }),
+      row("aaaaaaaa-0000-4000-8000-000000000003", "700", { note: `undo ${B} row ${L2}`, from: "COMPLETE", to: "NOT_STARTED", at: new Date("2026-11-20T10:00:00Z") }), row("i1", "703", { note: "import" })]);
+    const save = entries.find(entry => entry.source === "manual")!;
+    expect(save.lines).toEqual([{ id: L2, villa: "700", block: "BLK 33", undone: true }, { id: "aaaaaaaa-0000-4000-8000-000000000001", villa: "702", block: "BLK 33", undone: false }]);
+    expect(entries.find(entry => entry.source === "import")!.lines).toBeUndefined();
+    expect(entries.find(entry => entry.source === "undo")!.lines).toBeUndefined();
+    const whole = groupProgressLog([row("bbbbbbbb-0000-4000-8000-000000000001", "702", { note: `batch ${B}` }), row("bbbbbbbb-0000-4000-8000-000000000002", "702", { note: `undo ${B}`, at: new Date("2026-11-20T10:00:00Z") })]);
+    expect(whole.find(entry => entry.source === "manual")!.lines!.every(line => line.undone)).toBe(true);
+  });
 });

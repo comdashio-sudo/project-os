@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Q-70 (1): the progress log screen. Synthetic data only.
-const h = vi.hoisted(() => ({ loading: false, meFails: false, calls: [] as Array<Record<string, unknown>>, exported: { rows: [] as unknown[], columns: [] as Array<{ header: string; value: (row: unknown) => unknown }> } }));
+const h = vi.hoisted(() => ({ can: false, rowUndos: [] as Array<Record<string, unknown>>, loading: false, meFails: false, calls: [] as Array<Record<string, unknown>>, exported: { rows: [] as unknown[], columns: [] as Array<{ header: string; value: (row: unknown) => unknown }> } }));
+vi.mock("@/lib/permissions", () => ({ useCan: () => h.can }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }), Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/components/ExportExcelButton", () => ({ ExportExcelButton: (props: { rows: unknown[]; columns: Array<{ header: string; value: (row: unknown) => unknown }> }) => { h.exported.rows = props.rows; h.exported.columns = props.columns; return <button type="button">Export</button>; } }));
@@ -22,7 +23,7 @@ const answer = (input: Record<string, unknown>) => entries
   .filter(entry => !input.blockCode || entry.blocks.includes(String(input.blockCode)))
   .map(entry => (input.blockCode ? { ...entry, villas: entry.villas.filter(villa => villaBlock[villa] === input.blockCode), blocks: [String(input.blockCode)] } : entry))
   .map(entry => ({ ...entry, villaCount: entry.villas.length }));
-vi.mock("@/lib/trpc", () => ({ trpc: { auth: { me: { useQuery: () => (h.meFails ? { data: undefined, error: new Error("me failed (synthetic)"), refetch: vi.fn() } : { data: { id: 1 }, error: null, refetch: vi.fn() }) } }, useUtils: () => ({ pmc: { invalidate: vi.fn() } }), pmc: { undoProgressBatch: { useMutation: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null }) },  progressLog: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); if (h.loading) return { data: undefined, isLoading: true, error: null }; return { data: { entries: answer(input), truncated: false, maxRows: 20000, filters: { people: [{ id: 1, name: "Site engineer (synthetic)" }, { id: 2, name: "QC engineer (synthetic)" }], blocks: ["BLK 33", "BLK 34"], activities: [{ code: "ACT01", name: "Excavation" }, { code: "ACT02", name: "Backfill" }] } }, isError: false, error: null, refetch: vi.fn() }; } } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { auth: { me: { useQuery: () => (h.meFails ? { data: undefined, error: new Error("me failed (synthetic)"), refetch: vi.fn() } : { data: { id: 1 }, error: null, refetch: vi.fn() }) } }, useUtils: () => ({ pmc: { invalidate: vi.fn() } }), pmc: { undoProgressBatch: { useMutation: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null }) }, undoProgressRow: { useMutation: () => ({ mutate: (input: Record<string, unknown>) => { h.rowUndos.push(input); }, reset: () => undefined, isPending: false, isSuccess: false, error: null }) },  progressLog: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); if (h.loading) return { data: undefined, isLoading: true, error: null }; return { data: { entries: answer(input), truncated: false, maxRows: 20000, filters: { people: [{ id: 1, name: "Site engineer (synthetic)" }, { id: 2, name: "QC engineer (synthetic)" }], blocks: ["BLK 33", "BLK 34"], activities: [{ code: "ACT01", name: "Excavation" }, { code: "ACT02", name: "Backfill" }] } }, isError: false, error: null, refetch: vi.fn() }; } } } } }));
 
 import ProgressLog, { villaRanges } from "./ProgressLog";
 
@@ -100,5 +101,28 @@ describe("ProgressLog (Q-70 1)", () => {
     expect(villaRanges(["1", "2", "3", "5", "7", "8"])).toBe("1–3, 5, 7–8");
     expect(villaRanges(["A1", "A2"])).toBe("A1, A2");
     expect(villaRanges([])).toBe("");
+  });
+
+  it("I3 (2): on my own save, ONE villa is taken back from the log — the dialog names the villa, the status now and after, and that the other villas do not change; a villa already back is disabled", () => {
+    h.can = true; h.rowUndos = [];
+    const save = entries[0] as Record<string, unknown>;
+    save.lines = [{ id: "11111111-1111-4111-8111-111111111111", villa: "700", block: "BLK 33", undone: false }, { id: "22222222-2222-4222-8222-222222222222", villa: "701", block: "BLK 33", undone: true }];
+    try {
+      render(<ProgressLog />);
+      expect((document.querySelector('[data-line="701"]') as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(document.querySelector('[data-line="700"]')!);
+      expect(screen.getByRole("dialog").textContent).toContain("Take back the update of villa 700");
+      expect(document.querySelector("[data-line-summary]")!.textContent).toContain("Complete");
+      expect(document.querySelector("[data-line-summary]")!.textContent).toContain("Not started");
+      expect(document.querySelector("[data-line-impact]")!.textContent).toBe("The other villas of this save (1) do not change.");
+      fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+      expect(h.rowUndos).toHaveLength(1);
+      expect(h.rowUndos[0]).toMatchObject({ tenantId: "t", projectId: "p", historyId: "11111111-1111-4111-8111-111111111111" });
+    } finally { h.can = false; delete save.lines; }
+  });
+
+  it("NEGATIVE (I3 2): without the correction's permission there is no per-villa undo", () => {
+    (entries[0] as Record<string, unknown>).lines = [{ id: "11111111-1111-4111-8111-111111111111", villa: "700", block: "BLK 33", undone: false }];
+    try { render(<ProgressLog />); expect(document.querySelector("[data-line-undo]")).toBeNull(); } finally { delete (entries[0] as Record<string, unknown>).lines; }
   });
 });
