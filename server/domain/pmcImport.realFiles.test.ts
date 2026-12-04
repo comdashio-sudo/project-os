@@ -82,6 +82,14 @@ describe("PMC import headers and sheets as real files have them (Q-31)", () => {
     expect(parsed.rows[0].cells).toMatchObject({ csi: "03", activityName: "Columns" });
   });
 
+  it("I3 04-12 17:38 (4): a site status file with an extra notes column is read — the column is set aside and named, with samples, never read into a field", async () => {
+    const parsed = await parsePmcImportFile({ kind: "status", format: "xlsx", bytes: await workbook([{ name: "S", rows: [["رقم الوحدة", "رمز النشاط", "الحالة", "التاريخ", "ملاحظات"], [3, "S1-A01", "UNDER_REVIEW", "2026-12-02", "نسخة تجريبية"]] }]) });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.notes?.ignoredColumns).toEqual([{ header: "ملاحظات", samples: ["نسخة تجريبية"] }]);
+    expect(parsed.rows).toHaveLength(1);
+    expect(Object.values(parsed.rows[0].cells)).not.toContain("نسخة تجريبية");
+  });
+
   it("the villa list (not weights) still refuses a column it does not know", async () => {
     const parsed = await parsePmcImportFile({ kind: "locations", format: "xlsx", bytes: await workbook([{ name: "V", rows: [["البلوك", "الفيلا", "النموذج", "ملاحظات"], ["B1", 1, "A", "x"]] }]) });
     expect(parsed.errors).toEqual([{ rowNumber: 1, code: "IMPORT_UNSUPPORTED_COLUMN", field: "ملاحظات" }]);

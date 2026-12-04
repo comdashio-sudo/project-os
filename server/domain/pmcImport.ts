@@ -473,8 +473,10 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
   const customColumns = input.kind === "locations" ? (input.customFields ?? []).flatMap(field => { const header = match.unsupported.find(candidate => customKey(candidate) === customKey(field.label)); return header ? [{ field, header }] : []; }) : [];
   if (customColumns.length) match = { ...match, unsupported: match.unsupported.filter(header => !customColumns.some(column => column.header === header)) };
   const customErrors: PmcImportError[] = [];
-  // a weights table exported from a spreadsheet tool carries its own extra columns (ids, totals, notes): they are ignored, not refused
-  if (input.kind !== "weights") for (const header of match.unsupported) errors.push({ rowNumber: headerRow, code: "IMPORT_UNSUPPORTED_COLUMN", field: header });
+  // a weights table exported from a spreadsheet tool carries its own extra columns (ids, totals, notes): they are ignored, not refused. So does a site status file
+  // (I3 04-12 17:38 (4): a new version of the file with a notes column): only its five columns are read, and the report names each column it leaves aside,
+  // with samples, before anything is written
+  if (input.kind !== "weights" && input.kind !== "status") for (const header of match.unsupported) errors.push({ rowNumber: headerRow, code: "IMPORT_UNSUPPORTED_COLUMN", field: header });
   for (const item of match.ambiguous) errors.push({ rowNumber: headerRow, code: "IMPORT_COLUMN_AMBIGUOUS", field: item.field, detail: item.headers.join(" | ") });
   for (const key of match.missing) errors.push({ rowNumber: headerRow, code: "IMPORT_REQUIRED_COLUMN_MISSING", field: key, detail: headers.filter(Boolean).join(" | ") });
   const offered = headers.filter(header => header && holdsData(header));

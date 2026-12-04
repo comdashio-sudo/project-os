@@ -119,7 +119,7 @@ export async function applyExternalImport(input: ExternalScope & { moduleCode: E
   }
   const kind = pmcKindOf(input.moduleCode);
   if (kind) {
-    const done = await confirmPmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind, format: input.format, bytes: input.bytes, approvedHash: input.fileHash, mappingOverride: input.mappingOverride, edits: input.edits, ...(input.context?.historical ? { historical: true } : {}) });
+    const done = await confirmPmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind, format: input.format, bytes: input.bytes, approvedHash: input.fileHash, importId: input.importId, mappingOverride: input.mappingOverride, edits: input.edits, ...(input.context?.historical ? { historical: true } : {}) });
     return { createdRows: done.counts.create, updatedRows: done.counts.update, skippedRows: done.counts.unchanged };
   }
   const masterPlanVersionId = input.context?.masterPlanVersionId;

@@ -24,6 +24,12 @@ describe("the progress log's entries (Q-70 1)", () => {
       .toEqual(["manual", "undo", "import", "dailyReport", "cell", "qc"]);
   });
 
+  it("I3 04-12 17:38 (4): an import's rows name it («import <id>», «import (historical) <id>») and still read as an import; its undo reads as an undo; a hand note starting «import…» does not", () => {
+    const id = "0f0e0d0c-0b0a-4000-8000-000000000001";
+    expect([sourceOf({ note: `import ${id}` }), sourceOf({ note: `import (historical) ${id}` }), sourceOf({ note: "import (historical)" }), sourceOf({ note: `undo import ${id}` }), sourceOf({ note: "imported by hand" })])
+      .toEqual(["import", "import", "import", "undo", "cell"]);
+  });
+
   it("I3 (2): a save's entry carries one line per villa (to take back ONE); a line taken back alone, or the whole save, is marked; other sources carry none", () => {
     const B = "11111111-1111-4111-8111-111111111111"; const L2 = "22222222-2222-4222-8222-222222222222";
     const entries = groupProgressLog([row("aaaaaaaa-0000-4000-8000-000000000001", "702", { note: `batch ${B}` }), row(L2, "700", { note: `batch ${B}` }),

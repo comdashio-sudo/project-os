@@ -25,7 +25,7 @@ export function sourceOf(row: Pick<LogRow, "note" | "isQc">): LogSource {
   if (!note) return "cell";
   if (/^batch\s/i.test(note)) return "manual";
   if (/^undo\s/i.test(note)) return "undo";
-  if (/^import$/i.test(note)) return "import";
+  if (/^import(?: \(historical\))?(?: [0-9a-f-]{36})?$/i.test(note)) return "import"; // «import», «import (historical)», each with the import's id since I3 04-12 17:38 (4)
   if (/^daily report\b/i.test(note)) return "dailyReport";
   return "cell"; // a note written by hand on one cell
 }
