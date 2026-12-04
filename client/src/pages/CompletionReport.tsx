@@ -2,14 +2,16 @@
 // completed, the QC receipt, and who moved it last. The filters (block, phase, activity, status, villa) run on the server (pmc.completionReport), the table
 // shows a page of PAGE rows, and the Excel export fetches every page of the same filters in turn — a whole project is about 265 thousand rows. Q-69 layout.
 import React, { useState } from "react";
-import { useParams } from "wouter";
-import { Badge, Button, DataTable, Field, Select, TextInput, type Column } from "@/components/ds";
+import { Link, useParams } from "wouter";
+import { Badge, Button, DataTable, Field, Modal, Select, TextInput, type Column } from "@/components/ds";
 import { formatDateTime, formatNumber } from "@/components/ds/format";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SourceNotice } from "@/components/SectionResilience";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { buildTableWorkbook, downloadWorkbook, exportFileName, type ExportColumn } from "@/lib/excelExport";
 import { pickLanguage } from "@/lib/language";
+import { useCan } from "@/lib/permissions";
+import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 
 const ALL = "__all";
@@ -40,12 +42,79 @@ const text = {
 };
 
 type Status = "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE";
+type ActionMode = "edit" | "row" | "batch";
+
+// I3 04-12 15:45 (2) (the owner): the row's own actions. «Edit the status» of this villa × activity; «take back the update of THIS villa» (only its line of
+// the save); «take back the whole save» (every villa of it — the count is said before the confirmation). Each confirmation names the villa, the activity,
+// the value now and the value after. The two undos are the saver's alone, with the correction's permission (project.manage), as on the server.
+// I3 04-12 15:45 (2): every field of the report, said where it changes — «in the row» (the row's actions), «at its source» (the screen or file that owns it,
+// linked), or «computed» (read from the log, never typed) — so nobody looks for a way to type a number that is worked out elsewhere.
+type FieldKind = "row" | "source" | "computed";
+const FIELD_SOURCES: Array<{ field: "villa" | "block" | "phase" | "model" | "activity" | "weight" | "status" | "started" | "completed" | "qc" | "lastBy"; kind: FieldKind; to: (t: string, p: string) => string; via: "units" | "progress" | "log" | "qcReceipt" }> = [
+  { field: "villa", kind: "source", via: "units", to: (t, p) => `/projects/${t}/${p}/pmc` },
+  { field: "block", kind: "source", via: "units", to: (t, p) => `/projects/${t}/${p}/pmc` },
+  { field: "phase", kind: "source", via: "units", to: (t, p) => `/projects/${t}/${p}/pmc` },
+  { field: "model", kind: "source", via: "units", to: (t, p) => `/projects/${t}/${p}/pmc` },
+  { field: "activity", kind: "source", via: "units", to: (t, p) => `/projects/${t}/${p}/pmc` },
+  { field: "weight", kind: "source", via: "units", to: (t, p) => `/projects/${t}/${p}/pmc` },
+  { field: "status", kind: "row", via: "progress", to: (t, p) => `/m/${t}/${p}/progress` },
+  { field: "started", kind: "computed", via: "log", to: (t, p) => `/projects/${t}/${p}/progress-log` },
+  { field: "completed", kind: "computed", via: "log", to: (t, p) => `/projects/${t}/${p}/progress-log` },
+  { field: "qc", kind: "source", via: "qcReceipt", to: (t, p) => `/m/${t}/${p}/qc` },
+  { field: "lastBy", kind: "computed", via: "log", to: (t, p) => `/projects/${t}/${p}/progress-log` },
+];
+const fieldText = {
+  ar: { title: "من أين يأتي كل حقل؟", field: "الحقل", kind: "يُعدَّل", where: "المصدر", kinds: { row: "في الصف (إجراءات)", source: "في مصدره", computed: "محسوب — لا يُكتب" }, via: { units: "ملف الوحدات والأوزان (PMC)", progress: "تحديث الإنجاز", log: "سجل التحديثات", qcReceipt: "استلام QC" } },
+  en: { title: "Where does each field come from?", field: "Field", kind: "Changed", where: "Source", kinds: { row: "In the row (actions)", source: "At its source", computed: "Computed — not typed" }, via: { units: "Units and weights file (PMC)", progress: "Progress update", log: "Progress log", qcReceipt: "QC receipt" } },
+  ur: { title: "ہر فیلڈ کہاں سے آتا ہے؟", field: "فیلڈ", kind: "تبدیلی", where: "ماخذ", kinds: { row: "قطار میں (اقدامات)", source: "اپنے ماخذ پر", computed: "حساب شدہ — لکھا نہیں جاتا" }, via: { units: "یونٹس اور وزن فائل (PMC)", progress: "پیش رفت اپڈیٹ", log: "اپڈیٹ لاگ", qcReceipt: "کیو سی وصولی" } },
+};
+
+const actionText = {
+  ar: {
+    actions: "إجراءات", title: (villa: string) => `إجراءات الفيلا ${villa}`, edit: "تعديل الحالة", row: "التراجع عن تحديث هذه الفيلا", batch: "التراجع عن الدفعة كاملة",
+    newStatus: "الحالة الجديدة", now: "الآن", after: "بعد التأكيد", villa: "الفيلا", activity: "البند",
+    rowNote: (others: number) => others ? `بقية فلل هذا الحفظ (${others}) لا تتغير.` : "هذه الفيلا وحدها في هذا الحفظ.",
+    batchNote: (count: number) => `يعيد كل فلل هذا الحفظ (${count}) إلى حالتها قبله، لا هذه الفيلا وحدها.`,
+    notYours: "التراجع لمن حفظ التحديث وحده؛ عدّل الحالة بدلاً منه.", noSave: "آخر تغيير على هذا البند ليس من «تحديث الإنجاز»، فلا تراجع عنه هنا؛ عدّل الحالة.",
+    confirm: "تأكيد", saved: "حُفظ التغيير.", reverseLine: "عكس مُدقَّق: يُكتب تغيير جديد في السجل ويبقى الأصل.",
+  },
+  en: {
+    actions: "Actions", title: (villa: string) => `Villa ${villa} — actions`, edit: "Edit the status", row: "Take back this villa's update", batch: "Take back the whole save",
+    newStatus: "New status", now: "Now", after: "After confirming", villa: "Villa", activity: "Activity",
+    rowNote: (others: number) => others ? `The other villas of this save (${others}) do not change.` : "This villa is the only one in this save.",
+    batchNote: (count: number) => `Every villa of this save (${count}) goes back to its status before it — not only this villa.`,
+    notYours: "Only the person who saved the update can take it back; edit the status instead.", noSave: "The last change of this item is not a progress update, so it is not taken back here; edit the status.",
+    confirm: "Confirm", saved: "Change saved.", reverseLine: "An audited reversal: a new change is written to the log and the original stays.",
+  },
+  ur: {
+    actions: "اقدامات", title: (villa: string) => `ولا ${villa} — اقدامات`, edit: "حالت میں ترمیم", row: "اس ولا کی اپڈیٹ واپس لیں", batch: "پوری محفوظ کاری واپس لیں",
+    newStatus: "نئی حالت", now: "ابھی", after: "تصدیق کے بعد", villa: "ولا", activity: "سرگرمی",
+    rowNote: (others: number) => others ? `اس محفوظ کاری کے باقی ولاز (${others}) نہیں بدلتے۔` : "اس محفوظ کاری میں صرف یہی ولا ہے۔",
+    batchNote: (count: number) => `اس محفوظ کاری کے تمام ولاز (${count}) اپنی پہلی حالت پر واپس جاتے ہیں — صرف یہ ولا نہیں۔`,
+    notYours: "اپڈیٹ صرف محفوظ کرنے والا واپس لے سکتا ہے؛ اس کے بجائے حالت میں ترمیم کریں۔", noSave: "اس آئٹم کی آخری تبدیلی پیش رفت اپڈیٹ نہیں، اس لیے یہاں واپس نہیں ہوتی؛ حالت میں ترمیم کریں۔",
+    confirm: "تصدیق", saved: "تبدیلی محفوظ ہو گئی۔", reverseLine: "آڈٹ شدہ واپسی: لاگ میں نئی تبدیلی لکھی جاتی ہے اور اصل باقی رہتی ہے۔",
+  },
+};
 
 export default function CompletionReport() {
   const { tenantId = "", projectId = "" } = useParams<{ tenantId: string; projectId: string }>();
   const { language, isArabic } = useLanguage();
   const t = pickLanguage(language, text);
   const utils = trpc.useUtils();
+  const a = pickLanguage(language, actionText);
+  const f = pickLanguage(language, fieldText);
+  const canUpdate = useCan("project.pmc.update", projectId);
+  const canCorrect = useCan("project.manage", projectId);
+  const me = trpc.auth.me.useQuery(undefined, { enabled: canUpdate });
+  const [acting, setActing] = useState<{ row: Row; mode: ActionMode; next: Status; requestId: string } | null>(null);
+  const [savedNote, setSavedNote] = useState(false);
+  const done = () => { setActing(null); setSavedNote(true); void utils.pmc.invalidate(); };
+  const edit = trpc.pmc.setUnitActivityStatus.useMutation({ onSuccess: done });
+  const undoRow = trpc.pmc.undoProgressRow.useMutation({ onSuccess: done });
+  const undoBatch = trpc.pmc.undoProgressBatch.useMutation({ onSuccess: done });
+  const pending = edit.isPending || undoRow.isPending || undoBatch.isPending;
+  const actionError = edit.error ?? undoRow.error ?? undoBatch.error;
+  const resetMutations = () => { edit.reset(); undoRow.reset(); undoBatch.reset(); setSavedNote(false); };
   const [block, setBlock] = useState(ALL); const [phase, setPhase] = useState(ALL); const [activity, setActivity] = useState(ALL); const [status, setStatus] = useState(ALL); const [villa, setVilla] = useState("");
   const [offset, setOffset] = useState(0);
   const [exporting, setExporting] = useState<{ done: number; all: number } | null>(null); const [exportFailed, setExportFailed] = useState(false);
@@ -86,7 +155,19 @@ export default function CompletionReport() {
       downloadWorkbook(exportFileName("completion-report", exportedAt), await buildTableWorkbook({ sheetName: t.title, columns: exportColumns, rows: all, meta: { title: t.title, exportedAt, locale: language } }));
     } catch { setExportFailed(true); } finally { setExporting(null); }
   };
+  // the signed-in user not read (or its read failed): no undo is offered — the dialog says why — rather than guessing whose save it is
+  const mine = (row: Row) => Boolean(!me.isError && row.manualUpdate && me.data && row.manualUpdate.byUserId === me.data.id);
+  const open = (row: Row) => { resetMutations(); setActing({ row, mode: "edit", next: row.status, requestId: crypto.randomUUID() }); };
+  const confirmAction = () => {
+    if (!acting) return;
+    const { row, mode } = acting;
+    if (mode === "edit") edit.mutate({ tenantId, projectId, unitId: row.unitId, activityDefinitionId: row.activityId, status: acting.next, expectedLastChangedAt: row.lastAt });
+    else if (mode === "row" && row.manualUpdate) undoRow.mutate({ tenantId, projectId, historyId: row.manualUpdate.historyId, clientRequestId: acting.requestId });
+    else if (mode === "batch" && row.manualUpdate) undoBatch.mutate({ tenantId, projectId, batchId: row.manualUpdate.batchId, correctHistorical: true });
+  };
+  const after = acting ? (acting.mode === "edit" ? acting.next : acting.mode === "row" ? (acting.row.manualUpdate?.from ?? acting.row.status) : null) : null;
   const columns: Column<Row>[] = [
+    ...(canUpdate ? [{ key: "actions", header: a.actions, render: (row: Row) => <Button variant="secondary" className="min-h-9 whitespace-nowrap" onClick={() => open(row)} data-row-actions={`${row.villa}/${row.activityCode}`}>{a.actions}</Button> }] : []),
     { key: "villa", header: t.villa, numeric: true, render: row => <span className="whitespace-nowrap">{<bdi dir="ltr">{row.villa}</bdi>}</span> },
     { key: "block", header: t.block, render: row => <span className="whitespace-nowrap">{row.blockCode}</span> },
     { key: "phase", header: t.phase, render: row => <span className="whitespace-nowrap">{row.phase ?? t.unknown}</span> },
@@ -107,6 +188,23 @@ export default function CompletionReport() {
       <PageTitle title={t.title} description={t.intro} />
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
       <SourceNotice query={options} isArabic={isArabic} title={t.filters} />
+      <details className="rounded-[var(--radius)] border border-border bg-card text-sm" data-field-sources>
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 font-medium">{f.title}</summary>
+        <div className="overflow-x-auto border-t border-border p-3">
+          <table className="w-full text-start">
+            <thead><tr className="text-muted-foreground"><th className="py-1 pe-3 text-start font-medium">{f.field}</th><th className="py-1 pe-3 text-start font-medium">{f.kind}</th><th className="py-1 text-start font-medium">{f.where}</th></tr></thead>
+            <tbody>
+              {FIELD_SOURCES.map(item => (
+                <tr key={item.field} className="border-t border-border" data-field={item.field} data-field-kind={item.kind}>
+                  <td className="py-1 pe-3">{(t as Record<string, unknown>)[item.field] as string}</td>
+                  <td className="py-1 pe-3"><Badge tone={item.kind === "row" ? "primary" : item.kind === "computed" ? "neutral" : "info"}>{f.kinds[item.kind]}</Badge></td>
+                  <td className="py-1"><Link href={item.to(tenantId, projectId)} className="text-primary underline-offset-2 hover:underline">{f.via[item.via]}</Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
       <div className="flex flex-col gap-4">
         <section className="flex min-w-0 flex-col gap-3" aria-label={t.title} data-completion-report>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -117,6 +215,7 @@ export default function CompletionReport() {
               {exportFailed ? <span role="alert" className="text-xs text-danger-soft-foreground">{t.exportFailed}</span> : null}
             </span>
           </div>
+          {savedNote && !actionError ? <p role="status" className="text-sm text-success-soft-foreground" data-action-saved>{a.saved}</p> : null}
           <DataTable caption={t.title} columns={columns} rows={query.data?.rows ?? []} rowKey={row => `${row.villa}/${row.activityCode}`} empty={query.data ? t.none : undefined} />
           {total > PAGE ? (
             <div className="flex items-center justify-between gap-2">
@@ -140,6 +239,36 @@ export default function CompletionReport() {
           </details>
         </aside>
       </div>
+      {acting ? (
+        <Modal open onOpenChange={value => { if (!value) setActing(null); }} title={a.title(acting.row.villa)} line={`${acting.row.activityCode} — ${acting.row.activityName}`}
+          confirmLabel={a.confirm} danger={acting.mode !== "edit"} loading={pending}
+          onConfirm={acting.mode === "edit" ? (acting.next !== acting.row.status ? confirmAction : undefined) : (acting.row.manualUpdate && mine(acting.row) && canCorrect ? confirmAction : undefined)}>
+          <div className="flex flex-col gap-3" data-row-action-dialog>
+            <div role="radiogroup" aria-label={a.actions} className="flex flex-col gap-1">
+              {(["edit", "row", "batch"] as const).map(mode => (
+                <label key={mode} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 hover:bg-muted">
+                  <input type="radio" name="row-action" value={mode} checked={acting.mode === mode} onChange={() => { resetMutations(); setActing({ ...acting, mode }); }} data-action-mode={mode} />
+                  <span>{a[mode]}</span>
+                </label>
+              ))}
+            </div>
+            {acting.mode === "edit" ? (
+              <Field label={a.newStatus}>{props => <Select id={props.id} value={acting.next} onValueChange={value => setActing({ ...acting, next: value as Status })} options={(["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"] as const).map(value => ({ value, label: statusLabel(value) }))} />}</Field>
+            ) : null}
+            {acting.mode !== "edit" && !acting.row.manualUpdate ? <p className="text-sm text-warning-soft-foreground" data-action-unavailable>{a.noSave}</p> : null}
+            {acting.mode !== "edit" && acting.row.manualUpdate && !(mine(acting.row) && canCorrect) ? <p className="text-sm text-warning-soft-foreground" data-action-unavailable>{a.notYours}</p> : null}
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-[var(--radius)] border border-border p-3 text-sm" data-action-summary>
+              <dt className="text-muted-foreground">{a.villa}</dt><dd><bdi dir="ltr">{acting.row.villa}</bdi></dd>
+              <dt className="text-muted-foreground">{a.activity}</dt><dd>{acting.row.activityName}</dd>
+              <dt className="text-muted-foreground">{a.now}</dt><dd data-action-now>{statusLabel(acting.row.status)}</dd>
+              {after ? <><dt className="text-muted-foreground">{a.after}</dt><dd data-action-after><strong>{statusLabel(after)}</strong></dd></> : null}
+            </dl>
+            {acting.mode === "row" && acting.row.manualUpdate ? <p className="text-sm" data-action-impact>{a.rowNote(acting.row.manualUpdate.batchVillas - 1)} {a.reverseLine}</p> : null}
+            {acting.mode === "batch" && acting.row.manualUpdate ? <p className="text-sm font-medium" data-action-impact>{a.batchNote(acting.row.manualUpdate.batchVillas)} {a.reverseLine}</p> : null}
+            {actionError ? <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(actionError, language)}</p> : null}
+          </div>
+        </Modal>
+      ) : null}
     </PageMain>
   );
 }

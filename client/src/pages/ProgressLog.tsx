@@ -3,7 +3,7 @@
 // source are lists chosen on the screen, and the Excel export is exactly the rows the screen shows. Q-69 layout: the log first and wide, the filters beside it.
 import React, { useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
-import { Badge, Button, Field, Select, TextInput } from "@/components/ds";
+import { Badge, Button, Field, Select, TextInput, Modal } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { PageMain, PageTitle } from "@/components/pageFrame";
@@ -79,6 +79,14 @@ export default function ProgressLog() {
   const me = trpc.auth.me.useQuery();
   const utils = trpc.useUtils();
   const correction = trpc.pmc.undoProgressBatch.useMutation({onSuccess: () => utils.pmc.invalidate()});
+  // I3 04-12 15:45 (2): ONE villa of a save taken back (its line), with a dialog naming the villa, the activity and the status before and after
+  const [lineUndo, setLineUndo] = useState<{ id: string; villa: string; activity: string; now: string; after: string | null; others: number; requestId: string } | null>(null);
+  const rowCorrection = trpc.pmc.undoProgressRow.useMutation({ onSuccess: () => { setLineUndo(null); void utils.pmc.invalidate(); } });
+  const lineText = pickLanguage(language, {
+    ar: { open: "التراجع عن تحديث فيلا واحدة", title: (villa: string) => `التراجع عن تحديث الفيلا ${villa}`, now: "الآن", after: "بعد التأكيد", others: (n: number) => n ? `بقية فلل هذا الحفظ (${n}) لا تتغير.` : "هذه الفيلا وحدها في هذا الحفظ.", done: "أُعيدت", confirm: "تأكيد التراجع" },
+    en: { open: "Take back one villa's update", title: (villa: string) => `Take back the update of villa ${villa}`, now: "Now", after: "After confirming", others: (n: number) => n ? `The other villas of this save (${n}) do not change.` : "This villa is the only one in this save.", done: "taken back", confirm: "Confirm" },
+    ur: { open: "ایک ولا کی اپڈیٹ واپس لیں", title: (villa: string) => `ولا ${villa} کی اپڈیٹ واپس لیں`, now: "ابھی", after: "تصدیق کے بعد", others: (n: number) => n ? `اس محفوظ کاری کے باقی ولاز (${n}) نہیں بدلتے۔` : "اس محفوظ کاری میں صرف یہی ولا ہے۔", done: "واپس", confirm: "تصدیق" },
+  });
   const query = trpc.pmc.progressLog.useQuery({
     tenantId, projectId, from: from || undefined, to: to || undefined,
     ...(person !== ALL ? { byUserId: Number(person) } : {}), ...(block !== ALL ? { blockCode: block } : {}), ...(activity !== ALL ? { activityCode: activity } : {}), ...(source !== ALL ? { source: source as "manual" } : {}),
@@ -132,9 +140,22 @@ export default function ProgressLog() {
                 </div>
                 <p className="mt-1 text-sm">{statusLabel(entry.from)} {arrow} <strong>{statusLabel(entry.to)}</strong> · {t.villas} (<bdi dir="ltr">{entry.villaCount}</bdi>): <bdi dir="ltr">{villaRanges(entry.villas)}</bdi></p>
                 <p className="mt-1 text-xs text-muted-foreground"><bdi>{when(entry.at)}</bdi> · {entry.byName ?? t.unknown}{entry.blocks.length ? <> · {entry.blocks.join(", ")}</> : null}</p>
+                {canCorrect && canUpdate && entry.byUserId === me.data?.id && entry.source === "manual" && entry.lines?.length ? (
+                  <details className="mt-2" data-line-undo>
+                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary">{lineText.open}</summary>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {entry.lines.map(line => (
+                        <Button key={line.id} variant="secondary" className="min-h-9" disabled={line.undone || rowCorrection.isPending} data-line={line.villa}
+                          onClick={() => { rowCorrection.reset(); setLineUndo({ id: line.id, villa: line.villa, activity: `${entry.activityCode} — ${entry.activityName}`, now: statusLabel(entry.to), after: entry.from ? statusLabel(entry.from) : statusLabel("NOT_STARTED"), others: (entry.lines?.length ?? 1) - 1, requestId: crypto.randomUUID() }); }}>
+                          <bdi dir="ltr">{line.villa}</bdi>{line.undone ? <> · {lineText.done}</> : null}
+                        </Button>
+                      ))}
+                    </div>
+                  </details>
+                ) : null}
                 {canCorrect && canUpdate && entry.byUserId === me.data?.id && entry.source === "manual" && /^batch [0-9a-f-]{36}\|/i.test(entry.key) &&
                   <Button variant="secondary" disabled={correction.isPending} onClick={() => {
-                    const confirm = pickLanguage(language, { ar: "التراجع عن عملية الحفظ كاملة، بما فيها الفلل الأخرى في نفس الدفعة؟", en: "Reverse this entire save, including every villa in the batch?", ur: "اسی بیچ کے تمام ولاز سمیت پوری اپڈیٹ واپس کریں؟" });
+                    const confirm = pickLanguage(language, { ar: `التراجع عن عملية الحفظ كاملة، بما فيها الفلل الأخرى في نفس الدفعة (${entry.villaCount} فلل)؟`, en: `Reverse this entire save, including every villa in the batch (${entry.villaCount} villas)?`, ur: `اسی بیچ کے تمام ولاز (${entry.villaCount}) سمیت پوری اپڈیٹ واپس کریں؟` });
                     if (window.confirm(confirm)) correction.mutate({tenantId, projectId, batchId: entry.key.slice(6, 42), correctHistorical: true});
                   }}>{pickLanguage(language, { ar: "تراجع عن دفعة التحديث", en: "Reverse update batch", ur: "اپڈیٹ بیچ واپس کریں" })}</Button>}
               </li>
@@ -158,6 +179,17 @@ export default function ProgressLog() {
           </details>
         </aside>
       </div>
+      {lineUndo ? (
+        <Modal open onOpenChange={value => { if (!value) setLineUndo(null); }} title={lineText.title(lineUndo.villa)} line={lineUndo.activity} danger confirmLabel={lineText.confirm} loading={rowCorrection.isPending}
+          onConfirm={() => rowCorrection.mutate({ tenantId, projectId, historyId: lineUndo.id, clientRequestId: lineUndo.requestId })}>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm" data-line-summary>
+            <dt className="text-muted-foreground">{lineText.now}</dt><dd>{lineUndo.now}</dd>
+            <dt className="text-muted-foreground">{lineText.after}</dt><dd><strong>{lineUndo.after}</strong></dd>
+          </dl>
+          <p className="mt-2 text-sm" data-line-impact>{lineText.others(lineUndo.others)}</p>
+          {rowCorrection.error ? <p role="alert" className="mt-2 text-sm text-danger-soft-foreground">{getLocalizedProjectError(rowCorrection.error, language)}</p> : null}
+        </Modal>
+      ) : null}
     </PageMain>
   );
 }

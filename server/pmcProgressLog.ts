@@ -74,7 +74,7 @@ export async function getPmcProgressLog(input: Scope & ProgressLogFilter) {
   if (input.blockCode) {
     const wanted = input.blockCode;
     const villasOf = new Map(rows.filter(row => row.blockCode === wanted).map(row => [row.villa, true]));
-    entries = entries.filter(entry => entry.blocks.includes(wanted)).map(entry => ({ ...entry, villas: entry.villas.filter(villa => villasOf.has(villa)), blocks: [wanted] }));
+    entries = entries.filter(entry => entry.blocks.includes(wanted)).map(entry => ({ ...entry, villas: entry.villas.filter(villa => villasOf.has(villa)), blocks: [wanted], ...(entry.lines ? { lines: entry.lines.filter(line => line.block === wanted) } : {}) }));
   }
   return {
     entries: entries.map(entry => ({ ...entry, at: entry.at.toISOString(), villaCount: entry.villas.length })),

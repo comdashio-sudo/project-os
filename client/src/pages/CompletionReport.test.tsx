@@ -4,10 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-70 (2): the completion report screen. Synthetic data only.
-const row = (villa: string, activityCode: string, status: string) => ({ villa, blockCode: "BLK 33", phase: "PH1", modelCode: "C", activityCode, activityName: activityCode === "ACT01" ? "Excavation" : "Footings", weightPercent: 50, status, startedOn: status === "NOT_STARTED" ? null : "2026-11-20", completedOn: status === "COMPLETE" ? "2026-11-21" : null, qcReceived: null, qcOn: null, lastBy: null, lastAt: null });
+const row = (villa: string, activityCode: string, status: string) => ({ unitId: `u-${villa}`, activityId: `a-${activityCode}`, manualUpdate: null as null | Record<string, unknown>, villa, blockCode: "BLK 33", phase: "PH1", modelCode: "C", activityCode, activityName: activityCode === "ACT01" ? "Excavation" : "Footings", weightPercent: 50, status, startedOn: status === "NOT_STARTED" ? null : "2026-11-20", completedOn: status === "COMPLETE" ? "2026-11-21" : null, qcReceived: null, qcOn: null, lastBy: null, lastAt: null });
 const all = [row("700", "ACT01", "COMPLETE"), row("700", "ACT02", "IN_PROGRESS"), row("701", "ACT01", "NOT_STARTED"), row("701", "ACT02", "NOT_STARTED"), row("702", "ACT01", "COMPLETE"), row("702", "ACT02", "UNDER_REVIEW")];
-const h = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>>, fetches: [] as Array<Record<string, unknown>>, built: [] as unknown[], downloaded: [] as string[] }));
-vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }) }));
+const h = vi.hoisted(() => ({ can: new Set<string>(), mutations: [] as Array<[string, Record<string, unknown>]>, calls: [] as Array<Record<string, unknown>>, fetches: [] as Array<Record<string, unknown>>, built: [] as unknown[], downloaded: [] as string[] }));
+vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }), Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/lib/excelExport", () => ({ buildTableWorkbook: async (input: { rows: unknown[] }) => { h.built = input.rows; return new ArrayBuffer(1); }, downloadWorkbook: (name: string) => { h.downloaded.push(name); }, exportFileName: (name: string) => `${name}.xlsx` }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: ({ id, options, value, onValueChange }: { id?: string; options: Array<{ value: string; label: string }>; value?: string; onValueChange: (value: string) => void }) => (
@@ -17,14 +17,16 @@ const page = (input: { offset?: number; limit?: number; status?: string }) => {
   const rows = all.filter(item => !input.status || item.status === input.status); const offset = input.offset ?? 0; const limit = input.limit ?? 200;
   return { total: rows.length, offset, limit, rows: rows.slice(offset, offset + limit), nextOffset: offset + limit < rows.length ? offset + limit : null, filters: offset === 0 ? { blocks: ["BLK 33"], phases: ["PH1"], activities: [{ code: "ACT01", name: "Excavation" }, { code: "ACT02", name: "Footings" }] } : null };
 };
-vi.mock("@/lib/trpc", () => ({ trpc: {
-  useUtils: () => ({ pmc: { completionReport: { fetch: async (input: Record<string, unknown>) => { h.fetches.push(input); return page({ ...input, limit: 2 }); } } } }),
-  pmc: { completionReport: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); return { data: page(input), isError: false, error: null, refetch: vi.fn() }; } } },
-} }));
+vi.mock("@/lib/permissions", () => ({ useCan: (code: string) => h.can.has(code) }));
+vi.mock("@/lib/trpc", () => { const mutation = (name: string) => ({ useMutation: () => ({ mutate: (input: Record<string, unknown>) => { h.mutations.push([name, input]); }, reset: () => undefined, isPending: false, error: null }) }); return { trpc: {
+  auth: { me: { useQuery: () => ({ data: { id: 7 } }) } },
+  useUtils: () => ({ pmc: { invalidate: vi.fn(), completionReport: { fetch: async (input: Record<string, unknown>) => { h.fetches.push(input); return page({ ...input, limit: 2 }); } } } }),
+  pmc: { setUnitActivityStatus: mutation("edit"), undoProgressRow: mutation("row"), undoProgressBatch: mutation("batch"), completionReport: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); return { data: page(input), isError: false, error: null, refetch: vi.fn() }; } } },
+} }; });
 
 import CompletionReport from "./CompletionReport";
 
-beforeEach(() => { h.calls = []; h.fetches = []; h.built = []; h.downloaded = []; });
+beforeEach(() => { h.can = new Set(); h.mutations = []; all.forEach(item => { item.manualUpdate = null; }); h.calls = []; h.fetches = []; h.built = []; h.downloaded = []; });
 afterEach(() => cleanup());
 
 describe("CompletionReport (Q-70 2)", () => {
@@ -48,5 +50,72 @@ describe("CompletionReport (Q-70 2)", () => {
     await waitFor(() => expect(h.downloaded).toHaveLength(1));
     expect(h.fetches.every(input => input.status === "NOT_STARTED")).toBe(true);
     expect(h.built).toEqual(all.filter(item => item.status === "NOT_STARTED"));
+  });
+
+  // I3 04-12 15:45 (2): the row's own actions
+  const openActions = (key: string) => fireEvent.click(document.querySelector(`[data-row-actions="${key}"]`)!);
+  const summary = () => document.querySelector("[data-action-summary]")!.textContent;
+
+  it("NEGATIVE (read only): without project.pmc.update there is no actions column at all", () => {
+    render(<CompletionReport />);
+    expect(document.querySelector("[data-row-actions]")).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Actions" })).toBeNull();
+  });
+
+  it("POSITIVE (edit): the dialog names the villa, the activity, the status now and after; confirming sends the screen's «last changed» stamp so another user's newer change is not overwritten", () => {
+    h.can = new Set(["project.pmc.update"]);
+    all[1].lastAt = "2026-11-20T08:00:00.000Z" as never;
+    render(<CompletionReport />);
+    openActions("700/ACT02");
+    expect(screen.getByRole("dialog").textContent).toContain("Villa 700 — actions");
+    fireEvent.change(document.getElementById(screen.getByText("New status", { selector: "label" }).getAttribute("for")!)!, { target: { value: "COMPLETE" } });
+    expect(summary()).toContain("700"); expect(summary()).toContain("Footings"); expect(summary()).toContain("In progress"); expect(document.querySelector("[data-action-after]")!.textContent).toBe("Complete");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(h.mutations).toEqual([["edit", { tenantId: "t", projectId: "p", unitId: "u-700", activityDefinitionId: "a-ACT02", status: "COMPLETE", expectedLastChangedAt: "2026-11-20T08:00:00.000Z" }]]);
+    all[1].lastAt = null as never;
+  });
+
+  it("POSITIVE (this villa vs the whole save): «this villa» sends its own line and says the other villas do not change; «the whole save» says how many villas it moves", () => {
+    h.can = new Set(["project.pmc.update", "project.manage"]);
+    all[0].manualUpdate = { historyId: "h-700", batchId: "b-1", byUserId: 7, from: "IN_PROGRESS", to: "COMPLETE", batchVillas: 3 };
+    render(<CompletionReport />);
+    openActions("700/ACT01");
+    fireEvent.click(document.querySelector('[data-action-mode="row"]')!);
+    expect(document.querySelector("[data-action-after]")!.textContent).toBe("In progress");
+    expect(document.querySelector("[data-action-impact]")!.textContent).toContain("The other villas of this save (2) do not change.");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(h.mutations[0][0]).toBe("row");
+    expect(h.mutations[0][1]).toMatchObject({ tenantId: "t", projectId: "p", historyId: "h-700" });
+    expect(String(h.mutations[0][1].clientRequestId)).toMatch(/^[0-9a-f-]{36}$/);
+    fireEvent.click(document.querySelector('[data-action-mode="batch"]')!);
+    expect(document.querySelector("[data-action-impact]")!.textContent).toContain("Every villa of this save (3)");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(h.mutations[1]).toEqual(["batch", { tenantId: "t", projectId: "p", batchId: "b-1", correctHistorical: true }]);
+  });
+
+  it("NEGATIVE: another person's save, or a last change that is not a save, offers no undo (the reason is said, no confirm button)", () => {
+    h.can = new Set(["project.pmc.update", "project.manage"]);
+    all[0].manualUpdate = { historyId: "h-700", batchId: "b-1", byUserId: 99, from: "IN_PROGRESS", to: "COMPLETE", batchVillas: 3 };
+    render(<CompletionReport />);
+    openActions("700/ACT01");
+    fireEvent.click(document.querySelector('[data-action-mode="row"]')!);
+    expect(document.querySelector("[data-action-unavailable]")!.textContent).toContain("Only the person who saved");
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    cleanup(); render(<CompletionReport />);
+    openActions("701/ACT01");
+    fireEvent.click(document.querySelector('[data-action-mode="batch"]')!);
+    expect(document.querySelector("[data-action-unavailable]")!.textContent).toContain("not a progress update");
+    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expect(h.mutations).toEqual([]);
+  });
+
+  it("I3 (2): every column is said where it changes — the status in the row, the villa/activity/weight at their source (linked), the days and «last moved by» computed from the log", () => {
+    render(<CompletionReport />);
+    const kinds = Object.fromEntries(Array.from(document.querySelectorAll("[data-field]")).map(row => [row.getAttribute("data-field"), row.getAttribute("data-field-kind")]));
+    expect(kinds).toEqual({ villa: "source", block: "source", phase: "source", model: "source", activity: "source", weight: "source", status: "row", started: "computed", completed: "computed", qc: "source", lastBy: "computed" });
+    const link = (field: string) => document.querySelector(`[data-field="${field}"] a`)!.getAttribute("href");
+    expect([link("weight"), link("status"), link("started"), link("qc")]).toEqual(["/projects/t/p/pmc", "/m/t/p/progress", "/projects/t/p/progress-log", "/m/t/p/qc"]);
+    // every column of the table has its line (none left unexplained)
+    expect(document.querySelectorAll("[data-field]")).toHaveLength(document.querySelectorAll("[data-completion-report] thead th").length);
   });
 });

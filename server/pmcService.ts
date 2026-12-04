@@ -100,7 +100,7 @@ export async function savePmcVerificationStatuses(input: Scope & { statuses: Arr
  * change (from, to, who, when) in the same transaction; asking for the state the
  * cell is already in changes nothing and writes nothing.
  */
-export async function setPmcUnitActivityStatus(input: Scope & { unitId: string; activityDefinitionId: string; status: PmcUnitActivityStatus; verificationStatusId?: string | null; note?: string }) {
+export async function setPmcUnitActivityStatus(input: Scope & { unitId: string; activityDefinitionId: string; status: PmcUnitActivityStatus; verificationStatusId?: string | null; note?: string; expectedLastChangedAt?: string | null }) {
   const db = await authorize(input, "project.pmc.update");
   const [unit] = await db.select({ id: pmcUnits.id, modelCode: pmcUnits.modelCode }).from(pmcUnits).where(and(mine(pmcUnits, input), eq(pmcUnits.id, input.unitId))).limit(1);
   if (!unit) throw refuse("NOT_FOUND", "PROJECT_OS_PMC_UNIT_NOT_FOUND");
@@ -113,7 +113,19 @@ export async function setPmcUnitActivityStatus(input: Scope & { unitId: string; 
     if (!status) throw refuse("NOT_FOUND", "PROJECT_OS_PMC_VERIFICATION_STATUS_NOT_FOUND");
     if (!status.active) throw refuse("BAD_REQUEST", "PROJECT_OS_PMC_VERIFICATION_STATUS_INACTIVE");
   }
-  return db.transaction(tx => applyCellStatus(tx, input, new Date()));
+  return db.transaction(async tx => {
+    // I3 04-12 15:45 (2): an edit from a row of the completion report carries the cell's «last changed» stamp as the screen showed it. If another user (or
+    // another tab) moved the cell since, the edit is refused with a translated error instead of overwriting what the screen never showed. Absent = no check
+    // (the older callers); null = the screen showed a cell nobody had moved yet.
+    if (input.expectedLastChangedAt !== undefined) {
+      await lockProjectCells(tx, input.projectId);
+      const [cell] = await tx.select({ lastChangedAt: pmcUnitActivityProgress.lastChangedAt }).from(pmcUnitActivityProgress).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), eq(pmcUnitActivityProgress.unitId, input.unitId), eq(pmcUnitActivityProgress.activityDefinitionId, input.activityDefinitionId))).for("update").limit(1);
+      const now = cell?.lastChangedAt ? cell.lastChangedAt.getTime() : null;
+      const expected = input.expectedLastChangedAt === null ? null : new Date(input.expectedLastChangedAt).getTime();
+      if (now !== expected) throw refuse("CONFLICT", "PROJECT_OS_PMC_CELL_CHANGED_SINCE_OPENED");
+    }
+    return applyCellStatus(tx, input, new Date());
+  });
 }
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;

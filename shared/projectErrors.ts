@@ -1331,6 +1331,11 @@ export const projectErrorMessages = {
     en: "This save has already been undone; it cannot be undone twice.",
     ur: "یہ محفوظ کاری پہلے ہی واپس لی جا چکی ہے؛ دوبارہ واپسی نہیں۔",
   },
+  PROJECT_OS_PMC_CELL_CHANGED_SINCE_OPENED: {
+    ar: "غيّر مستخدم آخر هذا البند بعد أن فتحتَ الصفحة، فلم يُحفظ تعديلك. حدّث الصفحة لترى حالته الحالية ثم عدّل.",
+    en: "Another user changed this item after you opened the page, so your edit was not saved. Refresh to see its current status, then edit.",
+    ur: "آپ کے صفحہ کھولنے کے بعد کسی اور صارف نے یہ آئٹم بدل دیا، اس لیے آپ کی تبدیلی محفوظ نہیں ہوئی۔ موجودہ حالت دیکھنے کے لیے صفحہ تازہ کریں، پھر تبدیلی کریں۔",
+  },
   PROJECT_OS_UNDO_CELLS_CONFIRMED: {
     ar: "بعض فلل هذا الحفظ دخلت إثبات أعمال مقاول مُرسَلًا أو معتمدًا، فلا يُتراجع عنه: التراجع يترك مطالبة بلا إنجاز. صحّح الإنجاز بحفظ جديد بعد معالجة الإثبات.",
     en: "Some villas of this save are in a subcontractor's work confirmation that is submitted or approved, so it is not undone: undoing it would leave a claim with no progress behind it. Correct the progress by a new save once the confirmation is dealt with.",
