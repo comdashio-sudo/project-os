@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import PmoDashboard from "./PmoDashboard";
 
+vi.mock("@/components/pmc/PortfolioDelayAnswer", () => ({ PortfolioDelayAnswer: ({ tenantId, enabled }: { tenantId: string; enabled?: boolean }) => <section data-portfolio-delay="mock" data-tenant={tenantId} data-enabled={String(enabled ?? true)} /> }));
 vi.mock("@/components/OwnerSelect", () => ({ OwnerSelect: () => null }));
 vi.mock("wouter", () => ({
   useParams: () => ({ tenantId: "tenant-1" }),
