@@ -157,14 +157,14 @@ describe("MasterPlanDrawing", () => {
     const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
     await upload(container, doubtful);
     await waitFor(() => screen.getByText(/Proposed: 2/));
-    const review = container.querySelector("[data-needs-review]")!;
-    expect(review.getAttribute("data-needs-review")).toBe("3");
+    const review = container.querySelector("[data-doubtful-matches]")!;
+    expect(review.getAttribute("data-doubtful-matches")).toBe("3");
     expect(Array.from(review.querySelectorAll("[data-review-entry]")).map(entry => entry.getAttribute("data-review-entry"))).toEqual(["several_polygons_for_unit", "several_polygons_for_unit", "several_texts_in_polygon"]);
     expect(review.textContent).toContain("Needs your review (3)");
     fireEvent.click(screen.getByRole("button", { name: "Confirm all proposals (2)" }));
     await waitFor(() => expect(screen.getByText(/Confirmed: 2 · Proposed: 0 · Unlinked: 4/)).toBeTruthy());
     expect(container.querySelector("[data-confirm-all]")).toBeNull();
-    expect(container.querySelector("[data-needs-review]")?.getAttribute("data-needs-review")).toBe("3"); // confirming all never settles a doubtful one
+    expect(container.querySelector("[data-doubtful-matches]")?.getAttribute("data-doubtful-matches")).toBe("3"); // confirming all never settles a doubtful one
     fireEvent.click(within(review as HTMLElement).getAllByRole("button", { name: "Show it" })[2]);
     await waitFor(() => expect(screen.getByRole("button", { name: /^Shape 5 · Unlinked/ }).getAttribute("aria-pressed")).toBe("true"));
   });
@@ -174,7 +174,7 @@ describe("MasterPlanDrawing", () => {
     const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
     await upload(container, DRAWING);
     await waitFor(() => screen.getByText(/Proposed: 2/));
-    expect(container.querySelector("[data-needs-review]")).toBeNull();
+    expect(container.querySelector("[data-doubtful-matches]")).toBeNull();
     expect(screen.getByText(/Confirmed: 0 · Proposed: 2/)).toBeTruthy();
     expect(container.querySelector("[data-text-note]")?.textContent).toContain("2 shape(s) were proposed for a villa from the drawing's texts (the project has 3 villas)");
   });

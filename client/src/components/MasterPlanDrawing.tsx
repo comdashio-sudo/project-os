@@ -918,7 +918,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
             </div>
           ) : null}
           {doubtful.length > 0 && !structure ? (
-            <section className="space-y-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-warning-soft-foreground" data-needs-review={doubtful.length} aria-labelledby="needs-review-title">
+            <section className="space-y-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-warning-soft-foreground" data-doubtful-matches={doubtful.length} aria-labelledby="needs-review-title">
               <h4 id="needs-review-title" className="font-semibold">{t.needsReview(doubtful.length)}</h4>
               <p>{t.needsReviewNote}</p>
               <ul className="divide-y divide-border">
