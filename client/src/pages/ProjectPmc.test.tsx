@@ -206,6 +206,34 @@ describe("ProjectPmc import (direct upload, G-139)", () => {
     expect(screen.queryByText(/Confirm importing|Save the approved file/)).toBeNull();
   });
 
+  it("210-5: a status file can be imported as historical — the choice is offered for statuses only, travels with the upload, and the report says it", async () => {
+    state.imports.progress = view({ status: "validated", external: external(pmcReport({ details: { historical: true, completing: 3 } })) });
+    render(<ProjectPmc />);
+    open("Import");
+    // NEGATIVE: the weights table (the default kind) offers no historical choice
+    expect(document.querySelector("[data-historical-choice]")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Unit-activity status/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Historical import/ }));
+    fireEvent.change(screen.getByLabelText("Choose an Excel or CSV file"), { target: { files: [fileOf("old-site.csv")] } });
+    await waitFor(() => expect((screen.getByText("Check the file").closest("button") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByText("Check the file"));
+    await waitFor(() => expect(state.imports.registerUpload).toHaveBeenCalled());
+    expect(state.imports.createUpload).toHaveBeenCalledWith(expect.objectContaining({ moduleCode: "pmc.status", context: { historical: true } }));
+    expect(state.imports.registerUpload).toHaveBeenCalledWith(expect.objectContaining({ moduleCode: "pmc.status", context: { historical: true } }));
+    expect((await screen.findByTestId("import-report")).querySelector("[data-historical-report]")!.textContent).toBe("Historical import: 3 completions will not need an inspection, and their cells are marked «Historical»");
+  });
+
+  it("210-5 NEGATIVE: an ordinary status file sends no historical choice", async () => {
+    state.imports.progress = view({ status: "validated", external: external(pmcReport()) });
+    render(<ProjectPmc />);
+    await choose("status.csv");
+    fireEvent.click(screen.getByRole("radio", { name: /Unit-activity status/ }));
+    fireEvent.click(screen.getByText("Check the file"));
+    await waitFor(() => expect(state.imports.registerUpload).toHaveBeenCalled());
+    expect(state.imports.createUpload.mock.calls[0][0].context).toBeUndefined();
+    expect((await screen.findByTestId("import-report")).querySelector("[data-historical-report]")).toBeNull();
+  });
+
   it("shows the progress of a running analysis", async () => {
     state.imports.progress = view({ status: "analyzing", progressStage: "parsing", progressPercent: 40, analysis: null, external: null });
     render(<ProjectPmc />);

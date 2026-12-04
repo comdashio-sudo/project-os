@@ -1,5 +1,5 @@
 {
-  "id": "d8b4799a-b483-438d-a27b-7b16eda5bcf6",
+  "id": "360fd507-e33d-4ab0-9f0f-3f87845a5c92",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -19848,6 +19848,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "historical": {
+          "name": "historical",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",

@@ -80,6 +80,11 @@ export type PmcImportReport = {
 
 export type Prepared = { report: PmcImportReport; apply: ((tx: Tx) => Promise<void>) | null; /** Q-66 (6): the file's headers and the profile it was read with, for remembering a choice */ source?: { headers: string[]; rememberedId: string | null } };
 
+/** 210-5: «historical» is a property of a status file (cells completed before the platform); any other kind asked for it is refused, never read with it dropped. */
+export function assertHistoricalKind(kind: PmcImportKind, historical: boolean | undefined) {
+  if (historical && kind !== "status") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_IMPORT_HISTORICAL_STATUS_ONLY" });
+}
+
 export async function authorize(input: Scope) {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
@@ -146,7 +151,7 @@ async function readPmcFile(db: Db, input: Scope & { kind: PmcImportKind; format:
   return { parsed, remembered };
 }
 
-async function prepare(db: Db, input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; mappingOverride?: Record<string, string>; edits?: PmcImportEdits } & ({ base64: string } | { bytes: Buffer })): Promise<Prepared> {
+async function prepare(db: Db, input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; historical?: boolean } & ({ base64: string } | { bytes: Buffer })): Promise<Prepared> {
   // `bytes`: the file came through the direct-upload path (a signed URL, up to MAX_DIRECT_UPLOAD_BYTES), so it was size-checked there and is not limited to a request body.
   const { bytes, fileHash } = "bytes" in input ? { bytes: input.bytes, fileHash: createHash("sha256").update(input.bytes).digest("hex") } : decode(input.base64);
   const { parsed, remembered } = await readPmcFile(db, { ...input, bytes });
@@ -165,6 +170,8 @@ async function prepare(db: Db, input: Scope & { kind: PmcImportKind; format: "xl
 
 /** The checks and the plan for rows that are already read (a file's rows, or the rows a unit-completion matrix was turned into). `db` may be a transaction: later kinds then see what earlier ones wrote. */
 export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; totalTolerance?: number;
+  /** 210-5: a status file of work finished before the platform — its completions are not held by the quality block, and every cell it writes is marked historical */
+  historical?: boolean;
   /** Q-66 (grid; review of #590, B): the review grid needs every reason, not the first MAX_REPORTED_ERRORS the stored report keeps. The caller that wants them
    *  passes its own list (an explicit sink, not a store carried across awaits); each report made here adds its full list of reasons to it. */
   errorsSink?: PmcImportError[][] }, parsed: ParsedFile, fileHash: string): Promise<Prepared> {
@@ -313,14 +320,16 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
     });
     // The company's quality policy (work order 12, item 7): under "block" a file cannot complete a cell that has no accepted inspection. The database holds the same rule;
     // asking here gives the reason, with the unit, before anything is written.
-    if (!plan.errors.length && (await loadTenantPolicy(db, input.tenantId)).qcCompletionMode === "block") {
+    // 210-5 (the owner, 2026-11-13): a historical file is the record of work done before any inspection could be filed here — the block does not hold it; the
+    // report says so (historical, and how many completions it carries) and every cell it writes is marked
+    if (!input.historical && !plan.errors.length && (await loadTenantPolicy(db, input.tenantId)).qcCompletionMode === "block") {
       const completing = plan.operations.filter(operation => operation.status === "COMPLETE" && operation.existing?.status !== "COMPLETE");
       const missing = await cellsWithoutAcceptedInspection(db, completing.map(operation => ({ unitId: operation.unitId, activityDefinitionId: operation.activityDefinitionId })));
       const missingKeys = new Set(missing.map(cell => `${cell.unitId}:${cell.activityDefinitionId}`));
       for (const operation of completing) if (missingKeys.has(`${operation.unitId}:${operation.activityDefinitionId}`)) plan.errors.push({ rowNumber: 0, code: "QC_NOT_ACCEPTED", field: "status", detail: `unit ${operation.unitNumber}` });
     }
     if (plan.errors.length) return { report: report("status", fileHash, total, plan.errors, plan.counts), apply: null };
-    const statusDetails = { completing: plan.operations.filter(operation => operation.status === "COMPLETE" && operation.existing?.status !== "COMPLETE").length, units: new Set(plan.operations.map(operation => operation.unitNumber)).size };
+    const statusDetails = { completing: plan.operations.filter(operation => operation.status === "COMPLETE" && operation.existing?.status !== "COMPLETE").length, units: new Set(plan.operations.map(operation => operation.unitNumber)).size, ...(input.historical ? { historical: true } : {}) };
     return {
       report: report("status", fileHash, total, [], plan.counts, statusDetails),
       apply: async tx => {
@@ -328,6 +337,9 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
         // review of #575 (C): the import is a writer of the project's cells like the site's saves, so it takes the same project lock before it locks any
         // cell row, and re-reads the cells inside the transaction — a cell another save created after the file was planned is updated, not inserted twice
         await lockProjectCells(tx, input.projectId);
+        // 210-5: the database's quality guard lets a completion through only for a row marked historical AND inside this transaction's own flag (drizzle/0068)
+        const historical = input.historical === true;
+        if (historical) await tx.execute(sql`SELECT set_config('project_os.pmc_historical_import', 'on', true)`);
         const fresh = new Map<string, { id: string; status: PmcStatus }>();
         for (const unitIds of chunks(Array.from(new Set(plan.operations.map(operation => operation.unitId))))) {
           const rows = await tx.select({ id: pmcUnitActivityProgress.id, unitId: pmcUnitActivityProgress.unitId, activityDefinitionId: pmcUnitActivityProgress.activityDefinitionId, status: pmcUnitActivityProgress.status }).from(pmcUnitActivityProgress).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), inArray(pmcUnitActivityProgress.unitId, unitIds))).for("update");
@@ -337,13 +349,13 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
         const creates = operations.filter(operation => !operation.existing);
         const created = creates.map(operation => ({ operation, id: crypto.randomUUID() }));
         for (const batch of chunks(created)) {
-          await tx.insert(pmcUnitActivityProgress).values(batch.map(({ operation, id }) => ({ id, tenantId: input.tenantId, projectId: input.projectId, unitId: operation.unitId, activityDefinitionId: operation.activityDefinitionId, status: operation.status, verificationStatusId: operation.verificationStatusId, assignedUserId: operation.engineerUserId, lastChangedByUserId: operation.engineerUserId ?? input.userId, lastChangedAt: operation.changedAt ?? now })));
-          await tx.insert(pmcUnitActivityHistory).values(batch.map(({ operation, id }) => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: id, fromStatus: null, toStatus: operation.status, changedByUserId: operation.engineerUserId ?? input.userId, changedAt: operation.changedAt ?? now, note: "import" })));
+          await tx.insert(pmcUnitActivityProgress).values(batch.map(({ operation, id }) => ({ id, tenantId: input.tenantId, projectId: input.projectId, unitId: operation.unitId, activityDefinitionId: operation.activityDefinitionId, status: operation.status, verificationStatusId: operation.verificationStatusId, assignedUserId: operation.engineerUserId, lastChangedByUserId: operation.engineerUserId ?? input.userId, lastChangedAt: operation.changedAt ?? now, historical })));
+          await tx.insert(pmcUnitActivityHistory).values(batch.map(({ operation, id }) => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: id, fromStatus: null, toStatus: operation.status, changedByUserId: operation.engineerUserId ?? input.userId, changedAt: operation.changedAt ?? now, note: historical ? "import (historical)" : "import" })));
         }
         for (const operation of operations.filter(item => item.existing)) {
           const progressId = operation.existing!.id;
-          await tx.update(pmcUnitActivityProgress).set({ status: operation.status, verificationStatusId: operation.verificationStatusId, ...(operation.engineerUserId ? { assignedUserId: operation.engineerUserId } : {}), lastChangedByUserId: operation.engineerUserId ?? input.userId, lastChangedAt: operation.changedAt ?? now }).where(eq(pmcUnitActivityProgress.id, progressId));
-          if (operation.existing!.status !== operation.status) await tx.insert(pmcUnitActivityHistory).values({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: progressId, fromStatus: operation.existing!.status, toStatus: operation.status, changedByUserId: operation.engineerUserId ?? input.userId, changedAt: operation.changedAt ?? now, note: "import" });
+          await tx.update(pmcUnitActivityProgress).set({ status: operation.status, verificationStatusId: operation.verificationStatusId, ...(operation.engineerUserId ? { assignedUserId: operation.engineerUserId } : {}), lastChangedByUserId: operation.engineerUserId ?? input.userId, lastChangedAt: operation.changedAt ?? now, historical }).where(eq(pmcUnitActivityProgress.id, progressId));
+          if (operation.existing!.status !== operation.status) await tx.insert(pmcUnitActivityHistory).values({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: progressId, fromStatus: operation.existing!.status, toStatus: operation.status, changedByUserId: operation.engineerUserId ?? input.userId, changedAt: operation.changedAt ?? now, note: historical ? "import (historical)" : "import" });
         }
       },
     };
@@ -489,7 +501,8 @@ export async function gridOfPmcImport(input: Scope & { kind: PmcImportKind; form
 
 /** Reads and checks a file; writes nothing. */
 /** `bytes` instead of `base64`: the file came through the direct-upload path (read from Storage by the background job). */
-export async function analyzePmcImport(input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; mappingOverride?: Record<string, string>; edits?: PmcImportEdits } & ({ base64: string } | { bytes: Buffer })): Promise<PmcImportReport> {
+export async function analyzePmcImport(input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; historical?: boolean } & ({ base64: string } | { bytes: Buffer })): Promise<PmcImportReport> {
+  assertHistoricalKind(input.kind, input.historical);
   const db = await authorize(input);
   return (await prepare(db, input)).report;
 }
@@ -499,7 +512,8 @@ export async function analyzePmcImport(input: Scope & { kind: PmcImportKind; for
  * that report: if the bytes differ, or the project changed so that the file no
  * longer passes, nothing is saved.
  */
-export async function confirmPmcImport(input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; approvedHash: string; mappingOverride?: Record<string, string>; edits?: PmcImportEdits } & ({ base64: string } | { bytes: Buffer })) {
+export async function confirmPmcImport(input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; approvedHash: string; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; historical?: boolean } & ({ base64: string } | { bytes: Buffer })) {
+  assertHistoricalKind(input.kind, input.historical);
   const db = await authorize(input);
   const prepared = await prepare(db, input);
   if (prepared.report.fileHash !== input.approvedHash) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_IMPORT_FILE_CHANGED" });
@@ -512,7 +526,7 @@ export async function confirmPmcImport(input: Scope & { kind: PmcImportKind; for
     // Q-66 (6): the columns a person chose are remembered for this company's next file of this shape (same transaction: no import, no memory); a file read
     // with a remembered choice counts one more use of it
     const remembered = await rememberMapping(tx, input, prepared.source ?? null);
-    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.import_confirmed", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ ...(remembered ? { columnProfile: remembered } : {}), kind: input.kind, fileHash: prepared.report.fileHash, counts: prepared.report.counts, totalRows: prepared.report.totalRows, ...correctionsOf(prepared.report) }) });
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.import_confirmed", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ ...(remembered ? { columnProfile: remembered } : {}), kind: input.kind, fileHash: prepared.report.fileHash, counts: prepared.report.counts, totalRows: prepared.report.totalRows, ...(input.historical ? { historical: true } : {}), ...correctionsOf(prepared.report) }) });
   });
   void refreshStatisticsAfterBulkLoad(db, ["pmc_*"], prepared.report.totalRows); // never blocks (bulkLoadStats.ts)
   return { kind: input.kind, counts: prepared.report.counts, totalRows: prepared.report.totalRows, fileHash: prepared.report.fileHash };

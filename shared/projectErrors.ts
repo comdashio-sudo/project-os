@@ -2674,6 +2674,11 @@ export const projectErrorMessages = {
     en: "The file changed since the preview; upload and preview it again.",
     ur: "پیش نظارہ کے بعد فائل بدل گئی ہے؛ اسے دوبارہ اپ لوڈ کرکے پیش نظارہ دیکھیں۔",
   },
+  PROJECT_OS_PMC_IMPORT_HISTORICAL_STATUS_ONLY: {
+    ar: "خيار «استيراد تاريخي» لملف حالات الأنشطة وحده؛ ألغِ اختياره أو اختر نوع الحالات.",
+    en: "«Historical import» is for the activity-status file only; untick it or choose the status kind.",
+    ur: "«تاریخی امپورٹ» صرف سرگرمیوں کی حالت والی فائل کے لیے ہے؛ اسے ہٹائیں یا حالت کی قسم منتخب کریں۔",
+  },
   PROJECT_OS_PMC_INSPECTION_ALREADY_ANSWERED: {
     ar: "طلب الفحص أُجيب عنه سابقًا.",
     en: "The inspection request has already been answered.",

@@ -317,6 +317,10 @@ CREATE FUNCTION project_os_qc_completion_guard() RETURNS trigger LANGUAGE plpgsq
 DECLARE completion_mode text;
 BEGIN
   IF NEW.status = 'COMPLETE' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'COMPLETE') THEN
+    -- 210-5 (0068): a historical import — the row's mark AND the import's transaction-local flag (set only by server/pmcImportService.ts in its own transaction)
+    IF NEW.historical AND current_setting('project_os.pmc_historical_import', true) IS NOT DISTINCT FROM 'on' THEN
+      RETURN NEW;
+    END IF;
     SELECT qc_completion_mode::text INTO completion_mode FROM tenant_policies WHERE tenant_id = NEW.tenant_id;
     IF completion_mode = 'block' AND NOT project_os_cell_qc_accepted(NEW.unit_id, NEW.activity_definition_id) THEN
       RAISE EXCEPTION 'QC_NOT_ACCEPTED: unit % activity % has no accepted inspection', NEW.unit_id, NEW.activity_definition_id USING ERRCODE = 'check_violation';
