@@ -199,6 +199,13 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(board.units.some(unit => unit.variancePercent !== null)).toBe(true); // the fixture has plans and progress: at least one villa is compared
   });
 
+  it("I4 (4 د): the board names its data date — the latest cell change or history row; with nothing recorded it is null, never today", () => {
+    const board = progressBoard(ds);
+    const latest = Math.max(...ds.cells.map(c => c.lastChangedAt?.getTime() ?? 0), ...ds.history.map(h => h.at.getTime()));
+    expect(board.dataDate?.getTime()).toBe(latest);
+    expect(progressBoard({ ...ds, cells: ds.cells.map(c => ({ ...c, lastChangedAt: null })), history: [] }).dataDate).toBeNull();
+  });
+
   it("NEGATIVE Q-63 (3): without a baseline a villa's variance is unknown (null), never 0", () => {
     const board = progressBoard({ ...ds, baselines: new Map() });
     expect(board.units.every(u => u.variancePercent === null)).toBe(true);

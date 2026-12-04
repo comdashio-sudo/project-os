@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // Q-70 (1): the progress log screen. Synthetic data only.
 const h = vi.hoisted(() => ({ can: false, rowUndos: [] as Array<Record<string, unknown>>, loading: false, meFails: false, calls: [] as Array<Record<string, unknown>>, exported: { rows: [] as unknown[], columns: [] as Array<{ header: string; value: (row: unknown) => unknown }> } }));
 vi.mock("@/lib/permissions", () => ({ useCan: () => h.can }));
-vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }), Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
+// I4 (4 د): the address holds the filters — a tiny store stands for the browser's location (navigate replaces it, as the page asks)
+const address = vi.hoisted(() => { let search = ""; const listeners = new Set<() => void>(); return { get: () => search, set: (value: string) => { search = value; listeners.forEach(listener => listener()); }, subscribe: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); }, navigations: [] as Array<[string, unknown]> }; });
+vi.mock("@/components/pmc/DelayAnswer", () => ({ DelayAnswer: () => <div data-delay-answer="mock" /> }));
+vi.mock("wouter", async () => { const { useSyncExternalStore } = await import("react"); return { useSearch: () => useSyncExternalStore(address.subscribe, address.get), useLocation: () => ["/projects/t/p/progress-log", (to: string, options: unknown) => { address.navigations.push([to, options]); address.set(to.split("?")[1] ?? ""); }], useParams: () => ({ tenantId: "t", projectId: "p" }), Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }; });
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/components/ExportExcelButton", () => ({ ExportExcelButton: (props: { rows: unknown[]; columns: Array<{ header: string; value: (row: unknown) => unknown }> }) => { h.exported.rows = props.rows; h.exported.columns = props.columns; return <button type="button">Export</button>; } }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: ({ id, options, value, onValueChange }: { id?: string; options: Array<{ value: string; label: string }>; value?: string; onValueChange: (value: string) => void }) => (
@@ -27,7 +30,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: { auth: { me: { useQuery: () => (h.meFails 
 
 import ProgressLog, { villaRanges } from "./ProgressLog";
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); address.set(""); address.navigations.length = 0; });
 const select = (label: string, value: string) => fireEvent.change(document.getElementById(screen.getAllByText(label).find(node => node.closest("label"))!.closest("label")!.getAttribute("for")!)!, { target: { value } });
 
 describe("ProgressLog (Q-70 1)", () => {
@@ -124,5 +127,23 @@ describe("ProgressLog (Q-70 1)", () => {
   it("NEGATIVE (I3 2): without the correction's permission there is no per-villa undo", () => {
     (entries[0] as Record<string, unknown>).lines = [{ id: "11111111-1111-4111-8111-111111111111", villa: "700", block: "BLK 33", undone: false }];
     try { render(<ProgressLog />); expect(document.querySelector("[data-line-undo]")).toBeNull(); } finally { delete (entries[0] as Record<string, unknown>).lines; }
+  });
+
+  it("I4 (4 د): the filters are read from the address — a link from an indicator opens the log already filtered (villa, activity, every date)", () => {
+    address.set("from=&villa=705&activity=ACT01");
+    render(<ProgressLog />);
+    const last = h.calls[h.calls.length - 1];
+    expect(last).toMatchObject({ villa: "705", activityCode: "ACT01" });
+    expect(last.from).toBeUndefined(); // an empty «from» is every date, not the last 30 days
+    expect((document.querySelector("[data-villa-filter]") as HTMLInputElement).value).toBe("705");
+  });
+  it("I4 (4 د): choosing a filter writes it into the address (replace, so «back» leaves the log with the filters as they were); NEGATIVE: «All» removes it", () => {
+    render(<ProgressLog />);
+    select("Source", "qc");
+    expect(address.get()).toBe("source=qc");
+    expect(address.navigations[0]).toEqual(["/projects/t/p/progress-log?source=qc", { replace: true }]);
+    expect(h.calls[h.calls.length - 1]).toMatchObject({ source: "qc" });
+    select("Source", "__all");
+    expect(address.get()).toBe("");
   });
 });

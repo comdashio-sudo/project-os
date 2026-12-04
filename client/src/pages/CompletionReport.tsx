@@ -6,6 +6,7 @@ import { Link, useParams } from "wouter";
 import { Badge, Button, DataTable, Field, Modal, Select, TextInput, type Column } from "@/components/ds";
 import { formatDateTime, formatNumber } from "@/components/ds/format";
 import { PageMain, PageTitle } from "@/components/pageFrame";
+import { DelayAnswer } from "@/components/pmc/DelayAnswer";
 import { SourceNotice } from "@/components/SectionResilience";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { completionExportColumns, completionFigureLines, completionQcLabel } from "@/lib/completionExport";
@@ -185,6 +186,7 @@ export default function CompletionReport() {
   return (
     <PageMain className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">
       <PageTitle title={t.title} description={t.intro} />
+      <DelayAnswer tenantId={tenantId} projectId={projectId} />
       <SourceNotice query={query} isArabic={isArabic} title={t.title} />
       <SourceNotice query={options} isArabic={isArabic} title={t.filters} />
       <details className="rounded-[var(--radius)] border border-border bg-card text-sm" data-field-sources>
