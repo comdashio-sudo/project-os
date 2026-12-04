@@ -5,7 +5,7 @@
 import React, { useState } from "react";
 import { useParams } from "wouter";
 import { Badge, DataTable, Field, Select, TextInput, type Column } from "@/components/ds";
-import { formatNumber, formatPercent } from "@/components/ds/format";
+import { formatDateTime, formatNumber, formatPercent } from "@/components/ds/format";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SourceNotice } from "@/components/SectionResilience";
@@ -19,7 +19,7 @@ const ALL = "__all";
 const text = {
   ar: {
     title: "ملخص البنود", intro: "لكل بند: عدد الفلل التي يخصها، والمكتمل والجاري والمتبقي، ونسبة الاكتمال والنسبة المكتسبة بأوزان الفلل؛ ولكل بلوك ومرحلة: التقدم الموزون والخلايا المكتملة — بقواعد PMC نفسها.",
-    block: "البلوك", phase: "المرحلة", all: "الكل", project: "تقدم المشروع", villas: "الفلل", noNumber: "فلل بلا رقم (أوزان نموذجها لا تبلغ 100)",
+    block: "البلوك", phase: "المرحلة", all: "الكل", project: "تقدم المشروع", dataAsOf: "تاريخ البيانات", villas: "الفلل", noNumber: "فلل بلا رقم (أوزان نموذجها لا تبلغ 100)",
     activities: "البنود", activity: "البند", complete: "مكتمل", underReview: "قيد المراجعة", inProgress: "جارٍ", notStarted: "متبقٍ", completion: "الاكتمال %", earned: "المكتسب %",
     periodLabel: "الفترة", periodNone: "بلا فترة", thisWeek: "هذا الأسبوع (من الأحد)", lastWeek: "الأسبوع الماضي", thisMonth: "هذا الشهر", lastMonth: "الشهر الماضي", custom: "نطاق محدد", from: "من", to: "إلى", periodAchieved: "إنجاز الفترة", delta: "إنجاز الفترة %", periodNote: "الفرق بين التقدم عند نهاية الفترة وعند بدايتها، من سجل التغييرات.",
     reconciled: "المراحل والبلوكات تطابق إجمالي المشروع", notReconciled: "لا يطابق", missingVillas: "فلل خارج المجموعات",
@@ -30,7 +30,7 @@ const text = {
   },
   en: {
     title: "Activity summary", intro: "Per activity: the villas it applies to, complete, in progress and remaining, the completion share and the share earned by villa weight; per block and phase: the weighted progress and completed cells — by the same PMC rules.",
-    block: "Block", phase: "Phase", all: "All", project: "Project progress", villas: "Villas", noNumber: "villas without a number (their model's weights do not total 100)",
+    block: "Block", phase: "Phase", all: "All", project: "Project progress", dataAsOf: "Data as of", villas: "Villas", noNumber: "villas without a number (their model's weights do not total 100)",
     activities: "Activities", activity: "Activity", complete: "Complete", underReview: "Under review", inProgress: "In progress", notStarted: "Remaining", completion: "Completion %", earned: "Earned %",
     periodLabel: "Period", periodNone: "No period", thisWeek: "This week (from Sunday)", lastWeek: "Last week", thisMonth: "This month", lastMonth: "Last month", custom: "Custom range", from: "From", to: "To", periodAchieved: "Period achievement", delta: "Period achievement %", periodNote: "Progress at the end of the period minus progress at its start, from the change history.",
     reconciled: "Phases and blocks match the project total", notReconciled: "Does not match", missingVillas: "villas outside the groups",
@@ -41,7 +41,7 @@ const text = {
   },
   ur: {
     title: "سرگرمیوں کا خلاصہ", intro: "ہر سرگرمی کے لیے: متعلقہ ولاز، مکمل، جاری اور باقی، تکمیل کا تناسب اور ولا وزن سے حاصل تناسب؛ ہر بلاک اور مرحلے کے لیے: وزنی پیش رفت اور مکمل خانے — انہی PMC قواعد سے۔",
-    block: "بلاک", phase: "مرحلہ", all: "سب", project: "منصوبے کی پیش رفت", villas: "ولاز", noNumber: "بغیر عدد کے ولاز (ان کے ماڈل کے وزن 100 نہیں)",
+    block: "بلاک", phase: "مرحلہ", all: "سب", project: "منصوبے کی پیش رفت", dataAsOf: "ڈیٹا کی تاریخ", villas: "ولاز", noNumber: "بغیر عدد کے ولاز (ان کے ماڈل کے وزن 100 نہیں)",
     activities: "سرگرمیاں", activity: "سرگرمی", complete: "مکمل", underReview: "زیر جائزہ", inProgress: "جاری", notStarted: "باقی", completion: "تکمیل %", earned: "حاصل %",
     periodLabel: "مدت", periodNone: "کوئی مدت نہیں", thisWeek: "اس ہفتے (اتوار سے)", lastWeek: "پچھلا ہفتہ", thisMonth: "اس مہینے", lastMonth: "پچھلا مہینہ", custom: "مخصوص حد", from: "از", to: "تک", periodAchieved: "مدت کی پیش رفت", delta: "مدت کی پیش رفت %", periodNote: "مدت کے اختتام کی پیش رفت منہا اس کے آغاز کی، تبدیلیوں کی تاریخ سے۔",
     reconciled: "مراحل اور بلاکس منصوبے کے کل سے مطابقت رکھتے ہیں", notReconciled: "مطابقت نہیں", missingVillas: "گروپوں سے باہر ولاز",
@@ -135,6 +135,8 @@ export default function ActivitySummary() {
               : <Badge tone="warning"><span data-reconciled="no">{t.notReconciled}: {(["blocks", "phases"] as const).filter(kind => !data.reconciliation[kind].matches).map(kind => `${t[kind]} (${formatNumber(data.reconciliation[kind].villasMissing)} ${t.missingVillas})`).join(" · ")}</span></Badge>}
             {data.project.held.cells > 0 ? <Badge tone="warning"><span data-ncr-held>{t.heldBadge(data.project.held.cells, data.project.held.villas, formatPercent(data.project.held.percent, 2))}</span></Badge> : null}
             <Badge tone="neutral">{t.villas}: <bdi dir="ltr">{formatNumber(data.project.villas)}</bdi></Badge>
+            {/* I3 04-12 (5) ب: the data date — the same one «تقرير الإنجاز» and its Excel file name — so two screens are compared at one moment */}
+            {data.dataAsOf ? <Badge tone="neutral"><span data-data-as-of>{t.dataAsOf}: <bdi>{formatDateTime(data.dataAsOf, language)}</bdi></span></Badge> : null}
             {data.project.villasWithoutNumber ? <Badge tone="warning"><bdi dir="ltr">{formatNumber(data.project.villasWithoutNumber)}</bdi> {t.noNumber}</Badge> : null}
           </div>
         ) : <span />}

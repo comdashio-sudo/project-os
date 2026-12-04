@@ -62,7 +62,7 @@ export default function MonthlyReport() {
             <h2 id="month-curve" className="scroll-mt-28 text-sm font-semibold">{t.curve}</h2>
             {data.sCurve.plannedSource ? null : <p role="note" className="text-sm text-muted-foreground">{t.noPlan}</p>}
             <TableScroll label={t.curve}>
-              <table className="w-full text-sm" data-s-curve><thead className="text-xs text-muted-foreground"><tr>{[t.point, t.planned, t.actual, t.deviation].map(head => <th key={head} scope="col" className="p-2 text-start">{head}</th>)}</tr></thead>
+              <table className="w-full text-sm" data-s-curve><thead className="text-[13px] text-muted-foreground"><tr>{[t.point, t.planned, t.actual, t.deviation].map(head => <th key={head} scope="col" className="p-2 text-start">{head}</th>)}</tr></thead>
                 <tbody className="divide-y">{data.sCurve.points.map(point => <tr key={point.month}><th scope="row" className="whitespace-nowrap p-2 text-start font-normal"><bdi dir="ltr">{point.month}</bdi></th><td className="p-2">{value(point.planned)}</td><td className="p-2">{value(point.actual)}</td><td className="p-2">{value(point.deviation)}</td></tr>)}</tbody></table>
             </TableScroll>
             <p className="text-sm">{t.milestones(data.milestones.length)}</p>

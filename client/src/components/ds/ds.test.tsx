@@ -146,6 +146,15 @@ describe("Stepper, PageIntro, DataTable, Breadcrumbs, Badge, empty and loading",
     inApp(<DataTable caption="Rows" rowKey={row => String(row.id)} rows={[{ id: 1, n: 1234.5 }]} columns={[{ key: "n", header: "N", numeric: true, render: row => formatNumber(Number(row.n), 2) }]} />);
     expect(screen.getByRole("region", { name: "Rows" })).toBeTruthy(); expect(screen.getByRole("columnheader", { name: "N" }).getAttribute("scope")).toBe("col"); expect(screen.getByText("1,234.50").className).toContain("tabular-nums");
   });
+  it("Q-19 (D) readability: the header stays in view on a long table (its box scrolls vertically, not only sideways) and reads at 13px on one line", () => {
+    inApp(<DataTable caption="Long" rowKey={row => String(row.id)} rows={Array.from({ length: 40 }, (_, id) => ({ id }))} columns={[{ key: "id", header: "Villa number" }]} />);
+    const box = screen.getByRole("region", { name: "Long" });
+    // sticky sticks to the nearest scroll container: an overflow-x-only box grows to the table's height, so the header scrolled away with the page
+    expect(box.className).toContain("overflow-auto"); expect(box.className).toContain("max-h-[75vh]"); expect(box.className).not.toContain("overflow-x-auto");
+    const header = screen.getByRole("columnheader", { name: "Villa number" });
+    expect(header.closest("thead")!.className).toContain("sticky");
+    expect(header.className).toContain("text-[13px]"); expect(header.className).toContain("whitespace-nowrap"); expect(header.className).not.toContain("text-xs");
+  });
   it("an empty table says so", () => { inApp(<DataTable caption="R" rowKey={() => "x"} rows={[]} columns={[{ key: "a", header: "A" }]} />); expect(screen.getByText("No rows")).toBeTruthy(); });
   it("breadcrumbs: the last item is the page; separators mirror in right-to-left", () => {
     inApp(<Breadcrumbs items={[{ label: "Home", href: "#" }, { label: "Here" }]} />, "ar");
