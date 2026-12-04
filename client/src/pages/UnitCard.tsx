@@ -11,6 +11,7 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
+import { isPmcImportNote } from "@shared/importAttempts";
 
 // The card of a unit — or of one of its activities — with ONE timeline (work order 14, item 1): what the site reported, what was sent to the consultant, the inspections and
 // their answers, the NCRs, the material issued into it and every change of its status, newest first. It shows no money: a material line says what and how much. The card does
@@ -89,7 +90,7 @@ export default function UnitCard() {
   const noteText = (note: string) => {
     if (/^batch\s/i.test(note)) return t.sourceManual;
     if (/^undo\s/i.test(note)) return t.sourceUndo;
-    if (/^import$/i.test(note)) return t.sourceImport;
+    if (isPmcImportNote(note)) return t.sourceImport; // «import» / «import (historical)», with the import's id since #693
     const report = /^daily report\s+(\S+)/i.exec(note);
     if (report) return `${t.daily_report} ${showDate(report[1], language)}`;
     return note;

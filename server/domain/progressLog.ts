@@ -3,6 +3,7 @@
 // edit has no note. QC receipts are their own events (with a batch id). Here those rows are folded back into the entries the person made: same source and
 // note, same activity, same before → after, same person (and, for an import or a daily report, the same day). Pure: the caller reads the rows.
 import { riyadhDay } from "./stalledUnits";
+import { isPmcImportNote } from "../../shared/importAttempts";
 
 export type LogSource = "manual" | "import" | "dailyReport" | "undo" | "cell" | "qc";
 export const LOG_SOURCES: readonly LogSource[] = ["manual", "import", "dailyReport", "undo", "cell", "qc"];
@@ -25,7 +26,7 @@ export function sourceOf(row: Pick<LogRow, "note" | "isQc">): LogSource {
   if (!note) return "cell";
   if (/^batch\s/i.test(note)) return "manual";
   if (/^undo\s/i.test(note)) return "undo";
-  if (/^import(?: \(historical\))?(?: [0-9a-f-]{36})?$/i.test(note)) return "import"; // «import», «import (historical)», each with the import's id since I3 04-12 17:38 (4)
+  if (isPmcImportNote(note)) return "import"; // «import», «import (historical)», each with the import's id since I3 04-12 17:38 (4)
   if (/^daily report\b/i.test(note)) return "dailyReport";
   return "cell"; // a note written by hand on one cell
 }
