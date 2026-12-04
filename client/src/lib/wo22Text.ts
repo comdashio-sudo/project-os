@@ -11,7 +11,7 @@ const ar = {
   kinds: { site_done_not_received: "منتهي في الموقع ولم يُسلَّم للاستشاري", received_not_done: "مستلَم من الاستشاري ولم يُحدَّث في الموقع" } as Record<string, string>,
   summaryTitle: "الملخص حسب القسم", section: "القسم", compared: "قورن", bothDone: "منتهٍ عند الطرفين", neither: "لم يبدأ عند الطرفين",
   listTitle: "الفروقات", filterKind: "نوع الفرق", filterZone: "المنطقة", filterBlock: "البلوك", filterSection: "القسم", filterVilla: "رقم الفيلا", all: "الكل",
-  columns: { zone: "المنطقة", block: "البلوك", villa: "الفيلا", model: "النموذج", wir: "رقم WIR", siteActivity: "البند (الموقع)", consultantActivity: "Activity (الاستشاري)", siteStatus: "حالة الموقع", doneOn: "تاريخ Done", consultant: "عند الاستشاري", result: "النتيجة", age: "عمر الفرق", note: "ملاحظة الموقع" },
+  columns: { zone: "المنطقة", block: "البلوك", villa: "الفيلا", model: "النموذج", wir: "رقم WIR", siteActivity: "البند (الموقع)", consultantActivity: "النشاط (الاستشاري)", siteStatus: "حالة الموقع", doneOn: "تاريخ الإنجاز", consultant: "عند الاستشاري", result: "النتيجة", age: "عمر الفرق", note: "ملاحظة الموقع" },
   received: "مستلَم", notReceived: "غير مستلَم", days: (n: number) => `${n} يومًا`,
   selected: (n: number) => `${n} محدد`, selectAll: "تحديد الظاهر", clearSelection: "إلغاء التحديد",
   createInspection: "أنشئ طلب فحص", updateSite: "حدّث حالة الموقع",

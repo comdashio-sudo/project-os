@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ScreenStates";
 import { indicatorBasisLine } from "@/lib/indicatorBasis";
 import { SectionNav } from "@/components/layout/pageLayout";
 import { PAGE_NAMES } from "@shared/pageNames";
@@ -192,7 +193,8 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
   // Q-18: the page's first two reads decide its header and whether the «start your project» card is there; drawing the page before them made everything
   // below jump when they landed (layout shift 0.30). Until they answer, the page's grey shape; then the page once.
   if ((scheduleQuery.isLoading && !scheduleQuery.error) || (financialsQuery.isLoading && !financialsQuery.error)) return <PageMain className="min-w-0"><BoardSkeleton /></PageMain>;
-  if (scheduleQuery.error && financialsQuery.error && performanceQuery.error) return <PageMain className="p-2 text-destructive">{getLocalizedProjectError(scheduleQuery.error, isArabic)}</PageMain>;
+  // I3-D: every source failed: the page says so with its R-code and one retry that asks the three again (it was a bare red line with no retry)
+  if (scheduleQuery.error && financialsQuery.error && performanceQuery.error) return <PageMain className="min-w-0 p-2"><ErrorState isArabic={isArabic} error={scheduleQuery.error} onRetry={() => Promise.all([scheduleQuery.refetch(), financialsQuery.refetch(), performanceQuery.refetch()])} retrying={scheduleQuery.isFetching || financialsQuery.isFetching || performanceQuery.isFetching} /></PageMain>;
 
   const fallbackData = { project: { code: projectId, name: t.title }, wbs: [], activities: [], budgets: [], costs: [], progress: [], latestEvm: null, latestHealth: null, cashFlow: null };
   const baseData = {
@@ -357,10 +359,10 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
 
         {apiError && <p className="mt-5 rounded-xl bg-danger-soft p-4 text-sm text-danger-soft-foreground">{getLocalizedProjectError(apiError, isArabic)}</p>}
         {scheduleQuery.isLoading && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "الجدولة وWBS", en: "Schedule and WBS", ur: "شیڈول اور WBS" })} isArabic={isArabic} kind="loading" /></div>}
-        {scheduleQuery.error && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "الجدولة وWBS", en: "Schedule and WBS", ur: "شیڈول اور WBS" })} isArabic={isArabic} kind="error" detail={getLocalizedProjectError(scheduleQuery.error, isArabic)} onRetry={() => void scheduleQuery.refetch()} /></div>}
+        {scheduleQuery.error && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "الجدولة وWBS", en: "Schedule and WBS", ur: "شیڈول اور WBS" })} isArabic={isArabic} kind="error" error={scheduleQuery.error} detail={getLocalizedProjectError(scheduleQuery.error, isArabic)} onRetry={() => void scheduleQuery.refetch()} /></div>}
         {scheduleQuery.data && !data.wbs.length && !data.activities.length && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "الجدولة وWBS", en: "Schedule and WBS", ur: "شیڈول اور WBS" })} isArabic={isArabic} kind="empty" detail={addSchedule || upload ? `${emptyText.schedule} ${emptyText.scheduleAct}` : emptyText.schedule} actions={addSchedule || upload ? <SectionActions onAdd={addSchedule} /> : undefined} /></div>}
         {financialsQuery.isLoading && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "سجلات التكلفة والتقدم", en: "Cost and progress records", ur: "لاگت اور پیش رفت کے ریکارڈ" })} isArabic={isArabic} kind="loading" /></div>}
-        {financialsQuery.error && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "سجلات التكلفة والتقدم", en: "Cost and progress records", ur: "لاگت اور پیش رفت کے ریکارڈ" })} isArabic={isArabic} kind="error" detail={getLocalizedProjectError(financialsQuery.error, isArabic)} onRetry={() => void financialsQuery.refetch()} /></div>}
+        {financialsQuery.error && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "سجلات التكلفة والتقدم", en: "Cost and progress records", ur: "لاگت اور پیش رفت کے ریکارڈ" })} isArabic={isArabic} kind="error" error={financialsQuery.error} detail={getLocalizedProjectError(financialsQuery.error, isArabic)} onRetry={() => void financialsQuery.refetch()} /></div>}
         {financialsQuery.data && !data.budgets.length && !data.costs.length && !data.progress.length && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "سجلات التكلفة والتقدم", en: "Cost and progress records", ur: "لاگت اور پیش رفت کے ریکارڈ" })} isArabic={isArabic} kind="empty" detail={addRecords || upload ? `${emptyText.records} ${emptyText.recordsAct}` : emptyText.records} actions={addRecords || upload ? <SectionActions onAdd={addRecords} /> : undefined} /></div>}
         {performanceQuery.isLoading && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "بيانات أداء المشروع", en: "Project performance data", ur: "پروجیکٹ کی کارکردگی کا ڈیٹا" })} isArabic={isArabic} kind="loading" /></div>}
         {performanceQuery.error && <div className="mt-5"><SectionMessage title={pickLanguage(language, { ar: "بيانات أداء المشروع", en: "Project performance data", ur: "پروجیکٹ کی کارکردگی کا ڈیٹا" })} isArabic={isArabic} kind="error" error={performanceQuery.error} onRetry={() => void performanceQuery.refetch()} /></div>}

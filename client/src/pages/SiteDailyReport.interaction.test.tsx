@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   // Q-56 (4a): who may approve the project's reports (siteReports.approvers), and a refusal the next approval meets (4b)
   approvers: { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] } as { named: boolean; reviewFirst: boolean; people: Array<{ userId: number; name: string | null }> },
   reviewError: null as null | { message: string; data: { projectError: { code: string } } },
+  listError: null as unknown, listRefetch: vi.fn(), optionsRefetch: vi.fn(),
 }));
 // Q-67 (5): the field bar's villa list reads pmc.progressPicker; these tests keep the typed number it falls back to
 vi.mock("@/components/UnitJump", () => ({ UnitJump: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</> }));
@@ -54,9 +55,9 @@ vi.mock("@/lib/trpc", () => {
     useUtils: () => ({ siteReports: { list: { invalidate: vi.fn() }, get: { fetch: async () => h.detail } } }),
     submittals: { list: { useQuery: (input: { submittalType?: string }) => (h.submittalsError ? { data: undefined, isLoading: false, error: h.submittalsError, isError: true, status: "error", refetch: vi.fn() } : { data: input.submittalType === "material_approval" ? [{ id: "00000000-0000-4000-8000-0000000000aa", submittalNumber: "MA-007", title: "Blocks" }] : [], isLoading: false, error: null, refetch: vi.fn() }) } },
     siteReports: {
-      options: { useQuery: () => ({ data: options, isLoading: false, error: null, refetch: vi.fn() }) },
+      options: { useQuery: () => ({ data: options, isLoading: false, error: null, refetch: h.optionsRefetch }) },
       approvers: { useQuery: () => ({ data: h.approvers, isLoading: false, error: null }) },
-      list: { useQuery: () => ({ data: h.reports, isLoading: false, error: null, refetch: vi.fn() }) },
+      list: { useQuery: () => ({ data: h.listError ? undefined : h.reports, isLoading: false, error: h.listError, refetch: h.listRefetch }) },
       get: { useQuery: (_input: unknown, config: { enabled: boolean }) => ({ data: config.enabled ? { ...h.detail, photos: h.detail.photos } : undefined, error: null, refetch: vi.fn() }) },
       save: mutation("save"), submit: mutation("submit"), review: mutation("review"), attachPhoto: mutation("attachPhoto"),
       export: { useMutation: () => ({ mutateAsync: vi.fn(async () => ({ url: "https://files.example.test/x.xlsx", fileName: "x.xlsx" })), isPending: false, error: null }) },
@@ -682,5 +683,22 @@ describe("SiteDailyReport — the entry page in the paper report's order (Q-58 2
     expect(h.save.mock.calls.length).toBe(before + 1);
     expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ reportId: "r9", label: "Zone C day" }); // the change was saved, on the report it belongs to
     await waitFor(() => expect(document.querySelector("[data-back-to-list]")).toBeNull()); // back on the list: no report open
+  });
+});
+
+// I3-D (owner order 04-12, «فشل التحميل»): the report list that fails to load says so with the server's sentence, its R-code and one retry that asks again
+// (it was a bare red line without a code).
+describe("SiteDailyReport — a failed load", () => {
+  it("shows the R-code and the retry asks the two reads again", () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
+    h.listError = { name: "TRPCClientError", message: "x", data: { code: "INTERNAL_SERVER_ERROR", httpStatus: 500 } };
+    render(<SiteDailyReport />);
+    expect(document.querySelector("[data-failure-code]")?.textContent).toMatch(/^R-[A-Z0-9]{5}$/);
+    expect(screen.getByRole("alert").textContent).toContain("localized error"); // the sentence comes from getLocalizedProjectError (stubbed here)
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(h.listRefetch).toHaveBeenCalledTimes(1);
+    expect(h.optionsRefetch).toHaveBeenCalledTimes(1);
+    h.listError = null;
+    vi.unstubAllGlobals();
   });
 });

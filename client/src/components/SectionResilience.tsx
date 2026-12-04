@@ -1,7 +1,7 @@
 import React from "react";
 import { AlertCircle } from "lucide-react";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
-import { isRefusal, LoadingSkeleton, refusalSentence } from "@/components/ScreenStates";
+import { isRefusal, LoadingSkeleton, refusalSentence, useFailureCode } from "@/components/ScreenStates";
 import { type Language, pickLanguage, resolveLanguage } from "@/lib/language";
 import { useOptionalLanguage } from "@/contexts/optionalLanguage";
 import { failureCode, reportRenderFailure } from "@/components/RouteBoundary";
@@ -59,6 +59,10 @@ export function GuardedPanels({ children, isArabic, titles }: { children: React.
 export function SectionMessage({ title, isArabic, language, kind, detail, onRetry, error, actions, code }: { title: string; isArabic: boolean; language?: Language; kind: "loading" | "empty" | "error" | "partial"; detail?: string; onRetry?: () => void; error?: unknown; actions?: React.ReactNode; /** Q-68: the R-code of a render failure (only a boundary sets it) */ code?: string }) {
   const contextLanguage = useOptionalLanguage();
   const lang = language ?? contextLanguage ?? resolveLanguage(isArabic);
+  // I3-D: a section whose read failed shows an R-code too (a render failure brings its own from the boundary)
+  const readFailure = kind === "error" && !code && error != null && !isRefusal(error);
+  const ownCode = useFailureCode(error, readFailure);
+  const shownCode = code ?? (readFailure ? ownCode : undefined);
   const copy = pickLanguage(lang, { ar: {
         loading: "جارٍ تحميل هذا القسم…",
         empty: "لا توجد بيانات لهذا القسم ضمن نطاق الوصول الحالي.",
@@ -84,7 +88,7 @@ export function SectionMessage({ title, isArabic, language, kind, detail, onRetr
   return <section aria-label={title} className={`rounded-[var(--radius-lg)] border p-5 ${tone}`}>
     <div className="flex items-center gap-2 text-sm">
       <AlertCircle className="h-4 w-4" />
-      <div><p className="font-semibold">{title}</p><p className="mt-1">{detail ?? (kind === "error" && isRefusal(error) ? refusalSentence(error, lang, "section") : copy[kind])}</p>{code ? <FailureCode label={pickLanguage(lang, { ar: "رمز الخطأ للدعم:", en: "Error code for support:", ur: "سپورٹ کے لیے خرابی کا کوڈ:" })} code={code} /> : null}{onRetry && <button type="button" className="mt-2 min-h-[44px] rounded-lg border border-current bg-white px-4 text-sm font-semibold" onClick={onRetry}>{pickLanguage(lang, { ar: "أعد المحاولة", en: "Try again", ur: "دوبارہ کوشش کریں" })}</button>}{actions ? <div className="mt-3">{actions}</div> : null}</div>
+      <div><p className="font-semibold">{title}</p><p className="mt-1">{detail ?? (kind === "error" && isRefusal(error) ? refusalSentence(error, lang, "section") : copy[kind])}</p>{shownCode ? <FailureCode label={pickLanguage(lang, { ar: "رمز الخطأ للدعم:", en: "Error code for support:", ur: "سپورٹ کے لیے خرابی کا کوڈ:" })} code={shownCode} /> : null}{onRetry && <button type="button" className="mt-2 min-h-[44px] rounded-lg border border-current bg-white px-4 text-sm font-semibold" onClick={onRetry}>{pickLanguage(lang, { ar: "أعد المحاولة", en: "Try again", ur: "دوبارہ کوشش کریں" })}</button>}{actions ? <div className="mt-3">{actions}</div> : null}</div>
     </div>
   </section>;
 }
@@ -99,10 +103,12 @@ export type SourceQuery = { error: unknown; isFetching?: boolean; refetch?: () =
  */
 export function SourceNotice({ query, isArabic, title, fallback, className = "" }: { query: SourceQuery; isArabic: boolean; title: string; fallback?: string; className?: string }) {
   const lang = useOptionalLanguage() ?? resolveLanguage(isArabic);
+  const failure = useFailureCode(query.error, Boolean(query.error) && !isRefusal(query.error));
   if (!query.error) return null;
   return <div role="alert" aria-label={title} className={`rounded-xl border border-warning/40 bg-warning-soft p-3 text-sm text-warning-soft-foreground ${className}`}>
     <p className="font-semibold">{pickLanguage(lang, { ar: `تعذّر تحميل: ${title}`, en: `Could not load: ${title}`, ur: `لوڈ نہیں ہو سکا: ${title}` })}</p>
     <p className="mt-1">{getLocalizedProjectError(query.error, lang)}{fallback ? ` ${fallback}` : ""}</p>
+    {!isRefusal(query.error) && <FailureCode label={pickLanguage(lang, { ar: "رمز المرجع:", en: "Reference:", ur: "حوالہ نمبر:" })} code={failure} className="mt-1 text-xs" />}
     {query.refetch && <button type="button" disabled={query.isFetching} className="mt-2 min-h-[44px] rounded-lg border border-warning bg-white px-4 font-semibold disabled:opacity-60" onClick={() => void query.refetch?.()}>{pickLanguage(lang, { ar: "أعد المحاولة", en: "Try again", ur: "دوبارہ کوشش کریں" })}</button>}
   </div>;
 }
