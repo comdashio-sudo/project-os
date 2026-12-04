@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Q-70 (2): the completion report screen. Synthetic data only.
 const row = (villa: string, activityCode: string, status: string) => ({ unitId: `u-${villa}`, activityId: `a-${activityCode}`, manualUpdate: null as null | Record<string, unknown>, villa, blockCode: "BLK 33", phase: "PH1", modelCode: "C", activityCode, activityName: activityCode === "ACT01" ? "Excavation" : "Footings", weightPercent: 50, status, startedOn: status === "NOT_STARTED" ? null : "2026-11-20", completedOn: status === "COMPLETE" ? "2026-11-21" : null, qcReceived: null, qcOn: null, lastBy: null, lastAt: null });
 const all = [row("700", "ACT01", "COMPLETE"), row("700", "ACT02", "IN_PROGRESS"), row("701", "ACT01", "NOT_STARTED"), row("701", "ACT02", "NOT_STARTED"), row("702", "ACT01", "COMPLETE"), row("702", "ACT02", "UNDER_REVIEW")];
-const h = vi.hoisted(() => ({ can: new Set<string>(), mutations: [] as Array<[string, Record<string, unknown>]>, calls: [] as Array<Record<string, unknown>>, fetches: [] as Array<Record<string, unknown>>, built: [] as unknown[], meta: null as null | { extra?: Array<[string, string]> }, downloaded: [] as string[] }));
+const h = vi.hoisted(() => ({ loading: false, can: new Set<string>(), mutations: [] as Array<[string, Record<string, unknown>]>, calls: [] as Array<Record<string, unknown>>, fetches: [] as Array<Record<string, unknown>>, built: [] as unknown[], meta: null as null | { extra?: Array<[string, string]> }, downloaded: [] as string[] }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }), Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/lib/excelExport", () => ({ buildTableWorkbook: async (input: { rows: unknown[]; meta: { extra?: Array<[string, string]> } }) => { h.built = input.rows; h.meta = input.meta; return new ArrayBuffer(1); }, downloadWorkbook: (name: string) => { h.downloaded.push(name); }, exportFileName: (name: string) => `${name}.xlsx` }));
@@ -24,12 +24,12 @@ vi.mock("@/lib/permissions", () => ({ useCan: (code: string) => h.can.has(code) 
 vi.mock("@/lib/trpc", () => { const mutation = (name: string) => ({ useMutation: () => ({ mutate: (input: Record<string, unknown>) => { h.mutations.push([name, input]); }, reset: () => undefined, isPending: false, error: null }) }); return { trpc: {
   auth: { me: { useQuery: () => ({ data: { id: 7 } }) } },
   useUtils: () => ({ pmc: { invalidate: vi.fn(), completionReport: { fetch: async (input: Record<string, unknown>) => { h.fetches.push(input); return page({ ...input, limit: 2 }); } } } }),
-  pmc: { setUnitActivityStatus: mutation("edit"), undoProgressRow: mutation("row"), undoProgressBatch: mutation("batch"), completionReport: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); return { data: page(input), isError: false, error: null, refetch: vi.fn() }; } } },
+  pmc: { setUnitActivityStatus: mutation("edit"), undoProgressRow: mutation("row"), undoProgressBatch: mutation("batch"), completionReport: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); return { data: h.loading ? undefined : page(input), isError: false, error: null, refetch: vi.fn() }; } } },
 } }; });
 
 import CompletionReport from "./CompletionReport";
 
-beforeEach(() => { h.can = new Set(); h.mutations = []; all.forEach(item => { item.manualUpdate = null; }); h.calls = []; h.fetches = []; h.built = []; h.meta = null; h.downloaded = []; });
+beforeEach(() => { h.loading = false; h.can = new Set(); h.mutations = []; all.forEach(item => { item.manualUpdate = null; }); h.calls = []; h.fetches = []; h.built = []; h.meta = null; h.downloaded = []; });
 afterEach(() => cleanup());
 
 describe("CompletionReport (Q-70 2)", () => {
@@ -141,5 +141,14 @@ describe("CompletionReport (Q-70 2)", () => {
     expect([link("weight"), link("status"), link("started"), link("qc")]).toEqual(["/projects/t/p/pmc", "/m/t/p/progress", "/projects/t/p/progress-log", "/m/t/p/qc"]);
     // every column of the table has its line (none left unexplained)
     expect(document.querySelectorAll("[data-field]")).toHaveLength(document.querySelectorAll("[data-completion-report] thead th").length);
+  });
+
+  // I4 04-12 15:45 (4 د): on a slow first load the table said «No rows» before any row was read — an empty project, as far as the reader could tell
+  it("NEGATIVE (I4): while the first page is still being read the table says so, never «no rows»", () => {
+    h.loading = true;
+    render(<CompletionReport />);
+    expect(document.querySelector("[data-rows-loading]")?.textContent).toBe("Reading the rows…");
+    expect(screen.queryByText("No rows with this filter.")).toBeNull();
+    expect(screen.queryByText(/^No rows/)).toBeNull();
   });
 });

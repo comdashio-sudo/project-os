@@ -122,6 +122,9 @@ export const REQUIRED_SCHEMA = [
   { migration: "0067_custom_fields", kind: "table", table: "custom_fields" },
   { migration: "0067_custom_fields", kind: "table", table: "custom_field_values" },
   { migration: "0068_pmc_historical_cells", kind: "column", table: "pmc_unit_activity_progress", column: "historical" },
+  // I4: without it the completion report still answers, slowly; listed so a database behind this release says so in /api/readyz
+  { migration: "0069_pmc_history_progress_index", kind: "index", table: "pmc_unit_activity_history", column: "pmc_history_progress_changed_idx" },
+  { migration: "0069_pmc_history_progress_index", kind: "index", table: "pmc_unit_activity_history", column: "pmc_history_tenant_project_note_idx" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;
@@ -156,6 +159,8 @@ export async function schemaReadiness(now = Date.now()): Promise<SchemaReadiness
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = ${item.table} AND indexname = ${item.column} AND indexdef LIKE '%confirmed%importing%completed%') AS present`)).rows[0]?.present
         : item.kind === "unique-index-per-kind"
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = ${item.table} AND indexname = ${item.column} AND indexdef LIKE '%project_id, module_code, file_hash%') AS present`)).rows[0]?.present
+        : item.kind === "index"
+        ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = ${item.table} AND indexname = ${item.column}) AS present`)).rows[0]?.present
         : item.kind === "trigger"
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = ${`public.${item.table}`}::regclass AND tgname = ${item.column} AND NOT tgisinternal) AS present`)).rows[0]?.present
         : item.kind === "permission"
