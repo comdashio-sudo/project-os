@@ -35,8 +35,12 @@ function assertPercent(value: number, name: string): void {
   if (value > 100) throw new RangeError(`${name} cannot exceed 100%.`);
 }
 
-/** Rule 4: every model's activity weights must total exactly 100% within storage precision. */
-export function validateActivityWeights(weights: PmcActivityWeight[]): number {
+/** Q-47 (owner decision 18-11): a weights total of 99.99–100.01 (weights rounded for display) is accepted as 100 when a file is imported. */
+export const ROUNDED_WEIGHTS_TOLERANCE = 0.01;
+
+/** Rule 4: every model's activity weights must total exactly 100% within storage precision (or within `tolerance`, for a reader of rounded weights);
+ *  returns the total read. */
+export function validateActivityWeights(weights: PmcActivityWeight[], tolerance = 0.0001): number {
   if (weights.length === 0) throw new RangeError("At least one activity weight is required.");
   const seen = new Set<string>();
   const total = weights.reduce((sum, item) => {
@@ -46,17 +50,19 @@ export function validateActivityWeights(weights: PmcActivityWeight[]): number {
     finiteNonNegative(item.weightPercent, `Weight for ${item.activityCode}`);
     return sum + item.weightPercent;
   }, 0);
-  if (Math.abs(total - 100) > 0.0001) throw new RangeError(`Activity weights must total 100%; received ${rounded(total)}%.`);
-  return 100;
+  if (Math.abs(total - 100) > tolerance + 1e-9) throw new RangeError(`Activity weights must total 100%; received ${rounded(total)}%.`);
+  return total;
 }
 
-/** Rule 1: weighted unit progress, with tenant-configurable status factors. */
+/** Rule 1: weighted unit progress, with tenant-configurable status factors. Weights the import accepted as 100 (Q-47: a rounded total of 99.99–100.01,
+ *  stored as written) are read on their own total, so a villa whose every activity is complete is 100% and never above it (the asala import, 04-12:
+ *  136 equal weights of 0.7353 total 100.0008, and every villa read «—» on its card, the master plan and the board). */
 export function calculateUnitProgress(input: PmcUnitProgressInput): number {
-  validateActivityWeights(input.activities.map((activity, index) => ({ activityCode: `activity-${index + 1}`, weightPercent: activity.weightPercent })));
+  const total = validateActivityWeights(input.activities.map((activity, index) => ({ activityCode: `activity-${index + 1}`, weightPercent: activity.weightPercent })), ROUNDED_WEIGHTS_TOLERANCE);
   const factors = { ...DEFAULT_STATUS_FACTORS, ...input.statusFactors };
   for (const [status, factor] of Object.entries(factors)) assertPercent(factor * 100, `Factor for ${status}`);
   const progress = input.activities.reduce((sum, activity) => sum + activity.weightPercent * (factors[activity.status] ?? 0), 0);
-  return rounded(progress);
+  return rounded(Math.min(100, (progress * 100) / total));
 }
 
 /** Rule 2: project progress is weighted by unit weight, or equally when omitted. */

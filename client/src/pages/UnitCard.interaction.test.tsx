@@ -36,6 +36,16 @@ beforeEach(() => { h.cardExtra = {}; h.exported = {}; h.language = "en"; h.unit 
 afterEach(cleanup);
 
 describe("UnitCard", () => {
+  it("asala video path (04-12): «Update this villa's progress» opens the progress screen on this villa and the item shown; on the whole villa, on the villa alone", () => {
+    h.search = "activity=WALLS";
+    const first = render(<UnitCard />);
+    expect(screen.getByRole("link", { name: "Update this villa's progress" }).getAttribute("href")).toBe("/m/t/p/progress?villa=12&activity=WALLS");
+    first.unmount(); h.search = "";
+    render(<UnitCard />);
+    // NEGATIVE: no item chosen — the villa alone, no activity is invented
+    expect(screen.getByRole("link", { name: "Update this villa's progress" }).getAttribute("href")).toBe("/m/t/p/progress?villa=12");
+  });
+
   it("Q-70 (4) POSITIVE: the whole villa shows its model's items with status, completion day and QC, the villa's progress, and both tables export as shown; a status change names its activity and who", () => {
     h.cardExtra = { items: [{ code: "WALLS", name: "Walls", weightPercent: 40, status: "COMPLETE", completedOn: "2026-11-20T09:00:00.000Z", qcReceived: true, plannedPercent: 100, actualPercent: 100 }, { code: "PAINT", name: "Paint", weightPercent: 60, status: "NOT_STARTED", completedOn: null, qcReceived: null, plannedPercent: 35.5, actualPercent: 0 }], progressPercent: 40 };
     render(<UnitCard />);

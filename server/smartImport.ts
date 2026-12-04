@@ -26,6 +26,7 @@ import { analyzeScheduleUpdate, confirmScheduleUpdate, type ScheduleUpdatePlan }
 import { readTableWithAi, smartReadingQuote } from "./smartReading";
 import { MAX_DIRECT_UPLOAD_BYTES, storageCreateUploadUrl, storageDelete, storageGetSignedUrl, storageHead, storagePut, storageRead } from "./storage";
 import { logError } from "./_core/logger";
+import { IMPORT_STATEMENT_TIMEOUT_MS, withStatementTimeout } from "./_core/database";
 
 type Identity = { userId: number; tenantId: string; projectId: string };
 const EXTENSIONS: Record<string, string> = { xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv", xer: "text/plain", pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg" };
@@ -121,7 +122,11 @@ export async function analyzeSmartUpload(input: Identity & { uploadKey: string; 
     return { understanding: strip(result), profile: null, scheduleUpdatePlan };
   }
   if (result.kind === "xer") {
-    const p6Plan = await analyzeP6Import({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, bytes });
+    // the asala import sweep (04-12): a large schedule (the owner's is 16,469 activities, 15 MB) is counted by writing it in a transaction that is rolled back;
+    // its bulk inserts run longer than a request statement may (Q-73 (7), 25 s) and the analysis was stopped («استغرق الطلب وقتًا أطول من المسموح»). Above
+    // the size whose confirmation already runs as a background job, the analysis gets the import job's statement limit; the function's own limit still bounds it.
+    const analyse = () => analyzeP6Import({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, bytes });
+    const p6Plan = bytes.length > P6_BACKGROUND_MIN_BYTES ? await withStatementTimeout(IMPORT_STATEMENT_TIMEOUT_MS, analyse) : await analyse();
     return { understanding: strip(result), profile: null, p6Plan };
   }
   if (result.kind === "unitMatrix") {
