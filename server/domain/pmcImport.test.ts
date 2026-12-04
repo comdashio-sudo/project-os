@@ -23,7 +23,11 @@ describe("PMC import: reading files", () => {
 
   it("rejects a missing required column, an unknown column and an unreadable file before any row is read", async () => {
     expect(codes((await parsePmcImportFile({ kind: "status", format: "csv", bytes: csv("Unit,Status\n1,Complete\n") })).errors)).toEqual(["IMPORT_REQUIRED_COLUMN_MISSING"]);
-    expect(codes((await parsePmcImportFile({ kind: "status", format: "csv", bytes: csv("Unit,Activity,Status,Colour\n1,W,Complete,red\n") })).errors)).toEqual(["IMPORT_UNSUPPORTED_COLUMN"]);
+    // I3 04-12 17:38 (4): a status file sets an unknown column aside and names it (the report shows it before anything is written); the villa list still refuses one
+    const colour = await parsePmcImportFile({ kind: "status", format: "csv", bytes: csv("Unit,Activity,Status,Colour\n1,W,Complete,red\n") });
+    expect(codes(colour.errors)).toEqual([]);
+    expect(colour.notes?.ignoredColumns?.map(column => column.header)).toEqual(["Colour"]);
+    expect(codes((await parsePmcImportFile({ kind: "locations", format: "csv", bytes: csv("Block,Villa,Model,Colour\nB1,1,A,red\n") })).errors)).toEqual(["IMPORT_UNSUPPORTED_COLUMN"]);
     expect(codes((await parsePmcImportFile({ kind: "status", format: "xlsx", bytes: csv("not a workbook") })).errors)).toEqual(["IMPORT_WORKBOOK_INVALID"]);
   });
 

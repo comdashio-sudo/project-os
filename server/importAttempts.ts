@@ -13,6 +13,7 @@ import { assertTenantAccess } from "./domain/authorization";
 import { attemptState, canDiscardAttempt, canRollbackAttempt, canRollbackModule } from "../shared/importAttempts";
 import { storageDelete } from "./storage";
 import { captureScheduleSnapshot, rollbackScheduleUpdate } from "./scheduleSnapshots";
+import { undoPmcStatusImport } from "./pmcImportUndo";
 
 export { ROLLBACK_MODULES } from "../shared/importAttempts";
 const ROLLBACK_PERMISSION = "project.manage";
@@ -28,7 +29,7 @@ async function load(input: Scope, permission: string | readonly string[]) {
   if (!snapshot) throw fail("PROJECT_OS_TENANT_ACCESS_DENIED", "FORBIDDEN");
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission, scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
-  const [record] = await db.select({ id: dataImports.id, moduleCode: dataImports.moduleCode, status: dataImports.status, fileKey: dataImports.fileKey, fileName: dataImports.fileName, summaryJson: dataImports.summaryJson, createdRows: dataImports.createdRows, updatedRows: dataImports.updatedRows })
+  const [record] = await db.select({ id: dataImports.id, moduleCode: dataImports.moduleCode, status: dataImports.status, fileKey: dataImports.fileKey, fileName: dataImports.fileName, summaryJson: dataImports.summaryJson, createdRows: dataImports.createdRows, updatedRows: dataImports.updatedRows, createdAt: dataImports.createdAt })
     .from(dataImports).where(and(eq(dataImports.id, input.importId), eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId))).limit(1);
   if (!record) throw fail("PROJECT_OS_IMPORT_NOT_FOUND", "NOT_FOUND");
   const hasError = (await db.select({ rowNumber: dataImportErrors.rowNumber }).from(dataImportErrors).where(and(eq(dataImportErrors.importId, record.id), eq(dataImportErrors.severity, "error"))).limit(1)).length > 0;
@@ -63,6 +64,7 @@ export async function rollbackImport(input: Scope) {
   if (!canRollbackModule(record.moduleCode)) throw fail("PROJECT_OS_IMPORT_ROLLBACK_MODULE_UNSUPPORTED");
   if (record.moduleCode === "p6update") return rollbackActivityUpdate(db, input, record);
   if (record.moduleCode === "p6") return rollbackP6Import(db, input, record);
+  if (record.moduleCode === "pmc.status") return rollbackPmcStatusImport(db, input, record);
   const results = await db.select({ action: dataImportRowResults.action, rowKey: dataImportRowResults.rowKey, entityId: dataImportRowResults.entityId }).from(dataImportRowResults).where(eq(dataImportRowResults.importId, record.id));
   if (results.some(row => row.action === "updated")) throw fail("PROJECT_OS_IMPORT_ROLLBACK_HAS_UPDATES", "CONFLICT");
   const created = results.filter(row => row.action === "created" && row.entityId);
@@ -97,6 +99,23 @@ export async function rollbackImport(input: Scope) {
     throw error;
   }
   return { id: record.id, rolledBack: true as const, deleted };
+}
+
+/** I3 04-12 17:38 (4): a PMC status import only wrote cell statuses, so undoing it puts each cell's previous status back by a new write (server/pmcImportUndo.ts) —
+ *  never a delete — and marks the import cancelled with its audit row, in one transaction. The preview names the villas that stop it. */
+async function rollbackPmcStatusImport(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, input: Scope, record: { id: string; status: string; summaryJson: string | null; createdRows: number | null; updatedRows: number | null; createdAt: Date }) {
+  const now = new Date();
+  let cells = 0;
+  await db.transaction(async tx => {
+    ({ cells } = await undoPmcStatusImport(tx, { userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, importId: record.id, importedAt: record.createdAt, changedRows: Number(record.createdRows ?? 0) + Number(record.updatedRows ?? 0) }));
+    const previous = (() => { try { return JSON.parse(record.summaryJson ?? "{}") as Record<string, unknown>; } catch { return {}; } })();
+    const marked = await tx.update(dataImports).set({ status: "cancelled", summaryJson: JSON.stringify({ ...previous, rolledBack: { at: now.toISOString(), byUserId: input.userId, restored: { cells } } }) })
+      .where(and(eq(dataImports.id, record.id), eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId), eq(dataImports.status, "completed"))).returning({ id: dataImports.id });
+    if (marked.length !== 1) throw fail("PROJECT_OS_IMPORT_ROLLBACK_NOT_COMPLETED", "CONFLICT");
+    if (input.dryRun) throw new DryRunResult({ deleted: {}, restored: { cells } });
+    await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "data_import_rolled_back", entityType: "data_import", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, moduleCode: "pmc.status", restored: { cells } }) });
+  });
+  return { id: record.id, rolledBack: true as const, deleted: {} as Record<string, number>, restored: { cells } };
 }
 
 /** G-208 (Q-23): an activity update (p6update) only UPDATED activities, so undoing it puts their previous values back from the snapshot taken before it
@@ -191,7 +210,9 @@ export async function previewImportRollback(input: Omit<Scope, "dryRun">) {
   } catch (error) {
     if (error instanceof DryRunResult) return { canRollback: true as const, deleted: error.result.deleted, restored: error.result.restored ?? {} };
     const blockedBy = referencingTable(error) ?? referencingTable((error as { cause?: unknown })?.cause);
-    if (error instanceof TRPCError && error.code !== "FORBIDDEN" && error.code !== "NOT_FOUND" && error.code !== "UNAUTHORIZED") return { canRollback: false as const, reason: error.message, blockedBy };
+    // I3 04-12 17:38 (4): a status import stopped by cells changed after it (or claimed by a work confirmation) names their villas
+    const villas = (error as { cause?: { villas?: unknown } })?.cause?.villas;
+    if (error instanceof TRPCError && error.code !== "FORBIDDEN" && error.code !== "NOT_FOUND" && error.code !== "UNAUTHORIZED") return { canRollback: false as const, reason: error.message, blockedBy, ...(Array.isArray(villas) ? { villas: villas as string[] } : {}) };
     throw error;
   }
   throw fail("PROJECT_OS_IMPORT_ROLLBACK_NOT_COMPLETED", "CONFLICT"); // a dry run always ends in its sentinel; reaching here means it did not run

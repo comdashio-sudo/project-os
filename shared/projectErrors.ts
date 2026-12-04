@@ -2214,6 +2214,21 @@ export const projectErrorMessages = {
     en: "Cannot roll back: items this import created are now used elsewhere (nothing was deleted).",
     ur: "واپسی ممکن نہیں: اس درآمد کی بنائی ہوئی چیزیں اب کہیں اور استعمال ہو رہی ہیں (کچھ حذف نہیں ہوا)۔",
   },
+  PROJECT_OS_IMPORT_ROLLBACK_CELLS_CHANGED: {
+    ar: "تغيّرت فلل من هذا الملف بعد استيراده (حفظ أو اعتماد تقرير أو استلام جودة أو استيراد آخر)، فلم يُحذف شيء؛ الفلل مذكورة أدناه. صحّحها بتحديث جديد.",
+    en: "Villas of this file changed after it was imported (a save, a report's approval, a QC receipt or another import), so nothing was undone; the villas are listed below. Correct them with a new update.",
+    ur: "اس فائل کے کچھ ولاز درآمد کے بعد بدل گئے (محفوظ کاری، رپورٹ کی منظوری، معیار کی وصولی یا دوسری درآمد)، اس لیے کچھ واپس نہیں ہوا؛ ولاز نیچے درج ہیں۔ نئی اپ ڈیٹ سے درست کریں۔",
+  },
+  PROJECT_OS_IMPORT_ROLLBACK_CELLS_CONFIRMED: {
+    ar: "بعض فلل هذا الملف دخلت إثبات أعمال مقاول مُرسَلًا أو معتمدًا، فلم يُحذف شيء: الحذف يترك مطالبة بلا إنجاز. الفلل مذكورة أدناه.",
+    en: "Some villas of this file are in a subcontractor's work confirmation that is submitted or approved, so nothing was undone: undoing it would leave a claim with no progress behind it. The villas are listed below.",
+    ur: "اس فائل کے کچھ ولاز ٹھیکیدار کے بھیجے گئے یا منظور شدہ کام کی تصدیق میں ہیں، اس لیے کچھ واپس نہیں ہوا: واپسی دعوے کو بغیر پیش رفت کے چھوڑ دے گی۔ ولاز نیچے درج ہیں۔",
+  },
+  PROJECT_OS_IMPORT_ROLLBACK_NOT_NAMED: {
+    ar: "استُورد هذا الملف قبل أن تحمل سجلات الاستيراد اسمه، فلا يُعرف بدقة ما كتبه؛ لم يُحذف شيء. صحّح الحالات بتحديث جديد أو بملف حالة جديد.",
+    en: "This file was imported before import records carried its name, so what it wrote cannot be told exactly; nothing was undone. Correct the statuses with a new update or a new status file.",
+    ur: "یہ فائل اس وقت درآمد ہوئی جب درآمد کے ریکارڈ میں اس کا نام نہیں ہوتا تھا، اس لیے اس نے کیا لکھا ٹھیک معلوم نہیں؛ کچھ واپس نہیں ہوا۔ نئی اپ ڈیٹ یا نئی حالت فائل سے درست کریں۔",
+  },
   PROJECT_OS_IMPORT_ROLLBACK_INCOMPLETE_RECORD: {
     ar: "سجل هذا الاستيراد لا يطابق البيانات الحالية (صف أنشأه غير موجود)، فلم يُحذف شيء.",
     en: "This import's record no longer matches the data (a row it created is gone), so nothing was deleted.",

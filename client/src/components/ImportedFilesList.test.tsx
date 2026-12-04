@@ -112,6 +112,35 @@ describe("ImportedFilesList (Q-81)", () => {
     expect(h.calls.map(([name]) => name)).toEqual(["rollbackPreview"]);
   });
 
+  it("I3 04-12 17:38 (4): a PMC status file offers «delete import»; its window says no row is deleted and how many cells go back to their status before the file", () => {
+    h.rows = [row({ moduleCode: "pmc.status", fileName: "asala-test-status-2.xlsx" })];
+    h.preview = { canRollback: true, deleted: {}, restored: { cells: 6 } };
+    h.language = "ar";
+    render(<ImportedFilesList tenantId="t" projectId="p" language="ar" />);
+    fireEvent.click(screen.getByRole("button", { name: "حذف الاستيراد" }));
+    const restored = document.querySelector("[data-rollback-preview]")!;
+    expect(restored.textContent).toContain("لا يُحذف صف");
+    expect(document.querySelector("[data-rollback-restore='cells']")!.textContent).toContain("خلايا (فيلا × نشاط) تعود إلى حالتها قبل الملف: 6");
+    expect(document.querySelector("[data-rollback-counts]")).toBeNull(); // nothing to delete is not listed as a deletion
+    fireEvent.click(screen.getByRole("button", { name: "احذف الاستيراد" }));
+    expect(h.calls.at(-1)).toEqual(["rollback", { tenantId: "t", projectId: "p", importId: "00000000-0000-4000-8000-000000000001" }]);
+  });
+
+  it("NEGATIVE (4): a status file whose villas changed after it says so and names the villas (at most 40, then how many more), and offers no confirm", () => {
+    h.rows = [row({ moduleCode: "pmc.status" })];
+    const villas = Array.from({ length: 45 }, (_, index) => String(index + 1));
+    h.preview = { canRollback: false, reason: "PROJECT_OS_IMPORT_ROLLBACK_CELLS_CHANGED", blockedBy: null, villas };
+    render(<ImportedFilesList tenantId="t" projectId="p" language="en" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete import" }));
+    const named = document.querySelector("[data-rollback-villas]")!;
+    expect(named.getAttribute("data-rollback-villas")).toBe("45");
+    expect(named.textContent).toContain("Villas: 1, 2, 3");
+    expect(named.textContent).toContain("40 (+5)");
+    expect(named.textContent).not.toContain("41");
+    expect(document.querySelector("[data-rollback-blocked]")!.textContent).toContain("changed after it was imported");
+    expect(screen.queryByRole("button", { name: "Delete the import" })).toBeNull();
+  });
+
   it("NEGATIVE: without project.manage there is no «delete import»; an undone import offers neither delete", () => {
     h.canManage = false;
     h.rows = [row({}), row({ id: "00000000-0000-4000-8000-000000000004", status: "cancelled" })];
