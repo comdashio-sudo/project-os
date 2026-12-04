@@ -6,6 +6,8 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { isTimeout } from "@/lib/requestTimeout";
 import { pickLanguage, resolveLanguage, type Language } from "@/lib/language";
 import { useOptionalLanguage } from "@/contexts/optionalLanguage";
+import { FailureCode } from "./FailureCode";
+import { failureCode, reportRenderFailure } from "./RouteBoundary";
 
 // The four states every screen owes the person (owner decision, work order 10): loading, empty with the next action, error with a
 // retry, and no permission stated in a sentence. The copy follows the page: the language from the page when there is one, otherwise `isArabic`.
@@ -83,18 +85,37 @@ export function EmptyState({ isArabic, title, body, action }: { isArabic: boolea
 }
 
 /**
+ * I3-D: the R-code of a failed read. Every place that says «could not load» shows one, so «I saw R-XXXXX» finds the line in the server's log. The code is
+ * fixed for this mount (a retry that fails again keeps it), and only the error's NAME is sent with it, never its message (a message can carry data).
+ * A refusal gets no code: it is not a failure, and it names the missing permission instead.
+ */
+export function useFailureCode(error: unknown, active = true): string {
+  const [code] = React.useState(() => failureCode());
+  const report = active && error != null;
+  React.useEffect(() => {
+    if (!report) return;
+    const name = (error as { name?: unknown } | null)?.name;
+    void reportRenderFailure({ code, errorName: typeof name === "string" ? name : "Error", route: typeof window === "undefined" ? "" : window.location.pathname, chunk: false });
+  }, [code, report]); // eslint-disable-line react-hooks/exhaustive-deps -- reported once per mount and failure
+  return code;
+}
+
+/**
  * Error: the server's sentence (translated), and a retry that calls the same query's `refetch`. A refusal is not an error to retry:
  * it is delegated to NoPermission, which says why.
  */
 export function ErrorState({ isArabic, error, onRetry, retrying = false, title, retryLabel }: { isArabic: boolean; error: unknown; onRetry?: () => unknown; retrying?: boolean; title?: string; retryLabel?: string }) {
   const lang = useOptionalLanguage() ?? resolveLanguage(isArabic);
-  if (isRefusal(error)) return <NoPermission isArabic={isArabic} error={error} />;
+  const refusal = isRefusal(error);
+  const code = useFailureCode(error, !refusal);
+  if (refusal) return <NoPermission isArabic={isArabic} error={error} />;
   return <div role="alert" data-screen-state="error" className="rounded-2xl border border-destructive/30 bg-danger-soft p-5 text-sm text-danger-soft-foreground">
     <div className="flex items-start gap-2">
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <div>
         {title && <p className="font-semibold">{title}</p>}
         <p className={title ? "mt-1" : "font-semibold"}>{getLocalizedProjectError(error, lang)}</p>
+        <FailureCode label={pickLanguage(lang, { ar: "رمز المرجع:", en: "Reference:", ur: "حوالہ نمبر:" })} code={code} className="mt-1 text-xs" />
         {onRetry && <button type="button" disabled={retrying} onClick={() => void onRetry()} className="mt-3 min-h-[44px] rounded-lg border border-destructive bg-white px-4 font-semibold text-danger-soft-foreground disabled:opacity-60">{retryLabel ?? pickLanguage(lang, { ar: "أعد المحاولة", en: "Try again", ur: "دوبارہ کوشش کریں" })}</button>}
       </div>
     </div>

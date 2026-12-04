@@ -14,7 +14,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FieldShell } from "@/components/FieldShell";
 import { Link, useParams } from "wouter";
 import { SourceNotice } from "@/components/SectionResilience";
-import { isRetryable } from "@/components/ScreenStates";
+import { isRefusal, isRetryable, useFailureCode } from "@/components/ScreenStates";
+import { FailureCode } from "@/components/FailureCode";
 import { type Language, pickLanguage } from "@/lib/language";
 
 // Phone entry for the two things a site engineer does all day: log progress and
@@ -72,7 +73,11 @@ const localized = (code: string, language: Language) => pickLanguage(language, g
  * again can help: a submit is re-sent with the same input, so its clientRequestId keeps a second send from writing twice; a read is fetched again.
  */
 function FieldFailure({ error, isArabic, retryLabel, onRetry }: { error: unknown; isArabic: boolean; retryLabel: string; onRetry?: () => void }) {
-  return <div role="alert" data-field-failure className="text-sm text-danger-soft-foreground"><p>{getLocalizedProjectError(error as Parameters<typeof getLocalizedProjectError>[0], isArabic)}</p>{onRetry && isRetryable(error) && <Button type="button" variant="outline" className={`${tap} mt-2`} onClick={onRetry}>{retryLabel}</Button>}</div>;
+  // I3-D: a failed read or save on the field screens shows its R-code like every other error (a refusal names the permission instead)
+  const { language } = useLanguage();
+  const refusal = isRefusal(error);
+  const code = useFailureCode(error, !refusal);
+  return <div role="alert" data-field-failure className="text-sm text-danger-soft-foreground"><p>{getLocalizedProjectError(error as Parameters<typeof getLocalizedProjectError>[0], isArabic)}</p>{!refusal && <FailureCode label={pickLanguage(language, { ar: "رمز المرجع:", en: "Reference:", ur: "حوالہ نمبر:" })} code={code} className="mt-1 text-xs" />}{onRetry && isRetryable(error) && <Button type="button" variant="outline" className={`${tap} mt-2`} onClick={onRetry}>{retryLabel}</Button>}</div>;
 }
 
 function ProgressEntry({ tenantId, projectId, context, t, onSaved, isArabic, keepOffline }: { tenantId: string; projectId: string; context: Context; t: T; onSaved: () => void; isArabic: boolean; keepOffline: KeepOffline }) {
@@ -374,7 +379,7 @@ export default function FieldEntry() {
         {can.issue && tab === "issue" && <Link href={`/m/${tenantId}/${projectId}/issue`} className={`${tap} inline-flex w-full items-center justify-center rounded-xl border border-primary text-base font-semibold text-primary`}>{t.issueToUnit}</Link>}
         {cachedContext && <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.cachedNotice}</p>}
         {context.isLoading && !data && <p role="status" className="text-sm text-muted-foreground">{t.loading}</p>}
-        {context.error && !data && <div><p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(context.error, isArabic)}</p><Button className={`${tap} mt-2`} variant="outline" onClick={() => context.refetch()}>{t.retry}</Button></div>}
+        {context.error && !data && <FieldFailure error={context.error} isArabic={isArabic} retryLabel={t.retry} onRetry={() => void context.refetch()} />}
         {nothingAllowed && <p role="alert" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.notAllowed}</p>}
         {data && !nothingAllowed && (tab === "progress"
           ? <ProgressEntry tenantId={tenantId} projectId={projectId} context={data} t={t} isArabic={isArabic} keepOffline={queue.keep} onSaved={() => context.refetch()} />

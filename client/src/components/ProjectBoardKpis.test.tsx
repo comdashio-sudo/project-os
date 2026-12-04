@@ -40,21 +40,42 @@ describe("ProjectBoardKpis (Q-54)", () => {
     expect(value("kpi-spi")).toBe("0.91");
     expect(value("kpi-stalled")).toBe("7");
     expect(screen.getByTestId("kpi-stalled").textContent).toContain("2 of them over 14 days");
-    expect(screen.getByTestId("kpi-stalled").getAttribute("href")).toBe("/projects/t/p/stalled");
+    expect(screen.getByTestId("kpi-stalled").getAttribute("href")).toBe("/projects/t/p/stalled?state=stalled");
     expect(value("kpi-labour")).toBe("412");
   });
 
-  it("NEGATIVE: a figure without a source is «—» with the reason, never 0; without the page permission nothing is read", () => {
+  it("Q-19 (D): no counted daily report (dataDate null) is «Data not available», never an index of 0; each KPI opens the items behind it", () => {
+    h.monthly = { dataDate: null, sCurve: { points: [{ month: "2026-11", planned: 51.2, actual: 0 }] } };
+    h.list = [];
+    render(<ProjectBoardKpis tenantId="t" projectId="p" />);
+    expect(value("kpi-spi")).toBe("Data not available");
+    expect(value("kpi-spi")).not.toMatch(/^0/);
+    expect(value("kpi-labour")).toBe("Data not available");
+    expect(screen.getByTestId("kpi-spi").getAttribute("href")).toBe(`/projects/t/p/monthly-report?month=${siteDay().slice(0, 7)}#month-curve`);
+    expect(screen.getByTestId("kpi-labour").getAttribute("href")).toBe(`/m/t/p/report?date=${siteDay()}`);
+    cleanup();
+    h.stalled = { longDays: 14, counts: { stalled: 0, long: 0, active: 0 } };
+    render(<ProjectBoardKpis tenantId="t" projectId="p" />);
+    expect(value("kpi-stalled")).toBe("Data not available");
+    expect(screen.getByTestId("kpi-stalled").textContent).toContain("No villa has started yet");
+    cleanup();
+    h.monthly = { dataDate: "2026-10-28", sCurve: { points: [{ month: "2026-10", planned: 40, actual: 30 }] } };
+    render(<ProjectBoardKpis tenantId="t" projectId="p" />);
+    expect(value("kpi-spi")).toBe("0.75");
+    expect(screen.getByTestId("kpi-spi").getAttribute("href")).toBe("/projects/t/p/monthly-report?month=2026-10#month-curve");
+  });
+
+  it("NEGATIVE: a figure without a source is «Data not available» with the reason, never 0; without the page permission nothing is read", () => {
     h.list = [{ id: "r-old", reportDate: "2000-01-01" }];
     render(<ProjectBoardKpis tenantId="t" projectId="p" />);
-    expect(value("kpi-spi")).toBe("—");
+    expect(value("kpi-spi")).toBe("Data not available");
     expect(screen.getByTestId("kpi-spi").textContent).toContain("No P6 plan");
-    expect(value("kpi-labour")).toBe("—");
+    expect(value("kpi-labour")).toBe("Data not available");
     expect(screen.getByTestId("kpi-labour").textContent).toContain("No daily report today");
     cleanup();
     h.can = false; h.stalled = { longDays: 14, counts: { stalled: 9, long: 0, active: 0 } };
     render(<ProjectBoardKpis tenantId="t" projectId="p" />);
-    expect(value("kpi-stalled")).toBe("—");
+    expect(value("kpi-stalled")).toBe("Data not available");
     expect(screen.getByTestId("kpi-stalled").getAttribute("href")).toBeNull();
     expect(screen.getAllByText("Not visible to you")).toHaveLength(3);
   });

@@ -96,6 +96,15 @@ describe("ProjectControls section resilience", () => {
     expect(screen.getAllByText("This section could not be loaded. The rest of the dashboard remains available.").length).toBeGreaterThan(0);
   });
 
+  it("I3-D: a failed source names its R-code beside its own retry (the schedule's message had none)", () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
+    state.scheduleError = { name: "TRPCClientError", message: "schedule unavailable", data: { code: "INTERNAL_SERVER_ERROR", httpStatus: 500 } };
+    render(<ProjectControls focus="planning" />);
+    const section = screen.getAllByText("Schedule and WBS").map(node => node.closest("[role='alert'], [data-section-state], div")?.parentElement).find(box => box?.textContent?.includes("safe error"));
+    expect(section?.querySelector("[data-failure-code]")?.textContent).toMatch(/^R-[A-Z0-9]{5}$/);
+    vi.unstubAllGlobals();
+  });
+
   it("names the missing health input when performance data is only partial", () => {
     state.performancePartial = true;
     render(<ProjectControls focus="planning" />);

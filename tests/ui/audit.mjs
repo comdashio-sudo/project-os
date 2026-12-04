@@ -69,7 +69,10 @@ const ALLOWED_ENGLISH = new Set(["WBS", "EVM", "PV", "EV", "AC", "SPI", "CPI", "
   // Added with the English-leftovers pass (sanctioned by the owner's list): the product name in capitals, and an image file format named in upload hints.
   "DASHIO", "WEBP",
   // D-30 (G-165): image and drawing formats named in upload hints, like WEBP above, and BAC (budget at completion) beside EAC.
-  "PNG", "JPG", "JPEG", "SVG", "DXF", "DWG", "BAC"]);
+  "PNG", "JPG", "JPEG", "SVG", "DXF", "DWG", "BAC",
+  // I3-D (3): SOFT warnings classified as noise — a key's name on the keyboard («Ctrl K» beside the search), a program named like Excel, the safety rates'
+  // standard acronyms, the P6 file's own table names and the consultant's form code (WIR), the PMC «Tracker» file's name, and «S-Curve».
+  "Ctrl", "PowerPoint", "LTIFR", "TRIR", "PROJWBS", "TASK", "WIR", "Tracker", "Curve"]);
 
 const findings = [];
 const pages = [];

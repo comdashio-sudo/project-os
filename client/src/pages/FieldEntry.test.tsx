@@ -573,6 +573,17 @@ describe("FieldEntry: what is kept on the phone belongs to a person (names are p
       expect(state.progress).toHaveBeenCalledWith(sent);
     });
 
+    it("I3-D: a save that failed with a server error (a 500 on a write) shows its R-code, keeps what was sent, and «Retry» sends only that save again", () => {
+      vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
+      const sent = { tenantId: "t", projectId: "p", wbsItemId: "x1", percentComplete: 40, reportedAt: new Date(), clientRequestId: "req-2" };
+      state.progressError = serverError; state.variables.progress = sent;
+      load();
+      expect(document.querySelector("[data-field-failure] [data-failure-code]")?.textContent).toMatch(/^R-[A-Z0-9]{5}$/);
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(state.progress).toHaveBeenCalledWith(sent);
+      vi.unstubAllGlobals();
+    });
+
     it("a failed material issue is re-sent the same way, and the button is 44px", () => {
       const sent = { tenantId: "t", projectId: "p", materialId: "m1", quantity: 2 };
       state.issueError = serverError; state.variables.issue = sent;

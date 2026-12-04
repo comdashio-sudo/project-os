@@ -26,6 +26,21 @@ export const TIMEOUT_MESSAGE: Record<Language, string> = {
   ur: "درخواست میں اجازت سے زیادہ وقت لگا اس لیے روک دی گئی۔ دوبارہ کوشش کریں، اور اگر پھر ہو تو کم مانگیں (چھوٹی مدت یا فلٹر)۔",
 };
 
+// I3-D: the catalogue's PROJECT_OS_SERVER_ERROR, for a server failure that arrived without the product's sentence (a 5xx from the host or the proxy, or a
+// body that was not the API's): it is the server, not the person's data, so never say «check the details» (a test holds them equal).
+export const SERVER_MESSAGE: Record<Language, string> = {
+  ar: "حدث خطأ في الخادم وسُجّل لدى فريق التشغيل. أعد المحاولة بعد قليل.",
+  en: "A server error occurred and was recorded for the operations team. Try again shortly.",
+  ur: "سرور پر خرابی پیش آئی اور آپریشنز ٹیم کے لیے ریکارڈ کی گئی۔ کچھ دیر بعد دوبارہ کوشش کریں۔",
+};
+
+/** A failure on the server's side: tRPC's INTERNAL_SERVER_ERROR or any 5xx status the client saw. */
+function isServerFailure(error: unknown): boolean {
+  const data = (error as { data?: { code?: unknown; httpStatus?: unknown } } | null)?.data;
+  const status = typeof data?.httpStatus === "number" ? data.httpStatus : (error as { meta?: { response?: { status?: unknown } } } | null)?.meta?.response?.status;
+  return data?.code === "INTERNAL_SERVER_ERROR" || (typeof status === "number" && status >= 500);
+}
+
 const GENERIC_MESSAGE: Record<Language, string> = {
   ar: "تعذر إتمام الطلب. تحقق من البيانات ثم أعد المحاولة.",
   en: "We could not complete the request. Check the details and try again.",
@@ -43,6 +58,8 @@ export function getLocalizedProjectError(error: unknown, language: Language | bo
 
   // No answer from the server at all (offline, a dropped connection, a timeout): the person's data is not the problem, so do not say it is.
   if (isNetworkError(error)) return NETWORK_MESSAGE[lang];
+
+  if (isServerFailure(error)) return SERVER_MESSAGE[lang];
 
   return GENERIC_MESSAGE[lang];
 }
