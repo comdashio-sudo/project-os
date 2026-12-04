@@ -139,7 +139,7 @@ export default function ProgressLog() {
                   <Badge tone={entry.source === "undo" ? "warning" : entry.source === "qc" ? "info" : "neutral"}>{sourceLabel(entry.source)}</Badge>
                 </div>
                 <p className="mt-1 text-sm">{statusLabel(entry.from)} {arrow} <strong>{statusLabel(entry.to)}</strong> · {t.villas} (<bdi dir="ltr">{entry.villaCount}</bdi>): <bdi dir="ltr">{villaRanges(entry.villas)}</bdi></p>
-                <p className="mt-1 text-xs text-muted-foreground"><bdi>{when(entry.at)}</bdi> · {entry.byName ?? t.unknown}{entry.blocks.length ? <> · {entry.blocks.join(", ")}</> : null}</p>
+                <p className="mt-1 text-[13px] text-muted-foreground" data-entry-meta><bdi>{when(entry.at)}</bdi> · {entry.byName ?? t.unknown}{entry.blocks.length ? <> · {entry.blocks.join(", ")}</> : null}</p>
                 {canCorrect && canUpdate && entry.byUserId === me.data?.id && entry.source === "manual" && entry.lines?.length ? (
                   <details className="mt-2" data-line-undo>
                     <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary">{lineText.open}</summary>

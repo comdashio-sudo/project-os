@@ -1,0 +1,101 @@
+{
+  "project": "seeded demo project (fabricated)",
+  "report": {
+    "board-1920": {
+      "tables": 0,
+      "minDataFont": null,
+      "minHeaderFont": null,
+      "cutHeaders": [],
+      "stickyHeader": null,
+      "minRowButton": null,
+      "lowContrast": []
+    },
+    "completion-report-1920": {
+      "tables": 2,
+      "minDataFont": 12,
+      "minHeaderFont": 12,
+      "cutHeaders": [],
+      "stickyHeader": false,
+      "minRowButton": {
+        "size": 40,
+        "text": "إجراءات"
+      },
+      "lowContrast": []
+    },
+    "monthly-report-1920": {
+      "tables": 1,
+      "minDataFont": 14,
+      "minHeaderFont": 12,
+      "cutHeaders": [],
+      "stickyHeader": null,
+      "minRowButton": null,
+      "lowContrast": []
+    },
+    "pmc-report-1920": {
+      "tables": 2,
+      "minDataFont": 14,
+      "minHeaderFont": 12,
+      "cutHeaders": [],
+      "stickyHeader": null,
+      "minRowButton": null,
+      "lowContrast": []
+    },
+    "progress-log-1920": {
+      "tables": 0,
+      "minDataFont": null,
+      "minHeaderFont": null,
+      "cutHeaders": [],
+      "stickyHeader": null,
+      "minRowButton": null,
+      "lowContrast": []
+    },
+    "board-1280": {
+      "tables": 0,
+      "minDataFont": null,
+      "minHeaderFont": null,
+      "cutHeaders": [],
+      "stickyHeader": null,
+      "minRowButton": null,
+      "lowContrast": []
+    },
+    "completion-report-1280": {
+      "tables": 2,
+      "minDataFont": 12,
+      "minHeaderFont": 12,
+      "cutHeaders": [],
+      "stickyHeader": false,
+      "minRowButton": {
+        "size": 40,
+        "text": "إجراءات"
+      },
+      "lowContrast": []
+    },
+    "monthly-report-1280": {
+      "tables": 1,
+      "minDataFont": 14,
+      "minHeaderFont": 12,
+      "cutHeaders": [],
+      "stickyHeader": null,
+      "minRowButton": null,
+      "lowContrast": []
+    },
+    "pmc-report-1280": {
+      "tables": 2,
+      "minDataFont": 14,
+      "minHeaderFont": 12,
+      "cutHeaders": [],
+      "stickyHeader": null,
+      "minRowButton": null,
+      "lowContrast": []
+    },
+    "progress-log-1280": {
+      "tables": 0,
+      "minDataFont": null,
+      "minHeaderFont": null,
+      "cutHeaders": [],
+      "stickyHeader": null,
+      "minRowButton": null,
+      "lowContrast": []
+    }
+  }
+}
