@@ -148,6 +148,37 @@ describe("MasterPlanDrawing", () => {
     await waitFor(() => expect(screen.getByText(/Confirmed: 0 · Proposed: 2 · Unlinked: 1 · Units remaining: 3 of 3/)).toBeTruthy());
   });
 
+  it("asala order (04-12, C item 3) POSITIVE: a DXF's proposals are confirmed in one go after the preview, and the doubtful matches are listed with why, each one shown on request", async () => {
+    state.data = plan([unit("unit-1", "B1-U-0001"), unit("unit-2", "B1-U-0002"), unit("unit-3", "B1-U-0003"), unit("unit-4", "B1-U-0004")]);
+    const doubtful = dxf(square(0, 0) + label(5, 5, "B1-U-0001") + square(20, 0) + label(25, 5, "B1-U-0002")
+      + square(40, 0) + label(45, 5, "B1-U-0003") + square(60, 0) + label(65, 5, "B1-U-0003") // one villa claimed by two shapes
+      + square(80, 0) + label(83, 3, "B1-U-0004") + label(87, 7, "B1-U-0002") // two texts in one shape
+      + square(100, 0)); // no text: not doubtful, simply unlinked
+    const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
+    await upload(container, doubtful);
+    await waitFor(() => screen.getByText(/Proposed: 2/));
+    const review = container.querySelector("[data-needs-review]")!;
+    expect(review.getAttribute("data-needs-review")).toBe("3");
+    expect(Array.from(review.querySelectorAll("[data-review-entry]")).map(entry => entry.getAttribute("data-review-entry"))).toEqual(["several_polygons_for_unit", "several_polygons_for_unit", "several_texts_in_polygon"]);
+    expect(review.textContent).toContain("Needs your review (3)");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm all proposals (2)" }));
+    await waitFor(() => expect(screen.getByText(/Confirmed: 2 · Proposed: 0 · Unlinked: 4/)).toBeTruthy());
+    expect(container.querySelector("[data-confirm-all]")).toBeNull();
+    expect(container.querySelector("[data-needs-review]")?.getAttribute("data-needs-review")).toBe("3"); // confirming all never settles a doubtful one
+    fireEvent.click(within(review as HTMLElement).getAllByRole("button", { name: "Show it" })[2]);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Shape 5 · Unlinked/ }).getAttribute("aria-pressed")).toBe("true"));
+  });
+
+  it("asala order (04-12, C item 3) NEGATIVE: a DXF whose every proposal is clear lists nothing for review, and nothing is confirmed until the button is pressed", async () => {
+    state.data = plan();
+    const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
+    await upload(container, DRAWING);
+    await waitFor(() => screen.getByText(/Proposed: 2/));
+    expect(container.querySelector("[data-needs-review]")).toBeNull();
+    expect(screen.getByText(/Confirmed: 0 · Proposed: 2/)).toBeTruthy();
+    expect(container.querySelector("[data-text-note]")?.textContent).toContain("2 shape(s) were proposed for a villa from the drawing's texts (the project has 3 villas)");
+  });
+
   it("confirms a proposal and reflects it in the summary", async () => {
     state.data = plan();
     const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);

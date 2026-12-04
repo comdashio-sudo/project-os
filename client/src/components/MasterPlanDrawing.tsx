@@ -42,6 +42,7 @@ import { addedShapeId, applyEdits, emptyHistory, moveNearestCorner, moveTo, nudg
 import { mergeEdit, splitEdit } from "@/lib/dxf/shapeTopology";
 import { MANUAL_LAYER, addManualShape, markerSide, removeManualShape, shapeAt, squareAround, unlinkedUnits } from "@/lib/dxf/manualLinks";
 import { confirmAllProposals,
+  reviewQueue,
   assignUnit,
   buildReview,
   clearLink,
@@ -126,6 +127,12 @@ const text = {
     vectorNote: (shapes: number, proposed: number, villas: number, outlines: number) => `قُرئ المخطط من رسمه المتجهي: ${shapes} شكلًا${outlines ? ` (وتُرك ${outlines} من الحدود المحيطة)` : ""}، واقتُرح ربط ${proposed} من ${villas} فيلا برقمها. راجع ثم أكّد قبل الحفظ.`,
     confirmAll: (count: number) => `تأكيد كل المقترحات (${count})`,
     confirmAllLeft: (count: number) => `تُرك ${count} مقترح لتقرره أنت: فيلاه مؤكدة على شكل آخر أو مقترحة على شكلين.`,
+    textNote: (proposed: number, villas: number) => `اقتُرح ربط ${proposed} شكلًا برقم فيلا من نصوص الرسم (للمشروع ${villas} فيلا). راجع ثم أكّد قبل الحفظ.`,
+    needsReview: (count: number) => `تحتاج مراجعتك (${count})`,
+    needsReviewNote: "مطابقات ملتبسة لا يؤكدها «تأكيد كل المقترحات»: اعرض كل شكل وقرّر ربطه أو رفضه.",
+    needsReviewMore: (count: number) => `و${count} أخرى — تظهر بعد حسم ما فوقها.`,
+    showShape: "اعرضه",
+    queueReason: { unit_confirmed_elsewhere: "فيلاه مؤكدة على شكل آخر", unit_proposed_twice: "فيلاه مقترحة على شكلين" } as Record<string, string>,
     rasterPartial: (shapes: number, villas: number) => `وُجد ${shapes} شكلًا فقط وللمشروع ${villas} فيلا: قراءة الصورة جزئية (قد تكون الفلل صغيرة جدًا في هذا الحجم). لنتيجة كاملة ارفع ملف DXF أو PDF متجهيًا من برنامج الكاد، أو اربط الباقي بالنقر.`,
     rasterNone: "لم يُعثر على أشكال فلل في هذه الصورة. لنتيجة أدق ارفع ملف DXF أو PDF متجهيًا مُصدَّرًا من برنامج الكاد، أو اربط الفلل بالنقر على الرسم.",
     rasterNote: (shapes: number, labels: number) => `وُجد ${shapes} شكلًا وقُرئ رمز ${labels} منها. كل ربط مقترح من قراءة الصورة، فأكِّده أو غيّره قبل الحساب.`,
@@ -190,6 +197,12 @@ const text = {
     vectorNote: (shapes: number, proposed: number, villas: number, outlines: number) => `The plan was read from its vector drawing: ${shapes} shapes${outlines ? ` (${outlines} surrounding outline${outlines > 1 ? "s" : ""} set aside)` : ""}, and ${proposed} of ${villas} villas are proposed by their number. Review, then confirm before saving.`,
     confirmAll: (count: number) => `Confirm all proposals (${count})`,
     confirmAllLeft: (count: number) => `${count} proposal(s) left for you to decide: the villa is confirmed on another shape or proposed on two.`,
+    textNote: (proposed: number, villas: number) => `${proposed} shape(s) were proposed for a villa from the drawing's texts (the project has ${villas} villas). Review, then confirm before saving.`,
+    needsReview: (count: number) => `Needs your review (${count})`,
+    needsReviewNote: "Doubtful matches that «Confirm all» does not confirm: show each shape and link or reject it.",
+    needsReviewMore: (count: number) => `and ${count} more — shown once the ones above are decided.`,
+    showShape: "Show it",
+    queueReason: { unit_confirmed_elsewhere: "Its villa is confirmed on another shape", unit_proposed_twice: "Its villa is proposed on two shapes" } as Record<string, string>,
     rasterPartial: (shapes: number, villas: number) => `Only ${shapes} shapes were found and the project has ${villas} villas: the image was read in part (the villas may be too small at this size). For a complete result upload a DXF or a vector PDF from the CAD program, or link the rest by tapping.`,
     rasterNone: "No villa shapes were found in this image. For a more exact result upload a DXF or a vector PDF exported from the CAD program, or link the villas by tapping the drawing.",
     rasterNote: (shapes: number, labels: number) => `Found ${shapes} shapes and read the code in ${labels} of them. Each proposed link comes from reading the image: confirm or change it before it counts.`,
@@ -254,6 +267,12 @@ const text = {
     vectorNote: (shapes: number, proposed: number, villas: number, outlines: number) => `منصوبہ اس کی ویکٹر ڈرائنگ سے پڑھا گیا: ${shapes} شکلیں${outlines ? ` (${outlines} بیرونی حدود چھوڑ دی گئیں)` : ""}، اور ${villas} میں سے ${proposed} ولاز ان کے نمبر سے تجویز کیے گئے۔ محفوظ کرنے سے پہلے دیکھ کر تصدیق کریں۔`,
     confirmAll: (count: number) => `تمام تجاویز کی تصدیق کریں (${count})`,
     confirmAllLeft: (count: number) => `${count} تجاویز آپ کے فیصلے کے لیے چھوڑی گئیں: ولا کسی اور شکل پر تصدیق شدہ ہے یا دو شکلوں پر تجویز شدہ۔`,
+    textNote: (proposed: number, villas: number) => `ڈرائنگ کے متن سے ${proposed} شکلوں کو ولا نمبر سے جوڑنے کی تجویز ہے (منصوبے میں ${villas} ولاز)۔ محفوظ کرنے سے پہلے دیکھیں اور تصدیق کریں۔`,
+    needsReview: (count: number) => `آپ کے جائزے کی ضرورت (${count})`,
+    needsReviewNote: "مشکوک ملان جن کی «تمام تجاویز کی تصدیق» تصدیق نہیں کرتی: ہر شکل دیکھیں اور جوڑیں یا رد کریں۔",
+    needsReviewMore: (count: number) => `اور ${count} مزید — اوپر والوں کے فیصلے کے بعد دکھائی دیں گی۔`,
+    showShape: "دکھائیں",
+    queueReason: { unit_confirmed_elsewhere: "اس کا ولا کسی اور شکل پر تصدیق شدہ ہے", unit_proposed_twice: "اس کا ولا دو شکلوں پر تجویز ہے" } as Record<string, string>,
     rasterPartial: (shapes: number, villas: number) => `صرف ${shapes} شکلیں ملیں اور منصوبے میں ${villas} ولاز ہیں: تصویر جزوی طور پر پڑھی گئی (ولاز اس سائز میں بہت چھوٹے ہو سکتے ہیں)۔ مکمل نتیجے کے لیے CAD سے DXF یا ویکٹر PDF اپ لوڈ کریں، یا باقی کو ٹیپ کر کے جوڑیں۔`,
     rasterNone: "اس تصویر میں ولا کی کوئی شکل نہیں ملی۔ زیادہ درست نتیجے کے لیے CAD پروگرام سے برآمد شدہ DXF یا ویکٹر PDF اپ لوڈ کریں، یا ڈرائنگ پر ٹیپ کر کے ولاز جوڑیں۔",
     rasterNote: (shapes: number, labels: number) => `${shapes} شکلیں ملیں اور ان میں سے ${labels} کا کوڈ پڑھا گیا۔ ہر تجویز شدہ جوڑ تصویر پڑھ کر بنایا گیا ہے: شمار ہونے سے پہلے اس کی تصدیق کریں یا اسے بدلیں۔`,
@@ -843,6 +862,11 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
 
   const unitStatusText = (status: string) => (t.unitStatus as Record<string, string>)[status] ?? status; // a PMC villa has none: its site status is the colouring
   const reasonText = (reason: string | null) => (reason && (t.reason as Record<string, string>)[reason]) || null;
+  const doubtful = useMemo(() => reviewQueue(items), [items]);
+  const proposedNow = items.filter(item => item.state === "proposed").length;
+  const confirmAllButton = proposedNow > doubtful.filter(entry => entry.reason === "unit_confirmed_elsewhere" || entry.reason === "unit_proposed_twice").length && !structure
+    ? <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white" data-confirm-all onClick={() => { const result = confirmAllProposals(items); setItems(result.items); setConfirmAllNote(result.leftForPerson); }}>{t.confirmAll(proposedNow)}</button>
+    : null;
 
   return (
     <section aria-labelledby="master-plan-drawing-title" className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-border">
@@ -881,9 +905,32 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
           {vectorStats ? (
             <div className="space-y-2 rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground" data-vector-note>
               <p>{t.vectorNote(vectorStats.shapes, vectorStats.proposed, vectorStats.villas, vectorStats.outlines)}</p>
-              {items.some(item => item.state === "proposed") && !structure ? <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white" data-confirm-all onClick={() => { const result = confirmAllProposals(items); setItems(result.items); setConfirmAllNote(result.leftForPerson); }}>{t.confirmAll(items.filter(item => item.state === "proposed").length)}</button> : null}
+              {confirmAllButton}
               {confirmAllNote ? <p data-confirm-all-left>{t.confirmAllLeft(confirmAllNote)}</p> : null}
             </div>
+          ) : null}
+          {/* asala order (04-12 17:38, C item 3): a DXF's proposals (codes read from its texts) are confirmed in one go too — before, only a vector PDF had the button */}
+          {!vectorStats && !rasterStats && !structure && (confirmAllButton || confirmAllNote) ? (
+            <div className="space-y-2 rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground" data-text-note>
+              {confirmAllButton ? <p>{t.textNote(items.filter(item => item.state === "proposed").length, units.length)}</p> : null}
+              {confirmAllButton}
+              {confirmAllNote ? <p data-confirm-all-left>{t.confirmAllLeft(confirmAllNote)}</p> : null}
+            </div>
+          ) : null}
+          {doubtful.length > 0 && !structure ? (
+            <section className="space-y-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-warning-soft-foreground" data-needs-review={doubtful.length} aria-labelledby="needs-review-title">
+              <h4 id="needs-review-title" className="font-semibold">{t.needsReview(doubtful.length)}</h4>
+              <p>{t.needsReviewNote}</p>
+              <ul className="divide-y divide-border">
+                {doubtful.slice(0, 30).map(entry => (
+                  <li key={entry.polygonId} className="flex flex-wrap items-center justify-between gap-2 py-2" data-review-entry={entry.reason}>
+                    <span>{t.shape(entry.index + 1)}{entry.unitCode ? <> · <bdi dir="ltr">{entry.unitCode}</bdi></> : null} · {t.queueReason[entry.reason] ?? reasonText(entry.reason)}</span>
+                    <button type="button" className="min-h-[44px] rounded-lg border border-border bg-card px-3 text-foreground" onClick={() => { setSelectedId(entry.polygonId); focusShapes([entry.polygonId]); }}>{t.showShape}</button>
+                  </li>
+                ))}
+              </ul>
+              {doubtful.length > 30 ? <p>{t.needsReviewMore(doubtful.length - 30)}</p> : null}
+            </section>
           ) : null}
           {structure ? (
             <MasterPlanStructurePanel
