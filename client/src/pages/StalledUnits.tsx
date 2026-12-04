@@ -1,7 +1,7 @@
 // Q-14 (a): the project's stalled villas — started, not complete, and no progress or QC movement for more than the project's threshold of WORKING days
 // (3 by default; over 14 is long-stalled). Sorted by days, filtered by block, model and last activity; each villa opens its card. The threshold is the
 // project's own and only a PMC manager may change it (the server refuses anyone else).
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, Select, TextInput } from "@/components/ds";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
@@ -20,13 +20,25 @@ const text = {
   ur: { title: "رکی ہوئی یونٹس", intro: "وہ ولاز جن پر کام شروع ہوا، مکمل نہیں، اور حد سے زیادہ کام کے دنوں سے کوئی پیش رفت یا کیو سی نہیں (چھٹیاں شمار نہیں)۔", stalled: "رکی ہوئی", long: "طویل عرصے سے رکی ہوئی", active: "فعال", block: "بلاک", model: "ماڈل", phase: "مرحلہ", lastActivity: "آخری متحرک سرگرمی", all: "سب", villa: "ولا", days: "کام کے دن", lastMoved: "آخری حرکت", next: "اگلی سرگرمی", threshold: "رکاوٹ کی حد (کام کے دن)", save: "حد محفوظ کریں", saved: "حد محفوظ ہو گئی۔", none: "اس فلٹر کے ساتھ کوئی رکی ہوئی یونٹ نہیں۔", showActive: "فعال بھی دکھائیں" },
 };
 
+/** Writes the screen's filters into the address without a new history entry (ALL is left out). */
+export function writeFilters(filters: Record<string, string>) {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  for (const [key, value] of Object.entries(filters)) { if (value && value !== ALL) params.set(key, value); else params.delete(key); }
+  const query = params.toString();
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+}
+
 export default function StalledUnits() {
   const { tenantId = "", projectId = "" } = useParams<{ tenantId: string; projectId: string }>();
   const { language, isArabic } = useLanguage();
   const t = pickLanguage(language, text);
   const scope = { tenantId, projectId };
   const query = trpc.pmc.stalledUnits.useQuery(scope, { enabled: Boolean(tenantId && projectId) });
-  const [block, setBlock] = useState(ALL); const [model, setModel] = useState(ALL); const [phase, setPhase] = useState(ALL); const [activity, setActivity] = useState(ALL); const [showActive, setShowActive] = useState(false);
+  // Q-19 (D): the filters live in the address (?block=&model=&phase=&activity=&state=all), so a link from the board opens them and going back keeps them
+  const asked = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
+  const [block, setBlock] = useState(asked.get("block") || ALL); const [model, setModel] = useState(asked.get("model") || ALL); const [phase, setPhase] = useState(asked.get("phase") || ALL); const [activity, setActivity] = useState(asked.get("activity") || ALL); const [showActive, setShowActive] = useState(asked.get("state") === "all");
+  useEffect(() => { writeFilters({ block, model, phase, activity, state: showActive ? "all" : "stalled" }); }, [block, model, phase, activity, showActive]);
   const [threshold, setThreshold] = useState("");
   const save = trpc.pmc.setStallThreshold.useMutation({ onSuccess: () => void query.refetch() });
   const rows = query.data?.rows ?? [];
