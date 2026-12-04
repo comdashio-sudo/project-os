@@ -4,14 +4,14 @@
 // what the file no longer holds is counted as «absent» and left where it is.
 // Money in the file is in the PROJECT's currency on the platform: the header's currency (P6's default is USD) is only compared, and a difference is said in the preview.
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
   activities, activityCodeAssignments, activityCodeTypes, activityCodeValues, activityRelationships, activityResourceAssignments, auditLogs, dataImportRowResults, dataImportSources, dataImports,
   projectResources, projects, scheduleCalendars, wbsItems,
 } from "../drizzle/schema";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import { refreshStatisticsAfterBulkLoad } from "./bulkLoadStats";
+import { ANALYZE_ROW_THRESHOLD, refreshStatisticsAfterBulkLoad } from "./bulkLoadStats";
 import { bulkUpdate } from "./bulkUpdate";
 import { authorizeNewImport } from "./db";
 import { captureScheduleSnapshot, p6DataDate } from "./scheduleSnapshots";
@@ -83,6 +83,16 @@ async function run(tx: Tx, input: Scope, model: P6Model, fileHash: string, sourc
   const bulk = <K extends string, E extends Syncable, D>(table: PgTable, columns: Record<K, PgColumn>, values: (stored: E, wanted: D) => Record<K, unknown>) =>
     async (rows: Array<{ stored: E; wanted: D }>) => { await bulkUpdate(tx, { table, columns, rows: rows.map(({ stored, wanted }) => ({ id: stored.id, values: values(stored, wanted) })), scope: common }); };
 
+  // The tables the next entity's same-project triggers look rows up in (baseline-security.sql: each relationship, resource assignment and code assignment checks
+  // its ends row by row). Rows this transaction just inserted are invisible to the planner's statistics, so on a large file every lookup scanned the whole table:
+  // 46,592 relationships took 191 s and 181,148 code lines 145 s (16,469 activities, locally). ANALYZE inside the transaction counts its own new rows; the trigger
+  // plans are re-made on the new numbers. Only after a load that big (below it the scans are short), and through project_os_analyze, the one way the
+  // application role may analyse (bulkLoadStats.ts).
+  const analyseLoaded = async (created: number, tables: string[]) => {
+    if (created < ANALYZE_ROW_THRESHOLD) return;
+    await tx.execute(sql`SELECT project_os_analyze(ARRAY[${sql.join(tables.map(table => sql`${table}`), sql`, `)}]::text[])`);
+  };
+
   // ---- WBS (tree, with each node's own activities' cost)
   const existingWbs = new Map((await tx.select().from(wbsItems).where(mine(wbsItems))).map(row => [row.code, row]));
   const wbsId = new Map(model.wbs.map(node => [node.externalId, existingWbs.get(node.code)?.id ?? randomUUID()]));
@@ -128,6 +138,8 @@ async function run(tx: Tx, input: Scope, model: P6Model, fileHash: string, sourc
       (_s, w: (typeof wanted)[number]) => ({ name: w.name, wbsItemId: w.wbsItemId, status: w.status, plannedValue: String(w.plannedValue), plannedStartAt: at(w.plannedStart), plannedFinishAt: at(w.plannedFinish), actualStartAt: at(w.actualStart), actualFinishAt: at(w.actualFinish), externalId: w.externalId, taskType: w.taskType, calendarId: w.calendarId, durationHours: String(w.duration), remainingHours: String(w.remaining), percentComplete: String(w.percent), totalFloatHours: w.float === null ? null : String(w.float), constraintType: w.constraintType, constraintDate: at(w.constraintDate), updatedAt: now })),
   });
 
+  await analyseLoaded(counts.activities.create, ["activities"]);
+
   // ---- resources (the platform keeps them per project, with their planned units)
   const existingResources = new Map((await tx.select().from(projectResources).where(mine(projectResources))).map(row => [row.resourceCode, row]));
   const resourceId = new Map(model.resources.map(item => [item.code, existingResources.get(item.code)?.id ?? randomUUID()]));
@@ -141,6 +153,8 @@ async function run(tx: Tx, input: Scope, model: P6Model, fileHash: string, sourc
     update: bulk(projectResources, { name: projectResources.name, resourceType: projectResources.resourceType, plannedUnits: projectResources.plannedUnits, unitCost: projectResources.unitCost, currency: projectResources.currency, updatedAt: projectResources.updatedAt },
       (_s, w: { name: string; type: string; plannedUnits: number; unitCost: number }) => ({ name: w.name, resourceType: w.type, plannedUnits: String(w.plannedUnits), unitCost: String(w.unitCost), currency: projectCurrency, updatedAt: now })),
   });
+
+  await analyseLoaded(counts.resources.create, ["project_resources"]);
 
   // ---- what is assigned to each activity
   const existingAssignments = new Map((await tx.select().from(activityResourceAssignments).where(mine(activityResourceAssignments))).map(row => [row.externalId, row]));
@@ -190,6 +204,7 @@ async function run(tx: Tx, input: Scope, model: P6Model, fileHash: string, sourc
     update: bulk(activityCodeValues, { codeTypeId: activityCodeValues.codeTypeId, parentId: activityCodeValues.parentId, shortName: activityCodeValues.shortName, name: activityCodeValues.name, sequence: activityCodeValues.sequence, updatedAt: activityCodeValues.updatedAt },
       (_s, w: { typeId: string; parentId: string | null; shortName: string; name: string; sequence: number }) => ({ codeTypeId: w.typeId, parentId: w.parentId, shortName: w.shortName, name: w.name, sequence: w.sequence, updatedAt: now })),
   });
+  await analyseLoaded(counts.codeTypes.create + counts.codeValues.create, ["activity_code_types", "activity_code_values"]);
   const existingCodeAssignments = new Map((await tx.select().from(activityCodeAssignments).where(mine(activityCodeAssignments))).map(row => [`${row.activityId}|${row.codeTypeId}`, row]));
   const wantedCodeAssignments = new Map<string, { id: string; activityId: string; typeId: string; valueId: string }>();
   for (const item of model.codeAssignments) {

@@ -38,6 +38,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-61 (1): a large Primav
     s3 = await startFakeS3();
     Object.assign(ENV, { storageS3Endpoint: s3.endpoint, storageS3Region: "local", storageS3AccessKeyId: "AKIALOCALTEST", storageS3SecretAccessKey: "local-test-only-secret", storageBucket: s3.bucket });
     connection = await fixtureDb.createConnection(process.env.TEST_DATABASE_URL!); await clear();
+    // the planner's statistics as a database where the schedule tables are still small (production before its first big file; also what a previous run of this
+    // file leaves behind would otherwise hide the problem): the slow path the 04-12 fix removes only shows on these numbers
+    await connection.query("ANALYZE activities, activity_relationships, activity_code_types, activity_code_values, activity_code_assignments, project_resources, activity_resource_assignments");
     await connection.query("INSERT INTO users (openId, name, email, role) VALUES ('p6large-manager','Manager','p6large-manager@p6.example.test','user')");
     userId = Number(((await connection.query<any[]>("SELECT id FROM users WHERE openId = 'p6large-manager'"))[0] as Array<{ id: number }>)[0].id);
     await connection.query("INSERT INTO companies (id, legalName, slug) VALUES (?, 'P6 Large Tenant', 'p6-large-tenant')", [T]);
@@ -66,7 +69,10 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-61 (1): a large Primav
     const t0 = Date.now(); let analysis: Awaited<ReturnType<typeof manager.smartImport.analyze>>;
     try { analysis = await manager.smartImport.analyze({ ...scope, uploadKey: target.uploadKey, fileName: "large-schedule.xer" }); }
     finally { if (requestLimit === undefined) delete process.env.DATABASE_STATEMENT_TIMEOUT_MS; else process.env.DATABASE_STATEMENT_TIMEOUT_MS = requestLimit; }
-    console.log(`analyze ${Date.now() - t0} ms`);
+    const analysedIn = Date.now() - t0; console.log(`analyze ${analysedIn} ms`);
+    // 04-12 (15:45 follow-up): the analysis has to end well inside a Vercel function (300 s). Before, the same-project triggers scanned the whole activities table
+    // for every relationship and code line (their statistics did not count the rows this transaction had just written): 340 s here. Half the limit is the bound.
+    expect(analysedIn).toBeLessThan(150_000);
     const plan = analysis.p6Plan!;
     expect(plan.issues).toEqual([]); expect(plan.canConfirm).toBe(true);
     expect(plan.counts.activities.create).toBe(LARGE_P6_COUNTS.activities); expect(plan.counts.wbs.create).toBe(LARGE_P6_COUNTS.wbs);
@@ -80,6 +86,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-61 (1): a large Primav
     const seen = new Set<string>();
     for (let waited = 0; progress.status === "importing" && waited < 540_000; waited += 1000) { if (progress.progressStage && !seen.has(progress.progressStage)) { seen.add(progress.progressStage); console.log(`stage ${progress.progressStage} at ${Date.now() - t0} ms`); } await new Promise(resolve => setTimeout(resolve, 1000)); progress = await manager.dataImports.progress({ ...scope, importId: confirmed.importId }); }
     expect(progress).toMatchObject({ status: "completed", progressPercent: 100, createdRows: LARGE_P6_COUNTS.activities });
+    expect(Date.now() - t0 - analysedIn).toBeLessThan(150_000); // the background write runs in the same kind of function: the same bound (before: the same 340 s, then the sweep's retries)
     expect(await n("SELECT COUNT(*) AS n FROM data_imports WHERE tenantId = ? AND status = 'completed'", [T])).toBe(1); // one import row: the job's own, not a second one
     expect(await n("SELECT COUNT(*) AS n FROM wbs_items WHERE tenantId = ?", [T])).toBe(LARGE_P6_COUNTS.wbs);
     expect(await n("SELECT COUNT(*) AS n FROM activities WHERE tenantId = ?", [T])).toBe(LARGE_P6_COUNTS.activities);
