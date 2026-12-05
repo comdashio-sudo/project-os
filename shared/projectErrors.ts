@@ -363,6 +363,16 @@ export const projectErrorMessages = {
     en: "A pending invitation already exists for this email in the organization.",
     ur: "اس ای میل کے لیے تنظیم میں پہلے ہی ایک زیرِ التوا دعوت موجود ہے۔",
   },
+  PROJECT_OS_INVITATION_NOT_FOUND: {
+    ar: "لم نجد هذه الدعوة في الشركة الحالية.",
+    en: "This invitation was not found in the current organization.",
+    ur: "یہ دعوت موجودہ تنظیم میں نہیں ملی۔",
+  },
+  PROJECT_OS_INVITATION_NOT_PENDING: {
+    ar: "هذه الدعوة لم تعد معلّقة (قُبلت أو انتهت). أنشئ دعوة جديدة إن لزم.",
+    en: "This invitation is no longer pending (accepted or ended). Create a new one if needed.",
+    ur: "یہ دعوت اب زیرِ التوا نہیں رہی (قبول ہو چکی یا ختم)۔ ضرورت ہو تو نئی دعوت بنائیں۔",
+  },
   PROJECT_OS_INVITATION_INVALID_OR_EXPIRED: {
     ar: "رابط الدعوة غير صالح أو انتهت صلاحيته.",
     en: "The invitation link is invalid or has expired.",
