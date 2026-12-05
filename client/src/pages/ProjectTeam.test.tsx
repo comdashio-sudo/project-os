@@ -5,7 +5,7 @@ import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-12 (c): the project team page. Fabricated names only.
-const h = vi.hoisted(() => ({ canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar", make: vi.fn(), made: undefined as unknown, makeError: null as unknown, reset: vi.fn(), resetData: undefined as unknown, pendingPassword: false }));
+const h = vi.hoisted(() => ({ canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar", make: vi.fn(), made: undefined as unknown, makeError: null as unknown, reset: vi.fn(), resetData: undefined as unknown, pendingPassword: false, resend: vi.fn(), resent: undefined as unknown }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language === "ar", setLanguage: vi.fn() }) }));
 vi.mock("@/lib/permissions", () => ({ WriteGate: ({ children, permission }: { children: React.ReactNode; permission: string }) => (permission === "project.team.invite" && !h.canManage ? null : <>{children}</>), useCan: () => h.canManage }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t1", projectId: "p1" }), Link: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => <a href={href} className={className}>{children}</a> }));
@@ -20,6 +20,7 @@ vi.mock("@/lib/trpc", () => ({
     tenant: {
       administration: { useQuery: () => ({ isSuccess: true, data: { roles: [{ id: "r1", name: "Site engineer" }, { id: "r2", name: "QC engineer" }] } }) },
       createInvitation: { useMutation: () => ({ mutate: h.invite, isPending: false, error: null, data: h.result }) },
+      resendInvitation: { useMutation: () => ({ mutate: h.resend, isPending: false, error: null, data: h.resent }) },
       createMemberWithPassword: { useMutation: (options?: { onSuccess?: (result: unknown) => void }) => ({ mutate: (input: unknown) => { h.make(input); if (h.made) options?.onSuccess?.(h.made); }, isPending: false, error: h.makeError }) },
       resetMemberTemporaryPassword: { useMutation: (options?: { onSuccess?: (result: unknown) => void }) => ({ mutate: (input: unknown) => { h.reset(input); if (h.resetData) options?.onSuccess?.(h.resetData); }, isPending: false, error: null }) },
       transitionMembershipStatus: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }) },
@@ -179,5 +180,20 @@ describe("ProjectTeam", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "New temporary password" })); });
     expect(h.reset).toHaveBeenCalledWith({ tenantId: "t1", membershipId: "m1" });
     expect(document.querySelector("[data-temporary-password-value]")?.textContent).toBe("Aa2b-Cc3D-eE4f-Gg5h");
+  });
+
+  it("a pending invitation has «Resend the invitation»; it asks the server for THAT invitation; with no mail sent the NEW link is shown", () => {
+    h.resent = undefined; h.resend.mockClear();
+    render(<ProjectTeam />);
+    fireEvent.click(screen.getByRole("button", { name: "Resend the invitation" }));
+    expect(h.resend).toHaveBeenCalledWith({ tenantId: "t1", invitationId: "i1" });
+    cleanup(); h.resent = { invitationId: "i1", email: "b@example.test", expiresAt: new Date("2026-12-20T00:00:00Z"), inviteToken: "T".repeat(43), emailed: false, emailOutcome: "failed" };
+    render(<ProjectTeam />);
+    expect(document.querySelector("[data-resend-link]")?.textContent).toContain("T".repeat(43));
+    cleanup(); h.resent = { invitationId: "i1", email: "b@example.test", expiresAt: new Date("2026-12-20T00:00:00Z"), inviteToken: "T".repeat(43), emailed: true, emailOutcome: "sent" };
+    render(<ProjectTeam />);
+    expect(document.querySelector("[data-resend-done]")?.textContent).toContain("previous link no longer works");
+    expect(document.querySelector("[data-resend-link]")).toBeNull();
+    h.resent = undefined;
   });
 });

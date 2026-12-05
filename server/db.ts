@@ -796,6 +796,36 @@ export async function createMembershipInvitation(input: { actorUserId: number; t
   return { invitationId, email, expiresAt, inviteToken, emailed: emailOutcome === "sent", emailOutcome };
 }
 
+/**
+ * Re-send a pending invitation. The link in the first mail may never have arrived (the production site had no mail set up), and the same address cannot be invited twice
+ * while an invitation waits. Whoever may invite this person onto this scope (the same rule as inviting) replaces the link: the old token stops working at once, the new one lives
+ * seven days, the invitation keeps its person, role and scope, and the change is audited without the token. The mail is sent again; if it cannot be, the new link is returned.
+ */
+export async function resendMembershipInvitation(input: { actorUserId: number; tenantId: string; invitationId: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  // the door first: an active member of this company with the product licence on, holding the right to invite (anywhere or onto a project); the exact scope is checked below against the invitation
+  const snapshot = await getTenantAccessSnapshot({ userId: input.actorUserId, tenantId: input.tenantId });
+  if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: ["tenant.manage", "project.team.invite"] });
+  const [invitation] = await db.select().from(membershipInvitations).where(and(eq(membershipInvitations.id, input.invitationId), eq(membershipInvitations.tenantId, input.tenantId))).limit(1);
+  if (!invitation) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_INVITATION_NOT_FOUND" });
+  await assertMayAddMember(db, { actorUserId: input.actorUserId, tenantId: input.tenantId, email: invitation.email, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId ?? undefined });
+  if (invitation.status !== "pending") throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_NOT_PENDING" });
+  const inviteToken = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(inviteToken).digest("hex");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const changed = await db.transaction(async tx => {
+    const rows = await tx.update(membershipInvitations).set({ tokenHash, expiresAt, updatedAt: new Date() }).where(and(eq(membershipInvitations.id, invitation.id), eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.status, "pending"))).returning({ id: membershipInvitations.id });
+    if (rows.length === 0) return false;
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.invitation_resent", entityType: "membership_invitation", entityId: invitation.id, metadata: JSON.stringify({ email: invitation.email, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId, expiresAt: expiresAt.toISOString() }) });
+    return true;
+  });
+  if (!changed) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_NOT_PENDING" });
+  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId: `${invitation.id}:${expiresAt.getTime()}`, email: invitation.email, inviteToken, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId, expiresAt }).catch(() => "failed" as const);
+  return { invitationId: invitation.id, email: invitation.email, expiresAt, inviteToken, emailed: emailOutcome === "sent", emailOutcome };
+}
+
 // ───────── Q-79: a member's account created by a manager with a temporary password (no e-mail involved) ─────────
 
 /** True while this address's account holds a temporary password a manager issued and its owner has not yet chosen their own. */
