@@ -931,6 +931,10 @@ export const projects = pgTable(
     forecastFinishAt: timestamp("forecast_finish_at", { withTimezone: true }),
     // Q-82 batch 4: a trial project, where the manager may wipe the trial data (cells and QC receipts back by reverse saves). Migration 0063.
     isTrial: boolean("is_trial").default(false).notNull(),
+    // 0070: removed from the company's project list by the platform owner (nothing deleted); null = listed. Restoring clears all three.
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedByUserId: integer("removed_by_user_id").references(() => users.id),
+    removalReason: varchar("removal_reason", { length: 500 }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

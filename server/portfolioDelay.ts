@@ -7,7 +7,7 @@
 // and every read filtered by the company (loadPmcDatasets reads each table once with tenant_id = … AND project_id IN (…)). A project with no villa
 // is not listed (it has nothing to answer); a project with villas but no plan, or no recorded progress, is listed with those answers null — the
 // screen says «البيانات غير متاحة», never 0.
-import { and, eq, inArray, max } from "drizzle-orm";
+import { and, eq, inArray, isNull, max } from "drizzle-orm";
 import { pmcUnitActivityHistory, projects } from "../drizzle/schema";
 import { delayRanking } from "../shared/delayRanking";
 import { assertTenantFeatureAccess, getDb } from "./db";
@@ -77,7 +77,7 @@ export async function getPortfolioDelay(input: { userId: number; tenantId: strin
   // month's rows by (tenant, project, changed_at), and the newest change per project by the same index. The figures equal the board's (tested).
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const [rows, datasets, lastChange] = await Promise.all([
-    db.select({ id: projects.id, code: projects.code, name: projects.name }).from(projects).where(and(eq(projects.tenantId, input.tenantId), inArray(projects.id, ids))),
+    db.select({ id: projects.id, code: projects.code, name: projects.name }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId), inArray(projects.id, ids))),
     loadPmcDatasets(db, input.tenantId, ids, now, { historySince: monthStart }),
     db.select({ projectId: pmcUnitActivityHistory.projectId, at: max(pmcUnitActivityHistory.changedAt) }).from(pmcUnitActivityHistory).where(and(eq(pmcUnitActivityHistory.tenantId, input.tenantId), inArray(pmcUnitActivityHistory.projectId, ids))).groupBy(pmcUnitActivityHistory.projectId),
   ]);

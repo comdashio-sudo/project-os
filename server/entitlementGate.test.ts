@@ -13,6 +13,10 @@ const routers = sources["routers.ts"];
 const GATES = ["assertMayAddMember", "assertTenderAccess", "assertDesignAccess", "assertTenantAccess", "assertTenantFeatureAccess", "authorizeNewImport", "assertImportAccess", "authorizeUpload", "importAccess", "authorizeExternalImport", "authorizeDirectUpload", "assertHrRecordAccess", "assertAttendanceAccess", "assertPerformanceManager", "assertPerformanceAccess", "assertPayrollAccess", "assertAnyPayrollAccess", "assertTenantManager", "assertCompanyManager", "assertRoleProductEntitled", "resolveScopedAccess", "authorizeInventory", "assertDecisionRecorder", "assertDecisionParticipant", "pmcGate"];
 
 const WITHOUT_PRODUCT_LICENCE: Record<string, string> = {
+  previewProjectRemoval: "the platform owner only (users.role read from the database), across companies; reads one project of the named company and its counts",
+  removeProject: "the platform owner only (users.role read from the database); marks the project out of the lists, deletes nothing, audited",
+  restoreProject: "the platform owner only (users.role read from the database); clears the removal mark, audited",
+  listRemovedProjects: "the platform owner only (users.role read from the database); lists the named company's removed projects",
   getTenantNavigationForUser: "returns only the menu entries the caller's own access snapshot allows and reads no company data; a non-member is refused",
   acknowledgeInternalNotification: "own notification rows only (recipient = caller); active membership required; no product licence needed to read what was sent to you",
   getInternalNotificationsForTenant: "own notification rows only (recipient = caller); active membership required",

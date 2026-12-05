@@ -70,7 +70,7 @@ async function countBy(db: Db, ids: string[], run: (ids: string[]) => Promise<Ar
 type Visibility = { seesMoney: (projectId: string) => boolean; seesProfit: (projectId: string) => boolean };
 async function kpisFor(db: Db, tenantId: string, projectIds: string[], now: Date, { seesMoney, seesProfit }: Visibility): Promise<ProjectKpis[]> {
   if (!projectIds.length) return [];
-  const rows = await db.select({ id: projects.id, code: projects.code, name: projects.name, currency: projects.currency }).from(projects).where(and(eq(projects.tenantId, tenantId), inArray(projects.id, projectIds)));
+  const rows = await db.select({ id: projects.id, code: projects.code, name: projects.name, currency: projects.currency }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, tenantId), inArray(projects.id, projectIds)));
 
   const overdue = await countBy(db, projectIds, ids => db.select({ projectId: activities.projectId, n: sql<number>`count(*)::int` }).from(activities)
     .where(and(eq(activities.tenantId, tenantId), inArray(activities.projectId, ids), ne(activities.status, "completed"), isNotNull(activities.plannedFinishAt), lt(activities.plannedFinishAt, now))).groupBy(activities.projectId));
