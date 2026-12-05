@@ -73,6 +73,9 @@ describe("Q-74 part 1: linking a drawing that has no numbers in it, by its struc
     const { container } = await openPlan();
     const groups = Array.from(container.querySelectorAll("[data-verdict='choose']"));
     fireEvent.change(groups[0]!.querySelector("select")!, { target: { value: "BLK 02" } });
+    // The first choice must have re-rendered before the second is read: otherwise, on a loaded runner, «the first block still to choose» is the same select
+    // again and the second choice overwrites the first (main CI 6df61e9 saw 2 of 3 ready).
+    await waitFor(() => expect(container.querySelectorAll("[data-verdict='choose']").length).toBe(1));
     fireEvent.change(container.querySelectorAll("[data-verdict='choose'] select")[0]!, { target: { value: "BLK 03" } });
     await waitFor(() => expect(container.querySelectorAll("[data-verdict='ready']").length).toBe(3));
     expect(container.querySelector("[data-structure-confidence]")!.textContent).toBe("High confidence 3 of 3 blocks");
