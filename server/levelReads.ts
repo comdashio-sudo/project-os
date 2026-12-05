@@ -2,7 +2,7 @@
 // the caller's OWN assignment decides which projects count (scopeAccess.ts), a permission counts only on the assignment that carries it, and
 // every query filters by tenant and by those projects. A refusal is FORBIDDEN, never an empty answer that looks like a zero.
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { protectedProcedure, router } from "./_core/trpc";
 import { commitments, consultantSubmittals, contracts, materialMasters, projectWarehouses, projects, purchaseOrders, warehouseInventoryTransactions } from "../drizzle/schema";
@@ -38,7 +38,7 @@ export async function getLevelEntry(input: { userId: number; tenantId: string })
 
 async function firstProjectOf(db: Db, tenantId: string, access: ScopedAccess | null): Promise<string | null> {
   if (!access || access.projectIds.size === 0) return null;
-  const rows = await db.select({ id: projects.id, code: projects.code }).from(projects).where(and(eq(projects.tenantId, tenantId), inArray(projects.id, Array.from(access.projectIds))));
+  const rows = await db.select({ id: projects.id, code: projects.code }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, tenantId), inArray(projects.id, Array.from(access.projectIds))));
   return rows.slice().sort((a, b) => a.code.localeCompare(b.code))[0]?.id ?? null;
 }
 

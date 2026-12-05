@@ -1688,7 +1688,7 @@ async function computeExecutiveDashboard(input: { userId: number; tenantId: stri
   const covered = await resolveScopedAccess({ userId: input.userId, tenantId: input.tenantId, product: "EXECUTIVE", permissions: ["executive.read"] });
 
   const [allProjectRows, allHealthRows, allDecisionRows, allBudgetRows, allCostRows, allCommitmentRows, allPortfolioRows] = await Promise.all([
-    db.select({ id: projects.id, portfolioId: projects.portfolioId, code: projects.code, name: projects.name, status: projects.status, currentBudget: projects.currentBudget, actualCost: projects.actualCost, forecastCost: projects.forecastCost, forecastFinishAt: projects.forecastFinishAt }).from(projects).where(eq(projects.tenantId, input.tenantId)),
+    db.select({ id: projects.id, portfolioId: projects.portfolioId, code: projects.code, name: projects.name, status: projects.status, currentBudget: projects.currentBudget, actualCost: projects.actualCost, forecastCost: projects.forecastCost, forecastFinishAt: projects.forecastFinishAt }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId))),
     db.select({ projectId: projectHealthSnapshots.projectId, status: projectHealthSnapshots.status, overallScore: projectHealthSnapshots.overallScore, confidence: projectHealthSnapshots.confidence, periodAt: projectHealthSnapshots.periodAt }).from(projectHealthSnapshots).where(eq(projectHealthSnapshots.tenantId, input.tenantId)).orderBy(desc(projectHealthSnapshots.periodAt)),
     db.select({ id: decisions.id, projectId: decisions.projectId, problem: decisions.problem, status: decisions.status, costImpact: decisions.costImpact, scheduleImpactDays: decisions.scheduleImpactDays, createdAt: decisions.createdAt }).from(decisions).where(eq(decisions.tenantId, input.tenantId)).orderBy(desc(decisions.createdAt)),
     db.select({ projectId: budgetLines.projectId, amount: budgetLines.currentAmount }).from(budgetLines).where(eq(budgetLines.tenantId, input.tenantId)),
@@ -1730,7 +1730,7 @@ export async function getPmoDashboard(input: { userId: number; tenantId: string 
   const [allPortfolioRows, allProgramRows, allProjectRows, allRiskRows, allIssueRows, allActionRows, allDecisionRows, allRfiRows, allNcrRows, allEvmRows, allHealthRows, allChangeRows, allMaterialOverrideRows, allInventoryTransactionRows] = await Promise.all([
     db.select({ id: portfolios.id, code: portfolios.code, name: portfolios.name, status: portfolios.status }).from(portfolios).where(eq(portfolios.tenantId, input.tenantId)),
     db.select({ id: programs.id, portfolioId: programs.portfolioId, code: programs.code, name: programs.name, status: programs.status }).from(programs).where(eq(programs.tenantId, input.tenantId)),
-    db.select({ id: projects.id, portfolioId: projects.portfolioId, programId: projects.programId, code: projects.code, name: projects.name, lifecycleStage: projects.lifecycleStage, status: projects.status, currency: projects.currency, plannedFinishAt: projects.plannedFinishAt, forecastFinishAt: projects.forecastFinishAt }).from(projects).where(eq(projects.tenantId, input.tenantId)),
+    db.select({ id: projects.id, portfolioId: projects.portfolioId, programId: projects.programId, code: projects.code, name: projects.name, lifecycleStage: projects.lifecycleStage, status: projects.status, currency: projects.currency, plannedFinishAt: projects.plannedFinishAt, forecastFinishAt: projects.forecastFinishAt }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId))),
     db.select({ id: risks.id, projectId: risks.projectId, code: risks.code, title: risks.title, probability: risks.probability, severity: risks.severity, status: risks.status, dueAt: risks.dueAt }).from(risks).where(eq(risks.tenantId, input.tenantId)),
     db.select({ id: issues.id, projectId: issues.projectId, code: issues.code, title: issues.title, priority: issues.priority, escalationStatus: issues.escalationStatus, status: issues.status, dueAt: issues.dueAt }).from(issues).where(eq(issues.tenantId, input.tenantId)),
     db.select({ id: actions.id, projectId: actions.projectId, title: actions.title, priority: actions.priority, escalationStatus: actions.escalationStatus, status: actions.status, dueAt: actions.dueAt }).from(actions).where(eq(actions.tenantId, input.tenantId)),
@@ -3144,7 +3144,7 @@ export async function getPayrollAllocationOptionsForTenant(input: { userId: numb
 export async function getPayrollAllocationProjectsForTenant(input: { userId: number; tenantId: string }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available");
   await assertPayrollAccess({ ...input, permission: "project.payroll.approve" });
-  return db.select({ id: projects.id, code: projects.code, name: projects.name }).from(projects).where(eq(projects.tenantId, input.tenantId)).orderBy(asc(projects.code));
+  return db.select({ id: projects.id, code: projects.code, name: projects.name }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId))).orderBy(asc(projects.code));
 }
 
 export async function createPayrollRunForTenant(input: { userId: number; tenantId: string; periodStart: Date; periodEnd: Date }) {
@@ -3995,7 +3995,7 @@ export async function getPortfolioProfitabilityForTenant(input: { userId: number
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "EXECUTIVE", permission: "executive.read" });
-  const all = await db.select({ id: projects.id, code: projects.code, name: projects.name, currency: projects.currency }).from(projects).where(and(eq(projects.tenantId, input.tenantId), eq(projects.status, "active")));
+  const all = await db.select({ id: projects.id, code: projects.code, name: projects.name, currency: projects.currency }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId), eq(projects.status, "active")));
   // a project counts only where the executive.read assignment itself covers it (G-142, D-18)
   const visible = all.filter(project => holdsPermission(snapshot, "executive.read", { type: "project", id: project.id }));
   const now = input.now ?? new Date();

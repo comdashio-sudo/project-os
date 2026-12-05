@@ -1,4 +1,5 @@
 import { getMemberProjectPermissions, resetMemberProjectPermissions, saveMemberProjectPermissions } from "./memberPermissionOverrides";
+import { listRemovedProjects, previewProjectRemoval, removeProject, restoreProject } from "./projectRemoval";
 import { isCalendarDay } from "../shared/siteReportRange";
 import { exportFilledProjectWorkbook } from "./projectWorkbookExport";
 import { applyProjectWorkbook, previewProjectWorkbook } from "./projectWorkbookImport";
@@ -881,6 +882,13 @@ export const appRouter = router({
     projects: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listPlannerProjects({ userId: ctx.user.id, ...input })),
   }),
   projects: router({
+    // Owner's order 05-12 22:57 (3): the platform owner removes a project from the list and restores it; nothing is deleted (server/projectRemoval.ts)
+    removal: router({
+      preview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => previewProjectRemoval({ userId: ctx.user.id, ...input })),
+      remove: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), typedName: z.string().trim().min(1).max(255), reason: z.string().trim().max(500).optional() })).mutation(({ ctx, input }) => removeProject({ userId: ctx.user.id, ...input })),
+      restore: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).mutation(({ ctx, input }) => restoreProject({ userId: ctx.user.id, ...input })),
+      removed: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listRemovedProjects({ userId: ctx.user.id, ...input })),
+    }),
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listProjectsForTenant({ userId: ctx.user.id, ...input })),
     getControls: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getProjectControlsForTenant({ userId: ctx.user.id, ...input })),
     getControlsSchedule: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(async ({ ctx, input }) => {

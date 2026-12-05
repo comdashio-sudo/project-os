@@ -6,7 +6,7 @@
 //   - actOnDifferences: «create an inspection request» or «update the site status» for one or many differences at once;
 //   - earned value in riyals (net area × unit price × weight) only with the financial permission; the S-curve (planned months against the site's dated statuses).
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
   auditLogs, pmcActivityDefinitions, pmcActivityStages, pmcBlocks, pmcCellNotes, pmcConsultantCells, pmcConsultantColumns, pmcInspectionRequestUnits, pmcInspectionRequests, pmcInspectionSteps,
@@ -243,7 +243,7 @@ export async function pmcSourcePercentagesByProject(input: { userId: number; ten
   // active membership, the PROJECT licence, and an assignment carrying project.pmc.read; its projects narrow the candidates (each still passes pmcGate below)
   const covered = await resolveScopedAccess({ userId: input.userId, tenantId: input.tenantId, product: "PROJECT", permissions: ["project.pmc.read"] });
   const withUnits = new Set((await db.select({ projectId: pmcUnits.projectId }).from(pmcUnits).where(eq(pmcUnits.tenantId, input.tenantId)).groupBy(pmcUnits.projectId)).map(row => row.projectId));
-  const candidates = (await db.select({ id: projects.id, code: projects.code, name: projects.name, portfolioId: projects.portfolioId }).from(projects).where(eq(projects.tenantId, input.tenantId))).filter(project => withUnits.has(project.id) && covered.projectIds.has(project.id));
+  const candidates = (await db.select({ id: projects.id, code: projects.code, name: projects.name, portfolioId: projects.portfolioId }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId)))).filter(project => withUnits.has(project.id) && covered.projectIds.has(project.id));
   const rows: Array<{ projectId: string; code: string; name: string; portfolioId: string | null; units: number; site: number; consultant: number; monthly: number; siteMinusConsultant: number; siteMinusMonthly: number; consultantMinusMonthly: number }> = [];
   for (const project of candidates.sort((a, b) => a.code.localeCompare(b.code))) {
     const scope = { ...input, projectId: project.id };

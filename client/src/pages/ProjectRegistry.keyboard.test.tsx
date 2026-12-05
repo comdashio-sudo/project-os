@@ -7,6 +7,7 @@ import ProjectRegistry from "./ProjectRegistry";
 
 const registryState = vi.hoisted(() => ({ projects: [] as Array<{ id: string; code: string; name: string; projectType: string; lifecycleStage: string; status: string; currentBudget: string; actualCost: string; forecastCost: string }> }));
 
+vi.mock("@/components/ProjectRemoval", () => ({ usePlatformOwner: () => false, RemoveProject: () => null, RemovedProjects: () => null }));
 vi.mock("wouter", () => ({
   useParams: () => ({ tenantId: "tenant-1" }),
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,

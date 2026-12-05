@@ -368,6 +368,26 @@ export const projectErrorMessages = {
     en: "This invitation was not found in the current organization.",
     ur: "یہ دعوت موجودہ تنظیم میں نہیں ملی۔",
   },
+  PROJECT_OS_PLATFORM_OWNER_ONLY: {
+    ar: "هذا الإجراء لمالك المنصة وحده.",
+    en: "Only the platform owner can do this.",
+    ur: "یہ کام صرف پلیٹ فارم کا مالک کر سکتا ہے۔",
+  },
+  PROJECT_OS_PROJECT_NAME_MISMATCH: {
+    ar: "الاسم المكتوب لا يطابق اسم المشروع. اكتبه كما يظهر تمامًا.",
+    en: "The typed name does not match the project's name. Type it exactly as shown.",
+    ur: "لکھا گیا نام منصوبے کے نام سے نہیں ملتا۔ بالکل ویسا ہی لکھیں جیسا دکھایا گیا ہے۔",
+  },
+  PROJECT_OS_PROJECT_ALREADY_REMOVED: {
+    ar: "هذا المشروع أُزيل من القائمة مسبقًا.",
+    en: "This project was already removed from the list.",
+    ur: "یہ منصوبہ پہلے ہی فہرست سے ہٹایا جا چکا ہے۔",
+  },
+  PROJECT_OS_PROJECT_NOT_REMOVED: {
+    ar: "هذا المشروع ليس مُزالًا، فلا شيء يُستعاد.",
+    en: "This project is not removed, so there is nothing to restore.",
+    ur: "یہ منصوبہ ہٹایا نہیں گیا، اس لیے بحال کرنے کو کچھ نہیں۔",
+  },
   PROJECT_OS_INVITATION_NOT_PENDING: {
     ar: "هذه الدعوة لم تعد معلّقة (قُبلت أو انتهت). أنشئ دعوة جديدة إن لزم.",
     en: "This invitation is no longer pending (accepted or ended). Create a new one if needed.",
