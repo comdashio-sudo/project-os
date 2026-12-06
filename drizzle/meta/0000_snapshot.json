@@ -1,5 +1,5 @@
 {
-  "id": "c3035878-090d-4768-9873-0c61bf80bd2f",
+  "id": "dab0ca0c-a608-4332-94dc-e82e2b490482",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -19686,6 +19686,13 @@
           "notNull": true,
           "default": "now()"
         },
+        "date_unknown": {
+          "name": "date_unknown",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "note": {
           "name": "note",
           "type": "varchar(1000)",
@@ -19905,6 +19912,13 @@
         },
         "historical": {
           "name": "historical",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "date_unknown": {
+          "name": "date_unknown",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

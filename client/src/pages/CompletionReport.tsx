@@ -23,21 +23,21 @@ const text = {
   ar: {
     title: "تقرير الإنجاز", intro: "صف لكل فيلا × بند من بنود نموذجها: الحالة الآن، ويوم البدء ويوم الاكتمال، واستلام QC، وآخر من حرّكه — محسوب من سجلات الموقع.",
     filters: "التصفية", block: "البلوك", phase: "المرحلة", activity: "البند", status: "الحالة", villa: "رقم الفيلا", all: "الكل", model: "النموذج", weight: "الوزن %",
-    started: "بدأ", completed: "اكتمل", qc: "استلام QC", lastBy: "آخر من حرّكه", rows: "صفًا", previous: "السابق", next: "التالي", none: "لا صفوف بهذه التصفية.", loadingRows: "جارٍ قراءة الصفوف…",
+    started: "بدأ", completed: "اكتمل", dateUnknown: "تاريخ التنفيذ غير متوفر", dateNote: "ملاحظة التاريخ", qc: "استلام QC", lastBy: "آخر من حرّكه", rows: "صفًا", previous: "السابق", next: "التالي", none: "لا صفوف بهذه التصفية.", loadingRows: "جارٍ قراءة الصفوف…",
     exportAll: (n: string) => `تصدير ${n} صف إلى Excel`, exporting: (done: string, all: string) => `جارٍ التصدير… ${done} من ${all}`, exportFailed: "تعذّر إنشاء ملف Excel. حاول مرة أخرى.", unknown: "—",
     received: "مستلم", notReceived: "غير مستلم", noReceipt: "لا استلام جودة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" },
   },
   en: {
     title: "Completion report", intro: "One row per villa × activity of its model: the status now, the day it started and the day it was completed, the QC receipt, and who moved it last — computed from the site's records.",
     filters: "Filters", block: "Block", phase: "Phase", activity: "Activity", status: "Status", villa: "Villa number", all: "All", model: "Model", weight: "Weight %",
-    started: "Started", completed: "Completed", qc: "QC receipt", lastBy: "Last moved by", rows: "rows", previous: "Previous", next: "Next", none: "No rows with this filter.", loadingRows: "Reading the rows…",
+    started: "Started", completed: "Completed", dateUnknown: "Execution date not available", dateNote: "Date note", qc: "QC receipt", lastBy: "Last moved by", rows: "rows", previous: "Previous", next: "Next", none: "No rows with this filter.", loadingRows: "Reading the rows…",
     exportAll: (n: string) => `Export ${n} rows to Excel`, exporting: (done: string, all: string) => `Exporting… ${done} of ${all}`, exportFailed: "The Excel file could not be created. Try again.", unknown: "—",
     received: "Received", notReceived: "Not received", noReceipt: "No quality receipt", statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" },
   },
   ur: {
     title: "تکمیل رپورٹ", intro: "ہر ولا × اس کے ماڈل کی سرگرمی کے لیے ایک قطار: موجودہ حالت، شروع اور تکمیل کا دن، کیو سی وصولی، اور آخری بار کس نے بدلا — سائٹ کے ریکارڈ سے۔",
     filters: "فلٹر", block: "بلاک", phase: "مرحلہ", activity: "سرگرمی", status: "حالت", villa: "ولا نمبر", all: "سب", model: "ماڈل", weight: "وزن %",
-    started: "شروع", completed: "مکمل", qc: "کیو سی وصولی", lastBy: "آخری بار بدلا", rows: "قطاریں", previous: "پچھلا", next: "اگلا", none: "اس فلٹر کے ساتھ کوئی قطار نہیں۔", loadingRows: "قطاریں پڑھی جا رہی ہیں…",
+    started: "شروع", completed: "مکمل", dateUnknown: "عمل درآمد کی تاریخ دستیاب نہیں", dateNote: "تاریخ کا نوٹ", qc: "کیو سی وصولی", lastBy: "آخری بار بدلا", rows: "قطاریں", previous: "پچھلا", next: "اگلا", none: "اس فلٹر کے ساتھ کوئی قطار نہیں۔", loadingRows: "قطاریں پڑھی جا رہی ہیں…",
     exportAll: (n: string) => `${n} قطاریں Excel میں برآمد کریں`, exporting: (done: string, all: string) => `برآمد ہو رہا ہے… ${all} میں سے ${done}`, exportFailed: "Excel فائل نہیں بن سکی۔ دوبارہ کوشش کریں۔", unknown: "—",
     received: "وصول", notReceived: "وصول نہیں", noReceipt: "کوالٹی وصولی نہیں", statuses: { NOT_STARTED: "شروع نہیں", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیر جائزہ", COMPLETE: "مکمل" },
   },
@@ -176,7 +176,7 @@ export default function CompletionReport() {
     { key: "weight", header: t.weight, numeric: true, render: row => <span className="whitespace-nowrap">{formatNumber(row.weightPercent, 2)}</span> },
     { key: "status", header: t.status, render: row => <span className="whitespace-nowrap">{<Badge tone={row.status === "COMPLETE" ? "success" : row.status === "UNDER_REVIEW" ? "warning" : row.status === "IN_PROGRESS" ? "info" : "neutral"}>{statusLabel(row.status)}</Badge>}</span> },
     { key: "started", header: t.started, render: row => <span className="whitespace-nowrap">{<bdi dir="ltr">{row.startedOn ?? t.unknown}</bdi>}</span> },
-    { key: "completed", header: t.completed, render: row => <span className="whitespace-nowrap">{<bdi dir="ltr">{row.completedOn ?? t.unknown}</bdi>}</span> },
+    { key: "completed", header: t.completed, render: row => <span className="whitespace-nowrap">{row.completedOn ? <bdi dir="ltr">{row.completedOn}</bdi> : row.completedDateUnknown ? <span className="text-muted-foreground" data-date-unknown>{t.dateUnknown}</span> : <bdi dir="ltr">{t.unknown}</bdi>}</span> },
     { key: "qc", header: t.qc, render: row => <span className="whitespace-nowrap">{qcLabel(row)}</span> },
     { key: "lastBy", header: t.lastBy, render: row => <span className="whitespace-nowrap">{<span title={row.lastAt ? formatDateTime(row.lastAt, language) : undefined}>{row.lastBy ?? t.unknown}</span>}</span> },
   ];

@@ -19,7 +19,7 @@ export const isExternalModule = (code: string): code is ExternalModule => (EXTER
 export type ExternalFormat = "xlsx" | "csv";
 
 /** `historical` (210-5): a PMC status file of work finished before the platform — refused for any other module. */
-export type ExternalContext = { masterPlanVersionId?: string; historical?: boolean };
+export type ExternalContext = { masterPlanVersionId?: string; historical?: boolean; correctDates?: boolean };
 export type ExternalScope = { userId: number; tenantId: string; projectId: string };
 export type ExternalAnalysis = {
   totalRows: number; validRows: number;
@@ -41,7 +41,7 @@ export async function authorizeExternalImport(input: ExternalScope & { moduleCod
   const { permission, featureCode } = gate(input.moduleCode);
   await assertTenantFeatureAccess({ userId: input.userId, tenantId: input.tenantId, product: "PROJECT", permission, featureCode, scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
-  if (input.context?.historical && input.moduleCode !== "pmc.status") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_IMPORT_HISTORICAL_STATUS_ONLY" });
+  if ((input.context?.historical || input.context?.correctDates) && input.moduleCode !== "pmc.status") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_IMPORT_HISTORICAL_STATUS_ONLY" });
   if (isLedgerModule(input.moduleCode)) await authorizeLedgerModule(input, input.moduleCode); // the HR modules also need the company-level HR permission, as the HR screens do
   else if (!pmcKindOf(input.moduleCode) && input.moduleCode !== "equipment") {
     const versionId = input.context?.masterPlanVersionId;
@@ -85,7 +85,7 @@ export async function analyzeExternalImport(input: ExternalScope & { moduleCode:
   }
   const kind = pmcKindOf(input.moduleCode);
   if (kind) {
-    const report = await analyzePmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind, format: input.format, bytes: input.bytes, mappingOverride: input.mappingOverride, edits: input.edits, ...(input.context?.historical ? { historical: true } : {}) });
+    const report = await analyzePmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind, format: input.format, bytes: input.bytes, mappingOverride: input.mappingOverride, edits: input.edits, ...(input.context?.historical ? { historical: true } : {}), ...(input.context?.correctDates ? { correctDates: true } : {}) });
     const invalidRows = new Set(report.errors.map(error => error.rowNumber).filter(row => row > 0)).size;
     return { totalRows: report.totalRows, validRows: Math.max(0, report.totalRows - invalidRows), errors: report.errors, report: { pmc: report }, canConfirm: report.canConfirm };
   }
@@ -119,7 +119,7 @@ export async function applyExternalImport(input: ExternalScope & { moduleCode: E
   }
   const kind = pmcKindOf(input.moduleCode);
   if (kind) {
-    const done = await confirmPmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind, format: input.format, bytes: input.bytes, approvedHash: input.fileHash, importId: input.importId, mappingOverride: input.mappingOverride, edits: input.edits, ...(input.context?.historical ? { historical: true } : {}) });
+    const done = await confirmPmcImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, kind, format: input.format, bytes: input.bytes, approvedHash: input.fileHash, importId: input.importId, mappingOverride: input.mappingOverride, edits: input.edits, ...(input.context?.historical ? { historical: true } : {}), ...(input.context?.correctDates ? { correctDates: true } : {}) });
     return { createdRows: done.counts.create, updatedRows: done.counts.update, skippedRows: done.counts.unchanged };
   }
   const masterPlanVersionId = input.context?.masterPlanVersionId;

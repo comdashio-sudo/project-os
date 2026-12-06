@@ -2501,6 +2501,8 @@ export const pmcUnitActivityProgress = pgTable(
     lastChangedAt: timestamp("last_changed_at", { withTimezone: true }).defaultNow().notNull(),
     // 210-5 (0068): written by a «historical» status import (work finished before the platform, outside the quality block); a later site save clears it
     historical: boolean("historical").default(false).notNull(),
+    // 0071: imported without an execution date: last_changed_at is the import's time, and screens say «execution date not available»
+    dateUnknown: boolean("date_unknown").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -2520,6 +2522,8 @@ export const pmcUnitActivityHistory = pgTable(
     toStatus: pmcUnitActivityHistoryToStatusEnum("to_status").notNull(),
     changedByUserId: integer("changed_by_user_id").notNull().references(() => users.id),
     changedAt: timestamp("changed_at", { withTimezone: true }).defaultNow().notNull(),
+    // 0071: the file gave no execution date for this step; changed_at holds the import's time
+    dateUnknown: boolean("date_unknown").default(false).notNull(),
     note: varchar("note", { length: 1000 }),
   },
   // I4 (4 د): the completion report reads each cell's history by its cell (its first start, last completion and latest change) and a page's batches by
