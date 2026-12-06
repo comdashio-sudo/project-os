@@ -32,4 +32,19 @@ describe("FieldShell ways between the field screens (Q-36 5)", () => {
     expect(labels).not.toContain("Field entry");
     expect(labels).toContain("QC receipt");
   });
+  it("owner's order 06-12 15:38: the bar holds exactly the four daily screens — no consultant submittals, no quality, no unit box", () => {
+    render(<FieldShell title="QC receipt" backHref="/m/t/p" backLabel="Field entry" tenantId="t" projectId="p" current="qc"><p>body</p></FieldShell>);
+    expect(tabs().map(([label, href]) => [label, href])).toEqual([["Field entry", "/m/t/p"], ["Progress update", "/m/t/p/progress"], ["QC receipt", "/m/t/p/qc"], ["Daily report", "/m/t/p/report"]]);
+    expect(document.querySelector("nav form, nav input, nav select")).toBeNull();
+  });
+  it("the four daily screens share ONE frame width (they were a narrow column, a wide page and a full-width page); other pages keep their own", () => {
+    const frame = (current: string | undefined, wide = false) => { cleanup(); render(<FieldShell title="T" backHref="/" backLabel="B" tenantId="t" projectId="p" current={current} wide={wide}><p>body</p></FieldShell>); return document.querySelector("[data-field-frame]")!; };
+    const classes = ["entry", "progress", "qc", "report"].map(current => frame(current).className);
+    expect(new Set(classes).size).toBe(1);
+    expect(new Set(["entry", "progress", "qc", "report"].map(current => frame(current, true).className)).size).toBe(1); // «wide» no longer makes one of them differ
+    expect(frame("report", true).className).toBe(classes[0]);
+    expect(frame("qc").getAttribute("data-field-frame")).toBe("daily");
+    expect(frame(undefined).getAttribute("data-field-frame")).toBe("narrow");
+    expect(frame(undefined, true).getAttribute("data-field-frame")).toBe("wide");
+  });
 });
