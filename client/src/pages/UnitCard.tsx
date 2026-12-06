@@ -72,14 +72,17 @@ export default function UnitCard() {
   // Q-14: a stalled villa says so on its card (working days since its last movement); a failed reading only hides the line
   const stall = trpc.pmc.stalledUnits.useQuery(scope, { enabled, staleTime: 60_000 });
   const stallRow = stall.isError ? undefined : stall.data?.rows.find(row => row.villa === String(Number(unitNumber)) && row.state !== "active");
-  const card = trpc.cells.card.useQuery({ ...scope, unitId: unit?.id ?? "", activityDefinitionId: activity?.id }, { enabled: enabled && Boolean(unit) });
+  // owner's order 06-12 20:27 (speed): asked by the villa's number and the item's code at once, beside the villa list, not after it
+  const villaNumber = Number(unitNumber);
+  const card = trpc.cells.card.useQuery({ ...scope, unitNumber: villaNumber, ...(requested ? { activityCode: requested } : {}) }, { enabled: enabled && Number.isInteger(villaNumber) && villaNumber > 0 && !(options.data && !unit), retry: false });
   const [kind, setKind] = useState<(typeof KINDS)[number] | "all">("all");
   const [shownCount, setShownCount] = useState(PAGE);
   const back = `/m/${tenantId}/${projectId}`;
   const shell = (children: React.ReactNode) => <FieldShell wide tenantId={tenantId} projectId={projectId} title={`${t.title} ${unitNumber}`} backHref={back} backLabel={t.back}>{children}</FieldShell>;
 
   if (options.isLoading || (unit && card.isLoading)) return shell(<p role="status" className="text-sm text-muted-foreground">{t.loading}</p>);
-  const failure = options.error ?? card.error;
+  // a number the project does not have is said as such below, not as the card's refusal
+  const failure = options.error ?? (unit ? card.error : null);
   if (failure) return shell(<><p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(failure, isArabic)}</p><Button className={tap} variant="outline" onClick={() => { void options.refetch(); void card.refetch(); }}>{t.retry}</Button></>);
   if (!unit) return shell(<p role="alert" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.unitUnknown}</p>);
   const data = card.data;

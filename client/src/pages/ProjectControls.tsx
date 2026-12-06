@@ -291,8 +291,8 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
         {/* Q-56 (2): a level of the menu (planning, supply) is a page of its own — its title and its groups, open; the board's head stays on the board */}
         {focus ? <PageHeader><p dir="ltr" className="text-start text-xs font-semibold text-muted-foreground">{data.project.code}</p><h1 data-focus-title className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">{focusTitles[focus]}</h1></PageHeader> : null}
         {!focus && <>
-        {/* Q-19 (3): the date, the day of the programme and the dark hero card of weighted progress against the plan head the board */}
-        <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={data.activities.map(activity => activity.plannedStartAt)} />
+        {/* Q-19 (3), owner's order 06-12 20:27: the board opens on its command centre — the progress map large, the weighted progress beside it, the S-curve under */}
+        <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={data.activities.map(activity => activity.plannedStartAt)} map={<MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} />} />
         <ProjectBoardKpis tenantId={tenantId} projectId={projectId} />
         {/* Q-59 (2): what needs attention today, right under the indicators */}
         <ProjectBoardAttention tenantId={tenantId} projectId={projectId} />
@@ -372,7 +372,7 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
 
         {/* D-84: a grid item's minimum width is its content's, so a wide table inside a section (even inside its own scroller) pushed the whole column past a phone's width; min-w-0 lets the scroller scroll */}
         {/* Q-59 (2): the board is a summary — what needs attention today and a card for each level, each its own page; the levels' groups live there */}
-        {!focus ? <><div id="villa-progress-map" className="scroll-mt-24"><MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} /></div><BoardLevelCards tenantId={tenantId} projectId={projectId} titles={focusTitles} /></> :
+        {!focus ? <><BoardLevelCards tenantId={tenantId} projectId={projectId} titles={focusTitles} /></> :
         <div className="grid gap-6 [&>*]:min-w-0">
           <SectionErrorBoundary title={pickLanguage(language, { ar: "تحديث التخطيط والتكلفة", en: "Schedule & cost updates", ur: "شیڈول اور لاگت کی تازہ کاری" })} isArabic={isArabic}>
           <LevelSection id="planning" title={level.planning}>

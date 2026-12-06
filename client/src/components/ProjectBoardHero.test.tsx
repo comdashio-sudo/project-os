@@ -67,6 +67,13 @@ describe("Q-19 (3): the project board's hero", () => {
     expect((state.options as { enabled: boolean }).enabled).toBe(true);
   });
 
+  it("NEGATIVE: a board that failed to answer says so — it is not read as a project without villas", () => {
+    state.canProgress = true; state.board = { isLoading: false, error: new Error("down"), data: undefined };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(screen.getByText("Progress could not be loaded right now.")).toBeTruthy();
+    expect((state.options as { enabled: boolean }).enabled).toBe(false);
+  });
+
   it("without the monthly report's permission draws no card and asks nothing; the date still shows", () => {
     state.canRead = false;
     render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
