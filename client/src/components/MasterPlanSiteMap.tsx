@@ -208,12 +208,15 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const scope = { tenantId, projectId, masterPlanVersionId: versionId ?? "00000000-0000-4000-8000-000000000000" };
   const units = trpc.masterPlans.drawingUnits.useQuery(scope, { enabled: versionId !== null });
   const layout = trpc.masterPlans.drawingLayout.useQuery(scope, { enabled: versionId !== null });
-  const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId, activityCode: filters.activity || undefined }, { enabled: versionId !== null && units.data?.source === "pmc" });
+  // owner's order 06-12 20:27 (speed): the villas' progress and plan are asked with the drawing, not after it answers — one round trip less before the map
+  // draws (on a phone ~0.5–1 s). They count only on a villas (PMC) plan: elsewhere their answer, or their refusal, is set aside
+  const isPmc = units.data?.source === "pmc";
+  const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId, activityCode: filters.activity || undefined }, { enabled: versionId !== null, retry: false });
   // Q-76 batch 3: each villa against its own plan today (the progress board's rule), for «late»
-  const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: versionId !== null && units.data?.source === "pmc" });
-  const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: progress.data?.units ?? [], plan: board.data?.units }), [layout.data, units.data, progress.data, board.data]);
+  const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: versionId !== null, retry: false });
+  const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: isPmc ? progress.data?.units ?? [] : [], plan: isPmc ? board.data?.units : undefined }), [layout.data, units.data, progress.data, board.data]);
   // a source that failed is said with a retry, never read as «no villa linked» (the map would silently vanish)
-  const failed = plans.error ?? units.error ?? layout.error ?? progress.error ?? board.error;
+  const failed = plans.error ?? units.error ?? layout.error ?? (isPmc ? progress.error ?? board.error : null);
   if (failed) return <SectionMessage title={pickLanguage(language, text).title} isArabic={language !== "en"} language={language} kind="error" error={failed} onRetry={() => { void plans.refetch(); void units.refetch(); void layout.refetch(); void progress.refetch(); void board.refetch(); }} />;
   if (!villas.length) return null;
   const rows = new Map((progress.data?.units ?? []).map(row => [row.unitNumber, row]));
@@ -262,7 +265,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       <div key={name} className="bg-card px-4 py-3 sm:px-6"><dt className="text-xs text-muted-foreground">{name}</dt>
         <dd className="mt-1 text-xl font-semibold tabular-nums"><bdi>{value}</bdi></dd></div>)}</dl>
     <section className="grid gap-4 border-b border-border bg-muted/25 p-4 md:grid-cols-[1fr_2fr] sm:p-6">
-      <div className="rounded-xl bg-foreground p-4 text-background">
+      <div className="rounded-xl border border-border bg-card p-4 text-foreground">
         <h4 className="text-sm">{label("تغطية بيانات الإنجاز","Progress data coverage","پیش رفت کے ڈیٹا کی دستیابی")}</h4>
         <p className="my-2 text-3xl font-semibold tabular-nums" dir="ltr"><bdi>{visible.length ? Math.round(100 * (visible.length-summary.counts.noData) / visible.length) + "%" : "—"}</bdi></p>
         <span className="text-xs">{label("فلل لها نسبة مسجلة","Villas with reported progress","درج شدہ پیش رفت والے ولاز")} · <bdi>{visible.length-summary.counts.noData} / {visible.length}</bdi></span>

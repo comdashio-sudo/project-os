@@ -32,7 +32,9 @@ function copyOcrAssets(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), copyOcrAssets()];
+// owner's order 06-12 20:27 (speed): the source-location attribute (data-loc="client/src/…:line") is a development aid; in the production build it put
+// ~12,000 of them into the bundles and one on every element drawn (the map draws thousands), and named our source files to every visitor
+const plugins = [react(), tailwindcss(), { ...jsxLocPlugin(), apply: "serve" as const }, copyOcrAssets()];
 
 export default defineConfig({
   plugins,

@@ -791,7 +791,11 @@ export const appRouter = router({
     set: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), qcCompletionMode: z.enum(["off", "warn", "block"]), qcAcceptedCodes: z.array(z.string().trim().min(1).max(4)).min(1).max(8), materialApprovalMode: z.enum(["off", "warn", "block"]), ncrAcceptanceMode: z.enum(["off", "warn", "block"]).optional(), dailyReportApproval: z.boolean().optional() })).mutation(({ ctx, input }) => setTenantPolicyForManager({ userId: ctx.user.id, ...input })),
   }),
   cells: router({
-    card: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitId: z.string().uuid(), activityDefinitionId: z.string().uuid().optional() })).query(({ ctx, input }) => getCellCardForTenant({ userId: ctx.user.id, ...input })),
+    card: protectedProcedure.input(z.union([
+      z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitId: z.string().uuid(), activityDefinitionId: z.string().uuid().optional() }),
+      // owner's order 06-12 20:27 (speed): the villa by its number and the item by its code, so the card is asked at once, not after the villa list
+      z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitNumber: z.number().int().positive(), activityCode: z.string().min(1).max(80).optional() }),
+    ])).query(({ ctx, input }) => getCellCardForTenant({ userId: ctx.user.id, ...input })),
   }),
   // Work order 12, items 8 and 9: the company manager's side of the integration layer (keys, webhooks, the exchange log, the mappings).
   integrations: router({

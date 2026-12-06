@@ -34,7 +34,9 @@ import { cellsWithoutAcceptedInspection, loadTenantPolicy, openNcrNumbers } from
 type Scope = { userId: number; tenantId: string; projectId: string };
 export type TimelineEvent = { kind: "daily_report" | "submittal" | "inspection" | "ncr" | "material_issue" | "status_change" | "qc_receipt"; at: string; ref: string; title: string; detail: Record<string, string | number | null> };
 
-export async function getCellCardForTenant(input: Scope & { unitId: string; activityDefinitionId?: string }) {
+/** A villa is named by its id, or by its number (the card's address) so the screen need not wait for the villa list first (owner's order 06-12, speed);
+ * an item likewise by its id or by its code within the villa's model. */
+export async function getCellCardForTenant(input: Scope & ({ unitId: string; unitNumber?: undefined } | { unitId?: undefined; unitNumber: number }) & { activityDefinitionId?: string; activityCode?: string }) {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
@@ -44,36 +46,39 @@ export async function getCellCardForTenant(input: Scope & { unitId: string; acti
   const mine = <T extends { tenantId: unknown; projectId: unknown }>(table: T) => and(eq(table.tenantId as never, input.tenantId), eq(table.projectId as never, input.projectId));
 
   const [unit] = await db.select({ id: pmcUnits.id, number: pmcUnits.unitNumber, modelCode: pmcUnits.modelCode, block: pmcBlocks.code, zone: pmcZones.code, phase: pmcUnits.phase, package: pmcUnits.package, isMockup: pmcUnits.isMockup }).from(pmcUnits)
-    .innerJoin(pmcBlocks, eq(pmcBlocks.id, pmcUnits.blockId)).innerJoin(pmcZones, eq(pmcZones.id, pmcBlocks.zoneId)).where(and(mine(pmcUnits), eq(pmcUnits.id, input.unitId))).limit(1);
+    .innerJoin(pmcBlocks, eq(pmcBlocks.id, pmcUnits.blockId)).innerJoin(pmcZones, eq(pmcZones.id, pmcBlocks.zoneId)).where(and(mine(pmcUnits), input.unitId ? eq(pmcUnits.id, input.unitId) : eq(pmcUnits.unitNumber, input.unitNumber!))).limit(1);
   if (!unit) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PMC_UNIT_NOT_FOUND" });
+  const unitId = unit.id;
   let activity: { id: string; code: string; name: string } | null = null;
-  if (input.activityDefinitionId) {
-    const [row] = await db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, modelCode: pmcActivityDefinitions.modelCode }).from(pmcActivityDefinitions).where(and(mine(pmcActivityDefinitions), eq(pmcActivityDefinitions.id, input.activityDefinitionId))).limit(1);
-    if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PMC_ACTIVITY_NOT_FOUND" });
-    if (row.modelCode !== unit.modelCode) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL" });
-    activity = { id: row.id, code: row.code, name: row.name };
+  if (input.activityDefinitionId || input.activityCode) {
+    const [row] = await db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, modelCode: pmcActivityDefinitions.modelCode }).from(pmcActivityDefinitions).where(and(mine(pmcActivityDefinitions), input.activityDefinitionId ? eq(pmcActivityDefinitions.id, input.activityDefinitionId) : and(eq(pmcActivityDefinitions.code, input.activityCode!), eq(pmcActivityDefinitions.modelCode, unit.modelCode)))).limit(1);
+    // an item named by its code that the villa's model does not have is the whole villa's card, as the screen did before it asked by code
+    if (!row && input.activityCode) activity = null;
+    else if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PMC_ACTIVITY_NOT_FOUND" });
+    else if (row.modelCode !== unit.modelCode) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL" });
+    else activity = { id: row.id, code: row.code, name: row.name };
   }
   const activityOnly = <C>(column: C) => (activity ? eq(column as never, activity.id) : undefined);
 
   const [reportLines, submittals, requests, ncrRows, issues, history, cells, qcEvents, definitions, factorRows] = await Promise.all([
     db.select({ reportId: siteDailyReports.id, reportDate: siteDailyReports.reportDate, reportStatus: siteDailyReports.status, lineType: siteDailyReportLines.lineType, label: siteDailyReportLines.label, quantity: siteDailyReportLines.quantity, hours: siteDailyReportLines.hours, description: siteDailyReportLines.description, reportedStatus: siteDailyReportLines.reportedStatus })
       .from(siteDailyReportLines).innerJoin(siteDailyReports, eq(siteDailyReports.id, siteDailyReportLines.reportId))
-      .where(and(mine(siteDailyReportLines), eq(siteDailyReportLines.pmcUnitId, input.unitId), activityOnly(siteDailyReportLines.pmcActivityDefinitionId), inArray(siteDailyReports.status, ["submitted", "approved"]))),
-    db.select().from(consultantSubmittals).where(and(mine(consultantSubmittals), activity ? eq(consultantSubmittals.pmcActivityDefinitionId, activity.id) : undefined, or(eq(consultantSubmittals.pmcUnitId, input.unitId), activity ? sql`${consultantSubmittals.pmcUnitId} IS NULL` : sql`false`))),
+      .where(and(mine(siteDailyReportLines), eq(siteDailyReportLines.pmcUnitId, unitId), activityOnly(siteDailyReportLines.pmcActivityDefinitionId), inArray(siteDailyReports.status, ["submitted", "approved"]))),
+    db.select().from(consultantSubmittals).where(and(mine(consultantSubmittals), activity ? eq(consultantSubmittals.pmcActivityDefinitionId, activity.id) : undefined, or(eq(consultantSubmittals.pmcUnitId, unitId), activity ? sql`${consultantSubmittals.pmcUnitId} IS NULL` : sql`false`))),
     db.select({ id: pmcInspectionRequests.id, code: pmcInspectionRequests.requestCode, activityDefinitionId: pmcInspectionRequests.activityDefinitionId, requestedAt: pmcInspectionRequests.requestedAt, responseCode: pmcInspectionRequests.responseCode, consultant: pmcInspectionRequests.consultantLabel })
       .from(pmcInspectionRequests).innerJoin(pmcInspectionRequestUnits, eq(pmcInspectionRequestUnits.inspectionRequestId, pmcInspectionRequests.id))
-      .where(and(mine(pmcInspectionRequests), eq(pmcInspectionRequestUnits.unitId, input.unitId), activityOnly(pmcInspectionRequests.activityDefinitionId))),
-    db.select({ id: ncrs.id, number: ncrs.ncrNumber, title: ncrs.title, status: ncrs.status, createdAt: ncrs.createdAt, activityDefinitionId: ncrs.pmcActivityDefinitionId }).from(ncrs).where(and(mine(ncrs), eq(ncrs.pmcUnitId, input.unitId), activityOnly(ncrs.pmcActivityDefinitionId))),
+      .where(and(mine(pmcInspectionRequests), eq(pmcInspectionRequestUnits.unitId, unitId), activityOnly(pmcInspectionRequests.activityDefinitionId))),
+    db.select({ id: ncrs.id, number: ncrs.ncrNumber, title: ncrs.title, status: ncrs.status, createdAt: ncrs.createdAt, activityDefinitionId: ncrs.pmcActivityDefinitionId }).from(ncrs).where(and(mine(ncrs), eq(ncrs.pmcUnitId, unitId), activityOnly(ncrs.pmcActivityDefinitionId))),
     db.select({ id: materialIssues.id, issuedAt: materialIssues.issuedAt, quantity: materialIssues.issuedQuantity, code: materialMasters.code, description: materialMasters.description, unit: materialMasters.unitOfMeasure, activityDefinitionId: materialIssues.pmcActivityDefinitionId })
-      .from(materialIssues).innerJoin(materialMasters, eq(materialMasters.id, materialIssues.materialId)).where(and(mine(materialIssues), eq(materialIssues.pmcUnitId, input.unitId), activityOnly(materialIssues.pmcActivityDefinitionId))),
+      .from(materialIssues).innerJoin(materialMasters, eq(materialMasters.id, materialIssues.materialId)).where(and(mine(materialIssues), eq(materialIssues.pmcUnitId, unitId), activityOnly(materialIssues.pmcActivityDefinitionId))),
     db.select({ id: pmcUnitActivityHistory.id, from: pmcUnitActivityHistory.fromStatus, to: pmcUnitActivityHistory.toStatus, changedAt: pmcUnitActivityHistory.changedAt, note: pmcUnitActivityHistory.note, activityDefinitionId: pmcUnitActivityProgress.activityDefinitionId, by: users.name })
       .from(pmcUnitActivityHistory).innerJoin(pmcUnitActivityProgress, eq(pmcUnitActivityProgress.id, pmcUnitActivityHistory.unitActivityProgressId)).leftJoin(users, eq(users.id, pmcUnitActivityHistory.changedByUserId))
-      .where(and(mine(pmcUnitActivityHistory), eq(pmcUnitActivityProgress.unitId, input.unitId), activityOnly(pmcUnitActivityProgress.activityDefinitionId))),
-    db.select({ activityDefinitionId: pmcUnitActivityProgress.activityDefinitionId, status: pmcUnitActivityProgress.status }).from(pmcUnitActivityProgress).where(and(mine(pmcUnitActivityProgress), eq(pmcUnitActivityProgress.unitId, input.unitId), activityOnly(pmcUnitActivityProgress.activityDefinitionId))),
+      .where(and(mine(pmcUnitActivityHistory), eq(pmcUnitActivityProgress.unitId, unitId), activityOnly(pmcUnitActivityProgress.activityDefinitionId))),
+    db.select({ activityDefinitionId: pmcUnitActivityProgress.activityDefinitionId, status: pmcUnitActivityProgress.status }).from(pmcUnitActivityProgress).where(and(mine(pmcUnitActivityProgress), eq(pmcUnitActivityProgress.unitId, unitId), activityOnly(pmcUnitActivityProgress.activityDefinitionId))),
     // Q-70 (4): the QC engineer's receipts of this villa's activities (received / not received, the day chosen, who) — every change, not only the last
     db.select({ id: pmcQcReceiptEvents.id, from: pmcQcReceiptEvents.fromReceived, to: pmcQcReceiptEvents.toReceived, receivedOn: pmcQcReceiptEvents.receivedOn, changedAt: pmcQcReceiptEvents.changedAt, activityDefinitionId: pmcQcReceipts.activityDefinitionId, by: users.name })
       .from(pmcQcReceiptEvents).innerJoin(pmcQcReceipts, eq(pmcQcReceipts.id, pmcQcReceiptEvents.receiptId)).leftJoin(users, eq(users.id, pmcQcReceiptEvents.changedByUserId))
-      .where(and(mine(pmcQcReceiptEvents), eq(pmcQcReceipts.tenantId, input.tenantId), eq(pmcQcReceipts.unitId, input.unitId), activityOnly(pmcQcReceipts.activityDefinitionId))),
+      .where(and(mine(pmcQcReceiptEvents), eq(pmcQcReceipts.tenantId, input.tenantId), eq(pmcQcReceipts.unitId, unitId), activityOnly(pmcQcReceipts.activityDefinitionId))),
     // Q-70 (4): the activities of the villa's model with their weights, and the project's status factors, for the table of the villa's items and its progress
     db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, weightPercent: pmcActivityDefinitions.weightPercent }).from(pmcActivityDefinitions).where(and(mine(pmcActivityDefinitions), eq(pmcActivityDefinitions.modelCode, unit.modelCode))),
     db.select({ status: pmcStatusFactors.status, factor: pmcStatusFactors.factor }).from(pmcStatusFactors).where(mine(pmcStatusFactors)),
@@ -114,7 +119,7 @@ export async function getCellCardForTenant(input: Scope & { unitId: string; acti
     for (const row of history) if (row.to === "COMPLETE") { const day = row.changedAt.toISOString(); if (!completedOn.has(row.activityDefinitionId) || day > completedOn.get(row.activityDefinitionId)!) completedOn.set(row.activityDefinitionId, day); }
     // 04-12 15:45 (5) د: the receipt as it stands now is the receipt row itself — the very row the completion report (and its Excel file) reads — so the card and
     // the report cannot disagree; no row = no QC receipt (a historical import writes none), which the screen says next to «complete»
-    const receiptRows = await db.select({ activityDefinitionId: pmcQcReceipts.activityDefinitionId, received: pmcQcReceipts.received }).from(pmcQcReceipts).where(and(mine(pmcQcReceipts), eq(pmcQcReceipts.unitId, input.unitId)));
+    const receiptRows = await db.select({ activityDefinitionId: pmcQcReceipts.activityDefinitionId, received: pmcQcReceipts.received }).from(pmcQcReceipts).where(and(mine(pmcQcReceipts), eq(pmcQcReceipts.unitId, unitId)));
     const qcNow = new Map(receiptRows.map(row => [row.activityDefinitionId, { received: row.received }]));
     items = [...definitions].sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true })).map(definition => {
       const status = statusOf.get(definition.id) ?? "NOT_STARTED";

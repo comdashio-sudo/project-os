@@ -8,7 +8,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { useCanPage } from "@/lib/permissions";
 import { formatNumber } from "@/components/ds/format";
-import { NOT_AVAILABLE, boardProgress, latestProgress, monthlyReportHref, siteDay } from "@/components/ProjectBoardHero";
+import { NOT_AVAILABLE, boardProgress, cellsProgress, latestProgress, monthlyReportHref, siteDay } from "@/components/ProjectBoardHero";
 
 const text = {
   ar: { spi: "مؤشر أداء الجدول", spiNote: "الإنجاز ÷ المخطط · أقل من 1 = متأخر", noPlan: "لا خطة P6 أو لا إنجاز بعد", stalled: "وحدات متوقفة", longStalled: (n: string, days: string) => `منها ${n} أكثر من ${days} يومًا`, labour: "العمالة اليوم", labourNote: (shifts: string) => `من تقرير اليوم · ${shifts}`, day: "نهاري", night: "ليلي", noReport: "لا تقرير يومي اليوم بعد", noStarted: "لا فيلا بدأ العمل فيها بعد", hidden: "لا صلاحية لعرضه", failed: "تعذّر تحميل المصدر" },
@@ -52,7 +52,12 @@ export function ProjectBoardKpis({ tenantId, projectId }: { tenantId: string; pr
   const canMonthly = useCanPage("monthlyReport", projectId);
   const canStalled = useCanPage("stalled", projectId);
   const canDaily = useCanPage("dailyReport", projectId);
-  const monthly = trpc.reportPeriods.monthly.useQuery({ ...scope, month: today.slice(0, 7) }, { enabled: canMonthly });
+  // owner's order 06-12 20:27: on a villas project the index is the villa-item cells against the P6 plan (the hero's source, the same query); the monthly
+  // report (daily reports) only where there are no villas
+  const canProgress = useCanPage("progress", projectId);
+  const board = trpc.pmc.progressBoard.useQuery(scope, { enabled: canProgress });
+  const cells = board.error ? null : cellsProgress(board.data as Parameters<typeof cellsProgress>[0]);
+  const monthly = trpc.reportPeriods.monthly.useQuery({ ...scope, month: today.slice(0, 7) }, { enabled: canMonthly && (!canProgress || !board.isLoading) && !cells && !board.error });
   const stalled = trpc.pmc.stalledUnits.useQuery(scope, { enabled: canStalled });
   const reports = trpc.siteReports.list.useQuery(scope, { enabled: canDaily });
   const todayReport = (reports.data ?? []).find(report => String(report.reportDate).slice(0, 10) === today);
@@ -60,17 +65,18 @@ export function ProjectBoardKpis({ tenantId, projectId }: { tenantId: string; pr
 
   const monthlyData = monthly.data as { dataDate?: string | null; sCurve?: { points: Array<{ month: string; planned: number | null; actual: number | null }> } } | undefined;
   // no counted daily report yet (dataDate null) is no actual — the index is unavailable, not 0
-  const spi = canMonthly && boardProgress(monthlyData) ? scheduleIndex(monthlyData?.sCurve?.points ?? []) : null;
-  const dataMonth = (monthlyData?.dataDate ?? today).slice(0, 7);
+  const cellsSpi = cells?.latest && cells.latest.planned ? Math.round((cells.latest.actual / cells.latest.planned) * 100) / 100 : null;
+  const spi = cells ? cellsSpi : canMonthly && boardProgress(monthlyData) ? scheduleIndex(monthlyData?.sCurve?.points ?? []) : null;
+  const dataMonth = ((cells ? cells.dataDate : monthlyData?.dataDate) ?? today).slice(0, 7);
   const counts = stalled.data?.counts;
   // no villa started at all (no progress cell anywhere) is no data, not «0 stalled»
   const stalledTotal = counts && counts.stalled + counts.long + counts.active > 0 ? counts.stalled + counts.long : null;
   const labour = report.data ? labourTotals((report.data as { labour?: Array<{ shift: string; headcount: number }> }).labour ?? []) : null;
 
   // a source that failed is said so, never shown as empty (client/src/pages/queryFailure.test.tsx)
-  const spiFailed = Boolean(monthly.error); const stalledFailed = Boolean(stalled.error); const labourFailed = Boolean(reports.error || report.error);
+  const spiFailed = Boolean(board.error ?? monthly.error); const stalledFailed = Boolean(stalled.error); const labourFailed = Boolean(reports.error || report.error);
   return <div data-board-kpis className="grid gap-4 sm:grid-cols-3">
-    <Kpi testId="kpi-spi" href={canMonthly ? monthlyReportHref(tenantId, projectId, dataMonth) : undefined} label={t.spi} value={spi === null ? null : formatNumber(spi, 2)} tone={spi !== null && spi < 1 ? "late" : undefined} note={!canMonthly ? t.hidden : spiFailed ? t.failed : spi === null ? t.noPlan : t.spiNote} />
+    <Kpi testId="kpi-spi" href={cells ? `/projects/${tenantId}/${projectId}/completion-report` : canMonthly ? monthlyReportHref(tenantId, projectId, dataMonth) : undefined} label={t.spi} value={spi === null ? null : formatNumber(spi, 2)} tone={spi !== null && spi < 1 ? "late" : undefined} note={!canMonthly && !cells ? t.hidden : spiFailed ? t.failed : spi === null ? t.noPlan : t.spiNote} />
     <Kpi testId="kpi-stalled" label={t.stalled} value={stalledTotal === null ? null : formatNumber(stalledTotal)} tone={stalledTotal ? "stopped" : undefined} note={!canStalled ? t.hidden : stalledFailed ? t.failed : stalledTotal !== null && counts ? t.longStalled(formatNumber(counts.long), formatNumber(stalled.data!.longDays)) : t.noStarted} href={canStalled ? `/projects/${tenantId}/${projectId}/stalled?state=stalled` : undefined} />
     <Kpi testId="kpi-labour" href={canDaily ? `/m/${tenantId}/${projectId}/report?date=${today}` : undefined} label={t.labour} value={labour === null ? null : formatNumber(labour.total)} note={!canDaily ? t.hidden : labourFailed ? t.failed : labour === null ? t.noReport : t.labourNote(`${t.day} ${formatNumber(labour.day)} · ${t.night} ${formatNumber(labour.night)}`)} />
   </div>;

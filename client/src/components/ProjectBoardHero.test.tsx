@@ -3,11 +3,11 @@ import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ canRead: true, query: {} as unknown, input: undefined as unknown, options: undefined as unknown }));
+const state = vi.hoisted(() => ({ canRead: true, canProgress: false, board: {} as unknown, boardEnabled: false, query: {} as unknown, input: undefined as unknown, options: undefined as unknown }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", isArabic: false, isRtl: false }) }));
-vi.mock("@/lib/permissions", () => ({ useCanPage: () => state.canRead }));
-vi.mock("@/lib/trpc", () => ({ trpc: { reportPeriods: { monthly: { useQuery: (input: unknown, options: unknown) => { state.input = input; state.options = options; return state.query; } } } } }));
+vi.mock("@/lib/permissions", () => ({ useCanPage: (page: string) => (page === "progress" ? state.canProgress : state.canRead) }));
+vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressBoard: { useQuery: (_input: unknown, options: { enabled: boolean }) => { state.boardEnabled = options.enabled; return state.board; } } }, reportPeriods: { monthly: { useQuery: (input: unknown, options: unknown) => { state.input = input; state.options = options; return state.query; } } } } }));
 
 import { ProjectBoardHero, latestProgress, programmeDay, siteDay } from "./ProjectBoardHero";
 
@@ -17,7 +17,7 @@ const points = [
   { month: "2026-11", planned: 48, actual: null },
 ];
 
-beforeEach(() => { state.canRead = true; state.query = { isLoading: false, error: null, data: { sCurve: { plannedSource: "p6", points } } }; });
+beforeEach(() => { state.canProgress = false; state.board = { isLoading: false, data: undefined }; state.canRead = true; state.query = { isLoading: false, error: null, data: { sCurve: { plannedSource: "p6", points } } }; });
 afterEach(cleanup);
 
 describe("Q-19 (3): the project board's hero", () => {
@@ -41,6 +41,37 @@ describe("Q-19 (3): the project board's hero", () => {
     expect(screen.getByText(/Behind/)).toBeTruthy();
     expect(screen.getByRole("img", { name: "Progress curve: actual against planned" })).toBeTruthy();
     expect((state.input as { month: string }).month).toBe(siteDay().slice(0, 7));
+  });
+
+  it("owner's order 06-12: on a villas project the card is the villa-item cells (the completion report's calc) against the P6 plan, with the cells' data date — the daily-report monthly report is not asked", () => {
+    state.canProgress = true; state.canRead = true;
+    state.board = { isLoading: false, data: { hasBaseline: true, dataDate: "2026-11-30T09:00:00.000Z", kpi: { actual: 42.6, plannedToday: 51.2 }, curve: points, units: [{}] } };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(document.querySelector("[data-hero-actual]")?.textContent).toMatch(/42\.6/);
+    expect(document.querySelector("[data-hero-planned]")?.textContent).toMatch(/51\.2/);
+    expect(document.querySelector("[data-data-date]")?.textContent).toMatch(/2026|Nov/);
+    expect(screen.getByText(/Behind/)).toBeTruthy();
+    expect((state.options as { enabled: boolean }).enabled).toBe(false);
+  });
+
+  it("a villas project without a P6 plan shows its actual and says there is no plan; one without villas falls back to the monthly report", () => {
+    state.canProgress = true;
+    state.board = { isLoading: false, data: { hasBaseline: false, dataDate: "2026-11-30T09:00:00.000Z", kpi: { actual: 12, plannedToday: null }, curve: [], units: [{}] } };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(document.querySelector("[data-hero-actual]")?.textContent).toMatch(/12/);
+    expect(document.querySelector("[data-hero-planned]")?.textContent).toBe("Data not available");
+    cleanup();
+    state.board = { isLoading: false, data: { hasBaseline: false, dataDate: null, kpi: { actual: 0, plannedToday: null }, curve: [], units: [] } };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(document.querySelector("[data-hero-actual]")?.textContent).toMatch(/31\.4/);
+    expect((state.options as { enabled: boolean }).enabled).toBe(true);
+  });
+
+  it("NEGATIVE: a board that failed to answer says so — it is not read as a project without villas", () => {
+    state.canProgress = true; state.board = { isLoading: false, error: new Error("down"), data: undefined };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(screen.getByText("Progress could not be loaded right now.")).toBeTruthy();
+    expect((state.options as { enabled: boolean }).enabled).toBe(false);
   });
 
   it("without the monthly report's permission draws no card and asks nothing; the date still shows", () => {
