@@ -383,6 +383,11 @@ export const projectErrorMessages = {
     en: "This project was already removed from the list.",
     ur: "یہ منصوبہ پہلے ہی فہرست سے ہٹایا جا چکا ہے۔",
   },
+  PROJECT_OS_PROJECT_REMOVED: {
+    ar: "هذا المشروع أُزيل من القائمة ولا يُفتح حتى يستعيده مالك المنصة من «المشاريع المُزالة».",
+    en: "This project was removed from the list and cannot be opened until the platform owner restores it from «Removed projects».",
+    ur: "یہ منصوبہ فہرست سے ہٹا دیا گیا ہے اور جب تک پلیٹ فارم کا مالک «ہٹائے گئے منصوبے» سے بحال نہ کرے، نہیں کھلے گا۔",
+  },
   PROJECT_OS_PROJECT_NOT_REMOVED: {
     ar: "هذا المشروع ليس مُزالًا، فلا شيء يُستعاد.",
     en: "This project is not removed, so there is nothing to restore.",
