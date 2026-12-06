@@ -20,6 +20,7 @@ const SCREENS = [
   ["progressUpdate", `/m/${tenantId}/${projectId}/progress`],
   ["completionReport", `/projects/${tenantId}/${projectId}/completion-report`],
 ];
+const ONLY_SCREENS = (process.env.SCREENS ?? "").split(",").filter(Boolean);
 const DEVICES = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, throttle: true },
   desktop: { viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false, throttle: false },
@@ -54,7 +55,7 @@ async function settle(tab) {
 const go = (tab, target) => tab.evaluate(to => { history.pushState(null, "", to); dispatchEvent(new PopStateEvent("popstate")); }, target);
 
 for (const device of Object.keys(DEVICES).filter(name => only.includes(name))) {
-  for (const [name, path] of SCREENS) {
+  for (const [name, path] of SCREENS.filter(([n]) => !ONLY_SCREENS.length || ONLY_SCREENS.includes(n))) {
     const first = []; const back = []; let slowest = []; const errors = [];
     for (let run = 0; run < RUNS; run += 1) {
       const session = await open(device);
