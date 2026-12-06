@@ -1,11 +1,13 @@
 // @vitest-environment node
 // Owner's order 06-12 13:23: a master plan that is a PICTURE inside a PDF («print to PDF»), small filled villas turned with the street, a faint line between
-// neighbours, numbers of one to three digits, and a legend whose boxes repeat villa numbers. Everything here is drawn by this file: no real drawing.
+// neighbours, numbers of one to three digits, and a legend whose boxes repeat villa numbers. The picture is synthetic (a fixture made for this test): no real drawing.
 // The same plan read 25 numbers of 390 before (and as a PDF, none: its image strips were taken for 3,407 vector «shapes» and pdf.js banded the picture).
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { deflateSync } from "node:zlib";
 import { Canvas, DOMMatrix } from "@napi-rs/canvas";
+import { PNG } from "pngjs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { matchDrawingToUnits } from "@/lib/dxf/dxfMatch";
 import { cropLabel } from "./labelCrop";
@@ -25,32 +27,20 @@ const toPgm = (image: GrayImage) => Buffer.concat([Buffer.from(`P5\n${image.widt
 
 // The plan: COLS by ROWS villas, each a pale filled quadrilateral turned 14 degrees, a faint grey line between neighbours, a dark number, and a legend box
 // far larger than a villa that carries the number of a villa.
-const COLS = 12, ROWS = 5, VILLAS = COLS * ROWS, W = 3200, H = 1800;
+const COLS = 12, ROWS = 5, VILLAS = COLS * ROWS;
 const CODES = Array.from({ length: VILLAS }, (_unused, index) => String(index + 1));
-function drawPlan(): Canvas {
-  const canvas = new Canvas(W, H); const c = canvas.getContext("2d");
-  c.fillStyle = "#ffffff"; c.fillRect(0, 0, W, H);
-  c.save(); c.translate(520, 260); c.rotate((14 * Math.PI) / 180);
-  const cw = 170, ch = 150;
-  c.fillStyle = "#f5c8a8"; c.fillRect(0, 0, COLS * cw, ROWS * ch);
-  c.strokeStyle = "#c9c9c9"; c.lineWidth = 2;
-  for (let col = 0; col <= COLS; col++) { c.beginPath(); c.moveTo(col * cw, 0); c.lineTo(col * cw, ROWS * ch); c.stroke(); }
-  for (let row = 0; row <= ROWS; row++) { c.beginPath(); c.moveTo(0, row * ch); c.lineTo(COLS * cw, row * ch); c.stroke(); }
-  c.fillStyle = "#333333"; c.font = "44px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-  for (let index = 0; index < VILLAS; index++) {
-    const x = (index % COLS) * cw + cw / 2, y = Math.floor(index / COLS) * ch + ch / 2;
-    c.save(); c.translate(x, y); c.rotate((-14 * Math.PI) / 180); c.fillText(CODES[index], 0, 0); c.restore(); // numbers are written upright, as on the plan
-  }
-  c.restore();
-  // the legend: a count that happens to be a villa's number, in a box three times a villa
-  c.fillStyle = "#f5c8a8"; c.fillRect(60, 1300, 380, 240); c.fillStyle = "#333333"; c.font = "44px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("42", 250, 1420);
-  return canvas;
+// The picture is a fixture file, made once from this drawing code and kept as a PNG (fixtures/synthetic-scanned-plan.png): the numbers are drawn with a
+// system font, and a test must not depend on which fonts the machine that runs it has (on the CI runner the same code drew other glyphs and read 9 of 60).
+type Plan = { width: number; height: number; rgba: Uint8ClampedArray };
+function loadPlan(): Plan {
+  const png = PNG.sync.read(readFileSync(path.join(import.meta.dirname, "fixtures", "synthetic-scanned-plan.png")));
+  return { width: png.width, height: png.height, rgba: Uint8ClampedArray.from(png.data) };
 }
-const grayOf = (canvas: Canvas): GrayImage => { const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height); return rgbaToGray(pixels.data as unknown as Uint8ClampedArray, canvas.width, canvas.height); };
+const grayOf = (picture: Plan): GrayImage => rgbaToGray(picture.rgba, picture.width, picture.height);
 
 /** The picture as «print to PDF» stores it: horizontal strips of `stripHeight` pixels, each its own image under its own clip rectangle. */
-function stripPdf(canvas: Canvas, stripHeight: number, pageWidth: number): Uint8Array {
-  const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+function stripPdf(canvas: Plan, stripHeight: number, pageWidth: number): Uint8Array {
+  const pixels = canvas.rgba;
   const scale = pageWidth / canvas.width; const pageHeight = canvas.height * scale;
   const strips = Math.ceil(canvas.height / stripHeight);
   const chunks: Buffer[] = []; const offsets: number[] = []; let length = 0;
@@ -77,9 +67,9 @@ function stripPdf(canvas: Canvas, stripHeight: number, pageWidth: number): Uint8
   return new Uint8Array(Buffer.concat(chunks));
 }
 
-let plan: Canvas;
+let plan: Plan;
 beforeAll(async () => {
-  plan = drawPlan();
+  plan = loadPlan();
   (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = await import(/* @vite-ignore */ LEGACY_WORKER);
   vi.stubGlobal("DOMMatrix", DOMMatrix);
 }, 60_000);
