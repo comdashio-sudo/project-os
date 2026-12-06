@@ -9,7 +9,7 @@ type Status = (typeof COMPLETION_STATUS_ORDER)[number];
 
 export type CompletionExportRow = {
   villa: string; blockCode: string; phase: string | null; modelCode: string; activityCode: string; activityName: string; weightPercent: number;
-  status: Status; startedOn: string | null; completedOn: string | null; qcReceived: boolean | null; qcOn: string | null; lastBy: string | null;
+  status: Status; startedOn: string | null; completedOn: string | null; completedDateUnknown?: boolean; qcReceived: boolean | null; qcOn: string | null; lastBy: string | null;
 };
 export type CompletionFigure = {
   dataAsOf: string | null; progressPercent: number | null; villas: number | null;
@@ -17,7 +17,7 @@ export type CompletionFigure = {
   byStatus: Record<Status, number>;
 };
 export type CompletionExportText = {
-  villa: string; block: string; phase: string; model: string; activity: string; weight: string; status: string; started: string; completed: string; qc: string; lastBy: string;
+  villa: string; block: string; phase: string; model: string; activity: string; weight: string; status: string; started: string; completed: string; dateNote: string; dateUnknown: string; qc: string; lastBy: string;
   statuses: Record<Status, string>; received: string; notReceived: string; unknown: string;
   /** owner order 04-12 15:45 (5) د: a COMPLETE item with no QC receipt at all (a historical import writes none) says so — not «—» */
   noReceipt: string;
@@ -46,6 +46,8 @@ export function completionExportColumns<Row extends CompletionExportRow>(t: Comp
     { header: t.status, value: row => completionStatusLabel(t, row.status) },
     { header: t.started, kind: "date", value: row => (row.startedOn ? new Date(`${row.startedOn}T12:00:00Z`) : null) },
     { header: t.completed, kind: "date", value: row => (row.completedOn ? new Date(`${row.completedOn}T12:00:00Z`) : null) },
+    // 0071: complete, but the file gave no execution date — said in words, never an invented date
+    { header: t.dateNote, value: row => (row.completedDateUnknown ? t.dateUnknown : "") },
     { header: t.qc, value: row => completionQcLabel(t, row) },
     { header: t.lastBy, value: row => row.lastBy ?? "" },
   ];

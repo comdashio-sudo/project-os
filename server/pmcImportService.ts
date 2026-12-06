@@ -103,7 +103,7 @@ function decode(base64: string) {
 }
 
 const reportOf = (kind: PmcImportKind, fileHash: string, totalRows: number, errors: PmcImportError[], counts: PmcImportCounts, details: Record<string, unknown> = {}): PmcImportReport => {
-  return { kind, fileHash, totalRows, errorCount: errors.length, errors: errors.slice(0, MAX_REPORTED_ERRORS), counts, details, canConfirm: errors.length === 0 && counts.create + counts.update > 0 };
+  return { kind, fileHash, totalRows, errorCount: errors.length, errors: errors.slice(0, MAX_REPORTED_ERRORS), counts, details, canConfirm: errors.length === 0 && counts.create + counts.update + (counts.dateCorrected ?? 0) > 0 };
 };
 
 /**
@@ -153,7 +153,7 @@ async function readPmcFile(db: Db, input: Scope & { kind: PmcImportKind; format:
   return { parsed, remembered };
 }
 
-async function prepare(db: Db, input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; historical?: boolean; importId?: string } & ({ base64: string } | { bytes: Buffer })): Promise<Prepared> {
+async function prepare(db: Db, input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; historical?: boolean; correctDates?: boolean; importId?: string } & ({ base64: string } | { bytes: Buffer })): Promise<Prepared> {
   // `bytes`: the file came through the direct-upload path (a signed URL, up to MAX_DIRECT_UPLOAD_BYTES), so it was size-checked there and is not limited to a request body.
   const { bytes, fileHash } = "bytes" in input ? { bytes: input.bytes, fileHash: createHash("sha256").update(input.bytes).digest("hex") } : decode(input.base64);
   const { parsed, remembered } = await readPmcFile(db, { ...input, bytes });
@@ -174,6 +174,8 @@ async function prepare(db: Db, input: Scope & { kind: PmcImportKind; format: "xl
 export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; totalTolerance?: number;
   /** 210-5: a status file of work finished before the platform — its completions are not held by the quality block, and every cell it writes is marked historical */
   historical?: boolean;
+  /** owner's order 06-12 10:02: re-date in place the steps an earlier import wrote (chosen on the screen; a monthly file never does this) */
+  correctDates?: boolean;
   /** I3 04-12 17:38 (4): the import log's id, written into each status history row («import <id>») so the import can be undone exactly */
   importId?: string;
   /** Q-66 (grid; review of #590, B): the review grid needs every reason, not the first MAX_REPORTED_ERRORS the stored report keeps. The caller that wants them
@@ -314,13 +316,26 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
       db.select({ userId: users.id, email: users.email }).from(memberships).innerJoin(users, eq(users.id, memberships.userId)).where(and(eq(memberships.tenantId, input.tenantId), eq(memberships.status, "active"))),
       db.select({ id: pmcUnitActivityProgress.id, unitId: pmcUnitActivityProgress.unitId, activityDefinitionId: pmcUnitActivityProgress.activityDefinitionId, status: pmcUnitActivityProgress.status, verificationStatusId: pmcUnitActivityProgress.verificationStatusId }).from(pmcUnitActivityProgress).where(mine(pmcUnitActivityProgress, scope)),
     ]);
+    // Owner's order 06-12 10:02: each cell's LATEST step, when an import wrote it and nothing changed the cell after it — the step whose date a corrected
+    // file may fix in place (no new step). A cell saved on site, or by a later file, is not touched by a date correction.
+    const stepRows = await db.execute(sql`SELECT DISTINCT ON (h.unit_activity_progress_id) h.unit_activity_progress_id AS "progressId", h.id AS "historyId", h.changed_at AS "changedAt", h.date_unknown AS "dateUnknown", h.note AS note, c.last_changed_at AS "cellAt"
+      FROM pmc_unit_activity_history h JOIN pmc_unit_activity_progress c ON c.id = h.unit_activity_progress_id
+      WHERE h.tenant_id = ${input.tenantId} AND h.project_id = ${input.projectId} AND c.tenant_id = ${input.tenantId} AND c.project_id = ${input.projectId}
+      ORDER BY h.unit_activity_progress_id, h.changed_at DESC, h.id DESC`);
+    const importSteps = new Map<string, { historyId: string; changedAt: Date; dateUnknown: boolean }>();
+    for (const row of (stepRows as unknown as { rows: Array<{ progressId: string; historyId: string; changedAt: string | Date; dateUnknown: boolean; note: string | null; cellAt: string | Date }> }).rows ?? []) {
+      const at = new Date(row.changedAt);
+      if (!/^import\b/.test(row.note ?? "") || new Date(row.cellAt).getTime() !== at.getTime()) continue;
+      importSteps.set(row.progressId, { historyId: row.historyId, changedAt: at, dateUnknown: row.dateUnknown === true });
+    }
     const plan = planStatus(parsed.rows, {
+      correctDates: input.correctDates === true,
       units: unitMap,
       definitions: byModel,
       allActivityCodes,
       verificationStatuses: new Map(verification.map(status => [status.code, status.id])),
       engineers: new Map(members.flatMap(member => (member.email ? [[member.email.toLowerCase(), member.userId] as const] : []))),
-      cells: new Map(cells.map(cell => [`${cell.unitId}:${cell.activityDefinitionId}`, { id: cell.id, status: cell.status as PmcStatus, verificationStatusId: cell.verificationStatusId }])),
+      cells: new Map(cells.map(cell => [`${cell.unitId}:${cell.activityDefinitionId}`, { id: cell.id, status: cell.status as PmcStatus, verificationStatusId: cell.verificationStatusId, importStep: importSteps.get(cell.id) }])),
     });
     // The company's quality policy (work order 12, item 7): under "block" a file cannot complete a cell that has no accepted inspection. The database holds the same rule;
     // asking here gives the reason, with the unit, before anything is written.
@@ -333,7 +348,11 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
       for (const operation of completing) if (missingKeys.has(`${operation.unitId}:${operation.activityDefinitionId}`)) plan.errors.push({ rowNumber: 0, code: "QC_NOT_ACCEPTED", field: "status", detail: `unit ${operation.unitNumber}` });
     }
     if (plan.errors.length) return { report: report("status", fileHash, total, plan.errors, plan.counts), apply: null };
-    const statusDetails = { completing: plan.operations.filter(operation => operation.status === "COMPLETE" && operation.existing?.status !== "COMPLETE").length, units: new Set(plan.operations.map(operation => operation.unitNumber)).size, ...(input.historical ? { historical: true } : {}) };
+    const day = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : null);
+    const noDate = plan.operations.filter(operation => operation.changedAt === null).length + plan.dateCorrections.filter(fix => fix.to === null).length;
+    const statusDetails = { completing: plan.operations.filter(operation => operation.status === "COMPLETE" && operation.existing?.status !== "COMPLETE").length, units: new Set(plan.operations.map(operation => operation.unitNumber)).size, ...(input.historical ? { historical: true } : {}),
+      ...(noDate ? { noExecutionDate: noDate } : {}),
+      ...(plan.dateCorrections.length ? { dateCorrections: plan.dateCorrections.slice(0, 200).map(fix => ({ unitNumber: fix.unitNumber, activityCode: fix.activityCode, from: day(fix.from), to: day(fix.to) })) } : {}) };
     return {
       report: report("status", fileHash, total, [], plan.counts, statusDetails),
       apply: async tx => {
@@ -355,13 +374,20 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
         const creates = operations.filter(operation => !operation.existing);
         const created = creates.map(operation => ({ operation, id: crypto.randomUUID() }));
         for (const batch of chunks(created)) {
-          await tx.insert(pmcUnitActivityProgress).values(batch.map(({ operation, id }) => ({ id, tenantId: input.tenantId, projectId: input.projectId, unitId: operation.unitId, activityDefinitionId: operation.activityDefinitionId, status: operation.status, verificationStatusId: operation.verificationStatusId, assignedUserId: operation.engineerUserId, lastChangedByUserId: operation.engineerUserId ?? input.userId, lastChangedAt: operation.changedAt ?? now, historical })));
-          await tx.insert(pmcUnitActivityHistory).values(batch.map(({ operation, id }) => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: id, fromStatus: null, toStatus: operation.status, changedByUserId: operation.engineerUserId ?? input.userId, changedAt: operation.changedAt ?? now, note: importNote })));
+          await tx.insert(pmcUnitActivityProgress).values(batch.map(({ operation, id }) => ({ id, tenantId: input.tenantId, projectId: input.projectId, unitId: operation.unitId, activityDefinitionId: operation.activityDefinitionId, status: operation.status, verificationStatusId: operation.verificationStatusId, assignedUserId: operation.engineerUserId, lastChangedByUserId: operation.engineerUserId ?? input.userId, lastChangedAt: operation.changedAt ?? now, dateUnknown: operation.changedAt === null, historical })));
+          await tx.insert(pmcUnitActivityHistory).values(batch.map(({ operation, id }) => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: id, fromStatus: null, toStatus: operation.status, changedByUserId: operation.engineerUserId ?? input.userId, changedAt: operation.changedAt ?? now, dateUnknown: operation.changedAt === null, note: importNote })));
         }
         for (const operation of operations.filter(item => item.existing)) {
           const progressId = operation.existing!.id;
-          await tx.update(pmcUnitActivityProgress).set({ status: operation.status, verificationStatusId: operation.verificationStatusId, ...(operation.engineerUserId ? { assignedUserId: operation.engineerUserId } : {}), lastChangedByUserId: operation.engineerUserId ?? input.userId, lastChangedAt: operation.changedAt ?? now, historical }).where(eq(pmcUnitActivityProgress.id, progressId));
-          if (operation.existing!.status !== operation.status) await tx.insert(pmcUnitActivityHistory).values({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: progressId, fromStatus: operation.existing!.status, toStatus: operation.status, changedByUserId: operation.engineerUserId ?? input.userId, changedAt: operation.changedAt ?? now, note: importNote });
+          await tx.update(pmcUnitActivityProgress).set({ status: operation.status, verificationStatusId: operation.verificationStatusId, ...(operation.engineerUserId ? { assignedUserId: operation.engineerUserId } : {}), lastChangedByUserId: operation.engineerUserId ?? input.userId, lastChangedAt: operation.changedAt ?? now, dateUnknown: operation.changedAt === null, historical }).where(eq(pmcUnitActivityProgress.id, progressId));
+          if (operation.existing!.status !== operation.status) await tx.insert(pmcUnitActivityHistory).values({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: progressId, fromStatus: operation.existing!.status, toStatus: operation.status, changedByUserId: operation.engineerUserId ?? input.userId, changedAt: operation.changedAt ?? now, dateUnknown: operation.changedAt === null, note: importNote });
+        }
+        // Owner's order 06-12 10:02: a step's date fixed in place — the cell and its import step move together (the take-back checks compare the two), no new
+        // step; a blank date marks «execution date not available» and keeps the import's own time
+        for (const fix of plan.dateCorrections) {
+          const at = fix.to ?? fix.from ?? now;
+          const moved = await tx.update(pmcUnitActivityHistory).set({ changedAt: at, dateUnknown: fix.to === null }).where(and(eq(pmcUnitActivityHistory.id, fix.historyId), eq(pmcUnitActivityHistory.tenantId, input.tenantId), eq(pmcUnitActivityHistory.projectId, input.projectId))).returning({ id: pmcUnitActivityHistory.id });
+          if (moved.length) await tx.update(pmcUnitActivityProgress).set({ lastChangedAt: at, dateUnknown: fix.to === null }).where(and(eq(pmcUnitActivityProgress.id, fix.progressId), eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId)));
         }
       },
     };
@@ -507,7 +533,7 @@ export async function gridOfPmcImport(input: Scope & { kind: PmcImportKind; form
 
 /** Reads and checks a file; writes nothing. */
 /** `bytes` instead of `base64`: the file came through the direct-upload path (read from Storage by the background job). */
-export async function analyzePmcImport(input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; historical?: boolean } & ({ base64: string } | { bytes: Buffer })): Promise<PmcImportReport> {
+export async function analyzePmcImport(input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; historical?: boolean; correctDates?: boolean } & ({ base64: string } | { bytes: Buffer })): Promise<PmcImportReport> {
   assertHistoricalKind(input.kind, input.historical);
   const db = await authorize(input);
   return (await prepare(db, input)).report;
@@ -518,7 +544,7 @@ export async function analyzePmcImport(input: Scope & { kind: PmcImportKind; for
  * that report: if the bytes differ, or the project changed so that the file no
  * longer passes, nothing is saved.
  */
-export async function confirmPmcImport(input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; approvedHash: string; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; historical?: boolean; importId?: string } & ({ base64: string } | { bytes: Buffer })) {
+export async function confirmPmcImport(input: Scope & { kind: PmcImportKind; format: "xlsx" | "csv"; approvedHash: string; mappingOverride?: Record<string, string>; edits?: PmcImportEdits; historical?: boolean; correctDates?: boolean; importId?: string } & ({ base64: string } | { bytes: Buffer })) {
   assertHistoricalKind(input.kind, input.historical);
   const db = await authorize(input);
   const prepared = await prepare(db, input);

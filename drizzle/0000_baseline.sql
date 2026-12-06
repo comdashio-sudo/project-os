@@ -1790,6 +1790,7 @@ CREATE TABLE "pmc_unit_activity_history" (
 	"to_status" "pmc_unit_activity_history_to_status" NOT NULL,
 	"changed_by_user_id" integer NOT NULL,
 	"changed_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"date_unknown" boolean DEFAULT false NOT NULL,
 	"note" varchar(1000)
 );
 --> statement-breakpoint
@@ -1805,6 +1806,7 @@ CREATE TABLE "pmc_unit_activity_progress" (
 	"last_changed_by_user_id" integer,
 	"last_changed_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"historical" boolean DEFAULT false NOT NULL,
+	"date_unknown" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );

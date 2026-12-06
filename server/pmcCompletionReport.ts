@@ -19,7 +19,7 @@ export type CompletionRow = {
   /** the ids the row's actions write with (never shown, never exported) */
   unitId: string; activityId: string; manualUpdate: CompletionManualUpdate | null;
   villa: string; blockCode: string; phase: string | null; modelCode: string; activityCode: string; activityName: string; weightPercent: number;
-  status: (typeof COMPLETION_STATUSES)[number]; startedOn: string | null; completedOn: string | null; qcReceived: boolean | null; qcOn: string | null; lastBy: string | null; lastAt: string | null;
+  status: (typeof COMPLETION_STATUSES)[number]; startedOn: string | null; completedOn: string | null; /** 0071: complete, but the file gave no execution date */ completedDateUnknown?: boolean; qcReceived: boolean | null; qcOn: string | null; lastBy: string | null; lastAt: string | null;
 };
 
 const riyadhDay = (value: unknown) => (value ? new Date(new Date(value as string).getTime() + 3 * 3_600_000).toISOString().slice(0, 10) : null);
@@ -41,10 +41,11 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
     db.execute(sql`SELECT count(*)::int AS n ${from} WHERE ${where}`),
     db.execute(sql`SELECT u.id AS "unitId", d.id AS "activityId", recent.id AS "recentId", recent.note AS "recentNote", recent.from_status AS "recentFrom", recent.to_status AS "recentTo", recent.changed_by_user_id AS "recentBy", u.unit_number AS "unitNumber", u.villa_label AS "villaLabel", b.code AS "blockCode", u.phase, u.model_code AS "modelCode",
         d.code AS "activityCode", d.name AS "activityName", d.weight_percent AS "weightPercent", coalesce(c.status::text, 'NOT_STARTED') AS status,
-        h.started_at AS "startedAt", h.completed_at AS "completedAt", q.received AS "qcReceived", q.received_on AS "qcOn", who.name AS "lastBy", c.last_changed_at AS "lastAt"
+        h.started_at AS "startedAt", h.completed_at AS "completedAt", h.completed_unknown AS "completedUnknown", q.received AS "qcReceived", q.received_on AS "qcOn", who.name AS "lastBy", c.last_changed_at AS "lastAt"
       ${from}
       LEFT JOIN LATERAL (
-        SELECT min(x.changed_at) FILTER (WHERE x.to_status = 'IN_PROGRESS') AS started_at, max(x.changed_at) FILTER (WHERE x.to_status = 'COMPLETE') AS completed_at
+        SELECT min(x.changed_at) FILTER (WHERE x.to_status = 'IN_PROGRESS' AND NOT x.date_unknown) AS started_at, max(x.changed_at) FILTER (WHERE x.to_status = 'COMPLETE' AND NOT x.date_unknown) AS completed_at,
+          coalesce(bool_or(x.date_unknown) FILTER (WHERE x.to_status = 'COMPLETE'), false) AND count(*) FILTER (WHERE x.to_status = 'COMPLETE' AND NOT x.date_unknown) = 0 AS completed_unknown
         FROM pmc_unit_activity_history x WHERE x.unit_activity_progress_id = c.id AND x.tenant_id = ${t} AND x.project_id = ${p}
       ) h ON c.id IS NOT NULL
       LEFT JOIN pmc_qc_receipts q ON q.unit_id = u.id AND q.activity_definition_id = d.id AND q.tenant_id = ${t} AND q.project_id = ${p}
@@ -79,7 +80,7 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
     status: row.status as CompletionRow["status"],
     // a COMPLETE cell completed without passing through «in progress» has no start day: «—», not a guess; and a cell back at «not started» (an undo, a
     // correction — I3 04-12 (2)) has none either: the day it once started is in the log, not a start the report still claims
-    startedOn: row.status === "NOT_STARTED" ? null : riyadhDay(row.startedAt), completedOn: row.status === "COMPLETE" ? riyadhDay(row.completedAt) : null,
+    startedOn: row.status === "NOT_STARTED" ? null : riyadhDay(row.startedAt), completedOn: row.status === "COMPLETE" ? riyadhDay(row.completedAt) : null, ...(row.status === "COMPLETE" && row.completedUnknown === true ? { completedDateUnknown: true } : {}),
     qcReceived: (row.qcReceived as boolean | null) ?? null, qcOn: row.qcOn ? String(row.qcOn).slice(0, 10) : null,
     lastBy: (row.lastBy as string | null) ?? null, lastAt: row.lastAt ? new Date(row.lastAt as string).toISOString() : null,
   }));
