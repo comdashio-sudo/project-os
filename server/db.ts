@@ -986,18 +986,20 @@ export async function writeAuditLog(input: {
   await db.insert(auditLogs).values(input);
 }
 
-export async function assertProjectWithinTenant(input: { tenantId: string; projectId: string }): Promise<void> {
+export async function assertProjectWithinTenant(input: { tenantId: string; projectId: string; allowRemoved?: boolean }): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
 
-  const project = await db
-    .select({ id: projects.id })
-    .from(projects)
-    .where(and(eq(projects.id, input.projectId), eq(projects.tenantId, input.tenantId)))
-    .limit(1);
-
-  // NOT_FOUND, not a server error: a project of another company is "not found" to this caller (QA on #248); the message is unchanged
-  if (!project[0]) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PROJECT_NOT_FOUND" });
+  // 0070: a project the platform owner removed from the list is closed to everyone, also by its direct link, until restored; only the removal screen itself
+  // (preview / restore, server/projectRemoval.ts) passes allowRemoved
+  const scoped = and(eq(projects.id, input.projectId), eq(projects.tenantId, input.tenantId));
+  const project = await db.select({ id: projects.id }).from(projects).where(input.allowRemoved ? scoped : and(scoped, isNull(projects.removedAt))).limit(1);
+  if (project[0]) return;
+  // not found as an open project: say «removed» only when it is this company's removed project, otherwise «not found»
+  // (NOT_FOUND, not a server error: a project of another company is "not found" to this caller — QA on #248)
+  const existing = input.allowRemoved ? [] : await db.select({ id: projects.id }).from(projects).where(scoped).limit(1);
+  if (existing[0]) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PROJECT_REMOVED" });
+  throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PROJECT_NOT_FOUND" });
 }
 
 export async function getPmcProjectSummaryForTenant(input: { userId: number; tenantId: string; projectId: string }) {

@@ -75,9 +75,18 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("removing a project from 
     expect(await code(caller("platform").projects.removal.remove({ tenantId, projectId: A, typedName: "Old demo project (example)" }))).toBe("PROJECT_OS_PROJECT_ALREADY_REMOVED");
   });
 
+  it("the removed project is CLOSED by its direct link too: its pages refuse even the company's owner; the other project still opens; the platform owner can still preview it", async () => {
+    expect(await code(caller("owner").projects.team.list({ tenantId, projectId: A }))).toBe("PROJECT_OS_PROJECT_REMOVED");
+    expect(await code(caller("owner").siteReports.list({ tenantId, projectId: A }))).toBe("PROJECT_OS_PROJECT_REMOVED");
+    expect(await code(caller("owner").pmc.siteMap({ tenantId, projectId: A }))).toBe("PROJECT_OS_PROJECT_REMOVED");
+    expect(await code(caller("owner").projects.team.list({ tenantId, projectId: B }))).toBe("no error");
+    expect((await caller("platform").projects.removal.preview({ tenantId, projectId: A })).project.removedAt).not.toBeNull();
+  });
+
   it("restore: the project is back in the list with everything it held, one audit row; restoring again is refused", async () => {
     await caller("platform").projects.removal.restore({ tenantId, projectId: A });
     expect(await listed()).toEqual([A, B].sort());
+    expect(await code(caller("owner").projects.team.list({ tenantId, projectId: A }))).toBe("no error");
     expect(await n("SELECT COUNT(*) AS n FROM pmc_units WHERE projectId = ?", [A])).toBe(3);
     expect(await n("SELECT COUNT(*) AS n FROM audit_logs WHERE tenantId = ? AND action = 'project.restored' AND entityId = ?", [tenantId, A])).toBe(1);
     expect(await caller("platform").projects.removal.removed({ tenantId })).toEqual([]);

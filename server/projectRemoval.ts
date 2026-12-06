@@ -25,7 +25,7 @@ async function projectOf(db: Awaited<ReturnType<typeof database>>, tenantId: str
 export async function previewProjectRemoval(input: { userId: number; tenantId: string; projectId: string }) {
   const db = await database();
   await assertPlatformOwner(db, input.userId);
-  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId, allowRemoved: true });
   const project = await projectOf(db, input.tenantId, input.projectId);
   const scope = (table: { tenantId: never; projectId: never }) => and(eq(table.tenantId, input.tenantId), eq(table.projectId, input.projectId));
   const counted = async (table: any) => Number((await db.select({ n: count() }).from(table).where(scope(table)))[0]?.n ?? 0);
@@ -37,7 +37,7 @@ export async function previewProjectRemoval(input: { userId: number; tenantId: s
 export async function removeProject(input: { userId: number; tenantId: string; projectId: string; typedName: string; reason?: string }) {
   const db = await database();
   await assertPlatformOwner(db, input.userId);
-  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId, allowRemoved: true });
   const project = await projectOf(db, input.tenantId, input.projectId);
   // the name typed by hand: the owner reads which project this is, it is never a click on the wrong row
   if (input.typedName.trim() !== project.name.trim()) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PROJECT_NAME_MISMATCH" });
@@ -55,7 +55,7 @@ export async function removeProject(input: { userId: number; tenantId: string; p
 export async function restoreProject(input: { userId: number; tenantId: string; projectId: string }) {
   const db = await database();
   await assertPlatformOwner(db, input.userId);
-  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId, allowRemoved: true });
   const project = await projectOf(db, input.tenantId, input.projectId);
   const removedAt = project.removedAt;
   if (!removedAt) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_PROJECT_NOT_REMOVED" });
