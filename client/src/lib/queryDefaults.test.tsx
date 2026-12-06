@@ -49,6 +49,21 @@ describe("Q-73 (1): the app's query client", () => {
     render(<QueryClientProvider client={client}><Reader path="siteReports.list" fn={fn} /></QueryClientProvider>);
     await waitFor(() => expect(fn).toHaveBeenCalledTimes(2));
   });
+  it("owner's order 06-12 (speed): a report that changes nothing (meta.changesNothing) marks nothing stale — the board's own health report no longer makes every later part ask again", async () => {
+    const client = createAppQueryClient();
+    const fn = vi.fn(async () => 1);
+    function Report() { const report = useMutation({ mutationFn: async () => "ok", meta: { changesNothing: true } }); React.useEffect(() => { report.mutate(); }, []); return report.isSuccess ? <p>sent</p> : null; }
+    const first = render(<QueryClientProvider client={client}><Reader path="pmc.progressBoard" fn={fn} /></QueryClientProvider>);
+    await waitFor(() => expect(fn).toHaveBeenCalledTimes(1));
+    first.unmount();
+    const sent = render(<QueryClientProvider client={client}><Report /></QueryClientProvider>);
+    await waitFor(() => expect(sent.getByText("sent")).toBeTruthy());
+    expect(client.getQueryState(key("pmc.progressBoard"))?.isInvalidated).toBe(false);
+    render(<QueryClientProvider client={client}><Reader path="pmc.progressBoard" fn={fn} /></QueryClientProvider>);
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
   it("a refused read is still final (G-160): no retry", () => {
     expect(typeof createAppQueryClient().getDefaultOptions().queries?.retry).toBe("function");
   });
