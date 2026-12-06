@@ -20,6 +20,7 @@ const other = () => appRouter.createCaller({ user: { id: otherId, openId: "dates
 let otherId = 0; let otherTenantId = "";
 async function clear() {
   const [companies] = await connection.query<{ id: string }[]>("SELECT id FROM companies WHERE slug IN (?, ?)", [SLUG, SLUG2]);
+  await connection.query("DELETE FROM pmc_plan_months WHERE project_id = ?", [P]);
   for (const { id } of companies) {
     await connection.query("DELETE r FROM data_import_row_results r INNER JOIN data_imports i ON i.id = r.importId WHERE i.tenantId = ?", [id]);
     await connection.query("DELETE e FROM data_import_errors e INNER JOIN data_imports i ON i.id = e.importId WHERE i.tenantId = ?", [id]);
@@ -130,5 +131,28 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC status file dates: �
     // and the same file again changes nothing
     const again = await directImport("pmc.status", "status-1-corrected-again.xlsx", await dated([[1, "S1-A01", "COMPLETE", "2026-01-31"], [2, "S1-A01", "COMPLETE", ""], [3, "S1-A01", "COMPLETE", "2026-02-10"]]), { correctDates: true });
     expect(JSON.stringify(again.analysed)).not.toContain("dateCorrected");
+  }, 120_000);
+
+  it("owner's order 06-12 20:27: the board's weighted progress is the completion report's (same cells, same data date), planned from the project's P6 months", async () => {
+    // NEGATIVE first: no P6 at all → the plan is unknown (null), never 0, while the actual is still the cells'
+    const bare = await owner().pmc.progressBoard({ tenantId, projectId: P });
+    expect(bare.hasBaseline).toBe(false);
+    expect(bare.kpi.plannedToday).toBeNull();
+    const report = await owner().pmc.completionReport({ tenantId, projectId: P, page: 1, pageSize: 50 });
+    expect(report.summary?.progressPercent).not.toBeNull();
+    expect(bare.kpi.actual).toBeCloseTo(Number(report.summary!.progressPercent), 2);
+    expect(bare.kpi.actual).toBeGreaterThan(0);
+    expect(new Date(bare.dataDate as unknown as string).toISOString()).toBe(report.summary!.dataAsOf);
+    // the site workbook's «PLanned P6» months, as it stores them (fractions of 1): the month after the last point keeps the last cumulative
+    const months: Array<[string, number, number]> = [["2025-12-01", 0.1, 0.1], ["2026-06-01", 0.3, 0.4], ["2099-06-01", 0.6, 1]];
+    for (const [month, percent, cumulative] of months) await connection.query("INSERT INTO pmc_plan_months (id, tenant_id, project_id, month, planned_percent, cumulative_percent) VALUES (gen_random_uuid()::text, ?, ?, ?, ?, ?)", [tenantId, P, month, percent, cumulative]);
+    const planned = await owner().pmc.progressBoard({ tenantId, projectId: P });
+    expect(planned.hasBaseline).toBe(true);
+    expect(planned.kpi.plannedToday).toBeCloseTo(40, 4);
+    expect(planned.kpi.actual).toBe(bare.kpi.actual);
+    expect(planned.kpi.variance).toBeCloseTo(bare.kpi.actual - 40, 3);
+    expect(planned.curve.find(point => point.month === "2026-06-01")?.planned).toBeCloseTo(40, 4);
+    // another company's caller reads neither figure
+    expect(await code(other().pmc.progressBoard({ tenantId, projectId: P }))).not.toBe("no error");
   }, 120_000);
 });

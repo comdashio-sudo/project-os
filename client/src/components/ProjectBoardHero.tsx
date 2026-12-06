@@ -26,6 +26,18 @@ export function boardProgress(data: { dataDate?: string | null; sCurve?: { point
   return latestProgress(data.sCurve.points);
 }
 
+type BoardData = { hasBaseline?: boolean; dataDate?: string | Date | null; kpi?: { actual: number; plannedToday: number | null }; curve?: Point[]; units?: unknown[] };
+
+/**
+ * The board's figures from the villa-item cells (pmc.progressBoard), or null when the project has no villas (then the monthly report speaks).
+ * actual = the weighted progress of the cells; planned = the P6 plan today (null without a plan, never 0); the data date = the latest cell change.
+ */
+export function cellsProgress(data: BoardData | undefined): { latest: { actual: number; planned: number | null } | null; dataDate: string | null; hasPlan: boolean; points: Point[] } | null {
+  if (!data?.kpi || !data.units?.length) return null;
+  const dataDate = data.dataDate ? new Date(data.dataDate).toISOString().slice(0, 10) : null;
+  return { latest: dataDate ? { actual: data.kpi.actual, planned: data.kpi.plannedToday } : null, dataDate, hasPlan: Boolean(data.hasBaseline), points: data.curve ?? [] };
+}
+
 /** The site's calendar day (Riyadh, UTC+3) as YYYY-MM-DD, the same day the daily report uses. */
 export function siteDay(now = new Date()): string {
   return new Date(now.getTime() + 3 * 3600_000).toISOString().slice(0, 10);
@@ -72,11 +84,19 @@ export function ProjectBoardHero({ tenantId, projectId, starts }: { tenantId: st
   const today = siteDay();
   const day = programmeDay(starts, today);
   const canRead = useCanPage("monthlyReport", projectId);
-  const report = trpc.reportPeriods.monthly.useQuery({ tenantId, projectId, month: today.slice(0, 7) }, { enabled: canRead });
+  // owner's order 06-12 20:27: on a villas project the weighted progress is the villa-item cells — the same calc as the completion report and the
+  // Excel (decision 05-12) — with the project's P6 curve as the plan; the monthly report (daily reports) stays the source only where there are no villas
+  const canProgress = useCanPage("progress", projectId);
+  const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: canProgress });
+  const cells = cellsProgress(board.data as BoardData | undefined);
+  const settled = !canProgress || !board.isLoading;
+  const report = trpc.reportPeriods.monthly.useQuery({ tenantId, projectId, month: today.slice(0, 7) }, { enabled: canRead && settled && !cells });
   const data = report.data as { dataDate?: string | null; sCurve?: { plannedSource: string | null; points: Point[] } } | undefined;
-  const curve = data?.sCurve;
-  const latest = boardProgress(data);
-  const dataDate = data?.dataDate ?? null;
+  const curve = cells ? { plannedSource: cells.hasPlan ? "p6" : null, points: cells.points } : data?.sCurve;
+  const latest = cells ? cells.latest : boardProgress(data);
+  const dataDate = cells ? cells.dataDate : data?.dataDate ?? null;
+  const loading = cells ? false : !settled || report.isLoading;
+  const failed = cells ? false : Boolean(report.error);
   const deviation = latest && latest.planned !== null ? latest.actual - latest.planned : null;
   const state = deviation === null ? null : Math.abs(deviation) < 0.5 ? t.onPlan : deviation > 0 ? t.ahead : t.behind;
   const href = monthlyReportHref(tenantId, projectId, (dataDate ?? today).slice(0, 7));
@@ -87,12 +107,12 @@ export function ProjectBoardHero({ tenantId, projectId, starts }: { tenantId: st
         {day !== null ? <span aria-hidden="true">·</span> : null}
         {day !== null ? <span data-programme-day>{t.programmeDay(day)}</span> : null}
       </p>
-      {canRead ? (
+      {canRead || cells ? (
         <section className="flex flex-col gap-4 rounded-[var(--radius-card,var(--radius))] border border-border bg-card p-5 text-foreground shadow-sm md:flex-row md:items-center md:justify-between md:p-6" aria-label={t.title}>
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-base font-semibold text-foreground" data-data-date>{t.dataDate}: <bdi>{report.isLoading || report.error ? "…" : dataDate ? formatDate(dataDate, language) : na}</bdi></p>
+            <p className="text-base font-semibold text-foreground" data-data-date>{t.dataDate}: <bdi>{loading || failed ? "…" : dataDate ? formatDate(dataDate, language) : na}</bdi></p>
             <p className="text-sm text-muted-foreground">{t.title}</p>
-            {report.isLoading ? <p className="text-sm">{t.loading}</p> : report.error ? <p className="text-sm">{t.failed}</p> : latest ? (
+            {loading ? <p className="text-sm">{t.loading}</p> : failed ? <p className="text-sm">{t.failed}</p> : latest ? (
               <>
                 <Link href={href} aria-label={t.open} className="w-fit rounded-md text-5xl font-bold leading-none tracking-tight text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-6xl" data-hero-actual data-hero-link><bdi dir="ltr">{formatPercent(latest.actual, 1)}</bdi></Link>
                 <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">

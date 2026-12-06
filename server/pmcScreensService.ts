@@ -11,6 +11,7 @@ import {
   pmcInspectionRequestUnits,
   pmcInspectionRequests,
   pmcInspectionSteps,
+  pmcPlanMonths,
   pmcStatusFactors,
   pmcUnitActivityHistory,
   pmcUnitActivityProgress,
@@ -40,6 +41,14 @@ export async function authorizePmcRead(input: Scope) {
   return db;
 }
 
+/** The project's P6 months as percent 0–100 by month key; the site workbook stores fractions (1 = 100%), a file already in percent is kept as it is. */
+function projectPlanOf(rows: Array<{ month: string; cumulative: string }>): Array<{ key: string; cumulative: number }> {
+  if (!rows.length) return [];
+  const values = rows.map(row => Number(row.cumulative));
+  const scale = Math.max(...values) <= 1.0001 ? 100 : 1;
+  return rows.map((row, index) => ({ key: `${String(row.month).slice(0, 7)}-01`, cumulative: values[index] * scale })).sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+}
+
 export async function loadPmcDataset(db: Db, input: Scope, now: Date, options: { history?: boolean } = {}): Promise<PmcDataset> {
   return (await loadPmcDatasets(db, input.tenantId, [input.projectId], now, options)).get(input.projectId)!;
 }
@@ -59,7 +68,7 @@ export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: stri
   const result = new Map<string, PmcDataset>();
   if (!ids.length) return result;
   const ours = <T extends { tenantId: unknown; projectId: unknown }>(table: T) => and(eq(table.tenantId as never, tenantId), inArray(table.projectId as never, ids));
-  const [zoneAll, blockAll, unitAll, groupAll, stageAll, defAll, cellAll, historyAll, verificationAll, requestAll, requestUnitAll, stepAll, baselineAll, factorAll] = await Promise.all([
+  const [zoneAll, blockAll, unitAll, groupAll, stageAll, defAll, cellAll, historyAll, verificationAll, requestAll, requestUnitAll, stepAll, baselineAll, factorAll, planMonthAll] = await Promise.all([
     db.select({ projectId: pmcZones.projectId, id: pmcZones.id, code: pmcZones.code }).from(pmcZones).where(ours(pmcZones)),
     db.select({ projectId: pmcBlocks.projectId, id: pmcBlocks.id, code: pmcBlocks.code, zoneId: pmcBlocks.zoneId }).from(pmcBlocks).where(ours(pmcBlocks)),
     db.select({ projectId: pmcUnits.projectId, id: pmcUnits.id, unitNumber: pmcUnits.unitNumber, modelCode: pmcUnits.modelCode, unitWeight: pmcUnits.unitWeight, blockId: pmcUnits.blockId, updatedAt: pmcUnits.updatedAt, geometryJson: pmcUnits.geometryJson, phase: pmcUnits.phase, package: pmcUnits.package, isMockup: pmcUnits.isMockup }).from(pmcUnits).where(ours(pmcUnits)),
@@ -74,6 +83,8 @@ export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: stri
     db.select({ projectId: pmcInspectionSteps.projectId, requestId: pmcInspectionSteps.inspectionRequestId, code: pmcInspectionSteps.stepCode, status: pmcInspectionSteps.status, holder: pmcInspectionSteps.holderLabel, order: pmcInspectionSteps.stepOrder }).from(pmcInspectionSteps).where(ours(pmcInspectionSteps)),
     db.select({ projectId: pmcBaselines.projectId, definitionId: pmcBaselines.activityDefinitionId, at: pmcBaselines.periodAt, percent: pmcBaselines.plannedPercent, createdAt: pmcBaselines.createdAt }).from(pmcBaselines).where(ours(pmcBaselines)),
     db.select({ projectId: pmcStatusFactors.projectId, status: pmcStatusFactors.status, factor: pmcStatusFactors.factor }).from(pmcStatusFactors).where(ours(pmcStatusFactors)),
+    // owner's order 06-12 20:27: the project's own P6 curve (the «PLanned P6» months of the site workbook) — the plan when no per-item baseline was imported
+    db.select({ projectId: pmcPlanMonths.projectId, month: pmcPlanMonths.month, cumulative: pmcPlanMonths.cumulativePercent }).from(pmcPlanMonths).where(ours(pmcPlanMonths)),
   ]);
   // the people named in any project's cells and history, read once for all of them
   const peopleIds = Array.from(new Set([...cellAll.flatMap(c => (c.assignedUserId ? [c.assignedUserId] : [])), ...historyAll.map(h => h.userId)]));
@@ -108,6 +119,7 @@ export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: stri
       verification: verificationRows,
       requests: requestRows.map(r => ({ id: r.id, code: r.code, definitionId: r.definitionId, contractor: r.contractor, consultant: r.consultant, response: r.response, requestedAt: r.requestedAt, unitNumbers: (unitsOfRequest.get(r.id) ?? []).sort((a, b) => a - b), steps: stepRows.filter(s => s.requestId === r.id).map(s => ({ code: s.code, status: s.status, holder: s.holder, order: s.order })) })),
       baselines,
+      projectPlan: projectPlanOf(of(planMonthAll, projectId)),
       // only the people this project names (the batch read them for every project at once)
       people: new Map(people.filter(p => mentioned.has(p.id)).map(p => [p.id, p.name ?? p.email ?? `#${p.id}`])),
       sources: [

@@ -34,6 +34,8 @@ export type PmcDataset = {
   verification: PmcVerification[];
   requests: PmcRequest[];
   baselines: Map<string, Array<{ at: Date; percent: number }>>;
+  /** The project's own P6 curve, cumulative percent (0–100) by month key: the plan when no per-item baseline was imported (owner's order 06-12 20:27). */
+  projectPlan?: Array<{ key: string; cumulative: number }>;
   people: Map<number, string>;
   sources: Array<{ source: string; lastAt: Date | null }>;
 };
@@ -347,9 +349,12 @@ export function programme(ds: PmcDataset) {
   const nowKey = monthKeyOf(ds.now);
 
   const points = Array.from(ds.baselines.entries()).flatMap(([definitionId, list]) => (defById.has(definitionId) ? list.map(p => ({ definitionId, key: monthKeyOf(p.at), percent: p.percent })) : []));
-  const hasBaseline = points.length > 0;
+  // owner's order 06-12 20:27: with no per-item baseline, the project's own P6 curve is the plan (the Asala project imported «PLanned P6», 31 months, and the
+  // board said «no plan»); per-item baselines, when imported, still win — they are finer
+  const projectCurve = points.length === 0 && ds.projectPlan?.length ? ds.projectPlan : null;
+  const hasBaseline = points.length > 0 || projectCurve !== null;
   const historyKeys = ds.history.map(h => monthKeyOf(h.at));
-  const allKeys = [...points.map(p => p.key), ...historyKeys, nowKey].sort();
+  const allKeys = [...points.map(p => p.key), ...(projectCurve ?? []).map(p => p.key), ...historyKeys, nowKey].sort();
   if (!allKeys.length) return { hasBaseline, months: [] as Array<{ month: string; planned: number | null; actual: number | null; plannedInMonth: number | null; actualInMonth: number | null; variance: number | null }>, plannedToDate: null as number | null, actualToDate: 0, progressFromCells: 0, cellsWithoutHistory: 0 };
   const months: string[] = [];
   for (let key = allKeys[0]; key <= allKeys[allKeys.length - 1]; key = nextMonthKey(key)) months.push(key);
@@ -360,6 +365,7 @@ export function programme(ds: PmcDataset) {
   const unitsByModel = new Map<string, number>();
   for (const u of ds.units) unitsByModel.set(u.modelCode, (unitsByModel.get(u.modelCode) ?? 0) + u.weight);
   const plannedAt = (key: string) => {
+    if (projectCurve) { let cumulative = 0; for (const p of projectCurve) { if (p.key <= key) cumulative = p.cumulative; else break; } return cumulative; }
     let total = 0;
     for (const [definitionId, list] of Array.from(byDefinition.entries())) {
       const definition = defById.get(definitionId)!;
