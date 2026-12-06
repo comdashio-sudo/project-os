@@ -709,14 +709,20 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
         }
       }
       setVectorStats(null);
-      const pdf = kind === "pdf" ? await readPdfPage(new Uint8Array(await file.arrayBuffer()), page) : null;
-      const image = pdf ? pdf.image : await readRasterImage(file);
+      // owner's order 06-12 13:23: the page is painted once at a detail size; the shapes are found on its reduced copy and the labels read from the detail
+      const pdf = kind === "pdf" ? await readPdfPage(new Uint8Array(await file.arrayBuffer()), page, undefined, true) : null;
+      const picture = pdf ? null : await readRasterImage(file);
+      const image = pdf ? pdf.image : picture!;
+      const detail = pdf ? pdf.detail : picture!.detail;
       if (pdf) setPdfSource({ file, pageCount: pdf.pageCount, page });
       const href = pdf ? pdf.preview : URL.createObjectURL(file);
       setBackground(href ? { href, width: image.width, height: image.height, page } : null);
       const [{ createOcrWorker }, { analyseRaster }] = await Promise.all([import("@/lib/raster/ocrWorker"), import("@/lib/raster/rasterAnalysis")]);
-      ocr = await createOcrWorker(OCR_ASSETS);
-      const analysis = await analyseRaster(image, ocr.recognize, (done, total) => setProgress({ done, total }));
+      // the project's own codes guide the reading: when every code is a number only digits may be read, and a read that IS a code of the project is trusted
+      const codes = units.map(unit => unit.code);
+      const digitsOnly = codes.length > 0 && codes.every(code => /^[0-9]+$/.test(code));
+      ocr = await createOcrWorker(OCR_ASSETS, undefined, digitsOnly ? "0123456789" : undefined);
+      const analysis = await analyseRaster(image, ocr.recognize, (done, total) => setProgress({ done, total }), { detail, knownCodes: codes });
       setDrawing(analysis.drawing);
       setItems(buildReview(analysis.drawing, matchDrawingToUnits(analysis.drawing, units)));
       setRasterStats({ shapes: analysis.shapeCount, labels: analysis.labelCount });
