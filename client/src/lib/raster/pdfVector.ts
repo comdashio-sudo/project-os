@@ -64,6 +64,8 @@ function inside(point: DxfPoint, polygon: DxfPoint[]): boolean {
   return hit;
 }
 
+/** A page whose images cover at least this share of it is a scan: its paths are frames and clips, not the drawing. */
+export const SCANNED_PAGE_IMAGE_SHARE = 0.5;
 export type VectorRead = { drawing: DxfDrawing; pageCount: number; polygonCount: number; textCount: number; outlinesSetAside: number };
 
 /** One page of a PDF read as a drawing; null when the page has no closed shapes (a scanned plan) — then the image reading is used. */
@@ -81,6 +83,11 @@ export async function readPdfVector(bytes: Uint8Array, pageNumber: number, loadP
     const rings: DxfPoint[][] = [];
     let ctm: Matrix = IDENTITY;
     const stack: Matrix[] = [];
+    // Owner's order 06-12 13:23 (the Asala plan, printed to PDF from a picture): a page PAINTED by images is a scan, whatever paths it also carries — that
+    // file drew its picture as 3,329 strips, each with its own clip rectangle, and those hairline rectangles were taken for 3,407 «shapes» with no villa in
+    // them. The area the images cover is added up; a page mostly covered is left to the image reading.
+    let imageArea = 0;
+    const imageOps = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageXObjectRepeat, OPS.paintImageMaskXObject].filter(op => op !== undefined));
     for (let index = 0; index < operators.fnArray.length; index += 1) {
       const fn = operators.fnArray[index]; const args = operators.argsArray[index] as unknown[];
       if (fn === OPS.save) stack.push(ctm);
@@ -88,6 +95,7 @@ export async function readPdfVector(bytes: Uint8Array, pageNumber: number, loadP
       else if (fn === OPS.transform) ctm = multiply(ctm, args as unknown as Matrix);
       else if (fn === OPS.paintFormXObjectBegin) { stack.push(ctm); const matrix = matrixOf(args?.[0]); if (matrix) ctm = multiply(ctm, matrix); }
       else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? IDENTITY;
+      else if (imageOps.has(fn)) imageArea += Math.abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]); // an image fills the unit square of its own space
       else if (fn === OPS.constructPath) {
         const data = (args?.[1] as unknown[] | undefined)?.[0];
         if (data && typeof (data as ArrayLike<number>).length === "number") rings.push(...closedSubpaths(data as ArrayLike<number>, ctm));
@@ -97,6 +105,8 @@ export async function readPdfVector(bytes: Uint8Array, pageNumber: number, loadP
     const seen = new Set<string>();
     const unique = rings.filter(points => { const key = points.map(p => `${Math.round(p.x * 100)},${Math.round(p.y * 100)}`).join(";"); if (seen.has(key)) return false; seen.add(key); return true; }); // the key is hundredths of a point, not a display
     if (!unique.length) return null;
+    const [left, bottom, right, top] = page.view;
+    if (imageArea >= Math.abs((right - left) * (top - bottom)) * SCANNED_PAGE_IMAGE_SHARE) return null;
     // An outline around many shapes (the site, a block) is set aside: it is no villa, and a person would only have to unlink it
     const centres = unique.map(centre);
     const kept = unique.filter(points => centres.filter(point => inside(point, points)).length <= 3);
