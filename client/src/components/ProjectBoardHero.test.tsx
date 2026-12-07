@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ canRead: true, canProgress: false, board: {} as unknown, boardEnabled: false, query: {} as unknown, input: undefined as unknown, options: undefined as unknown }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", isArabic: false, isRtl: false }) }));
-vi.mock("@/lib/permissions", () => ({ useCanPage: (page: string) => (page === "progress" ? state.canProgress : state.canRead) }));
+vi.mock("@/lib/permissions", () => ({ useCanPage: (page: string) => (page === "progress" ? state.canProgress : state.canRead), useCan: (permission: string) => permission === "project.pmc.update" && Boolean((state as { canUpdate?: boolean }).canUpdate) }));
 vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressBoard: { useQuery: (_input: unknown, options: { enabled: boolean }) => { state.boardEnabled = options.enabled; return state.board; } } }, reportPeriods: { monthly: { useQuery: (input: unknown, options: unknown) => { state.input = input; state.options = options; return state.query; } } } } }));
 
 import { ProjectBoardHero, latestProgress, programmeDay, siteDay } from "./ProjectBoardHero";
@@ -52,6 +52,24 @@ describe("Q-19 (3): the project board's hero", () => {
     expect(document.querySelector("[data-data-date]")?.textContent).toMatch(/2026|Nov/);
     expect(screen.getByText(/Behind/)).toBeTruthy();
     expect((state.options as { enabled: boolean }).enabled).toBe(false);
+  });
+
+  it("owner's order 07-12 20:27: «Update progress» (only for whoever may update) and «Completion report» beside the figures; the curve carries the forecast at the current pace", () => {
+    state.canProgress = true; state.canRead = true;
+    const curve = [{ month: "2026-09-01", planned: 20, actual: 10 }, { month: "2026-10-01", planned: 40, actual: 15 }, { month: "2026-11-01", planned: 60, actual: 20 }, { month: "2026-12-01", planned: 80, actual: null }, { month: "2027-01-01", planned: 100, actual: null }];
+    state.board = { isLoading: false, data: { hasBaseline: true, dataDate: "2026-11-30T09:00:00.000Z", kpi: { actual: 20, plannedToday: 60 }, curve, units: [{}], forecast: { pacePerMonth: 5 } } };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(document.querySelector("[data-hero-report]")?.getAttribute("href")).toBe("/projects/t/p/completion-report");
+    expect(document.querySelector("[data-hero-update]")).toBeNull(); // NEGATIVE: no update for a reader
+    // the forecast starts at the last actual (index 2, 20%) and runs 5 points a month to the plan's last month (index 4, 30%)
+    expect(document.querySelector("[data-curve-forecast]")?.getAttribute("points")).toBe("500,240 1000,210"); // y = (1 − v/100) × 300
+    cleanup();
+    (state as { canUpdate?: boolean }).canUpdate = true;
+    state.board = { isLoading: false, data: { hasBaseline: true, dataDate: "2026-11-30T09:00:00.000Z", kpi: { actual: 20, plannedToday: 60 }, curve, units: [{}], forecast: { pacePerMonth: null } } };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(document.querySelector("[data-hero-update]")?.getAttribute("href")).toBe("/m/t/p/progress");
+    expect(document.querySelector("[data-curve-forecast]")).toBeNull(); // NEGATIVE: no pace, no forecast line
+    (state as { canUpdate?: boolean }).canUpdate = false;
   });
 
   it("a villas project without a P6 plan shows its actual and says there is no plan; one without villas falls back to the monthly report", () => {

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { syntheticSite } from "./masterPlanSiteMap.fixture";
+import { pointInPolygon } from "./drawingShape";
 import { LATE_MARGIN, isLate, MIN_NUMBER_PX, NO_DATA_FILL, PROGRESS_FILL, blockFrames, numberFits, progressClass, progressStep, siteBounds, siteTotals, siteVillas } from "./masterPlanSiteMap";
 
 // Q-76 batch 1: the site map's rules — the nine-step progress scale, the villas read from the saved drawing, a frame per block from the villa list, when a
@@ -18,6 +19,22 @@ describe("Q-76: the progress scale", () => {
 describe("Q-76: the villas, the block frames and the key", () => {
   const site = syntheticSite();
   const villas = siteVillas(site);
+
+  it("owner's order 07-12 20:30: a block's outline follows its tilted villas — every villa corner inside it, tighter than the upright box", () => {
+    const frames = blockFrames(villas);
+    const area = (pts: ReadonlyArray<{ x: number; y: number }>) => Math.abs(pts.reduce((sum, p, i) => { const q = pts[(i + 1) % pts.length]!; return sum + p.x * q.y - q.x * p.y; }, 0)) / 2;
+    for (const frame of frames) {
+      expect(frame.outline.length).toBeGreaterThanOrEqual(3);
+      for (const villa of villas.filter(item => item.block === frame.block)) for (const corner of villa.points) expect(pointInPolygon(frame.outline, corner)).toBe(true);
+    }
+    // a row of 6 villas turned 35°: its outline hugs the row, far smaller than the upright box that used to cross its neighbours
+    const turn = (x: number, y: number) => ({ x: x * Math.cos(0.61) - y * Math.sin(0.61), y: x * Math.sin(0.61) + y * Math.cos(0.61) });
+    const row = Array.from({ length: 6 }, (_u, i) => { const points = [turn(i * 10, 0), turn(i * 10 + 10, 0), turn(i * 10 + 10, 14), turn(i * 10, 14)]; const xs = points.map(p => p.x), ys = points.map(p => p.y);
+      return { polygonId: `p${i}`, points, box: { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }, number: String(i + 1), block: "T", model: null, percent: null } as (typeof villas)[number]; });
+    const [tilted] = blockFrames(row);
+    for (const villa of row) for (const corner of villa.points) expect(pointInPolygon(tilted!.outline, corner)).toBe(true);
+    expect(area(tilted!.outline)).toBeLessThan(tilted!.box.width * tilted!.box.height * 0.7);
+  });
 
   it("POSITIVE: 1,230 villas in 58 frames, each frame around its villas with «N villas», the numbers in order", () => {
     expect(villas).toHaveLength(1230);

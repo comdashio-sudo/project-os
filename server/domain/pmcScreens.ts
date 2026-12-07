@@ -496,7 +496,109 @@ export function progressBoard(ds: PmcDataset, extras: ProgressBoardExtras = {}) 
     // Q-63 (2): the S-curve — screen 10's months, planned (baseline) against actual, cumulative; and this month's works per item
     curve: plan.months.map(m => ({ month: m.month, planned: m.planned, actual: m.actual })),
     monthWorks: monthWorks(ds),
+    // owner's order 07-12 20:27: the concept's sections, zone × section matrix and finish forecast
+    breakdown: sectionBreakdown(ds),
+    forecast: forecastOf(plan.months.map(m => ({ month: m.month, planned: m.planned, actual: m.actual })), actual, ds.now),
     units,
+  };
+}
+
+/**
+ * Owner's order 07-12 20:27 (the command-centre concept): the board's sections (the item groups) and its zone × section matrix, from the villa-item cells
+ * and the same rule as the villa's progress (each cell's status factor, by the item's weight; the villa by its weight). A section's plan today is its
+ * items' plans by weight, and null when none of its items has a baseline (never 0). Rows are the zones, or the blocks when the project has one zone.
+ */
+export function sectionBreakdown(ds: PmcDataset) {
+  const sections = new Map<string, { code: string; name: string; nameEn: string | null }>();
+  for (const d of ds.definitions) if (!sections.has(d.groupCode)) sections.set(d.groupCode, { code: d.groupCode, name: d.groupName, nameEn: d.groupNameEn ?? null });
+  const order = Array.from(sections.values()).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+  const defsByModel = new Map<string, PmcDefinition[]>();
+  for (const d of ds.definitions) append(defsByModel, d.modelCode, d);
+  const cellOf = new Map(ds.cells.map(c => [`${c.unitId}:${c.definitionId}`, c]));
+  const factor = (status: Status) => ds.factors[status] ?? 0;
+  // one villa's progress in one section (0–100), or nothing when its model has no item in that section
+  const villaSection = new Map<string, Map<string, number>>();
+  for (const unit of ds.units) {
+    const sums = new Map<string, { weight: number; done: number }>();
+    for (const d of defsByModel.get(unit.modelCode) ?? []) {
+      const cell = cellOf.get(`${unit.id}:${d.id}`);
+      const slot = sums.get(d.groupCode) ?? { weight: 0, done: 0 };
+      slot.weight += d.weightPercent; slot.done += d.weightPercent * factor((cell?.status ?? "NOT_STARTED") as Status);
+      sums.set(d.groupCode, slot);
+    }
+    villaSection.set(unit.id, new Map(Array.from(sums, ([code, v]) => [code, v.weight > 0 ? (v.done / v.weight) * 100 : 0])));
+  }
+  const average = (units: ReadonlyArray<PmcUnit>, code: string) => {
+    let weight = 0, sum = 0;
+    for (const unit of units) { const v = villaSection.get(unit.id)?.get(code); if (v === undefined) continue; weight += unit.weight; sum += unit.weight * v; }
+    return weight > 0 ? r2(sum / weight) : null;
+  };
+  // the plan today of a section: its items' plans by weight over the items that have one, within the models that have the section
+  const plannedOf = (code: string) => {
+    let weight = 0, sum = 0, any = false;
+    for (const d of ds.definitions) {
+      if (d.groupCode !== code) continue;
+      const planned = plannedTodayOf(ds.baselines.get(d.id) ?? [], ds.now);
+      if (planned === null) continue;
+      any = true; const villas = ds.units.filter(u => u.modelCode === d.modelCode).reduce((t, u) => t + u.weight, 0);
+      weight += d.weightPercent * villas; sum += d.weightPercent * villas * planned;
+    }
+    return any && weight > 0 ? r2(sum / weight) : null;
+  };
+  const zones = Array.from(new Set(ds.units.map(u => u.zoneCode))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const rowKind: "zone" | "block" = zones.length > 1 ? "zone" : "block";
+  const rowKeys = rowKind === "zone" ? zones : Array.from(new Set(ds.units.map(u => u.blockCode))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return {
+    sections: order.map(section => ({ ...section, actual: average(ds.units, section.code), planned: plannedOf(section.code) })),
+    rowKind,
+    rows: rowKeys.map(key => {
+      const units = ds.units.filter(u => (rowKind === "zone" ? u.zoneCode : u.blockCode) === key);
+      return { key, villas: units.length, cells: order.map(section => ({ code: section.code, actual: average(units, section.code) })) };
+    }),
+  };
+}
+
+/**
+ * Owner's order 07-12 20:27: when the project finishes at its current pace, and how far behind its plan it is — from the board's own curve, nothing assumed.
+ *   pace: the actual gained over the last three whole months before the data month, per day (the month points are month ends); null when there are
+ *         not three months of actual yet, and a forecast of null with the reason «no progress» when the pace is not above zero.
+ *   planFinish: the first month end where the plan reaches 100% (the P6 finish); null without a plan.
+ *   slipDays: how many days ago the plan stood where the actual stands now (the plan line read backwards); null without a plan or before its start.
+ *   neededPerMonth: what has to be gained each month from today to finish by the plan's finish; currentPerMonth: the pace in the same unit.
+ */
+export function forecastOf(curve: ReadonlyArray<{ month: string; planned: number | null; actual: number | null }>, actual: number, now: Date) {
+  const DAY = 86_400_000;
+  const monthEnd = (key: string) => { const d = new Date(`${key.slice(0, 7)}-01T00:00:00Z`); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - 1); };
+  const nowKey = now.toISOString().slice(0, 7);
+  const past = curve.filter(p => p.month.slice(0, 7) < nowKey && p.actual !== null);
+  const base = past.length >= 3 ? past[past.length - 3] : null;
+  const baseAt = base ? monthEnd(base.month) : null;
+  const days = baseAt ? (now.getTime() - baseAt.getTime()) / DAY : 0;
+  const pacePerDay = base && days > 0 ? (actual - (base.actual ?? 0)) / days : null;
+  const planned = curve.filter(p => p.planned !== null) as Array<{ month: string; planned: number }>;
+  const finishPoint = planned.find(p => p.planned >= 99.99) ?? null;
+  const planFinish = finishPoint ? monthEnd(finishPoint.month) : null;
+  let slipDays: number | null = null;
+  if (planned.length) {
+    // the moment the plan crossed today's actual, between two month ends (the plan is 0 before its first point's month start)
+    let prevAt = new Date(`${planned[0].month.slice(0, 7)}-01T00:00:00Z`), prevValue = 0;
+    for (const p of planned) {
+      const at = monthEnd(p.month);
+      if (p.planned >= actual) { const span = p.planned - prevValue; const share = span > 0 ? (actual - prevValue) / span : 0; const crossed = prevAt.getTime() + share * (at.getTime() - prevAt.getTime()); slipDays = Math.round((now.getTime() - crossed) / DAY); break; }
+      prevAt = at; prevValue = p.planned;
+    }
+  }
+  const remaining = Math.max(0, 100 - actual);
+  const forecast = pacePerDay !== null && pacePerDay > 0 ? new Date(now.getTime() + (remaining / pacePerDay) * DAY) : null;
+  const monthsToPlan = planFinish ? (planFinish.getTime() - now.getTime()) / (30.4375 * DAY) : null;
+  return {
+    pacePerMonth: pacePerDay === null ? null : r2(pacePerDay * 30.4375),
+    forecastFinish: forecast ? forecast.toISOString().slice(0, 10) : null,
+    reason: pacePerDay === null ? ("too-early" as const) : pacePerDay <= 0 ? ("no-progress" as const) : null,
+    planFinish: planFinish ? planFinish.toISOString().slice(0, 10) : null,
+    daysLate: forecast && planFinish ? Math.round((forecast.getTime() - planFinish.getTime()) / DAY) : null,
+    slipDays,
+    neededPerMonth: monthsToPlan !== null && monthsToPlan > 0 ? r2(remaining / monthsToPlan) : null,
   };
 }
 

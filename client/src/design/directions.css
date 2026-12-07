@@ -72,7 +72,7 @@
   --info-soft-foreground: #174a9e;
   --sidebar: #0c1023; /* Q-19 (2): the dark menu, the logo on dark */
   --sidebar-foreground: #e6e8f2;
-  --sidebar-accent: #1c2350;
+  --sidebar-accent: #4338ca; /* owner's order 07-12 20:30: the active item in the identity's indigo (white on it 7.6:1) */
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #151b3a;
   --sidebar-surface: #151b3a;
