@@ -6,7 +6,7 @@ const T = "11111111-1111-4111-8111-111111111111", P = "22222222-2222-4222-8222-2
 const utils = (me: unknown) => {
   const calls: string[] = [];
   const read = (name: string) => ({ prefetch: vi.fn(async (input?: unknown) => { calls.push(`${name} ${JSON.stringify(input ?? null)}`); }) });
-  return { calls, utils: { auth: { me: { fetch: vi.fn(async () => me) } }, mfa: { status: read("mfa.status") }, tenant: { mine: read("tenant.mine") }, accessSummary: { mine: read("accessSummary.mine") }, navigation: { get: read("navigation.get") }, projects: { list: read("projects.list") } } };
+  return { calls, utils: { auth: { me: { fetch: vi.fn(async () => me) } }, mfa: { status: read("mfa.status") }, tenant: { mine: read("tenant.mine") }, accessSummary: { mine: read("accessSummary.mine") }, navigation: { get: read("navigation.get") }, projects: { list: read("projects.list") }, masterPlans: { siteDrawing: read("masterPlans.siteDrawing") }, pmc: { siteMap: read("pmc.siteMap"), progressBoard: read("pmc.progressBoard") } } };
 };
 
 describe("startup reads", () => {
@@ -21,7 +21,11 @@ describe("startup reads", () => {
   it("asks the permissions, the menu of that project, the companies and the projects together once the session is known", async () => {
     const { calls, utils: u } = utils({ id: 1 });
     await prefetchStartupReads(u as never, `/projects/${T}/${P}/controls`);
-    expect(calls.sort()).toEqual([`accessSummary.mine {"tenantId":"${T}"}`, "mfa.status null", `navigation.get {"tenantId":"${T}","projectId":"${P}"}`, `projects.list {"tenantId":"${T}"}`, "tenant.mine null"].sort());
+    // the project board also starts its map's drawing and the villas' progress (owner's order 07-12 13:02)
+    expect(calls.sort()).toEqual([`accessSummary.mine {"tenantId":"${T}"}`, "mfa.status null", `masterPlans.siteDrawing {"tenantId":"${T}","projectId":"${P}"}`, `navigation.get {"tenantId":"${T}","projectId":"${P}"}`, `pmc.progressBoard {"tenantId":"${T}","projectId":"${P}"}`, `pmc.siteMap {"tenantId":"${T}","projectId":"${P}"}`, `projects.list {"tenantId":"${T}"}`, "tenant.mine null"].sort());
+    const other = utils({ id: 1 });
+    await prefetchStartupReads(other.utils as never, `/projects/${T}/${P}/completion-report`);
+    expect(other.calls.some(call => call.startsWith("masterPlans.siteDrawing"))).toBe(false); // only the board starts the map
   });
 
   it("NEGATIVE: an anonymous visitor (or a failed session read) asks nothing more", async () => {

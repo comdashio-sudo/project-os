@@ -28,7 +28,7 @@ installReleaseNotice();
 void installWebVitals();
 
 /** Reads that compute over the whole project (every villa × item), each on its own request; and the plan list, which the map waits for. */
-const HEAVY_READS = new Set(["pmc.progressBoard", "pmc.siteMap", "pmc.completionReport", "pmc.activitySummary", "reportPeriods.monthly", "masterPlans.list"]);
+const HEAVY_READS = new Set(["pmc.progressBoard", "pmc.siteMap", "pmc.completionReport", "pmc.activitySummary", "reportPeriods.monthly", "masterPlans.list", "masterPlans.siteDrawing"]);
 
 const trpcClient = trpc.createClient({
   links: [

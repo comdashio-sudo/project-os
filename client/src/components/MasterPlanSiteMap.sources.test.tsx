@@ -5,13 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Q-76 batch 1: the page's progress map reads four sources. A source that fails is said with a retry (never read as «no villa linked», which would make the
 // map silently vanish); with nothing linked there is no map at all; with linked villas the map is drawn. Synthetic data only.
-const state = vi.hoisted(() => ({ fail: "" as string, linked: true, noVillaPlan: false, extraVillas: 0 }));
+const state = vi.hoisted(() => ({ fail: "" as string, linked: true, noVillaPlan: false, extraVillas: 0, noPlan: false }));
 const query = (name: string, data: unknown) => ({ data: state.fail === name ? undefined : data, error: state.fail === name ? { message: "PROJECT_OS_REQUEST_FAILED" } : null, refetch: vi.fn() });
 vi.mock("@/lib/trpc", () => ({ trpc: {
   masterPlans: {
-    list: { useQuery: () => query("plans", { plans: [{ id: "plan-1" }], versions: [{ id: "version-1", masterPlanId: "plan-1", versionNumber: 1 }] }) },
-    drawingUnits: { useQuery: () => query("units", { source: "pmc", villasDenied: false, units: [{ id: "u-1", code: "101", name: "101", status: "", progressPercent: "", blockCode: "1", modelCode: "A" }] }) },
-    drawingLayout: { useQuery: () => query("layout", { polygons: [{ id: "p-1", ref: "S1", label: "V", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 14 }, { x: 0, y: 14 }] }], links: state.linked ? [{ polygonId: "p-1", unitId: "u-1" }] : [] }) },
+    // owner's order 07-12 13:02: the plan version, its units and its layout come in one read
+    siteDrawing: { useQuery: () => query("drawing", state.noPlan ? { versionId: null, units: null, layout: null } : { versionId: "version-1",
+      units: { source: "pmc", villasDenied: false, units: [{ id: "u-1", code: "101", name: "101", status: "", progressPercent: "", blockCode: "1", modelCode: "A" }] },
+      layout: { polygons: [{ id: "p-1", ref: "S1", label: "V", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 14 }, { x: 0, y: 14 }] }], links: state.linked ? [{ polygonId: "p-1", unitId: "u-1" }] : [] } }) },
   },
   pmc: { unitCard: { useQuery: (input: { unitNumber: number }) => ({ isLoading: false, error: null, data: { activities: [{ definitionId: "d1", code: "A1", name: "Walls", weightPercent: "60", status: "COMPLETE", lastChangedAt: "2026-11-30T00:00:00.000Z" }, { definitionId: "d2", code: "A2", name: "Paint", weightPercent: "40", status: "IN_PROGRESS", lastChangedAt: null }], asked: input.unitNumber } }) }, siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) }, progressBoard: { useQuery: () => query("board", { units: [{ unitNumber: 101, variancePercent: state.noVillaPlan ? null : -8 }, ...Array.from({ length: state.extraVillas }, (_u, i) => ({ unitNumber: 200 + i, variancePercent: null }))] }) } },
 } }));
@@ -19,7 +20,7 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "
 vi.mock("@/components/SectionResilience", () => ({ SectionMessage: ({ kind, onRetry }: { kind: string; onRetry?: () => void }) => <p data-section-message={kind}>{onRetry ? "retry" : ""}</p> }));
 import { MasterPlanSiteMap } from "./MasterPlanSiteMap";
 
-afterEach(() => { cleanup(); state.fail = ""; state.linked = true; });
+afterEach(() => { cleanup(); state.fail = ""; state.linked = true; state.noPlan = false; });
 
 describe("the map's lenses (owner's order 07-12)", () => {
   it("the lens recolours the villas and the key follows it; «against plan» counts the villa's band; the card shows status, progress and last update", () => {
@@ -63,6 +64,23 @@ describe("the map's lenses (owner's order 07-12)", () => {
     state.noVillaPlan = false;
   });
 
+  it("NEGATIVE: a villas project with no master plan saved says so, with the way to the plan — no map, no error", () => {
+    state.noPlan = true;
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
+    expect(document.querySelector("[data-site-map]")).toBeNull();
+    expect(document.querySelector('[data-section-message="error"]')).toBeNull();
+    expect(document.querySelector("[data-site-map-unlinked='all']")!.textContent).toContain("No master plan is saved");
+  });
+
+  it("moving between two projects asks each one's own map", () => {
+    const { rerender } = render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
+    expect(document.querySelector('[data-villa="101"]')).not.toBeNull();
+    state.noPlan = true;
+    rerender(<MasterPlanSiteMap tenantId="t-1" projectId="p-2" />);
+    expect(document.querySelector('[data-villa="101"]')).toBeNull();
+    expect(document.querySelector("[data-site-map-unlinked='all']")).not.toBeNull();
+  });
+
   it("a project whose villas are partly linked says how many are not", () => {
     state.extraVillas = 2;
     render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
@@ -80,7 +98,7 @@ describe("MasterPlanSiteMap sources (Q-76 batch 1)", () => {
   });
 
   it("NEGATIVE: each failed source is an error with a retry, not an empty map; nothing linked is no map", () => {
-    for (const name of ["plans", "units", "layout", "progress", "board"]) {
+    for (const name of ["drawing", "progress", "board"]) {
       state.fail = name;
       render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
       expect(document.querySelector('[data-section-message="error"]')?.textContent, name).toBe("retry");

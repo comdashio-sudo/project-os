@@ -192,7 +192,13 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
 
   // Q-18: the page's first two reads decide its header and whether the «start your project» card is there; drawing the page before them made everything
   // below jump when they landed (layout shift 0.30). Until they answer, the page's grey shape; then the page once.
-  if ((scheduleQuery.isLoading && !scheduleQuery.error) || (financialsQuery.isLoading && !financialsQuery.error)) return <PageMain className="min-w-0"><BoardSkeleton /></PageMain>;
+  // owner's order 07-12 13:02 (speed): the board's command centre (figures and map) does not wait for the schedule and cost reads — it has reads of its
+  // own, started with the frame — so it is drawn at the top while those two load, and only the part below waits under its grey shape. It sits above
+  // everything else, so nothing moves when the rest lands.
+  if ((scheduleQuery.isLoading && !scheduleQuery.error) || (financialsQuery.isLoading && !financialsQuery.error)) return <PageMain className="flex min-w-0 flex-col gap-5 [&>*]:min-w-0">
+    {!focus && <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={[]} map={<MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} />} />}
+    <BoardSkeleton />
+  </PageMain>;
   // I3-D: every source failed: the page says so with its R-code and one retry that asks the three again (it was a bare red line with no retry)
   if (scheduleQuery.error && financialsQuery.error && performanceQuery.error) return <PageMain className="min-w-0 p-2"><ErrorState isArabic={isArabic} error={scheduleQuery.error} onRetry={() => Promise.all([scheduleQuery.refetch(), financialsQuery.refetch(), performanceQuery.refetch()])} retrying={scheduleQuery.isFetching || financialsQuery.isFetching || performanceQuery.isFetching} /></PageMain>;
 

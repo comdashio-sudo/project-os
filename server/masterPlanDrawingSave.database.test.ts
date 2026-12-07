@@ -176,4 +176,16 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Master Plan drawing repl
     expect(reopened.latestVersion?.versionNumber).toBe(3); // the new file is active…
     expect(shapesOf(reopened)).toEqual(shapesOf(before)); // …over the old shapes
   });
+
+  it("owner's order 07-12 13:02: the board's map reads the plan version, its units and its layout in one request — the same as the three reads it replaces; another company is refused; the other project reads its own plan", async () => {
+    const one = await callers.reader.masterPlans.siteDrawing({ tenantId, projectId });
+    expect(one.versionId).toBe(versionId);
+    expect(one.layout).toEqual(await callers.reader.masterPlans.drawingLayout(plan()));
+    expect(one.units).toEqual(await callers.reader.masterPlans.drawingUnits(plan()));
+    await expect(callers.otherOwner.masterPlans.siteDrawing({ tenantId, projectId })).rejects.toThrow();
+    // moving to the other project reads that project's own plan, never this one's
+    const other = await callers.owner.masterPlans.siteDrawing({ tenantId, projectId: otherProjectId });
+    expect(other.versionId).toBe(otherVersionId);
+    expect(other.versionId).not.toBe(one.versionId);
+  });
 });

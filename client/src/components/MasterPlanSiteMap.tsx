@@ -10,7 +10,6 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { unitNumberOf } from "@/lib/masterPlanColouring";
-import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
 import { PanZoomControls, usePanZoom } from "@/components/PanZoomMap";
@@ -317,17 +316,19 @@ export function VillaItems({ tenantId, projectId, villaNumber, language }: { ten
 export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = true }: { tenantId: string; projectId: string; initialModelColors?: boolean }) {
   const { language } = useLanguage();
   const [filters, setFilters] = useState({ activity: "", model: "", block: "", schedule: "", status: "", completion: "", phase: "", workPackage: "", approval: "", ncr: "" });
-  const plans = trpc.masterPlans.list.useQuery({ tenantId, projectId });
-  const versionId = latestVersionId(plans.data);
-  const scope = { tenantId, projectId, masterPlanVersionId: versionId ?? "00000000-0000-4000-8000-000000000000" };
-  const units = trpc.masterPlans.drawingUnits.useQuery(scope, { enabled: versionId !== null });
-  const layout = trpc.masterPlans.drawingLayout.useQuery(scope, { enabled: versionId !== null });
+  // owner's order 07-12 13:02 (speed): the plan version, its units and its layout in one request (was three, one after another), asked at once —
+  // beside the villas' progress and plan, not after them; the board's figures above never wait for it
+  const drawing = trpc.masterPlans.siteDrawing.useQuery({ tenantId, projectId });
+  const versionId = drawing.data?.versionId ?? null;
+  const plans = { isLoading: drawing.isLoading, error: drawing.error, refetch: drawing.refetch };
+  const units = { data: drawing.data?.units ?? undefined, isLoading: drawing.isLoading, error: null, refetch: drawing.refetch };
+  const layout = { data: drawing.data?.layout ?? undefined, isLoading: drawing.isLoading, error: null, refetch: drawing.refetch };
   // owner's order 06-12 20:27 (speed): the villas' progress and plan are asked with the drawing, not after it answers — one round trip less before the map
   // draws (on a phone ~0.5–1 s). They count only on a villas (PMC) plan: elsewhere their answer, or their refusal, is set aside
   const isPmc = units.data?.source === "pmc";
-  const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId, activityCode: filters.activity || undefined }, { enabled: versionId !== null, retry: false });
+  const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId, activityCode: filters.activity || undefined }, { retry: false });
   // Q-76 batch 3: each villa against its own plan today (the progress board's rule), for «late»
-  const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: versionId !== null, retry: false });
+  const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { retry: false });
   const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: isPmc ? progress.data?.units ?? [] : [], plan: isPmc ? board.data?.units : undefined }), [layout.data, units.data, progress.data, board.data]);
   // a source that failed is said with a retry, never read as «no villa linked» (the map would silently vanish)
   const failed = plans.error ?? units.error ?? layout.error ?? (isPmc ? progress.error ?? board.error : null);
