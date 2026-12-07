@@ -4,9 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-4: the site engineer's progress update on the weights table. Synthetic data only.
-const h = vi.hoisted(() => ({ send: vi.fn(), mutate: vi.fn(), result: undefined as unknown, error: null as unknown, options: {} as { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }, undo: vi.fn() }));
+const h = vi.hoisted(() => ({ navigate: vi.fn(), send: vi.fn(), mutate: vi.fn(), result: undefined as unknown, error: null as unknown, options: {} as { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }, undo: vi.fn() }));
 vi.mock("@/components/UnitJump", () => ({ UnitJump: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</> }));
-vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }), useLocation: () => ["/", vi.fn()], useSearch: () => (globalThis as { __search?: string }).__search ?? "" }));
+vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }), useLocation: () => ["/", h.navigate], useSearch: () => (globalThis as { __search?: string }).__search ?? "" }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
 vi.mock("@/lib/permissions", () => ({ useCanPage: () => true, WriteGate: ({ children }: { children: React.ReactNode }) => <>{children}</>, useCan: () => true }));
@@ -56,6 +56,21 @@ const tick = (...villas: string[]) => { mode("Chosen villas"); for (const villa 
 const save = () => fireEvent.click(screen.getByRole("button", { name: /Save/ }));
 
 describe("PmcProgressUpdate opened from a villa's card (asala video path, 04-12)", () => {
+  it("owner's order 07-12 13:47: opened from the board's map, it has «back to the map», and a save returns to the map; opened elsewhere a save stays", () => {
+    h.navigate.mockClear();
+    (globalThis as { __search?: string }).__search = "?villa=3&return=map";
+    render(<PmcProgressUpdate />);
+    expect(screen.getByText(/Back to the map|العودة إلى الخريطة/).closest("a")!.getAttribute("href")).toBe("/projects/t/p/controls");
+    h.options.onSuccess?.({ batchId: "b1", changed: 1, unchanged: 0 });
+    expect(h.navigate).toHaveBeenCalledWith("/projects/t/p/controls");
+    cleanup(); h.navigate.mockClear();
+    (globalThis as { __search?: string }).__search = "?villa=3";
+    render(<PmcProgressUpdate />);
+    expect(screen.queryByText(/Back to the map|العودة إلى الخريطة/)).toBeNull();
+    h.options.onSuccess?.({ batchId: "b2", changed: 1, unchanged: 0 });
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+
   it("starts on that villa and that item, saves them as they are, and leads back to the villa's card on the item", () => {
     (globalThis as { __search?: string }).__search = "?villa=3&activity=FOOT";
     render(<PmcProgressUpdate />);

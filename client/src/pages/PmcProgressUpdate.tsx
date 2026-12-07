@@ -3,7 +3,7 @@
 // when one villa is wrong and says which; after the save the villas' and the project's progress, computed from the weights, are shown at once, with the latest history.
 import { ActivityNameToggle, hasEnglishNames, useActivityLabel, useActivityNameLanguage } from "@/lib/activityNames";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearch } from "wouter";
+import { Link, useLocation, useParams, useSearch } from "wouter";
 import { Button, Card, CardBody, CardHeader, CardTitle, Field, Segmented, SkeletonRows, TextInput, formatPercent, notify } from "@/components/ds";
 import { SearchCombobox, type ComboOption } from "@/components/SearchCombobox";
 import { SelectionSummaryNote, VillaPicker, emptyChoice } from "@/components/VillaPicker";
@@ -48,7 +48,7 @@ export default function PmcProgressUpdate() {
   const history = trpc.pmc.progressHistory.useQuery({ ...scope, limit: 10 }, { enabled });
   // asala video path (04-12): opened from a villa's card (?villa=&activity=), the screen starts on that villa and that item, and leads back to the card
   const search = useSearch();
-  const opened = useMemo(() => { const params = new URLSearchParams(search); return { villa: params.get("villa")?.trim() || null, activity: params.get("activity")?.trim() || null }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const opened = useMemo(() => { const params = new URLSearchParams(search); return { villa: params.get("villa")?.trim() || null, activity: params.get("activity")?.trim() || null, fromMap: params.get("return") === "map" }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [activityCode, setActivityCode] = useState(opened.activity ?? "");
   // Q-67 (2): the villas are chosen from the project's own phases, blocks, models and villas (pmc.progressPicker), with the chosen activity's status of each
   const [choice, setChoice] = useState<VillaChoice>(opened.villa ? { mode: "list", villas: [opened.villa] } : emptyChoice("block"));
@@ -83,8 +83,12 @@ export default function PmcProgressUpdate() {
     catch (error) { const rejected = issuesAsRejection(error); if (rejected) return rejected; throw error; }
   }, [client]);
   const queue = useOfflineQueue(me.data?.id ? `${me.data.id}:${tenantId}:${projectId}:pmcProgress` : null, send);
+  // owner's order 07-12 13:47: opened from the board's map, a save (or «back to the map») returns to the map, which reopens the same villa, lens,
+  // filters and zoom and reads the villa, block and board figures again from their source
+  const [, navigate] = useLocation();
+  const mapHref = `/projects/${tenantId}/${projectId}/controls`;
   const update = trpc.pmc.updateProgress.useMutation({
-    onSuccess: result => { setIssues([]); setConfirmCount(null); setLastSave({ batchId: result.batchId, at: Date.now(), undone: false }); notify.success(t.update.saved(result.changed, result.unchanged)); setChoice(emptyChoice(choice.mode)); void history.refetch(); void picker.refetch(); },
+    onSuccess: result => { if (opened.fromMap) navigate(mapHref); setIssues([]); setConfirmCount(null); setLastSave({ batchId: result.batchId, at: Date.now(), undone: false }); notify.success(t.update.saved(result.changed, result.unchanged)); setChoice(emptyChoice(choice.mode)); void history.refetch(); void picker.refetch(); },
     onError: (error, variables) => {
       if (isNetworkError(error) && variables.clientRequestId) {
         const kept = queue.keep({ id: variables.clientRequestId, kind: "pmcProgress", payload: { ...variables, queuedAt: new Date().toISOString() }, summary: `${variables.activityCode} · ${c.statuses[variables.status] ?? variables.status} · ${describeVillas(variables.villas ?? [])}` });
@@ -106,6 +110,7 @@ export default function PmcProgressUpdate() {
   return (
     <FieldShell title={c.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={c.back} tenantId={tenantId} projectId={projectId} current="progress" header={<>
       <a className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/50 bg-white/10 px-4 font-semibold hover:bg-white/20" href={`/projects/${tenantId}/${projectId}/controls`}>{pickLanguage(language, {ar:"العودة إلى لوحة المشروع",en:"Return to project dashboard",ur:"پروجیکٹ ڈیش بورڈ پر واپس جائیں"})}</a>
+      {opened.fromMap ? <Link href={mapHref} className="ms-2 mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/50 bg-white/10 px-4 font-semibold hover:bg-white/20" data-back-to-map>{pickLanguage(language, { ar: "العودة إلى الخريطة", en: "Back to the map", ur: "نقشے پر واپس" })}</Link> : null}
       {opened.villa ? <Link href={`/m/${tenantId}/${projectId}/unit/${encodeURIComponent(opened.villa)}${activityCode ? `?activity=${encodeURIComponent(activityCode)}` : ""}`} className="ms-2 mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/50 bg-white/10 px-4 font-semibold hover:bg-white/20" data-back-to-villa>{c.backToVilla(opened.villa)}</Link> : null}
       {/* Q-54: the dark band and three steps of the reference «تحديث الإنجاز 390»; the steps fill as the form is filled, nothing is hidden */}
       <div data-progress-steps className="mt-2">
