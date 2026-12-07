@@ -12,7 +12,9 @@ export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; 
   againstPlan?: number | null;
   /** Q-83 (2): the villa's weight in the project's progress (the villa register's weight, the progress board's), for the total the dashboard shows;
    *  undefined while the board is not read yet, null when it has no weight for this villa */
-  weight?: number | null };
+  weight?: number | null;
+  /** owner's order 07-12 (map lenses): the villa's delivery phase (the villa register's phase, else its zone), its last update and the item it is on */
+  phase?: string | null; lastUpdatedAt?: string | null; current?: string | null };
 
 /** Nine steps of progress: 0 (nothing done), 1–7 (under way, by sevenths), 8 (complete). */
 export const PROGRESS_STEPS = 9;
@@ -70,13 +72,14 @@ export function siteVillas(input: {
   polygons: ReadonlyArray<{ id: string; points: ReadonlyArray<SitePoint> }>;
   links: ReadonlyArray<{ polygonId: string; unitId: string }>;
   units: ReadonlyArray<{ id: string; code: string; blockCode: string | null; modelCode: string | null }>;
-  progress: ReadonlyArray<{ unitNumber: number; overallPercent?: number | string | null; progressPercent?: number | string | null }>;
+  progress: ReadonlyArray<{ unitNumber: number; overallPercent?: number | string | null; progressPercent?: number | string | null; phase?: string | null; zoneCode?: string | null; lastUpdatedAt?: Date | string | null; currentActivity?: { code: string; name: string } | null }>;
   /** Q-76 batch 3: each villa against its plan today (pmc.progressBoard's variancePercent, by number). */
   plan?: ReadonlyArray<{ unitNumber: number; variancePercent: number | null; weight?: number | null }>;
 }): SiteVilla[] {
   const polygonById = new Map(input.polygons.map(polygon => [polygon.id, polygon]));
   const unitById = new Map(input.units.map(unit => [unit.id, unit]));
   const percentByNumber = new Map(input.progress.map(row => [String(row.unitNumber), percentOf(row.overallPercent ?? row.progressPercent)]));
+  const rowByNumber = new Map(input.progress.map(row => [String(row.unitNumber), row]));
   const weightByNumber = new Map((input.plan ?? []).map(row => [String(row.unitNumber), typeof row.weight === "number" && Number.isFinite(row.weight) ? row.weight : null]));
   const planByNumber = new Map((input.plan ?? []).map(row => [String(row.unitNumber), row.variancePercent === null || !Number.isFinite(row.variancePercent) ? null : row.variancePercent]));
   const linked = input.links.map(link => ({ polygon: polygonById.get(link.polygonId), unit: unitById.get(link.unitId) })).filter(entry => entry.polygon && entry.unit && entry.polygon.points.length >= 3);
@@ -86,7 +89,10 @@ export function siteVillas(input: {
   const flip = (y: number) => box.y + (box.y + box.height) - y;
   return linked.map(({ polygon, unit }) => {
     const points = polygon!.points.map(point => ({ x: point.x, y: flip(point.y) }));
-    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null, againstPlan: input.plan === undefined ? undefined : planByNumber.get(unit!.code) ?? null, weight: input.plan === undefined ? undefined : weightByNumber.get(unit!.code) ?? null };
+    const row = rowByNumber.get(unit!.code);
+    const last = row?.lastUpdatedAt ? new Date(row.lastUpdatedAt) : null;
+    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null,
+      phase: row ? (row.phase || row.zoneCode || null) : null, lastUpdatedAt: last && !Number.isNaN(last.getTime()) ? last.toISOString() : null, current: row?.currentActivity ? `${row.currentActivity.code} · ${row.currentActivity.name}` : null, againstPlan: input.plan === undefined ? undefined : planByNumber.get(unit!.code) ?? null, weight: input.plan === undefined ? undefined : weightByNumber.get(unit!.code) ?? null };
   }).sort((a, b) => numericOrder.compare(a.number, b.number));
 }
 
