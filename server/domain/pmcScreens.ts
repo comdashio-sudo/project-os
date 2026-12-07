@@ -478,7 +478,12 @@ export function progressBoard(ds: PmcDataset, extras: ProgressBoardExtras = {}) 
   const known = units.filter(u => u.progressPercent !== null);
   // I4 (4 د): the data date — the last moment the site moved a cell (its status or its history); null when nothing was ever recorded (never «today»)
   let dataDate: Date | null = null;
-  for (const at of [...ds.cells.map(c => c.lastChangedAt), ...ds.history.map(h => h.at)]) if (at && (!dataDate || at > dataDate)) dataDate = at;
+  // Legacy imports could save future execution dates. Ignore those when choosing the reporting date.
+  const riyadhDay = (at: Date) => Math.floor((at.getTime() + 3 * 3_600_000) / 86_400_000);
+  const today = riyadhDay(ds.now);
+  for (const at of [...ds.cells.map(c => c.lastChangedAt), ...ds.history.map(h => h.at)]) {
+    if (at && riyadhDay(at) <= today && (!dataDate || at > dataDate)) dataDate = at;
+  }
   return {
     hasBaseline: plan.hasBaseline,
     dataDate,

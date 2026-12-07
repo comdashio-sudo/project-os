@@ -206,6 +206,18 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(progressBoard({ ...ds, cells: ds.cells.map(c => ({ ...c, lastChangedAt: null })), history: [] }).dataDate).toBeNull();
   });
 
+  it("ignores future legacy execution dates in both cells and history when reporting the data date", () => {
+    const now = new Date("2026-12-07T20:00:00Z");
+    const valid = new Date("2026-12-06T00:00:00Z");
+    const future = new Date("2029-10-17T00:00:00Z");
+    const nextRiyadhDay = new Date("2026-12-07T21:00:00Z");
+    const cells = ds.cells.map((cell, index) => ({ ...cell, lastChangedAt: index === 0 ? valid : future }));
+    const history = ds.history.map(event => ({ ...event, at: nextRiyadhDay }));
+    const result = progressBoard({ ...ds, now, cells, history });
+    expect(result.dataDate).toEqual(valid);
+    expect(progressBoard({ ...ds, now, cells: cells.map(cell => ({ ...cell, lastChangedAt: future })), history }).dataDate).toBeNull();
+  });
+
   it("NEGATIVE Q-63 (3): without a baseline a villa's variance is unknown (null), never 0", () => {
     const board = progressBoard({ ...ds, baselines: new Map() });
     expect(board.units.every(u => u.variancePercent === null)).toBe(true);
