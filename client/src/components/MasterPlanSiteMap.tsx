@@ -5,7 +5,7 @@
 import { Select } from "@/components/ds";
 import { formatDate } from "@/components/ds/format";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Maximize2, Printer, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Maximize2, Printer, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
@@ -74,15 +74,15 @@ const categoryColours = (values: string[]) => new Map(values.map((value, index) 
 const LENS_TEXT = {
   ar: { title: "عدسة الخريطة", progress: ["نسبة الإنجاز", "الإنجاز الموزون لكل فيلا"], variance: ["الفرق عن المخطط", "فعلي الفيلا مقابل مخططها اليوم"], type: ["نوع الفيلا", "النموذج المعماري"], phase: ["مرحلة التسليم", "المرحلة أو المنطقة"],
     noVillaPlan: "لا مخطط على مستوى الفيلا في هذا المشروع؛ الانحراف الإجمالي من مخطط المشروع في الشريط أعلاه.", noData: "لا بيانات", none: "غير محدد",
-    card: { state: "الحالة", percent: "الإنجاز", last: "آخر تحديث", current: "البند الجاري", plan: "مقابل مخططها", open: "فتح بطاقة الفيلا", close: "إغلاق", never: "لا تحديث بعد" },
+    card: { state: "الحالة", percent: "الإنجاز", last: "آخر تحديث", current: "البند الجاري", plan: "مقابل مخططها", open: "فتح بطاقة الفيلا", close: "إغلاق", never: "لا تحديث بعد", back: "العودة إلى الخريطة", copy: "نسخ الرابط", previous: "الفيلا السابقة", next: "الفيلا التالية", villa: "إنجاز الفيلا", block: (n: number) => `إنجاز البلوك (${n} فيلا)`, position: (i: number, n: number, block: string) => `${i} من ${n} في ${block}`, items: "البنود", weight: "الوزن", earned: "المنجز", date: "آخر تغيير", loading: "جارٍ تحميل البنود…", failed: "تعذّر تحميل البنود.", total: "المجموع" },
     states: { notStarted: "لم تبدأ", inProgress: "قيد التنفيذ", complete: "مكتملة", noData: "لا بيانات" } },
   en: { title: "Map lens", progress: ["Progress", "Weighted progress of each villa"], variance: ["Against plan", "Villa actual against its plan today"], type: ["Villa type", "Architectural model"], phase: ["Delivery phase", "Phase or zone"],
     noVillaPlan: "No villa-level plan in this project; the overall variance from the project plan is in the strip above.", noData: "No data", none: "Not set",
-    card: { state: "Status", percent: "Progress", last: "Last update", current: "Current item", plan: "Against its plan", open: "Open the villa card", close: "Close", never: "No update yet" },
+    card: { state: "Status", percent: "Progress", last: "Last update", current: "Current item", plan: "Against its plan", open: "Open the villa card", close: "Close", never: "No update yet", back: "Back to map", copy: "Copy link", previous: "Previous villa", next: "Next villa", villa: "Villa progress", block: (n: number) => `Block progress (${n} villas)`, position: (i: number, n: number, block: string) => `${i} of ${n} in ${block}`, items: "Items", weight: "Weight", earned: "Earned", date: "Last change", loading: "Loading the items…", failed: "The items could not be loaded.", total: "Total" },
     states: { notStarted: "Not started", inProgress: "In progress", complete: "Complete", noData: "No data" } },
   ur: { title: "نقشے کا لینس", progress: ["پیش رفت", "ہر ولا کی وزنی پیش رفت"], variance: ["منصوبے سے فرق", "ولا کی اصل بمقابلہ آج کا منصوبہ"], type: ["ولا کی قسم", "تعمیراتی ماڈل"], phase: ["حوالگی کا مرحلہ", "مرحلہ یا زون"],
     noVillaPlan: "اس منصوبے میں ولا کی سطح کا منصوبہ نہیں؛ مجموعی فرق اوپر کی پٹی میں ہے۔", noData: "ڈیٹا نہیں", none: "متعین نہیں",
-    card: { state: "حالت", percent: "پیش رفت", last: "آخری تازہ کاری", current: "جاری آئٹم", plan: "اپنے منصوبے کے مقابلے میں", open: "ولا کارڈ کھولیں", close: "بند کریں", never: "ابھی کوئی تازہ کاری نہیں" },
+    card: { state: "حالت", percent: "پیش رفت", last: "آخری تازہ کاری", current: "جاری آئٹم", plan: "اپنے منصوبے کے مقابلے میں", open: "ولا کارڈ کھولیں", close: "بند کریں", never: "ابھی کوئی تازہ کاری نہیں", back: "نقشے پر واپس", copy: "لنک کاپی کریں", previous: "پچھلا ولا", next: "اگلا ولا", villa: "ولا کی پیش رفت", block: (n: number) => `بلاک کی پیش رفت (${n} ولاز)`, position: (i: number, n: number, block: string) => `${block} میں ${n} میں سے ${i}`, items: "آئٹمز", weight: "وزن", earned: "حاصل", date: "آخری تبدیلی", loading: "آئٹمز لوڈ ہو رہے ہیں…", failed: "آئٹمز لوڈ نہیں ہو سکے۔", total: "کل" },
     states: { notStarted: "شروع نہیں", inProgress: "جاری", complete: "مکمل", noData: "ڈیٹا نہیں" } },
 };
 const classOf = (villa: SiteVilla): ProgressClass => { const step = progressStep(villa.percent); return step === null ? "noData" : step === 0 ? "notStarted" : step === PROGRESS_STEPS - 1 ? "complete" : "inProgress"; };
@@ -104,7 +104,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>, fallback: number) {
 }
 
 /** The map itself, from villas already put together (siteVillas): exported for the page and for tests. */
-export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds, projectVillas, viewKey, cardHref }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string>; projectVillas?: number; viewKey?: string; cardHref?: (villaNumber: string) => string }) {
+export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds, projectVillas, viewKey, cardHref, villaItems }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string>; projectVillas?: number; viewKey?: string; cardHref?: (villaNumber: string) => string; /** the villa's items with their weights, drawn inside its panel (the page supplies the read) */ villaItems?: (villaNumber: string) => React.ReactNode }) {
   const t = pickLanguage(language, text);
   const frames = useMemo(() => blockFrames(villas), [villas]);
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
@@ -230,21 +230,38 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
         })}
       </svg>
     </div>
-    {/* the villa's card over the map, not a new page: closing it leaves the map exactly where it was (owner's order 07-12) */}
-    {picked && <div role="dialog" aria-label={describe(picked)} className="absolute inset-x-2 bottom-2 z-10 rounded-xl border border-border bg-card p-4 shadow-lg sm:inset-x-auto sm:end-2 sm:w-80" data-site-map-chosen={picked.number} data-villa-card>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-lg font-bold"><bdi>{picked.number}</bdi> <span className="text-sm font-normal text-muted-foreground">{picked.block ? blockName(language, picked.block) : ""}{picked.model ? ` · ${picked.model}` : ""}{picked.phase ? ` · ${picked.phase}` : ""}</span></p>
-        <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border" aria-label={lt.card.close} onClick={() => setChosen(null)} data-villa-card-close><X className="h-4 w-4" aria-hidden /></button>
+    {/* the villa's panel over the map, not a new page: closing it leaves the map exactly where it was (owner's orders 07-12). It shows the villa and its
+        whole block — each one's progress — steps through the block's villas, and lists the villa's items with their weights (owner's idea 07-12 11:48) */}
+    {picked && (() => {
+      const mates = picked.block ? villas.filter(villa => villa.block === picked.block) : [picked];
+      const at = mates.findIndex(villa => villa.polygonId === picked.polygonId);
+      const blockOverall = siteTotals(mates).overall;
+      const step = (by: number) => { const next = mates[(at + by + mates.length) % mates.length]; setChosen(next.polygonId); };
+      const onePlace = (value: number | null) => value === null ? "—" : `${Math.round(value * 10) / 10}%`;
+      return <div role="dialog" aria-label={describe(picked)} className="absolute inset-x-2 bottom-2 z-10 flex max-h-[75%] flex-col rounded-xl border border-border bg-card shadow-lg lg:inset-x-auto lg:inset-y-2 lg:end-2 lg:max-h-none lg:w-[26rem]" data-site-map-chosen={picked.number} data-villa-card>
+      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
+        <button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm hover:bg-muted" onClick={() => setChosen(null)} data-villa-card-close><X className="h-4 w-4" aria-hidden />{lt.card.back}</button>
+        {cardHref && <button type="button" className="min-h-9 rounded-lg px-2 text-sm underline hover:bg-muted" onClick={() => { void navigator.clipboard?.writeText(new URL(cardHref(picked.number), window.location.origin).toString()); }} data-villa-card-copy>{lt.card.copy}</button>}
       </div>
-      <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-        <div><dt className="text-xs text-muted-foreground">{lt.card.state}</dt><dd className="font-semibold" data-villa-card-status>{lt.states[classOf(picked)]}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">{lt.card.percent}</dt><dd className="font-semibold" data-villa-card-percent><bdi>{percentText(picked)}</bdi></dd></div>
-        <div><dt className="text-xs text-muted-foreground">{lt.card.last}</dt><dd className="font-semibold" data-villa-card-last>{picked.lastUpdatedAt ? <bdi>{formatDate(picked.lastUpdatedAt, language)}</bdi> : lt.card.never}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">{lt.card.plan}</dt><dd className="font-semibold"><bdi dir="ltr">{typeof picked.againstPlan === "number" ? `${picked.againstPlan > 0 ? "+" : ""}${picked.againstPlan}` : "—"}</bdi></dd></div>
-        {picked.current && <div className="col-span-2"><dt className="text-xs text-muted-foreground">{lt.card.current}</dt><dd><bdi>{picked.current}</bdi></dd></div>}
-      </dl>
-      {cardHref && <a href={cardHref(picked.number)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground" data-villa-card-open>{lt.card.open}</a>}
-    </div>}
+      <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-1 text-sm" data-villa-card-steps>
+        <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-40" disabled={mates.length < 2} aria-label={lt.card.previous} onClick={() => step(-1)} data-villa-card-previous><ChevronRight className="h-4 w-4 ltr:rotate-180" aria-hidden /></button>
+        <bdi data-villa-card-position>{lt.card.position(at + 1, mates.length, picked.block ? blockName(language, picked.block) : "—")}</bdi>
+        <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-40" disabled={mates.length < 2} aria-label={lt.card.next} onClick={() => step(1)} data-villa-card-next><ChevronLeft className="h-4 w-4 ltr:rotate-180" aria-hidden /></button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <p className="text-lg font-bold"><bdi>{picked.number}</bdi> <span className="text-sm font-normal text-muted-foreground">{picked.block ? blockName(language, picked.block) : ""}{picked.model ? ` · ${picked.model}` : ""}{picked.phase ? ` · ${picked.phase}` : ""}</span></p>
+        <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
+          <div className="rounded-lg border border-border px-3 py-2"><dt className="text-xs text-muted-foreground">{lt.card.villa}</dt><dd className="text-xl font-bold" data-villa-card-percent><bdi>{percentText(picked)}</bdi></dd></div>
+          <div className="rounded-lg border border-border px-3 py-2"><dt className="text-xs text-muted-foreground">{lt.card.block(mates.length)}</dt><dd className="text-xl font-bold" data-villa-card-block-percent><bdi dir="ltr">{onePlace(blockOverall)}</bdi></dd></div>
+          <div><dt className="text-xs text-muted-foreground">{lt.card.state}</dt><dd className="font-semibold" data-villa-card-status>{lt.states[classOf(picked)]}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">{lt.card.last}</dt><dd className="font-semibold" data-villa-card-last>{picked.lastUpdatedAt ? <bdi>{formatDate(picked.lastUpdatedAt, language)}</bdi> : lt.card.never}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">{lt.card.plan}</dt><dd className="font-semibold"><bdi dir="ltr">{typeof picked.againstPlan === "number" ? `${picked.againstPlan > 0 ? "+" : ""}${picked.againstPlan}` : "—"}</bdi></dd></div>
+          {picked.current && <div><dt className="text-xs text-muted-foreground">{lt.card.current}</dt><dd><bdi>{picked.current}</bdi></dd></div>}
+        </dl>
+        {villaItems ? <div className="mt-3" data-villa-card-items>{villaItems(picked.number)}</div> : null}
+      </div>
+      {cardHref && <div className="border-t border-border p-3"><a href={cardHref(picked.number)} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground" data-villa-card-open>{lt.card.open}</a></div>}
+    </div>; })()}
     </div>
     </div>
     <div className="flex flex-col gap-3 border-t border-border pt-3 lg:flex-row lg:items-center lg:justify-between" data-site-map-key>
@@ -269,6 +286,31 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
       <p className="text-sm font-semibold" data-site-map-total><bdi>{t.total(totals.villas, totals.overall, projectVillas)}</bdi></p>
     </div>
   </section>;
+}
+
+/** The villa's items inside its panel: each item's weight, what it has earned (its weight once complete, else 0 — the completion report's rule), its
+ * status and last change; the earned total is the villa's progress. Read only when a villa is opened (pmc.unitCard, by number). */
+export function VillaItems({ tenantId, projectId, villaNumber, language }: { tenantId: string; projectId: string; villaNumber: string; language: Language }) {
+  const lt = pickLanguage(language, LENS_TEXT);
+  const unitNumber = unitNumberOf(villaNumber);
+  const card = trpc.pmc.unitCard.useQuery({ tenantId, projectId, unitNumber: unitNumber ?? 0 }, { enabled: unitNumber !== null, retry: false });
+  if (unitNumber === null) return null;
+  if (card.isLoading) return <p className="text-sm text-muted-foreground" role="status">{lt.card.loading}</p>;
+  if (card.error || !card.data) return <p className="text-sm text-muted-foreground" role="alert">{lt.card.failed}</p>;
+  const rows = card.data.activities.map(item => { const weight = Number(item.weightPercent) || 0; return { ...item, weight, earned: item.status === "COMPLETE" ? weight : 0 }; });
+  const sum = rows.reduce((total, row) => total + row.weight, 0) || 1;
+  const share = (value: number) => `${Math.round((value / sum) * 10000) / 100}%`;
+  return <table className="w-full text-sm" data-villa-items>
+    <caption className="pb-1 text-start text-xs font-semibold text-muted-foreground">{lt.card.items} · <bdi>{rows.length}</bdi></caption>
+    <thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="py-1 text-start font-medium">{lt.card.items}</th><th className="px-1 text-end font-medium">{lt.card.weight}</th><th className="px-1 text-end font-medium">{lt.card.date}</th><th className="text-end font-medium">{lt.card.earned}</th></tr></thead>
+    <tbody>{rows.map(row => <tr key={row.definitionId} className="border-b border-border/60 align-top" data-villa-item={row.code} data-item-status={row.status}>
+      <td className="py-1.5"><bdi>{row.name}</bdi><span className="block text-xs text-muted-foreground"><bdi>{row.code}</bdi></span></td>
+      <td className="px-1 py-1.5 text-end tabular-nums" dir="ltr">{share(row.weight)}</td>
+      <td className="px-1 py-1.5 text-end text-xs text-muted-foreground">{row.lastChangedAt ? <bdi>{formatDate(new Date(row.lastChangedAt).toISOString(), language)}</bdi> : "—"}</td>
+      <td className={`py-1.5 text-end font-semibold tabular-nums ${row.earned ? "" : "text-muted-foreground"}`} dir="ltr">{share(row.earned)}</td>
+    </tr>)}</tbody>
+    <tfoot><tr className="font-semibold"><td className="py-1.5">{lt.card.total}</td><td className="px-1 text-end tabular-nums" dir="ltr">100%</td><td /><td className="text-end tabular-nums" dir="ltr" data-villa-items-earned>{share(rows.reduce((total, row) => total + row.earned, 0))}</td></tr></tfoot>
+  </table>;
 }
 
 /** The page's map: the newest plan version's saved drawing, its linked villas and their progress. Shows nothing while there is no linked villa. */
@@ -347,7 +389,8 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       {" "}<a className="font-semibold underline" href={`/projects/${tenantId}/${projectId}/import/master-plan`}>{pickLanguage(language, { ar: "أكمل الربط", en: "Finish linking", ur: "منسلک کرنا مکمل کریں" })}</a>
     </p>}
     <MasterPlanSiteMapView initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length}
-      viewKey={`site-map-view:${tenantId}:${projectId}`} cardHref={number => `/m/${tenantId}/${projectId}/unit/${encodeURIComponent(number)}`} />
+      viewKey={`site-map-view:${tenantId}:${projectId}`} cardHref={number => `/m/${tenantId}/${projectId}/unit/${encodeURIComponent(number)}`}
+      villaItems={number => <VillaItems tenantId={tenantId} projectId={projectId} villaNumber={number} language={language} />} />
     {/* the counts, the coverage and the filters: under the map, folded — the map is the board's main element (owner's order 07-12) */}
     <details className="border-t border-border" data-site-map-analysis>
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold sm:px-6">{label("الأرقام والتصفية","Figures and filters","اعداد و فلٹر")}{activeFilters > 0 && <bdi className="ms-2 rounded-full bg-primary px-2 text-primary-foreground">{activeFilters}</bdi>}</summary>

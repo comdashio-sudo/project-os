@@ -13,7 +13,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     drawingUnits: { useQuery: () => query("units", { source: "pmc", villasDenied: false, units: [{ id: "u-1", code: "101", name: "101", status: "", progressPercent: "", blockCode: "1", modelCode: "A" }] }) },
     drawingLayout: { useQuery: () => query("layout", { polygons: [{ id: "p-1", ref: "S1", label: "V", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 14 }, { x: 0, y: 14 }] }], links: state.linked ? [{ polygonId: "p-1", unitId: "u-1" }] : [] }) },
   },
-  pmc: { siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) }, progressBoard: { useQuery: () => query("board", { units: [{ unitNumber: 101, variancePercent: state.noVillaPlan ? null : -8 }, ...Array.from({ length: state.extraVillas }, (_u, i) => ({ unitNumber: 200 + i, variancePercent: null }))] }) } },
+  pmc: { unitCard: { useQuery: (input: { unitNumber: number }) => ({ isLoading: false, error: null, data: { activities: [{ definitionId: "d1", code: "A1", name: "Walls", weightPercent: "60", status: "COMPLETE", lastChangedAt: "2026-11-30T00:00:00.000Z" }, { definitionId: "d2", code: "A2", name: "Paint", weightPercent: "40", status: "IN_PROGRESS", lastChangedAt: null }], asked: input.unitNumber } }) }, siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) }, progressBoard: { useQuery: () => query("board", { units: [{ unitNumber: 101, variancePercent: state.noVillaPlan ? null : -8 }, ...Array.from({ length: state.extraVillas }, (_u, i) => ({ unitNumber: 200 + i, variancePercent: null }))] }) } },
 } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en" }) }));
 vi.mock("@/components/SectionResilience", () => ({ SectionMessage: ({ kind, onRetry }: { kind: string; onRetry?: () => void }) => <p data-section-message={kind}>{onRetry ? "retry" : ""}</p> }));
@@ -37,6 +37,21 @@ describe("the map's lenses (owner's order 07-12)", () => {
     expect(fill()).toBe("var(--map-no-data)"); // no phase given: shown as not set, never as a phase
     fireEvent.click(document.querySelector('[data-villa="101"]')!);
     expect(document.querySelector("[data-villa-card-open]")!.getAttribute("href")).toBe("/m/t-1/p-1/unit/101");
+  });
+
+  it("owner's idea 07-12 11:48: the villa's panel shows the villa's and its block's progress, its place in the block, and its items with weight and earned share", () => {
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    fireEvent.click(document.querySelector('[data-villa="101"]')!);
+    expect(document.querySelector("[data-villa-card-percent]")!.textContent).toBe("40%");
+    expect(document.querySelector("[data-villa-card-block-percent]")!.textContent).toBe("40%");
+    expect(document.querySelector("[data-villa-card-position]")!.textContent).toBe("1 of 1 in Block 1");
+    expect(document.querySelectorAll("[data-villa-item]")).toHaveLength(2);
+    expect(document.querySelector('[data-villa-item="A1"]')!.textContent).toContain("60%");
+    expect(document.querySelector('[data-villa-item="A2"] td:last-child')!.textContent).toBe("0%"); // not complete: nothing earned yet
+    expect(document.querySelector("[data-villa-items-earned]")!.textContent).toBe("60%");
+    fireEvent.click(document.querySelector("[data-villa-card-close]")!);
+    expect(document.querySelector("[data-villa-card]")).toBeNull();
+    expect(document.querySelector("[data-site-map-svg]")).not.toBeNull(); // back on the map, still there
   });
 
   it("NEGATIVE: without a plan per villa the «against plan» lens is off and says why", () => {
