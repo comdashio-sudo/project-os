@@ -6,6 +6,7 @@ import type { createTRPCQueryUtils } from "@trpc/react-query";
 import type { AppRouter } from "../../../server/routers";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const BOARD = /^\/projects\/[^/]+\/[^/]+\/controls\/?$/;
 const SCOPED = new RegExp(`^/(?:projects|m)/(${UUID})(?:/(${UUID}))?(?:/|$)`, "i");
 
 /** The company and project an address names (/projects/:t/:p/…, /m/:t/:p/…), or null. */
@@ -31,6 +32,9 @@ export async function prefetchStartupReads(utils: Utils, pathname: string): Prom
           utils.accessSummary.mine.prefetch({ tenantId: scope.tenantId }, quiet),
           utils.navigation.get.prefetch(scope.projectId ? { tenantId: scope.tenantId, projectId: scope.projectId } : { tenantId: scope.tenantId }, quiet),
           utils.projects.list.prefetch({ tenantId: scope.tenantId }, quiet),
+          // the project board's command centre (owner's order 07-12 13:02): the map's drawing, the villas' progress and the weighted figure start with the
+          // frame, not after the page's own data (the same reads, the same permissions: a refused one is left to the part that shows it)
+          ...(scope.projectId && BOARD.test(pathname) ? [utils.masterPlans.siteDrawing.prefetch({ tenantId: scope.tenantId, projectId: scope.projectId }, quiet), utils.pmc.siteMap.prefetch({ tenantId: scope.tenantId, projectId: scope.projectId }, quiet), utils.pmc.progressBoard.prefetch({ tenantId: scope.tenantId, projectId: scope.projectId }, quiet)] : []),
         ]
       : []),
   ]);
