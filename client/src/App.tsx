@@ -1,5 +1,3 @@
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
@@ -21,6 +19,9 @@ const DesignPreviewFrame = lazy(() => import("./pages/DesignPreviewFrame"));
 const lazyPage = (Page: ComponentType<any>) => function LazyRoute(props: any) { return <Suspense fallback={<ContentSkeleton />}><Page {...props} /></Suspense>; };
 // Q-73 (4): the start page is a page of its own too — its 30 KB (and what only it uses) leave the bundle every other page waits for
 // Q-73 (4): the product frame is its own chunk; the sign-in screen and the phone screens never load it
+// owner's order 06-12 (speed): out of the first download — the notification area loads beside the page, and each tooltip already brings its own
+// provider (components/ui/tooltip.tsx), so the app-wide one only added the tooltip and positioning libraries to every first open
+const Toaster = lazy(() => import("@/components/ui/sonner").then(m => ({ default: m.Toaster })));
 const ProductShell = lazy(() => import("./components/ProductShell").then(m => ({ default: m.ProductShell })));
 const Home = lazyPage(lazy(() => import("./pages/Home")));
 const Login = lazyPage(lazy(() => import("./pages/Login")));
@@ -183,5 +184,5 @@ function Router() {
 }
 
 export default function App() {
-  return <ErrorBoundary><ThemeProvider defaultTheme="light"><LanguageProvider><LanguageAccountSync><TooltipProvider><Toaster /><Router /></TooltipProvider></LanguageAccountSync></LanguageProvider></ThemeProvider></ErrorBoundary>;
+  return <ErrorBoundary><ThemeProvider defaultTheme="light"><LanguageProvider><LanguageAccountSync><Suspense fallback={null}><Toaster /></Suspense><Router /></LanguageAccountSync></LanguageProvider></ThemeProvider></ErrorBoundary>;
 }

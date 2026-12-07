@@ -92,7 +92,10 @@ describe("Q-74 part 1: linking a drawing that has no numbers in it, by its struc
     fireEvent.click(container.querySelector("[data-propose-all]")!);
     await waitFor(() => screen.getByText(/Proposed: 4/));
     const before = Array.from(container.querySelectorAll("polygon[data-look='proposed']")).map(node => node.getAttribute("aria-label"));
-    fireEvent.click(container.querySelector("[data-verdict='ready'] button:nth-of-type(3)")!);
+    // under load the block's buttons can still be settling after the proposals land: click the mirror once it is there and enabled (a click on a
+    // disabled or replaced button was lost, and the wait timed out on a loaded runner)
+    const mirror = await waitFor(() => { const button = container.querySelector<HTMLButtonElement>("[data-verdict='ready'] button:nth-of-type(3)"); expect(button && !button.disabled).toBe(true); return button!; });
+    fireEvent.click(mirror);
     await waitFor(() => expect(Array.from(container.querySelectorAll("polygon[data-look='proposed']")).map(node => node.getAttribute("aria-label"))).not.toEqual(before), { timeout: 8000 });
     expect(container.querySelectorAll("polygon[data-look='proposed']").length).toBe(4);
   });
