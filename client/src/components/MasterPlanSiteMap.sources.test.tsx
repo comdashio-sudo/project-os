@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Q-76 batch 1: the page's progress map reads four sources. A source that fails is said with a retry (never read as «no villa linked», which would make the
 // map silently vanish); with nothing linked there is no map at all; with linked villas the map is drawn. Synthetic data only.
-const state = vi.hoisted(() => ({ fail: "" as string, linked: true, noVillaPlan: false, extraVillas: 0, noPlan: false }));
+const state = vi.hoisted(() => ({ fail: "" as string, linked: true, noVillaPlan: false, extraVillas: 0, noPlan: false, mayUpdate: true, went: "" }));
 const query = (name: string, data: unknown) => ({ data: state.fail === name ? undefined : data, error: state.fail === name ? { message: "PROJECT_OS_REQUEST_FAILED" } : null, refetch: vi.fn() });
 vi.mock("@/lib/trpc", () => ({ trpc: {
   masterPlans: {
@@ -17,10 +17,12 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
   pmc: { unitCard: { useQuery: (input: { unitNumber: number }) => ({ isLoading: false, error: null, data: { activities: [{ definitionId: "d1", code: "A1", name: "Walls", weightPercent: "60", status: "COMPLETE", lastChangedAt: "2026-11-30T00:00:00.000Z" }, { definitionId: "d2", code: "A2", name: "Paint", weightPercent: "40", status: "IN_PROGRESS", lastChangedAt: null }], asked: input.unitNumber } }) }, siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) }, progressBoard: { useQuery: () => query("board", { units: [{ unitNumber: 101, variancePercent: state.noVillaPlan ? null : -8 }, ...Array.from({ length: state.extraVillas }, (_u, i) => ({ unitNumber: 200 + i, variancePercent: null }))] }) } },
 } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en" }) }));
+vi.mock("@/lib/permissions", () => ({ useCan: () => state.mayUpdate }));
+vi.mock("wouter", () => ({ useLocation: () => ["/", (to: string) => { state.went = to; }] }));
 vi.mock("@/components/SectionResilience", () => ({ SectionMessage: ({ kind, onRetry }: { kind: string; onRetry?: () => void }) => <p data-section-message={kind}>{onRetry ? "retry" : ""}</p> }));
 import { MasterPlanSiteMap } from "./MasterPlanSiteMap";
 
-afterEach(() => { cleanup(); state.fail = ""; state.linked = true; state.noPlan = false; });
+afterEach(() => { cleanup(); state.fail = ""; state.linked = true; state.noPlan = false; state.mayUpdate = true; state.went = ""; sessionStorage.clear(); });
 
 describe("the map's lenses (owner's order 07-12)", () => {
   it("the lens recolours the villas and the key follows it; «against plan» counts the villa's band; the card shows status, progress and last update", () => {
@@ -53,6 +55,29 @@ describe("the map's lenses (owner's order 07-12)", () => {
     fireEvent.click(document.querySelector("[data-villa-card-close]")!);
     expect(document.querySelector("[data-villa-card]")).toBeNull();
     expect(document.querySelector("[data-site-map-svg]")).not.toBeNull(); // back on the map, still there
+  });
+
+  it("owner's order 07-12 13:47: «update progress» in the villa's panel opens the update screen on that villa, and the map comes back on the same villa and lens", () => {
+    const first = render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    fireEvent.click(document.querySelector('[data-lens="type"]')!);
+    fireEvent.click(document.querySelector('[data-villa="101"]')!);
+    fireEvent.click(document.querySelector("[data-villa-card-update]")!);
+    expect(state.went).toBe("/m/t-1/p-1/progress?villa=101&return=map");
+    first.unmount();
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    expect(document.querySelector("[data-site-map-chosen]")!.getAttribute("data-site-map-chosen")).toBe("101"); // the same villa's panel is open
+    expect(document.querySelector('[data-lens="type"]')!.getAttribute("aria-pressed")).toBe("true"); // the same lens
+    cleanup();
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    expect(document.querySelector("[data-site-map-chosen]")).toBeNull(); // read once: a later visit opens the map as usual
+  });
+
+  it("NEGATIVE: a person who may not update (a viewer) has no «update progress» in the villa's panel", () => {
+    state.mayUpdate = false;
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    fireEvent.click(document.querySelector('[data-villa="101"]')!);
+    expect(document.querySelector("[data-villa-card]")).not.toBeNull();
+    expect(document.querySelector("[data-villa-card-update]")).toBeNull();
   });
 
   it("NEGATIVE: without a plan per villa the «against plan» lens is off and says why", () => {
