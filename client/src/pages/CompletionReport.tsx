@@ -167,7 +167,7 @@ export default function CompletionReport() {
   };
   const after = acting ? (acting.mode === "edit" ? acting.next : acting.mode === "row" ? (acting.row.manualUpdate?.from ?? acting.row.status) : null) : null;
   const columns: Column<Row>[] = [
-    ...(canUpdate ? [{ key: "actions", header: a.actions, render: (row: Row) => <Button variant="secondary" className="min-h-9 whitespace-nowrap" onClick={() => open(row)} data-row-actions={`${row.villa}/${row.activityCode}`}>{a.actions}</Button> }] : []),
+    ...(canUpdate ? [{ key: "actions", header: a.actions, render: (row: Row) => <Button variant="secondary" className="min-h-11 whitespace-nowrap" onClick={() => open(row)} data-row-actions={`${row.villa}/${row.activityCode}`}>{a.actions}</Button> }] : []),
     { key: "villa", header: t.villa, numeric: true, render: row => <span className="whitespace-nowrap">{<bdi dir="ltr">{row.villa}</bdi>}</span> },
     { key: "block", header: t.block, render: row => <span className="whitespace-nowrap">{row.blockCode}</span> },
     { key: "phase", header: t.phase, render: row => <span className="whitespace-nowrap">{row.phase ?? t.unknown}</span> },
