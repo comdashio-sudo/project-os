@@ -162,6 +162,7 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-edge: var(--sidebar-edge);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-mark: var(--sidebar-mark, var(--dashio-aqua));
@@ -238,7 +239,8 @@
   /* Q-19 (2): the dark menu — ink, with its surfaces #151B3A / #1C2350 and the turquoise only as the active item's dot */
   --sidebar: var(--dashio-ink);
   --sidebar-foreground: #E6E8F2;
-  --sidebar-accent: #1C2350;
+  --sidebar-edge: #1C2350; /* the switchers' edge on the dark menu (Q-54), kept when the active item turned indigo */
+  --sidebar-accent: #4338CA; /* owner's order 07-12 20:30: the active menu item in the identity's indigo (white on it 7.6:1); was #1C2350 */
   --sidebar-accent-foreground: var(--dashio-white);
   --sidebar-border: #151B3A;
   --sidebar-surface: #151B3A;
@@ -281,6 +283,7 @@
   --sidebar: var(--dashio-surface-dark);
   --sidebar-foreground: #E6EAF6;
   --sidebar-accent: var(--dashio-bg-dark);
+  --sidebar-edge: var(--dashio-bg-dark);
   --sidebar-accent-foreground: #E6EAF6;
   --sidebar-border: var(--dashio-line-dark);
   --sidebar-ring: var(--dashio-aqua);

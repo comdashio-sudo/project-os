@@ -3,15 +3,15 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { useCanPage } from "@/lib/permissions";
+import { useCan, useCanPage } from "@/lib/permissions";
 import { formatDate, formatNumber, formatPercent, formatWeekday } from "@/components/ds/format";
 
 type Point = { month: string; planned: number | null; actual: number | null };
 
 const text = {
-  ar: { today: "اليوم", programmeDay: (n: number) => `اليوم ${formatNumber(n)} من البرنامج`, title: "الإنجاز الموزون", actual: "الفعلي", planned: "المخطط (P6)", deviation: "الانحراف", ahead: "متقدم", behind: "متأخر", onPlan: "على الخطة", noPlan: "لا جدول P6 مستورد، فلا خط مخطط.", noData: "لا قيم بعد: يظهر الإنجاز من اليوميات المعتمدة وأوزان الأنشطة.", curve: "منحنى الإنجاز: الفعلي مقابل المخطط", loading: "جارٍ تحميل الإنجاز…", failed: "تعذّر تحميل الإنجاز الآن.", dataDate: "تاريخ البيانات", open: "افتح التقرير الشهري لهذا الشهر" },
-  en: { today: "Today", programmeDay: (n: number) => `Day ${formatNumber(n)} of the programme`, title: "Weighted progress", actual: "Actual", planned: "Planned (P6)", deviation: "Deviation", ahead: "Ahead", behind: "Behind", onPlan: "On plan", noPlan: "No P6 schedule imported, so no planned line.", noData: "No figures yet: progress comes from approved daily reports and activity weights.", curve: "Progress curve: actual against planned", loading: "Loading progress…", failed: "Progress could not be loaded right now.", dataDate: "Data date", open: "Open the monthly report of this month" },
-  ur: { today: "آج", programmeDay: (n: number) => `پروگرام کا دن ${formatNumber(n)}`, title: "وزنی پیش رفت", actual: "اصل", planned: "منصوبہ (P6)", deviation: "فرق", ahead: "آگے", behind: "پیچھے", onPlan: "منصوبے پر", noPlan: "P6 شیڈول درآمد نہیں ہوا، اس لیے منصوبے کی لکیر نہیں۔", noData: "ابھی اعداد نہیں: پیش رفت منظور شدہ روزانہ رپورٹوں اور سرگرمیوں کے وزن سے آتی ہے۔", curve: "پیش رفت کا منحنی: اصل بمقابلہ منصوبہ", loading: "پیش رفت لوڈ ہو رہی ہے…", failed: "پیش رفت ابھی لوڈ نہیں ہو سکی۔", dataDate: "ڈیٹا کی تاریخ", open: "اس مہینے کی ماہانہ رپورٹ کھولیں" },
+  ar: { update: "تحديث الإنجاز", report: "تقرير الإنجاز", forecastLine: "متوقع بالوتيرة الحالية", today: "اليوم", programmeDay: (n: number) => `اليوم ${formatNumber(n)} من البرنامج`, title: "الإنجاز الموزون", actual: "الفعلي", planned: "المخطط (P6)", deviation: "الانحراف", ahead: "متقدم", behind: "متأخر", onPlan: "على الخطة", noPlan: "لا جدول P6 مستورد، فلا خط مخطط.", noData: "لا قيم بعد: يظهر الإنجاز من اليوميات المعتمدة وأوزان الأنشطة.", curve: "منحنى الإنجاز: الفعلي مقابل المخطط", loading: "جارٍ تحميل الإنجاز…", failed: "تعذّر تحميل الإنجاز الآن.", dataDate: "تاريخ البيانات", open: "افتح التقرير الشهري لهذا الشهر" },
+  en: { update: "Update progress", report: "Completion report", forecastLine: "Forecast at the current pace", today: "Today", programmeDay: (n: number) => `Day ${formatNumber(n)} of the programme`, title: "Weighted progress", actual: "Actual", planned: "Planned (P6)", deviation: "Deviation", ahead: "Ahead", behind: "Behind", onPlan: "On plan", noPlan: "No P6 schedule imported, so no planned line.", noData: "No figures yet: progress comes from approved daily reports and activity weights.", curve: "Progress curve: actual against planned", loading: "Loading progress…", failed: "Progress could not be loaded right now.", dataDate: "Data date", open: "Open the monthly report of this month" },
+  ur: { update: "پیش رفت اپ ڈیٹ کریں", report: "تکمیل کی رپورٹ", forecastLine: "موجودہ رفتار سے متوقع", today: "آج", programmeDay: (n: number) => `پروگرام کا دن ${formatNumber(n)}`, title: "وزنی پیش رفت", actual: "اصل", planned: "منصوبہ (P6)", deviation: "فرق", ahead: "آگے", behind: "پیچھے", onPlan: "منصوبے پر", noPlan: "P6 شیڈول درآمد نہیں ہوا، اس لیے منصوبے کی لکیر نہیں۔", noData: "ابھی اعداد نہیں: پیش رفت منظور شدہ روزانہ رپورٹوں اور سرگرمیوں کے وزن سے آتی ہے۔", curve: "پیش رفت کا منحنی: اصل بمقابلہ منصوبہ", loading: "پیش رفت لوڈ ہو رہی ہے…", failed: "پیش رفت ابھی لوڈ نہیں ہو سکی۔", dataDate: "ڈیٹا کی تاریخ", open: "اس مہینے کی ماہانہ رپورٹ کھولیں" },
 };
 
 /** Q-19 (D): what a figure with no approved plan or no actual says — never 0 or a bare dash. */
@@ -61,7 +61,7 @@ export function latestProgress(points: readonly Point[]): { actual: number; plan
 
 /** The S-curve under the command centre: planned (dashed) against actual (solid), cumulative 0–100, with today's month marked. Labels are text, not
  * drawn, so they stay legible at any width (the drawing stretches to the box). */
-function Curve({ points, label, legend, today }: { points: readonly Point[]; label: string; legend: { actual: string; planned: string }; today: string }) {
+function Curve({ points, label, legend, today, pacePerMonth }: { points: readonly Point[]; label: string; legend: { actual: string; planned: string; forecast?: string }; today: string; /** owner's order 07-12 20:30: the concept's «متوقع» — the actual carried on at its current pace (points a month), from today */ pacePerMonth?: number | null }) {
   if (points.length < 2) return null;
   const w = 1000, h = 300;
   const x = (i: number) => (i / (points.length - 1)) * w;
@@ -70,6 +70,12 @@ function Curve({ points, label, legend, today }: { points: readonly Point[]; lab
   const month = (value: string) => value.slice(0, 7);
   const now = points.findIndex(point => month(point.month) === today.slice(0, 7));
   const ticks = Array.from(new Set([0, Math.floor((points.length - 1) / 2), points.length - 1]));
+  // the forecast: from the latest actual on, the current pace each month, until 100% or the end of the plan's months
+  const lastActual = (() => { for (let i = points.length - 1; i >= 0; i--) if (points[i]!.actual !== null) return i; return -1; })();
+  const forecastLine = pacePerMonth && pacePerMonth > 0 && lastActual >= 0 && lastActual < points.length - 1 ? (() => {
+    const start = points[lastActual]!.actual!; const months = (100 - start) / pacePerMonth; const endIndex = Math.min(points.length - 1, lastActual + months);
+    return `${x(lastActual)},${y(start)} ${x(endIndex)},${y(start + (endIndex - lastActual) * pacePerMonth)}`;
+  })() : null;
   return (
     <div className="flex flex-col gap-2" dir="ltr">
       <div className="relative h-56 ps-12 md:h-72">
@@ -79,12 +85,14 @@ function Curve({ points, label, legend, today }: { points: readonly Point[]; lab
           {now >= 0 ? <line x1={x(now)} x2={x(now)} y1={0} y2={h} stroke="var(--muted-foreground)" strokeDasharray="2 3" strokeWidth={1} vectorEffect="non-scaling-stroke" data-curve-today /> : null}
           <polyline points={line("planned")} fill="none" stroke="var(--foreground)" strokeOpacity={0.6} strokeWidth={2} strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
           <polyline points={line("actual")} fill="none" stroke="var(--primary)" strokeWidth={3} vectorEffect="non-scaling-stroke" />
+          {forecastLine ? <polyline points={forecastLine} fill="none" stroke="var(--warning)" strokeWidth={2.5} strokeDasharray="3 5" vectorEffect="non-scaling-stroke" data-curve-forecast /> : null}
         </svg>
       </div>
       <div className="flex justify-between ps-12 text-xs tabular-nums text-muted-foreground">{ticks.map(i => <span key={i}>{month(points[i]!.month)}</span>)}</div>
       <p className="flex flex-wrap gap-x-5 gap-y-1 ps-12 text-xs text-muted-foreground" aria-hidden="true">
         <span className="inline-flex items-center gap-2"><span className="inline-block h-0.5 w-6 bg-primary" />{legend.actual}</span>
         <span className="inline-flex items-center gap-2"><span className="inline-block w-6 border-t-2 border-dashed border-foreground/60" />{legend.planned}</span>
+        {forecastLine && legend.forecast ? <span className="inline-flex items-center gap-2"><span className="inline-block w-6 border-t-2 border-dotted border-warning" />{legend.forecast}</span> : null}
       </p>
     </div>
   );
@@ -107,6 +115,7 @@ export function ProjectBoardHero({ tenantId, projectId, starts, map }: { tenantI
   // Excel (decision 05-12) — with the project's P6 curve as the plan; the monthly report (daily reports) stays the source only where there are no villas
   const canProgress = useCanPage("progress", projectId);
   const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: canProgress });
+  const mayUpdate = useCan("project.pmc.update", projectId);
   // a board that failed to answer is not read as «no villas»: the card says it failed, as the monthly report's failure does
   const cells = board.error ? null : cellsProgress(board.data as BoardData | undefined);
   const settled = !canProgress || !board.isLoading;
@@ -148,6 +157,11 @@ export function ProjectBoardHero({ tenantId, projectId, starts, map }: { tenantI
                   <div className="rounded-[var(--radius)] border border-border px-3 py-1.5"><dt className="text-xs text-muted-foreground">{t.planned}</dt><dd className="text-lg font-semibold"><bdi dir={latest.planned === null ? undefined : "ltr"} data-hero-planned>{latest.planned === null ? na : formatPercent(latest.planned, 1)}</bdi></dd></div>
                   <div className="rounded-[var(--radius)] border border-border px-3 py-1.5"><dt className="text-xs text-muted-foreground">{t.deviation}</dt><dd className="text-lg font-semibold" data-hero-deviation>{deviation === null ? <span className="text-base text-muted-foreground">{na}</span> : <><bdi dir="ltr">{`${deviation > 0 ? "+" : ""}${formatNumber(Math.round(deviation * 10) / 10, 1)}`}</bdi> <span className={`text-sm ${deviation < -0.5 ? "text-status-late" : "text-foreground"}`}>{state}</span></>}</dd></div>
                 </dl>
+                {/* owner's order 07-12 20:27 (item 3): «تحديث الإنجاز» and «تقرير الإنجاز» on the first screen, beside the figures */}
+                {cells ? <div className="flex flex-wrap gap-2 ms-auto" data-hero-actions>
+                  {mayUpdate ? <Link href={`/m/${tenantId}/${projectId}/progress`} className="inline-flex min-h-11 items-center rounded-[var(--radius)] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90" data-hero-update>{t.update}</Link> : null}
+                  <Link href={`/projects/${tenantId}/${projectId}/completion-report`} className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-primary px-4 text-sm font-semibold text-primary hover:bg-accent" data-hero-report>{t.report}</Link>
+                </div> : null}
                 {curve?.plannedSource ? null : <p className="w-full text-xs text-muted-foreground">{t.noPlan}</p>}
               </>
             ) : <><p className="text-3xl font-bold text-muted-foreground" data-hero-actual data-not-available>{na}</p><p className="max-w-md text-sm text-muted-foreground">{t.noData}</p></>}
@@ -160,7 +174,7 @@ export function ProjectBoardHero({ tenantId, projectId, starts, map }: { tenantI
       {(canRead || cells) && curve && latest && curve.points.length >= 2 ? (
         <section className="rounded-[var(--radius-card,var(--radius))] border border-border bg-card p-5 shadow-sm md:p-6" aria-label={t.curve} data-command-curve>
           <h2 className="mb-3 text-base font-semibold">{t.curve}</h2>
-          <Curve points={curve.points} label={t.curve} legend={{ actual: t.actual, planned: t.planned }} today={today} />
+          <Curve points={curve.points} label={t.curve} legend={{ actual: t.actual, planned: t.planned, forecast: t.forecastLine }} today={today} pacePerMonth={cells ? (board.data as { forecast?: { pacePerMonth: number | null } } | undefined)?.forecast?.pacePerMonth ?? null : null} />
         </section>
       ) : null}
     </div>

@@ -55,6 +55,19 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(document.querySelector("[data-site-map-total]")!.textContent).toMatch(/^1230 villas · overall progress \d+(\.\d)?%$/);
   });
 
+  it("owner's order 07-12 20:30: the villa's panel opens its log; the active lens is the identity's filled indigo, the others are not", () => {
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} initialModelColors={false} logHref={number => `/log?villa=${number}`} />);
+    fireEvent.click(document.querySelector('[data-villa="1001"]')!);
+    expect(document.querySelector("[data-villa-card-log]")!.getAttribute("href")).toBe("/log?villa=1001");
+    const active = document.querySelector('[data-lens][aria-pressed="true"]')!;
+    expect(active.className).toMatch(/\bbg-primary\b/);
+    expect(Array.from(document.querySelectorAll('[data-lens][aria-pressed="false"]')).every(lens => !/\bbg-primary\b/.test(lens.className))).toBe(true);
+    cleanup();
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
+    fireEvent.click(document.querySelector('[data-villa="1001"]')!);
+    expect(document.querySelector("[data-villa-card-log]")).toBeNull(); // NEGATIVE: no log address given, no link
+  });
+
   it("a tapped villa is said in words (a touch screen has no hover), and the PNG export takes the drawn map", () => {
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
     fireEvent.click(document.querySelector('[data-villa="1001"]')!);

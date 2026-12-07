@@ -6,6 +6,7 @@ import { PageHeader, PageMain } from "@/components/pageFrame";
 import { ProjectBoardHero } from "@/components/ProjectBoardHero";
 import { ProjectBoardAttention } from "@/components/ProjectBoardAttention";
 import { ProjectBoardKpis } from "@/components/ProjectBoardKpis";
+import { ProjectBoardAnalysis } from "@/components/ProjectBoardAnalysis";
 import { MetricCard, formatDate, formatNumber } from "@/components/ds";
 import { UPLOAD_ANY_FILE_FALLBACK_GROUP, uploadAnyFileHref } from "@/lib/uploadAnyFile";
 import { Badge } from "@/components/ui/badge";
@@ -168,6 +169,13 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
     if (target) navigate(`/projects/${tenantId}/${projectId}/${FOCUS_PATHS[target]}#${hash}`, { replace: true });
   }, [focus, navigate, tenantId, projectId]);
   const canOpenPmc = useCanPage("pmc", projectId);
+  // owner's order 07-12 20:27 (item 1, «I still see the old interface»): on a villas project the board is the command centre; the panels made for a
+  // schedule-and-budget project (start your project, the manager's EVM cards, the planning centre's empty schedule and budget) live on their level
+  // pages (planning, supply…), where they always were too, and no longer fill the board under the map with zeros and «no snapshot»
+  const canBoardProgress = useCanPage("progress", projectId);
+  const villaBoard = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: canBoardProgress, retry: false });
+  // a board that failed to answer keeps the panels (it is not read as a villas project), and says its failure in the figures strip
+  const villasProject = !villaBoard.error && (villaBoard.data?.units?.length ?? 0) > 0;
   // Q-36 (step 4, docs/proposals/navigation.md §3.1): the page's groups sit under the levels of the menu, each a titled section with its own address
   const level = pickLanguage(language, {
     ar: { planning: "التخطيط والتحكم", site: "الموقع والتنفيذ", supply: "المستودعات والمشتريات", supplyGroup: "طلبات المواد والمشتريات والمخزون", contracts: "المقاولون والعقود" },
@@ -299,6 +307,8 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
         {!focus && <>
         {/* Q-19 (3), owner's order 06-12 20:27: the board opens on its command centre — the progress map large, the weighted progress beside it, the S-curve under */}
         <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={data.activities.map(activity => activity.plannedStartAt)} map={<MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} />} />
+        {/* owner's order 07-12 20:27 (the command-centre concept): sections, zone × section, the finish forecast and the delay, under the curve */}
+        <ProjectBoardAnalysis tenantId={tenantId} projectId={projectId} />
         <ProjectBoardKpis tenantId={tenantId} projectId={projectId} />
         {/* Q-59 (2): what needs attention today, right under the indicators */}
         <ProjectBoardAttention tenantId={tenantId} projectId={projectId} />
@@ -327,12 +337,12 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
           </nav>
           </PageHeader>
         </section>
-        {scheduleQuery.data && financialsQuery.data ? <ProjectStart counts={{ activities: data.activities.length, budgets: data.budgets.length, progress: data.progress.length }} onUpload={upload} onManual={canWriteSchedule || canWriteRecords ? () => goToOverviewLane("manager-schedule", true) : undefined} /> : null}
+        {scheduleQuery.data && financialsQuery.data && !villasProject ? <ProjectStart counts={{ activities: data.activities.length, budgets: data.budgets.length, progress: data.progress.length }} onUpload={upload} onManual={canWriteSchedule || canWriteRecords ? () => goToOverviewLane("manager-schedule", true) : undefined} /> : null}
         </>}
 
         <div id="controls-panel-overview" className="flex flex-col gap-5 [&>*]:min-w-0">
 
-        {!focus && <>
+        {!focus && !villasProject && <>
         <section aria-label={manager.label} className="rounded-[var(--radius)] border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold text-primary">{manager.label}</p><h2 className="mt-1 text-xl font-semibold">{manager.title}</h2><p className="mt-1 max-w-3xl text-sm text-muted-foreground">{manager.note}</p></div><Badge variant="secondary">{manager.scope}: {data.project.code}</Badge></div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -345,7 +355,7 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
         </section>
         </>}
         {/* Q-59 (2): the planning centre and the state of the board's three reads belong to planning: on the board and on the planning page */}
-        {(!focus || focus === "planning") && <>
+        {((!focus && !villasProject) || focus === "planning") && <>
         {/* Q-69: on the planning page, one row of its parts kept under the header; a group opens when its link is followed (the hash it already listens to) */}
         {focus === "planning" ? <SectionNav label={pickLanguage(language, { ar: "أقسام التخطيط", en: "Planning sections", ur: "منصوبہ بندی کے حصے" })} sections={[
           { id: "planning-centre", label: pickLanguage(language, { ar: "مركز التحكم", en: "Control centre", ur: "کنٹرول سینٹر" }) },
