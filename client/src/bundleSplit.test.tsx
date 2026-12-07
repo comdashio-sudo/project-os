@@ -22,6 +22,15 @@ describe("main bundle split (Q-73 (4))", () => {
       expect(code, file).toMatch(/import\("qrcode"\)/);
     }
   });
+  it("owner's order 06-12 (speed): the notification area is lazy and no app-wide tooltip provider is loaded — neither sonner nor the tooltip library is in the first download", () => {
+    const app = source("App.tsx");
+    expect(staticImport(app, /components\/ui\/sonner["']/)).toBe(false);
+    expect(staticImport(app, /components\/ui\/tooltip["']/)).toBe(false);
+    expect(app).toMatch(/lazy\(\(\) => import\("@\/components\/ui\/sonner"\)/);
+    // each tooltip brings its own provider, so dropping the app-wide one leaves every tooltip working
+    expect(source("components/ui/tooltip.tsx")).toMatch(/function Tooltip\([\s\S]*?<TooltipProvider>/);
+  });
+
   it("NEGATIVE: the check itself sees a static import", () => {
     expect(staticImport('import Login from "./pages/Login";', /["']\.\/pages\/Login["']/)).toBe(true);
     expect(staticImport('import type { X } from "./components/ProductShell";', /components\/ProductShell["']/)).toBe(false);

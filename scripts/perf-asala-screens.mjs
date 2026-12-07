@@ -21,6 +21,11 @@ const SCREENS = [
   ["completionReport", `/projects/${tenantId}/${projectId}/completion-report`],
 ];
 const ONLY_SCREENS = (process.env.SCREENS ?? "").split(",").filter(Boolean);
+// what «usable» means per screen (owner's order 07-12): the board's weighted figure and the map's villas are drawn; the report's table has its rows
+const USABLE = {
+  board: () => { const figure = document.querySelector("[data-hero-actual]"); const map = document.querySelector("[data-command-map] svg polygon, [data-command-map] svg path"); return Boolean(figure && !/…/.test(figure.textContent ?? "") && map); },
+  completionReport: () => document.querySelectorAll("table tbody tr").length > 0 && !document.querySelector("[data-screen-state=loading]"),
+};
 const DEVICES = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, throttle: true },
   desktop: { viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false, throttle: false },
@@ -56,11 +61,12 @@ const go = (tab, target) => tab.evaluate(to => { history.pushState(null, "", to)
 
 for (const device of Object.keys(DEVICES).filter(name => only.includes(name))) {
   for (const [name, path] of SCREENS.filter(([n]) => !ONLY_SCREENS.length || ONLY_SCREENS.includes(n))) {
-    const first = []; const back = []; let slowest = []; const errors = [];
+    const first = []; const back = []; let slowest = []; const errors = []; const usable = [];
     for (let run = 0; run < RUNS; run += 1) {
       const session = await open(device);
       let started = Date.now();
       await session.tab.goto(`${BASE}${path}`, { waitUntil: "commit" });
+      if (USABLE[name]) { await session.tab.waitForFunction(USABLE[name], null, { timeout: 45_000, polling: 50 }).catch(() => undefined); usable.push(Date.now() - started); }
       await settle(session.tab);
       first.push(Date.now() - started - 500);
       const calls = session.take();
@@ -74,7 +80,7 @@ for (const device of Object.keys(DEVICES).filter(name => only.includes(name))) {
       errors.push(...session.errors);
       await session.context.close();
     }
-    console.log(JSON.stringify({ device, screen: name, firstMedian: median(first), firstWorst: Math.max(...first), backMedian: median(back), backWorst: Math.max(...back), first, back, slowest, errors: errors.slice(0, 3) }));
+    console.log(JSON.stringify({ device, screen: name, usable, usableMedian: usable.length ? median(usable) : null, usableWorst: usable.length ? Math.max(...usable) : null, firstMedian: median(first), firstWorst: Math.max(...first), backMedian: median(back), backWorst: Math.max(...back), first, back, slowest, errors: errors.slice(0, 3) }));
   }
 }
 if (shots) {
