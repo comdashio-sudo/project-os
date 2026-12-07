@@ -58,6 +58,12 @@
   --map-frame:      #EEF1F6; --map-frame-line:     #9AA3B2; --map-frame-ink: #2B3240;
   --map-badge:      #2B3240; --map-badge-ink:      #FFFFFF;
   --map-late:       #B45309; /* «late»: an amber outline over the villa's green (3:1 or more on the frame and on every green but the darkest two, where the width carries it) */
+  /* owner's order 07-12: the «against plan» lens — five bands, far behind to ahead, each with a text colour at ≥ 4.5:1 */
+  --map-variance-0: #B42318; --map-variance-ink-0: #FFFFFF;
+  --map-variance-1: #F97066; --map-variance-ink-1: #3B0A06;
+  --map-variance-2: #FEC84B; --map-variance-ink-2: #3B2A04;
+  --map-variance-3: #A6E3B8; --map-variance-ink-3: #14301F;
+  --map-variance-4: #2A7D4B; --map-variance-ink-4: #FFFFFF;
   /* project status marks (maps, the site plan): the same states; late is the amber warning. The turquoise is never a status (it is a touch on dark only). */
   --status-todo:          var(--state-none);
   --status-progress:      var(--state-progress);

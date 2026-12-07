@@ -1,11 +1,11 @@
 /** @vitest-environment jsdom */
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Q-76 batch 1: the page's progress map reads four sources. A source that fails is said with a retry (never read as «no villa linked», which would make the
 // map silently vanish); with nothing linked there is no map at all; with linked villas the map is drawn. Synthetic data only.
-const state = vi.hoisted(() => ({ fail: "" as string, linked: true }));
+const state = vi.hoisted(() => ({ fail: "" as string, linked: true, noVillaPlan: false, extraVillas: 0 }));
 const query = (name: string, data: unknown) => ({ data: state.fail === name ? undefined : data, error: state.fail === name ? { message: "PROJECT_OS_REQUEST_FAILED" } : null, refetch: vi.fn() });
 vi.mock("@/lib/trpc", () => ({ trpc: {
   masterPlans: {
@@ -13,13 +13,48 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     drawingUnits: { useQuery: () => query("units", { source: "pmc", villasDenied: false, units: [{ id: "u-1", code: "101", name: "101", status: "", progressPercent: "", blockCode: "1", modelCode: "A" }] }) },
     drawingLayout: { useQuery: () => query("layout", { polygons: [{ id: "p-1", ref: "S1", label: "V", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 14 }, { x: 0, y: 14 }] }], links: state.linked ? [{ polygonId: "p-1", unitId: "u-1" }] : [] }) },
   },
-  pmc: { siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) }, progressBoard: { useQuery: () => query("board", { units: [{ unitNumber: 101, variancePercent: -8 }] }) } },
+  pmc: { siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) }, progressBoard: { useQuery: () => query("board", { units: [{ unitNumber: 101, variancePercent: state.noVillaPlan ? null : -8 }, ...Array.from({ length: state.extraVillas }, (_u, i) => ({ unitNumber: 200 + i, variancePercent: null }))] }) } },
 } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en" }) }));
 vi.mock("@/components/SectionResilience", () => ({ SectionMessage: ({ kind, onRetry }: { kind: string; onRetry?: () => void }) => <p data-section-message={kind}>{onRetry ? "retry" : ""}</p> }));
 import { MasterPlanSiteMap } from "./MasterPlanSiteMap";
 
 afterEach(() => { cleanup(); state.fail = ""; state.linked = true; });
+
+describe("the map's lenses (owner's order 07-12)", () => {
+  it("the lens recolours the villas and the key follows it; «against plan» counts the villa's band; the card shows status, progress and last update", () => {
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    const fill = () => document.querySelector('[data-villa="101"] polygon')!.getAttribute("fill");
+    expect(fill()).toMatch(/var\(--map-progress-/);
+    expect(document.querySelector("[data-site-map-scale]")).not.toBeNull();
+    fireEvent.click(document.querySelector('[data-lens="variance"]')!);
+    expect(fill()).toBe("var(--map-variance-2)"); // −8 points: the «−10 … 0» band
+    expect(document.querySelector('[data-key-variance="slight"]')!.textContent).toContain("1");
+    expect(document.querySelector("[data-site-map-scale]")).toBeNull();
+    fireEvent.click(document.querySelector('[data-lens="type"]')!);
+    expect(document.querySelector('[data-key-model="A"]')).not.toBeNull();
+    fireEvent.click(document.querySelector('[data-lens="phase"]')!);
+    expect(fill()).toBe("var(--map-no-data)"); // no phase given: shown as not set, never as a phase
+    fireEvent.click(document.querySelector('[data-villa="101"]')!);
+    expect(document.querySelector("[data-villa-card-open]")!.getAttribute("href")).toBe("/m/t-1/p-1/unit/101");
+  });
+
+  it("NEGATIVE: without a plan per villa the «against plan» lens is off and says why", () => {
+    state.noVillaPlan = true;
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    const variance = document.querySelector('[data-lens="variance"]') as HTMLButtonElement;
+    expect(variance.disabled).toBe(true);
+    expect(variance.textContent).toContain("No villa-level plan");
+    state.noVillaPlan = false;
+  });
+
+  it("a project whose villas are partly linked says how many are not", () => {
+    state.extraVillas = 2;
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
+    expect(document.querySelector("[data-site-map-unlinked]")!.getAttribute("data-site-map-unlinked")).toBe("2");
+    state.extraVillas = 0;
+  });
+});
 
 describe("MasterPlanSiteMap sources (Q-76 batch 1)", () => {
   it("POSITIVE: a linked villa is drawn with its block, number and progress", () => {
@@ -38,7 +73,10 @@ describe("MasterPlanSiteMap sources (Q-76 batch 1)", () => {
       cleanup();
     }
     state.fail = ""; state.linked = false;
-    const { container } = render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
-    expect(container.innerHTML).toBe("");
+    // owner's order 07-12: a villas project with nothing linked says so, with the way to the master plan — no map, and no silent empty space
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" />);
+    expect(document.querySelector("[data-site-map]")).toBeNull();
+    expect(document.querySelector("[data-site-map-unlinked='all']")!.textContent).toContain("none of 1 villas is linked");
+    expect(document.querySelector("[data-site-map-unlinked='all'] a")!.getAttribute("href")).toBe("/projects/t-1/p-1/import/master-plan");
   });
 });

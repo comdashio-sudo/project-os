@@ -128,33 +128,34 @@ export function ProjectBoardHero({ tenantId, projectId, starts, map }: { tenantI
         {day !== null ? <span aria-hidden="true">·</span> : null}
         {day !== null ? <span data-programme-day>{t.programmeDay(day)}</span> : null}
       </p>
-      {/* owner's order 06-12 20:27, the light command centre: the map large, the figures beside it (above it on a phone), the S-curve under both */}
-      <div className={map ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem] lg:has-[>[data-command-map]:empty]:grid-cols-1" : "contents"} data-command-centre>
+      {/* owner's order 07-12: the map is the main element — a short strip of the figures over it (actual, plan, deviation, data date), the map with its
+          lenses under the strip, the S-curve under the map. The strip is in the page's flow, so the sticky header never covers it */}
+      <div className="flex flex-col gap-4" data-command-centre>
       {canRead || cells ? (
-        <section className={`flex flex-col gap-4 rounded-[var(--radius-card,var(--radius))] border border-border bg-card p-5 text-foreground shadow-sm md:p-6 ${map ? "lg:self-start" : ""}`} aria-label={t.title} data-command-figures>
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-sm text-muted-foreground" data-data-date>{t.dataDate}: <bdi className="font-semibold text-foreground">{loading || failed ? "…" : dataDate ? formatDate(dataDate, language) : na}</bdi></p>
-            <h2 className="text-base font-semibold text-foreground">{t.title}</h2>
+        <section className="rounded-[var(--radius-card,var(--radius))] border border-border bg-card px-4 py-3 text-foreground shadow-sm md:px-6" aria-label={t.title} data-command-figures>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+            <div className="min-w-0"><h2 className="text-sm font-semibold text-foreground">{t.title}</h2>
+            <p className="text-xs text-muted-foreground" data-data-date>{t.dataDate}: <bdi className="font-semibold text-foreground">{loading || failed ? "…" : dataDate ? formatDate(dataDate, language) : na}</bdi></p></div>
             {loading ? <p className="text-sm">{t.loading}</p> : failed ? <p className="text-sm">{t.failed}</p> : latest ? (
               <>
-                <p className="text-sm text-muted-foreground">{t.actual}</p>
-                <Link href={href} aria-label={t.open} className="w-fit rounded-md text-5xl font-bold leading-none tracking-tight text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-6xl" data-hero-actual data-hero-link><bdi dir="ltr">{formatPercent(latest.actual, 1)}</bdi></Link>
-                <div className="relative mt-3 h-3 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label={`${t.actual} ${formatPercent(latest.actual, 1)}${latest.planned === null ? "" : ` · ${t.planned} ${formatPercent(latest.planned, 1)}`}`} data-hero-bar>
+                <p className="text-xs text-muted-foreground">{t.actual}</p>
+                <Link href={href} aria-label={t.open} className="w-fit rounded-md text-4xl font-bold leading-none tracking-tight text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-5xl" data-hero-actual data-hero-link><bdi dir="ltr">{formatPercent(latest.actual, 1)}</bdi></Link>
+                <div className="relative h-3 min-w-[8rem] flex-1 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${t.actual} ${formatPercent(latest.actual, 1)}${latest.planned === null ? "" : ` · ${t.planned} ${formatPercent(latest.planned, 1)}`}`} data-hero-bar>
                   <div className="absolute inset-y-0 start-0 rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, latest.actual))}%` }} />
                   {latest.planned !== null ? <div aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-foreground" style={{ insetInlineStart: `${Math.max(0, Math.min(100, latest.planned))}%` }} /> : null}
                 </div>
-                <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-[var(--radius)] border border-border p-3"><dt className="text-muted-foreground">{t.planned}</dt><dd className="mt-1 text-xl font-semibold"><bdi dir={latest.planned === null ? undefined : "ltr"} data-hero-planned>{latest.planned === null ? na : formatPercent(latest.planned, 1)}</bdi></dd></div>
-                  <div className="rounded-[var(--radius)] border border-border p-3"><dt className="text-muted-foreground">{t.deviation}</dt><dd className="mt-1 text-xl font-semibold" data-hero-deviation>{deviation === null ? <span className="text-base text-muted-foreground">{na}</span> : <><bdi dir="ltr">{`${deviation > 0 ? "+" : ""}${formatNumber(Math.round(deviation * 10) / 10, 1)}`}</bdi> <span className={`text-sm ${deviation < -0.5 ? "text-status-late" : "text-foreground"}`}>{state}</span></>}</dd></div>
+                <dl className="flex flex-wrap gap-2 text-sm">
+                  <div className="rounded-[var(--radius)] border border-border px-3 py-1.5"><dt className="text-xs text-muted-foreground">{t.planned}</dt><dd className="text-lg font-semibold"><bdi dir={latest.planned === null ? undefined : "ltr"} data-hero-planned>{latest.planned === null ? na : formatPercent(latest.planned, 1)}</bdi></dd></div>
+                  <div className="rounded-[var(--radius)] border border-border px-3 py-1.5"><dt className="text-xs text-muted-foreground">{t.deviation}</dt><dd className="text-lg font-semibold" data-hero-deviation>{deviation === null ? <span className="text-base text-muted-foreground">{na}</span> : <><bdi dir="ltr">{`${deviation > 0 ? "+" : ""}${formatNumber(Math.round(deviation * 10) / 10, 1)}`}</bdi> <span className={`text-sm ${deviation < -0.5 ? "text-status-late" : "text-foreground"}`}>{state}</span></>}</dd></div>
                 </dl>
-                {curve?.plannedSource ? null : <p className="text-xs text-muted-foreground">{t.noPlan}</p>}
+                {curve?.plannedSource ? null : <p className="w-full text-xs text-muted-foreground">{t.noPlan}</p>}
               </>
             ) : <><p className="text-3xl font-bold text-muted-foreground" data-hero-actual data-not-available>{na}</p><p className="max-w-md text-sm text-muted-foreground">{t.noData}</p></>}
           </div>
         </section>
       ) : null}
-      {/* the map draws nothing on a project without villas on a plan: its cell collapses and the figures take the row */}
-      {map ? <div id="villa-progress-map" className="min-w-0 scroll-mt-24 empty:hidden lg:order-first [&>*]:mt-0" data-command-map>{map}</div> : null}
+      {/* the map draws nothing on a project without villas: its place collapses */}
+      {map ? <div id="villa-progress-map" className="min-w-0 scroll-mt-24 empty:hidden [&>*]:mt-0" data-command-map>{map}</div> : null}
       </div>
       {(canRead || cells) && curve && latest && curve.points.length >= 2 ? (
         <section className="rounded-[var(--radius-card,var(--radius))] border border-border bg-card p-5 shadow-sm md:p-6" aria-label={t.curve} data-command-curve>

@@ -308,14 +308,16 @@ export function currentActivityOf(ds: PmcDataset, unit: PmcUnit): { code: string
 /** Each unit with its polygon and, for the chosen activity, its status; without an activity, its overall progress. */
 export function siteMap(ds: PmcDataset, activityCode?: string) {
   const definitionOf = new Map(ds.definitions.filter(d => !activityCode || d.code === activityCode).map(d => [d.modelCode + "\u0000" + d.code, d]));
-  const cellOf = new Map(ds.cells.map(c => [`${c.unitId}:${c.definitionId}`, c]));
+  // owner's order 07-12 (map lenses): the villa's last update, for its card on the map — the latest change of any of its items, in the same one pass
+  const cellOf = new Map<string, PmcCell>(); const lastByUnit = new Map<string, Date>();
+  for (const c of ds.cells) { cellOf.set(`${c.unitId}:${c.definitionId}`, c); const seen = lastByUnit.get(c.unitId); if (!seen || c.lastChangedAt > seen) lastByUnit.set(c.unitId, c.lastChangedAt); }
   return ds.units.slice().sort((a, b) => a.number - b.number).map(unit => {
     const definition = activityCode ? definitionOf.get(unit.modelCode + "\u0000" + activityCode) : undefined;
     const overallPercent = unitProgressOf(ds, unit);
     const cell = definition ? cellOf.get(`${unit.id}:${definition.id}`) : undefined;
     return { unitNumber: unit.number, modelCode: unit.modelCode, zoneCode: unit.zoneCode, blockCode: unit.blockCode, phase: unit.phase ?? null, geometry: unit.geometry ?? null, status: activityCode ? (definition ? (cell?.status ?? ("NOT_STARTED" as Status)) : null) : null, progressPercent: activityCode ? null : overallPercent,
       // Q-20: what the plan shows inside a villa when zoomed in: its weighted progress, and the first activity of its model (in order) not yet complete.
-      overallPercent, currentActivity: currentActivityOf(ds, unit) };
+      overallPercent, currentActivity: currentActivityOf(ds, unit), lastUpdatedAt: lastByUnit.get(unit.id) ?? null };
   });
 }
 

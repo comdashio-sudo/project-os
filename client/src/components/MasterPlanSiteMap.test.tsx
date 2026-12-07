@@ -58,7 +58,12 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
   it("a tapped villa is said in words (a touch screen has no hover), and the PNG export takes the drawn map", () => {
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
     fireEvent.click(document.querySelector('[data-villa="1001"]')!);
-    expect(document.querySelector("[data-site-map-chosen]")!.textContent).toMatch(/^Villa 1001 · Block 1 · model [A-Z0-9+-]+ · progress (\d+%|No data)$/);
+    // owner's order 07-12: the tap opens the villa's card over the map — its words (aria-label) as before, and its status, progress and last update
+    const card = document.querySelector("[data-site-map-chosen]")!;
+    expect(card.getAttribute("aria-label")).toMatch(/^Villa 1001 · Block 1 · model [A-Z0-9+-]+ · progress (\d+%|No data)$/);
+    expect(card.querySelector("[data-villa-card-status]")!.textContent).toMatch(/^(Not started|In progress|Complete|No data)$/);
+    expect(card.querySelector("[data-villa-card-percent]")!.textContent).toMatch(/^(\d+%|No data)$/);
+    expect(card.querySelector("[data-villa-card-last]")).not.toBeNull();
     fireEvent.click(document.querySelector("[data-site-map-png]")!);
     expect(exportDrawingPng).toHaveBeenCalledWith(document.querySelector("[data-site-map-svg]"), expect.stringMatching(/^progress-map-\d{4}-\d{2}-\d{2}\.png$/));
   });
@@ -90,15 +95,14 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(document.querySelector("[data-site-map-zoom-hint]")).toBeNull();
   });
 
-  it("Q-76 batch 2 (4): the «villa type on the map» switch: on by default the villas wear their model colour; off it shows the progress greens with frames and classes; the numbers stay", () => {
+  it("Q-76 batch 2 (4), now the «villa type» lens (owner's order 07-12): by default the villas wear their model colour; the progress lens shows the greens with frames and classes; the numbers stay", () => {
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={390} />);
-    const toggle = document.querySelector("[data-site-map-badges-toggle]") as HTMLInputElement;
-    expect(toggle.checked).toBe(true);
+    expect(document.querySelector('[data-lens="type"]')!.getAttribute("aria-pressed")).toBe("true");
     const modelFill = document.querySelector('[data-villa="1001"] polygon')!.getAttribute("fill");
     expect(PROGRESS_FILL).not.toContain(modelFill);
     expect(document.querySelectorAll("[data-block-frame]")).toHaveLength(0);
-    fireEvent.click(toggle);
-    expect(toggle.checked).toBe(false);
+    fireEvent.click(document.querySelector('[data-lens="progress"]')!);
+    expect(document.querySelector('[data-lens="progress"]')!.getAttribute("aria-pressed")).toBe("true");
     const step = Number(document.querySelector('[data-villa="1001"]')!.getAttribute("data-step"));
     expect(document.querySelector('[data-villa="1001"] polygon')!.getAttribute("fill")).toBe(PROGRESS_FILL[step]);
     expect(document.querySelectorAll("[data-block-frame]")).toHaveLength(58);
