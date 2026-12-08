@@ -157,8 +157,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
     }
     return { modelCounts, phaseCounts, varianceCounts };
   }, [villas]);
-  const models = useMemo(() => [...modelCounts.keys()].sort(), [modelCounts]);
-  const phases = useMemo(() => [...phaseCounts.keys()].filter(Boolean).sort(), [phaseCounts]);
+  const models = useMemo(() => Array.from(modelCounts.keys()).sort(), [modelCounts]);
+  const phases = useMemo(() => Array.from(phaseCounts.keys()).filter(Boolean).sort(), [phaseCounts]);
   const labelLimit = useMemo(() => plotted.reduce((limit, villa) => (
     villa.labelSize > 0 ? Math.min(limit, villa.labelSize) : limit
   ), Infinity), [plotted]);
