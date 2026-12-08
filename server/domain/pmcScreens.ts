@@ -344,6 +344,8 @@ const nextMonthKey = (key: string) => { const d = new Date(`${key}T00:00:00.000Z
  * Actual = the credit the status history added up to the end of the month (the same credit screens 1, 7 and 8 sum),
  * so the last point equals the project's progress whenever every cell has history.
  */
+const riyadhDay = (at: Date) => Math.floor((at.getTime() + 3 * 3_600_000) / 86_400_000);
+
 export function programme(ds: PmcDataset) {
   const totalUnitWeight = ds.units.reduce((sum, u) => sum + u.weight, 0) || 1;
   const unitById = new Map(ds.units.map(u => [u.id, u]));
@@ -355,7 +357,9 @@ export function programme(ds: PmcDataset) {
   // board said «no plan»); per-item baselines, when imported, still win — they are finer
   const projectCurve = points.length === 0 && ds.projectPlan?.length ? ds.projectPlan : null;
   const hasBaseline = points.length > 0 || projectCurve !== null;
-  const historyKeys = ds.history.map(h => monthKeyOf(h.at));
+  const today = riyadhDay(ds.now);
+  const history = ds.history.filter(h => riyadhDay(h.at) <= today);
+  const historyKeys = history.map(h => monthKeyOf(h.at));
   const allKeys = [...points.map(p => p.key), ...(projectCurve ?? []).map(p => p.key), ...historyKeys, nowKey].sort();
   if (!allKeys.length) return { hasBaseline, months: [] as Array<{ month: string; planned: number | null; actual: number | null; plannedInMonth: number | null; actualInMonth: number | null; variance: number | null }>, plannedToDate: null as number | null, actualToDate: 0, progressFromCells: 0, cellsWithoutHistory: 0 };
   const months: string[] = [];
@@ -379,7 +383,7 @@ export function programme(ds: PmcDataset) {
   };
 
   const addedInMonth = new Map<string, number>();
-  for (const h of ds.history) {
+  for (const h of history) {
     const unit = unitById.get(h.unitId);
     const def = defById.get(h.definitionId);
     if (!unit || !def) continue;
@@ -479,7 +483,6 @@ export function progressBoard(ds: PmcDataset, extras: ProgressBoardExtras = {}) 
   // I4 (4 د): the data date — the last moment the site moved a cell (its status or its history); null when nothing was ever recorded (never «today»)
   let dataDate: Date | null = null;
   // Legacy imports could save future execution dates. Ignore those when choosing the reporting date.
-  const riyadhDay = (at: Date) => Math.floor((at.getTime() + 3 * 3_600_000) / 86_400_000);
   const today = riyadhDay(ds.now);
   for (const at of [...ds.cells.map(c => c.lastChangedAt), ...ds.history.map(h => h.at)]) {
     if (at && riyadhDay(at) <= today && (!dataDate || at > dataDate)) dataDate = at;
