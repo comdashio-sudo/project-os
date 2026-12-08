@@ -362,7 +362,9 @@ export default function FieldEntry() {
   useEffect(() => { if (context.data && me.data?.id) remember(contextKey, JSON.stringify(context.data)); }, [context.data, contextKey, me.data?.id]);
   const cachedContext = !context.data && Boolean(me.data?.id) && (!queue.online || (context.error && isNetworkError(context.error))) ? readCache<Context>(contextKey) : null;
   const data = context.data ?? cachedContext;
-  const can = { progress: data ? data.can.logProgress : true, issue: data ? data.can.issueMaterial : true, receive: data ? Boolean(data.can.receiveMaterial) : false, team: data ? Boolean(data.can.logTeamHours) : false };
+  const weightedProgress = data?.usesWeightedProgress === true;
+  const canUpdateWeighted = useCan("project.pmc.update", projectId);
+  const can = { progress: weightedProgress ? canUpdateWeighted : data ? data.can.logProgress : true, issue: data ? data.can.issueMaterial : true, receive: data ? Boolean(data.can.receiveMaterial) : false, team: data ? Boolean(data.can.logTeamHours) : false };
   const tabs = (["progress", "issue", ...(can.receive ? ["receive"] : []), ...(can.team ? ["team"] : [])] as Array<"progress" | "issue" | "receive" | "team">);
   const tab = chosen && can[chosen] ? chosen : can.progress ? "progress" : can.issue ? "issue" : can.receive ? "receive" : can.team ? "team" : "progress";
   const nothingAllowed = Boolean(data) && !can.progress && !can.issue && !can.receive && !can.team;
@@ -382,7 +384,9 @@ export default function FieldEntry() {
         {context.error && !data && <FieldFailure error={context.error} isArabic={isArabic} retryLabel={t.retry} onRetry={() => void context.refetch()} />}
         {nothingAllowed && <p role="alert" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.notAllowed}</p>}
         {data && !nothingAllowed && (tab === "progress"
-          ? <ProgressEntry tenantId={tenantId} projectId={projectId} context={data} t={t} isArabic={isArabic} keepOffline={queue.keep} onSaved={() => context.refetch()} />
+          ? weightedProgress
+            ? <Link href={`/m/${tenantId}/${projectId}/progress`} className={`${tap} inline-flex w-full items-center justify-center rounded-xl border border-primary text-base font-semibold text-primary`}>{pickLanguage(language, { ar: "سجّل التقدم من بنود الأوزان", en: "Record progress against weighted activities", ur: "وزنی سرگرمیوں کی پیش رفت درج کریں" })}</Link>
+            : <ProgressEntry tenantId={tenantId} projectId={projectId} context={data} t={t} isArabic={isArabic} keepOffline={queue.keep} onSaved={() => context.refetch()} />
           : tab === "issue"
             ? <MaterialIssueEntry tenantId={tenantId} projectId={projectId} context={data} t={t} isArabic={isArabic} keepOffline={queue.keep} onSaved={() => context.refetch()} />
             : tab === "receive"

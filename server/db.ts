@@ -3413,12 +3413,16 @@ export async function getFieldEntryContextForTenant(input: { userId: number; ten
   const lastIssued = new Map<string, number>();
   issues.forEach(i => { if (!lastCost.has(`issue:${i.materialId}`) && Number(i.unitCost) > 0) lastCost.set(`issue:${i.materialId}`, Number(i.unitCost)); lastIssued.set(i.materialId, (lastIssued.get(i.materialId) ?? 0) + 1); });
   const latestProgress = new Map<string, { percent: number; measuredAt: Date }>();
-  const computedWbs = await pmcComputedWbs(db, input);
+  const [computedWbs, [weightedActivity]] = await Promise.all([
+    pmcComputedWbs(db, input),
+    db.select({ id: pmcActivityDefinitions.id }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions)).limit(1),
+  ]);
   progress.forEach(p => { if (p.wbsItemId && !latestProgress.has(p.wbsItemId)) latestProgress.set(p.wbsItemId, { percent: Number(p.progressPercent), measuredAt: p.measuredAt }); });
   return {
     warehouses,
     materials: materials.map(m => ({ ...m, lastUnitCost: seesStockMoney ? lastCost.get(`issue:${m.id}`) ?? lastCost.get(m.id) ?? null : null, timesIssued: lastIssued.get(m.id) ?? 0, onHand: warehouses.map(w => { const position = positionAt(w.id, m.id); return { warehouseId: w.id, quantity: position.quantity, averageCost: seesStockMoney ? position.averageCost : null, priced: position.averageCost !== null }; }) })).sort((a, b) => b.timesIssued - a.timesIssued || a.code.localeCompare(b.code)),
     wbs: wbs.map(w => ({ ...w, lastPercent: latestProgress.get(w.id)?.percent ?? null, lastMeasuredAt: latestProgress.get(w.id)?.measuredAt ?? null, ...progressSourceOf(computedWbs, w.id) })),
+    usesWeightedProgress: Boolean(weightedActivity),
     lastIssuedWbsItemId: issues[0]?.wbsItemId ?? null,
     // Issued purchase orders a storekeeper can receive against, each with the material last received on it (the likely next one).
     purchaseOrders: issuedOrders.map(order => ({ id: order.id, purchaseOrderNumber: order.purchaseOrderNumber, supplierName: order.supplierName, currency: order.currency, hasCommitment: Boolean(order.commitmentId), lastReceivedMaterialId: receipts.find(receipt => receipt.purchaseOrderId === order.id)?.materialId ?? null })),
