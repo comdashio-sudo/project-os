@@ -65,7 +65,7 @@ export function InviteForm({ tenantId, projectId }: { tenantId: string; projectI
 
 
 // A pending invitation whose mail never arrived: «resend» replaces the link (the previous one stops working) and mails it again; when no mail can go, the new link is shown to copy.
-function PendingInvitation({ tenantId, item, language }: { tenantId: string; item: { id: string; email: string; roleCode: string; roleName: string; expiresAt: Date | string }; language: "ar" | "en" | "ur" }) {
+function PendingInvitation({ tenantId, item, language }: { tenantId: string; item: { id: string; email: string; roleCode: string; roleName: string; scopeType?: string; expiresAt: Date | string }; language: "ar" | "en" | "ur" }) {
   const t = pickLanguage(language, text); const utils = trpc.useUtils();
   const resend = trpc.tenant.resendInvitation.useMutation({ onSuccess: () => { void utils.projects.team.invitations.invalidate(); } });
   const result = resend.data;
@@ -73,7 +73,7 @@ function PendingInvitation({ tenantId, item, language }: { tenantId: string; ite
     <li className="py-2 text-sm" data-invitation-row>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span dir="ltr">{item.email}</span>
-        <span>{getOperationalRoleName({ code: item.roleCode, name: item.roleName }, language)} · {t.until} {formatDate(result?.expiresAt ?? item.expiresAt, language)}</span>
+        <span>{getOperationalRoleName({ code: item.roleCode, name: item.roleName }, language)} · {t.until} {formatDate(result?.expiresAt ?? item.expiresAt, language)}{item.scopeType === "company" ? <> · {pickLanguage(language, { ar: "على مستوى الشركة", en: "Company-wide", ur: "کمپنی کی سطح پر" })}</> : null}</span>
         <Button type="button" variant="secondary" size="sm" className="min-h-11" loading={resend.isPending} onClick={() => resend.mutate({ tenantId, invitationId: item.id })} data-resend-invitation>{resend.isPending ? t.resending : t.resend}</Button>
       </div>
       {resend.error ? <p role="alert" className="mt-1 text-sm font-medium text-destructive" data-resend-error>{getLocalizedProjectError(resend.error, language)}</p> : null}
