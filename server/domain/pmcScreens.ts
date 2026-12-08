@@ -383,12 +383,17 @@ export function programme(ds: PmcDataset) {
   };
 
   const addedInMonth = new Map<string, number>();
-  for (const h of history) {
+  const previousStatus = new Map<string, PmcHistory["to"]>();
+  for (const h of history.slice().sort((a, b) => a.at.getTime() - b.at.getTime())) {
     const unit = unitById.get(h.unitId);
     const def = defById.get(h.definitionId);
     if (!unit || !def) continue;
+    const cellKey = `${h.unitId}:${h.definitionId}`;
+    const previous = previousStatus.get(cellKey) ?? h.from ?? "NOT_STARTED";
+    previousStatus.set(cellKey, h.to);
+    const delta = ds.factors[h.to] - ds.factors[previous];
     const key = monthKeyOf(h.at);
-    addedInMonth.set(key, (addedInMonth.get(key) ?? 0) + (unit.weight * def.weightPercent * credit(ds, h)) / totalUnitWeight);
+    addedInMonth.set(key, (addedInMonth.get(key) ?? 0) + (unit.weight * def.weightPercent * delta) / totalUnitWeight);
   }
 
   let cumulativeActual = 0;
