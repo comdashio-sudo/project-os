@@ -33,7 +33,7 @@ import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from
 import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, useLinkBarText, type HintHandle } from "@/components/MasterPlanLinkBar";
-import { villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
+import { MIN_TEXT_PX, villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
 import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
 import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, type ProgressClass } from "@/lib/masterPlanSiteMap";
 import { PROPOSED_COLOUR, UNIT_STATUS_COLOUR } from "@/lib/dxf/dxfReview";
@@ -1073,7 +1073,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         const shown = run.detail;
                         if (shown.level === "colour") return null;
                         const unitsPerPx = pxPerUnit > 0 ? 1 / pxPerUnit : 1;
-                        const size = shown.fontPx * unitsPerPx;
+                        const size = MIN_TEXT_PX * unitsPerPx;
                         // on a dark green the number is white (each pair ≥ 4.5:1, the site map's inks)
                         const ink = progressLook_ ? progressLook_.ink : "var(--foreground)";
                         const top = box.cy - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;

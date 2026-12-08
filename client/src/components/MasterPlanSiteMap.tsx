@@ -174,6 +174,9 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
   if (!bounds || !villas.length) return null;
   const shownWidth = Number(pan.svgProps.viewBox.split(/\s+/)[2]) || bounds.width;
   const pixelsPerUnit = width / shownWidth;
+  const numberSize = plotted.reduce((size, villa) => (
+    villa.labelSize > 0 ? Math.min(size, villa.labelSize) : size
+  ), 16 / pixelsPerUnit);
   // one decimal at most: the card said «15.7895%» (owner's order 07-12)
   const percentText = (villa: SiteVilla) => { if (villa.percent === null) return t.noData; const shown = `${Math.round(villa.percent * 10) / 10}%`; return language === "en" ? shown : ltr(shown); };
   const describe = (villa: SiteVilla) => [t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa)), ...(isLate(villa) ? [t.behind(language === "en" ? String(Math.abs(villa.againstPlan!)) : ltr(String(Math.abs(villa.againstPlan!))))] : [])].join(" · ");
@@ -233,8 +236,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           <polygon points={frame.outline.map(point => `${point.x},${point.y}`).join(" ")} fill="none" stroke="var(--map-frame-line)" strokeWidth={size / 30} strokeLinejoin="round" data-block-outline />
           <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="var(--map-frame-ink)" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
         </g>)}
-        {plotted.map(({villa, centre, rotation, labelSize, points}) => {
-          const numberSize = Math.min(labelSize,16 / pixelsPerUnit);
+        {plotted.map(({villa, centre, rotation, points}) => {
           return <g key={villa.polygonId} opacity={matchingIds && !matchingIds.has(villa.polygonId) ? 0.24 : 1} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
             <polygon points={points} /* design-rules: allow hardcoded-colour — model palette colours are data, the same in every theme */ fill={lensFill(villa)} data-lens-fill={lens} stroke={chosen === villa.polygonId ? "var(--foreground)" : lens !== "variance" && isLate(villa) ? "var(--map-late)" : "#596979"} strokeWidth={chosen === villa.polygonId ? 3 : lens !== "variance" && isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
