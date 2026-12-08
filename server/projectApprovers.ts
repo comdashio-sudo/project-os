@@ -43,9 +43,12 @@ export async function listProjectTeam(input: Scope) {
 /** Q-12 (c): the invitations still waiting for this project (made with scope «project» and this project's id): who, as which role, until when. project.manage. */
 export async function listProjectInvitations(input: Scope) {
   const db = await projectGate(input, ["project.manage", "project.team.invite"]);
-  const rows = await db.select({ id: membershipInvitations.id, email: membershipInvitations.email, roleCode: roles.code, roleName: roles.name, expiresAt: membershipInvitations.expiresAt })
+  const managesCompany = await assertTenantManager(input.userId, input.tenantId).then(() => true, () => false);
+  const projectScope = and(eq(membershipInvitations.scopeType, "project"), eq(membershipInvitations.scopeId, input.projectId));
+  const visibleScope = managesCompany ? or(projectScope, eq(membershipInvitations.scopeType, "company")) : projectScope;
+  const rows = await db.select({ id: membershipInvitations.id, email: membershipInvitations.email, roleCode: roles.code, roleName: roles.name, scopeType: membershipInvitations.scopeType, expiresAt: membershipInvitations.expiresAt })
     .from(membershipInvitations).innerJoin(roles, and(eq(roles.id, membershipInvitations.roleId), eq(roles.tenantId, membershipInvitations.tenantId)))
-    .where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.scopeType, "project"), eq(membershipInvitations.scopeId, input.projectId), eq(membershipInvitations.status, "pending")));
+    .where(and(eq(membershipInvitations.tenantId, input.tenantId), visibleScope, eq(membershipInvitations.status, "pending")));
   const now = Date.now();
   return rows.filter(row => row.expiresAt.getTime() > now).sort((a, b) => a.email.localeCompare(b.email));
 }
