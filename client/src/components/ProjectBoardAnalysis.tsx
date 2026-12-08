@@ -25,7 +25,7 @@ const text = {
     pace: "الوتيرة الحالية", needed: "المطلوب للحاق بالخطة", perMonth: "نقطة/شهر",
     delay: "التأخر عن الخطة", slip: (d: number) => (d > 0 ? `الفعلي اليوم هو ما كانت الخطة تبلغه قبل ${formatNumber(d)} يومًا` : "الفعلي عند الخطة أو أمامها"), noSlip: "لا خطة P6، فلا يُقاس التأخر.", spi: "مؤشر أداء الجدول (SPI)",
     lowest: "أقل الأقسام إنجازًا", behindPlan: "أكثر الأقسام تأخرًا عن خطتها", lowestNote: "تفسير التأخر بالبند يحتاج خطة لكل بند؛ المعروض أقل الأقسام إنجازًا.", openReport: "افتح تقرير الإنجاز",
-    twoWeeks: "الأسبوعان القادمان", twoWeeksMissing: "يحتاج جدولًا زمنيًا للأنشطة بتواريخ بدء (برنامج P6 على مستوى الأنشطة)؛ للمشروع منحنى P6 شهري فقط.",
+    twoWeeks: "الأسبوعان القادمان", twoWeeksMissing: "يحتاج جدولًا زمنيًا للأنشطة بتواريخ بدء.",
     na: "البيانات غير متاحة",
   },
   en: {
@@ -36,7 +36,7 @@ const text = {
     pace: "Current pace", needed: "Needed to meet the plan", perMonth: "points/month",
     delay: "Behind the plan", slip: (d: number) => (d > 0 ? `Today's actual is where the plan was ${formatNumber(d)} days ago` : "Actual is on or ahead of the plan"), noSlip: "No P6 plan, so the delay is not measured.", spi: "Schedule performance (SPI)",
     lowest: "Least advanced sections", behindPlan: "Sections furthest behind their plan", lowestNote: "Explaining the delay per item needs a plan per item; shown are the least advanced sections.", openReport: "Open the completion report",
-    twoWeeks: "The next two weeks", twoWeeksMissing: "Needs an activity schedule with start dates (a P6 programme at activity level); the project has a monthly P6 curve only.",
+    twoWeeks: "The next two weeks", twoWeeksMissing: "An activity schedule with start dates is needed.",
     na: "Data not available",
   },
   ur: {
@@ -47,7 +47,7 @@ const text = {
     pace: "موجودہ رفتار", needed: "منصوبے تک پہنچنے کے لیے", perMonth: "پوائنٹ/مہینہ",
     delay: "منصوبے سے تاخیر", slip: (d: number) => (d > 0 ? `آج کی اصل وہاں ہے جہاں منصوبہ ${formatNumber(d)} دن پہلے تھا` : "اصل منصوبے پر یا آگے"), noSlip: "P6 منصوبہ نہیں، اس لیے تاخیر نہیں ناپی جاتی۔", spi: "شیڈول کارکردگی (SPI)",
     lowest: "سب سے کم پیش رفت والے حصے", behindPlan: "منصوبے سے سب سے پیچھے حصے", lowestNote: "آئٹم کی سطح پر تاخیر کی وضاحت کے لیے ہر آئٹم کا منصوبہ چاہیے؛ یہاں سب سے کم پیش رفت والے حصے ہیں۔", openReport: "تکمیل کی رپورٹ کھولیں",
-    twoWeeks: "اگلے دو ہفتے", twoWeeksMissing: "شروع کی تاریخوں والا سرگرمیوں کا شیڈول چاہیے؛ پروجیکٹ کے پاس صرف ماہانہ P6 منحنی ہے۔",
+    twoWeeks: "اگلے دو ہفتے", twoWeeksMissing: "شروع کی تاریخوں والا سرگرمیوں کا شیڈول چاہیے۔",
     na: "ڈیٹا دستیاب نہیں",
   },
 };
@@ -56,12 +56,29 @@ const card = "rounded-[var(--radius-card,var(--radius))] border border-border bg
 // a cell's shade: the identity's indigo over the card, at most half strength so the dark figure on it always reads (≥ 4.5:1)
 const shade = (value: number | null) => (value === null ? "var(--muted)" : `color-mix(in srgb, var(--primary) ${Math.round(6 + Math.max(0, Math.min(100, value)) * 0.46)}%, var(--card))`);
 
-export function ProjectBoardAnalysis({ tenantId, projectId }: { tenantId: string; projectId: string }) {
+type ScheduleActivity = { id: string; code: string; name: string; status: string; plannedStartAt: Date | string | null; plannedFinishAt: Date | string | null };
+
+export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tenantId: string; projectId: string; activities?: ScheduleActivity[] }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
   const canProgress = useCanPage("progress", projectId);
   const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: canProgress, retry: false });
   const data = board.data as Board | undefined;
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const end = now.getTime() + 14 * 86_400_000;
+  const upcoming = (activities ?? []).flatMap(activity => {
+    if (activity.status === "completed") return [];
+    const dates = [activity.status === "not_started" ? activity.plannedStartAt : null, activity.plannedFinishAt]
+      .map(value => value ? new Date(value).getTime() : NaN)
+      .filter(at => at >= now.getTime() && at < end);
+    return dates.length ? [{ activity, at: Math.min(...dates) }] : [];
+  }).sort((a, b) => a.at - b.at);
+  const scheduleCopy = pickLanguage(language, {
+    ar: { count: (n: number) => `أنشطة الجدول الزمني: ${formatNumber(n)}`, empty: "لا أنشطة مجدولة للبدء أو الانتهاء خلال الأسبوعين القادمين.", open: "افتح الجدول الزمني الحي" },
+    en: { count: (n: number) => `Schedule activities: ${formatNumber(n)}`, empty: "No activities are scheduled to start or finish in the next two weeks.", open: "Open live schedule" },
+    ur: { count: (n: number) => `شیڈول کی سرگرمیاں: ${formatNumber(n)}`, empty: "اگلے دو ہفتوں میں کسی سرگرمی کا آغاز یا اختتام طے نہیں۔", open: "لائیو شیڈول کھولیں" },
+  });
   // a board that failed to answer is said once, by the figures strip above (ProjectBoardHero): these cards then draw nothing rather than zeros
   if (board.error || !canProgress || !data?.units?.length || !data.breakdown || !data.forecast) return null;
   const { breakdown, forecast } = data;
@@ -141,7 +158,13 @@ export function ProjectBoardAnalysis({ tenantId, projectId }: { tenantId: string
         </section>
         <section className={card} aria-label={t.twoWeeks} data-board-two-weeks>
           <h2 className="text-base font-semibold">{t.twoWeeks}</h2>
-          <p className="mt-2 text-sm text-muted-foreground" data-two-weeks-missing>{t.twoWeeksMissing}</p>
+          {activities?.length ? <>
+            <p className="mt-2 text-sm" data-board-schedule-count>{scheduleCopy.count(activities.length)}</p>
+            {upcoming.length ? <ul className="mt-2 space-y-1 text-sm">
+              {upcoming.slice(0, 5).map(({ activity, at }) => <li key={activity.id}><bdi>{activity.code} · {activity.name}</bdi> · {formatDate(new Date(at), language)}</li>)}
+            </ul> : <p className="mt-2 text-sm text-muted-foreground">{scheduleCopy.empty}</p>}
+            <Link href={`/projects/${tenantId}/${projectId}/schedule`} className="mt-2 inline-block text-sm text-primary hover:underline">{scheduleCopy.open}</Link>
+          </> : <p className="mt-2 text-sm text-muted-foreground" data-two-weeks-missing>{t.twoWeeksMissing}</p>}
         </section>
       </div>
     </div>
