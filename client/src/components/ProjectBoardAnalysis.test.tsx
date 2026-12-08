@@ -37,6 +37,20 @@ describe("ProjectBoardAnalysis (owner's order 07-12 20:27, the command-centre co
     expect(document.querySelector("[data-delay-slip]")?.textContent).toMatch(/142/);
     expect(document.querySelector("[data-two-weeks-missing]")?.textContent).toMatch(/جدولًا زمنيًا/);
   });
+  it("shows an imported schedule on the board even without a weighted plan", () => {
+    state.data = board();
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    render(<ProjectBoardAnalysis tenantId="t" projectId="p" activities={[
+      { id: "a", code: "A100", name: "Planned work", status: "not_started", plannedStartAt: date, plannedFinishAt: null },
+      { id: "b", code: "A200", name: "Completed work", status: "completed", plannedStartAt: date, plannedFinishAt: date },
+    ]} />);
+    expect(document.querySelector("[data-board-schedule-count]")?.textContent).toContain("2");
+    expect(document.querySelector("[data-board-two-weeks]")?.textContent).toContain("A100");
+    expect(document.querySelector("[data-board-two-weeks]")?.textContent).not.toContain("A200");
+    expect(document.querySelector("[data-two-weeks-missing]")).toBeNull();
+  });
+
   it("a section with a plan gets its marker and the delay lists the sections furthest behind it", () => {
     state.data = board({ breakdown: { sections: [{ ...sections[0], planned: 95 }, { ...sections[1], planned: 40 }], rowKind: "block", rows: [] } });
     render(<ProjectBoardAnalysis tenantId="t" projectId="p" />);
