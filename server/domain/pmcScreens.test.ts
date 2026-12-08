@@ -162,6 +162,14 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(result).toMatchObject({ plannedToDate: 68, actualToDate: 65, progressFromCells: 65, cellsWithoutHistory: 0 });
   });
 
+  it("screen 10: repeated imported transitions do not earn the same villa item twice", () => {
+    const first = ds.history.find(h => h.unitId === "u4" && h.definitionId === "d2")!;
+    const duplicate = { ...first, at: at("2026-10-01") };
+    const result = programme({ ...ds, history: [duplicate, ...ds.history] });
+    expect(result.actualToDate).toBe(65);
+    expect(result.months[0]?.actual).toBe(10);
+  });
+
   it("screen 10: says there is no baseline instead of drawing a flat zero line, and flags cells that have no history", () => {
     const noBaseline = programme({ ...ds, baselines: new Map() });
     expect(noBaseline.hasBaseline).toBe(false);
