@@ -64,6 +64,7 @@ export function P6ImportCard({ tenantId, projectId }: { tenantId: string; projec
   const createUpload = trpc.smartImport.createUpload.useMutation();
   const analyze = trpc.smartImport.analyze.useMutation();
   const confirm = trpc.smartImport.confirm.useMutation();
+  const utils = trpc.useUtils();
   const progress = trpc.dataImports.progress.useQuery({ tenantId, projectId, importId: importId ?? "00000000-0000-4000-8000-000000000000" }, { enabled: step === "importing" && importId !== null, refetchInterval: 2000, retry: false });
   // the background job's own verdict moves the card to its end
   const view = progress.data;
@@ -73,6 +74,19 @@ export function P6ImportCard({ tenantId, projectId }: { tenantId: string; projec
     if (ended === "completed") setFinished({ created: view.createdRows, updated: view.updatedRows });
     setStep(ended === "completed" ? "done" : "failed");
   }, [ended, view]);
+  useEffect(() => {
+    if (step !== "done") return;
+    const scope = { tenantId, projectId };
+    void Promise.all([
+      utils.schedule.live.invalidate(scope),
+      utils.schedule.plannedCurve.invalidate(scope),
+      utils.schedule.computedProgress.invalidate(scope),
+      utils.projects.getControlsSchedule.invalidate(scope),
+      utils.projects.getControlsPerformance.invalidate(scope),
+      utils.pmc.progressBoard.invalidate(scope),
+      utils.dataImports.list.invalidate(scope),
+    ]);
+  }, [step, tenantId, projectId, utils]);
   if (!canImport) return null;
 
   const reset = () => { setFile(null); setStep("choose"); setPercent(0); setProblem(null); setUpload(null); setPlan(null); setImportId(null); setFinished(null); };
