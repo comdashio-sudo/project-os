@@ -908,6 +908,16 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
       {!drawing ? <p className="text-sm text-muted-foreground">{t.empty}</p> : (
         <>
           <p className="text-sm font-medium" aria-live="polite">{t.summary(summary)}</p>
+          {file && /\.dxf$/i.test(file.name) && !units.length ? (
+            <p role="status" className="rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground">
+              {pickLanguage(language, {
+                ar: `قرأ ملف DXF ${drawing.polygons.length} شكلًا و${drawing.texts.length} عنصرًا نصيًا. ${!hasVersion ? "أنشئ الخطة الرئيسية أولًا حتى يتم تحميل وحدات المشروع للربط." : unitsQuery.isError ? "تعذّر تحميل وحدات المشروع. أعد المحاولة." : unitsQuery.isLoading ? "جارٍ تحميل وحدات المشروع." : "لا توجد وحدات متاحة للربط في هذه الخطة. راجع سجل الوحدات والصلاحيات."}`,
+                en: `DXF preview: ${drawing.polygons.length} shapes and ${drawing.texts.length} text entities. ${!hasVersion ? "Create the master plan to load its units for matching." : unitsQuery.isError ? "Project units could not be loaded. Try again." : unitsQuery.isLoading ? "Loading project units." : "No units are available for matching. Check the unit register and permissions."}`,
+                ur: `DXF میں ${drawing.polygons.length} شکلیں اور ${drawing.texts.length} متنی عناصر پڑھے گئے۔ یونٹس سے جوڑنے کے لیے ماسٹر پلان، یونٹ رجسٹر اور رسائی چیک کریں۔`,
+              })}
+              {unitsQuery.isError ? <button type="button" className="ms-2 min-h-11 underline" onClick={() => void unitsQuery.refetch()}>{pickLanguage(language, { ar: "أعد المحاولة", en: "Retry", ur: "دوبارہ کوشش کریں" })}</button> : null}
+            </p>
+          ) : null}
           {vectorStats ? (
             <div className="space-y-2 rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground" data-vector-note>
               <p>{t.vectorNote(vectorStats.shapes, vectorStats.proposed, vectorStats.villas, vectorStats.outlines)}</p>
