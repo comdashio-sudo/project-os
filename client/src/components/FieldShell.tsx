@@ -62,9 +62,9 @@ function BackLink({ href, label, tenantId, projectId, className = "text-primary"
 }
 
 /** Owner's order 06-12 15:38: the four daily-update screens share ONE frame — some were a narrow phone column and some the full width of the desktop, which
- *  read as two different products. A phone keeps its full-width column; from a tablet up all four are the same 64rem page. */
+ *  read as two different products. A phone keeps its full-width column; from a tablet up all four share a desktop frame. */
 const DAILY_SCREENS = new Set(["entry", "progress", "qc", "report"]);
-const DAILY_WIDTH = "max-w-md md:max-w-5xl";
+const DAILY_WIDTH = "max-w-md md:max-w-7xl 2xl:max-w-screen-2xl";
 
 /** The frame the field screens share: the language switch, a way back, the title, the ways between the field screens. Right to left for Arabic and Urdu, left to right for English. */
 export function FieldShell({ title, backHref, backLabel, wide, tenantId, projectId, current, header, children }: { title: string; backHref: string; backLabel: string; wide?: boolean; tenantId?: string; projectId?: string; current?: string; header?: React.ReactNode; children: React.ReactNode }) {
