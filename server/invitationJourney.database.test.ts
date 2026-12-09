@@ -39,7 +39,7 @@ async function clear() {
     await connection.query("DELETE mr FROM membership_roles mr INNER JOIN memberships m ON m.id = mr.membershipId WHERE m.tenantId = ?", [id]);
     await connection.query("DELETE rp FROM role_permissions rp INNER JOIN roles r ON r.id = rp.roleId WHERE r.tenantId = ?", [id]);
     await pool.query("DELETE FROM pmc_progress_log WHERE tenant_id = $1", [id]).catch(() => undefined);
-    for (const table of ["pmc_cell_events", "pmc_cells", "pmc_units", "pmc_blocks", "pmc_zones", "pmc_activity_definitions", "pmc_activity_stages", "pmc_activity_groups", "site_report_lines", "activities"]) await pool.query(`DELETE FROM ${table} WHERE tenant_id = $1`, [id]).catch(() => undefined);
+    for (const table of ["pmc_unit_activity_history", "pmc_unit_activity_progress", "pmc_cell_events", "pmc_cells", "pmc_units", "pmc_blocks", "pmc_zones", "pmc_activity_definitions", "pmc_activity_stages", "pmc_activity_groups", "site_report_lines", "activities"]) await pool.query(`DELETE FROM ${table} WHERE tenant_id = $1`, [id]).catch(() => undefined);
     for (const table of ["role_template_removals", "roles", "memberships", "tenant_entitlements", "tenant_licenses", "subscriptions", "projects"]) await connection.query(`DELETE FROM ${table} WHERE tenantId = ?`, [id]).catch(() => undefined);
     await connection.query("DELETE FROM companies WHERE id = ?", [id]);
   }
