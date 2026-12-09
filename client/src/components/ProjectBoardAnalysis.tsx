@@ -80,7 +80,10 @@ const shade = (value: number | null) => (value === null ? "var(--muted)" : `colo
 
 type ScheduleActivity = { id: string; code: string; name: string; status: string; plannedStartAt: Date | string | null; plannedFinishAt: Date | string | null };
 
-export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tenantId: string; projectId: string; activities?: ScheduleActivity[] }) {
+/** Owner's order 09-12 17:32 (the approved concept): the board places these cards in three rows — «side» beside the map (forecast, summary), «sections» beside the
+ *  S-curve, «rest» under them (matrix beside delay and the next two weeks, then the items). With no part, every card in one column as before. */
+export type BoardAnalysisPart = "side" | "sections" | "rest";
+export function ProjectBoardAnalysis({ tenantId, projectId, activities, part }: { tenantId: string; projectId: string; activities?: ScheduleActivity[]; part?: BoardAnalysisPart }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
   const canProgress = useCanPage("progress", projectId);
@@ -100,9 +103,9 @@ export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tena
     return dates.length ? [{ activity, at: Math.min(...dates) }] : [];
   }).sort((a, b) => a.at - b.at);
   const scheduleCopy = pickLanguage(language, {
-    ar: { count: (n: number) => `أنشطة الجدول الزمني: ${formatNumber(n)}`, empty: "لا أنشطة مجدولة للبدء أو الانتهاء خلال الأسبوعين القادمين.", open: "افتح الجدول الزمني الحي" },
-    en: { count: (n: number) => `Schedule activities: ${formatNumber(n)}`, empty: "No activities are scheduled to start or finish in the next two weeks.", open: "Open live schedule" },
-    ur: { count: (n: number) => `شیڈول کی سرگرمیاں: ${formatNumber(n)}`, empty: "اگلے دو ہفتوں میں کسی سرگرمی کا آغاز یا اختتام طے نہیں۔", open: "لائیو شیڈول کھولیں" },
+    ar: { count: (_n: number) => "نشاطًا في الجدول الزمني", due: "تبدأ أو تنتهي في الأسبوعين", empty: "لا أنشطة مجدولة للبدء أو الانتهاء خلال الأسبوعين القادمين.", open: "افتح الجدول الزمني الحي" },
+    en: { count: (_n: number) => "schedule activities", due: "start or finish in the two weeks", empty: "No activities are scheduled to start or finish in the next two weeks.", open: "Open live schedule" },
+    ur: { count: (_n: number) => "شیڈول کی سرگرمیاں", due: "دو ہفتوں میں شروع یا ختم", empty: "اگلے دو ہفتوں میں کسی سرگرمی کا آغاز یا اختتام طے نہیں۔", open: "لائیو شیڈول کھولیں" },
   });
   // a board that failed to answer is said once, by the figures strip above (ProjectBoardHero): these cards then draw nothing rather than zeros
   if (board.error || !canProgress || !data?.units?.length || !data.breakdown || !data.forecast) return null;
@@ -132,15 +135,15 @@ export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tena
   if (worstItem && worstItem.planned !== null) summary.push({ key: "item", text: t.sItem(iso(worstItem.code), pct(worstItem.actual), pct(worstItem.planned)), href: reportHref });
   const stalledCounts = stalled.error ? null : (stalled.data as { counts?: { stalled: number; long: number } } | undefined)?.counts;
   if (stalledCounts && stalledCounts.stalled + stalledCounts.long > 0) summary.push({ key: "stalled", text: t.sStalled(stalledCounts.stalled + stalledCounts.long), href: `${base}/stalled` });
-  return (
-    <div className="flex flex-col gap-4" data-board-analysis>
+  const summaryCard = <>
       {summary.length ? <section className={card} aria-label={t.summary} data-board-summary>
         <h2 className="text-base font-semibold"><span className="me-2 inline-block h-2.5 w-2.5 rounded-full bg-sidebar-mark align-middle" aria-hidden="true" />{t.summary}</h2>
         <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed">
           {summary.map(line => <li key={line.key} data-summary-line={line.key}>{line.text}{line.href ? <> <Link href={line.href} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline sm:min-h-0" data-summary-source>{t.source}</Link></> : null}</li>)}
         </ul>
       </section> : null}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] [&>*]:min-w-0">
+  </>;
+  const sectionsCard = <>
         <section className={card} aria-label={t.sections} data-board-sections>
           <h2 className="mb-4 text-base font-semibold">{t.sections}</h2>
           <ul className="flex flex-col gap-3">
@@ -161,7 +164,8 @@ export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tena
           {anyPlan ? null : <p className="mt-4 text-xs text-muted-foreground" data-sections-no-plan>{t.sectionsNoPlan}</p>}
         </section>
 
-        <div className="flex flex-col gap-4 [&>*]:min-w-0">
+  </>;
+  const forecastCard = <>
           <section className={card} aria-label={t.forecast} data-board-forecast>
             <h2 className="text-sm font-medium text-muted-foreground">{t.forecast}</h2>
             {forecast.forecastFinish ? <>
@@ -174,6 +178,8 @@ export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tena
               <div className="col-span-2"><dt className="text-xs text-muted-foreground">{t.needed}</dt><dd className="font-semibold tabular-nums" data-forecast-needed>{forecast.neededPerMonth === null ? <span className="text-muted-foreground">{t.na}</span> : <><bdi dir="ltr">{formatNumber(forecast.neededPerMonth, 2)}</bdi> {t.perMonth}</>}</dd></div>
             </dl>
           </section>
+  </>;
+  const delayCard = <>
           <section className={card} aria-label={t.delay} data-board-delay>
             <h2 className="text-sm font-medium text-muted-foreground">{t.delay}</h2>
             <p className={`mt-1 text-base font-semibold ${forecast.slipDays !== null && forecast.slipDays > 0 ? "text-warning" : ""}`} data-delay-slip>{forecast.slipDays === null ? t.noSlip : t.slip(forecast.slipDays)}</p>
@@ -185,9 +191,8 @@ export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tena
             {anyPlan ? null : <p className="mt-2 text-xs text-muted-foreground">{t.lowestNote}</p>}
             <Link href={reportHref} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">{t.openReport}</Link>
           </section>
-        </div>
-      </div>
-
+  </>;
+  const itemsCard = <>
       <section className={card} aria-label={t.items} data-board-items>
         <h2 className="text-base font-semibold">{t.items}</h2>
         {!breakdown.hasItemPlan ? <p className="mt-2 text-sm text-muted-foreground" data-items-missing>{t.itemsMissing}</p>
@@ -198,7 +203,8 @@ export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tena
             </li>)}</ul>}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0">
+  </>;
+  const matrixCard = <>
         <section className={card} aria-label={t.matrix} data-board-matrix>
           <h2 className="text-base font-semibold">{t.matrix}</h2>
           <p className="mb-3 mt-1 text-xs text-muted-foreground">{t.matrixHint(breakdown.rowKind)}</p>
@@ -216,10 +222,15 @@ export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tena
           </div>
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground" aria-hidden="true">{breakdown.sections.map(s => <li key={s.code}><bdi>{s.code}</bdi>: <bdi>{name(s)}</bdi></li>)}</ul>
         </section>
+  </>;
+  const twoWeeksCard = <>
         <section className={card} aria-label={t.twoWeeks} data-board-two-weeks>
           <h2 className="text-base font-semibold">{t.twoWeeks}</h2>
           {activities?.length ? <>
-            <p className="mt-2 text-sm" data-board-schedule-count>{scheduleCopy.count(activities.length)}</p>
+            <div className="mt-3 flex gap-3">
+              <div className="flex-1 rounded-[var(--radius)] bg-muted p-3"><p className="text-2xl font-bold tabular-nums" data-two-weeks-count><bdi dir="ltr">{formatNumber(upcoming.length)}</bdi></p><p className="text-xs text-muted-foreground">{scheduleCopy.due}</p></div>
+              <div className="flex-1 rounded-[var(--radius)] bg-muted p-3" data-board-schedule-count><p className="text-2xl font-bold tabular-nums"><bdi dir="ltr">{formatNumber(activities.length)}</bdi></p><p className="text-xs text-muted-foreground">{scheduleCopy.count(activities.length)}</p></div>
+            </div>
             {upcoming.length ? <ul className="mt-2 space-y-1 text-sm">
               {upcoming.slice(0, 5).map(({ activity, at }) => <li key={activity.id}><bdi>{activity.code} · {activity.name}</bdi> · {formatDate(new Date(at), language)}</li>)}
             </ul> : <p className="mt-2 text-sm text-muted-foreground">{scheduleCopy.empty}</p>}
@@ -230,6 +241,29 @@ export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tena
                 <span className="min-w-0"><bdi className="font-semibold">{item.code}</bdi> <bdi className="text-muted-foreground">{item.model}</bdi>{item.starting ? <span className="ms-2 rounded-full bg-sidebar-mark px-2 py-0.5 text-[11px] font-semibold text-foreground">{t.starting}</span> : null}</span>
                 <span className="shrink-0 tabular-nums" dir="ltr">{t.moves(pct(item.planned!), pct(item.plannedIn14Days!))}</span></li>)}</ul>}
         </section>
+  </>;
+  if (part === "side") return <div className="flex h-full flex-col gap-4 [&>*]:min-w-0" data-board-analysis="side">{forecastCard}{summaryCard}</div>;
+  if (part === "sections") return <div className="flex h-full flex-col [&>*]:min-w-0 [&>section]:flex-1" data-board-analysis="sections">{sectionsCard}</div>;
+  if (part === "rest") return (
+    <div className="flex flex-col gap-4" data-board-analysis="rest">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0">
+        {matrixCard}
+        <div className="flex flex-col gap-4 [&>*]:min-w-0">{delayCard}{twoWeeksCard}</div>
+      </div>
+      {itemsCard}
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-4" data-board-analysis>
+      {summaryCard}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] [&>*]:min-w-0">
+        {sectionsCard}
+        <div className="flex flex-col gap-4 [&>*]:min-w-0">{forecastCard}{delayCard}</div>
+      </div>
+      {itemsCard}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0">
+        {matrixCard}
+        {twoWeeksCard}
       </div>
     </div>
   );
