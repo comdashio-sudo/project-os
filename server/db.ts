@@ -4906,7 +4906,12 @@ export async function transitionSubcontractCertificateForTenant(input: { userId:
       if (record.createdByUserId === input.userId || submitted?.actorUserId === input.userId) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_CERTIFICATE_SELF_APPROVAL" });
     }
     await tx.update(subcontractCertificates).set({ status: input.nextStatus, ...(approving ? { approvedByUserId: input.userId, approvedAt: new Date() } : {}), updatedAt: new Date() }).where(eq(subcontractCertificates.id, record.id));
-    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "project.subcontract_certificate_transitioned", entityType: "subcontract_certificate", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, subcontractId: record.subcontractId, previousStatus: record.status, nextStatus: input.nextStatus }) });
+    // Q-92: a cancelled certificate bills nothing, so it lets go of the work confirmations it pulled — they wait to be billed again, once, by a later
+    // certificate (before this, they kept the cancelled certificate's id and could never be pulled: approved work that no certificate could ever bill)
+    const released = input.nextStatus === "cancelled" ? await tx.update(subcontractWorkConfirmations).set({ certificateId: null, updatedAt: new Date() })
+      .where(and(eq(subcontractWorkConfirmations.tenantId, input.tenantId), eq(subcontractWorkConfirmations.projectId, input.projectId), eq(subcontractWorkConfirmations.certificateId, record.id)))
+      .returning({ id: subcontractWorkConfirmations.id }) : [];
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "project.subcontract_certificate_transitioned", entityType: "subcontract_certificate", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, subcontractId: record.subcontractId, previousStatus: record.status, nextStatus: input.nextStatus, ...(released.length ? { releasedConfirmationIds: released.map(row => row.id) } : {}) }) });
   });
   return { id: input.certificateId, previousStatus, status: input.nextStatus };
 }
