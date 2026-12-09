@@ -1,13 +1,11 @@
-import { CheckedForm } from "@/components/CheckedForm";
 import { formatShortDate } from "@/components/ds/format";
 import React from "react";
 import { PageMain } from "@/components/pageFrame";
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { useCanPage } from "@/lib/permissions";
-import { UnitJump } from "@/components/UnitJump";
 import type { PageKey } from "@shared/pageAccess";
 
 /** Every control a thumb has to hit is at least 44 px (the phone screens of the field work). */
@@ -24,24 +22,17 @@ const tabsText = {
 function FieldTabs({ tenantId, projectId, current }: { tenantId: string; projectId: string; current?: string }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, tabsText);
-  const [, navigate] = useLocation();
-  const [unit, setUnit] = React.useState("");
   const base = `/m/${tenantId}/${projectId}`;
-  const tabs = [["entry", base, t.entry], ["progress", `${base}/progress`, t.progress], ["qc", `${base}/qc`, t.qc], ["report", `${base}/report`, t.report], ["submittals", `/projects/${tenantId}/${projectId}/submittals`, t.submittals], ["quality", `/projects/${tenantId}/${projectId}/quality`, t.quality]] as const;
+  // Owner's order 06-12 15:38: the daily-update bar holds FOUR screens only — field entry, progress update, QC receipt, daily report. The consultant
+  // submittals, the quality page and the unit-card box left this bar (they are still reached from the project's own menu and from a villa on the plan).
+  const tabs = [["entry", base, t.entry], ["progress", `${base}/progress`, t.progress], ["qc", `${base}/qc`, t.qc], ["report", `${base}/report`, t.report]] as const;
   // Q-70 (5) (I72, adviser 28-11): one progress screen — «تحديث الإنجاز»; the old site-workbook screen is reached from the comparison, not from this bar
   // Q-33: a tab is drawn only when its page's server reads would answer (shared/pageAccess.ts); the submittals tab is not in the table yet.
   // Q-36 (step 5): the field entry and the site update are field screens too, and the daily report has its gate now (#410)
-  const can = { entry: useCanPage("fieldEntry", projectId), siteUpdate: useCanPage("siteUpdate", projectId), progress: useCanPage("progress", projectId), qc: useCanPage("qc", projectId), report: useCanPage("dailyReport", projectId), quality: useCanPage("quality", projectId) } as Record<string, boolean>;
+  const can = { entry: useCanPage("fieldEntry", projectId), progress: useCanPage("progress", projectId), qc: useCanPage("qc", projectId), report: useCanPage("dailyReport", projectId) } as Record<string, boolean>;
   return (
     <nav aria-label={t.nav} className="flex flex-wrap items-center gap-2">
       {tabs.filter(([key]) => can[key] !== false).map(([key, href, label]) => <Link key={key} href={href} aria-current={current === key ? "page" : undefined} className={`${tap} inline-flex items-center rounded-xl px-3 text-sm font-semibold ${current === key ? "bg-primary text-primary-foreground" : "border bg-card text-foreground"}`}>{label}</Link>)}
-      {/* Q-67 (5): the villas are read with the progress screen's own gate (project.pmc.read); without them the typed number stays */}
-      <UnitJump tenantId={tenantId} projectId={projectId} canRead={can.progress !== false} placeholder={t.unit} fallback={
-      <CheckedForm className="flex flex-wrap items-center gap-1" onSubmit={event => { event.preventDefault(); if (unit.trim()) navigate(`${base}/unit/${encodeURIComponent(unit.trim())}`); }}>
-        <input aria-label={t.unitNumber} placeholder={t.unitNumber} inputMode="numeric" required className={`${tap} w-28 rounded-xl border bg-card px-3 text-sm`} value={unit} onChange={event => setUnit(event.target.value)} />
-        <button type="submit" className={`${tap} rounded-xl border bg-card px-3 text-sm font-semibold`}>{t.unit}</button>
-      </CheckedForm>
-      } />
     </nav>
   );
 }
@@ -70,15 +61,19 @@ function BackLink({ href, label, tenantId, projectId, className = "text-primary"
   return <Link href={target.href} data-field-back={target.href === href ? "own" : target.href === "/" ? "start" : "controls"} className={classes}>{text}</Link>;
 }
 
+/** Owner's order 06-12 15:38: the four daily-update screens share ONE frame — some were a narrow phone column and some the full width of the desktop, which
+ *  read as two different products. A phone keeps its full-width column; from a tablet up all four share a desktop frame. */
+const DAILY_SCREENS = new Set(["entry", "progress", "qc", "report"]);
+const DAILY_WIDTH = "max-w-md md:max-w-7xl 2xl:max-w-screen-2xl";
+
 /** The frame the field screens share: the language switch, a way back, the title, the ways between the field screens. Right to left for Arabic and Urdu, left to right for English. */
 export function FieldShell({ title, backHref, backLabel, wide, tenantId, projectId, current, header, children }: { title: string; backHref: string; backLabel: string; wide?: boolean; tenantId?: string; projectId?: string; current?: string; header?: React.ReactNode; children: React.ReactNode }) {
   const { isRtl, language } = useLanguage();
   // the Urdu face (Nastaliq) needs far more room between lines than the tight default: without it the label of one field sits on the value of the one above
-  // Q-90 (3): the progress and QC screens take the screen's width (a narrow 28rem column on a desktop or tablet was the owner's complaint)
   return (
     <PageMain className={`min-h-screen bg-background px-4 py-4 text-foreground ${language === "ur" ? "[&_*]:!leading-[2.1]" : ""}`} dir={isRtl ? "rtl" : "ltr"}>
       <div className="mb-2 flex justify-end"><LanguageToggle /></div>
-      <div className={`mx-auto space-y-4 ${current === "progress" || current === "qc" ? "max-w-md md:max-w-none xl:max-w-[112rem]" : wide ? "max-w-5xl" : "max-w-md"}`}>
+      <div data-field-frame={DAILY_SCREENS.has(current ?? "") ? "daily" : wide ? "wide" : "narrow"} className={`mx-auto space-y-4 ${DAILY_SCREENS.has(current ?? "") ? DAILY_WIDTH : wide ? "max-w-5xl" : "max-w-md"}`}>
         {/* Q-19 (4): the dark band of the reference's phone screens (way back, title, and what a screen adds, such as its steps) */}
         <div data-field-header className="rounded-[18px] bg-hero px-4 pb-4 pt-1 text-hero-foreground">
           <BackLink href={backHref} label={backLabel} tenantId={tenantId} projectId={projectId} className="text-hero-foreground/75 hover:text-hero-foreground" />

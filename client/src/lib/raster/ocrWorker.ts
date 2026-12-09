@@ -9,11 +9,12 @@ import type { GrayImage } from "./rasterCore";
 export type OcrAssetPaths = { workerPath?: string; corePath?: string; langPath: string; cachePath?: string };
 export type OcrWorker = { recognize: Recognizer; terminate: () => Promise<void> };
 
-const LABEL_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._/";
+export const LABEL_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._/";
 
-export async function createOcrWorker(paths: OcrAssetPaths, toImage: (image: GrayImage) => ImageLike = grayToCanvas): Promise<OcrWorker> {
+/** `characters`: the only characters the reader may answer. A project whose unit codes are all digits passes the ten digits, so a 1 is never read as an l. */
+export async function createOcrWorker(paths: OcrAssetPaths, toImage: (image: GrayImage) => ImageLike = grayToCanvas, characters: string = LABEL_CHARACTERS): Promise<OcrWorker> {
   const worker = await createWorker("eng", 1, { ...paths, logger: () => undefined });
-  await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE, tessedit_char_whitelist: LABEL_CHARACTERS });
+  await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE, tessedit_char_whitelist: characters });
   return {
     recognize: async (image): Promise<OcrResult> => {
       const result = await worker.recognize(toImage(image));

@@ -1,6 +1,7 @@
 // Reads the label inside each shape. Each crop is cut a few pixels inside the outline and enlarged 3 times first: at the original size
 // Tesseract reads small text poorly, while the enlarged crop reads every code in the synthetic test drawing.
-import type { GrayImage, LabelRead, RasterShape } from "./rasterCore";
+import { cropLabel } from "./labelCrop";
+import type { GrayImage, LabelRead, RasterDetail, RasterShape } from "./rasterCore";
 
 export type OcrResult = { text: string; confidence: number };
 export type Recognizer = (image: GrayImage) => Promise<OcrResult>;
@@ -13,11 +14,14 @@ export async function readLabels(
   shapes: RasterShape[],
   recognize: Recognizer,
   onProgress?: (done: number, total: number) => void,
+  detail?: RasterDetail,
 ): Promise<LabelRead[]> {
   const reads: LabelRead[] = [];
   for (let index = 0; index < shapes.length; index++) {
     const shape = shapes[index];
-    const crop = cropScaled(image, shape);
+    // the label cut clean from inside the shape's own outline (labelCrop.ts), from the detail image when there is one; the plain enlarged box is the
+    // fallback for a shape where no digits-like row was found
+    const crop = cropLabel(detail?.image ?? image, shape, detail?.scale ?? 1) ?? cropScaled(image, shape);
     if (crop) {
       const result = await recognize(crop);
       reads.push({ polygonId: shape.id, text: result.text, confidence: result.confidence });

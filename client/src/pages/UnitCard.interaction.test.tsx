@@ -29,7 +29,7 @@ vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: () => "localiz
 vi.mock("@/lib/trpc", () => ({ trpc: {
   siteReports: { options: { useQuery: () => ({ data: options, isLoading: false, error: null, refetch: vi.fn() }) } },
   pmc: { stalledUnits: { useQuery: () => ({ data: { threshold: 3, longDays: 14, counts: { stalled: 1, long: 0, active: 0 }, rows: [{ unitId: "u12", villa: "12", blockCode: "B1", modelCode: "A", lastMovedOn: "2026-11-01", workingDays: 7, state: "stalled", lastActivity: { code: "WALLS", name: "Walls" }, nextActivity: { code: "PAINT", name: "Paint" } }] }, isError: false, error: null }) }, villaStates: { useQuery: () => ({ data: { villa: "12", modelCode: "A", activities: [{ code: "WALLS", name: "Walls", siteStatus: "COMPLETE", qcReceived: true, qcOn: "2026-11-11" }] }, isError: false, error: null }) } },
-  cells: { card: { useQuery: (input: { unitId: string; activityDefinitionId?: string }) => { h.cardInput(input); return { data: { unit: { id: "u12", number: 12, modelCode: "A", block: "B1", zone: "Z1", ...h.unitExtra }, activity: input.activityDefinitionId ? { id: "a-walls", code: "WALLS", name: "Walls" } : null, status: input.activityDefinitionId ? "COMPLETE" : null, qc: input.activityDefinitionId ? { policy: "block", accepted: !h.held, ncrMode: "block", heldByNcr: h.held } : null, openNcrs: 1, events: all().slice(0, h.events), ...h.cardExtra }, isLoading: false, error: null, refetch: vi.fn() }; } } },
+  cells: { card: { useQuery: (input: { unitNumber: number; activityCode?: string }, options?: { enabled: boolean }) => { h.cardInput(input, options?.enabled); return { data: { unit: { id: "u12", number: 12, modelCode: "A", block: "B1", zone: "Z1", ...h.unitExtra }, activity: input.activityCode ? { id: "a-walls", code: "WALLS", name: "Walls" } : null, status: input.activityCode ? "COMPLETE" : null, qc: input.activityCode ? { policy: "block", accepted: !h.held, ncrMode: "block", heldByNcr: h.held } : null, openNcrs: 1, events: all().slice(0, h.events), ...h.cardExtra }, isLoading: false, error: null, refetch: vi.fn() }; } } },
 } }));
 
 beforeEach(() => { h.cardExtra = {}; h.exported = {}; h.language = "en"; h.unit = "12"; h.search = ""; h.held = false; h.events = 6; h.navigate.mockReset(); h.cardInput.mockReset(); });
@@ -144,7 +144,7 @@ describe("UnitCard", () => {
     expect(items[3].textContent).toContain("Quantity: 5 bag");
     expect(items[5].textContent).toContain("Reply: B");
     expect(container.textContent).not.toMatch(/cost|price|amount/i);
-    expect(h.cardInput).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", unitId: "u12", activityDefinitionId: undefined });
+    expect(h.cardInput).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", unitNumber: 12 }, true);
   });
 
   it("a kind filter narrows the timeline; with no events it says so", () => {
@@ -164,7 +164,7 @@ describe("UnitCard", () => {
     expect(h.navigate).toHaveBeenCalledWith("/m/t/p/unit/12?activity=WALLS");
     first.unmount(); h.search = "activity=WALLS";
     render(<UnitCard />);
-    expect(h.cardInput).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", unitId: "u12", activityDefinitionId: "a-walls" });
+    expect(h.cardInput).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", unitNumber: 12, activityCode: "WALLS" }, true);
     const cell = document.querySelector("[data-cell-status]") as HTMLElement;
     expect(document.querySelector("[data-stall-badge]")!.textContent).toBe("Stalled: 7 working days without movement · Next activity: Paint");
     expect(cell.textContent).toContain("Status: Complete"); expect(cell.textContent).toContain("Quality: Inspection accepted"); expect(cell.textContent).toContain("QC receipt: Received · 2026-11-11"); expect(cell.textContent).toContain("Completion rule: Block"); expect(cell.textContent).toContain("NCR rule: Block");
@@ -181,7 +181,7 @@ describe("UnitCard", () => {
     h.unit = "999";
     render(<UnitCard />);
     expect(screen.getByRole("alert").textContent).toContain("No unit with that number");
-    expect(h.cardInput).toHaveBeenCalledWith(expect.objectContaining({ unitId: "" })); // the query is disabled; the empty id is never sent
+    expect(h.cardInput).toHaveBeenLastCalledWith(expect.objectContaining({ unitNumber: 999 }), false); // once the list says there is no such villa the card is not asked
   });
 
   it.each([["ar", "بطاقة الوحدة 12", "rtl"], ["en", "Unit card 12", "ltr"], ["ur", "یونٹ کارڈ 12", "rtl"]] as const)("%s: the title and the direction", (language, title, dir) => {

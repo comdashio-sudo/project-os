@@ -660,12 +660,12 @@ describe("MasterPlanDrawing", () => {
     const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
     await upload(container, "%PDF synthetic", "plan.pdf");
     const picker = await waitFor(() => screen.getByRole("combobox"));
-    expect(raster.readPdfPage).toHaveBeenLastCalledWith(expect.any(Uint8Array), 1);
+    expect(raster.readPdfPage).toHaveBeenLastCalledWith(expect.any(Uint8Array), 1, undefined, true);
     expect(screen.getByRole("option", { name: "Page 2 of 3" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "Page 3 of 3" })).toBeTruthy();
     await waitFor(() => screen.getByText(/Found 1 shapes/));
     fireEvent.change(picker, { target: { value: "2" } });
-    await waitFor(() => expect(raster.readPdfPage).toHaveBeenLastCalledWith(expect.any(Uint8Array), 2));
+    await waitFor(() => expect(raster.readPdfPage).toHaveBeenLastCalledWith(expect.any(Uint8Array), 2, undefined, true));
     await waitFor(() => screen.getByText(/Found 3 shapes/));
     expect(raster.readPdfPage).toHaveBeenCalledTimes(2);
   });

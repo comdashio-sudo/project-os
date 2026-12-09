@@ -94,7 +94,7 @@ describe("Q-33: pages and links follow what the server answers", () => {
     cleanup();
     h.summary = summary(["project.read", "project.pmc.read", "project.field.manage"]);
     shell("/m/t1/p1");
-    for (const name of ["Progress update", "QC receipt", "Quality"]) expect(screen.getByRole("link", { name })).toBeTruthy();
+    for (const name of ["Progress update", "QC receipt"]) expect(screen.getByRole("link", { name })).toBeTruthy();
   });
 
   it("the way back is drawn only to a page the person can open: the project manager on a field screen gets no link to the field entry or the controls page", () => {

@@ -5,7 +5,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
-import { auditLogs, masterPlanDrawingLinks, masterPlanDrawingPolygons, masterPlanDrawingVersions, masterPlanDrawings, masterPlanSpatialEntities, masterPlanVersions, pmcBlocks, pmcUnits } from "../drizzle/schema";
+import { auditLogs, masterPlans, masterPlanDrawingLinks, masterPlanDrawingPolygons, masterPlanDrawingVersions, masterPlanDrawings, masterPlanSpatialEntities, masterPlanVersions, pmcBlocks, pmcUnits } from "../drizzle/schema";
 import { countPdfPages, detectDrawingKind, layoutProblem, type DrawingPolygonInput } from "./domain/masterPlanDrawing";
 import { assertProjectWithinTenant, assertTenantFeatureAccess, getDb } from "./db";
 import { safeUploadFileName, takeDirectUpload } from "./directUploadKeys";
@@ -109,6 +109,21 @@ export async function listMasterPlanDrawingUnits(input: Scope & { masterPlanVers
     .where(and(eq(pmcUnits.tenantId, input.tenantId), eq(pmcUnits.projectId, input.projectId))).orderBy(asc(pmcUnits.unitNumber));
   // the villa's code on the drawing is its number (the colouring and the villa card read it the same way); its site status comes from the colouring
   return { source, villasDenied: false, units: rows.map(row => ({ id: row.id, code: String(row.unitNumber), name: String(row.unitNumber), status: "", progressPercent: "", blockCode: row.blockCode, modelCode: row.modelCode })) };
+}
+
+/**
+ * Owner's order 07-12 13:02 (speed): the board's map in one request — which plan version it shows (the newest plan's newest version, the rule the
+ * map used on the plan list: `latestVersionId`), and that version's units and saved layout. It was three requests one after another (the list, then
+ * the two); each part keeps its own access check (the master plan's project.read, the villas' project.pmc.read). No plan, or no version: nulls.
+ */
+export async function getSiteMapDrawing(input: Scope) {
+  const db = await open(input, "project.read");
+  const [plan] = await db.select({ id: masterPlans.id }).from(masterPlans).where(and(eq(masterPlans.tenantId, input.tenantId), eq(masterPlans.projectId, input.projectId))).orderBy(desc(masterPlans.createdAt)).limit(1);
+  const [version] = plan ? await db.select({ id: masterPlanVersions.id }).from(masterPlanVersions).where(and(eq(masterPlanVersions.tenantId, input.tenantId), eq(masterPlanVersions.projectId, input.projectId), eq(masterPlanVersions.masterPlanId, plan.id))).orderBy(desc(masterPlanVersions.versionNumber)).limit(1) : [];
+  if (!version) return { versionId: null, units: null, layout: null };
+  const scope = { ...input, masterPlanVersionId: version.id };
+  const [units, layout] = await Promise.all([listMasterPlanDrawingUnits(scope), getMasterPlanDrawingLayout(scope)]);
+  return { versionId: version.id, units, layout };
 }
 
 /** A unique-key clash from the database, whether the driver reports it directly or wrapped in the ORM's error. */

@@ -43,7 +43,7 @@ export function SidebarSwitcher({ label, options, value, onValueChange }: { labe
   const chosen = options.find(option => option.value === value)?.label;
   return (
     <RadixSelect.Root value={value || undefined} onValueChange={onValueChange}>
-      <RadixSelect.Trigger aria-label={label} data-sidebar-switcher className="flex min-h-[52px] w-full items-center justify-between gap-2 rounded-[12px] border border-sidebar-accent bg-sidebar-surface px-3 py-2 text-start text-sidebar-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+      <RadixSelect.Trigger aria-label={label} data-sidebar-switcher className="flex min-h-[52px] w-full items-center justify-between gap-2 rounded-[12px] border border-sidebar-edge bg-sidebar-surface px-3 py-2 text-start text-sidebar-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[11px] leading-4 text-sidebar-foreground/70">{label}</span>
           <span className="truncate text-sm font-semibold leading-5">{chosen ?? "—"}</span>
@@ -51,7 +51,7 @@ export function SidebarSwitcher({ label, options, value, onValueChange }: { labe
         <ChevronDown className="h-4 w-4 shrink-0 text-sidebar-foreground/70" aria-hidden="true" />
       </RadixSelect.Trigger>
       <RadixSelect.Portal>
-        <RadixSelect.Content position="popper" sideOffset={4} className="z-[60] max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-sidebar-accent bg-sidebar-surface text-sidebar-accent-foreground shadow-lg">
+        <RadixSelect.Content position="popper" sideOffset={4} className="z-[60] max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-sidebar-edge bg-sidebar-surface text-sidebar-accent-foreground shadow-lg">
           <RadixSelect.Viewport className="p-1">
             {options.map(option => (
               <RadixSelect.Item key={option.value} value={option.value} className="relative flex min-h-11 cursor-pointer select-none items-center rounded-[10px] py-2 ps-8 pe-3 text-sm outline-none data-[highlighted]:bg-sidebar-accent">

@@ -1,7 +1,7 @@
 import { type ExportLocale } from "@shared/exportLocale";
 // Loads one dataset for the project and answers each PMC screen from it.
 import { TRPCError } from "@trpc/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray } from "drizzle-orm";
 import {
   pmcActivityDefinitions,
   pmcActivityGroups,
@@ -11,6 +11,7 @@ import {
   pmcInspectionRequestUnits,
   pmcInspectionRequests,
   pmcInspectionSteps,
+  pmcPlanMonths,
   pmcStatusFactors,
   pmcUnitActivityHistory,
   pmcUnitActivityProgress,
@@ -40,6 +41,14 @@ export async function authorizePmcRead(input: Scope) {
   return db;
 }
 
+/** The project's P6 months as percent 0–100 by month key; the site workbook stores fractions (1 = 100%), a file already in percent is kept as it is. */
+function projectPlanOf(rows: Array<{ month: string; cumulative: string }>): Array<{ key: string; cumulative: number }> {
+  if (!rows.length) return [];
+  const values = rows.map(row => Number(row.cumulative));
+  const scale = Math.max(...values) <= 1.0001 ? 100 : 1;
+  return rows.map((row, index) => ({ key: `${String(row.month).slice(0, 7)}-01`, cumulative: values[index] * scale })).sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+}
+
 export async function loadPmcDataset(db: Db, input: Scope, now: Date, options: { history?: boolean } = {}): Promise<PmcDataset> {
   return (await loadPmcDatasets(db, input.tenantId, [input.projectId], now, options)).get(input.projectId)!;
 }
@@ -49,7 +58,9 @@ export async function loadPmcDataset(db: Db, input: Scope, now: Date, options: {
  * then built per project exactly as for one. A level of 50 projects runs the same statements as a level of 1; the one-project loader above is
  * this with one id. Every project asked for is in the map (one with no PMC data gets an empty dataset).
  */
-export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: string[], now: Date, options: { history?: boolean } = {}): Promise<Map<string, PmcDataset>> {
+export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: string[], now: Date, options: { history?: boolean; historySince?: Date } = {}): Promise<Map<string, PmcDataset>> {
+  // I4 (4 د): `historySince` reads only the history from that moment on (pmc_history_tenant_project_changed_idx) — for a caller that uses this month's
+  // history alone (the company dashboards' per-project answer); every other caller reads all of it as before
   // Q-68 (3): the status history is the largest table of the set (one row per change, more than the cells). A screen that never reads it (approvals, inspections, the
   // activities matrix, zones, pending, stages) says `history: false` and is not made to wait for it; every other caller gets it as before.
   const needHistory = options.history !== false;
@@ -57,7 +68,7 @@ export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: stri
   const result = new Map<string, PmcDataset>();
   if (!ids.length) return result;
   const ours = <T extends { tenantId: unknown; projectId: unknown }>(table: T) => and(eq(table.tenantId as never, tenantId), inArray(table.projectId as never, ids));
-  const [zoneAll, blockAll, unitAll, groupAll, stageAll, defAll, cellAll, historyAll, verificationAll, requestAll, requestUnitAll, stepAll, baselineAll, factorAll] = await Promise.all([
+  const [zoneAll, blockAll, unitAll, groupAll, stageAll, defAll, cellAll, historyAll, verificationAll, requestAll, requestUnitAll, stepAll, baselineAll, factorAll, planMonthAll] = await Promise.all([
     db.select({ projectId: pmcZones.projectId, id: pmcZones.id, code: pmcZones.code }).from(pmcZones).where(ours(pmcZones)),
     db.select({ projectId: pmcBlocks.projectId, id: pmcBlocks.id, code: pmcBlocks.code, zoneId: pmcBlocks.zoneId }).from(pmcBlocks).where(ours(pmcBlocks)),
     db.select({ projectId: pmcUnits.projectId, id: pmcUnits.id, unitNumber: pmcUnits.unitNumber, modelCode: pmcUnits.modelCode, unitWeight: pmcUnits.unitWeight, blockId: pmcUnits.blockId, updatedAt: pmcUnits.updatedAt, geometryJson: pmcUnits.geometryJson, phase: pmcUnits.phase, package: pmcUnits.package, isMockup: pmcUnits.isMockup }).from(pmcUnits).where(ours(pmcUnits)),
@@ -65,13 +76,15 @@ export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: stri
     db.select({ projectId: pmcActivityStages.projectId, id: pmcActivityStages.id, code: pmcActivityStages.code, name: pmcActivityStages.name, nameEn: pmcActivityStages.nameEn }).from(pmcActivityStages).where(ours(pmcActivityStages)),
     db.select({ projectId: pmcActivityDefinitions.projectId, id: pmcActivityDefinitions.id, modelCode: pmcActivityDefinitions.modelCode, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, nameEn: pmcActivityDefinitions.nameEn, weightPercent: pmcActivityDefinitions.weightPercent, groupId: pmcActivityDefinitions.groupId, stageId: pmcActivityDefinitions.stageId, updatedAt: pmcActivityDefinitions.updatedAt }).from(pmcActivityDefinitions).where(ours(pmcActivityDefinitions)),
     db.select({ projectId: pmcUnitActivityProgress.projectId, id: pmcUnitActivityProgress.id, unitId: pmcUnitActivityProgress.unitId, definitionId: pmcUnitActivityProgress.activityDefinitionId, status: pmcUnitActivityProgress.status, verificationStatusId: pmcUnitActivityProgress.verificationStatusId, assignedUserId: pmcUnitActivityProgress.assignedUserId, lastChangedAt: pmcUnitActivityProgress.lastChangedAt, historical: pmcUnitActivityProgress.historical }).from(pmcUnitActivityProgress).where(ours(pmcUnitActivityProgress)),
-    needHistory ? db.select({ projectId: pmcUnitActivityHistory.projectId, cellId: pmcUnitActivityHistory.unitActivityProgressId, from: pmcUnitActivityHistory.fromStatus, to: pmcUnitActivityHistory.toStatus, userId: pmcUnitActivityHistory.changedByUserId, at: pmcUnitActivityHistory.changedAt }).from(pmcUnitActivityHistory).where(ours(pmcUnitActivityHistory)) : Promise.resolve([] as never[]),
+    needHistory ? db.select({ projectId: pmcUnitActivityHistory.projectId, cellId: pmcUnitActivityHistory.unitActivityProgressId, from: pmcUnitActivityHistory.fromStatus, to: pmcUnitActivityHistory.toStatus, userId: pmcUnitActivityHistory.changedByUserId, at: pmcUnitActivityHistory.changedAt }).from(pmcUnitActivityHistory).where(and(ours(pmcUnitActivityHistory), options.historySince ? gte(pmcUnitActivityHistory.changedAt, options.historySince) : undefined)) : Promise.resolve([] as never[]),
     db.select({ projectId: pmcVerificationStatuses.projectId, id: pmcVerificationStatuses.id, code: pmcVerificationStatuses.code, label: pmcVerificationStatuses.label, pending: pmcVerificationStatuses.pending, sortOrder: pmcVerificationStatuses.sortOrder }).from(pmcVerificationStatuses).where(and(ours(pmcVerificationStatuses), eq(pmcVerificationStatuses.active, true))),
     db.select({ projectId: pmcInspectionRequests.projectId, id: pmcInspectionRequests.id, code: pmcInspectionRequests.requestCode, definitionId: pmcInspectionRequests.activityDefinitionId, contractor: pmcInspectionRequests.contractorLabel, consultant: pmcInspectionRequests.consultantLabel, response: pmcInspectionRequests.responseCode, requestedAt: pmcInspectionRequests.requestedAt, updatedAt: pmcInspectionRequests.updatedAt }).from(pmcInspectionRequests).where(ours(pmcInspectionRequests)),
     db.select({ projectId: pmcInspectionRequestUnits.projectId, requestId: pmcInspectionRequestUnits.inspectionRequestId, unitId: pmcInspectionRequestUnits.unitId }).from(pmcInspectionRequestUnits).where(ours(pmcInspectionRequestUnits)),
     db.select({ projectId: pmcInspectionSteps.projectId, requestId: pmcInspectionSteps.inspectionRequestId, code: pmcInspectionSteps.stepCode, status: pmcInspectionSteps.status, holder: pmcInspectionSteps.holderLabel, order: pmcInspectionSteps.stepOrder }).from(pmcInspectionSteps).where(ours(pmcInspectionSteps)),
     db.select({ projectId: pmcBaselines.projectId, definitionId: pmcBaselines.activityDefinitionId, at: pmcBaselines.periodAt, percent: pmcBaselines.plannedPercent, createdAt: pmcBaselines.createdAt }).from(pmcBaselines).where(ours(pmcBaselines)),
     db.select({ projectId: pmcStatusFactors.projectId, status: pmcStatusFactors.status, factor: pmcStatusFactors.factor }).from(pmcStatusFactors).where(ours(pmcStatusFactors)),
+    // owner's order 06-12 20:27: the project's own P6 curve (the «PLanned P6» months of the site workbook) — the plan when no per-item baseline was imported
+    db.select({ projectId: pmcPlanMonths.projectId, month: pmcPlanMonths.month, cumulative: pmcPlanMonths.cumulativePercent }).from(pmcPlanMonths).where(ours(pmcPlanMonths)),
   ]);
   // the people named in any project's cells and history, read once for all of them
   const peopleIds = Array.from(new Set([...cellAll.flatMap(c => (c.assignedUserId ? [c.assignedUserId] : [])), ...historyAll.map(h => h.userId)]));
@@ -106,6 +119,7 @@ export async function loadPmcDatasets(db: Db, tenantId: string, projectIds: stri
       verification: verificationRows,
       requests: requestRows.map(r => ({ id: r.id, code: r.code, definitionId: r.definitionId, contractor: r.contractor, consultant: r.consultant, response: r.response, requestedAt: r.requestedAt, unitNumbers: (unitsOfRequest.get(r.id) ?? []).sort((a, b) => a - b), steps: stepRows.filter(s => s.requestId === r.id).map(s => ({ code: s.code, status: s.status, holder: s.holder, order: s.order })) })),
       baselines,
+      projectPlan: projectPlanOf(of(planMonthAll, projectId)),
       // only the people this project names (the batch read them for every project at once)
       people: new Map(people.filter(p => mentioned.has(p.id)).map(p => [p.id, p.name ?? p.email ?? `#${p.id}`])),
       sources: [

@@ -13,7 +13,8 @@ import {
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { ANALYZE_ROW_THRESHOLD, refreshStatisticsAfterBulkLoad } from "./bulkLoadStats";
 import { bulkUpdate } from "./bulkUpdate";
-import { authorizeNewImport } from "./db";
+import { assertFileNotAlreadyImported, authorizeNewImport } from "./db";
+import { isUniqueViolation } from "./_core/database";
 import { captureScheduleSnapshot, p6DataDate } from "./scheduleSnapshots";
 import { parseXerFile, plannedCostByActivity, readP6, type P6Model } from "./domain/smartImport/p6Xer";
 
@@ -246,8 +247,17 @@ async function run(tx: Tx, input: Scope, model: P6Model, fileHash: string, sourc
 
 async function inTransaction(input: Scope, model: P6Model, fileHash: string, source: { key: string; name: string } | null, commit: boolean, existingImportId?: string): Promise<{ db: Db; plan: P6Plan & { importId?: string } }> {
   const db = await authorizeNewImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: "schedule" });
-  try { return { db, plan: await db.transaction(tx => run(tx, input, model, fileHash, source, commit, existingImportId)) }; }
-  catch (error) { if (error instanceof Rollback) return { db, plan: error.plan }; throw error; }
+  const directConfirmation = commit && !existingImportId;
+  const duplicateScope = { tenantId: input.tenantId, projectId: input.projectId, moduleCode: "p6", fileHash };
+  if (directConfirmation) await assertFileNotAlreadyImported(db, duplicateScope);
+  try {
+    return { db, plan: await db.transaction(tx => run(tx, input, model, fileHash, source, commit, existingImportId)) };
+  } catch (error) {
+    if (error instanceof Rollback) return { db, plan: error.plan };
+    // Another confirmation may have committed this file while this transaction was running.
+    if (directConfirmation && isUniqueViolation(error)) await assertFileNotAlreadyImported(db, duplicateScope);
+    throw error;
+  }
 }
 
 const read = (bytes: Uint8Array) => ({ model: readP6(parseXerFile(bytes)), fileHash: createHash("sha256").update(bytes).digest("hex") });

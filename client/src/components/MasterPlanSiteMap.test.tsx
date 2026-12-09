@@ -16,7 +16,7 @@ afterEach(() => cleanup());
 const villas = siteVillas(syntheticSite());
 
 describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
-  it("POSITIVE: in progress colouring, 58 frames with their labels, 1,230 villas, each in its step's green; every number drawn, sized to its villa", () => {
+  it("POSITIVE: in progress colouring, 58 frames with their labels, 1,230 villas, each in its step's green; every number drawn at a shared size", () => {
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} initialModelColors={false} />);
     expect(document.querySelectorAll("[data-block-frame]")).toHaveLength(58);
     expect(document.querySelector('[data-block-label="1"]')!.textContent).toBe("Block 1 · 22 villas");
@@ -24,10 +24,11 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     const first = document.querySelector('[data-villa="1001"]')!;
     const step = Number(first.getAttribute("data-step"));
     expect(first.querySelector("polygon")!.getAttribute("fill")).toBe(PROGRESS_FILL[step]);
-    // the numbers are always drawn now, each sized to fit its own villa (capped at 16 pixels), so the sizes are positive and no longer one size for all
+    // All numbers share a size that fits the villa outlines.
     expect(document.querySelectorAll("[data-villa-number]")).toHaveLength(1230);
     const sizes = Array.from(document.querySelectorAll("[data-villa-number]"), label => Number(label.getAttribute("font-size")));
     expect(sizes.every(size => Number.isFinite(size) && size > 0)).toBe(true);
+    expect(new Set(sizes).size).toBe(1);
     const empty = document.querySelector('[data-villa][data-step="none"]')!;
     expect(empty.querySelector("polygon")!.getAttribute("fill")).toBe(NO_DATA_FILL);
     expect(empty.querySelector("title")!.textContent).toContain("progress No data");
@@ -55,10 +56,28 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(document.querySelector("[data-site-map-total]")!.textContent).toMatch(/^1230 villas · overall progress \d+(\.\d)?%$/);
   });
 
+  it("owner's order 07-12 20:30: the villa's panel opens its log; the active lens is the identity's filled indigo, the others are not", () => {
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} initialModelColors={false} logHref={number => `/log?villa=${number}`} />);
+    fireEvent.click(document.querySelector('[data-villa="1001"]')!);
+    expect(document.querySelector("[data-villa-card-log]")!.getAttribute("href")).toBe("/log?villa=1001");
+    const active = document.querySelector('[data-lens][aria-pressed="true"]')!;
+    expect(active.className).toMatch(/\bbg-primary\b/);
+    expect(Array.from(document.querySelectorAll('[data-lens][aria-pressed="false"]')).every(lens => !/\bbg-primary\b/.test(lens.className))).toBe(true);
+    cleanup();
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
+    fireEvent.click(document.querySelector('[data-villa="1001"]')!);
+    expect(document.querySelector("[data-villa-card-log]")).toBeNull(); // NEGATIVE: no log address given, no link
+  });
+
   it("a tapped villa is said in words (a touch screen has no hover), and the PNG export takes the drawn map", () => {
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
     fireEvent.click(document.querySelector('[data-villa="1001"]')!);
-    expect(document.querySelector("[data-site-map-chosen]")!.textContent).toMatch(/^Villa 1001 · Block 1 · model [A-Z0-9+-]+ · progress (\d+%|No data)$/);
+    // owner's order 07-12: the tap opens the villa's card over the map — its words (aria-label) as before, and its status, progress and last update
+    const card = document.querySelector("[data-site-map-chosen]")!;
+    expect(card.getAttribute("aria-label")).toMatch(/^Villa 1001 · Block 1 · model [A-Z0-9+-]+ · progress (\d+%|No data)$/);
+    expect(card.querySelector("[data-villa-card-status]")!.textContent).toMatch(/^(Not started|In progress|Complete|No data)$/);
+    expect(card.querySelector("[data-villa-card-percent]")!.textContent).toMatch(/^(\d+%|No data)$/);
+    expect(card.querySelector("[data-villa-card-last]")).not.toBeNull();
     fireEvent.click(document.querySelector("[data-site-map-png]")!);
     expect(exportDrawingPng).toHaveBeenCalledWith(document.querySelector("[data-site-map-svg]"), expect.stringMatching(/^progress-map-\d{4}-\d{2}-\d{2}\.png$/));
   });
@@ -90,15 +109,14 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(document.querySelector("[data-site-map-zoom-hint]")).toBeNull();
   });
 
-  it("Q-76 batch 2 (4): the «villa type on the map» switch: on by default the villas wear their model colour; off it shows the progress greens with frames and classes; the numbers stay", () => {
+  it("Q-76 batch 2 (4), now the «villa type» lens (owner's order 07-12): by default the villas wear their model colour; the progress lens shows the greens with frames and classes; the numbers stay", () => {
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={390} />);
-    const toggle = document.querySelector("[data-site-map-badges-toggle]") as HTMLInputElement;
-    expect(toggle.checked).toBe(true);
+    expect(document.querySelector('[data-lens="type"]')!.getAttribute("aria-pressed")).toBe("true");
     const modelFill = document.querySelector('[data-villa="1001"] polygon')!.getAttribute("fill");
     expect(PROGRESS_FILL).not.toContain(modelFill);
     expect(document.querySelectorAll("[data-block-frame]")).toHaveLength(0);
-    fireEvent.click(toggle);
-    expect(toggle.checked).toBe(false);
+    fireEvent.click(document.querySelector('[data-lens="progress"]')!);
+    expect(document.querySelector('[data-lens="progress"]')!.getAttribute("aria-pressed")).toBe("true");
     const step = Number(document.querySelector('[data-villa="1001"]')!.getAttribute("data-step"));
     expect(document.querySelector('[data-villa="1001"] polygon')!.getAttribute("fill")).toBe(PROGRESS_FILL[step]);
     expect(document.querySelectorAll("[data-block-frame]")).toHaveLength(58);

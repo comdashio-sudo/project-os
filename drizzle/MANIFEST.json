@@ -69,6 +69,8 @@
     "0066_q79_password_accounts.sql": "197835cd0188f46b72738134a5b812d97cf495d93c12626520a07454d9ab64b6",
     "0067_custom_fields.sql": "44bad48490d0fd98f90dde9bf4d8c664847c4e2b1757b3dd8ef4f78dacf95d6b",
     "0068_pmc_historical_cells.sql": "71f2f24d91cc8e57fa724b17a6c99b060ba5d760a930cb554342ee1e74e2eea4",
-    "0069_pmc_history_progress_index.sql": "71b78b54689c38153eee6d62b242f76ba3e23475f4da033714e63940e85654c4"
+    "0069_pmc_history_progress_index.sql": "71b78b54689c38153eee6d62b242f76ba3e23475f4da033714e63940e85654c4",
+    "0070_project_removal.sql": "c10b3a23f49d0e52049d0ab070b2f9c1a39572fe4607f3edb2b4f0ac777c0f3b",
+    "0071_pmc_date_unknown.sql": "034001a675b50edaf158410d98ecd4c0cbd416023c80209f614b33eec1c0e6a0"
   }
 }

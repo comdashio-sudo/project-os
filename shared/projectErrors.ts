@@ -363,6 +363,41 @@ export const projectErrorMessages = {
     en: "A pending invitation already exists for this email in the organization.",
     ur: "اس ای میل کے لیے تنظیم میں پہلے ہی ایک زیرِ التوا دعوت موجود ہے۔",
   },
+  PROJECT_OS_INVITATION_NOT_FOUND: {
+    ar: "لم نجد هذه الدعوة في الشركة الحالية.",
+    en: "This invitation was not found in the current organization.",
+    ur: "یہ دعوت موجودہ تنظیم میں نہیں ملی۔",
+  },
+  PROJECT_OS_PLATFORM_OWNER_ONLY: {
+    ar: "هذا الإجراء لمالك المنصة وحده.",
+    en: "Only the platform owner can do this.",
+    ur: "یہ کام صرف پلیٹ فارم کا مالک کر سکتا ہے۔",
+  },
+  PROJECT_OS_PROJECT_NAME_MISMATCH: {
+    ar: "الاسم المكتوب لا يطابق اسم المشروع. اكتبه كما يظهر تمامًا.",
+    en: "The typed name does not match the project's name. Type it exactly as shown.",
+    ur: "لکھا گیا نام منصوبے کے نام سے نہیں ملتا۔ بالکل ویسا ہی لکھیں جیسا دکھایا گیا ہے۔",
+  },
+  PROJECT_OS_PROJECT_ALREADY_REMOVED: {
+    ar: "هذا المشروع أُزيل من القائمة مسبقًا.",
+    en: "This project was already removed from the list.",
+    ur: "یہ منصوبہ پہلے ہی فہرست سے ہٹایا جا چکا ہے۔",
+  },
+  PROJECT_OS_PROJECT_REMOVED: {
+    ar: "هذا المشروع أُزيل من القائمة ولا يُفتح حتى يستعيده مالك المنصة من «المشاريع المُزالة».",
+    en: "This project was removed from the list and cannot be opened until the platform owner restores it from «Removed projects».",
+    ur: "یہ منصوبہ فہرست سے ہٹا دیا گیا ہے اور جب تک پلیٹ فارم کا مالک «ہٹائے گئے منصوبے» سے بحال نہ کرے، نہیں کھلے گا۔",
+  },
+  PROJECT_OS_PROJECT_NOT_REMOVED: {
+    ar: "هذا المشروع ليس مُزالًا، فلا شيء يُستعاد.",
+    en: "This project is not removed, so there is nothing to restore.",
+    ur: "یہ منصوبہ ہٹایا نہیں گیا، اس لیے بحال کرنے کو کچھ نہیں۔",
+  },
+  PROJECT_OS_INVITATION_NOT_PENDING: {
+    ar: "هذه الدعوة لم تعد معلّقة (قُبلت أو انتهت). أنشئ دعوة جديدة إن لزم.",
+    en: "This invitation is no longer pending (accepted or ended). Create a new one if needed.",
+    ur: "یہ دعوت اب زیرِ التوا نہیں رہی (قبول ہو چکی یا ختم)۔ ضرورت ہو تو نئی دعوت بنائیں۔",
+  },
   PROJECT_OS_INVITATION_INVALID_OR_EXPIRED: {
     ar: "رابط الدعوة غير صالح أو انتهت صلاحيته.",
     en: "The invitation link is invalid or has expired.",

@@ -100,4 +100,15 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-70: the vi
     await expect(b.asOwner.cells.card({ ...scopeOf(a), unitId: await unitOf(a, 700) })).rejects.toThrow();
     await expect(b.asOwner.cells.card({ tenantId: b.tenantId, projectId: b.projectId, unitId: await unitOf(a, 700) })).rejects.toThrow();
   });
+
+  it("owner's order 06-12 (speed): the card asked by the villa's number and the item's code is the card asked by ids; a code the model lacks is the whole villa; B cannot read A's villa by number", async () => {
+    const byId = await a.asOwner.cells.card({ ...scopeOf(a), unitId: await unitOf(a, 700) });
+    const byNumber = await a.asOwner.cells.card({ ...scopeOf(a), unitNumber: 700 });
+    expect(byNumber).toEqual(byId);
+    const definitions = (await client.query("SELECT id FROM pmc_activity_definitions WHERE tenant_id = $1 AND model_code = 'C' AND code = 'ACT02'", [a.tenantId])).rows;
+    expect(await a.asOwner.cells.card({ ...scopeOf(a), unitNumber: 700, activityCode: "ACT02" })).toEqual(await a.asOwner.cells.card({ ...scopeOf(a), unitId: await unitOf(a, 700), activityDefinitionId: definitions[0].id }));
+    expect((await a.asOwner.cells.card({ ...scopeOf(a), unitNumber: 700, activityCode: "NO-SUCH-ITEM" })).activity).toBeNull();
+    await expect(a.asOwner.cells.card({ ...scopeOf(a), unitNumber: 98765 })).rejects.toThrow(/PROJECT_OS_PMC_UNIT_NOT_FOUND|not found/i);
+    await expect(b.asOwner.cells.card({ ...scopeOf(a), unitNumber: 700 })).rejects.toThrow();
+  });
 });

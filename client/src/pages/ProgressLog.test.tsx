@@ -8,7 +8,7 @@ const h = vi.hoisted(() => ({ can: false, rowUndos: [] as Array<Record<string, u
 vi.mock("@/lib/permissions", () => ({ useCan: () => h.can }));
 // I4 (4 د): the address holds the filters — a tiny store stands for the browser's location (navigate replaces it, as the page asks)
 const address = vi.hoisted(() => { let search = ""; const listeners = new Set<() => void>(); return { get: () => search, set: (value: string) => { search = value; listeners.forEach(listener => listener()); }, subscribe: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); }, navigations: [] as Array<[string, unknown]> }; });
-vi.mock("@/components/pmc/DelayAnswer", () => ({ DelayAnswer: () => <div data-delay-answer="mock" /> }));
+vi.mock("@/components/pmc/DelayAnswer", () => ({ DelayAnswer: ({ enabled }: { enabled?: boolean }) => <div data-delay-answer="mock" data-enabled={String(enabled ?? true)} /> }));
 vi.mock("wouter", async () => { const { useSyncExternalStore } = await import("react"); return { useSearch: () => useSyncExternalStore(address.subscribe, address.get), useLocation: () => ["/projects/t/p/progress-log", (to: string, options: unknown) => { address.navigations.push([to, options]); address.set(to.split("?")[1] ?? ""); }], useParams: () => ({ tenantId: "t", projectId: "p" }), Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }; });
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/components/ExportExcelButton", () => ({ ExportExcelButton: (props: { rows: unknown[]; columns: Array<{ header: string; value: (row: unknown) => unknown }> }) => { h.exported.rows = props.rows; h.exported.columns = props.columns; return <button type="button">Export</button>; } }));
@@ -43,6 +43,16 @@ describe("ProgressLog (Q-70 1)", () => {
       expect(state.querySelector("[data-skeleton=list]")).toBeTruthy();
       expect(document.querySelector("[data-log-entry]")).toBeNull();
     } finally { h.loading = false; }
+  });
+  it("I4 regression: the «where the project stands» strip does not read while the log's first page is read (one tRPC batch made the log wait for the board); it reads once the log has answered", () => {
+    h.loading = true;
+    try {
+      render(<ProgressLog />);
+      expect(document.querySelector("[data-delay-answer]")!.getAttribute("data-enabled")).toBe("false");
+    } finally { h.loading = false; }
+    cleanup();
+    render(<ProgressLog />);
+    expect(document.querySelector("[data-delay-answer]")!.getAttribute("data-enabled")).toBe("true");
   });
   it("the signed-in user's failure is said (an alert with a retry), and the log itself still shows; NEGATIVE: no alert while the user is read", () => {
     render(<ProgressLog />);

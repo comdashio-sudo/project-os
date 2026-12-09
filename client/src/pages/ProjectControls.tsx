@@ -6,6 +6,7 @@ import { PageHeader, PageMain } from "@/components/pageFrame";
 import { ProjectBoardHero } from "@/components/ProjectBoardHero";
 import { ProjectBoardAttention } from "@/components/ProjectBoardAttention";
 import { ProjectBoardKpis } from "@/components/ProjectBoardKpis";
+import { ProjectBoardAnalysis } from "@/components/ProjectBoardAnalysis";
 import { MetricCard, formatDate, formatNumber } from "@/components/ds";
 import { UPLOAD_ANY_FILE_FALLBACK_GROUP, uploadAnyFileHref } from "@/lib/uploadAnyFile";
 import { Badge } from "@/components/ui/badge";
@@ -168,6 +169,13 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
     if (target) navigate(`/projects/${tenantId}/${projectId}/${FOCUS_PATHS[target]}#${hash}`, { replace: true });
   }, [focus, navigate, tenantId, projectId]);
   const canOpenPmc = useCanPage("pmc", projectId);
+  // owner's order 07-12 20:27 (item 1, «I still see the old interface»): on a villas project the board is the command centre; the panels made for a
+  // schedule-and-budget project (start your project, the manager's EVM cards, the planning centre's empty schedule and budget) live on their level
+  // pages (planning, supply…), where they always were too, and no longer fill the board under the map with zeros and «no snapshot»
+  const canBoardProgress = useCanPage("progress", projectId);
+  const villaBoard = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { enabled: canBoardProgress, retry: false });
+  // a board that failed to answer keeps the panels (it is not read as a villas project), and says its failure in the figures strip
+  const villasProject = !villaBoard.error && (villaBoard.data?.units?.length ?? 0) > 0;
   // Q-36 (step 4, docs/proposals/navigation.md §3.1): the page's groups sit under the levels of the menu, each a titled section with its own address
   const level = pickLanguage(language, {
     ar: { planning: "التخطيط والتحكم", site: "الموقع والتنفيذ", supply: "المستودعات والمشتريات", supplyGroup: "طلبات المواد والمشتريات والمخزون", contracts: "المقاولون والعقود" },
@@ -192,7 +200,13 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
 
   // Q-18: the page's first two reads decide its header and whether the «start your project» card is there; drawing the page before them made everything
   // below jump when they landed (layout shift 0.30). Until they answer, the page's grey shape; then the page once.
-  if ((scheduleQuery.isLoading && !scheduleQuery.error) || (financialsQuery.isLoading && !financialsQuery.error)) return <PageMain className="min-w-0"><BoardSkeleton /></PageMain>;
+  // owner's order 07-12 13:02 (speed): the board's command centre (figures and map) does not wait for the schedule and cost reads — it has reads of its
+  // own, started with the frame — so it is drawn at the top while those two load, and only the part below waits under its grey shape. It sits above
+  // everything else, so nothing moves when the rest lands.
+  if ((scheduleQuery.isLoading && !scheduleQuery.error) || (financialsQuery.isLoading && !financialsQuery.error)) return <PageMain className="flex min-w-0 flex-col gap-5 [&>*]:min-w-0">
+    {!focus && <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={[]} map={<MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} />} />}
+    <BoardSkeleton />
+  </PageMain>;
   // I3-D: every source failed: the page says so with its R-code and one retry that asks the three again (it was a bare red line with no retry)
   if (scheduleQuery.error && financialsQuery.error && performanceQuery.error) return <PageMain className="min-w-0 p-2"><ErrorState isArabic={isArabic} error={scheduleQuery.error} onRetry={() => Promise.all([scheduleQuery.refetch(), financialsQuery.refetch(), performanceQuery.refetch()])} retrying={scheduleQuery.isFetching || financialsQuery.isFetching || performanceQuery.isFetching} /></PageMain>;
 
@@ -291,8 +305,10 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
         {/* Q-56 (2): a level of the menu (planning, supply) is a page of its own — its title and its groups, open; the board's head stays on the board */}
         {focus ? <PageHeader><p dir="ltr" className="text-start text-xs font-semibold text-muted-foreground">{data.project.code}</p><h1 data-focus-title className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">{focusTitles[focus]}</h1></PageHeader> : null}
         {!focus && <>
-        {/* Q-19 (3): the date, the day of the programme and the dark hero card of weighted progress against the plan head the board */}
-        <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={data.activities.map(activity => activity.plannedStartAt)} />
+        {/* Q-19 (3), owner's order 06-12 20:27: the board opens on its command centre — the progress map large, the weighted progress beside it, the S-curve under */}
+        <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={data.activities.map(activity => activity.plannedStartAt)} map={<MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} />} />
+        {/* owner's order 07-12 20:27 (the command-centre concept): sections, zone × section, the finish forecast and the delay, under the curve */}
+        <ProjectBoardAnalysis tenantId={tenantId} projectId={projectId} activities={scheduleQuery.data?.activities} />
         <ProjectBoardKpis tenantId={tenantId} projectId={projectId} />
         {/* Q-59 (2): what needs attention today, right under the indicators */}
         <ProjectBoardAttention tenantId={tenantId} projectId={projectId} />
@@ -321,12 +337,12 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
           </nav>
           </PageHeader>
         </section>
-        {scheduleQuery.data && financialsQuery.data ? <ProjectStart counts={{ activities: data.activities.length, budgets: data.budgets.length, progress: data.progress.length }} onUpload={upload} onManual={canWriteSchedule || canWriteRecords ? () => goToOverviewLane("manager-schedule", true) : undefined} /> : null}
+        {scheduleQuery.data && financialsQuery.data && !villasProject ? <ProjectStart counts={{ activities: data.activities.length, budgets: data.budgets.length, progress: data.progress.length }} onUpload={upload} onManual={canWriteSchedule || canWriteRecords ? () => goToOverviewLane("manager-schedule", true) : undefined} /> : null}
         </>}
 
         <div id="controls-panel-overview" className="flex flex-col gap-5 [&>*]:min-w-0">
 
-        {!focus && <>
+        {!focus && !villasProject && <>
         <section aria-label={manager.label} className="rounded-[var(--radius)] border border-border bg-card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold text-primary">{manager.label}</p><h2 className="mt-1 text-xl font-semibold">{manager.title}</h2><p className="mt-1 max-w-3xl text-sm text-muted-foreground">{manager.note}</p></div><Badge variant="secondary">{manager.scope}: {data.project.code}</Badge></div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -339,7 +355,7 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
         </section>
         </>}
         {/* Q-59 (2): the planning centre and the state of the board's three reads belong to planning: on the board and on the planning page */}
-        {(!focus || focus === "planning") && <>
+        {((!focus && !villasProject) || focus === "planning") && <>
         {/* Q-69: on the planning page, one row of its parts kept under the header; a group opens when its link is followed (the hash it already listens to) */}
         {focus === "planning" ? <SectionNav label={pickLanguage(language, { ar: "أقسام التخطيط", en: "Planning sections", ur: "منصوبہ بندی کے حصے" })} sections={[
           { id: "planning-centre", label: pickLanguage(language, { ar: "مركز التحكم", en: "Control centre", ur: "کنٹرول سینٹر" }) },
@@ -372,7 +388,7 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
 
         {/* D-84: a grid item's minimum width is its content's, so a wide table inside a section (even inside its own scroller) pushed the whole column past a phone's width; min-w-0 lets the scroller scroll */}
         {/* Q-59 (2): the board is a summary — what needs attention today and a card for each level, each its own page; the levels' groups live there */}
-        {!focus ? <><div id="villa-progress-map" className="scroll-mt-24"><MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} /></div><BoardLevelCards tenantId={tenantId} projectId={projectId} titles={focusTitles} /></> :
+        {!focus ? <><BoardLevelCards tenantId={tenantId} projectId={projectId} titles={focusTitles} /></> :
         <div className="grid gap-6 [&>*]:min-w-0">
           <SectionErrorBoundary title={pickLanguage(language, { ar: "تحديث التخطيط والتكلفة", en: "Schedule & cost updates", ur: "شیڈول اور لاگت کی تازہ کاری" })} isArabic={isArabic}>
           <LevelSection id="planning" title={level.planning}>

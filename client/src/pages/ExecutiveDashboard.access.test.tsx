@@ -12,8 +12,10 @@ const state = vi.hoisted(() => ({
   cashError: null as unknown,
   cashData: undefined as unknown,
   metricsRenderFailure: false,
+  metricsLoading: false,
 }));
 
+vi.mock("@/components/pmc/PortfolioDelayAnswer", () => ({ PortfolioDelayAnswer: ({ tenantId, enabled }: { tenantId: string; enabled?: boolean }) => <section data-portfolio-delay="mock" data-tenant={tenantId} data-enabled={String(enabled ?? true)} /> }));
 vi.mock("@/components/OwnerSelect", () => ({ OwnerSelect: () => null }));
 vi.mock("wouter", () => ({
   useParams: () => ({ tenantId: "tenant-1" }),
@@ -33,7 +35,7 @@ vi.mock("@/lib/trpc", () => ({
   trpc: {
     useUtils: () => ({ dashboards: { invalidate: vi.fn() } }),
     dashboards: {
-      executiveMetrics: { useQuery: () => ({ isLoading: false, error: state.error, data: state.data ? { totals: (state.data as { totals: unknown }).totals } : undefined }) },
+      executiveMetrics: { useQuery: () => ({ isLoading: state.metricsLoading, error: state.error, data: state.data ? { totals: (state.data as { totals: unknown }).totals } : undefined }) },
       executiveProjects: { useQuery: () => ({ isLoading: false, error: state.projectsError ?? state.error, data: state.projectsError || state.error ? undefined : state.data ? { projects: (state.data as { projects: unknown }).projects } : undefined }) },
       executiveDecisions: { useQuery: () => ({ isLoading: false, error: state.error, data: state.data ? { decisions: (state.data as { decisions: unknown }).decisions } : undefined }) },
       executiveCashFlow: { useQuery: () => ({ isLoading: false, error: state.cashError, data: state.cashData }) },
@@ -46,7 +48,7 @@ vi.mock("@/lib/trpc", () => ({
 }));
 
 describe("ExecutiveDashboard access", () => {
-  afterEach(() => { cleanup(); state.error = { message: "forbidden" }; state.data = undefined; state.projectsError = null; state.cashError = null; state.cashData = undefined; state.metricsRenderFailure = false; });
+  afterEach(() => { cleanup(); state.error = { message: "forbidden" }; state.data = undefined; state.projectsError = null; state.cashError = null; state.cashData = undefined; state.metricsRenderFailure = false; state.metricsLoading = false; });
 
   it("shows a localized denial and omits executive controls when executive data is forbidden", () => {
     render(<ExecutiveDashboard />);
@@ -67,6 +69,20 @@ describe("ExecutiveDashboard access", () => {
 
     expect(screen.getByText("Dashio")).toBeTruthy(); expect(screen.queryByText("PROJECT OS")).toBeNull(); // I3: the retired name is not shown
     expect(screen.getAllByText("EX-01 · Executive evidence").length).toBeGreaterThan(0);
+  });
+
+  it("I4 (4 د): the first-view answer «where the projects stand» is on the dashboard, right under the title, and reads only after the headline has answered (never in its tRPC batch)", () => {
+    state.error = null;
+    state.data = { totals: { budget: 100, actual: 60, forecast: 90 }, projects: [], decisions: [] };
+    render(<ExecutiveDashboard />);
+    const answer = document.querySelector("[data-portfolio-delay]")!;
+    expect(answer.getAttribute("data-tenant")).toBe("tenant-1");
+    expect(answer.getAttribute("data-enabled")).toBe("true");
+    expect(answer.compareDocumentPosition(screen.getByText("Current budget")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    state.metricsLoading = true;
+    render(<ExecutiveDashboard />);
+    expect(document.querySelector("[data-portfolio-delay]")!.getAttribute("data-enabled")).toBe("false");
   });
 
   it("D-28 (G-170): an empty cash-flow section says where the figures come from and links to the projects", () => {

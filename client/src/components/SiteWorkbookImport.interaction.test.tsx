@@ -19,7 +19,13 @@ vi.mock("@/lib/trpc", () => {
     const run = async (input: unknown) => { h.calls.push([name, input]); if (name === "confirm" && h.confirmError) { setState({ isSuccess: false, error: h.confirmError }); throw h.confirmError; } const data = reply(); setState({ data, isSuccess: true, error: null }); config?.onSuccess?.(); return data; };
     return { mutate: (input: unknown) => { void run(input).catch(() => undefined); }, mutateAsync: run, reset: () => setState({ isSuccess: false, error: null }), isPending: false, ...state };
   } });
-  return { trpc: { useUtils: () => ({ pmcSite: { invalidate: () => { h.invalidated += 1; } } }), smartImport: {
+  const query = { invalidate: () => { h.invalidated += 1; } };
+  return { trpc: { useUtils: () => ({
+    pmcSite: query,
+    pmc: { progressBoard: query, completionReport: query },
+    schedule: { computedProgress: query },
+    dataImports: { list: query },
+  }), smartImport: {
     createUpload: mutation("createUpload", () => ({ uploadKey: "smart/t/p/k/site.xlsx", uploadUrl: "https://storage.example.test/put", headers: { "content-type": "x" } })),
     analyze: mutation("analyze", () => h.analysis),
     confirm: mutation("confirm", () => ({ status: "completed" })),
@@ -47,7 +53,7 @@ describe("the site workbook import (D-59)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm the import" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("44,460 cells"));
     expect(h.calls.find(([name]) => name === "confirm")![1]).toMatchObject({ kind: "siteWorkbook", approvedHash: HASH, uploadKey: "smart/t/p/k/site.xlsx" });
-    expect(h.invalidated).toBe(1);
+    expect(h.invalidated).toBe(5);
     expect(screen.getByRole("link", { name: "Open the site update" }).getAttribute("href")).toBe("/m/t/p/site-update");
   });
 

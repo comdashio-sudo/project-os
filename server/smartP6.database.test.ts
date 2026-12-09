@@ -133,7 +133,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("a Primavera P6 export th
     await manager.smartImport.confirm({ ...scope, uploadKey: target.uploadKey, fileName: "schedule-v2.xer", kind: "xer", forced: {} as never, approvedHash: plan.fileHash });
     expect(await n("SELECT COUNT(*) AS n FROM activities WHERE tenantId = ?", [T])).toBe(611);
     expect(await n("SELECT COUNT(*) AS n FROM activities WHERE tenantId = ? AND name = 'Activity five (renamed)'", [T])).toBe(1);
-    await expect(manager.smartImport.confirm({ ...scope, uploadKey: (await upload(manager, "again.xer", new TextEncoder().encode(text))).uploadKey, fileName: "again.xer", kind: "xer", forced: {} as never })).rejects.toThrow();
+    await expect(manager.smartImport.confirm({ ...scope, uploadKey: (await upload(manager, "again.xer", new TextEncoder().encode(text))).uploadKey, fileName: "again.xer", kind: "xer", forced: {} as never })).rejects.toThrow("PROJECT_OS_IMPORT_DUPLICATE_DETECTED");
   }, 180_000);
 
   it("refuses: a reader without schedule permission, a file with two projects — and writes nothing", async () => {

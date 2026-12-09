@@ -50,7 +50,7 @@ vi.mock("@/lib/trpc", () => {
   const mutation = () => ({ mutate: vi.fn(), mutateAsync: async (input: unknown) => { state.saved.push(input); return {}; }, isPending: false, error: null, data: null });
   return { trpc: {
     siteReports: { list: { useQuery: () => ({ data: [] }) }, get: { useQuery: () => ({ data: undefined }) } }, // Q-54: the labour card beside the hero
-    pmc: { stalledUnits: { useQuery: () => ({ data: { threshold: 3, longDays: 14, counts: { stalled: 2, long: 1, active: 4 }, rows: [] }, isError: false, error: null }) } },
+    pmc: { progressBoard: { useQuery: () => ({ isLoading: false, error: null, data: (state as { villaBoard?: unknown }).villaBoard }) }, stalledUnits: { useQuery: () => ({ data: { threshold: 3, longDays: 14, counts: { stalled: 2, long: 1, active: 4 }, rows: [] }, isError: false, error: null }) } },
     reportPeriods: { monthly: { useQuery: () => ({ isLoading: false, error: null, data: undefined }) } },
     schedule: { plannedCurve: { useQuery: () => ({ data: undefined, isLoading: false, error: null }) } }, // Q-64 batch 2: the planning sentence reads the baseline's curve
     projects: {
@@ -135,6 +135,20 @@ describe("ProjectControls section resilience", () => {
     render(<ProjectControls />);
     expect(screen.getAllByText(/recorded yet/).length).toBeGreaterThan(0);
     expect(screen.getByText("safe error")).toBeTruthy();
+  });
+
+  it("owner's order 07-12 20:27: a villas project's board no longer carries the schedule-and-budget panels (start, the manager's EVM cards, the planning centre); a project without villas keeps them", () => {
+    state.performancePartial = true;
+    (state as { villaBoard?: unknown }).villaBoard = { units: [{}], kpi: { actual: 15, plannedToday: 34, spi: 0.44 }, curve: [], hasBaseline: true, dataDate: "2026-12-07" };
+    render(<ProjectControls />);
+    expect(screen.queryByLabelText("PROJECT MANAGER COMMAND CENTER")).toBeNull();
+    expect(document.querySelector("[data-project-start]")).toBeNull();
+    expect(document.getElementById("planning-centre")).toBeNull();
+    cleanup();
+    (state as { villaBoard?: unknown }).villaBoard = undefined; // NEGATIVE: without villas the board is the schedule-and-budget board it was
+    render(<ProjectControls />);
+    expect(screen.getByLabelText("PROJECT MANAGER COMMAND CENTER")).toBeTruthy();
+    expect(document.getElementById("planning-centre")).not.toBeNull();
   });
 
   it("gives a scoped project manager a command center and opens the selected governed tool lane", () => {

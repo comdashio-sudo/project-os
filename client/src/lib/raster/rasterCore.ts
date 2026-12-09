@@ -33,6 +33,33 @@ export function rgbaToGray(rgba: Uint8ClampedArray, width: number, height: numbe
   return { width, height, data, tint };
 }
 
+/**
+ * The detection image made from the DETAIL image (the same page `factor` times larger), keeping what a plain shrink loses: the faint line between two
+ * filled villas. Averaging blends a one-pixel line into its fill, the two villas become one region and neither is found (the Asala plan: 380 shapes of
+ * 390, ten villas merged). Here a reduced pixel is PAGE when any pixel under it is page or line-grey, INK when any is dark, and COLOUR only when all are —
+ * so a line one detail pixel wide still separates the regions. The grey is the plain mean.
+ */
+export function reduceDetail(detail: GrayImage, factor: number): GrayImage {
+  if (factor <= 1 || !detail.tint) return detail;
+  const width = Math.floor(detail.width / factor), height = Math.floor(detail.height / factor);
+  const data = new Uint8Array(width * height), tint = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let page = false, ink = false, sum = 0;
+      for (let dy = 0; dy < factor; dy++) {
+        const row = (y * factor + dy) * detail.width + x * factor;
+        for (let dx = 0; dx < factor; dx++) { const kind = detail.tint[row + dx]; if (kind === 0) page = true; else if (kind === 1) ink = true; sum += detail.data[row + dx]; }
+      }
+      data[y * width + x] = Math.round(sum / (factor * factor));
+      tint[y * width + x] = page ? 0 : ink ? 1 : 2;
+    }
+  }
+  return { width, height, data, tint };
+}
+
+/** The detail image of a drawing and how many of its pixels make one pixel of the detection image. */
+export type RasterDetail = { image: GrayImage; scale: number };
+
 // Returns the trimmed code when the read is confident enough and has the shape of a unit code; null otherwise.
 export function acceptLabel(text: string, confidence: number): string | null {
   if (confidence < MIN_LABEL_CONFIDENCE) return null;

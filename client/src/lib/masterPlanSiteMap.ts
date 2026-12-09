@@ -1,3 +1,4 @@
+import { convexHull } from "./drawingShape";
 // Q-76 (the owner, 29-11: «the map is not acceptable as a final result»; adviser's row 78): the master plan as a site map people read at a glance — each
 // block in a light frame with «Block N · X villas» under it, the villa's number inside it, its colour a clear green scale of its progress, and a colour key
 // with the total. Pure functions over what the page already loads (the saved drawing's shapes and links, the villas, their progress): nothing here links,
@@ -12,7 +13,9 @@ export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; 
   againstPlan?: number | null;
   /** Q-83 (2): the villa's weight in the project's progress (the villa register's weight, the progress board's), for the total the dashboard shows;
    *  undefined while the board is not read yet, null when it has no weight for this villa */
-  weight?: number | null };
+  weight?: number | null;
+  /** owner's order 07-12 (map lenses): the villa's delivery phase (the villa register's phase, else its zone), its last update and the item it is on */
+  phase?: string | null; lastUpdatedAt?: string | null; current?: string | null };
 
 /** Nine steps of progress: 0 (nothing done), 1–7 (under way, by sevenths), 8 (complete). */
 export const PROGRESS_STEPS = 9;
@@ -70,13 +73,14 @@ export function siteVillas(input: {
   polygons: ReadonlyArray<{ id: string; points: ReadonlyArray<SitePoint> }>;
   links: ReadonlyArray<{ polygonId: string; unitId: string }>;
   units: ReadonlyArray<{ id: string; code: string; blockCode: string | null; modelCode: string | null }>;
-  progress: ReadonlyArray<{ unitNumber: number; overallPercent?: number | string | null; progressPercent?: number | string | null }>;
+  progress: ReadonlyArray<{ unitNumber: number; overallPercent?: number | string | null; progressPercent?: number | string | null; phase?: string | null; zoneCode?: string | null; lastUpdatedAt?: Date | string | null; currentActivity?: { code: string; name: string } | null }>;
   /** Q-76 batch 3: each villa against its plan today (pmc.progressBoard's variancePercent, by number). */
   plan?: ReadonlyArray<{ unitNumber: number; variancePercent: number | null; weight?: number | null }>;
 }): SiteVilla[] {
   const polygonById = new Map(input.polygons.map(polygon => [polygon.id, polygon]));
   const unitById = new Map(input.units.map(unit => [unit.id, unit]));
   const percentByNumber = new Map(input.progress.map(row => [String(row.unitNumber), percentOf(row.overallPercent ?? row.progressPercent)]));
+  const rowByNumber = new Map(input.progress.map(row => [String(row.unitNumber), row]));
   const weightByNumber = new Map((input.plan ?? []).map(row => [String(row.unitNumber), typeof row.weight === "number" && Number.isFinite(row.weight) ? row.weight : null]));
   const planByNumber = new Map((input.plan ?? []).map(row => [String(row.unitNumber), row.variancePercent === null || !Number.isFinite(row.variancePercent) ? null : row.variancePercent]));
   const linked = input.links.map(link => ({ polygon: polygonById.get(link.polygonId), unit: unitById.get(link.unitId) })).filter(entry => entry.polygon && entry.unit && entry.polygon.points.length >= 3);
@@ -86,11 +90,26 @@ export function siteVillas(input: {
   const flip = (y: number) => box.y + (box.y + box.height) - y;
   return linked.map(({ polygon, unit }) => {
     const points = polygon!.points.map(point => ({ x: point.x, y: flip(point.y) }));
-    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null, againstPlan: input.plan === undefined ? undefined : planByNumber.get(unit!.code) ?? null, weight: input.plan === undefined ? undefined : weightByNumber.get(unit!.code) ?? null };
+    const row = rowByNumber.get(unit!.code);
+    const last = row?.lastUpdatedAt ? new Date(row.lastUpdatedAt) : null;
+    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null,
+      phase: row ? (row.phase || row.zoneCode || null) : null, lastUpdatedAt: last && !Number.isNaN(last.getTime()) ? last.toISOString() : null, current: row?.currentActivity ? `${row.currentActivity.code} · ${row.currentActivity.name}` : null, againstPlan: input.plan === undefined ? undefined : planByNumber.get(unit!.code) ?? null, weight: input.plan === undefined ? undefined : weightByNumber.get(unit!.code) ?? null };
   }).sort((a, b) => numericOrder.compare(a.number, b.number));
 }
 
-export type BlockFrame = { block: string; count: number; box: SiteBox; labelAt: SitePoint };
+export type BlockFrame = { block: string; count: number; box: SiteBox; labelAt: SitePoint; outline: SitePoint[] };
+
+/** A hull pushed out by `margin` along each vertex's bisector (each edge moves out by about the margin), so the outline clears its villas. */
+function grown(hull: ReadonlyArray<SitePoint>, margin: number): SitePoint[] {
+  if (hull.length < 3) return hull.slice();
+  return hull.map((p, i) => {
+    const prev = hull[(i - 1 + hull.length) % hull.length]!, next = hull[(i + 1) % hull.length]!;
+    const n = (a: SitePoint, b: SitePoint) => { const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1; return { x: dy / len, y: -dx / len }; }; // outward for a counter-clockwise hull
+    const n1 = n(prev, p), n2 = n(p, next); const bx = n1.x + n2.x, by = n1.y + n2.y; const blen = Math.hypot(bx, by) || 1;
+    const cos = Math.max(0.35, (n1.x * n2.x + n1.y * n2.y + 1) / 2) ** 0.5; // a sharp corner is not pushed out without end
+    return { x: p.x + (bx / blen) * (margin / cos), y: p.y + (by / blen) * (margin / cos) };
+  });
+}
 
 /** The typical villa size (the median of the smaller side), the unit the frames and the labels are measured in. */
 export function villaSize(villas: ReadonlyArray<SiteVilla>): number {
@@ -109,7 +128,11 @@ export function blockFrames(villas: ReadonlyArray<SiteVilla>): BlockFrame[] {
   return Array.from(byBlock, ([block, members]) => {
     const inner = boxOf(members.flatMap(member => member.points))!;
     const box = { x: inner.x - margin, y: inner.y - margin, width: inner.width + 2 * margin, height: inner.height + 2 * margin };
-    return { block, count: members.length, box, labelAt: { x: box.x + box.width / 2, y: box.y + box.height + margin * 1.6 } };
+    // owner's order 07-12 20:30: a block's frame follows its villas (a tilted row stays a tilted outline), so frames of neighbouring blocks no longer cross
+    const outline = grown(convexHull(members.flatMap(member => member.points)), margin);
+    const low = outline.reduce((a, b) => (b.y > a.y ? b : a), outline[0] ?? { x: box.x + box.width / 2, y: box.y + box.height });
+    const middle = outline.length ? outline.reduce((t, p) => t + p.x, 0) / outline.length : box.x + box.width / 2;
+    return { block, count: members.length, box, outline, labelAt: { x: (middle + low.x) / 2, y: low.y + margin * 1.6 } };
   }).sort((a, b) => a.block.localeCompare(b.block, undefined, { numeric: true }));
 }
 

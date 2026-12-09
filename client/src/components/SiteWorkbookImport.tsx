@@ -51,7 +51,17 @@ export function SiteWorkbookImport({ tenantId, projectId }: { tenantId: string; 
   const createUpload = trpc.smartImport.createUpload.useMutation();
   const analyze = trpc.smartImport.analyze.useMutation();
   const utils = trpc.useUtils();
-  const confirm = trpc.smartImport.confirm.useMutation({ onSuccess: () => { void utils.pmcSite.invalidate(); } });
+  const confirm = trpc.smartImport.confirm.useMutation({
+    onSuccess: () => {
+      void Promise.all([
+        utils.pmcSite.invalidate(),
+        utils.pmc.progressBoard.invalidate(scope),
+        utils.pmc.completionReport.invalidate(scope),
+        utils.schedule.computedProgress.invalidate(scope),
+        utils.dataImports.list.invalidate(scope),
+      ]);
+    },
+  });
   const plan = analyze.data?.siteLegacyPlan;
   const busy = uploading !== null || createUpload.isPending || analyze.isPending || confirm.isPending;
   const reason = (code: string) => t.reasons[code] ?? code;

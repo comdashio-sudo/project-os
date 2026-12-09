@@ -22,7 +22,7 @@ export const PMC_IMPORT_KINDS = ["locations", "catalog", "status", "requests", "
 export type PmcImportKind = (typeof PMC_IMPORT_KINDS)[number];
 export type PmcImportError = { rowNumber: number; code: string; field?: string; detail?: string };
 export type PmcStatus = "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE";
-export type PmcImportCounts = { create: number; update: number; unchanged: number };
+export type PmcImportCounts = { create: number; update: number; unchanged: number; dateCorrected?: number };
 
 type Field = { key: string; required: boolean; aliases: string[] };
 const ENGLISH_NAME_ALIASES = ["activity title", "english name", "name en", "name (en)", "activity name en", "activity name (en)", "activity english name", "الاسم بالإنجليزية", "الاسم بالانجليزية", "الاسم الإنجليزي", "اسم النشاط بالإنجليزية"];
@@ -808,10 +808,18 @@ export type StatusContext = {
   allActivityCodes: Set<string>;
   verificationStatuses: Map<string, string>;
   engineers: Map<string, number>;
-  cells: Map<string, { id: string; status: PmcStatus; verificationStatusId: string | null }>;
+  cells: Map<string, { id: string; status: PmcStatus; verificationStatusId: string | null; importStep?: { historyId: string; changedAt: Date; dateUnknown: boolean } }>;
+  /** Riyadh's calendar day today (YYYY-MM-DD): a later execution date is refused (owner's order 06-12 10:02); defaults to the real day */
+  today?: string;
+  /** only when the person chose «correct the dates of an earlier batch»: otherwise a same-status row is simply unchanged (a monthly file repeats last month's completions with ITS date) */
+  correctDates?: boolean;
 };
 export type StatusOperation = { unitId: string; unitNumber: number; activityDefinitionId: string; status: PmcStatus; verificationStatusId: string | null; engineerUserId: number | null; changedAt: Date | null; existing: { id: string; status: PmcStatus } | null };
-export type StatusPlan = { errors: PmcImportError[]; operations: StatusOperation[]; counts: PmcImportCounts };
+/** Owner's order 06-12 10:02: the same status as the cell already holds, from a file, where the cell's latest step was written by an IMPORT with another date
+ * (or with/without a date): the step's date is corrected in place — no new step, no status change, the import's time stays in the audit trail. */
+export type StatusDateCorrection = { progressId: string; historyId: string; unitNumber: number; activityCode: string; from: Date | null; to: Date | null };
+export type StatusPlan = { errors: PmcImportError[]; operations: StatusOperation[]; counts: PmcImportCounts; dateCorrections: StatusDateCorrection[] };
+const riyadhToday = () => new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 export function planStatus(rows: ParsedRow[], context: StatusContext): StatusPlan {
   const dateOf = dateColumns(rows, ["changedAt"]);
@@ -819,6 +827,7 @@ export function planStatus(rows: ParsedRow[], context: StatusContext): StatusPla
   const operations: StatusOperation[] = [];
   const seen = new Set<string>();
   let unchanged = 0;
+  const dateCorrections: StatusDateCorrection[] = [];
   for (const { rowNumber, cells } of rows) {
     const before = errors.length;
     const unitNumber = wholeNumber(cells.unitNumber);
@@ -849,6 +858,8 @@ export function planStatus(rows: ParsedRow[], context: StatusContext): StatusPla
     const changedRaw = text(cells.changedAt);
     const changedAt = (changedRaw ? dateOf("changedAt", cells.changedAt) : null) ?? null;
     if (changedRaw && changedAt === null) errors.push({ rowNumber, code: "PMC_DATE_INVALID", field: "changedAt" });
+    // an execution date after today cannot be work already done: refused, never counted as actual progress
+    else if (changedAt && changedAt.toISOString().slice(0, 10) > (context.today ?? riyadhToday())) errors.push({ rowNumber, code: "PMC_DATE_IN_FUTURE", field: "changedAt", detail: changedAt.toISOString().slice(0, 10) });
     if (unit && definitionId) {
       const key = `${unit.id}:${definitionId}`;
       if (seen.has(key)) errors.push({ rowNumber, code: "IMPORT_DUPLICATE_FILE_KEY", field: "unitNumber", detail: `${unitNumber}/${activityCode}` });
@@ -858,10 +869,15 @@ export function planStatus(rows: ParsedRow[], context: StatusContext): StatusPla
     const existing = context.cells.get(`${unit.id}:${definitionId}`) ?? null;
     // A verification status left blank in the file leaves the stored one alone.
     const nextVerification = verificationCode ? verificationStatusId : (existing?.verificationStatusId ?? null);
-    if (existing && existing.status === status && existing.verificationStatusId === nextVerification) { unchanged += 1; continue; }
+    if (existing && existing.status === status && existing.verificationStatusId === nextVerification) {
+      const step = existing.importStep;
+      if (context.correctDates && step && (changedAt ? step.dateUnknown || step.changedAt.getTime() !== changedAt.getTime() : !step.dateUnknown)) dateCorrections.push({ progressId: existing.id, historyId: step.historyId, unitNumber, activityCode: activityCode ?? "", from: step.dateUnknown ? null : step.changedAt, to: changedAt });
+      else unchanged += 1;
+      continue;
+    }
     operations.push({ unitId: unit.id, unitNumber, activityDefinitionId: definitionId, status, verificationStatusId: nextVerification, engineerUserId, changedAt, existing: existing ? { id: existing.id, status: existing.status } : null });
   }
-  return { errors, operations, counts: { create: operations.filter(op => !op.existing).length, update: operations.filter(op => op.existing).length, unchanged } };
+  return { errors, operations, counts: { create: operations.filter(op => !op.existing).length, update: operations.filter(op => op.existing).length, unchanged, ...(dateCorrections.length ? { dateCorrected: dateCorrections.length } : {}) }, dateCorrections };
 }
 
 // ---- inspection requests and replies

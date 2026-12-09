@@ -4,13 +4,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Q-54: the three cards beside the hero. Synthetic figures only.
-const h = vi.hoisted(() => ({ can: true, monthly: undefined as unknown, stalled: undefined as unknown, list: [] as unknown[], report: undefined as unknown }));
+const h = vi.hoisted(() => ({ can: true, monthly: undefined as unknown, stalled: undefined as unknown, list: [] as unknown[], report: undefined as unknown, board: undefined as unknown }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", isArabic: false }) }));
 vi.mock("@/lib/permissions", () => ({ useCanPage: () => h.can }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
   reportPeriods: { monthly: { useQuery: (_input: unknown, options: { enabled: boolean }) => ({ data: options.enabled ? h.monthly : undefined }) } },
-  pmc: { stalledUnits: { useQuery: (_input: unknown, options: { enabled: boolean }) => ({ data: options.enabled ? h.stalled : undefined }) } },
+  pmc: { progressBoard: { useQuery: (_input: unknown, options: { enabled: boolean }) => ({ isLoading: false, error: null, data: options.enabled ? h.board : undefined }) }, stalledUnits: { useQuery: (_input: unknown, options: { enabled: boolean }) => ({ data: options.enabled ? h.stalled : undefined }) } },
   siteReports: {
     list: { useQuery: (_input: unknown, options: { enabled: boolean }) => ({ data: options.enabled ? h.list : undefined }) },
     get: { useQuery: (_input: unknown, options: { enabled: boolean }) => ({ data: options.enabled ? h.report : undefined }) },
@@ -20,10 +20,18 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
 import { ProjectBoardKpis, labourTotals, scheduleIndex } from "./ProjectBoardKpis";
 import { siteDay } from "./ProjectBoardHero";
 
-afterEach(() => { cleanup(); h.can = true; h.monthly = undefined; h.stalled = undefined; h.list = []; h.report = undefined; });
+afterEach(() => { cleanup(); h.can = true; h.monthly = undefined; h.stalled = undefined; h.list = []; h.report = undefined; h.board = undefined; });
 const value = (id: string) => screen.getByTestId(id).querySelector("[data-kpi-value]")?.textContent;
 
 describe("ProjectBoardKpis (Q-54)", () => {
+  it("owner's order 06-12: on a villas project the schedule index is the cells' weighted actual over the P6 plan today, and it opens the completion report", () => {
+    h.board = { hasBaseline: true, dataDate: "2026-11-30T09:00:00.000Z", kpi: { actual: 15, plannedToday: 34.2 }, curve: [], units: [{}] };
+    h.monthly = { dataDate: null, sCurve: { points: [] } };
+    render(<ProjectBoardKpis tenantId="t" projectId="p" />);
+    expect(value("kpi-spi")).toBe("0.44");
+    expect(screen.getByTestId("kpi-spi").getAttribute("href")).toBe("/projects/t/p/completion-report");
+  });
+
   it("computes the schedule index on the latest month with an actual, and has none without a plan", () => {
     expect(scheduleIndex([{ month: "2026-10", planned: 40, actual: 38 }, { month: "2026-11", planned: 51.2, actual: 46.8 }, { month: "2026-12", planned: 60, actual: null }])).toBe(0.91);
     expect(scheduleIndex([{ month: "2026-11", planned: null, actual: 46.8 }])).toBeNull();

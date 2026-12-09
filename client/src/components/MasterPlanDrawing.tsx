@@ -5,7 +5,7 @@ import { FileButton, Select } from "@/components/ds";
 
 /** Radix lists carry no empty value: "no unit chosen" is this sentinel, never a unit id. */
 const NO_CHOICE = "__none";
-import React, { useDeferredValue, useEffect, useMemo, useState, type ChangeEvent } from "react";
+import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ChangeEvent } from "react";
 import { trpc } from "@/lib/trpc";
 import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { useMasterPlanDrawingLayout } from "@/lib/useMasterPlanDrawingLayout";
@@ -33,7 +33,7 @@ import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from
 import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, useLinkBarText, type HintHandle } from "@/components/MasterPlanLinkBar";
-import { villaDetail, villaLabel, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
+import { MIN_TEXT_PX, SELECTED_TEXT_PX, villaDetail, villaLabel, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
 import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
 import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, type ProgressClass } from "@/lib/masterPlanSiteMap";
 import { PROPOSED_COLOUR, UNIT_STATUS_COLOUR } from "@/lib/dxf/dxfReview";
@@ -478,7 +478,15 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const [chosenBlocks, setChosenBlocks] = useState<Record<string, string>>({});
   const [flips, setFlips] = useState<Record<string, Flips>>({});
   const [proposedGroups, setProposedGroups] = useState<Set<string>>(() => new Set());
-  useEffect(() => { setChosenBlocks({}); setFlips({}); setProposedGroups(new Set()); setEdits(emptyHistory()); setShapeTool(null); setTopologyNotice(null); }, [drawing]);
+  // Reset the previous drawing's review state before the new drawing accepts input.
+  useLayoutEffect(() => {
+    setChosenBlocks({});
+    setFlips({});
+    setProposedGroups(new Set());
+    setEdits(emptyHistory());
+    setShapeTool(null);
+    setTopologyNotice(null);
+  }, [drawing]);
   const verdicts = useMemo(() => (structure ? matchGroups(structure.groups, structUnits, chosenBlocks) : {}), [structure, structUnits, chosenBlocks]);
   function proposeGroups(ids: string[], withFlips: Record<string, Flips> = flips) {
     if (!structure) return;
@@ -709,14 +717,20 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
         }
       }
       setVectorStats(null);
-      const pdf = kind === "pdf" ? await readPdfPage(new Uint8Array(await file.arrayBuffer()), page) : null;
-      const image = pdf ? pdf.image : await readRasterImage(file);
+      // owner's order 06-12 13:23: the page is painted once at a detail size; the shapes are found on its reduced copy and the labels read from the detail
+      const pdf = kind === "pdf" ? await readPdfPage(new Uint8Array(await file.arrayBuffer()), page, undefined, true) : null;
+      const picture = pdf ? null : await readRasterImage(file);
+      const image = pdf ? pdf.image : picture!;
+      const detail = pdf ? pdf.detail : picture!.detail;
       if (pdf) setPdfSource({ file, pageCount: pdf.pageCount, page });
       const href = pdf ? pdf.preview : URL.createObjectURL(file);
       setBackground(href ? { href, width: image.width, height: image.height, page } : null);
       const [{ createOcrWorker }, { analyseRaster }] = await Promise.all([import("@/lib/raster/ocrWorker"), import("@/lib/raster/rasterAnalysis")]);
-      ocr = await createOcrWorker(OCR_ASSETS);
-      const analysis = await analyseRaster(image, ocr.recognize, (done, total) => setProgress({ done, total }));
+      // the project's own codes guide the reading: when every code is a number only digits may be read, and a read that IS a code of the project is trusted
+      const codes = units.map(unit => unit.code);
+      const digitsOnly = codes.length > 0 && codes.every(code => /^[0-9]+$/.test(code));
+      ocr = await createOcrWorker(OCR_ASSETS, undefined, digitsOnly ? "0123456789" : undefined);
+      const analysis = await analyseRaster(image, ocr.recognize, (done, total) => setProgress({ done, total }), { detail, knownCodes: codes });
       setDrawing(analysis.drawing);
       setItems(buildReview(analysis.drawing, matchDrawingToUnits(analysis.drawing, units)));
       setRasterStats({ shapes: analysis.shapeCount, labels: analysis.labelCount });
@@ -902,6 +916,16 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
       {!drawing ? <p className="text-sm text-muted-foreground">{t.empty}</p> : (
         <>
           <p className="text-sm font-medium" aria-live="polite">{t.summary(summary)}</p>
+          {file && /\.dxf$/i.test(file.name) && !units.length ? (
+            <p role="status" className="rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground">
+              {pickLanguage(language, {
+                ar: `قرأ ملف DXF ${drawing.polygons.length} شكلًا و${drawing.texts.length} عنصرًا نصيًا. ${!hasVersion ? "أنشئ الخطة الرئيسية أولًا حتى يتم تحميل وحدات المشروع للربط." : unitsQuery.isError ? "تعذّر تحميل وحدات المشروع. أعد المحاولة." : unitsQuery.isLoading ? "جارٍ تحميل وحدات المشروع." : "لا توجد وحدات متاحة للربط في هذه الخطة. راجع سجل الوحدات والصلاحيات."}`,
+                en: `DXF preview: ${drawing.polygons.length} shapes and ${drawing.texts.length} text entities. ${!hasVersion ? "Create the master plan to load its units for matching." : unitsQuery.isError ? "Project units could not be loaded. Try again." : unitsQuery.isLoading ? "Loading project units." : "No units are available for matching. Check the unit register and permissions."}`,
+                ur: `DXF میں ${drawing.polygons.length} شکلیں اور ${drawing.texts.length} متنی عناصر پڑھے گئے۔ یونٹس سے جوڑنے کے لیے ماسٹر پلان، یونٹ رجسٹر اور رسائی چیک کریں۔`,
+              })}
+              {unitsQuery.isError ? <button type="button" className="ms-2 min-h-11 underline" onClick={() => void unitsQuery.refetch()}>{pickLanguage(language, { ar: "أعد المحاولة", en: "Retry", ur: "دوبارہ کوشش کریں" })}</button> : null}
+            </p>
+          ) : null}
           {vectorStats ? (
             <div className="space-y-2 rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground" data-vector-note>
               <p>{t.vectorNote(vectorStats.shapes, vectorStats.proposed, vectorStats.villas, vectorStats.outlines)}</p>
@@ -1054,21 +1078,22 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         const box = boxOf.get(polygon.id);
                         if (!box) return null;
                         const run = labelRun(box, (width, height) => villaDetail({ widthPx: width * pxPerUnit, heightPx: height * pxPerUnit, code: item.unitCode!, number: unitNumberOf(item.unitCode!), percent: detail ? detail.overallPercent ?? null : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null }), level => DETAIL_RANK[level] ?? 0);
-                        // on a dark green the number is white (each pair ≥ 4.5:1, the site map's inks)
-                        const ink = progressLook_ ? progressLook_.ink : "var(--foreground)";
                         // Q-90 (2): a selected villa always says its number, and every label has a halo so it reads over the outline, the hatching and at any zoom
-                        const shown = villaLabel(run.detail, { selected: isSelected || isPicked, code: item.unitCode!, ink: progressLook_ && (progressLook_.step ?? 0) >= 6 ? "light" : "dark" });
+                        const chosen = isSelected || isPicked;
+                        const shown = villaLabel(run.detail, { selected: chosen, code: item.unitCode!, ink: progressLook_ && (progressLook_.step ?? 0) >= 6 ? "light" : "dark" });
                         if (!shown) return null;
                         const unitsPerPx = pxPerUnit > 0 ? 1 / pxPerUnit : 1;
-                        const size = shown.fontPx * unitsPerPx;
+                        const size = (chosen ? Math.max(MIN_TEXT_PX, SELECTED_TEXT_PX) : MIN_TEXT_PX) * unitsPerPx;
                         const halo = { stroke: shown.halo, strokeWidth: shown.haloPx * unitsPerPx, strokeLinejoin: "round" as const, paintOrder: "stroke" };
+                        // on a dark green the number is white (each pair ≥ 4.5:1, the site map's inks)
+                        const ink = progressLook_ ? progressLook_.ink : "var(--foreground)";
                         const top = box.cy - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;
                         // Q-83 (3): written along the villa — its box's angle, or along its length when the villa is too narrow across (never upside down)
                         const turn = run.angleDeg ? `rotate(${Math.round(run.angleDeg * 100) / 100} ${box.cx} ${box.cy})` : undefined;
                         // the map's text in the compact sans (Inter's figures, IBM Plex Sans Arabic's letters) in every language: the Urdu Nastaliq's tall lines would
                         // otherwise run into the line above inside a small villa (seen in the Q-78 screenshots)
-                        if (shown.level === "number") return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number" data-selected-label={isSelected || isPicked || undefined}>{shown.lines[0]}</text>;
-                        return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level} data-selected-label={isSelected || isPicked || undefined}>
+                        if (shown.level === "number") return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number" data-selected-label={chosen || undefined}>{shown.lines[0]}</text>;
+                        return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level} data-selected-label={chosen || undefined}>
                           {shown.lines.map((line, row) => <tspan key={row} x={box.cx} dy={row ? size * 1.2 : 0} fontWeight={row === 0 ? 700 : undefined} direction={line.endsWith("%") ? "ltr" : undefined}>{line}</tspan>)}
                         </text>;
                       })() : null}

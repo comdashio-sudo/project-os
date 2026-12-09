@@ -162,6 +162,14 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(result).toMatchObject({ plannedToDate: 68, actualToDate: 65, progressFromCells: 65, cellsWithoutHistory: 0 });
   });
 
+  it("screen 10: repeated imported transitions do not earn the same villa item twice", () => {
+    const first = ds.history.find(h => h.unitId === "u4" && h.definitionId === "d2")!;
+    const duplicate = { ...first, at: at("2026-10-01") };
+    const result = programme({ ...ds, history: [duplicate, ...ds.history] });
+    expect(result.actualToDate).toBe(65);
+    expect(result.months[0]?.actual).toBe(10);
+  });
+
   it("screen 10: says there is no baseline instead of drawing a flat zero line, and flags cells that have no history", () => {
     const noBaseline = programme({ ...ds, baselines: new Map() });
     expect(noBaseline.hasBaseline).toBe(false);
@@ -204,6 +212,18 @@ describe("PMC screens, checked against the hand calculations", () => {
     const latest = Math.max(...ds.cells.map(c => c.lastChangedAt?.getTime() ?? 0), ...ds.history.map(h => h.at.getTime()));
     expect(board.dataDate?.getTime()).toBe(latest);
     expect(progressBoard({ ...ds, cells: ds.cells.map(c => ({ ...c, lastChangedAt: null })), history: [] }).dataDate).toBeNull();
+  });
+
+  it("ignores future legacy execution dates in both cells and history when reporting the data date", () => {
+    const now = new Date("2026-12-07T20:00:00Z");
+    const valid = new Date("2026-12-06T00:00:00Z");
+    const future = new Date("2029-10-17T00:00:00Z");
+    const nextRiyadhDay = new Date("2026-12-07T21:00:00Z");
+    const cells = ds.cells.map((cell, index) => ({ ...cell, lastChangedAt: index === 0 ? valid : future }));
+    const history = ds.history.map(event => ({ ...event, at: nextRiyadhDay }));
+    const result = progressBoard({ ...ds, now, cells, history });
+    expect(result.dataDate).toEqual(valid);
+    expect(progressBoard({ ...ds, now, cells: cells.map(cell => ({ ...cell, lastChangedAt: future })), history }).dataDate).toBeNull();
   });
 
   it("NEGATIVE Q-63 (3): without a baseline a villa's variance is unknown (null), never 0", () => {

@@ -1,5 +1,5 @@
 {
-  "id": "be6ab153-7c1c-45f1-a6f8-68a025ad2b8b",
+  "id": "dab0ca0c-a608-4332-94dc-e82e2b490482",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -19686,6 +19686,13 @@
           "notNull": true,
           "default": "now()"
         },
+        "date_unknown": {
+          "name": "date_unknown",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "note": {
           "name": "note",
           "type": "varchar(1000)",
@@ -19905,6 +19912,13 @@
         },
         "historical": {
           "name": "historical",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "date_unknown": {
+          "name": "date_unknown",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -24323,6 +24337,24 @@
           "notNull": true,
           "default": false
         },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "removed_by_user_id": {
+          "name": "removed_by_user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "removal_reason": {
+          "name": "removal_reason",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -24436,6 +24468,19 @@
           "tableTo": "programs",
           "columnsFrom": [
             "program_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "projects_removed_by_user_id_users_id_fk": {
+          "name": "projects_removed_by_user_id_users_id_fk",
+          "tableFrom": "projects",
+          "tableTo": "users",
+          "columnsFrom": [
+            "removed_by_user_id"
           ],
           "columnsTo": [
             "id"
