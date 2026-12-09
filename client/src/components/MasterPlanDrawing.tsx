@@ -33,7 +33,7 @@ import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from
 import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, useLinkBarText, type HintHandle } from "@/components/MasterPlanLinkBar";
-import { MIN_TEXT_PX, villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
+import { MIN_TEXT_PX, SELECTED_TEXT_PX, villaDetail, villaLabel, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
 import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
 import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, type ProgressClass } from "@/lib/masterPlanSiteMap";
 import { PROPOSED_COLOUR, UNIT_STATUS_COLOUR } from "@/lib/dxf/dxfReview";
@@ -1084,10 +1084,13 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         const box = boxOf.get(polygon.id);
                         if (!box) return null;
                         const run = labelRun(box, (width, height) => villaDetail({ widthPx: width * pxPerUnit, heightPx: height * pxPerUnit, code: item.unitCode!, number: unitNumberOf(item.unitCode!), percent: detail ? detail.overallPercent ?? null : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null }), level => DETAIL_RANK[level] ?? 0);
-                        const shown = run.detail;
-                        if (shown.level === "colour") return null;
+                        // Q-90 (2): a selected villa always says its number, and every label has a halo so it reads over the outline, the hatching and at any zoom
+                        const chosen = isSelected || isPicked;
+                        const shown = villaLabel(run.detail, { selected: chosen, code: item.unitCode!, ink: progressLook_ && (progressLook_.step ?? 0) >= 6 ? "light" : "dark" });
+                        if (!shown) return null;
                         const unitsPerPx = pxPerUnit > 0 ? 1 / pxPerUnit : 1;
-                        const size = MIN_TEXT_PX * unitsPerPx;
+                        const size = (chosen ? Math.max(MIN_TEXT_PX, SELECTED_TEXT_PX) : MIN_TEXT_PX) * unitsPerPx;
+                        const halo = { stroke: shown.halo, strokeWidth: shown.haloPx * unitsPerPx, strokeLinejoin: "round" as const, paintOrder: "stroke" };
                         // on a dark green the number is white (each pair ≥ 4.5:1, the site map's inks)
                         const ink = progressLook_ ? progressLook_.ink : "var(--foreground)";
                         const top = box.cy - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;
@@ -1095,8 +1098,8 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         const turn = run.angleDeg ? `rotate(${Math.round(run.angleDeg * 100) / 100} ${box.cx} ${box.cy})` : undefined;
                         // the map's text in the compact sans (Inter's figures, IBM Plex Sans Arabic's letters) in every language: the Urdu Nastaliq's tall lines would
                         // otherwise run into the line above inside a small villa (seen in the Q-78 screenshots)
-                        if (shown.level === "number") return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number">{shown.lines[0]}</text>;
-                        return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level}>
+                        if (shown.level === "number") return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number" data-selected-label={chosen || undefined}>{shown.lines[0]}</text>;
+                        return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level} data-selected-label={chosen || undefined}>
                           {shown.lines.map((line, row) => <tspan key={row} x={box.cx} dy={row ? size * 1.2 : 0} fontWeight={row === 0 ? 700 : undefined} direction={line.endsWith("%") ? "ltr" : undefined}>{line}</tspan>)}
                         </text>;
                       })() : null}
