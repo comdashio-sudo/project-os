@@ -55,6 +55,11 @@ export function buildReview(drawing: DxfDrawing, report: DxfMatchReport): Review
     if (!item) continue;
     Object.assign(item, { state: "proposed", unitId: link.unitId, unitCode: link.code });
   }
+  // Q-86: a proposal whose plot holds another register type stays proposed, with the reason — a person decides it.
+  for (const mismatch of report.modelMismatches ?? []) {
+    const item = items.get(mismatch.polygonId);
+    if (item && item.state === "proposed") item.reason = "model_mismatch";
+  }
   for (const unmatched of report.unmatched) {
     if (unmatched.kind !== "polygon") continue;
     const item = items.get(unmatched.polygonId);
@@ -108,7 +113,7 @@ export function confirmAllProposals(items: ReviewItem[]): { items: ReviewItem[];
   let confirmed = 0; let leftForPerson = 0;
   const next = items.map(item => {
     if (item.state !== "proposed" || !item.unitId) return item;
-    if (confirmedUnits.has(item.unitId) || (proposedCount.get(item.unitId) ?? 0) > 1) { leftForPerson += 1; return item; }
+    if (item.reason === "model_mismatch" || confirmedUnits.has(item.unitId) || (proposedCount.get(item.unitId) ?? 0) > 1) { leftForPerson += 1; return item; }
     confirmed += 1;
     return { ...item, state: "confirmed" as const, reason: null, candidateUnitIds: [] };
   });
@@ -118,11 +123,12 @@ export function confirmAllProposals(items: ReviewItem[]): { items: ReviewItem[];
 /**
  * Asala order (04-12 17:38, C item 3): after the preview, the shapes a person must decide — listed with why, so «confirm all» never hides a doubtful match.
  * - the matcher could not decide (two texts in one shape, a code shared by two villas, a villa claimed by two shapes);
- * - a proposal «confirm all» leaves (its villa is confirmed on another shape, or proposed on two shapes).
+ * - a proposal «confirm all» leaves (its villa is confirmed on another shape, or proposed on two shapes, or — Q-86 — the plot holds
+ *   a block named after another register type than the villa's).
  * Confirmed and rejected shapes, and shapes with no text at all, are not doubtful — they are not listed.
  */
 export const AMBIGUOUS_REASONS = ["several_texts_in_polygon", "duplicate_unit_code", "several_polygons_for_unit"] as const;
-export type ReviewQueueReason = (typeof AMBIGUOUS_REASONS)[number] | "unit_confirmed_elsewhere" | "unit_proposed_twice";
+export type ReviewQueueReason = (typeof AMBIGUOUS_REASONS)[number] | "unit_confirmed_elsewhere" | "unit_proposed_twice" | "model_mismatch";
 export function reviewQueue(items: ReviewItem[]): { polygonId: string; index: number; reason: ReviewQueueReason; unitCode: string | null }[] {
   const confirmedUnits = new Set(items.filter(item => item.state === "confirmed" && item.unitId).map(item => item.unitId!));
   const proposedCount = new Map<string, number>();
@@ -133,6 +139,7 @@ export function reviewQueue(items: ReviewItem[]): { polygonId: string; index: nu
     if (item.state === "proposed" && item.unitId) {
       if (confirmedUnits.has(item.unitId)) queue.push({ polygonId: item.polygonId, index, reason: "unit_confirmed_elsewhere", unitCode: item.unitCode });
       else if ((proposedCount.get(item.unitId) ?? 0) > 1) queue.push({ polygonId: item.polygonId, index, reason: "unit_proposed_twice", unitCode: item.unitCode });
+      else if (item.reason === "model_mismatch") queue.push({ polygonId: item.polygonId, index, reason: "model_mismatch", unitCode: item.unitCode });
       return;
     }
     if (item.state === "unlinked" && (AMBIGUOUS_REASONS as readonly string[]).includes(item.reason ?? "")) queue.push({ polygonId: item.polygonId, index, reason: item.reason as ReviewQueueReason, unitCode: item.unitCode });
