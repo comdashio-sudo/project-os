@@ -23,6 +23,34 @@ export type PmcImportKind = (typeof PMC_IMPORT_KINDS)[number];
 export type PmcImportError = { rowNumber: number; code: string; field?: string; detail?: string };
 export type PmcStatus = "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE";
 export type PmcImportCounts = { create: number; update: number; unchanged: number; dateCorrected?: number };
+/**
+ * Q-96 (owner's order 07-12 22:54, item 2): what each row of the file will do, before anything is saved — new, modified (from → to), unchanged, a duplicate of
+ * an earlier row of the same file, a row naming something the project does not have (unmatched), or a row with a bad value (invalid). The row number is the
+ * file's own; the sheet name is added by the service.
+ */
+export type PmcRowEffectKind = "new" | "modified" | "unchanged" | "duplicate" | "unmatched" | "invalid";
+export type PmcRowEffect = { row: number; effect: PmcRowEffectKind; key: string; detail?: string };
+const UNMATCHED_CODES = new Set(["PMC_UNIT_NOT_FOUND", "PMC_ACTIVITY_NOT_FOUND", "PMC_ACTIVITY_NOT_IN_UNIT_MODEL", "PMC_UNIT_MODEL_CHANGE_BLOCKED", "PMC_UNIT_BLOCK_CHANGE_BLOCKED", "PMC_BLOCK_ZONE_CONFLICT", "PMC_ENGINEER_NOT_A_MEMBER", "PMC_VERIFICATION_STATUS_UNKNOWN"]);
+/** Every row once: a row with a reason is a duplicate, unmatched or invalid (in that order of meaning); a row without one takes what the plan decided. */
+export function rowEffects(rows: ParsedRow[], errors: PmcImportError[], decided: Map<number, Omit<PmcRowEffect, "row">>, keyOf: (cells: Record<string, unknown>) => string): PmcRowEffect[] {
+  const reasons = new Map<number, PmcImportError[]>();
+  for (const error of errors) reasons.set(error.rowNumber, [...(reasons.get(error.rowNumber) ?? []), error]);
+  return rows.map(({ rowNumber, cells }) => {
+    const own = reasons.get(rowNumber);
+    if (own?.length) {
+      const effect: PmcRowEffectKind = own.some(error => error.code === "IMPORT_DUPLICATE_FILE_KEY") ? "duplicate" : own.some(error => UNMATCHED_CODES.has(error.code)) ? "unmatched" : "invalid";
+      const first = own.find(error => effect === "duplicate" ? error.code === "IMPORT_DUPLICATE_FILE_KEY" : effect === "unmatched" ? UNMATCHED_CODES.has(error.code) : true)!;
+      return { row: rowNumber, effect, key: keyOf(cells), detail: first.detail ? `${first.code}: ${first.detail}` : first.code };
+    }
+    const decision = decided.get(rowNumber);
+    return { row: rowNumber, ...(decision ?? { effect: "unchanged" as const, key: keyOf(cells) }) };
+  });
+}
+export function effectCounts(effects: readonly PmcRowEffect[]): Record<PmcRowEffectKind, number> {
+  const counts: Record<PmcRowEffectKind, number> = { new: 0, modified: 0, unchanged: 0, duplicate: 0, unmatched: 0, invalid: 0 };
+  for (const item of effects) counts[item.effect] += 1;
+  return counts;
+}
 
 type Field = { key: string; required: boolean; aliases: string[] };
 const ENGLISH_NAME_ALIASES = ["activity title", "english name", "name en", "name (en)", "activity name en", "activity name (en)", "activity english name", "الاسم بالإنجليزية", "الاسم بالانجليزية", "الاسم الإنجليزي", "اسم النشاط بالإنجليزية"];
@@ -239,7 +267,7 @@ export type PmcAppliedEdit = { row: number; field: string; header: string; from:
  * also has every field (ambiguous: nothing is read), it is hidden, or it was not looked at because a wide weights table was read (notRead).
  */
 export type PmcSheetNote = { name: string; read: boolean; why: "complete" | "closest" | "wide" | "missing" | "ambiguous" | "hidden" | "notRead"; headerRow?: number; missing?: string[] };
-export type ParsedFile = { headers: string[]; rows: ParsedRow[]; errors: PmcImportError[];
+export type ParsedFile = { headers: string[]; rows: ParsedRow[]; errors: PmcImportError[]; /** Q-96: the sheet the rows were read from (a workbook; none for CSV) */ sheetName?: string;
   /** Q-81 (4): the company's own unit columns found in the file (key `custom:<id>`, the file's header), for the review grid. */
   customColumns?: Array<{ key: string; header: string }>;
   /** Q-81 (4): a value of a company's own unit column that does not fit its type — a row error the locations plan reports (never a column problem). */
@@ -600,7 +628,7 @@ export async function parsePmcImportFile(input: { kind: PmcImportKind; format: "
     if (outline.headings) notes.outlineHeadings = outline.headings;
   }
   if (preview.length) notes.preview = preview;
-  return { headers, errors, rows: out, columns, notes, ...(customColumns.length ? { customColumns: customColumns.map(({ field, header }) => ({ key: `${PMC_CUSTOM_PREFIX}${field.id}`, header })) } : {}), ...(customErrors.length ? { customErrors } : {}) };
+  return { headers, errors, rows: out, columns, notes, ...(input.format === "xlsx" ? { sheetName: sheet.name } : {}), ...(customColumns.length ? { customColumns: customColumns.map(({ field, header }) => ({ key: `${PMC_CUSTOM_PREFIX}${field.id}`, header })) } : {}), ...(customErrors.length ? { customErrors } : {}) };
 }
 
 // ------------------------------------------------------------------ stage 2
@@ -624,6 +652,7 @@ export type LocationsPlan = {
   newUnits: Array<{ unitNumber: number; blockCode: string; modelCode: string; saleStatus: string | null; unitWeight: number; phase: string | null; package: string | null; isMockup: boolean | null }>;
   updatedUnits: Array<{ id: string; unitNumber: number; saleStatus: string | null; unitWeight: number; phase: string | null; package: string | null; isMockup: boolean | null }>;
   counts: PmcImportCounts;
+  effects: PmcRowEffect[];
 };
 
 export function planLocations(rows: ParsedRow[], context: LocationsContext): LocationsPlan {
@@ -634,6 +663,7 @@ export function planLocations(rows: ParsedRow[], context: LocationsContext): Loc
   const newUnits: LocationsPlan["newUnits"] = [];
   const updatedUnits: LocationsPlan["updatedUnits"] = [];
   let unchanged = 0;
+  const decided = new Map<number, Omit<PmcRowEffect, "row">>();
   for (const { rowNumber, cells } of rows) {
     const blockCode = text(cells.blockCode);
     // no zone written: the block's own zone if the block exists (in the project or earlier in the file), else the one default zone
@@ -666,17 +696,24 @@ export function planLocations(rows: ParsedRow[], context: LocationsContext): Loc
     else if (!blockInfo.has(blockCode)) blockInfo.set(blockCode, { name: "", zoneCode });
     const existingUnit = context.units.get(unitNumber);
     const extra = { phase, package: unitPackage, isMockup };
-    if (!existingUnit) { newUnits.push({ unitNumber, blockCode, modelCode, saleStatus, unitWeight, ...extra }); continue; }
+    if (!existingUnit) { newUnits.push({ unitNumber, blockCode, modelCode, saleStatus, unitWeight, ...extra }); decided.set(rowNumber, { effect: "new", key: String(unitNumber), detail: `${blockCode} · ${modelCode}` }); continue; }
     if (existingUnit.modelCode !== modelCode) { errors.push({ rowNumber, code: "PMC_UNIT_MODEL_CHANGE_BLOCKED", field: "modelCode", detail: `${existingUnit.modelCode} -> ${modelCode}` }); continue; }
     if (existingUnit.blockCode !== blockCode) { errors.push({ rowNumber, code: "PMC_UNIT_BLOCK_CHANGE_BLOCKED", field: "blockCode", detail: `${existingUnit.blockCode} -> ${blockCode}` }); continue; }
     // a column the file does not carry leaves the stored value as it is (re-uploading an older register never clears a phase)
     const kept = { phase: cells.phase === undefined ? existingUnit.phase ?? null : phase, package: cells.package === undefined ? existingUnit.package ?? null : unitPackage, isMockup: cells.mockup === undefined ? existingUnit.isMockup ?? null : isMockup };
-    if (existingUnit.saleStatus === saleStatus && existingUnit.unitWeight === unitWeight && (existingUnit.phase ?? null) === kept.phase && (existingUnit.package ?? null) === kept.package && (existingUnit.isMockup ?? null) === kept.isMockup) unchanged += 1;
-    else updatedUnits.push({ id: existingUnit.id, unitNumber, saleStatus, unitWeight, ...kept });
+    if (existingUnit.saleStatus === saleStatus && existingUnit.unitWeight === unitWeight && (existingUnit.phase ?? null) === kept.phase && (existingUnit.package ?? null) === kept.package && (existingUnit.isMockup ?? null) === kept.isMockup) { unchanged += 1; decided.set(rowNumber, { effect: "unchanged", key: String(unitNumber) }); }
+    else {
+      updatedUnits.push({ id: existingUnit.id, unitNumber, saleStatus, unitWeight, ...kept });
+      const changed = [existingUnit.saleStatus !== saleStatus ? `saleStatus: ${existingUnit.saleStatus ?? "—"} → ${saleStatus ?? "—"}` : null, existingUnit.unitWeight !== unitWeight ? `unitWeight: ${existingUnit.unitWeight} → ${unitWeight}` : null,
+        (existingUnit.phase ?? null) !== kept.phase ? `phase: ${existingUnit.phase ?? "—"} → ${kept.phase ?? "—"}` : null, (existingUnit.package ?? null) !== kept.package ? `package: ${existingUnit.package ?? "—"} → ${kept.package ?? "—"}` : null,
+        (existingUnit.isMockup ?? null) !== kept.isMockup ? `mockup: ${existingUnit.isMockup ?? "—"} → ${kept.isMockup ?? "—"}` : null].filter(Boolean).join(" · ");
+      decided.set(rowNumber, { effect: "modified", key: String(unitNumber), detail: changed });
+    }
   }
   const newBlocks = Array.from(blockInfo.entries()).filter(([code]) => !context.blocks.has(code)).map(([code, info]) => ({ code, name: info.name, zoneCode: info.zoneCode }));
   const newZones = Array.from(zoneNames.entries()).map(([code, name]) => ({ code, name }));
-  return { errors, newZones, newBlocks, newUnits, updatedUnits, counts: { create: newUnits.length, update: updatedUnits.length, unchanged } };
+  const effects = rowEffects(rows, errors, decided, cells => text(cells.unitNumber));
+  return { errors, newZones, newBlocks, newUnits, updatedUnits, counts: { create: newUnits.length, update: updatedUnits.length, unchanged }, effects };
 }
 
 // ---- catalogue (activities, groups, stages, weights)
@@ -818,7 +855,7 @@ export type StatusOperation = { unitId: string; unitNumber: number; activityDefi
 /** Owner's order 06-12 10:02: the same status as the cell already holds, from a file, where the cell's latest step was written by an IMPORT with another date
  * (or with/without a date): the step's date is corrected in place — no new step, no status change, the import's time stays in the audit trail. */
 export type StatusDateCorrection = { progressId: string; historyId: string; unitNumber: number; activityCode: string; from: Date | null; to: Date | null };
-export type StatusPlan = { errors: PmcImportError[]; operations: StatusOperation[]; counts: PmcImportCounts; dateCorrections: StatusDateCorrection[] };
+export type StatusPlan = { errors: PmcImportError[]; operations: StatusOperation[]; counts: PmcImportCounts; dateCorrections: StatusDateCorrection[]; effects: PmcRowEffect[] };
 const riyadhToday = () => new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 export function planStatus(rows: ParsedRow[], context: StatusContext): StatusPlan {
@@ -828,6 +865,7 @@ export function planStatus(rows: ParsedRow[], context: StatusContext): StatusPla
   const seen = new Set<string>();
   let unchanged = 0;
   const dateCorrections: StatusDateCorrection[] = [];
+  const decided = new Map<number, Omit<PmcRowEffect, "row">>();
   for (const { rowNumber, cells } of rows) {
     const before = errors.length;
     const unitNumber = wholeNumber(cells.unitNumber);
@@ -871,13 +909,16 @@ export function planStatus(rows: ParsedRow[], context: StatusContext): StatusPla
     const nextVerification = verificationCode ? verificationStatusId : (existing?.verificationStatusId ?? null);
     if (existing && existing.status === status && existing.verificationStatusId === nextVerification) {
       const step = existing.importStep;
-      if (context.correctDates && step && (changedAt ? step.dateUnknown || step.changedAt.getTime() !== changedAt.getTime() : !step.dateUnknown)) dateCorrections.push({ progressId: existing.id, historyId: step.historyId, unitNumber, activityCode: activityCode ?? "", from: step.dateUnknown ? null : step.changedAt, to: changedAt });
-      else unchanged += 1;
+      const key = `${unitNumber} · ${activityCode}`;
+      if (context.correctDates && step && (changedAt ? step.dateUnknown || step.changedAt.getTime() !== changedAt.getTime() : !step.dateUnknown)) { dateCorrections.push({ progressId: existing.id, historyId: step.historyId, unitNumber, activityCode: activityCode ?? "", from: step.dateUnknown ? null : step.changedAt, to: changedAt }); decided.set(rowNumber, { effect: "modified", key, detail: "date" }); }
+      else { unchanged += 1; decided.set(rowNumber, { effect: "unchanged", key }); }
       continue;
     }
+    decided.set(rowNumber, existing ? { effect: "modified", key: `${unitNumber} · ${activityCode}`, detail: `${existing.status} → ${status}` } : { effect: "new", key: `${unitNumber} · ${activityCode}`, detail: status });
     operations.push({ unitId: unit.id, unitNumber, activityDefinitionId: definitionId, status, verificationStatusId: nextVerification, engineerUserId, changedAt, existing: existing ? { id: existing.id, status: existing.status } : null });
   }
-  return { errors, operations, counts: { create: operations.filter(op => !op.existing).length, update: operations.filter(op => op.existing).length, unchanged, ...(dateCorrections.length ? { dateCorrected: dateCorrections.length } : {}) }, dateCorrections };
+  const effects = rowEffects(rows, errors, decided, cells => `${text(cells.unitNumber)} · ${text(cells.activityCode)}`);
+  return { effects, errors, operations, counts: { create: operations.filter(op => !op.existing).length, update: operations.filter(op => op.existing).length, unchanged, ...(dateCorrections.length ? { dateCorrected: dateCorrections.length } : {}) }, dateCorrections };
 }
 
 // ---- inspection requests and replies
