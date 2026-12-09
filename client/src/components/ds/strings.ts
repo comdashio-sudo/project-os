@@ -9,7 +9,7 @@ const dictionary = {
     dropLimit: "الحد الأقصى", dropTypes: "الأنواع", selectPlaceholder: "اختر", selectEmpty: "لا خيارات",
     learnMore: "اعرف المزيد", close: "إغلاق", loading: "جارٍ التحميل", stepOf: "الخطوة", of: "من", done: "مكتملة", current: "الحالية",
     empty: "لا يوجد شيء هنا بعد", menu: "القائمة", collapse: "طي القائمة", expand: "توسيع القائمة", userMenu: "قائمة المستخدم", signOut: "تسجيل الخروج", myCompanies: "شركاتي",
-    company: "الشركة", project: "المشروع", language: "اللغة", theme: "المظهر", light: "فاتح", dark: "داكن", home: "الرئيسية", navigation: "التنقل الرئيسي",
+    company: "الشركة", project: "المشروع", language: "اللغة", theme: "المظهر", light: "فاتح", dark: "داكن", toDark: "التبديل إلى الوضع الداكن", toLight: "التبديل إلى الوضع الفاتح", home: "الرئيسية", navigation: "التنقل الرئيسي",
     breadcrumb: "مسار التنقل", required: "مطلوب", optional: "اختياري", cancel: "إلغاء", confirm: "تأكيد", notifications: "الإشعارات", rowsEmpty: "لا توجد صفوف", howCalculated: "كيف يُحسب؟", scrollSideways: "اسحب الجدول جانبيًا لرؤية بقية الأعمدة", brandLogo: "شعار Dashio",
   },
   en: {
@@ -18,7 +18,7 @@ const dictionary = {
     dropLimit: "Limit", dropTypes: "Types", selectPlaceholder: "Choose", selectEmpty: "No options",
     learnMore: "Learn more", close: "Close", loading: "Loading", stepOf: "Step", of: "of", done: "Done", current: "Current",
     empty: "Nothing here yet", menu: "Menu", collapse: "Collapse the menu", expand: "Expand the menu", userMenu: "User menu", signOut: "Sign out", myCompanies: "My companies",
-    company: "Company", project: "Project", language: "Language", theme: "Appearance", light: "Light", dark: "Dark", home: "Home", navigation: "Main navigation",
+    company: "Company", project: "Project", language: "Language", theme: "Appearance", light: "Light", dark: "Dark", toDark: "Switch to dark mode", toLight: "Switch to light mode", home: "Home", navigation: "Main navigation",
     breadcrumb: "Breadcrumb", required: "Required", optional: "Optional", cancel: "Cancel", confirm: "Confirm", notifications: "Notifications", rowsEmpty: "No rows", howCalculated: "How is it calculated?", scrollSideways: "Swipe the table sideways to see every column", brandLogo: "Dashio logo",
   },
   ur: {
@@ -27,7 +27,7 @@ const dictionary = {
     dropLimit: "زیادہ سے زیادہ", dropTypes: "اقسام", selectPlaceholder: "منتخب کریں", selectEmpty: "کوئی انتخاب نہیں",
     learnMore: "مزید جانیں", close: "بند کریں", loading: "لوڈ ہو رہا ہے", stepOf: "مرحلہ", of: "از", done: "مکمل", current: "موجودہ",
     empty: "یہاں ابھی کچھ نہیں", menu: "مینو", collapse: "مینو سمیٹیں", expand: "مینو پھیلائیں", userMenu: "صارف مینو", signOut: "سائن آؤٹ", myCompanies: "میری کمپنیاں",
-    company: "کمپنی", project: "پروجیکٹ", language: "زبان", theme: "ظاہری شکل", light: "روشن", dark: "گہرا", home: "ہوم", navigation: "مرکزی نیویگیشن",
+    company: "کمپنی", project: "پروجیکٹ", language: "زبان", theme: "ظاہری شکل", light: "روشن", dark: "گہرا", toDark: "ڈارک موڈ پر جائیں", toLight: "لائٹ موڈ پر جائیں", home: "ہوم", navigation: "مرکزی نیویگیشن",
     breadcrumb: "راستہ", required: "ضروری", optional: "اختیاری", cancel: "منسوخ", confirm: "تصدیق", notifications: "اطلاعات", rowsEmpty: "کوئی صف نہیں", howCalculated: "یہ کیسے نکالا جاتا ہے؟", scrollSideways: "تمام کالم دیکھنے کے لیے جدول کو دائیں بائیں کھسکائیں", brandLogo: "Dashio کا لوگو",
   },
 };
