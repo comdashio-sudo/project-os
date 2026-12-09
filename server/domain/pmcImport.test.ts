@@ -174,6 +174,34 @@ describe("Q-96 part 3: the inspection-requests file says what each row will do",
   });
 });
 
+describe("Q-96 part 3: the plan files say what each row will do", () => {
+  const sept = new Date(Date.UTC(2026, 8, 1)).toISOString();
+  const context = { definitions: new Map([[pmcDefinitionKey("A", "WALLS"), "dW"], [pmcDefinitionKey("A", "TILES"), "dT"]]), stored: new Map([["dW", new Map([[sept, { id: "b1", plannedPercent: 40 }]])]]) };
+  it("monthly file: unchanged, modified from → to, new; a month that would plan less is refused with the reason", () => {
+    const plan = planBaseline(rows(
+      { modelCode: "A", activityCode: "WALLS", period: "2026-09-15", plannedPercent: "40" },
+      { modelCode: "A", activityCode: "WALLS", period: "2026-10-01", plannedPercent: "70" },
+      { modelCode: "A", activityCode: "TILES", period: "2026-10-01", plannedPercent: "20" },
+    ), context);
+    expect(plan.effects.map(item => [item.row, item.key, item.effect, item.detail])).toEqual([
+      [2, "A/WALLS 2026-09", "unchanged", undefined], [3, "A/WALLS 2026-10", "new", "planned: 70%"], [4, "A/TILES 2026-10", "new", "planned: 20%"]]);
+    const changed = planBaseline(rows({ modelCode: "A", activityCode: "WALLS", period: "2026-09-01", plannedPercent: "45" }), context);
+    expect(changed.effects[0]).toEqual({ row: 2, effect: "modified", key: "A/WALLS 2026-09", detail: "planned: 40% → 45%" });
+    const falling = planBaseline(rows({ modelCode: "A", activityCode: "WALLS", period: "2026-10-01", plannedPercent: "30" }), context);
+    expect(falling.effects[0].effect).toBe("invalid");
+  });
+  it("start/end file: one line per activity — new with its months, and the same row again unchanged", () => {
+    const empty = { definitions: context.definitions, stored: new Map() };
+    const first = planBaselineDates(rows({ modelCode: "A", activityCode: "TILES", startDate: "2026-09-01", endDate: "2026-11-30" }), empty);
+    expect(first.effects).toEqual([{ row: 2, effect: "new", key: "A/TILES", detail: "3 month(s) planned" }]);
+    const stored = new Map([["dT", new Map(first.creates.map((point, index) => [point.periodAt.toISOString(), { id: `s${index}`, plannedPercent: point.plannedPercent }]))]]);
+    const again = planBaselineDates(rows({ modelCode: "A", activityCode: "TILES", startDate: "2026-09-01", endDate: "2026-11-30" }), { definitions: context.definitions, stored });
+    expect(again.effects).toEqual([{ row: 2, effect: "unchanged", key: "A/TILES" }]);
+    const moved = planBaselineDates(rows({ modelCode: "A", activityCode: "TILES", startDate: "2026-09-01", endDate: "2026-12-31" }), { definitions: context.definitions, stored });
+    expect(moved.effects[0]).toMatchObject({ effect: "modified", key: "A/TILES" });
+  });
+});
+
 describe("PMC import: status of each unit-activity cell", () => {
   const context = {
     units: new Map([[1, { id: "u1", modelCode: "A" }], [2, { id: "u2", modelCode: "B" }]]),
