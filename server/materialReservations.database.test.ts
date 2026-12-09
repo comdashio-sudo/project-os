@@ -63,6 +63,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-94: materi
     const now = await board();
     expect(now.villas.map(villa => [villa.unitNumber, villa.share, villa.remaining])).toEqual([[1, 20, 20], [2, 20, 20], [3, null, null]]);
     expect(now).toMatchObject({ onHand: 30, reservedOpen: 0, free: 30 });
+    // the options the screen picks from: the warehouse, the active BOQ item, and the link just made (with its factor); the site engineer reads none of it
+    const options = await a.asOwner.warehouses.reservationOptions(scope());
+    expect(options.warehouses.map(warehouse => warehouse.id)).toContain(ids.warehouse);
+    expect(options.materials.find(material => material.id === ids.material)?.boqLinks).toEqual([{ boqCode: expect.any(String), factor: 0.4 }]);
+    expect(options.materials.find(material => material.id === ids.unlinked)?.boqLinks).toEqual([]);
+    expect(await codeOf(a.callerFor(a.people.site).warehouses.reservationOptions(scope()))).not.toBeNull();
     expect(await codeOf(reserve(a.asOwner, ids.v3, 1))).toBe("PROJECT_OS_RESERVATION_NO_APPROVED_SHARE"); // model B: no share
     expect(await codeOf(a.asOwner.warehouses.reserveForUnit({ ...scope(), warehouseId: ids.warehouse, materialId: ids.unlinked, pmcUnitId: ids.v1, quantity: 1 }))).toBe("PROJECT_OS_RESERVATION_NO_APPROVED_SHARE");
   });
