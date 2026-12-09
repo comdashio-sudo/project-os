@@ -289,6 +289,48 @@
   --sidebar-ring: var(--dashio-aqua);
 }
 
+/* owner's order 09-12 19:59: the project board's purple dark mode, from the approved command-centre concept (its .th-dark palette). It is the board's own
+   (data-board-theme="dark" on <html> while the board is open, chosen by its switch and kept in this browser; the frame's design-direction wrapper sets
+   its own tokens, so it is named too): every colour the board and its frame draw comes from these tokens.
+   Contrast (boardDarkTheme.test): text and muted text ≥ 4.5:1 on the page, the cards and the muted fills; the primary pair ≥ 4.5:1; the block frames' text
+   ≥ 4.5:1 and their line ≥ 3:1. The villas keep the map's own greens and their text colours, so a villa's number reads the same as in light. */
+[data-board-theme="dark"], html[data-board-theme="dark"], html[data-board-theme="dark"] [data-direction] {
+  --background: #060A18;
+  --foreground: #EEF1FF;
+  --card: #0D1430;
+  --card-foreground: #EEF1FF;
+  --popover: #0D1430;
+  --popover-foreground: #EEF1FF;
+  --primary: #8B85FF;
+  --primary-foreground: #060A18;
+  --secondary: #2ED3C6;
+  --secondary-foreground: #04302D;
+  --muted: #121B3F;
+  --muted-foreground: #A3ADD6;
+  --accent: #1C2656;
+  --accent-foreground: #DCDAFF;
+  --border: #222E63;
+  --input: #7381C4;
+  --ring: #8B85FF;
+  --destructive: #F0707A;
+  --destructive-foreground: #060A18;
+  --success: #46C98C; --success-foreground: #04200F; --success-soft: #0F3A2A; --success-soft-foreground: #9FE6C4;
+  --warning: #FF8F61; --warning-foreground: #2A1000; --warning-soft: #3A1E12; --warning-soft-foreground: #FFC4A8;
+  --danger-soft: #45161B; --danger-soft-foreground: #F5A4AA;
+  --info: #7AA9F5; --info-foreground: #06142E; --info-soft: #14284D; --info-soft-foreground: #AECBF9;
+  --hero: #0D1430; --hero-foreground: #EEF1FF;
+  --sidebar-mark: #2ED3C6;
+  --status-late: #FF8F61;
+  --state-stopped: #FF7A66; --state-stopped-foreground: #060A18;
+  --chart-1: #8B85FF; --chart-2: #2ED3C6; --chart-3: #A3ADD6; --chart-4: #FF8F61; --chart-5: #F0707A;
+  --map-frame: #121B3F; --map-frame-line: #7381C4; --map-frame-ink: #EEF1FF;
+  --map-badge: #8B85FF; --map-badge-ink: #060A18;
+  --map-no-data: #3A4470; --map-no-data-ink: #EEF1FF;
+  --map-late: #FF8F61;
+  --shadow-card: 0 0 0 1px #222E63, 0 24px 60px rgb(0 0 0 / 45%);
+  color-scheme: dark;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
