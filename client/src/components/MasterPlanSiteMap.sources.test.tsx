@@ -13,6 +13,9 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     siteDrawing: { useQuery: () => query("drawing", state.noPlan ? { versionId: null, units: null, layout: null } : { versionId: "version-1",
       units: { source: "pmc", villasDenied: false, units: [{ id: "u-1", code: "101", name: "101", status: "", progressPercent: "", blockCode: "1", modelCode: "A" }] },
       layout: { polygons: [{ id: "p-1", ref: "S1", label: "V", points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 14 }, { x: 0, y: 14 }] }], links: state.linked ? [{ polygonId: "p-1", unitId: "u-1" }] : [] } }) },
+    // Q-93 batch 2: the villa's BOQ beside its block and the project (a reader of BOQ money)
+    boqByVilla: { useQuery: () => ({ isLoading: false, error: null, data: { moneyVisible: true, currency: "SAR", planned: 1850, executed: 1850, approved: 850, invoiced: 850, gaps: { activitiesWithoutLink: 0, unpricedApprovedLines: 0 },
+      blocks: [{ blockId: "b-1", code: "1", name: "1", planned: 1850, executed: 1850, approved: 850, invoiced: 850, villas: [{ unitId: "u-1", unitNumber: 101, modelCode: "A", planned: 1850, executed: 1850, approved: 850, invoiced: 850 }] }] } }) },
   },
   pmc: { unitCard: { useQuery: (input: { unitNumber: number }) => ({ isLoading: false, error: null, data: { activities: [{ definitionId: "d1", code: "A1", name: "Walls", weightPercent: "60", status: "COMPLETE", lastChangedAt: "2026-11-30T00:00:00.000Z" }, { definitionId: "d2", code: "A2", name: "Paint", weightPercent: "40", status: "IN_PROGRESS", lastChangedAt: null }], asked: input.unitNumber } }) }, siteMap: { useQuery: () => query("progress", { units: [{ unitNumber: 101, overallPercent: 40 }] }) }, progressBoard: { useQuery: () => query("board", { units: [{ unitNumber: 101, variancePercent: state.noVillaPlan ? null : -8 }, ...Array.from({ length: state.extraVillas }, (_u, i) => ({ unitNumber: 200 + i, variancePercent: null }))] }) } },
 } }));
@@ -66,6 +69,9 @@ describe("the map's lenses (owner's order 07-12)", () => {
     expect(document.querySelector('[data-villa-item="A1"]')!.textContent).toContain("60%");
     expect(document.querySelector('[data-villa-item="A2"] td:last-child')!.textContent).toBe("0%"); // not complete: nothing earned yet
     expect(document.querySelector("[data-villa-items-earned]")!.textContent).toBe("60%");
+    // Q-93 batch 2: the villa's BOQ (riyals from the server) sits above its items in the same panel
+    expect(document.querySelector('[data-villa-card-items] [data-villa-boq="shown"]')).not.toBeNull();
+    expect(document.querySelector('[data-villa-boq-cell="villa-planned"]')!.textContent).toContain("1,850.00");
     fireEvent.click(document.querySelector("[data-villa-card-close]")!);
     expect(document.querySelector("[data-villa-card]")).toBeNull();
     expect(document.querySelector("[data-site-map-svg]")).not.toBeNull(); // back on the map, still there
