@@ -107,6 +107,7 @@ import { COMMENT_SEVERITIES, COMMENT_STATUSES, DESIGN_DISCIPLINES, SUBMITTAL_REP
 import { addTenderBidAdjustment, awardTender, createTenderPackage, disqualifyTenderBid, enterTenderBid, getTenderComparison, inviteTenderSupplier, listTenderInvitees, listTenderPackages, listTenderSuppliers, removeTenderBidAdjustment, reviseTenderBid, transitionTenderPackage, withdrawTenderBid } from "./tenderService";
 import { ADJUSTMENT_KINDS } from "./domain/tenders";
 import { setMasterPlanSnapshotSharing, setMasterPlanVersionGeometry, updateMasterPlanEntityLayout } from "./masterPlanTools";
+import { getBoqVillaRollup } from "./boqVillaRollup";
 import { getMasterPlanDrawingLayout, getSiteMapDrawing, linkMasterPlanDrawingUnit, listMasterPlanDrawingUnits, listMasterPlanDrawingVersions, saveMasterPlanDrawingCalibration, saveMasterPlanDrawing, saveMasterPlanDrawingLayout, unlinkMasterPlanDrawingUnit, uploadMasterPlanDrawingVersion } from "./masterPlanDrawing";
 
 import { masterPlanVisionRouter } from "./masterPlanVision";
@@ -588,6 +589,8 @@ export const appRouter = router({
     saveDrawingCalibration: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid(), calibration: z.object({ a: z.object({ x: z.number().finite(), y: z.number().finite() }), b: z.object({ x: z.number().finite(), y: z.number().finite() }), meters: z.number().finite() }) })).mutation(({ ctx, input }) => saveMasterPlanDrawingCalibration({ userId: ctx.user.id, ...input })),
     // Q-62: the units a drawing is linked to — the version's own, or the project's PMC villas when the version has none
     drawingUnits: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid() })).query(({ ctx, input }) => listMasterPlanDrawingUnits({ userId: ctx.user.id, ...input })),
+    // Q-93: the BOQ on the master plan — planned, executed, approved and invoiced per villa, per block and for the project
+    boqByVilla: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getBoqVillaRollup({ userId: ctx.user.id, ...input })),
     // owner's order 07-12 13:02: the board's map — the plan version, its units and its layout in one request
     siteDrawing: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getSiteMapDrawing({ userId: ctx.user.id, ...input })),
     linkDrawingUnit: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid(), polygonId: z.string().uuid(), entityId: z.string().uuid().optional(), pmcUnitId: z.string().uuid().optional() }).refine(value => (value.entityId === undefined) !== (value.pmcUnitId === undefined), { message: "PROJECT_OS_MASTER_PLAN_UNIT_NOT_FOUND" })).mutation(({ ctx, input }) => linkMasterPlanDrawingUnit({ userId: ctx.user.id, ...input })),
