@@ -7,6 +7,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { CheckedForm } from "@/components/CheckedForm";
+import { SourceNotice } from "@/components/SectionResilience";
 
 // Q-94 (owner's orders 09-12 and 10-12 01:48): reserve a material for a villa against its approved BOQ share and the warehouse's stock, before it is
 // issued. A villa without an approved share says «لا حصة معتمدة» and cannot be reserved for (the server refuses too). The share comes from linking the
@@ -37,6 +39,7 @@ export function MaterialReservations({ tenantId, projectId }: { tenantId: string
   const error = reserve.error ?? release.error ?? saveLink.error;
   const n = (value: number | null) => (value === null ? "—" : formatNumber(value, 3));
   if (options.isLoading) return null;
+  if (options.error) return <SourceNotice query={options} isArabic={isArabic} title={t.title} />;
   const data = options.data;
   if (!data?.warehouses.length || !data.materials.length) return <section data-material-reservations aria-label={t.title}><h3 className="text-sm font-semibold">{t.title}</h3><p className="text-sm text-muted-foreground">{t.empty}</p></section>;
   const material = data.materials.find(item => item.id === materialId);
@@ -49,6 +52,7 @@ export function MaterialReservations({ tenantId, projectId }: { tenantId: string
         <div><Label htmlFor="reservation-material">{t.material}</Label><Select id="reservation-material" value={materialId} placeholder="—" onValueChange={setMaterialId} options={data.materials.map(item => ({ value: item.id, label: `${item.code} · ${item.description}` }))} /></div>
       </div>
       {!ready ? <p className="text-sm text-muted-foreground">{t.pick}</p> : null}
+      {ready ? <SourceNotice query={board} isArabic={isArabic} title={t.title} /> : null}
       {ready && board.data ? <>
         <dl className="grid grid-cols-3 gap-2 text-sm" data-reservation-stock>
           <div className="rounded-[var(--radius)] bg-muted p-2"><dt className="text-xs text-muted-foreground">{t.onHand}</dt><dd className="font-semibold tabular-nums">{n(board.data.onHand)} <span className="text-xs font-normal">{board.data.unitOfMeasure}</span></dd></div>
@@ -65,10 +69,10 @@ export function MaterialReservations({ tenantId, projectId }: { tenantId: string
                 <td className="p-1.5 tabular-nums">{villa.unitNumber}</td><td className="p-1.5">{villa.blockCode}</td><td className="p-1.5">{villa.modelCode}</td>
                 <td className="p-1.5 tabular-nums">{villa.share === null ? <span data-villa-no-share className="text-warning">{t.noShare}</span> : n(villa.share)}</td>
                 <td className="p-1.5 tabular-nums">{n(villa.held)}</td><td className="p-1.5 tabular-nums">{n(villa.remaining)}</td>
-                <td className="p-1.5">{villa.share === null ? null : <form className="flex items-center gap-1" onSubmit={event => { event.preventDefault(); const quantity = Number(quantities[villa.unitId]); if (quantity > 0) reserve.mutate({ tenantId, projectId, warehouseId, materialId, pmcUnitId: villa.unitId, quantity }); }}>
+                <td className="p-1.5">{villa.share === null ? null : <CheckedForm className="flex items-center gap-1" onSubmit={event => { event.preventDefault(); const quantity = Number(quantities[villa.unitId]); if (quantity > 0) reserve.mutate({ tenantId, projectId, warehouseId, materialId, pmcUnitId: villa.unitId, quantity }); }}>
                   <Input aria-label={`${t.quantity} · ${t.villa} ${villa.unitNumber}`} type="number" step="0.001" min="0.001" className="h-11 w-24" value={quantities[villa.unitId] ?? ""} onChange={event => setQuantities({ ...quantities, [villa.unitId]: event.target.value })} />
                   <Button type="submit" className="min-h-11" disabled={reserve.isPending || !(Number(quantities[villa.unitId]) > 0)}>{t.reserve}</Button>
-                </form>}</td>
+                </CheckedForm>}</td>
               </tr>))}</tbody>
           </table>
         </div>
@@ -82,12 +86,12 @@ export function MaterialReservations({ tenantId, projectId }: { tenantId: string
               {item.status === "open" && item.open > 0 ? <Button type="button" variant="outline" className="min-h-11" disabled={release.isPending} onClick={() => release.mutate({ tenantId, projectId, reservationId: item.id })}>{t.release}</Button> : null}
             </li>))}</ul> : <p className="text-sm text-muted-foreground">{t.none}</p>}
         </div>
-        <form className="grid gap-2 md:grid-cols-3" data-material-boq-link onSubmit={event => { event.preventDefault(); if (link.boqItemId && Number(link.factor) > 0) saveLink.mutate({ tenantId, projectId, materialId, boqItemId: link.boqItemId, factor: Number(link.factor) }); }}>
+        <CheckedForm className="grid gap-2 md:grid-cols-3" data-material-boq-link onSubmit={event => { event.preventDefault(); if (link.boqItemId && Number(link.factor) > 0) saveLink.mutate({ tenantId, projectId, materialId, boqItemId: link.boqItemId, factor: Number(link.factor) }); }}>
           <p className="text-sm font-semibold md:col-span-3">{t.link}</p>
           <div><Label htmlFor="reservation-boq">{t.boqItem}</Label><Select id="reservation-boq" value={link.boqItemId} placeholder="—" onValueChange={value => setLink({ ...link, boqItemId: value })} options={data.boqItems.map(item => ({ value: item.id, label: `${item.code} · ${item.description} (${item.unitOfMeasure})` }))} /></div>
           <div><Label htmlFor="reservation-factor">{t.factor}</Label><Input id="reservation-factor" type="number" step="0.000001" min="0.000001" value={link.factor} onChange={event => setLink({ ...link, factor: event.target.value })} /></div>
           <div className="flex items-end"><Button type="submit" className="min-h-11" disabled={saveLink.isPending || !link.boqItemId}>{t.saveLink}</Button></div>
-        </form>
+        </CheckedForm>
       </> : null}
       {error ? <p role="alert" className="text-sm text-destructive">{getLocalizedProjectError(error, isArabic)}</p> : null}
     </section>
