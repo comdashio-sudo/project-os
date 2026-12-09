@@ -1980,10 +1980,12 @@ CREATE TABLE "project_equipment" (
 	"model" varchar(120),
 	"plate_or_size" varchar(80),
 	"owner_company_id" varchar(36),
+	"category" varchar(12),
 	"active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "project_equipment_id_tenant_project_unique" UNIQUE("id","tenant_id","project_id")
+	CONSTRAINT "project_equipment_id_tenant_project_unique" UNIQUE("id","tenant_id","project_id"),
+	CONSTRAINT "project_equipment_category_check" CHECK ("project_equipment"."category" IS NULL OR "project_equipment"."category" IN ('heavy', 'light', 'transport', 'other'))
 );
 --> statement-breakpoint
 CREATE TABLE "project_health_snapshots" (
@@ -2196,6 +2198,8 @@ CREATE TABLE "projects" (
 	"removed_at" timestamp with time zone,
 	"removed_by_user_id" integer,
 	"removal_reason" varchar(500),
+	"site_latitude" numeric(8, 5),
+	"site_longitude" numeric(8, 5),
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );

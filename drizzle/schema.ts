@@ -935,6 +935,9 @@ export const projects = pgTable(
     removedAt: timestamp("removed_at", { withTimezone: true }),
     removedByUserId: integer("removed_by_user_id").references(() => users.id),
     removalReason: varchar("removal_reason", { length: 500 }),
+    // Q-89, 0073: the site's coordinates (WGS 84, 5 decimals) — the daily report fills its weather, temperature and wind from them (server/siteWeather.ts); null = not set
+    siteLatitude: numeric("site_latitude", { precision: 8, scale: 5 }),
+    siteLongitude: numeric("site_longitude", { precision: 8, scale: 5 }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -4018,11 +4021,14 @@ export const projectEquipment = pgTable(
     model: varchar("model", { length: 120 }),
     plateOrSize: varchar("plate_or_size", { length: 80 }),
     ownerCompanyId: varchar("owner_company_id", { length: 36 }),
+    // Q-89, 0073: the machine's class (heavy / light / transport / other), so the daily report totals the day's equipment by class; null = not classed
+    category: varchar("category", { length: 12 }),
     active: boolean("active").default(true).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   table => [
+    check("project_equipment_category_check", sql`${table.category} IS NULL OR ${table.category} IN ('heavy', 'light', 'transport', 'other')`),
     foreignKey({ name: "project_equipment_owner_same_project_fk", columns: [table.ownerCompanyId, table.tenantId, table.projectId], foreignColumns: [projectCompanies.id, projectCompanies.tenantId, projectCompanies.projectId] }),
     uniqueIndex("project_equipment_project_plate_unique").on(table.projectId, sql`lower(${table.plateOrSize})`).where(sql`${table.plateOrSize} IS NOT NULL`),
     index("project_equipment_tenant_project_idx").on(table.tenantId, table.projectId),

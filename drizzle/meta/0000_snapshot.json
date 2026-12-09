@@ -1,5 +1,5 @@
 {
-  "id": "a085645b-8c64-4561-a03e-0394998cf488",
+  "id": "6cb40927-19b9-4cce-8899-711e6cae2673",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -22160,6 +22160,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "category": {
+          "name": "category",
+          "type": "varchar(12)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "active": {
           "name": "active",
           "type": "boolean",
@@ -22285,7 +22291,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "project_equipment_category_check": {
+          "name": "project_equipment_category_check",
+          "value": "\"project_equipment\".\"category\" IS NULL OR \"project_equipment\".\"category\" IN ('heavy', 'light', 'transport', 'other')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.project_health_snapshots": {
@@ -24536,6 +24547,18 @@
         "removal_reason": {
           "name": "removal_reason",
           "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "site_latitude": {
+          "name": "site_latitude",
+          "type": "numeric(8, 5)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "site_longitude": {
+          "name": "site_longitude",
+          "type": "numeric(8, 5)",
           "primaryKey": false,
           "notNull": false
         },

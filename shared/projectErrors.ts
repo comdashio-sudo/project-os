@@ -97,6 +97,11 @@ export const projectErrorMessages = {
     en: "The export or deletion cannot run: the database has a table that is not yet classified as company data. Nothing was changed; contact support.",
     ur: "ایکسپورٹ یا حذف نہیں چل سکتا: ڈیٹا بیس میں ایک جدول ہے جو ابھی کمپنی کے ڈیٹا کے طور پر درجہ بند نہیں ہوا۔ کچھ تبدیل نہیں ہوا؛ سپورٹ سے رابطہ کریں۔",
   },
+  PROJECT_OS_SITE_LOCATION_INVALID: {
+    ar: "إحداثيات الموقع غير صحيحة: خط العرض بين -90 و90 وخط الطول بين -180 و180، ويُدخلان معًا أو يُتركان فارغين معًا.",
+    en: "The site coordinates are not valid: latitude between -90 and 90 and longitude between -180 and 180, both given or both left empty.",
+    ur: "سائٹ کے نقاط درست نہیں: عرض البلد -90 سے 90 اور طول البلد -180 سے 180 کے درمیان، دونوں ایک ساتھ دیں یا دونوں خالی چھوڑیں۔",
+  },
   PROJECT_OS_PROJECT_NOT_FOUND: {
     ar: "المشروع المطلوب غير متاح ضمن مساحة العمل هذه.",
     en: "The requested project is not available in this workspace.",
