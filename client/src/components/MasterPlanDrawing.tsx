@@ -33,7 +33,7 @@ import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from
 import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, useLinkBarText, type HintHandle } from "@/components/MasterPlanLinkBar";
-import { MIN_TEXT_PX, villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
+import { MIN_TEXT_PX, SELECTED_TEXT_PX, villaDetail, villaLabel, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
 import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
 import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, type ProgressClass } from "@/lib/masterPlanSiteMap";
 import { PROPOSED_COLOUR, UNIT_STATUS_COLOUR } from "@/lib/dxf/dxfReview";
@@ -88,6 +88,8 @@ const text = {
       duplicate_unit_code: "رمز مشترك بين وحدتين",
       several_polygons_for_unit: "وحدة يطالبها أكثر من شكل",
       rejected_by_reviewer: "رُفض يدويًا",
+      model_mismatch: "النموذج المرسوم يخالف السجل",
+      no_register_code: "لا رقم من سجل الوحدات داخل القطعة",
     },
     confirm: "تأكيد",
     reject: "رفض",
@@ -132,7 +134,7 @@ const text = {
     needsReviewNote: "مطابقات ملتبسة لا يؤكدها «تأكيد كل المقترحات»: اعرض كل شكل وقرّر ربطه أو رفضه.",
     needsReviewMore: (count: number) => `و${count} أخرى — تظهر بعد حسم ما فوقها.`,
     showShape: "اعرضه",
-    queueReason: { unit_confirmed_elsewhere: "فيلاه مؤكدة على شكل آخر", unit_proposed_twice: "فيلاه مقترحة على شكلين" } as Record<string, string>,
+    queueReason: { unit_confirmed_elsewhere: "فيلاه مؤكدة على شكل آخر", unit_proposed_twice: "فيلاه مقترحة على شكلين", model_mismatch: "نموذج المرسوم في القطعة يخالف نموذج الفيلا في السجل" } as Record<string, string>,
     rasterPartial: (shapes: number, villas: number) => `وُجد ${shapes} شكلًا فقط وللمشروع ${villas} فيلا: قراءة الصورة جزئية (قد تكون الفلل صغيرة جدًا في هذا الحجم). لنتيجة كاملة ارفع ملف DXF أو PDF متجهيًا من برنامج الكاد، أو اربط الباقي بالنقر.`,
     rasterNone: "لم يُعثر على أشكال فلل في هذه الصورة. لنتيجة أدق ارفع ملف DXF أو PDF متجهيًا مُصدَّرًا من برنامج الكاد، أو اربط الفلل بالنقر على الرسم.",
     rasterNote: (shapes: number, labels: number) => `وُجد ${shapes} شكلًا وقُرئ رمز ${labels} منها. كل ربط مقترح من قراءة الصورة، فأكِّده أو غيّره قبل الحساب.`,
@@ -158,6 +160,8 @@ const text = {
       duplicate_unit_code: "Code shared by two units",
       several_polygons_for_unit: "Several shapes claim this unit",
       rejected_by_reviewer: "Rejected by reviewer",
+      model_mismatch: "Drawn type differs from the register",
+      no_register_code: "No number from the units register inside the plot",
     },
     confirm: "Confirm",
     reject: "Reject",
@@ -202,7 +206,7 @@ const text = {
     needsReviewNote: "Doubtful matches that «Confirm all» does not confirm: show each shape and link or reject it.",
     needsReviewMore: (count: number) => `and ${count} more — shown once the ones above are decided.`,
     showShape: "Show it",
-    queueReason: { unit_confirmed_elsewhere: "Its villa is confirmed on another shape", unit_proposed_twice: "Its villa is proposed on two shapes" } as Record<string, string>,
+    queueReason: { unit_confirmed_elsewhere: "Its villa is confirmed on another shape", unit_proposed_twice: "Its villa is proposed on two shapes", model_mismatch: "The type drawn in the plot differs from the villa's type in the register" } as Record<string, string>,
     rasterPartial: (shapes: number, villas: number) => `Only ${shapes} shapes were found and the project has ${villas} villas: the image was read in part (the villas may be too small at this size). For a complete result upload a DXF or a vector PDF from the CAD program, or link the rest by tapping.`,
     rasterNone: "No villa shapes were found in this image. For a more exact result upload a DXF or a vector PDF exported from the CAD program, or link the villas by tapping the drawing.",
     rasterNote: (shapes: number, labels: number) => `Found ${shapes} shapes and read the code in ${labels} of them. Each proposed link comes from reading the image: confirm or change it before it counts.`,
@@ -228,6 +232,8 @@ const text = {
       duplicate_unit_code: "ایک کوڈ دو یونٹوں میں مشترک",
       several_polygons_for_unit: "کئی شکلیں اس یونٹ پر دعویٰ کرتی ہیں",
       rejected_by_reviewer: "جائزہ لینے والے نے مسترد کیا",
+      model_mismatch: "بنا ماڈل رجسٹر سے مختلف ہے",
+      no_register_code: "پلاٹ میں یونٹ رجسٹر کا کوئی نمبر نہیں",
     },
     confirm: "تصدیق کریں",
     reject: "مسترد کریں",
@@ -272,7 +278,7 @@ const text = {
     needsReviewNote: "مشکوک ملان جن کی «تمام تجاویز کی تصدیق» تصدیق نہیں کرتی: ہر شکل دیکھیں اور جوڑیں یا رد کریں۔",
     needsReviewMore: (count: number) => `اور ${count} مزید — اوپر والوں کے فیصلے کے بعد دکھائی دیں گی۔`,
     showShape: "دکھائیں",
-    queueReason: { unit_confirmed_elsewhere: "اس کا ولا کسی اور شکل پر تصدیق شدہ ہے", unit_proposed_twice: "اس کا ولا دو شکلوں پر تجویز ہے" } as Record<string, string>,
+    queueReason: { unit_confirmed_elsewhere: "اس کا ولا کسی اور شکل پر تصدیق شدہ ہے", unit_proposed_twice: "اس کا ولا دو شکلوں پر تجویز ہے", model_mismatch: "پلاٹ میں بنا ماڈل رجسٹر میں ولا کے ماڈل سے مختلف ہے" } as Record<string, string>,
     rasterPartial: (shapes: number, villas: number) => `صرف ${shapes} شکلیں ملیں اور منصوبے میں ${villas} ولاز ہیں: تصویر جزوی طور پر پڑھی گئی (ولاز اس سائز میں بہت چھوٹے ہو سکتے ہیں)۔ مکمل نتیجے کے لیے CAD سے DXF یا ویکٹر PDF اپ لوڈ کریں، یا باقی کو ٹیپ کر کے جوڑیں۔`,
     rasterNone: "اس تصویر میں ولا کی کوئی شکل نہیں ملی۔ زیادہ درست نتیجے کے لیے CAD پروگرام سے برآمد شدہ DXF یا ویکٹر PDF اپ لوڈ کریں، یا ڈرائنگ پر ٹیپ کر کے ولاز جوڑیں۔",
     rasterNote: (shapes: number, labels: number) => `${shapes} شکلیں ملیں اور ان میں سے ${labels} کا کوڈ پڑھا گیا۔ ہر تجویز شدہ جوڑ تصویر پڑھ کر بنایا گیا ہے: شمار ہونے سے پہلے اس کی تصدیق کریں یا اسے بدلیں۔`,
@@ -314,7 +320,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   // (the «villa list» import), so the villas are never entered twice
   const versionId = latestVersionId(plansQuery.data);
   const unitsQuery = trpc.masterPlans.drawingUnits.useQuery({ tenantId, projectId, masterPlanVersionId: versionId ?? "00000000-0000-4000-8000-000000000000" }, { enabled: versionId !== null });
-  const units: PlanUnit[] = useMemo(() => (unitsQuery.data?.units ?? []).map(unit => ({ id: unit.id, code: unit.code, name: unit.name, status: unit.status, progressPercent: unit.progressPercent })), [unitsQuery.data]);
+  const units: PlanUnit[] = useMemo(() => (unitsQuery.data?.units ?? []).map(unit => ({ id: unit.id, code: unit.code, modelCode: unit.modelCode ?? null, name: unit.name, status: unit.status, progressPercent: unit.progressPercent })), [unitsQuery.data]);
   const unitSource = unitsQuery.data?.source ?? "plan";
   // The saved layout of the newest version's drawing (G-189): it fills the screen when a drawing is not open yet, and saves what the person confirms.
   const saved = useMasterPlanDrawingLayout({ tenantId, projectId, masterPlanVersionId: versionId, units, unitSource });
@@ -878,7 +884,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const reasonText = (reason: string | null) => (reason && (t.reason as Record<string, string>)[reason]) || null;
   const doubtful = useMemo(() => reviewQueue(items), [items]);
   const proposedNow = items.filter(item => item.state === "proposed").length;
-  const confirmAllButton = proposedNow > doubtful.filter(entry => entry.reason === "unit_confirmed_elsewhere" || entry.reason === "unit_proposed_twice").length && !structure
+  const confirmAllButton = proposedNow > doubtful.filter(entry => entry.reason === "unit_confirmed_elsewhere" || entry.reason === "unit_proposed_twice" || entry.reason === "model_mismatch").length && !structure
     ? <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white" data-confirm-all onClick={() => { const result = confirmAllProposals(items); setItems(result.items); setConfirmAllNote(result.leftForPerson); }}>{t.confirmAll(proposedNow)}</button>
     : null;
 
@@ -1078,10 +1084,13 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         const box = boxOf.get(polygon.id);
                         if (!box) return null;
                         const run = labelRun(box, (width, height) => villaDetail({ widthPx: width * pxPerUnit, heightPx: height * pxPerUnit, code: item.unitCode!, number: unitNumberOf(item.unitCode!), percent: detail ? detail.overallPercent ?? null : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null }), level => DETAIL_RANK[level] ?? 0);
-                        const shown = run.detail;
-                        if (shown.level === "colour") return null;
+                        // Q-90 (2): a selected villa always says its number, and every label has a halo so it reads over the outline, the hatching and at any zoom
+                        const chosen = isSelected || isPicked;
+                        const shown = villaLabel(run.detail, { selected: chosen, code: item.unitCode!, ink: progressLook_ && (progressLook_.step ?? 0) >= 6 ? "light" : "dark" });
+                        if (!shown) return null;
                         const unitsPerPx = pxPerUnit > 0 ? 1 / pxPerUnit : 1;
-                        const size = MIN_TEXT_PX * unitsPerPx;
+                        const size = (chosen ? Math.max(MIN_TEXT_PX, SELECTED_TEXT_PX) : MIN_TEXT_PX) * unitsPerPx;
+                        const halo = { stroke: shown.halo, strokeWidth: shown.haloPx * unitsPerPx, strokeLinejoin: "round" as const, paintOrder: "stroke" };
                         // on a dark green the number is white (each pair ≥ 4.5:1, the site map's inks)
                         const ink = progressLook_ ? progressLook_.ink : "var(--foreground)";
                         const top = box.cy - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;
@@ -1089,8 +1098,8 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         const turn = run.angleDeg ? `rotate(${Math.round(run.angleDeg * 100) / 100} ${box.cx} ${box.cy})` : undefined;
                         // the map's text in the compact sans (Inter's figures, IBM Plex Sans Arabic's letters) in every language: the Urdu Nastaliq's tall lines would
                         // otherwise run into the line above inside a small villa (seen in the Q-78 screenshots)
-                        if (shown.level === "number") return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number">{shown.lines[0]}</text>;
-                        return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level}>
+                        if (shown.level === "number") return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number" data-selected-label={chosen || undefined}>{shown.lines[0]}</text>;
+                        return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level} data-selected-label={chosen || undefined}>
                           {shown.lines.map((line, row) => <tspan key={row} x={box.cx} dy={row ? size * 1.2 : 0} fontWeight={row === 0 ? 700 : undefined} direction={line.endsWith("%") ? "ltr" : undefined}>{line}</tspan>)}
                         </text>;
                       })() : null}

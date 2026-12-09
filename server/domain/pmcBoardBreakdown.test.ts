@@ -25,10 +25,13 @@ describe("sectionBreakdown (the concept's sections and zone × section matrix)",
     const b = sectionBreakdown(base());
     expect(b.sections.map(s => [s.code, s.name, s.actual])).toEqual([["CIV", "Civil", 75], ["FIN", "Finishing", 37.5]]);
     expect(b.rowKind).toBe("zone");
+    // a row's own progress is its villas' (villa 1: 100, villa 2: walls 60 → 60; villa 3: 60, villa 4: paint half of 40 → 20)
     expect(b.rows).toEqual([
-      { key: "Z1", villas: 2, cells: [{ code: "CIV", actual: 100 }, { code: "FIN", actual: 50 }] },
-      { key: "Z2", villas: 2, cells: [{ code: "CIV", actual: 50 }, { code: "FIN", actual: 25 }] },
+      { key: "Z1", villas: 2, actual: 80, cells: [{ code: "CIV", actual: 100 }, { code: "FIN", actual: 50 }] },
+      { key: "Z2", villas: 2, actual: 40, cells: [{ code: "CIV", actual: 50 }, { code: "FIN", actual: 25 }] },
     ]);
+    // NEGATIVE: no detailed programme (no item baseline) — no item comparison and no next two weeks, and the board says it has none
+    expect([b.hasItemPlan, b.itemsBehind, b.nextTwoWeeks]).toEqual([false, [], []]);
   });
   it("a section's plan is null without any item baseline (never 0), and its items' plans by weight with one", () => {
     expect(sectionBreakdown(base()).sections.every(s => s.planned === null)).toBe(true);
@@ -36,6 +39,13 @@ describe("sectionBreakdown (the concept's sections and zone × section matrix)",
     const b = sectionBreakdown(base({ baselines: new Map([["d1", points]]) }));
     expect(b.sections[0]!.planned).toBeCloseTo(plannedToday(points, new Date("2026-10-15T12:00:00.000Z"))!, 2);
     expect(b.sections[1]!.planned).toBeNull();
+    // owner's order 07-12 22:54: with the detailed programme, the item against its plan (walls: 3 of 4 villas complete = 75) and what moves in 14 days
+    const now = new Date("2026-10-15T12:00:00.000Z"), later = new Date(now.getTime() + 14 * 86_400_000);
+    expect(b.hasItemPlan).toBe(true);
+    const plannedNow = plannedToday(points, now)!, plannedLater = plannedToday(points, later)!;
+    expect(b.itemsBehind).toEqual(plannedNow - 75 > 0.005 ? [expect.objectContaining({ code: "WALLS", actual: 75 })] : []);
+    expect(b.nextTwoWeeks).toEqual(plannedLater - plannedNow > 0.005 ? [expect.objectContaining({ code: "WALLS", starting: false })] : []);
+    expect(plannedLater).toBeGreaterThan(plannedNow); // the plan does move walls in those two weeks, so the list above is not empty
   });
   it("one zone: the rows are the blocks; a villa whose model has no item in a section does not count in it", () => {
     const ds = base({ units: [unit(1, "Z1", "B1"), unit(2, "Z1", "B2"), { ...unit(3, "Z1", "B2"), modelCode: "B" }] });

@@ -54,6 +54,30 @@ describe("Q-19 (3): the project board's hero", () => {
     expect((state.options as { enabled: boolean }).enabled).toBe(false);
   });
 
+  it("owner's order 09-12 17:32 (the approved concept): with side cards the figures become a ring beside the map, the side cards and the card beside the curve are placed; without them nothing changes", () => {
+    state.canProgress = true; state.canRead = true;
+    const curve = [{ month: "2026-09-01", planned: 20, actual: 10 }, { month: "2026-10-01", planned: 40, actual: 15 }];
+    state.board = { isLoading: false, data: { hasBaseline: true, dataDate: "2026-10-30T09:00:00.000Z", kpi: { actual: 25, plannedToday: 50 }, curve, units: [{}], forecast: { pacePerMonth: null } } };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} map={<div data-map />} side={<div data-side-card />} curveSide={<div data-sections-card />} />);
+    const ring = document.querySelector("[data-hero-ring]")!;
+    expect(ring.getAttribute("aria-label")).toMatch(/25\.0%.*50\.0%/);
+    // the actual arc is a quarter of the circle, the plan arc half of it
+    const c = 2 * Math.PI * 66;
+    expect(ring.querySelectorAll("circle")[2]!.getAttribute("stroke-dasharray")).toBe(`${0.25 * c} ${c}`);
+    expect(ring.querySelector("[data-ring-planned]")!.getAttribute("stroke-dasharray")).toBe(`${0.5 * c} ${c}`);
+    expect(document.querySelector("[data-command-side] [data-side-card]")).not.toBeNull();
+    expect(document.querySelector("[data-command-curve-side] [data-sections-card]")).not.toBeNull();
+    expect(document.querySelector("[data-hero-actual]")?.textContent).toBe("25.0%"); // the figure stays in the page for a reader of the screen and for a narrow screen
+    cleanup();
+    state.board = { isLoading: false, data: { hasBaseline: false, dataDate: "2026-10-30T09:00:00.000Z", kpi: { actual: 25, plannedToday: null }, curve, units: [{}], forecast: { pacePerMonth: null } } };
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} side={<div />} />);
+    expect(document.querySelector("[data-ring-planned]")).toBeNull(); // NEGATIVE: no plan, no plan arc — never a 0
+    cleanup();
+    render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
+    expect(document.querySelector("[data-hero-ring]")).toBeNull(); // NEGATIVE: a board without side cards keeps the strip
+    expect(document.querySelector("[data-command-side]")).toBeNull();
+  });
+
   it("owner's order 07-12 20:27: «Update progress» (only for whoever may update) and «Completion report» beside the figures; the curve carries the forecast at the current pace", () => {
     state.canProgress = true; state.canRead = true;
     const curve = [{ month: "2026-09-01", planned: 20, actual: 10 }, { month: "2026-10-01", planned: 40, actual: 15 }, { month: "2026-11-01", planned: 60, actual: 20 }, { month: "2026-12-01", planned: 80, actual: null }, { month: "2027-01-01", planned: 100, actual: null }];

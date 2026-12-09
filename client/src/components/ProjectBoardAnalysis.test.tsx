@@ -3,11 +3,11 @@ import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ can: true, data: undefined as unknown }));
+const state = vi.hoisted(() => ({ can: true, data: undefined as unknown, stalled: undefined as unknown }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true, isRtl: true }) }));
 vi.mock("@/lib/permissions", () => ({ useCanPage: () => state.can }));
-vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressBoard: { useQuery: () => ({ data: state.data }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { pmc: { progressBoard: { useQuery: () => ({ data: state.data }) }, stalledUnits: { useQuery: () => ({ data: state.stalled }) } } } }));
 
 import { ProjectBoardAnalysis } from "./ProjectBoardAnalysis";
 
@@ -16,12 +16,12 @@ const sections = [
   { code: "FIN", name: "تشطيب", nameEn: "Finishing", actual: 37.5, planned: null },
 ];
 const board = (over: Record<string, unknown> = {}) => ({
-  units: [{}], kpi: { actual: 60, spi: 0.44 },
-  breakdown: { sections, rowKind: "zone", rows: [{ key: "Z1", villas: 2, cells: [{ code: "CIV", actual: 100 }, { code: "FIN", actual: 50 }] }, { key: "Z2", villas: 2, cells: [{ code: "CIV", actual: 50 }, { code: "FIN", actual: null }] }] },
+  units: [{}], kpi: { actual: 60, plannedToday: 75, variance: -15, spi: 0.44 },
+  breakdown: { sections, rowKind: "zone", rows: [{ key: "Z1", villas: 2, actual: 80, cells: [{ code: "CIV", actual: 100 }, { code: "FIN", actual: 50 }] }, { key: "Z2", villas: 2, actual: 40, cells: [{ code: "CIV", actual: 50 }, { code: "FIN", actual: null }] }], hasItemPlan: false, itemsBehind: [], nextTwoWeeks: [] },
   forecast: { pacePerMonth: 2.58, forecastFinish: "2029-09-06", reason: null, planFinish: "2028-06-30", daysLate: 432, slipDays: 142, neededPerMonth: 4.53 },
   ...over,
 });
-afterEach(() => { cleanup(); state.can = true; });
+afterEach(() => { cleanup(); state.can = true; state.stalled = undefined; });
 
 describe("ProjectBoardAnalysis (owner's order 07-12 20:27, the command-centre concept)", () => {
   it("sections, zone × section matrix, the finish forecast and the delay, from the board's figures", () => {
@@ -51,6 +51,20 @@ describe("ProjectBoardAnalysis (owner's order 07-12 20:27, the command-centre co
     expect(document.querySelector("[data-two-weeks-missing]")).toBeNull();
   });
 
+  it("item 4 (09-12): the two weeks run from the board's data date, not from today", () => {
+    state.data = board({ dataDate: "2026-01-10T09:00:00.000Z" });
+    const at = (d: string) => new Date(d);
+    render(<ProjectBoardAnalysis tenantId="t" projectId="p" activities={[
+      { id: "a", code: "A100", name: "Inside the window", status: "not_started", plannedStartAt: at("2026-01-20T08:00:00Z"), plannedFinishAt: null },
+      { id: "b", code: "A200", name: "After the window", status: "not_started", plannedStartAt: at("2026-01-30T08:00:00Z"), plannedFinishAt: null },
+      { id: "c", code: "A300", name: "Before the data date", status: "in_progress", plannedStartAt: null, plannedFinishAt: at("2026-01-05T08:00:00Z") },
+    ]} />);
+    const text = document.querySelector("[data-board-two-weeks]")?.textContent ?? "";
+    expect(text).toContain("A100");
+    expect(text).not.toContain("A200"); // NEGATIVE: 20 days after the data date
+    expect(text).not.toContain("A300"); // NEGATIVE: before the data date
+  });
+
   it("a section with a plan gets its marker and the delay lists the sections furthest behind it", () => {
     state.data = board({ breakdown: { sections: [{ ...sections[0], planned: 95 }, { ...sections[1], planned: 40 }], rowKind: "block", rows: [] } });
     render(<ProjectBoardAnalysis tenantId="t" projectId="p" />);
@@ -69,5 +83,31 @@ describe("ProjectBoardAnalysis (owner's order 07-12 20:27, the command-centre co
     cleanup();
     state.can = true; state.data = board({ units: [] }); render(<ProjectBoardAnalysis tenantId="t" projectId="p" />);
     expect(document.querySelector("[data-board-analysis]")).toBeNull();
+  });
+
+  it("owner's order 07-12 22:54: a summary from the board's figures, each delay or deviation with its source; the lowest zone; stalled units", () => {
+    state.data = board(); state.stalled = { counts: { stalled: 20, long: 9, active: 300 } };
+    render(<ProjectBoardAnalysis tenantId="t" projectId="p" />);
+    const line = (key: string) => document.querySelector(`[data-summary-line="${key}"]`);
+    expect(line("actual")?.textContent).toMatch(/60\.0%.*75\.0%.*-15/);
+    expect(line("actual")?.querySelector("[data-summary-source]")?.getAttribute("href")).toBe("/projects/t/p/completion-report");
+    expect(line("slip")?.textContent).toMatch(/142/);
+    expect(line("slip")?.querySelector("[data-summary-source]")?.getAttribute("href")).toBe("/projects/t/p/planning#planning-curve");
+    expect(line("lowest")?.textContent).toMatch(/Z2.*40\.0%/);
+    expect(line("stalled")?.textContent).toMatch(/29/);
+    expect(line("stalled")?.querySelector("[data-summary-source]")?.getAttribute("href")).toBe("/projects/t/p/stalled");
+    expect(line("item")).toBeNull(); // NEGATIVE: no detailed programme, no item sentence
+    expect(document.querySelector("[data-items-missing]")?.textContent).toMatch(/P6/);
+  });
+  it("a block row links the completion report filtered on that block; with the detailed programme, the items behind and the next two weeks", () => {
+    state.data = board({ breakdown: { sections, rowKind: "block", rows: [{ key: "BLK 01", villas: 26, actual: 12, cells: [] }, { key: "BLK 02", villas: 26, actual: 18, cells: [] }], hasItemPlan: true,
+      itemsBehind: [{ code: "IP-001", name: "Footings", model: "A", villas: 130, actual: 20, planned: 45, plannedIn14Days: 50 }],
+      nextTwoWeeks: [{ code: "IP-009", name: "Slab", model: "B", villas: 130, actual: 0, planned: 0, plannedIn14Days: 8, starting: true }] } });
+    render(<ProjectBoardAnalysis tenantId="t" projectId="p" />);
+    expect(document.querySelector('[data-summary-line="lowest"] [data-summary-source]')?.getAttribute("href")).toBe("/projects/t/p/completion-report?block=BLK%2001");
+    expect(document.querySelector('[data-summary-line="item"]')?.textContent).toMatch(/IP-001.*20\.0%.*45\.0%/);
+    expect(document.querySelectorAll("[data-items-behind] [data-item]").length).toBe(1);
+    expect(document.querySelector("[data-two-weeks-items]")?.textContent).toMatch(/IP-009.*يبدأ/);
+    expect(document.querySelector("[data-two-weeks-missing]")).toBeNull();
   });
 });

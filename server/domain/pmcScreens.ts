@@ -531,6 +531,7 @@ export function sectionBreakdown(ds: PmcDataset) {
   const factor = (status: Status) => ds.factors[status] ?? 0;
   // one villa's progress in one section (0–100), or nothing when its model has no item in that section
   const villaSection = new Map<string, Map<string, number>>();
+  const villaOverall = new Map<string, number>();
   for (const unit of ds.units) {
     const sums = new Map<string, { weight: number; done: number }>();
     for (const d of defsByModel.get(unit.modelCode) ?? []) {
@@ -540,7 +541,19 @@ export function sectionBreakdown(ds: PmcDataset) {
       sums.set(d.groupCode, slot);
     }
     villaSection.set(unit.id, new Map(Array.from(sums, ([code, v]) => [code, v.weight > 0 ? (v.done / v.weight) * 100 : 0])));
+    const all = Array.from(sums.values()).reduce((t, v) => ({ weight: t.weight + v.weight, done: t.done + v.done }), { weight: 0, done: 0 });
+    if (all.weight > 0) villaOverall.set(unit.id, (all.done / all.weight) * 100);
   }
+  const overallOf = (units: ReadonlyArray<PmcUnit>) => { let weight = 0, sum = 0; for (const u of units) { const v = villaOverall.get(u.id); if (v === undefined) continue; weight += u.weight; sum += u.weight * v; } return weight > 0 ? r2(sum / weight) : null; };
+  // owner's order 07-12 22:54: the items against their own plan — only where the detailed programme (item baselines) exists; otherwise nothing is drawn
+  const later = new Date(ds.now.getTime() + 14 * 86_400_000);
+  const itemRows = ds.definitions.filter(d => (ds.baselines.get(d.id) ?? []).length > 0).map(d => {
+    const units = ds.units.filter(u => u.modelCode === d.modelCode);
+    let weight = 0, sum = 0; for (const u of units) { const cell = cellOf.get(`${u.id}:${d.id}`); weight += u.weight; sum += u.weight * factor((cell?.status ?? "NOT_STARTED") as Status); }
+    const points = ds.baselines.get(d.id) ?? [];
+    const planned = plannedTodayOf(points, ds.now), plannedLater = plannedTodayOf(points, later);
+    return { code: d.code, name: d.name, model: d.modelCode, villas: units.length, actual: weight > 0 ? r2((sum / weight) * 100) : 0, planned: planned === null ? null : r2(planned), plannedIn14Days: plannedLater === null ? null : r2(plannedLater) };
+  });
   const average = (units: ReadonlyArray<PmcUnit>, code: string) => {
     let weight = 0, sum = 0;
     for (const unit of units) { const v = villaSection.get(unit.id)?.get(code); if (v === undefined) continue; weight += unit.weight; sum += unit.weight * v; }
@@ -566,8 +579,13 @@ export function sectionBreakdown(ds: PmcDataset) {
     rowKind,
     rows: rowKeys.map(key => {
       const units = ds.units.filter(u => (rowKind === "zone" ? u.zoneCode : u.blockCode) === key);
-      return { key, villas: units.length, cells: order.map(section => ({ code: section.code, actual: average(units, section.code) })) };
+      return { key, villas: units.length, actual: overallOf(units), cells: order.map(section => ({ code: section.code, actual: average(units, section.code) })) };
     }),
+    // the items furthest behind their plan today (detailed programme only), and what the plan moves in the next 14 days
+    hasItemPlan: itemRows.length > 0,
+    itemsBehind: itemRows.filter(r => r.planned !== null && r.planned - r.actual > 0.005).sort((a, b) => (b.planned! - b.actual) - (a.planned! - a.actual) || a.code.localeCompare(b.code, undefined, { numeric: true })).slice(0, 8),
+    nextTwoWeeks: itemRows.filter(r => r.planned !== null && r.plannedIn14Days !== null && r.plannedIn14Days - r.planned > 0.005)
+      .map(r => ({ ...r, starting: (r.planned ?? 0) <= 0.005 })).sort((a, b) => (b.plannedIn14Days! - b.planned!) - (a.plannedIn14Days! - a.planned!) || a.code.localeCompare(b.code, undefined, { numeric: true })).slice(0, 8),
   };
 }
 
