@@ -42,6 +42,20 @@ describe("the map's lenses (owner's order 07-12)", () => {
     expect(document.querySelector("[data-villa-card-open]")!.getAttribute("href")).toBe("/m/t-1/p-1/unit/101");
   });
 
+  it("owner's order 07-12 22:54: «In progress only» beside all / behind / complete, a 44 px target, and it keeps a villa under way (40%)", () => {
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    const chip = document.querySelector('[data-quick-view="ongoing"]')!;
+    expect(chip.textContent).toBe("In progress only");
+    expect(chip.className).toMatch(/\bmin-h-11\b/);
+    fireEvent.click(chip);
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector('[data-quick-view="all"]')!.getAttribute("aria-pressed")).toBe("false");
+    expect(document.querySelector("[data-site-map-chosen]")).toBeNull();
+    expect(screen.getAllByText("1 / 1").length).toBeGreaterThan(0); // the one villa (40%) still matches
+    fireEvent.click(document.querySelector('[data-quick-view="done"]')!);
+    expect(screen.getAllByText("0 / 1").length).toBeGreaterThan(0); // NEGATIVE: it is not complete
+  });
+
   it("owner's idea 07-12 11:48: the villa's panel shows the villa's and its block's progress, its place in the block, and its items with weight and earned share", () => {
     render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
     fireEvent.click(document.querySelector('[data-villa="101"]')!);

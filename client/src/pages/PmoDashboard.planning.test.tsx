@@ -47,6 +47,7 @@ describe("PmoDashboard planning control center", () => {
     expect(screen.getByRole("heading", { name: "Planning control center" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Today’s exceptions" })).toBeTruthy();
     expect(screen.getByText("Red health")).toBeTruthy();
+    expect(screen.queryByText("RED")).toBeNull(); // owner's order 07-12 22:54: a stored health key is never shown in capitals (the audit found «AMBER»)
     expect(screen.getByText("Critical schedule delay")).toBeTruthy();
     expect(screen.getAllByText("P-02 · On track project")).toHaveLength(4);
     fireEvent.change(screen.getByLabelText("Projects"), { target: { value: "all" } });

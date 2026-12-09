@@ -8,6 +8,9 @@ import { pickLanguage } from "@/lib/language";
 import { buildWeeklyDeck, type ChartSpec, type DeckInput, type Item, type Slide, SLIDE } from "@/lib/weeklyDeck";
 import { downloadBytes, tokenPalette, weeklyDeckPptx } from "@/lib/weeklyDeckPptx";
 
+/** The step between axis labels drawn: every label when each has the room its text needs at 10 px (about 6 px a character plus a gap), else every k-th. */
+export const labelStep = (labels: readonly string[], slot: number) => { const longest = Math.max(1, ...labels.map(label => label.length)); return Math.max(1, Math.ceil((longest * 6 + 8) / Math.max(slot, 1))); };
+
 const PX = 96;
 const text = {
   ar: { title: "تصدير التقرير الأسبوعي", pptx: "PowerPoint", pdf: "PDF", map: "صورة المخطط الملوّن (اختياري)", mapHint: "صدّرها PNG من «الماستر بلان» ثم اخترها هنا.", working: "جارٍ الإعداد…", failed: "تعذّر إنشاء الملف. أعد المحاولة." },
@@ -39,7 +42,8 @@ export function SvgChart({ title, chart, w, h }: { title: string; chart: ChartSp
       <text x={w / 2} y="18" fontSize="14" fontWeight="bold" textAnchor="middle">{title}</text>
       <line x1={left} x2={left + plotW} y1={top + plotH} y2={top + plotH} stroke="currentColor" strokeWidth="0.5" />
       <text x={left - 4} y={top + 4} fontSize="10" textAnchor="end">{Math.round(max)}</text>
-      {chart.labels.map((label, i) => <text key={label} x={left + slot * (i + 0.5)} y={top + plotH + 14} fontSize="10" textAnchor="middle">{label}</text>)}
+      {/* owner's order 07-12 22:54 (the monthly PDF: 31 day labels ran into each other): every k-th label only, so each has room (~6 px a character) */}
+      {chart.labels.map((label, i) => i % labelStep(chart.labels, slot) === 0 ? <text key={label} x={left + slot * (i + 0.5)} y={top + plotH + 14} fontSize="10" textAnchor="middle" data-axis-label>{label}</text> : null)}
       {chart.type === "line" ? chart.series.map((s, k) => <polyline key={s.name} fill="none" stroke={colour(k)} strokeWidth="2" points={s.values.map((v, i) => `${left + slot * (i + 0.5)},${y(v)}`).join(" ")} />)
         : chart.labels.map((_, i) => { let base = 0; return chart.series.map((s, k) => { const v = s.values[i] ?? 0; const barW = chart.stacked ? slot * 0.6 : (slot * 0.7) / chart.series.length;
           const x = left + slot * i + (chart.stacked ? slot * 0.2 : slot * 0.15 + k * barW); const rect = <rect key={`${i}-${k}`} x={x} y={y(base + v)} width={barW} height={y(base) - y(base + v)} fill={colour(k)} />; if (chart.stacked) base += v; return rect; }); })}
