@@ -1,11 +1,12 @@
 // Q-95: what a pasted site message is matched against — the project's villa numbers, its weight items (code, Arabic and English name) and its inspection
-// request codes. Read with project.pmc.read, by tenant and project. Nothing is written: the draft is reviewed and saved through the platform's own screens.
+// request codes. Read with project.pmc.read through pmcGate (licence, permission, project within the company), by tenant and project. Nothing is written: the draft is reviewed and saved through the platform's own screens.
 import { and, asc, eq } from "drizzle-orm";
 import { pmcActivityDefinitions, pmcInspectionRequests, pmcUnits, projects } from "../drizzle/schema";
-import { authorize, mine } from "./pmcService";
+import { mine } from "./pmcService";
+import { pmcGate } from "./wo22Shared";
 
 export async function getSiteMessageContext(input: { userId: number; tenantId: string; projectId: string }) {
-  const db = await authorize(input, "project.pmc.read");
+  const db = await pmcGate(input, "project.pmc.read"); // the PMC licence, the permission at project scope, and the project inside the company
   const [units, definitions, requests, project] = await Promise.all([
     db.select({ unitNumber: pmcUnits.unitNumber }).from(pmcUnits).where(mine(pmcUnits, input)).orderBy(asc(pmcUnits.unitNumber)),
     db.select({ code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, nameEn: pmcActivityDefinitions.nameEn }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, input)).orderBy(asc(pmcActivityDefinitions.code)),

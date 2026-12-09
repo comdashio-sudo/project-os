@@ -32,7 +32,7 @@ export function SiteMessageDraftCard({ tenantId, projectId, language }: { tenant
   const repeated = Boolean(draft && seen.includes(draft.fingerprint));
   const note = (fingerprint: string) => setSeen(previous => (previous.includes(fingerprint) ? previous : [...previous, fingerprint]));
   const progressHref = draft && draft.villas.length && draft.activity && draft.status && draft.status !== "UNDER_REVIEW"
-    ? `/m/${tenantId}/${projectId}/progress?villa=${draft.villas.join(",")}&activity=${encodeURIComponent(draft.activity.code)}&status=${draft.status}`
+    ? `/m/${tenantId}/${projectId}/progress?${new URLSearchParams({ villa: draft.villas.join(","), activity: draft.activity.code, status: draft.status }).toString().replaceAll("%2C", ",")}`
     : null;
   const lang = language === "en" ? "en" : language === "ur" ? "ur" : "ar";
 
