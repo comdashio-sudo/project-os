@@ -54,6 +54,7 @@ import {
   type PmcImportEdits,
   type PmcAppliedEdit,
   type PmcTotalCheck,
+  effectCounts, type PmcRowEffect,
 } from "./domain/pmcImport";
 import { lockProjectCells, PMC_INSPECTION_STEPS } from "./pmcService";
 
@@ -105,6 +106,16 @@ function decode(base64: string) {
 const reportOf = (kind: PmcImportKind, fileHash: string, totalRows: number, errors: PmcImportError[], counts: PmcImportCounts, details: Record<string, unknown> = {}): PmcImportReport => {
   return { kind, fileHash, totalRows, errorCount: errors.length, errors: errors.slice(0, MAX_REPORTED_ERRORS), counts, details, canConfirm: errors.length === 0 && counts.create + counts.update + (counts.dateCorrected ?? 0) > 0 };
 };
+
+/** Q-96: the rows' effects for the preview — the sheet that was read, the counts, and the rows themselves (the first MAX_EFFECT_ROWS; a row that changes nothing is
+ *  left out of the list once the list is long, so the rows that matter are the ones shown). */
+const MAX_EFFECT_ROWS = 500;
+function effectsDetail(parsed: ParsedFile, effects: PmcRowEffect[]) {
+  const sheet = parsed.sheetName ?? parsed.notes?.sheets?.find(item => item.read)?.name ?? null;
+  const counts = effectCounts(effects);
+  const shown = effects.length > MAX_EFFECT_ROWS ? effects.filter(item => item.effect !== "unchanged").slice(0, MAX_EFFECT_ROWS) : effects;
+  return { effects: { sheet, counts, total: effects.length, rows: shown, truncated: shown.length < effects.length } };
+}
 
 /**
  * Q-66 (6): the company's memory of its own files — when a person chose the columns of a PMC file (the mapping override) and the import was confirmed, that
@@ -236,7 +247,20 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
       const changed = new Set(customRows.flatMap(row => { const id = unitByNumber.get(Number(row.cells.unitNumber)); if (!id || updated.has(id)) return []; const own = stored.get(id) ?? {}; return Object.entries(row.cells.__custom as Record<string, string>).some(([fieldId, value]) => own[fieldId] !== value) ? [id] : []; }));
       if (changed.size) plan.counts = { ...plan.counts, update: plan.counts.update + changed.size, unchanged: Math.max(0, plan.counts.unchanged - changed.size) };
     }
-    const details = { zones: plan.newZones.length, blocks: plan.newBlocks.length };
+    // Q-81 (4) above may have turned unchanged rows into modified ones (their own columns changed): the row effects say the same
+    if (customRows.length) {
+      const unitByNumber = new Map(units.map(unit => [unit.unitNumber, unit.id]));
+      const updated = new Set(plan.updatedUnits.map(unit => unit.id));
+      const stored = await readCustomValues(db, scope, Array.from(new Set(customRows.flatMap(row => Object.keys(row.cells.__custom as Record<string, string>)))));
+      for (const row of customRows) {
+        const id = unitByNumber.get(Number(row.cells.unitNumber)); if (!id || updated.has(id)) continue;
+        const own = stored.get(id) ?? {};
+        const changed = Object.entries(row.cells.__custom as Record<string, string>).filter(([field, value]) => value !== "" && own[field] !== value);
+        const effect = plan.effects.find(item => item.row === row.rowNumber);
+        if (changed.length && effect?.effect === "unchanged") { effect.effect = "modified"; effect.detail = changed.map(([field, value]) => `${field}: ${own[field] ?? "—"} → ${value}`).join(" · "); }
+      }
+    }
+    const details = { zones: plan.newZones.length, blocks: plan.newBlocks.length, ...effectsDetail(parsed, plan.effects) };
     // Q-81 (4): a unit column's value that does not fit its type is a row error, beside the plan's own (the row and the column named)
     const rowErrors = [...plan.errors, ...(parsed.customErrors ?? [])].sort((a, b) => a.rowNumber - b.rowNumber);
     if (rowErrors.length) return { report: report("locations", fileHash, total, rowErrors, plan.counts, details), apply: null };
@@ -347,12 +371,12 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
       const missingKeys = new Set(missing.map(cell => `${cell.unitId}:${cell.activityDefinitionId}`));
       for (const operation of completing) if (missingKeys.has(`${operation.unitId}:${operation.activityDefinitionId}`)) plan.errors.push({ rowNumber: 0, code: "QC_NOT_ACCEPTED", field: "status", detail: `unit ${operation.unitNumber}` });
     }
-    if (plan.errors.length) return { report: report("status", fileHash, total, plan.errors, plan.counts), apply: null };
+    if (plan.errors.length) return { report: report("status", fileHash, total, plan.errors, plan.counts, effectsDetail(parsed, plan.effects)), apply: null };
     const day = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : null);
     const noDate = plan.operations.filter(operation => operation.changedAt === null).length + plan.dateCorrections.filter(fix => fix.to === null).length;
     const statusDetails = { completing: plan.operations.filter(operation => operation.status === "COMPLETE" && operation.existing?.status !== "COMPLETE").length, units: new Set(plan.operations.map(operation => operation.unitNumber)).size, ...(input.historical ? { historical: true } : {}),
       ...(noDate ? { noExecutionDate: noDate } : {}),
-      ...(plan.dateCorrections.length ? { dateCorrections: plan.dateCorrections.slice(0, 200).map(fix => ({ unitNumber: fix.unitNumber, activityCode: fix.activityCode, from: day(fix.from), to: day(fix.to) })) } : {}) };
+      ...(plan.dateCorrections.length ? { dateCorrections: plan.dateCorrections.slice(0, 200).map(fix => ({ unitNumber: fix.unitNumber, activityCode: fix.activityCode, from: day(fix.from), to: day(fix.to) })) } : {}), ...effectsDetail(parsed, plan.effects) };
     return {
       report: report("status", fileHash, total, [], plan.counts, statusDetails),
       apply: async tx => {

@@ -88,4 +88,30 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("I3 (4): the 
     if (again.canConfirm) await confirmPmcImport({ userId: a.owner.id, ...scope(), kind: "status", format: "xlsx", base64, approvedHash: again.fileHash }).catch(() => undefined);
     expect((await figures()).monthly).toBeCloseTo(after.monthly, 9);
   });
+
+  it("Q-96: the preview says what each row will do — the same file again is three unchanged rows (no duplicate written), one changed row edits only that cell", async () => {
+    const file = async (status2: string) => {
+      const book = new ExcelJS.Workbook(); const sheet = book.addWorksheet("Progress (synthetic)"); sheet.addRow(["Unit", "Activity", "Status"]);
+      for (const villa of [1, 2, 3]) sheet.addRow([villa, "A100", villa === 2 ? status2 : "Complete"]);
+      return Buffer.from(await book.xlsx.writeBuffer()).toString("base64");
+    };
+    type Effects = { sheet: string | null; counts: Record<string, number>; rows: Array<{ row: number; effect: string; key: string; detail?: string }> };
+    const cells = async () => (await client.query<{ unit: number; status: string }>(`SELECT u.unit_number AS unit, p.status FROM pmc_unit_activity_progress p JOIN pmc_units u ON u.id = p.unit_id
+      JOIN pmc_activity_definitions d ON d.id = p.activity_definition_id WHERE p.project_id = $1 AND d.code = 'A100' ORDER BY u.unit_number`, [a.projectId])).rows;
+    expect(await cells()).toEqual([{ unit: 1, status: "COMPLETE" }, { unit: 2, status: "COMPLETE" }, { unit: 3, status: "COMPLETE" }]);
+    const same = await file("Complete");
+    const again = await analyzePmcImport({ userId: a.owner.id, ...scope(), kind: "status", format: "xlsx", base64: same });
+    const againEffects = (again.details as { effects: Effects }).effects;
+    expect(againEffects.counts).toEqual({ new: 0, modified: 0, unchanged: 3, duplicate: 0, unmatched: 0, invalid: 0 });
+    expect(again.canConfirm).toBe(false); // NEGATIVE: nothing to write, nothing to confirm
+    const changed = await file("In Progress");
+    const one = await analyzePmcImport({ userId: a.owner.id, ...scope(), kind: "status", format: "xlsx", base64: changed });
+    const oneEffects = (one.details as { effects: Effects }).effects;
+    expect(oneEffects.counts).toMatchObject({ new: 0, modified: 1, unchanged: 2 });
+    expect(oneEffects.sheet).toBe("Progress (synthetic)");
+    expect(oneEffects.rows.find(item => item.effect === "modified")).toEqual({ row: 3, effect: "modified", key: "2 · A100", detail: "COMPLETE → IN_PROGRESS" });
+    await confirmPmcImport({ userId: a.owner.id, ...scope(), kind: "status", format: "xlsx", base64: changed, approvedHash: one.fileHash });
+    // only villa 2 moved; still one cell per villa (no duplicate row written)
+    expect(await cells()).toEqual([{ unit: 1, status: "COMPLETE" }, { unit: 2, status: "IN_PROGRESS" }, { unit: 3, status: "COMPLETE" }]);
+  });
 });
