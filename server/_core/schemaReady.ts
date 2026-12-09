@@ -131,6 +131,9 @@ export const REQUIRED_SCHEMA = [
   { migration: "0071_pmc_date_unknown", kind: "column", table: "pmc_unit_activity_progress", column: "date_unknown" },
   { migration: "0071_pmc_date_unknown", kind: "column", table: "pmc_unit_activity_history", column: "date_unknown" },
   { migration: "0072_pmc_schedule_activity_links", kind: "table", table: "pmc_schedule_activity_links" },
+  { migration: "0073_daily_report_site_weather", kind: "column", table: "projects", column: "site_latitude" },
+  { migration: "0073_daily_report_site_weather", kind: "column", table: "projects", column: "site_longitude" },
+  { migration: "0073_daily_report_site_weather", kind: "column", table: "project_equipment", column: "category" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;

@@ -18,6 +18,8 @@ import { SourceNotice } from "@/components/SectionResilience";
 import { ReportSection } from "@/components/dailyReport/ReportSection";
 import { ReportsHeader, SectionStrip, StepButtons, sectionNumber, useLayoutText, type SectionKey, type SectionState } from "@/components/dailyReport/ReportLayout";
 import { EquipmentOfDay, HeaderExtras, LabourMatrix, equipmentBody, equipmentFrom, equipmentProblems, labourBody, labourFrom, labourProblems, labourTotal, useCoreText, type EquipmentRows, type LabourCells } from "@/components/dailyReport/CoreSections";
+import { ClassTotals, equipmentByClass, labourByClass } from "@/components/dailyReport/categoryTotals";
+import { DictateButton, unitsIn, useSiteWeather, WeatherNote, ZoneBlockPicker } from "@/components/dailyReport/SiteWeatherAndVoice";
 import { DailyReportDocument, ReportExports } from "@/components/dailyReport/DailyReportDocument";
 import { ApprovalChain, InspectionsSection, PhotoPlace, photoPlaceText } from "@/components/dailyReport/ApprovalSections";
 import { ReportCorrections } from "@/components/dailyReport/ReportCorrections";
@@ -103,7 +105,8 @@ const text = {
 };
 
 type Status = "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE";
-type Line = { key: string; lineType: "labour" | "equipment" | "work"; label: string; quantity: string; hours: string; description: string; unitNumber: string; activityId: string; reportedStatus: Status };
+// zone and block narrow a work line's villa numbers (Q-89); they are the chosen villa's own, never saved on their own
+type Line = { key: string; lineType: "labour" | "equipment" | "work"; label: string; quantity: string; hours: string; description: string; unitNumber: string; activityId: string; reportedStatus: Status; zone?: string; block?: string };
 const WEATHER = ["clear", "cloudy", "rain", "dust", "hot", "windy"] as const;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const blank = (lineType: Line["lineType"]): Line => ({ key: crypto.randomUUID(), lineType, label: "", quantity: "", hours: "", description: "", unitNumber: "", activityId: "", reportedStatus: "IN_PROGRESS" });
@@ -174,6 +177,8 @@ export default function SiteDailyReport() {
   const [workHours, setWorkHours] = useState("");
   const [labourCells, setLabourCells] = useState<LabourCells>({});
   const [dayEquipment, setDayEquipment] = useState<EquipmentRows>({});
+  // Q-89: a new report's weather, temperature and wind filled once from the site's coordinates; the writer can change them
+  const siteWeather = useSiteWeather({ tenantId, projectId, date, enabled: enabled && !reportId && !locked && canWrite, fields: { weather, temperature, wind }, onFill: filled => { setWeather(filled.weather); setTemperature(filled.temperature); setWind(filled.wind); } });
   const copy = trpc.siteReports.copyFromYesterday.useMutation({
     onSuccess: result => { setCopyChoices(null); void utils.siteReports.list.invalidate(); void openReport(result.id); },
     // Q-58 (1): the previous day holds two or more of my reports — the server asks which; the choices are that day's reports of mine
@@ -322,7 +327,9 @@ export default function SiteDailyReport() {
   const [savedSignature, setSavedSignature] = useState<string | null>(null);
   const [baselinePending, setBaselinePending] = useState(true);
   useEffect(() => { if (baselinePending) { setSavedSignature(signature); setBaselinePending(false); } }, [baselinePending, signature]);
-  const somethingWritten = Object.entries(sectionStates).some(([key, state]) => key !== "review" && state === "filled");
+  // Q-89: a header holding only the weather the site's coordinates filled (untouched) is not something written — opening the screen saves no draft
+  const headerOnlyWeather = siteWeather.untouched && !summary.trim() && !label.trim() && !workHours;
+  const somethingWritten = Object.entries(sectionStates).some(([key, state]) => key !== "review" && state === "filled" && !(key === "header" && headerOnlyWeather));
   useEffect(() => {
     if (baselinePending || locked || !canWrite || save.isPending || problems.length > 0 || signature === savedSignature || (!reportId && !somethingWritten)) return;
     const timer = window.setTimeout(() => {
@@ -351,7 +358,9 @@ export default function SiteDailyReport() {
           </>
         ) : (
           <>
-            <label className="block text-sm font-medium">{t.unit}<input className={`${fieldInput} mt-1`} type="text" inputMode="numeric" list="daily-report-units" value={line.unitNumber} disabled={locked} onChange={event => update(line.key, { unitNumber: event.target.value, activityId: "" })} /></label>
+            <ZoneBlockPicker units={units} zone={line.zone ?? unit?.zone ?? ""} block={line.block ?? unit?.block ?? ""} disabled={locked} onChange={place => update(line.key, { ...place, ...(unit && ((place.zone && unit.zone !== place.zone) || (place.block && unit.block !== place.block)) ? { unitNumber: "", activityId: "" } : {}) })} />
+            <label className="block text-sm font-medium">{t.unit}<input className={`${fieldInput} mt-1`} type="text" inputMode="numeric" list={`daily-report-units-${line.key}`} value={line.unitNumber} disabled={locked} onChange={event => update(line.key, { unitNumber: event.target.value, activityId: "" })} /></label>
+            <datalist id={`daily-report-units-${line.key}`}>{unitsIn(units, line.zone ?? "", line.block ?? "").map(item => <option key={item.id} value={String(item.number)} />)}</datalist>
             {line.unitNumber.trim() && !unit && <p role="alert" className="text-sm text-danger-soft-foreground">{t.unitUnknown}</p>}
             <label className="block text-sm font-medium">{t.activity}
               <Select className="mt-1" value={line.activityId || undefined} placeholder={t.pickActivity} disabled={locked || !unit} onValueChange={value => update(line.key, { activityId: value })}
@@ -431,16 +440,19 @@ export default function SiteDailyReport() {
                     options={[{ value: NONE, label: "—" }, ...WEATHER.map(value => ({ value, label: weatherName[value] }))]} /></label>
                 <label className="block text-sm font-medium">{t.temperature}<input className={`${fieldInput} mt-1`} type="number" inputMode="decimal" step="any" value={temperature} disabled={locked} onChange={event => setTemperature(event.target.value)} /></label>
               </div>
-              <label className="block text-sm font-medium">{t.summary}<textarea className="mt-1 min-h-[88px] w-full rounded-xl border bg-card p-3 text-base" value={summary} disabled={locked} onChange={event => setSummary(event.target.value)} /></label>
               <HeaderExtras wind={wind} workHours={workHours} onWind={setWind} onHours={setWorkHours} locked={locked} />
+              <WeatherNote status={siteWeather.status} filled={siteWeather.filled} fill={siteWeather.fill} locked={locked} />
+              <label className="block text-sm font-medium">{t.summary}<textarea className="mt-1 min-h-[88px] w-full rounded-xl border bg-card p-3 text-base" value={summary} disabled={locked} onChange={event => setSummary(event.target.value)} /></label>
+              <DictateButton disabled={locked} onText={phrase => setSummary(current => (current.trim() ? `${current.trimEnd()} ${phrase}` : phrase))} />
             </ReportSection>
             <ReportSection sectionKey="work" number={sectionNumber("work")} onPhone={current === "work"} footer={<StepButtons showApproval={showApproval} at="work" onGo={goTo} />} title={t.work} summary={t.lineCount(section("work").length)}>{group("work", t.work, t.addWork)}</ReportSection>
             <ReportSection defaultOpen={current === "labour"} sectionKey="labour" number={sectionNumber("labour")} onPhone={current === "labour"} footer={<StepButtons showApproval={showApproval} at="labour" onGo={goTo} />} title={t.labour} summary={t.workers(total("labour") + labourTotal(labourCells))}>
               {group("labour", t.labour, t.addLabour)}
               <SourceNotice query={companies} isArabic={isArabic} title={coreText.matrix} />
               <LabourMatrix companies={companies.data ?? []} roles={roles.data ?? []} cells={labourCells} onChange={setLabourCells} locked={locked} />
+              <ClassTotals kind="labour" totals={labourByClass(labourCells, roles.data ?? [], lines)} />
             </ReportSection>
-            <ReportSection defaultOpen={current === "equipment"} sectionKey="equipment" number={sectionNumber("equipment")} onPhone={current === "equipment"} footer={<StepButtons showApproval={showApproval} at="equipment" onGo={goTo} />} title={t.equipment} summary={t.units(total("equipment"))}>{group("equipment", t.equipment, t.addEquipment)}<EquipmentOfDay machines={machines.data ?? []} rows={dayEquipment} onChange={setDayEquipment} locked={locked} /></ReportSection>
+            <ReportSection defaultOpen={current === "equipment"} sectionKey="equipment" number={sectionNumber("equipment")} onPhone={current === "equipment"} footer={<StepButtons showApproval={showApproval} at="equipment" onGo={goTo} />} title={t.equipment} summary={t.units(total("equipment"))}>{group("equipment", t.equipment, t.addEquipment)}<EquipmentOfDay machines={machines.data ?? []} rows={dayEquipment} onChange={setDayEquipment} locked={locked} /><ClassTotals kind="equipment" totals={equipmentByClass(dayEquipment, machines.data ?? [], lines)} /></ReportSection>
             <ReportSection defaultOpen={current === "materials"} sectionKey="materials" number={sectionNumber("materials")} onPhone={current === "materials"} footer={<StepButtons showApproval={showApproval} at="materials" onGo={goTo} />} title={t.materials} summary={t.lineCount(sections.materials.length)}>
               {/* a list of approvals that failed to load says so; the choice stays at «no approval» meanwhile */}
               <SourceNotice query={submittals} isArabic={isArabic} title={sectionText.approval} />

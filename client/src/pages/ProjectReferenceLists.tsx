@@ -22,6 +22,10 @@ const text = {
     type: "النوع", model: "الطراز", plate: "اللوحة أو المقاس", owner: "المالك", noOwner: "بلا مالك", noEquipment: "لا معدات بعد", noEquipmentLine: "أضف أول معدة بنوعها، أو استورد قائمة المعدات من Excel.", addEquipment: "أضف معدة",
     code: "الرمز", unit: "وحدة القياس", total: "الكمية الكلية", units: { villa: "فيلا", lm: "متر طولي", m2: "متر مربع", piece: "قطعة" }, totalNeeded: "الكمية الكلية مطلوبة لغير الفيلا.",
     noActivities: "لا أنشطة موقع بعد", noActivitiesLine: "تأتي الأنشطة من مصفوفة الإنجاز حين تُستورد؛ بعدها تحدّد هنا وحدة كل نشاط وكميته.", saved: "حُفظ.",
+    equipmentClass: "التصنيف", classes: { heavy: "ثقيلة", light: "خفيفة", transport: "نقل", other: "أخرى" }, noClass: "بلا تصنيف",
+    site: "الموقع والطقس", latitude: "خط العرض", longitude: "خط الطول", clearLocation: "إزالة الإحداثيات",
+    siteLine: "إحداثيات موقع المشروع (WGS 84). منها يملأ التقرير اليومي الطقس والحرارة والرياح تلقائيًا من MET Norway (خدمة مجانية بلا مفتاح)، ويستطيع كاتب التقرير تعديلها. لا يُرسل إلى الخدمة إلا الإحداثيات.",
+    noLocation: "لم تُحدَّد إحداثيات الموقع بعد؛ التقرير اليومي يُملأ يدويًا.", today: "طقس اليوم من هذه الإحداثيات", locationPair: "أدخل خط العرض وخط الطول معًا.",
   },
   en: {
     title: "Project reference lists", tabs: "List", roles: "Labour roles", equipment: "Equipment", activities: "Activities and units",
@@ -31,6 +35,10 @@ const text = {
     type: "Type", model: "Model", plate: "Plate or size", owner: "Owner", noOwner: "No owner", noEquipment: "No equipment yet", noEquipmentLine: "Add the first machine by its type, or import the equipment list from Excel.", addEquipment: "Add equipment",
     code: "Code", unit: "Unit of measure", total: "Total quantity", units: { villa: "Villa", lm: "Linear metre", m2: "Square metre", piece: "Piece" }, totalNeeded: "A total quantity is required for any unit but villa.",
     noActivities: "No site activities yet", noActivitiesLine: "Activities come from the progress matrix when it is imported; then each one's unit and quantity are set here.", saved: "Saved.",
+    equipmentClass: "Class", classes: { heavy: "Heavy", light: "Light", transport: "Transport", other: "Other" }, noClass: "Not classed",
+    site: "Site and weather", latitude: "Latitude", longitude: "Longitude", clearLocation: "Remove the coordinates",
+    siteLine: "The project site's coordinates (WGS 84). The daily report fills its weather, temperature and wind from them through MET Norway (free, no key); the writer can change them. Only the coordinates are sent to the service.",
+    noLocation: "The site's coordinates are not set yet; the daily report is filled by hand.", today: "Today's weather at these coordinates", locationPair: "Enter the latitude and the longitude together.",
   },
   ur: {
     title: "پروجیکٹ کی حوالہ فہرستیں", tabs: "فہرست", roles: "مزدوروں کے کردار", equipment: "سازوسامان", activities: "سرگرمیاں اور اکائیاں",
@@ -40,6 +48,10 @@ const text = {
     type: "قسم", model: "ماڈل", plate: "پلیٹ یا سائز", owner: "مالک", noOwner: "کوئی مالک نہیں", noEquipment: "ابھی کوئی سازوسامان نہیں", noEquipmentLine: "پہلی مشین اس کی قسم کے ساتھ شامل کریں، یا Excel سے فہرست درآمد کریں۔", addEquipment: "سازوسامان شامل کریں",
     code: "کوڈ", unit: "پیمائش کی اکائی", total: "کل مقدار", units: { villa: "ولا", lm: "طولی میٹر", m2: "مربع میٹر", piece: "عدد" }, totalNeeded: "ولا کے سوا ہر اکائی کے لیے کل مقدار لازمی ہے۔",
     noActivities: "ابھی سائٹ کی کوئی سرگرمی نہیں", noActivitiesLine: "سرگرمیاں پیش رفت میٹرکس درآمد ہونے پر آتی ہیں؛ پھر ہر ایک کی اکائی اور مقدار یہاں مقرر ہوتی ہے۔", saved: "محفوظ ہو گیا۔",
+    equipmentClass: "درجہ", classes: { heavy: "بھاری", light: "ہلکا", transport: "نقل و حمل", other: "دیگر" }, noClass: "بغیر درجہ",
+    site: "سائٹ اور موسم", latitude: "عرض البلد", longitude: "طول البلد", clearLocation: "نقاط ہٹائیں",
+    siteLine: "پروجیکٹ سائٹ کے نقاط (WGS 84)۔ روزانہ رپورٹ انہی سے MET Norway (مفت، بغیر کلید) کے ذریعے موسم، درجۂ حرارت اور ہوا خود بھرتی ہے؛ لکھنے والا انہیں بدل سکتا ہے۔ سروس کو صرف نقاط بھیجے جاتے ہیں۔",
+    noLocation: "سائٹ کے نقاط ابھی مقرر نہیں؛ روزانہ رپورٹ ہاتھ سے بھری جاتی ہے۔", today: "ان نقاط پر آج کا موسم", locationPair: "عرض البلد اور طول البلد ایک ساتھ درج کریں۔",
   },
 };
 type T = (typeof text)["en"];
@@ -58,9 +70,9 @@ export function ProjectReferenceLists({ tenantId, projectId }: Scope) {
   return (
     <section className="space-y-4 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border sm:p-6" aria-labelledby="reference-lists-title" data-reference-lists>
       <div className="flex items-center gap-3"><ListChecks className="h-5 w-5 text-primary" aria-hidden="true" /><h2 id="reference-lists-title" className="font-semibold">{t.title}</h2></div>
-      <Segmented layout="grid" columns={3} label={t.tabs} value={tab} onValueChange={setTab} options={[{ value: "roles", label: t.roles }, { value: "equipment", label: t.equipment }, { value: "activities", label: t.activities }]} />
+      <Segmented layout="grid" columns={4} label={t.tabs} value={tab} onValueChange={setTab} options={[{ value: "roles", label: t.roles }, { value: "equipment", label: t.equipment }, { value: "activities", label: t.activities }, { value: "site", label: t.site }]} />
       <WriteGate permission="project.manage" projectId={projectId} reason={{ ar: text.ar.readOnly, en: text.en.readOnly, ur: text.ur.readOnly }}>{null}</WriteGate>
-      {tab === "roles" ? <Roles scope={scope} t={t} canEdit={canEdit} /> : tab === "equipment" ? <Equipment scope={scope} t={t} canEdit={canEdit} /> : <Activities scope={scope} t={t} canEdit={canEdit} canImport={canImportTracker} />}
+      {tab === "site" ? <SiteLocation scope={scope} t={t} canEdit={canEdit} /> : tab === "roles" ? <Roles scope={scope} t={t} canEdit={canEdit} /> : tab === "equipment" ? <Equipment scope={scope} t={t} canEdit={canEdit} /> : <Activities scope={scope} t={t} canEdit={canEdit} canImport={canImportTracker} />}
     </section>
   );
 }
@@ -114,8 +126,10 @@ function Roles({ scope, t, canEdit }: { scope: Scope; t: T; canEdit: boolean }) 
   );
 }
 
-type MachineDraft = { id?: string; equipmentType: string; model: string; plateOrSize: string; ownerCompanyId: string };
-const blankMachine: MachineDraft = { equipmentType: "", model: "", plateOrSize: "", ownerCompanyId: "" };
+const CLASSES = ["heavy", "light", "transport", "other"] as const;
+type MachineClass = (typeof CLASSES)[number];
+type MachineDraft = { id?: string; equipmentType: string; model: string; plateOrSize: string; ownerCompanyId: string; category: MachineClass | "" };
+const blankMachine: MachineDraft = { equipmentType: "", model: "", plateOrSize: "", ownerCompanyId: "", category: "" };
 function Equipment({ scope, t, canEdit }: { scope: Scope; t: T; canEdit: boolean }) {
   const { isArabic } = useLanguage();
   const list = trpc.projects.equipment.list.useQuery(scope);
@@ -136,13 +150,13 @@ function Equipment({ scope, t, canEdit }: { scope: Scope; t: T; canEdit: boolean
       <Refusal error={save.error ?? setActive.error ?? companies.error} />
       {list.data.length === 0 ? <EmptyState title={t.noEquipment} line={t.noEquipmentLine} /> : (
         <TableScroll label={t.equipment}>
-          <table className="w-full text-sm"><thead><tr className="text-start text-muted-foreground"><th className="p-2 text-start">{t.type}</th><th className="p-2 text-start">{t.model}</th><th className="p-2 text-start">{t.plate}</th><th className="p-2 text-start">{t.owner}</th><th className="p-2 text-start">{t.status}</th>{canEdit ? <th className="p-2 text-start">{t.actions}</th> : null}</tr></thead>
+          <table className="w-full text-sm"><thead><tr className="text-start text-muted-foreground"><th className="p-2 text-start">{t.type}</th><th className="p-2 text-start">{t.model}</th><th className="p-2 text-start">{t.plate}</th><th className="p-2 text-start">{t.owner}</th><th className="p-2 text-start">{t.equipmentClass}</th><th className="p-2 text-start">{t.status}</th>{canEdit ? <th className="p-2 text-start">{t.actions}</th> : null}</tr></thead>
             <tbody>{list.data.map(machine => (
               <tr key={machine.id} className="border-t" data-machine={machine.id}>
-                <td className="p-2">{machine.equipmentType}</td><td className="p-2">{machine.model ?? "—"}</td><td className="p-2" dir="auto">{machine.plateOrSize ?? "—"}</td><td className="p-2">{machine.ownerName ?? "—"}</td>
+                <td className="p-2">{machine.equipmentType}</td><td className="p-2">{machine.model ?? "—"}</td><td className="p-2" dir="auto">{machine.plateOrSize ?? "—"}</td><td className="p-2">{machine.ownerName ?? "—"}</td><td className="p-2" data-machine-class={machine.category ?? ""}>{machine.category ? t.classes[machine.category as MachineClass] : "—"}</td>
                 <td className="p-2">{machine.active ? "✓" : <Badge>{t.stopped}</Badge>}</td>
                 {canEdit ? <td className="p-2"><span className="flex gap-1">
-                  <Button variant="ghost" className="min-h-11" onClick={() => { setNotice(null); setDraft({ id: machine.id, equipmentType: machine.equipmentType, model: machine.model ?? "", plateOrSize: machine.plateOrSize ?? "", ownerCompanyId: machine.ownerCompanyId ?? "" }); }}>{t.edit}</Button>
+                  <Button variant="ghost" className="min-h-11" onClick={() => { setNotice(null); setDraft({ id: machine.id, equipmentType: machine.equipmentType, model: machine.model ?? "", plateOrSize: machine.plateOrSize ?? "", ownerCompanyId: machine.ownerCompanyId ?? "", category: (machine.category ?? "") as MachineClass | "" }); }}>{t.edit}</Button>
                   <Button variant="ghost" className="min-h-11" onClick={() => setActive.mutate({ ...scope, id: machine.id, active: !machine.active })}>{machine.active ? t.stop : t.activate}</Button>
                 </span></td> : null}
               </tr>
@@ -150,11 +164,12 @@ function Equipment({ scope, t, canEdit }: { scope: Scope; t: T; canEdit: boolean
         </TableScroll>
       )}
       {canEdit ? (
-        <CheckedForm className="grid gap-3 rounded-[var(--radius)] border bg-muted/40 p-3 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); if (!draft.equipmentType.trim()) return; save.mutate({ ...scope, id: draft.id, equipmentType: draft.equipmentType.trim(), model: draft.model.trim() || null, plateOrSize: draft.plateOrSize.trim() || null, ownerCompanyId: draft.ownerCompanyId || null }); }}>
+        <CheckedForm className="grid gap-3 rounded-[var(--radius)] border bg-muted/40 p-3 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); if (!draft.equipmentType.trim()) return; save.mutate({ ...scope, id: draft.id, equipmentType: draft.equipmentType.trim(), model: draft.model.trim() || null, plateOrSize: draft.plateOrSize.trim() || null, ownerCompanyId: draft.ownerCompanyId || null, category: draft.category || null }); }}>
           <Field label={t.type} required>{props => <TextInput {...props} required maxLength={120} value={draft.equipmentType} onChange={event => put({ equipmentType: event.target.value })} />}</Field>
           <Field label={t.model} optional>{props => <TextInput {...props} maxLength={120} value={draft.model} onChange={event => put({ model: event.target.value })} />}</Field>
           <Field label={t.plate} optional>{props => <TextInput {...props} maxLength={80} dir="auto" value={draft.plateOrSize} onChange={event => put({ plateOrSize: event.target.value })} />}</Field>
           <Field label={t.owner} optional>{props => <Select {...props} value={draft.ownerCompanyId || NONE} onValueChange={value => put({ ownerCompanyId: value === NONE ? "" : value })} options={[{ value: NONE, label: t.noOwner }, ...owners.map(company => ({ value: company.id, label: company.name }))]} />}</Field>
+          <Field label={t.equipmentClass} optional>{props => <Select {...props} value={draft.category || NONE} onValueChange={value => put({ category: value === NONE ? "" : value as MachineClass })} options={[{ value: NONE, label: t.noClass }, ...CLASSES.map(value => ({ value, label: t.classes[value] }))]} />}</Field>
           <span className="flex gap-2 sm:col-span-2"><Button type="submit" loading={save.isPending}>{draft.id ? t.save : t.addEquipment}</Button>{draft.id ? <Button variant="ghost" onClick={() => setDraft(blankMachine)}>{t.cancel}</Button> : null}</span>
         </CheckedForm>
       ) : null}
@@ -199,6 +214,42 @@ function Activities({ scope, t, canEdit, canImport }: { scope: Scope; t: T; canE
         );
       })}</ul>
       {tracker}
+    </div>
+  );
+}
+
+const siteToday = () => new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
+/** Q-89: the site's coordinates, from which the daily report fills its weather (server/siteWeather.ts). Reading them is open to the project; setting them is project.manage. */
+function SiteLocation({ scope, t, canEdit }: { scope: Scope; t: T; canEdit: boolean }) {
+  const { isArabic } = useLanguage();
+  const weather = trpc.projects.siteWeather.get.useQuery({ ...scope, date: siteToday() });
+  const [draft, setDraft] = useState<{ latitude: string; longitude: string } | null>(null);
+  const [problem, setProblem] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const save = trpc.projects.siteWeather.setLocation.useMutation({ onSuccess: () => { setNotice(t.saved); setDraft(null); void weather.refetch(); } });
+  if (weather.isLoading) return <SkeletonRows rows={2} />;
+  if (!weather.data) return <SectionFailed title={t.site} error={weather.error} isArabic={isArabic} onRetry={() => weather.refetch()} retrying={weather.isFetching} />;
+  const current = draft ?? { latitude: weather.data.latitude === null ? "" : String(weather.data.latitude), longitude: weather.data.longitude === null ? "" : String(weather.data.longitude) };
+  const submit = (clear: boolean) => {
+    setNotice(null);
+    if (clear) { setProblem(false); save.mutate({ ...scope, latitude: null, longitude: null }); return; }
+    const latitude = current.latitude.trim() === "" ? null : Number(current.latitude); const longitude = current.longitude.trim() === "" ? null : Number(current.longitude);
+    if (latitude === null || longitude === null || !Number.isFinite(latitude) || !Number.isFinite(longitude)) { setProblem(true); return; }
+    setProblem(false); save.mutate({ ...scope, latitude, longitude });
+  };
+  const data = weather.data;
+  return (
+    <div className="space-y-3" data-tab="site">
+      <p className="text-sm text-muted-foreground">{t.siteLine}</p>
+      {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
+      <Refusal error={save.error} />
+      {data.status === "NO_LOCATION" ? <p className="text-sm" data-site-location="none">{t.noLocation}</p>
+        : data.status === "OK" ? <p className="text-sm" data-site-weather="ok">{t.today}: <bdi dir="ltr">{formatNumber(data.temperatureC ?? 0, 1)} °C · {formatNumber(data.windSpeedMs ?? 0, 1)} m/s</bdi> <span className="text-xs text-muted-foreground">({data.source})</span></p> : null}
+      <CheckedForm className="grid gap-3 rounded-[var(--radius)] border bg-muted/40 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={event => { event.preventDefault(); submit(false); }}>
+        <Field label={t.latitude} error={problem ? t.locationPair : undefined}>{props => <TextInput {...props} type="number" inputMode="decimal" step="any" min="-90" max="90" dir="ltr" disabled={!canEdit} value={current.latitude} onChange={event => setDraft({ ...current, latitude: event.target.value })} />}</Field>
+        <Field label={t.longitude}>{props => <TextInput {...props} type="number" inputMode="decimal" step="any" min="-180" max="180" dir="ltr" disabled={!canEdit} value={current.longitude} onChange={event => setDraft({ ...current, longitude: event.target.value })} />}</Field>
+        {canEdit ? <span className="flex gap-2"><Button type="submit" loading={save.isPending} data-save-site-location>{t.save}</Button>{data.latitude !== null ? <Button variant="ghost" onClick={() => submit(true)}>{t.clearLocation}</Button> : null}</span> : null}
+      </CheckedForm>
     </div>
   );
 }

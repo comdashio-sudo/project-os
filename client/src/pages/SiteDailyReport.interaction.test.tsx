@@ -21,6 +21,8 @@ const h = vi.hoisted(() => ({
   approvers: { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] } as { named: boolean; reviewFirst: boolean; people: Array<{ userId: number; name: string | null }> },
   reviewError: null as null | { message: string; data: { projectError: { code: string } } },
   listError: null as unknown, listRefetch: vi.fn(), optionsRefetch: vi.fn(),
+  // Q-89: what the site's coordinates give (server/siteWeather.ts); by default the project has none
+  weather: { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null } as Record<string, unknown>, weatherAsked: [] as Array<{ date: string }>,
 }));
 // Q-67 (5): the field bar's villa list reads pmc.progressPicker; these tests keep the typed number it falls back to
 vi.mock("@/components/UnitJump", () => ({ UnitJump: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</> }));
@@ -47,6 +49,7 @@ vi.mock("@/lib/trpc", () => {
     projects: {
       labourRoles: { list: { useQuery: () => ({ data: h.rolesError ? undefined : h.roles, isLoading: false, error: h.rolesError, refetch: vi.fn() }) }, seedDefaults: { useMutation: () => ({ mutate: h.seed, isPending: false, error: null }) } },
       equipment: { list: { useQuery: () => ({ data: h.machines, isLoading: false, error: null, refetch: vi.fn() }) } },
+      siteWeather: { get: { useQuery: (input: { date: string }, config: { enabled: boolean }) => { if (config.enabled) h.weatherAsked.push(input); return { data: config.enabled ? h.weather : undefined, isLoading: false, error: null }; } } },
       companies: { list: { useQuery: () => ({ data: h.companiesError ? undefined : h.companies, isLoading: false, error: h.companiesError, isError: Boolean(h.companiesError), status: h.companiesError ? "error" : "success", refetch: vi.fn() }) } },
       approvers: { get: { useQuery: () => ({ data: { prepare: { membershipId: "m5", userId: 5, name: "Site Writer" }, review: { membershipId: "m7", userId: 7, name: "Reviewer Seven" }, approve: null }, isLoading: false, error: null }) } },
     },
@@ -68,7 +71,7 @@ vi.mock("@/lib/trpc", () => {
   } };
 });
 
-beforeEach(() => { h.dailyApproval = true; h.submitResult = { id: "r1", status: "submitted", final: false }; h.copyError = null; h.reviewError = null; h.approvers = { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] }; h.check.mockReset(); h.copy.mockReset(); h.companiesError = null; h.me = { id: 7 }; h.language = "en"; h.submittalsError = null; h.detail.report.status = "rejected"; h.detail.materials = []; h.detail.hse = []; h.detail.obstacleItems = []; h.detail.tomorrow = []; h.canWrite = true; h.canReview = true; h.reports = []; h.seed.mockReset(); h.rolesError = null;
+beforeEach(() => { h.weather = { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null }; h.weatherAsked = []; h.dailyApproval = true; h.submitResult = { id: "r1", status: "submitted", final: false }; h.copyError = null; h.reviewError = null; h.approvers = { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] }; h.check.mockReset(); h.copy.mockReset(); h.companiesError = null; h.me = { id: 7 }; h.language = "en"; h.submittalsError = null; h.detail.report.status = "rejected"; h.detail.materials = []; h.detail.hse = []; h.detail.obstacleItems = []; h.detail.tomorrow = []; h.canWrite = true; h.canReview = true; h.reports = []; h.seed.mockReset(); h.rolesError = null;
   h.roles = [{ id: "r-mason", name: "Masons", category: "direct", active: true }, { id: "r-old", name: "Retired trade", category: "direct", active: false }];
   h.compressed = null; h.machines = [{ id: "e-mix", equipmentType: "Mixer", model: null, plateOrSize: null, active: true }, { id: "e-old", equipmentType: "Crane", model: "C-9", plateOrSize: "50 t", active: false }]; for (const key of ["save", "submit", "review", "attach", "upload"] as const) h[key].mockReset(); h.upload.mockResolvedValue("uploads/key-0123456789"); });
 afterEach(cleanup);
@@ -700,5 +703,121 @@ describe("SiteDailyReport — a failed load", () => {
     expect(h.optionsRefetch).toHaveBeenCalledTimes(1);
     h.listError = null;
     vi.unstubAllGlobals();
+  });
+});
+
+describe("SiteDailyReport — Q-89: weather from the site, dictation, zone and block lists, classes", () => {
+  const ok = { status: "OK", source: "MET Norway", latitude: 24.7, longitude: 46.7, weather: "hot", temperatureC: 46.5, wind: "moderate", windSpeedMs: 7.1, samples: 12 };
+  const selectValue = (label: string | RegExp) => (screen.getAllByLabelText(label)[0] as HTMLSelectElement).value;
+
+  it("a new report is filled once from the site's weather, says where it came from, and the save carries what the writer kept or changed", async () => {
+    h.weather = ok;
+    render(<SiteDailyReport />);
+    await waitFor(() => expect(selectValue("Weather")).toBe("hot")); // filled after the header's first commit
+    expect((screen.getAllByLabelText("Temperature (°C)")[0] as HTMLInputElement).value).toBe("46.5");
+    expect(selectValue("Wind")).toBe("moderate");
+    expect(screen.getByText(/filled from MET Norway/)).toBeTruthy();
+    // the writer changes the temperature; the save sends it, with the filled weather and wind
+    type("Temperature (°C)", "44"); type("Summary of the day", "Blockwork");
+    fireEvent.click(screen.getAllByRole("button", { name: /save/i })[0]!);
+    expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ weather: "hot", temperatureC: 44, wind: "moderate", summary: "Blockwork" });
+  });
+
+  it("NEGATIVE: an opened report keeps its own weather (no question asked); no coordinates says where to set them; a past day says to fill by hand", async () => {
+    h.weather = { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null };
+    const { unmount } = render(<SiteDailyReport />);
+    expect(screen.getByText(/Set the site's coordinates/)).toBeTruthy();
+    expect(selectValue("Weather")).toBe("__none");
+    unmount();
+    h.weather = { status: "OUT_OF_RANGE", source: "MET Norway", latitude: 24.7, longitude: 46.7 };
+    const second = render(<SiteDailyReport />);
+    expect(screen.getByText(/fill a past day by hand/)).toBeTruthy();
+    second.unmount();
+    h.weather = ok; h.weatherAsked = [];
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "draft", weather: "clear" }]; h.detail.report.status = "draft";
+    render(<SiteDailyReport />);
+    await waitFor(() => expect(selectValue("Weather")).toBe("hot")); // the new form, before a report is opened
+    fireEvent.click(screen.getAllByText("Open")[0]!);
+    await waitFor(() => expect(selectValue("Weather")).toBe("clear"));
+    expect((screen.getAllByLabelText("Temperature (°C)")[0] as HTMLInputElement).value).toBe("30");
+  });
+
+  it("NEGATIVE: the weather alone saves no draft — opening the screen writes nothing", async () => {
+    vi.useFakeTimers();
+    try {
+      h.weather = ok;
+      render(<SiteDailyReport />);
+      await act(async () => { vi.advanceTimersByTime(1); });
+      expect(selectValue("Weather")).toBe("hot");
+      await act(async () => { vi.advanceTimersByTime(30_000); });
+      expect(h.save).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("a work line's zone and block narrow the villa numbers it offers; choosing a block outside the chosen villa clears the villa", () => {
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getAllByRole("button", { name: /add work/i })[0]!);
+    const line = screen.getAllByText("Zone")[0]!.closest("[data-line]") as HTMLElement;
+    expect(within(line).getByLabelText("Zone")).toBeTruthy();
+    const unit = within(line).getByLabelText("Unit number") as HTMLInputElement;
+    const offered = () => Array.from(document.getElementById(unit.getAttribute("list")!)!.querySelectorAll("option")).map(option => option.getAttribute("value"));
+    expect(offered()).toEqual(["12", "13"]);
+    fireEvent.change(unit, { target: { value: "12" } });
+    expect((within(line).getByLabelText("Zone") as HTMLSelectElement).value).toBe("Z1");
+    expect((within(line).getByLabelText("Block") as HTMLSelectElement).value).toBe("B1");
+  });
+
+  it("dictation appears only where the browser has speech recognition, and appends each finished phrase to the summary", () => {
+    const { unmount } = render(<SiteDailyReport />);
+    expect(screen.queryByRole("button", { name: /Dictate the summary/ })).toBeNull();
+    unmount();
+    let instance: { onresult: ((event: unknown) => void) | null; lang: string; start: () => void; stop: () => void } | null = null;
+    class FakeRecognition { lang = ""; continuous = false; interimResults = true; onresult: ((event: unknown) => void) | null = null; onend: (() => void) | null = null; onerror: (() => void) | null = null; start = vi.fn(); stop = vi.fn(() => this.onend?.()); constructor() { instance = this; } }
+    (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = FakeRecognition;
+    try {
+      render(<SiteDailyReport />);
+      type("Summary of the day", "Walls done.");
+      fireEvent.click(screen.getByRole("button", { name: /Dictate the summary/ }));
+      expect(instance!.lang).toBe("en-US");
+      act(() => instance!.onresult!({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Plaster started on block one" } }] }));
+      expect((screen.getAllByLabelText("Summary of the day")[0] as HTMLTextAreaElement).value).toBe("Walls done. Plaster started on block one");
+      fireEvent.click(screen.getByRole("button", { name: /Stop dictating/ }));
+      expect(screen.getByRole("button", { name: /Dictate the summary/ })).toBeTruthy();
+    } finally { delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition; }
+  });
+
+  it("totals the day's labour by direct / indirect and its machines by class; an unknown name is «not classed», never dropped", () => {
+    h.roles = [{ id: "r-mason", name: "Masons", category: "direct", active: true }, { id: "r-guard", name: "Guards", category: "indirect", active: true }];
+    h.machines = [{ id: "e-mix", equipmentType: "Mixer", model: null, plateOrSize: null, active: true, category: "light" } as never, { id: "e-crane", equipmentType: "Crane", model: null, plateOrSize: null, active: true, category: "heavy" } as never];
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getAllByRole("button", { name: /add labour/i })[0]!);
+    const labourLine = document.querySelector('[data-line="labour"]') as HTMLElement;
+    fireEvent.change(within(labourLine).getByLabelText("Trade"), { target: { value: "Guards" } });
+    fireEvent.change(within(labourLine).getByLabelText("Count"), { target: { value: "3" } });
+    const labour = document.querySelector('[data-class-totals="labour"]') as HTMLElement;
+    expect(labour.querySelector('[data-class="indirect"]')?.textContent).toContain("3");
+    expect(labour.querySelector('[data-class="direct"]')).toBeNull();
+    fireEvent.change(screen.getAllByLabelText("Crane · Count")[0]!, { target: { value: "2" } });
+    fireEvent.change(screen.getAllByLabelText("Mixer · Count")[0]!, { target: { value: "1" } });
+    const equipment = document.querySelector('[data-class-totals="equipment"]') as HTMLElement;
+    expect(equipment.querySelector('[data-class="heavy"]')?.textContent).toContain("2");
+    expect(equipment.querySelector('[data-class="light"]')?.textContent).toContain("1");
+  });
+
+  it("#731: with the company's approval rule off the approval step is not drawn (not in the strip, no section, one step fewer); on or unknown, it is", () => {
+    const strip = () => Array.from(document.querySelectorAll("[data-section-strip] li")).length;
+    h.dailyApproval = false;
+    const off = render(<SiteDailyReport />);
+    expect(document.getElementById("report-section-review")).toBeNull();
+    const without = strip();
+    off.unmount();
+    h.dailyApproval = true;
+    const on = render(<SiteDailyReport />);
+    expect(document.getElementById("report-section-review")).not.toBeNull();
+    expect(strip()).toBe(without + 1);
+    on.unmount();
+    h.dailyApproval = null; // the rule not known yet: the step stays (never hidden by guess)
+    render(<SiteDailyReport />);
+    expect(document.getElementById("report-section-review")).not.toBeNull();
   });
 });
