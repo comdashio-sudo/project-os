@@ -306,7 +306,7 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
       totalTolerance: input.totalTolerance,
     });
     // Q-49: names a mixed cell was split into (Arabic | English) are shown in the preview
-    const details = { models: plan.models, groups: plan.newGroups.length, stages: plan.newStages.length, ...(plan.splitNames.length ? { splitNames: plan.splitNames } : {}) };
+    const details = { models: plan.models, groups: plan.newGroups.length, stages: plan.newStages.length, ...(plan.splitNames.length ? { splitNames: plan.splitNames } : {}), ...effectsDetail(parsed, plan.effects) };
     if (plan.errors.length) return { report: report("catalog", fileHash, total, plan.errors, plan.counts, details), apply: null };
     return {
       report: report("catalog", fileHash, total, [], plan.counts, details),
@@ -420,7 +420,7 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
   if (input.kind === "requests") {
     const existing = await db.select({ id: pmcInspectionRequests.id, requestCode: pmcInspectionRequests.requestCode, responseCode: pmcInspectionRequests.responseCode }).from(pmcInspectionRequests).where(mine(pmcInspectionRequests, scope));
     const plan = planRequests(parsed.rows, { units: unitMap, definitions: byModel, allActivityCodes, requests: new Map(existing.map(request => [request.requestCode, { id: request.id, responseCode: request.responseCode }])) });
-    if (plan.errors.length) return { report: report("requests", fileHash, total, plan.errors, plan.counts), apply: null };
+    if (plan.errors.length) return { report: report("requests", fileHash, total, plan.errors, plan.counts, effectsDetail(parsed, plan.effects)), apply: null };
     // work order 14: an accepted answer is not imported while the company's NCR rule (default block) sees an open NCR on its units and activity
     const held: PmcImportError[] = [];
     for (const request of plan.creates) {
@@ -434,9 +434,9 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
       const verdict = target ? await ncrAcceptanceVerdict(db, input.tenantId, units.map(unit => unit.unitId), target.activityDefinitionId, reply.responseCode) : { mode: "off" as const, openNcrs: [] as string[] };
       if (verdict.mode === "block" && verdict.openNcrs.length) held.push({ rowNumber: 0, code: "PMC_NCR_OPEN_BLOCKS_ACCEPTANCE", field: "responseCode", detail: `${reply.requestCode}: ${verdict.openNcrs.slice(0, 5).join(",")}` });
     }
-    if (held.length) return { report: report("requests", fileHash, total, held, plan.counts), apply: null };
+    if (held.length) return { report: report("requests", fileHash, total, held, plan.counts, effectsDetail(parsed, plan.effects)), apply: null };
     return {
-      report: report("requests", fileHash, total, [], plan.counts),
+      report: report("requests", fileHash, total, [], plan.counts, effectsDetail(parsed, plan.effects)),
       apply: async tx => {
         const now = new Date();
         for (const request of plan.creates) {

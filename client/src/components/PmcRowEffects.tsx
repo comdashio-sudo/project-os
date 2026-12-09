@@ -12,11 +12,11 @@ export type RowEffects = { sheet: string | null; counts: Record<RowEffectKind, n
 
 const ORDER: RowEffectKind[] = ["new", "modified", "duplicate", "unmatched", "invalid", "unchanged"];
 const TEXT = {
-  ar: { title: "ماذا سيفعل كل صف قبل الحفظ", sheet: "الورقة", row: "الصف", key: "الوحدة · البند", effect: "الأثر", detail: "التفاصيل", all: "الكل", truncated: "تُعرض الصفوف التي تتغير فقط (القائمة طويلة).", none: "لا صف في هذا الاختيار.",
+  ar: { title: "ماذا سيفعل كل صف قبل الحفظ", sheet: "الورقة", row: "الصف", key: "المرجع (الوحدة · البند أو النموذج/النشاط)", effect: "الأثر", detail: "التفاصيل", all: "الكل", truncated: "تُعرض الصفوف التي تتغير فقط (القائمة طويلة).", none: "لا صف في هذا الاختيار.",
     names: { new: "جديد", modified: "معدّل", unchanged: "بلا تغيير", duplicate: "مكرر في الملف", unmatched: "غير مطابق للمشروع", invalid: "قيمة غير صالحة" }, again: "إعادة رفع الملف نفسه: لا جديد ولا تعديل." },
-  en: { title: "What each row will do before saving", sheet: "Sheet", row: "Row", key: "Unit · item", effect: "Effect", detail: "Details", all: "All", truncated: "Only the rows that change are listed (the list is long).", none: "No row in this choice.",
+  en: { title: "What each row will do before saving", sheet: "Sheet", row: "Row", key: "Reference (unit · item, or model/activity)", effect: "Effect", detail: "Details", all: "All", truncated: "Only the rows that change are listed (the list is long).", none: "No row in this choice.",
     names: { new: "New", modified: "Modified", unchanged: "Unchanged", duplicate: "Duplicate in the file", unmatched: "Not in the project", invalid: "Invalid value" }, again: "The same file again: nothing new, nothing modified." },
-  ur: { title: "محفوظ کرنے سے پہلے ہر قطار کیا کرے گی", sheet: "شیٹ", row: "قطار", key: "یونٹ · آئٹم", effect: "اثر", detail: "تفصیل", all: "سب", truncated: "صرف بدلنے والی قطاریں دکھائی گئی ہیں (فہرست لمبی ہے)۔", none: "اس انتخاب میں کوئی قطار نہیں۔",
+  ur: { title: "محفوظ کرنے سے پہلے ہر قطار کیا کرے گی", sheet: "شیٹ", row: "قطار", key: "حوالہ (یونٹ · آئٹم، یا ماڈل/سرگرمی)", effect: "اثر", detail: "تفصیل", all: "سب", truncated: "صرف بدلنے والی قطاریں دکھائی گئی ہیں (فہرست لمبی ہے)۔", none: "اس انتخاب میں کوئی قطار نہیں۔",
     names: { new: "نیا", modified: "ترمیم شدہ", unchanged: "بغیر تبدیلی", duplicate: "فائل میں دہرایا گیا", unmatched: "پروجیکٹ میں نہیں", invalid: "غلط قدر" }, again: "وہی فائل دوبارہ: کچھ نیا نہیں، کوئی ترمیم نہیں۔" },
 };
 const TONE: Record<RowEffectKind, string> = {
