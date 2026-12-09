@@ -4326,6 +4326,59 @@ export const subcontractActivityBoqLinks = pgTable(
   ],
 );
 
+// Q-94: which BOQ item a material is used under and how much material one BOQ unit takes — the source of a villa's approved share (migration 0074).
+export const materialBoqLinks = pgTable(
+  "material_boq_links",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    materialId: varchar("material_id", { length: 36 }).notNull(),
+    boqItemId: varchar("boq_item_id", { length: 36 }).notNull(),
+    factor: numeric("factor", { precision: 18, scale: 6 }).default("1").notNull(),
+    updatedByUserId: integer("updated_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("material_boq_links_unique").on(table.projectId, table.materialId, table.boqItemId),
+    index("material_boq_links_tenant_project_idx").on(table.tenantId, table.projectId),
+    foreignKey({ columns: [table.materialId], foreignColumns: [materialMasters.id], name: "material_boq_links_material_fk" }),
+    foreignKey({ columns: [table.boqItemId], foreignColumns: [boqItems.id], name: "material_boq_links_boq_fk" }),
+    check("material_boq_links_factor_positive", sql`${table.factor} > 0`),
+  ],
+);
+
+// Q-94: a material reserved in a warehouse for one villa; its open part (reserved − issued − released) holds that stock back (migration 0074).
+export const materialReservations = pgTable(
+  "material_reservations",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    warehouseId: varchar("warehouse_id", { length: 36 }).notNull(),
+    materialId: varchar("material_id", { length: 36 }).notNull(),
+    pmcUnitId: varchar("pmc_unit_id", { length: 36 }).notNull(),
+    reservedQuantity: numeric("reserved_quantity", { precision: 18, scale: 3 }).notNull(),
+    issuedQuantity: numeric("issued_quantity", { precision: 18, scale: 3 }).default("0").notNull(),
+    releasedQuantity: numeric("released_quantity", { precision: 18, scale: 3 }).default("0").notNull(),
+    status: varchar("status", { length: 8 }).default("open").notNull(),
+    note: text("note"),
+    createdByUserId: integer("created_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    index("material_reservations_tenant_project_idx").on(table.tenantId, table.projectId),
+    index("material_reservations_stock_idx").on(table.warehouseId, table.materialId, table.status),
+    foreignKey({ columns: [table.warehouseId], foreignColumns: [projectWarehouses.id], name: "material_reservations_warehouse_fk" }),
+    foreignKey({ columns: [table.materialId], foreignColumns: [materialMasters.id], name: "material_reservations_material_fk" }),
+    foreignKey({ columns: [table.pmcUnitId], foreignColumns: [pmcUnits.id], name: "material_reservations_unit_fk" }),
+    check("material_reservations_status_check", sql`${table.status} IN ('open', 'closed')`),
+    check("material_reservations_quantities_check", sql`${table.reservedQuantity} > 0 AND ${table.issuedQuantity} >= 0 AND ${table.releasedQuantity} >= 0 AND ${table.issuedQuantity} + ${table.releasedQuantity} <= ${table.reservedQuantity}`),
+  ],
+);
+
 // Q-21 (a), batch 1: the strategy centre's register of assumptions, company-wide (no project). The values it holds for the three scenarios are the ones the
 // financial model (server/domain/strategyModel.ts) reads, and only once approved: a draft or a pending assumption moves no number. An approved assumption is
 // changed only through a change request (proposed_* + change_reason) that someone other than the requester approves; every approval, change, refusal and

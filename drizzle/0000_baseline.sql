@@ -1250,6 +1250,19 @@ CREATE TABLE "master_plans" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "material_boq_links" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"material_id" varchar(36) NOT NULL,
+	"boq_item_id" varchar(36) NOT NULL,
+	"factor" numeric(18, 6) DEFAULT '1' NOT NULL,
+	"updated_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "material_boq_links_factor_positive" CHECK ("material_boq_links"."factor" > 0)
+);
+--> statement-breakpoint
 CREATE TABLE "material_issues" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"tenant_id" varchar(36) NOT NULL,
@@ -1281,6 +1294,25 @@ CREATE TABLE "material_masters" (
 	"created_by_user_id" integer NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "material_reservations" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"warehouse_id" varchar(36) NOT NULL,
+	"material_id" varchar(36) NOT NULL,
+	"pmc_unit_id" varchar(36) NOT NULL,
+	"reserved_quantity" numeric(18, 3) NOT NULL,
+	"issued_quantity" numeric(18, 3) DEFAULT '0' NOT NULL,
+	"released_quantity" numeric(18, 3) DEFAULT '0' NOT NULL,
+	"status" varchar(8) DEFAULT 'open' NOT NULL,
+	"note" text,
+	"created_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "material_reservations_status_check" CHECK ("material_reservations"."status" IN ('open', 'closed')),
+	CONSTRAINT "material_reservations_quantities_check" CHECK ("material_reservations"."reserved_quantity" > 0 AND "material_reservations"."issued_quantity" >= 0 AND "material_reservations"."released_quantity" >= 0 AND "material_reservations"."issued_quantity" + "material_reservations"."released_quantity" <= "material_reservations"."reserved_quantity")
 );
 --> statement-breakpoint
 CREATE TABLE "material_returns" (
@@ -3525,6 +3557,11 @@ ALTER TABLE "master_plan_visualization_rules" ADD CONSTRAINT "mpvr_creator_fk" F
 ALTER TABLE "master_plans" ADD CONSTRAINT "master_plans_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "master_plans" ADD CONSTRAINT "master_plans_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "master_plans" ADD CONSTRAINT "master_plans_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_updated_by_user_id_users_id_fk" FOREIGN KEY ("updated_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_material_fk" FOREIGN KEY ("material_id") REFERENCES "public"."material_masters"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_boq_fk" FOREIGN KEY ("boq_item_id") REFERENCES "public"."boq_items"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_issues" ADD CONSTRAINT "mi_tenant_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_issues" ADD CONSTRAINT "mi_project_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_issues" ADD CONSTRAINT "mi_tx_fk" FOREIGN KEY ("inventory_transaction_id") REFERENCES "public"."warehouse_inventory_transactions"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3535,6 +3572,12 @@ ALTER TABLE "material_issues" ADD CONSTRAINT "mi_activity_fk" FOREIGN KEY ("acti
 ALTER TABLE "material_issues" ADD CONSTRAINT "mi_creator_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_masters" ADD CONSTRAINT "material_masters_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_masters" ADD CONSTRAINT "material_masters_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_warehouse_fk" FOREIGN KEY ("warehouse_id") REFERENCES "public"."project_warehouses"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_material_fk" FOREIGN KEY ("material_id") REFERENCES "public"."material_masters"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_unit_fk" FOREIGN KEY ("pmc_unit_id") REFERENCES "public"."pmc_units"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_returns" ADD CONSTRAINT "material_returns_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_returns" ADD CONSTRAINT "material_returns_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_returns" ADD CONSTRAINT "material_returns_material_issue_id_material_issues_id_fk" FOREIGN KEY ("material_issue_id") REFERENCES "public"."material_issues"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -4123,12 +4166,16 @@ CREATE UNIQUE INDEX "master_plan_visualization_rules_project_metric_unique" ON "
 CREATE INDEX "master_plan_visualization_rules_tenant_project_idx" ON "master_plan_visualization_rules" USING btree ("tenant_id","project_id","updated_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "master_plans_project_code_unique" ON "master_plans" USING btree ("project_id","code");--> statement-breakpoint
 CREATE INDEX "master_plans_tenant_project_status_idx" ON "master_plans" USING btree ("tenant_id","project_id","status");--> statement-breakpoint
+CREATE UNIQUE INDEX "material_boq_links_unique" ON "material_boq_links" USING btree ("project_id","material_id","boq_item_id");--> statement-breakpoint
+CREATE INDEX "material_boq_links_tenant_project_idx" ON "material_boq_links" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_issues_tx_unique" ON "material_issues" USING btree ("inventory_transaction_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_issues_cost_unique" ON "material_issues" USING btree ("cost_entry_id");--> statement-breakpoint
 CREATE INDEX "material_issues_tenant_project_idx" ON "material_issues" USING btree ("tenant_id","project_id","issued_at");--> statement-breakpoint
 CREATE INDEX "material_issues_wbs_activity_idx" ON "material_issues" USING btree ("wbs_item_id","activity_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_masters_tenant_code_unique" ON "material_masters" USING btree ("tenant_id","code");--> statement-breakpoint
 CREATE INDEX "material_masters_tenant_category_active_idx" ON "material_masters" USING btree ("tenant_id","category","active");--> statement-breakpoint
+CREATE INDEX "material_reservations_tenant_project_idx" ON "material_reservations" USING btree ("tenant_id","project_id");--> statement-breakpoint
+CREATE INDEX "material_reservations_stock_idx" ON "material_reservations" USING btree ("warehouse_id","material_id","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_returns_tx_unique" ON "material_returns" USING btree ("inventory_transaction_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_returns_cost_unique" ON "material_returns" USING btree ("cost_entry_id");--> statement-breakpoint
 CREATE INDEX "material_returns_issue_idx" ON "material_returns" USING btree ("material_issue_id");--> statement-breakpoint
