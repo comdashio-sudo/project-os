@@ -741,13 +741,15 @@ export type CatalogPlan = {
   splitNames: Array<{ original: string; ar: string; en: string }>;
   models: Array<{ modelCode: string; activities: number; totalWeight: number }>;
   counts: PmcImportCounts;
+  /** Q-96 part 3: what each row of the weights file will do (model/activity) — new, modified (from → to), unchanged, or why it is refused */
+  effects: PmcRowEffect[];
 };
 const defKey = (modelCode: string, code: string) => `${modelCode}\u0000${code}`;
 const round4 = (value: number) => Math.round((value + Number.EPSILON) * 10000) / 10000;
 
 export function planCatalog(rows: ParsedRow[], context: CatalogContext): CatalogPlan {
   const errors: PmcImportError[] = [];
-  const valid: Array<{ modelCode: string; groupCode: string; groupName: string; groupNameEn: string | null; stageCode: string; stageName: string; stageNameEn: string | null; code: string; name: string; nameEn: string | null; weightPercent: number; wbsItemId: string | null }> = [];
+  const valid: Array<{ rowNumber: number; modelCode: string; groupCode: string; groupName: string; groupNameEn: string | null; stageCode: string; stageName: string; stageNameEn: string | null; code: string; name: string; nameEn: string | null; weightPercent: number; wbsItemId: string | null }> = [];
   const splitNames = new Map<string, { original: string; ar: string; en: string }>();
   // a name and its English: the English column when the file has one, otherwise a mixed cell split in two
   const named = (raw: string, english: unknown) => {
@@ -787,7 +789,7 @@ export function planCatalog(rows: ParsedRow[], context: CatalogContext): Catalog
     if (!stageGroup.has(stageCode)) stageGroup.set(stageCode, groupCode);
     const group = named(text(cells.groupName) || groupCode, cells.groupNameEn);
     const stage = named(text(cells.stageName) || stageCode, cells.stageNameEn);
-    valid.push({ modelCode, groupCode, groupName: group.name, groupNameEn: group.nameEn, stageCode, stageName: stage.name, stageNameEn: stage.nameEn, code, name, nameEn: text(cells.activityNameEn) || null, weightPercent, wbsItemId });
+    valid.push({ rowNumber, modelCode, groupCode, groupName: group.name, groupNameEn: group.nameEn, stageCode, stageName: stage.name, stageNameEn: stage.nameEn, code, name, nameEn: text(cells.activityNameEn) || null, weightPercent, wbsItemId });
   }
 
   // Rule 4, per model: weights total exactly 100; and the file is the whole model, so it cannot silently drop an existing activity.
@@ -812,8 +814,14 @@ export function planCatalog(rows: ParsedRow[], context: CatalogContext): Catalog
   const newDefinitions: CatalogPlan["newDefinitions"] = [];
   const updatedDefinitions: CatalogPlan["updatedDefinitions"] = [];
   let unchanged = 0;
+  const decided = new Map<number, Omit<PmcRowEffect, "row">>();
+  const modelReason = new Map<string, string>();
+  for (const error of errors) if (error.rowNumber === 0 && error.field && !modelReason.has(error.field)) modelReason.set(error.field, error.detail ? `${error.code}: ${error.detail}` : error.code);
   for (const row of valid) {
-    if (brokenModels.has(row.modelCode)) continue;
+    const key = `${row.modelCode}/${row.code}`;
+    // a row of a model refused as a whole (its weights do not total 100, or it drops a stored activity) changes nothing: it says why
+    if (brokenModels.has(row.modelCode)) { decided.set(row.rowNumber, { effect: "invalid", key, detail: modelReason.get(row.modelCode) ?? "PMC_MODEL_WEIGHTS_NOT_100" }); continue; }
+    const renamedBefore = updatedGroupNames.size + updatedStageNames.size;
     const storedGroup = context.groups.get(row.groupCode);
     if (!storedGroup && !newGroups.has(row.groupCode)) newGroups.set(row.groupCode, { name: row.groupName, nameEn: row.groupNameEn });
     if (storedGroup && row.groupNameEn && row.groupNameEn !== (storedGroup.nameEn ?? null)) updatedGroupNames.set(row.groupCode, { id: storedGroup.id, nameEn: row.groupNameEn });
@@ -821,18 +829,26 @@ export function planCatalog(rows: ParsedRow[], context: CatalogContext): Catalog
     if (!storedStage && !newStages.has(row.stageCode)) newStages.set(row.stageCode, { name: row.stageName, groupCode: row.groupCode, nameEn: row.stageNameEn });
     if (storedStage && row.stageNameEn && row.stageNameEn !== (storedStage.nameEn ?? null)) updatedStageNames.set(row.stageCode, { id: storedStage.id, nameEn: row.stageNameEn });
     const existing = context.definitions.get(defKey(row.modelCode, row.code));
-    if (!existing) { newDefinitions.push({ modelCode: row.modelCode, code: row.code, name: row.name, weightPercent: row.weightPercent, groupCode: row.groupCode, stageCode: row.stageCode, wbsItemId: row.wbsItemId, nameEn: row.nameEn }); continue; }
+    if (!existing) { newDefinitions.push({ modelCode: row.modelCode, code: row.code, name: row.name, weightPercent: row.weightPercent, groupCode: row.groupCode, stageCode: row.stageCode, wbsItemId: row.wbsItemId, nameEn: row.nameEn }); decided.set(row.rowNumber, { effect: "new", key, detail: `weightPercent: ${row.weightPercent}` }); continue; }
     const sameEnglish = row.nameEn === null || row.nameEn === (existing.nameEn ?? null);
     const same = existing.name === row.name && existing.weightPercent === row.weightPercent && existing.groupCode === row.groupCode && existing.stageCode === row.stageCode && existing.wbsItemId === row.wbsItemId && sameEnglish;
-    if (same) unchanged += 1;
-    else updatedDefinitions.push({ id: existing.id, name: row.name, weightPercent: row.weightPercent, groupCode: row.groupCode, stageCode: row.stageCode, wbsItemId: row.wbsItemId, nameEn: row.nameEn });
+    // a group or stage that gains its English name on this row is a change this row brings (the same file twice: already named, so unchanged)
+    const renamesHere = updatedGroupNames.size + updatedStageNames.size > renamedBefore;
+    if (same && !renamesHere) { unchanged += 1; decided.set(row.rowNumber, { effect: "unchanged", key }); continue; }
+    if (!same) updatedDefinitions.push({ id: existing.id, name: row.name, weightPercent: row.weightPercent, groupCode: row.groupCode, stageCode: row.stageCode, wbsItemId: row.wbsItemId, nameEn: row.nameEn });
+    else unchanged += 1;
+    const changed = [existing.weightPercent !== row.weightPercent ? `weightPercent: ${existing.weightPercent} → ${row.weightPercent}` : null, existing.name !== row.name ? `name: ${existing.name} → ${row.name}` : null,
+      existing.groupCode !== row.groupCode ? `group: ${existing.groupCode} → ${row.groupCode}` : null, existing.stageCode !== row.stageCode ? `stage: ${existing.stageCode} → ${row.stageCode}` : null,
+      existing.wbsItemId !== row.wbsItemId ? "wbs" : null, !sameEnglish ? `nameEn: ${existing.nameEn ?? "—"} → ${row.nameEn}` : null, renamesHere ? "group/stage English name" : null].filter(Boolean).join(" · ");
+    decided.set(row.rowNumber, { effect: "modified", key, detail: changed });
   }
+  const effects = rowEffects(rows, errors, decided, cells => `${text(cells.modelCode)}/${text(cells.activityCode)}`);
   // a group or stage that only gains an English name is a change to save, counted with the updates (so the same file twice is still «nothing to do»)
   const renamed = updatedGroupNames.size + updatedStageNames.size;
   return {
     errors, newGroups: Array.from(newGroups, ([code, value]) => ({ code, ...value })), newStages: Array.from(newStages, ([code, value]) => ({ code, ...value })), newDefinitions, updatedDefinitions,
     updatedGroupNames: Array.from(updatedGroupNames.values()), updatedStageNames: Array.from(updatedStageNames.values()), splitNames: Array.from(splitNames.values()),
-    models, counts: { create: newDefinitions.length, update: updatedDefinitions.length + renamed, unchanged },
+    models, counts: { create: newDefinitions.length, update: updatedDefinitions.length + renamed, unchanged }, effects,
   };
 }
 
@@ -930,7 +946,7 @@ export type RequestsContext = {
   requests: Map<string, { id: string; responseCode: string | null }>;
 };
 export type RequestOperation = { requestCode: string; activityDefinitionId: string; unitIds: string[]; contractorLabel: string | null; consultantLabel: string | null; requestedAt: Date; responseCode: "A" | "B" | "C" | "UR" | null; notes: string | null };
-export type RequestsPlan = { errors: PmcImportError[]; creates: RequestOperation[]; replies: Array<{ id: string; requestCode: string; responseCode: "A" | "B" | "C" | "UR" }>; counts: PmcImportCounts };
+export type RequestsPlan = { errors: PmcImportError[]; creates: RequestOperation[]; replies: Array<{ id: string; requestCode: string; responseCode: "A" | "B" | "C" | "UR" }>; counts: PmcImportCounts; effects: PmcRowEffect[] };
 
 export function planRequests(rows: ParsedRow[], context: RequestsContext): RequestsPlan {
   const dateOf = dateColumns(rows, ["requestedAt"]);
@@ -938,6 +954,7 @@ export function planRequests(rows: ParsedRow[], context: RequestsContext): Reque
   const creates: RequestOperation[] = [];
   const replies: RequestsPlan["replies"] = [];
   const seen = new Set<string>();
+  const decided = new Map<number, Omit<PmcRowEffect, "row">>();
   let unchanged = 0;
   for (const { rowNumber, cells } of rows) {
     const before = errors.length;
@@ -968,13 +985,15 @@ export function planRequests(rows: ParsedRow[], context: RequestsContext): Reque
     const existing = context.requests.get(requestCode);
     if (existing) {
       // Re-importing a request never rewrites it; it can only supply the reply that was still missing.
-      if (responseCode && !existing.responseCode) replies.push({ id: existing.id, requestCode, responseCode });
-      else unchanged += 1;
+      if (responseCode && !existing.responseCode) { replies.push({ id: existing.id, requestCode, responseCode }); decided.set(rowNumber, { effect: "modified", key: requestCode, detail: `response: — → ${responseCode}` }); }
+      else { unchanged += 1; decided.set(rowNumber, { effect: "unchanged", key: requestCode, ...(responseCode && existing.responseCode && responseCode !== existing.responseCode ? { detail: `response kept: ${existing.responseCode} (a stored reply is never rewritten)` } : {}) }); }
       continue;
     }
     creates.push({ requestCode, activityDefinitionId: definitionId, unitIds: units.map(entry => entry.unit!.id), contractorLabel: text(cells.contractor) || null, consultantLabel: text(cells.consultant) || null, requestedAt, responseCode, notes: text(cells.notes) || null });
+    decided.set(rowNumber, { effect: "new", key: requestCode, detail: `${activityCode} · ${list.units.length} unit(s)` });
   }
-  return { errors, creates, replies, counts: { create: creates.length, update: replies.length, unchanged } };
+  const effects = rowEffects(rows, errors, decided, cells => text(cells.requestCode));
+  return { errors, creates, replies, counts: { create: creates.length, update: replies.length, unchanged }, effects };
 }
 
 // ---- baseline (planned cumulative percent per activity per month)

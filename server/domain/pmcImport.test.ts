@@ -125,6 +125,55 @@ describe("PMC import: catalogue and weights", () => {
   });
 });
 
+describe("Q-96 part 3: the weights file says what each row will do", () => {
+  const stored = { groups: new Map([["FIN", { id: "g" }]]), stages: new Map([["INT", { id: "s", groupCode: "FIN" }]]), wbsItems: new Map<string, string>(),
+    activityCodesByModel: new Map([["A", new Set(["ACT1", "ACT2"])]]),
+    definitions: new Map([[pmcDefinitionKey("A", "ACT1"), { id: "d1", weightPercent: 60, groupCode: "FIN", stageCode: "INT", name: "Activity 1", wbsItemId: null }], [pmcDefinitionKey("A", "ACT2"), { id: "d2", weightPercent: 40, groupCode: "FIN", stageCode: "INT", name: "Activity 2", wbsItemId: null }]]) };
+  const line = (code: string, name: string, weight: number) => ({ modelCode: "A", groupCode: "FIN", stageCode: "INT", activityCode: code, activityName: name, weightPercent: String(weight) });
+
+  it("the same file again: every row unchanged, nothing to confirm", () => {
+    const plan = planCatalog(rows(line("ACT1", "Activity 1", 60), line("ACT2", "Activity 2", 40)), stored);
+    expect(effectCounts(plan.effects)).toEqual({ new: 0, modified: 0, unchanged: 2, duplicate: 0, unmatched: 0, invalid: 0 });
+    expect(plan.effects.map(item => [item.row, item.key, item.effect])).toEqual([[2, "A/ACT1", "unchanged"], [3, "A/ACT2", "unchanged"]]);
+  });
+
+  it("one renamed activity is the one modified row, with its from → to", () => {
+    const plan = planCatalog(rows(line("ACT1", "Activity 1", 60), line("ACT2", "Painting", 40)), stored);
+    expect(effectCounts(plan.effects)).toMatchObject({ modified: 1, unchanged: 1 });
+    expect(plan.effects[1]).toEqual({ row: 3, effect: "modified", key: "A/ACT2", detail: "name: Activity 2 → Painting" });
+  });
+
+  it("moved weights: each changed row says from → to; a new activity is new", () => {
+    const plan = planCatalog(rows(line("ACT1", "Activity 1", 50), line("ACT2", "Activity 2", 40), line("ACT3", "Activity 3", 10)), stored);
+    expect(plan.effects.map(item => [item.key, item.effect, item.detail])).toEqual([["A/ACT1", "modified", "weightPercent: 60 → 50"], ["A/ACT2", "unchanged", undefined], ["A/ACT3", "new", "weightPercent: 10"]]);
+  });
+
+  it("NEGATIVE: one weight changed alone breaks the model's 100 — every row of that model is refused with the reason, none is «modified»", () => {
+    const plan = planCatalog(rows(line("ACT1", "Activity 1", 65), line("ACT2", "Activity 2", 40)), stored);
+    expect(effectCounts(plan.effects)).toEqual({ new: 0, modified: 0, unchanged: 0, duplicate: 0, unmatched: 0, invalid: 2 });
+    expect(plan.effects[0].detail).toBe("PMC_MODEL_WEIGHTS_NOT_100: A totals 105 (over by 5)");
+  });
+});
+
+describe("Q-96 part 3: the inspection-requests file says what each row will do", () => {
+  const context = { units: new Map([[1, { id: "u1", modelCode: "A" }], [2, { id: "u2", modelCode: "A" }]]), definitions: new Map([["A", new Map([["WALLS", "dA"]])]]), allActivityCodes: new Set(["WALLS"]),
+    requests: new Map([["IR-1", { id: "r1", responseCode: null }], ["IR-2", { id: "r2", responseCode: "A" }]]) };
+  it("a stored request is unchanged, a missing reply is the one modified row, a new request is new, a stored reply is never rewritten", () => {
+    const plan = planRequests(rows(
+      { requestCode: "IR-1", activityCode: "WALLS", unitNumbers: "1", requestedAt: "2026-09-01", responseCode: "B" },
+      { requestCode: "IR-2", activityCode: "WALLS", unitNumbers: "1", requestedAt: "2026-09-01", responseCode: "C" },
+      { requestCode: "IR-3", activityCode: "WALLS", unitNumbers: "1, 2", requestedAt: "2026-09-02" },
+      { requestCode: "IR-4", activityCode: "WALLS", unitNumbers: "9", requestedAt: "2026-09-02" },
+    ), context);
+    expect(plan.effects.map(item => [item.row, item.key, item.effect, item.detail])).toEqual([
+      [2, "IR-1", "modified", "response: — → B"],
+      [3, "IR-2", "unchanged", "response kept: A (a stored reply is never rewritten)"],
+      [4, "IR-3", "new", "WALLS · 2 unit(s)"],
+      [5, "IR-4", "unmatched", "PMC_UNIT_NOT_FOUND: 9"],
+    ]);
+  });
+});
+
 describe("PMC import: status of each unit-activity cell", () => {
   const context = {
     units: new Map([[1, { id: "u1", modelCode: "A" }], [2, { id: "u2", modelCode: "B" }]]),
