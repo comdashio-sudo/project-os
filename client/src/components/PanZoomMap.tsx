@@ -189,13 +189,15 @@ export function usePanZoom(drawing: Bounds | null, options: { storageKey?: strin
 export function PanZoomControls({ pan, labels }: { pan: PanZoom; labels: { zoomIn: string; zoomOut: string; reset: string; hundred?: string; slider?: string } }) {
   const button = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-border bg-card px-3 text-sm font-medium hover:bg-muted";
   return (
-    <div role="toolbar" aria-label={labels.slider ?? labels.zoomIn} className="sticky top-14 z-10 mb-2 flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-border bg-card/95 p-2 backdrop-blur">
+    // owner's order 09-12 18:59 (3): on a phone the toolbar is one short row that scrolls with the page (a sticky bar there covered the search and the lenses);
+    // from 768 px it stays sticky under the header, with the slider and the 100% button
+    <div role="toolbar" aria-label={labels.slider ?? labels.zoomIn} className="mb-2 flex flex-nowrap items-center gap-2 rounded-[var(--radius)] border border-border bg-card/95 p-1.5 backdrop-blur md:sticky md:top-14 md:z-10 md:flex-wrap md:p-2" data-pan-zoom-toolbar>
       <button type="button" className={button} onClick={pan.zoomOut} aria-label={labels.zoomOut} disabled={pan.percent <= MIN_ZOOM * 100}>−</button>
-      <input type="range" min={MIN_ZOOM * 100} max={MAX_ZOOM * 100} step={ZOOM_STEP_PERCENT} value={Math.min(MAX_ZOOM * 100, Math.max(MIN_ZOOM * 100, Math.round(pan.percent / ZOOM_STEP_PERCENT) * ZOOM_STEP_PERCENT))} onChange={event => pan.setPercent(Number(event.target.value))} aria-label={labels.slider ?? labels.zoomIn} aria-valuetext={`${pan.percent}%`} className="h-11 min-w-28 flex-1 accent-[var(--primary)]" />
+      <input type="range" min={MIN_ZOOM * 100} max={MAX_ZOOM * 100} step={ZOOM_STEP_PERCENT} value={Math.min(MAX_ZOOM * 100, Math.max(MIN_ZOOM * 100, Math.round(pan.percent / ZOOM_STEP_PERCENT) * ZOOM_STEP_PERCENT))} onChange={event => pan.setPercent(Number(event.target.value))} aria-label={labels.slider ?? labels.zoomIn} aria-valuetext={`${pan.percent}%`} className="hidden md:block h-11 min-w-28 flex-1 accent-[var(--primary)]" />
       <button type="button" className={button} onClick={pan.zoomIn} aria-label={labels.zoomIn} disabled={pan.percent >= MAX_ZOOM * 100}>+</button>
       <output aria-live="polite" data-zoom-percent className="min-w-14 text-center text-sm font-semibold tabular-nums"><bdi dir="ltr">{pan.percent}%</bdi></output>
       <button type="button" className={button} onClick={pan.reset}>{labels.reset}</button>
-      <button type="button" className={button} onClick={() => pan.setPercent(100)}>{labels.hundred ?? "100%"}</button>
+      <button type="button" className={`${button.replace("inline-flex", "hidden md:inline-flex")}`} onClick={() => pan.setPercent(100)}>{labels.hundred ?? "100%"}</button>
     </div>
   );
 }

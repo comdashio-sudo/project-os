@@ -65,6 +65,25 @@ describe("ProjectBoardAnalysis (owner's order 07-12 20:27, the command-centre co
     expect(text).not.toContain("A300"); // NEGATIVE: before the data date
   });
 
+  it("owner's order 09-12 18:59 (4): the delay today and the expected finish difference are two figures, each with how it is computed; QC due and the critical path open their source, or say «not available»", () => {
+    state.data = board({ signals: { qcDue: 41, critical: null } });
+    render(<ProjectBoardAnalysis tenantId="t" projectId="p" />);
+    expect(document.querySelector("[data-delay-days]")?.textContent).toMatch(/142/);
+    expect(document.querySelector("[data-delay-how]")?.textContent).toMatch(/منحنى خطة P6/);
+    expect(document.querySelector("[data-forecast-late]")?.textContent).toMatch(/432/);
+    expect(document.querySelector("[data-forecast-days]")?.textContent).toMatch(/\+432/);
+    expect(document.querySelector("[data-forecast-how]")?.textContent).toMatch(/ثلاثة أشهر/);
+    expect(document.querySelector('[data-summary-line="slip"]')?.textContent).toMatch(/التأخر الحالي 142/);
+    expect(document.querySelector('[data-summary-line="finish"]')?.textContent).toMatch(/\+432/);
+    expect(document.querySelector('[data-summary-line="actual"]')?.textContent).toMatch(/-15\.0.*نقطة مئوية/);
+    const qc = document.querySelector('[data-board-signal="qcDue"]')!;
+    expect(qc.textContent).toMatch(/41/);
+    expect(qc.querySelector("[data-signal-source]")?.getAttribute("href")).toBe("/m/t/p/qc");
+    const critical = document.querySelector('[data-board-signal="critical"]')!;
+    expect(critical.querySelector("[data-signal-none]")).not.toBeNull(); // NEGATIVE: no float in the schedule — «not available», never 0
+    expect(critical.querySelector("[data-signal-source]")).toBeNull();
+  });
+
   it("a section with a plan gets its marker and the delay lists the sections furthest behind it", () => {
     state.data = board({ breakdown: { sections: [{ ...sections[0], planned: 95 }, { ...sections[1], planned: 40 }], rowKind: "block", rows: [] } });
     render(<ProjectBoardAnalysis tenantId="t" projectId="p" />);

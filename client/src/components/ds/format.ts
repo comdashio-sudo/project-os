@@ -59,3 +59,13 @@ export function formatDateTime(value: Date | string, language: Language): string
 export function formatMonthShort(value: Date, language: Language): string {
   return new Intl.DateTimeFormat(LOCALE[language], { month: "short" }).format(value);
 }
+
+/**
+ * Owner's order 09-12 18:59 (4): one rounding rule for a deviation in percentage points — actual and plan are each shown to one decimal, and the deviation
+ * is the difference of the two figures AS SHOWN, so 15.0% against 34.6% reads −19.6 everywhere (never −19.7 from the unrounded values). Null without a plan.
+ */
+export function pointsDeviation(actual: number, planned: number | null): number | null {
+  if (planned === null) return null;
+  const one = (value: number) => Math.round(value * 10) / 10;
+  return Math.round((one(actual) - one(planned)) * 10) / 10;
+}
