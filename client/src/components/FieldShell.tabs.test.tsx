@@ -33,3 +33,18 @@ describe("FieldShell ways between the field screens (Q-36 5)", () => {
     expect(labels).toContain("QC receipt");
   });
 });
+
+describe("Q-90 (3): progress and QC use the screen's width", () => {
+  const frame = () => document.querySelector("[data-field-header]")!.parentElement!.className;
+  it("POSITIVE: progress and QC lift the 28rem phone column from md up", () => {
+    for (const current of ["progress", "qc"]) {
+      render(<FieldShell title="t" backHref="/m/t/p" backLabel="b" tenantId="t" projectId="p" current={current}><p>body</p></FieldShell>);
+      expect(frame()).toContain("md:max-w-none");
+      cleanup();
+    }
+  });
+  it("NEGATIVE: another field screen (daily report) keeps its column", () => {
+    render(<FieldShell title="t" backHref="/m/t/p" backLabel="b" tenantId="t" projectId="p" current="report"><p>body</p></FieldShell>);
+    expect(frame()).not.toContain("md:max-w-none");
+  });
+});

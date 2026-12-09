@@ -96,7 +96,7 @@ export default function PmcQcReceipt() {
 
   return (
     <FieldShell title={c.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={c.back} tenantId={tenantId} projectId={projectId} current="qc">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 pb-24">
+      <div data-qc-body className="mx-auto flex w-full min-w-0 flex-col gap-4 pb-24">
       <p className="text-sm text-muted-foreground">{c.summary}</p>
       <OfflineQueuePanel identityError={me.error} items={queue.items} online={queue.online} flushing={queue.flushing} onFlush={() => void queue.flush()} onDiscard={queue.discard} reason={item => offlineReasons(item.error, t.issues, language)} language={language} />
       <WriteGate permission="project.qc.receive" projectId={projectId} reason={{ ar: wo22Text.ar.noUpdatePermission, en: wo22Text.en.noUpdatePermission, ur: wo22Text.ur.noUpdatePermission }}>

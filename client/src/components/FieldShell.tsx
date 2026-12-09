@@ -74,10 +74,11 @@ function BackLink({ href, label, tenantId, projectId, className = "text-primary"
 export function FieldShell({ title, backHref, backLabel, wide, tenantId, projectId, current, header, children }: { title: string; backHref: string; backLabel: string; wide?: boolean; tenantId?: string; projectId?: string; current?: string; header?: React.ReactNode; children: React.ReactNode }) {
   const { isRtl, language } = useLanguage();
   // the Urdu face (Nastaliq) needs far more room between lines than the tight default: without it the label of one field sits on the value of the one above
+  // Q-90 (3): the progress and QC screens take the screen's width (a narrow 28rem column on a desktop or tablet was the owner's complaint)
   return (
     <PageMain className={`min-h-screen bg-background px-4 py-4 text-foreground ${language === "ur" ? "[&_*]:!leading-[2.1]" : ""}`} dir={isRtl ? "rtl" : "ltr"}>
       <div className="mb-2 flex justify-end"><LanguageToggle /></div>
-      <div className={`mx-auto space-y-4 ${current === "progress" ? "max-w-md md:max-w-none xl:max-w-[112rem]" : wide ? "max-w-5xl" : "max-w-md"}`}>
+      <div className={`mx-auto space-y-4 ${current === "progress" || current === "qc" ? "max-w-md md:max-w-none xl:max-w-[112rem]" : wide ? "max-w-5xl" : "max-w-md"}`}>
         {/* Q-19 (4): the dark band of the reference's phone screens (way back, title, and what a screen adds, such as its steps) */}
         <div data-field-header className="rounded-[18px] bg-hero px-4 pb-4 pt-1 text-hero-foreground">
           <BackLink href={backHref} label={backLabel} tenantId={tenantId} projectId={projectId} className="text-hero-foreground/75 hover:text-hero-foreground" />
