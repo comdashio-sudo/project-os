@@ -306,7 +306,7 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
       totalTolerance: input.totalTolerance,
     });
     // Q-49: names a mixed cell was split into (Arabic | English) are shown in the preview
-    const details = { models: plan.models, groups: plan.newGroups.length, stages: plan.newStages.length, ...(plan.splitNames.length ? { splitNames: plan.splitNames } : {}) };
+    const details = { models: plan.models, groups: plan.newGroups.length, stages: plan.newStages.length, ...(plan.splitNames.length ? { splitNames: plan.splitNames } : {}), ...effectsDetail(parsed, plan.effects) };
     if (plan.errors.length) return { report: report("catalog", fileHash, total, plan.errors, plan.counts, details), apply: null };
     return {
       report: report("catalog", fileHash, total, [], plan.counts, details),
