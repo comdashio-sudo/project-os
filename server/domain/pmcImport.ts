@@ -1003,7 +1003,7 @@ export type BaselineContext = {
   /** definition id -> month (ISO date) -> stored percent */
   stored: Map<string, Map<string, { id: string; plannedPercent: number }>>;
 };
-export type BaselinePlan = { errors: PmcImportError[]; creates: Array<{ activityDefinitionId: string; periodAt: Date; plannedPercent: number }>; updates: Array<{ id: string; plannedPercent: number }>; counts: PmcImportCounts };
+export type BaselinePlan = { errors: PmcImportError[]; creates: Array<{ activityDefinitionId: string; periodAt: Date; plannedPercent: number }>; updates: Array<{ id: string; plannedPercent: number }>; counts: PmcImportCounts; /** Q-96 part 3: per file row */ effects: PmcRowEffect[]; /** each planned point's own effect (a start/end row expands into several) */ points?: PmcRowEffect[] };
 export const monthStart = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 
 export function planBaseline(rows: ParsedRow[], context: BaselineContext): BaselinePlan {
@@ -1044,15 +1044,21 @@ export function planBaseline(rows: ParsedRow[], context: BaselineContext): Basel
   });
   const creates: BaselinePlan["creates"] = [];
   const updates: BaselinePlan["updates"] = [];
+  const decided = new Map<number, Omit<PmcRowEffect, "row">>();
+  const points: PmcRowEffect[] = [];
+  const decide = (rowNumber: number, effect: Omit<PmcRowEffect, "row">) => { decided.set(rowNumber, effect); points.push({ row: rowNumber, ...effect }); };
   let unchanged = 0;
   for (const row of valid) {
-    if (decreasing.has(row.definitionId)) continue;
+    const key = `${row.label} ${row.period.toISOString().slice(0, 7)}`;
+    // an activity whose months would no longer rise is refused as a whole: its rows say why (the reason sits on one row, the others name it)
+    if (decreasing.has(row.definitionId)) { decide(row.rowNumber, { effect: "invalid", key, detail: `PMC_BASELINE_NOT_CUMULATIVE: ${row.label}` }); continue; }
     const stored = context.stored.get(row.definitionId)?.get(row.period.toISOString());
-    if (!stored) creates.push({ activityDefinitionId: row.definitionId, periodAt: row.period, plannedPercent: row.percent });
-    else if (stored.plannedPercent === row.percent) unchanged += 1;
-    else updates.push({ id: stored.id, plannedPercent: row.percent });
+    if (!stored) { creates.push({ activityDefinitionId: row.definitionId, periodAt: row.period, plannedPercent: row.percent }); decide(row.rowNumber, { effect: "new", key, detail: `planned: ${row.percent}%` }); }
+    else if (stored.plannedPercent === row.percent) { unchanged += 1; decide(row.rowNumber, { effect: "unchanged", key }); }
+    else { updates.push({ id: stored.id, plannedPercent: row.percent }); decide(row.rowNumber, { effect: "modified", key, detail: `planned: ${stored.plannedPercent}% → ${row.percent}%` }); }
   }
-  return { errors, creates, updates, counts: { create: creates.length, update: updates.length, unchanged } };
+  const effects = rowEffects(rows, errors, decided, cells => `${text(cells.modelCode)}/${text(cells.activityCode)}`);
+  return { errors, creates, updates, counts: { create: creates.length, update: updates.length, unchanged }, effects, points };
 }
 
 /**
@@ -1094,11 +1100,27 @@ export function planBaselineDates(rows: ParsedRow[], context: BaselineContext): 
       expanded.push({ rowNumber, cells: { modelCode, activityCode, period: month, plannedPercent: Math.round((elapsed / total) * 1_000_000) / 10_000 } });
     }
   }
+  const keyOf = (cells: Record<string, unknown>) => `${text(cells.modelCode)}/${text(cells.activityCode)}`;
   if (errors.length) {
     // The file's own problems come first; the expanded points are only checked against what is stored when the file itself is sound.
-    return { errors, creates: [], updates: [], counts: { create: 0, update: 0, unchanged: 0 } };
+    return { errors, creates: [], updates: [], counts: { create: 0, update: 0, unchanged: 0 }, effects: rowEffects(rows, errors, new Map(), keyOf) };
   }
-  return planBaseline(expanded, context);
+  const plan = planBaseline(expanded, context);
+  // Q-96 part 3: one line per FILE row (an activity's start and end), from the months it expands into: refused if any month is; else new when every month
+  // is new, unchanged when every month is, and modified otherwise — with how many months change
+  const effects: PmcRowEffect[] = rows.map(({ rowNumber, cells }) => {
+    const months = (plan.points ?? []).filter(item => item.row === rowNumber);
+    const key = keyOf(cells);
+    const ownError = plan.errors.find(error => error.rowNumber === rowNumber);
+    if (ownError) return { row: rowNumber, effect: "invalid", key, detail: ownError.detail ? `${ownError.code}: ${ownError.detail}` : ownError.code };
+    const refused = months.find(item => item.effect === "invalid" || item.effect === "duplicate" || item.effect === "unmatched");
+    if (refused) return { row: rowNumber, effect: refused.effect, key, detail: refused.detail };
+    const changed = months.filter(item => item.effect === "new" || item.effect === "modified").length;
+    if (!changed) return { row: rowNumber, effect: "unchanged", key };
+    if (months.every(item => item.effect === "new")) return { row: rowNumber, effect: "new", key, detail: `${months.length} month(s) planned` };
+    return { row: rowNumber, effect: "modified", key, detail: `${changed} of ${months.length} month(s) change` };
+  });
+  return { ...plan, effects };
 }
 
 export { defKey as pmcDefinitionKey };

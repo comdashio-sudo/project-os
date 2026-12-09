@@ -79,4 +79,28 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-96 part 3:
     expect(refused.canConfirm).toBe(false);
     expect(await stored()).toEqual(before);
   });
+
+  it("the monthly plan file: the same file again is all unchanged with nothing to confirm; one changed month is the one modified row", async () => {
+    const plan = async (a003: number) => {
+      const book = new ExcelJS.Workbook(); const sheet = book.addWorksheet("Plan (synthetic)");
+      sheet.addRow(["Model", "Activity", "Month", "Planned"]);
+      for (const code of ["A001", "A002", "A003"]) { sheet.addRow(["C", code, "2026-09-01", code === "A003" ? a003 : 40]); sheet.addRow(["C", code, "2026-10-01", 100]); }
+      return Buffer.from(await book.xlsx.writeBuffer()).toString("base64");
+    };
+    const analyzePlan = (base64: string) => analyzePmcImport({ userId: a.owner.id, ...scope(), kind: "baseline", format: "xlsx", base64 });
+    const points = async () => (await client.query<{ n: number }>("SELECT count(*)::int AS n FROM pmc_baselines WHERE project_id = $1", [a.projectId])).rows[0].n;
+    const first = await plan(40);
+    const report = await analyzePlan(first);
+    expect(effectsOf(report).counts).toMatchObject({ new: 6, modified: 0, unchanged: 0, invalid: 0 });
+    expect(effectsOf(report).sheet).toBe("Plan (synthetic)");
+    await confirmPmcImport({ userId: a.owner.id, ...scope(), kind: "baseline", format: "xlsx", base64: first, approvedHash: report.fileHash });
+    expect(await points()).toBe(6);
+    const again = await analyzePlan(first);
+    expect(effectsOf(again).counts).toMatchObject({ new: 0, modified: 0, unchanged: 6 });
+    expect(again.canConfirm).toBe(false);
+    const changed = await analyzePlan(await plan(55));
+    expect(effectsOf(changed).counts).toMatchObject({ new: 0, modified: 1, unchanged: 5 });
+    expect(effectsOf(changed).rows.find(item => item.effect === "modified")).toEqual({ row: 6, effect: "modified", key: "C/A003 2026-09", detail: "planned: 40% → 55%" });
+    expect(await points()).toBe(6);
+  });
 });
