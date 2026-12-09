@@ -69,6 +69,8 @@ function PendingInvitation({ tenantId, item, language }: { tenantId: string; ite
   const t = pickLanguage(language, text); const utils = trpc.useUtils();
   const resend = trpc.tenant.resendInvitation.useMutation({ onSuccess: () => { void utils.projects.team.invitations.invalidate(); } });
   const result = resend.data;
+  const link = result ? `${window.location.origin}/invite/accept?token=${result.inviteToken}` : "";
+  const [copiedLink, setCopiedLink] = React.useState("");
   return (
     <li className="py-2 text-sm" data-invitation-row>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -77,7 +79,9 @@ function PendingInvitation({ tenantId, item, language }: { tenantId: string; ite
         <Button type="button" variant="secondary" size="sm" className="min-h-11" loading={resend.isPending} onClick={() => resend.mutate({ tenantId, invitationId: item.id })} data-resend-invitation>{resend.isPending ? t.resending : t.resend}</Button>
       </div>
       {resend.error ? <p role="alert" className="mt-1 text-sm font-medium text-destructive" data-resend-error>{getLocalizedProjectError(resend.error, language)}</p> : null}
-      {result ? (result.emailed ? <p role="status" className="mt-1 text-sm text-success" data-resend-done>{t.resent}</p> : <div role="status" className="mt-1 space-y-1" data-resend-link><p>{t.resentNoMail}</p><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{`${window.location.origin}/invite/accept?token=${result.inviteToken}`}</code></div>) : null}
+      {result ? (result.emailed ? <p role="status" className="mt-1 text-sm text-success" data-resend-done>{t.resent}</p> : <div role="status" className="mt-1 space-y-1" data-resend-link><p>{t.resentNoMail}</p><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{link}</code><Button type="button" variant="secondary" className="min-h-11" onClick={() => {
+        void navigator.clipboard?.writeText(link).then(() => setCopiedLink(link), () => setCopiedLink(""));
+      }}>{copiedLink === link ? t.copied : t.copyLink}</Button></div>) : null}
     </li>
   );
 }

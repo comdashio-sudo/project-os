@@ -182,7 +182,7 @@ describe("ProjectTeam", () => {
     expect(document.querySelector("[data-temporary-password-value]")?.textContent).toBe("Aa2b-Cc3D-eE4f-Gg5h");
   });
 
-  it("a pending invitation has «Resend the invitation»; it asks the server for THAT invitation; with no mail sent the NEW link is shown", () => {
+  it("a pending invitation has «Resend the invitation»; it asks the server for THAT invitation; with no mail sent the NEW link can be copied", async () => {
     h.resent = undefined; h.resend.mockClear();
     render(<ProjectTeam />);
     fireEvent.click(screen.getByRole("button", { name: "Resend the invitation" }));
@@ -190,6 +190,18 @@ describe("ProjectTeam", () => {
     cleanup(); h.resent = { invitationId: "i1", email: "b@example.test", expiresAt: new Date("2026-12-20T00:00:00Z"), inviteToken: "T".repeat(43), emailed: false, emailOutcome: "failed" };
     render(<ProjectTeam />);
     expect(document.querySelector("[data-resend-link]")?.textContent).toContain("T".repeat(43));
+    const clipboard = vi.fn().mockResolvedValue(undefined);
+    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: clipboard } });
+    try {
+      const fallback = within(document.querySelector<HTMLElement>("[data-resend-link]")!);
+      await act(async () => { fireEvent.click(fallback.getByRole("button", { name: /copy/i })); });
+      expect(clipboard).toHaveBeenCalledWith(`${window.location.origin}/invite/accept?token=${"T".repeat(43)}`);
+      expect(fallback.getByRole("button", { name: /copied/i })).toBeTruthy();
+    } finally {
+      if (originalClipboard) Object.defineProperty(navigator, "clipboard", originalClipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
     cleanup(); h.resent = { invitationId: "i1", email: "b@example.test", expiresAt: new Date("2026-12-20T00:00:00Z"), inviteToken: "T".repeat(43), emailed: true, emailOutcome: "sent" };
     render(<ProjectTeam />);
     expect(document.querySelector("[data-resend-done]")?.textContent).toContain("previous link no longer works");
