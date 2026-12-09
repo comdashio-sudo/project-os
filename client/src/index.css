@@ -289,9 +289,9 @@
   --sidebar-ring: var(--dashio-aqua);
 }
 
-/* owner's order 09-12 19:59: the project board's purple dark mode, from the approved command-centre concept (its .th-dark palette). It is the board's own
-   (data-board-theme="dark" on <html> while the board is open, chosen by its switch and kept in this browser; the frame's design-direction wrapper sets
-   its own tokens, so it is named too): every colour the board and its frame draw comes from these tokens.
+/* owner's orders 09-12 19:59 and 22:11: Dashio's purple dark mode, from the approved command-centre concept (its .th-dark palette). Switched from the top bar
+   (beside the language switch) and kept in this browser; while dark, data-board-theme="dark" is on <html> (the frame's design-direction wrapper sets its
+   own tokens, so it is named too) and every colour the frame and the screens draw comes from these tokens.
    Contrast (boardDarkTheme.test): text and muted text ≥ 4.5:1 on the page, the cards and the muted fills; the primary pair ≥ 4.5:1; the block frames' text
    ≥ 4.5:1 and their line ≥ 3:1. The villas keep the map's own greens and their text colours, so a villa's number reads the same as in light. */
 [data-board-theme="dark"], html[data-board-theme="dark"], html[data-board-theme="dark"] [data-direction] {

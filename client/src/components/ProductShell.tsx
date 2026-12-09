@@ -10,6 +10,7 @@ import { Activity, AlertTriangle, BookOpen, Briefcase, CalendarClock, CalendarRa
 import { InShellProvider } from "@/components/pageFrame";
 import { QuickSearch } from "@/components/QuickSearch";
 import { PageActions, PrintHeader } from "@/components/PageActions";
+import { useBoardTheme, useBoardThemeOnPage } from "@/components/BoardTheme";
 import React from "react";
 import { useLocation } from "wouter";
 
@@ -100,6 +101,9 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
   const { language } = useLanguage();
   const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
+  // owner's order 09-12 22:11: the light/dark choice lives in the top bar and applies to every screen in the frame; kept in this browser (same key as before)
+  const [theme, setTheme] = useBoardTheme();
+  useBoardThemeOnPage(theme);
   const navigation = trpc.navigation.get.useQuery(projectId ? { tenantId, projectId } : { tenantId });
   const tenants = trpc.tenant.mine.useQuery();
   // Q-34: the project register is read only by who holds project.read (the server's own check): asking without it put «could not load: project list — you do not
@@ -174,6 +178,8 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
         user={{ name: user?.name ?? "", email: user?.email ?? "" }}
         onSignOut={() => { void logout(); }}
         onMyCompanies={() => setLocation(`/companies/${tenantId}`)}
+        mode={theme}
+        onModeChange={setTheme}
       >
         {notices}
         <InShellProvider>{children}</InShellProvider>

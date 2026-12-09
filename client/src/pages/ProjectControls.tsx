@@ -4,7 +4,6 @@ import { SectionNav } from "@/components/layout/pageLayout";
 import { PAGE_NAMES } from "@shared/pageNames";
 import { PageHeader, PageMain } from "@/components/pageFrame";
 import { ProjectBoardHero } from "@/components/ProjectBoardHero";
-import { BoardThemeToggle, useBoardTheme, useBoardThemeOnPage } from "@/components/BoardTheme";
 import { ProjectBoardAttention } from "@/components/ProjectBoardAttention";
 import { ProjectBoardKpis } from "@/components/ProjectBoardKpis";
 import { ProjectBoardAnalysis } from "@/components/ProjectBoardAnalysis";
@@ -119,8 +118,6 @@ export const HASH_TO_FOCUS: Record<string, ControlsFocus> = {
 const FocusContext = React.createContext<ControlsFocus | null>(null);
 
 export default function ProjectControls({ focus = null }: { focus?: ControlsFocus | null } = {}) {
-  const [boardTheme, setBoardTheme] = useBoardTheme();
-  useBoardThemeOnPage(focus ? "light" : boardTheme);
   const { tenantId, projectId } = useParams<{ tenantId: string; projectId: string }>();
   const { isArabic, language } = useLanguage();
   const scheduleQuery = trpc.projects.getControlsSchedule.useQuery({ tenantId, projectId });
@@ -301,15 +298,13 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
   return (
     <ProjectUploadContext.Provider value={upload ?? null}>
     <FocusContext.Provider value={focus}>
-    {/* owner's order 09-12 19:59: the board's purple dark mode — the board only (a level's own page stays light), its switch at the top of the board */}
-    <PageMain data-board-theme={focus ? undefined : boardTheme} className="flex min-w-0 flex-col gap-5 text-foreground [&>*]:min-w-0">
+    <PageMain className="flex min-w-0 flex-col gap-5 text-foreground [&>*]:min-w-0">
         <DashboardSectionReporter tenantId={tenantId} projectId={projectId} product="PROJECT" sectionKey="project_schedule" state={scheduleQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} projectId={projectId} product="PROJECT" sectionKey="project_financials" state={financialsQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} projectId={projectId} product="PROJECT" sectionKey="project_performance" state={performanceQuery.error ? "error" : performanceQuery.data && (!latestEvm || !latestHealth) ? "partial" : null} />
         {/* Q-56 (2): a level of the menu (planning, supply) is a page of its own — its title and its groups, open; the board's head stays on the board */}
         {focus ? <PageHeader><p dir="ltr" className="text-start text-xs font-semibold text-muted-foreground">{data.project.code}</p><h1 data-focus-title className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">{focusTitles[focus]}</h1></PageHeader> : null}
         {!focus && <>
-        <div data-board-theme-bar className="flex justify-end print:hidden"><BoardThemeToggle theme={boardTheme} onChange={setBoardTheme} /></div>
         {/* Q-19 (3), owner's order 06-12 20:27: the board opens on its command centre — the progress map large, the weighted progress beside it, the S-curve under */}
         <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={data.activities.map(activity => activity.plannedStartAt)} map={<MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} />}
           side={villasProject ? <ProjectBoardAnalysis tenantId={tenantId} projectId={projectId} part="side" /> : undefined}
