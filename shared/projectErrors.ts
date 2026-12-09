@@ -359,9 +359,14 @@ export const projectErrorMessages = {
     ur: "منتخب کردہ صارف کی اس تنظیم میں پہلے ہی رکنیت موجود ہے۔",
   },
   PROJECT_OS_INVITATION_ALREADY_PENDING: {
-    ar: "توجد دعوة معلقة بالفعل لهذا البريد ضمن الشركة.",
-    en: "A pending invitation already exists for this email in the organization.",
-    ur: "اس ای میل کے لیے تنظیم میں پہلے ہی ایک زیرِ التوا دعوت موجود ہے۔",
+    ar: "توجد دعوة معلقة لهذا البريد على هذا النطاق نفسه. تجدها في «دعوات بانتظار القبول»: أعد إرسالها أو ألغها.",
+    en: "A pending invitation for this email already stands on this same scope. Find it under «Invitations waiting»: resend it or cancel it.",
+    ur: "اس ای میل کی دعوت اسی دائرے پر پہلے سے زیرِ التوا ہے۔ اسے «زیر التوا دعوتیں» میں دیکھیں: دوبارہ بھیجیں یا منسوخ کریں۔",
+  },
+  PROJECT_OS_INVITATION_PENDING_OTHER_SCOPE: {
+    ar: "لهذا البريد دعوة معلقة على نطاق آخر في الشركة (مشروع آخر أو الشركة كلها)، فلا تظهر في قائمة هذا المشروع. يلغيها أو يعيد إرسالها من يملك الدعوة على ذلك النطاق أو مدير الشركة، ثم تُرسل الدعوة من هنا.",
+    en: "This email has a pending invitation on another scope of the organization (another project, or the whole company), so it is not in this project's list. Whoever may invite on that scope, or the company manager, cancels or resends it; then invite from here.",
+    ur: "اس ای میل کی دعوت کمپنی کے کسی اور دائرے (دوسرے پروجیکٹ یا پوری کمپنی) پر زیرِ التوا ہے، اس لیے اس پروجیکٹ کی فہرست میں نہیں۔ اُس دائرے پر دعوت کا اختیار رکھنے والا یا کمپنی مینیجر اسے منسوخ کرے یا دوبارہ بھیجے؛ پھر یہاں سے مدعو کریں۔",
   },
   PROJECT_OS_INVITATION_NOT_FOUND: {
     ar: "لم نجد هذه الدعوة في الشركة الحالية.",

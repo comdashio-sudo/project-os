@@ -780,8 +780,10 @@ export async function createMembershipInvitation(input: { actorUserId: number; t
   const { role, email } = await assertMayAddMember(db, input);
   const [existingMembership] = await db.select({ id: memberships.id }).from(memberships).innerJoin(users, eq(memberships.userId, users.id)).where(and(eq(memberships.tenantId, input.tenantId), eq(users.email, email))).limit(1);
   if (existingMembership) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_MEMBER_ALREADY_EXISTS" });
-  const [pendingInvitation] = await db.select({ id: membershipInvitations.id }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).limit(1);
-  if (pendingInvitation) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_ALREADY_PENDING" });
+  const [pendingInvitation] = await db.select({ id: membershipInvitations.id, scopeType: membershipInvitations.scopeType, scopeId: membershipInvitations.scopeId }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).limit(1);
+  // Owner's order 09-12 (Q-85): the refusal says WHERE the waiting invitation stands. On this same scope it is in the inviter's own list (expired ones too) to resend or cancel;
+  // on another scope (another project, or the company) the inviter may not see it, so the message says so instead of pointing at a list that does not show it.
+  if (pendingInvitation) throw new TRPCError({ code: "CONFLICT", message: pendingInvitation.scopeType === input.scopeType && (pendingInvitation.scopeId ?? null) === (input.scopeId ?? null) ? "PROJECT_OS_INVITATION_ALREADY_PENDING" : "PROJECT_OS_INVITATION_PENDING_OTHER_SCOPE" });
   const invitationId = crypto.randomUUID();
   const inviteToken = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(inviteToken).digest("hex");
@@ -824,6 +826,30 @@ export async function resendMembershipInvitation(input: { actorUserId: number; t
   if (!changed) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_NOT_PENDING" });
   const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId: `${invitation.id}:${expiresAt.getTime()}`, email: invitation.email, inviteToken, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId, expiresAt }).catch(() => "failed" as const);
   return { invitationId: invitation.id, email: invitation.email, expiresAt, inviteToken, emailed: emailOutcome === "sent", emailOutcome };
+}
+
+/**
+ * Cancel a pending invitation (owner's order 09-12, Q-85): whoever may invite this person onto this scope (the same rule as inviting and resending) withdraws it. Its link stops
+ * working, its reserved seat is freed and the address can be invited again — onto this scope or another. The row is kept as «revoked» and the change is audited.
+ */
+export async function revokeMembershipInvitation(input: { actorUserId: number; tenantId: string; invitationId: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const snapshot = await getTenantAccessSnapshot({ userId: input.actorUserId, tenantId: input.tenantId });
+  if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: ["tenant.manage", "project.team.invite"] });
+  const [invitation] = await db.select().from(membershipInvitations).where(and(eq(membershipInvitations.id, input.invitationId), eq(membershipInvitations.tenantId, input.tenantId))).limit(1);
+  if (!invitation) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_INVITATION_NOT_FOUND" });
+  await assertMayAddMember(db, { actorUserId: input.actorUserId, tenantId: input.tenantId, email: invitation.email, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId ?? undefined });
+  const changed = await db.transaction(async tx => {
+    // the token is replaced by one nobody holds: a revoked row's old link can never match again
+    const rows = await tx.update(membershipInvitations).set({ status: "revoked", tokenHash: createHash("sha256").update(randomBytes(32)).digest("hex"), updatedAt: new Date() }).where(and(eq(membershipInvitations.id, invitation.id), eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.status, "pending"))).returning({ id: membershipInvitations.id });
+    if (rows.length === 0) return false;
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.invitation_revoked", entityType: "membership_invitation", entityId: invitation.id, metadata: JSON.stringify({ email: invitation.email, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId }) });
+    return true;
+  });
+  if (!changed) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_NOT_PENDING" });
+  return { invitationId: invitation.id, email: invitation.email };
 }
 
 // ───────── Q-79: a member's account created by a manager with a temporary password (no e-mail involved) ─────────

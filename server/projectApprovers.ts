@@ -50,7 +50,8 @@ export async function listProjectInvitations(input: Scope) {
     .from(membershipInvitations).innerJoin(roles, and(eq(roles.id, membershipInvitations.roleId), eq(roles.tenantId, membershipInvitations.tenantId)))
     .where(and(eq(membershipInvitations.tenantId, input.tenantId), visibleScope, eq(membershipInvitations.status, "pending")));
   const now = Date.now();
-  return rows.filter(row => row.expiresAt.getTime() > now).sort((a, b) => a.email.localeCompare(b.email));
+  // Owner's order 09-12 (Q-85): an invitation past its date still blocks inviting the same address, so it stays in the list — marked expired — to resend or cancel.
+  return rows.map(row => ({ ...row, expired: row.expiresAt.getTime() <= now })).sort((a, b) => a.email.localeCompare(b.email));
 }
 
 /** Q-12 (c): the roles a project invitation may give — the company's roles that pass projectInviteRoleRefusal (a project role, nothing company-wide, no onward
