@@ -17,7 +17,7 @@ import type { AppRouter } from "./routers";
 // Supabase Auth (GoTrue) is replaced by the in-memory stand-in that follows what a real GoTrue answered (server/testing/fakeCodeProvider.ts); the real one needs Docker.
 // Registration is invite-only here (the vitest default is open), which is the production setting: only an address with an account or a pending invitation is sent a code.
 // Synthetic data only (*.example.test).
-const secrets = vi.hoisted(() => { process.env.JWT_SECRET = "invitation-http-journey-secret-0123456789"; process.env.REGISTRATION = "invite-only"; return true; });
+const secrets = vi.hoisted(() => { process.env.JWT_SECRET = `${globalThis.crypto.randomUUID()}${globalThis.crypto.randomUUID()}`; process.env.REGISTRATION = "invite-only"; return true; });
 void secrets;
 
 const SLUG = "inv-http";
