@@ -11,8 +11,9 @@
 // never pulled into a certificate: the pulling batch reads the flag). A negative figure without corrects_line_id is still refused. Pulling comes later.
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
-import { auditLogs, boqItems, pmcActivityDefinitions, pmcBlocks, pmcQcReceipts, pmcUnitActivityProgress, pmcUnits, subcontractActivityBoqLinks, subcontractContracts, subcontractWorkConfirmationLines, subcontractWorkConfirmations } from "../drizzle/schema";
+import { auditLogs, boqItems, pmcActivityDefinitions, pmcBlocks, pmcQcReceipts, pmcUnitActivityProgress, pmcUnits, subcontractActivityBoqLinks, subcontractCertificates, subcontractContracts, subcontractWorkConfirmationLines, subcontractWorkConfirmations } from "../drizzle/schema";
 import { assertTenantAccess, holdsPermission } from "./domain/authorization";
+import { eligibilityRows, type EligibilityLine } from "./domain/billingEligibility";
 import { assertProjectWithinTenant, getDb, getTenantAccessSnapshot } from "./db";
 
 const RECORD = "project.subcontract.progress.record";
@@ -298,4 +299,49 @@ export async function setActivityBoqLinks(input: Scope & { subcontractId: string
     });
   });
   return { subcontractId: input.subcontractId, links: input.links.length };
+}
+
+// ---- Q-92: billing eligibility per villa × activity and per BOQ item — approved, billed, remaining, and a warning before the same work is billed again
+
+/**
+ * For one subcontract of this project: every cell its confirmations name, with what is approved, what a certificate already holds (cancelled ones do not
+ * count), what is still pending, and remaining = approved − billed (server/domain/billingEligibility.ts). Read by whoever reads confirmations; percentages
+ * and quantities only — no rate, amount or contract value, and a certificate is named by its number and status alone.
+ */
+export async function billingEligibility(input: Scope & { subcontractId: string }) {
+  const db = await authorized(input, READ);
+  const [contract] = await db.select({ id: subcontractContracts.id }).from(subcontractContracts).where(and(eq(subcontractContracts.id, input.subcontractId), own(subcontractContracts, input))).limit(1);
+  if (!contract) throw fail("NOT_FOUND", "PROJECT_OS_SUBCONTRACT_NOT_FOUND");
+  const rows = await db.select({
+    kind: subcontractWorkConfirmationLines.kind, unitId: subcontractWorkConfirmationLines.pmcUnitId, activityId: subcontractWorkConfirmationLines.pmcActivityDefinitionId, boqItemId: subcontractWorkConfirmationLines.boqItemId,
+    percent: subcontractWorkConfirmationLines.percent, quantity: subcontractWorkConfirmationLines.quantity, historical: subcontractWorkConfirmationLines.historical,
+    confirmationId: subcontractWorkConfirmations.id, confirmationNumber: subcontractWorkConfirmations.confirmationNumber, status: subcontractWorkConfirmations.status,
+    certificateNumber: subcontractCertificates.certificateNumber, certificateStatus: subcontractCertificates.status,
+  }).from(subcontractWorkConfirmationLines)
+    .innerJoin(subcontractWorkConfirmations, and(eq(subcontractWorkConfirmations.id, subcontractWorkConfirmationLines.confirmationId), eq(subcontractWorkConfirmations.tenantId, subcontractWorkConfirmationLines.tenantId)))
+    .leftJoin(subcontractCertificates, and(eq(subcontractCertificates.id, subcontractWorkConfirmations.certificateId), eq(subcontractCertificates.tenantId, subcontractWorkConfirmations.tenantId), eq(subcontractCertificates.projectId, subcontractWorkConfirmations.projectId)))
+    .where(and(own(subcontractWorkConfirmationLines, input), eq(subcontractWorkConfirmations.subcontractId, input.subcontractId)));
+  const lines: EligibilityLine[] = rows.map(row => ({
+    kind: row.kind, cell: row.kind === "unit" ? `${row.unitId}|${row.activityId}` : row.boqItemId!, confirmationId: row.confirmationId, confirmationNumber: row.confirmationNumber, status: row.status,
+    historical: row.historical, value: Number((row.kind === "unit" ? row.percent : row.quantity) ?? 0), certificateNumber: row.certificateNumber ?? null, certificateStatus: row.certificateStatus ?? null,
+  }));
+  const computed = eligibilityRows(lines);
+  const unitIds = Array.from(new Set(rows.map(row => row.unitId).filter((id): id is string => Boolean(id))));
+  const activityIds = Array.from(new Set(rows.map(row => row.activityId).filter((id): id is string => Boolean(id))));
+  const boqIds = Array.from(new Set(rows.map(row => row.boqItemId).filter((id): id is string => Boolean(id))));
+  const [units, activities, items] = await Promise.all([
+    unitIds.length ? db.select({ id: pmcUnits.id, unitNumber: pmcUnits.unitNumber, blockCode: pmcBlocks.code }).from(pmcUnits).leftJoin(pmcBlocks, and(eq(pmcBlocks.id, pmcUnits.blockId), eq(pmcBlocks.tenantId, pmcUnits.tenantId))).where(and(own(pmcUnits, input), inArray(pmcUnits.id, unitIds))) : [],
+    activityIds.length ? db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, nameEn: pmcActivityDefinitions.nameEn }).from(pmcActivityDefinitions).where(and(own(pmcActivityDefinitions, input), inArray(pmcActivityDefinitions.id, activityIds))) : [],
+    boqIds.length ? db.select({ id: boqItems.id, code: boqItems.code, description: boqItems.description, unitOfMeasure: boqItems.unitOfMeasure }).from(boqItems).where(and(own(boqItems, input), inArray(boqItems.id, boqIds))) : [],
+  ]);
+  const unitOf = new Map(units.map(unit => [unit.id, unit])); const activityOf = new Map(activities.map(activity => [activity.id, activity])); const itemOf = new Map(items.map(item => [item.id, item]));
+  const villas = computed.filter(row => row.kind === "unit").map(({ cell, kind: _kind, ...row }) => {
+    const [unitId, activityId] = cell.split("|"); const unit = unitOf.get(unitId!); const activity = activityOf.get(activityId!);
+    return { unitId: unitId!, activityId: activityId!, unitNumber: unit?.unitNumber ?? null, blockCode: unit?.blockCode ?? null, activityCode: activity?.code ?? null, activityName: activity?.name ?? null, activityNameEn: activity?.nameEn ?? null, ...row };
+  }).sort((a, b) => String(a.unitNumber).localeCompare(String(b.unitNumber), undefined, { numeric: true }) || String(a.activityCode).localeCompare(String(b.activityCode)));
+  const boqLines = computed.filter(row => row.kind === "quantity").map(({ cell, kind: _kind, ...row }) => {
+    const item = itemOf.get(cell);
+    return { boqItemId: cell, boqCode: item?.code ?? null, description: item?.description ?? null, unitOfMeasure: item?.unitOfMeasure ?? null, ...row };
+  }).sort((a, b) => String(a.boqCode).localeCompare(String(b.boqCode)));
+  return { subcontractId: input.subcontractId, villas, items: boqLines, repeats: villas.filter(row => row.repeat).length + boqLines.filter(row => row.repeat).length };
 }

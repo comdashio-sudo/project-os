@@ -5,7 +5,7 @@ import { exportFilledProjectWorkbook } from "./projectWorkbookExport";
 import { applyProjectWorkbook, previewProjectWorkbook } from "./projectWorkbookImport";
 import { buildProjectWorkbook } from "./domain/projectWorkbook";
 import { createPmcUnits, exportPmcCatalog, getPmcStatusGrid, getPmcStructure, savePmcActivityEnglishName, savePmcActivityWeights } from "./pmcEditorService";
-import { createWorkConfirmation, listWorkConfirmations, transitionWorkConfirmation, workConfirmationOptions , listActivityBoqLinks, setActivityBoqLinks} from "./workConfirmations";
+import { createWorkConfirmation, listWorkConfirmations, transitionWorkConfirmation, workConfirmationOptions , listActivityBoqLinks, setActivityBoqLinks, billingEligibility} from "./workConfirmations";
 import { addProjectMeetingAction, addProjectMeetingItem, createProjectMeeting, exportProjectMeeting, getProjectMeeting, issueProjectMeeting, listProjectMeetings, MEETING_TYPES, MINUTES_EXPORT_FORMATS } from "./meetings";
 import { adoptScheduleBaseline, compareScheduleSnapshots, getLiveSchedule } from "./scheduleSnapshots";
 import { getScheduleVillaLinks } from "./scheduleVillaLinks";
@@ -1154,6 +1154,8 @@ export const appRouter = router({
     })).mutation(({ ctx, input }) => createWorkConfirmation({ userId: ctx.user.id, ...input })),
     transition: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), confirmationId: z.string().uuid(), nextStatus: z.enum(["submitted", "approved", "rejected", "cancelled"]), reason: z.string().trim().max(500).nullish() })).mutation(({ ctx, input }) => transitionWorkConfirmation({ userId: ctx.user.id, ...input })),
     // batch 6: how a unit line is priced — per subcontract, an activity → its BOQ item and the item's quantity in one villa (commitment managers; no rate)
+    // Q-92: approved / billed / remaining per villa × activity and per BOQ item for one subcontract, and which cells would be billed again (no money)
+    billingEligibility: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid() })).query(({ ctx, input }) => billingEligibility({ userId: ctx.user.id, ...input })),
     activityBoqLinks: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid() })).query(({ ctx, input }) => listActivityBoqLinks({ userId: ctx.user.id, ...input })),
     setActivityBoqLinks: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid(),
       links: z.array(z.object({ pmcActivityDefinitionId: z.string().uuid(), boqItemId: z.string().uuid(), quantityPerUnit: z.number().finite() })).max(500) }))
