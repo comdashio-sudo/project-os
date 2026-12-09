@@ -159,4 +159,36 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the planning engineer's 
     await callers.owner.projects.team.permissions.reset({ tenantId, projectId: A, membershipId });
     expect(await code(callers.planner.siteReports.save({ tenantId, projectId: A, reportDate: "2026-12-01", summary: "Back again (example)", lines: [] }))).toBe("no error");
   });
+
+  it("7. owner's order 09-12 (Q-85): a waiting invitation on ANOTHER scope is named as such, an EXPIRED one stays listed, and cancelling frees the address — with the scope rule and the audit", async () => {
+    const OTHER = "second.person@inv.example.test";
+    const onB = await callers.owner.tenant.createInvitation({ tenantId, email: OTHER, roleId, scopeType: "project", scopeId: B });
+    // the same address onto project A: refused, and the refusal says the invitation stands elsewhere (it is NOT in A's list)
+    expect(await code(callers.owner.tenant.createInvitation({ tenantId, email: OTHER, roleId, scopeType: "project", scopeId: A }))).toBe("PROJECT_OS_INVITATION_PENDING_OTHER_SCOPE");
+    expect((await callers.owner.projects.team.invitations({ tenantId, projectId: A })).map(item => item.email)).not.toContain(OTHER);
+    expect((await callers.owner.projects.team.invitations({ tenantId, projectId: B })).find(item => item.email === OTHER)).toMatchObject({ expired: false, scopeType: "project" });
+    // past its date it still blocks the address, so it is still listed on its own project — marked expired
+    await connection.query("UPDATE membership_invitations SET expires_at = now() - interval '1 day' WHERE id = ?", [onB.invitationId]);
+    expect(await code(callers.owner.tenant.createInvitation({ tenantId, email: OTHER, roleId, scopeType: "project", scopeId: B }))).toBe("PROJECT_OS_INVITATION_ALREADY_PENDING");
+    expect((await callers.owner.projects.team.invitations({ tenantId, projectId: B })).find(item => item.email === OTHER)).toMatchObject({ expired: true });
+    // NEGATIVE: someone who may not invite here cannot cancel; another company never finds the id; the invitation still waits
+    expect(await code(callers.outsider.tenant.revokeInvitation({ tenantId, invitationId: onB.invitationId }))).not.toBe("no error");
+    expect(await code(callers.planner.tenant.revokeInvitation({ tenantId, invitationId: onB.invitationId }))).not.toBe("no error");
+    const [still] = await connection.query<{ status: string }[]>("SELECT status FROM membership_invitations WHERE id = ?", [onB.invitationId]);
+    expect(still[0]!.status).toBe("pending");
+    // the manager cancels: revoked (kept), audited without a token, gone from the list, cannot be cancelled or resent twice, and its link is dead
+    expect(await callers.owner.tenant.revokeInvitation({ tenantId, invitationId: onB.invitationId })).toMatchObject({ invitationId: onB.invitationId, email: OTHER });
+    const [after] = await connection.query<{ status: string }[]>("SELECT status FROM membership_invitations WHERE id = ?", [onB.invitationId]);
+    expect(after[0]!.status).toBe("revoked");
+    const [audit] = await connection.query<{ metadata: string }[]>("SELECT metadata FROM audit_logs WHERE tenant_id = ? AND action = 'tenant.invitation_revoked'", [tenantId]);
+    expect(audit).toHaveLength(1);
+    expect(audit[0]!.metadata).not.toContain(onB.inviteToken);
+    expect((await callers.owner.projects.team.invitations({ tenantId, projectId: B })).map(item => item.email)).not.toContain(OTHER);
+    expect(await code(callers.owner.tenant.revokeInvitation({ tenantId, invitationId: onB.invitationId }))).toBe("PROJECT_OS_INVITATION_NOT_PENDING");
+    expect(await code(callers.owner.tenant.resendInvitation({ tenantId, invitationId: onB.invitationId }))).toBe("PROJECT_OS_INVITATION_NOT_PENDING");
+    expect(await code(callers.outsider.tenant.acceptInvitation({ inviteToken: onB.inviteToken }))).toBe("PROJECT_OS_INVITATION_INVALID_OR_EXPIRED");
+    // and the address is free again: the invitation onto project A now goes through
+    const onA = await callers.owner.tenant.createInvitation({ tenantId, email: OTHER, roleId, scopeType: "project", scopeId: A });
+    expect((await callers.owner.projects.team.invitations({ tenantId, projectId: A })).find(item => item.email === OTHER)).toMatchObject({ id: onA.invitationId, expired: false });
+  });
 });

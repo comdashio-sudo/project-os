@@ -306,9 +306,11 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
         {focus ? <PageHeader><p dir="ltr" className="text-start text-xs font-semibold text-muted-foreground">{data.project.code}</p><h1 data-focus-title className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">{focusTitles[focus]}</h1></PageHeader> : null}
         {!focus && <>
         {/* Q-19 (3), owner's order 06-12 20:27: the board opens on its command centre — the progress map large, the weighted progress beside it, the S-curve under */}
-        <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={data.activities.map(activity => activity.plannedStartAt)} map={<MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} />} />
+        <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={data.activities.map(activity => activity.plannedStartAt)} map={<MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} />}
+          side={villasProject ? <ProjectBoardAnalysis tenantId={tenantId} projectId={projectId} part="side" /> : undefined}
+          curveSide={villasProject ? <ProjectBoardAnalysis tenantId={tenantId} projectId={projectId} part="sections" /> : undefined} />
         {/* owner's order 07-12 20:27 (the command-centre concept): sections, zone × section, the finish forecast and the delay, under the curve */}
-        <ProjectBoardAnalysis tenantId={tenantId} projectId={projectId} activities={scheduleQuery.data?.activities} />
+        <ProjectBoardAnalysis tenantId={tenantId} projectId={projectId} activities={scheduleQuery.data?.activities} part="rest" />
         <ProjectBoardKpis tenantId={tenantId} projectId={projectId} />
         {/* Q-59 (2): what needs attention today, right under the indicators */}
         <ProjectBoardAttention tenantId={tenantId} projectId={projectId} />

@@ -104,7 +104,22 @@ function Curve({ points, label, legend, today, pacePerMonth }: { points: readonl
  * Q-19 (D): the card is light (a card on the near-white page), carries the data date (the latest counted daily report), says «البيانات غير متاحة»
  * where there is no plan or no actual (never 0), and opens the monthly report of the data month.
  */
-export function ProjectBoardHero({ tenantId, projectId, starts, map }: { tenantId: string; projectId: string; starts: ReadonlyArray<Date | string | null | undefined>; map?: React.ReactNode }) {
+/** The concept's ring: the actual as a thick arc, the plan as a thin one on the same circle (drawn only with a plan). */
+function Ring({ actual, planned, label, caption }: { actual: number; planned: number | null; label: string; caption: string }) {
+  const r = 66, c = 2 * Math.PI * r;
+  const arc = (v: number) => `${(Math.max(0, Math.min(100, v)) / 100) * c} ${c}`;
+  return (
+    <svg width="150" height="150" viewBox="0 0 160 160" role="img" aria-label={label} className="hidden shrink-0 xl:block" data-hero-ring>
+      <circle cx="80" cy="80" r={r} fill="none" stroke="var(--muted)" strokeWidth="14" />
+      {planned !== null ? <circle cx="80" cy="80" r={r} transform="rotate(-90 80 80)" fill="none" stroke="var(--muted-foreground)" strokeWidth="3" strokeDasharray={arc(planned)} data-ring-planned /> : null}
+      <circle cx="80" cy="80" r={r} transform="rotate(-90 80 80)" fill="none" stroke="var(--primary)" strokeWidth="14" strokeLinecap="round" strokeDasharray={arc(actual)} />
+      <text x="80" y="78" textAnchor="middle" fill="var(--foreground)" fontSize="30" fontWeight="700" direction="ltr">{formatPercent(actual, 1)}</text>
+      <text x="80" y="100" textAnchor="middle" fill="var(--muted-foreground)" fontSize="11">{caption}</text>
+    </svg>
+  );
+}
+
+export function ProjectBoardHero({ tenantId, projectId, starts, map, side, curveSide }: { tenantId: string; projectId: string; starts: ReadonlyArray<Date | string | null | undefined>; map?: React.ReactNode; /** owner's order 09-12 17:32: the cards beside the map on a wide screen (forecast, summary) */ side?: React.ReactNode; /** the card beside the S-curve (sections) */ curveSide?: React.ReactNode }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
   const na = pickLanguage(language, NOT_AVAILABLE);
@@ -139,17 +154,20 @@ export function ProjectBoardHero({ tenantId, projectId, starts, map }: { tenantI
       </p>
       {/* owner's order 07-12: the map is the main element — a short strip of the figures over it (actual, plan, deviation, data date), the map with its
           lenses under the strip, the S-curve under the map. The strip is in the page's flow, so the sticky header never covers it */}
-      <div className="flex flex-col gap-4" data-command-centre>
+      {/* owner's order 09-12 17:32 (the approved concept): from 1280 px the map takes the wide column and the figures (as a ring), the forecast and the summary stand
+          beside it; below that width the same cards stack in the same order — figures, map, then the side cards */}
+      <div className={side ? "grid gap-4 xl:grid-cols-[minmax(0,2.6fr)_minmax(0,1fr)] xl:grid-rows-[auto_1fr] [&>*]:min-w-0" : "flex flex-col gap-4"} data-command-centre>
       {canRead || cells ? (
-        <section className="rounded-[var(--radius-card,var(--radius))] border border-border bg-card px-4 py-3 text-foreground shadow-sm md:px-6" aria-label={t.title} data-command-figures>
+        <section className={`rounded-[var(--radius-card,var(--radius))] border border-border bg-card px-4 py-3 text-foreground shadow-sm md:px-6 ${side ? "xl:col-start-2 xl:row-start-1 xl:py-5" : ""}`} aria-label={t.title} data-command-figures>
           <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
             <div className="min-w-0"><h2 className="text-sm font-semibold text-foreground">{t.title}</h2>
             <p className="text-xs text-muted-foreground" data-data-date>{t.dataDate}: <bdi className="font-semibold text-foreground">{loading || failed ? "…" : dataDate ? formatDate(dataDate, language) : na}</bdi></p></div>
             {loading ? <p className="text-sm">{t.loading}</p> : failed ? <p className="text-sm">{t.failed}</p> : latest ? (
               <>
-                <p className="text-xs text-muted-foreground">{t.actual}</p>
-                <Link href={href} aria-label={t.open} className="w-fit rounded-md text-4xl font-bold leading-none tracking-tight text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-5xl" data-hero-actual data-hero-link><bdi dir="ltr">{formatPercent(latest.actual, 1)}</bdi></Link>
-                <div className="relative h-3 min-w-[8rem] flex-1 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${t.actual} ${formatPercent(latest.actual, 1)}${latest.planned === null ? "" : ` · ${t.planned} ${formatPercent(latest.planned, 1)}`}`} data-hero-bar>
+                {side ? <Ring actual={latest.actual} planned={latest.planned} label={`${t.actual} ${formatPercent(latest.actual, 1)}${latest.planned === null ? "" : ` · ${t.planned} ${formatPercent(latest.planned, 1)}`}`} caption={t.actual} /> : null}
+                <p className={`text-xs text-muted-foreground ${side ? "xl:hidden" : ""}`}>{t.actual}</p>
+                <Link href={href} aria-label={t.open} className={`w-fit rounded-md text-4xl font-bold leading-none tracking-tight text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-5xl ${side ? "xl:sr-only" : ""}`} data-hero-actual data-hero-link><bdi dir="ltr">{formatPercent(latest.actual, 1)}</bdi></Link>
+                <div className={`relative h-3 min-w-[8rem] flex-1 overflow-hidden rounded-full bg-muted ${side ? "xl:hidden" : ""}`} role="img" aria-label={`${t.actual} ${formatPercent(latest.actual, 1)}${latest.planned === null ? "" : ` · ${t.planned} ${formatPercent(latest.planned, 1)}`}`} data-hero-bar>
                   <div className="absolute inset-y-0 start-0 rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, latest.actual))}%` }} />
                   {latest.planned !== null ? <div aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-foreground" style={{ insetInlineStart: `${Math.max(0, Math.min(100, latest.planned))}%` }} /> : null}
                 </div>
@@ -169,14 +187,18 @@ export function ProjectBoardHero({ tenantId, projectId, starts, map }: { tenantI
         </section>
       ) : null}
       {/* the map draws nothing on a project without villas: its place collapses */}
-      {map ? <div id="villa-progress-map" className="min-w-0 scroll-mt-24 empty:hidden [&>*]:mt-0" data-command-map>{map}</div> : null}
+      {map ? <div id="villa-progress-map" className={`min-w-0 scroll-mt-24 empty:hidden [&>*]:mt-0 ${side ? "xl:col-start-1 xl:row-span-2 xl:row-start-1" : ""}`} data-command-map>{map}</div> : null}
+      {side ? <div className="min-w-0 empty:hidden xl:col-start-2 xl:row-start-2" data-command-side>{side}</div> : null}
       </div>
+      <div className={curveSide ? "grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0" : "contents"} data-command-row-2>
       {(canRead || cells) && curve && latest && curve.points.length >= 2 ? (
         <section className="rounded-[var(--radius-card,var(--radius))] border border-border bg-card p-5 shadow-sm md:p-6" aria-label={t.curve} data-command-curve>
           <h2 className="mb-3 text-base font-semibold">{t.curve}</h2>
           <Curve points={curve.points} label={t.curve} legend={{ actual: t.actual, planned: t.planned, forecast: t.forecastLine }} today={today} pacePerMonth={cells ? (board.data as { forecast?: { pacePerMonth: number | null } } | undefined)?.forecast?.pacePerMonth ?? null : null} />
         </section>
       ) : null}
+      {curveSide ? <div className="min-w-0 empty:hidden" data-command-curve-side>{curveSide}</div> : null}
+      </div>
     </div>
   );
 }
