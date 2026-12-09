@@ -1761,6 +1761,61 @@ export const projectErrorMessages = {
     en: "The webhook address points inside a private network and is not accepted.",
     ur: "ویب ہُک کا پتا نجی نیٹ ورک کے اندر ہے اور قبول نہیں کیا جاتا۔",
   },
+  PROJECT_OS_RESERVATION_NO_APPROVED_SHARE: {
+    ar: "لا حصة معتمدة لهذه المادة في هذه الفيلا: لا بند BOQ مرتبط بالمادة بكمية لنموذج الفيلا، فلا يُسمح بالحجز.",
+    en: "No approved share of this material for this villa: no BOQ item linked to the material carries a quantity for the villa's model, so it cannot be reserved.",
+    ur: "اس ولا کے لیے اس مواد کا کوئی منظور شدہ حصہ نہیں: مواد سے منسلک کسی BOQ آئٹم میں ولا کے ماڈل کی مقدار نہیں، اس لیے ریزرو نہیں ہو سکتا۔",
+  },
+  PROJECT_OS_RESERVATION_OVER_SHARE: {
+    ar: "الكمية تتجاوز ما بقي من حصة الفيلا المعتمدة (المصروف والمحجوز محسوبان).",
+    en: "The quantity exceeds what is left of the villa's approved share (issued and reserved counted).",
+    ur: "مقدار ولا کے منظور شدہ حصے کے باقی سے زیادہ ہے (جاری اور ریزرو شمار ہیں)۔",
+  },
+  PROJECT_OS_RESERVATION_OVER_STOCK: {
+    ar: "الكمية تتجاوز الرصيد الحر في المستودع (الرصيد ناقص الحجوزات المفتوحة).",
+    en: "The quantity exceeds the free stock in the warehouse (on hand less open reservations).",
+    ur: "مقدار گودام کے آزاد اسٹاک سے زیادہ ہے (موجود ناقص کھلے ریزرویشن)۔",
+  },
+  PROJECT_OS_RESERVATION_QUANTITY_INVALID: {
+    ar: "أدخل كمية حجز موجبة.",
+    en: "Enter a positive quantity to reserve.",
+    ur: "ریزرو کے لیے مثبت مقدار درج کریں۔",
+  },
+  PROJECT_OS_RESERVATION_NOT_FOUND: {
+    ar: "الحجز غير موجود في هذا المشروع.",
+    en: "The reservation does not exist in this project.",
+    ur: "یہ ریزرویشن اس منصوبے میں موجود نہیں۔",
+  },
+  PROJECT_OS_RESERVATION_CLOSED: {
+    ar: "هذا الحجز مغلق: لا كمية مفتوحة فيه.",
+    en: "This reservation is closed: nothing in it is open.",
+    ur: "یہ ریزرویشن بند ہے: اس میں کچھ کھلا نہیں۔",
+  },
+  PROJECT_OS_RELEASE_QUANTITY_INVALID: {
+    ar: "كمية الإلغاء يجب أن تكون موجبة ولا تتجاوز الجزء المفتوح من الحجز.",
+    en: "The quantity to release must be positive and no more than the reservation's open part.",
+    ur: "منسوخ کی جانے والی مقدار مثبت اور ریزرویشن کے کھلے حصے سے زیادہ نہ ہو۔",
+  },
+  PROJECT_OS_ISSUE_OVER_RESERVATION: {
+    ar: "الصرف يتجاوز الجزء المفتوح من الحجز.",
+    en: "The issue exceeds the reservation's open part.",
+    ur: "اجراء ریزرویشن کے کھلے حصے سے زیادہ ہے۔",
+  },
+  PROJECT_OS_ISSUE_RESERVATION_MISMATCH: {
+    ar: "الحجز لا يخص هذا المستودع أو هذه المادة أو هذه الفيلا.",
+    en: "The reservation is not for this warehouse, material or villa.",
+    ur: "یہ ریزرویشن اس گودام، مواد یا ولا کا نہیں۔",
+  },
+  PROJECT_OS_ISSUE_RESERVED_STOCK: {
+    ar: "الكمية محجوزة لفلل أخرى: الصرف بلا حجز لا يتجاوز الرصيد الحر. اصرف مقابل حجز الفيلا أو ألغِ جزءًا من الحجوزات.",
+    en: "The quantity is reserved for other villas: an issue without a reservation cannot exceed the free stock. Issue against the villa's reservation or release part of the reservations.",
+    ur: "مقدار دوسرے ولاز کے لیے ریزرو ہے: بغیر ریزرویشن اجراء آزاد اسٹاک سے زیادہ نہیں ہو سکتا۔",
+  },
+  PROJECT_OS_MATERIAL_BOQ_LINK_INVALID: {
+    ar: "اختر مادة وبند BOQ نشطًا من هذا المشروع، ومعاملًا موجبًا.",
+    en: "Choose a material and an active BOQ item of this project, and a positive factor.",
+    ur: "اس منصوبے کا مواد اور فعال BOQ آئٹم، اور مثبت ضارب منتخب کریں۔",
+  },
   PROJECT_OS_INVENTORY_INSUFFICIENT_STOCK: {
     ar: "لا يمكن أن تؤدي الحركة إلى رصيد مخزون سالب.",
     en: "The movement cannot result in a negative stock balance.",
