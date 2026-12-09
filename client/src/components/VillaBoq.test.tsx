@@ -28,14 +28,14 @@ describe("VillaBoq", () => {
   it("POSITIVE: villa 2 beside its block B1 and the project — planned, executed, approved, invoiced in riyals", () => {
     render(<VillaBoq tenantId="t" projectId="p" unitNumber={2} language="en" />);
     expect(h.asked).toEqual([{ tenantId: "t", projectId: "p" }]);
-    expect(cell("villa-planned")).toContain("1,850.00");
-    expect(cell("villa-executed")).toContain("0.00");
-    expect(cell("villa-approved")).toContain("425.00");
-    expect(cell("villa-invoiced")).toContain("425.00");
-    expect(cell("block-planned")).toContain("3,700.00");
-    expect(cell("block-approved")).toContain("1,275.00");
-    expect(cell("project-planned")).toContain("5,550.00");
-    expect(cell("project-invoiced")).toContain("1,275.00");
+    expect(cell("villa-planned")).toContain("1,850");
+    expect(cell("villa-executed")).toBe("0");
+    expect(cell("villa-approved")).toContain("425");
+    expect(cell("villa-invoiced")).toContain("425");
+    expect(cell("block-planned")).toContain("3,700");
+    expect(cell("block-approved")).toContain("1,275");
+    expect(cell("project-planned")).toContain("5,550");
+    expect(cell("project-invoiced")).toContain("1,275");
     expect(screen.getByText("Block B1")).toBeTruthy();
     // the definition of each row is said, so «invoiced» is not read as Q-92's «billed» (any certificate not cancelled)
     expect(screen.getByText(/Invoiced: those in an approved or paid certificate/)).toBeTruthy();
@@ -43,15 +43,16 @@ describe("VillaBoq", () => {
 
   it("POSITIVE: a villa in another block reads that block's sums (villa 3 → B2)", () => {
     render(<VillaBoq tenantId="t" projectId="p" unitNumber={3} language="en" />);
-    expect(cell("block-planned")).toContain("1,850.00");
-    expect(cell("villa-invoiced")).toContain("0.00");
+    expect(cell("block-planned")).toContain("1,850");
+    expect(cell("villa-invoiced")).toBe("0");
     expect(screen.getByText("Block B2")).toBeTruthy();
   });
 
   it("Arabic: the row names and the riyal label", () => {
     render(<VillaBoq tenantId="t" projectId="p" unitNumber={1} language="ar" />);
     for (const name of ["المخطط", "المنفذ", "المعتمد", "المفوتر"]) expect(screen.getByText(name)).toBeTruthy();
-    expect(cell("villa-planned")).toContain("ريال");
+    expect(document.querySelector("[data-villa-boq-currency]")!.textContent).toBe("ريال");
+    expect(cell("villa-planned")).toBe("1,850"); // the figure alone: the riyal is said once, in the caption
   });
 
   it("what the server could not price is counted under the table, never added", () => {
@@ -75,7 +76,7 @@ describe("VillaBoq", () => {
   it("NEGATIVE: a villa not on the BOQ reads dashes in its own column, never another villa's figures", () => {
     render(<VillaBoq tenantId="t" projectId="p" unitNumber={99} language="en" />);
     expect(cell("villa-planned")).toBe("—");
-    expect(cell("project-planned")).toContain("5,550.00");
+    expect(cell("project-planned")).toContain("5,550");
   });
 
   it("loading and a failed read say so; a plan number that is not a villa asks nothing", () => {

@@ -71,7 +71,7 @@ describe("the map's lenses (owner's order 07-12)", () => {
     expect(document.querySelector("[data-villa-items-earned]")!.textContent).toBe("60%");
     // Q-93 batch 2: the villa's BOQ (riyals from the server) sits above its items in the same panel
     expect(document.querySelector('[data-villa-card-items] [data-villa-boq="shown"]')).not.toBeNull();
-    expect(document.querySelector('[data-villa-boq-cell="villa-planned"]')!.textContent).toContain("1,850.00");
+    expect(document.querySelector('[data-villa-boq-cell="villa-planned"]')!.textContent).toBe("1,850");
     fireEvent.click(document.querySelector("[data-villa-card-close]")!);
     expect(document.querySelector("[data-villa-card]")).toBeNull();
     expect(document.querySelector("[data-site-map-svg]")).not.toBeNull(); // back on the map, still there
