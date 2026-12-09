@@ -5,7 +5,7 @@ import { FileButton, Select } from "@/components/ds";
 
 /** Radix lists carry no empty value: "no unit chosen" is this sentinel, never a unit id. */
 const NO_CHOICE = "__none";
-import React, { useDeferredValue, useEffect, useMemo, useState, type ChangeEvent } from "react";
+import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ChangeEvent } from "react";
 import { trpc } from "@/lib/trpc";
 import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { useMasterPlanDrawingLayout } from "@/lib/useMasterPlanDrawingLayout";
@@ -478,7 +478,15 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const [chosenBlocks, setChosenBlocks] = useState<Record<string, string>>({});
   const [flips, setFlips] = useState<Record<string, Flips>>({});
   const [proposedGroups, setProposedGroups] = useState<Set<string>>(() => new Set());
-  useEffect(() => { setChosenBlocks({}); setFlips({}); setProposedGroups(new Set()); setEdits(emptyHistory()); setShapeTool(null); setTopologyNotice(null); }, [drawing]);
+  // Reset the previous drawing's review state before the new drawing accepts input.
+  useLayoutEffect(() => {
+    setChosenBlocks({});
+    setFlips({});
+    setProposedGroups(new Set());
+    setEdits(emptyHistory());
+    setShapeTool(null);
+    setTopologyNotice(null);
+  }, [drawing]);
   const verdicts = useMemo(() => (structure ? matchGroups(structure.groups, structUnits, chosenBlocks) : {}), [structure, structUnits, chosenBlocks]);
   function proposeGroups(ids: string[], withFlips: Record<string, Flips> = flips) {
     if (!structure) return;
