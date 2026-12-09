@@ -170,6 +170,20 @@ describe("MasterPlanDrawing", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /^Shape 5 · Unlinked/ }).getAttribute("aria-pressed")).toBe("true"));
   });
 
+  it("Q-86 POSITIVE: a plot whose drawn type block differs from the villa's type in the register is listed for review with why, and «confirm all» leaves it", async () => {
+    state.data = plan();
+    state.drawingUnits = { source: "pmc", villasDenied: false, units: [["101", "V1"], ["102", "V2"]].map(([code, modelCode], i) => ({ id: `villa-${i}`, code, name: code, status: "", progressPercent: "", blockCode: null, modelCode })) };
+    const typeBlock = (x: number, y: number, block: string) => entity("INSERT", [[8, "UNITS"], [2, block], [10, x], [20, y]]);
+    const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
+    await upload(container, dxf(square(0, 0) + label(5, 7, "101") + label(5, 3, "312.50 m²") + typeBlock(6, 5, "V1") + square(20, 0) + label(25, 7, "102") + typeBlock(26, 5, "V1")));
+    await waitFor(() => screen.getByText(/Proposed: 2/));
+    const review = container.querySelector("[data-doubtful-matches]")!;
+    expect(Array.from(review.querySelectorAll("[data-review-entry]")).map(entry => entry.getAttribute("data-review-entry"))).toEqual(["model_mismatch"]);
+    expect(review.textContent).toContain("The type drawn in the plot differs from the villa's type in the register");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm all proposals (2)" }));
+    await waitFor(() => expect(screen.getByText(/Confirmed: 1 · Proposed: 1/)).toBeTruthy());
+  });
+
   it("asala order (04-12, C item 3) NEGATIVE: a DXF whose every proposal is clear lists nothing for review, and nothing is confirmed until the button is pressed", async () => {
     state.data = plan();
     const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);

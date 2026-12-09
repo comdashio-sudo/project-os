@@ -69,7 +69,8 @@ describe("buildReview", () => {
   });
 
   it("keeps candidate units when a unit code is duplicated and marks several texts inside one shape", () => {
-    const parsed = readDxf(new TextEncoder().encode(dxf(square(0, 0) + text(2, 2, "B1-U-0001") + text(6, 6, "B1-U-0009") + square(20, 0) + text(25, 5, "B1-U-0002"))));
+    // two register codes in one shape: ambiguous (Q-86 links a shape only when exactly one of its lines is a register code)
+    const parsed = readDxf(new TextEncoder().encode(dxf(square(0, 0) + text(2, 2, "B1-U-0001") + text(6, 6, "B1-U-0003") + square(20, 0) + text(25, 5, "B1-U-0002"))));
     if (!parsed.ok) throw new Error("fixture must read");
     const items = buildReview(parsed.drawing, matchDrawingToUnits(parsed.drawing, UNITS));
     expect(items[0]).toMatchObject({ state: "unlinked", reason: "several_texts_in_polygon" });
