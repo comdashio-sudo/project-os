@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
-import { auditLogs, ncrs, pmcSitePlans, pmcUnits, projects } from "../drizzle/schema";
+import { activities, auditLogs, ncrs, pmcQcReceipts, pmcSitePlans, pmcUnits, projects } from "../drizzle/schema";
 import { assertProjectWithinTenant, assertTenantFeatureAccess, ensureDefaultCommercialCatalog, getDb } from "./db";
 import { imageSize, parseGeoJsonUnits } from "./domain/pmcGeometry";
 import { progressBoard, siteMap, unitCard, withActivityNames, datasetHasEnglishNames } from "./domain/pmcScreens";
@@ -94,7 +94,19 @@ export async function getPmcProgressBoard(input: Scope & { now?: Date }) {
   const open = await db.select({ unitId: ncrs.pmcUnitId, number: ncrs.ncrNumber }).from(ncrs).where(and(eq(ncrs.tenantId, input.tenantId), eq(ncrs.projectId, input.projectId), isNotNull(ncrs.pmcUnitId), notInArray(ncrs.status, ["closed", "cancelled"])));
   const openNcrsByUnit = new Map<number, string[]>();
   for (const row of open) { const number = unitNumber.get(row.unitId!); if (number !== undefined) openNcrsByUnit.set(number, [...(openNcrsByUnit.get(number) ?? []), row.number]); }
-  return progressBoard(dataset, { openNcrsByUnit });
+  // owner's order 09-12 18:59 (4): the two counters of the board's «next two weeks», each from its own source, or null when the project has none (never 0):
+  // QC due = a villa's item marked complete with no QC receipt received for it (the QC screen's rule); critical = the schedule's activities not completed
+  // with a total float ≤ 0 as P6 computed it — null when no activity of the project carries a float (a schedule made by hand)
+  const [received, schedule] = await Promise.all([
+    db.select({ unitId: pmcQcReceipts.unitId, definitionId: pmcQcReceipts.activityDefinitionId }).from(pmcQcReceipts).where(and(eq(pmcQcReceipts.tenantId, input.tenantId), eq(pmcQcReceipts.projectId, input.projectId), eq(pmcQcReceipts.received, true))),
+    db.select({ status: activities.status, float: activities.totalFloatHours }).from(activities).where(and(eq(activities.tenantId, input.tenantId), eq(activities.projectId, input.projectId))),
+  ]);
+  const receivedKeys = new Set(received.map(row => `${row.unitId}:${row.definitionId}`));
+  const complete = dataset.cells.filter(cell => cell.status === "COMPLETE");
+  const qcDue = complete.length ? complete.filter(cell => !receivedKeys.has(`${cell.unitId}:${cell.definitionId}`)).length : null;
+  const withFloat = schedule.filter(row => row.float !== null);
+  const critical = withFloat.length ? withFloat.filter(row => row.status !== "completed" && Number(row.float) <= 0).length : null;
+  return { ...progressBoard(dataset, { openNcrsByUnit }), signals: { qcDue, critical } };
 }
 
 export async function getPmcUnitCard(input: Scope & { unitNumber: number; now?: Date; names?: "ar" | "en"; language?: "ar" | "en" | "ur" }) {

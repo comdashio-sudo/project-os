@@ -226,25 +226,25 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
   };
 
   return <section className={clean ? "fixed inset-0 z-[60] space-y-3 overflow-auto bg-card p-3 md:p-6" : "min-w-0 space-y-3 bg-card p-3 sm:p-5"} data-site-map {...(clean ? { "data-site-map-clean": "", role: "dialog", "aria-modal": true } : {})} aria-label={t.map}>
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex flex-row items-center justify-between gap-2 sm:items-start">
       <div>
         <h4 className="text-base font-semibold">{t.title}</h4>
         
       </div>
       <div className="flex shrink-0 flex-wrap gap-2" data-print-hide>
         <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => { if (svg.current) void exportDrawingPng(svg.current, `progress-map-${new Date().toISOString().slice(0, 10)}.png`); }} data-site-map-png>
-          <Download className="h-4 w-4" aria-hidden />{t.png}
+          <Download className="h-4 w-4" aria-hidden /><span className="sr-only sm:not-sr-only">{t.png}</span>
         </button>
         {clean ? <>
           <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => window.print()} data-site-map-print><Printer className="h-4 w-4" aria-hidden />{t.print}</button>
           <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm text-primary-foreground md:min-h-9" onClick={() => setClean(false)} data-site-map-close><X className="h-4 w-4" aria-hidden />{t.close}</button>
-        </> : <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => setClean(true)} data-site-map-open-clean><Maximize2 className="h-4 w-4" aria-hidden />{t.clean}</button>}
+        </> : <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => setClean(true)} data-site-map-open-clean><Maximize2 className="h-4 w-4" aria-hidden /><span className="sr-only sm:not-sr-only">{t.clean}</span></button>}
       </div>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2" data-print-hide>
-      <div className="w-full"><PanZoomControls pan={pan} labels={t.zoom} /></div>
-      <form noValidate onSubmit={findVilla} className="flex min-w-0 flex-wrap items-center gap-2">
-        <input value={unitCode} onChange={event => { setUnitCode(event.target.value); setUnitMissing(false); }} aria-label={unitSearch.label} placeholder={unitSearch.label} className="min-h-11 w-36 rounded-lg border border-border bg-background px-3 text-sm" />
+      <div className="w-full [&>[role=toolbar]]:mb-0"><PanZoomControls pan={pan} labels={t.zoom} /></div>
+      <form noValidate onSubmit={findVilla} className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+        <input value={unitCode} onChange={event => { setUnitCode(event.target.value); setUnitMissing(false); }} aria-label={unitSearch.label} placeholder={unitSearch.label} className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm sm:w-44 sm:flex-none" />
         <button type="submit" disabled={!unitCode.trim()} className="min-h-11 rounded-lg bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50">{unitSearch.find}</button>
         {unitMissing && <span role="status" className="text-sm text-muted-foreground">{unitSearch.missing}</span>}
         {chosenBlock && <span role="status" className="inline-flex items-center gap-2 text-sm font-semibold" data-site-map-block={chosenBlock}>{unitSearch.block(chosenBlock, villas.filter(v => v.block === chosenBlock).length)}
@@ -288,15 +288,17 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
       const blockOverall = siteTotals(mates).overall;
       const step = (by: number) => { const next = mates[(at + by + mates.length) % mates.length]; setChosen(next.polygonId); };
       const onePlace = (value: number | null) => value === null ? "—" : `${Math.round(value * 10) / 10}%`;
-      return <div role="dialog" aria-label={describe(picked)} className="absolute inset-x-2 bottom-2 z-10 flex max-h-[75%] flex-col rounded-xl border border-border bg-card shadow-lg lg:inset-x-auto lg:inset-y-2 lg:end-2 lg:max-h-none lg:w-[26rem]" data-site-map-chosen={picked.number} data-villa-card>
+      return <div role="dialog" aria-label={describe(picked)} className="fixed inset-x-0 bottom-[var(--bottom-bar-h,0px)] z-40 flex max-h-[62dvh] flex-col rounded-t-2xl border border-border bg-card shadow-2xl md:bottom-0 lg:absolute lg:inset-x-auto lg:inset-y-2 lg:end-2 lg:z-10 lg:max-h-none lg:w-[24rem] lg:rounded-xl lg:shadow-lg" data-site-map-chosen={picked.number} data-villa-card>
+      {/* owner's order 09-12 18:59 (3): on a phone the card is a sheet over the bottom bar — the map stays where it was, its zoom too; the grip says it is a sheet */}
+      <span aria-hidden="true" className="mx-auto mt-2 block h-1.5 w-10 rounded-full bg-muted lg:hidden" />
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
-        <button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm hover:bg-muted" onClick={() => setChosen(null)} data-villa-card-close><X className="h-4 w-4" aria-hidden />{lt.card.back}</button>
+        <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm hover:bg-muted lg:min-h-9" onClick={() => setChosen(null)} data-villa-card-close><X className="h-4 w-4" aria-hidden />{lt.card.back}</button>
         {cardHref && <button type="button" className="min-h-9 rounded-lg px-2 text-sm underline hover:bg-muted" onClick={() => { void navigator.clipboard?.writeText(new URL(cardHref(picked.number), window.location.origin).toString()); }} data-villa-card-copy>{lt.card.copy}</button>}
       </div>
       <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-1 text-sm" data-villa-card-steps>
-        <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-40" disabled={mates.length < 2} aria-label={lt.card.previous} onClick={() => step(-1)} data-villa-card-previous><ChevronRight className="h-4 w-4 ltr:rotate-180" aria-hidden /></button>
+        <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-40 lg:h-9 lg:w-9" disabled={mates.length < 2} aria-label={lt.card.previous} onClick={() => step(-1)} data-villa-card-previous><ChevronRight className="h-4 w-4 ltr:rotate-180" aria-hidden /></button>
         <bdi data-villa-card-position>{lt.card.position(at + 1, mates.length, picked.block ? blockName(language, picked.block) : "—")}</bdi>
-        <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-40" disabled={mates.length < 2} aria-label={lt.card.next} onClick={() => step(1)} data-villa-card-next><ChevronLeft className="h-4 w-4 ltr:rotate-180" aria-hidden /></button>
+        <button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-40 lg:h-9 lg:w-9" disabled={mates.length < 2} aria-label={lt.card.next} onClick={() => step(1)} data-villa-card-next><ChevronLeft className="h-4 w-4 ltr:rotate-180" aria-hidden /></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <p className="text-lg font-bold"><bdi>{picked.number}</bdi> <span className="text-sm font-normal text-muted-foreground">{picked.block ? blockName(language, picked.block) : ""}{picked.model ? ` · ${picked.model}` : ""}{picked.phase ? ` · ${picked.phase}` : ""}</span></p>
