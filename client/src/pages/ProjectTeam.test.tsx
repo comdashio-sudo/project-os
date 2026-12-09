@@ -5,7 +5,7 @@ import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-12 (c): the project team page. Fabricated names only.
-const h = vi.hoisted(() => ({ canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar", make: vi.fn(), made: undefined as unknown, makeError: null as unknown, reset: vi.fn(), resetData: undefined as unknown, pendingPassword: false, resend: vi.fn(), resent: undefined as unknown }));
+const h = vi.hoisted(() => ({ cancel: vi.fn(), invitationExtra: {} as Record<string, unknown>, canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar", make: vi.fn(), made: undefined as unknown, makeError: null as unknown, reset: vi.fn(), resetData: undefined as unknown, pendingPassword: false, resend: vi.fn(), resent: undefined as unknown }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language === "ar", setLanguage: vi.fn() }) }));
 vi.mock("@/lib/permissions", () => ({ WriteGate: ({ children, permission }: { children: React.ReactNode; permission: string }) => (permission === "project.team.invite" && !h.canManage ? null : <>{children}</>), useCan: () => h.canManage }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t1", projectId: "p1" }), Link: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => <a href={href} className={className}>{children}</a> }));
@@ -15,11 +15,12 @@ vi.mock("@/lib/trpc", () => ({
     projects: { team: {
       invitableRoles: { useQuery: () => ({ isSuccess: true, data: [{ id: "r1", code: "SITE_ENGINEER", name: "Site Engineer", scope: "project" }, { id: "r2", code: "QC_CUSTOM", name: "QC engineer", scope: "project" }, { id: "r3", code: "PLANNING_ENGINEER", name: "Planning Engineer", scope: "company" }] }) },
       list: { useQuery: () => ({ isSuccess: true, data: [{ membershipId: "m1", userId: 1, status: "active", name: "Site Engineer A", email: "a@example.test", mustSetPassword: h.pendingPassword, lastSignedIn: null, roles: [{ roleId: "r1", code: "SITE_ENGINEER", name: "Site Engineer", scope: "project" }] }], refetch: vi.fn() }) },
-      invitations: { useQuery: () => ({ isSuccess: true, data: [{ id: "i1", email: "b@example.test", roleCode: "QC_CUSTOM", roleName: "QC engineer", expiresAt: new Date("2026-11-19T00:00:00Z") }] }) },
+      invitations: { useQuery: () => ({ isSuccess: true, data: [{ id: "i1", email: "b@example.test", roleCode: "QC_CUSTOM", roleName: "QC engineer", expiresAt: new Date("2026-11-19T00:00:00Z"), ...h.invitationExtra }] }) },
     } },
     tenant: {
       administration: { useQuery: () => ({ isSuccess: true, data: { roles: [{ id: "r1", name: "Site engineer" }, { id: "r2", name: "QC engineer" }] } }) },
       createInvitation: { useMutation: () => ({ mutate: h.invite, isPending: false, error: null, data: h.result }) },
+      revokeInvitation: { useMutation: () => ({ mutate: h.cancel, isPending: false, error: null }) },
       resendInvitation: { useMutation: () => ({ mutate: h.resend, isPending: false, error: null, data: h.resent }) },
       createMemberWithPassword: { useMutation: (options?: { onSuccess?: (result: unknown) => void }) => ({ mutate: (input: unknown) => { h.make(input); if (h.made) options?.onSuccess?.(h.made); }, isPending: false, error: h.makeError }) },
       resetMemberTemporaryPassword: { useMutation: (options?: { onSuccess?: (result: unknown) => void }) => ({ mutate: (input: unknown) => { h.reset(input); if (h.resetData) options?.onSuccess?.(h.resetData); }, isPending: false, error: null }) },
@@ -182,6 +183,19 @@ describe("ProjectTeam", () => {
     expect(document.querySelector("[data-temporary-password-value]")?.textContent).toBe("Aa2b-Cc3D-eE4f-Gg5h");
   });
 
+  it("owner's order 09-12 (Q-85): a pending invitation names its scope, an expired one says so, and «Cancel the invitation» asks first, then names THAT invitation to the server", async () => {
+    h.cancel.mockClear(); h.resent = undefined; h.invitationExtra = { expired: true, scopeType: "company" };
+    render(<ProjectTeam />);
+    expect(document.querySelector("[data-invitation-scope]")?.getAttribute("data-invitation-scope")).toBe("company");
+    expect(document.querySelector("[data-invitation-expired]")).not.toBeNull();
+    fireEvent.click(document.querySelector<HTMLElement>("[data-cancel-invitation]")!);
+    expect(h.cancel).not.toHaveBeenCalled(); // NEGATIVE: one click cancels nothing
+    fireEvent.click(document.querySelector<HTMLElement>("[data-cancel-invitation-confirm]")!);
+    expect(h.cancel).toHaveBeenCalledWith({ tenantId: "t1", invitationId: "i1" });
+    cleanup(); h.invitationExtra = {}; render(<ProjectTeam />);
+    expect(document.querySelector("[data-invitation-scope]")?.getAttribute("data-invitation-scope")).toBe("project");
+    expect(document.querySelector("[data-invitation-expired]")).toBeNull(); // NEGATIVE: a live invitation is not called expired
+  });
   it("a pending invitation has «Resend the invitation»; it asks the server for THAT invitation; with no mail sent the NEW link can be copied", async () => {
     h.resent = undefined; h.resend.mockClear();
     render(<ProjectTeam />);
