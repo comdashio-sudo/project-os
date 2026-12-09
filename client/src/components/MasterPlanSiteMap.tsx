@@ -13,6 +13,7 @@ import { useCan } from "@/lib/permissions";
 import { useLocation } from "wouter";
 import { useSearch as useAddressSearch } from "wouter/use-browser-location";
 import { unitNumberOf } from "@/lib/masterPlanColouring";
+import { VillaBoq } from "@/components/VillaBoq";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
 import { PanZoomControls, usePanZoom } from "@/components/PanZoomMap";
@@ -457,7 +458,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
     <MasterPlanSiteMapView key={`blocks:${blockAsked ?? ""}`} initialBlock={blockAsked} initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length}
       viewKey={`site-map-view:${tenantId}:${projectId}`} cardHref={number => `/m/${tenantId}/${projectId}/unit/${encodeURIComponent(number)}`}
       logHref={isPmc ? number => `/projects/${tenantId}/${projectId}/progress-log?villa=${encodeURIComponent(number)}` : undefined}
-      villaItems={number => <VillaItems tenantId={tenantId} projectId={projectId} villaNumber={number} language={language} />}
+      villaItems={number => <div className="space-y-3"><VillaBoq tenantId={tenantId} projectId={projectId} unitNumber={unitNumberOf(number)} language={language} /><VillaItems tenantId={tenantId} projectId={projectId} villaNumber={number} language={language} /></div>}
       initialLens={restored?.lens} initialVilla={restored?.villa}
       onUpdate={isPmc && mayUpdate ? (number, lens) => { keepMapReturn(tenantId, projectId, { villa: number, lens, filters }); navigate(`/m/${tenantId}/${projectId}/progress?villa=${encodeURIComponent(number)}&return=map`); } : undefined} />
     {/* the counts, the coverage and the filters: under the map, folded — the map is the board's main element (owner's order 07-12) */}
