@@ -86,18 +86,20 @@ export async function setLabourRoleActive(input: Scope & { id: string; active: b
 
 export async function listEquipment(input: Scope) {
   const db = await projectGate(input, READ);
-  return db.select({ id: projectEquipment.id, equipmentType: projectEquipment.equipmentType, model: projectEquipment.model, plateOrSize: projectEquipment.plateOrSize, ownerCompanyId: projectEquipment.ownerCompanyId, ownerName: projectCompanies.name, active: projectEquipment.active })
+  return db.select({ id: projectEquipment.id, equipmentType: projectEquipment.equipmentType, model: projectEquipment.model, plateOrSize: projectEquipment.plateOrSize, ownerCompanyId: projectEquipment.ownerCompanyId, category: projectEquipment.category, ownerName: projectCompanies.name, active: projectEquipment.active })
     .from(projectEquipment).leftJoin(projectCompanies, and(eq(projectCompanies.id, projectEquipment.ownerCompanyId), eq(projectCompanies.tenantId, projectEquipment.tenantId), eq(projectCompanies.projectId, projectEquipment.projectId)))
     .where(mine(projectEquipment, input)).orderBy(asc(projectEquipment.equipmentType), asc(projectEquipment.plateOrSize));
 }
 
-export type EquipmentInput = Scope & { id?: string; equipmentType: string; model: string | null; plateOrSize: string | null; ownerCompanyId: string | null };
+export const EQUIPMENT_CATEGORIES = ["heavy", "light", "transport", "other"] as const;
+export type EquipmentCategory = (typeof EQUIPMENT_CATEGORIES)[number];
+export type EquipmentInput = Scope & { id?: string; equipmentType: string; model: string | null; plateOrSize: string | null; ownerCompanyId: string | null; category?: EquipmentCategory | null };
 /** Adds a machine (no id) or edits one (id). The owner, when given, must be a company on this project; a plate or size is unique per project, whatever the letter case. */
 export async function saveEquipment(input: EquipmentInput) {
   const db = await projectGate(input, WRITE);
   const equipmentType = input.equipmentType.trim();
   if (!equipmentType) throw refuse("BAD_REQUEST", "PROJECT_OS_REFERENCE_NAME_MISSING");
-  const values = { equipmentType, model: input.model?.trim() || null, plateOrSize: input.plateOrSize?.trim() || null, ownerCompanyId: input.ownerCompanyId };
+  const values = { equipmentType, model: input.model?.trim() || null, plateOrSize: input.plateOrSize?.trim() || null, ownerCompanyId: input.ownerCompanyId, ...(input.category === undefined ? {} : { category: input.category }) };
   if (input.ownerCompanyId) {
     const [owner] = await db.select({ id: projectCompanies.id }).from(projectCompanies).where(and(mine(projectCompanies, input), eq(projectCompanies.id, input.ownerCompanyId))).limit(1);
     if (!owner) throw refuse("BAD_REQUEST", "PROJECT_OS_EQUIPMENT_OWNER_NOT_ON_PROJECT");

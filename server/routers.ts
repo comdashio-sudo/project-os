@@ -43,7 +43,8 @@ import { boqTemplate, cashFlowTemplate, getBaselineStatus, labourTemplate, previ
 import { deactivateProjectCompany, getProjectProfile, listProjectCompanies, saveProjectCompany, saveProjectProfile } from "./projectProfile";
 import { applyPlannerToProject, exportDevPlanner, listPlannerProjects, plannerInputSchema, runDevPlanner } from "./devPlannerService";
 import { APPROVAL_STEPS, getReportApprovers, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
-import { MEASURE_UNITS, listEquipment, listLabourRoles, listSiteActivityMeasures, saveEquipment, saveLabourRole, seedDefaultLabourRoles, setEquipmentActive, setLabourRoleActive, setSiteActivityMeasure } from "./projectReferenceLists";
+import { getSiteWeather, setSiteLocation } from "./siteWeather";
+import { EQUIPMENT_CATEGORIES, MEASURE_UNITS, listEquipment, listLabourRoles, listSiteActivityMeasures, saveEquipment, saveLabourRole, seedDefaultLabourRoles, setEquipmentActive, setLabourRoleActive, setSiteActivityMeasure } from "./projectReferenceLists";
 import { closeConsultantSubmittalForTenant, createConsultantSubmittalForTenant, listConsultantSubmittalsForTenant, listSubmittalReplyCodesForTenant, replyConsultantSubmittalForTenant, saveSubmittalReplyCodesForManager, sendConsultantSubmittalForTenant, SUBMITTAL_TYPES } from "./consultantSubmittals";
 import { getEffectivePolicyForProject, getTenantPolicyForManager, setTenantPolicyForManager } from "./qualityGate";
 import { addSiteDailyReportCorrectionForTenant, CORRECTION_SECTIONS, attachSiteReportPhotoForTenant, getSiteDailyReportForTenant, listFieldOptionsForTenant, listSiteDailyReportsForTenant, reviewSiteDailyReportForTenant, listSiteReportApproversForTenant, checkSiteDailyReportForTenant, copySiteDailyReportFromYesterday, HSE_KINDS, saveSiteDailyReportForTenant, saveSiteDailyReportSectionForTenant, submitSiteDailyReportForTenant } from "./siteReports";
@@ -977,9 +978,14 @@ export const appRouter = router({
       save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid().optional(), name: z.string().trim().min(1).max(120), category: z.enum(["direct", "indirect"]), sortOrder: z.number().int().min(0).max(100000).optional() })).mutation(({ ctx, input }) => saveLabourRole({ userId: ctx.user.id, ...input })),
       setActive: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), active: z.boolean() })).mutation(({ ctx, input }) => setLabourRoleActive({ userId: ctx.user.id, ...input })),
     }),
+    // Q-89: the site's coordinates and the weather they give the daily report (MET Norway, free, no key)
+    siteWeather: router({
+      get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).query(({ ctx, input }) => getSiteWeather({ userId: ctx.user.id, ...input })),
+      setLocation: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), latitude: z.number().finite().min(-90).max(90).nullable(), longitude: z.number().finite().min(-180).max(180).nullable() })).mutation(({ ctx, input }) => setSiteLocation({ userId: ctx.user.id, ...input })),
+    }),
     equipment: router({
       list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listEquipment({ userId: ctx.user.id, ...input })),
-      save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid().optional(), equipmentType: z.string().trim().min(1).max(120), model: z.string().trim().max(120).nullable(), plateOrSize: z.string().trim().max(80).nullable(), ownerCompanyId: z.string().uuid().nullable() })).mutation(({ ctx, input }) => saveEquipment({ userId: ctx.user.id, ...input })),
+      save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid().optional(), equipmentType: z.string().trim().min(1).max(120), model: z.string().trim().max(120).nullable(), plateOrSize: z.string().trim().max(80).nullable(), ownerCompanyId: z.string().uuid().nullable(), category: z.enum(EQUIPMENT_CATEGORIES).nullable().optional() })).mutation(({ ctx, input }) => saveEquipment({ userId: ctx.user.id, ...input })),
       setActive: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), active: z.boolean() })).mutation(({ ctx, input }) => setEquipmentActive({ userId: ctx.user.id, ...input })),
     }),
     siteActivities: router({

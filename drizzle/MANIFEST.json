@@ -72,6 +72,7 @@
     "0069_pmc_history_progress_index.sql": "71b78b54689c38153eee6d62b242f76ba3e23475f4da033714e63940e85654c4",
     "0070_project_removal.sql": "c10b3a23f49d0e52049d0ab070b2f9c1a39572fe4607f3edb2b4f0ac777c0f3b",
     "0071_pmc_date_unknown.sql": "034001a675b50edaf158410d98ecd4c0cbd416023c80209f614b33eec1c0e6a0",
-    "0072_pmc_schedule_activity_links.sql": "c444a25da32d8ec22640b2a0a5bad4a2d870b740a31300fac7a269046c5a5683"
+    "0072_pmc_schedule_activity_links.sql": "c444a25da32d8ec22640b2a0a5bad4a2d870b740a31300fac7a269046c5a5683",
+    "0073_daily_report_site_weather.sql": "3e0f3ce775c5f84180446e929e75192052983da9605887c00e126816144a150c"
   }
 }
