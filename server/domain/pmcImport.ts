@@ -946,7 +946,7 @@ export type RequestsContext = {
   requests: Map<string, { id: string; responseCode: string | null }>;
 };
 export type RequestOperation = { requestCode: string; activityDefinitionId: string; unitIds: string[]; contractorLabel: string | null; consultantLabel: string | null; requestedAt: Date; responseCode: "A" | "B" | "C" | "UR" | null; notes: string | null };
-export type RequestsPlan = { errors: PmcImportError[]; creates: RequestOperation[]; replies: Array<{ id: string; requestCode: string; responseCode: "A" | "B" | "C" | "UR" }>; counts: PmcImportCounts };
+export type RequestsPlan = { errors: PmcImportError[]; creates: RequestOperation[]; replies: Array<{ id: string; requestCode: string; responseCode: "A" | "B" | "C" | "UR" }>; counts: PmcImportCounts; effects: PmcRowEffect[] };
 
 export function planRequests(rows: ParsedRow[], context: RequestsContext): RequestsPlan {
   const dateOf = dateColumns(rows, ["requestedAt"]);
@@ -954,6 +954,7 @@ export function planRequests(rows: ParsedRow[], context: RequestsContext): Reque
   const creates: RequestOperation[] = [];
   const replies: RequestsPlan["replies"] = [];
   const seen = new Set<string>();
+  const decided = new Map<number, Omit<PmcRowEffect, "row">>();
   let unchanged = 0;
   for (const { rowNumber, cells } of rows) {
     const before = errors.length;
@@ -984,13 +985,15 @@ export function planRequests(rows: ParsedRow[], context: RequestsContext): Reque
     const existing = context.requests.get(requestCode);
     if (existing) {
       // Re-importing a request never rewrites it; it can only supply the reply that was still missing.
-      if (responseCode && !existing.responseCode) replies.push({ id: existing.id, requestCode, responseCode });
-      else unchanged += 1;
+      if (responseCode && !existing.responseCode) { replies.push({ id: existing.id, requestCode, responseCode }); decided.set(rowNumber, { effect: "modified", key: requestCode, detail: `response: — → ${responseCode}` }); }
+      else { unchanged += 1; decided.set(rowNumber, { effect: "unchanged", key: requestCode, ...(responseCode && existing.responseCode && responseCode !== existing.responseCode ? { detail: `response kept: ${existing.responseCode} (a stored reply is never rewritten)` } : {}) }); }
       continue;
     }
     creates.push({ requestCode, activityDefinitionId: definitionId, unitIds: units.map(entry => entry.unit!.id), contractorLabel: text(cells.contractor) || null, consultantLabel: text(cells.consultant) || null, requestedAt, responseCode, notes: text(cells.notes) || null });
+    decided.set(rowNumber, { effect: "new", key: requestCode, detail: `${activityCode} · ${list.units.length} unit(s)` });
   }
-  return { errors, creates, replies, counts: { create: creates.length, update: replies.length, unchanged } };
+  const effects = rowEffects(rows, errors, decided, cells => text(cells.requestCode));
+  return { errors, creates, replies, counts: { create: creates.length, update: replies.length, unchanged }, effects };
 }
 
 // ---- baseline (planned cumulative percent per activity per month)

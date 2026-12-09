@@ -155,6 +155,25 @@ describe("Q-96 part 3: the weights file says what each row will do", () => {
   });
 });
 
+describe("Q-96 part 3: the inspection-requests file says what each row will do", () => {
+  const context = { units: new Map([[1, { id: "u1", modelCode: "A" }], [2, { id: "u2", modelCode: "A" }]]), definitions: new Map([["A", new Map([["WALLS", "dA"]])]]), allActivityCodes: new Set(["WALLS"]),
+    requests: new Map([["IR-1", { id: "r1", responseCode: null }], ["IR-2", { id: "r2", responseCode: "A" }]]) };
+  it("a stored request is unchanged, a missing reply is the one modified row, a new request is new, a stored reply is never rewritten", () => {
+    const plan = planRequests(rows(
+      { requestCode: "IR-1", activityCode: "WALLS", unitNumbers: "1", requestedAt: "2026-09-01", responseCode: "B" },
+      { requestCode: "IR-2", activityCode: "WALLS", unitNumbers: "1", requestedAt: "2026-09-01", responseCode: "C" },
+      { requestCode: "IR-3", activityCode: "WALLS", unitNumbers: "1, 2", requestedAt: "2026-09-02" },
+      { requestCode: "IR-4", activityCode: "WALLS", unitNumbers: "9", requestedAt: "2026-09-02" },
+    ), context);
+    expect(plan.effects.map(item => [item.row, item.key, item.effect, item.detail])).toEqual([
+      [2, "IR-1", "modified", "response: — → B"],
+      [3, "IR-2", "unchanged", "response kept: A (a stored reply is never rewritten)"],
+      [4, "IR-3", "new", "WALLS · 2 unit(s)"],
+      [5, "IR-4", "unmatched", "PMC_UNIT_NOT_FOUND: 9"],
+    ]);
+  });
+});
+
 describe("PMC import: status of each unit-activity cell", () => {
   const context = {
     units: new Map([[1, { id: "u1", modelCode: "A" }], [2, { id: "u2", modelCode: "B" }]]),
