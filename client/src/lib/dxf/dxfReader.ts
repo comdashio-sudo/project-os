@@ -1,6 +1,8 @@
 // Pure DXF reader for the master plan drawing import (first slice; see docs/specs/MASTER_PLAN_DXF.md).
 // Reads only what the matcher needs: layer names, closed shapes (LWPOLYLINE, POLYLINE, closed LINE loops),
-// TEXT and MTEXT. Every other entity is counted in `ignoredEntities` and skipped.
+// TEXT, MTEXT, and block references (INSERT) with their attributes (ATTRIB) — a planning site plan usually writes the plot
+// number as an attribute of a block and the villa type as the block's name (Q-86). Every other entity is counted in
+// `ignoredEntities` and skipped.
 // No DOM access, no network, no vision library. DWG is refused, never converted.
 
 import type { BilingualMessage } from "@shared/projectErrors";
@@ -9,7 +11,10 @@ export type DxfPoint = { x: number; y: number };
 
 export type DxfPolygon = { id: string; layer: string; points: DxfPoint[]; source: "lwpolyline" | "polyline" | "lines" };
 
-export type DxfText = { layer: string; position: DxfPoint; text: string };
+export type DxfText = { layer: string; position: DxfPoint; text: string; /** set when the text is a block attribute: the attribute's tag (e.g. PLOT_NO) */ tag?: string };
+
+/** A block reference (INSERT): the block's name is read as the villa type (النموذج) drawn at that place. */
+export type DxfInsert = { layer: string; block: string; position: DxfPoint };
 
 export type DxfWarning =
   | { code: "DXF_UNDECLARED_LAYER"; layer: string; count: number }
@@ -20,6 +25,8 @@ export type DxfDrawing = {
   layers: string[];
   polygons: DxfPolygon[];
   texts: DxfText[];
+  /** block references; only the DXF reader fills it (PDF and scanned plans have none) */
+  inserts?: DxfInsert[];
   warnings: DxfWarning[];
   ignoredEntities: Record<string, number>;
 };
@@ -225,6 +232,7 @@ function readEntities(entityPairs: Pair[], tablePairs: Pair[]): DxfDrawing {
   const records = toRecords(entityPairs);
   const polygons: DxfPolygon[] = [];
   const texts: DxfText[] = [];
+  const inserts: DxfInsert[] = [];
   const lines: LineSegment[] = [];
   const ignoredEntities: Record<string, number> = {};
   const usedLayers: string[] = [];
@@ -295,6 +303,30 @@ function readEntities(entityPairs: Pair[], tablePairs: Pair[]): DxfDrawing {
         }
         break;
       }
+      case "INSERT": {
+        const position = pointOf(record, 10, 20);
+        const block = valueOf(record, 2)?.trim() ?? "";
+        if (position && block) inserts.push({ layer: layerOf(record), block, position });
+        // Attributes follow the INSERT when its group 66 is 1, closed by SEQEND. Their positions are already in drawing coordinates.
+        if ((numberOf(record, 66) ?? 0) !== 1) break;
+        let end = index + 1;
+        while (end < records.length && records[end].type === "ATTRIB") {
+          const attribute = records[end];
+          const insertion = pointOf(attribute, 10, 20);
+          const alignment = pointOf(attribute, 11, 21);
+          const justified = (numberOf(attribute, 72) ?? 0) !== 0 || (numberOf(attribute, 74) ?? 0) !== 0;
+          const at = justified && alignment ? alignment : insertion ?? position;
+          const text = decodeUnicodeEscapes(valueOf(attribute, 1) ?? "").trim();
+          const tag = valueOf(attribute, 2)?.trim();
+          if (at && text) {
+            texts.push({ layer: layerOf(attribute), position: at, text, ...(tag ? { tag } : {}) });
+            usedLayers.push(layerOf(attribute));
+          }
+          end++;
+        }
+        index = records[end]?.type === "SEQEND" ? end : end - 1;
+        break;
+      }
       case "SEQEND":
       case "VERTEX":
         break;
@@ -317,7 +349,7 @@ function readEntities(entityPairs: Pair[], tablePairs: Pair[]): DxfDrawing {
   }
   notClosed.forEach((count, layer) => warnings.push({ code: "DXF_LINES_NOT_CLOSED_IGNORED", layer, count }));
 
-  return { layers: declaredLayers, polygons, texts, warnings, ignoredEntities };
+  return { layers: declaredLayers, polygons, texts, inserts, warnings, ignoredEntities };
 }
 
 // Reads a DXF file from its bytes. Refuses DWG and binary DXF with a bilingual message.
