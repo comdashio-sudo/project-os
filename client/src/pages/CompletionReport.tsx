@@ -125,7 +125,8 @@ export default function CompletionReport() {
   const pending = edit.isPending || undoRow.isPending || undoBatch.isPending;
   const actionError = edit.error ?? undoRow.error ?? undoBatch.error;
   const resetMutations = () => { edit.reset(); undoRow.reset(); undoBatch.reset(); setSavedNote(false); };
-  const [block, setBlock] = useState(ALL); const [phase, setPhase] = useState(ALL); const [activity, setActivity] = useState(ALL); const [status, setStatus] = useState(ALL); const [villa, setVilla] = useState("");
+  // owner's order 07-12 22:54: the board's summary links a block here (?block=), opened filtered on it
+  const [block, setBlock] = useState(() => { try { return new URLSearchParams(window.location.search).get("block") || ALL; } catch { return ALL; } }); const [phase, setPhase] = useState(ALL); const [activity, setActivity] = useState(ALL); const [status, setStatus] = useState(ALL); const [villa, setVilla] = useState("");
   const [offset, setOffset] = useState(0);
   const [exporting, setExporting] = useState<{ done: number; all: number } | null>(null); const [exportFailed, setExportFailed] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(() => { try { return window.matchMedia("(min-width: 1024px)").matches; } catch { return false; } });
@@ -167,7 +168,7 @@ export default function CompletionReport() {
   };
   const after = acting ? (acting.mode === "edit" ? acting.next : acting.mode === "row" ? (acting.row.manualUpdate?.from ?? acting.row.status) : null) : null;
   const columns: Column<Row>[] = [
-    ...(canUpdate ? [{ key: "actions", header: a.actions, render: (row: Row) => <Button variant="secondary" className="min-h-9 whitespace-nowrap" onClick={() => open(row)} data-row-actions={`${row.villa}/${row.activityCode}`}>{a.actions}</Button> }] : []),
+    ...(canUpdate ? [{ key: "actions", header: a.actions, render: (row: Row) => <Button variant="secondary" className="min-h-11 whitespace-nowrap" onClick={() => open(row)} data-row-actions={`${row.villa}/${row.activityCode}`}>{a.actions}</Button> }] : []),
     { key: "villa", header: t.villa, numeric: true, render: row => <span className="whitespace-nowrap">{<bdi dir="ltr">{row.villa}</bdi>}</span> },
     { key: "block", header: t.block, render: row => <span className="whitespace-nowrap">{row.blockCode}</span> },
     { key: "phase", header: t.phase, render: row => <span className="whitespace-nowrap">{row.phase ?? t.unknown}</span> },
