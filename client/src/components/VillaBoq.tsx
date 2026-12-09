@@ -70,6 +70,6 @@ export function VillaBoq({ tenantId, projectId, unitNumber, language }: { tenant
     </table>
     </div>
     <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">{t.note}</p>
-    {gapCount > 0 && <p className="border-t border-border px-3 py-2 text-xs text-amber-700 dark:text-amber-400" data-villa-boq-gaps>{t.gaps(data.gaps.activitiesWithoutLink, data.gaps.unpricedApprovedLines)}</p>}
+    {gapCount > 0 && <p className="border-t border-border px-3 py-2 text-xs text-warning-soft-foreground" data-villa-boq-gaps>{t.gaps(data.gaps.activitiesWithoutLink, data.gaps.unpricedApprovedLines)}</p>}
   </div>;
 }
