@@ -308,7 +308,7 @@ export default function ProjectControls({ focus = null }: { focus?: ControlsFocu
         {/* Q-19 (3), owner's order 06-12 20:27: the board opens on its command centre — the progress map large, the weighted progress beside it, the S-curve under */}
         <ProjectBoardHero tenantId={tenantId} projectId={projectId} starts={data.activities.map(activity => activity.plannedStartAt)} map={<MasterPlanSiteMap tenantId={tenantId} projectId={projectId} initialModelColors={false} />} />
         {/* owner's order 07-12 20:27 (the command-centre concept): sections, zone × section, the finish forecast and the delay, under the curve */}
-        <ProjectBoardAnalysis tenantId={tenantId} projectId={projectId} />
+        <ProjectBoardAnalysis tenantId={tenantId} projectId={projectId} activities={scheduleQuery.data?.activities} />
         <ProjectBoardKpis tenantId={tenantId} projectId={projectId} />
         {/* Q-59 (2): what needs attention today, right under the indicators */}
         <ProjectBoardAttention tenantId={tenantId} projectId={projectId} />

@@ -5,7 +5,7 @@ import { FileButton, Select } from "@/components/ds";
 
 /** Radix lists carry no empty value: "no unit chosen" is this sentinel, never a unit id. */
 const NO_CHOICE = "__none";
-import React, { useDeferredValue, useEffect, useMemo, useState, type ChangeEvent } from "react";
+import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ChangeEvent } from "react";
 import { trpc } from "@/lib/trpc";
 import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { useMasterPlanDrawingLayout } from "@/lib/useMasterPlanDrawingLayout";
@@ -33,7 +33,7 @@ import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from
 import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, useLinkBarText, type HintHandle } from "@/components/MasterPlanLinkBar";
-import { villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
+import { MIN_TEXT_PX, villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
 import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
 import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, type ProgressClass } from "@/lib/masterPlanSiteMap";
 import { PROPOSED_COLOUR, UNIT_STATUS_COLOUR } from "@/lib/dxf/dxfReview";
@@ -478,7 +478,15 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const [chosenBlocks, setChosenBlocks] = useState<Record<string, string>>({});
   const [flips, setFlips] = useState<Record<string, Flips>>({});
   const [proposedGroups, setProposedGroups] = useState<Set<string>>(() => new Set());
-  useEffect(() => { setChosenBlocks({}); setFlips({}); setProposedGroups(new Set()); setEdits(emptyHistory()); setShapeTool(null); setTopologyNotice(null); }, [drawing]);
+  // Reset the previous drawing's review state before the new drawing accepts input.
+  useLayoutEffect(() => {
+    setChosenBlocks({});
+    setFlips({});
+    setProposedGroups(new Set());
+    setEdits(emptyHistory());
+    setShapeTool(null);
+    setTopologyNotice(null);
+  }, [drawing]);
   const verdicts = useMemo(() => (structure ? matchGroups(structure.groups, structUnits, chosenBlocks) : {}), [structure, structUnits, chosenBlocks]);
   function proposeGroups(ids: string[], withFlips: Record<string, Flips> = flips) {
     if (!structure) return;
@@ -908,6 +916,16 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
       {!drawing ? <p className="text-sm text-muted-foreground">{t.empty}</p> : (
         <>
           <p className="text-sm font-medium" aria-live="polite">{t.summary(summary)}</p>
+          {file && /\.dxf$/i.test(file.name) && !units.length ? (
+            <p role="status" className="rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground">
+              {pickLanguage(language, {
+                ar: `قرأ ملف DXF ${drawing.polygons.length} شكلًا و${drawing.texts.length} عنصرًا نصيًا. ${!hasVersion ? "أنشئ الخطة الرئيسية أولًا حتى يتم تحميل وحدات المشروع للربط." : unitsQuery.isError ? "تعذّر تحميل وحدات المشروع. أعد المحاولة." : unitsQuery.isLoading ? "جارٍ تحميل وحدات المشروع." : "لا توجد وحدات متاحة للربط في هذه الخطة. راجع سجل الوحدات والصلاحيات."}`,
+                en: `DXF preview: ${drawing.polygons.length} shapes and ${drawing.texts.length} text entities. ${!hasVersion ? "Create the master plan to load its units for matching." : unitsQuery.isError ? "Project units could not be loaded. Try again." : unitsQuery.isLoading ? "Loading project units." : "No units are available for matching. Check the unit register and permissions."}`,
+                ur: `DXF میں ${drawing.polygons.length} شکلیں اور ${drawing.texts.length} متنی عناصر پڑھے گئے۔ یونٹس سے جوڑنے کے لیے ماسٹر پلان، یونٹ رجسٹر اور رسائی چیک کریں۔`,
+              })}
+              {unitsQuery.isError ? <button type="button" className="ms-2 min-h-11 underline" onClick={() => void unitsQuery.refetch()}>{pickLanguage(language, { ar: "أعد المحاولة", en: "Retry", ur: "دوبارہ کوشش کریں" })}</button> : null}
+            </p>
+          ) : null}
           {vectorStats ? (
             <div className="space-y-2 rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground" data-vector-note>
               <p>{t.vectorNote(vectorStats.shapes, vectorStats.proposed, vectorStats.villas, vectorStats.outlines)}</p>
@@ -1063,7 +1081,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         const shown = run.detail;
                         if (shown.level === "colour") return null;
                         const unitsPerPx = pxPerUnit > 0 ? 1 / pxPerUnit : 1;
-                        const size = shown.fontPx * unitsPerPx;
+                        const size = MIN_TEXT_PX * unitsPerPx;
                         // on a dark green the number is white (each pair ≥ 4.5:1, the site map's inks)
                         const ink = progressLook_ ? progressLook_.ink : "var(--foreground)";
                         const top = box.cy - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;

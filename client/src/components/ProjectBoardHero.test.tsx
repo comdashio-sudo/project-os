@@ -109,7 +109,7 @@ describe("Q-19 (3): the project board's hero", () => {
     state.query = { isLoading: false, error: null, data: { sCurve: { plannedSource: null, points: [{ month: "2026-11", planned: null, actual: 12 }] } } };
     render(<ProjectBoardHero tenantId="t" projectId="p" starts={[]} />);
     expect(document.querySelector("[data-hero-planned]")?.textContent).toBe("Data not available");
-    expect(screen.getByText("No P6 schedule imported, so no planned line.")).toBeTruthy();
+    expect(screen.getByText("The planned progress curve needs an approved monthly curve or a baseline linked to item weights.")).toBeTruthy();
   });
 
   it("Q-19 (D): shows the data date and opens the monthly report of that month; no counted report is «Data not available», never 0%", () => {

@@ -145,7 +145,24 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           const rotation = ((angle * 180 / Math.PI + 270) % 180) - 90;
           return {villa, centre, rotation, labelSize, points:villa.points.map(p => `${p.x},${p.y}`).join(" ")};
   }), [villas]);
-  const models = useMemo(() => Array.from(new Set(villas.map(v => v.model).filter((m): m is string => !!m))).sort(), [villas]);
+  const { modelCounts, phaseCounts, varianceCounts } = useMemo(() => {
+    const modelCounts = new Map<string, number>();
+    const phaseCounts = new Map<string, number>();
+    const varianceCounts = new Map<string, number>();
+    for (const villa of villas) {
+      if (villa.model) modelCounts.set(villa.model, (modelCounts.get(villa.model) ?? 0) + 1);
+      const phase = villa.phase || "";
+      phaseCounts.set(phase, (phaseCounts.get(phase) ?? 0) + 1);
+      const band = varianceBand(villa)?.id ?? "";
+      varianceCounts.set(band, (varianceCounts.get(band) ?? 0) + 1);
+    }
+    return { modelCounts, phaseCounts, varianceCounts };
+  }, [villas]);
+  const models = useMemo(() => Array.from(modelCounts.keys()).sort(), [modelCounts]);
+  const phases = useMemo(() => Array.from(phaseCounts.keys()).filter(Boolean).sort(), [phaseCounts]);
+  const labelLimit = useMemo(() => plotted.reduce((limit, villa) => (
+    villa.labelSize > 0 ? Math.min(limit, villa.labelSize) : limit
+  ), Infinity), [plotted]);
   const modelColors = useMemo(() => new Map(models.map((model, index) => [model, ["#91bed7","#c1dae9","#86c6c3","#57b3af","#ffca73","#ef9999","#ac9bc8"][index] ?? `hsl(${(index * 137.508) % 360} 50% 74%)`])), [models]); // design-rules: allow hardcoded-colour — model palette colours are data and the map must print the same in every theme
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box, fallbackWidth);
@@ -158,7 +175,6 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
   const [lens, setLens] = useState<MapLens>(initialLens ?? (initialModelColors ? "type" : "progress"));
   const badges = lens === "type";
   const lt = pickLanguage(language, LENS_TEXT);
-  const phases = useMemo(() => Array.from(new Set(villas.map(v => v.phase).filter((value): value is string => !!value))).sort(), [villas]);
   const phaseColours = useMemo(() => categoryColours(phases), [phases]);
   const hasVillaPlan = villas.some(villa => typeof villa.againstPlan === "number");
   const lensFill = (villa: SiteVilla) => lens === "type" ? modelColors.get(villa.model ?? "") ?? NO_DATA_FILL : lens === "phase" ? (villa.phase ? phaseColours.get(villa.phase) ?? NO_DATA_FILL : NO_DATA_FILL) : lens === "variance" ? varianceBand(villa)?.fill ?? NO_DATA_FILL : fillOf(villa);
@@ -175,6 +191,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
   if (!bounds || !villas.length) return null;
   const shownWidth = Number(pan.svgProps.viewBox.split(/\s+/)[2]) || bounds.width;
   const pixelsPerUnit = width / shownWidth;
+  const numberSize = Math.min(labelLimit, 16 / pixelsPerUnit);
   // one decimal at most: the card said «15.7895%» (owner's order 07-12)
   const percentText = (villa: SiteVilla) => { if (villa.percent === null) return t.noData; const shown = `${Math.round(villa.percent * 10) / 10}%`; return language === "en" ? shown : ltr(shown); };
   const describe = (villa: SiteVilla) => [t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa)), ...(isLate(villa) ? [t.behind(language === "en" ? String(Math.abs(villa.againstPlan!)) : ltr(String(Math.abs(villa.againstPlan!))))] : [])].join(" · ");
@@ -254,8 +271,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           <polygon points={frame.outline.map(point => `${point.x},${point.y}`).join(" ")} fill="none" stroke={chosenBlock === frame.block ? "var(--primary)" : "var(--map-frame-line)"} strokeWidth={chosenBlock === frame.block ? size / 8 : size / 30} strokeLinejoin="round" data-block-outline {...(chosenBlock === frame.block ? { "data-block-chosen": "" } : {})} />
           <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="var(--map-frame-ink)" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
         </g>)}
-        {plotted.map(({villa, centre, rotation, labelSize, points}) => {
-          const numberSize = Math.min(labelSize,16 / pixelsPerUnit);
+        {plotted.map(({villa, centre, rotation, points}) => {
           return <g key={villa.polygonId} opacity={matchingIds && !matchingIds.has(villa.polygonId) ? 0.24 : 1} data-villa={villa.number} data-step={progressStep(villa.percent) ?? "none"} onClick={() => setChosen(villa.polygonId)} style={{ cursor: "pointer" }}>
             <title>{describe(villa)}</title>
             <polygon points={points} /* design-rules: allow hardcoded-colour — model palette colours are data, the same in every theme */ fill={lensFill(villa)} data-lens-fill={lens} stroke={chosen === villa.polygonId ? "var(--foreground)" : lens !== "variance" && isLate(villa) ? "var(--map-late)" : "#596979"} strokeWidth={chosen === villa.polygonId ? 3 : lens !== "variance" && isLate(villa) ? 2 : 0.55} vectorEffect="non-scaling-stroke" {...(isLate(villa) ? { "data-late": "" } : {})} />
@@ -304,11 +320,11 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
     </div>
     <div className="flex flex-col gap-3 border-t border-border pt-3 lg:flex-row lg:items-center lg:justify-between" data-site-map-key>
       <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label={t.key}>
-        {lens === "type" && models.map(model => <li key={model} className="flex items-center gap-2" data-key-model={model}><span className="h-4 w-4 rounded-sm border" style={{background: modelColors.get(model)}} /><bdi>{model}</bdi><bdi className="tabular-nums text-muted-foreground">{villas.filter(v => v.model === model).length}</bdi></li>)}
-        {lens === "phase" && [...phases.map(phase => <li key={phase} className="flex items-center gap-2" data-key-phase={phase}><span className="h-4 w-4 rounded-sm border" style={{background: phaseColours.get(phase)}} /><bdi>{phase}</bdi><bdi className="tabular-nums text-muted-foreground">{villas.filter(v => v.phase === phase).length}</bdi></li>),
-          ...(villas.some(v => !v.phase) ? [<li key="none" className="flex items-center gap-2"><span className="h-4 w-4 rounded-sm border" style={{background: NO_DATA_FILL}} />{lt.none}<bdi className="tabular-nums text-muted-foreground">{villas.filter(v => !v.phase).length}</bdi></li>] : [])]}
-        {lens === "variance" && [...VARIANCE_BANDS.map(band => <li key={band.id} className="flex items-center gap-2" data-key-variance={band.id}><span className="h-4 w-4 rounded-sm border" style={{background: band.fill}} /><bdi dir="ltr">{band.label}</bdi><bdi className="tabular-nums text-muted-foreground">{villas.filter(v => varianceBand(v) === band).length}</bdi></li>),
-          <li key="none" className="flex items-center gap-2"><span className="h-4 w-4 rounded-sm border" style={{background: NO_DATA_FILL}} />{lt.noData}<bdi className="tabular-nums text-muted-foreground">{villas.filter(v => !varianceBand(v)).length}</bdi></li>]}
+        {lens === "type" && models.map(model => <li key={model} className="flex items-center gap-2" data-key-model={model}><span className="h-4 w-4 rounded-sm border" style={{background: modelColors.get(model)}} /><bdi>{model}</bdi><bdi className="tabular-nums text-muted-foreground">{modelCounts.get(model)}</bdi></li>)}
+        {lens === "phase" && [...phases.map(phase => <li key={phase} className="flex items-center gap-2" data-key-phase={phase}><span className="h-4 w-4 rounded-sm border" style={{background: phaseColours.get(phase)}} /><bdi>{phase}</bdi><bdi className="tabular-nums text-muted-foreground">{phaseCounts.get(phase)}</bdi></li>),
+          ...(phaseCounts.has("") ? [<li key="none" className="flex items-center gap-2"><span className="h-4 w-4 rounded-sm border" style={{background: NO_DATA_FILL}} />{lt.none}<bdi className="tabular-nums text-muted-foreground">{phaseCounts.get("")}</bdi></li>] : [])]}
+        {lens === "variance" && [...VARIANCE_BANDS.map(band => <li key={band.id} className="flex items-center gap-2" data-key-variance={band.id}><span className="h-4 w-4 rounded-sm border" style={{background: band.fill}} /><bdi dir="ltr">{band.label}</bdi><bdi className="tabular-nums text-muted-foreground">{varianceCounts.get(band.id) ?? 0}</bdi></li>),
+          <li key="none" className="flex items-center gap-2"><span className="h-4 w-4 rounded-sm border" style={{background: NO_DATA_FILL}} />{lt.noData}<bdi className="tabular-nums text-muted-foreground">{varianceCounts.get("") ?? 0}</bdi></li>]}
         {lens === "progress" && PROGRESS_CLASSES.map(name => <li key={name} className="flex items-center gap-2" data-key-class={name}>
           <span className="inline-block h-4 w-4 rounded-sm border border-border" style={{ background: CLASS_SWATCH[name] }} aria-hidden />
           <span>{t.classes[name]}</span><bdi className="tabular-nums text-muted-foreground">{totals.counts[name]}</bdi>

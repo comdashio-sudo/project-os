@@ -23,6 +23,7 @@ import { createStrategyAssumption, getStrategyAssumptionRisks, getStrategyForeca
 import { getReportPeriod } from "./reportPeriods";
 import { getWeeklyReport, MAX_WEEKLY_PHOTOS, saveWeeklyReport, WEEKLY_TEXTS } from "./weeklyReports";
 import { getMonthlyReport } from "./monthlyReport";
+import { saveProjectMonthlyPlan } from "./projectMonthlyPlan";
 import { actOnDifferences, canSeeFinancials, confirmSiteActivityLinks, listCatalogActivities, listSiteActivities, pmcComparison, pmcEarnedValue, pmcSiteCurve, pmcSourcePercentages, pmcSourcePercentagesByProject, savePmcCellNote, siteCellHistory, updateSiteStatus } from "./pmcSiteService";
 import { linkConsultantColumns, listConsultantColumns } from "./consultantImport";
 import { exportComparisonWorkbook, exportMonthlyReportWorkbook } from "./wo22Exports";
@@ -498,6 +499,7 @@ export const appRouter = router({
   }),
   // Work order 22: the site ↔ the consultant ↔ the monthly report (server/pmcSiteService.ts, server/consultantImport.ts, server/wo22Exports.ts)
   pmcSite: router({
+    saveMonthlyPlan: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), text: z.string().min(1).max(30_000) })).mutation(({ ctx, input }) => saveProjectMonthlyPlan({ userId: ctx.user.id, ...input })),
     activities: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listSiteActivities({ userId: ctx.user.id, ...input })),
     catalog: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listCatalogActivities({ userId: ctx.user.id, ...input })),
     confirmLinks: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), links: z.array(z.object({ siteActivityId: z.string().uuid(), activityCodes: z.array(z.string().min(1).max(80)).max(20) })).min(1).max(500) })).mutation(({ ctx, input }) => confirmSiteActivityLinks({ userId: ctx.user.id, ...input })),

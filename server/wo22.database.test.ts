@@ -313,4 +313,17 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("work order 22: site ↔ 
     expect(curve.points.filter(point => point.actualCumulative !== null).length).toBeGreaterThan(0);
     expect(curve.deviationToDate).not.toBeNull();
   }, 120_000);
+  it("saves the cumulative project plan with PMC manage permission and without rewriting site cells", async () => {
+    const curve = await manager().pmcSite.curve(scope);
+    const months = curve.points.map(point => String(point.month).slice(0, 7));
+    const text = months.map((month, index) => `${month} ${index === months.length - 1 ? 100 : 1}`).join("\n");
+    const cells = await n("SELECT COUNT(*) AS n FROM pmc_site_cells WHERE tenantId = ?", [T]);
+
+    const outsider = callerFor(users.outsider, "w22-outsider");
+    expect(await code(outsider.pmcSite.saveMonthlyPlan({ ...scope, text }))).toBe("PROJECT_OS_TENANT_ACCESS_DENIED");
+    expect(await manager().pmcSite.saveMonthlyPlan({ ...scope, text })).toEqual({ months: months.length });
+    expect(await n("SELECT COUNT(*) AS n FROM pmc_site_cells WHERE tenantId = ?", [T])).toBe(cells);
+    expect(await n("SELECT COUNT(*) AS n FROM pmc_plan_months WHERE tenant_id = ? AND cumulative_percent = 0.01", [T])).toBe(months.length - 1);
+  });
+
 });

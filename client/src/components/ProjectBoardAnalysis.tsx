@@ -33,7 +33,7 @@ const text = {
     sItem: (code: string, a: string, p: string) => `أكثر البنود تأخرًا ${code}: ${a} مقابل مخطط ${p}.`, sStalled: (n: number) => `${formatNumber(n)} وحدة متوقفة.`,
     items: "البنود: فعلي مقابل مخطط البرنامج التفصيلي", itemsNone: "كل البنود عند خطتها أو أمامها.", itemsMissing: "لا برنامج تفصيلي للبنود (خط أساس لكل بند)، فلا مقارنة على مستوى البند؛ المؤشرات الإجمالية أعلاه تقرأ خطة P6 للمشروع.",
     starting: "يبدأ", moves: (from: string, to: string) => `${from} ← ${to}`, twoWeeksNone: "لا بند تتحرك خطته في الأسبوعين القادمين.",
-    twoWeeks: "الأسبوعان القادمان", twoWeeksMissing: "يحتاج جدولًا زمنيًا للأنشطة بتواريخ بدء (برنامج P6 على مستوى الأنشطة)؛ للمشروع منحنى P6 شهري فقط.",
+    twoWeeks: "الأسبوعان القادمان", twoWeeksMissing: "يحتاج جدولًا زمنيًا للأنشطة بتواريخ بدء.",
     na: "البيانات غير متاحة",
   },
   en: {
@@ -51,7 +51,7 @@ const text = {
     sItem: (code: string, a: string, p: string) => `Item furthest behind ${code}: ${a} against a plan of ${p}.`, sStalled: (n: number) => `${formatNumber(n)} stalled units.`,
     items: "Items: actual against the detailed programme", itemsNone: "Every item is on or ahead of its plan.", itemsMissing: "No detailed programme for the items (a baseline per item), so no item comparison; the totals above read the project's P6 plan.",
     starting: "Starts", moves: (from: string, to: string) => `${from} → ${to}`, twoWeeksNone: "No item's plan moves in the next two weeks.",
-    twoWeeks: "The next two weeks", twoWeeksMissing: "Needs an activity schedule with start dates (a P6 programme at activity level); the project has a monthly P6 curve only.",
+    twoWeeks: "The next two weeks", twoWeeksMissing: "An activity schedule with start dates is needed.",
     na: "Data not available",
   },
   ur: {
@@ -69,7 +69,7 @@ const text = {
     sItem: (code: string, a: string, p: string) => `منصوبے سے سب سے پیچھے آئٹم ${code}: ${a} بمقابلہ ${p}۔`, sStalled: (n: number) => `${formatNumber(n)} رکے ہوئے یونٹ۔`,
     items: "آئٹم: اصل بمقابلہ تفصیلی پروگرام", itemsNone: "ہر آئٹم اپنے منصوبے پر یا آگے ہے۔", itemsMissing: "آئٹم کا تفصیلی پروگرام نہیں، اس لیے آئٹم کی سطح پر موازنہ نہیں؛ اوپر کے مجموعی اشارے پروجیکٹ کا P6 منصوبہ پڑھتے ہیں۔",
     starting: "شروع", moves: (from: string, to: string) => `${from} ← ${to}`, twoWeeksNone: "اگلے دو ہفتوں میں کسی آئٹم کا منصوبہ نہیں بدلتا۔",
-    twoWeeks: "اگلے دو ہفتے", twoWeeksMissing: "شروع کی تاریخوں والا سرگرمیوں کا شیڈول چاہیے؛ پروجیکٹ کے پاس صرف ماہانہ P6 منحنی ہے۔",
+    twoWeeks: "اگلے دو ہفتے", twoWeeksMissing: "شروع کی تاریخوں والا سرگرمیوں کا شیڈول چاہیے۔",
     na: "ڈیٹا دستیاب نہیں",
   },
 };
@@ -78,7 +78,9 @@ const card = "rounded-[var(--radius-card,var(--radius))] border border-border bg
 // a cell's shade: the identity's indigo over the card, at most half strength so the dark figure on it always reads (≥ 4.5:1)
 const shade = (value: number | null) => (value === null ? "var(--muted)" : `color-mix(in srgb, var(--primary) ${Math.round(6 + Math.max(0, Math.min(100, value)) * 0.46)}%, var(--card))`);
 
-export function ProjectBoardAnalysis({ tenantId, projectId }: { tenantId: string; projectId: string }) {
+type ScheduleActivity = { id: string; code: string; name: string; status: string; plannedStartAt: Date | string | null; plannedFinishAt: Date | string | null };
+
+export function ProjectBoardAnalysis({ tenantId, projectId, activities }: { tenantId: string; projectId: string; activities?: ScheduleActivity[] }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
   const canProgress = useCanPage("progress", projectId);
@@ -86,6 +88,22 @@ export function ProjectBoardAnalysis({ tenantId, projectId }: { tenantId: string
   const canStalled = useCanPage("stalled", projectId);
   const stalled = trpc.pmc.stalledUnits.useQuery({ tenantId, projectId }, { enabled: canStalled && canProgress, retry: false });
   const data = board.data as Board | undefined;
+  // the two weeks run from the board's data date (the last day the site moved a cell), today only when nothing was recorded
+  const now = (data as { dataDate?: string | null } | undefined)?.dataDate ? new Date((data as { dataDate: string }).dataDate) : new Date();
+  now.setHours(0, 0, 0, 0);
+  const end = now.getTime() + 14 * 86_400_000;
+  const upcoming = (activities ?? []).flatMap(activity => {
+    if (activity.status === "completed") return [];
+    const dates = [activity.status === "not_started" ? activity.plannedStartAt : null, activity.plannedFinishAt]
+      .map(value => value ? new Date(value).getTime() : NaN)
+      .filter(at => at >= now.getTime() && at < end);
+    return dates.length ? [{ activity, at: Math.min(...dates) }] : [];
+  }).sort((a, b) => a.at - b.at);
+  const scheduleCopy = pickLanguage(language, {
+    ar: { count: (n: number) => `أنشطة الجدول الزمني: ${formatNumber(n)}`, empty: "لا أنشطة مجدولة للبدء أو الانتهاء خلال الأسبوعين القادمين.", open: "افتح الجدول الزمني الحي" },
+    en: { count: (n: number) => `Schedule activities: ${formatNumber(n)}`, empty: "No activities are scheduled to start or finish in the next two weeks.", open: "Open live schedule" },
+    ur: { count: (n: number) => `شیڈول کی سرگرمیاں: ${formatNumber(n)}`, empty: "اگلے دو ہفتوں میں کسی سرگرمی کا آغاز یا اختتام طے نہیں۔", open: "لائیو شیڈول کھولیں" },
+  });
   // a board that failed to answer is said once, by the figures strip above (ProjectBoardHero): these cards then draw nothing rather than zeros
   if (board.error || !canProgress || !data?.units?.length || !data.breakdown || !data.forecast) return null;
   const { breakdown, forecast } = data;
@@ -200,7 +218,13 @@ export function ProjectBoardAnalysis({ tenantId, projectId }: { tenantId: string
         </section>
         <section className={card} aria-label={t.twoWeeks} data-board-two-weeks>
           <h2 className="text-base font-semibold">{t.twoWeeks}</h2>
-          {!breakdown.hasItemPlan ? <p className="mt-2 text-sm text-muted-foreground" data-two-weeks-missing>{t.twoWeeksMissing}</p>
+          {activities?.length ? <>
+            <p className="mt-2 text-sm" data-board-schedule-count>{scheduleCopy.count(activities.length)}</p>
+            {upcoming.length ? <ul className="mt-2 space-y-1 text-sm">
+              {upcoming.slice(0, 5).map(({ activity, at }) => <li key={activity.id}><bdi>{activity.code} · {activity.name}</bdi> · {formatDate(new Date(at), language)}</li>)}
+            </ul> : <p className="mt-2 text-sm text-muted-foreground">{scheduleCopy.empty}</p>}
+            <Link href={`/projects/${tenantId}/${projectId}/schedule`} className="mt-2 inline-block text-sm text-primary hover:underline">{scheduleCopy.open}</Link>
+          </> : !breakdown.hasItemPlan ? <p className="mt-2 text-sm text-muted-foreground" data-two-weeks-missing>{t.twoWeeksMissing}</p>
             : !breakdown.nextTwoWeeks?.length ? <p className="mt-2 text-sm text-muted-foreground" data-two-weeks-none>{t.twoWeeksNone}</p>
             : <ul className="mt-2 flex flex-col divide-y divide-border text-sm" data-two-weeks-items>{breakdown.nextTwoWeeks.map(item => <li key={`${item.code}:${item.model}`} className="flex items-baseline justify-between gap-3 py-2">
                 <span className="min-w-0"><bdi className="font-semibold">{item.code}</bdi> <bdi className="text-muted-foreground">{item.model}</bdi>{item.starting ? <span className="ms-2 rounded-full bg-sidebar-mark px-2 py-0.5 text-[11px] font-semibold text-foreground">{t.starting}</span> : null}</span>

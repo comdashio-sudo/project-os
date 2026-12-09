@@ -37,6 +37,34 @@ describe("ProjectBoardAnalysis (owner's order 07-12 20:27, the command-centre co
     expect(document.querySelector("[data-delay-slip]")?.textContent).toMatch(/142/);
     expect(document.querySelector("[data-two-weeks-missing]")?.textContent).toMatch(/جدولًا زمنيًا/);
   });
+  it("shows an imported schedule on the board even without a weighted plan", () => {
+    state.data = board();
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    render(<ProjectBoardAnalysis tenantId="t" projectId="p" activities={[
+      { id: "a", code: "A100", name: "Planned work", status: "not_started", plannedStartAt: date, plannedFinishAt: null },
+      { id: "b", code: "A200", name: "Completed work", status: "completed", plannedStartAt: date, plannedFinishAt: date },
+    ]} />);
+    expect(document.querySelector("[data-board-schedule-count]")?.textContent).toContain("2");
+    expect(document.querySelector("[data-board-two-weeks]")?.textContent).toContain("A100");
+    expect(document.querySelector("[data-board-two-weeks]")?.textContent).not.toContain("A200");
+    expect(document.querySelector("[data-two-weeks-missing]")).toBeNull();
+  });
+
+  it("item 4 (09-12): the two weeks run from the board's data date, not from today", () => {
+    state.data = board({ dataDate: "2026-01-10T09:00:00.000Z" });
+    const at = (d: string) => new Date(d);
+    render(<ProjectBoardAnalysis tenantId="t" projectId="p" activities={[
+      { id: "a", code: "A100", name: "Inside the window", status: "not_started", plannedStartAt: at("2026-01-20T08:00:00Z"), plannedFinishAt: null },
+      { id: "b", code: "A200", name: "After the window", status: "not_started", plannedStartAt: at("2026-01-30T08:00:00Z"), plannedFinishAt: null },
+      { id: "c", code: "A300", name: "Before the data date", status: "in_progress", plannedStartAt: null, plannedFinishAt: at("2026-01-05T08:00:00Z") },
+    ]} />);
+    const text = document.querySelector("[data-board-two-weeks]")?.textContent ?? "";
+    expect(text).toContain("A100");
+    expect(text).not.toContain("A200"); // NEGATIVE: 20 days after the data date
+    expect(text).not.toContain("A300"); // NEGATIVE: before the data date
+  });
+
   it("a section with a plan gets its marker and the delay lists the sections furthest behind it", () => {
     state.data = board({ breakdown: { sections: [{ ...sections[0], planned: 95 }, { ...sections[1], planned: 40 }], rowKind: "block", rows: [] } });
     render(<ProjectBoardAnalysis tenantId="t" projectId="p" />);

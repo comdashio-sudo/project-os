@@ -16,7 +16,7 @@ afterEach(() => cleanup());
 const villas = siteVillas(syntheticSite());
 
 describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
-  it("POSITIVE: in progress colouring, 58 frames with their labels, 1,230 villas, each in its step's green; every number drawn, sized to its villa", () => {
+  it("POSITIVE: in progress colouring, 58 frames with their labels, 1,230 villas, each in its step's green; every number drawn at a shared size", () => {
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} initialModelColors={false} />);
     expect(document.querySelectorAll("[data-block-frame]")).toHaveLength(58);
     expect(document.querySelector('[data-block-label="1"]')!.textContent).toBe("Block 1 · 22 villas");
@@ -24,10 +24,11 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     const first = document.querySelector('[data-villa="1001"]')!;
     const step = Number(first.getAttribute("data-step"));
     expect(first.querySelector("polygon")!.getAttribute("fill")).toBe(PROGRESS_FILL[step]);
-    // the numbers are always drawn now, each sized to fit its own villa (capped at 16 pixels), so the sizes are positive and no longer one size for all
+    // All numbers share a size that fits the villa outlines.
     expect(document.querySelectorAll("[data-villa-number]")).toHaveLength(1230);
     const sizes = Array.from(document.querySelectorAll("[data-villa-number]"), label => Number(label.getAttribute("font-size")));
     expect(sizes.every(size => Number.isFinite(size) && size > 0)).toBe(true);
+    expect(new Set(sizes).size).toBe(1);
     const empty = document.querySelector('[data-villa][data-step="none"]')!;
     expect(empty.querySelector("polygon")!.getAttribute("fill")).toBe(NO_DATA_FILL);
     expect(empty.querySelector("title")!.textContent).toContain("progress No data");

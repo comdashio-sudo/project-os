@@ -132,6 +132,7 @@ export default function SiteDailyReport() {
   const policy = trpc.policy.effective.useQuery(scope, { enabled });
   // a failed read is not «off»: the wording stays neutral and the server decides on sending (its answer says final or waiting)
   const approvalOn = !policy.isError && policy.data?.dailyReportApproval === true;
+  const showApproval = policy.isError || policy.data?.dailyReportApproval !== false;
   const canWrite = useCan("project.field.manage", projectId);
   const canReview = useCan("project.manage", projectId);
   // Q-12: who does not hold the site's part (the HSE and QA/QC engineers, the planning engineer) gets their own section only, below
@@ -190,6 +191,7 @@ export default function SiteDailyReport() {
 
   const units = options.data?.units ?? [];
   const activities = options.data?.activities ?? [];
+  const places = Array.from(new Set(units.flatMap(unit => [unit.zone, unit.block]).filter((value): value is string => Boolean(value)))).sort();
   const unitOf = (number: string) => units.find(unit => String(unit.number) === number.trim());
   const detail = trpc.siteReports.get.useQuery({ ...scope, reportId: reportId ?? "" }, { enabled: enabled && Boolean(reportId) });
   const upload = useDirectUpload({ tenantId, projectId, purpose: "sitePhoto" });
@@ -349,7 +351,7 @@ export default function SiteDailyReport() {
           </>
         ) : (
           <>
-            <label className="block text-sm font-medium">{t.unit}<input className={`${fieldInput} mt-1`} type="number" inputMode="numeric" min="1" step="1" value={line.unitNumber} disabled={locked} onChange={event => update(line.key, { unitNumber: event.target.value, activityId: "" })} /></label>
+            <label className="block text-sm font-medium">{t.unit}<input className={`${fieldInput} mt-1`} type="text" inputMode="numeric" list="daily-report-units" value={line.unitNumber} disabled={locked} onChange={event => update(line.key, { unitNumber: event.target.value, activityId: "" })} /></label>
             {line.unitNumber.trim() && !unit && <p role="alert" className="text-sm text-danger-soft-foreground">{t.unitUnknown}</p>}
             <label className="block text-sm font-medium">{t.activity}
               <Select className="mt-1" value={line.activityId || undefined} placeholder={t.pickActivity} disabled={locked || !unit} onValueChange={value => update(line.key, { activityId: value })}
@@ -414,13 +416,15 @@ export default function SiteDailyReport() {
           {rejectedNote && <p role="note" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground"><b>{t.rejectedNote}:</b> {rejectedNote}</p>}
           {locked && <p role="note" className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">{t.locked}</p>}
           {/* Q-58 (2): every section with its state; a tap goes there (on a phone it becomes the one on screen) */}
-          <SectionStrip titles={sectionTitles} states={sectionStates} current={current} onPick={goTo} />
+          <datalist id="daily-report-units">{units.map(unit => <option key={unit.id} value={String(unit.number)} />)}</datalist>
+          <datalist id="daily-report-places">{places.map(place => <option key={place} value={place} />)}</datalist>
+          <SectionStrip showApproval={showApproval} titles={sectionTitles} states={sectionStates} current={current} onPick={goTo} />
           {/* two independent columns on a desk (the sections flow down the first, then the second), so a long section never leaves a hole beside a short one */}
           <div className="space-y-3 lg:columns-2 lg:gap-3 lg:space-y-0 [&>*]:break-inside-avoid lg:[&>*]:mb-3">
-<ReportSection sectionKey="header" number={sectionNumber("header")} onPhone={current === "header"} footer={<StepButtons at="header" onGo={goTo} />} required={layout.required} title={t.header} summary={showDate(date, language)}>
+<ReportSection sectionKey="header" number={sectionNumber("header")} onPhone={current === "header"} footer={<StepButtons showApproval={showApproval} at="header" onGo={goTo} />} required={layout.required} title={t.header} summary={showDate(date, language)}>
               <label className="block text-sm font-medium">{t.day}<input className={`${fieldInput} mt-1`} type="date" value={date} max={today()} disabled={locked || Boolean(reportId)} onChange={event => setDate(event.target.value)} /></label>
               <p className="text-sm"><span className="text-muted-foreground">{t.weekday}: </span>{formatWeekday(date, language)}</p>
-              <label className="block text-sm font-medium">{many.label}<input className={`${fieldInput} mt-1`} value={label} maxLength={120} disabled={locked} onChange={event => setLabel(event.target.value)} /><span className="mt-1 block text-xs font-normal text-muted-foreground">{many.labelHint}</span></label>
+              <label className="block text-sm font-medium">{many.label}<input list="daily-report-places" className={`${fieldInput} mt-1`} value={label} maxLength={120} disabled={locked} onChange={event => setLabel(event.target.value)} /><span className="mt-1 block text-xs font-normal text-muted-foreground">{many.labelHint}</span></label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block text-sm font-medium">{t.weather}
                   <Select className="mt-1" value={weather || NONE} disabled={locked} onValueChange={value => setWeather(value === NONE ? "" : value)}
@@ -430,37 +434,37 @@ export default function SiteDailyReport() {
               <label className="block text-sm font-medium">{t.summary}<textarea className="mt-1 min-h-[88px] w-full rounded-xl border bg-card p-3 text-base" value={summary} disabled={locked} onChange={event => setSummary(event.target.value)} /></label>
               <HeaderExtras wind={wind} workHours={workHours} onWind={setWind} onHours={setWorkHours} locked={locked} />
             </ReportSection>
-            <ReportSection sectionKey="work" number={sectionNumber("work")} onPhone={current === "work"} footer={<StepButtons at="work" onGo={goTo} />} title={t.work} summary={t.lineCount(section("work").length)}>{group("work", t.work, t.addWork)}</ReportSection>
-            <ReportSection sectionKey="labour" number={sectionNumber("labour")} onPhone={current === "labour"} footer={<StepButtons at="labour" onGo={goTo} />} title={t.labour} summary={t.workers(total("labour") + labourTotal(labourCells))}>
+            <ReportSection sectionKey="work" number={sectionNumber("work")} onPhone={current === "work"} footer={<StepButtons showApproval={showApproval} at="work" onGo={goTo} />} title={t.work} summary={t.lineCount(section("work").length)}>{group("work", t.work, t.addWork)}</ReportSection>
+            <ReportSection defaultOpen={current === "labour"} sectionKey="labour" number={sectionNumber("labour")} onPhone={current === "labour"} footer={<StepButtons showApproval={showApproval} at="labour" onGo={goTo} />} title={t.labour} summary={t.workers(total("labour") + labourTotal(labourCells))}>
               {group("labour", t.labour, t.addLabour)}
               <SourceNotice query={companies} isArabic={isArabic} title={coreText.matrix} />
               <LabourMatrix companies={companies.data ?? []} roles={roles.data ?? []} cells={labourCells} onChange={setLabourCells} locked={locked} />
             </ReportSection>
-            <ReportSection sectionKey="equipment" number={sectionNumber("equipment")} onPhone={current === "equipment"} footer={<StepButtons at="equipment" onGo={goTo} />} title={t.equipment} summary={t.units(total("equipment"))}>{group("equipment", t.equipment, t.addEquipment)}<EquipmentOfDay machines={machines.data ?? []} rows={dayEquipment} onChange={setDayEquipment} locked={locked} /></ReportSection>
-            <ReportSection sectionKey="materials" number={sectionNumber("materials")} onPhone={current === "materials"} footer={<StepButtons at="materials" onGo={goTo} />} title={t.materials} summary={t.lineCount(sections.materials.length)}>
+            <ReportSection defaultOpen={current === "equipment"} sectionKey="equipment" number={sectionNumber("equipment")} onPhone={current === "equipment"} footer={<StepButtons showApproval={showApproval} at="equipment" onGo={goTo} />} title={t.equipment} summary={t.units(total("equipment"))}>{group("equipment", t.equipment, t.addEquipment)}<EquipmentOfDay machines={machines.data ?? []} rows={dayEquipment} onChange={setDayEquipment} locked={locked} /></ReportSection>
+            <ReportSection defaultOpen={current === "materials"} sectionKey="materials" number={sectionNumber("materials")} onPhone={current === "materials"} footer={<StepButtons showApproval={showApproval} at="materials" onGo={goTo} />} title={t.materials} summary={t.lineCount(sections.materials.length)}>
               {/* a list of approvals that failed to load says so; the choice stays at «no approval» meanwhile */}
               <SourceNotice query={submittals} isArabic={isArabic} title={sectionText.approval} />
               <MaterialsSection title={t.materials} rows={sections.materials} onChange={put("materials")} locked={locked} submittals={submittals.data ?? []} />
             </ReportSection>
-            <ReportSection sectionKey="inspections" number={sectionNumber("inspections")} onPhone={current === "inspections"} footer={<StepButtons at="inspections" onGo={goTo} />} title={t.inspections} summary={detail.data?.inspections ? `WIR ${detail.data.inspections.wir.submitted} · RFI ${detail.data.inspections.rfi.submitted}` : undefined} defaultOpen={false}><InspectionsSection inspections={reportId ? detail.data?.inspections : undefined} /></ReportSection>
-            <ReportSection sectionKey="hse" number={sectionNumber("hse")} onPhone={current === "hse"} footer={<StepButtons at="hse" onGo={goTo} />} title={t.hse} summary={hseSummary(sections.hse, sectionText) || t.lineCount(0)}><HseSection title={t.hse} rows={sections.hse} onChange={put("hse")} locked={locked} /></ReportSection>
-            <ReportSection sectionKey="obstacles" number={sectionNumber("obstacles")} onPhone={current === "obstacles"} footer={<StepButtons at="obstacles" onGo={goTo} />} title={t.obstacles} summary={t.lineCount(sections.obstacleItems.length)}>
+            <ReportSection sectionKey="inspections" number={sectionNumber("inspections")} onPhone={current === "inspections"} footer={<StepButtons showApproval={showApproval} at="inspections" onGo={goTo} />} title={t.inspections} summary={detail.data?.inspections ? `WIR ${detail.data.inspections.wir.submitted} · RFI ${detail.data.inspections.rfi.submitted}` : undefined} defaultOpen={false}><InspectionsSection inspections={reportId ? detail.data?.inspections : undefined} /></ReportSection>
+            <ReportSection defaultOpen={current === "hse"} sectionKey="hse" number={sectionNumber("hse")} onPhone={current === "hse"} footer={<StepButtons showApproval={showApproval} at="hse" onGo={goTo} />} title={t.hse} summary={hseSummary(sections.hse, sectionText) || t.lineCount(0)}><HseSection title={t.hse} rows={sections.hse} onChange={put("hse")} locked={locked} /></ReportSection>
+            <ReportSection defaultOpen={current === "obstacles"} sectionKey="obstacles" number={sectionNumber("obstacles")} onPhone={current === "obstacles"} footer={<StepButtons showApproval={showApproval} at="obstacles" onGo={goTo} />} title={t.obstacles} summary={t.lineCount(sections.obstacleItems.length)}>
               <ObstaclesSection title={t.obstacles} rows={sections.obstacleItems} onChange={put("obstacleItems")} locked={locked} />
               <label className="block text-sm font-medium">{sectionText.freeText}<textarea className="mt-1 min-h-[64px] w-full rounded-xl border bg-card p-3 text-base" value={obstacles} disabled={locked} onChange={event => setObstacles(event.target.value)} /></label>
             </ReportSection>
-            <ReportSection sectionKey="tomorrow" number={sectionNumber("tomorrow")} onPhone={current === "tomorrow"} footer={<StepButtons at="tomorrow" onGo={goTo} />} title={t.tomorrow} summary={t.lineCount(sections.tomorrow.length)}><TomorrowSection title={t.tomorrow} rows={sections.tomorrow} onChange={put("tomorrow")} locked={locked} /></ReportSection>
-            <ReportSection sectionKey="photos" number={sectionNumber("photos")} onPhone={current === "photos"} footer={<StepButtons at="photos" onGo={goTo} />} title={t.photos}>
+            <ReportSection defaultOpen={current === "tomorrow"} sectionKey="tomorrow" number={sectionNumber("tomorrow")} onPhone={current === "tomorrow"} footer={<StepButtons showApproval={showApproval} at="tomorrow" onGo={goTo} />} title={t.tomorrow} summary={t.lineCount(sections.tomorrow.length)}><TomorrowSection title={t.tomorrow} rows={sections.tomorrow} onChange={put("tomorrow")} locked={locked} /></ReportSection>
+            <ReportSection defaultOpen={current === "photos"} sectionKey="photos" number={sectionNumber("photos")} onPhone={current === "photos"} footer={<StepButtons showApproval={showApproval} at="photos" onGo={goTo} />} title={t.photos}>
             {!reportId && <p className="text-sm text-muted-foreground">{t.photoNeedsSave}</p>}
             {reportId && !locked && <PhotoPlace zone={photoZone} unitNumber={photoUnit} onZone={setPhotoZone} onUnit={setPhotoUnit} unitKnown={Boolean(unitOf(photoUnit))} />}
             {reportId && !locked && <CameraCapture label={t.takePhoto} disabled={upload.busy || attach.isPending || (photoUnit.trim() !== "" && !unitOf(photoUnit))} onFile={file => { void addPhoto(file); }} />}
             {photoMessage && <p role="status" className="text-sm text-success-soft-foreground">{photoMessage}</p>}
             {reportId && (detail.data?.photos.length ? <ul className="grid grid-cols-3 gap-2">{detail.data.photos.map(photo => { const place = photoPlaceText(language, photo.zone ?? null, photo.pmcUnitId ? String(units.find(unit => unit.id === photo.pmcUnitId)?.number ?? "") || null : null); return <li key={photo.id}>{photo.url ? <img src={photo.url} alt={photo.caption ?? photo.fileName} className="aspect-square w-full rounded-lg object-cover" /> : <span className="text-xs text-muted-foreground">{photo.fileName}</span>}{place ? <span className="block text-xs text-muted-foreground" data-photo-place>{place}</span> : null}</li>; })}</ul> : <p className="text-sm text-muted-foreground">{t.noPhotos}</p>)}
             </ReportSection>
-            <ReportSection sectionKey="review" number={sectionNumber("review")} onPhone={current === "review"} footer={<StepButtons at="review" onGo={goTo} />} title={t.approval} summary={reportId ? (locked ? t.pending : t.draft) : t.newReport} defaultOpen={current === "review"}>
+            {showApproval && <ReportSection sectionKey="review" number={sectionNumber("review")} onPhone={current === "review"} footer={<StepButtons showApproval={showApproval} at="review" onGo={goTo} />} title={t.approval} summary={reportId ? (locked ? t.pending : t.draft) : t.newReport} defaultOpen={current === "review"}>
               <p className="text-sm"><span className="text-muted-foreground">{t.statusNow}: </span>{reportId ? (locked ? t.pending : t.draft) : t.newReport}</p>
               <p className="text-sm font-medium">{t.chain}</p>
               <ApprovalChain scope={scope} reportId={reportId} status={detail.data?.report.status ?? null} approval={detail.data?.approval} onChanged={() => { void detail.refetch(); void utils.siteReports.list.invalidate(); }} />
-            </ReportSection>
+            </ReportSection>}
           </div>
           {error && <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(error, isArabic)}</p>}
           {message && <p role="status" className="rounded-xl bg-success-soft p-3 text-sm font-semibold text-success-soft-foreground">{message}</p>}

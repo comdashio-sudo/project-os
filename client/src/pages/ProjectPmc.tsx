@@ -6,6 +6,7 @@ import { DirectImportRunner, type DirectImportView } from "@/components/DirectIm
 import { ImportTemplatesList } from "@/components/ImportTemplates";
 import { PmcColumnProfiles } from "@/components/PmcColumnProfiles";
 import { SiteWorkbookImport } from "@/components/SiteWorkbookImport";
+import { ProjectMonthlyPlanImport } from "@/components/ProjectMonthlyPlanImport";
 import { PageMain, PageHeader } from "@/components/pageFrame";
 import { SectionErrorBoundary } from "@/components/SectionResilience";
 import { Button } from "@/components/ui/button";
@@ -408,6 +409,7 @@ function ImportPanel({ tenantId, projectId, t, isArabic, onOpenActivities }: { t
         <PmcColumnProfiles tenantId={tenantId} projectId={projectId} language={language} kindLabel={kind => (t.importKinds as Record<string, string>)[kind]} />
       </div></WriteGate>
       {/* D-59: the site's old workbook — what the site-update screen and the S-curve stand on; their empty states link here (?tab=import) */}
+      <WriteGate permission="project.pmc.manage" projectId={projectId}><ProjectMonthlyPlanImport key={projectId} tenantId={tenantId} projectId={projectId} /></WriteGate>
       <WriteGate permission={"project.pmc.manage"} projectId={projectId}><SiteWorkbookImport tenantId={tenantId} projectId={projectId} /></WriteGate>
     </div>
   );
