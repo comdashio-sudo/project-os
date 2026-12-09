@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
+import { SourceNotice } from "@/components/SectionResilience";
 import { draftFromSiteMessage, replyTemplate, type SiteMessageDraft } from "@shared/siteMessageDraft";
 
 // Q-95 (owner's orders 09-12 and 10-12 01:48): paste a site WhatsApp message or a consultant's update by hand → a draft tied to the project's villas,
@@ -39,6 +40,7 @@ export function SiteMessageDraftCard({ tenantId, projectId, language }: { tenant
     <details data-site-message className="rounded-[var(--radius)] border border-border bg-card p-3">
       <summary className="min-h-11 cursor-pointer text-sm font-semibold">{t.title}</summary>
       <p className="mt-1 text-xs text-muted-foreground">{t.intro}</p>
+      <SourceNotice query={context} isArabic={language === "ar"} title={t.title} />
       <Label htmlFor="site-message" className="mt-2 block">{t.message}</Label>
       <textarea id="site-message" dir="auto" rows={4} value={text} onChange={event => { setText(event.target.value); setCopied(false); }} className="mt-1 w-full rounded-[var(--radius)] border border-input bg-background p-2 text-sm" />
       {draft ? <div data-site-message-draft className="mt-2 space-y-2 text-sm">
