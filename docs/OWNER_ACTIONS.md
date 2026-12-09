@@ -205,6 +205,17 @@
 
 **قرارك (محجوز لك في القواعد): مزوّد البريد.** المطلوب حساب SMTP عادي بخطة مجانية على **نطاق داشيو الخاص**. القواعد تستبعد Resend، وتستبعد كلمة مرور Gmail، وتستبعد أي نطاق لمنصة أخرى. المثال أدناه **Brevo** (خطته المجانية 300 رسالة في اليوم عبر SMTP). وأي مزوّد SMTP آخر تختاره يعمل بالخطوات نفسها.
 
+**الحالة على الإنتاج (09-12 23:00 الرياض، من `/api/readyz` على الالتزام `7a123ddbf044`، بالأسماء فقط):** `mail.configured=false`، والناقص **خمسة**: `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `EMAIL_FROM` · `EMAIL_NOTIFICATIONS_ENABLED`. أما `SMTP_PASSWORD` و`APP_BASE_URL` فموجودان. هذا وحده سبب «لم يُرسل البريد»: المنصة لا تحاول الإرسال ما دام متغير واحد ناقصًا. لم تُقرأ أي قيمة.
+
+**إن اخترت Resend (قرار المالك 09-12):** تعمل المنصة معه عبر **SMTP العادي** (`nodemailer`)، لا عبر واجهة Resend البرمجية، فلا يتغير شيء في الكود. القيم في Vercel ← **dashio** ← Settings ← Environment Variables ← **Production**:
+   - `SMTP_HOST` = `smtp.resend.com`
+   - `SMTP_PORT` = `465` (يُفعَّل التشفير المباشر تلقائيًا مع 465)، أو `587` (STARTTLS)
+   - `SMTP_USER` = `resend` (الكلمة نفسها، حرفيًا)
+   - `SMTP_PASSWORD` = مفتاح Resend (موجود الآن؛ لا تلصقه في أي محادثة، ولا تُنشئ مفتاحًا آخر إن كان هذا المفتاح صالحًا)
+   - `EMAIL_FROM` = `Dashio <no-reply@نطاق-موثَّق-في-Resend>`: يجب أن يكون النطاق في Resend ← **Domains** بحالة **Verified** (سجلات SPF وDKIM عند مسجّل النطاق)، وإلا رفض Resend الرسالة
+   - `EMAIL_NOTIFICATIONS_ENABLED` = `true`
+   - ثم Deployments ← آخر نشر ← **Redeploy**، وافتح `/healthz` حتى يقول «mail configured».
+
 **ما عليك (بالنقر):**
 1. **Brevo:** افتح brevo.com وأنشئ حسابًا ← **Senders, Domains & Dedicated IPs** ← **Domains** ← **Add a domain** ← اكتب نطاق داشيو ← انسخ سجلات DNS التي يعرضها (DKIM وDMARC) إلى لوحة مسجّل النطاق ← ارجع واضغط **Verify**.
 2. **Brevo:** **SMTP & API** ← تبويب **SMTP** ← **Generate a new SMTP key** ← انسخ المفتاح (يظهر مرة واحدة). في الصفحة نفسها تجد: الخادم `smtp-relay.brevo.com`، والمنفذ `587`، والـ**Login**.
