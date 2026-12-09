@@ -11,6 +11,7 @@ import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { useCan } from "@/lib/permissions";
 import { useLocation } from "wouter";
+import { useSearch as useAddressSearch } from "wouter/use-browser-location";
 import { unitNumberOf } from "@/lib/masterPlanColouring";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
@@ -116,7 +117,7 @@ export function takeMapReturn(tenantId: string, projectId: string): MapReturn | 
 }
 
 /** The map itself, from villas already put together (siteVillas): exported for the page and for tests. */
-export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds, projectVillas, viewKey, cardHref, villaItems, initialLens, initialVilla, onUpdate, logHref }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string>; projectVillas?: number; viewKey?: string; cardHref?: (villaNumber: string) => string; /** the villa's items with their weights, drawn inside its panel (the page supplies the read) */ villaItems?: (villaNumber: string) => React.ReactNode; initialLens?: MapLens; initialVilla?: string; /** «update progress» for this villa, given only to a person who may update */ onUpdate?: (villaNumber: string, lens: MapLens) => void; /** the villa's entries in the progress log (the concept's «السجل») */ logHref?: (villaNumber: string) => string }) {
+export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds, projectVillas, viewKey, cardHref, villaItems, initialLens, initialVilla, initialBlock, onUpdate, logHref }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string>; projectVillas?: number; viewKey?: string; cardHref?: (villaNumber: string) => string; /** the villa's items with their weights, drawn inside its panel (the page supplies the read) */ villaItems?: (villaNumber: string) => React.ReactNode; initialLens?: MapLens; initialVilla?: string; /** «update progress» for this villa, given only to a person who may update */ onUpdate?: (villaNumber: string, lens: MapLens) => void; /** the villa's entries in the progress log (the concept's «السجل») */ logHref?: (villaNumber: string) => string; /** a block to choose and zoom on when the map opens (?block= from the quick search) */ initialBlock?: string }) {
   const t = pickLanguage(language, text);
   const frames = useMemo(() => blockFrames(villas), [villas]);
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
@@ -166,9 +167,9 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
   const [unitCode, setUnitCode] = useState("");
   const [unitMissing, setUnitMissing] = useState(false);
   const unitSearch = pickLanguage(language, {
-    ar: { label: "رقم الفيلا", find: "اذهب إلى الفيلا", missing: "لا توجد فيلا مرتبطة بهذا الرقم." },
-    en: { label: "Villa number", find: "Go to villa", missing: "No linked villa has that number." },
-    ur: { label: "ولا نمبر", find: "ولا پر جائیں", missing: "اس نمبر کا کوئی منسلک ولا نہیں ملا۔" },
+    ar: { label: "رقم الفيلا أو البلوك", find: "اذهب", missing: "لا فيلا ولا بلوك مربوط بهذا الرقم.", block: (code: string, n: number) => `البلوك ${code} · ${n} فيلا`, clearBlock: "كل البلوكات" },
+    en: { label: "Villa or block number", find: "Go", missing: "No linked villa or block has that number.", block: (code: string, n: number) => `Block ${code} · ${n} villas`, clearBlock: "All blocks" },
+    ur: { label: "ولا یا بلاک نمبر", find: "جائیں", missing: "اس نمبر کا کوئی منسلک ولا یا بلاک نہیں ملا۔", block: (code: string, n: number) => `بلاک ${code} · ${n} ولاز`, clearBlock: "تمام بلاک" },
   });
   useEffect(() => { if (!clean) return; const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setClean(false); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [clean]);
   if (!bounds || !villas.length) return null;
@@ -178,15 +179,33 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
   const percentText = (villa: SiteVilla) => { if (villa.percent === null) return t.noData; const shown = `${Math.round(villa.percent * 10) / 10}%`; return language === "en" ? shown : ltr(shown); };
   const describe = (villa: SiteVilla) => [t.chosen(villa.number, villa.block ? blockName(language, villa.block) : "—", villa.model ?? "—", percentText(villa)), ...(isLate(villa) ? [t.behind(language === "en" ? String(Math.abs(villa.againstPlan!)) : ltr(String(Math.abs(villa.againstPlan!))))] : [])].join(" · ");
   const picked = villas.find(villa => villa.polygonId === chosen) ?? null;
+  const blocks = useMemo(() => Array.from(new Set(villas.map(villa => villa.block).filter((b): b is string => Boolean(b)))), [villas]);
+  const blockOf = (code: string): string | null => {
+    const wanted = code.trim().toLowerCase(); if (!wanted) return null;
+    const exact = blocks.find(b => b.toLowerCase() === wanted); if (exact) return exact;
+    if (/^\d+$/.test(wanted)) { const n = Number(wanted); const found = blocks.filter(b => { const m = /(\d+)\s*$/.exec(b); return m !== null && Number(m[1]) === n; }); if (found.length === 1) return found[0]!; }
+    return null;
+  };
+  const [chosenBlock, setChosenBlock] = useState<string | null>(null);
+  const showBlock = (block: string) => {
+    const members = villas.filter(villa => villa.block === block); if (!members.length) return;
+    const xs = members.flatMap(m => [m.box.x, m.box.x + m.box.width]), ys = members.flatMap(m => [m.box.y, m.box.y + m.box.height]);
+    setChosen(null); setChosenBlock(block);
+    pan.focus({ x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) });
+  };
+  // a block named in the address (the quick search's result) is chosen and zoomed on once the villas are drawn
+  const askedBlock = useRef(initialBlock ?? null);
+  useEffect(() => { const wanted = askedBlock.current; if (!wanted || !villas.length) return; askedBlock.current = null; const block = blockOf(wanted); if (block) showBlock(block); }, [villas.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const labelSize = size * 0.45;
   const findVilla = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const code = unitCode.trim().replace(/[\u0660-\u0669\u06f0-\u06f9]/g, digit => String(digit.charCodeAt(0) & 0xf));
     const villa = villas.find(item => item.number.toLowerCase() === code.toLowerCase());
-    setUnitMissing(!villa);
-    if (!villa) return;
-    setChosen(villa.polygonId);
-    pan.focus(villa.box);
+    if (villa) { setUnitMissing(false); setChosen(villa.polygonId); pan.focus(villa.box); return; }
+    // owner's order 07-12 22:54: the same box finds a block — by its code, or a number that ends its code («7» → «BLK 07»)
+    const block = blockOf(code);
+    setUnitMissing(!block);
+    if (block) showBlock(block);
   };
 
   return <section className={clean ? "fixed inset-0 z-[60] space-y-3 overflow-auto bg-card p-3 md:p-6" : "min-w-0 space-y-3 bg-card p-3 sm:p-5"} data-site-map {...(clean ? { "data-site-map-clean": "", role: "dialog", "aria-modal": true } : {})} aria-label={t.map}>
@@ -211,6 +230,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
         <input value={unitCode} onChange={event => { setUnitCode(event.target.value); setUnitMissing(false); }} aria-label={unitSearch.label} placeholder={unitSearch.label} className="min-h-11 w-36 rounded-lg border border-border bg-background px-3 text-sm" />
         <button type="submit" disabled={!unitCode.trim()} className="min-h-11 rounded-lg bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50">{unitSearch.find}</button>
         {unitMissing && <span role="status" className="text-sm text-muted-foreground">{unitSearch.missing}</span>}
+        {chosenBlock && <span role="status" className="inline-flex items-center gap-2 text-sm font-semibold" data-site-map-block={chosenBlock}>{unitSearch.block(chosenBlock, villas.filter(v => v.block === chosenBlock).length)}
+          <button type="button" className="min-h-11 rounded-lg border border-border px-3 text-sm font-medium" onClick={() => { setChosenBlock(null); pan.reset(); }} data-site-map-block-clear>{unitSearch.clearBlock}</button></span>}
       </form>
     </div>
     {/* owner's order 07-12 20:30 (a large, clear map): the lenses are a row over the map up to a wide screen, so the map takes the card's whole width; a column beside it only from 1536 px */}
@@ -230,7 +251,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
     <div ref={box} className="w-full overflow-hidden rounded-xl border border-border bg-background" style={{backgroundImage:"radial-gradient(color-mix(in srgb, currentColor 12%, transparent) 0.8px, transparent 0.8px)",backgroundSize:"16px 16px"}} data-site-map-box>
       <svg {...pan.svgProps} role="img" aria-label={`${t.map} — ${t.total(totals.villas, totals.overall, projectVillas)}`} className="block h-auto w-full max-h-[78vh]" preserveAspectRatio="xMidYMid meet" data-site-map-svg data-zoom={pan.percent}>
         {!badges && frames.map(frame => <g key={frame.block} data-block-frame={frame.block}>
-          <polygon points={frame.outline.map(point => `${point.x},${point.y}`).join(" ")} fill="none" stroke="var(--map-frame-line)" strokeWidth={size / 30} strokeLinejoin="round" data-block-outline />
+          <polygon points={frame.outline.map(point => `${point.x},${point.y}`).join(" ")} fill="none" stroke={chosenBlock === frame.block ? "var(--primary)" : "var(--map-frame-line)"} strokeWidth={chosenBlock === frame.block ? size / 8 : size / 30} strokeLinejoin="round" data-block-outline {...(chosenBlock === frame.block ? { "data-block-chosen": "" } : {})} />
           <text x={frame.labelAt.x} y={frame.labelAt.y} fontSize={labelSize} textAnchor="middle" fill="var(--map-frame-ink)" fontWeight={600} data-block-label={frame.block} direction={language === "en" ? "ltr" : "rtl"}>{t.block(frame.block, frame.count)}</text>
         </g>)}
         {plotted.map(({villa, centre, rotation, labelSize, points}) => {
@@ -338,6 +359,9 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const [filters, setFilters] = useState({ activity: "", model: "", block: "", schedule: "", status: "", completion: "", phase: "", workPackage: "", approval: "", ncr: "", ...(restored?.filters ?? {}) });
   const mayUpdate = useCan("project.pmc.update", projectId);
   const [, navigate] = useLocation();
+  // owner's order 07-12 22:54: a block from the quick search (?block=) opens chosen and zoomed on; another block asked later opens the map anew on it
+  const addressSearch = useAddressSearch(); // re-draws when only the search part changes (a block picked while already on the board)
+  const blockAsked = new URLSearchParams(addressSearch).get("block") ?? undefined;
   // owner's order 07-12 13:02 (speed): the plan version, its units and its layout in one request (was three, one after another), asked at once —
   // beside the villas' progress and plan, not after them; the board's figures above never wait for it
   const drawing = trpc.masterPlans.siteDrawing.useQuery({ tenantId, projectId });
@@ -396,22 +420,23 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const quickViews = [
     { title: label("كل الحالات","All statuses","تمام حالتیں"), schedule: "", completion: "" },
     { title: label("متأخرة","Behind plan","تاخیر"), schedule: "late", completion: "" },
+    { title: label("الجاري فقط","In progress only","صرف جاری"), schedule: "", completion: "ongoing" },
     { title: label("مكتملة","Completed","مکمل"), schedule: "", completion: "done" },
   ];
   return <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm" data-site-map-panel>
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-6">
       <h3 className="text-lg font-bold tracking-tight">{label("متابعة تنفيذ الفلل","Villa delivery overview","ولاز کی پیش رفت")}</h3>
-      <div className="flex gap-1 rounded-xl bg-muted p-1">{quickViews.map(view => {
+      <div className="flex flex-wrap gap-1 rounded-xl bg-muted p-1">{quickViews.map(view => {
         const selected = filters.schedule === view.schedule && filters.completion === view.completion;
         return <button type="button" key={view.title} aria-pressed={selected} onClick={() => setFilters({...filters,schedule:view.schedule,completion:view.completion})}
-          className={`min-h-9 rounded-lg px-3 text-sm font-medium ${selected ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card"}`}>{view.title}</button>;
+          className={`min-h-11 rounded-lg px-3 text-sm font-medium ${selected ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card"}`} data-quick-view={view.completion || view.schedule || "all"}>{view.title}</button>;
       })}</div>
     </header>
     {projectVillaCount > villas.length && <p className="border-b border-border bg-warning/10 px-4 py-2 text-sm sm:px-6" role="status" data-site-map-unlinked={projectVillaCount - villas.length}>
       {pickLanguage(language, { ar: `مربوط ${villas.length} من ${projectVillaCount} فيلا · ${projectVillaCount - villas.length} بلا ربط`, en: `${villas.length} of ${projectVillaCount} villas linked · ${projectVillaCount - villas.length} unlinked`, ur: `${projectVillaCount} میں سے ${villas.length} ولاز منسلک · ${projectVillaCount - villas.length} غیر منسلک` })}
       {" "}<a className="font-semibold underline" href={`/projects/${tenantId}/${projectId}/import/master-plan`}>{pickLanguage(language, { ar: "أكمل الربط", en: "Finish linking", ur: "منسلک کرنا مکمل کریں" })}</a>
     </p>}
-    <MasterPlanSiteMapView initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length}
+    <MasterPlanSiteMapView key={`blocks:${blockAsked ?? ""}`} initialBlock={blockAsked} initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length}
       viewKey={`site-map-view:${tenantId}:${projectId}`} cardHref={number => `/m/${tenantId}/${projectId}/unit/${encodeURIComponent(number)}`}
       logHref={isPmc ? number => `/projects/${tenantId}/${projectId}/progress-log?villa=${encodeURIComponent(number)}` : undefined}
       villaItems={number => <VillaItems tenantId={tenantId} projectId={projectId} villaNumber={number} language={language} />}

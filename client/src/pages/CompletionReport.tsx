@@ -125,7 +125,8 @@ export default function CompletionReport() {
   const pending = edit.isPending || undoRow.isPending || undoBatch.isPending;
   const actionError = edit.error ?? undoRow.error ?? undoBatch.error;
   const resetMutations = () => { edit.reset(); undoRow.reset(); undoBatch.reset(); setSavedNote(false); };
-  const [block, setBlock] = useState(ALL); const [phase, setPhase] = useState(ALL); const [activity, setActivity] = useState(ALL); const [status, setStatus] = useState(ALL); const [villa, setVilla] = useState("");
+  // owner's order 07-12 22:54: the board's summary links a block here (?block=), opened filtered on it
+  const [block, setBlock] = useState(() => { try { return new URLSearchParams(window.location.search).get("block") || ALL; } catch { return ALL; } }); const [phase, setPhase] = useState(ALL); const [activity, setActivity] = useState(ALL); const [status, setStatus] = useState(ALL); const [villa, setVilla] = useState("");
   const [offset, setOffset] = useState(0);
   const [exporting, setExporting] = useState<{ done: number; all: number } | null>(null); const [exportFailed, setExportFailed] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(() => { try { return window.matchMedia("(min-width: 1024px)").matches; } catch { return false; } });

@@ -68,6 +68,26 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(document.querySelector("[data-villa-card-log]")).toBeNull(); // NEGATIVE: no log address given, no link
   });
 
+  it("owner's order 07-12 22:54: the find box takes a block (its code or the number ending it): the block is chosen and the map zooms on it; the address does the same", () => {
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} initialModelColors={false} />);
+    const zoom = () => Number(document.querySelector("[data-site-map-svg]")!.getAttribute("data-zoom"));
+    const before = zoom();
+    fireEvent.change(screen.getByLabelText("Villa or block number"), { target: { value: "7" } });
+    fireEvent.submit(screen.getByLabelText("Villa or block number").closest("form")!);
+    expect(document.querySelector("[data-site-map-block]")?.getAttribute("data-site-map-block")).toBe("7");
+    expect(document.querySelectorAll("[data-block-chosen]").length).toBe(1);
+    expect(zoom()).toBeGreaterThan(before); // zoomed on the block
+    fireEvent.click(document.querySelector("[data-site-map-block-clear]")!);
+    expect(document.querySelector("[data-block-chosen]")).toBeNull();
+    // NEGATIVE: a number that is neither a linked villa nor a block says so
+    fireEvent.change(screen.getByLabelText("Villa or block number"), { target: { value: "999" } });
+    fireEvent.submit(screen.getByLabelText("Villa or block number").closest("form")!);
+    expect(screen.getByText("No linked villa or block has that number.")).toBeTruthy();
+    cleanup();
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} initialModelColors={false} initialBlock="12" />);
+    expect(document.querySelector("[data-site-map-block]")?.getAttribute("data-site-map-block")).toBe("12");
+  });
+
   it("a tapped villa is said in words (a touch screen has no hover), and the PNG export takes the drawn map", () => {
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
     fireEvent.click(document.querySelector('[data-villa="1001"]')!);
