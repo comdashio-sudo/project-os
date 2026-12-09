@@ -14,6 +14,7 @@ import { trpc } from "@/lib/trpc";
 import { PAGE_NAMES } from "@shared/pageNames";
 import { ScheduleCompare } from "@/components/ScheduleCompare";
 import { ScheduleStageMapping } from "@/components/ScheduleStageMapping";
+import { ScheduleActivityPlan } from "@/components/ScheduleActivityPlan";
 import { VillaPlannedCurve } from "@/components/VillaPlannedCurve";
 import { ScheduleBaselineAdopt } from "@/components/ScheduleBaselineAdopt";
 
@@ -141,6 +142,8 @@ export default function LiveSchedule() {
         <ScheduleBaselineAdopt tenantId={tenantId} projectId={projectId} snapshots={data.snapshots} />
         {/* Q-61 (3): schedule stages linked to the weight groups (schedule.stageMapping), with Q-61 (2)'s differences */}
         <ScheduleStageMapping tenantId={tenantId} projectId={projectId} />
+        {/* Q-88: each activity linked to weight items (sections) and villas; planned / actual / variance per activity, section and villa (schedule.activityPlan) */}
+        <ScheduleActivityPlan tenantId={tenantId} projectId={projectId} />
         {/* Q-61 (4): the planned S-curve per villa / block / model / project and the villas behind plan (schedule.plannedCurve) */}
         <VillaPlannedCurve tenantId={tenantId} projectId={projectId} />
       </>}

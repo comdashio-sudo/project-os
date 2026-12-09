@@ -2709,6 +2709,11 @@ export const projectErrorMessages = {
     en: "The links were not saved: a stage is not in the current schedule, or a start/end link names more than one stage.",
     ur: "ربط محفوظ نہیں ہوا: کوئی مرحلہ موجودہ شیڈول میں نہیں، یا آغاز/اختتام کا ربط ایک سے زیادہ مرحلوں کا نام لیتا ہے۔",
   },
+  PROJECT_OS_PMC_ACTIVITY_LINK_INVALID: {
+    ar: "لم يُحفظ ربط الأنشطة: نشاط ليس في جدول هذا المشروع، أو بند ليس في ملف الأوزان، أو منطقة أو بلوك أو فيلا غير موجودة، أو نطاق بلا قيم.",
+    en: "The activity links were not saved: an activity is not in this project's schedule, an item is not in the weights file, a zone, block or villa does not exist, or a scope has no values.",
+    ur: "سرگرمیوں کا ربط محفوظ نہیں ہوا: کوئی سرگرمی اس منصوبے کے شیڈول میں نہیں، کوئی آئٹم وزن کی فائل میں نہیں، کوئی زون، بلاک یا ولا موجود نہیں، یا کسی دائرے کی قدریں نہیں۔",
+  },
   PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL: {
     ar: "النشاط ليس من نموذج هذه الوحدة.",
     en: "The activity is not part of this unit's model.",
