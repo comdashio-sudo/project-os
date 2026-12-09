@@ -108,6 +108,7 @@ import { addTenderBidAdjustment, awardTender, createTenderPackage, disqualifyTen
 import { ADJUSTMENT_KINDS } from "./domain/tenders";
 import { setMasterPlanSnapshotSharing, setMasterPlanVersionGeometry, updateMasterPlanEntityLayout } from "./masterPlanTools";
 import { getBoqVillaRollup } from "./boqVillaRollup";
+import { getSiteMessageContext } from "./siteMessageContext";
 import { getMasterPlanDrawingLayout, getSiteMapDrawing, linkMasterPlanDrawingUnit, listMasterPlanDrawingUnits, listMasterPlanDrawingVersions, saveMasterPlanDrawingCalibration, saveMasterPlanDrawing, saveMasterPlanDrawingLayout, unlinkMasterPlanDrawingUnit, uploadMasterPlanDrawingVersion } from "./masterPlanDrawing";
 
 import { masterPlanVisionRouter } from "./masterPlanVision";
@@ -346,6 +347,8 @@ export const appRouter = router({
     // Q-72 (4): the engineer in charge of a block or a phase (server/pmcScopeEngineers.ts); null clears it
     scopeEngineerCandidates: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listScopeEngineerCandidates({ userId: ctx.user.id, ...input })),
     setScopeEngineer: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), scopeType: z.enum(["block", "phase"]), scopeKey: z.string().trim().min(1).max(80), engineerUserId: z.number().int().positive().nullable() })).mutation(({ ctx, input }) => setPmcScopeEngineer({ userId: ctx.user.id, ...input })),
+    // Q-95: what a pasted site WhatsApp message is matched against (read only; nothing is received or sent through an API)
+    siteMessageContext: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getSiteMessageContext({ userId: ctx.user.id, ...input })),
     activitySummary: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), blockCode: z.string().trim().max(80).optional(), phase: z.string().trim().max(40).optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })).query(({ ctx, input }) => getPmcActivitySummary({ userId: ctx.user.id, ...input })),
     // Q-70 (2): the completion report — one row per villa × activity, in pages (server/pmcCompletionReport.ts)
     completionReport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), blockCode: z.string().trim().max(80).optional(), phase: z.string().trim().max(40).optional(), activityCode: z.string().trim().max(80).optional(), status: z.enum(COMPLETION_STATUSES).optional(), villa: z.string().trim().max(40).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional() })).query(({ ctx, input }) => getPmcCompletionReport({ userId: ctx.user.id, ...input })),
