@@ -11,6 +11,7 @@ import { adoptScheduleBaseline, compareScheduleSnapshots, getLiveSchedule } from
 import { getScheduleVillaLinks } from "./scheduleVillaLinks";
 import { getScheduleStageMapping, saveScheduleStageMapping } from "./scheduleStageMapping";
 import { getActivityComputedProgress } from "./activityComputedService";
+import { getScheduleActivityPlan, saveScheduleActivityLinks } from "./scheduleActivityPlan";
 import { getPlannedCurve } from "./plannedCurveService";
 import { getOperationsOverview } from "./operationsOverview";
 import { completeMyActionForTenant, getMyWorkForTenant } from "./myWork";
@@ -1286,6 +1287,12 @@ export const appRouter = router({
     plannedCurve: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPlannedCurve({ userId: ctx.user.id, ...input })),
     // Q-71 (1) batch 2: each P6 activity's progress computed from the villas' PMC cells (server/activityComputedService.ts), read-only
     computedProgress: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getActivityComputedProgress({ userId: ctx.user.id, ...input })),
+    // Q-88: the live schedule's activities linked to weight items (sections) and villas, and each one's planned / actual / variance at the data date
+    activityPlan: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getScheduleActivityPlan({ userId: ctx.user.id, ...input })),
+    saveActivityLinks: protectedProcedure.input(z.object({
+      tenantId: z.string().uuid(), projectId: z.string().uuid(),
+      links: z.array(z.object({ activityId: z.string().uuid(), itemCodes: z.array(z.string().trim().min(1).max(80)).max(50), scope: z.enum(["all", "zones", "blocks", "units"]), scopeValues: z.array(z.string().trim().min(1).max(80)).max(2000) })).min(1).max(500),
+    })).mutation(({ ctx, input }) => saveScheduleActivityLinks({ userId: ctx.user.id, ...input })),
     // Q-23: what changed between two snapshots of the project (an earlier and a later), activity by activity
     compare: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fromSnapshotId: z.string().uuid(), toSnapshotId: z.string().uuid() })).query(({ ctx, input }) => compareScheduleSnapshots({ userId: ctx.user.id, ...input })),
   }),

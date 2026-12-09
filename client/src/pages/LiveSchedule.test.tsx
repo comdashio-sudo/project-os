@@ -12,6 +12,7 @@ vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<t
 ) }));
 // Q-61 (3): the stage mapping has its own test (client/src/components/ScheduleStageMapping.test.tsx)
 vi.mock("@/components/ScheduleStageMapping", () => ({ ScheduleStageMapping: () => null }));
+vi.mock("@/components/ScheduleActivityPlan", () => ({ ScheduleActivityPlan: () => null })); // Q-88: tested in its own file
 vi.mock("@/components/VillaPlannedCurve", () => ({ VillaPlannedCurve: () => null }));
 vi.mock("@/components/ScheduleBaselineAdopt", () => ({ ScheduleBaselineAdopt: () => null }));
 vi.mock("@/lib/trpc", () => ({ trpc: { schedule: { live: { useQuery: () => ({ data: h.data, isLoading: false, isError: false, error: null, refetch: vi.fn() }) }, computedProgress: { useQuery: () => ({ data: h.computed, isLoading: false, isError: Boolean(h.computedError), error: h.computedError ?? null }) }, compare: { useQuery: () => ({ data: undefined, isLoading: false, isError: false, error: null, refetch: vi.fn() }) } } } }));
