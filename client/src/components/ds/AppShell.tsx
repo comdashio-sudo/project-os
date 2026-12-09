@@ -5,6 +5,7 @@ import * as RadixSelect from "@radix-ui/react-select";
 import { Building2, Check, ChevronDown, ChevronsLeft, ChevronsRight, Languages, LogOut, Menu as MenuIcon, Moon, Sun, X, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LANGUAGES, LANGUAGE_NAMES } from "@/lib/language";
+import { useAccountLanguage } from "@/contexts/accountLanguage";
 import { cn } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 import { Logo } from "./Logo";
@@ -113,6 +114,9 @@ function UserCard({ user, initials }: { user: { name: string; email: string }; i
 /** The frame every screen sits in: a top bar (logo, company and project switchers, language, user), a sidebar of icons that folds to a drawer on a phone, and the breadcrumb trail above the content. */
 export function AppShell(props: Props) {
   const text = useDsText(); const { language, setLanguage } = useLanguage(); const { direction, mode } = useDirection();
+  // 09-12: the top bar's language choice is also kept on the signed-in account (as LanguageToggle does); before, it changed this device only and the
+  // account's older language came back at the next reload or sign-in
+  const { save: saveLanguage } = useAccountLanguage();
   const [collapsed, setCollapsed] = useState(false); const [drawer, setDrawer] = useState(false);
   const initials = props.user.name.split(" ").map(part => part[0]).slice(0, 2).join("").toUpperCase();
   const canDark = DIRECTIONS[direction].darkMode;
@@ -149,7 +153,7 @@ export function AppShell(props: Props) {
           <Menu.Root>
             <Menu.Trigger aria-label={text.language} className="grid h-11 w-11 place-items-center rounded-[var(--radius)] hover:bg-muted"><Languages className="h-5 w-5" aria-hidden="true" /></Menu.Trigger>
             <Menu.Portal><Menu.Content align="end" sideOffset={6} className="z-50 min-w-40 rounded-[var(--radius)] border border-border bg-popover p-1 text-popover-foreground shadow-lg">
-              {LANGUAGES.map(code => <Menu.Item key={code} onSelect={() => setLanguage(code)} className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[calc(var(--radius)-2px)] px-3 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"><span>{LANGUAGE_NAMES[code]}</span>{code === language ? <Check className="h-4 w-4" aria-hidden="true" /> : null}</Menu.Item>)}
+              {LANGUAGES.map(code => <Menu.Item key={code} onSelect={() => { setLanguage(code); saveLanguage(code); }} className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[calc(var(--radius)-2px)] px-3 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"><span>{LANGUAGE_NAMES[code]}</span>{code === language ? <Check className="h-4 w-4" aria-hidden="true" /> : null}</Menu.Item>)}
             </Menu.Content></Menu.Portal>
           </Menu.Root>
           <Menu.Root>

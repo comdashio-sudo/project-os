@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { AccountLanguageProvider } from "@/contexts/accountLanguage";
 import { AppShell, DirectionProvider } from "@/components/ds";
 import { BOARD_THEME_KEY, readBoardTheme, useBoardTheme, useBoardThemeOnPage } from "./BoardTheme";
 
@@ -10,6 +12,8 @@ import { BOARD_THEME_KEY, readBoardTheme, useBoardTheme, useBoardThemeOnPage } f
 // that says what it does — and the choice is kept in this browser. The frame is wired as ProductShell wires it.
 beforeAll(() => {
   Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture ?? (() => false);
+  Element.prototype.setPointerCapture = Element.prototype.setPointerCapture ?? (() => undefined);
+  Element.prototype.releasePointerCapture = Element.prototype.releasePointerCapture ?? (() => undefined);
   Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? (() => undefined);
   window.matchMedia = window.matchMedia ?? ((query: string) => ({ matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false }) as MediaQueryList);
 });
@@ -85,5 +89,19 @@ describe("the top bar's light/dark switch", () => {
     expect(shell.match(/onModeChange\?\.\(/g)?.length).toBe(1);
     const board = readFileSync(resolve(import.meta.dirname, "../pages/ProjectControls.tsx"), "utf8");
     expect(board).not.toMatch(/BoardThemeToggle|data-board-theme-bar/);
+  });
+});
+
+describe("the top bar's language switch keeps the choice on the account", () => {
+  it("choosing English saves it on the signed-in account, so a reload does not bring the account's older language back", async () => {
+    window.localStorage.setItem("project-os-language", "ar");
+    const save = vi.fn();
+    render(<LanguageProvider><AccountLanguageProvider value={{ signedIn: true, save }}><Frame /></AccountLanguageProvider></LanguageProvider>);
+    const trigger = screen.getByRole("button", { name: "اللغة" });
+    const user = userEvent.setup();
+    await user.click(trigger);
+    await user.click(await screen.findByRole("menuitem", { name: "English" }));
+    expect(save).toHaveBeenCalledWith("en");
+    expect(window.localStorage.getItem("project-os-language")).toBe("en");
   });
 });
