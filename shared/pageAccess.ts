@@ -30,6 +30,8 @@ export const PAGE_ACCESS = {
   completionReport: [["project.pmc.read"]],
   // pmc.activitySummary — getPmcActivitySummary (server/pmcActivitySummary.ts), Q-70 (3)
   activitySummary: [["project.pmc.read"]],
+  // pmc.productivityReport — getActivityProductivityReport (server/activityProductivity.ts), owner's order 10-12
+  productivity: [["project.pmc.read"]],
   // meetings.list — listProjectMeetings (server/meetings.ts), Q-25: a reader of the project, or whoever records its minutes (assertDecisionRecorder:
   // pmo.write on the project, tenant.manage for the company) — who writes the minutes reads them (batch 2)
   meetings: [["project.read", "project.manage", "pmo.write", "tenant.manage"]],
@@ -64,7 +66,7 @@ export const SITE_HUB_PAGES = ["dailyReport", "progress", "qc", "stalled", "prog
 export const SITE_HUB_READERS: readonly string[] = Array.from(new Set(SITE_HUB_PAGES.flatMap(page => PAGE_ACCESS[page].length === 1 ? PAGE_ACCESS[page][0] : [])));
 
 /** Q-36 (step 2 c): «التقارير» — the weekly report, the monthly report and the site ↔ consultant comparison, gathered the same way as the site's page. */
-export const REPORTS_HUB_PAGES = ["weeklyReport", "monthlyReport", "siteConsultant"] as const satisfies readonly PageKey[];
+export const REPORTS_HUB_PAGES = ["weeklyReport", "monthlyReport", "siteConsultant", "productivity"] as const satisfies readonly PageKey[];
 export const REPORTS_HUB_READERS: readonly string[] = Array.from(new Set(REPORTS_HUB_PAGES.flatMap(page => PAGE_ACCESS[page].length === 1 ? PAGE_ACCESS[page][0] : [])));
 
 /** Q-36 (step 3 c): ONE entry for every import — it names each kind of file and sends it where it is imported (the project board's data group, the PMC

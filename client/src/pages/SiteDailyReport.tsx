@@ -56,7 +56,7 @@ const text = {
     weatherClear: "صافٍ", weatherCloudy: "غائم", weatherRain: "مطر", weatherDust: "غبار", weatherHot: "حرارة شديدة", weatherWindy: "رياح",
     labour: "العمالة", equipment: "المعدات", work: "الأعمال المنفذة", addLabour: "إضافة عمالة", addEquipment: "إضافة معدة", addWork: "إضافة عمل",
     trade: "المهنة", machine: "المعدة", count: "العدد", hours: "الساعات", unit: "رقم الوحدة", activity: "النشاط", pickActivity: "اختر النشاط", status: "الحالة بعد العمل", notes: "ملاحظات", remove: "حذف",
-    unitUnknown: "لا وحدة بهذا الرقم في المشروع", forActivity: "لهذا النشاط (اختياري)", none: "بلا نشاط",
+    unitUnknown: "لا وحدة بهذا الرقم في المشروع", forActivity: "لهذا النشاط (اختياري)", doneQuantity: "الكمية المنفذة (اختياري)", machineHours: "ساعات التشغيل", none: "بلا نشاط",
     inProgress: "قيد التنفيذ", underReview: "قيد المراجعة", complete: "مكتمل",
     save: "حفظ المسودة", saving: "جارٍ الحفظ…", saved: "حُفظت المسودة", submit: "إرسال للاعتماد", submitting: "جارٍ الإرسال…", submitted: "أُرسل التقرير للاعتماد", send: "إرسال التقرير", sentFinal: "أُرسل التقرير وأصبح نهائيًا: دخل الأسبوعي والشهري.", sentApplied: "خلايا تقدم حُدِّثت:", sentHeld: "خلايا لم تُحدَّث لأن فحصها لم يُقبل:",
     photos: "الصور", takePhoto: "التقاط صورة", photoNeedsSave: "احفظ المسودة أولًا ثم أضف الصور.", photoAdded: "أُضيفت الصورة", noPhotos: "لا صور بعد.", uploading: "جارٍ الرفع…",
@@ -74,7 +74,7 @@ const text = {
     weatherClear: "Clear", weatherCloudy: "Cloudy", weatherRain: "Rain", weatherDust: "Dust", weatherHot: "Extreme heat", weatherWindy: "Windy",
     labour: "Labour", equipment: "Equipment", work: "Work done", addLabour: "Add labour", addEquipment: "Add equipment", addWork: "Add work",
     trade: "Trade", machine: "Equipment", count: "Count", hours: "Hours", unit: "Unit number", activity: "Activity", pickActivity: "Pick the activity", status: "Status after the work", notes: "Notes", remove: "Remove",
-    unitUnknown: "No unit with that number in this project", forActivity: "For this activity (optional)", none: "No activity",
+    unitUnknown: "No unit with that number in this project", forActivity: "For this activity (optional)", doneQuantity: "Executed quantity (optional)", machineHours: "Operating hours", none: "No activity",
     inProgress: "In progress", underReview: "Under review", complete: "Complete",
     save: "Save draft", saving: "Saving…", saved: "Draft saved", submit: "Send for approval", submitting: "Sending…", submitted: "The report was sent for approval", send: "Send the report", sentFinal: "The report was sent and is final: it counts in the week and month.", sentApplied: "Progress cells updated:", sentHeld: "Cells not updated because their inspection is not accepted:",
     photos: "Photos", takePhoto: "Take a photo", photoNeedsSave: "Save the draft first, then add photos.", photoAdded: "Photo added", noPhotos: "No photos yet.", uploading: "Uploading…",
@@ -92,7 +92,7 @@ const text = {
     weatherClear: "صاف", weatherCloudy: "ابر آلود", weatherRain: "بارش", weatherDust: "گرد و غبار", weatherHot: "شدید گرمی", weatherWindy: "تیز ہوا",
     labour: "مزدور", equipment: "سازوسامان", work: "مکمل کیا گیا کام", addLabour: "مزدور شامل کریں", addEquipment: "سازوسامان شامل کریں", addWork: "کام شامل کریں",
     trade: "ہنر", machine: "سازوسامان", count: "تعداد", hours: "گھنٹے", unit: "یونٹ نمبر", activity: "سرگرمی", pickActivity: "سرگرمی منتخب کریں", status: "کام کے بعد کی حالت", notes: "نوٹس", remove: "حذف کریں",
-    unitUnknown: "اس پروجیکٹ میں اس نمبر کا کوئی یونٹ نہیں", forActivity: "اس سرگرمی کے لیے (اختیاری)", none: "کوئی سرگرمی نہیں",
+    unitUnknown: "اس پروجیکٹ میں اس نمبر کا کوئی یونٹ نہیں", forActivity: "اس سرگرمی کے لیے (اختیاری)", doneQuantity: "انجام شدہ مقدار (اختیاری)", machineHours: "چلنے کے گھنٹے", none: "کوئی سرگرمی نہیں",
     inProgress: "جاری", underReview: "زیرِ جائزہ", complete: "مکمل",
     save: "مسودہ محفوظ کریں", saving: "محفوظ کیا جا رہا ہے…", saved: "مسودہ محفوظ ہو گیا", submit: "منظوری کے لیے بھیجیں", submitting: "بھیجا جا رہا ہے…", submitted: "رپورٹ منظوری کے لیے بھیج دی گئی", send: "رپورٹ بھیجیں", sentFinal: "رپورٹ بھیج دی گئی اور حتمی ہے: ہفتہ وار و ماہانہ میں شامل ہوئی۔", sentApplied: "پیش رفت کے خانے اپ ڈیٹ ہوئے:", sentHeld: "خانے جو اپ ڈیٹ نہیں ہوئے کیونکہ ان کا معائنہ قبول نہیں ہوا:",
     photos: "تصاویر", takePhoto: "تصویر لیں", photoNeedsSave: "پہلے مسودہ محفوظ کریں، پھر تصاویر شامل کریں۔", photoAdded: "تصویر شامل ہو گئی", noPhotos: "ابھی کوئی تصویر نہیں۔", uploading: "اپ لوڈ ہو رہا ہے…",
@@ -106,10 +106,10 @@ const text = {
 
 type Status = "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE";
 // zone and block narrow a work line's villa numbers (Q-89); they are the chosen villa's own, never saved on their own
-type Line = { key: string; lineType: "labour" | "equipment" | "work"; label: string; quantity: string; hours: string; description: string; unitNumber: string; activityId: string; reportedStatus: Status; zone?: string; block?: string };
+type Line = { key: string; lineType: "labour" | "equipment" | "work"; label: string; quantity: string; hours: string; actualQuantity: string; plannedQuantity: string; description: string; unitNumber: string; activityId: string; reportedStatus: Status; zone?: string; block?: string };
 const WEATHER = ["clear", "cloudy", "rain", "dust", "hot", "windy"] as const;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const blank = (lineType: Line["lineType"]): Line => ({ key: crypto.randomUUID(), lineType, label: "", quantity: "", hours: "", description: "", unitNumber: "", activityId: "", reportedStatus: "IN_PROGRESS" });
+const blank = (lineType: Line["lineType"]): Line => ({ key: crypto.randomUUID(), lineType, label: "", quantity: "", hours: "", actualQuantity: "", plannedQuantity: "", description: "", unitNumber: "", activityId: "", reportedStatus: "IN_PROGRESS" });
 const num = (value: string) => (value.trim() === "" || Number.isNaN(Number(value)) ? undefined : Number(value));
 
 export default function SiteDailyReport() {
@@ -244,7 +244,9 @@ export default function SiteDailyReport() {
     // Q-58 (1): an opened report is named (several reports of one day are allowed); none is a new report
     ...scope, reportDate: date, ...(reportId ? { reportId } : { newReportId }), ...(label.trim() ? { label: label.trim() } : {}), weather: weather || undefined, temperatureC: num(temperature), summary: summary.trim() || undefined, obstacles: obstacles.trim() || undefined,
     lines: lines.map(line => ({
-      lineType: line.lineType, label: line.lineType === "work" ? undefined : line.label.trim(), quantity: line.lineType === "work" ? undefined : num(line.quantity), hours: line.lineType === "labour" ? num(line.hours) : undefined,
+      lineType: line.lineType, label: line.lineType === "work" ? undefined : line.label.trim(), quantity: line.lineType === "work" ? undefined : num(line.quantity), hours: line.lineType === "work" ? undefined : num(line.hours),
+      // productivity: the quantity executed of the activity that day (and the planned one it was saved with, so a save does not drop it)
+      actualQuantity: line.lineType === "work" ? num(line.actualQuantity) : undefined, plannedQuantity: line.lineType === "work" ? num(line.plannedQuantity) : undefined,
       description: line.description.trim() || undefined, pmcUnitId: line.lineType === "work" ? unitOf(line.unitNumber)?.id : undefined,
       pmcActivityDefinitionId: line.activityId || undefined, reportedStatus: line.lineType === "work" ? line.reportedStatus : undefined,
     })),
@@ -274,7 +276,7 @@ export default function SiteDailyReport() {
     setSummary(full.report.summary ?? ""); setObstacles(full.report.obstacles ?? ""); setSections(sectionsFrom(full));
     setWind(full.report.wind ?? ""); setWorkHours(full.report.workHours === null || full.report.workHours === undefined ? "" : String(full.report.workHours));
     setLabourCells(labourFrom(full.labour ?? [])); setDayEquipment(equipmentFrom(full.equipment ?? []));
-    setLines(full.lines.map(line => ({ key: line.id, lineType: line.lineType, label: line.label ?? "", quantity: line.quantity === null ? "" : String(line.quantity), hours: line.hours === null ? "" : String(line.hours), description: line.description ?? "", unitNumber: unitNumber(line.pmcUnitId), activityId: line.pmcActivityDefinitionId ?? "", reportedStatus: (line.reportedStatus ?? "IN_PROGRESS") as Status })));
+    setLines(full.lines.map(line => ({ key: line.id, lineType: line.lineType, label: line.label ?? "", quantity: line.quantity === null ? "" : String(line.quantity), hours: line.hours === null ? "" : String(line.hours), actualQuantity: line.actualQuantity === null ? "" : String(line.actualQuantity), plannedQuantity: line.plannedQuantity === null ? "" : String(line.plannedQuantity), description: line.description ?? "", unitNumber: unitNumber(line.pmcUnitId), activityId: line.pmcActivityDefinitionId ?? "", reportedStatus: (line.reportedStatus ?? "IN_PROGRESS") as Status })));
     setLocked(full.report.status === "submitted" || full.report.status === "approved");
     setRejectedNote(full.report.status === "rejected" ? (full.report.reviewNote ?? null) : null);
     setMessage(null); setPhotoMessage(null);
@@ -350,7 +352,7 @@ export default function SiteDailyReport() {
                 options={(line.lineType === "labour" ? roleNames : machineNames).concat(line.label ? [line.label] : []).filter((name, index, all) => all.indexOf(name) === index).map(name => ({ value: name, label: name }))} /></label>
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-sm font-medium">{t.count}<input className={`${fieldInput} mt-1`} type="number" inputMode="decimal" min="0" step="any" value={line.quantity} disabled={locked} onChange={event => update(line.key, { quantity: event.target.value })} /></label>
-              {line.lineType === "labour" && <label className="block text-sm font-medium">{t.hours}<input className={`${fieldInput} mt-1`} type="number" inputMode="decimal" min="0" max="24" step="any" value={line.hours} disabled={locked} onChange={event => update(line.key, { hours: event.target.value })} /></label>}
+              <label className="block text-sm font-medium">{line.lineType === "labour" ? t.hours : t.machineHours}<input className={`${fieldInput} mt-1`} type="number" inputMode="decimal" min="0" max="24" step="any" value={line.hours} disabled={locked} onChange={event => update(line.key, { hours: event.target.value })} /></label>
             </div>
             <label className="block text-sm font-medium">{t.forActivity}
               <Select className="mt-1" value={line.activityId || NONE} disabled={locked} onValueChange={value => update(line.key, { activityId: value === NONE ? "" : value })}
@@ -368,6 +370,7 @@ export default function SiteDailyReport() {
             <label className="block text-sm font-medium">{t.status}
               <Select className="mt-1" value={line.reportedStatus} disabled={locked} onValueChange={value => update(line.key, { reportedStatus: value as Status })}
                 options={[{ value: "IN_PROGRESS", label: t.inProgress }, { value: "UNDER_REVIEW", label: t.underReview }, { value: "COMPLETE", label: t.complete }]} /></label>
+            <label className="block text-sm font-medium">{t.doneQuantity}<input className={`${fieldInput} mt-1`} type="number" inputMode="decimal" min="0" step="any" data-done-quantity value={line.actualQuantity} disabled={locked} onChange={event => update(line.key, { actualQuantity: event.target.value })} /></label>
           </>
         )}
         <label className="block text-sm font-medium">{t.notes}<input className={`${fieldInput} mt-1`} value={line.description} disabled={locked} onChange={event => update(line.key, { description: event.target.value })} /></label>

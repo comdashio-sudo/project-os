@@ -74,6 +74,7 @@
     "0071_pmc_date_unknown.sql": "034001a675b50edaf158410d98ecd4c0cbd416023c80209f614b33eec1c0e6a0",
     "0072_pmc_schedule_activity_links.sql": "c444a25da32d8ec22640b2a0a5bad4a2d870b740a31300fac7a269046c5a5683",
     "0073_daily_report_site_weather.sql": "3e0f3ce775c5f84180446e929e75192052983da9605887c00e126816144a150c",
-    "0074_material_reservations.sql": "3a883e58dfac7ef3904ebb979785fba8b755092c9f8fe81b10064dba39960574"
+    "0074_material_reservations.sql": "3a883e58dfac7ef3904ebb979785fba8b755092c9f8fe81b10064dba39960574",
+    "0075_activity_productivity.sql": "f920dc36612b7b3877fdb62e85a0bfff45327b1cab09bb007b9b8dc59cfa5ef1"
   }
 }

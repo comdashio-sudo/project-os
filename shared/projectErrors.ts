@@ -1776,6 +1776,21 @@ export const projectErrorMessages = {
     en: "The quantity exceeds the free stock in the warehouse (on hand less open reservations).",
     ur: "مقدار گودام کے آزاد اسٹاک سے زیادہ ہے (موجود ناقص کھلے ریزرویشن)۔",
   },
+  PROJECT_OS_PRODUCTIVITY_PERIOD_INVALID: {
+    ar: "بداية الفترة بعد نهايتها.",
+    en: "The period starts after it ends.",
+    ur: "مدت کا آغاز اس کے اختتام کے بعد ہے۔",
+  },
+  PROJECT_OS_PRODUCTIVITY_SETTING_INVALID: {
+    ar: "اختر وحدة قياس، واجعل المستهدف رقمًا موجبًا أو اتركه فارغًا.",
+    en: "Pick a unit, and make each target a positive number or leave it empty.",
+    ur: "اکائی منتخب کریں، اور ہر ہدف مثبت عدد رکھیں یا خالی چھوڑ دیں۔",
+  },
+  PROJECT_OS_PRODUCTIVITY_ACTIVITY_NOT_FOUND: {
+    ar: "هذا النشاط غير موجود في جدول أوزان المشروع.",
+    en: "This activity is not in the project's weights table.",
+    ur: "یہ سرگرمی منصوبے کے وزن کی جدول میں نہیں ہے۔",
+  },
   PROJECT_OS_RESERVATION_QUANTITY_INVALID: {
     ar: "أدخل كمية حجز موجبة.",
     en: "Enter a positive quantity to reserve.",
