@@ -17,6 +17,7 @@ import { issuesAsRejection, useOfflineQueue } from "@/lib/useOfflineQueue";
 import { offlineReasons } from "@/lib/offlineReasons";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
+import { SiteMessageDraftCard } from "@/components/SiteMessageDraftCard";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { WriteGate } from "@/lib/permissions";
 import { SourceNotice } from "@/components/SectionResilience";
@@ -48,10 +49,11 @@ export default function PmcProgressUpdate() {
   const history = trpc.pmc.progressHistory.useQuery({ ...scope, limit: 10 }, { enabled });
   // asala video path (04-12): opened from a villa's card (?villa=&activity=), the screen starts on that villa and that item, and leads back to the card
   const search = useSearch();
-  const opened = useMemo(() => { const params = new URLSearchParams(search); return { villa: params.get("villa")?.trim() || null, activity: params.get("activity")?.trim() || null, fromMap: params.get("return") === "map" }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const opened = useMemo(() => { const params = new URLSearchParams(search); return { villa: params.get("villa")?.trim() || null, activity: params.get("activity")?.trim() || null, fromMap: params.get("return") === "map", status: params.get("status")?.trim() || null }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [activityCode, setActivityCode] = useState(opened.activity ?? "");
   // Q-67 (2): the villas are chosen from the project's own phases, blocks, models and villas (pmc.progressPicker), with the chosen activity's status of each
-  const [choice, setChoice] = useState<VillaChoice>(opened.villa ? { mode: "list", villas: [opened.villa] } : emptyChoice("block"));
+  // Q-95: a reviewed WhatsApp draft opens the screen on its villas (comma-separated) and status; the person still chooses to save
+  const [choice, setChoice] = useState<VillaChoice>(opened.villa ? { mode: "list", villas: opened.villa.split(",").map(villa => villa.trim()).filter(Boolean) } : emptyChoice("block"));
   // Q-67 (6): the project's master plan, when its drawing is linked to the villas, as a second way to choose them
   const mapShapes = trpc.pmc.progressMapShapes.useQuery(scope, { enabled, retry: false, staleTime: 60_000 });
   const picker = trpc.pmc.progressPicker.useQuery({ ...scope, ...(activityCode ? { activityCode } : {}) }, { enabled, placeholderData: previous => previous });
@@ -59,7 +61,7 @@ export default function PmcProgressUpdate() {
   const [recent, setRecent] = useState<string[]>(() => readRecentActivities(projectId));
   // Q-60: above 100 villas the server asks for the count first; the screen shows it and the save is sent again carrying it
   const [confirmCount, setConfirmCount] = useState<number | null>(null);
-  const [status, setStatus] = useState<Status>("COMPLETE");
+  const [status, setStatus] = useState<Status>((STATUSES as readonly string[]).includes(opened.status ?? "") ? (opened.status as Status) : "COMPLETE");
   const [date, setDate] = useState(siteTodayInBrowser());
   const [issues, setIssues] = useState<Issue[]>([]);
 
@@ -111,7 +113,7 @@ export default function PmcProgressUpdate() {
     <FieldShell title={c.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={c.back} tenantId={tenantId} projectId={projectId} current="progress" header={<>
       <a className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/50 bg-white/10 px-4 font-semibold hover:bg-white/20" href={`/projects/${tenantId}/${projectId}/controls`}>{pickLanguage(language, {ar:"العودة إلى لوحة المشروع",en:"Return to project dashboard",ur:"پروجیکٹ ڈیش بورڈ پر واپس جائیں"})}</a>
       {opened.fromMap ? <Link href={mapHref} className="ms-2 mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/50 bg-white/10 px-4 font-semibold hover:bg-white/20" data-back-to-map>{pickLanguage(language, { ar: "العودة إلى الخريطة", en: "Back to the map", ur: "نقشے پر واپس" })}</Link> : null}
-      {opened.villa ? <Link href={`/m/${tenantId}/${projectId}/unit/${encodeURIComponent(opened.villa)}${activityCode ? `?activity=${encodeURIComponent(activityCode)}` : ""}`} className="ms-2 mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/50 bg-white/10 px-4 font-semibold hover:bg-white/20" data-back-to-villa>{c.backToVilla(opened.villa)}</Link> : null}
+      {opened.villa && !opened.villa.includes(",") ? <Link href={`/m/${tenantId}/${projectId}/unit/${encodeURIComponent(opened.villa)}${activityCode ? `?activity=${encodeURIComponent(activityCode)}` : ""}`} className="ms-2 mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/50 bg-white/10 px-4 font-semibold hover:bg-white/20" data-back-to-villa>{c.backToVilla(opened.villa)}</Link> : null}
       {/* Q-54: the dark band and three steps of the reference «تحديث الإنجاز 390»; the steps fill as the form is filled, nothing is hidden */}
       <div data-progress-steps className="mt-2">
         <p className="text-sm text-hero-foreground/75">{c.summary}</p>
@@ -119,6 +121,7 @@ export default function PmcProgressUpdate() {
       </div>
       </>}>
       <div className="mx-auto flex w-full min-w-0 flex-col gap-4 pb-24">
+        <SiteMessageDraftCard tenantId={tenantId} projectId={projectId} language={language} />
       <OfflineQueuePanel identityError={me.error} items={queue.items} online={queue.online} flushing={queue.flushing} onFlush={() => void queue.flush()} onDiscard={queue.discard} reason={item => offlineReasons(item.error, t.issues, language)} language={language} />
       <WriteGate permission="project.pmc.update" projectId={projectId} reason={{ ar: wo22Text.ar.noUpdatePermission, en: wo22Text.en.noUpdatePermission, ur: wo22Text.ur.noUpdatePermission }}>
         <Card>
