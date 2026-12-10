@@ -4645,3 +4645,27 @@ export const fieldReportCorrections = pgTable(
     check("field_report_corrections_field_check", sql`${table.field} IN ('workforceCount', 'shift', 'weather', 'summary')`),
   ],
 );
+
+// Productivity (owner's order 10-12 09:34): the unit an activity's quantity is measured in and its target output per labour hour and per equipment hour,
+// one row per activity CODE of a project (a code is one activity across the villa models, so its quantities and hours are homogeneous) (migration 0075).
+export const activityProductivitySettings = pgTable(
+  "activity_productivity_settings",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    activityCode: varchar("activity_code", { length: 40 }).notNull(),
+    measureUnit: varchar("measure_unit", { length: 8 }).notNull(),
+    labourTarget: numeric("labour_target", { precision: 14, scale: 4 }),
+    equipmentTarget: numeric("equipment_target", { precision: 14, scale: 4 }),
+    updatedByUserId: integer("updated_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("activity_productivity_settings_unique").on(table.projectId, table.activityCode),
+    index("activity_productivity_settings_tenant_project_idx").on(table.tenantId, table.projectId),
+    check("activity_productivity_settings_unit_check", sql`${table.measureUnit} IN ('m2', 'm3', 'lm', 'piece', 'ton', 'kg')`),
+    check("activity_productivity_settings_targets_check", sql`(${table.labourTarget} IS NULL OR ${table.labourTarget} > 0) AND (${table.equipmentTarget} IS NULL OR ${table.equipmentTarget} > 0)`),
+  ],
+);

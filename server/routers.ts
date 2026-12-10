@@ -131,6 +131,7 @@ import { createCustomField, deleteCustomField, listCustomFields } from "./custom
 import { exportPmcUnits } from "./pmcUnitsExport";
 import { CUSTOM_FIELD_TYPES } from "@shared/customFields";
 import { getPmcActivitySummary } from "./pmcActivitySummary";
+import { getActivityProductivityReport, saveActivityProductivitySetting } from "./activityProductivity";
 import { quickSearch } from "./quickSearch";
 import { listPmcProgressHistory, listProgressActivities, listProgressMapShapes, listProgressPicker, PROGRESS_STATUSES, updatePmcProgress } from "./pmcProgressUpdate";
 import { undoPmcProgressBatch, undoPmcProgressRow, undoPmcQcReceiptBatch } from "./pmcUndo";
@@ -350,6 +351,9 @@ export const appRouter = router({
     setScopeEngineer: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), scopeType: z.enum(["block", "phase"]), scopeKey: z.string().trim().min(1).max(80), engineerUserId: z.number().int().positive().nullable() })).mutation(({ ctx, input }) => setPmcScopeEngineer({ userId: ctx.user.id, ...input })),
     // Q-95: what a pasted site WhatsApp message is matched against (read only; nothing is received or sent through an API)
     siteMessageContext: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getSiteMessageContext({ userId: ctx.user.id, ...input })),
+    // Productivity (owner's order 10-12 09:34): labour and equipment output per activity from the daily reports (server/activityProductivity.ts)
+    productivityReport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), blockCode: z.string().trim().min(1).max(80).optional(), activityCode: z.string().trim().min(1).max(40).optional() })).query(({ ctx, input }) => getActivityProductivityReport({ userId: ctx.user.id, ...input })),
+    saveProductivitySetting: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().min(1).max(40), measureUnit: z.enum(["m2", "m3", "lm", "piece", "ton", "kg"]), labourTarget: z.number().finite().positive().max(1e9).nullable(), equipmentTarget: z.number().finite().positive().max(1e9).nullable() })).mutation(({ ctx, input }) => saveActivityProductivitySetting({ userId: ctx.user.id, ...input })),
     activitySummary: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), blockCode: z.string().trim().max(80).optional(), phase: z.string().trim().max(40).optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })).query(({ ctx, input }) => getPmcActivitySummary({ userId: ctx.user.id, ...input })),
     // Q-70 (2): the completion report — one row per villa × activity, in pages (server/pmcCompletionReport.ts)
     completionReport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), blockCode: z.string().trim().max(80).optional(), phase: z.string().trim().max(40).optional(), activityCode: z.string().trim().max(80).optional(), status: z.enum(COMPLETION_STATUSES).optional(), villa: z.string().trim().max(40).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional() })).query(({ ctx, input }) => getPmcCompletionReport({ userId: ctx.user.id, ...input })),

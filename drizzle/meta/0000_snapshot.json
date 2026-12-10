@@ -1,5 +1,5 @@
 {
-  "id": "9b18e62a-9789-4e6d-b7ca-9613d2571877",
+  "id": "238c27ca-9d01-4be5-9238-10e116a1c1a7",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -915,6 +915,173 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.activity_productivity_settings": {
+      "name": "activity_productivity_settings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(36)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activity_code": {
+          "name": "activity_code",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "measure_unit": {
+          "name": "measure_unit",
+          "type": "varchar(8)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "labour_target": {
+          "name": "labour_target",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "equipment_target": {
+          "name": "equipment_target",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by_user_id": {
+          "name": "updated_by_user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "activity_productivity_settings_unique": {
+          "name": "activity_productivity_settings_unique",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "activity_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "activity_productivity_settings_tenant_project_idx": {
+          "name": "activity_productivity_settings_tenant_project_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "activity_productivity_settings_tenant_id_companies_id_fk": {
+          "name": "activity_productivity_settings_tenant_id_companies_id_fk",
+          "tableFrom": "activity_productivity_settings",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "activity_productivity_settings_project_id_projects_id_fk": {
+          "name": "activity_productivity_settings_project_id_projects_id_fk",
+          "tableFrom": "activity_productivity_settings",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "activity_productivity_settings_updated_by_user_id_users_id_fk": {
+          "name": "activity_productivity_settings_updated_by_user_id_users_id_fk",
+          "tableFrom": "activity_productivity_settings",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "activity_productivity_settings_unit_check": {
+          "name": "activity_productivity_settings_unit_check",
+          "value": "\"activity_productivity_settings\".\"measure_unit\" IN ('m2', 'm3', 'lm', 'piece', 'ton', 'kg')"
+        },
+        "activity_productivity_settings_targets_check": {
+          "name": "activity_productivity_settings_targets_check",
+          "value": "(\"activity_productivity_settings\".\"labour_target\" IS NULL OR \"activity_productivity_settings\".\"labour_target\" > 0) AND (\"activity_productivity_settings\".\"equipment_target\" IS NULL OR \"activity_productivity_settings\".\"equipment_target\" > 0)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.activity_relationships": {

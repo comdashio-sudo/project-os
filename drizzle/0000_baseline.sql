@@ -230,6 +230,21 @@ CREATE TABLE "activity_code_values" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "activity_productivity_settings" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"activity_code" varchar(40) NOT NULL,
+	"measure_unit" varchar(8) NOT NULL,
+	"labour_target" numeric(14, 4),
+	"equipment_target" numeric(14, 4),
+	"updated_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "activity_productivity_settings_unit_check" CHECK ("activity_productivity_settings"."measure_unit" IN ('m2', 'm3', 'lm', 'piece', 'ton', 'kg')),
+	CONSTRAINT "activity_productivity_settings_targets_check" CHECK (("activity_productivity_settings"."labour_target" IS NULL OR "activity_productivity_settings"."labour_target" > 0) AND ("activity_productivity_settings"."equipment_target" IS NULL OR "activity_productivity_settings"."equipment_target" > 0))
+);
+--> statement-breakpoint
 CREATE TABLE "activity_relationships" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"tenant_id" varchar(36) NOT NULL,
@@ -3341,6 +3356,9 @@ ALTER TABLE "activity_code_types" ADD CONSTRAINT "activity_code_types_project_id
 ALTER TABLE "activity_code_values" ADD CONSTRAINT "activity_code_values_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_code_values" ADD CONSTRAINT "activity_code_values_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_code_values" ADD CONSTRAINT "activity_code_values_code_type_id_activity_code_types_id_fk" FOREIGN KEY ("code_type_id") REFERENCES "public"."activity_code_types"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "activity_productivity_settings" ADD CONSTRAINT "activity_productivity_settings_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "activity_productivity_settings" ADD CONSTRAINT "activity_productivity_settings_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "activity_productivity_settings" ADD CONSTRAINT "activity_productivity_settings_updated_by_user_id_users_id_fk" FOREIGN KEY ("updated_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_relationships" ADD CONSTRAINT "activity_relationships_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_relationships" ADD CONSTRAINT "activity_relationships_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_relationships" ADD CONSTRAINT "activity_relationships_predecessor_activity_id_activities_id_fk" FOREIGN KEY ("predecessor_activity_id") REFERENCES "public"."activities"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -4037,6 +4055,8 @@ CREATE INDEX "activity_code_assignments_value_idx" ON "activity_code_assignments
 CREATE UNIQUE INDEX "activity_code_types_project_external_unique" ON "activity_code_types" USING btree ("project_id","external_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "activity_code_values_project_external_unique" ON "activity_code_values" USING btree ("project_id","external_id");--> statement-breakpoint
 CREATE INDEX "activity_code_values_type_idx" ON "activity_code_values" USING btree ("project_id","code_type_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "activity_productivity_settings_unique" ON "activity_productivity_settings" USING btree ("project_id","activity_code");--> statement-breakpoint
+CREATE INDEX "activity_productivity_settings_tenant_project_idx" ON "activity_productivity_settings" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "activity_relationships_pair_unique" ON "activity_relationships" USING btree ("project_id","predecessor_activity_id","successor_activity_id","relation_type");--> statement-breakpoint
 CREATE INDEX "activity_relationships_successor_idx" ON "activity_relationships" USING btree ("project_id","successor_activity_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "activity_resource_assignments_project_external_unique" ON "activity_resource_assignments" USING btree ("project_id","external_id");--> statement-breakpoint
