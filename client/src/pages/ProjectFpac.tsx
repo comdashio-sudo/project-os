@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { CostRevenueFigures } from "@/components/CostRevenueImport";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { type ExportColumn } from "@/lib/excelExport";
@@ -78,6 +79,7 @@ export function ProjectFpac({ tenantId, projectId }: { tenantId: string; project
   const { isArabic, language } = useLanguage();
   const t = pickLanguage(language, text);
   // G-212: the report is read only by who may read it (the server checks project.profit.read since Q-53); anyone else sees why, and no refused call is made.
+  const canCostA = useCan("project.cashflow.read", projectId); const canCostB = useCan("project.budget.manage", projectId); // the imported cost-and-revenue figures are read by the same two permissions the server asks
   const canRead = useCan("project.profit.read", projectId); const permissionsLoading = usePermissionsLoading();
   const report = trpc.profitability.project.useQuery({ tenantId, projectId }, { enabled: canRead });
   const history = trpc.profitability.history.useQuery({ tenantId, projectId }, { enabled: canRead });
@@ -258,6 +260,7 @@ export function ProjectFpac({ tenantId, projectId }: { tenantId: string; project
         <ProjectInvoicesPanel tenantId={tenantId} projectId={projectId} currency={currency} />
         <LabourLoadingCard tenantId={tenantId} projectId={projectId} currency={currency} />
       </GuardedPanels>
+      {canCostA || canCostB ? <div className="mt-6" data-profitability-cost-revenue><CostRevenueFigures tenantId={tenantId} projectId={projectId} /></div> : null}
     </section>
   );
 }

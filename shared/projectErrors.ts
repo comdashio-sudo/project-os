@@ -1796,6 +1796,71 @@ export const projectErrorMessages = {
     en: "This activity is not in the project's weights table.",
     ur: "یہ سرگرمی منصوبے کے وزن کی جدول میں نہیں ہے۔",
   },
+  PROJECT_OS_COST_REVENUE_FILE_EMPTY: {
+    ar: "الملف فارغ.",
+    en: "The file is empty.",
+    ur: "فائل خالی ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_FILE_TOO_LARGE: {
+    ar: "الملف أكبر من 3 ميغابايت.",
+    en: "The file is larger than 3 MB.",
+    ur: "فائل 3 MB سے بڑی ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_WORKBOOK_INVALID: {
+    ar: "تعذّر فتح الملف كمصنف Excel (xlsx) سليم.",
+    en: "The file could not be opened as a valid Excel (xlsx) workbook.",
+    ur: "فائل کو درست Excel (xlsx) کے طور پر نہیں کھولا جا سکا۔",
+  },
+  PROJECT_OS_COST_REVENUE_SHEET_NOT_RECOGNISED: {
+    ar: "لم نجد في الملف ورقة تكلفة (رأس فيه الوصف والمبلغ وبنود بكميات).",
+    en: "No cost sheet was found in the file (a header with description and amount, and items with quantities).",
+    ur: "فائل میں لاگت کی شیٹ نہیں ملی (تفصیل اور رقم کا عنوان اور مقداروں والے آئٹمز)۔",
+  },
+  PROJECT_OS_COST_REVENUE_PREVIEW_STALE: {
+    ar: "تغيّر الملف أو الأرقام أو بنية WBS منذ المعاينة. أعد المعاينة قبل الحفظ.",
+    en: "The file, the figures or the WBS changed since the preview. Preview again before saving.",
+    ur: "پیش نظارہ کے بعد فائل، اعداد یا WBS بدل گئے۔ محفوظ کرنے سے پہلے دوبارہ پیش نظارہ کریں۔",
+  },
+  PROJECT_OS_COST_REVENUE_DUPLICATE_FILE: {
+    ar: "هذا الملف نفسه محفوظ سابقًا في هذا المشروع. لم يُكتب شيء.",
+    en: "This same file is already saved in this project. Nothing was written.",
+    ur: "یہی فائل اس پروجیکٹ میں پہلے سے محفوظ ہے۔ کچھ نہیں لکھا گیا۔",
+  },
+  PROJECT_OS_COST_REVENUE_TOTALS_MISMATCH: {
+    ar: "أرقام الملف لا تطابق الأرقام المعتمدة (Precast وNon-Precast والإجمالي). لم يُحفظ شيء؛ راجع التحقق في المعاينة.",
+    en: "The file's figures do not match the approved figures (Precast, Non-Precast, total). Nothing was saved; see the check in the preview.",
+    ur: "فائل کے اعداد منظور شدہ اعداد (Precast، Non-Precast، کل) سے نہیں ملتے۔ کچھ محفوظ نہیں ہوا؛ پیش نظارہ میں جانچ دیکھیں۔",
+  },
+  PROJECT_OS_COST_REVENUE_IMPORT_NOT_FOUND: {
+    ar: "هذا الاستيراد غير موجود في هذا المشروع.",
+    en: "This import is not in this project.",
+    ur: "یہ درآمد اس پروجیکٹ میں نہیں ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_UNDO_NOT_CURRENT: {
+    ar: "يُلغى الاستيراد الحالي فقط. هذا استيراد أُلغي أو استُبدل.",
+    en: "Only the current import can be undone. This one is undone or replaced.",
+    ur: "صرف موجودہ درآمد واپس لی جا سکتی ہے۔ یہ واپس یا تبدیل ہو چکی ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_IMPORT_NOT_CURRENT: {
+    ar: "هذا ليس الاستيراد الحالي للمشروع. حدّث الصفحة.",
+    en: "This is not the project's current import. Refresh the page.",
+    ur: "یہ پروجیکٹ کی موجودہ درآمد نہیں ہے۔ صفحہ تازہ کریں۔",
+  },
+  PROJECT_OS_COST_REVENUE_LINE_NOT_FOUND: {
+    ar: "هذا السطر غير موجود في الاستيراد الحالي.",
+    en: "This line is not in the current import.",
+    ur: "یہ لائن موجودہ درآمد میں نہیں ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_EXCEPTION_NEEDS_NOTE: {
+    ar: "اعتماد استثناء يحتاج سببًا مكتوبًا (3 أحرف على الأقل).",
+    en: "Approving an exception needs a written reason (at least 3 characters).",
+    ur: "استثنا کی منظوری کے لیے تحریری وجہ (کم از کم 3 حروف) ضروری ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_WBS_NOT_IN_PROJECT: {
+    ar: "بند WBS المختار ليس من هذا المشروع.",
+    en: "The chosen WBS item is not in this project.",
+    ur: "منتخب WBS آئٹم اس پروجیکٹ کا نہیں ہے۔",
+  },
   PROJECT_OS_RESERVATION_QUANTITY_INVALID: {
     ar: "أدخل كمية حجز موجبة.",
     en: "Enter a positive quantity to reserve.",
