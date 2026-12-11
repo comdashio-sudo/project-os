@@ -52,6 +52,7 @@ import { approveCostRevenueLines, getCostRevenueSummary, previewCostRevenue, sav
 import { getMaterialReservationBoard, getMaterialReservationOptions, releaseMaterialReservation, reserveMaterialForUnit, saveMaterialBoqLink } from "./materialReservations";
 import { findMaterialForTenant, getIssueCellOptionsForTenant, issueMaterialToCellForTenant, listReturnableIssuesForTenant, listTransferTargetsForTenant, recordStocktakeForTenant, returnMaterialToWarehouseForTenant, transferBetweenProjectsForTenant } from "./warehouseOps";
 import { getPortfolioDelay } from "./portfolioDelay";
+import { getPmoSchedule } from "./pmoSchedule";
 import { getCompanyLevel, getPortfolioLevel, getProjectLevel, getWarehouseLevel } from "./scopeDashboards";
 import { levelReadsRouter } from "./levelReads";
 import { z } from "zod";
@@ -743,6 +744,9 @@ export const appRouter = router({
     }),
     // I4 (4 د): the company dashboards' first-view answer per project (data date, planned vs actual, the villa and activity behind) — project.pmc.read per assignment
     portfolioDelay: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPortfolioDelay({ userId: ctx.user.id, ...input })),
+    // Q-103: the PMO board's schedule comparison per project — baseline, current, actual, forecast, data date, milestones, critical path, SPI/CPI with the
+    // missing input named (server/pmoSchedule.ts; formulas in docs/PMO_FORMULAS.md). project.read, pmo.read or executive.read, each per assignment
+    pmoSchedule: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPmoSchedule({ userId: ctx.user.id, ...input })),
     pmoTodayExceptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getPmoDashboard({ userId: ctx.user.id, ...input });
       return { todayExceptions: dashboard.todayExceptions };
