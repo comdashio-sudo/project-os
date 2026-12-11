@@ -30,6 +30,39 @@ import { pickLanguage } from "@/lib/language";
 import { OwnerSelect } from "@/components/OwnerSelect";
 import { CheckedForm } from "@/components/CheckedForm";
 
+type CostCard = { key: "budget" | "actual" | "forecast"; state: "ok" | "unavailable" | "conflict"; value: number | null; source: "budget_lines" | "cost_entries" | null; reason: "NO_BUDGET_LINES" | "NO_COST_ENTRIES" | "NO_FORECAST_METHOD" | "NO_PROJECTS" | null; conflict: { stored: number; computed: number } | null; asOf: string | null; ageDays: number | null; stale: boolean };
+
+// Q-102: each money card says where its number comes from and when it last changed, or «not available» and why — never a 0 that stands for «no data».
+// Two figures that disagree are both shown and neither is chosen.
+function CostCardView({ card, icon: Icon, label, money }: { card: CostCard; icon: typeof Landmark; label: string; money: (value: number) => string }) {
+  const { language, isArabic } = useLanguage();
+  const w = pickLanguage(language, {
+    ar: { unavailable: "غير متاح", budget_lines: "المصدر: بنود الميزانية — مجموع المبلغ الحالي لكل بند", cost_entries: "المصدر: قيود التكلفة — مجموع القيود غير الملغاة", NO_BUDGET_LINES: "لا بنود ميزانية في مشاريعك بعد.", NO_COST_ENTRIES: "لا قيود تكلفة في مشاريعك بعد.", NO_FORECAST_METHOD: "المنصة لا تحسب توقع التكلفة على مستوى الشركة؛ الربح المتوقع لكل مشروع في «ربحية المشاريع» أدناه.", NO_PROJECTS: "لا مشاريع ضمن صلاحيتك.", conflict: "رقمان متعارضان، ولم يُختر أحدهما", stored: "المسجَّل على المشروع", computed: "المحسوب من المصدر", asOf: "آخر تحديث", stale: (n: number) => `قديمة: منذ ${n} يومًا` },
+    en: { unavailable: "Not available", budget_lines: "Source: budget lines — sum of each line's current amount", cost_entries: "Source: cost entries — sum of the entries not voided", NO_BUDGET_LINES: "No budget lines in your projects yet.", NO_COST_ENTRIES: "No cost entries in your projects yet.", NO_FORECAST_METHOD: "The platform does not compute a company-wide cost forecast; each project's forecast profit is in «Project profitability» below.", NO_PROJECTS: "No project within your access.", conflict: "Two figures disagree; neither is chosen", stored: "Recorded on the project", computed: "Computed from the source", asOf: "Last updated", stale: (n: number) => `Stale: ${n} days old` },
+    ur: { unavailable: "دستیاب نہیں", budget_lines: "ماخذ: بجٹ کی سطریں — ہر سطر کی موجودہ رقم کا مجموعہ", cost_entries: "ماخذ: لاگت کے اندراجات — منسوخ نہ ہونے والے اندراجات کا مجموعہ", NO_BUDGET_LINES: "آپ کے پروجیکٹس میں ابھی بجٹ کی کوئی سطر نہیں۔", NO_COST_ENTRIES: "آپ کے پروجیکٹس میں ابھی لاگت کا کوئی اندراج نہیں۔", NO_FORECAST_METHOD: "پلیٹ فارم کمپنی کی سطح پر لاگت کی پیش گوئی نہیں نکالتا؛ ہر پروجیکٹ کا متوقع منافع نیچے «پروجیکٹ منافع بخشی» میں ہے۔", NO_PROJECTS: "آپ کی رسائی میں کوئی پروجیکٹ نہیں۔", conflict: "دو اعداد متضاد ہیں، کوئی منتخب نہیں کیا گیا", stored: "پروجیکٹ پر درج", computed: "ماخذ سے حساب شدہ", asOf: "آخری تازہ کاری", stale: (n: number) => `پرانا: ${n} دن` },
+  });
+  return (
+    <SectionErrorBoundary title={label} isArabic={isArabic}>
+      <Card data-cost-card={card.key} data-state={card.state}>
+        <CardContent className="p-5">
+          <Icon className="h-5 w-5 text-primary" />
+          <p className="mt-5 text-xs font-bold tracking-[.12em] text-muted-foreground">{label}</p>
+          {card.state === "ok" && card.value !== null ? <p className="mt-2 text-2xl font-semibold" dir="ltr" data-cost-value>{money(card.value)}</p>
+            : card.state === "conflict" && card.conflict ? <div className="mt-2 text-sm" role="alert" data-cost-conflict>
+                <p className="font-semibold text-danger-soft-foreground">{w.conflict}</p>
+                <p className="mt-1">{w.stored}: <bdi dir="ltr" className="font-semibold">{money(card.conflict.stored)}</bdi></p>
+                <p>{w.computed}: <bdi dir="ltr" className="font-semibold">{money(card.conflict.computed)}</bdi></p>
+              </div>
+            : <div className="mt-2" data-cost-unavailable><p className="text-2xl font-semibold text-muted-foreground">{w.unavailable}</p>{card.reason ? <p className="mt-1 text-xs text-muted-foreground" data-cost-reason={card.reason}>{w[card.reason]}</p> : null}</div>}
+          {card.source ? <p className="mt-3 text-xs text-muted-foreground" data-cost-source={card.source}>{w[card.source]}</p> : null}
+          {card.asOf ? <p className="mt-1 text-xs text-muted-foreground" data-cost-as-of>{w.asOf}: <bdi dir="ltr">{card.asOf.slice(0, 10)}</bdi></p> : null}
+          {card.stale && card.ageDays !== null ? <p className="mt-1 text-xs font-semibold text-warning-soft-foreground" data-cost-stale>{w.stale(card.ageDays)}</p> : null}
+        </CardContent>
+      </Card>
+    </SectionErrorBoundary>
+  );
+}
+
 const PortfolioCashFlowChart = lazy(() => import("./PortfolioCashFlowChart"));
 
 export default function ExecutiveDashboard() {
@@ -130,7 +163,6 @@ export default function ExecutiveDashboard() {
     return <PageMain className="min-h-screen bg-muted p-8 text-danger-soft-foreground">{getLocalizedProjectError(metricsQuery.error, isArabic)}</PageMain>;
   }
   const data = {
-    totals: metricsQuery.data?.totals ?? { budget: 0, actual: 0, forecast: 0 },
     projects: projectsQuery.data?.projects ?? [],
     decisions: decisionsQuery.data?.decisions ?? [],
   };
@@ -213,21 +245,9 @@ export default function ExecutiveDashboard() {
         <SectionErrorBoundary title={t.title} isArabic={isArabic}><PortfolioDelayAnswer tenantId={tenantId} enabled={!metricsQuery.isLoading} /></SectionErrorBoundary>
         <SectionErrorBoundary title={t.title} isArabic={isArabic}>
         {metricsQuery.isLoading ? <div className="mt-6"><SectionMessage title={t.title} isArabic={isArabic} kind="loading" /></div> : metricsQuery.error || !metricsQuery.data ? <div className="mt-6"><SectionMessage title={t.title} isArabic={isArabic} kind="error" detail={metricsQuery.error ? getLocalizedProjectError(metricsQuery.error, isArabic) : undefined} onRetry={() => void metricsQuery.refetch()} /></div> : <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Metric
-            icon={Landmark}
-            label={t.budget}
-            value={money(data.totals.budget)}
-          />
-          <Metric
-            icon={Scale}
-            label={t.actual}
-            value={money(data.totals.actual)}
-          />
-          <Metric
-            icon={BriefcaseBusiness}
-            label={t.forecast}
-            value={money(data.totals.forecast)}
-          />
+          {(metricsQuery.data.costCards ?? []).map(card => (
+            <CostCardView key={card.key} card={card} icon={card.key === "budget" ? Landmark : card.key === "actual" ? Scale : BriefcaseBusiness} label={card.key === "budget" ? t.budget : card.key === "actual" ? t.actual : t.forecast} money={money} />
+          ))}
         </div>}
         </SectionErrorBoundary>
         {metricsQuery.data && <SectionErrorBoundary title={t.projectProfitability} isArabic={isArabic}><PortfolioProfitability tenantId={tenantId} /></SectionErrorBoundary>}
@@ -448,29 +468,5 @@ export default function ExecutiveDashboard() {
         </details>
       </div>
     </PageMain>
-  );
-}
-function Metric({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: typeof Landmark;
-  label: string;
-  value: string;
-}) {
-  const { isArabic } = useLanguage();
-  return (
-    <SectionErrorBoundary title={label} isArabic={isArabic}>
-      <Card>
-        <CardContent className="p-5">
-          <Icon className="h-5 w-5 text-primary" />
-          <p className="mt-5 text-xs font-bold tracking-[.12em] text-muted-foreground">
-            {label}
-          </p>
-          <p className="mt-2 text-2xl font-semibold">{value}</p>
-        </CardContent>
-      </Card>
-    </SectionErrorBoundary>
   );
 }

@@ -132,6 +132,7 @@ import { assertTenantAccess } from "./domain/authorization";
 import { calculateEvm, type EvmInput } from "./domain/evm";
 import { calculateOperationalEvm, type OperationalEvmSources } from "./domain/operationalEvm";
 import { calculateEmployeePerformance, type PerformanceSourceRecord, type PerformanceSourceType } from "./domain/employeePerformance";
+import { executiveCostCards } from "./domain/executiveCostCards";
 import { calculateOperationalCashFlow, monthlyNetCashFlow } from "./domain/cashFlow";
 import { emailNotificationsActive, enqueueSupportEscalationEmails, flushEmailSoon } from "./emailNotifications";
 import { adjustmentAtAverage, issueToWorkCost, pricedReceipt, stockPosition, transferValuation, valuedIssue, type StockPosition } from "./domain/inventoryValuation";
@@ -1720,8 +1721,8 @@ async function computeExecutiveDashboard(input: { userId: number; tenantId: stri
     db.select({ id: projects.id, portfolioId: projects.portfolioId, code: projects.code, name: projects.name, status: projects.status, currentBudget: projects.currentBudget, actualCost: projects.actualCost, forecastCost: projects.forecastCost, forecastFinishAt: projects.forecastFinishAt }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId))),
     db.select({ projectId: projectHealthSnapshots.projectId, status: projectHealthSnapshots.status, overallScore: projectHealthSnapshots.overallScore, confidence: projectHealthSnapshots.confidence, periodAt: projectHealthSnapshots.periodAt }).from(projectHealthSnapshots).where(eq(projectHealthSnapshots.tenantId, input.tenantId)).orderBy(desc(projectHealthSnapshots.periodAt)),
     db.select({ id: decisions.id, projectId: decisions.projectId, problem: decisions.problem, status: decisions.status, costImpact: decisions.costImpact, scheduleImpactDays: decisions.scheduleImpactDays, createdAt: decisions.createdAt }).from(decisions).where(eq(decisions.tenantId, input.tenantId)).orderBy(desc(decisions.createdAt)),
-    db.select({ projectId: budgetLines.projectId, amount: budgetLines.currentAmount }).from(budgetLines).where(eq(budgetLines.tenantId, input.tenantId)),
-    db.select({ projectId: costEntries.projectId, amount: costEntries.amount, status: costEntries.status }).from(costEntries).where(eq(costEntries.tenantId, input.tenantId)),
+    db.select({ projectId: budgetLines.projectId, amount: budgetLines.currentAmount, updatedAt: budgetLines.updatedAt }).from(budgetLines).where(eq(budgetLines.tenantId, input.tenantId)),
+    db.select({ projectId: costEntries.projectId, amount: costEntries.amount, status: costEntries.status, createdAt: costEntries.createdAt }).from(costEntries).where(eq(costEntries.tenantId, input.tenantId)),
     db.select({ id: commitments.id, projectId: commitments.projectId, amount: commitments.amount, status: commitments.status }).from(commitments).where(eq(commitments.tenantId, input.tenantId)),
     db.select({ id: portfolios.id, code: portfolios.code, name: portfolios.name }).from(portfolios).where(eq(portfolios.tenantId, input.tenantId)),
   ]);
@@ -1744,7 +1745,16 @@ async function computeExecutiveDashboard(input: { userId: number; tenantId: stri
   const portfolioById = new Map(portfolioRows.map(item => [item.id, item]));
   const cashFlowPortfolioAccumulator = new Map<string | null, { portfolioId: string | null; code: string | null; name: string | null; projectCount: number; plannedBudget: number; actualCost: number; committedAmount: number; totalExposure: number; remainingBudget: number }>();
   projectRows.forEach(project => { const source = cashFlowByProject.find(item => item.id === project.id)!; const previous = cashFlowPortfolioAccumulator.get(project.portfolioId) ?? { portfolioId: project.portfolioId, code: project.portfolioId ? portfolioById.get(project.portfolioId)?.code ?? null : null, name: project.portfolioId ? portfolioById.get(project.portfolioId)?.name ?? null : null, projectCount: 0, plannedBudget: 0, actualCost: 0, committedAmount: 0, totalExposure: 0, remainingBudget: 0 }; cashFlowPortfolioAccumulator.set(project.portfolioId, { ...previous, projectCount: previous.projectCount + 1, plannedBudget: previous.plannedBudget + source.plannedBudget, actualCost: previous.actualCost + source.actualCost, committedAmount: previous.committedAmount + source.committedAmount, totalExposure: previous.totalExposure + source.totalExposure, remainingBudget: previous.remainingBudget + source.remainingBudget }); });
-  return { totals, projects: projectsWithHealth, decisions: decisionRows.filter(item => !["implemented", "rejected"].includes(item.status)), cashFlow, cashFlowByProject, cashFlowByPortfolio: Array.from(cashFlowPortfolioAccumulator.values()) };
+  // Q-102: the three cards from their known sources (see domain/executiveCostCards.ts); `totals` (the stored columns) stays for the API, the screen reads costCards
+  const coveredIds = new Set(projectRows.map(project => project.id));
+  const coveredBudget = budgetRows.filter(row => coveredIds.has(row.projectId)); const coveredCost = costRows.filter(row => coveredIds.has(row.projectId) && row.status !== "void");
+  const latest = (dates: Date[]) => dates.length ? new Date(Math.max(...dates.map(date => date.getTime()))) : null;
+  const costCards = executiveCostCards({
+    projectCount: projectRows.length, stored: totals,
+    computed: { budget: coveredBudget.length ? cashFlow.plannedBudget : null, actual: coveredCost.length ? cashFlow.actualCost : null },
+    lastBudgetAt: latest(coveredBudget.map(row => row.updatedAt)), lastCostAt: latest(coveredCost.map(row => row.createdAt)), now: new Date(),
+  });
+  return { totals, costCards, projects: projectsWithHealth, decisions: decisionRows.filter(item => !["implemented", "rejected"].includes(item.status)), cashFlow, cashFlowByProject, cashFlowByPortfolio: Array.from(cashFlowPortfolioAccumulator.values()) };
 }
 
 export async function getPmoDashboard(input: { userId: number; tenantId: string }) {
