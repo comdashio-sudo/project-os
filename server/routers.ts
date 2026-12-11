@@ -711,7 +711,7 @@ export const appRouter = router({
     }),
     executiveMetrics: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getExecutiveDashboard({ userId: ctx.user.id, ...input });
-      return { totals: dashboard.totals };
+      return { totals: dashboard.totals, costCards: dashboard.costCards };
     }),
     executiveProjects: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getExecutiveDashboard({ userId: ctx.user.id, ...input });

@@ -13,7 +13,11 @@ const state = vi.hoisted(() => ({
   cashData: undefined as unknown,
   metricsRenderFailure: false,
   metricsLoading: false,
+  metricsError: null as unknown,
 }));
+
+const card = (key: string, extra: Record<string, unknown>) => ({ key, state: "ok", value: null, source: null, reason: null, conflict: null, asOf: null, ageDays: null, stale: false, ...extra });
+const OK_CARDS = [card("budget", { value: 100, source: "budget_lines", asOf: "2026-12-01T00:00:00.000Z", ageDays: 3 }), card("actual", { value: 60, source: "cost_entries", asOf: "2026-12-02T00:00:00.000Z", ageDays: 2 }), card("forecast", { state: "unavailable", reason: "NO_FORECAST_METHOD" })];
 
 vi.mock("@/components/pmc/PortfolioDelayAnswer", () => ({ PortfolioDelayAnswer: ({ tenantId, enabled }: { tenantId: string; enabled?: boolean }) => <section data-portfolio-delay="mock" data-tenant={tenantId} data-enabled={String(enabled ?? true)} /> }));
 vi.mock("@/components/OwnerSelect", () => ({ OwnerSelect: () => null }));
@@ -35,7 +39,7 @@ vi.mock("@/lib/trpc", () => ({
   trpc: {
     useUtils: () => ({ dashboards: { invalidate: vi.fn() } }),
     dashboards: {
-      executiveMetrics: { useQuery: () => ({ isLoading: state.metricsLoading, error: state.error, data: state.data ? { totals: (state.data as { totals: unknown }).totals } : undefined }) },
+      executiveMetrics: { useQuery: () => ({ isLoading: state.metricsLoading, error: state.metricsError ?? state.error, data: state.metricsError ? undefined : state.data ? { totals: (state.data as { totals: unknown }).totals, costCards: (state.data as { costCards?: unknown }).costCards ?? OK_CARDS } : undefined }) },
       executiveProjects: { useQuery: () => ({ isLoading: false, error: state.projectsError ?? state.error, data: state.projectsError || state.error ? undefined : state.data ? { projects: (state.data as { projects: unknown }).projects } : undefined }) },
       executiveDecisions: { useQuery: () => ({ isLoading: false, error: state.error, data: state.data ? { decisions: (state.data as { decisions: unknown }).decisions } : undefined }) },
       executiveCashFlow: { useQuery: () => ({ isLoading: false, error: state.cashError, data: state.cashData }) },
@@ -147,5 +151,52 @@ describe("ExecutiveDashboard checks its forms in the page's language (D-65)", ()
     const forms = Array.from(document.querySelectorAll<HTMLFormElement>("form")).filter(node => node.querySelector("[required]"));
     expect(forms.length).toBeGreaterThan(0);
     expectEmptySubmitRefused(forms[0], "en", vi.fn());
+  });
+});
+
+describe("Q-102: the executive money cards say their source and date, or «not available» and why, and show a conflict without choosing", () => {
+  afterEach(() => { cleanup(); state.error = { message: "forbidden" }; state.data = undefined; });
+  const show = (costCards: unknown[]) => { state.error = null; state.data = { totals: { budget: 0, actual: 0, forecast: 0 }, costCards, projects: [], decisions: [] }; render(<ExecutiveDashboard />); };
+  const cardEl = (key: string) => document.querySelector(`[data-cost-card="${key}"]`)!;
+
+  it("full data: the value, its source and formula, and its last update", () => {
+    show(OK_CARDS);
+    expect(cardEl("budget").querySelector("[data-cost-value]")!.textContent).toBe("100");
+    expect(cardEl("budget").querySelector("[data-cost-source]")!.textContent).toBe("Source: budget lines — sum of each line's current amount");
+    expect(cardEl("budget").querySelector("[data-cost-as-of]")!.textContent).toBe("Last updated: 2026-12-01");
+    expect(cardEl("actual").querySelector("[data-cost-source]")!.textContent).toBe("Source: cost entries — sum of the entries not voided");
+    expect(cardEl("budget").querySelector("[data-cost-stale]")).toBeNull();
+  });
+
+  it("no data: «Not available» and the reason, never 0 — the forecast has no company-wide method", () => {
+    show([card("budget", { state: "unavailable", reason: "NO_BUDGET_LINES" }), card("actual", { state: "unavailable", reason: "NO_COST_ENTRIES" }), card("forecast", { state: "unavailable", reason: "NO_FORECAST_METHOD" })]);
+    for (const key of ["budget", "actual", "forecast"]) { expect(cardEl(key).querySelector("[data-cost-value]")).toBeNull(); expect(cardEl(key).querySelector("[data-cost-unavailable]")!.textContent).toContain("Not available"); }
+    expect(cardEl("budget").textContent).toContain("No budget lines in your projects yet.");
+    expect(cardEl("forecast").textContent).toContain("«Project profitability» below");
+    expect(cardEl("actual").textContent).not.toMatch(/(^|\D)0(\D|$)/);
+  });
+
+  it("stale: the card is marked with its age", () => {
+    show([card("budget", { value: 100, source: "budget_lines", asOf: "2026-10-01T00:00:00.000Z", ageDays: 71, stale: true }), OK_CARDS[1], OK_CARDS[2]]);
+    expect(cardEl("budget").querySelector("[data-cost-stale]")!.textContent).toBe("Stale: 71 days old");
+  });
+
+  it("two figures disagree: both are shown, neither is chosen as the value", () => {
+    show([OK_CARDS[0], card("actual", { state: "conflict", source: "cost_entries", conflict: { stored: 75, computed: 60 } }), OK_CARDS[2]]);
+    const conflict = cardEl("actual").querySelector("[data-cost-conflict]")!;
+    expect(conflict.textContent).toContain("Two figures disagree; neither is chosen");
+    expect(conflict.textContent).toContain("Recorded on the project: 75");
+    expect(conflict.textContent).toContain("Computed from the source: 60");
+    expect(cardEl("actual").querySelector("[data-cost-value]")).toBeNull();
+  });
+
+  it("a source failing: only the money section says it could not be loaded (no 0), and the decisions stay", () => {
+    state.error = null; state.metricsError = { message: "metrics source unavailable" };
+    state.data = { totals: { budget: 0, actual: 0, forecast: 0 }, projects: [], decisions: [{ id: "d1", problem: "Approve recovery", status: "open" }] };
+    render(<ExecutiveDashboard />);
+    state.metricsError = null;
+    expect(document.querySelector("[data-cost-card]")).toBeNull();
+    expect(screen.getByText("Executive source error safely")).toBeTruthy();
+    expect(screen.getByText("Approve recovery")).toBeTruthy();
   });
 });
