@@ -18,7 +18,7 @@ import { decodeCsv } from "./smartImport/sheetReader";
 // drawing tried); 60,000 refused it whole. The background job reads it (the file stays under the 50 MB upload limit: about 3 MB as .xlsx).
 export const PMC_IMPORT_LIMITS = { maxRows: 200_000, maxColumns: 20 } as const;
 import { unpivotWideWeights } from "./weightsWide";
-export const PMC_IMPORT_KINDS = ["locations", "catalog", "status", "requests", "baseline", "baselineDates", "weights"] as const;
+export const PMC_IMPORT_KINDS = ["locations", "catalog", "status", "requests", "baseline", "baselineDates", "weights", "productivityTargets"] as const;
 export type PmcImportKind = (typeof PMC_IMPORT_KINDS)[number];
 export type PmcImportError = { rowNumber: number; code: string; field?: string; detail?: string };
 export type PmcStatus = "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE";
@@ -155,6 +155,14 @@ const FIELDS: Record<PmcImportKind, Field[]> = {
     { key: "activityCode", required: true, aliases: ["activity code", "activity", "رمز النشاط", "النشاط"] },
     { key: "startDate", required: true, aliases: ["start", "start date", "planned start", "البداية", "تاريخ البداية", "بداية"] },
     { key: "endDate", required: true, aliases: ["end", "end date", "finish", "finish date", "planned finish", "planned end", "النهاية", "تاريخ النهاية", "نهاية"] },
+  ],
+  // Q-98 (2): the productivity targets of the activities (activity_productivity_settings) — the unit of each activity's quantity and what one labour hour and
+  // one equipment hour should produce. One row per activity code; an empty target is «not set».
+  productivityTargets: [
+    { key: "activityCode", required: true, aliases: ["activity code", "activity", "code", "رمز النشاط", "النشاط"] },
+    { key: "measureUnit", required: true, aliases: ["unit", "measure unit", "unit of measure", "uom", "الوحدة", "وحدة القياس"] },
+    { key: "labourTarget", required: false, aliases: ["labour target", "labor target", "target per labour hour", "target per labor hour", "labour productivity target", "المستهدف لكل ساعة عامل", "مستهدف العمالة", "مستهدف ساعة العامل"] },
+    { key: "equipmentTarget", required: false, aliases: ["equipment target", "target per equipment hour", "equipment productivity target", "المستهدف لكل ساعة معدة", "مستهدف المعدات", "مستهدف ساعة المعدة"] },
   ],
 };
 
@@ -1197,4 +1205,76 @@ export function weightsToCatalogRows(rows: ParsedRow[], projectModels: string[],
     return { row: line.row, fileValue, readSum: round4(total), status: Math.abs(fileValue - total) <= tolerance ? "matches" as const : "differs" as const };
   });
   return { rows: out, errors, ignoredZeroWeight, scaledFromFractions, totalChecks };
+}
+
+/**
+ * Q-98 (2): a productivity targets file against what the project holds — per row: new (the activity has no setting yet), modified (unit or a target, from → to),
+ * or unchanged; an activity the project does not have is unmatched, a unit or target that cannot be read is invalid, a second row for the same activity a
+ * duplicate. The unit of an activity whose quantities are already in counted daily reports is not changed from a file (PMC_PRODUCTIVITY_UNIT_CHANGE_HAS_REPORTS):
+ * those quantities were written in the old unit, so the change is made on the productivity page, where it is confirmed and audited with the count.
+ */
+export type ProductivityUnit = "m2" | "m3" | "lm" | "piece" | "ton" | "kg";
+export type ProductivityTargetsContext = {
+  activities: Set<string>;
+  stored: Map<string, { id: string; measureUnit: ProductivityUnit; labourTarget: number | null; equipmentTarget: number | null }>;
+  /** counted daily reports with a quantity of each activity code */
+  reportsWithQuantity: Map<string, number>;
+};
+export type ProductivityTargetsPlan = { errors: PmcImportError[]; creates: Array<{ activityCode: string; measureUnit: ProductivityUnit; labourTarget: number | null; equipmentTarget: number | null }>;
+  updates: Array<{ id: string; activityCode: string; measureUnit: ProductivityUnit; labourTarget: number | null; equipmentTarget: number | null }>; counts: PmcImportCounts; effects: PmcRowEffect[] };
+const UNIT_ALIASES: Record<string, ProductivityUnit> = {
+  m2: "m2", "m²": "m2", sqm: "m2", "sq m": "m2", "square meter": "m2", "square metre": "m2", "م2": "m2", "م²": "m2", "متر مربع": "m2",
+  m3: "m3", "m³": "m3", cum: "m3", "cubic meter": "m3", "cubic metre": "m3", "م3": "m3", "م³": "m3", "متر مكعب": "m3",
+  lm: "lm", "l.m": "lm", "l.m.": "lm", "linear meter": "lm", "linear metre": "lm", rm: "lm", "م.ط": "lm", "م ط": "lm", "متر طولي": "lm",
+  piece: "piece", pieces: "piece", pcs: "piece", pc: "piece", no: "piece", nos: "piece", "no.": "piece", "قطعة": "piece", "عدد": "piece",
+  ton: "ton", tons: "ton", t: "ton", tonne: "ton", "طن": "ton",
+  kg: "kg", kgs: "kg", kilogram: "kg", "كجم": "kg", "كغ": "kg", "كيلو": "kg", "كيلوجرام": "kg",
+};
+export const parseProductivityUnit = (value: unknown): ProductivityUnit | undefined => UNIT_ALIASES[toLatinDigits(text(value)).toLowerCase().replace(/\s+/g, " ")];
+/** an empty cell is «not set» (null); anything else must be a positive number */
+function targetCell(value: unknown): number | null | undefined {
+  if (value === null || value === undefined || text(value) === "") return null;
+  const parsed = parseNumber(typeof value === "number" ? value : text(value));
+  return parsed && !parsed.percent && Number.isFinite(parsed.value) && parsed.value > 0 ? parsed.value : undefined;
+}
+const sameTarget = (a: number | null, b: number | null) => (a === null || b === null ? a === b : Math.abs(a - b) < 1e-9);
+const shownTarget = (value: number | null) => (value === null ? "—" : String(value));
+
+export function planProductivityTargets(rows: ParsedRow[], context: ProductivityTargetsContext): ProductivityTargetsPlan {
+  const errors: PmcImportError[] = [];
+  const creates: ProductivityTargetsPlan["creates"] = [];
+  const updates: ProductivityTargetsPlan["updates"] = [];
+  const decided = new Map<number, Omit<PmcRowEffect, "row">>();
+  const seen = new Set<string>();
+  let unchanged = 0;
+  for (const { rowNumber, cells } of rows) {
+    const before = errors.length;
+    const activityCode = text(cells.activityCode);
+    required(errors, rowNumber, "activityCode", activityCode);
+    const measureUnit = parseProductivityUnit(cells.measureUnit);
+    if (!measureUnit) errors.push({ rowNumber, code: "PMC_PRODUCTIVITY_UNIT_INVALID", field: "measureUnit", ...(text(cells.measureUnit) ? { detail: text(cells.measureUnit) } : {}) });
+    const labourTarget = targetCell(cells.labourTarget), equipmentTarget = targetCell(cells.equipmentTarget);
+    if (labourTarget === undefined) errors.push({ rowNumber, code: "IMPORT_INVALID_NUMBER", field: "labourTarget" });
+    if (equipmentTarget === undefined) errors.push({ rowNumber, code: "IMPORT_INVALID_NUMBER", field: "equipmentTarget" });
+    if (activityCode && !context.activities.has(activityCode)) errors.push({ rowNumber, code: "PMC_ACTIVITY_NOT_FOUND", field: "activityCode", detail: activityCode });
+    if (activityCode) {
+      if (seen.has(activityCode)) errors.push({ rowNumber, code: "IMPORT_DUPLICATE_FILE_KEY", field: "activityCode", detail: activityCode });
+      else seen.add(activityCode);
+    }
+    const stored = activityCode ? context.stored.get(activityCode) : undefined;
+    const reports = activityCode ? context.reportsWithQuantity.get(activityCode) ?? 0 : 0;
+    if (stored && measureUnit && stored.measureUnit !== measureUnit && reports > 0) errors.push({ rowNumber, code: "PMC_PRODUCTIVITY_UNIT_CHANGE_HAS_REPORTS", field: "measureUnit", detail: `${activityCode}: ${stored.measureUnit} → ${measureUnit} (${reports})` });
+    if (errors.length > before || !measureUnit || labourTarget === undefined || equipmentTarget === undefined) continue;
+    const next = { activityCode, measureUnit, labourTarget, equipmentTarget };
+    if (!stored) { creates.push(next); decided.set(rowNumber, { effect: "new", key: activityCode }); continue; }
+    const changes = [
+      stored.measureUnit !== measureUnit ? `measureUnit ${stored.measureUnit} → ${measureUnit}` : null,
+      !sameTarget(stored.labourTarget, labourTarget) ? `labourTarget ${shownTarget(stored.labourTarget)} → ${shownTarget(labourTarget)}` : null,
+      !sameTarget(stored.equipmentTarget, equipmentTarget) ? `equipmentTarget ${shownTarget(stored.equipmentTarget)} → ${shownTarget(equipmentTarget)}` : null,
+    ].filter((change): change is string => change !== null);
+    if (!changes.length) { unchanged += 1; decided.set(rowNumber, { effect: "unchanged", key: activityCode }); continue; }
+    updates.push({ id: stored.id, ...next });
+    decided.set(rowNumber, { effect: "modified", key: activityCode, detail: changes.join("; ") });
+  }
+  return { errors, creates, updates, counts: { create: creates.length, update: updates.length, unchanged }, effects: rowEffects(rows, errors, decided, cells => text(cells.activityCode)) };
 }

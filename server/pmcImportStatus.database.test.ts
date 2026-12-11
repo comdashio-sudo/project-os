@@ -62,7 +62,8 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC import status from t
   it("POSITIVE: each kind says what its saved imports say", async () => {
     const statuses = await callerFor(users.reader, "q35-reader").pmc.importStatus({ tenantId: T, projectId: P });
     const of = (kind: string) => statuses.find(row => row.kind === kind)!;
-    expect(statuses.map(row => row.kind)).toEqual(["locations", "catalog", "status", "requests", "baseline", "baselineDates", "weights"]);
+    expect(statuses.map(row => row.kind)).toEqual(["locations", "catalog", "status", "requests", "baseline", "baselineDates", "weights", "productivityTargets"]);
+    expect(of("productivityTargets").state).toBe("none");
     expect(of("weights")).toMatchObject({ state: "completed", createdRows: 7 });
     expect(of("status")).toMatchObject({ state: "failed", createdRows: 3 });
     expect(of("status").lastImportedAt).not.toBeNull();

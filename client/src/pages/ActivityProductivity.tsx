@@ -15,6 +15,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { useCan } from "@/lib/permissions";
 import { trpc } from "@/lib/trpc";
+import { projectErrorCode } from "@/lib/errorCode";
+import { projectErrorMessages } from "@shared/projectErrors";
 import { periodFor, siteToday } from "@/lib/periodRange";
 import { MEASURE_UNITS, type MeasureUnit, type ResourceFigure } from "@shared/activityProductivity";
 
@@ -30,7 +32,7 @@ const text = {
     noUnit: "بلا وحدة", noTarget: "لم يُحدَّد", none: "لا تقارير يومية فيها كمية أو ساعات مرتبطة بنشاط في هذه الفترة.", byActivity: "الأنشطة", byDay: "أيام النشاط", day: "اليوم", total: "الإجمالي (مجموع الكميات ÷ مجموع الساعات)",
     setAside: (withoutHours: number, withoutQuantity: number) => `خارج الحساب: ${withoutHours} تقرير بكمية بلا ساعات، و${withoutQuantity} بساعات بلا كمية`,
     outsideBlock: (count: number) => `${count} تقرير نُفّذ فيه النشاط في أكثر من بلوك؛ ساعاته لا تُوزَّع على بلوك واحد فلم يُحسب هنا`,
-    settings: "وحدة القياس والمستهدف", settingsHint: "لكل نشاط: وحدة كميته، والمستهدف لكل ساعة عامل ولكل ساعة معدة. اترك المستهدف فارغًا إن لم يُحدَّد.", labourTarget: "المستهدف لكل ساعة عامل", equipmentTarget: "المستهدف لكل ساعة معدة", pickActivity: "اختر النشاط", save: "حفظ", saved: "حُفظ.",
+    settings: "وحدة القياس والمستهدف", settingsHint: "لكل نشاط: وحدة كميته، والمستهدف لكل ساعة عامل ولكل ساعة معدة. اترك المستهدف فارغًا إن لم يُحدَّد.", labourTarget: "المستهدف لكل ساعة عامل", equipmentTarget: "المستهدف لكل ساعة معدة", pickActivity: "اختر النشاط", save: "حفظ", saved: "حُفظ.", importTargets: "استيراد المستهدفات من Excel", importHint: "ملف بصف لكل نشاط (الرمز، الوحدة، المستهدفان)؛ يعرض قبل الحفظ ما سيحدث لكل صف.", unitChange: "لهذا النشاط كميات في تقارير يومية سابقة سُجّلت بالوحدة الحالية. إن غيّرت الوحدة فستُقرأ تلك الكميات بالوحدة الجديدة، ويُسجَّل التغيير وعدد التقارير في التدقيق.", confirmUnitChange: "أؤكد تغيير الوحدة",
     units: { m2: "م²", m3: "م³", lm: "م.ط", piece: "قطعة", ton: "طن", kg: "كجم" } as Record<MeasureUnit, string>,
   },
   en: {
@@ -42,7 +44,7 @@ const text = {
     noUnit: "no unit", noTarget: "not set", none: "No daily report in this period has a quantity or hours linked to an activity.", byActivity: "Activities", byDay: "The activity's days", day: "Day", total: "Total (Σ quantities ÷ Σ hours)",
     setAside: (withoutHours: number, withoutQuantity: number) => `Set aside: ${withoutHours} report(s) with a quantity and no hours, ${withoutQuantity} with hours and no quantity`,
     outsideBlock: (count: number) => `${count} report(s) worked the activity in more than one block; their hours cannot be split to one block, so they are not counted here`,
-    settings: "Unit and target", settingsHint: "Per activity: the unit of its quantity, and the target per labour hour and per equipment hour. Leave a target empty if it is not set.", labourTarget: "Target per labour hour", equipmentTarget: "Target per equipment hour", pickActivity: "Pick the activity", save: "Save", saved: "Saved.",
+    settings: "Unit and target", settingsHint: "Per activity: the unit of its quantity, and the target per labour hour and per equipment hour. Leave a target empty if it is not set.", labourTarget: "Target per labour hour", equipmentTarget: "Target per equipment hour", pickActivity: "Pick the activity", save: "Save", saved: "Saved.", importTargets: "Import the targets from Excel", importHint: "A file with one row per activity (code, unit, the two targets); before saving it shows what each row will do.", unitChange: "This activity has quantities in earlier daily reports, written in the current unit. If you change the unit those quantities are read in the new one, and the change and the number of reports are audited.", confirmUnitChange: "Confirm the unit change",
     units: { m2: "m²", m3: "m³", lm: "lm", piece: "piece", ton: "ton", kg: "kg" } as Record<MeasureUnit, string>,
   },
   ur: {
@@ -54,7 +56,7 @@ const text = {
     noUnit: "اکائی نہیں", noTarget: "مقرر نہیں", none: "اس مدت کی کسی روزانہ رپورٹ میں سرگرمی سے منسلک مقدار یا گھنٹے نہیں۔", byActivity: "سرگرمیاں", byDay: "سرگرمی کے دن", day: "دن", total: "کل (مقداروں کا مجموعہ ÷ گھنٹوں کا مجموعہ)",
     setAside: (withoutHours: number, withoutQuantity: number) => `حساب سے باہر: ${withoutHours} رپورٹ مقدار کے ساتھ بغیر گھنٹوں کے، ${withoutQuantity} گھنٹوں کے ساتھ بغیر مقدار کے`,
     outsideBlock: (count: number) => `${count} رپورٹ میں سرگرمی ایک سے زیادہ بلاک میں ہوئی؛ اس کے گھنٹے ایک بلاک پر تقسیم نہیں ہو سکتے، اس لیے یہاں شمار نہیں`,
-    settings: "اکائی اور ہدف", settingsHint: "ہر سرگرمی کے لیے: اس کی مقدار کی اکائی، اور فی مزدور گھنٹہ اور فی مشین گھنٹہ ہدف۔ ہدف مقرر نہ ہو تو خالی چھوڑ دیں۔", labourTarget: "فی مزدور گھنٹہ ہدف", equipmentTarget: "فی مشین گھنٹہ ہدف", pickActivity: "سرگرمی منتخب کریں", save: "محفوظ کریں", saved: "محفوظ ہو گیا۔",
+    settings: "اکائی اور ہدف", settingsHint: "ہر سرگرمی کے لیے: اس کی مقدار کی اکائی، اور فی مزدور گھنٹہ اور فی مشین گھنٹہ ہدف۔ ہدف مقرر نہ ہو تو خالی چھوڑ دیں۔", labourTarget: "فی مزدور گھنٹہ ہدف", equipmentTarget: "فی مشین گھنٹہ ہدف", pickActivity: "سرگرمی منتخب کریں", save: "محفوظ کریں", saved: "محفوظ ہو گیا۔", importTargets: "اہداف Excel سے درآمد کریں", importHint: "ہر سرگرمی کی ایک قطار والی فائل (کوڈ، اکائی، دونوں ہدف)؛ محفوظ کرنے سے پہلے ہر قطار کا اثر دکھاتی ہے۔", unitChange: "اس سرگرمی کی مقداریں پچھلی روزانہ رپورٹس میں موجودہ اکائی میں درج ہیں۔ اکائی بدلنے پر وہ مقداریں نئی اکائی میں پڑھی جائیں گی، اور تبدیلی اور رپورٹس کی تعداد آڈٹ میں درج ہوگی۔", confirmUnitChange: "اکائی کی تبدیلی کی تصدیق کریں",
     units: { m2: "م²", m3: "م³", lm: "م.ط", piece: "عدد", ton: "ٹن", kg: "کلوگرام" } as Record<MeasureUnit, string>,
   },
 };
@@ -74,6 +76,9 @@ export default function ActivityProductivity() {
   const utils = trpc.useUtils();
   const [form, setForm] = useState<{ activityCode: string; measureUnit: MeasureUnit; labourTarget: string; equipmentTarget: string }>({ activityCode: "", measureUnit: "m2", labourTarget: "", equipmentTarget: "" });
   const save = trpc.pmc.saveProductivitySetting.useMutation({ onSuccess: () => { void utils.pmc.productivityReport.invalidate(); } });
+  // Q-98 (3): the server refuses to change the unit of an activity with quantities in daily reports until it is confirmed; the refusal turns into the confirmation
+  const saveErrorCode = save.error ? projectErrorCode(save.error) : null;
+  const needsUnitConfirm = saveErrorCode === "PROJECT_OS_PRODUCTIVITY_UNIT_CHANGE_NEEDS_CONFIRM";
   const data = query.data;
   type Row = NonNullable<typeof data>["rows"][number];
   const unitLabel = (unit: MeasureUnit | null) => (unit ? t.units[unit] : t.noUnit);
@@ -151,6 +156,7 @@ export default function ActivityProductivity() {
         <section className="flex flex-col gap-2 rounded-xl border bg-card p-4" data-productivity-settings>
           <h2 className="text-lg font-semibold">{t.settings}</h2>
           <p className="text-sm text-muted-foreground">{t.settingsHint}</p>
+          <p className="text-sm"><a data-import-targets className="font-medium text-primary underline underline-offset-4" href={`/projects/${tenantId}/${projectId}/pmc?tab=import&kind=productivityTargets`}>{t.importTargets}</a> <span className="text-muted-foreground">— {t.importHint}</span></p>
           <CheckedForm className="grid gap-3 md:grid-cols-5" onSubmit={event => { event.preventDefault(); if (formValid) save.mutate({ tenantId, projectId, activityCode: form.activityCode, measureUnit: form.measureUnit, labourTarget: target(form.labourTarget), equipmentTarget: target(form.equipmentTarget) }); }}>
             <Field label={t.activity}>{props => <Select id={props.id} placeholder={t.pickActivity} options={(data?.activities ?? []).map(item => ({ value: item.code, label: `${item.code} — ${item.name}` }))} value={form.activityCode || undefined} onValueChange={pickSetting} />}</Field>
             <Field label={t.unit}>{props => <Select id={props.id} options={MEASURE_UNITS.map(unit => ({ value: unit, label: t.units[unit] }))} value={form.measureUnit} onValueChange={value => setForm(current => ({ ...current, measureUnit: value as MeasureUnit }))} />}</Field>
@@ -159,7 +165,12 @@ export default function ActivityProductivity() {
             <div className="flex items-end"><Button type="submit" className="min-h-11" disabled={save.isPending || !formValid}>{t.save}</Button></div>
           </CheckedForm>
           {save.isSuccess ? <p role="status" className="text-sm text-success-soft-foreground">{t.saved}</p> : null}
-          {save.isError ? <p role="alert" className="text-sm text-danger-soft-foreground">{save.error.message}</p> : null}
+          {needsUnitConfirm ? (
+            <div role="alert" data-unit-change-confirm className="flex flex-col gap-2 rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-foreground">
+              <p>{t.unitChange}</p>
+              <div><Button type="button" variant="outline" className="min-h-11" disabled={save.isPending} onClick={() => save.mutate({ tenantId, projectId, activityCode: form.activityCode, measureUnit: form.measureUnit, labourTarget: target(form.labourTarget), equipmentTarget: target(form.equipmentTarget), confirmUnitChange: true })}>{t.confirmUnitChange}</Button></div>
+            </div>
+          ) : save.isError ? <p role="alert" className="text-sm text-danger-soft-foreground">{saveErrorCode && saveErrorCode in projectErrorMessages ? projectErrorMessages[saveErrorCode as keyof typeof projectErrorMessages][language] : save.error.message}</p> : null}
         </section>
       ) : null}
     </PageMain>

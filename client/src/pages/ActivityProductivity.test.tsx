@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { productivityRows } from "@shared/activityProductivity";
 
 // The productivity report screen (owner's order 10-12 09:34). Synthetic data only; the figures come from the shared arithmetic the server uses.
-const h = vi.hoisted(() => ({ canManage: false, save: vi.fn(), calls: [] as Array<Record<string, unknown>>, navigate: vi.fn(), rows: [] as unknown[] }));
+const h = vi.hoisted(() => ({ saveError: null as unknown, canManage: false, save: vi.fn(), calls: [] as Array<Record<string, unknown>>, navigate: vi.fn(), rows: [] as unknown[] }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }), useLocation: () => ["/", h.navigate] }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: true, language: "ar", isRtl: true, setLanguage: vi.fn() }) }));
 vi.mock("@/components/ExportExcelButton", () => ({ ExportExcelButton: () => <button type="button">Export</button> }));
@@ -24,14 +24,14 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
   projects: { list: { useQuery: () => ({ data: [{ id: "p", code: "PRJ-1", name: "Project one (synthetic)" }, { id: "p2", code: "PRJ-2", name: "Project two (synthetic)" }], isError: false, error: null }) } },
   pmc: {
     productivityReport: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); return { data: { from: input.from, to: input.to, rows: h.rows, activities: [{ code: "EXC", name: "الحفر", nameEn: "Excavation" }, { code: "PLS", name: "اللياسة", nameEn: "Plaster" }], blocks: ["B01", "B02"], settings }, isError: false, error: null, status: "success" }; } },
-    saveProductivitySetting: { useMutation: () => ({ mutate: h.save, isPending: false, isSuccess: false, isError: false, error: null }) },
+    saveProductivitySetting: { useMutation: () => ({ mutate: h.save, isPending: false, isSuccess: false, isError: Boolean(h.saveError), error: h.saveError }) },
   },
 } }));
 
 import ActivityProductivity from "./ActivityProductivity";
 
 const build = (filter: { activityCode?: string } = {}) => productivityRows(pairs, settings, filter).map(row => ({ ...row, name: names[row.activityCode], nameEn: null }));
-beforeEach(() => { h.canManage = false; h.save.mockReset(); h.calls = []; h.navigate.mockReset(); h.rows = build(); });
+beforeEach(() => { h.saveError = null; h.canManage = false; h.save.mockReset(); h.calls = []; h.navigate.mockReset(); h.rows = build(); });
 afterEach(() => cleanup());
 const labourRow = (code: string) => Array.from(document.querySelectorAll("[data-productivity=labour] > div + * tbody tr, [data-productivity=labour] table tbody tr")).find(row => row.textContent?.includes(code))!;
 
@@ -89,5 +89,28 @@ describe("ActivityProductivity", () => {
     fireEvent.change(inputs[0], { target: { value: "3" } });
     fireEvent.submit(form.querySelector("form")!);
     expect(h.save).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", activityCode: "PLS", measureUnit: "m2", labourTarget: 3, equipmentTarget: null });
+  });
+
+  it("Q-98: the targets import is one link away, and a unit change the server refuses for earlier reports becomes an explicit confirmation", () => {
+    h.canManage = true;
+    h.saveError = { message: "Confirm", shape: { data: { projectError: { code: "PROJECT_OS_PRODUCTIVITY_UNIT_CHANGE_NEEDS_CONFIRM" } } }, data: { projectError: { code: "PROJECT_OS_PRODUCTIVITY_UNIT_CHANGE_NEEDS_CONFIRM" } } };
+    render(<ActivityProductivity />);
+    expect(document.querySelector("[data-import-targets]")!.getAttribute("href")).toBe("/projects/t/p/pmc?tab=import&kind=productivityTargets");
+    const form = document.querySelector("[data-productivity-settings]")!;
+    const [activity, unit] = Array.from(form.querySelectorAll("select"));
+    fireEvent.change(activity, { target: { value: "PLS" } });
+    fireEvent.change(unit, { target: { value: "m3" } });
+    const confirmBox = form.querySelector("[data-unit-change-confirm]")!;
+    expect(confirmBox.textContent).toContain("كميات في تقارير يومية سابقة");
+    fireEvent.click(confirmBox.querySelector("button")!);
+    expect(h.save).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", activityCode: "PLS", measureUnit: "m3", labourTarget: 2.5, equipmentTarget: null, confirmUnitChange: true });
+  });
+
+  it("another refusal is said in the page's language, not as the server's English", () => {
+    h.canManage = true;
+    h.saveError = { message: "Pick a unit, and make each target a positive number or leave it empty.", data: { projectError: { code: "PROJECT_OS_PRODUCTIVITY_SETTING_INVALID" } } };
+    render(<ActivityProductivity />);
+    const alert = document.querySelector("[data-productivity-settings] [role=alert]")!;
+    expect(alert.textContent).toBe("اختر وحدة قياس، واجعل المستهدف رقمًا موجبًا أو اتركه فارغًا.");
   });
 });
