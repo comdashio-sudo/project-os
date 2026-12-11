@@ -22,7 +22,7 @@ describe("ProjectImportHub (Q-36 3 c)", () => {
     render(<ProjectImportHub />);
     expect(document.querySelector("h1")!.textContent).toBe("Import");
     expect(cards()).toEqual([
-      ["programme", "/projects/t/p/import/programme"], ["operational", "/projects/t/p/import/operational"],
+      ["programme", "/projects/t/p/import/programme"], ["costRevenue", "/projects/t/p/import/cost-revenue"], ["operational", "/projects/t/p/import/operational"],
       ["reference", "/projects/t/p/import/reference"], ["masterPlan", "/projects/t/p/import/master-plan"],
       ["pmc", "/projects/t/p/pmc?tab=import"], ["baseline", "/projects/t/p/baseline"],
     ]);

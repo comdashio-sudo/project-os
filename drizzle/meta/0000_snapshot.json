@@ -1,5 +1,5 @@
 {
-  "id": "238c27ca-9d01-4be5-9238-10e116a1c1a7",
+  "id": "c57b0238-2de0-4d67-b6ca-7310aac52bae",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -4262,6 +4262,559 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cost_revenue_imports": {
+      "name": "cost_revenue_imports",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(36)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "file_hash": {
+          "name": "file_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sheet_name": {
+          "name": "sheet_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(8)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "approved_precast_halalas": {
+          "name": "approved_precast_halalas",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "approved_non_precast_halalas": {
+          "name": "approved_non_precast_halalas",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "approved_total_halalas": {
+          "name": "approved_total_halalas",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vat_rate_bp": {
+          "name": "vat_rate_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1500
+        },
+        "tolerance_halalas": {
+          "name": "tolerance_halalas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "rounding_residual_halalas": {
+          "name": "rounding_residual_halalas",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "check_json": {
+          "name": "check_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "summary_json": {
+          "name": "summary_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_user_id": {
+          "name": "created_by_user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "undone_by_user_id": {
+          "name": "undone_by_user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "undone_at": {
+          "name": "undone_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cost_revenue_imports_active_hash_unique": {
+          "name": "cost_revenue_imports_active_hash_unique",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "file_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"cost_revenue_imports\".\"status\" = 'active'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cost_revenue_imports_tenant_project_idx": {
+          "name": "cost_revenue_imports_tenant_project_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cost_revenue_imports_tenant_id_companies_id_fk": {
+          "name": "cost_revenue_imports_tenant_id_companies_id_fk",
+          "tableFrom": "cost_revenue_imports",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cost_revenue_imports_project_id_projects_id_fk": {
+          "name": "cost_revenue_imports_project_id_projects_id_fk",
+          "tableFrom": "cost_revenue_imports",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cost_revenue_imports_created_by_user_id_users_id_fk": {
+          "name": "cost_revenue_imports_created_by_user_id_users_id_fk",
+          "tableFrom": "cost_revenue_imports",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cost_revenue_imports_undone_by_user_id_users_id_fk": {
+          "name": "cost_revenue_imports_undone_by_user_id_users_id_fk",
+          "tableFrom": "cost_revenue_imports",
+          "tableTo": "users",
+          "columnsFrom": [
+            "undone_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "cost_revenue_imports_status_check": {
+          "name": "cost_revenue_imports_status_check",
+          "value": "\"cost_revenue_imports\".\"status\" IN ('active', 'replaced', 'undone')"
+        },
+        "cost_revenue_imports_figures_check": {
+          "name": "cost_revenue_imports_figures_check",
+          "value": "\"cost_revenue_imports\".\"approved_precast_halalas\" >= 0 AND \"cost_revenue_imports\".\"approved_non_precast_halalas\" >= 0 AND \"cost_revenue_imports\".\"approved_precast_halalas\" + \"cost_revenue_imports\".\"approved_non_precast_halalas\" = \"cost_revenue_imports\".\"approved_total_halalas\""
+        },
+        "cost_revenue_imports_vat_check": {
+          "name": "cost_revenue_imports_vat_check",
+          "value": "\"cost_revenue_imports\".\"vat_rate_bp\" BETWEEN 0 AND 10000 AND \"cost_revenue_imports\".\"tolerance_halalas\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.cost_revenue_lines": {
+      "name": "cost_revenue_lines",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(36)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "import_id": {
+          "name": "import_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "row_key": {
+          "name": "row_key",
+          "type": "varchar(220)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "varchar(12)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_sheet": {
+          "name": "source_sheet",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_row": {
+          "name": "source_row",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "section": {
+          "name": "section",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "original_item": {
+          "name": "original_item",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit": {
+          "name": "unit",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "numeric(18, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "amount_halalas": {
+          "name": "amount_halalas",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revenue_halalas": {
+          "name": "revenue_halalas",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "match_status": {
+          "name": "match_status",
+          "type": "varchar(12)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "match_by": {
+          "name": "match_by",
+          "type": "varchar(6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wbs_item_id": {
+          "name": "wbs_item_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "change_kind": {
+          "name": "change_kind",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'imported'"
+        },
+        "approved_by_user_id": {
+          "name": "approved_by_user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approved_at": {
+          "name": "approved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approval_note": {
+          "name": "approval_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revenue_approved": {
+          "name": "revenue_approved",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cost_revenue_lines_import_key_unique": {
+          "name": "cost_revenue_lines_import_key_unique",
+          "columns": [
+            {
+              "expression": "import_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "row_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cost_revenue_lines_tenant_project_idx": {
+          "name": "cost_revenue_lines_tenant_project_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cost_revenue_lines_tenant_id_companies_id_fk": {
+          "name": "cost_revenue_lines_tenant_id_companies_id_fk",
+          "tableFrom": "cost_revenue_lines",
+          "tableTo": "companies",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cost_revenue_lines_project_id_projects_id_fk": {
+          "name": "cost_revenue_lines_project_id_projects_id_fk",
+          "tableFrom": "cost_revenue_lines",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cost_revenue_lines_approved_by_user_id_users_id_fk": {
+          "name": "cost_revenue_lines_approved_by_user_id_users_id_fk",
+          "tableFrom": "cost_revenue_lines",
+          "tableTo": "users",
+          "columnsFrom": [
+            "approved_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cost_revenue_lines_import_fk": {
+          "name": "cost_revenue_lines_import_fk",
+          "tableFrom": "cost_revenue_lines",
+          "tableTo": "cost_revenue_imports",
+          "columnsFrom": [
+            "import_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cost_revenue_lines_wbs_fk": {
+          "name": "cost_revenue_lines_wbs_fk",
+          "tableFrom": "cost_revenue_lines",
+          "tableTo": "wbs_items",
+          "columnsFrom": [
+            "wbs_item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "cost_revenue_lines_kind_check": {
+          "name": "cost_revenue_lines_kind_check",
+          "value": "\"cost_revenue_lines\".\"kind\" IN ('non_precast', 'precast')"
+        },
+        "cost_revenue_lines_state_check": {
+          "name": "cost_revenue_lines_state_check",
+          "value": "\"cost_revenue_lines\".\"state\" IN ('imported', 'matched', 'approved')"
+        },
+        "cost_revenue_lines_match_check": {
+          "name": "cost_revenue_lines_match_check",
+          "value": "\"cost_revenue_lines\".\"match_status\" IN ('unique', 'ambiguous', 'unmatched', 'contested', 'none')"
+        },
+        "cost_revenue_lines_change_check": {
+          "name": "cost_revenue_lines_change_check",
+          "value": "\"cost_revenue_lines\".\"change_kind\" IN ('new', 'modified', 'duplicate')"
+        },
+        "cost_revenue_lines_approved_check": {
+          "name": "cost_revenue_lines_approved_check",
+          "value": "(\"cost_revenue_lines\".\"state\" = 'approved') = (\"cost_revenue_lines\".\"approved_by_user_id\" IS NOT NULL AND \"cost_revenue_lines\".\"approved_at\" IS NOT NULL)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.custom_field_values": {
