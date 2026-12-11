@@ -29,6 +29,7 @@ export const IMPORT_KINDS: Record<string, { label: KindText; path: string }> = {
   "pmc.baseline": k("خط الأساس (PMC)", "PMC: baseline", "بنیادی منصوبہ (PMC)", PMC),
   "pmc.baselineDates": k("تواريخ خط الأساس (PMC)", "PMC: baseline dates", "بنیادی تاریخیں (PMC)", PMC),
   "pmc.weights": k("الأوزان (PMC)", "PMC: weights", "وزن (PMC)", PMC),
+  "pmc.productivityTargets": k("مستهدفات الإنتاجية (PMC)", "PMC: productivity targets", "پیداواری اہداف (PMC)", PMC),
 };
 /** The kind in words (the raw code when the list does not know it), and the page that imports it (the import hub when unknown). */
 export const importKindOf = (moduleCode: string) => IMPORT_KINDS[moduleCode] ?? { label: { ar: moduleCode, en: moduleCode, ur: moduleCode }, path: "import" };

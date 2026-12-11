@@ -18,6 +18,7 @@ import {
   pmcActivityDefinitions,
   pmcActivityGroups,
   pmcActivityStages,
+  activityProductivitySettings,
   pmcBaselines,
   pmcBlocks,
   pmcInspectionRequestUnits,
@@ -45,6 +46,8 @@ import {
   weightsToCatalogRows,
   planLocations,
   planRequests,
+  planProductivityTargets,
+  type ProductivityUnit,
   planStatus,
   type PmcImportCounts,
   type PmcImportError,
@@ -57,6 +60,7 @@ import {
   effectCounts, type PmcRowEffect,
 } from "./domain/pmcImport";
 import { lockProjectCells, PMC_INSPECTION_STEPS } from "./pmcService";
+import { reportsWithQuantityByCode } from "./activityProductivity";
 
 export type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type Scope = { userId: number; tenantId: string; projectId: string };
@@ -196,6 +200,29 @@ export async function prepareRows(db: Db, input: Scope & { kind: PmcImportKind; 
   const report = (...args: Parameters<typeof reportOf>) => { input.errorsSink?.push(args[3]); return reportOf(...args); };
   const total = parsed.rows.length;
   const scope = input;
+
+  // Q-98 (2): the activities' productivity targets — one setting per activity code, saved as the productivity page saves them (activity_productivity_settings)
+  if (input.kind === "productivityTargets") {
+    const [definitions, stored] = await Promise.all([
+      db.selectDistinct({ code: pmcActivityDefinitions.code }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, scope)),
+      db.select({ id: activityProductivitySettings.id, activityCode: activityProductivitySettings.activityCode, measureUnit: activityProductivitySettings.measureUnit, labourTarget: activityProductivitySettings.labourTarget, equipmentTarget: activityProductivitySettings.equipmentTarget })
+        .from(activityProductivitySettings).where(mine(activityProductivitySettings, scope)),
+    ]);
+    const reportsWithQuantity = await reportsWithQuantityByCode(db as never, scope);
+    const plan = planProductivityTargets(parsed.rows, {
+      activities: new Set(definitions.map(row => row.code)), reportsWithQuantity,
+      stored: new Map(stored.map(row => [row.activityCode, { id: row.id, measureUnit: row.measureUnit as ProductivityUnit, labourTarget: row.labourTarget === null ? null : Number(row.labourTarget), equipmentTarget: row.equipmentTarget === null ? null : Number(row.equipmentTarget) }])),
+    });
+    if (plan.errors.length) return { report: report("productivityTargets", fileHash, total, plan.errors, plan.counts, effectsDetail(parsed, plan.effects)), apply: null };
+    const decimal = (value: number | null) => (value === null ? null : String(value));
+    return {
+      report: report("productivityTargets", fileHash, total, [], plan.counts, effectsDetail(parsed, plan.effects)),
+      apply: async tx => {
+        for (const batch of chunks(plan.creates)) await tx.insert(activityProductivitySettings).values(batch.map(row => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, activityCode: row.activityCode, measureUnit: row.measureUnit, labourTarget: decimal(row.labourTarget), equipmentTarget: decimal(row.equipmentTarget), updatedByUserId: input.userId })));
+        for (const row of plan.updates) await tx.update(activityProductivitySettings).set({ measureUnit: row.measureUnit, labourTarget: decimal(row.labourTarget), equipmentTarget: decimal(row.equipmentTarget), updatedByUserId: input.userId }).where(and(mine(activityProductivitySettings, scope), eq(activityProductivitySettings.id, row.id)));
+      },
+    };
+  }
 
   // Q-3: the owner's weights table becomes catalogue rows (every model the villas use when the table names none) and is checked and saved by the catalogue's rules
   if (input.kind === "weights") {

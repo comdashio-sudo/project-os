@@ -4,7 +4,7 @@
 // (the PMC licence, the permission at project scope, the project inside the company); every query by company and project.
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { activityProductivitySettings, auditLogs, pmcActivityDefinitions, pmcBlocks, pmcUnits, siteDailyReportLines, siteDailyReports } from "../drizzle/schema";
 import { MEASURE_UNITS, productivityRows, type MeasureUnit, type ProductivityPair } from "../shared/activityProductivity";
 import { mine } from "./pmcService";
@@ -58,8 +58,29 @@ export async function getActivityProductivityReport(input: Scope & { from: strin
   };
 }
 
-/** The unit an activity's quantity is measured in and its targets per labour hour and per equipment hour. One row per activity code; audited. */
-export async function saveActivityProductivitySetting(input: Scope & { activityCode: string; measureUnit: MeasureUnit; labourTarget: number | null; equipmentTarget: number | null }) {
+/**
+ * Q-98 (3): the counted daily reports that hold a quantity of each activity code (any date). Their quantities were written in the activity's unit of the
+ * time, so changing that unit is confirmed (the page) or refused (an import), never silent. `db` may be a transaction.
+ */
+export async function reportsWithQuantityByCode(db: Awaited<ReturnType<typeof pmcGate>>, input: { tenantId: string; projectId: string }, codes?: string[]): Promise<Map<string, number>> {
+  if (codes && codes.length === 0) return new Map();
+  const counted = await countedReportCondition(db, input.tenantId);
+  const rows = await db.select({ code: pmcActivityDefinitions.code, reports: sql<number>`count(distinct ${siteDailyReports.id})::int` })
+    .from(siteDailyReportLines)
+    .innerJoin(siteDailyReports, eq(siteDailyReports.id, siteDailyReportLines.reportId))
+    .innerJoin(pmcActivityDefinitions, and(eq(pmcActivityDefinitions.id, siteDailyReportLines.pmcActivityDefinitionId), mine(pmcActivityDefinitions, input)))
+    .where(and(mine(siteDailyReports, input), counted, mine(siteDailyReportLines, input), eq(siteDailyReportLines.lineType, "work"), sql`${siteDailyReportLines.actualQuantity} IS NOT NULL`,
+      ...(codes ? [inArray(pmcActivityDefinitions.code, codes)] : [])))
+    .groupBy(pmcActivityDefinitions.code);
+  return new Map(rows.map(row => [row.code, Number(row.reports)]));
+}
+
+/**
+ * The unit an activity's quantity is measured in and its targets per labour hour and per equipment hour. One row per activity code; audited. Q-98 (3): changing
+ * the unit of an activity that already has quantities in counted daily reports needs `confirmUnitChange` (refused with the code otherwise); the audit row
+ * then says the unit it changed from and how many reports were written in it.
+ */
+export async function saveActivityProductivitySetting(input: Scope & { activityCode: string; measureUnit: MeasureUnit; labourTarget: number | null; equipmentTarget: number | null; confirmUnitChange?: boolean }) {
   const db = await pmcGate(input, "project.pmc.manage");
   const valid = (target: number | null) => target === null || (Number.isFinite(target) && target > 0);
   if (!MEASURE_UNITS.includes(input.measureUnit) || !valid(input.labourTarget) || !valid(input.equipmentTarget)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PRODUCTIVITY_SETTING_INVALID" });
@@ -67,12 +88,14 @@ export async function saveActivityProductivitySetting(input: Scope & { activityC
   if (!definition) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PRODUCTIVITY_ACTIVITY_NOT_FOUND" });
   const values = { measureUnit: input.measureUnit, labourTarget: input.labourTarget === null ? null : String(input.labourTarget), equipmentTarget: input.equipmentTarget === null ? null : String(input.equipmentTarget), updatedByUserId: input.userId };
   return db.transaction(async tx => {
-    const [existing] = await tx.select({ id: activityProductivitySettings.id }).from(activityProductivitySettings).where(and(mine(activityProductivitySettings, input), eq(activityProductivitySettings.activityCode, input.activityCode))).for("update");
+    const [existing] = await tx.select({ id: activityProductivitySettings.id, measureUnit: activityProductivitySettings.measureUnit }).from(activityProductivitySettings).where(and(mine(activityProductivitySettings, input), eq(activityProductivitySettings.activityCode, input.activityCode))).for("update");
+    const unitChange = existing && existing.measureUnit !== input.measureUnit ? { from: existing.measureUnit, reports: (await reportsWithQuantityByCode(tx as never, input, [input.activityCode])).get(input.activityCode) ?? 0 } : null;
+    if (unitChange && unitChange.reports > 0 && !input.confirmUnitChange) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PRODUCTIVITY_UNIT_CHANGE_NEEDS_CONFIRM" });
     const id = existing?.id ?? randomUUID();
     if (existing) await tx.update(activityProductivitySettings).set(values).where(and(mine(activityProductivitySettings, input), eq(activityProductivitySettings.id, id)));
     else await tx.insert(activityProductivitySettings).values({ id, tenantId: input.tenantId, projectId: input.projectId, activityCode: input.activityCode, ...values });
     await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.productivity_setting_saved", entityType: "activity_productivity_setting", entityId: id,
-      metadata: JSON.stringify({ projectId: input.projectId, activityCode: input.activityCode, measureUnit: input.measureUnit, labourTarget: input.labourTarget, equipmentTarget: input.equipmentTarget }) });
+      metadata: JSON.stringify({ projectId: input.projectId, activityCode: input.activityCode, measureUnit: input.measureUnit, labourTarget: input.labourTarget, equipmentTarget: input.equipmentTarget, ...(unitChange ? { unitChangedFrom: unitChange.from, reportsInPreviousUnit: unitChange.reports } : {}) }) });
     return { id, activityCode: input.activityCode, measureUnit: input.measureUnit, labourTarget: input.labourTarget, equipmentTarget: input.equipmentTarget };
   });
 }

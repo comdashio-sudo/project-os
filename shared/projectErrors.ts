@@ -1786,6 +1786,11 @@ export const projectErrorMessages = {
     en: "Pick a unit, and make each target a positive number or leave it empty.",
     ur: "اکائی منتخب کریں، اور ہر ہدف مثبت عدد رکھیں یا خالی چھوڑ دیں۔",
   },
+  PROJECT_OS_PRODUCTIVITY_UNIT_CHANGE_NEEDS_CONFIRM: {
+    ar: "لهذا النشاط كميات في تقارير يومية سابقة سُجّلت بالوحدة الحالية. تغيير الوحدة يحتاج تأكيدًا صريحًا، وسيُسجَّل في التدقيق.",
+    en: "This activity has quantities in earlier daily reports, written in the current unit. Changing the unit needs an explicit confirmation, and it is audited.",
+    ur: "اس سرگرمی کی مقداریں پچھلی روزانہ رپورٹس میں موجودہ اکائی میں درج ہیں۔ اکائی بدلنے کے لیے واضح تصدیق درکار ہے، اور یہ آڈٹ میں درج ہوگا۔",
+  },
   PROJECT_OS_PRODUCTIVITY_ACTIVITY_NOT_FOUND: {
     ar: "هذا النشاط غير موجود في جدول أوزان المشروع.",
     en: "This activity is not in the project's weights table.",
