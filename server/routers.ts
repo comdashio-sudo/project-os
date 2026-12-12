@@ -54,7 +54,7 @@ import { findMaterialForTenant, getIssueCellOptionsForTenant, issueMaterialToCel
 import { getPortfolioDelay } from "./portfolioDelay";
 import { getPmoSchedule } from "./pmoSchedule";
 import { getExecutiveExceptions } from "./executiveExceptions";
-import { getPmoProductivity } from "./pmoProductivity";
+import { getExecutiveProductivity, getPmoProductivity } from "./pmoProductivity";
 import { getCompanyLevel, getPortfolioLevel, getProjectLevel, getWarehouseLevel } from "./scopeDashboards";
 import { levelReadsRouter } from "./levelReads";
 import { z } from "zod";
@@ -753,6 +753,8 @@ export const appRouter = router({
     // missing input named (server/pmoSchedule.ts; formulas in docs/PMO_FORMULAS.md). project.read, pmo.read or executive.read, each per assignment
     pmoSchedule: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPmoSchedule({ userId: ctx.user.id, ...input })),
     pmoProductivity: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).query(({ ctx, input }) => getPmoProductivity({ userId: ctx.user.id, ...input })),
+    // Q-102 (batch 5): productivity of the period (labour and equipment) for the projects the caller's executive.read covers only (server/pmoProductivity.ts)
+    executiveProductivity: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).query(({ ctx, input }) => getExecutiveProductivity({ userId: ctx.user.id, ...input })),
     pmoTodayExceptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getPmoDashboard({ userId: ctx.user.id, ...input });
       return { todayExceptions: dashboard.todayExceptions };
