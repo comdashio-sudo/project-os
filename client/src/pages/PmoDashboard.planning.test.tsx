@@ -21,6 +21,7 @@ vi.mock("@/lib/trpc", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null });
   return { trpc: {
     useUtils: () => ({ dashboards: { invalidate: vi.fn() } }),
+    agent: { ask: { useQuery: () => ({ isLoading: false, isFetching: false, error: null, data: undefined }) } },
     dashboards: {
       pmoPortfolioSetup: { useQuery: () => ({ isLoading: Boolean((state as { setupLoading?: boolean }).setupLoading), error: null, data: { portfolios: [], programs: [], projects: state.setupEmpty ? [] : [{ id: "critical", code: "P-01", name: "Needs intervention" }, { id: "steady", code: "P-02", name: "On track project" }], decisions: [], rfis: [], ncrs: [] } }) },
       pmoRisks: { useQuery: () => ({ isLoading: state.risksLoading, error: state.risksError, data: state.risksError || state.risksLoading ? undefined : { risks: [] } }) },

@@ -54,6 +54,7 @@ import { findMaterialForTenant, getIssueCellOptionsForTenant, issueMaterialToCel
 import { getPortfolioDelay } from "./portfolioDelay";
 import { getPmoSchedule } from "./pmoSchedule";
 import { getPmoProductivity } from "./pmoProductivity";
+import { askProductAgent } from "./productAgent";
 import { getCompanyLevel, getPortfolioLevel, getProjectLevel, getWarehouseLevel } from "./scopeDashboards";
 import { levelReadsRouter } from "./levelReads";
 import { z } from "zod";
@@ -1233,6 +1234,11 @@ export const appRouter = router({
     approve: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), stocktakeId: z.string().uuid(), reason: z.string().max(500) })).mutation(({ ctx, input }) => approveStocktake({ userId: ctx.user.id, ...input })),
   }),
   // Owner's order 12-12: the cost-and-revenue file of a project — preview (writes nothing), save, undo, approve, and the summary the dashboard and the export read (server/costRevenue.ts)
+  // Q-104: the in-product analysis agent — read, analyse, draft only (server/productAgent.ts). A query: it has no mutation, writes nothing and calls no model.
+  // Its scope is the PMO board's (project.read / pmo.read / executive.read per assignment); a request to act comes back as a draft with executed: false.
+  agent: router({
+    ask: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), question: z.string().trim().min(2).max(300) })).query(({ ctx, input }) => askProductAgent({ userId: ctx.user.id, ...input })),
+  }),
   costRevenue: router({
     summary: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getCostRevenueSummary({ userId: ctx.user.id, ...input })),
     preview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileName: z.string().trim().min(1).max(255), contentBase64: z.string().min(1).max(4_400_000), approvedPrecastHalalas: z.number().int().nonnegative(), approvedNonPrecastHalalas: z.number().int().nonnegative(), approvedTotalHalalas: z.number().int().nonnegative(), vatRateBp: z.number().int().min(0).max(10000).optional(), toleranceHalalas: z.number().int().min(0).max(1000).optional() })).mutation(({ ctx, input }) => { const { tenantId, projectId, ...rest } = input; return previewCostRevenue({ userId: ctx.user.id, tenantId, projectId }, rest); }),
