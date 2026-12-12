@@ -9,6 +9,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { projects } from "../drizzle/schema";
 import { getActivityProductivityReport } from "./activityProductivity";
 import { getDb } from "./db";
+import { logError } from "./_core/logger";
 import { pmoProductivityOf, type PmoProductivitySummary } from "./domain/pmoProductivity";
 import { visiblePmoProjectIds } from "./pmoSchedule";
 
@@ -30,7 +31,7 @@ export async function getPmoProductivity(input: { userId: number; tenantId: stri
       result.push({ projectId: project.id, code: project.code, name: project.name, summary: pmoProductivityOf(report.rows), reason: null });
     } catch (error) {
       if (error instanceof TRPCError && error.code === "FORBIDDEN") { result.push({ projectId: project.id, code: project.code, name: project.name, summary: null, reason: "no_pmc_access" }); continue; }
-      console.error("[pmoProductivity] project read failed", { projectId: project.id, code: error instanceof TRPCError ? error.code : "ERROR" });
+      logError("pmo_productivity.project_read_failed", error, { projectId: project.id, projectCode: project.code });
       result.push({ projectId: project.id, code: project.code, name: project.name, summary: null, reason: "source_failed" });
     }
   }

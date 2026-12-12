@@ -9,8 +9,9 @@ const serverDir = join(__dirname);
 const sources = Object.fromEntries(readdirSync(serverDir).filter(name => /\.ts$/.test(name) && !/\.(test|spec)\.ts$/.test(name)).map(name => [name, readFileSync(join(serverDir, name), "utf8")]));
 const routers = sources["routers.ts"];
 
-/** Helpers that end in `assertTenantAccess` (active membership + licensed product + permission + scope) or check the licence themselves. */
-const GATES = ["assertMayAddMember", "assertTenderAccess", "assertDesignAccess", "assertTenantAccess", "assertTenantFeatureAccess", "authorizeNewImport", "assertImportAccess", "authorizeUpload", "importAccess", "authorizeExternalImport", "authorizeDirectUpload", "assertHrRecordAccess", "assertAttendanceAccess", "assertPerformanceManager", "assertPerformanceAccess", "assertPayrollAccess", "assertAnyPayrollAccess", "assertTenantManager", "assertCompanyManager", "assertRoleProductEntitled", "resolveScopedAccess", "authorizeInventory", "assertDecisionRecorder", "assertDecisionParticipant", "pmcGate"];
+/** Helpers that end in `assertTenantAccess` (active membership + licensed product + permission + scope) or check the licence themselves.
+ * `visiblePmoProjectIds` (server/pmoSchedule.ts) is `resolveScopedAccess` for each PMO board grant and throws when none answers. */
+const GATES = ["assertMayAddMember", "assertTenderAccess", "assertDesignAccess", "assertTenantAccess", "assertTenantFeatureAccess", "authorizeNewImport", "assertImportAccess", "authorizeUpload", "importAccess", "authorizeExternalImport", "authorizeDirectUpload", "assertHrRecordAccess", "assertAttendanceAccess", "assertPerformanceManager", "assertPerformanceAccess", "assertPayrollAccess", "assertAnyPayrollAccess", "assertTenantManager", "assertCompanyManager", "assertRoleProductEntitled", "resolveScopedAccess", "authorizeInventory", "assertDecisionRecorder", "assertDecisionParticipant", "pmcGate", "visiblePmoProjectIds"];
 
 const WITHOUT_PRODUCT_LICENCE: Record<string, string> = {
   previewProjectRemoval: "the platform owner only (users.role read from the database), across companies; reads one project of the named company and its counts",
@@ -81,7 +82,7 @@ describe("entitlement gate on every tenant action (G-130)", () => {
       const start = db.search(new RegExp(`(?:async )?function ${gate}\\b`));
       expect(start, gate).toBeGreaterThan(-1);
       const body = db.slice(start, start + db.slice(start).search(/\n(?:export )?(?:async )?function |\nconst \w+ = /) + 1 || undefined);
-      expect(/assertTenantAccess\(|entitledProducts\.includes|assertPayrollAccess\(|assertTenantFeatureAccess\(|authorizeNewImport\(|assertImportAccess\(|authorizeExternalImport\(|eq\(tenantEntitlements\.productCode, input\.product\)/.test(body), gate).toBe(true); // assertAnyPayrollAccess delegates to assertPayrollAccess; the import / upload helpers delegate to the gates listed above (each of which is checked by this same loop)
+      expect(/assertTenantAccess\(|entitledProducts\.includes|assertPayrollAccess\(|assertTenantFeatureAccess\(|authorizeNewImport\(|assertImportAccess\(|authorizeExternalImport\(|resolveScopedAccess\(|eq\(tenantEntitlements\.productCode, input\.product\)/.test(body), gate).toBe(true); // assertAnyPayrollAccess delegates to assertPayrollAccess; the import / upload helpers and visiblePmoProjectIds delegate to the gates listed above (each of which is checked by this same loop)
     }
   });
 
