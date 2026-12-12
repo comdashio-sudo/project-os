@@ -34,6 +34,17 @@ export function cashFlowSourceDate(dates: readonly Date[], now: Date, staleAfter
   return { asOf: new Date(newest).toISOString(), ageDays, stale: ageDays > staleAfterDays };
 }
 
+/**
+ * Q-102: the executive dashboard counts approved money only — posted cost entries and commitments past draft. What it leaves out is
+ * not hidden: the count and amount of the draft cost entries and draft commitments are returned so the page can say so.
+ */
+export function unapprovedExcluded(input: { costs: readonly { amount: number; status: string }[]; commitments: readonly { amount: number; status: string }[] }) {
+  const draftCosts = input.costs.filter(row => row.status === "draft");
+  const draftCommitments = input.commitments.filter(row => row.status === "draft");
+  const sum = (rows: readonly { amount: number }[]) => Math.round(rows.reduce((total, row) => total + row.amount, 0) * 100) / 100;
+  return { costCount: draftCosts.length, costAmount: sum(draftCosts), commitmentCount: draftCommitments.length, commitmentAmount: sum(draftCommitments) };
+}
+
 // ---------------------------------------------------------------- net cash flow by month (G-013)
 
 export type CashMovement = { amount: number; at: Date };
