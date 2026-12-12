@@ -36,7 +36,7 @@ export function PortfolioProfitability({ tenantId }: { tenantId: string }) {
   ];
   return (
     <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-border" aria-label={t.title}>
-      <div className="flex items-center gap-3"><TrendingUp className="text-primary" /><div><h2 className="font-semibold">{t.title}</h2><p className="text-xs text-muted-foreground">{t.note}</p><p className="text-xs text-muted-foreground" dir="ltr" data-portfolio-formula>{t.formula}</p></div></div>
+      <div className="flex items-center gap-3"><TrendingUp className="text-primary" /><div><h2 className="font-semibold">{t.title}</h2><p className="text-xs text-muted-foreground">{t.note}</p><p className="text-xs text-muted-foreground" data-portfolio-formula>{t.formula}</p></div></div>
       {query.isLoading && <p role="status" className="mt-3 text-sm text-muted-foreground">{t.loading}</p>}
       {query.error && <p role="alert" className="mt-3 text-sm text-danger-soft-foreground">{getLocalizedProjectError(query.error, isArabic)}</p>}
       {query.data && (
