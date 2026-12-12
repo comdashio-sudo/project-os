@@ -237,3 +237,29 @@ describe("Q-103 (batch 3b): productivity of the period on the PMO board", () => 
     expect(prodRow("PRJ-1").textContent).toContain("م²/ساعة عامل");
   });
 });
+
+describe("Q-103 (batch 4): conflicting sources are shown, not hidden", () => {
+  const conflicting: PmoScheduleRowView = { ...slipped, finish: { ...slipped.finish, forecast: "2027-01-20T00:00:00.000Z", forecastSource: "project_forecast", forecastConflictDays: 10, forecastVsBaselineDays: 20 } };
+  it("POSITIVE: the project's forecast and the current schedule disagree → both dates on screen with the difference, and the same number in the file", async () => {
+    render(<PmoScheduleBoard {...props} rows={[conflicting, bare]} />);
+    const badge = rowOf("PRJ-1").querySelector("[data-forecast-conflict]")!;
+    expect(badge.textContent).toBe("Conflict: the current schedule finishes Jan 10, 2027; the project forecast differs by +10 days");
+    vi.mocked(buildTableWorkbook).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Export to Excel" }));
+    await waitFor(() => expect(buildTableWorkbook).toHaveBeenCalledTimes(1));
+    const handed = vi.mocked(buildTableWorkbook).mock.calls[0][0] as unknown as { columns: ExportColumn<PmoScheduleRowView>[]; rows: PmoScheduleRowView[] };
+    const layout = buildExportLayout(handed.columns, handed.rows, { title: "t", exportedAt: new Date("2026-12-12T09:00:00Z"), locale: "en" });
+    const index = layout.headerRow.indexOf("Forecast vs current schedule (days)");
+    expect(layout.rows[0][index].value).toBe(10);
+    expect(layout.rows[1][index].value).toBe("—");
+  });
+  it("NEGATIVE: sources that agree (or a forecast from the schedule itself) show no conflict", () => {
+    render(<PmoScheduleBoard {...props} />);
+    expect(document.querySelector("[data-forecast-conflict]")).toBeNull();
+  });
+  it("ARABIC: the conflict is said in Arabic", () => {
+    lang.language = "ar";
+    render(<PmoScheduleBoard {...props} rows={[conflicting]} />);
+    expect(rowOf("PRJ-1").querySelector("[data-forecast-conflict]")!.textContent).toContain("تعارض:");
+  });
+});

@@ -65,6 +65,10 @@ export function pmoScheduleOf(input: PmoScheduleInput) {
   const currentFinish = total ? maxDate(activities.map(activity => activity.plannedFinishAt)) : null;
   const actualFinish = total && completed === total ? maxDate(activities.map(activity => activity.actualFinishAt)) : null;
   const forecast = actualFinish ? null : project.forecastFinishAt ? { at: project.forecastFinishAt, source: "project_forecast" as const } : currentFinish ? { at: currentFinish, source: "current_schedule" as const } : null;
+  // conflicting sources: the project's own forecast and the current schedule's finish disagree. The forecast stays the project's (as above), but the
+  // disagreement is returned in days (forecast − schedule) so the screen shows both dates instead of hiding one; null when they agree or one is missing.
+  const conflictDays = !actualFinish && project.forecastFinishAt && currentFinish ? daysBetween(currentFinish, project.forecastFinishAt) : null;
+  const forecastConflictDays = conflictDays ? conflictDays : null;
 
   // progress by count of activities (not weighted): planned to the data date from the baseline, actual = completed / total
   const plannedToDate = baseline && dataDate && baseline.activities.length
@@ -99,6 +103,7 @@ export function pmoScheduleOf(input: PmoScheduleInput) {
     activities: total, completedActivities: completed,
     finish: {
       baseline: baselineFinish, current: currentFinish, actual: actualFinish, forecast: forecast?.at ?? null, forecastSource: forecast?.source ?? null,
+      forecastConflictDays,
       currentVsBaselineDays: daysBetween(baselineFinish, currentFinish),
       forecastVsBaselineDays: daysBetween(baselineFinish, actualFinish ?? forecast?.at ?? null),
     },
