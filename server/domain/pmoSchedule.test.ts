@@ -49,6 +49,17 @@ describe("Q-103: baseline ↔ current ↔ actual ↔ forecast", () => {
     const done = pmoScheduleOf(input({ baseline, activities: [act("A", { status: "completed", actualFinishAt: day("2026-12-01") }), act("B", { status: "completed", actualFinishAt: day("2026-12-08") })] }));
     expect(done.finish).toMatchObject({ actual: day("2026-12-08"), forecast: null, forecastSource: null, forecastVsBaselineDays: -2 });
   });
+  it("CONFLICT: the project's forecast and the current schedule's finish disagree → the difference in days is returned (both dates kept); agreeing, missing or finished → none", () => {
+    const project = (forecastFinishAt: Date | null) => ({ id: "p1", code: "PRJ-1", name: "x", forecastFinishAt });
+    const open = [act("A", { plannedFinishAt: day("2026-12-05") }), act("B", { plannedFinishAt: day("2026-12-20") })];
+    const conflict = pmoScheduleOf(input({ project: project(day("2027-01-09")), baseline, activities: open }));
+    expect(conflict.finish).toMatchObject({ forecast: day("2027-01-09"), current: day("2026-12-20"), forecastConflictDays: 20 });
+    expect(pmoScheduleOf(input({ project: project(day("2026-12-10")), baseline, activities: open })).finish.forecastConflictDays).toBe(-10);
+    expect(pmoScheduleOf(input({ project: project(day("2026-12-20")), baseline, activities: open })).finish.forecastConflictDays).toBeNull();
+    expect(pmoScheduleOf(input({ project: project(null), baseline, activities: open })).finish.forecastConflictDays).toBeNull();
+    const done = [act("A", { status: "completed", actualFinishAt: day("2026-12-01") }), act("B", { status: "completed", actualFinishAt: day("2026-12-08") })];
+    expect(pmoScheduleOf(input({ project: project(day("2027-01-09")), baseline, activities: done })).finish.forecastConflictDays).toBeNull();
+  });
   it("no baseline → baseline finish, variances and planned-to-date null (not 0); no activities → nothing current", () => {
     const row = pmoScheduleOf(input({ activities: [act("A")] }));
     expect(row).toMatchObject({ hasBaseline: false, finish: { baseline: null, currentVsBaselineDays: null, forecastVsBaselineDays: null }, progress: { plannedToDate: null, actual: 0, variance: null } });

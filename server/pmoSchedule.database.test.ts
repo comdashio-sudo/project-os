@@ -72,6 +72,19 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-103: the P
     expect(JSON.stringify(row)).not.toMatch(/"(pv|ev|ac|bac|eac|vac)"/);
   });
 
+  it("CONFLICT (batch 4): the project's own forecast disagrees with the current schedule → the answer carries both and the difference in days", async () => {
+    await client.query("UPDATE projects SET forecast_finish_at = (SELECT max(planned_finish_at) FROM activities WHERE project_id = $1) + interval '7 days' WHERE id = $1", [a.projectId]);
+    try {
+      const row = (await a.callerFor(a.people.pmo).dashboards.pmoSchedule({ tenantId: a.tenantId })).projects.find(project => project.projectId === a.projectId)!;
+      expect(row.finish).toMatchObject({ forecastSource: "project_forecast", forecastConflictDays: 7 });
+      expect(new Date(row.finish.forecast!).getTime() - new Date(row.finish.current!).getTime()).toBe(7 * 86_400_000);
+    } finally {
+      await client.query("UPDATE projects SET forecast_finish_at = NULL WHERE id = $1", [a.projectId]);
+    }
+    const agreeing = (await a.callerFor(a.people.pmo).dashboards.pmoSchedule({ tenantId: a.tenantId })).projects.find(project => project.projectId === a.projectId)!;
+    expect(agreeing.finish.forecastConflictDays).toBeNull();
+  });
+
   it("NEGATIVE: a project with no schedule and no EVM answers «not available» with the reason — never 0", async () => {
     const answer = await a.callerFor(a.people.pmo).dashboards.pmoSchedule({ tenantId: a.tenantId });
     const row = answer.projects.find(project => project.projectId === bare)!;

@@ -18,7 +18,15 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("cost-and-rev
   const codeOf = async (promise: Promise<unknown>) => promise.then(() => null, (error: { message?: string }) => error.message ?? "error");
   const row = (cells: Record<string, unknown>) => { const out: unknown[] = Array(16).fill(null); for (const [letter, value] of Object.entries(cells)) out[letter.charCodeAt(0) - 65] = value; return out; };
 
+  // the same options give the same bytes: an .xlsx carries the time it was written (zip entry times, 2-second steps), so a file rebuilt for the
+  // re-upload test could hash differently from the one saved earlier and the duplicate check would (rightly) not see it — the test flaked on main
+  const built = new Map<string, Awaited<ReturnType<typeof buildOnce>>>();
   async function build(options: { plaster?: number; misc?: boolean } = {}) {
+    const key = JSON.stringify([options.plaster ?? 200, options.misc ?? true]);
+    if (!built.has(key)) built.set(key, await buildOnce(options));
+    return { ...built.get(key)! };
+  }
+  async function buildOnce(options: { plaster?: number; misc?: boolean } = {}) {
     const plaster = options.plaster ?? 200; const misc = options.misc ?? true;
     const nonPrecast = 1000.5 + plaster + (misc ? 50 : 0);
     const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet("Cost sheet");

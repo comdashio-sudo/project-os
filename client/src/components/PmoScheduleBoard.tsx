@@ -13,7 +13,7 @@ export type PmoScheduleRowView = {
   projectId: string; code: string; name: string;
   dataDate: When; dataAgeDays: number | null; stale: boolean; hasBaseline: boolean;
   activities: number; completedActivities: number;
-  finish: { baseline: When; current: When; actual: When; forecast: When; forecastSource: "project_forecast" | "current_schedule" | null; currentVsBaselineDays: number | null; forecastVsBaselineDays: number | null };
+  finish: { baseline: When; current: When; actual: When; forecast: When; forecastSource: "project_forecast" | "current_schedule" | null; currentVsBaselineDays: number | null; forecastVsBaselineDays: number | null; forecastConflictDays?: number | null };
   progress: { plannedToDate: number | null; actual: number | null; variance: number | null };
   milestones: { total: number; achieved: number; late: number; rows: { code: string; name: string; baselineAt: When; plannedAt: When; actualAt: When; varianceDays: number | null; state: "achieved" | "late" | "on_track" | "no_date" }[] };
   criticalPath: { count: number | null; named: { code: string; name: string; plannedStartAt: When; plannedFinishAt: When }[]; reason: "no_float" | "no_schedule" | null };
@@ -42,7 +42,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs, product
       title: "مقارنة الجدول لكل مشروع", sub: "الخط الأساسي مقابل الجدول الحالي والفعلي والتوقع، بتاريخ بيانات كل جدول. الصيغ في docs/PMO_FORMULAS.md.",
       project: "المشروع", portfolio: "المحفظة", program: "البرنامج", all: "الكل", dataDate: "تاريخ البيانات", baseline: "إنهاء الأساسي", current: "الإنهاء الحالي",
       forecast: "التوقع / الفعلي", variance: "الفرق عن الأساسي", progress: "المخطط / الفعلي", milestones: "المعالم المتأخرة", critical: "المسار الحرج", spi: "SPI", cpi: "CPI",
-      na: "غير متاح", days: "يوم", daysOld: (n: number) => `منذ ${n} يوم`, stale: "قديم", actual: "فعلي", fromProject: "توقع المشروع", fromSchedule: "من الجدول الحالي",
+      na: "غير متاح", days: "يوم", daysOld: (n: number) => `منذ ${n} يوم`, stale: "قديم", actual: "فعلي", fromProject: "توقع المشروع", fromSchedule: "من الجدول الحالي", conflict: "تعارض", conflictText: (date: string, days: string) => `الجدول الحالي ينتهي ${date}؛ توقع المشروع يخالفه بـ${days} يوم`, conflictCol: "تعارض التوقع مع الجدول الحالي (يوم)",
       empty: "لا مشروع في نطاقك.", none: "لا مشروع يطابق المرشحات.", details: "المعالم والمسار الحرج",
       reasons: { no_evm_snapshot: "لا لقطة قيمة مكتسبة", bac_zero: "الميزانية عند الإكمال صفر", pv_zero: "القيمة المخططة صفر", ac_zero: "لا تكلفة فعلية مسجلة", no_float: "الجدول بلا فائض (يدوي)", no_schedule: "لا جدول", no_baseline: "لا خط أساسي", no_data_date: "لا لقطة جدول" },
       states: { achieved: "محقق", late: "متأخر", on_track: "في موعده", no_date: "بلا تاريخ" },
@@ -61,7 +61,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs, product
       title: "Schedule comparison per project", sub: "Baseline against the current schedule, the actual and the forecast, with each schedule's data date. Formulas in docs/PMO_FORMULAS.md.",
       project: "Project", portfolio: "Portfolio", program: "Program", all: "All", dataDate: "Data date", baseline: "Baseline finish", current: "Current finish",
       forecast: "Forecast / actual", variance: "Vs baseline", progress: "Planned / actual", milestones: "Late milestones", critical: "Critical path", spi: "SPI", cpi: "CPI",
-      na: "Not available", days: "days", daysOld: (n: number) => `${n} days ago`, stale: "Stale", actual: "actual", fromProject: "project forecast", fromSchedule: "from current schedule",
+      na: "Not available", days: "days", daysOld: (n: number) => `${n} days ago`, stale: "Stale", actual: "actual", fromProject: "project forecast", fromSchedule: "from current schedule", conflict: "Conflict", conflictText: (date: string, days: string) => `the current schedule finishes ${date}; the project forecast differs by ${days} days`, conflictCol: "Forecast vs current schedule (days)",
       empty: "No project in your scope.", none: "No project matches the filters.", details: "Milestones and critical path",
       reasons: { no_evm_snapshot: "no earned-value snapshot", bac_zero: "budget at completion is zero", pv_zero: "planned value is zero", ac_zero: "no actual cost recorded", no_float: "schedule has no float (by hand)", no_schedule: "no schedule", no_baseline: "no baseline", no_data_date: "no schedule snapshot" },
       states: { achieved: "Achieved", late: "Late", on_track: "On track", no_date: "No date" },
@@ -80,7 +80,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs, product
       title: "ہر پروجیکٹ کے شیڈول کا موازنہ", sub: "بنیادی شیڈول بمقابلہ موجودہ شیڈول، اصل اور پیش گوئی، ہر شیڈول کی ڈیٹا تاریخ کے ساتھ۔ فارمولے docs/PMO_FORMULAS.md میں۔",
       project: "پروجیکٹ", portfolio: "پورٹ فولیو", program: "پروگرام", all: "سب", dataDate: "ڈیٹا کی تاریخ", baseline: "بنیادی اختتام", current: "موجودہ اختتام",
       forecast: "پیش گوئی / اصل", variance: "بنیادی سے فرق", progress: "منصوبہ / اصل", milestones: "تاخیر شدہ سنگ میل", critical: "اہم راستہ", spi: "SPI", cpi: "CPI",
-      na: "دستیاب نہیں", days: "دن", daysOld: (n: number) => `${n} دن پہلے`, stale: "پرانا", actual: "اصل", fromProject: "پروجیکٹ کی پیش گوئی", fromSchedule: "موجودہ شیڈول سے",
+      na: "دستیاب نہیں", days: "دن", daysOld: (n: number) => `${n} دن پہلے`, stale: "پرانا", actual: "اصل", fromProject: "پروجیکٹ کی پیش گوئی", fromSchedule: "موجودہ شیڈول سے", conflict: "تضاد", conflictText: (date: string, days: string) => `موجودہ شیڈول ${date} کو ختم ہوتا ہے؛ پروجیکٹ کی پیش گوئی ${days} دن مختلف ہے`, conflictCol: "پیش گوئی بمقابلہ موجودہ شیڈول (دن)",
       empty: "آپ کے دائرے میں کوئی پروجیکٹ نہیں۔", none: "کوئی پروجیکٹ فلٹرز سے میل نہیں کھاتا۔", details: "سنگ میل اور اہم راستہ",
       reasons: { no_evm_snapshot: "کمائی گئی قدر کا کوئی سنیپ شاٹ نہیں", bac_zero: "تکمیل پر بجٹ صفر ہے", pv_zero: "منصوبہ بند قدر صفر ہے", ac_zero: "کوئی اصل لاگت درج نہیں", no_float: "شیڈول میں فلوٹ نہیں (دستی)", no_schedule: "کوئی شیڈول نہیں", no_baseline: "کوئی بنیادی شیڈول نہیں", no_data_date: "کوئی شیڈول سنیپ شاٹ نہیں" },
       states: { achieved: "حاصل", late: "تاخیر", on_track: "وقت پر", no_date: "بغیر تاریخ" },
@@ -125,6 +125,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs, product
     { header: t.current, value: row => when(row.finish.current) ?? missing(t.reasons.no_schedule) },
     { header: t.forecast, value: row => when(row.finish.actual ?? row.finish.forecast) ?? missing() },
     { header: t.forecastSource, value: row => (row.finish.actual ? t.actual : row.finish.forecast ? (row.finish.forecastSource === "project_forecast" ? t.fromProject : t.fromSchedule) : "") },
+    { header: t.conflictCol, value: row => row.finish.forecastConflictDays ?? "—" },
     { header: `${t.variance} (${t.days})`, value: row => row.finish.forecastVsBaselineDays ?? missing(row.hasBaseline ? undefined : t.reasons.no_baseline) },
     { header: t.planned, value: row => row.progress.plannedToDate ?? missing(row.hasBaseline ? undefined : t.reasons.no_baseline) },
     { header: t.actualPct, value: row => row.progress.actual ?? missing() },
@@ -188,7 +189,8 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs, product
           <td className={cell}>{row.dataDate ? <>{date(row.dataDate)}<span className="block text-[11px] text-muted-foreground">{t.daysOld(row.dataAgeDays ?? 0)}</span>{row.stale ? <span className="mt-1 inline-block rounded-full bg-warning-soft px-2 text-[11px] font-semibold text-foreground">{t.stale}</span> : null}</> : na(t.reasons.no_data_date)}</td>
           <td className={cell}>{date(row.finish.baseline) ?? na(row.hasBaseline ? undefined : t.reasons.no_baseline)}</td>
           <td className={cell}>{date(row.finish.current) ?? na(t.reasons.no_schedule)}</td>
-          <td className={cell}>{row.finish.actual ? <>{date(row.finish.actual)}<span className="block text-[11px] text-muted-foreground">{t.actual}</span></> : row.finish.forecast ? <>{date(row.finish.forecast)}<span className="block text-[11px] text-muted-foreground">{row.finish.forecastSource === "project_forecast" ? t.fromProject : t.fromSchedule}</span></> : na()}</td>
+          <td className={cell}>{row.finish.actual ? <>{date(row.finish.actual)}<span className="block text-[11px] text-muted-foreground">{t.actual}</span></> : row.finish.forecast ? <>{date(row.finish.forecast)}<span className="block text-[11px] text-muted-foreground">{row.finish.forecastSource === "project_forecast" ? t.fromProject : t.fromSchedule}</span>
+            {row.finish.forecastConflictDays && row.finish.current ? <span data-forecast-conflict className="mt-1 block rounded-[var(--radius-sm)] bg-warning-soft px-2 py-0.5 text-[11px] text-foreground"><span className="font-semibold">{t.conflict}:</span> {t.conflictText(date(row.finish.current) ?? "", `${row.finish.forecastConflictDays > 0 ? "+" : ""}${formatNumber(row.finish.forecastConflictDays)}`)}</span> : null}</> : na()}</td>
           <td className={cell}>{signedDays(row.finish.forecastVsBaselineDays) ?? na(row.hasBaseline ? undefined : t.reasons.no_baseline)}</td>
           <td className={cell}>{row.progress.plannedToDate === null ? na(row.hasBaseline ? undefined : t.reasons.no_baseline) : `${formatNumber(row.progress.plannedToDate, 1)}%`} / {row.progress.actual === null ? t.na : `${formatNumber(row.progress.actual, 1)}%`}</td>
           <td className={cell}>{row.milestones.total ? `${formatNumber(row.milestones.late)} / ${formatNumber(row.milestones.total)}` : "—"}</td>
