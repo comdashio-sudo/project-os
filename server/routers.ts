@@ -727,7 +727,7 @@ export const appRouter = router({
     }),
     executiveCashFlow: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getExecutiveDashboard({ userId: ctx.user.id, ...input });
-      return { cashFlow: dashboard.cashFlow, cashFlowByProject: dashboard.cashFlowByProject, cashFlowByPortfolio: dashboard.cashFlowByPortfolio };
+      return { cashFlow: dashboard.cashFlow, cashFlowSources: dashboard.cashFlowSources, cashFlowByProject: dashboard.cashFlowByProject, cashFlowByPortfolio: dashboard.cashFlowByPortfolio };
     }),
     // Q-102 (batch 4): what waits on management in the executive's own scope — delay in days with its source, open decisions, control exceptions, ranked
     // (server/executiveExceptions.ts). executive.read per assignment; a source that fails is named and the rest still answer.

@@ -133,7 +133,7 @@ import { calculateEvm, type EvmInput } from "./domain/evm";
 import { calculateOperationalEvm, type OperationalEvmSources } from "./domain/operationalEvm";
 import { calculateEmployeePerformance, type PerformanceSourceRecord, type PerformanceSourceType } from "./domain/employeePerformance";
 import { executiveCostCards } from "./domain/executiveCostCards";
-import { calculateOperationalCashFlow, monthlyNetCashFlow } from "./domain/cashFlow";
+import { calculateOperationalCashFlow, cashFlowSourceDate, monthlyNetCashFlow } from "./domain/cashFlow";
 import { emailNotificationsActive, enqueueSupportEscalationEmails, flushEmailSoon } from "./emailNotifications";
 import { adjustmentAtAverage, issueToWorkCost, pricedReceipt, stockPosition, transferValuation, valuedIssue, type StockPosition } from "./domain/inventoryValuation";
 import { calculateProjectHealth } from "./domain/projectHealth";
@@ -1723,7 +1723,7 @@ async function computeExecutiveDashboard(input: { userId: number; tenantId: stri
     db.select({ id: decisions.id, projectId: decisions.projectId, problem: decisions.problem, status: decisions.status, costImpact: decisions.costImpact, scheduleImpactDays: decisions.scheduleImpactDays, createdAt: decisions.createdAt }).from(decisions).where(eq(decisions.tenantId, input.tenantId)).orderBy(desc(decisions.createdAt)),
     db.select({ projectId: budgetLines.projectId, amount: budgetLines.currentAmount, updatedAt: budgetLines.updatedAt }).from(budgetLines).where(eq(budgetLines.tenantId, input.tenantId)),
     db.select({ projectId: costEntries.projectId, amount: costEntries.amount, status: costEntries.status, createdAt: costEntries.createdAt }).from(costEntries).where(eq(costEntries.tenantId, input.tenantId)),
-    db.select({ id: commitments.id, projectId: commitments.projectId, amount: commitments.amount, status: commitments.status }).from(commitments).where(eq(commitments.tenantId, input.tenantId)),
+    db.select({ id: commitments.id, projectId: commitments.projectId, amount: commitments.amount, status: commitments.status, updatedAt: commitments.updatedAt }).from(commitments).where(eq(commitments.tenantId, input.tenantId)),
     db.select({ id: portfolios.id, code: portfolios.code, name: portfolios.name }).from(portfolios).where(eq(portfolios.tenantId, input.tenantId)),
   ]);
 
@@ -1754,7 +1754,14 @@ async function computeExecutiveDashboard(input: { userId: number; tenantId: stri
     computed: { budget: coveredBudget.length ? cashFlow.plannedBudget : null, actual: coveredCost.length ? cashFlow.actualCost : null },
     lastBudgetAt: latest(coveredBudget.map(row => row.updatedAt)), lastCostAt: latest(coveredCost.map(row => row.createdAt)), now: new Date(),
   });
-  return { totals, costCards, projects: projectsWithHealth, decisions: decisionRows.filter(item => !["implemented", "rejected"].includes(item.status)), cashFlow, cashFlowByProject, cashFlowByPortfolio: Array.from(cashFlowPortfolioAccumulator.values()) };
+  // Q-102: the date behind each cash-flow figure's source, over the same covered projects the figures sum
+  const now = new Date();
+  const cashFlowSources = {
+    budget: cashFlowSourceDate(coveredBudget.map(row => row.updatedAt), now),
+    cost: cashFlowSourceDate(coveredCost.map(row => row.createdAt), now),
+    commitment: cashFlowSourceDate(commitmentRows.filter(row => coveredIds.has(row.projectId) && row.status !== "cancelled").map(row => row.updatedAt), now),
+  };
+  return { totals, costCards, projects: projectsWithHealth, decisions: decisionRows.filter(item => !["implemented", "rejected"].includes(item.status)), cashFlow, cashFlowSources, cashFlowByProject, cashFlowByPortfolio: Array.from(cashFlowPortfolioAccumulator.values()) };
 }
 
 export async function getPmoDashboard(input: { userId: number; tenantId: string }) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateOperationalCashFlow, monthlyNetCashFlow } from "./cashFlow";
+import { calculateOperationalCashFlow, cashFlowSourceDate, monthlyNetCashFlow } from "./cashFlow";
 
 describe("operational cash flow", () => {
   it("يجمع الميزانية والتكلفة الفعلية والالتزامات ويستبعد السجلات الملغاة", () => {
@@ -49,5 +49,19 @@ describe("net cash flow by month", () => {
     expect(result.months.map(row => [row.month, row.net, row.cumulative])).toEqual([["2026-12", 10, 10], ["2027-01", 0, 10], ["2027-02", -4, 6]]);
     expect(monthlyNetCashFlow({ receipts: [], outflows: [] })).toEqual({ months: [], totals: { receipts: 0, outflows: 0, net: 0 }, lowestCumulative: null });
     expect(() => monthlyNetCashFlow({ receipts: [{ amount: Number.NaN, at: at("2026-01-01") }], outflows: [] })).toThrow(RangeError);
+  });
+});
+
+describe("Q-102: the date behind a cash-flow source", () => {
+  const now = new Date("2026-12-12T12:00:00.000Z");
+  it("full data: the newest date, its age, not stale", () => {
+    expect(cashFlowSourceDate([new Date("2026-12-01T00:00:00.000Z"), new Date("2026-12-10T00:00:00.000Z")], now)).toEqual({ asOf: "2026-12-10T00:00:00.000Z", ageDays: 2, stale: false });
+  });
+  it("no data: null, never today", () => {
+    expect(cashFlowSourceDate([], now)).toBeNull();
+  });
+  it("stale: past 30 days, with its age", () => {
+    expect(cashFlowSourceDate([new Date("2026-11-01T00:00:00.000Z")], now)).toEqual({ asOf: "2026-11-01T00:00:00.000Z", ageDays: 41, stale: true });
+    expect(cashFlowSourceDate([new Date("2026-11-12T12:00:00.000Z")], now)).toMatchObject({ ageDays: 30, stale: false });
   });
 });

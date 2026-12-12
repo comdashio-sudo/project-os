@@ -1708,6 +1708,9 @@ describe.skipIf(!isIntegrationUrl(process.env.TEST_DATABASE_URL))("integration d
     await expect(caller.dashboards.executiveProjects({ tenantId: tenantA })).resolves.toMatchObject({ projects: expect.any(Array) });
     await expect(caller.dashboards.executiveDecisions({ tenantId: tenantA })).resolves.toMatchObject({ decisions: expect.any(Array) });
     await expect(caller.dashboards.executiveCashFlow({ tenantId: tenantA })).resolves.toMatchObject({ cashFlow: { plannedBudget: 1000, actualCost: 300, committedAmount: 250, totalExposure: 550, remainingBudget: 450 } });
+    // Q-102 (batch 11): each cash-flow source carries the date it last changed (rows just written: today, not stale)
+    const cashFlowSources = (await caller.dashboards.executiveCashFlow({ tenantId: tenantA })).cashFlowSources;
+    for (const key of ["budget", "cost", "commitment"] as const) expect(cashFlowSources[key]).toEqual({ asOf: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/), ageDays: expect.any(Number), stale: false });
     await expect(caller.projects.getControlsSchedule({ tenantId: tenantA, projectId: projectA })).resolves.toMatchObject({ project: expect.any(Object), wbs: expect.any(Array), activities: expect.any(Array) });
     await expect(caller.projects.getControlsFinancials({ tenantId: tenantA, projectId: projectA })).resolves.toMatchObject({ wbs: expect.any(Array), budgets: expect.any(Array), costs: expect.any(Array), progress: expect.any(Array) });
     await expect(caller.projects.getControlsPerformance({ tenantId: tenantA, projectId: projectA })).resolves.toMatchObject({ cashFlow: { plannedBudget: 1000, actualCost: 300, committedAmount: 250, totalExposure: 550, remainingBudget: 450 } });

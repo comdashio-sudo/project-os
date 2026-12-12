@@ -117,6 +117,24 @@ describe("ExecutiveDashboard access", () => {
     expect(document.querySelector("[data-executive-exceptions]")!.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("Q-102 (batch 11): each cash-flow figure carries its formula, and each source its date — a stale one with its age, an empty one says so", () => {
+    state.error = null;
+    state.data = { totals: { budget: 100, actual: 60, forecast: 90 }, projects: [], decisions: [] };
+    state.cashData = { cashFlow: { plannedBudget: 100, actualCost: 60, committedAmount: 10, remainingBudget: 30, totalExposure: 70 }, cashFlowByPortfolio: [], cashFlowByProject: [],
+      cashFlowSources: { budget: { asOf: "2026-12-10T00:00:00.000Z", ageDays: 2, stale: false }, cost: { asOf: "2026-10-01T00:00:00.000Z", ageDays: 72, stale: true }, commitment: null } };
+    render(<ExecutiveDashboard />);
+    const formula = (key: string) => document.querySelector(`[data-cash-formula="${key}"]`)?.textContent;
+    expect(formula("budget")).toBe("Σ current amount of the budget lines");
+    expect(formula("actual")).toBe("Σ cost entries not voided");
+    expect(formula("committed")).toBe("Σ (commitment value − settled) over commitments not cancelled");
+    expect(formula("exposure")).toBe("actual + commitments + inventory value");
+    expect(formula("remaining")).toBe("planned − total exposure");
+    expect(document.querySelector("[data-cash-source='budget']")?.getAttribute("data-as-of")).toBe("2026-12-10T00:00:00.000Z");
+    expect(document.querySelector("[data-cash-source='budget'] [data-cash-stale]")).toBeNull();
+    expect(document.querySelector("[data-cash-source='cost'] [data-cash-stale]")?.textContent).toBe("(Stale: 72 days old)");
+    expect(document.querySelector("[data-cash-source='commitment']")?.textContent).toBe(" · Commitments no records");
+  });
+
   it("Q-102 (batch 10): the attention list dates each health assessment, flags a stale one with its age, and shows no forecast figure without a source", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-12T12:00:00.000Z"));
