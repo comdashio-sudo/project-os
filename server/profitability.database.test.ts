@@ -163,6 +163,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Project profitability (F
     expect(all.projects[0].fpac).toBeLessThan(0);
     expect(all.total).toMatchObject({ currency: "SAR" });
     expect(all.projects.some(p => p.projectId === P_FOREIGN)).toBe(false);
+    // Q-102: PR-A moves from its 2026-09-30 snapshot; PR-A2 has none and says so instead of a blank
+    expect(all.projects.find(p => p.code === "PR-A")).toMatchObject({ movementSince: "2026-09-30T00:00:00.000Z", movementReason: null });
+    expect(all.projects.find(p => p.code === "PR-A2")).toMatchObject({ movement: null, movementSince: null, movementReason: "NO_PREVIOUS_SNAPSHOT" });
     const own = await scoped.profitability.portfolio({ tenantId: T });
     expect(own.projects.map(p => p.code)).toEqual(["PR-A"]);
   }, 60_000);

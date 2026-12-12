@@ -4052,7 +4052,7 @@ export async function getPortfolioProfitabilityForTenant(input: { userId: number
   // a project counts only where the executive.read assignment itself covers it (G-142, D-18)
   const visible = all.filter(project => holdsPermission(snapshot, "executive.read", { type: "project", id: project.id }));
   const now = input.now ?? new Date();
-  type Entry = { projectId: string; code: string; name: string; currency: string; fpac: number; movement: number | null };
+  type Entry = { projectId: string; code: string; name: string; currency: string; fpac: number; movement: number | null; movementSince: string | null; movementReason: string | null };
   // D-23: every visible project's inputs in one round of statements; on a failed batch each project falls back to its own read
   const batch = await loadProfitabilityRowsByProject(db, input.tenantId, visible.map(project => project.id)).catch(error => { logError("portfolio.profitability_batch_failed", error, { tenantId: input.tenantId }); return null; });
   const settled = await Promise.all(visible.map(async (project): Promise<{ entry: Entry } | { failure: { projectId: string; code: string; name: string; reason: string } }> => {
@@ -4060,7 +4060,10 @@ export async function getPortfolioProfitabilityForTenant(input: { userId: number
     try {
       const report = buildProfitabilityReport(reportInputFor(batch?.get(project.id) ?? await loadProfitabilityRows(db, { tenantId: input.tenantId, projectId: project.id }), now, DEFAULT_EAC_METHOD));
       if (report.headline.status !== "ok") return failure(report.headline.reason);
-      return { entry: { projectId: project.id, code: project.code, name: project.name, currency: project.currency, fpac: report.headline.data.fpac, movement: report.movement.status === "ok" ? report.movement.data.delta : null } };
+      return { entry: { projectId: project.id, code: project.code, name: project.name, currency: project.currency, fpac: report.headline.data.fpac, movement: report.movement.status === "ok" ? report.movement.data.delta : null,
+        // Q-102: the snapshot the movement is measured from, or why there is none — never a bare blank
+        movementSince: report.movement.status === "ok" ? report.movement.data.since : null,
+        movementReason: report.movement.status === "ok" ? null : report.movement.reason } };
     } catch {
       return failure("PROFITABILITY_UNAVAILABLE");
     }
