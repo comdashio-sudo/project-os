@@ -3,6 +3,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { Select } from "@/components/ds";
 import { formatDate, formatNumber } from "@/components/ds/format";
+import { ExportExcelButton } from "@/components/ExportExcelButton";
+import type { ExportColumn } from "@/lib/excelExport";
 
 type When = Date | string | null;
 type RatioReason = "no_evm_snapshot" | "bac_zero" | "pv_zero" | "ac_zero";
@@ -38,6 +40,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs }: { row
       states: { achieved: "محقق", late: "متأخر", on_track: "في موعده", no_date: "بلا تاريخ" },
       noFields: "المنطقة والمرحلة والمقاول ليست حقولًا في جدول الأنشطة، فلا مرشح لها هنا (موجودة في بيانات PMC لكل مشروع).",
       milestoneCols: ["المعلم", "الأساسي", "المخطط", "الفعلي", "الفرق", "الحالة"], criticalCols: ["النشاط", "البداية", "الإنهاء"], moreCritical: (n: number) => `و${n} أخرى`,
+      dataAge: "عمر البيانات (يوم)", forecastSource: "مصدر التوقع", planned: "المخطط حتى تاريخ البيانات %", actualPct: "الفعلي %", milestoneTotal: "المعالم", exportTitle: "تقرير PMO الدوري — مقارنة الجدول لكل مشروع", sheet: "مقارنة الجدول",
     },
     en: {
       title: "Schedule comparison per project", sub: "Baseline against the current schedule, the actual and the forecast, with each schedule's data date. Formulas in docs/PMO_FORMULAS.md.",
@@ -49,6 +52,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs }: { row
       states: { achieved: "Achieved", late: "Late", on_track: "On track", no_date: "No date" },
       noFields: "Zone, phase and contractor are not fields of the activity schedule, so there is no filter for them here (they exist in each project's PMC data).",
       milestoneCols: ["Milestone", "Baseline", "Planned", "Actual", "Variance", "State"], criticalCols: ["Activity", "Start", "Finish"], moreCritical: (n: number) => `and ${n} more`,
+      dataAge: "Data age (days)", forecastSource: "Forecast source", planned: "Planned to data date %", actualPct: "Actual %", milestoneTotal: "Milestones", exportTitle: "PMO periodic report — schedule comparison per project", sheet: "Schedule comparison",
     },
     ur: {
       title: "ہر پروجیکٹ کے شیڈول کا موازنہ", sub: "بنیادی شیڈول بمقابلہ موجودہ شیڈول، اصل اور پیش گوئی، ہر شیڈول کی ڈیٹا تاریخ کے ساتھ۔ فارمولے docs/PMO_FORMULAS.md میں۔",
@@ -60,6 +64,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs }: { row
       states: { achieved: "حاصل", late: "تاخیر", on_track: "وقت پر", no_date: "بغیر تاریخ" },
       noFields: "زون، مرحلہ اور ٹھیکیدار سرگرمیوں کے شیڈول کے فیلڈ نہیں، اس لیے یہاں ان کا فلٹر نہیں (یہ ہر پروجیکٹ کے PMC ڈیٹا میں ہیں)۔",
       milestoneCols: ["سنگ میل", "بنیادی", "منصوبہ", "اصل", "فرق", "حالت"], criticalCols: ["سرگرمی", "آغاز", "اختتام"], moreCritical: (n: number) => `اور ${n} مزید`,
+      dataAge: "ڈیٹا کی عمر (دن)", forecastSource: "پیش گوئی کا ماخذ", planned: "ڈیٹا تاریخ تک منصوبہ %", actualPct: "اصل %", milestoneTotal: "سنگ میل", exportTitle: "PMO کی دوری رپورٹ — ہر پروجیکٹ کے شیڈول کا موازنہ", sheet: "شیڈول کا موازنہ",
     },
   });
   const [projectFilter, setProjectFilter] = useState("all");
@@ -78,6 +83,31 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs }: { row
   const signedDays = (value: number | null) => value === null ? null : <span className={value > 0 ? "font-semibold text-destructive" : undefined}>{value > 0 ? `+${formatNumber(value)}` : formatNumber(value)} {t.days}</span>;
   const ratio = (value: Ratio) => value.value === null ? na(value.reason ? t.reasons[value.reason] : undefined) : <span className={value.value < 0.9 ? "font-semibold text-destructive" : undefined}>{formatNumber(value.value, 2)}</span>;
   const cell = "px-3 py-2 align-top";
+  // the periodic report: the rows the table shows right now (after its filters), each figure the same value the table shows; a missing one is
+  // «Not available — reason» in words, as on screen, never an empty cell or 0. Two-part cells on screen (planned / actual, date and its source) are two columns.
+  const missing = (reason?: string) => (reason ? `${t.na} — ${reason}` : t.na);
+  const when = (value: When) => (value ? new Date(value) : null);
+  const exportColumns: ExportColumn<PmoScheduleRowView>[] = [
+    { header: t.project, value: row => `${row.code} · ${row.name}` },
+    { header: t.dataDate, value: row => when(row.dataDate) ?? missing(t.reasons.no_data_date) },
+    { header: t.dataAge, value: row => row.dataAgeDays },
+    { header: t.stale, value: row => (row.stale ? t.stale : "") },
+    { header: t.baseline, value: row => when(row.finish.baseline) ?? missing(row.hasBaseline ? undefined : t.reasons.no_baseline) },
+    { header: t.current, value: row => when(row.finish.current) ?? missing(t.reasons.no_schedule) },
+    { header: t.forecast, value: row => when(row.finish.actual ?? row.finish.forecast) ?? missing() },
+    { header: t.forecastSource, value: row => (row.finish.actual ? t.actual : row.finish.forecast ? (row.finish.forecastSource === "project_forecast" ? t.fromProject : t.fromSchedule) : "") },
+    { header: `${t.variance} (${t.days})`, value: row => row.finish.forecastVsBaselineDays ?? missing(row.hasBaseline ? undefined : t.reasons.no_baseline) },
+    { header: t.planned, value: row => row.progress.plannedToDate ?? missing(row.hasBaseline ? undefined : t.reasons.no_baseline) },
+    { header: t.actualPct, value: row => row.progress.actual ?? missing() },
+    { header: t.milestones, value: row => (row.milestones.total ? row.milestones.late : "—") },
+    { header: t.milestoneTotal, value: row => (row.milestones.total ? row.milestones.total : "—") },
+    { header: t.critical, value: row => row.criticalPath.count ?? missing(row.criticalPath.reason ? t.reasons[row.criticalPath.reason] : undefined) },
+    { header: t.spi, value: row => row.spi.value ?? missing(row.spi.reason ? t.reasons[row.spi.reason] : undefined) },
+    { header: t.cpi, value: row => row.cpi.value ?? missing(row.cpi.reason ? t.reasons[row.cpi.reason] : undefined) },
+  ];
+  const nameOf = (list: Named[], id: string) => { const item = list.find(entry => entry.id === id); return item ? `${item.code} · ${item.name}` : id; };
+  const projectName = (id: string) => { const row = rows.find(entry => entry.projectId === id); return row ? `${row.code} · ${row.name}` : id; };
+  const filtersText = [`${t.project}: ${projectFilter === "all" ? t.all : projectName(projectFilter)}`, `${t.portfolio}: ${portfolioFilter === "all" ? t.all : nameOf(portfolios, portfolioFilter)}`, `${t.program}: ${programFilter === "all" ? t.all : nameOf(programs, programFilter)}`].join(" · ");
 
   return <section data-pmo-schedule aria-labelledby="pmo-schedule-title" className="mt-6 grid gap-4 rounded-[var(--radius-lg)] border border-border bg-card p-5 shadow-sm">
     <div><h2 id="pmo-schedule-title" className="text-lg font-semibold">{t.title}</h2><p className="mt-1 text-sm text-muted-foreground">{t.sub}</p></div>
@@ -87,7 +117,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs }: { row
         <label className="grid gap-1 text-sm font-medium">{t.portfolio}<Select value={portfolioFilter} onValueChange={setPortfolioFilter} options={[{ value: "all", label: t.all }, ...portfolios.map(item => ({ value: item.id, label: `${item.code} · ${item.name}` }))]} /></label>
         <label className="grid gap-1 text-sm font-medium">{t.program}<Select value={programFilter} onValueChange={setProgramFilter} options={[{ value: "all", label: t.all }, ...programs.map(item => ({ value: item.id, label: `${item.code} · ${item.name}` }))]} /></label>
       </div>
-      <p className="text-xs text-muted-foreground">{t.noFields}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3"><p className="max-w-3xl text-xs text-muted-foreground">{t.noFields}</p><ExportExcelButton fileName="pmo-schedule-report" sheetName={t.sheet} title={t.exportTitle} filters={filtersText} rows={shown} columns={exportColumns} /></div>
       {shown.length === 0 ? <p className="text-sm text-muted-foreground">{t.none}</p> : <>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t.title}><table className="w-full min-w-[1080px] text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr>
           {[t.project, t.dataDate, t.baseline, t.current, t.forecast, t.variance, t.progress, t.milestones, t.critical, t.spi, t.cpi].map((label, index) => <th key={label} className={`${cell} ${index === 0 ? "text-start" : ""}`}>{label}</th>)}
