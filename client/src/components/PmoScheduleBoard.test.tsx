@@ -1,8 +1,12 @@
 /** @vitest-environment jsdom */
 import React from "react";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PmoScheduleBoard, type PmoScheduleRowView } from "./PmoScheduleBoard";
+import { buildExportLayout, buildTableWorkbook, type ExportColumn } from "@/lib/excelExport";
+
+// batch 3a: the export is built in the browser; the workbook writer and the download are stubbed, and what the button handed them is read back
+vi.mock("@/lib/excelExport", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/excelExport")>()), buildTableWorkbook: vi.fn(async () => new ArrayBuffer(8)), downloadWorkbook: vi.fn() }));
 
 // Q-103 (batch 2): the PMO schedule board shows the server's figures, says «Not available» with the reason — never 0 — and filters by project,
 // portfolio and program. New screen: it did not exist before. Synthetic data only.
@@ -93,5 +97,56 @@ describe("Q-103 (batch 2): PMO schedule board", () => {
     render(<PmoScheduleBoard {...props} />);
     expect(screen.getByText("مقارنة الجدول لكل مشروع")).toBeTruthy();
     expect(rowOf("PRJ-2").textContent).toContain("لا لقطة قيمة مكتسبة");
+  });
+});
+
+describe("Q-103 (batch 3a): the periodic report export matches the screen", () => {
+  type Handed = { columns: ExportColumn<PmoScheduleRowView>[]; rows: PmoScheduleRowView[]; meta: { title: string; filters?: string } };
+  async function exportNow(): Promise<Handed> {
+    vi.mocked(buildTableWorkbook).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Export to Excel" }));
+    await waitFor(() => expect(buildTableWorkbook).toHaveBeenCalledTimes(1));
+    return vi.mocked(buildTableWorkbook).mock.calls[0][0] as unknown as Handed;
+  }
+  const layoutOf = (handed: Handed) => buildExportLayout(handed.columns, handed.rows, { title: handed.meta.title, filters: handed.meta.filters, exportedAt: new Date("2026-12-12T09:00:00Z"), locale: "en" });
+  const cellOf = (layout: ReturnType<typeof layoutOf>, rowIndex: number, header: string) => { const index = layout.headerRow.indexOf(header); expect(index, header).toBeGreaterThanOrEqual(0); return layout.rows[rowIndex][index].value; };
+
+  it("POSITIVE: the file holds the rows the table shows, and each figure is the one on screen (dates as dates, numbers as numbers)", async () => {
+    render(<PmoScheduleBoard {...props} />);
+    const handed = await exportNow();
+    expect(handed.rows.map(row => row.code)).toEqual(Array.from(document.querySelectorAll("tr[data-project]")).map(tr => tr.getAttribute("data-project")));
+    const layout = layoutOf(handed);
+    const screenRow = rowOf("PRJ-1").textContent ?? "";
+    expect(cellOf(layout, 0, "Project")).toBe("PRJ-1 · Villas east (demo)");
+    expect(cellOf(layout, 0, "Data date")).toEqual(new Date("2026-12-09T00:00:00.000Z"));
+    expect(cellOf(layout, 0, "Data age (days)")).toBe(3); expect(screenRow).toContain("3 days ago");
+    expect(cellOf(layout, 0, "Vs baseline (days)")).toBe(10); expect(screenRow).toContain("+10 days");
+    expect(cellOf(layout, 0, "Forecast source")).toBe("from current schedule"); expect(screenRow).toContain("from current schedule");
+    expect(cellOf(layout, 0, "Planned to data date %")).toBe(50); expect(cellOf(layout, 0, "Actual %")).toBeCloseTo(33.3333); expect(screenRow).toContain("50.0% / 33.3%");
+    expect(cellOf(layout, 0, "Late milestones")).toBe(1); expect(cellOf(layout, 0, "Milestones")).toBe(1); expect(screenRow).toContain("1 / 1");
+    expect(cellOf(layout, 0, "Critical path")).toBe(12);
+    expect(cellOf(layout, 0, "SPI")).toBe(0.9); expect(cellOf(layout, 0, "CPI")).toBe(0.75); expect(screenRow).toContain("0.90"); expect(screenRow).toContain("0.75");
+    expect(handed.meta.title).toBe("PMO periodic report — schedule comparison per project");
+    expect(handed.meta.filters).toBe("Project: All · Portfolio: All · Program: All");
+  });
+
+  it("NEGATIVE: a missing figure is exported as «Not available — reason», the same reason as on screen; never 0 and never an empty cell", async () => {
+    render(<PmoScheduleBoard {...props} />);
+    const layout = layoutOf(await exportNow());
+    const screenRow = rowOf("PRJ-2").textContent ?? "";
+    for (const [header, reason] of [["Data date", "no schedule snapshot"], ["Baseline finish", "no baseline"], ["Current finish", "no schedule"], ["Critical path", "no schedule"], ["SPI", "no earned-value snapshot"], ["CPI", "no earned-value snapshot"]] as const) {
+      expect(cellOf(layout, 1, header)).toBe(`Not available — ${reason}`);
+      expect(screenRow).toContain(reason);
+    }
+    expect(layout.rows[1].some(cell => cell.value === 0)).toBe(false);
+  });
+
+  it("FILTERS: with a portfolio chosen the file holds only the project the table shows, and names the filter in its header", async () => {
+    render(<PmoScheduleBoard {...props} />);
+    fireEvent.change(screen.getAllByRole("combobox")[1], { target: { value: "f2" } });
+    const handed = await exportNow();
+    expect(handed.rows.map(row => row.code)).toEqual(["PRJ-2"]);
+    expect(rowOf("PRJ-1")).toBeNull();
+    expect(handed.meta.filters).toBe("Project: All · Portfolio: PF-2 · Other · Program: All");
   });
 });
