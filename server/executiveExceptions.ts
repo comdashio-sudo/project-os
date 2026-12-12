@@ -3,7 +3,8 @@
 //
 // Scope: executive.read, per assignment (resolveScopedAccess, never the pooled snapshot) — a company-wide assignment covers every project, a project one
 // that project only. Every read is filtered by the company and by those projects (and RLS on every table).
-// Three sources, each read on its own: the schedule comparison, the open decisions, and the control records (health, risks, issues, actions, changes).
+// Three sources, each read on its own: the schedule comparison, the open decisions, and the control records (health, risks, issues, actions, changes);
+// the top risks (batch 8, domain/executiveTopRisks.ts) are computed from the control records' risk rows.
 // One that fails is named in `failed` and the other two are still returned — the section says which part could not be read, the page stays up.
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -12,6 +13,7 @@ import { getDb, getTenantAccessSnapshot, projectMoneyVisible } from "./db";
 import { assertTenantAccess } from "./domain/authorization";
 import { buildExecutiveItems, executiveDelayOf, type ExecutiveDelay } from "./domain/executiveExceptions";
 import { buildPmoTodayExceptions, type TodayException } from "./domain/pmoTodayExceptions";
+import { topRisksOf, type TopRisks } from "./domain/executiveTopRisks";
 import { pmoScheduleRowsFor } from "./pmoSchedule";
 import { resolveScopedAccess } from "./scopeAccess";
 import { logError } from "./_core/logger";
@@ -43,7 +45,7 @@ export async function getExecutiveExceptions(input: { userId: number; tenantId: 
   const failed: ExecutiveExceptionSource[] = [];
   // test hook only: makes one named source fail so the partial answer can be exercised against the real database (never set by the router)
   const guard = (name: ExecutiveExceptionSource) => { if (input.failSource === name) throw new Error("source failure requested by test"); };
-  if (!ids.length) return { asOf: now, projectCount: 0, delays: [] as ExecutiveDelay[], items: [], failed };
+  if (!ids.length) return { asOf: now, projectCount: 0, delays: [] as ExecutiveDelay[], items: [], topRisks: { recorded: 0, open: 0, items: [] } as TopRisks | null, failed };
 
   const [delays, decisionRows, control] = await Promise.all([
     readSource("schedule", t, failed, async () => { guard("schedule"); return (await pmoScheduleRowsFor(db, t, ids, now)).map(executiveDelayOf); }),
@@ -58,7 +60,8 @@ export async function getExecutiveExceptions(input: { userId: number; tenantId: 
       const [healthRows, riskRows, issueRows, actionRows, changeRows] = await Promise.all([
         db.select({ projectId: projectHealthSnapshots.projectId, status: projectHealthSnapshots.status, periodAt: projectHealthSnapshots.periodAt }).from(projectHealthSnapshots)
           .where(and(eq(projectHealthSnapshots.tenantId, t), inArray(projectHealthSnapshots.projectId, ids))).orderBy(desc(projectHealthSnapshots.periodAt)),
-        db.select({ id: risks.id, projectId: risks.projectId, code: risks.code, title: risks.title, probability: risks.probability, severity: risks.severity, status: risks.status }).from(risks)
+        db.select({ id: risks.id, projectId: risks.projectId, code: risks.code, title: risks.title, probability: risks.probability, severity: risks.severity, status: risks.status,
+          residualProbability: risks.residualProbability, residualSeverity: risks.residualSeverity, ownerMembershipId: risks.ownerMembershipId, dueAt: risks.dueAt, nextReviewAt: risks.nextReviewAt, updatedAt: risks.updatedAt }).from(risks)
           .where(and(eq(risks.tenantId, t), inArray(risks.projectId, ids))),
         db.select({ id: issues.id, projectId: issues.projectId, code: issues.code, title: issues.title, priority: issues.priority, status: issues.status }).from(issues)
           .where(and(eq(issues.tenantId, t), inArray(issues.projectId, ids))),
@@ -74,12 +77,13 @@ export async function getExecutiveExceptions(input: { userId: number; tenantId: 
         projects: projectRows.map(project => ({ ...project, plannedFinishAt: null, forecastFinishAt: null, health: latestHealth.get(project.id) ? { status: latestHealth.get(project.id)!.status } : null })),
         risks: riskRows, issues: issueRows, actions: actionRows, changes, materialShortages: [], today: now,
       });
-      return { exceptions, changes };
+      // Q-102 (batch 8): the top risks come from the same read — a failed «controls» source leaves them null (named in `failed`), never an empty list
+      return { exceptions, changes, topRisks: topRisksOf(riskRows, projectRows, now) };
     }),
   ]);
   const items = buildExecutiveItems({
     projects: projectRows, delays, decisions: decisionRows, controls: control?.exceptions ?? null, changes: control?.changes ?? [],
     moneyVisible: projectId => projectMoneyVisible(snapshot, projectId),
   });
-  return { asOf: now, projectCount: ids.length, delays: delays ?? null, items, failed };
+  return { asOf: now, projectCount: ids.length, delays: delays ?? null, items, topRisks: (control?.topRisks ?? null) as TopRisks | null, failed };
 }
