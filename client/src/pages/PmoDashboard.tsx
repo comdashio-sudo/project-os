@@ -22,6 +22,7 @@ import { enumLabel } from "@/lib/labels";
 import { useCan, WriteGate } from "@/lib/permissions";
 import { pickLanguage } from "@/lib/language";
 import { PmoRollups } from "@/components/PmoRollups";
+import { PmoScheduleBoard } from "@/components/PmoScheduleBoard";
 import { OwnerSelect } from "@/components/OwnerSelect";
 import type { Language } from "@/lib/language";
 import { CheckedForm } from "@/components/CheckedForm";
@@ -57,6 +58,7 @@ export default function PmoDashboard() {
   const actionsQuery = trpc.dashboards.pmoActions.useQuery({ tenantId });
   const planningQuery = trpc.dashboards.pmoPlanning.useQuery({ tenantId });
   const exceptionsQuery = trpc.dashboards.pmoTodayExceptions.useQuery({ tenantId });
+  const scheduleQuery = trpc.dashboards.pmoSchedule.useQuery({ tenantId }); // Q-103: the schedule comparison per project
   const [riskForm, setRiskForm] = useState({ projectId: "", code: "", title: "", probability: "3", severity: "3" });
   const [issueForm, setIssueForm] = useState<{ projectId: string; code: string; title: string; priority: Priority; dueAt: string }>({ projectId: "", code: "", title: "", priority: "medium", dueAt: "" });
   const [actionForm, setActionForm] = useState<{ projectId: string; title: string; priority: Priority; dueAt: string; ownerMembershipId: string }>({ projectId: "", title: "", priority: "medium", dueAt: "", ownerMembershipId: "" });
@@ -214,6 +216,7 @@ export default function PmoDashboard() {
         </section>}
         {planningQuery.data && planningOverview.summary.dataRequiredProjects > 0 && <div className="mt-3"><SectionMessage title={planningCopy.title} isArabic={isArabic} kind="partial" detail={planningCopy.partial} /></div>}
         </SectionErrorBoundary>
+        <SectionErrorBoundary title={pickLanguage(language, { ar: "مقارنة الجدول لكل مشروع", en: "Schedule comparison per project", ur: "ہر پروجیکٹ کے شیڈول کا موازنہ" })} isArabic={isArabic}>{scheduleQuery.isLoading ? <div className="mt-6"><SectionMessage title={pickLanguage(language, { ar: "مقارنة الجدول لكل مشروع", en: "Schedule comparison per project", ur: "ہر پروجیکٹ کے شیڈول کا موازنہ" })} isArabic={isArabic} kind="loading" /></div> : scheduleQuery.error || !scheduleQuery.data ? <div className="mt-6"><SectionMessage title={pickLanguage(language, { ar: "مقارنة الجدول لكل مشروع", en: "Schedule comparison per project", ur: "ہر پروجیکٹ کے شیڈول کا موازنہ" })} isArabic={isArabic} kind="error" error={scheduleQuery.error} onRetry={() => void scheduleQuery.refetch()} /></div> : <PmoScheduleBoard rows={scheduleQuery.data.projects} projects={data.projects} portfolios={data.portfolios} programs={data.programs} />}</SectionErrorBoundary>
         {planningQuery.data?.activitySignals ? <SectionErrorBoundary title={pickLanguage(language, { ar: "الأنشطة والمجاميع", en: "Activities and roll-ups", ur: "سرگرمیاں اور مجموعے" })} isArabic={isArabic}><PmoRollups data={planningQuery.data} /></SectionErrorBoundary> : null}
 
         <SectionErrorBoundary title={pickLanguage(language, { ar: "إعداد المحافظ والبرامج", en: "Portfolio and program setup", ur: "پورٹ فولیو اور پروگرام کی ترتیب" })} isArabic={isArabic}>

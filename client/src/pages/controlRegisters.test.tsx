@@ -128,6 +128,7 @@ vi.mock("@/lib/trpc", () => ({
       pmoIssues: { useQuery: () => ({ isLoading: false, error: null, data: { issues: state.pmoData.issues } }) },
       pmoActions: { useQuery: () => ({ isLoading: false, error: null, data: { actions: state.pmoData.actions } }) },
       pmoPlanning: { useQuery: () => ({ isLoading: false, error: null, data: { planningOverview: { projects: [], summary: { totalProjects: 0, criticalProjects: 0, warningProjects: 0, dataRequiredProjects: 0, delayedProjects: 0 } } } }) },
+      pmoSchedule: { useQuery: () => ({ isLoading: false, error: null, data: { projects: [] } }) },
       pmoTodayExceptions: { useQuery: () => ({ isLoading: false, error: null, data: { todayExceptions: [] } }) },
       executiveMetrics: { useQuery: () => ({ isLoading: false, error: null, data: { totals: state.executiveData.totals } }) },
       executiveProjects: { useQuery: () => ({ isLoading: false, error: null, data: { projects: state.executiveData.projects } }) },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CRITICAL_PATH_NAMED, STALE_SCHEDULE_DAYS, evmRatios, pmoScheduleOf, sortPmoSchedule, type PmoScheduleActivity, type PmoScheduleInput } from "./pmoSchedule";
+import { CRITICAL_PATH_NAMED, STALE_SCHEDULE_DAYS, daysBetween, evmRatios, pmoScheduleOf, sortPmoSchedule, type PmoScheduleActivity, type PmoScheduleInput } from "./pmoSchedule";
 
 // Q-103: every formula of the PMO schedule comparison (docs/PMO_FORMULAS.md), with its edge cases. New feature: there was no such comparison before.
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -105,5 +105,11 @@ describe("Q-103: order of the board", () => {
   it("furthest behind the baseline first, unknown comparison last, then by code", () => {
     const row = (code: string, d: number | null) => ({ code, finish: { forecastVsBaselineDays: d } });
     expect(sortPmoSchedule([row("B", null), row("A", 3), row("C", 30), row("D", -5), row("A2", null)]).map(r => r.code)).toEqual(["C", "A", "D", "A2", "B"]);
+  });
+  it("a finish a few hours before the baseline is 0 days, never -0 (the screen showed \"-0 days\")", () => {
+    const baseline = new Date("2027-01-01T12:00:00Z");
+    expect(Object.is(daysBetween(baseline, new Date("2027-01-01T09:00:00Z")), 0)).toBe(true);
+    expect(daysBetween(baseline, new Date("2027-01-02T12:00:00Z"))).toBe(1);
+    expect(daysBetween(null, baseline)).toBeNull();
   });
 });

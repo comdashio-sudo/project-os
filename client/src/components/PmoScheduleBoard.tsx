@@ -1,0 +1,120 @@
+import React, { useMemo, useState } from "react";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { pickLanguage } from "@/lib/language";
+import { Select } from "@/components/ds";
+import { formatDate, formatNumber } from "@/components/ds/format";
+
+type When = Date | string | null;
+type RatioReason = "no_evm_snapshot" | "bac_zero" | "pv_zero" | "ac_zero";
+type Ratio = { value: number | null; reason: RatioReason | null };
+export type PmoScheduleRowView = {
+  projectId: string; code: string; name: string;
+  dataDate: When; dataAgeDays: number | null; stale: boolean; hasBaseline: boolean;
+  activities: number; completedActivities: number;
+  finish: { baseline: When; current: When; actual: When; forecast: When; forecastSource: "project_forecast" | "current_schedule" | null; currentVsBaselineDays: number | null; forecastVsBaselineDays: number | null };
+  progress: { plannedToDate: number | null; actual: number | null; variance: number | null };
+  milestones: { total: number; achieved: number; late: number; rows: { code: string; name: string; baselineAt: When; plannedAt: When; actualAt: When; varianceDays: number | null; state: "achieved" | "late" | "on_track" | "no_date" }[] };
+  criticalPath: { count: number | null; named: { code: string; name: string; plannedStartAt: When; plannedFinishAt: When }[]; reason: "no_float" | "no_schedule" | null };
+  spi: Ratio; cpi: Ratio;
+};
+type Named = { id: string; code: string; name: string };
+type ProjectLink = { id: string; portfolioId: string | null; programId: string | null };
+
+/**
+ * Q-103 (batch 2): the PMO board's schedule comparison per project — baseline against current, actual and forecast, the data date and its age, the
+ * milestones, the critical path and SPI/CPI. Every figure is the server's (dashboards.pmoSchedule, formulas in docs/PMO_FORMULAS.md); a missing one
+ * says «غير متاح» and why, never 0. Filters: project, portfolio and program — the schedule carries no zone, phase or contractor, and the board says so.
+ */
+export function PmoScheduleBoard({ rows, projects, portfolios, programs }: { rows: PmoScheduleRowView[]; projects: ProjectLink[]; portfolios: Named[]; programs: Named[] }) {
+  const { language } = useLanguage();
+  const t = pickLanguage(language, {
+    ar: {
+      title: "مقارنة الجدول لكل مشروع", sub: "الخط الأساسي مقابل الجدول الحالي والفعلي والتوقع، بتاريخ بيانات كل جدول. الصيغ في docs/PMO_FORMULAS.md.",
+      project: "المشروع", portfolio: "المحفظة", program: "البرنامج", all: "الكل", dataDate: "تاريخ البيانات", baseline: "إنهاء الأساسي", current: "الإنهاء الحالي",
+      forecast: "التوقع / الفعلي", variance: "الفرق عن الأساسي", progress: "المخطط / الفعلي", milestones: "المعالم المتأخرة", critical: "المسار الحرج", spi: "SPI", cpi: "CPI",
+      na: "غير متاح", days: "يوم", daysOld: (n: number) => `منذ ${n} يوم`, stale: "قديم", actual: "فعلي", fromProject: "توقع المشروع", fromSchedule: "من الجدول الحالي",
+      empty: "لا مشروع في نطاقك.", none: "لا مشروع يطابق المرشحات.", details: "المعالم والمسار الحرج",
+      reasons: { no_evm_snapshot: "لا لقطة قيمة مكتسبة", bac_zero: "الميزانية عند الإكمال صفر", pv_zero: "القيمة المخططة صفر", ac_zero: "لا تكلفة فعلية مسجلة", no_float: "الجدول بلا فائض (يدوي)", no_schedule: "لا جدول", no_baseline: "لا خط أساسي", no_data_date: "لا لقطة جدول" },
+      states: { achieved: "محقق", late: "متأخر", on_track: "في موعده", no_date: "بلا تاريخ" },
+      noFields: "المنطقة والمرحلة والمقاول ليست حقولًا في جدول الأنشطة، فلا مرشح لها هنا (موجودة في بيانات PMC لكل مشروع).",
+      milestoneCols: ["المعلم", "الأساسي", "المخطط", "الفعلي", "الفرق", "الحالة"], criticalCols: ["النشاط", "البداية", "الإنهاء"], moreCritical: (n: number) => `و${n} أخرى`,
+    },
+    en: {
+      title: "Schedule comparison per project", sub: "Baseline against the current schedule, the actual and the forecast, with each schedule's data date. Formulas in docs/PMO_FORMULAS.md.",
+      project: "Project", portfolio: "Portfolio", program: "Program", all: "All", dataDate: "Data date", baseline: "Baseline finish", current: "Current finish",
+      forecast: "Forecast / actual", variance: "Vs baseline", progress: "Planned / actual", milestones: "Late milestones", critical: "Critical path", spi: "SPI", cpi: "CPI",
+      na: "Not available", days: "days", daysOld: (n: number) => `${n} days ago`, stale: "Stale", actual: "actual", fromProject: "project forecast", fromSchedule: "from current schedule",
+      empty: "No project in your scope.", none: "No project matches the filters.", details: "Milestones and critical path",
+      reasons: { no_evm_snapshot: "no earned-value snapshot", bac_zero: "budget at completion is zero", pv_zero: "planned value is zero", ac_zero: "no actual cost recorded", no_float: "schedule has no float (by hand)", no_schedule: "no schedule", no_baseline: "no baseline", no_data_date: "no schedule snapshot" },
+      states: { achieved: "Achieved", late: "Late", on_track: "On track", no_date: "No date" },
+      noFields: "Zone, phase and contractor are not fields of the activity schedule, so there is no filter for them here (they exist in each project's PMC data).",
+      milestoneCols: ["Milestone", "Baseline", "Planned", "Actual", "Variance", "State"], criticalCols: ["Activity", "Start", "Finish"], moreCritical: (n: number) => `and ${n} more`,
+    },
+    ur: {
+      title: "ہر پروجیکٹ کے شیڈول کا موازنہ", sub: "بنیادی شیڈول بمقابلہ موجودہ شیڈول، اصل اور پیش گوئی، ہر شیڈول کی ڈیٹا تاریخ کے ساتھ۔ فارمولے docs/PMO_FORMULAS.md میں۔",
+      project: "پروجیکٹ", portfolio: "پورٹ فولیو", program: "پروگرام", all: "سب", dataDate: "ڈیٹا کی تاریخ", baseline: "بنیادی اختتام", current: "موجودہ اختتام",
+      forecast: "پیش گوئی / اصل", variance: "بنیادی سے فرق", progress: "منصوبہ / اصل", milestones: "تاخیر شدہ سنگ میل", critical: "اہم راستہ", spi: "SPI", cpi: "CPI",
+      na: "دستیاب نہیں", days: "دن", daysOld: (n: number) => `${n} دن پہلے`, stale: "پرانا", actual: "اصل", fromProject: "پروجیکٹ کی پیش گوئی", fromSchedule: "موجودہ شیڈول سے",
+      empty: "آپ کے دائرے میں کوئی پروجیکٹ نہیں۔", none: "کوئی پروجیکٹ فلٹرز سے میل نہیں کھاتا۔", details: "سنگ میل اور اہم راستہ",
+      reasons: { no_evm_snapshot: "کمائی گئی قدر کا کوئی سنیپ شاٹ نہیں", bac_zero: "تکمیل پر بجٹ صفر ہے", pv_zero: "منصوبہ بند قدر صفر ہے", ac_zero: "کوئی اصل لاگت درج نہیں", no_float: "شیڈول میں فلوٹ نہیں (دستی)", no_schedule: "کوئی شیڈول نہیں", no_baseline: "کوئی بنیادی شیڈول نہیں", no_data_date: "کوئی شیڈول سنیپ شاٹ نہیں" },
+      states: { achieved: "حاصل", late: "تاخیر", on_track: "وقت پر", no_date: "بغیر تاریخ" },
+      noFields: "زون، مرحلہ اور ٹھیکیدار سرگرمیوں کے شیڈول کے فیلڈ نہیں، اس لیے یہاں ان کا فلٹر نہیں (یہ ہر پروجیکٹ کے PMC ڈیٹا میں ہیں)۔",
+      milestoneCols: ["سنگ میل", "بنیادی", "منصوبہ", "اصل", "فرق", "حالت"], criticalCols: ["سرگرمی", "آغاز", "اختتام"], moreCritical: (n: number) => `اور ${n} مزید`,
+    },
+  });
+  const [projectFilter, setProjectFilter] = useState("all");
+  const [portfolioFilter, setPortfolioFilter] = useState("all");
+  const [programFilter, setProgramFilter] = useState("all");
+  const linkOf = useMemo(() => new Map(projects.map(project => [project.id, project])), [projects]);
+  const shown = rows.filter(row => {
+    const link = linkOf.get(row.projectId);
+    return (projectFilter === "all" || row.projectId === projectFilter)
+      && (portfolioFilter === "all" || link?.portfolioId === portfolioFilter)
+      && (programFilter === "all" || link?.programId === programFilter);
+  });
+
+  const na = (reason?: string) => <span className="text-muted-foreground">{t.na}{reason ? <span className="block text-[11px]">{reason}</span> : null}</span>;
+  const date = (value: When) => (value ? formatDate(value, language) : null);
+  const signedDays = (value: number | null) => value === null ? null : <span className={value > 0 ? "font-semibold text-destructive" : undefined}>{value > 0 ? `+${formatNumber(value)}` : formatNumber(value)} {t.days}</span>;
+  const ratio = (value: Ratio) => value.value === null ? na(value.reason ? t.reasons[value.reason] : undefined) : <span className={value.value < 0.9 ? "font-semibold text-destructive" : undefined}>{formatNumber(value.value, 2)}</span>;
+  const cell = "px-3 py-2 align-top";
+
+  return <section data-pmo-schedule aria-labelledby="pmo-schedule-title" className="mt-6 grid gap-4 rounded-[var(--radius-lg)] border border-border bg-card p-5 shadow-sm">
+    <div><h2 id="pmo-schedule-title" className="text-lg font-semibold">{t.title}</h2><p className="mt-1 text-sm text-muted-foreground">{t.sub}</p></div>
+    {rows.length === 0 ? <p className="text-sm text-muted-foreground">{t.empty}</p> : <>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="grid gap-1 text-sm font-medium">{t.project}<Select value={projectFilter} onValueChange={setProjectFilter} options={[{ value: "all", label: t.all }, ...rows.map(row => ({ value: row.projectId, label: `${row.code} · ${row.name}` }))]} /></label>
+        <label className="grid gap-1 text-sm font-medium">{t.portfolio}<Select value={portfolioFilter} onValueChange={setPortfolioFilter} options={[{ value: "all", label: t.all }, ...portfolios.map(item => ({ value: item.id, label: `${item.code} · ${item.name}` }))]} /></label>
+        <label className="grid gap-1 text-sm font-medium">{t.program}<Select value={programFilter} onValueChange={setProgramFilter} options={[{ value: "all", label: t.all }, ...programs.map(item => ({ value: item.id, label: `${item.code} · ${item.name}` }))]} /></label>
+      </div>
+      <p className="text-xs text-muted-foreground">{t.noFields}</p>
+      {shown.length === 0 ? <p className="text-sm text-muted-foreground">{t.none}</p> : <>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t.title}><table className="w-full min-w-[1080px] text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr>
+          {[t.project, t.dataDate, t.baseline, t.current, t.forecast, t.variance, t.progress, t.milestones, t.critical, t.spi, t.cpi].map((label, index) => <th key={label} className={`${cell} ${index === 0 ? "text-start" : ""}`}>{label}</th>)}
+        </tr></thead><tbody>{shown.map(row => <tr key={row.projectId} data-project={row.code} className="border-t border-border text-center">
+          <td className={`${cell} text-start font-medium`}>{row.code} · {row.name}</td>
+          <td className={cell}>{row.dataDate ? <>{date(row.dataDate)}<span className="block text-[11px] text-muted-foreground">{t.daysOld(row.dataAgeDays ?? 0)}</span>{row.stale ? <span className="mt-1 inline-block rounded-full bg-warning-soft px-2 text-[11px] font-semibold text-foreground">{t.stale}</span> : null}</> : na(t.reasons.no_data_date)}</td>
+          <td className={cell}>{date(row.finish.baseline) ?? na(row.hasBaseline ? undefined : t.reasons.no_baseline)}</td>
+          <td className={cell}>{date(row.finish.current) ?? na(t.reasons.no_schedule)}</td>
+          <td className={cell}>{row.finish.actual ? <>{date(row.finish.actual)}<span className="block text-[11px] text-muted-foreground">{t.actual}</span></> : row.finish.forecast ? <>{date(row.finish.forecast)}<span className="block text-[11px] text-muted-foreground">{row.finish.forecastSource === "project_forecast" ? t.fromProject : t.fromSchedule}</span></> : na()}</td>
+          <td className={cell}>{signedDays(row.finish.forecastVsBaselineDays) ?? na(row.hasBaseline ? undefined : t.reasons.no_baseline)}</td>
+          <td className={cell}>{row.progress.plannedToDate === null ? na(row.hasBaseline ? undefined : t.reasons.no_baseline) : `${formatNumber(row.progress.plannedToDate, 1)}%`} / {row.progress.actual === null ? t.na : `${formatNumber(row.progress.actual, 1)}%`}</td>
+          <td className={cell}>{row.milestones.total ? `${formatNumber(row.milestones.late)} / ${formatNumber(row.milestones.total)}` : "—"}</td>
+          <td className={cell}>{row.criticalPath.count === null ? na(row.criticalPath.reason ? t.reasons[row.criticalPath.reason] : undefined) : formatNumber(row.criticalPath.count)}</td>
+          <td className={cell}>{ratio(row.spi)}</td>
+          <td className={cell}>{ratio(row.cpi)}</td>
+        </tr>)}</tbody></table></div>
+        {shown.filter(row => row.milestones.total || row.criticalPath.named.length).map(row => <details key={row.projectId} className="rounded-[var(--radius-md)] border border-border">
+          <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold">{row.code} · {t.details}</summary>
+          <div className="grid gap-4 border-t border-border p-4 lg:grid-cols-2">
+            {row.milestones.total ? <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${row.code} · ${t.milestones}`}><table className="w-full min-w-[480px] text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{t.milestoneCols.map((label, index) => <th key={label} className={`${cell} ${index === 0 ? "text-start" : ""}`}>{label}</th>)}</tr></thead>
+              <tbody>{row.milestones.rows.map(m => <tr key={m.code} className="border-t border-border text-center"><td className={`${cell} text-start`}>{m.code} · {m.name}</td><td className={cell}>{date(m.baselineAt) ?? "—"}</td><td className={cell}>{date(m.plannedAt) ?? "—"}</td><td className={cell}>{date(m.actualAt) ?? "—"}</td><td className={cell}>{signedDays(m.varianceDays) ?? "—"}</td><td className={`${cell} ${m.state === "late" ? "font-semibold text-destructive" : ""}`}>{t.states[m.state]}</td></tr>)}</tbody></table></div> : null}
+            {row.criticalPath.named.length ? <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${row.code} · ${t.critical}`}><table className="w-full min-w-[360px] text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{t.criticalCols.map((label, index) => <th key={label} className={`${cell} ${index === 0 ? "text-start" : ""}`}>{label}</th>)}</tr></thead>
+              <tbody>{row.criticalPath.named.map(item => <tr key={item.code} className="border-t border-border text-center"><td className={`${cell} text-start`}>{item.code} · {item.name}</td><td className={cell}>{date(item.plannedStartAt) ?? "—"}</td><td className={cell}>{date(item.plannedFinishAt) ?? "—"}</td></tr>)}</tbody></table>
+              {(row.criticalPath.count ?? 0) > row.criticalPath.named.length ? <p className="mt-2 text-xs text-muted-foreground">{t.moreCritical((row.criticalPath.count ?? 0) - row.criticalPath.named.length)}</p> : null}</div> : null}
+          </div>
+        </details>)}
+      </>}
+    </>}
+  </section>;
+}
