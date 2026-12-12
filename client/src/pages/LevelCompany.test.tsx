@@ -2,7 +2,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COMMITMENTS, COMPANY, PROJECT_A, TENANT } from "@/test/levelFixtures";
+import { COMMITMENTS, COMPANY, PROJECT_A, PROJECT_B, TENANT } from "@/test/levelFixtures";
 import LevelCompany from "./LevelCompany";
 
 const state = vi.hoisted(() => ({ query: {} as Record<string, unknown>, commitments: {} as Record<string, unknown>, isArabic: true }));
@@ -114,5 +114,12 @@ describe("LevelCompany (level 1, company and board)", () => {
     render(<LevelCompany />);
     expect(screen.getByRole("heading", { name: "Company and board dashboard" })).toBeTruthy();
     expect(screen.getByText("Level 1 of 4 · Company and board")).toBeTruthy();
+  });
+
+  it("Q-102: a project without a schedule reads «not available» in the late column, and the late total says what it covers", () => {
+    const { container } = render(<LevelCompany />);
+    expect(container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-source='schedule']`)?.textContent).toBe("غير متاح: لا جدول زمني");
+    expect(container.querySelector(`[data-project-row='${PROJECT_A.projectId}'] [data-source='schedule']`)?.textContent).toBe("3");
+    expect(container.querySelector("[data-section='company-totals'] [data-figure-note]")?.textContent).toBe("يشمل 1 من 2 مشروع لها بيانات");
   });
 });

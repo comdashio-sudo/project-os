@@ -5,7 +5,7 @@ import { ProjectPercentages } from "@/components/pmc/ProjectPercentages";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ScreenStates";
-import { LevelDashboard, LevelSection, NotAvailable, formatIndex, formatMoney, formatPercent } from "@/components/LevelDashboard";
+import { LevelDashboard, LevelSection, NotAvailable, SourceCount, formatIndex, formatMoney, formatPercent, sourceTotal, useSourceCopy } from "@/components/LevelDashboard";
 import { SourceNotice } from "@/components/SectionResilience";
 import { kpiValues, levelHref, type ProjectKpi, type ScopeLevels } from "@/lib/levels";
 import { TableScroll } from "@/components/ds/TableScroll";
@@ -44,6 +44,7 @@ export default function LevelCompany() {
   const { tenantId = "" } = useParams<{ tenantId: string }>();
   const { isArabic, language } = useLanguage();
   const t = pickLanguage(language, text);
+  const sources = useSourceCopy(isArabic);
   const query = trpc.scopes.company.useQuery({ tenantId }, { enabled: Boolean(tenantId) });
   const commitments = trpc.levelReads.companyCommitments.useQuery({ tenantId }, { enabled: Boolean(tenantId) });
   const dashboard = (body: React.ReactNode) => <LevelDashboard level="company" tenantId={tenantId} title={t.title}>{body}</LevelDashboard>;
@@ -51,7 +52,8 @@ export default function LevelCompany() {
   if (query.error || !query.data) return dashboard(<ErrorState isArabic={isArabic} error={query.error} onRetry={() => query.refetch()} retrying={query.isFetching} />);
   const data: ScopeLevels["company"] = query.data;
   const rows = data.projects;
-  const lateCount = rows.filter(row => row.overdueActivities > 0).length;
+  const lateCount = rows.filter(row => row.sources.schedule === "ok" && row.overdueActivities > 0).length;
+  const late = sourceTotal(sources, "schedule", data.totals.coverage.sources.schedule, data.totals.projectCount, lateCount);
   const deviatingCount = rows.filter(row => { const vac = kpiValues(row).vac; return vac !== null && vac < 0; }).length;
   if (rows.length === 0) {
     return dashboard(<EmptyState isArabic={isArabic} title={t.emptyTitle} body={t.emptyBody} action={{ label: t.emptyAction, href: `/projects/${tenantId}` }} />);
@@ -61,7 +63,7 @@ export default function LevelCompany() {
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Figure label={t.projects} value={String(data.totals.projectCount)} />
         <Figure label={t.profit} value={profitLabel(data.totals, t)} />
-        <Figure label={t.late} value={String(lateCount)} />
+        <Figure label={t.late} value={late.value} note={late.note} state={late.state} />
         <Figure label={t.deviating} value={String(deviatingCount)} />
       </dl>
     </LevelSection>
@@ -94,8 +96,10 @@ function profitLabel(totals: ScopeLevels["company"]["totals"], t: typeof text.ar
   return totals.currency === null ? t.multiCurrency : t.notAvailable;
 }
 
-export function Figure({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl bg-muted p-4 ring-1 ring-border"><dt className="text-xs font-semibold text-muted-foreground">{label}</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{/* a figure such as "-2,356,758.44 SAR" keeps its own order inside a right-to-left page */}<bdi>{value}</bdi></dd></div>;
+export function Figure({ label, value, note, state }: { label: string; value: string; note?: string | null; state?: string }) {
+  // Q-102: a «not available» figure reads as text, not as a large number; `note` says what the figure covers (its formula or its projects)
+  const unavailable = state !== undefined && state !== "ok";
+  return <div className="rounded-xl bg-muted p-4 ring-1 ring-border" data-figure-state={state}><dt className="text-xs font-semibold text-muted-foreground">{label}</dt><dd className={`mt-1 ${unavailable ? "text-sm text-muted-foreground" : "text-xl"} font-semibold tabular-nums`}>{/* a figure such as "-2,356,758.44 SAR" keeps its own order inside a right-to-left page */}<bdi>{value}</bdi>{note ? <span className="mt-1 block text-xs font-normal text-muted-foreground" data-figure-note>{note}</span> : null}</dd></div>;
 }
 
 function ProjectTable({ rows, currency, isArabic, t, tenantId }: { rows: ProjectKpi[]; currency: string | null; isArabic: boolean; t: typeof text.ar; tenantId: string }) {
@@ -124,7 +128,7 @@ function ProjectTable({ rows, currency, isArabic, t, tenantId }: { rows: Project
             <td className="py-3">{formatIndex(value.cpi)}</td>
             <td className="py-3">{formatIndex(value.spi)}</td>
             <td className="py-3">{formatPercent(value.progress)}</td>
-            <td className="py-3">{row.overdueActivities}</td>
+            <td className="py-3"><SourceCount source="schedule" state={row.sources.schedule} value={row.overdueActivities} isArabic={isArabic} /></td>
             <td className="py-3"><Link href={levelHref(tenantId, "project", row.projectId)} className="inline-flex min-h-[44px] items-center font-semibold text-primary">{t.open}</Link></td>
           </tr>;
         })}

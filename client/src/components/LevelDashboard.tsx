@@ -81,6 +81,39 @@ export function NotAvailable({ isArabic }: { isArabic: boolean }) {
   return <span className="text-muted-foreground">{pickLanguage(language, { ar: "غير متاح", en: "Not available", ur: "دستیاب نہیں" })}</span>;
 }
 
+/**
+ * Q-102: a count from the levels' read (`sources` on each project) is shown only when its source has data for that project. With no record
+ * (no schedule, nothing sent to the consultant…) the 0 means "nothing to count", and a failed read means no value at all: both read «not
+ * available» with the reason instead of a 0 that looks like a result.
+ */
+export type KpiSourceName = "schedule" | "consultant" | "quality" | "stock";
+export type KpiSourceState = "ok" | "none" | "failed";
+const sourceCopy = {
+  ar: { na: "غير متاح", failed: "تعذّر قراءة المصدر", none: { schedule: "لا جدول زمني", consultant: "لم يُرسل شيء للاستشاري", quality: "لا فحص ولا عدم مطابقة", stock: "لا حد طلب مضبوط" },
+    covers: (ok: number, total: number) => `يشمل ${ok} من ${total} مشروع لها بيانات`, failedIn: (n: number) => `تعذّر المصدر في ${n}`, mean: (n: number, total: number) => `متوسط بسيط لتقدم ${n} من ${total} مشروع لها وحدات` },
+  en: { na: "Not available", failed: "The source could not be read", none: { schedule: "No schedule", consultant: "Nothing sent to the consultant", quality: "No inspection or non-conformance", stock: "No reorder level set" },
+    covers: (ok: number, total: number) => `Covers ${ok} of ${total} projects with data`, failedIn: (n: number) => `Source failed for ${n}`, mean: (n: number, total: number) => `Plain mean of the progress of ${n} of ${total} projects with units` },
+  ur: { na: "دستیاب نہیں", failed: "ماخذ پڑھا نہ جا سکا", none: { schedule: "کوئی شیڈول نہیں", consultant: "مشیر کو کچھ نہیں بھیجا گیا", quality: "کوئی معائنہ یا عدم مطابقت نہیں", stock: "دوبارہ آرڈر کی کوئی سطح مقرر نہیں" },
+    covers: (ok: number, total: number) => `ڈیٹا والے ${total} میں سے ${ok} پروجیکٹس شامل`, failedIn: (n: number) => `${n} میں ماخذ ناکام`, mean: (n: number, total: number) => `اکائیوں والے ${total} میں سے ${n} پروجیکٹس کی پیش رفت کا سادہ اوسط` },
+};
+export function useSourceCopy(isArabic: boolean) {
+  const language = useOptionalLanguage() ?? resolveLanguage(isArabic);
+  return pickLanguage(language, sourceCopy);
+}
+
+export function SourceCount({ source, state, value, isArabic }: { source: KpiSourceName; state: KpiSourceState; value: number; isArabic: boolean }) {
+  const t = useSourceCopy(isArabic);
+  if (state === "ok") return <span data-source={source} data-source-state="ok">{value}</span>;
+  return <span data-source={source} data-source-state={state} className="text-muted-foreground">{t.na}: {state === "failed" ? t.failed : t.none[source]}</span>;
+}
+
+/** The total of one count over several projects: «not available» when no project has data, and which projects it covers when only some do. */
+export function sourceTotal(t: ReturnType<typeof useSourceCopy>, source: KpiSourceName, coverage: Record<KpiSourceState, number>, projectCount: number, value: number): { value: string; note: string | null; state: KpiSourceState } {
+  if (coverage.ok === 0) return { value: `${t.na}: ${coverage.failed > 0 ? t.failed : t.none[source]}`, note: null, state: coverage.failed > 0 ? "failed" : "none" };
+  const notes = [coverage.ok < projectCount ? t.covers(coverage.ok, projectCount) : null, coverage.failed > 0 ? t.failedIn(coverage.failed) : null].filter(Boolean);
+  return { value: String(value), note: notes.length ? notes.join(" · ") : null, state: "ok" };
+}
+
 export function formatMoney(value: number, currency: string | null | undefined): string {
   const digits = formatAmount(value);
   return currency ? `${digits} ${currency}` : digits;

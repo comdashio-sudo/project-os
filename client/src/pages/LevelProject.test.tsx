@@ -113,4 +113,16 @@ describe("LevelProject (level 3, one project)", () => {
     expect(screen.getByRole("alert").textContent).toContain("تعذّر تحميل: التقرير اليومي");
     expect(container.querySelector("[data-section='project-inspections']")?.textContent).toContain("QI-0001");
   });
+
+  it("Q-102: with no inspection and no NCR, or a failed read, the two quality figures say «not available» and why, not 0", () => {
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, sources: { ...PROJECT_A.sources, quality: "none" } } });
+    const first = render(<LevelProject />);
+    const figures = Array.from(first.container.querySelectorAll("[data-section='project-inspections'] dl > div bdi")).map(node => node.textContent);
+    expect(figures).toEqual(["غير متاح: لا فحص ولا عدم مطابقة", "غير متاح: لا فحص ولا عدم مطابقة"]);
+    first.unmount();
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, sources: { ...PROJECT_A.sources, quality: "failed" } } });
+    const { container } = render(<LevelProject />);
+    expect(Array.from(container.querySelectorAll("[data-section='project-inspections'] dl > div bdi")).map(node => node.textContent)).toEqual(["غير متاح: تعذّر قراءة المصدر", "غير متاح: تعذّر قراءة المصدر"]);
+    expect(container.querySelector("[data-section='project-handovers']")).toBeTruthy();
+  });
 });

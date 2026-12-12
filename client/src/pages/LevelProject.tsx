@@ -6,7 +6,7 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { ErrorState, LoadingState } from "@/components/ScreenStates";
 import { SourceNotice } from "@/components/SectionResilience";
-import { LevelDashboard, LevelSection, formatIndex, formatMoney, formatPercent } from "@/components/LevelDashboard";
+import { LevelDashboard, LevelSection, formatIndex, formatMoney, formatPercent, useSourceCopy, type KpiSourceState } from "@/components/LevelDashboard";
 import { kpiValues, type ScopeLevels } from "@/lib/levels";
 import { Figure } from "@/pages/LevelCompany";
 import { enumLabel } from "@/lib/labels";
@@ -60,6 +60,8 @@ export default function LevelProject() {
   const { tenantId = "", projectId = "" } = useParams<{ tenantId: string; projectId: string }>();
   const { isArabic, language } = useLanguage();
   const t = pickLanguage(language, text);
+  const sources = useSourceCopy(isArabic);
+  const projectCount = (state: KpiSourceState, value: number) => state === "ok" ? { value: String(value), state } : { value: `${sources.na}: ${state === "failed" ? sources.failed : sources.none.quality}`, state };
   const enabled = Boolean(tenantId && projectId);
   const query = trpc.scopes.project.useQuery({ tenantId, projectId }, { enabled });
   const reports = trpc.fieldReports.list.useQuery({ tenantId, projectId }, { enabled });
@@ -123,8 +125,9 @@ export default function LevelProject() {
     </LevelSection>
     <LevelSection id="project-inspections" title={t.inspections}>
       <dl className="mb-4 grid grid-cols-2 gap-3">
-        <Figure label={t.awaiting} value={String(data.project.pendingQuality.inspectionsAwaitingResult)} />
-        <Figure label={t.openNcrs} value={String(data.project.pendingQuality.openNcrs)} />
+        {/* Q-102: no inspection and no NCR at all, or a failed read, is «not available» with its reason — not two zeros */}
+        <Figure label={t.awaiting} {...projectCount(data.project.sources.quality, data.project.pendingQuality.inspectionsAwaitingResult)} />
+        <Figure label={t.openNcrs} {...projectCount(data.project.sources.quality, data.project.pendingQuality.openNcrs)} />
       </dl>
       <SourceNotice query={inspections} isArabic={isArabic} title={t.inspections} fallback={t.inspectionsFailed} />
       {inspections.isLoading ? <LoadingState isArabic={isArabic} label={t.loading} />
