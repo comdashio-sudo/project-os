@@ -20,6 +20,7 @@ vi.mock("@/lib/trpc", () => {
   return {
     trpc: {
       useUtils: () => ({ dashboards: { invalidate: vi.fn() } }),
+      agent: { ask: { useQuery: () => ({ isLoading: false, isFetching: false, error: null, data: undefined }) } },
       dashboards: {
         pmoPortfolioSetup: { useQuery: () => ({ isLoading: false, error: { message: "forbidden" }, data: undefined }) },
         pmoRisks: { useQuery: () => ({ isLoading: false, error: { message: "forbidden" }, data: undefined }) },

@@ -23,6 +23,7 @@ import { useCan, WriteGate } from "@/lib/permissions";
 import { pickLanguage } from "@/lib/language";
 import { PmoRollups } from "@/components/PmoRollups";
 import { PmoScheduleBoard, type ProductivityPeriod } from "@/components/PmoScheduleBoard";
+import { ProductAgentPanel } from "@/components/ProductAgentPanel";
 import { periodFor, siteToday } from "@/lib/periodRange";
 import { OwnerSelect } from "@/components/OwnerSelect";
 import type { Language } from "@/lib/language";
@@ -220,6 +221,7 @@ export default function PmoDashboard() {
         </section>}
         {planningQuery.data && planningOverview.summary.dataRequiredProjects > 0 && <div className="mt-3"><SectionMessage title={planningCopy.title} isArabic={isArabic} kind="partial" detail={planningCopy.partial} /></div>}
         </SectionErrorBoundary>
+        <SectionErrorBoundary title={pickLanguage(language, { ar: "مساعد التحليل", en: "Analysis assistant", ur: "تجزیاتی معاون" })} isArabic={isArabic}><div className="mt-6"><ProductAgentPanel tenantId={tenantId} /></div></SectionErrorBoundary>
         <SectionErrorBoundary title={pickLanguage(language, { ar: "مقارنة الجدول لكل مشروع", en: "Schedule comparison per project", ur: "ہر پروجیکٹ کے شیڈول کا موازنہ" })} isArabic={isArabic}>{scheduleQuery.isLoading ? <div className="mt-6"><SectionMessage title={pickLanguage(language, { ar: "مقارنة الجدول لكل مشروع", en: "Schedule comparison per project", ur: "ہر پروجیکٹ کے شیڈول کا موازنہ" })} isArabic={isArabic} kind="loading" /></div> : scheduleQuery.error || !scheduleQuery.data ? <div className="mt-6"><SectionMessage title={pickLanguage(language, { ar: "مقارنة الجدول لكل مشروع", en: "Schedule comparison per project", ur: "ہر پروجیکٹ کے شیڈول کا موازنہ" })} isArabic={isArabic} kind="error" error={scheduleQuery.error} onRetry={() => void scheduleQuery.refetch()} /></div> : <PmoScheduleBoard rows={scheduleQuery.data.projects} projects={data.projects} portfolios={data.portfolios} programs={data.programs} productivity={{ period: productivityPeriod, onPeriod: setProductivityPeriod, ...productivityRange, state: productivityQuery.isLoading ? "loading" : productivityQuery.error || !productivityQuery.data ? "error" : "ready", projects: productivityQuery.data?.projects ?? [], onRetry: () => void productivityQuery.refetch() }} />}</SectionErrorBoundary>
         {planningQuery.data?.activitySignals ? <SectionErrorBoundary title={pickLanguage(language, { ar: "الأنشطة والمجاميع", en: "Activities and roll-ups", ur: "سرگرمیاں اور مجموعے" })} isArabic={isArabic}><PmoRollups data={planningQuery.data} /></SectionErrorBoundary> : null}
 
