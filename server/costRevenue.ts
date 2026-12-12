@@ -16,7 +16,7 @@ import { auditLogs, costRevenueImports, costRevenueLines, wbsItems } from "../dr
 import { assertProjectWithinTenant, getDb, getTenantAccessSnapshot } from "./db";
 import { assertTenantAccess } from "./domain/authorization";
 import { readSpreadsheetSafely } from "./domain/excelWorkbook";
-import { diffAgainstSaved, parseCostSheet, verifyTotals, type CostItem, type CostLineKind, type CostLineState, type ParsedCostSheet, type RowChange, type TotalsCheck } from "../shared/costRevenueImport";
+import { diffAgainstSaved, parseCostSheet, reviewLines, verifyTotals, type CostItem, type CostLineKind, type CostLineState, type ParsedCostSheet, type ReviewReason, type ReviewStatus, type RowChange, type TotalsCheck } from "../shared/costRevenueImport";
 import { reconcile, type MatchKind } from "../shared/costRevenueReconcile";
 
 type Scope = { userId: number; tenantId: string; projectId: string };
@@ -40,7 +40,14 @@ export type PreviewLine = {
   rowKey: string; kind: CostLineKind; sheet: string; row: number; section: string; originalItem: string; unit: string | null; quantity: number | null; amountHalalas: number; revenueHalalas: number;
   matchStatus: MatchKind | "contested" | "none"; matchBy: "code" | "name" | null; wbsItemId: string | null; wbsCode: string | null; wbsName: string | null; candidates: Array<{ id: string; code: string; name: string }>;
   state: CostLineState; change: RowChange; repeatedInFile: boolean;
+  /** Q-97: one status per line and why; the WBS item the match proposes (kept visible even when it is held back); the lines it would double-count with */
+  reviewStatus: ReviewStatus; reviewReason: ReviewReason; proposedWbs: { id: string; code: string; name: string } | null; overlapsWith: string[];
 };
+/** Q-97: two items that stay OPEN until the owner closes them; the cost figures never close them. */
+export const COST_REVENUE_OPEN_ITEMS = [
+  { code: "PRECAST_WBS_MAPPING" as const, open: true, owner: "BLOCKED_BY_OWNER" as const },
+  { code: "REVENUE_CONFIRMATION" as const, open: true, owner: "BLOCKED_BY_OWNER" as const },
+];
 
 function cellValue(value: unknown): unknown {
   if (value === null || value === undefined) return null;
@@ -81,7 +88,7 @@ async function plan(db: Db, scope: Scope, input: CostRevenueInput) {
   const file = await readCostFile(input);
   const parsed = file.parsed as Extract<ParsedCostSheet, { ok: true }>;
   const check: TotalsCheck = verifyTotals(parsed, { precastHalalas: input.approvedPrecastHalalas, nonPrecastHalalas: input.approvedNonPrecastHalalas, totalHalalas: input.approvedTotalHalalas }, { toleranceHalalas: input.toleranceHalalas, vatRateBp: input.vatRateBp });
-  const wbs = await db.select({ id: wbsItems.id, code: wbsItems.code, name: wbsItems.name }).from(wbsItems).where(and(eq(wbsItems.tenantId, scope.tenantId), eq(wbsItems.projectId, scope.projectId)));
+  const wbs = await db.select({ id: wbsItems.id, code: wbsItems.code, name: wbsItems.name, parentId: wbsItems.parentId }).from(wbsItems).where(and(eq(wbsItems.tenantId, scope.tenantId), eq(wbsItems.projectId, scope.projectId)));
   const byRow = new Map(wbs.map(item => [`${item.code}\u0000${item.name}`, item] as const));
   const matched = reconcile(wbs.map(item => ({ code: item.code, name: item.name, amount: 0 })), parsed.items.map(item => ({ name: item.name, cost: item.amountRaw })));
   const current = await currentImport(db, scope);
@@ -89,8 +96,10 @@ async function plan(db: Db, scope: Scope, input: CostRevenueInput) {
   const { changes, missing } = diffAgainstSaved(parsed.items, saved.map(line => ({ rowKey: line.rowKey, amountHalalas: line.amountHalalas, revenueHalalas: line.revenueHalalas, state: line.state as CostLineState })));
   const lines: PreviewLine[] = parsed.items.map((item: CostItem, index) => {
     const line = matched.lines[index]!;
-    const one = line.kind === "unique" && !line.contested ? byRow.get(`${line.candidates[0]!.code}\u0000${line.candidates[0]!.name}`) ?? null : null;
+    const single = line.kind === "unique" ? byRow.get(`${line.candidates[0]!.code}\u0000${line.candidates[0]!.name}`) ?? null : null;
+    const one = single && !line.contested ? single : null;
     return {
+      reviewStatus: "ready" as ReviewStatus, reviewReason: "EXACT_NAME" as ReviewReason, proposedWbs: single ? { id: single.id, code: single.code, name: single.name } : null, overlapsWith: [] as string[],
       rowKey: item.rowKey, kind: "non_precast", sheet: file.sheetName, row: item.row, section: item.section, originalItem: item.name, unit: item.unit, quantity: item.quantity, amountHalalas: item.amountHalalas, revenueHalalas: item.revenueHalalas,
       matchStatus: line.contested ? "contested" : line.kind, matchBy: line.by, wbsItemId: one?.id ?? null, wbsCode: one?.code ?? null, wbsName: one?.name ?? null,
       candidates: line.candidates.map(candidate => ({ id: byRow.get(`${candidate.code}\u0000${candidate.name}`)?.id ?? "", code: candidate.code, name: candidate.name })),
@@ -100,7 +109,14 @@ async function plan(db: Db, scope: Scope, input: CostRevenueInput) {
   // the precast figure is ONE total (its items are not in the file): a line of its own, never matched to a WBS item, approved only by a person
   if (check.precastCell) {
     const key = "precast-total#1"; const was = saved.find(line => line.rowKey === key);
-    lines.push({ rowKey: key, kind: "precast", sheet: file.sheetName, row: check.precastCell.row, section: "Precast", originalItem: "Precast (single total)", unit: null, quantity: null, amountHalalas: input.approvedPrecastHalalas, revenueHalalas: 0, matchStatus: "none", matchBy: null, wbsItemId: null, wbsCode: null, wbsName: null, candidates: [], state: "imported", change: !was ? "new" : was.amountHalalas === input.approvedPrecastHalalas ? "duplicate" : "modified", repeatedInFile: false });
+    lines.push({ rowKey: key, kind: "precast", sheet: file.sheetName, row: check.precastCell.row, section: "Precast", originalItem: "Precast (single total)", unit: null, quantity: null, amountHalalas: input.approvedPrecastHalalas, revenueHalalas: 0, matchStatus: "none", matchBy: null, wbsItemId: null, wbsCode: null, wbsName: null, candidates: [], state: "imported", reviewStatus: "pending", reviewReason: "PRECAST_MAPPING_OPEN", proposedWbs: null, overlapsWith: [], change: !was ? "new" : was.amountHalalas === input.approvedPrecastHalalas ? "duplicate" : "modified", repeatedInFile: false });
+  }
+  // Q-97: one status and reason per line; a line whose WBS item is the parent or a child of another line's is held back (no WBS item applied) so no money counts twice
+  const reviewed = reviewLines(lines.map(line => ({ rowKey: line.rowKey, kind: line.kind, originalItem: line.originalItem, amountHalalas: line.amountHalalas, matchStatus: line.matchStatus, repeatedInFile: line.repeatedInFile, proposedWbs: line.proposedWbs })), wbs);
+  for (const line of lines) {
+    const review = reviewed.get(line.rowKey)!;
+    line.reviewStatus = review.status; line.reviewReason = review.reason; line.overlapsWith = review.overlapsWith;
+    if (review.reason === "PARENT_CHILD") { line.state = "imported"; line.wbsItemId = null; line.wbsCode = null; line.wbsName = null; }
   }
   const sameFileSaved = (await db.select({ id: costRevenueImports.id }).from(costRevenueImports).where(and(eq(costRevenueImports.projectId, scope.projectId), eq(costRevenueImports.fileHash, file.fileHash), eq(costRevenueImports.status, "active")))).length > 0;
   const summary = {
@@ -109,6 +125,8 @@ async function plan(db: Db, scope: Scope, input: CostRevenueInput) {
     matched: lines.filter(line => line.state === "matched").length, exceptions: lines.filter(line => line.state === "imported").length,
     missing: missing.filter(line => line.rowKey !== "precast-total#1" || !check.precastCell).map(line => ({ rowKey: line.rowKey, amountHalalas: line.amountHalalas })),
     cumulativeRevenueHalalas: parsed.items.reduce((total, item) => total + item.revenueHalalas, 0), sheetRevenueTotalHalalas: parsed.sheetRevenueTotalHalalas,
+    review: { ready: 0, needs_confirmation: 0, needs_allocation: 0, zero_amount: 0, pending: 0, ...Object.fromEntries((["ready", "needs_confirmation", "needs_allocation", "zero_amount", "pending"] as const).map(status => [status, lines.filter(line => line.reviewStatus === status).length])) } as Record<ReviewStatus, number>,
+    parentChild: lines.filter(line => line.reviewReason === "PARENT_CHILD").length,
   };
   const previewHash = createHash("sha256").update(JSON.stringify({ h: file.fileHash, a: [input.approvedPrecastHalalas, input.approvedNonPrecastHalalas, input.approvedTotalHalalas], v: check.vatRateBp, t: input.toleranceHalalas ?? 0, l: lines.map(line => [line.rowKey, line.amountHalalas, line.revenueHalalas, line.wbsItemId, line.change]) })).digest("hex");
   return { file, parsed, check, lines, summary, sameFileSaved, previewHash, current, saved };
@@ -119,11 +137,12 @@ export async function previewCostRevenue(scope: Scope, input: CostRevenueInput) 
   const db = await authorize(scope, "write");
   const { file, check, lines, summary, sameFileSaved, previewHash, parsed } = await plan(db, scope, input);
   return { fileName: input.fileName, sheetName: file.sheetName, fileHash: file.fileHash, previewHash, lines, summary, check, sameFileSaved, controlCells: parsed.controlCells, statedExpectation: parsed.statedExpectation, sheetTotalHalalas: parsed.sheetTotalHalalas,
-    canSave: check.ok && !sameFileSaved };
+    openItems: COST_REVENUE_OPEN_ITEMS, canSave: check.ok && !sameFileSaved && check.vatRateBp !== null };
 }
 
 export async function saveCostRevenue(scope: Scope, input: CostRevenueInput & { previewHash: string }) {
   const db = await authorize(scope, "write");
+  if (typeof input.vatRateBp !== "number") fail("BAD_REQUEST", "PROJECT_OS_COST_REVENUE_VAT_RATE_REQUIRED"); // Q-97: the rate is entered, never assumed
   const planned = await plan(db, scope, input);
   if (planned.previewHash !== input.previewHash) fail("CONFLICT", "PROJECT_OS_COST_REVENUE_PREVIEW_STALE"); // the file, the figures or the project's WBS changed since it was shown
   if (planned.sameFileSaved) fail("CONFLICT", "PROJECT_OS_COST_REVENUE_DUPLICATE_FILE");
@@ -139,7 +158,7 @@ export async function saveCostRevenue(scope: Scope, input: CostRevenueInput & { 
     if (planned.current) await tx.update(costRevenueImports).set({ status: "replaced", updatedAt: now }).where(and(eq(costRevenueImports.id, planned.current.id), eq(costRevenueImports.tenantId, scope.tenantId)));
     await tx.insert(costRevenueImports).values({
       id: importId, tenantId: scope.tenantId, projectId: scope.projectId, fileName: input.fileName.slice(0, 255), fileHash: planned.file.fileHash, sheetName: planned.file.sheetName.slice(0, 120), status: "active",
-      approvedPrecastHalalas: input.approvedPrecastHalalas, approvedNonPrecastHalalas: input.approvedNonPrecastHalalas, approvedTotalHalalas: input.approvedTotalHalalas, vatRateBp: planned.check.vatRateBp, toleranceHalalas: input.toleranceHalalas ?? 0,
+      approvedPrecastHalalas: input.approvedPrecastHalalas, approvedNonPrecastHalalas: input.approvedNonPrecastHalalas, approvedTotalHalalas: input.approvedTotalHalalas, vatRateBp: planned.check.vatRateBp!, toleranceHalalas: input.toleranceHalalas ?? 0,
       roundingResidualHalalas: planned.check.roundingResidualHalalas, checkJson: JSON.stringify(planned.check), summaryJson: JSON.stringify(planned.summary), createdByUserId: scope.userId,
     });
     if (planned.lines.length) await tx.insert(costRevenueLines).values(planned.lines.map(line => {
@@ -223,6 +242,7 @@ export async function getCostRevenueSummary(scope: Scope) {
     vatRateBp: current.vatRateBp, vatOnFigures: vat(Number(current.approvedTotalHalalas)),
     tiers: { imported, matched, approved }, vatOnApproved: vat(approved.total),
     revenue: { imported: sum(() => true, "revenueHalalas"), approved: sum(line => line.revenueApproved, "revenueHalalas") },
+    openItems: COST_REVENUE_OPEN_ITEMS,
     exceptions: lines.filter(line => line.state === "imported").length, allApproved: lines.length > 0 && lines.every(line => line.state === "approved"),
     lines: lines.sort((a, b) => a.sourceRow - b.sourceRow).map(line => ({ id: line.id, rowKey: line.rowKey, kind: line.kind, sheet: line.sourceSheet, row: line.sourceRow, section: line.section, originalItem: line.originalItem, amountHalalas: Number(line.amountHalalas), revenueHalalas: Number(line.revenueHalalas), revenueApproved: line.revenueApproved,
       matchStatus: line.matchStatus, matchBy: line.matchBy, wbs: line.wbsItemId ? wbsById.get(line.wbsItemId) ?? null : null, change: line.changeKind, state: line.state as CostLineState, approvedAt: line.approvedAt, note: line.approvalNote })),

@@ -1851,6 +1851,11 @@ export const projectErrorMessages = {
     en: "This line is not in the current import.",
     ur: "یہ لائن موجودہ درآمد میں نہیں ہے۔",
   },
+  PROJECT_OS_COST_REVENUE_VAT_RATE_REQUIRED: {
+    ar: "أدخل نسبة الضريبة قبل الحفظ (0 مقبول): لا تُفترض نسبة.",
+    en: "Enter the VAT rate before saving (0 is accepted): no rate is assumed.",
+    ur: "محفوظ کرنے سے پہلے VAT کی شرح درج کریں (0 قبول ہے): کوئی شرح فرض نہیں کی جاتی۔",
+  },
   PROJECT_OS_COST_REVENUE_EXCEPTION_NEEDS_NOTE: {
     ar: "اعتماد استثناء يحتاج سببًا مكتوبًا (3 أحرف على الأقل).",
     en: "Approving an exception needs a written reason (at least 3 characters).",

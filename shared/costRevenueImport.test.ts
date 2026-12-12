@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffAgainstSaved, parseCostSheet, verifyTotals, type ParsedCostSheet } from "./costRevenueImport";
+import { diffAgainstSaved, parseCostSheet, reviewLines, verifyTotals, type ParsedCostSheet, type ReviewInput } from "./costRevenueImport";
 
 // An invented sheet of the same shape as the owner's layout (no real figure, name or project): B = section / short item, C = description, D..G = qty, unit, rate, amount, P = cumulative revenue.
 const row = (cells: Record<string, unknown>) => { const out: unknown[] = Array(16).fill(null); for (const [letter, value] of Object.entries(cells)) out[letter.charCodeAt(0) - 65] = value; return out; };
@@ -52,8 +52,13 @@ describe("verifyTotals", () => {
     expect(check.roundingResidualHalalas).toBe(1); // shown, not hidden
     expect(check.precastCell?.address).toBe("G17"); expect(check.totalCell?.address).toBe("G18");
   });
-  it("the VAT is shown apart and the figures are not changed by it", () => {
+  it("Q-97: the VAT rate is ENTERED, never assumed — with no rate the VAT is not available (null), not 15%", () => {
     const check = verifyTotals(parsed, approved);
+    expect(check).toMatchObject({ vatRateBp: null, vatHalalas: null, totalWithVatHalalas: null, ok: true });
+    expect(verifyTotals(parsed, approved, { vatRateBp: 0 })).toMatchObject({ vatRateBp: 0, vatHalalas: 0, totalWithVatHalalas: 325054 });
+  });
+  it("the VAT is shown apart and the figures are not changed by it", () => {
+    const check = verifyTotals(parsed, approved, { vatRateBp: 1500 });
     expect(check.vatHalalas).toBe(48758); // 15% of 325054 = 48758.1
     expect(check.totalWithVatHalalas).toBe(325054 + 48758);
     expect(verifyTotals(parsed, approved, { vatRateBp: 1000 }).vatHalalas).toBe(32505);
@@ -92,5 +97,33 @@ describe("diffAgainstSaved (a re-upload)", () => {
     expect(missing.map(line => line.rowKey)).toEqual(["supervision#1"]);
     const { changes: more } = diffAgainstSaved(items, saved.slice(0, 3));
     expect(more.get("supervision#1")).toBe("new"); expect(changes.size).toBe(3);
+  });
+});
+
+describe("Q-97: reviewLines — one status and its reason for every line", () => {
+  const line = (rowKey: string, over: Partial<ReviewInput> = {}): ReviewInput => ({ rowKey, kind: "non_precast", originalItem: rowKey, amountHalalas: 1000, matchStatus: "unique", repeatedInFile: false, proposedWbs: { id: `w-${rowKey}`, name: rowKey }, ...over });
+  const wbs = [{ id: "w-A", parentId: null }, { id: "w-B", parentId: "w-A" }, { id: "w-C", parentId: "w-B" }, { id: "w-D", parentId: null }];
+  it("ready / needs confirmation / needs allocation / zero / pending, each with the reason named", () => {
+    const out = reviewLines([
+      line("D"), line("folded", { originalItem: "EXCAVATION  works", proposedWbs: { id: "w-x", name: "Excavation works" } }), line("twice", { repeatedInFile: true, proposedWbs: { id: "w-t", name: "twice" } }),
+      line("none", { matchStatus: "unmatched", proposedWbs: null }), line("many", { matchStatus: "ambiguous", proposedWbs: null }), line("rival", { matchStatus: "contested" }),
+      line("zero", { amountHalalas: 0 }), line("precast", { kind: "precast", matchStatus: "none", proposedWbs: null }),
+    ], wbs);
+    expect([...out.values()].map(review => [review.rowKey, review.status, review.reason])).toEqual([
+      ["D", "ready", "EXACT_NAME"], ["folded", "needs_confirmation", "NAME_FOLDED"], ["twice", "needs_confirmation", "REPEATED_IN_FILE"],
+      ["none", "needs_allocation", "NO_WBS_ITEM"], ["many", "needs_allocation", "MORE_THAN_ONE_WBS_ITEM"], ["rival", "needs_allocation", "CONTESTED"],
+      ["zero", "zero_amount", "ZERO_AMOUNT"], ["precast", "pending", "PRECAST_MAPPING_OPEN"],
+    ]);
+  });
+  it("a line matched to a parent and lines matched to its children (or grandchildren) are ALL held back and name each other — the money would count twice", () => {
+    const out = reviewLines([line("A"), line("B"), line("C"), line("D")], wbs);
+    expect(out.get("A")).toMatchObject({ status: "needs_allocation", reason: "PARENT_CHILD", overlapsWith: ["B", "C"] });
+    expect(out.get("B")).toMatchObject({ reason: "PARENT_CHILD", overlapsWith: ["A", "C"] });
+    expect(out.get("C")).toMatchObject({ reason: "PARENT_CHILD", overlapsWith: ["A", "B"] });
+    expect(out.get("D")).toMatchObject({ status: "ready", overlapsWith: [] }); // a sibling tree is untouched
+  });
+  it("a cycle in the WBS parents does not hang the review", () => {
+    const out = reviewLines([line("A")], [{ id: "w-A", parentId: "w-Z" }, { id: "w-Z", parentId: "w-A" }]);
+    expect(out.get("A")!.status).toBe("ready");
   });
 });
