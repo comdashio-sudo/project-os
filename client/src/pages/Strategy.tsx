@@ -20,6 +20,7 @@ const TEXT = {
     goals: "الأهداف والمبادرات", noGoals: "لا أهداف بعد.", target: "الهدف", period: "الفترة", initiatives: "المبادرات", noInitiatives: "لا مبادرات لهذا الهدف.", due: "الاستحقاق", unlinked: "مبادرات غير مربوطة بهدف",
     variances: "الانحرافات (المفترض مقابل الفعلي)", noVariances: "لا انحرافات مسجّلة بعد.", assumed: "المفترض", actual: "الفعلي", difference: "الفرق", sample: "عدد العناصر", source: "مصدر الفعلي", pipelineSource: "من الفرص المحسومة", manualSource: "مُدخل يدويًا", recurring: "يتكرر", decision: "القرار", undecided: "بانتظار القرار",
     sar: "ريال", months: "شهر", days: "يوم",
+    noOpportunities: "لا فرص قائمة", noneRecorded: "لم تُسجَّل أي فرصة بعد", notAvailable: "غير متاح", weightedFormula: "Σ (القيمة × الاحتمال ÷ 100) للفرص القائمة", asOf: "آخر تحديث للسجل",
   },
   en: {
     title: "Strategy centre", intro: "The approved assumptions the model reads, the opportunities pipeline and the actual win rate, the goals and their initiatives, and the variance between what we assumed and what happened. Every figure here is computed on the server from the company's records; nothing in the results is typed by hand.",
@@ -28,6 +29,7 @@ const TEXT = {
     goals: "Goals and initiatives", noGoals: "No goals yet.", target: "Target", period: "Period", initiatives: "Initiatives", noInitiatives: "No initiatives for this goal.", due: "Due", unlinked: "Initiatives not linked to a goal",
     variances: "Variances (assumed against actual)", noVariances: "No variances recorded yet.", assumed: "Assumed", actual: "Actual", difference: "Difference", sample: "Items", source: "Actual from", pipelineSource: "decided opportunities", manualSource: "entered by hand", recurring: "Recurs", decision: "Decision", undecided: "Awaiting a decision",
     sar: "SAR", months: "months", days: "days",
+    noOpportunities: "No opportunity in play", noneRecorded: "No opportunity recorded yet", notAvailable: "Not available", weightedFormula: "Σ (value × probability ÷ 100) over the opportunities in play", asOf: "Register last updated",
   },
   ur: {
     title: "اسٹریٹجک منصوبہ بندی کا مرکز", intro: "منظور شدہ مفروضے جن سے ماڈل پڑھتا ہے، مواقع کی پائپ لائن اور اصل جیت کی شرح، اہداف اور ان کے اقدامات، اور جو ہم نے فرض کیا اور جو ہوا اس کا فرق۔ یہاں ہر عدد سرور پر کمپنی کے ریکارڈ سے حساب ہوتا ہے؛ نتائج میں کچھ بھی ہاتھ سے نہیں لکھا جاتا۔",
@@ -36,6 +38,7 @@ const TEXT = {
     goals: "اہداف اور اقدامات", noGoals: "ابھی کوئی ہدف نہیں۔", target: "ہدف", period: "مدت", initiatives: "اقدامات", noInitiatives: "اس ہدف کے لیے کوئی اقدام نہیں۔", due: "مقررہ تاریخ", unlinked: "ہدف سے غیر منسلک اقدامات",
     variances: "فرق (فرض شدہ بمقابلہ اصل)", noVariances: "ابھی کوئی فرق درج نہیں۔", assumed: "فرض شدہ", actual: "اصل", difference: "فرق", sample: "عناصر", source: "اصل کا ماخذ", pipelineSource: "طے شدہ مواقع", manualSource: "ہاتھ سے درج", recurring: "دہرایا جاتا ہے", decision: "فیصلہ", undecided: "فیصلے کا منتظر",
     sar: "ریال", months: "ماہ", days: "دن",
+    noOpportunities: "کوئی جاری موقع نہیں", noneRecorded: "ابھی کوئی موقع درج نہیں", notAvailable: "دستیاب نہیں", weightedFormula: "جاری مواقع کا Σ (قدر × امکان ÷ 100)", asOf: "رجسٹر کی آخری تازہ کاری",
   },
 } satisfies Record<Language, Record<string, string>>;
 type Text = (typeof TEXT)["ar"];
@@ -81,18 +84,25 @@ function Assumptions({ tenantId, t, language }: { tenantId: string; t: Text; lan
 function Pipeline({ tenantId, t, language }: { tenantId: string; t: Text; language: Language }) {
   const query = trpc.strategy.pipeline.useQuery({ tenantId });
   const data = query.data;
+  const empty = data ? data.inPlay.count === 0 : false;
   return <Card data-strategy-section="pipeline">
     <CardHeader className="pb-3"><CardTitle className="text-base">{t.pipeline}</CardTitle></CardHeader>
     <CardContent className="grid gap-2">
       <SourceNotice query={query} isArabic={language === "ar"} title={t.pipeline} />
       {data ? <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <div className="grid gap-0.5 rounded-[var(--radius-md)] border border-border px-3 py-2"><span className="text-xs text-muted-foreground">{t.inPlay}</span><span className="text-base font-semibold"><bdi dir="ltr">{formatNumber(data.inPlay.count)}</bdi> · <bdi dir="ltr">{formatAmount(data.inPlay.value)}</bdi> {t.sar}</span></div>
-        <div className="grid gap-0.5 rounded-[var(--radius-md)] border border-border px-3 py-2"><span className="text-xs text-muted-foreground">{t.weighted}</span><span className="text-base font-semibold"><bdi dir="ltr">{formatAmount(data.inPlay.weighted)}</bdi> {t.sar}</span></div>
+        {/* Q-102: with no opportunity in play the count says so in words, and the weighted value is «not available» with that reason — never «0 SAR» */}
+        <div className="grid gap-0.5 rounded-[var(--radius-md)] border border-border px-3 py-2" data-strategy-in-play={empty ? "none" : "ok"}><span className="text-xs text-muted-foreground">{t.inPlay}</span>
+          {empty ? <span className="text-sm text-muted-foreground">{data.asOf === null ? t.noneRecorded : t.noOpportunities}</span>
+            : <span className="text-base font-semibold"><bdi dir="ltr">{formatNumber(data.inPlay.count)}</bdi> · <bdi dir="ltr">{formatAmount(data.inPlay.value)}</bdi> {t.sar}</span>}</div>
+        <div className="grid gap-0.5 rounded-[var(--radius-md)] border border-border px-3 py-2" data-strategy-weighted={empty ? "none" : "ok"}><span className="text-xs text-muted-foreground">{t.weighted}</span>
+          {empty ? <span className="text-sm text-muted-foreground">{t.notAvailable}: {data.asOf === null ? t.noneRecorded : t.noOpportunities}</span>
+            : <><span className="text-base font-semibold"><bdi dir="ltr">{formatAmount(data.inPlay.weighted)}</bdi> {t.sar}</span><span className="text-xs text-muted-foreground" data-strategy-formula>{t.weightedFormula}</span></>}</div>
         <div className="grid gap-0.5 rounded-[var(--radius-md)] border border-border px-3 py-2" data-strategy-win-rate><span className="text-xs text-muted-foreground">{t.winRate}</span>
           {data.winRate.byCount === null ? <span className="text-sm text-muted-foreground">{t.noWinRate}</span>
             : <span className="text-base font-semibold"><bdi dir="ltr">{formatNumber(data.winRate.byCount, 2)}%</bdi> <span className="text-xs font-normal text-muted-foreground">(<bdi dir="ltr">{formatNumber(data.winRate.won)}/{formatNumber(data.winRate.decided)}</bdi> {t.decided})</span></span>}
         </div>
       </div> : null}
+      {data?.asOf ? <p className="text-xs text-muted-foreground" data-strategy-as-of={data.asOf}>{t.asOf}: <bdi>{formatDate(data.asOf, language)}</bdi></p> : null}
       {data?.lostTo.length ? <p className="text-sm">{t.lostTo}: {data.lostTo.map(entry => <span key={entry.competitorId} className="me-3"><bdi>{entry.competitorName ?? "—"}</bdi> (<bdi dir="ltr">{formatNumber(entry.count)}</bdi>)</span>)}</p> : null}
     </CardContent>
   </Card>;
