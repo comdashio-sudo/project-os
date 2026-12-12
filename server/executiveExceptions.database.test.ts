@@ -64,6 +64,26 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-102: the e
     expect(JSON.stringify(answer)).not.toContain("Already decided");
   });
 
+  it("Q-102 batch 8 TOP RISKS: the open risks of the executive's scope, exposure = probability × severity with its parts, the register count beside them", async () => {
+    const answer = await a.callerFor(a.people.executive).dashboards.executiveExceptions({ tenantId: a.tenantId });
+    expect(answer.topRisks).toMatchObject({ recorded: 1, open: 1 });
+    expect(answer.topRisks!.items).toHaveLength(1);
+    expect(answer.topRisks!.items[0]).toMatchObject({ code: "R-1", projectId: bare, projectCode: "Q102-BARE", probability: 5, severity: 4, exposure: 20, residualExposure: null, residualConflict: false, hasOwner: false, stale: false });
+  });
+
+  it("Q-102 batch 8 STALE and CONFLICT: a risk unchanged for 40 days is marked with its age; a residual above the inherent exposure is flagged, both kept", async () => {
+    // inserted with its age (an UPDATE would stamp updated_at = now()); removed afterwards — the isolated test database only
+    const old = randomUUID();
+    await client.query("INSERT INTO risks (id, tenant_id, project_id, code, title, probability, severity, residual_probability, residual_severity, status, updated_at) VALUES ($1,$2,$3,'R-OLD','Old odd risk (demo)',5,4,5,5,'open', now() - interval '40 days')", [old, a.tenantId, a.projectId]);
+    try {
+      const top = (await a.callerFor(a.people.executive).dashboards.executiveExceptions({ tenantId: a.tenantId })).topRisks!;
+      expect(top).toMatchObject({ recorded: 2, open: 2 });
+      expect(top.items.find(item => item.code === "R-OLD")).toMatchObject({ stale: true, ageDays: 40, exposure: 20, residualExposure: 25, residualConflict: true });
+    } finally {
+      await client.query("DELETE FROM risks WHERE id = $1", [old]);
+    }
+  });
+
   it("CONFLICT: the project's own forecast disagrees with the schedule → both differences, no single delay, and an item asking which", async () => {
     await client.query("UPDATE projects SET forecast_finish_at = (SELECT max(planned_finish_at) FROM activities WHERE project_id = $1) + interval '7 days' WHERE id = $1", [a.projectId]);
     try {
@@ -91,6 +111,15 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-102: the e
     expect(answer.failed).toEqual(["schedule"]);
     expect(answer.delays).toBeNull();
     expect(answer.items.map(item => item.kind)).toEqual(["risk", "decision"]);
+    expect(answer.topRisks!.items.map(item => item.code)).toEqual(["R-1"]);
+  });
+
+  it("Q-102 batch 8 SOURCE FAILURE: the control records fail → named, the top risks are null (not an empty list), the delays and decisions still returned", async () => {
+    const answer = await getExecutiveExceptions({ userId: a.people.executive.id, tenantId: a.tenantId, failSource: "controls" });
+    expect(answer.failed).toEqual(["controls"]);
+    expect(answer.topRisks).toBeNull();
+    expect(answer.delays!.length).toBe(2);
+    expect(answer.items.some(item => item.kind === "decision")).toBe(true);
   });
 
   it("ISOLATION: no executive.read is refused; another company's owner is refused; each company sees only its own rows", async () => {
@@ -100,6 +129,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-102: the e
     expect(own.delays!.map(row => row.projectId)).toEqual([b.projectId]);
     expect(own.delays![0].days).toBe(99);
     expect(JSON.stringify(own)).not.toContain("Approve recovery crew");
+    expect(own.topRisks).toEqual({ recorded: 0, open: 0, items: [] });
+    expect(JSON.stringify(own)).not.toContain("Supplier failure");
     expect(JSON.stringify(await a.asOwner.dashboards.executiveExceptions({ tenantId: a.tenantId }))).not.toContain("Company B decision");
   });
 });
