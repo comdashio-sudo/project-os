@@ -23,6 +23,17 @@ export function calculateOperationalCashFlow(input: CashFlowInput) {
   return { plannedBudget, actualCost, committedAmount, inventoryValue, totalExposure, remainingBudget: plannedBudget - totalExposure };
 }
 
+/**
+ * Q-102: when each cash-flow source last changed, so the summary's figures carry a date: the newest of the dates given, its age in whole
+ * days, and stale past `staleAfterDays`. No dates (no rows) is null, never «today».
+ */
+export function cashFlowSourceDate(dates: readonly Date[], now: Date, staleAfterDays = 30): { asOf: string; ageDays: number; stale: boolean } | null {
+  if (!dates.length) return null;
+  const newest = Math.max(...dates.map(date => date.getTime()));
+  const ageDays = Math.max(0, Math.floor((now.getTime() - newest) / 86_400_000));
+  return { asOf: new Date(newest).toISOString(), ageDays, stale: ageDays > staleAfterDays };
+}
+
 // ---------------------------------------------------------------- net cash flow by month (G-013)
 
 export type CashMovement = { amount: number; at: Date };
