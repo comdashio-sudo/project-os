@@ -80,7 +80,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("D-19: the company pages 
     expect(codes((await callerFor("wide").dashboards.executive({ tenantId })).projects)).toEqual(["D19-1", "D19-2", "D19-3"]);
   });
 
-  it("Q-102: the executive money cards count the covered projects only, from budget lines and non-void cost entries, with their date; a stored figure that disagrees is shown as a conflict", async () => {
+  it("Q-102: the executive money cards count the covered projects only, from budget lines and posted cost entries (Q-102 batch 12: no drafts), with their date; a stored figure that disagrees is shown as a conflict", async () => {
     // P1: budget 1,000 (45 days old), cost 400 posted + 50 void; P2: budget 500 (40 days old), cost 100 draft; P3: budget 200 (today), cost 300, and a stored actual of 999 on the project
     const line = (projectId: string, amount: number, days: number) => connection.query("INSERT INTO budget_lines (id, tenantId, projectId, costCode, originalAmount, currentAmount, updatedAt) VALUES (gen_random_uuid(), ?, ?, 'C-1', ?, ?, now() - (? || ' days')::interval)", [tenantId, projectId, amount, amount, String(days)]);
     const cost = (projectId: string, amount: number, status: string) => connection.query("INSERT INTO cost_entries (id, tenantId, projectId, amount, entryType, status, incurredAt) VALUES (gen_random_uuid(), ?, ?, ?, 'actual', ?, now())", [tenantId, projectId, amount, status]);
@@ -90,11 +90,12 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("D-19: the company pages 
     const cards = async (key: Key) => Object.fromEntries((await callerFor(key).dashboards.executiveMetrics({ tenantId })).costCards.map(card => [card.key, card]));
     const narrow = await cards("narrow");
     expect(narrow.budget).toMatchObject({ state: "ok", value: 1_500, source: "budget_lines", ageDays: 40, stale: true });
-    expect(narrow.actual).toMatchObject({ state: "ok", value: 500, source: "cost_entries", stale: false });
+    // P2's 100 is a draft: unapproved, so it is left out (Q-102 batch 12)
+    expect(narrow.actual).toMatchObject({ state: "ok", value: 400, source: "cost_entries", stale: false });
     expect(narrow.forecast).toMatchObject({ state: "unavailable", value: null, reason: "NO_FORECAST_METHOD" });
     const wide = await cards("wide");
     expect(wide.budget).toMatchObject({ state: "ok", value: 1_700, ageDays: 0, stale: false });
-    expect(wide.actual).toMatchObject({ state: "conflict", value: null, conflict: { stored: 999, computed: 800 } });
+    expect(wide.actual).toMatchObject({ state: "conflict", value: null, conflict: { stored: 999, computed: 700 } });
     // negative: no executive.read, no cards
     expect(await code(callerFor("projectAdmin").dashboards.executiveMetrics({ tenantId }))).not.toBe("no error");
   });
