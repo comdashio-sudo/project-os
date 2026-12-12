@@ -40,9 +40,9 @@ type CostCard = { key: "budget" | "actual" | "forecast"; state: "ok" | "unavaila
 function CostCardView({ card, icon: Icon, label, money }: { card: CostCard; icon: typeof Landmark; label: string; money: (value: number) => string }) {
   const { language, isArabic } = useLanguage();
   const w = pickLanguage(language, {
-    ar: { unavailable: "غير متاح", budget_lines: "المصدر: بنود الميزانية — مجموع المبلغ الحالي لكل بند", cost_entries: "المصدر: قيود التكلفة — مجموع القيود غير الملغاة", NO_BUDGET_LINES: "لا بنود ميزانية في مشاريعك بعد.", NO_COST_ENTRIES: "لا قيود تكلفة في مشاريعك بعد.", NO_FORECAST_METHOD: "المنصة لا تحسب توقع التكلفة على مستوى الشركة؛ الربح المتوقع لكل مشروع في «ربحية المشاريع» أدناه.", NO_PROJECTS: "لا مشاريع ضمن صلاحيتك.", conflict: "رقمان متعارضان، ولم يُختر أحدهما", stored: "المسجَّل على المشروع", computed: "المحسوب من المصدر", asOf: "آخر تحديث", stale: (n: number) => `قديمة: منذ ${n} يومًا` },
-    en: { unavailable: "Not available", budget_lines: "Source: budget lines — sum of each line's current amount", cost_entries: "Source: cost entries — sum of the entries not voided", NO_BUDGET_LINES: "No budget lines in your projects yet.", NO_COST_ENTRIES: "No cost entries in your projects yet.", NO_FORECAST_METHOD: "The platform does not compute a company-wide cost forecast; each project's forecast profit is in «Project profitability» below.", NO_PROJECTS: "No project within your access.", conflict: "Two figures disagree; neither is chosen", stored: "Recorded on the project", computed: "Computed from the source", asOf: "Last updated", stale: (n: number) => `Stale: ${n} days old` },
-    ur: { unavailable: "دستیاب نہیں", budget_lines: "ماخذ: بجٹ کی سطریں — ہر سطر کی موجودہ رقم کا مجموعہ", cost_entries: "ماخذ: لاگت کے اندراجات — منسوخ نہ ہونے والے اندراجات کا مجموعہ", NO_BUDGET_LINES: "آپ کے پروجیکٹس میں ابھی بجٹ کی کوئی سطر نہیں۔", NO_COST_ENTRIES: "آپ کے پروجیکٹس میں ابھی لاگت کا کوئی اندراج نہیں۔", NO_FORECAST_METHOD: "پلیٹ فارم کمپنی کی سطح پر لاگت کی پیش گوئی نہیں نکالتا؛ ہر پروجیکٹ کا متوقع منافع نیچے «پروجیکٹ منافع بخشی» میں ہے۔", NO_PROJECTS: "آپ کی رسائی میں کوئی پروجیکٹ نہیں۔", conflict: "دو اعداد متضاد ہیں، کوئی منتخب نہیں کیا گیا", stored: "پروجیکٹ پر درج", computed: "ماخذ سے حساب شدہ", asOf: "آخری تازہ کاری", stale: (n: number) => `پرانا: ${n} دن` },
+    ar: { unavailable: "غير متاح", budget_lines: "المصدر: بنود الميزانية — مجموع المبلغ الحالي لكل بند", cost_entries: "المصدر: قيود التكلفة — مجموع القيود المرحَّلة (لا المسودات ولا الملغاة)", NO_BUDGET_LINES: "لا بنود ميزانية في مشاريعك بعد.", NO_COST_ENTRIES: "لا قيود تكلفة في مشاريعك بعد.", NO_FORECAST_METHOD: "المنصة لا تحسب توقع التكلفة على مستوى الشركة؛ الربح المتوقع لكل مشروع في «ربحية المشاريع» أدناه.", NO_PROJECTS: "لا مشاريع ضمن صلاحيتك.", conflict: "رقمان متعارضان، ولم يُختر أحدهما", stored: "المسجَّل على المشروع", computed: "المحسوب من المصدر", asOf: "آخر تحديث", stale: (n: number) => `قديمة: منذ ${n} يومًا` },
+    en: { unavailable: "Not available", budget_lines: "Source: budget lines — sum of each line's current amount", cost_entries: "Source: cost entries — sum of the posted entries (no drafts, none voided)", NO_BUDGET_LINES: "No budget lines in your projects yet.", NO_COST_ENTRIES: "No cost entries in your projects yet.", NO_FORECAST_METHOD: "The platform does not compute a company-wide cost forecast; each project's forecast profit is in «Project profitability» below.", NO_PROJECTS: "No project within your access.", conflict: "Two figures disagree; neither is chosen", stored: "Recorded on the project", computed: "Computed from the source", asOf: "Last updated", stale: (n: number) => `Stale: ${n} days old` },
+    ur: { unavailable: "دستیاب نہیں", budget_lines: "ماخذ: بجٹ کی سطریں — ہر سطر کی موجودہ رقم کا مجموعہ", cost_entries: "ماخذ: لاگت کے اندراجات — پوسٹ شدہ اندراجات کا مجموعہ (نہ مسودے نہ منسوخ)", NO_BUDGET_LINES: "آپ کے پروجیکٹس میں ابھی بجٹ کی کوئی سطر نہیں۔", NO_COST_ENTRIES: "آپ کے پروجیکٹس میں ابھی لاگت کا کوئی اندراج نہیں۔", NO_FORECAST_METHOD: "پلیٹ فارم کمپنی کی سطح پر لاگت کی پیش گوئی نہیں نکالتا؛ ہر پروجیکٹ کا متوقع منافع نیچے «پروجیکٹ منافع بخشی» میں ہے۔", NO_PROJECTS: "آپ کی رسائی میں کوئی پروجیکٹ نہیں۔", conflict: "دو اعداد متضاد ہیں، کوئی منتخب نہیں کیا گیا", stored: "پروجیکٹ پر درج", computed: "ماخذ سے حساب شدہ", asOf: "آخری تازہ کاری", stale: (n: number) => `پرانا: ${n} دن` },
   });
   return (
     <SectionErrorBoundary title={label} isArabic={isArabic}>
@@ -194,7 +194,8 @@ export default function ExecutiveDashboard() {
         chart: "مقارنة التعرض والمتبقي حسب المحفظة",
         unassigned: "مشاريع غير مسندة لمحفظة",
         projects: "مشاريع",
-        formulas: { budget: "Σ المبلغ الحالي لبنود الميزانية", actual: "Σ قيود التكلفة غير الملغاة", committed: "Σ (قيمة الالتزام − المسدَّد منه) للالتزامات غير الملغاة", exposure: "الفعلية + الالتزامات + قيمة المخزون", remaining: "المخططة − إجمالي التعرض" },
+        formulas: { budget: "Σ المبلغ الحالي لبنود الميزانية", actual: "Σ قيود التكلفة المرحَّلة", committed: "Σ (قيمة الالتزام − المسدَّد منه) للالتزامات المعتمدة (لا المسودات ولا الملغاة)", exposure: "الفعلية + الالتزامات + قيمة المخزون", remaining: "المخططة − إجمالي التعرض" },
+        unapproved: (costs: number, costAmount: string, commitments: number, commitmentAmount: string) => `غير معتمد ومستثنى من الأرقام: ${costs} قيد تكلفة مسودة (${costAmount}) · ${commitments} التزام مسودة (${commitmentAmount})`,
         sources: "تاريخ المصادر", sourceNames: { budget: "بنود الميزانية", cost: "قيود التكلفة", commitment: "الالتزامات" }, noRows: "لا سجلات", stale: (days: number) => `قديمة: عمرها ${days} يومًا`,
       }, en: {
         title: "Executive cash-flow summary",
@@ -208,7 +209,8 @@ export default function ExecutiveDashboard() {
         chart: "Exposure and remaining budget by portfolio",
         unassigned: "Projects without a portfolio",
         projects: "Projects",
-        formulas: { budget: "Σ current amount of the budget lines", actual: "Σ cost entries not voided", committed: "Σ (commitment value − settled) over commitments not cancelled", exposure: "actual + commitments + inventory value", remaining: "planned − total exposure" },
+        formulas: { budget: "Σ current amount of the budget lines", actual: "Σ posted cost entries", committed: "Σ (commitment value − settled) over approved commitments (no drafts, none cancelled)", exposure: "actual + commitments + inventory value", remaining: "planned − total exposure" },
+        unapproved: (costs: number, costAmount: string, commitments: number, commitmentAmount: string) => `Unapproved, left out of the figures: ${costs} draft cost entries (${costAmount}) · ${commitments} draft commitments (${commitmentAmount})`,
         sources: "Source dates", sourceNames: { budget: "Budget lines", cost: "Cost entries", commitment: "Commitments" }, noRows: "no records", stale: (days: number) => `Stale: ${days} days old`,
       }, ur: {
         title: "انتظامی نقد بہاؤ کا خلاصہ",
@@ -222,7 +224,8 @@ export default function ExecutiveDashboard() {
         chart: "پورٹ فولیو کے لحاظ سے تعرض اور باقی بجٹ",
         unassigned: "بغیر پورٹ فولیو کے پروجیکٹس",
         projects: "پروجیکٹس",
-        formulas: { budget: "بجٹ لائنوں کی موجودہ رقم کا Σ", actual: "منسوخ نہ کیے گئے لاگت اندراجات کا Σ", committed: "منسوخ نہ کی گئی ذمہ داریوں کا Σ (قیمت − ادا شدہ)", exposure: "اصل + ذمہ داریاں + انوینٹری کی قیمت", remaining: "منصوبہ بند − کل تعرض" },
+        formulas: { budget: "بجٹ لائنوں کی موجودہ رقم کا Σ", actual: "پوسٹ شدہ لاگت اندراجات کا Σ", committed: "منظور شدہ ذمہ داریوں کا Σ (قیمت − ادا شدہ) (نہ مسودے نہ منسوخ)", exposure: "اصل + ذمہ داریاں + انوینٹری کی قیمت", remaining: "منصوبہ بند − کل تعرض" },
+        unapproved: (costs: number, costAmount: string, commitments: number, commitmentAmount: string) => `غیر منظور شدہ، اعداد سے باہر: ${costs} مسودہ لاگت اندراجات (${costAmount}) · ${commitments} مسودہ ذمہ داریاں (${commitmentAmount})`,
         sources: "ذرائع کی تاریخیں", sourceNames: { budget: "بجٹ لائنیں", cost: "لاگت اندراجات", commitment: "ذمہ داریاں" }, noRows: "کوئی ریکارڈ نہیں", stale: (days: number) => `پرانا: ${days} دن پرانا`,
       } });
   return (
@@ -310,6 +313,7 @@ export default function ExecutiveDashboard() {
                   <b>{money(cashFlowQuery.data.cashFlow.remainingBudget)}</b><span className="block text-xs text-muted-foreground" data-cash-formula="remaining">{cash.formulas.remaining}</span>
                 </p>
               </div>
+              {cashFlowQuery.data.unapproved && (cashFlowQuery.data.unapproved.costCount || cashFlowQuery.data.unapproved.commitmentCount) ? <p className="mt-3 text-xs font-semibold text-warning-soft-foreground" data-cash-unapproved>{cash.unapproved(cashFlowQuery.data.unapproved.costCount, money(cashFlowQuery.data.unapproved.costAmount), cashFlowQuery.data.unapproved.commitmentCount, money(cashFlowQuery.data.unapproved.commitmentAmount))}</p> : null}
               {cashFlowQuery.data.cashFlowSources ? <p className="mt-3 text-xs text-muted-foreground" data-cash-sources>{cash.sources}: {(["budget", "cost", "commitment"] as const).map((key, index) => { const source = cashFlowQuery.data.cashFlowSources![key]; return <span key={key} data-cash-source={key} data-as-of={source?.asOf ?? undefined}>{index ? " · " : ""}{cash.sourceNames[key]} {source ? <bdi>{formatDate(source.asOf, language)}</bdi> : cash.noRows}{source?.stale ? <span className="ms-1 font-semibold text-warning-soft-foreground" data-cash-stale={source.ageDays}>({cash.stale(source.ageDays)})</span> : null}</span>; })}</p> : null}
               {(cashFlowQuery.data.cashFlowByPortfolio ?? []).length ? <Suspense fallback={<p className="mt-5 text-sm text-muted-foreground">{cash.chart}</p>}><PortfolioCashFlowChart portfolios={cashFlowQuery.data.cashFlowByPortfolio ?? []} title={cash.chart} exposureLabel={cash.exposure} remainingLabel={cash.remaining} unassignedLabel={cash.unassigned} /></Suspense> : null}
               {cashFlowQuery.data.cashFlowByPortfolio?.length ? (

@@ -125,14 +125,29 @@ describe("ExecutiveDashboard access", () => {
     render(<ExecutiveDashboard />);
     const formula = (key: string) => document.querySelector(`[data-cash-formula="${key}"]`)?.textContent;
     expect(formula("budget")).toBe("Σ current amount of the budget lines");
-    expect(formula("actual")).toBe("Σ cost entries not voided");
-    expect(formula("committed")).toBe("Σ (commitment value − settled) over commitments not cancelled");
+    expect(formula("actual")).toBe("Σ posted cost entries");
+    expect(formula("committed")).toBe("Σ (commitment value − settled) over approved commitments (no drafts, none cancelled)");
     expect(formula("exposure")).toBe("actual + commitments + inventory value");
     expect(formula("remaining")).toBe("planned − total exposure");
     expect(document.querySelector("[data-cash-source='budget']")?.getAttribute("data-as-of")).toBe("2026-12-10T00:00:00.000Z");
     expect(document.querySelector("[data-cash-source='budget'] [data-cash-stale]")).toBeNull();
     expect(document.querySelector("[data-cash-source='cost'] [data-cash-stale]")?.textContent).toBe("(Stale: 72 days old)");
     expect(document.querySelector("[data-cash-source='commitment']")?.textContent).toBe(" · Commitments no records");
+  });
+
+  it("Q-102 (batch 12): unapproved drafts are left out of the figures and the page says how many and how much; none, no line", () => {
+    state.error = null;
+    state.data = { totals: { budget: 100, actual: 60, forecast: 90 }, projects: [], decisions: [] };
+    state.cashData = { cashFlow: { plannedBudget: 100, actualCost: 60, committedAmount: 10, remainingBudget: 30, totalExposure: 70 }, cashFlowByPortfolio: [], cashFlowByProject: [], cashFlowSources: null,
+      unapproved: { costCount: 2, costAmount: 75, commitmentCount: 1, commitmentAmount: 300 } };
+    const { unmount } = render(<ExecutiveDashboard />);
+    const line = document.querySelector("[data-cash-unapproved]")?.textContent ?? "";
+    expect(line).toMatch(/^Unapproved, left out of the figures: 2 draft cost entries \(.*75.*\) · 1 draft commitments \(.*300.*\)$/);
+    unmount();
+    state.cashData = { cashFlow: { plannedBudget: 100, actualCost: 60, committedAmount: 10, remainingBudget: 30, totalExposure: 70 }, cashFlowByPortfolio: [], cashFlowByProject: [], cashFlowSources: null,
+      unapproved: { costCount: 0, costAmount: 0, commitmentCount: 0, commitmentAmount: 0 } };
+    render(<ExecutiveDashboard />);
+    expect(document.querySelector("[data-cash-unapproved]")).toBeNull();
   });
 
   it("Q-102 (batch 10): the attention list dates each health assessment, flags a stale one with its age, and shows no forecast figure without a source", () => {
@@ -237,7 +252,7 @@ describe("Q-102: the executive money cards say their source and date, or «not a
     expect(cardEl("budget").querySelector("[data-cost-value]")!.textContent).toBe("100");
     expect(cardEl("budget").querySelector("[data-cost-source]")!.textContent).toBe("Source: budget lines — sum of each line's current amount");
     expect(cardEl("budget").querySelector("[data-cost-as-of]")!.textContent).toBe("Last updated: 2026-12-01");
-    expect(cardEl("actual").querySelector("[data-cost-source]")!.textContent).toBe("Source: cost entries — sum of the entries not voided");
+    expect(cardEl("actual").querySelector("[data-cost-source]")!.textContent).toBe("Source: cost entries — sum of the posted entries (no drafts, none voided)");
     expect(cardEl("budget").querySelector("[data-cost-stale]")).toBeNull();
   });
 

@@ -133,7 +133,7 @@ import { calculateEvm, type EvmInput } from "./domain/evm";
 import { calculateOperationalEvm, type OperationalEvmSources } from "./domain/operationalEvm";
 import { calculateEmployeePerformance, type PerformanceSourceRecord, type PerformanceSourceType } from "./domain/employeePerformance";
 import { executiveCostCards } from "./domain/executiveCostCards";
-import { calculateOperationalCashFlow, cashFlowSourceDate, monthlyNetCashFlow } from "./domain/cashFlow";
+import { calculateOperationalCashFlow, cashFlowSourceDate, monthlyNetCashFlow, unapprovedExcluded } from "./domain/cashFlow";
 import { emailNotificationsActive, enqueueSupportEscalationEmails, flushEmailSoon } from "./emailNotifications";
 import { adjustmentAtAverage, issueToWorkCost, pricedReceipt, stockPosition, transferValuation, valuedIssue, type StockPosition } from "./domain/inventoryValuation";
 import { calculateProjectHealth } from "./domain/projectHealth";
@@ -1731,23 +1731,27 @@ async function computeExecutiveDashboard(input: { userId: number; tenantId: stri
   const projectRows = allProjectRows.filter(project => covered.projectIds.has(project.id));
   const [healthRows, decisionRows, budgetRows, costRows, commitmentRows] = [mine(allHealthRows), mine(allDecisionRows), mine(allBudgetRows), mine(allCostRows), mine(allCommitmentRows)];
   const portfolioRows = covered.company ? allPortfolioRows : allPortfolioRows.filter(portfolio => projectRows.some(project => project.portfolioId === portfolio.id));
+  // Q-102 (batch 12): unapproved money stays out of the executive figures — posted cost entries and commitments past draft only; the drafts left out are counted
+  const coveredIds = new Set(projectRows.map(project => project.id));
+  const unapproved = unapprovedExcluded({ costs: costRows.filter(row => coveredIds.has(row.projectId)).map(row => ({ amount: Number(row.amount), status: row.status })), commitments: commitmentRows.filter(row => coveredIds.has(row.projectId)).map(row => ({ amount: Number(row.amount), status: row.status })) });
+  const approvedCostRows = costRows.filter(row => row.status === "posted");
+  const approvedCommitmentRows = commitmentRows.filter(row => row.status !== "draft");
   const latestHealthByProject = new Map<string, (typeof healthRows)[number]>();
   healthRows.forEach(item => { if (!latestHealthByProject.has(item.projectId)) latestHealthByProject.set(item.projectId, item); });
   const projectsWithHealth = projectRows.map(project => ({ ...project, health: latestHealthByProject.get(project.id) ?? null }));
   const totals = projectRows.reduce((accumulator, project) => ({ budget: accumulator.budget + Number(project.currentBudget), actual: accumulator.actual + Number(project.actualCost), forecast: accumulator.forecast + Number(project.forecastCost) }), { budget: 0, actual: 0, forecast: 0 });
   const budgetsByProject = new Map<string, number[]>(); budgetRows.forEach(item => budgetsByProject.set(item.projectId, [...(budgetsByProject.get(item.projectId) ?? []), Number(item.amount)]));
-  const costsByProject = new Map<string, { amount: number; status: "draft" | "posted" | "void" }[]>(); costRows.forEach(item => costsByProject.set(item.projectId, [...(costsByProject.get(item.projectId) ?? []), { amount: Number(item.amount), status: item.status }]));
+  const costsByProject = new Map<string, { amount: number; status: "draft" | "posted" | "void" }[]>(); approvedCostRows.forEach(item => costsByProject.set(item.projectId, [...(costsByProject.get(item.projectId) ?? []), { amount: Number(item.amount), status: item.status }]));
   const settledByCommitment = await settledAmountsByCommitment(db, input.tenantId, projectRows.map(project => project.id));
   const inventoryByProject = await inventoryValueByProject(db, input.tenantId, projectRows.map(project => project.id));
-  const commitmentsByProject = new Map<string, { amount: number; status: string; settledAmount: number }[]>(); commitmentRows.forEach(item => commitmentsByProject.set(item.projectId, [...(commitmentsByProject.get(item.projectId) ?? []), { amount: Number(item.amount), status: item.status, settledAmount: settledByCommitment.get(item.id) ?? 0 }]));
+  const commitmentsByProject = new Map<string, { amount: number; status: string; settledAmount: number }[]>(); approvedCommitmentRows.forEach(item => commitmentsByProject.set(item.projectId, [...(commitmentsByProject.get(item.projectId) ?? []), { amount: Number(item.amount), status: item.status, settledAmount: settledByCommitment.get(item.id) ?? 0 }]));
   const cashFlowByProject = projectRows.map(project => ({ id: project.id, code: project.code, name: project.name, ...calculateOperationalCashFlow({ inventoryValue: inventoryByProject.get(project.id) ?? 0, budgetAmounts: budgetsByProject.get(project.id) ?? [], costEntries: costsByProject.get(project.id) ?? [], commitments: commitmentsByProject.get(project.id) ?? [] }) }));
   const cashFlow = cashFlowByProject.reduce((accumulator, project) => ({ plannedBudget: accumulator.plannedBudget + project.plannedBudget, actualCost: accumulator.actualCost + project.actualCost, committedAmount: accumulator.committedAmount + project.committedAmount, totalExposure: accumulator.totalExposure + project.totalExposure, remainingBudget: accumulator.remainingBudget + project.remainingBudget }), { plannedBudget: 0, actualCost: 0, committedAmount: 0, totalExposure: 0, remainingBudget: 0 });
   const portfolioById = new Map(portfolioRows.map(item => [item.id, item]));
   const cashFlowPortfolioAccumulator = new Map<string | null, { portfolioId: string | null; code: string | null; name: string | null; projectCount: number; plannedBudget: number; actualCost: number; committedAmount: number; totalExposure: number; remainingBudget: number }>();
   projectRows.forEach(project => { const source = cashFlowByProject.find(item => item.id === project.id)!; const previous = cashFlowPortfolioAccumulator.get(project.portfolioId) ?? { portfolioId: project.portfolioId, code: project.portfolioId ? portfolioById.get(project.portfolioId)?.code ?? null : null, name: project.portfolioId ? portfolioById.get(project.portfolioId)?.name ?? null : null, projectCount: 0, plannedBudget: 0, actualCost: 0, committedAmount: 0, totalExposure: 0, remainingBudget: 0 }; cashFlowPortfolioAccumulator.set(project.portfolioId, { ...previous, projectCount: previous.projectCount + 1, plannedBudget: previous.plannedBudget + source.plannedBudget, actualCost: previous.actualCost + source.actualCost, committedAmount: previous.committedAmount + source.committedAmount, totalExposure: previous.totalExposure + source.totalExposure, remainingBudget: previous.remainingBudget + source.remainingBudget }); });
   // Q-102: the three cards from their known sources (see domain/executiveCostCards.ts); `totals` (the stored columns) stays for the API, the screen reads costCards
-  const coveredIds = new Set(projectRows.map(project => project.id));
-  const coveredBudget = budgetRows.filter(row => coveredIds.has(row.projectId)); const coveredCost = costRows.filter(row => coveredIds.has(row.projectId) && row.status !== "void");
+  const coveredBudget = budgetRows.filter(row => coveredIds.has(row.projectId)); const coveredCost = approvedCostRows.filter(row => coveredIds.has(row.projectId));
   const latest = (dates: Date[]) => dates.length ? new Date(Math.max(...dates.map(date => date.getTime()))) : null;
   const costCards = executiveCostCards({
     projectCount: projectRows.length, stored: totals,
@@ -1759,9 +1763,9 @@ async function computeExecutiveDashboard(input: { userId: number; tenantId: stri
   const cashFlowSources = {
     budget: cashFlowSourceDate(coveredBudget.map(row => row.updatedAt), now),
     cost: cashFlowSourceDate(coveredCost.map(row => row.createdAt), now),
-    commitment: cashFlowSourceDate(commitmentRows.filter(row => coveredIds.has(row.projectId) && row.status !== "cancelled").map(row => row.updatedAt), now),
+    commitment: cashFlowSourceDate(approvedCommitmentRows.filter(row => coveredIds.has(row.projectId) && row.status !== "cancelled").map(row => row.updatedAt), now),
   };
-  return { totals, costCards, projects: projectsWithHealth, decisions: decisionRows.filter(item => !["implemented", "rejected"].includes(item.status)), cashFlow, cashFlowSources, cashFlowByProject, cashFlowByPortfolio: Array.from(cashFlowPortfolioAccumulator.values()) };
+  return { totals, costCards, projects: projectsWithHealth, decisions: decisionRows.filter(item => !["implemented", "rejected"].includes(item.status)), cashFlow, cashFlowSources, unapproved, cashFlowByProject, cashFlowByPortfolio: Array.from(cashFlowPortfolioAccumulator.values()) };
 }
 
 export async function getPmoDashboard(input: { userId: number; tenantId: string }) {
