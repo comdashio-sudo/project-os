@@ -51,6 +51,17 @@ describe("LevelCompany (level 1, company and board)", () => {
     expect(lv2.textContent).not.toContain("0 SAR");
   });
 
+  it("Q-102: CPI, SPI, variance and progress say why they are not available, never a bare dash", () => {
+    const { container } = render(<LevelCompany />);
+    const cell = (kpi: string) => container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-kpi='${kpi}']`);
+    expect(cell("cpi")?.textContent).toBe("غير متاح: تعذّر احتساب القيمة المكتسبة");
+    expect(cell("spi")?.textContent).toBe("غير متاح: تعذّر احتساب القيمة المكتسبة");
+    expect(cell("progress")?.textContent).toBe("غير متاح: لا وحدات بتقدم مسجّل");
+    expect(container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-unavailable-reason='EVM_UNAVAILABLE']`)).not.toBeNull();
+    expect(container.querySelector(`[data-project-row='${PROJECT_A.projectId}'] [data-kpi='cpi']`)?.textContent).toBe("0.94");
+    expect(Array.from(container.querySelectorAll("[data-kpi]")).some(node => node.textContent === "—")).toBe(false);
+  });
+
   it("gives the one-click link to the level below: the portfolio", () => {
     const { container } = render(<LevelCompany />);
     const down = container.querySelector("[data-level-down]") as HTMLAnchorElement;

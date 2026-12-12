@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kpiValues, levelBelow, levelHref } from "./levels";
+import { kpiReasons, kpiValues, levelBelow, levelHref } from "./levels";
 import { PROJECT_A, PROJECT_B, TENANT } from "@/test/levelFixtures";
 
 describe("the chain of levels", () => {
@@ -25,5 +25,20 @@ describe("kpiValues: an unavailable figure is null, never zero", () => {
 
   it("keeps the figures the server could not compute as null", () => {
     expect(kpiValues(PROJECT_B)).toEqual({ profit: null, cpi: null, spi: null, vac: null, progress: null });
+  });
+});
+
+describe("kpiReasons (Q-102): every null figure has a reason, every value has none", () => {
+  it("gives no reason for the figures a project has", () => {
+    expect(kpiReasons(PROJECT_A)).toEqual({ profit: null, cpi: null, spi: null, vac: null, progress: null });
+  });
+  it("carries the server's reason when the EVM, the profit or the progress could not be computed", () => {
+    expect(kpiReasons(PROJECT_B)).toEqual({ profit: "PROFITABILITY_UNAVAILABLE", cpi: "EVM_UNAVAILABLE", spi: "EVM_UNAVAILABLE", vac: "EVM_UNAVAILABLE", progress: "NO_UNITS" });
+  });
+  it("tells a missing CPI (no actual cost) from a missing SPI (nothing planned yet) when the EVM itself is computed", () => {
+    const onlyCost = { ...PROJECT_A, evm: { pv: 100, ev: 50, ac: 0, bac: 900, cpi: null, spi: 0.5, eac: 900, vac: 0 } };
+    expect(kpiReasons(onlyCost)).toMatchObject({ cpi: "NO_ACTUAL_COST", spi: null, vac: null });
+    const onlyPlan = { ...PROJECT_A, evm: { pv: 0, ev: 0, ac: 10, bac: 900, cpi: 0, spi: null, eac: 900, vac: 0 } };
+    expect(kpiReasons(onlyPlan)).toMatchObject({ cpi: null, spi: "NO_PLANNED_VALUE" });
   });
 });

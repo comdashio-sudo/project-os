@@ -7,7 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ScreenStates";
 import { LevelDashboard, LevelSection, NotAvailable, SourceCount, formatIndex, formatMoney, formatPercent, sourceTotal, useSourceCopy } from "@/components/LevelDashboard";
 import { SourceNotice } from "@/components/SectionResilience";
-import { kpiValues, levelHref, type ProjectKpi, type ScopeLevels } from "@/lib/levels";
+import { kpiReasons, kpiValues, levelHref, type ProjectKpi, type ScopeLevels } from "@/lib/levels";
 import { TableScroll } from "@/components/ds/TableScroll";
 
 // Level 1, the company and the board (view only): every project on one page, read from `scopes.company`. It composes the server's figures;
@@ -121,14 +121,15 @@ function ProjectTable({ rows, currency, isArabic, t, tenantId }: { rows: Project
       <tbody className="divide-y divide-border">
         {rows.map(row => {
           const value = kpiValues(row);
+          const why = kpiReasons(row);
           return <tr key={row.projectId} data-project-row={row.projectId}>
             <th scope="row" className="py-3 text-start font-medium">{row.code} · {row.name}</th>
-            <td className="py-3">{value.profit === null ? <NotAvailable isArabic={isArabic} reason={"reason" in row.expectedProfit ? row.expectedProfit.reason : null} /> : <bdi>{formatMoney(value.profit, row.currency)}</bdi>}</td>
-            <td className={`py-3 ${value.vac !== null && value.vac < 0 ? "font-semibold text-danger-soft-foreground" : ""}`}>{value.vac === null ? <NotAvailable isArabic={isArabic} /> : <bdi>{formatMoney(value.vac, row.currency)}</bdi>}</td>
-            <td className="py-3">{formatIndex(value.cpi)}</td>
-            <td className="py-3">{formatIndex(value.spi)}</td>
-            <td className="py-3">{formatPercent(value.progress)}</td>
-            <td className="py-3"><SourceCount source="schedule" state={row.sources.schedule} value={row.overdueActivities} isArabic={isArabic} /></td>
+            <td className="py-3 pe-4" data-kpi="profit">{value.profit === null ? <NotAvailable isArabic={isArabic} reason={why.profit} inTable /> : <bdi>{formatMoney(value.profit, row.currency)}</bdi>}</td>
+            <td className={`py-3 pe-4 ${value.vac !== null && value.vac < 0 ? "font-semibold text-danger-soft-foreground" : ""}`}>{value.vac === null ? <NotAvailable isArabic={isArabic} reason={why.vac} inTable /> : <bdi>{formatMoney(value.vac, row.currency)}</bdi>}</td>
+            <td className="py-3 pe-4" data-kpi="cpi">{value.cpi === null ? <NotAvailable isArabic={isArabic} reason={why.cpi} inTable /> : <bdi>{formatIndex(value.cpi)}</bdi>}</td>
+            <td className="py-3 pe-4" data-kpi="spi">{value.spi === null ? <NotAvailable isArabic={isArabic} reason={why.spi} inTable /> : <bdi>{formatIndex(value.spi)}</bdi>}</td>
+            <td className="py-3 pe-4" data-kpi="progress">{value.progress === null ? <NotAvailable isArabic={isArabic} reason={why.progress} inTable /> : formatPercent(value.progress)}</td>
+            <td className="py-3 pe-4"><SourceCount source="schedule" state={row.sources.schedule} value={row.overdueActivities} isArabic={isArabic} /></td>
             <td className="py-3"><Link href={levelHref(tenantId, "project", row.projectId)} className="inline-flex min-h-[44px] items-center font-semibold text-primary">{t.open}</Link></td>
           </tr>;
         })}

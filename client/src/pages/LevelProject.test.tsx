@@ -99,6 +99,20 @@ describe("LevelProject (level 3, one project)", () => {
     expect(container.querySelector("[data-section='project-progress']")?.textContent).toContain("غير متاح");
   });
 
+  it("Q-102: CPI and SPI carry their formula with a value, and «not available» with the reason without one — never a bare dash", () => {
+    const withData = render(<LevelProject />);
+    const progress = withData.container.querySelector("[data-section='project-progress']")!;
+    expect(progress.textContent).toContain("0.94");
+    expect(progress.textContent).toContain("EV ÷ AC");
+    expect(progress.textContent).toContain("EV ÷ PV");
+    cleanup();
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, evm: { pv: 0, ev: 0, ac: 0, bac: 900000, cpi: null, spi: null, eac: 900000, vac: 0 } } });
+    const empty = render(<LevelProject />).container.querySelector("[data-section='project-progress']")!;
+    expect(empty.textContent).toContain("غير متاح: لا تكلفة فعلية مسجّلة بعد");
+    expect(empty.textContent).toContain("غير متاح: لا قيمة مخططة حتى اليوم");
+    expect(empty.textContent).not.toContain("—");
+  });
+
   it("shows the no-permission sentence, not a 403, and no profitability panel, to a person without project scope", () => {
     state.project = failed({ data: { code: "FORBIDDEN" }, message: "Role scope does not cover the requested resource." });
     const { container } = render(<LevelProject />);
