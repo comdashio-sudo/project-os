@@ -27,6 +27,7 @@ type Target = { name: string; file: string; takesProject: boolean };
 // A few functions check the shape of their input before they look at who is asking (nothing is read or written by that). They are given a well-formed
 // input so the test reaches the authorization check, and the list is closed: a function that is not here must refuse a bare identity.
 const WELL_FORMED: Record<string, Record<string, unknown>> = {
+  askProductAgent: { question: "which projects are behind schedule" },
   createGoodsReceiptNoteForTenant: { receivedQuantity: 1, rejectedQuantity: 0, unitCost: 1 },
   createFieldReportForTenant: { workforceCount: 1 },
   createEmployeeTimeEntryForTenant: { actualHours: 1 },
