@@ -105,6 +105,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the four levels, scoped 
     expect(view.totals.coverage.sources.schedule).toEqual({ ok: 2, none: 1, failed: 0 });
     expect(view.totals.coverage.sources.quality).toEqual({ ok: 1, none: 2, failed: 0 });
     expect(view.totals.coverage.progress.withData).toBe(0);
+    // Q-102 batch 3: the synthetic projects carry no contract value — the expected profit is «not available» with that reason, not 0
+    expect(by("SC-B").expectedProfit).toEqual({ value: null, reason: "NO_CONTRACT_VALUE" });
+    expect(view.totals.expectedProfit).toBeNull();
     // the PMO lead's portfolio (A and C) covers only its own projects
     const portfolio = await callers.pmo.scopes.portfolio({ tenantId });
     expect(portfolio.totals.coverage.sources.schedule).toEqual({ ok: 2, none: 0, failed: 0 });

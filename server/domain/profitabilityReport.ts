@@ -115,6 +115,12 @@ export function buildProfitabilityReport(input: ProfitabilityReportInput) {
     rows: FormulaRow[];
   }> = "error" in input.evm
     ? unavailable(input.evm.error)
+    // Q-102: a profit needs a revenue and a cost basis. With no contract value, «contract − EAC» is a number with no revenue behind it; with no budget
+    // and no actual cost, EAC is 0 and the "profit" is the whole contract. Both are «not available» with their reason, never a computed figure.
+    : contract.adjustedContractValue <= 0
+    ? unavailable("NO_CONTRACT_VALUE")
+    : input.evm.bac === 0 && input.evm.ac === 0
+    ? unavailable("NO_COST_BASIS")
     : (() => {
         const result = fpac({ adjustedContractValue: contract.adjustedContractValue, eac: input.evm.eac });
         const planned = plannedProfit({ originalContractValue: contract.originalContractValue, bac: input.evm.bac });
