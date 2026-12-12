@@ -134,6 +134,7 @@ vi.mock("@/lib/trpc", () => ({
       executiveMetrics: { useQuery: () => ({ isLoading: false, error: null, data: { totals: state.executiveData.totals } }) },
       executiveProjects: { useQuery: () => ({ isLoading: false, error: null, data: { projects: state.executiveData.projects } }) },
       executiveDecisions: { useQuery: () => ({ isLoading: false, error: null, data: { decisions: state.executiveData.decisions } }) },
+      executiveExceptions: { useQuery: () => ({ isLoading: false, error: null, data: { asOf: new Date("2026-12-12T00:00:00Z"), projectCount: 0, delays: [], items: [], failed: [] } }) },
       executiveCashFlow: { useQuery: () => ({ isLoading: false, error: null, data: { cashFlow: state.executiveData.cashFlow, cashFlowByProject: state.executiveData.cashFlowByProject, cashFlowByPortfolio: state.executiveData.cashFlowByPortfolio } }) },
       reportSectionIssue: { useMutation: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null }) },
     },

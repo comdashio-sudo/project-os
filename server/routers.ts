@@ -53,6 +53,7 @@ import { getMaterialReservationBoard, getMaterialReservationOptions, releaseMate
 import { findMaterialForTenant, getIssueCellOptionsForTenant, issueMaterialToCellForTenant, listReturnableIssuesForTenant, listTransferTargetsForTenant, recordStocktakeForTenant, returnMaterialToWarehouseForTenant, transferBetweenProjectsForTenant } from "./warehouseOps";
 import { getPortfolioDelay } from "./portfolioDelay";
 import { getPmoSchedule } from "./pmoSchedule";
+import { getExecutiveExceptions } from "./executiveExceptions";
 import { getPmoProductivity } from "./pmoProductivity";
 import { getCompanyLevel, getPortfolioLevel, getProjectLevel, getWarehouseLevel } from "./scopeDashboards";
 import { levelReadsRouter } from "./levelReads";
@@ -727,6 +728,9 @@ export const appRouter = router({
       const dashboard = await getExecutiveDashboard({ userId: ctx.user.id, ...input });
       return { cashFlow: dashboard.cashFlow, cashFlowByProject: dashboard.cashFlowByProject, cashFlowByPortfolio: dashboard.cashFlowByPortfolio };
     }),
+    // Q-102 (batch 4): what waits on management in the executive's own scope — delay in days with its source, open decisions, control exceptions, ranked
+    // (server/executiveExceptions.ts). executive.read per assignment; a source that fails is named and the rest still answer.
+    executiveExceptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getExecutiveExceptions({ userId: ctx.user.id, tenantId: input.tenantId })),
     pmo: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPmoDashboard({ userId: ctx.user.id, ...input })),
     pmoRegisters: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getPmoDashboard({ userId: ctx.user.id, ...input });

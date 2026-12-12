@@ -20,6 +20,7 @@ const card = (key: string, extra: Record<string, unknown>) => ({ key, state: "ok
 const OK_CARDS = [card("budget", { value: 100, source: "budget_lines", asOf: "2026-12-01T00:00:00.000Z", ageDays: 3 }), card("actual", { value: 60, source: "cost_entries", asOf: "2026-12-02T00:00:00.000Z", ageDays: 2 }), card("forecast", { state: "unavailable", reason: "NO_FORECAST_METHOD" })];
 
 vi.mock("@/components/pmc/PortfolioDelayAnswer", () => ({ PortfolioDelayAnswer: ({ tenantId, enabled }: { tenantId: string; enabled?: boolean }) => <section data-portfolio-delay="mock" data-tenant={tenantId} data-enabled={String(enabled ?? true)} /> }));
+vi.mock("@/components/ExecutiveExceptions", () => ({ ExecutiveExceptions: ({ tenantId }: { tenantId: string }) => <section data-executive-exceptions="mock" data-tenant={tenantId} /> }));
 vi.mock("@/components/OwnerSelect", () => ({ OwnerSelect: () => null }));
 vi.mock("wouter", () => ({
   useParams: () => ({ tenantId: "tenant-1" }),
@@ -87,6 +88,15 @@ describe("ExecutiveDashboard access", () => {
     state.metricsLoading = true;
     render(<ExecutiveDashboard />);
     expect(document.querySelector("[data-portfolio-delay]")!.getAttribute("data-enabled")).toBe("false");
+  });
+
+  it("Q-102 (batch 4): «waiting on management» is on the dashboard for the tenant, before the money cards", () => {
+    state.error = null;
+    state.data = { totals: { budget: 100, actual: 60, forecast: 90 }, projects: [], decisions: [] };
+    render(<ExecutiveDashboard />);
+    const section = document.querySelector("[data-executive-exceptions]")!;
+    expect(section.getAttribute("data-tenant")).toBe("tenant-1");
+    expect(section.compareDocumentPosition(screen.getByText("Current budget")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("D-28 (G-170): an empty cash-flow section says where the figures come from and links to the projects", () => {

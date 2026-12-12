@@ -24,6 +24,7 @@ import React, { FormEvent, useState } from "react";
 import { Link, useParams } from "wouter";
 import { PortfolioProfitability } from "./PortfolioProfitability";
 import { PortfolioDelayAnswer } from "@/components/pmc/PortfolioDelayAnswer";
+import { ExecutiveExceptions } from "@/components/ExecutiveExceptions";
 import { enumLabel } from "@/lib/labels";
 import { WriteGate } from "@/lib/permissions";
 import { pickLanguage } from "@/lib/language";
@@ -243,6 +244,8 @@ export default function ExecutiveDashboard() {
         </section>
         {/* I4 (4 د): the first-view answer — data date, planned vs actual, where the delay is and which villa/activity explains it; read after the headline */}
         <SectionErrorBoundary title={t.title} isArabic={isArabic}><PortfolioDelayAnswer tenantId={tenantId} enabled={!metricsQuery.isLoading} /></SectionErrorBoundary>
+        {/* Q-102 (batch 4): the delay in days with its source, and what waits on a decision, ranked; a failed source is named and the rest stays */}
+        <SectionErrorBoundary title={t.title} isArabic={isArabic}><ExecutiveExceptions tenantId={tenantId} /></SectionErrorBoundary>
         <SectionErrorBoundary title={t.title} isArabic={isArabic}>
         {metricsQuery.isLoading ? <div className="mt-6"><SectionMessage title={t.title} isArabic={isArabic} kind="loading" /></div> : metricsQuery.error || !metricsQuery.data ? <div className="mt-6"><SectionMessage title={t.title} isArabic={isArabic} kind="error" detail={metricsQuery.error ? getLocalizedProjectError(metricsQuery.error, isArabic) : undefined} onRetry={() => void metricsQuery.refetch()} /></div> : <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {(metricsQuery.data.costCards ?? []).map(card => (

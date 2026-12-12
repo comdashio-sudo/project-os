@@ -99,6 +99,18 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("D-19: the company pages 
     expect(await code(callerFor("projectAdmin").dashboards.executiveMetrics({ tenantId }))).not.toBe("no error");
   });
 
+  it("Q-102 (batch 4): the executive's «waiting on management» holds the covered projects only (negative: project 3's high risk is not sent; no executive.read is refused)", async () => {
+    await connection.query(`INSERT INTO risks (id, tenantId, projectId, code, title, probability, severity, status) VALUES ${P.map(() => "(gen_random_uuid(), ?, ?, ?, ?, 5, 4, 'open')").join(",")}`, P.flatMap((id, i) => [tenantId, id, `RX-${i + 1}`, `Exec risk of project ${i + 1}`]));
+    const narrow = await callerFor("narrow").dashboards.executiveExceptions({ tenantId });
+    expect(narrow.projectCount).toBe(2);
+    expect(Array.from(new Set(narrow.items.map(item => item.projectCode))).sort()).toEqual(["D19-1", "D19-2"]);
+    expect(codes(narrow.delays ?? [])).toEqual(["D19-1", "D19-2"]);
+    expect(JSON.stringify(narrow)).not.toContain("Exec risk of project 3");
+    const wide = await callerFor("wide").dashboards.executiveExceptions({ tenantId });
+    expect(JSON.stringify(wide)).toContain("Exec risk of project 3");
+    expect(await code(callerFor("projectAdmin").dashboards.executiveExceptions({ tenantId }))).not.toBe("no error");
+  });
+
   it("the company administration: refused to tenant.manage on a project scope (negative), open to the owner", async () => {
     expect(await code(callerFor("projectAdmin").tenant.administration({ tenantId }))).toBe("PROJECT_OS_PERMISSION_DENIED");
     expect(await code(callerFor("narrow").tenant.administration({ tenantId }))).not.toBe("no error");

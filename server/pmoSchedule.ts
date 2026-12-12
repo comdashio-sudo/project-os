@@ -35,9 +35,12 @@ export async function getPmoSchedule(input: { userId: number; tenantId: string; 
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
   const ids = await visiblePmoProjectIds(input);
-  if (!ids.length) return { projects: [] as ReturnType<typeof pmoScheduleOf>[] };
-  const now = input.now ?? new Date();
-  const t = input.tenantId;
+  return { projects: sortPmoSchedule(await pmoScheduleRowsFor(db, input.tenantId, ids, input.now ?? new Date())) };
+}
+
+/** The schedule comparison of these projects (already scoped by the caller); also read by the executive's exceptions (server/executiveExceptions.ts). */
+export async function pmoScheduleRowsFor(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, t: string, ids: string[], now: Date): Promise<ReturnType<typeof pmoScheduleOf>[]> {
+  if (!ids.length) return [];
   const [projectRows, activityRows, snapshotRows, evmRows] = await Promise.all([
     db.select({ id: projects.id, code: projects.code, name: projects.name, forecastFinishAt: projects.forecastFinishAt }).from(projects)
       .where(and(eq(projects.tenantId, t), inArray(projects.id, ids), isNull(projects.removedAt))),
@@ -73,5 +76,5 @@ export async function getPmoSchedule(input: { userId: number; tenantId: string; 
     };
     return pmoScheduleOf(scheduleInput);
   });
-  return { projects: sortPmoSchedule(rows) };
+  return rows;
 }
