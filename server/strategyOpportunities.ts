@@ -125,5 +125,7 @@ export async function getStrategyPipelineSummary(input: Caller & { months?: numb
   const rows = await db.select().from(strategyOpportunities).where(eq(strategyOpportunities.tenantId, input.tenantId));
   const summary = summarizePipeline(rows.map(shape), siteToday(), input.months ?? 12);
   const names = summary.lostTo.length ? await db.select({ id: strategyCompetitors.id, name: strategyCompetitors.name }).from(strategyCompetitors).where(eq(strategyCompetitors.tenantId, input.tenantId)) : [];
-  return { ...summary, lostTo: summary.lostTo.map(entry => ({ ...entry, competitorName: names.find(name => name.id === entry.competitorId)?.name ?? null })) };
+  // Q-102: when the register last changed (its newest updatedAt), so the screen shows the figures' date; null = no opportunity recorded at all
+  const asOf = rows.reduce<Date | null>((latest, row) => (!latest || row.updatedAt > latest ? row.updatedAt : latest), null);
+  return { ...summary, asOf: asOf ? asOf.toISOString() : null, lostTo: summary.lostTo.map(entry => ({ ...entry, competitorName: names.find(name => name.id === entry.competitorId)?.name ?? null })) };
 }
