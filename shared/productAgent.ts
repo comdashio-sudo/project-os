@@ -42,6 +42,11 @@ const INTENT_WORDS: Array<[AgentIntent, string[]]> = [
   ["today_exceptions", ["استثناء", "مخاطر", "خطر", "قرار", "يحتاج", "عاجل", "اليوم", "exception", "risk", "attention", "urgent", "today", "critical"]],
   ["schedule_delays", ["تاخر", "تاخير", "جدول", "انحراف", "delay", "late", "behind", "slip", "schedule", "baseline"]],
 ];
+// Arabic imperatives that are also ordinary words («حدث» = happened, «غير» = other/not): an action only as the FIRST word («حدّث تاريخ الإنهاء»),
+// so «ماذا حدث للمشروع» stays a question. Q-105 found «حدّث» and «غيّر» answered as «unknown» instead of a draft.
+const ACTION_FIRST_WORD: Array<[AgentAction, string[]]> = [
+  ["change_data", ["حدث", "غير", "بدل"]],
+];
 const ACTION_WINDOW = 5;
 
 export function classifyQuestion(question: string): Classified {
@@ -50,6 +55,7 @@ export function classifyQuestion(question: string): Classified {
   const head = tokens.slice(0, ACTION_WINDOW);
   for (const [action, words] of ACTION_EXACT) if (head.some(token => words.includes(token))) return { kind: "action", action };
   for (const [action, stems] of ACTION_STEMS) if (head.some(token => stems.some(stem => token.startsWith(stem)))) return { kind: "action", action };
+  for (const [action, words] of ACTION_FIRST_WORD) if (head.length > 0 && words.includes(head[0])) return { kind: "action", action };
   const text = ` ${normalised} `;
   for (const [intent, words] of INTENT_WORDS) if (words.some(word => text.includes(normalise(word)))) return { kind: "intent", intent };
   return { kind: "unknown" };

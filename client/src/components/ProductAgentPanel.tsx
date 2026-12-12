@@ -118,7 +118,7 @@ export function ProductAgentPanel({ tenantId }: { tenantId: string }) {
             </div>
           ) : null}
           {reply.sources.length ? <p className="text-xs text-muted-foreground" data-agent-sources>{tx(L.sources)}: {reply.sources.map(source => `${tx(SOURCE[source.id])} — ${source.asOf ? formatDateTime(source.asOf, language) : tx(L.noDate)}`).join(" · ")}</p> : null}
-          {reply.kind === "answer" || reply.kind === "unavailable" ? <p className="text-xs" data-agent-confidence={reply.confidence}>{tx(L.confidence)}: <span className="font-semibold">{tx(CONFIDENCE[reply.confidence])}</span>{reply.confidenceReasons.length ? ` — ${tx(L.why)}: ${reply.confidenceReasons.map(reason => tx(REASON[reason])).join("، ")}` : ""}</p> : null}
+          {reply.kind === "answer" || reply.kind === "unavailable" ? <p className="text-xs" data-agent-confidence={reply.confidence}>{tx(L.confidence)}: <span className="font-semibold">{tx(CONFIDENCE[reply.confidence])}</span>{reply.confidenceReasons.length ? ` — ${tx(L.why)}: ${reply.confidenceReasons.map(reason => tx(REASON[reason])).join(language === "en" ? ", " : "، ")}` : ""}</p> : null}
           {NEXT[reply.nextStep] ? <p className="text-xs text-muted-foreground">{tx(L.nextStep)}: {tx(NEXT[reply.nextStep])}</p> : null}
         </div>
       ) : null}

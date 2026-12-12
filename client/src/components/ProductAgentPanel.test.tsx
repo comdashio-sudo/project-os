@@ -41,6 +41,13 @@ describe("ProductAgentPanel", () => {
     expect(text).toContain("Review these projects on the PMO board");
     expect(document.querySelector("a[href='/pmo/t1']")).not.toBeNull();
   });
+  it("Q-105: the confidence reasons are joined with the language's own comma — «, » in English, «، » in Arabic", () => {
+    ask("late");
+    const english = document.querySelector("[data-agent-confidence]")!.textContent!;
+    expect(english).toMatch(/no data date, some projects/); expect(english).not.toContain("،");
+    cleanup(); h.language = "ar"; ask("late");
+    expect(document.querySelector("[data-agent-confidence]")!.textContent).toContain("، ");
+  });
   it("a request to act shows a draft that says nothing was done, and the panel offers no way to execute", () => {
     h.reply = { ...base, kind: "refused_action", intent: null, items: [], sources: [], draft: { action: "send_message", text: "send the report to the minister", requiresApproval: true, executed: false }, nextStep: "REVIEW_DRAFT" };
     ask("send the report to the minister");

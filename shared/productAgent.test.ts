@@ -24,6 +24,13 @@ describe("Q-104: classifying a question", () => {
     expect(classifyQuestion("when was the schedule last updated")).toEqual({ kind: "intent", intent: "data_freshness" });
     expect(classifyQuestion("ما آخر تحديث لبيانات الجدول")).toEqual({ kind: "intent", intent: "data_freshness" });
   });
+  it("Q-105: the Arabic imperatives «حدّث», «غيّر» and «بدّل» are requests to change data — and only as the first word («ماذا حدث» stays a question)", () => {
+    expect(classifyQuestion("حدّث تاريخ الإنهاء المتوقع")).toEqual({ kind: "action", action: "change_data" });
+    expect(classifyQuestion("غيّر حالة النشاط إلى مكتمل")).toEqual({ kind: "action", action: "change_data" });
+    expect(classifyQuestion("بدّل مدير المشروع")).toEqual({ kind: "action", action: "change_data" });
+    expect(classifyQuestion("ماذا حدث للمشاريع المتأخرة")).toEqual({ kind: "intent", intent: "schedule_delays" });
+    expect(classifyQuestion("ما المشاريع غير المحدثة")).not.toMatchObject({ kind: "action" });
+  });
   it("a question it cannot place is unknown, not guessed", () => {
     expect(classifyQuestion("what is the meaning of life")).toEqual({ kind: "unknown" });
     expect(classifyQuestion("كم ثمن الإسمنت")).toEqual({ kind: "unknown" });
