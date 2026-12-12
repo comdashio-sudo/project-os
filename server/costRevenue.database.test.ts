@@ -44,7 +44,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("cost-and-rev
     for (const cells of rows) sheet.addRow(cells);
     const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
     const np = Math.round(nonPrecast * 100);
-    return { contentBase64: bytes.toString("base64"), fileName: "cost-synthetic.xlsx", approvedPrecastHalalas: 200000, approvedNonPrecastHalalas: np, approvedTotalHalalas: np + 200000 };
+    return { contentBase64: bytes.toString("base64"), fileName: "cost-synthetic.xlsx", approvedPrecastHalalas: 200000, approvedNonPrecastHalalas: np, approvedTotalHalalas: np + 200000, vatRateBp: 1500 }; // Q-97: the rate is entered, never assumed
   }
   const count = async (table: string, extra = "") => Number((await client.query(`SELECT count(*)::int AS n FROM ${table} WHERE project_id = $1 ${extra}`, [a.projectId])).rows[0].n);
 

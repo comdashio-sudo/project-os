@@ -80,13 +80,14 @@ export type TotalsCheck = {
   /** the sheet's own total row against the sum of its items, and the sheet's note of what the total «should be» */
   sheetTotalDifferenceHalalas: number | null;
   statedExpectationDifferenceHalalas: number | null;
-  /** the 15% (or the rate entered) of the total, shown apart: never added to the figures above */ vatRateBp: number; vatHalalas: number; totalWithVatHalalas: number;
+  /** Q-97: the rate is ENTERED, never assumed: with no rate the VAT is null («not available — enter the rate»). Shown apart: never added to the figures above. */
+  vatRateBp: number | null; vatHalalas: number | null; totalWithVatHalalas: number | null;
   problems: Array<"SUM_NOT_TOTAL" | "ITEMS_DIFFER" | "PRECAST_NOT_FOUND" | "TOTAL_NOT_FOUND">;
 };
 
 /** The approved figures against the file. `toleranceHalalas` is how far the items' sum may be from the approved non-precast (default 0: strict). */
 export function verifyTotals(parsed: Extract<ParsedCostSheet, { ok: true }>, approved: ApprovedFigures, options: { toleranceHalalas?: number; vatRateBp?: number } = {}): TotalsCheck {
-  const tolerance = Math.max(0, Math.trunc(options.toleranceHalalas ?? 0)); const vatRateBp = options.vatRateBp ?? 1500;
+  const tolerance = Math.max(0, Math.trunc(options.toleranceHalalas ?? 0)); const vatRateBp = typeof options.vatRateBp === "number" && Number.isFinite(options.vatRateBp) ? options.vatRateBp : null;
   const itemsHalalas = toHalalas(parsed.items.reduce((total, item) => total + item.amountRaw, 0));
   const roundedItemsHalalas = parsed.items.reduce((total, item) => total + item.amountHalalas, 0);
   const itemsDifferenceHalalas = itemsHalalas - approved.nonPrecastHalalas;
@@ -99,13 +100,13 @@ export function verifyTotals(parsed: Extract<ParsedCostSheet, { ok: true }>, app
   if (!itemsMatch) problems.push("ITEMS_DIFFER");
   if (!precastCell) problems.push("PRECAST_NOT_FOUND");
   if (!totalCell) problems.push("TOTAL_NOT_FOUND");
-  const vatHalalas = Math.round((approved.totalHalalas * vatRateBp) / 10_000);
+  const vatHalalas = vatRateBp === null ? null : Math.round((approved.totalHalalas * vatRateBp) / 10_000);
   return {
     ok: problems.length === 0, sumsToTotal, itemsHalalas, itemsDifferenceHalalas, itemsMatch, roundedItemsHalalas, roundingResidualHalalas: approved.nonPrecastHalalas - roundedItemsHalalas,
     precastCell, totalCell,
     sheetTotalDifferenceHalalas: parsed.sheetTotalHalalas === null ? null : parsed.sheetTotalHalalas - itemsHalalas,
     statedExpectationDifferenceHalalas: parsed.statedExpectation ? parsed.statedExpectation.halalas - itemsHalalas : null,
-    vatRateBp, vatHalalas, totalWithVatHalalas: approved.totalHalalas + vatHalalas, problems,
+    vatRateBp, vatHalalas, totalWithVatHalalas: vatHalalas === null ? null : approved.totalHalalas + vatHalalas, problems,
   };
 }
 
@@ -123,4 +124,46 @@ export function diffAgainstSaved(items: readonly CostItem[], saved: readonly Sav
   const present = new Set(items.map(item => item.rowKey));
   const missing = saved.filter(line => !present.has(line.rowKey));
   return { changes, was, missing };
+}
+
+// Q-97: the line-by-line review of the preview. Every line gets ONE status and the reason for it, so nothing is a silent «matched»:
+//   ready              one WBS item answers to it by its exact name, nothing else claims it, and it has an amount
+//   needs_confirmation one WBS item answers, but only after spelling was folded (case, marks, digits) or the same item appears twice in the file
+//   needs_allocation   a person must decide where it goes: no WBS item, more than one, contested, or its WBS item is the parent or a child of another line's
+//   zero_amount        its amount is 0 (shown, never hidden)
+//   pending            the Precast single total: its WBS mapping is an open item of its own, never closed by the cost figures
+// A line whose WBS item is the parent or a child of another line's WBS item would count the same money twice in the WBS tree: BOTH lines are held back
+// (no WBS item is applied) and each names the other; the proposed WBS item stays visible.
+export type ReviewStatus = "ready" | "needs_confirmation" | "needs_allocation" | "zero_amount" | "pending";
+export type ReviewReason = "EXACT_NAME" | "NAME_FOLDED" | "REPEATED_IN_FILE" | "NO_WBS_ITEM" | "MORE_THAN_ONE_WBS_ITEM" | "CONTESTED" | "PARENT_CHILD" | "ZERO_AMOUNT" | "PRECAST_MAPPING_OPEN";
+export type ReviewInput = { rowKey: string; kind: CostLineKind; originalItem: string; amountHalalas: number; matchStatus: string; repeatedInFile: boolean; proposedWbs: { id: string; name: string } | null };
+export type ReviewedLine = { rowKey: string; status: ReviewStatus; reason: ReviewReason; overlapsWith: string[] };
+
+export function reviewLines(lines: readonly ReviewInput[], wbs: ReadonlyArray<{ id: string; parentId: string | null }>): Map<string, ReviewedLine> {
+  const parent = new Map(wbs.map(item => [item.id, item.parentId] as const));
+  const ancestors = (id: string) => { const out = new Set<string>(); let at = parent.get(id) ?? null; while (at && !out.has(at)) { out.add(at); at = parent.get(at) ?? null; } return out; };
+  const proposed = lines.filter(line => line.kind !== "precast" && line.matchStatus === "unique" && line.proposedWbs);
+  const overlaps = new Map<string, string[]>();
+  for (const line of proposed) {
+    const up = ancestors(line.proposedWbs!.id);
+    for (const other of proposed) {
+      if (other === line || other.proposedWbs!.id === line.proposedWbs!.id) continue;
+      if (up.has(other.proposedWbs!.id) || ancestors(other.proposedWbs!.id).has(line.proposedWbs!.id)) overlaps.set(line.rowKey, [...(overlaps.get(line.rowKey) ?? []), other.rowKey]);
+    }
+  }
+  const out = new Map<string, ReviewedLine>();
+  for (const line of lines) {
+    const overlapsWith = overlaps.get(line.rowKey) ?? [];
+    const set = (status: ReviewStatus, reason: ReviewReason) => out.set(line.rowKey, { rowKey: line.rowKey, status, reason, overlapsWith });
+    if (line.kind === "precast") set("pending", "PRECAST_MAPPING_OPEN");
+    else if (line.amountHalalas === 0) set("zero_amount", "ZERO_AMOUNT");
+    else if (line.matchStatus === "unmatched" || line.matchStatus === "none") set("needs_allocation", "NO_WBS_ITEM");
+    else if (line.matchStatus === "ambiguous") set("needs_allocation", "MORE_THAN_ONE_WBS_ITEM");
+    else if (line.matchStatus === "contested") set("needs_allocation", "CONTESTED");
+    else if (overlapsWith.length) set("needs_allocation", "PARENT_CHILD");
+    else if (line.repeatedInFile) set("needs_confirmation", "REPEATED_IN_FILE");
+    else if (line.proposedWbs && line.proposedWbs.name.replace(/\s+/g, " ").trim() !== line.originalItem.replace(/\s+/g, " ").trim()) set("needs_confirmation", "NAME_FOLDED");
+    else set("ready", "EXACT_NAME");
+  }
+  return out;
 }

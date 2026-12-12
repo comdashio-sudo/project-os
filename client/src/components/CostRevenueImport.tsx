@@ -23,6 +23,26 @@ export const COST_STATE_LABELS: Record<"imported" | "matched" | "approved", Text
 const KIND: Record<string, Text> = { non_precast: T("Non-Precast", "Non-Precast", "Non-Precast"), precast: T("Precast", "Precast", "Precast") };
 const MATCH: Record<string, Text> = { unique: T("بند واحد", "One WBS item", "ایک WBS آئٹم"), ambiguous: T("أكثر من بند", "More than one", "ایک سے زیادہ"), contested: T("متنازع عليه", "Contested", "متنازع"), unmatched: T("بلا مطابقة", "No match", "کوئی مطابقت نہیں"), none: T("لا ينطبق", "n/a", "لاگو نہیں") };
 const CHANGE: Record<string, Text> = { new: T("جديد", "New", "نیا"), modified: T("معدّل", "Modified", "ترمیم شدہ"), duplicate: T("مكرر (بلا تغيير)", "Duplicate (unchanged)", "دہرایا (بغیر تبدیلی)") };
+// Q-97: the review of each line — one status and its reason
+export const REVIEW_STATUS: Record<string, Text> = {
+  ready: T("جاهز", "Ready", "تیار"), needs_confirmation: T("يحتاج تأكيد", "Needs confirmation", "تصدیق درکار"), needs_allocation: T("يحتاج قرار توزيع", "Needs an allocation decision", "تقسیم کا فیصلہ درکار"),
+  zero_amount: T("مبلغه صفر", "Zero amount", "رقم صفر"), pending: T("معلّق", "Pending", "زیر التوا"),
+};
+export const REVIEW_REASON: Record<string, Text> = {
+  EXACT_NAME: T("بند WBS واحد بالاسم نفسه", "One WBS item with the same name", "ایک WBS آئٹم، وہی نام"),
+  NAME_FOLDED: T("بند WBS واحد بعد توحيد الكتابة (حالة الأحرف أو التشكيل أو الأرقام) — تأكد أنه هو", "One WBS item, but only after spelling was folded (case, marks or digits) — confirm it is the same", "ایک WBS آئٹم، مگر صرف املا یکساں کرنے کے بعد — تصدیق کریں"),
+  REPEATED_IN_FILE: T("البند نفسه مكرر في الملف — تأكد أنه ليس مكررًا خطأً", "The same item appears twice in the file — confirm it is not a duplicate", "یہی آئٹم فائل میں دو بار ہے — تصدیق کریں"),
+  NO_WBS_ITEM: T("لا بند WBS بهذا الاسم", "No WBS item by this name", "اس نام کا کوئی WBS آئٹم نہیں"),
+  MORE_THAN_ONE_WBS_ITEM: T("أكثر من بند WBS بهذا الاسم", "More than one WBS item by this name", "اس نام کے ایک سے زیادہ WBS آئٹم"),
+  CONTESTED: T("بند WBS نفسه يدّعيه سطر آخر", "Another line claims the same WBS item", "دوسری لائن اسی WBS آئٹم کا دعویٰ کرتی ہے"),
+  PARENT_CHILD: T("بند WBS المقترح أب أو ابن لبند سطر آخر: المبلغ سيُحسب مرتين — لم يُطبَّق", "The proposed WBS item is the parent or a child of another line's: the money would count twice — not applied", "تجویز کردہ WBS آئٹم دوسری لائن کا والد یا بچہ ہے: رقم دو بار شمار ہوگی — لاگو نہیں"),
+  ZERO_AMOUNT: T("مبلغ السطر صفر", "The line's amount is zero", "لائن کی رقم صفر ہے"),
+  PRECAST_MAPPING_OPEN: T("ربط Precast ببنود WBS بند مفتوح مستقل", "Mapping Precast to WBS items is an open item of its own", "Precast کا WBS سے ربط الگ کھلا آئٹم ہے"),
+};
+export const OPEN_ITEM: Record<string, Text> = {
+  PRECAST_WBS_MAPPING: T("مطابقة Precast مع بنود WBS — مفتوح (تفاصيل Precast عند المالك)", "Precast against the WBS items — open (the Precast detail is with the owner)", "Precast بمقابلہ WBS — کھلا (تفصیل مالک کے پاس)"),
+  REVENUE_CONFIRMATION: T("تأكيد الإيراد — مفتوح (يؤكده المالك)", "Revenue confirmation — open (the owner confirms it)", "آمدنی کی تصدیق — کھلا (مالک تصدیق کرے گا)"),
+};
 const PROBLEM: Record<string, Text> = {
   SUM_NOT_TOTAL: T("Precast + Non-Precast لا يساوي الإجمالي المعتمد", "Precast + Non-Precast is not the approved total", "Precast + Non-Precast منظور شدہ کل کے برابر نہیں"),
   ITEMS_DIFFER: T("مجموع بنود الملف لا يساوي Non-Precast المعتمد", "The file's items do not add up to the approved Non-Precast", "فائل کے آئٹمز منظور شدہ Non-Precast کے برابر نہیں"),
@@ -40,13 +60,18 @@ const L = {
   preview: T("معاينة (لا يُكتب شيء)", "Preview (nothing is written)", "پیش نظارہ (کچھ نہیں لکھا جاتا)"), save: T("حفظ الاستيراد", "Save the import", "درآمد محفوظ کریں"),
   approveMatched: T("اعتماد كل المطابق", "Approve all matched", "تمام مطابق منظور کریں"), undo: T("التراجع عن آخر استيراد", "Undo the latest import", "تازہ ترین درآمد واپس کریں"),
   tooLarge: T("الملف أكبر من 3 ميغابايت.", "The file is larger than 3 MB.", "فائل 3 MB سے بڑی ہے۔"), badNumber: T("أدخل الأرقام الثلاثة بصيغة صحيحة (مثال 98595413.71).", "Enter the three figures as numbers (e.g. 98595413.71).", "تینوں اعداد درست طور پر درج کریں۔"),
+  openItems: T("بندان مفتوحان لا تُغلقهما أرقام التكلفة", "Two open items the cost figures do not close", "دو کھلے آئٹم جنہیں لاگت کے اعداد بند نہیں کرتے"),
+  preVat: T("إجمالي التحقق (قبل الضريبة)", "Check total (before VAT)", "جانچ کا کل (VAT سے پہلے)"),
+  vatMissing: T("غير متاح — أدخل نسبة الضريبة (لا تُفترض)", "Not available — enter the VAT rate (none is assumed)", "دستیاب نہیں — VAT شرح درج کریں (فرض نہیں)"),
+  revenueInfo: T("الإيراد التراكمي في الملف (للاطلاع — لا يدخل أرقام التكلفة)", "Cumulative revenue in the file (for reference — not part of the cost figures)", "فائل میں مجموعی آمدنی (صرف معلومات — لاگت میں شامل نہیں)"),
+  overlaps: T("يتداخل مع", "Overlaps with", "اس سے متداخل"), proposed: T("مقترح", "Proposed", "تجویز"),
   checkOk: T("الملف يطابق الأرقام المعتمدة (للهللة).", "The file matches the approved figures (to the halala).", "فائل منظور شدہ اعداد سے (ہللہ تک) ملتی ہے۔"), checkBad: T("الملف لا يطابق الأرقام المعتمدة — لن يُحفظ.", "The file does not match the approved figures — it will not be saved.", "فائل منظور شدہ اعداد سے نہیں ملتی — محفوظ نہیں ہوگی۔"),
   sameFile: T("هذا الملف نفسه محفوظ سابقًا: لن يُكتب شيء.", "This same file is already saved: nothing will be written.", "یہی فائل پہلے سے محفوظ ہے: کچھ نہیں لکھا جائے گا۔"),
   vatLine: T("الضريبة (تُعرض منفصلة، لا تُضاف)", "VAT (shown apart, not added)", "VAT (الگ، شامل نہیں)"), withVat: T("الإجمالي مع الضريبة", "Total with VAT", "VAT سمیت کل"),
   residual: T("فرق تقريب مجموع البنود المقرّبة (هللة)", "Rounding residual of the rounded items (halalas)", "راؤنڈ شدہ آئٹمز کا فرق (ہللہ)"),
   stated: T("فرق ملاحظة الورقة «should be» عن مجموع البنود (لا يغيّر الرقم المعتمد)", "Difference of the sheet's «should be» note from the items (does not change the approved figure)", "شیٹ کے «should be» نوٹ کا فرق (منظور شدہ رقم نہیں بدلتا)"),
   missing: T("بنود محفوظة سابقًا وغائبة من هذا الملف (لا تُحذف بصمت)", "Saved lines the file no longer has (never deleted silently)", "پہلے محفوظ لائنیں جو اس فائل میں نہیں (خاموشی سے نہیں ہٹتیں)"),
-  cols: [T("الملف / الورقة", "File / sheet", "فائل / شیٹ"), T("الصف", "Row", "قطار"), T("البند الأصلي", "Original item", "اصل آئٹم"), T("بند WBS المطابق", "Matched WBS item", "مطابق WBS"), T("المبلغ", "Amount", "رقم"), T("النوع", "Type", "قسم"), T("المطابقة", "Match", "مطابقت"), T("التغيير", "Change", "تبدیلی"), T("الحالة", "State", "حالت")],
+  cols: [T("الملف / الورقة", "File / sheet", "فائل / شیٹ"), T("الصف", "Row", "قطار"), T("البند الأصلي", "Original item", "اصل آئٹم"), T("بند WBS المطابق", "Matched WBS item", "مطابق WBS"), T("المبلغ", "Amount", "رقم"), T("النوع", "Type", "قسم"), T("المطابقة", "Match", "مطابقت"), T("التغيير", "Change", "تبدیلی"), T("الحالة", "State", "حالت"), T("المراجعة", "Review", "جائزہ")],
   exceptionTitle: T("الاستثناءات (خارج المعتمد)", "Exceptions (outside the approved figures)", "استثنا (منظور شدہ سے باہر)"), reason: T("السبب (3 أحرف على الأقل)", "Reason (at least 3 characters)", "وجہ (کم از کم 3 حروف)"),
   noWbs: T("بلا بند WBS", "No WBS item", "کوئی WBS نہیں"), approve: T("اعتماد", "Approve", "منظور"), pickWbs: T("بند WBS", "WBS item", "WBS آئٹم"),
   noWbsAtAll: T("لا بنود WBS في المشروع: استورد WBS أولًا من «البرنامج الزمني والتكلفة»، وإلا بقيت كل البنود استثناءات.", "The project has no WBS items: import the WBS first (Programme and cost), or every line stays an exception.", "پروجیکٹ میں WBS نہیں: پہلے WBS درآمد کریں ورنہ ہر لائن استثنا رہے گی۔"),
@@ -65,8 +90,8 @@ export function CostRevenueImport({ tenantId, projectId }: { tenantId: string; p
   const money = (halalas: number) => formatMoney(halalas / 100, "SAR", language, 2);
   const utils = trpc.useUtils();
   const [file, setFile] = React.useState<{ base64: string; name: string } | null>(null); const [local, setLocal] = React.useState("");
-  const [figures, setFigures] = React.useState({ precast: "", nonPrecast: "", total: "", vat: "15", tolerance: "0" });
-  const [sent, setSent] = React.useState<{ approvedPrecastHalalas: number; approvedNonPrecastHalalas: number; approvedTotalHalalas: number; vatRateBp: number; toleranceHalalas: number } | null>(null);
+  const [figures, setFigures] = React.useState({ precast: "", nonPrecast: "", total: "", vat: "", tolerance: "0" });
+  const [sent, setSent] = React.useState<{ approvedPrecastHalalas: number; approvedNonPrecastHalalas: number; approvedTotalHalalas: number; vatRateBp?: number; toleranceHalalas: number } | null>(null);
   const [notes, setNotes] = React.useState<Record<string, { note: string; wbs: string }>>({});
   const summary = trpc.costRevenue.summary.useQuery({ tenantId, projectId });
   const preview = trpc.costRevenue.preview.useMutation(); const save = trpc.costRevenue.save.useMutation(); const undo = trpc.costRevenue.undo.useMutation(); const approve = trpc.costRevenue.approve.useMutation();
@@ -75,8 +100,9 @@ export function CostRevenueImport({ tenantId, projectId }: { tenantId: string; p
   const choose = async (picked: File | null) => { preview.reset(); save.reset(); setFile(null); setLocal(""); if (!picked) return; if (picked.size > MAX_BYTES) { setLocal(tx(L.tooLarge)); return; } setFile({ base64: await toBase64(picked), name: picked.name }); };
   const run = () => {
     const precast = parseHalalas(figures.precast); const nonPrecast = parseHalalas(figures.nonPrecast); const total = parseHalalas(figures.total);
-    const vat = Math.round(Number(figures.vat) * 100); const tolerance = Math.trunc(Number(figures.tolerance));
-    if (!file || precast === null || nonPrecast === null || total === null || !Number.isFinite(vat) || !Number.isFinite(tolerance)) { setLocal(tx(L.badNumber)); return; }
+    // Q-97: the VAT rate is entered, never assumed: an empty field sends no rate (the preview says «not available», and saving is refused)
+    const vat = figures.vat.trim() === "" ? undefined : Math.round(Number(figures.vat) * 100); const tolerance = Math.trunc(Number(figures.tolerance));
+    if (!file || precast === null || nonPrecast === null || total === null || (vat !== undefined && !Number.isFinite(vat)) || !Number.isFinite(tolerance)) { setLocal(tx(L.badNumber)); return; }
     setLocal(""); const next = { approvedPrecastHalalas: precast, approvedNonPrecastHalalas: nonPrecast, approvedTotalHalalas: total, vatRateBp: vat, toleranceHalalas: tolerance };
     setSent(next); save.reset(); preview.mutate({ tenantId, projectId, fileName: file.name, contentBase64: file.base64, ...next });
   };
@@ -107,24 +133,33 @@ export function CostRevenueImport({ tenantId, projectId }: { tenantId: string; p
             {data.check.problems.map(problem => <span key={problem} className="block">{tx(PROBLEM[problem] ?? T(problem, problem, problem))}</span>)}
           </p>
           <dl className="grid gap-1 text-sm sm:grid-cols-2">
-            <div className="flex justify-between gap-2"><dt>{tx(L.vatLine)} ({data.check.vatRateBp / 100}%)</dt><dd><bdi>{money(data.check.vatHalalas)}</bdi></dd></div>
-            <div className="flex justify-between gap-2"><dt>{tx(L.withVat)}</dt><dd><bdi>{money(data.check.totalWithVatHalalas)}</bdi></dd></div>
+            {sent ? <div className="flex justify-between gap-2" data-cost-pre-vat><dt>{tx(L.preVat)}</dt><dd><bdi>{money(sent.approvedTotalHalalas)}</bdi></dd></div> : null}
+            {data.check.vatRateBp === null || data.check.vatHalalas === null || data.check.totalWithVatHalalas === null
+              ? <div className="flex justify-between gap-2" data-cost-vat="missing"><dt>{tx(L.vatLine)}</dt><dd>{tx(L.vatMissing)}</dd></div>
+              : <>
+                <div className="flex justify-between gap-2" data-cost-vat={data.check.vatRateBp}><dt>{tx(L.vatLine)} (<bdi>{data.check.vatRateBp / 100}%</bdi>)</dt><dd><bdi>{money(data.check.vatHalalas)}</bdi></dd></div>
+                <div className="flex justify-between gap-2"><dt>{tx(L.withVat)}</dt><dd><bdi>{money(data.check.totalWithVatHalalas)}</bdi></dd></div>
+              </>}
+            <div className="flex justify-between gap-2" data-cost-revenue-info><dt>{tx(L.revenueInfo)}</dt><dd><bdi>{money(data.summary.cumulativeRevenueHalalas)}</bdi></dd></div>
             <div className="flex justify-between gap-2"><dt>{tx(L.residual)}</dt><dd><bdi>{data.check.roundingResidualHalalas}</bdi></dd></div>
             {data.check.statedExpectationDifferenceHalalas !== null ? <div className="flex justify-between gap-2"><dt>{tx(L.stated)}</dt><dd><bdi>{money(data.check.statedExpectationDifferenceHalalas)}</bdi></dd></div> : null}
           </dl>
           {data.sameFileSaved ? <p role="note" className="rounded-md bg-muted px-3 py-2 text-sm">{tx(L.sameFile)}</p> : null}
           <p className="text-sm text-muted-foreground" data-cost-counts>{`${tx(CHANGE.new)} ${data.summary.new} · ${tx(CHANGE.modified)} ${data.summary.modified} · ${tx(CHANGE.duplicate)} ${data.summary.duplicate} · ${tx(COST_STATE_LABELS.matched)} ${data.summary.matched} · ${tx(L.exceptionTitle)} ${data.summary.exceptions}`}</p>
+          <p className="text-sm" data-cost-review-counts>{(["ready", "needs_confirmation", "needs_allocation", "zero_amount", "pending"] as const).map(status => `${tx(REVIEW_STATUS[status]!)} ${data.summary.review[status]}`).join(" · ")}</p>
+          <div role="note" className="rounded-md bg-muted px-3 py-2 text-sm" data-cost-open-items><strong>{tx(L.openItems)}</strong>{data.openItems.map(item => <span key={item.code} className="block" data-cost-open-item={item.code}>{tx(OPEN_ITEM[item.code]!)}</span>)}</div>
           {data.summary.missing.length ? <p role="note" className="text-sm" data-cost-missing>{tx(L.missing)}: <bdi>{data.summary.missing.map(line => line.rowKey).join("، ")}</bdi></p> : null}
-          <div className="overflow-x-auto"><table className="w-full min-w-[56rem] text-start text-sm" data-cost-lines>
+          <div className="overflow-x-auto"><table className="w-full min-w-[64rem] text-start text-sm" data-cost-lines>
             <thead><tr>{L.cols.map((col, index) => <th key={index} scope="col" className="px-2 py-1 text-start font-semibold">{tx(col)}</th>)}</tr></thead>
             <tbody>{data.lines.map(line => (
-              <tr key={line.rowKey} className="border-t border-border" data-cost-line={line.rowKey} data-cost-change={line.change} data-cost-state={line.state}>
+              <tr key={line.rowKey} className="border-t border-border" data-cost-line={line.rowKey} data-cost-change={line.change} data-cost-state={line.state} data-cost-review={line.reviewStatus} data-cost-reason={line.reviewReason}>
                 <td className="px-2 py-1"><bdi>{`${data.fileName} / ${line.sheet}`}</bdi></td><td className="px-2 py-1"><bdi>{line.row}</bdi></td>
                 <td className="px-2 py-1"><bdi>{line.originalItem}</bdi>{line.repeatedInFile ? " ⟲" : ""}</td>
-                <td className="px-2 py-1"><bdi>{line.wbsCode ? `${line.wbsCode} · ${line.wbsName}` : "—"}</bdi></td>
+                <td className="px-2 py-1"><bdi>{line.wbsCode ? `${line.wbsCode} · ${line.wbsName}` : line.proposedWbs ? `${tx(L.proposed)}: ${line.proposedWbs.code} · ${line.proposedWbs.name}` : "—"}</bdi></td>
                 <td className="px-2 py-1"><bdi>{money(line.amountHalalas)}</bdi></td>
                 <td className="px-2 py-1">{tx(KIND[line.kind]!)}</td><td className="px-2 py-1">{tx(MATCH[line.matchStatus] ?? MATCH.none!)}</td>
                 <td className="px-2 py-1">{tx(CHANGE[line.change]!)}</td><td className="px-2 py-1">{tx(COST_STATE_LABELS[line.state])}</td>
+                <td className="px-2 py-1"><strong className="block">{tx(REVIEW_STATUS[line.reviewStatus]!)}</strong><span className="block text-xs text-muted-foreground">{tx(REVIEW_REASON[line.reviewReason]!)}</span>{line.overlapsWith.length ? <span className="block text-xs text-warning-soft-foreground" data-cost-overlap>{`${tx(L.overlaps)}: `}<bdi>{line.overlapsWith.join(language === "en" ? ", " : "، ")}</bdi></span> : null}</td>
               </tr>))}</tbody>
           </table></div>
           <div className="flex flex-wrap gap-2">
@@ -196,6 +231,7 @@ export function CostRevenueFigures({ tenantId, projectId }: { tenantId: string; 
               <tr key={key} className="border-t border-border" data-cost-tier={key}><th scope="row" className="px-2 py-1 text-start font-medium">{tx(COST_STATE_LABELS[key])}</th>
                 <td className="px-2 py-1"><bdi>{money(tier.precast)}</bdi></td><td className="px-2 py-1"><bdi>{money(tier.nonPrecast)}</bdi></td><td className="px-2 py-1"><bdi>{money(tier.total)}</bdi></td><td className="px-2 py-1"><bdi>{tier.count}</bdi></td></tr>); })}</tbody></table></div>
           <p className="text-sm">{`${tx(F.vat)} (${data.vatRateBp / 100}%): `}<bdi>{money(data.vatOnApproved)}</bdi>{` · ${tx(F.revenue)}: `}<bdi>{`${tx(COST_STATE_LABELS.imported)} ${money(data.revenue.imported)}`}</bdi>{` / `}<bdi>{`${tx(COST_STATE_LABELS.approved)} ${money(data.revenue.approved)}`}</bdi></p>
+          <p className="text-xs text-muted-foreground" data-cost-figures-open>{data.openItems.map(item => tx(OPEN_ITEM[item.code]!)).join(" · ")}</p>
           {!data.allApproved ? <p role="note" className="text-sm text-muted-foreground" data-cost-not-approved>{tx(F.notApproved)} {data.exceptions ? `${tx(F.exceptions)}: ${data.exceptions}` : ""}</p> : null}
         </>
       ) : null}
