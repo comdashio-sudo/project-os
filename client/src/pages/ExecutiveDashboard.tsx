@@ -68,7 +68,12 @@ function CostCardView({ card, icon: Icon, label, money }: { card: CostCard; icon
 
 const PortfolioCashFlowChart = lazy(() => import("./PortfolioCashFlowChart"));
 
+// Q-102: a health assessment older than 45 days is flagged stale with its age.
+const HEALTH_STALE_DAYS = 45;
+export function healthAgeDays(periodAt: string | Date, now: Date) { return Math.max(0, Math.floor((now.getTime() - new Date(periodAt).getTime()) / 86_400_000)); }
+
 export default function ExecutiveDashboard() {
+  const now = new Date();
   const { tenantId } = useParams<{ tenantId: string }>();
   const { isArabic, language } = useLanguage();
   const utils = trpc.useUtils();
@@ -89,7 +94,7 @@ export default function ExecutiveDashboard() {
       utils.dashboards.invalidate();
     },
   });
-  const t = pickLanguage(language, { ar: { notAssessed: "غير مقيَّم",
+  const t = pickLanguage(language, { ar: { notAssessed: "غير مقيَّم", assessedOn: "آخر تقييم", healthStale: (days: number) => `قديمة: عمرها ${days} يومًا`, forecastLabel: "التكلفة المتوقعة", forecastUnavailable: "غير متاح", forecastReason: "لا تحسبها المنصة لكل مشروع؛ الربح المتوقع في «ربحية المشاريع»",
         back: "مساحة العمل",
         level: "المستوى 1 · الإدارة التنفيذية",
         title: "الإدارة التنفيذية",
@@ -113,7 +118,7 @@ export default function ExecutiveDashboard() {
         success: "تم حفظ مسودة القرار.",
         noProjects:
           "أنشئ مشروعًا ضمن نطاقك أولًا حتى يمكن ربط القرار بسجل مشروع محدد.",
-       projectOs: "Dashio", projectProfitability: "ربحية المشاريع" }, en: { notAssessed: "Not assessed",
+       projectOs: "Dashio", projectProfitability: "ربحية المشاريع" }, en: { notAssessed: "Not assessed", assessedOn: "Last assessed", healthStale: (days: number) => `Stale: ${days} days old`, forecastLabel: "Forecast cost", forecastUnavailable: "Not available", forecastReason: "The platform does not compute it per project; forecast profit is in «Project profitability»",
         back: "Workspace",
         level: "Level 1 · Executive Leadership",
         title: "Leadership view",
@@ -137,7 +142,7 @@ export default function ExecutiveDashboard() {
         success: "Decision draft saved.",
         noProjects:
           "Create a project in your scope first so the decision can be linked to a specific project record.",
-       projectOs: "Dashio", projectProfitability: "Project profitability" }, ur: { notAssessed: "جانچا نہیں گیا",
+       projectOs: "Dashio", projectProfitability: "Project profitability" }, ur: { notAssessed: "جانچا نہیں گیا", assessedOn: "آخری جائزہ", healthStale: (days: number) => `پرانا: ${days} دن پرانا`, forecastLabel: "متوقع لاگت", forecastUnavailable: "دستیاب نہیں", forecastReason: "پلیٹ فارم اسے ہر پروجیکٹ کے لیے نہیں نکالتا؛ متوقع منافع «پروجیکٹ کی منافع بخشی» میں ہے",
         back: "ورک اسپیس",
         level: "سطح 1 · انتظامی قیادت",
         title: "قیادت کا منظر",
@@ -368,6 +373,7 @@ export default function ExecutiveDashboard() {
                   <div
                     key={project.id}
                     className="flex items-center justify-between rounded-xl bg-muted p-4"
+                    data-attention-row={project.code}
                   >
                     <div>
                       <p className="font-semibold">
@@ -377,8 +383,9 @@ export default function ExecutiveDashboard() {
                         {enumLabel(project.status, language)} ·{" "}
                         {project.health?.status ? enumLabel(project.health.status, language) : t.notAssessed}
                       </p>
+                      {project.health?.periodAt ? (() => { const age = healthAgeDays(project.health.periodAt, now); return <p className="mt-1 text-xs text-muted-foreground" data-health-as-of={new Date(project.health.periodAt).toISOString()}>{t.assessedOn}: <bdi>{formatDate(project.health.periodAt, language)}</bdi>{age > HEALTH_STALE_DAYS ? <span className="ms-1 font-semibold text-warning-soft-foreground" data-health-stale={age}>({t.healthStale(age)})</span> : null}</p>; })() : null}
                     </div>
-                    <div className="text-end"><p className="text-sm font-semibold">{money(Number(project.forecastCost))}</p><div className="mt-2"><GovernedProjectControlLink tenantId={tenantId} projectId={project.id} compact /></div></div>
+                    <div className="max-w-[14rem] text-end"><p className="text-xs text-muted-foreground">{t.forecastLabel}</p><p className="text-sm font-semibold" data-forecast-unavailable="NO_FORECAST_METHOD">{t.forecastUnavailable}</p><p className="text-xs text-muted-foreground">{t.forecastReason}</p><div className="mt-2"><GovernedProjectControlLink tenantId={tenantId} projectId={project.id} compact /></div></div>
                   </div>
                 ))
               ) : (

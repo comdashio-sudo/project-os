@@ -135,6 +135,33 @@ describe("ExecutiveDashboard access", () => {
     expect(document.querySelector("[data-cash-source='commitment']")?.textContent).toBe(" · Commitments no records");
   });
 
+  it("Q-102 (batch 10): the attention list dates each health assessment, flags a stale one with its age, and shows no forecast figure without a source", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-12T12:00:00.000Z"));
+    try {
+      state.error = null;
+      state.data = { totals: { budget: 100, actual: 60, forecast: 90 }, decisions: [], projects: [
+        { id: "p-fresh", code: "EX-01", name: "Fresh", status: "active", health: { status: "green", periodAt: "2026-12-01T00:00:00.000Z" }, forecastCost: 777 },
+        { id: "p-old", code: "EX-02", name: "Old", status: "active", health: { status: "amber", periodAt: "2026-09-01T00:00:00.000Z" }, forecastCost: 0 },
+        { id: "p-none", code: "EX-03", name: "None", status: "active", health: null, forecastCost: 0 },
+      ] };
+      render(<ExecutiveDashboard />);
+      const row = (code: string) => document.querySelector(`[data-attention-row="${code}"]`)!;
+      expect(row("EX-01").querySelector("[data-health-as-of]")?.getAttribute("data-health-as-of")).toBe("2026-12-01T00:00:00.000Z");
+      expect(row("EX-01").querySelector("[data-health-stale]")).toBeNull();
+      expect(row("EX-02").querySelector("[data-health-stale]")?.getAttribute("data-health-stale")).toBe("102");
+      expect(row("EX-02").textContent).toContain("Stale: 102 days old");
+      expect(row("EX-03").textContent).toContain("Not assessed");
+      expect(row("EX-03").querySelector("[data-health-as-of]")).toBeNull();
+      // the stored forecast_cost column has no writer and no formula: it is never shown as a figure
+      expect(row("EX-01").textContent).not.toContain("777");
+      expect(row("EX-01").querySelector("[data-forecast-unavailable]")?.getAttribute("data-forecast-unavailable")).toBe("NO_FORECAST_METHOD");
+      expect(row("EX-01").textContent).toContain("forecast profit is in «Project profitability»");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("D-28 (G-170): an empty cash-flow section says where the figures come from and links to the projects", () => {
     state.error = null;
     state.data = { totals: { budget: 100, actual: 60, forecast: 90 }, projects: [], decisions: [] };
