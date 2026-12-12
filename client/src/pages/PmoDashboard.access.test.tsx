@@ -27,6 +27,7 @@ vi.mock("@/lib/trpc", () => {
         pmoActions: { useQuery: () => ({ isLoading: false, error: { message: "forbidden" }, data: undefined }) },
         pmoPlanning: { useQuery: () => ({ isLoading: false, error: null, data: { planningOverview: { projects: [], summary: { totalProjects: 0, criticalProjects: 0, warningProjects: 0, dataRequiredProjects: 0, delayedProjects: 0 } } } }) },
         pmoSchedule: { useQuery: () => ({ isLoading: false, error: null, data: { projects: [] } }) },
+        pmoProductivity: { useQuery: () => ({ isLoading: false, error: null, data: { from: "2026-12-01", to: "2026-12-31", projects: [] }, refetch: () => undefined }) },
         pmoTodayExceptions: { useQuery: () => ({ isLoading: false, error: null, data: { todayExceptions: [] } }) },
       },
       pmo: {

@@ -2,7 +2,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PmoScheduleBoard, type PmoScheduleRowView } from "./PmoScheduleBoard";
+import { PmoScheduleBoard, type PmoProductivityInput, type PmoScheduleRowView } from "./PmoScheduleBoard";
 import { buildExportLayout, buildTableWorkbook, type ExportColumn } from "@/lib/excelExport";
 
 // batch 3a: the export is built in the browser; the workbook writer and the download are stubbed, and what the button handed them is read back
@@ -148,5 +148,92 @@ describe("Q-103 (batch 3a): the periodic report export matches the screen", () =
     expect(handed.rows.map(row => row.code)).toEqual(["PRJ-2"]);
     expect(rowOf("PRJ-1")).toBeNull();
     expect(handed.meta.filters).toBe("Project: All · Portfolio: PF-2 · Other · Program: All");
+  });
+});
+
+describe("Q-103 (batch 3b): productivity of the period on the PMO board", () => {
+  type Handed = { columns: ExportColumn<PmoScheduleRowView>[]; rows: PmoScheduleRowView[]; meta: { title: string; filters?: string } };
+  async function exportNow(): Promise<Handed> {
+    vi.mocked(buildTableWorkbook).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Export to Excel" }));
+    await waitFor(() => expect(buildTableWorkbook).toHaveBeenCalledTimes(1));
+    return vi.mocked(buildTableWorkbook).mock.calls[0][0] as unknown as Handed;
+  }
+  const layoutOf = (handed: Handed) => buildExportLayout(handed.columns, handed.rows, { title: handed.meta.title, filters: handed.meta.filters, exportedAt: new Date("2026-12-12T09:00:00Z"), locale: "en" });
+  const cellOf = (layout: ReturnType<typeof layoutOf>, rowIndex: number, header: string) => { const index = layout.headerRow.indexOf(header); expect(index, header).toBeGreaterThanOrEqual(0); return layout.rows[rowIndex][index].value; };
+  const prodRow = (code: string) => document.querySelector(`tr[data-prod-project="${code}"]`) as HTMLElement;
+  const none = { measured: 0, withTarget: 0, belowTarget: 0, incomplete: 0, worst: null };
+  const measured = {
+    projectId: "p1", code: "PRJ-1", name: "Villas east (demo)", reason: null,
+    summary: { activities: 2, reason: null, equipment: none,
+      labour: { measured: 1, withTarget: 1, belowTarget: 1, incomplete: 1, worst: { activityCode: "PLS", name: "لياسة (تجريبي)", nameEn: "Plaster (demo)", measureUnit: "m2" as const, actual: 2, target: 2.5, variancePercent: -20 } } },
+  };
+  const productivity = (over: Partial<PmoProductivityInput> = {}): PmoProductivityInput => ({
+    period: "thisMonth", onPeriod: vi.fn(), from: "2026-12-01", to: "2026-12-31", state: "ready", onRetry: vi.fn(),
+    projects: [measured, { projectId: "p2", code: "PRJ-2", name: "No schedule (demo)", reason: "no_pmc_access", summary: null }], ...over,
+  });
+
+  it("POSITIVE: a project's counts and its activity furthest below target are the server's figures, in its unit per labour hour", () => {
+    render(<PmoScheduleBoard {...props} productivity={productivity()} />);
+    const row = prodRow("PRJ-1").textContent ?? "";
+    expect(row).toContain("1 / 1");
+    expect(row).toContain("PLS · Plaster (demo)");
+    expect(row).toContain("2 m²/labour hour vs 2.5 (-20.0%)");
+    expect(row).toContain("1 · 0");
+    expect(screen.getByText("Dec 1, 2026 to Dec 31, 2026")).toBeTruthy();
+  });
+
+  it("NEGATIVE: a project without PMC read access, without reports or whose source failed says «Not available» with the reason — never 0", () => {
+    render(<PmoScheduleBoard {...props} productivity={productivity()} />);
+    expect(prodRow("PRJ-2").textContent).toContain("no permission to read this project's PMC data");
+    expect(prodRow("PRJ-2").textContent).not.toMatch(/\b0\b/);
+    cleanup();
+    render(<PmoScheduleBoard {...props} productivity={productivity({ projects: [{ ...measured, summary: { activities: 0, reason: "no_reports", labour: none, equipment: none } }, { projectId: "p2", code: "PRJ-2", name: "No schedule (demo)", reason: "source_failed", summary: null }] })} />);
+    expect(prodRow("PRJ-1").textContent).toContain("no sent daily report in the period");
+    expect(prodRow("PRJ-2").textContent).toContain("this project's reports could not be read");
+  });
+
+  it("SOURCE FAILURE: when productivity cannot be loaded the schedule table stays, the section says so and offers a retry", () => {
+    const onRetry = vi.fn();
+    render(<PmoScheduleBoard {...props} productivity={productivity({ state: "error", onRetry })} />);
+    expect(rowOf("PRJ-1")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("the schedule comparison above is not affected");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("PERIOD: choosing another period asks the page for it", () => {
+    const onPeriod = vi.fn();
+    render(<PmoScheduleBoard {...props} productivity={productivity({ onPeriod })} />);
+    fireEvent.change(screen.getAllByRole("combobox")[3], { target: { value: "lastWeek" } });
+    expect(onPeriod).toHaveBeenCalledWith("lastWeek");
+  });
+
+  it("FILTERS: the portfolio filter applies to the productivity table too", () => {
+    render(<PmoScheduleBoard {...props} productivity={productivity()} />);
+    fireEvent.change(screen.getAllByRole("combobox")[1], { target: { value: "f2" } });
+    expect(prodRow("PRJ-1")).toBeNull();
+    expect(prodRow("PRJ-2")).toBeTruthy();
+  });
+
+  it("EXPORT: the file carries the productivity figures and reasons as on screen, and names the period in its header", async () => {
+    render(<PmoScheduleBoard {...props} productivity={productivity()} />);
+    const handed = await exportNow();
+    const layout = layoutOf(handed);
+    expect(cellOf(layout, 0, "Activities in period")).toBe(2);
+    expect(cellOf(layout, 0, "Labour: activities below target")).toBe(1);
+    expect(cellOf(layout, 0, "Labour: activities with a target")).toBe(1);
+    expect(cellOf(layout, 0, "Labour: furthest below target")).toBe("PLS · Plaster (demo): 2 m²/labour hour vs 2.5 (-20.0%)");
+    expect(cellOf(layout, 0, "Equipment: furthest below target")).toBe("—");
+    expect(cellOf(layout, 0, "Incomplete data — labour")).toBe(1);
+    expect(cellOf(layout, 1, "Activities in period")).toBe("Not available — no permission to read this project's PMC data");
+    expect(handed.meta.filters).toBe("Project: All · Portfolio: All · Program: All · Productivity period: This month — Dec 1, 2026 to Dec 31, 2026");
+  });
+
+  it("ARABIC: the activity is named in Arabic with the Arabic unit", () => {
+    lang.language = "ar";
+    render(<PmoScheduleBoard {...props} productivity={productivity()} />);
+    expect(prodRow("PRJ-1").textContent).toContain("PLS · لياسة (تجريبي)");
+    expect(prodRow("PRJ-1").textContent).toContain("م²/ساعة عامل");
   });
 });
