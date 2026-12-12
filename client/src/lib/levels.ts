@@ -48,3 +48,19 @@ export function kpiValues(project: ProjectKpi) {
     progress: "percent" in project.progress ? project.progress.percent : null,
   };
 }
+
+/**
+ * Q-102: why each figure of `kpiValues` is null — never a bare «—». The EVM's own reason covers CPI, SPI and VAC when the whole EVM is
+ * unavailable (no data, inconsistent inputs, money outside the caller's permission); with the EVM computed, CPI = EV ÷ AC is null only when
+ * no actual cost is recorded and SPI = EV ÷ PV only when nothing is planned up to today (server/domain/evm.ts `ratio`). `null` = the value is there.
+ */
+export function kpiReasons(project: ProjectKpi): Record<"profit" | "cpi" | "spi" | "vac" | "progress", string | null> {
+  const evmReason = "reason" in project.evm ? project.evm.reason : null;
+  return {
+    profit: "reason" in project.expectedProfit ? project.expectedProfit.reason : null,
+    cpi: evmReason ?? ("cpi" in project.evm && project.evm.cpi === null ? "NO_ACTUAL_COST" : null),
+    spi: evmReason ?? ("spi" in project.evm && project.evm.spi === null ? "NO_PLANNED_VALUE" : null),
+    vac: evmReason,
+    progress: "reason" in project.progress ? project.progress.reason : null,
+  };
+}

@@ -150,8 +150,45 @@ describe("LevelPortfolio (level 2, projects management)", () => {
   it("Q-102: an unavailable expected profit says why, not a bare «not available» and never 0", () => {
     state.query = ok({ ...PORTFOLIO, projects: [PROJECT_A, { ...PROJECT_B, expectedProfit: { value: null, reason: "NO_CONTRACT_VALUE" } }] });
     const { container } = render(<LevelPortfolio />);
-    const cell = container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-unavailable-reason]`);
+    const cell = container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-kpi='profit'] [data-unavailable-reason]`);
     expect(cell?.getAttribute("data-unavailable-reason")).toBe("NO_CONTRACT_VALUE");
     expect(cell?.textContent).toBe("غير متاح: لا قيمة عقد");
+  });
+
+  // Q-102 (batch 6): CPI, SPI and progress had a bare «—» when they had no value — now «not available» with the reason, and a value stays a value
+  const kpiCell = (container: HTMLElement, projectId: string, kpi: string) => container.querySelector(`[data-project-row='${projectId}'] [data-kpi='${kpi}']`);
+  it("Q-102: CPI and SPI show their value with data, and «not available» with the EVM's reason without it — never a bare dash", () => {
+    const { container } = render(<LevelPortfolio />);
+    expect(kpiCell(container, PROJECT_A.projectId, "cpi")?.textContent).toBe("0.94");
+    expect(kpiCell(container, PROJECT_A.projectId, "spi")?.textContent).toBe("0.90");
+    for (const kpi of ["cpi", "spi"]) {
+      const cell = kpiCell(container, PROJECT_B.projectId, kpi);
+      expect(cell?.querySelector("[data-unavailable-reason]")?.getAttribute("data-unavailable-reason")).toBe("EVM_UNAVAILABLE");
+      expect(cell?.textContent).toBe("غير متاح: تعذّر احتساب القيمة المكتسبة");
+    }
+    expect(kpiCell(container, PROJECT_B.projectId, "progress")?.textContent).toBe("غير متاح: لا وحدات بتقدم مسجّل");
+    expect(Array.from(container.querySelectorAll("[data-kpi]")).some(cell => cell.textContent === "—")).toBe(false);
+  });
+
+  it("Q-102: with the EVM computed, a missing CPI says no actual cost and a missing SPI says nothing is planned yet — not 0", () => {
+    const fresh = { ...PROJECT_A, evm: { pv: 0, ev: 0, ac: 0, bac: 900000, cpi: null, spi: null, eac: 900000, vac: 0 } };
+    state.query = ok({ ...PORTFOLIO, projects: [fresh, PROJECT_B] });
+    const { container } = render(<LevelPortfolio />);
+    expect(kpiCell(container, PROJECT_A.projectId, "cpi")?.textContent).toBe("غير متاح: لا تكلفة فعلية مسجّلة بعد");
+    expect(kpiCell(container, PROJECT_A.projectId, "spi")?.textContent).toBe("غير متاح: لا قيمة مخططة حتى اليوم");
+  });
+
+  it("Q-102: money outside the caller's permission hides CPI and SPI and says so", () => {
+    state.query = ok({ ...PORTFOLIO, projects: [{ ...PROJECT_A, evm: { value: null, reason: "MONEY_HIDDEN" } }] });
+    const { container } = render(<LevelPortfolio />);
+    expect(kpiCell(container, PROJECT_A.projectId, "cpi")?.textContent).toBe("غير متاح: خارج صلاحيتك المالية");
+    expect(kpiCell(container, PROJECT_A.projectId, "spi")?.textContent).toBe("غير متاح: خارج صلاحيتك المالية");
+  });
+
+  it("Q-102: the reasons read in English", () => {
+    state.isArabic = false;
+    const { container } = render(<LevelPortfolio />);
+    expect(kpiCell(container, PROJECT_B.projectId, "cpi")?.textContent).toBe("Not available: Earned value could not be calculated");
+    expect(kpiCell(container, PROJECT_B.projectId, "progress")?.textContent).toBe("Not available: No units with recorded progress");
   });
 });

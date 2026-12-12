@@ -7,7 +7,8 @@ import { trpc } from "@/lib/trpc";
 import { ErrorState, LoadingState } from "@/components/ScreenStates";
 import { SourceNotice } from "@/components/SectionResilience";
 import { LevelDashboard, LevelSection, formatIndex, formatMoney, formatPercent, useSourceCopy, type KpiSourceState } from "@/components/LevelDashboard";
-import { kpiValues, type ScopeLevels } from "@/lib/levels";
+import { kpiReasons, kpiValues, type ScopeLevels } from "@/lib/levels";
+import { profitReasonText } from "@/lib/profitReasons";
 import { Figure } from "@/pages/LevelCompany";
 import { enumLabel } from "@/lib/labels";
 import { ProjectFpac } from "@/pages/ProjectFpac";
@@ -73,6 +74,9 @@ export default function LevelProject() {
   if (query.error || !query.data) return dashboard(<ErrorState isArabic={isArabic} error={query.error} onRetry={() => query.refetch()} retrying={query.isFetching} />);
   const data: ScopeLevels["project"] = query.data;
   const values = kpiValues(data.project);
+  // Q-102: a figure without a value says why (no actual cost, nothing planned yet, outside the money permission…), never a bare «—»
+  const why = kpiReasons(data.project);
+  const missing = (reason: string | null) => { const text = profitReasonText(language, reason); return text ? `${t.notAvailable}: ${text}` : t.notAvailable; };
   const evm = data.project.evm;
   const dailyReports = (reports.data ?? [])
     .filter(report => report.reportType === "daily")
@@ -84,10 +88,10 @@ export default function LevelProject() {
   return dashboard(<>
     <LevelSection id="project-progress" title={t.progress}>
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Figure label={t.progress} value={values.progress === null ? t.notAvailable : formatPercent(values.progress)} />
-        <Figure label={t.cpi} value={formatIndex(values.cpi)} />
-        <Figure label={t.spi} value={formatIndex(values.spi)} />
-        <Figure label={t.profit} value={values.profit === null ? t.notAvailable : formatMoney(values.profit, currency)} />
+        <Figure label={t.progress} value={values.progress === null ? missing(why.progress) : formatPercent(values.progress)} state={values.progress === null ? "none" : "ok"} />
+        <Figure label={t.cpi} value={values.cpi === null ? missing(why.cpi) : formatIndex(values.cpi)} note={values.cpi === null ? null : "EV ÷ AC"} state={values.cpi === null ? "none" : "ok"} />
+        <Figure label={t.spi} value={values.spi === null ? missing(why.spi) : formatIndex(values.spi)} note={values.spi === null ? null : "EV ÷ PV"} state={values.spi === null ? "none" : "ok"} />
+        <Figure label={t.profit} value={values.profit === null ? missing(why.profit) : formatMoney(values.profit, currency)} state={values.profit === null ? "none" : "ok"} />
       </dl>
       {values.progress === null && <p className="mt-4 text-sm text-muted-foreground">{t.progressUnavailable}</p>}
     </LevelSection>

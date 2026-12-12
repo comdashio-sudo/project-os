@@ -78,11 +78,12 @@ export function LevelSection({ id, title, children, action }: { id: string; titl
 
 /** A figure the server computed as unavailable for this project (not a missing route): said plainly, not as a zero. */
 /** «Not available», with its reason when the read gives one (Q-102: «غير متاح» وسببه بدل القيمة). */
-export function NotAvailable({ isArabic, reason }: { isArabic: boolean; reason?: string | null }) {
+/** `inTable`: the reason wraps inside a narrow cell instead of stretching the row (table cells do not wrap by default, TableScroll). */
+export function NotAvailable({ isArabic, reason, inTable = false }: { isArabic: boolean; reason?: string | null; inTable?: boolean }) {
   const language = useOptionalLanguage() ?? resolveLanguage(isArabic);
   const label = pickLanguage(language, { ar: "غير متاح", en: "Not available", ur: "دستیاب نہیں" });
   const why = reason ? profitReasonText(language, reason) : null;
-  return <span className="text-muted-foreground" data-unavailable-reason={reason ?? undefined}>{why ? `${label}: ${why}` : label}</span>;
+  return <span className={inTable ? "inline-block min-w-[8rem] max-w-[12rem] whitespace-normal text-xs leading-5 text-muted-foreground" : "text-muted-foreground"} data-unavailable-reason={reason ?? undefined}>{why ? `${label}: ${why}` : label}</span>;
 }
 
 /**
@@ -108,7 +109,7 @@ export function useSourceCopy(isArabic: boolean) {
 export function SourceCount({ source, state, value, isArabic }: { source: KpiSourceName; state: KpiSourceState; value: number; isArabic: boolean }) {
   const t = useSourceCopy(isArabic);
   if (state === "ok") return <span data-source={source} data-source-state="ok">{value}</span>;
-  return <span data-source={source} data-source-state={state} className="text-muted-foreground">{t.na}: {state === "failed" ? t.failed : t.none[source]}</span>;
+  return <span data-source={source} data-source-state={state} className="inline-block min-w-[8rem] max-w-[12rem] whitespace-normal text-xs leading-5 text-muted-foreground">{t.na}: {state === "failed" ? t.failed : t.none[source]}</span>;
 }
 
 /** The total of one count over several projects: «not available» when no project has data, and which projects it covers when only some do. */
