@@ -32,7 +32,7 @@ export type RatioReason = "no_evm_snapshot" | "bac_zero" | "pv_zero" | "ac_zero"
 export type Ratio = { value: number; reason: null } | { value: null; reason: RatioReason };
 
 const maxDate = (dates: Array<Date | null>): Date | null => dates.reduce<Date | null>((best, date) => (date && (!best || date > best) ? date : best), null);
-export const daysBetween = (from: Date | null, to: Date | null): number | null => (from && to ? Math.round((to.getTime() - from.getTime()) / DAY) : null);
+export const daysBetween = (from: Date | null, to: Date | null): number | null => (from && to ? Math.round((to.getTime() - from.getTime()) / DAY) + 0 : null);
 const round4 = (value: number) => Math.round(value * 10_000) / 10_000;
 
 /**
