@@ -153,4 +153,22 @@ describe("profitability report", () => {
     if (report.headline.status !== "ok") throw new Error("expected headline");
     expect(report.headline.data.contract.adjustedContractValue).toBe(1_000_000);
   });
+
+  // Q-102: a profit is shown only with a revenue (contract value) and a cost basis (budget or actual cost); otherwise «not available» and why.
+  it("no contract value: the profit is not available with its reason, not «0 − EAC»", () => {
+    const { headline } = buildProfitabilityReport(baseInput({ project: { id: "p1", code: "DEMO-01", name: "Demo Tower", currency: "SAR", contractValue: "0" }, changeOrders: [] }));
+    expect(headline).toEqual({ status: "unavailable", reason: "NO_CONTRACT_VALUE" });
+  });
+
+  it("no budget and no actual cost: the profit is not available, not the whole contract", () => {
+    const { headline } = buildProfitabilityReport(baseInput({ evm: { eac: 0, ac: 0, etc: 0, bac: 0 } }));
+    expect(headline).toEqual({ status: "unavailable", reason: "NO_COST_BASIS" });
+  });
+
+  it("an approved change order is a revenue; an actual cost without a budget is a cost basis — both still compute", () => {
+    const fromChanges = buildProfitabilityReport(baseInput({ project: { id: "p1", code: "DEMO-01", name: "Demo Tower", currency: "SAR", contractValue: "0" }, changeOrders: [{ status: "approved", contractValueImpact: 50_000 }] }));
+    expect(fromChanges.headline.status === "ok" && fromChanges.headline.data.fpac).toBe(50_000 - 900_000);
+    const costOnly = buildProfitabilityReport(baseInput({ evm: { eac: 30_000, ac: 30_000, etc: 0, bac: 0 } }));
+    expect(costOnly.headline.status === "ok" && costOnly.headline.data.fpac).toBe(1_100_000 - 30_000);
+  });
 });

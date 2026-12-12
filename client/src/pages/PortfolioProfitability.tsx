@@ -7,6 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { TrendingUp } from "lucide-react";
 import React from "react";
 import { Link } from "wouter";
+import { profitReasonText } from "@/lib/profitReasons";
 import { pickLanguage } from "@/lib/language";
 
 const text = {
@@ -55,7 +56,7 @@ export function PortfolioProfitability({ tenantId }: { tenantId: string }) {
             </table>
           )}
           {query.data.total ? <p className="mt-3 text-sm">{t.total}: <b data-testid="portfolio-total">{query.data.total.currency ? formatMoney(query.data.total.fpac, query.data.total.currency, isArabic) : "—"}</b></p> : <p className="mt-3 text-sm text-warning-soft-foreground">{t.mixed}</p>}
-          {query.data.unavailable.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{t.unavailable}: {query.data.unavailable.map(item => item.code).join("، ")}</p>}
+          {query.data.unavailable.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{t.unavailable}: {query.data.unavailable.map(item => { const why = profitReasonText(language, item.reason); return why ? `${item.code} (${why})` : item.code; }).join("، ")}</p>}
         </div>
       )}
     </section>

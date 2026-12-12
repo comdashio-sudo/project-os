@@ -146,4 +146,12 @@ describe("LevelPortfolio (level 2, projects management)", () => {
     expect(container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-source='schedule']`)?.textContent).toBe("Not available: No schedule");
     expect(figure(container, "Average progress").querySelector("[data-figure-note]")?.textContent).toBe("Plain mean of the progress of 1 of 2 projects with units");
   });
+
+  it("Q-102: an unavailable expected profit says why, not a bare «not available» and never 0", () => {
+    state.query = ok({ ...PORTFOLIO, projects: [PROJECT_A, { ...PROJECT_B, expectedProfit: { value: null, reason: "NO_CONTRACT_VALUE" } }] });
+    const { container } = render(<LevelPortfolio />);
+    const cell = container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-unavailable-reason]`);
+    expect(cell?.getAttribute("data-unavailable-reason")).toBe("NO_CONTRACT_VALUE");
+    expect(cell?.textContent).toBe("غير متاح: لا قيمة عقد");
+  });
 });

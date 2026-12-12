@@ -123,7 +123,7 @@ function ProjectTable({ rows, currency, isArabic, t, tenantId }: { rows: Project
           const value = kpiValues(row);
           return <tr key={row.projectId} data-project-row={row.projectId}>
             <th scope="row" className="py-3 text-start font-medium">{row.code} · {row.name}</th>
-            <td className="py-3">{value.profit === null ? <NotAvailable isArabic={isArabic} /> : <bdi>{formatMoney(value.profit, row.currency)}</bdi>}</td>
+            <td className="py-3">{value.profit === null ? <NotAvailable isArabic={isArabic} reason={"reason" in row.expectedProfit ? row.expectedProfit.reason : null} /> : <bdi>{formatMoney(value.profit, row.currency)}</bdi>}</td>
             <td className={`py-3 ${value.vac !== null && value.vac < 0 ? "font-semibold text-danger-soft-foreground" : ""}`}>{value.vac === null ? <NotAvailable isArabic={isArabic} /> : <bdi>{formatMoney(value.vac, row.currency)}</bdi>}</td>
             <td className="py-3">{formatIndex(value.cpi)}</td>
             <td className="py-3">{formatIndex(value.spi)}</td>

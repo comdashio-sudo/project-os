@@ -120,7 +120,7 @@ export default function LevelPortfolio() {
                 <td className="py-3">{formatPercent(value.progress)}</td>
                 <td className="py-3">{formatIndex(value.cpi)}</td>
                 <td className="py-3">{formatIndex(value.spi)}</td>
-                <td className="py-3">{value.profit === null ? <NotAvailable isArabic={isArabic} /> : <bdi>{formatMoney(value.profit, row.currency)}</bdi>}</td>
+                <td className="py-3">{value.profit === null ? <NotAvailable isArabic={isArabic} reason={"reason" in row.expectedProfit ? row.expectedProfit.reason : null} /> : <bdi>{formatMoney(value.profit, row.currency)}</bdi>}</td>
                 <td className="py-3"><SourceCount source="schedule" state={row.sources.schedule} value={row.overdueActivities} isArabic={isArabic} /></td>
                 <td className="py-3"><SourceCount source="stock" state={row.sources.stock} value={row.stock.materialsBelowReorder} isArabic={isArabic} /></td>
                 <td className="py-3"><Link href={levelHref(tenantId, "project", row.projectId)} className="inline-flex min-h-[44px] items-center font-semibold text-primary">{t.open}</Link></td>

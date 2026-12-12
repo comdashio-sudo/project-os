@@ -7,6 +7,7 @@ import { formatAmount, formatNumber } from "@/components/ds/format";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useOptionalLanguage } from "@/contexts/optionalLanguage";
 import { isRtlLanguage, pickLanguage, resolveLanguage } from "@/lib/language";
+import { profitReasonText } from "@/lib/profitReasons";
 import { LEVEL_IDS, LEVEL_NAMES, levelBelow, levelHref, type LevelId } from "@/lib/levels";
 
 // The one layout the four level dashboards share (work order 13, item 6): where the person is (level n of 4), the one-click link to the
@@ -76,9 +77,12 @@ export function LevelSection({ id, title, children, action }: { id: string; titl
 }
 
 /** A figure the server computed as unavailable for this project (not a missing route): said plainly, not as a zero. */
-export function NotAvailable({ isArabic }: { isArabic: boolean }) {
+/** «Not available», with its reason when the read gives one (Q-102: «غير متاح» وسببه بدل القيمة). */
+export function NotAvailable({ isArabic, reason }: { isArabic: boolean; reason?: string | null }) {
   const language = useOptionalLanguage() ?? resolveLanguage(isArabic);
-  return <span className="text-muted-foreground">{pickLanguage(language, { ar: "غير متاح", en: "Not available", ur: "دستیاب نہیں" })}</span>;
+  const label = pickLanguage(language, { ar: "غير متاح", en: "Not available", ur: "دستیاب نہیں" });
+  const why = reason ? profitReasonText(language, reason) : null;
+  return <span className="text-muted-foreground" data-unavailable-reason={reason ?? undefined}>{why ? `${label}: ${why}` : label}</span>;
 }
 
 /**

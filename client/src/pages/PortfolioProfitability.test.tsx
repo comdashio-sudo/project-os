@@ -50,4 +50,11 @@ describe("PortfolioProfitability", () => {
     expect(screen.getByText("جارٍ احتساب الربحية…")).toBeTruthy();
     expect(screen.getByText("ربحية المشاريع")).toBeTruthy();
   });
+
+  it("Q-102: names why each project could not be calculated", () => {
+    state.arabic = true;
+    state.query = { isLoading: false, error: null, data: { total: { currency: "SAR", fpac: 1 }, projects: [{ projectId: "p1", code: "A", name: "n", currency: "SAR", fpac: 1, movement: 0 }], unavailable: [{ projectId: "p2", code: "B", name: "x", reason: "NO_CONTRACT_VALUE" }, { projectId: "p3", code: "C", name: "y", reason: "NO_COST_BASIS" }, { projectId: "p4", code: "D", name: "z", reason: "SOMETHING_NEW" }] } };
+    render(<PortfolioProfitability tenantId="t" />);
+    expect(screen.getByText("مشاريع تعذر احتسابها: B (لا قيمة عقد)، C (لا ميزانية ولا تكلفة فعلية)، D")).toBeTruthy();
+  });
 });
