@@ -18,9 +18,8 @@ const GRANTS = [
 
 const num = (value: string | null) => (value === null ? null : Number(value));
 
-export async function getPmoSchedule(input: { userId: number; tenantId: string; now?: Date }) {
-  const db = await getDb();
-  if (!db) throw new Error("Database connection is not available");
+/** The projects the PMO board shows this person: the union of what each grant's assignments cover. None of the three grants: refused (FORBIDDEN), never an empty board. */
+export async function visiblePmoProjectIds(input: { userId: number; tenantId: string }): Promise<string[]> {
   const visible = new Set<string>(); let answered = false; let refusal: unknown = null;
   for (const grant of GRANTS) {
     try {
@@ -28,9 +27,14 @@ export async function getPmoSchedule(input: { userId: number; tenantId: string; 
       access.projectIds.forEach(id => visible.add(id)); answered = true;
     } catch (error) { refusal ??= error; }
   }
-  // none of the three grants: refused (FORBIDDEN), never an empty board
   if (!answered) throw refusal;
-  const ids = Array.from(visible);
+  return Array.from(visible);
+}
+
+export async function getPmoSchedule(input: { userId: number; tenantId: string; now?: Date }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const ids = await visiblePmoProjectIds(input);
   if (!ids.length) return { projects: [] as ReturnType<typeof pmoScheduleOf>[] };
   const now = input.now ?? new Date();
   const t = input.tenantId;

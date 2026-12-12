@@ -53,6 +53,7 @@ import { getMaterialReservationBoard, getMaterialReservationOptions, releaseMate
 import { findMaterialForTenant, getIssueCellOptionsForTenant, issueMaterialToCellForTenant, listReturnableIssuesForTenant, listTransferTargetsForTenant, recordStocktakeForTenant, returnMaterialToWarehouseForTenant, transferBetweenProjectsForTenant } from "./warehouseOps";
 import { getPortfolioDelay } from "./portfolioDelay";
 import { getPmoSchedule } from "./pmoSchedule";
+import { getPmoProductivity } from "./pmoProductivity";
 import { getCompanyLevel, getPortfolioLevel, getProjectLevel, getWarehouseLevel } from "./scopeDashboards";
 import { levelReadsRouter } from "./levelReads";
 import { z } from "zod";
@@ -747,6 +748,7 @@ export const appRouter = router({
     // Q-103: the PMO board's schedule comparison per project — baseline, current, actual, forecast, data date, milestones, critical path, SPI/CPI with the
     // missing input named (server/pmoSchedule.ts; formulas in docs/PMO_FORMULAS.md). project.read, pmo.read or executive.read, each per assignment
     pmoSchedule: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPmoSchedule({ userId: ctx.user.id, ...input })),
+    pmoProductivity: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).query(({ ctx, input }) => getPmoProductivity({ userId: ctx.user.id, ...input })),
     pmoTodayExceptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getPmoDashboard({ userId: ctx.user.id, ...input });
       return { todayExceptions: dashboard.todayExceptions };
