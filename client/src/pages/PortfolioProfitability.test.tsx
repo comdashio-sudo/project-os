@@ -57,4 +57,45 @@ describe("PortfolioProfitability", () => {
     render(<PortfolioProfitability tenantId="t" />);
     expect(screen.getByText("مشاريع تعذر احتسابها: B (لا قيمة عقد)، C (لا ميزانية ولا تكلفة فعلية)، D")).toBeTruthy();
   });
+
+  it("Q-102: dates each movement by its snapshot, flags a stale one with its age, and names why a movement is missing", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-12T12:00:00.000Z"));
+    try {
+      state.query = { isLoading: false, error: null, data: { total: { currency: "SAR", fpac: 4 }, unavailable: [], projects: [
+        { projectId: "p1", code: "A", name: "fresh", currency: "SAR", fpac: 1, movement: 5, movementSince: "2026-12-01T00:00:00.000Z", movementReason: null },
+        { projectId: "p2", code: "B", name: "old", currency: "SAR", fpac: 1, movement: -5, movementSince: "2026-09-01T00:00:00.000Z", movementReason: null },
+        { projectId: "p3", code: "C", name: "first", currency: "SAR", fpac: 1, movement: null, movementSince: null, movementReason: "NO_PREVIOUS_SNAPSHOT" },
+        { projectId: "p4", code: "D", name: "broken", currency: "SAR", fpac: 1, movement: null, movementSince: null, movementReason: "EVM_UNAVAILABLE" },
+      ] } };
+      const { container } = render(<PortfolioProfitability tenantId="t" />);
+      const row = (code: string) => screen.getAllByTestId("portfolio-row").find(r => r.textContent?.startsWith(code))!;
+      expect(row("A").querySelector("[data-movement-since]")?.getAttribute("data-movement-since")).toBe("2026-12-01T00:00:00.000Z");
+      expect(row("A").querySelector("[data-movement-stale]")).toBeNull();
+      expect(row("B").querySelector("[data-movement-stale]")?.getAttribute("data-movement-stale")).toBe("102");
+      expect(row("B").textContent).toContain("Stale: 102 days old");
+      expect(row("C").textContent).toContain("No earlier snapshot");
+      expect(row("C").querySelector("[data-movement-since]")).toBeNull();
+      expect(row("D").querySelector("[data-movement-reason]")?.getAttribute("data-movement-reason")).toBe("EVM_UNAVAILABLE");
+      expect(row("D").textContent).toContain("Earned value could not be calculated");
+      expect(row("D").textContent).not.toContain("No earlier snapshot");
+      expect(container.querySelector("[data-portfolio-formula]")?.textContent).toBe("FPAC = adjusted contract value − estimate at completion (EAC)");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("Q-102: says it in Arabic too", () => {
+    state.arabic = true;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-12T12:00:00.000Z"));
+    try {
+      state.query = { isLoading: false, error: null, data: { total: { currency: "SAR", fpac: 1 }, unavailable: [], projects: [{ projectId: "p2", code: "B", name: "old", currency: "SAR", fpac: 1, movement: -5, movementSince: "2026-09-01T00:00:00.000Z", movementReason: null }] } };
+      render(<PortfolioProfitability tenantId="t" />);
+      expect(screen.getByTestId("portfolio-row").textContent).toContain("قديمة: عمرها 102 يومًا");
+      expect(screen.getByTestId("portfolio-row").textContent).toContain("منذ لقطة");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
