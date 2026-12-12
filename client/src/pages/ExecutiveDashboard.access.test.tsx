@@ -21,6 +21,7 @@ const OK_CARDS = [card("budget", { value: 100, source: "budget_lines", asOf: "20
 
 vi.mock("@/components/pmc/PortfolioDelayAnswer", () => ({ PortfolioDelayAnswer: ({ tenantId, enabled }: { tenantId: string; enabled?: boolean }) => <section data-portfolio-delay="mock" data-tenant={tenantId} data-enabled={String(enabled ?? true)} /> }));
 vi.mock("@/components/ExecutiveExceptions", () => ({ ExecutiveExceptions: ({ tenantId }: { tenantId: string }) => <section data-executive-exceptions="mock" data-tenant={tenantId} /> }));
+vi.mock("@/components/ExecutiveTopRisks", () => ({ ExecutiveTopRisks: ({ tenantId }: { tenantId: string }) => <section data-executive-top-risks="mock" data-tenant={tenantId} /> }));
 vi.mock("@/components/ExecutiveProductivity", () => ({ ExecutiveProductivity: ({ tenantId }: { tenantId: string }) => <section data-executive-productivity="mock" data-tenant={tenantId} /> }));
 vi.mock("@/components/OwnerSelect", () => ({ OwnerSelect: () => null }));
 vi.mock("wouter", () => ({
@@ -105,6 +106,15 @@ describe("ExecutiveDashboard access", () => {
     state.data = { totals: { budget: 100, actual: 60, forecast: 90 }, projects: [], decisions: [] };
     render(<ExecutiveDashboard />);
     expect(document.querySelector("[data-executive-productivity]")!.getAttribute("data-tenant")).toBe("tenant-1");
+  });
+
+  it("Q-102 (batch 8): the top risks section is on the dashboard for the tenant, right after «waiting on management»", () => {
+    state.error = null;
+    state.data = { totals: { budget: 100, actual: 60, forecast: 90 }, projects: [], decisions: [] };
+    render(<ExecutiveDashboard />);
+    const section = document.querySelector("[data-executive-top-risks]")!;
+    expect(section.getAttribute("data-tenant")).toBe("tenant-1");
+    expect(document.querySelector("[data-executive-exceptions]")!.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("D-28 (G-170): an empty cash-flow section says where the figures come from and links to the projects", () => {
