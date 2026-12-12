@@ -84,4 +84,66 @@ describe("LevelPortfolio (level 2, projects management)", () => {
     render(<LevelPortfolio />);
     expect(screen.getByText("Level 2 of 4 · Projects management (portfolio)")).toBeTruthy();
   });
+
+  // Q-102: a count shows only when its source has data for that project; a 0 with nothing behind it, or a failed read, is «not available» with its reason.
+  const figure = (container: HTMLElement, label: string) => Array.from(container.querySelectorAll("[data-section='portfolio-totals'] dl > div")).find(div => div.querySelector("dt")?.textContent === label) as HTMLElement;
+
+  it("full data: a project with a schedule shows its late count; the total says which projects it covers", () => {
+    const { container } = render(<LevelPortfolio />);
+    const rowA = container.querySelector(`[data-project-row='${PROJECT_A.projectId}']`)!;
+    expect(rowA.querySelector("[data-source='schedule']")?.getAttribute("data-source-state")).toBe("ok");
+    expect(rowA.querySelector("[data-source='schedule']")?.textContent).toBe("3");
+    const late = figure(container, "مشاريع بها أنشطة متأخرة");
+    expect(late.querySelector("bdi")?.textContent).toBe("1");
+    expect(late.querySelector("[data-figure-note]")?.textContent).toBe("يشمل 1 من 2 مشروع لها بيانات");
+  });
+
+  it("no data: a project without a schedule or reorder level reads «not available» with the reason, never 0", () => {
+    const { container } = render(<LevelPortfolio />);
+    const rowB = container.querySelector(`[data-project-row='${PROJECT_B.projectId}']`)!;
+    expect(rowB.querySelector("[data-source='schedule']")?.textContent).toBe("غير متاح: لا جدول زمني");
+    expect(rowB.querySelector("[data-source='stock']")?.textContent).toBe("غير متاح: لا حد طلب مضبوط");
+    expect(rowB.querySelector("[data-source='schedule']")?.getAttribute("data-source-state")).toBe("none");
+  });
+
+  it("no data in any project: the totals and the consultant section say «not available», not 0 and not «nothing waiting»", () => {
+    const none = { ...PROJECT_A, sources: { schedule: "none", consultant: "none", quality: "none", stock: "none" } as const };
+    const empty = { ok: 0, none: 1, failed: 0 };
+    state.query = ok({ ...PORTFOLIO, projects: [none], totals: { ...PORTFOLIO.totals, projectCount: 1, avgProgress: null, coverage: { progress: { withData: 0 }, sources: { schedule: empty, consultant: empty, quality: empty, stock: empty } } } });
+    const { container } = render(<LevelPortfolio />);
+    const late = figure(container, "مشاريع بها أنشطة متأخرة");
+    expect(late.getAttribute("data-figure-state")).toBe("none");
+    expect(late.querySelector("bdi")?.textContent).toBe("غير متاح: لا جدول زمني");
+    expect(figure(container, "متوسط التقدم").querySelector("bdi")?.textContent).toBe("غير متاح: لا وحدات بتقدم في أي مشروع");
+    expect(figure(container, "ينتظر الاستشاري").querySelector("bdi")?.textContent).toBe("غير متاح: لم يُرسل شيء للاستشاري");
+    const consultant = container.querySelector("[data-section='portfolio-consultant']")!;
+    expect(consultant.textContent).toBe("ما ينتظر الاستشاريغير متاح: لم يُرسل شيء للاستشاري");
+  });
+
+  it("source failure: one source failing marks its counts, names the project, and the rest of the page stays", () => {
+    const failedA = { ...PROJECT_A, sources: { ...PROJECT_A.sources, consultant: "failed" } as const };
+    state.query = ok({ ...PORTFOLIO, projects: [failedA, PROJECT_B], totals: { ...PORTFOLIO.totals, coverage: { ...PORTFOLIO.totals.coverage, sources: { ...PORTFOLIO.totals.coverage.sources, consultant: { ok: 0, none: 1, failed: 1 } } } } });
+    const { container } = render(<LevelPortfolio />);
+    expect(figure(container, "ينتظر الاستشاري").querySelector("bdi")?.textContent).toBe("غير متاح: تعذّر قراءة المصدر");
+    expect(container.querySelector("[data-source-failed='consultant']")?.textContent).toBe("تعذّر قراءة المصدر: LV-01");
+    expect(container.querySelector("[data-section='portfolio-consultant']")?.textContent).not.toContain("طلبات فحص بلا رد");
+    // the other sections are untouched
+    expect(container.querySelectorAll("[data-section='portfolio-comparison'] [data-project-row]")).toHaveLength(2);
+    expect(container.querySelector("[data-section='portfolio-quality']")?.textContent).toContain("عدم مطابقة مفتوحة: 2");
+    expect(container.querySelector("[data-screen-state='error']")).toBeNull();
+  });
+
+  it("the average progress says its formula and how many projects it covers", () => {
+    const { container } = render(<LevelPortfolio />);
+    const avg = figure(container, "متوسط التقدم");
+    expect(avg.querySelector("bdi")?.textContent).toBe("50.0%");
+    expect(avg.querySelector("[data-figure-note]")?.textContent).toBe("متوسط بسيط لتقدم 1 من 2 مشروع لها وحدات");
+  });
+
+  it("reads the reasons in English", () => {
+    state.isArabic = false;
+    const { container } = render(<LevelPortfolio />);
+    expect(container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-source='schedule']`)?.textContent).toBe("Not available: No schedule");
+    expect(figure(container, "Average progress").querySelector("[data-figure-note]")?.textContent).toBe("Plain mean of the progress of 1 of 2 projects with units");
+  });
 });

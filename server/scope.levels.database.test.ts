@@ -73,6 +73,8 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the four levels, scoped 
     warehouseA = whs.find(row => row.code === "WH-A")!.id; warehouseB = whs.find(row => row.code === "WH-B")!.id;
     await callers.owner.warehouses.recordInventory({ tenantId, projectId: ids.a, warehouseId: warehouseA, materialId: material.id, transactionType: "receipt", quantityDelta: 40, unitCost: 25, occurredAt: new Date() });
     await connection.query("INSERT INTO project_material_overrides (id, tenantId, projectId, materialId, reorderLevel, createdByUserId) VALUES (gen_random_uuid(), ?, ?, ?, 100, ?)", [tenantId, ids.a, material.id, userIds.owner]);
+    // Q-102: C has a schedule with nothing late (a real 0); B has no schedule at all (no record, so "not available", not 0).
+    await connection.query("INSERT INTO activities (id, tenantId, projectId, code, name, status, plannedStartAt, plannedFinishAt) VALUES (gen_random_uuid(), ?, ?, 'ACT-C', 'Done slab', 'completed', ?, ?)", [tenantId, ids.c, new Date("2026-01-01"), new Date("2026-02-01")]);
   }, 180_000);
   afterAll(async () => { await clear(); await connection.end(); });
 
@@ -90,6 +92,23 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the four levels, scoped 
     // narrower assignments and wrong roles
     await expect(callers.pmo.scopes.company({ tenantId })).rejects.toThrow(PERM_DENIED);
     await expect(callers.pmA.scopes.company({ tenantId })).rejects.toThrow(PERM_DENIED);
+  });
+
+  it("Q-102: each count says whether its source has data — a schedule with nothing late is 0, no schedule is «none»", async () => {
+    const view = await callers.board.scopes.company({ tenantId });
+    const by = (code: string) => view.projects.find(item => item.code === code)!;
+    expect(by("SC-A").sources).toEqual({ schedule: "ok", consultant: "ok", quality: "ok", stock: "ok" });
+    expect(by("SC-C").sources.schedule).toBe("ok");
+    expect(by("SC-C").overdueActivities).toBe(0);
+    expect(by("SC-B").sources).toEqual({ schedule: "none", consultant: "none", quality: "none", stock: "none" });
+    expect(view.totals.overdueActivities).toBe(1);
+    expect(view.totals.coverage.sources.schedule).toEqual({ ok: 2, none: 1, failed: 0 });
+    expect(view.totals.coverage.sources.quality).toEqual({ ok: 1, none: 2, failed: 0 });
+    expect(view.totals.coverage.progress.withData).toBe(0);
+    // the PMO lead's portfolio (A and C) covers only its own projects
+    const portfolio = await callers.pmo.scopes.portfolio({ tenantId });
+    expect(portfolio.totals.coverage.sources.schedule).toEqual({ ok: 2, none: 0, failed: 0 });
+    expect(portfolio.totals.coverage.sources.stock).toEqual({ ok: 1, none: 1, failed: 0 });
   });
 
   it("level 2: the PMO lead of a portfolio sees that portfolio's projects and no others", async () => {

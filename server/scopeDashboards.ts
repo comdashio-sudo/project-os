@@ -2,7 +2,7 @@
 // Each level answers with the same indicators, summed over exactly the projects the caller's OWN assignment covers; the server decides the scope
 // (scopeAccess.ts) and a person who can see project A is refused project B, whatever id they send.
 import { TRPCError } from "@trpc/server";
-import { and, eq, inArray, isNotNull, isNull, lt, ne, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   activities,
   consultantSubmittals,
@@ -44,7 +44,17 @@ export type ProjectKpis = {
   pendingQuality: { inspectionsAwaitingResult: number; openNcrs: number };
   /** The stock's value is money (205-1): null for whoever may not see this project's money; the count below reorder stays. */
   stock: { value: number | null; materialsBelowReorder: number };
+  /**
+   * Q-102: whether each count above has data behind it. "none" = the source has no record for this project at all (no schedule, nothing sent to the
+   * consultant, no inspection or NCR, no reorder level), so its 0 means "nothing to count", not "nothing late"; "failed" = the read failed and the
+   * 0 is not a value. The screen shows «not available» with the reason instead of the 0 in both cases; one source failing never fails the page.
+   */
+  sources: Record<KpiSource, SourceState>;
 };
+
+export const KPI_SOURCES = ["schedule", "consultant", "quality", "stock"] as const;
+export type KpiSource = typeof KPI_SOURCES[number];
+export type SourceState = "ok" | "none" | "failed";
 
 export type KpiTotals = {
   projectCount: number;
@@ -57,14 +67,25 @@ export type KpiTotals = {
   pendingConsultant: { inspectionRequests: number; submittals: number };
   pendingQuality: { inspectionsAwaitingResult: number; openNcrs: number };
   materialsBelowReorder: number;
+  /** Q-102: how many projects each count covers — the average progress is a plain mean over `progress.withData` of `projectCount` projects. */
+  coverage: { progress: { withData: number }; sources: Record<KpiSource, Record<SourceState, number>> };
 };
 
-async function countBy(db: Db, ids: string[], run: (ids: string[]) => Promise<Array<{ projectId: string; n: number }>>) {
-  const out = new Map<string, number>();
+/** One count per project with how many records the source holds for it (`all`), so "no record" is told from "0 matching". */
+type Counted = { n: Map<string, number>; any: Set<string>; failed: boolean };
+export async function countWithPresence(name: string, tenantId: string, ids: string[], run: (ids: string[]) => Promise<Array<{ projectId: string; n: number; all: number }>>): Promise<Counted> {
+  const out: Counted = { n: new Map(), any: new Set(), failed: false };
   if (!ids.length) return out;
-  for (const row of await run(ids)) out.set(row.projectId, Number(row.n));
+  try {
+    for (const row of await run(ids)) { out.n.set(row.projectId, Number(row.n)); if (Number(row.all) > 0) out.any.add(row.projectId); }
+  } catch (error) {
+    // Q-102: one source failing marks its counts "failed" and leaves the rest of the page standing — logged, never swallowed
+    logError("levels.source_failed", error, { tenantId, source: name });
+    out.failed = true;
+  }
   return out;
 }
+export const stateOf = (projectId: string, ...parts: Counted[]): SourceState => parts.some(part => part.failed) ? "failed" : parts.some(part => part.any.has(projectId)) ? "ok" : "none";
 
 /** `seesMoney` decides per project whether its amounts (EVM, stock value) are returned (Q-39 review on #385, 205-1); `seesProfit` whether its expected profit is (Q-53). */
 type Visibility = { seesMoney: (projectId: string) => boolean; seesProfit: (projectId: string) => boolean };
@@ -72,20 +93,31 @@ async function kpisFor(db: Db, tenantId: string, projectIds: string[], now: Date
   if (!projectIds.length) return [];
   const rows = await db.select({ id: projects.id, code: projects.code, name: projects.name, currency: projects.currency }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, tenantId), inArray(projects.id, projectIds)));
 
-  const overdue = await countBy(db, projectIds, ids => db.select({ projectId: activities.projectId, n: sql<number>`count(*)::int` }).from(activities)
-    .where(and(eq(activities.tenantId, tenantId), inArray(activities.projectId, ids), ne(activities.status, "completed"), isNotNull(activities.plannedFinishAt), lt(activities.plannedFinishAt, now))).groupBy(activities.projectId));
-  const waitingRequests = await countBy(db, projectIds, ids => db.select({ projectId: pmcInspectionRequests.projectId, n: sql<number>`count(*)::int` }).from(pmcInspectionRequests)
-    .where(and(eq(pmcInspectionRequests.tenantId, tenantId), inArray(pmcInspectionRequests.projectId, ids), isNull(pmcInspectionRequests.responseCode))).groupBy(pmcInspectionRequests.projectId));
-  const waitingSubmittals = await countBy(db, projectIds, ids => db.select({ projectId: consultantSubmittals.projectId, n: sql<number>`count(*)::int` }).from(consultantSubmittals)
-    .where(and(eq(consultantSubmittals.tenantId, tenantId), inArray(consultantSubmittals.projectId, ids), eq(consultantSubmittals.status, "sent"))).groupBy(consultantSubmittals.projectId));
-  const waitingInspections = await countBy(db, projectIds, ids => db.select({ projectId: qualityInspections.projectId, n: sql<number>`count(*)::int` }).from(qualityInspections)
-    .where(and(eq(qualityInspections.tenantId, tenantId), inArray(qualityInspections.projectId, ids), eq(qualityInspections.status, "submitted"))).groupBy(qualityInspections.projectId));
-  const openNcrs = await countBy(db, projectIds, ids => db.select({ projectId: ncrs.projectId, n: sql<number>`count(*)::int` }).from(ncrs)
-    .where(and(eq(ncrs.tenantId, tenantId), inArray(ncrs.projectId, ids), notInArray(ncrs.status, ["closed", "cancelled"]))).groupBy(ncrs.projectId));
+  const filtered = (condition: ReturnType<typeof sql>) => sql<number>`(count(*) filter (where ${condition}))::int`;
+  const all = sql<number>`count(*)::int`;
+  const overdue = await countWithPresence("schedule", tenantId, projectIds, ids => db.select({ projectId: activities.projectId, n: filtered(sql`${activities.status} <> 'completed' and ${activities.plannedFinishAt} is not null and ${activities.plannedFinishAt} < ${now}`), all }).from(activities)
+    .where(and(eq(activities.tenantId, tenantId), inArray(activities.projectId, ids))).groupBy(activities.projectId));
+  const waitingRequests = await countWithPresence("consultant.requests", tenantId, projectIds, ids => db.select({ projectId: pmcInspectionRequests.projectId, n: filtered(sql`${pmcInspectionRequests.responseCode} is null`), all }).from(pmcInspectionRequests)
+    .where(and(eq(pmcInspectionRequests.tenantId, tenantId), inArray(pmcInspectionRequests.projectId, ids))).groupBy(pmcInspectionRequests.projectId));
+  const waitingSubmittals = await countWithPresence("consultant.submittals", tenantId, projectIds, ids => db.select({ projectId: consultantSubmittals.projectId, n: filtered(sql`${consultantSubmittals.status} = 'sent'`), all }).from(consultantSubmittals)
+    .where(and(eq(consultantSubmittals.tenantId, tenantId), inArray(consultantSubmittals.projectId, ids))).groupBy(consultantSubmittals.projectId));
+  const waitingInspections = await countWithPresence("quality.inspections", tenantId, projectIds, ids => db.select({ projectId: qualityInspections.projectId, n: filtered(sql`${qualityInspections.status} = 'submitted'`), all }).from(qualityInspections)
+    .where(and(eq(qualityInspections.tenantId, tenantId), inArray(qualityInspections.projectId, ids))).groupBy(qualityInspections.projectId));
+  const openNcrs = await countWithPresence("quality.ncrs", tenantId, projectIds, ids => db.select({ projectId: ncrs.projectId, n: filtered(sql`${ncrs.status} not in ('closed', 'cancelled')`), all }).from(ncrs)
+    .where(and(eq(ncrs.tenantId, tenantId), inArray(ncrs.projectId, ids))).groupBy(ncrs.projectId));
   const stockValue = new Map<string, number>();
-  for (const row of await db.select({ projectId: warehouseInventoryTransactions.projectId, value: sql<string>`COALESCE(SUM(${warehouseInventoryTransactions.valueDelta}), 0)` }).from(warehouseInventoryTransactions)
-    .where(and(eq(warehouseInventoryTransactions.tenantId, tenantId), inArray(warehouseInventoryTransactions.projectId, projectIds))).groupBy(warehouseInventoryTransactions.projectId)) stockValue.set(row.projectId, Math.max(0, Number(row.value)));
-  const below = await materialsBelowReorder(db, tenantId, projectIds);
+  let stockValueFailed = false;
+  try {
+    for (const row of await db.select({ projectId: warehouseInventoryTransactions.projectId, value: sql<string>`COALESCE(SUM(${warehouseInventoryTransactions.valueDelta}), 0)` }).from(warehouseInventoryTransactions)
+      .where(and(eq(warehouseInventoryTransactions.tenantId, tenantId), inArray(warehouseInventoryTransactions.projectId, projectIds))).groupBy(warehouseInventoryTransactions.projectId)) stockValue.set(row.projectId, Math.max(0, Number(row.value)));
+  } catch (error) { stockValueFailed = true; logError("levels.source_failed", error, { tenantId, source: "stock.value" }); }
+  const below = await countWithPresence("stock", tenantId, projectIds, async ids => {
+    const counts = await materialsBelowReorder(db, tenantId, ids);
+    const levels = await db.select({ projectId: projectMaterialOverrides.projectId, all: sql<number>`count(*)::int` }).from(projectMaterialOverrides)
+      .where(and(eq(projectMaterialOverrides.tenantId, tenantId), inArray(projectMaterialOverrides.projectId, ids), isNotNull(projectMaterialOverrides.reorderLevel))).groupBy(projectMaterialOverrides.projectId);
+    return levels.map(row => ({ projectId: row.projectId, all: Number(row.all), n: counts.get(row.projectId) ?? 0 }));
+  });
+  if (stockValueFailed) below.failed = true;
   // D-23 (delivery 3.5): the profitability and PMC inputs of every project in one round of statements, not one round per project. If a batch
   // read fails, each project falls back to its own read below, so one bad project still never blanks the rest.
   const profitabilityBatch = await loadProfitabilityRowsByProject(db, tenantId, projectIds).catch(error => { logError("levels.profitability_batch_failed", error, { tenantId }); return null; });
@@ -120,10 +152,11 @@ async function kpisFor(db: Db, tenantId: string, projectIds: string[], now: Date
     return {
       projectId: project.id, code: project.code, name: project.name, currency: project.currency,
       expectedProfit, evm, progress,
-      overdueActivities: overdue.get(project.id) ?? 0,
-      pendingConsultant: { inspectionRequests: waitingRequests.get(project.id) ?? 0, submittals: waitingSubmittals.get(project.id) ?? 0 },
-      pendingQuality: { inspectionsAwaitingResult: waitingInspections.get(project.id) ?? 0, openNcrs: openNcrs.get(project.id) ?? 0 },
-      stock: { value: money ? round2(stockValue.get(project.id) ?? 0) : null, materialsBelowReorder: below.get(project.id) ?? 0 },
+      overdueActivities: overdue.n.get(project.id) ?? 0,
+      pendingConsultant: { inspectionRequests: waitingRequests.n.get(project.id) ?? 0, submittals: waitingSubmittals.n.get(project.id) ?? 0 },
+      pendingQuality: { inspectionsAwaitingResult: waitingInspections.n.get(project.id) ?? 0, openNcrs: openNcrs.n.get(project.id) ?? 0 },
+      stock: { value: money && !stockValueFailed ? round2(stockValue.get(project.id) ?? 0) : null, materialsBelowReorder: below.n.get(project.id) ?? 0 },
+      sources: { schedule: stateOf(project.id, overdue), consultant: stateOf(project.id, waitingRequests, waitingSubmittals), quality: stateOf(project.id, waitingInspections, openNcrs), stock: stateOf(project.id, below) },
     };
   }));
 }
@@ -155,6 +188,10 @@ function totalsOf(items: ProjectKpis[]): KpiTotals {
     pendingConsultant: { inspectionRequests: items.reduce((t, i) => t + i.pendingConsultant.inspectionRequests, 0), submittals: items.reduce((t, i) => t + i.pendingConsultant.submittals, 0) },
     pendingQuality: { inspectionsAwaitingResult: items.reduce((t, i) => t + i.pendingQuality.inspectionsAwaitingResult, 0), openNcrs: items.reduce((t, i) => t + i.pendingQuality.openNcrs, 0) },
     materialsBelowReorder: items.reduce((t, i) => t + i.stock.materialsBelowReorder, 0),
+    coverage: {
+      progress: { withData: progresses.length },
+      sources: Object.fromEntries(KPI_SOURCES.map(source => [source, { ok: items.filter(i => i.sources[source] === "ok").length, none: items.filter(i => i.sources[source] === "none").length, failed: items.filter(i => i.sources[source] === "failed").length }])) as KpiTotals["coverage"]["sources"],
+    },
   };
 }
 

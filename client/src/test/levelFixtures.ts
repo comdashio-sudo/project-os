@@ -14,6 +14,7 @@ export const PROJECT_A: ProjectKpi = {
   pendingConsultant: { inspectionRequests: 2, submittals: 1 },
   pendingQuality: { inspectionsAwaitingResult: 1, openNcrs: 0 },
   stock: { value: 15000, materialsBelowReorder: 1 },
+  sources: { schedule: "ok", consultant: "ok", quality: "ok", stock: "ok" },
 };
 
 export const PROJECT_B: ProjectKpi = {
@@ -25,11 +26,17 @@ export const PROJECT_B: ProjectKpi = {
   pendingConsultant: { inspectionRequests: 0, submittals: 0 },
   pendingQuality: { inspectionsAwaitingResult: 0, openNcrs: 2 },
   stock: { value: 0, materialsBelowReorder: 0 },
+  // Q-102: B has no schedule, nothing sent to the consultant and no reorder level — its zeros above are "nothing to count", not values
+  sources: { schedule: "none", consultant: "none", quality: "ok", stock: "none" },
 };
 
 const totals = {
   projectCount: 2, currency: "SAR", expectedProfit: 120000, stockValue: 15000, avgProgress: 50, overdueActivities: 3,
   pendingConsultant: { inspectionRequests: 2, submittals: 1 }, pendingQuality: { inspectionsAwaitingResult: 1, openNcrs: 2 }, materialsBelowReorder: 1,
+  coverage: {
+    progress: { withData: 1 },
+    sources: { schedule: { ok: 1, none: 1, failed: 0 }, consultant: { ok: 1, none: 1, failed: 0 }, quality: { ok: 2, none: 0, failed: 0 }, stock: { ok: 1, none: 1, failed: 0 } },
+  },
 };
 
 export const COMPANY: ScopeLevels["company"] = { level: "company", readOnly: true, totals, projects: [PROJECT_A, PROJECT_B] };
