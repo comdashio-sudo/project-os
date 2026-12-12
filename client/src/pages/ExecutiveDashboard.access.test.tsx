@@ -21,6 +21,7 @@ const OK_CARDS = [card("budget", { value: 100, source: "budget_lines", asOf: "20
 
 vi.mock("@/components/pmc/PortfolioDelayAnswer", () => ({ PortfolioDelayAnswer: ({ tenantId, enabled }: { tenantId: string; enabled?: boolean }) => <section data-portfolio-delay="mock" data-tenant={tenantId} data-enabled={String(enabled ?? true)} /> }));
 vi.mock("@/components/ExecutiveExceptions", () => ({ ExecutiveExceptions: ({ tenantId }: { tenantId: string }) => <section data-executive-exceptions="mock" data-tenant={tenantId} /> }));
+vi.mock("@/components/ExecutiveProductivity", () => ({ ExecutiveProductivity: ({ tenantId }: { tenantId: string }) => <section data-executive-productivity="mock" data-tenant={tenantId} /> }));
 vi.mock("@/components/OwnerSelect", () => ({ OwnerSelect: () => null }));
 vi.mock("wouter", () => ({
   useParams: () => ({ tenantId: "tenant-1" }),
@@ -97,6 +98,13 @@ describe("ExecutiveDashboard access", () => {
     const section = document.querySelector("[data-executive-exceptions]")!;
     expect(section.getAttribute("data-tenant")).toBe("tenant-1");
     expect(section.compareDocumentPosition(screen.getByText("Current budget")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("Q-102 (batch 5): the productivity section is on the dashboard for the tenant", () => {
+    state.error = null;
+    state.data = { totals: { budget: 100, actual: 60, forecast: 90 }, projects: [], decisions: [] };
+    render(<ExecutiveDashboard />);
+    expect(document.querySelector("[data-executive-productivity]")!.getAttribute("data-tenant")).toBe("tenant-1");
   });
 
   it("D-28 (G-170): an empty cash-flow section says where the figures come from and links to the projects", () => {

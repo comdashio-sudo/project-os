@@ -85,4 +85,20 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-103 (batch
     expect(own.projects.map(project => project.projectId)).not.toContain(a.projectId);
     expect(own.projects.map(project => project.projectId)).not.toContain(bare);
   });
+
+  it("Q-102 (batch 5) executiveProductivity: the executive.read scope only — the owner (company-wide) gets the same figures as the board; the executive both projects, «no_pmc_access» without project.pmc.read; the PM (project.read, no executive.read) refused; another company refused", async () => {
+    const exec = (fixture: Fixture, who: keyof Fixture["people"], tenantId = fixture.tenantId) => fixture.callerFor(fixture.people[who]).dashboards.executiveProductivity({ tenantId, ...period });
+    const owner = await exec(a, "owner");
+    expect(owner).toMatchObject(period);
+    const row = owner.projects.find(project => project.projectId === a.projectId)!;
+    expect(row.summary!.labour.worst).toEqual({ activityCode: "PLS", name: "اللياسة", nameEn: "Plaster", measureUnit: "m2", actual: 2, target: 2.5, variancePercent: -20 });
+    expect(owner.projects.find(project => project.projectId === bare)!.summary).toMatchObject({ reason: "no_reports" });
+    const executive = await exec(a, "executive");
+    expect(executive.projects.map(project => project.projectId).sort()).toEqual([a.projectId, bare].sort());
+    for (const project of executive.projects) expect(project).toMatchObject({ summary: null, reason: "no_pmc_access" });
+    expect(await codeOf(exec(a, "pm"))).not.toBeNull();
+    expect(await codeOf(b.asOwner.dashboards.executiveProductivity({ tenantId: a.tenantId, ...period }))).not.toBeNull();
+    expect((await b.asOwner.dashboards.executiveProductivity({ tenantId: b.tenantId, ...period })).projects.map(project => project.projectId)).toEqual([b.projectId]);
+    expect(await codeOf(exec(a, "owner").then(() => a.asOwner.dashboards.executiveProductivity({ tenantId: a.tenantId, from: "2026-11-30", to: "2026-11-01" })))).toBe("PROJECT_OS_PRODUCTIVITY_PERIOD_INVALID");
+  });
 });

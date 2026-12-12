@@ -25,6 +25,7 @@ import { Link, useParams } from "wouter";
 import { PortfolioProfitability } from "./PortfolioProfitability";
 import { PortfolioDelayAnswer } from "@/components/pmc/PortfolioDelayAnswer";
 import { ExecutiveExceptions } from "@/components/ExecutiveExceptions";
+import { ExecutiveProductivity } from "@/components/ExecutiveProductivity";
 import { enumLabel } from "@/lib/labels";
 import { WriteGate } from "@/lib/permissions";
 import { pickLanguage } from "@/lib/language";
@@ -253,6 +254,8 @@ export default function ExecutiveDashboard() {
           ))}
         </div>}
         </SectionErrorBoundary>
+        {/* Q-102 (batch 5): labour and equipment productivity of this month, for the executive's own projects; counted, never added across units */}
+        <SectionErrorBoundary title={t.title} isArabic={isArabic}><ExecutiveProductivity tenantId={tenantId} /></SectionErrorBoundary>
         {metricsQuery.data && <SectionErrorBoundary title={t.projectProfitability} isArabic={isArabic}><PortfolioProfitability tenantId={tenantId} /></SectionErrorBoundary>}
         <SectionErrorBoundary title={cash.title} isArabic={isArabic}>
         {cashFlowQuery.isLoading ? <div className="mt-6"><SectionMessage title={cash.title} isArabic={isArabic} kind="loading" /></div> : cashFlowQuery.error || !cashFlowQuery.data ? <div className="mt-6"><SectionMessage title={cash.title} isArabic={isArabic} kind="error" error={cashFlowQuery.error} onRetry={() => void cashFlowQuery.refetch()} /></div> : cashFlowQuery.data.cashFlow ? (
