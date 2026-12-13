@@ -28,25 +28,12 @@ const text = {
 };
 export const useColourText = () => pickLanguage(useLanguage().language, text);
 
-// the custom list cannot hold an empty value, so «all» and «the plan's status» carry this one
-const ANY = "__any";
 
 export function MasterPlanColourPanel(props: {
-  activities: Array<{ code: string; name: string }>;
+  /** the one item the drawing is coloured by (the filter bar above holds the chosen items; colouring by an item needs exactly one) */
   activityCode: string;
-  onActivity: (code: string) => void;
   source: "site" | "qc";
   onSource: (source: "site" | "qc") => void;
-  blocks: string[];
-  models: string[];
-  block: string;
-  model: string;
-  onBlock: (value: string) => void;
-  onModel: (value: string) => void;
-  /** Q-60 batch 2c: the phases the project's villas carry; the filter shows only when there are some */
-  phases?: string[];
-  phase?: string;
-  onPhase?: (value: string) => void;
   counts: Record<ColourKey, number> | null;
   failed: boolean;
   /** Q-83 (3): the whole plan as a page for print, PNG or PDF (drawingExport.ts) */
@@ -61,27 +48,10 @@ export function MasterPlanColourPanel(props: {
   return (
     <div className="space-y-2 rounded-lg bg-muted p-3" data-colour-panel>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col text-xs">{t.colourBy}
-          <Select className="mt-1 min-w-48" aria-label={t.colourBy} value={props.activityCode || ANY} onValueChange={value => props.onActivity(value === ANY ? "" : value)}
-            options={[{ value: ANY, label: props.byProgress ? t.villaProgress : t.planStatus }, ...props.activities.map(activity => ({ value: activity.code, label: `${activity.code} · ${activity.name}` }))]} />
-        </label>
         {props.activityCode ? (
-          <>
-            <label className="flex flex-col text-xs">{t.source}
-              <Select className="mt-1" aria-label={t.source} value={props.source} onValueChange={value => props.onSource(value === "qc" ? "qc" : "site")} options={[{ value: "site", label: t.site }, { value: "qc", label: t.qc }]} />
-            </label>
-            <label className="flex flex-col text-xs">{t.block}
-              <Select className="mt-1" aria-label={t.block} value={props.block || ANY} onValueChange={value => props.onBlock(value === ANY ? "" : value)} options={[{ value: ANY, label: t.all }, ...props.blocks.map(block => ({ value: block, label: block }))]} />
-            </label>
-            <label className="flex flex-col text-xs">{t.model}
-              <Select className="mt-1" aria-label={t.model} value={props.model || ANY} onValueChange={value => props.onModel(value === ANY ? "" : value)} options={[{ value: ANY, label: t.all }, ...props.models.map(model => ({ value: model, label: model }))]} />
-            </label>
-            {props.phases?.length && props.onPhase ? (
-              <label className="flex flex-col text-xs" data-phase-filter>{t.phase}
-                <Select className="mt-1" aria-label={t.phase} value={props.phase || ANY} onValueChange={value => props.onPhase!(value === ANY ? "" : value)} options={[{ value: ANY, label: t.all }, ...props.phases.map(phase => ({ value: phase, label: phase }))]} />
-              </label>
-            ) : null}
-          </>
+          <label className="flex flex-col text-xs">{t.source}
+            <Select className="mt-1" aria-label={t.source} value={props.source} onValueChange={value => props.onSource(value === "qc" ? "qc" : "site")} options={[{ value: "site", label: t.site }, { value: "qc", label: t.qc }]} />
+          </label>
         ) : null}
         <button type="button" className="min-h-[44px] rounded-lg border border-border bg-card px-3 text-sm disabled:opacity-60" disabled={props.exporting} data-export="png" onClick={() => props.onExport("png")}>{t.exportPng}</button>
         <button type="button" className="min-h-[44px] rounded-lg border border-border bg-card px-3 text-sm disabled:opacity-60" disabled={props.exporting} data-export="pdf" onClick={() => props.onExport("pdf")}>{t.exportPdf}</button>

@@ -27,15 +27,17 @@ import { MasterPlanColourPanel, useColourText } from "@/components/MasterPlanCol
 import { DETAIL_RANK, blockFrames, labelRun, orientedBox, placeBlockNames, type OrientedBox } from "@/lib/drawingShape";
 import { PAPER, exportDrawingFile, type ExportKeyEntry, type ExportSpec } from "@/lib/drawingExport";
 import { formatNumber } from "@/components/ds/format";
-import { SITE_COLOUR, colourUnits, passesFilter, type SiteUnit, unitNumberOf } from "@/lib/masterPlanColouring";
+import { SITE_COLOUR, colourUnits, type SiteUnit, unitNumberOf } from "@/lib/masterPlanColouring";
 import { boundsOf, hatchIndexOf, pickVilla, type ListedVilla } from "@/lib/masterPlanSelection";
 import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from "@/components/MasterPlanVillaList";
 import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
+import { PlanFilterBar, VillaStatusBar } from "@/components/PlanFilterBar";
+import { EMPTY_FILTERS, loadFilters, saveFilters, unavailableReasons, villaMatches, type SiteFilters } from "@/lib/siteMapFilters";
 import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, useLinkBarText, type HintHandle } from "@/components/MasterPlanLinkBar";
 import { MIN_TEXT_PX, SELECTED_TEXT_PX, villaDetail, villaLabel, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
 import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
-import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, type ProgressClass } from "@/lib/masterPlanSiteMap";
+import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, progressClass, type ProgressClass } from "@/lib/masterPlanSiteMap";
 import { PROPOSED_COLOUR, UNIT_STATUS_COLOUR } from "@/lib/dxf/dxfReview";
 import { MasterPlanShapeEditor, type Direction, type ShapeTool, type TopologyNotice } from "@/components/MasterPlanShapeEditor";
 import { addedShapeId, applyEdits, emptyHistory, moveNearestCorner, moveTo, nudgeStep, pushEdit, shapesNeedingReview, syncItems, transformGroup, translate, undo as undoEdit } from "@/lib/dxf/shapeEdit";
@@ -392,10 +394,13 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   // Q-8 (b): colour by a PMC activity's site status (Q-4 writes it), with block and model filters; the plan's unit status stays the default
   const colourText = useColourText();
   const svgRef = React.useRef<SVGSVGElement | null>(null);
-  const [activityCode, setActivityCode] = useState("");
-  const [blockFilter, setBlockFilter] = useState("");
-  const [modelFilter, setModelFilter] = useState("");
-  const [phaseFilter, setPhaseFilter] = useState("");
+  // owner's order 13-12 14:31: every filter stands on its own — choosing an item no longer clears the block, type or phase, and the choices survive a visit to a
+  // villa's page (kept for this tab, per project). Colouring by an item needs exactly one item; with none or several the drawing shows the villa's overall progress.
+  const [filters, setFiltersState] = useState<SiteFilters>(() => loadFilters(tenantId, projectId) ?? EMPTY_FILTERS);
+  const setFilters = (patch: Partial<SiteFilters>) => setFiltersState(current => ({ ...current, ...patch }));
+  useEffect(() => { saveFilters(tenantId, projectId, filters); }, [tenantId, projectId, filters]);
+  const activityCode = filters.items.length === 1 ? filters.items[0]! : "";
+  const blockFilter = filters.block; const modelFilter = filters.model; const phaseFilter = filters.phase;
   const [colourSource, setColourSource] = useState<"site" | "qc">("site");
   const siteMap = trpc.pmc.siteMap.useQuery({ tenantId, projectId, activityCode: activityCode || undefined }, { enabled: Boolean(drawing) });
   // Q-5's QC receipt for the same activity, coloured apart from the site's status
@@ -417,6 +422,18 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const detailOf = new Map((siteMap.data?.units ?? []).map(unit => [unit.unitNumber, unit as SiteUnit & { overallPercent?: number | null; currentActivity?: { code: string; name: string } | null }]));
   // the villa a plan code names, from the site map itself (with or without an activity chosen for colouring)
   const villaByCode = (code: string) => { const number = unitNumberOf(code); return number === null ? undefined : detailOf.get(number); };
+  // the confirmed villas that pass every filter, and how many sit in each status class (the status bar's numbers are over the other filters, not the status one)
+  const matchingVillas = confirmedCodes.filter(code => villaMatches(villaByCode(code) ?? null, filters, siteMap.data?.modelItems)).length;
+  const statusCounts = (() => {
+    const counts: Partial<Record<ProgressClass, number>> = { notStarted: 0, inProgress: 0, complete: 0, noData: 0 };
+    for (const code of confirmedCodes) {
+      const villa = villaByCode(code);
+      if (!villa || !villaMatches(villa, { ...filters, villaStatus: "" }, siteMap.data?.modelItems)) continue;
+      const klass = ({ no_data: "noData", not_started: "notStarted", in_progress: "inProgress", complete: "complete" } as Record<string, ProgressClass>)[(villa as { progressState?: string }).progressState ?? ""] ?? progressClass(villa.overallPercent ?? null);
+      counts[klass] = (counts[klass] ?? 0) + 1;
+    }
+    return counts;
+  })();
   // Q-83 (2): a PMC villa has no «status in the plan» (the server sends ""), so with no activity chosen the drawing is coloured by each villa's own weighted
   // progress, on the site map's scale; until the site map has answered nothing is coloured as if it were known
   const progressMode = unitSource === "pmc" && !activityCode && Boolean(siteMap.data);
@@ -600,7 +617,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     const unit = item.unitId ? unitById.get(item.unitId) : undefined;
     const villa = item.state === "confirmed" && item.unitCode ? villaByCode(item.unitCode) : undefined;
     const progressLook_ = progressMode && item.state === "confirmed" && item.unitCode ? progressLook(villa) : null;
-    const look = shapeLook(item, unit?.status ?? null, { colourFill: colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : progressLook_ ? progressLook_.fill : undefined, dimmed: Boolean(item.unitCode) && !passesFilter(villa ?? null, blockFilter, modelFilter, phaseFilter), background: Boolean(background), picked: isPicked, selected: isSelected });
+    const look = shapeLook(item, unit?.status ?? null, { colourFill: colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : progressLook_ ? progressLook_.fill : undefined, dimmed: Boolean(item.unitCode) && !villaMatches(villa ?? null, filters, siteMap.data?.modelItems), background: Boolean(background), picked: isPicked, selected: isSelected });
     return { unit, villa, progressLook_, look };
   }
   // Q-83 (3): each block framed (the hull of its villas, a margin out) and named — inside the block while its villas show no numbers, else above or below it;
@@ -637,15 +654,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     if (box && (box.width * box.height) / (geometry.width * geometry.height) < 0.7) pan.focus(box);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per drawing: a later edit of the links does not move the view
   }, [drawing, items.length > 0]);
-  // Q-20: choosing a block in the filter brings its villas into view.
-  useEffect(() => {
-    if (!blockFilter || !drawing || !geometry) return;
-    const points = drawing.polygons.flatMap(polygon => { const item = items.find(entry => entry.polygonId === polygon.id); const villa = item?.unitCode ? villaByCode(item.unitCode) : undefined; return villa?.blockCode === blockFilter ? polygon.points.map(p => ({ x: p.x, y: geometry.flipY(p.y) })) : []; });
-    if (!points.length) return;
-    const xs = points.map(p => p.x); const ys = points.map(p => p.y);
-    pan.focus({ x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new block choice moves the view, not every render
-  }, [blockFilter]);
+  // owner's order 13-12 14:31: changing a filter keeps the map where it is (position and zoom) — a block choice no longer moves the view
 
   const applyResult = (result: ReviewResult) => {
     if (result.ok) {
@@ -1004,21 +1013,16 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                   notice={linkNotice}
                 />
               ) : null}
-              <MasterPlanColourPanel
-                activities={siteMap.data?.activities ?? []}
-                activityCode={activityCode}
-                onActivity={code => { setActivityCode(code); setBlockFilter(""); setModelFilter(""); setPhaseFilter(""); }}
-                source={colourSource}
-                onSource={setColourSource}
+              <PlanFilterBar filters={filters} set={setFilters} clearAll={() => setFiltersState(EMPTY_FILTERS)}
+                items={siteMap.data?.activities ?? []}
                 blocks={Array.from(new Set((siteMap.data?.units ?? []).map(villa => villa.blockCode))).sort()}
                 models={modelCodes}
-                block={blockFilter}
-                model={modelFilter}
-                onBlock={setBlockFilter}
-                onModel={setModelFilter}
                 phases={Array.from(new Set((siteMap.data?.units ?? []).map(villa => (villa as { phase?: string | null }).phase).filter((value): value is string => Boolean(value)))).sort()}
-                phase={phaseFilter}
-                onPhase={setPhaseFilter}
+                matching={matchingVillas} total={confirmedCodes.length} reasons={unavailableReasons(filters, siteMap.data?.modelItems)} byItem={Boolean(activityCode)} />
+              <MasterPlanColourPanel
+                activityCode={activityCode}
+                source={colourSource}
+                onSource={setColourSource}
                 counts={colouring?.counts ?? null}
                 byProgress={unitSource === "pmc"}
                 failed={Boolean(colourSource === "qc" ? qcMap.error : siteMap.error)}
@@ -1031,7 +1035,8 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                 {pickLanguage(language, { ar: "إظهار أنواع الفلل بنقش", en: "Show villa types as hatching", ur: "ولا کی اقسام نقش سے دکھائیں" })}
               </label>}
               {showTypes ? <ModelLegend models={modelCodes} hatchOf={hatchOf} /> : null}
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3" data-map-bar>
+                <VillaStatusBar value={filters.villaStatus} onChange={next => setFilters({ villaStatus: next })} counts={statusCounts} />
                 <GoToVilla options={gotoOptions} onGo={goToVilla} />
                 <div className="min-w-0 flex-1"><VillaHint ref={hint} /></div>
               </div>

@@ -9,6 +9,8 @@ import { formatNumber } from "@/components/ds/format";
 import { Button } from "@/components/ui/button";
 import { CheckedForm } from "@/components/CheckedForm";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
+import { ItemMultiSelect } from "@/components/ItemMultiSelect";
+import { ReportFilterSummary, type ReportBadge } from "@/components/ReportFilterSummary";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SourceNotice } from "@/components/SectionResilience";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -138,12 +140,15 @@ export default function ActivityProductivity() {
         <Field label={t.project}>{props => <Select id={props.id} options={(projects.data ?? []).map(project => ({ value: project.id, label: `${project.code} · ${project.name}` })).concat(projects.data?.some(project => project.id === projectId) ? [] : [{ value: projectId, label: "—" }])} value={projectId} disabled={projects.isError || !projects.data}
           onValueChange={value => { if (value !== projectId) navigate(`/projects/${tenantId}/${value}/productivity`); }} />}</Field>
         <Field label={t.block}>{props => <Select id={props.id} options={[{ value: ALL, label: t.all }, ...(data?.blocks ?? []).map(code => ({ value: code, label: code }))]} value={block} onValueChange={setBlock} />}</Field>
-        <Field label={t.activity}>{props => <Select id={props.id} options={[{ value: ALL, label: t.all }, ...(data?.activities ?? []).map(item => ({ value: item.code, label: `${item.code} — ${language === "en" && item.nameEn ? item.nameEn : item.name}` }))]} value={activity} onValueChange={setActivity} />}</Field>
+        <ItemMultiSelect single label={t.activity} items={(data?.activities ?? []).map(item => ({ code: item.code, name: language === "en" && item.nameEn ? item.nameEn : item.name }))} selected={activity === ALL ? [] : [activity]} onChange={next => setActivity(next[0] ?? ALL)} />
         <Field label={t.period}>{props => <Select id={props.id} options={(["thisWeek", "lastWeek", "thisMonth", "lastMonth", "custom"] as const).map(value => ({ value, label: t[value] }))} value={kind} onValueChange={value => setKind(value as Kind)} />}</Field>
         {kind === "custom" ? <><Field label={t.from}>{props => <TextInput id={props.id} type="date" value={customFrom} max={customTo || undefined} onChange={event => setCustomFrom(event.target.value)} />}</Field>
           <Field label={t.to}>{props => <TextInput id={props.id} type="date" value={customTo} min={customFrom || undefined} onChange={event => setCustomTo(event.target.value)} />}</Field></> : null}
       </div>
-      {range ? <p className="text-sm text-muted-foreground" data-productivity-period><bdi dir="ltr">{range.from} → {range.to}</bdi></p> : null}
+      {/* owner's order 13-12 14:31: what the report shows, in view: the count, the period and the chosen filters, each of which comes off alone */}
+      <ReportFilterSummary count={data?.rows.length ?? 0} countLabel={t.activity} loaded={Boolean(data)} period={range ? `${range.from} → ${range.to}` : null}
+        badges={[...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => setBlock(ALL) }] : []), ...(activity !== ALL ? [{ key: "activity", label: `${t.activity}: ${activity}`, onRemove: () => setActivity(ALL) }] : [])] as ReportBadge[]}
+        onClear={() => { setBlock(ALL); setActivity(ALL); }} />
       {(["labour", "equipment"] as const).map(resource => (
         <section key={resource} className="flex min-w-0 flex-col gap-2" data-productivity={resource}>
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{t[resource]}</h2>{resource === "labour" ? <ExportExcelButton filters={filtersText} fileName="activity-productivity" sheetName={t.title} title={t.title} rows={data?.rows ?? []} columns={exportColumns} /> : null}</div>

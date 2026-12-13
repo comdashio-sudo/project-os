@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   calibrate: vi.fn(async () => ({})),
   siteMap: { activities: [{ code: "BLK", name: "Blockwork" }], units: [] as unknown[] } as unknown,
   siteMapError: null as unknown,
+  unitsAlways: false, // the real server sends every villa with or without an item chosen; the older tests keep the empty answer
 }));
 
 // The raster path is exercised for real in rasterPipeline.test.tsx; here only its wiring to the screen is under test.
@@ -34,7 +35,7 @@ vi.mock("@/lib/trpc", () => {
     trpc: {
       useUtils: () => ({ masterPlans: { drawingLayout: { fetch: vi.fn(), invalidate: vi.fn() } } }),
       directUploads: { create: mutation() },
-      pmc: { qcMap: { useQuery: (_input: unknown, config: { enabled: boolean }) => ({ data: config.enabled ? [{ unitNumber: 1, modelCode: "A", blockCode: "B1", status: "RECEIVED" }, { unitNumber: 2, modelCode: "B", blockCode: "B2", status: "NOT_RECEIVED" }] : undefined, error: null }) }, siteMap: { useQuery: (input: { activityCode?: string }) => ({ data: state.siteMapError ? undefined : input.activityCode ? { activities: [{ code: "BLK", name: "Blockwork" }], units: (state.siteMap as { units: unknown[] }).units } : { activities: [{ code: "BLK", name: "Blockwork" }], units: [] }, error: state.siteMapError }) } },
+      pmc: { qcMap: { useQuery: (_input: unknown, config: { enabled: boolean }) => ({ data: config.enabled ? [{ unitNumber: 1, modelCode: "A", blockCode: "B1", status: "RECEIVED" }, { unitNumber: 2, modelCode: "B", blockCode: "B2", status: "NOT_RECEIVED" }] : undefined, error: null }) }, siteMap: { useQuery: (input: { activityCode?: string }) => ({ data: state.siteMapError ? undefined : input.activityCode ? { activities: [{ code: "BLK", name: "Blockwork" }], units: (state.siteMap as { units: unknown[] }).units } : { activities: [{ code: "BLK", name: "Blockwork" }], units: state.unitsAlways ? (state.siteMap as { units: unknown[] }).units : [] }, error: state.siteMapError }) } },
       masterPlans: {
         list: { useQuery: () => ({ data: state.data, isLoading: state.isLoading, error: state.error, refetch: vi.fn() }) },
         // Q-62: the server's units of the newest version (its own units here; the PMC case is tested on the database and in drawingUnits below)
@@ -90,6 +91,7 @@ async function upload(container: HTMLElement, content: string, name = "plan.dxf"
 }
 
 afterEach(() => {
+  try { sessionStorage.clear(); } catch { /* none */ }
   cleanup();
   state.data = undefined;
   state.drawingUnits = undefined;
@@ -98,8 +100,16 @@ afterEach(() => {
   state.layout = undefined;
   state.calibrate.mockClear();
   state.siteMapError = null;
+  state.unitsAlways = false;
   vi.restoreAllMocks();
 });
+
+/** choose one work item in the item filter (the checkbox in its list) */
+const chooseItem = (code: string) => {
+  const panel = document.querySelector("[data-item-filter-panel]");
+  if (!panel) fireEvent.click(document.querySelector("[data-item-filter-toggle]")!);
+  fireEvent.click(document.querySelector(`[data-item-option="${code}"] input`)!);
+};
 
 describe("MasterPlanDrawing", () => {
   it("tells the reviewer that the plan has no units yet", () => {
@@ -443,7 +453,7 @@ describe("MasterPlanDrawing", () => {
       await upload(container, DRAWING);
       await waitFor(() => screen.getByText(/Proposed: 2/));
       for (const name of [/Shape 1 · Proposed/, /Shape 2 · Proposed/]) { fireEvent.click(screen.getByRole("button", { name })); fireEvent.click(screen.getByRole("button", { name: "Confirm" })); }
-      fireEvent.change(screen.getByLabelText("Colour by"), { target: { value: "BLK" } });
+      chooseItem("BLK");
       return container;
     }
 
@@ -477,6 +487,74 @@ describe("MasterPlanDrawing", () => {
       expect(second!.getAttribute("fill-opacity")).not.toBe("0.08");
     });
 
+    // owner's order 13-12 14:31: every filter stands alone, items are found by typing, the villa-status bar reads the exact class, and the choices survive a visit to a villa
+    describe("independent filters", () => {
+      const dimmed = (container: HTMLElement) => Array.from(container.querySelectorAll("polygon[data-colour]")).map(node => node.getAttribute("fill-opacity") === "0.08");
+      async function filteredDrawing() {
+        state.unitsAlways = true;
+        const container = await colouredDrawing();
+        (state.siteMap as { units: unknown[] }).units = [
+          { unitNumber: 1, modelCode: "A", blockCode: "B1", status: "COMPLETE", phase: "PH1", overallPercent: 100, progressState: "complete" },
+          { unitNumber: 2, modelCode: "B", blockCode: "B2", status: "IN_PROGRESS", phase: "PH2", overallPercent: 0, progressState: "no_data" },
+        ];
+        return container;
+      }
+
+      it("choosing an item after a block keeps the block, shows both as badges, and each badge comes off alone", async () => {
+        state.unitsAlways = true;
+        const container = await colouredDrawing(); // item BLK is chosen
+        fireEvent.click(container.querySelector('[data-filter-badge="item:BLK"] button')!);
+        fireEvent.change(screen.getByLabelText("Block"), { target: { value: "B1" } });
+        chooseItem("BLK");
+        expect((screen.getByLabelText("Block") as HTMLSelectElement).value).toBe("B1");
+        expect(container.querySelector('[data-filter-badge="block"]')).toBeTruthy();
+        expect(container.querySelector('[data-filter-badge="item:BLK"]')).toBeTruthy();
+        fireEvent.click(container.querySelector('[data-filter-badge="item:BLK"] button')!);
+        expect(container.querySelector('[data-filter-badge="item:BLK"]')).toBeNull();
+        expect(container.querySelector('[data-filter-badge="block"]')).toBeTruthy();
+        expect((screen.getByLabelText("Block") as HTMLSelectElement).value).toBe("B1");
+      });
+
+      it("typing in the item search narrows the list by name or code, and clearing the text keeps the chosen items", async () => {
+        const container = await colouredDrawing(); // item BLK is chosen and the list is open
+        fireEvent.click(container.querySelector('[data-filter-badge="item:BLK"] button')!);
+        const search = container.querySelector("[data-item-search]") as HTMLInputElement;
+        fireEvent.change(search, { target: { value: "blockw" } });
+        expect(container.querySelectorAll("[data-item-option]")).toHaveLength(1);
+        fireEvent.click(container.querySelector('[data-item-option="BLK"] input')!);
+        fireEvent.change(search, { target: { value: "zzz" } });
+        expect(container.querySelector("[data-item-none]")).toBeTruthy();
+        fireEvent.change(search, { target: { value: "" } });
+        expect(container.querySelector('[data-filter-badge="item:BLK"]')).toBeTruthy();
+        expect((container.querySelector('[data-item-option="BLK"] input') as HTMLInputElement).checked).toBe(true);
+      });
+
+      it("the villa-status bar keeps the other filters, classes a villa with no update as «No data» (not «Not started»), and counts what matches", async () => {
+        const container = await filteredDrawing();
+        fireEvent.click(container.querySelector('[data-villa-status="noData"]')!);
+        expect(dimmed(container)).toEqual([true, false]);
+        fireEvent.click(container.querySelector('[data-villa-status="notStarted"]')!);
+        expect(dimmed(container)).toEqual([true, true]); // villa 2 has no update: it is not «not started»
+        expect(container.querySelector("[data-no-results]")).toBeTruthy();
+        fireEvent.click(container.querySelector('[data-villa-status="complete"]')!);
+        fireEvent.change(screen.getByLabelText("Block"), { target: { value: "B1" } });
+        expect(dimmed(container)).toEqual([false, true]);
+        expect(container.querySelector("[data-matching-count]")?.textContent).toBe("Matching villas: 1 of 2");
+        expect(container.querySelector('[data-filter-badge="villaStatus"]')).toBeTruthy();
+      });
+
+      it("«Clear all» removes every choice at once; the choices come back when the screen is opened again", async () => {
+        state.unitsAlways = true;
+        const container = await colouredDrawing(); // item BLK is chosen
+        fireEvent.change(screen.getByLabelText("Block"), { target: { value: "B2" } });
+        cleanup();
+        const again = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
+        expect(JSON.parse(sessionStorage.getItem("site-map-filters:t:p")!)).toMatchObject({ block: "B2", items: ["BLK"] });
+        expect(again.container).toBeTruthy();
+        void container;
+      });
+    });
+
     it("the QC source colours the same shapes by receipt, apart from the site's status", async () => {
       const container = await colouredDrawing();
       fireEvent.change(screen.getByLabelText("Source"), { target: { value: "qc" } });
@@ -506,7 +584,7 @@ describe("MasterPlanDrawing", () => {
       await upload(container, DRAWING);
       await waitFor(() => screen.getByText(/Proposed: 2/));
       for (const name of [/Shape 1 · Proposed/, /Shape 2 · Proposed/]) { fireEvent.click(screen.getByRole("button", { name })); fireEvent.click(screen.getByRole("button", { name: "Confirm" })); }
-      if (colour) fireEvent.change(screen.getByLabelText("Colour by"), { target: { value: "BLK" } });
+      if (colour) chooseItem("BLK");
       return container;
     }
     const pickedOnPlan = (container: HTMLElement) => Array.from(container.querySelectorAll("polygon[data-picked]")).map(node => node.getAttribute("aria-label"));

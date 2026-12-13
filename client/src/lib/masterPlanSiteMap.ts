@@ -8,6 +8,8 @@ export type SitePoint = { x: number; y: number };
 export type SiteBox = { x: number; y: number; width: number; height: number };
 /** A villa as the map draws it: its shape (y already pointing down, as on screen), its number, block, model and progress (null = no data). */
 export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; number: string; block: string | null; model: string | null; percent: number | null;
+  /** The status class the server worked out from the exact (unrounded) progress; a villa nobody has updated is «noData», never «not started». Absent: read from the percent. */
+  state?: ProgressClass;
   /** Q-76 batch 3: the villa against its own plan today, in percentage points (progress − plan; negative = behind); null without a baseline; undefined while the
    *  plan is not read yet (so «no baseline» is never said before the board has answered). */
   againstPlan?: number | null;
@@ -44,6 +46,9 @@ export function progressStep(percent: number | null | undefined): number | null 
 
 export type ProgressClass = "notStarted" | "inProgress" | "complete" | "noData";
 export const PROGRESS_CLASSES: ProgressClass[] = ["notStarted", "inProgress", "complete", "noData"];
+const STATE_CLASS: Record<string, ProgressClass> = { no_data: "noData", not_started: "notStarted", in_progress: "inProgress", complete: "complete" };
+/** The class of a villa: the server's exact class when it sent one, else read from the percent. */
+export const classOf = (villa: Pick<SiteVilla, "percent" | "state">): ProgressClass => villa.state ?? progressClass(villa.percent);
 export function progressClass(percent: number | null): ProgressClass {
   const step = progressStep(percent);
   return step === null ? "noData" : step === 0 ? "notStarted" : step === PROGRESS_STEPS - 1 ? "complete" : "inProgress";
@@ -73,7 +78,7 @@ export function siteVillas(input: {
   polygons: ReadonlyArray<{ id: string; points: ReadonlyArray<SitePoint> }>;
   links: ReadonlyArray<{ polygonId: string; unitId: string }>;
   units: ReadonlyArray<{ id: string; code: string; blockCode: string | null; modelCode: string | null }>;
-  progress: ReadonlyArray<{ unitNumber: number; overallPercent?: number | string | null; progressPercent?: number | string | null; phase?: string | null; zoneCode?: string | null; lastUpdatedAt?: Date | string | null; currentActivity?: { code: string; name: string } | null }>;
+  progress: ReadonlyArray<{ unitNumber: number; overallPercent?: number | string | null; progressPercent?: number | string | null; phase?: string | null; zoneCode?: string | null; progressState?: string | null; lastUpdatedAt?: Date | string | null; currentActivity?: { code: string; name: string } | null }>;
   /** Q-76 batch 3: each villa against its plan today (pmc.progressBoard's variancePercent, by number). */
   plan?: ReadonlyArray<{ unitNumber: number; variancePercent: number | null; weight?: number | null }>;
 }): SiteVilla[] {
@@ -92,7 +97,7 @@ export function siteVillas(input: {
     const points = polygon!.points.map(point => ({ x: point.x, y: flip(point.y) }));
     const row = rowByNumber.get(unit!.code);
     const last = row?.lastUpdatedAt ? new Date(row.lastUpdatedAt) : null;
-    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null,
+    return { polygonId: polygon!.id, points, box: boxOf(points)!, number: unit!.code, block: unit!.blockCode, model: unit!.modelCode, percent: percentByNumber.get(unit!.code) ?? null, state: row?.progressState ? STATE_CLASS[row.progressState] : undefined,
       phase: row ? (row.phase || row.zoneCode || null) : null, lastUpdatedAt: last && !Number.isNaN(last.getTime()) ? last.toISOString() : null, current: row?.currentActivity ? `${row.currentActivity.code} · ${row.currentActivity.name}` : null, againstPlan: input.plan === undefined ? undefined : planByNumber.get(unit!.code) ?? null, weight: input.plan === undefined ? undefined : weightByNumber.get(unit!.code) ?? null };
   }).sort((a, b) => numericOrder.compare(a.number, b.number));
 }
@@ -161,7 +166,7 @@ export const isLate = (villa: SiteVilla) => villa.againstPlan !== null && villa.
 
 export function siteTotals(villas: ReadonlyArray<SiteVilla>) {
   const counts = Object.fromEntries(PROGRESS_CLASSES.map(name => [name, 0])) as Record<ProgressClass, number>;
-  for (const villa of villas) counts[progressClass(villa.percent)] += 1;
+  for (const villa of villas) counts[classOf(villa)] += 1;
   // late is said over the colour (an outline), so a late villa is also counted in its progress class; null when no villa has a plan to be late against
   // undefined: the plan is not read yet (nothing is said); null: read, and no villa has a plan (no baseline); else how many are late
   const late = villas.every(villa => villa.againstPlan === undefined) ? undefined : villas.some(villa => villa.againstPlan !== null && villa.againstPlan !== undefined) ? villas.filter(isLate).length : null;

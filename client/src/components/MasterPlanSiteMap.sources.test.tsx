@@ -59,6 +59,22 @@ describe("the map's lenses (owner's order 07-12)", () => {
     expect(screen.getAllByText("0 / 1").length).toBeGreaterThan(0); // NEGATIVE: it is not complete
   });
 
+  it("owner's order 13-12: the villa-status bar sits above the map; «Not started» does not keep a villa at 40%; the choice survives leaving the screen; «Clear all» removes it", () => {
+    const first = render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    expect(document.querySelector("[data-map-bar] [data-villa-status-bar]")).not.toBeNull();
+    fireEvent.click(document.querySelector('[data-villa-status="notStarted"]')!);
+    expect(document.querySelector("[data-matching-count]")!.textContent).toBe("Matching villas: 0 of 1");
+    expect(document.querySelector("[data-no-results]")).not.toBeNull();
+    expect(document.querySelector('[data-filter-badge="villaStatus"]')).not.toBeNull(); // the choice stays visible while nothing matches
+    fireEvent.click(document.querySelector('[data-villa-status="inProgress"]')!);
+    expect(document.querySelector("[data-matching-count]")!.textContent).toBe("Matching villas: 1 of 1");
+    first.unmount();
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    expect(document.querySelector('[data-villa-status="inProgress"]')!.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(document.querySelector("[data-clear-all]")!);
+    expect(document.querySelector('[data-villa-status="all"]')!.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("owner's idea 07-12 11:48: the villa's panel shows the villa's and its block's progress, its place in the block, and its items with weight and earned share", () => {
     render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
     fireEvent.click(document.querySelector('[data-villa="101"]')!);

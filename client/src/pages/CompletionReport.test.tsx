@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Q-70 (2): the completion report screen. Synthetic data only.
 const row = (villa: string, activityCode: string, status: string) => ({ unitId: `u-${villa}`, activityId: `a-${activityCode}`, manualUpdate: null as null | Record<string, unknown>, villa, blockCode: "BLK 33", phase: "PH1", modelCode: "C", activityCode, activityName: activityCode === "ACT01" ? "Excavation" : "Footings", weightPercent: 50, status, startedOn: status === "NOT_STARTED" ? null : "2026-11-20", completedOn: status === "COMPLETE" ? "2026-11-21" : null, qcReceived: null, qcOn: null, lastBy: null, lastAt: null });
 const all = [row("700", "ACT01", "COMPLETE"), row("700", "ACT02", "IN_PROGRESS"), row("701", "ACT01", "NOT_STARTED"), row("701", "ACT02", "NOT_STARTED"), row("702", "ACT01", "COMPLETE"), row("702", "ACT02", "UNDER_REVIEW")];
-const h = vi.hoisted(() => ({ loading: false, can: new Set<string>(), mutations: [] as Array<[string, Record<string, unknown>]>, calls: [] as Array<Record<string, unknown>>, fetches: [] as Array<Record<string, unknown>>, built: [] as unknown[], meta: null as null | { extra?: Array<[string, string]> }, downloaded: [] as string[] }));
+const h = vi.hoisted(() => ({ loading: false, can: new Set<string>(), mutations: [] as Array<[string, Record<string, unknown>]>, calls: [] as Array<Record<string, unknown>>, fetches: [] as Array<Record<string, unknown>>, built: [] as unknown[], meta: null as null | { extra?: Array<[string, string]>; filters?: string }, downloaded: [] as string[] }));
 vi.mock("@/components/pmc/DelayAnswer", () => ({ DelayAnswer: () => null }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t", projectId: "p" }), Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
-vi.mock("@/lib/excelExport", () => ({ buildTableWorkbook: async (input: { rows: unknown[]; meta: { extra?: Array<[string, string]> } }) => { h.built = input.rows; h.meta = input.meta; return new ArrayBuffer(1); }, downloadWorkbook: (name: string) => { h.downloaded.push(name); }, exportFileName: (name: string) => `${name}.xlsx` }));
+vi.mock("@/lib/excelExport", () => ({ buildTableWorkbook: async (input: { rows: unknown[]; meta: { extra?: Array<[string, string]>; filters?: string } }) => { h.built = input.rows; h.meta = input.meta; return new ArrayBuffer(1); }, downloadWorkbook: (name: string) => { h.downloaded.push(name); }, exportFileName: (name: string) => `${name}.xlsx` }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: ({ id, options, value, onValueChange }: { id?: string; options: Array<{ value: string; label: string }>; value?: string; onValueChange: (value: string) => void }) => (
   <select id={id} value={value} onChange={event => onValueChange(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
 ) }));
@@ -36,7 +36,7 @@ afterEach(() => cleanup());
 describe("CompletionReport (Q-70 2)", () => {
   it("POSITIVE: a row per villa × activity with its status and days; the export reads EVERY page of the filters and writes them all, not only the page on screen", async () => {
     render(<CompletionReport />);
-    expect(document.querySelector("[data-completion-report] [data-tone]")!.textContent).toBe("6 rows");
+    expect(document.querySelector("[data-completion-report] [data-report-count]")!.textContent).toBe("6 rows");
     expect(document.querySelectorAll("[data-completion-report] tbody tr")).toHaveLength(6);
     expect(document.querySelector("[data-completion-report] tbody")!.textContent).toContain("Under review"); // review of #574 (C, change 1): never the raw word
     expect(document.querySelector("[data-completion-report] tbody")!.textContent).not.toContain("UNDER_REVIEW");
@@ -75,6 +75,11 @@ describe("CompletionReport (Q-70 2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Export 2 rows to Excel" }));
     await waitFor(() => expect(h.downloaded).toHaveLength(1));
     expect(h.meta?.extra?.[1]).toEqual(["Project progress", "No weighted figure with an activity, status or villa filter"]);
+    // owner's order 13-12: the file says which filters it was made with, and the same choice is on screen as a badge that comes off alone
+    expect(h.meta?.filters).toBe("Status: Not started");
+    expect(document.querySelector('[data-report-badge="status"]')!.textContent).toContain("Not started");
+    fireEvent.click(document.querySelector('[data-report-badge="status"] button')!);
+    expect(document.querySelector("[data-report-badge]")).toBeNull();
   });
 
   // I3 04-12 15:45 (2): the row's own actions
