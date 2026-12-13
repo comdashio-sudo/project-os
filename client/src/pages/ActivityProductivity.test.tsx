@@ -64,13 +64,16 @@ describe("ActivityProductivity", () => {
     fireEvent.change(selects[1], { target: { value: "B01" } });
     expect(h.calls.at(-1)).toMatchObject({ blockCode: "B01" });
     h.rows = build({ activityCode: "PLS" });
-    fireEvent.change(selects[2], { target: { value: "PLS" } });
+    // the activity is chosen from the searchable list (owner's order 13-12): typing finds it by a part of its name or its code
+    fireEvent.click(document.querySelector("[data-item-filter-toggle]")!);
+    fireEvent.change(document.querySelector("[data-item-search]")!, { target: { value: "pls" } });
+    fireEvent.click(document.querySelector('[data-item-option="PLS"] input')!);
     expect(h.calls.at(-1)).toMatchObject({ blockCode: "B01", activityCode: "PLS" });
     const days = document.querySelectorAll("[data-productivity-days=labour] tbody tr");
     expect(days).toHaveLength(2); // the day and the total
     expect(days[1].textContent).toContain("مجموع الكميات ÷ مجموع الساعات");
     expect(days[1].querySelector("[data-actual]")!.textContent).toContain("2.000");
-    fireEvent.change(selects[3], { target: { value: "lastMonth" } });
+    fireEvent.change(selects[2], { target: { value: "lastMonth" } });
     expect(String(h.calls.at(-1)!.from)).toMatch(/^\d{4}-\d{2}-01$/);
     fireEvent.change(selects[0], { target: { value: "p2" } });
     expect(h.navigate).toHaveBeenCalledWith("/projects/t/p2/productivity");

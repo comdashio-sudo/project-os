@@ -7,6 +7,8 @@ import { DelayAnswer } from "@/components/pmc/DelayAnswer";
 import { Badge, Button, Field, Select, TextInput, Modal } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
+import { ItemMultiSelect } from "@/components/ItemMultiSelect";
+import { ReportFilterSummary, filtersText, type ReportBadge } from "@/components/ReportFilterSummary";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SourceNotice } from "@/components/SectionResilience";
 import { LoadingState } from "@/components/ScreenStates";
@@ -21,7 +23,7 @@ const PAGE = 100;
 const text = {
   ar: {
     title: "سجل الإنجاز", intro: "كل إدخال إنجاز في صف واحد: متى، ومن، والبند، والفلل، وما كان وما صار، ومن أين جاء. القائمة تُصدَّر إلى Excel كما تظهر. يغطي إنجاز جدول الأوزان واستلامات QC؛ وتحديثات سجل الموقع نفسه لها تاريخها في شاشة الموقع ↔ الاستشاري.",
-    filters: "التصفية", villa: "رقم الفيلا", from: "من تاريخ", to: "إلى تاريخ", person: "المستخدم", block: "البلوك", activity: "البند", source: "المصدر", all: "الكل",
+    filters: "التصفية", extra: "فلاتر إضافية", villa: "رقم الفيلا", from: "من تاريخ", to: "إلى تاريخ", person: "المستخدم", block: "البلوك", activity: "البند", source: "المصدر", all: "الكل",
     when: "التاريخ والوقت", who: "المستخدم", villas: "الفلل", count: "عدد الفلل", change: "قبل ← بعد", entries: "إدخالًا", more: "أظهر المزيد",
     none: "لا إدخالات بهذه التصفية.", cut: "السجل أطول من الحد في هذه المدة: ضيّق التواريخ لترى الأقدم.", unknown: "—",
     sources: { manual: "تحديث الإنجاز", import: "استيراد", dailyReport: "تقرير يومي", undo: "تراجع", cell: "خلية واحدة", qc: "استلام QC" },
@@ -29,7 +31,7 @@ const text = {
   },
   en: {
     title: "Progress log", intro: "Every progress entry in one row: when, who, the activity, the villas, what it was and what it became, and where it came from. The list exports to Excel as shown. It covers the weights-table progress and QC receipts; the site record's own updates have their history on the site ↔ consultant screen.",
-    filters: "Filters", villa: "Villa number", from: "From", to: "To", person: "User", block: "Block", activity: "Activity", source: "Source", all: "All",
+    filters: "Filters", extra: "More filters", villa: "Villa number", from: "From", to: "To", person: "User", block: "Block", activity: "Activity", source: "Source", all: "All",
     when: "Date and time", who: "User", villas: "Villas", count: "Villas", change: "Before → after", entries: "entries", more: "Show more",
     none: "No entries with this filter.", cut: "The log is longer than the limit in these dates: narrow the dates to see older entries.", unknown: "—",
     sources: { manual: "Progress update", import: "Import", dailyReport: "Daily report", undo: "Undo", cell: "Single cell", qc: "QC receipt" },
@@ -37,7 +39,7 @@ const text = {
   },
   ur: {
     title: "پیش رفت لاگ", intro: "ہر پیش رفت اندراج ایک قطار میں: کب، کس نے، سرگرمی، ولاز، پہلے کیا تھا اور کیا ہوا، اور کہاں سے آیا۔ فہرست جیسی دکھتی ہے ویسی Excel میں برآمد ہوتی ہے۔ یہ وزن کی جدول کی پیش رفت اور کیو سی وصولیوں کا احاطہ کرتا ہے؛ سائٹ ریکارڈ کی اپنی تبدیلیوں کی تاریخ سائٹ ↔ مشیر اسکرین پر ہے۔",
-    filters: "فلٹر", villa: "ولا نمبر", from: "تاریخ سے", to: "تاریخ تک", person: "صارف", block: "بلاک", activity: "سرگرمی", source: "ذریعہ", all: "سب",
+    filters: "فلٹر", extra: "مزید فلٹرز", villa: "ولا نمبر", from: "تاریخ سے", to: "تاریخ تک", person: "صارف", block: "بلاک", activity: "سرگرمی", source: "ذریعہ", all: "سب",
     when: "تاریخ اور وقت", who: "صارف", villas: "ولاز", count: "ولاز کی تعداد", change: "پہلے ← بعد", entries: "اندراجات", more: "مزید دکھائیں",
     none: "اس فلٹر کے ساتھ کوئی اندراج نہیں۔", cut: "ان تاریخوں میں لاگ حد سے لمبا ہے: پرانے دیکھنے کے لیے تاریخیں محدود کریں۔", unknown: "—",
     sources: { manual: "پیش رفت اپ ڈیٹ", import: "درآمد", dailyReport: "روزانہ رپورٹ", undo: "واپسی", cell: "ایک خانہ", qc: "کیو سی وصولی" },
@@ -112,6 +114,17 @@ export default function ProgressLog() {
   const blocks = [{ value: ALL, label: t.all }, ...(query.data?.filters.blocks ?? []).map(code => ({ value: code, label: code }))];
   const sources = [{ value: ALL, label: t.all }, ...Object.keys(t.sources).map(value => ({ value, label: sourceLabel(value) }))];
   const when = (iso: string) => formatDateTime(iso, language);
+  // owner's order 13-12 14:31: what the log is showing stays in view while the filter panel is folded, each choice comes off alone, and the Excel header lists them
+  const labelOf = (list: Array<{ value: string; label: string }>, value: string) => list.find(entry => entry.value === value)?.label ?? value;
+  const badges: ReportBadge[] = [
+    ...(person !== ALL ? [{ key: "person", label: `${t.person}: ${labelOf(people, person)}`, onRemove: () => setPerson(ALL) }] : []),
+    ...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => setBlock(ALL) }] : []),
+    ...(activity !== ALL ? [{ key: "activity", label: `${t.activity}: ${labelOf(activityOptions, activity)}`, onRemove: () => setActivity(ALL) }] : []),
+    ...(source !== ALL ? [{ key: "source", label: `${t.source}: ${sourceLabel(source)}`, onRemove: () => setSource(ALL) }] : []),
+    ...(villa ? [{ key: "villa", label: `${t.villa}: ${villa}`, onRemove: () => setVilla("") }] : []),
+  ];
+  const period = `${t.from}: ${from || "—"} · ${t.to}: ${to || "—"}`;
+  const clearAll = () => { const next = new URLSearchParams(search); for (const key of ["person", "block", "activity", "source", "villa"]) next.delete(key); navigate(`${location}?${next.toString()}`, { replace: true }); };
   const exportColumns = [
     { header: t.when, kind: "date" as const, value: (row: Entry) => new Date(row.at) },
     { header: t.who, value: (row: Entry) => row.byName ?? t.unknown },
@@ -136,8 +149,8 @@ export default function ProgressLog() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="flex min-w-0 flex-col gap-3" aria-label={t.title} data-progress-log>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {query.data ? <Badge tone="neutral"><bdi dir="ltr">{shown.length}</bdi> {t.entries}</Badge> : <span />}
-            <ExportExcelButton fileName="progress-log" sheetName={t.title} title={t.title} rows={shown} columns={exportColumns} />
+            <ReportFilterSummary count={shown.length} countLabel={t.entries} badges={badges} onClear={clearAll} period={period} loaded={Boolean(query.data)} />
+            <ExportExcelButton fileName="progress-log" sheetName={t.title} title={t.title} filters={filtersText(badges, period)} rows={shown} columns={exportColumns} />
           </div>
           {/* Q-73 (2): while the log is read, its rows' shape, not an empty list */}
           {query.isLoading ? <LoadingState isArabic={isArabic} shape="list" rows={6} /> : null}
@@ -184,11 +197,16 @@ export default function ProgressLog() {
             <div className="grid gap-3 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-1">
               <Field label={t.from}>{props => <TextInput {...props} type="date" dir="ltr" max={to || today} value={from} onChange={event => setFrom(event.target.value)} />}</Field>
               <Field label={t.to}>{props => <TextInput {...props} type="date" dir="ltr" min={from || undefined} max={today} value={to} onChange={event => setTo(event.target.value)} />}</Field>
-              <Field label={t.person}>{props => <Select id={props.id} options={people} value={person} onValueChange={setPerson} />}</Field>
               <Field label={t.block}>{props => <Select id={props.id} options={blocks} value={block} onValueChange={setBlock} />}</Field>
-              <Field label={t.activity}>{props => <Select id={props.id} options={activityOptions} value={activity} onValueChange={setActivity} />}</Field>
-              <Field label={t.source}>{props => <Select id={props.id} options={sources} value={source} onValueChange={setSource} />}</Field>
-              <Field label={t.villa}>{props => <TextInput {...props} dir="ltr" inputMode="numeric" value={villa} onChange={event => setVilla(event.target.value)} data-villa-filter="" />}</Field>
+              <ItemMultiSelect single label={t.activity} items={query.data?.filters.activities ?? []} selected={activity === ALL ? [] : [activity]} onChange={next => setActivity(next[0] ?? ALL)} />
+              <details className="sm:col-span-2 lg:col-span-1" data-extra-filters open={Boolean(person !== ALL || source !== ALL || villa)}>
+                <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t.extra}</summary>
+                <div className="grid gap-3 pt-2">
+                  <Field label={t.person}>{props => <Select id={props.id} options={people} value={person} onValueChange={setPerson} />}</Field>
+                  <Field label={t.source}>{props => <Select id={props.id} options={sources} value={source} onValueChange={setSource} />}</Field>
+                  <Field label={t.villa}>{props => <TextInput {...props} dir="ltr" inputMode="numeric" value={villa} onChange={event => setVilla(event.target.value)} data-villa-filter="" />}</Field>
+                </div>
+              </details>
             </div>
           </details>
         </aside>

@@ -58,11 +58,16 @@ export function validateActivityWeights(weights: PmcActivityWeight[], tolerance 
  *  stored as written) are read on their own total, so a villa whose every activity is complete is 100% and never above it (the asala import, 04-12:
  *  136 equal weights of 0.7353 total 100.0008, and every villa read «—» on its card, the master plan and the board). */
 export function calculateUnitProgress(input: PmcUnitProgressInput): number {
+  return rounded(calculateUnitProgressExact(input));
+}
+
+/** The same weighted progress before it is rounded for display: the filters classify on this (0, between, 100), so 99.996% never reads as complete. */
+export function calculateUnitProgressExact(input: PmcUnitProgressInput): number {
   const total = validateActivityWeights(input.activities.map((activity, index) => ({ activityCode: `activity-${index + 1}`, weightPercent: activity.weightPercent })), ROUNDED_WEIGHTS_TOLERANCE);
   const factors = { ...DEFAULT_STATUS_FACTORS, ...input.statusFactors };
   for (const [status, factor] of Object.entries(factors)) assertPercent(factor * 100, `Factor for ${status}`);
   const progress = input.activities.reduce((sum, activity) => sum + activity.weightPercent * (factors[activity.status] ?? 0), 0);
-  return rounded(Math.min(100, (progress * 100) / total));
+  return Math.min(100, (progress * 100) / total);
 }
 
 /** Rule 2: project progress is weighted by unit weight, or equally when omitted. */

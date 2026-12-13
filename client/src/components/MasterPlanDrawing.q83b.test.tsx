@@ -54,7 +54,7 @@ async function open(villas: number, labelled: number, confirmAll = true) {
   if (confirmAll) { fireEvent.click(view.container.querySelector("[data-confirm-all]")!); await waitFor(() => expect(screen.getByText(new RegExp(`Confirmed: ${labelled} `))).toBeTruthy()); }
   return view;
 }
-afterEach(() => { cleanup(); state.data = undefined; state.vector.mockReset(); state.site = []; });
+afterEach(() => { try { sessionStorage.clear(); } catch { /* none */ } cleanup(); state.data = undefined; state.vector.mockReset(); state.site = []; });
 
 
 const shape = (container: HTMLElement, n: number) => container.querySelector(`polygon[aria-label*=': ${n} ·']`) as SVGPolygonElement;
@@ -75,7 +75,7 @@ describe("Q-83 (2): the drawing of a PMC project coloured by each villa's progre
     expect(counts(container)).toEqual({ notStarted: 10, inProgress: 20, complete: 8, noData: 2 });
     expect(container.querySelector("[data-shape-scale]")).toBeTruthy();
     expect(container.querySelector("[data-nothing-started]")).toBeNull(); // 28 villas have progress: «nothing has started» would be false
-    expect(screen.getAllByText("The villa's overall progress").length).toBeGreaterThan(0); // the «colour by» default says what it shows
+    expect(document.querySelector("[data-colour-meaning]")?.textContent).toBe("Colours show: the villa's overall progress"); // the default says what the colours show
   });
 
   it("NEGATIVE: every villa at 0% says «nothing has started» in the key's words; one villa with no data stops it, for a villa with no number is not «not started»", async () => {
@@ -94,8 +94,8 @@ describe("Q-83 (2): the drawing of a PMC project coloured by each villa's progre
     state.site = Array.from({ length: 12 }, (_, i) => ({ unitNumber: i + 1, overallPercent: 55 }));
     const { container } = await open(12, 12);
     expect(shape(container, 2).getAttribute("data-progress-step")).toBe("4");
-    const colourBy = container.querySelector("[data-colour-panel] select") as HTMLSelectElement;
-    fireEvent.change(colourBy, { target: { value: "ACT-1" } });
+    fireEvent.click(container.querySelector("[data-item-filter-toggle]")!);
+    fireEvent.click(container.querySelector('[data-item-option="ACT-1"] input')!);
     await waitFor(() => expect(shape(container, 2).getAttribute("data-colour")).toBeTruthy());
     expect(shape(container, 2).getAttribute("data-progress-step")).toBeNull();
     expect(container.querySelector("[data-shape-key]")!.getAttribute("data-shape-key")).toBe("status");

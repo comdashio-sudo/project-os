@@ -78,7 +78,9 @@ export async function getPmcSiteMap(input: Scope & { activityCode?: string; now?
   return {
     currency: project?.currency ?? "SAR",
     plan: plan ? { url: await storageGetSignedUrl(plan.fileKey), widthPx: plan.widthPx, heightPx: plan.heightPx, fileName: plan.fileName, uploadedAt: plan.createdAt } : null,
-    activities: Array.from(new Map(dataset.definitions.map(d => [d.code, { code: d.code, name: d.name }])).values()).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })),
+    activities: Array.from(new Map(dataset.definitions.map(d => [d.code, { code: d.code, name: d.name, groupName: d.groupName }])).values()).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })),
+    // the items each model carries, so the item filter can say which villas an item (or several together) can match
+    modelItems: Object.fromEntries(Array.from(dataset.definitions.reduce((map, d) => map.set(d.modelCode, [...(map.get(d.modelCode) ?? []), d.code]), new Map<string, string[]>()))),
     units: siteMap(dataset, input.activityCode),
     withoutPolygon: dataset.units.filter(unit => !unit.geometry).length,
     hasEnglishNames: datasetHasEnglishNames(dataset),

@@ -2,7 +2,7 @@
 // project and every screen is a function of it, so each figure can be checked by
 // hand against a small dataset (docs/PMC_PHASE_C_HAND_CHECKS.md).
 import { plannedToday as plannedTodayOf } from "./plannedToday";
-import { calculateUnitProgress, normalizeUnitRange, type PmcUnitActivityStatus as Status } from "./pmc";
+import { calculateUnitProgress, calculateUnitProgressExact, normalizeUnitRange, type PmcUnitActivityStatus as Status } from "./pmc";
 
 export const SCREEN_STATUSES: readonly Status[] = ["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"];
 export type PmcUnit = { id: string; number: number; modelCode: string; weight: number; zoneCode: string; blockCode: string; geometry?: unknown; phase?: string | null; package?: string | null; isMockup?: boolean | null };
@@ -297,6 +297,19 @@ export function unitProgressOf(ds: PmcDataset, unit: PmcUnit) {
   try { return calculateUnitProgress({ statusFactors: ds.factors, activities: definitions.map(d => ({ weightPercent: d.weightPercent, status: statusOf.get(d.id) ?? "NOT_STARTED" })) }); } catch { return null; }
 }
 
+/** The villa-status filter's class, taken from the exact weighted progress (never the rounded figure shown): no_data = the villa has no update at all, or its
+ *  model's weights do not total 100 — a villa nobody has updated is not «not started». 99.996% stays in_progress. */
+export type ProgressState = "no_data" | "not_started" | "in_progress" | "complete";
+export function progressStateOf(ds: PmcDataset, unit: PmcUnit): ProgressState {
+  const index = indexOf(ds);
+  const statusOf = index.statusByUnit.get(unit.id);
+  if (!statusOf || statusOf.size === 0) return "no_data";
+  const definitions = index.definitionsByModel.get(unit.modelCode) ?? [];
+  let exact: number;
+  try { exact = calculateUnitProgressExact({ statusFactors: ds.factors, activities: definitions.map(d => ({ weightPercent: d.weightPercent, status: statusOf.get(d.id) ?? "NOT_STARTED" })) }); } catch { return "no_data"; }
+  return exact <= 1e-9 ? "not_started" : exact >= 100 - 1e-6 ? "complete" : "in_progress";
+}
+
 /** Q-20: the villa's current activity: the first of its model's activities, in the same order as its card (group, then code), that is not complete. */
 export function currentActivityOf(ds: PmcDataset, unit: PmcUnit): { code: string; name: string } | null {
   const index = indexOf(ds);
@@ -317,7 +330,7 @@ export function siteMap(ds: PmcDataset, activityCode?: string) {
     const cell = definition ? cellOf.get(`${unit.id}:${definition.id}`) : undefined;
     return { unitNumber: unit.number, modelCode: unit.modelCode, zoneCode: unit.zoneCode, blockCode: unit.blockCode, phase: unit.phase ?? null, geometry: unit.geometry ?? null, status: activityCode ? (definition ? (cell?.status ?? ("NOT_STARTED" as Status)) : null) : null, progressPercent: activityCode ? null : overallPercent,
       // Q-20: what the plan shows inside a villa when zoomed in: its weighted progress, and the first activity of its model (in order) not yet complete.
-      overallPercent, currentActivity: currentActivityOf(ds, unit), lastUpdatedAt: lastByUnit.get(unit.id) ?? null };
+      overallPercent, progressState: progressStateOf(ds, unit), currentActivity: currentActivityOf(ds, unit), lastUpdatedAt: lastByUnit.get(unit.id) ?? null };
   });
 }
 
