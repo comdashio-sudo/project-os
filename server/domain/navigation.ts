@@ -63,8 +63,6 @@ export function buildTenantNavigation(input: { snapshot: TenantAccessSnapshot; t
       page("project-qc", "site", "page.qcReceipt", `/m/${t}/${p}/qc`, "qc"),
       page("project-stalled", "site", "page.stalled", `${base}/stalled`, "stalled"),
       page("project-quality", "quality", "page.quality", `${base}/quality`, "quality"),
-      // consultantSubmittals.list (server/consultantSubmittals.ts READ)
-      read("project-submittals", "quality", "page.submittals", `${base}/submittals`, ["project.read", "project.field.manage", "project.design.manage", "project.design.approve", "project.manage"]),
       page("project-safety", "quality", "page.safety", `${base}/safety`, "safety"),
       page("project-planning", "planning", "navigation.projectPlanning", `${base}/planning`, "controls"),
       page("project-schedule", "planning", "page.liveSchedule", `${base}/schedule`, "schedule"),
