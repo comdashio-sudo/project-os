@@ -2,7 +2,7 @@
 // the named PMC permission and the PMC licence feature before it touches a row,
 // and every write leaves an audit row. The arithmetic is domain/pmc.ts.
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   auditLogs,
   pmcActivityDefinitions,
@@ -278,6 +278,14 @@ export async function createPmcInspectionRequest(input: Scope & { requestCode: s
   if (duplicate) throw refuse("CONFLICT", "PROJECT_OS_PMC_INSPECTION_CODE_DUPLICATE");
   const id = crypto.randomUUID();
   await db.transaction(async tx => {
+    // Q-108 (journey 1): one villa × activity has one active request at a time. Active = not yet answered and not rejected at a step; the
+    // site files again once the first is answered (or returned). Serialised per project so two concurrent requests cannot both pass.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`pmc-inspection:${input.tenantId}:${input.projectId}`}, 0))`);
+    const active = await tx.select({ requestCode: pmcInspectionRequests.requestCode, unitId: pmcInspectionRequestUnits.unitId }).from(pmcInspectionRequests)
+      .innerJoin(pmcInspectionRequestUnits, eq(pmcInspectionRequestUnits.inspectionRequestId, pmcInspectionRequests.id))
+      .where(and(mine(pmcInspectionRequests, input), eq(pmcInspectionRequests.activityDefinitionId, input.activityDefinitionId), inArray(pmcInspectionRequestUnits.unitId, unitIds), isNull(pmcInspectionRequests.responseCode),
+        sql`NOT EXISTS (SELECT 1 FROM ${pmcInspectionSteps} WHERE ${pmcInspectionSteps.inspectionRequestId} = ${pmcInspectionRequests.id} AND ${pmcInspectionSteps.status} = 'rejected')`)).limit(1);
+    if (active.length) throw refuse("CONFLICT", "PROJECT_OS_PMC_INSPECTION_ACTIVE_DUPLICATE");
     await tx.insert(pmcInspectionRequests).values({ id, tenantId: input.tenantId, projectId: input.projectId, requestCode: input.requestCode, activityDefinitionId: input.activityDefinitionId, contractorLabel: input.contractorLabel, consultantLabel: input.consultantLabel, requestedAt: input.requestedAt, notes: input.notes });
     await tx.insert(pmcInspectionRequestUnits).values(unitIds.map(unitId => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, inspectionRequestId: id, unitId })));
     await tx.insert(pmcInspectionSteps).values(PMC_INSPECTION_STEPS.map((stepCode, index) => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, inspectionRequestId: id, stepCode, stepOrder: index + 1, status: index === 0 ? ("in_progress" as const) : ("pending" as const) })));
