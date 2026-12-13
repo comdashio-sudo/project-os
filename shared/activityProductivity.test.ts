@@ -54,3 +54,16 @@ describe("activity productivity (owner's order 10-12)", () => {
     expect(productivityRows(pairs, settings, { activityCode: "EXC" })).toEqual([]);
   });
 });
+
+describe("Q-108: the activity filter is «any of the chosen items»", () => {
+  const rowsIn = [pair({ quantity: 10, labourHours: 5 }), pair({ reportId: "c", activityCode: "EXC", quantity: 30, labourHours: 10 }), pair({ reportId: "d", activityCode: "CON", quantity: 8, labourHours: 4 })];
+  it("two chosen items give exactly those two rows; one older single code gives that one; both together are merged", () => {
+    expect(productivityRows(rowsIn, settings, { activityCodes: ["PLS", "EXC"] }).map(row => row.activityCode)).toEqual(["EXC", "PLS"]);
+    expect(productivityRows(rowsIn, settings, { activityCode: "CON" }).map(row => row.activityCode)).toEqual(["CON"]);
+    expect(productivityRows(rowsIn, settings, { activityCode: "CON", activityCodes: ["PLS"] }).map(row => row.activityCode)).toEqual(["CON", "PLS"]);
+  });
+  it("NEGATIVE: the block filter still applies together with several items, and an empty list means every item", () => {
+    expect(productivityRows(rowsIn, settings, { activityCodes: ["PLS", "EXC"], blockCode: "B09" })).toEqual([]);
+    expect(productivityRows(rowsIn, settings, { activityCodes: [] })).toHaveLength(3);
+  });
+});

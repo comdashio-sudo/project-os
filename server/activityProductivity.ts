@@ -13,7 +13,7 @@ import { pmcGate, type Scope } from "./wo22Shared";
 
 const number = (value: string | number | null) => (value === null ? null : Number(value));
 
-export async function getActivityProductivityReport(input: Scope & { from: string; to: string; blockCode?: string; activityCode?: string }) {
+export async function getActivityProductivityReport(input: Scope & { from: string; to: string; blockCode?: string; activityCode?: string; activityCodes?: string[] }) {
   const db = await pmcGate(input, "project.pmc.read");
   if (input.from > input.to) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PRODUCTIVITY_PERIOD_INVALID" });
   const counted = await countedReportCondition(db, input.tenantId);
@@ -50,9 +50,9 @@ export async function getActivityProductivityReport(input: Scope & { from: strin
   const names = new Map<string, { code: string; name: string; nameEn: string | null }>();
   for (const definition of definitions) if (!names.has(definition.code)) names.set(definition.code, definition);
   const settingRows = settings.map(row => ({ activityCode: row.activityCode, measureUnit: row.measureUnit as MeasureUnit, labourTarget: number(row.labourTarget), equipmentTarget: number(row.equipmentTarget) }));
-  const rows = productivityRows(Array.from(pairs.values()), settingRows, { blockCode: input.blockCode, activityCode: input.activityCode });
+  const rows = productivityRows(Array.from(pairs.values()), settingRows, { blockCode: input.blockCode, activityCode: input.activityCode, activityCodes: input.activityCodes });
   return {
-    from: input.from, to: input.to, blockCode: input.blockCode ?? null, activityCode: input.activityCode ?? null,
+    from: input.from, to: input.to, blockCode: input.blockCode ?? null, activityCode: input.activityCode ?? null, activityCodes: input.activityCodes ?? null,
     rows: rows.map(row => ({ ...row, name: names.get(row.activityCode)?.name ?? row.activityCode, nameEn: names.get(row.activityCode)?.nameEn ?? null })),
     activities: Array.from(names.values()), blocks: blocks.map(block => block.code), settings: settingRows,
   };

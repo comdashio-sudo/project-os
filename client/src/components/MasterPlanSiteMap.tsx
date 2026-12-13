@@ -17,7 +17,7 @@ import { VillaBoq } from "@/components/VillaBoq";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
 import { PanZoomControls, usePanZoom } from "@/components/PanZoomMap";
-import { PlanFilterBar, VillaStatusBar } from "@/components/PlanFilterBar";
+import { PlanFilterBar, VillaStatusBar, buildBadges, usePlanFilterText } from "@/components/PlanFilterBar";
 import { EMPTY_FILTERS, activeCount, carriesItems, loadFilters, matchesCompletion, readFilters, saveFilters, unavailableReasons, type SiteFilters } from "@/lib/siteMapFilters";
 
 /** The "all" choice of a filter list: the list component cannot hold an empty value. */
@@ -119,7 +119,7 @@ export function takeMapReturn(tenantId: string, projectId: string): MapReturn | 
 }
 
 /** The map itself, from villas already put together (siteVillas): exported for the page and for tests. */
-export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds, projectVillas, viewKey, cardHref, villaItems, initialLens, initialVilla, initialBlock, onUpdate, logHref, barExtra }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string>; projectVillas?: number; viewKey?: string; cardHref?: (villaNumber: string) => string; /** the villa's items with their weights, drawn inside its panel (the page supplies the read) */ villaItems?: (villaNumber: string) => React.ReactNode; initialLens?: MapLens; initialVilla?: string; /** «update progress» for this villa, given only to a person who may update */ onUpdate?: (villaNumber: string, lens: MapLens) => void; /** the villa's entries in the progress log (the concept's «السجل») */ logHref?: (villaNumber: string) => string; /** a block to choose and zoom on when the map opens (?block= from the quick search) */ initialBlock?: string; /** owner's order 13-12: the villa-status bar, directly above the map beside the villa search */ barExtra?: React.ReactNode }) {
+export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds, projectVillas, viewKey, cardHref, villaItems, initialLens, initialVilla, initialBlock, onUpdate, logHref, barExtra, exportNote }: { /** the lines written under the exported picture: the matching count and every chosen filter (Q-108) */ exportNote?: readonly string[]; villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string>; projectVillas?: number; viewKey?: string; cardHref?: (villaNumber: string) => string; /** the villa's items with their weights, drawn inside its panel (the page supplies the read) */ villaItems?: (villaNumber: string) => React.ReactNode; initialLens?: MapLens; initialVilla?: string; /** «update progress» for this villa, given only to a person who may update */ onUpdate?: (villaNumber: string, lens: MapLens) => void; /** the villa's entries in the progress log (the concept's «السجل») */ logHref?: (villaNumber: string) => string; /** a block to choose and zoom on when the map opens (?block= from the quick search) */ initialBlock?: string; /** owner's order 13-12: the villa-status bar, directly above the map beside the villa search */ barExtra?: React.ReactNode }) {
   const t = pickLanguage(language, text);
   const frames = useMemo(() => blockFrames(villas), [villas]);
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
@@ -234,7 +234,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
         
       </div>
       <div className="flex shrink-0 flex-wrap gap-2" data-print-hide>
-        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => { if (svg.current) void exportDrawingPng(svg.current, `progress-map-${new Date().toISOString().slice(0, 10)}.png`); }} data-site-map-png>
+        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => { if (svg.current) void exportDrawingPng(svg.current, `progress-map-${new Date().toISOString().slice(0, 10)}.png`, exportNote); }} data-site-map-png>
           <Download className="h-4 w-4" aria-hidden /><span className="sr-only sm:not-sr-only">{t.png}</span>
         </button>
         {clean ? <>
@@ -379,6 +379,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const [restored] = useState(() => takeMapReturn(tenantId, projectId));
   // owner's order 13-12 14:31: every filter stands alone (an item no longer clears the others), the items are several and found by typing, and the choices
   // survive a visit to a villa's page (kept for this tab, per project)
+  const planText = usePlanFilterText();
   const [filters, setFiltersState] = useState<SiteFilters>(() => restored?.filters ? readFilters(restored.filters) : loadFilters(tenantId, projectId) ?? EMPTY_FILTERS);
   const setFilters = (next: Partial<SiteFilters> | ((current: SiteFilters) => SiteFilters)) => setFiltersState(current => typeof next === "function" ? next(current) : { ...current, ...next });
   useEffect(() => { saveFilters(tenantId, projectId, filters); }, [tenantId, projectId, filters]);
@@ -451,6 +452,8 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
     { title: label("الجاري فقط","In progress only","صرف جاری"), schedule: "", completion: "ongoing" },
     { title: label("مكتملة","Completed","مکمل"), schedule: "", completion: "done" },
   ];
+  const extraBadgeDefs: Array<{ key: keyof SiteFilters; title: string; show: (value: string) => string }> = [{ key: "workPackage", title: label("حزمة الأعمال","Work package","ورک پیکیج"), show: v => v }, { key: "approval", title: label("طلبات الفحص","Inspection requests","معائنہ درخواستیں"), show: v => v }, { key: "ncr", title: label("عدم المطابقة","Nonconformances","عدم مطابقت"), show: v => v }, { key: "status", title: label("حالة البند","Item status","سرگرمی کی حالت"), show: v => v }, { key: "completion", title: label("نسبة إنجاز الفيلا","Villa completion","ولا کی پیش رفت"), show: v => v }, { key: "schedule", title: label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), show: v => v }];
+  const exportNote = [`${metrics[0]![0]}: ${metrics[0]![1]}`, ...buildBadges(filters, progress.data?.activities ?? [], () => undefined, planText, extraBadgeDefs).map(badge => badge.label)];
   return <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm" data-site-map-panel>
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-6">
       <h3 className="text-lg font-bold tracking-tight">{label("متابعة تنفيذ الفلل","Villa delivery overview","ولاز کی پیش رفت")}</h3>
@@ -469,13 +472,13 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
         blocks={Array.from(new Set(villas.map(v => v.block).filter((v): v is string => !!v))).sort()} models={Array.from(new Set(villas.map(v => v.model).filter((v): v is string => !!v))).sort()}
         phases={Array.from(new Set((board.data?.units ?? []).map(row => row.phase).filter((v): v is string => !!v))).sort()}
         matching={visible.length} total={villas.length} reasons={unavailableReasons(filters, modelItems)} byItem={false} itemsFilterOnly={filters.items.length > 0}
-        extraBadges={[{ key: "workPackage", title: label("حزمة الأعمال","Work package","ورک پیکیج"), show: v => v }, { key: "approval", title: label("طلبات الفحص","Inspection requests","معائنہ درخواستیں"), show: v => v }, { key: "ncr", title: label("عدم المطابقة","Nonconformances","عدم مطابقت"), show: v => v }, { key: "status", title: label("حالة البند","Item status","سرگرمی کی حالت"), show: v => v }, { key: "completion", title: label("نسبة إنجاز الفيلا","Villa completion","ولا کی پیش رفت"), show: v => v }, { key: "schedule", title: label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), show: v => v }]} />
+        extraBadges={extraBadgeDefs} />
     </div>
     <MasterPlanSiteMapView key={`blocks:${blockAsked ?? ""}`} initialBlock={blockAsked} barExtra={<VillaStatusBar value={filters.villaStatus} onChange={next => setFilters({ villaStatus: next })} counts={siteTotals(villas.filter(villa => carriesItems(villa.model, filters.items, modelItems) && (!filters.model || villa.model === filters.model) && (!filters.block || villa.block === filters.block))).counts} />} initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length}
       viewKey={`site-map-view:${tenantId}:${projectId}`} cardHref={number => `/m/${tenantId}/${projectId}/unit/${encodeURIComponent(number)}`}
       logHref={isPmc ? number => `/projects/${tenantId}/${projectId}/progress-log?villa=${encodeURIComponent(number)}` : undefined}
       villaItems={number => <div className="space-y-3"><VillaBoq tenantId={tenantId} projectId={projectId} unitNumber={unitNumberOf(number)} language={language} /><VillaItems tenantId={tenantId} projectId={projectId} villaNumber={number} language={language} /></div>}
-      initialLens={restored?.lens} initialVilla={restored?.villa}
+      initialLens={restored?.lens} initialVilla={restored?.villa} exportNote={exportNote}
       onUpdate={isPmc && mayUpdate ? (number, lens) => { keepMapReturn(tenantId, projectId, { villa: number, lens, filters }); navigate(`/m/${tenantId}/${projectId}/progress?villa=${encodeURIComponent(number)}&return=map`); } : undefined} />
     {/* the counts, the coverage and the filters: under the map, folded — the map is the board's main element (owner's order 07-12) */}
     <details className="border-t border-border" data-site-map-analysis>

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/trpc", () => ({ trpc: {} }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en" }) }));
 vi.mock("@/components/MasterPlanColourPanel", () => ({ exportDrawingPng: vi.fn(async () => undefined) }));
-import { MasterPlanSiteMapView } from "./MasterPlanSiteMap";
+import { keepMapReturn, takeMapReturn, MasterPlanSiteMapView } from "./MasterPlanSiteMap";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { NO_DATA_FILL, PROGRESS_FILL, siteVillas } from "@/lib/masterPlanSiteMap";
 import { syntheticSite } from "@/lib/masterPlanSiteMap.fixture";
@@ -89,6 +89,22 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(document.querySelector("[data-site-map-block]")?.getAttribute("data-site-map-block")).toBe("12");
   });
 
+  it("Q-108: the exported picture carries the filters' words (the note the page gives), and nothing when none is given", () => {
+    vi.mocked(exportDrawingPng).mockClear();
+    render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} exportNote={["Matching villas: 3 / 9", "Item: Footings", "Block: 1"]} />);
+    fireEvent.click(document.querySelector("[data-site-map-png]")!);
+    expect(exportDrawingPng).toHaveBeenCalledWith(document.querySelector("[data-site-map-svg]"), expect.any(String), ["Matching villas: 3 / 9", "Item: Footings", "Block: 1"]);
+  });
+
+  it("Q-108: going back from a villa's details restores the villa, the lens and every chosen filter (read once); NEGATIVE: a second read finds nothing, another project finds nothing", () => {
+    const filters = { items: ["ACT01", "ACT02"], model: "", block: "12", phase: "", workPackage: "", approval: "", ncr: "", schedule: "", status: "", completion: "", villaStatus: "inProgress" } as const;
+    keepMapReturn("t", "p", { villa: "1001", lens: "progress" as never, filters: { ...filters, items: [...filters.items] } });
+    expect(takeMapReturn("t", "other")).toBeNull();
+    const back = takeMapReturn("t", "p");
+    expect(back).toMatchObject({ villa: "1001", filters: { items: ["ACT01", "ACT02"], block: "12", villaStatus: "inProgress" } });
+    expect(takeMapReturn("t", "p")).toBeNull();
+  });
+
   it("a tapped villa is said in words (a touch screen has no hover), and the PNG export takes the drawn map", () => {
     render(<MasterPlanSiteMapView villas={villas} language="en" fallbackWidth={1280} />);
     fireEvent.click(document.querySelector('[data-villa="1001"]')!);
@@ -99,7 +115,7 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     expect(card.querySelector("[data-villa-card-percent]")!.textContent).toMatch(/^(\d+%|No data)$/);
     expect(card.querySelector("[data-villa-card-last]")).not.toBeNull();
     fireEvent.click(document.querySelector("[data-site-map-png]")!);
-    expect(exportDrawingPng).toHaveBeenCalledWith(document.querySelector("[data-site-map-svg]"), expect.stringMatching(/^progress-map-\d{4}-\d{2}-\d{2}\.png$/));
+    expect(exportDrawingPng).toHaveBeenCalledWith(document.querySelector("[data-site-map-svg]"), expect.stringMatching(/^progress-map-\d{4}-\d{2}-\d{2}\.png$/), undefined);
   });
 
   it("NEGATIVE: on a narrow screen the tooltip and the tap still say the villa in Arabic, and the block label keeps its order; no villa, no map", () => {

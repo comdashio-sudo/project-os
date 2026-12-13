@@ -14,8 +14,8 @@ vi.mock("@/lib/excelExport", () => ({ buildTableWorkbook: async (input: { rows: 
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: ({ id, options, value, onValueChange }: { id?: string; options: Array<{ value: string; label: string }>; value?: string; onValueChange: (value: string) => void }) => (
   <select id={id} value={value} onChange={event => onValueChange(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
 ) }));
-const page = (input: { offset?: number; limit?: number; status?: string }) => {
-  const rows = all.filter(item => !input.status || item.status === input.status); const offset = input.offset ?? 0; const limit = input.limit ?? 200;
+const page = (input: { offset?: number; limit?: number; status?: string; activityCodes?: string[] }) => {
+  const rows = all.filter(item => (!input.status || item.status === input.status) && (!input.activityCodes?.length || input.activityCodes.includes(item.activityCode))); const offset = input.offset ?? 0; const limit = input.limit ?? 200;
   // I3 04-12 (5) ب: the figure (from the server, with the first page only)
   const summary = offset === 0 ? { dataAsOf: "2026-12-04T09:30:00.000Z", progressPercent: input.status ? null : 41.25, villas: input.status ? null : 3, activity: null, rows: rows.length,
     byStatus: { NOT_STARTED: rows.filter(item => item.status === "NOT_STARTED").length, IN_PROGRESS: rows.filter(item => item.status === "IN_PROGRESS").length, UNDER_REVIEW: rows.filter(item => item.status === "UNDER_REVIEW").length, COMPLETE: rows.filter(item => item.status === "COMPLETE").length } } : null;
@@ -54,6 +54,21 @@ describe("CompletionReport (Q-70 2)", () => {
     await waitFor(() => expect(h.downloaded).toHaveLength(1));
     expect(h.fetches.every(input => input.status === "NOT_STARTED")).toBe(true);
     expect(h.built).toEqual(all.filter(item => item.status === "NOT_STARTED"));
+  });
+
+  it("Q-108: several items are «any of the chosen»: the server gets the list, the badges name each item, and the export carries the very same list and rows", async () => {
+    render(<CompletionReport />);
+    fireEvent.click(document.querySelector("[data-item-filter-toggle]")!);
+    fireEvent.click(document.querySelector('[data-item-option="ACT01"] input')!);
+    fireEvent.click(document.querySelector('[data-item-option="ACT02"] input')!);
+    const tableCall = h.calls.filter(call => call.limit === 200).at(-1)!;
+    expect(tableCall).toMatchObject({ activityCodes: ["ACT01", "ACT02"], offset: 0 });
+    expect(tableCall).not.toHaveProperty("activityCode");
+    expect(document.querySelectorAll("[data-report-badge^='activity:']")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /Export \d+ rows to Excel/ }));
+    await waitFor(() => expect(h.downloaded).toHaveLength(1));
+    expect(h.fetches.every(input => JSON.stringify(input.activityCodes) === JSON.stringify(["ACT01", "ACT02"]))).toBe(true);
+    expect(h.built).toEqual(all.filter(item => ["ACT01", "ACT02"].includes(item.activityCode)));
   });
 
   it("POSITIVE (I3 04-12 (5) ب): the figure above the table — data date, project progress, rows by status — and the Excel file carries the very same lines", async () => {
