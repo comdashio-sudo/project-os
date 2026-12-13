@@ -143,9 +143,16 @@ describe("ProgressLog (Q-70 1)", () => {
     address.set("from=&villa=705&activity=ACT01");
     render(<ProgressLog />);
     const last = h.calls[h.calls.length - 1];
-    expect(last).toMatchObject({ villa: "705", activityCode: "ACT01" });
+    expect(last).toMatchObject({ villa: "705", activityCodes: ["ACT01"] });
     expect(last.from).toBeUndefined(); // an empty «from» is every date, not the last 30 days
     expect((document.querySelector("[data-villa-filter]") as HTMLInputElement).value).toBe("705");
+  });
+  it("Q-108: several items in the address are «any of the chosen»: the server gets the list, each item is a badge that comes off alone", () => {
+    address.set("from=&activity=ACT01,ACT02");
+    render(<ProgressLog />);
+    expect(h.calls.at(-1)).toMatchObject({ activityCodes: ["ACT01", "ACT02"] });
+    expect(h.calls.at(-1)).not.toHaveProperty("activityCode");
+    expect(document.querySelectorAll("[data-report-badge^='activity:']")).toHaveLength(2);
   });
   it("I4 (4 د): choosing a filter writes it into the address (replace, so «back» leaves the log with the filters as they were); NEGATIVE: «All» removes it", () => {
     render(<ProgressLog />);

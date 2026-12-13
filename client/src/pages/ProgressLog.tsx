@@ -75,7 +75,7 @@ export default function ProgressLog() {
   const search = useSearch(); const [location, navigate] = useLocation();
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const from = params.has("from") ? params.get("from")! : daysBefore(today, 30); const to = params.has("to") ? params.get("to")! : today;
-  const person = params.get("person") || ALL; const block = params.get("block") || ALL; const activity = params.get("activity") || ALL; const source = params.get("source") || ALL; const villa = params.get("villa") ?? "";
+  const person = params.get("person") || ALL; const block = params.get("block") || ALL; const chosenItems = (params.get("activity") ?? "").split(",").map(code => code.trim()).filter(Boolean); const activity = chosenItems.length ? chosenItems.join(",") : ALL; const source = params.get("source") || ALL; const villa = params.get("villa") ?? "";
   const setParam = (key: string) => (value: string) => {
     const next = new URLSearchParams(search);
     if (value === ALL || (key === "villa" && !value)) next.delete(key); else next.set(key, value);
@@ -102,7 +102,7 @@ export default function ProgressLog() {
   });
   const query = trpc.pmc.progressLog.useQuery({
     tenantId, projectId, from: from || undefined, to: to || undefined,
-    ...(person !== ALL ? { byUserId: Number(person) } : {}), ...(block !== ALL ? { blockCode: block } : {}), ...(activity !== ALL ? { activityCode: activity } : {}), ...(source !== ALL ? { source: source as "manual" } : {}), ...(villa.trim() ? { villa: villa.trim() } : {}),
+    ...(person !== ALL ? { byUserId: Number(person) } : {}), ...(block !== ALL ? { blockCode: block } : {}), ...(chosenItems.length ? { activityCodes: chosenItems } : {}), ...(source !== ALL ? { source: source as "manual" } : {}), ...(villa.trim() ? { villa: villa.trim() } : {}),
   }, { enabled: Boolean(tenantId && projectId) });
   const entries = query.data?.entries ?? [];
   type Entry = (typeof entries)[number];
@@ -119,7 +119,7 @@ export default function ProgressLog() {
   const badges: ReportBadge[] = [
     ...(person !== ALL ? [{ key: "person", label: `${t.person}: ${labelOf(people, person)}`, onRemove: () => setPerson(ALL) }] : []),
     ...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => setBlock(ALL) }] : []),
-    ...(activity !== ALL ? [{ key: "activity", label: `${t.activity}: ${labelOf(activityOptions, activity)}`, onRemove: () => setActivity(ALL) }] : []),
+    ...chosenItems.map(code => ({ key: `activity:${code}`, label: `${t.activity}: ${labelOf(activityOptions, code)}`, onRemove: () => { const rest = chosenItems.filter(item => item !== code); setActivity(rest.length ? rest.join(",") : ALL); } })),
     ...(source !== ALL ? [{ key: "source", label: `${t.source}: ${sourceLabel(source)}`, onRemove: () => setSource(ALL) }] : []),
     ...(villa ? [{ key: "villa", label: `${t.villa}: ${villa}`, onRemove: () => setVilla("") }] : []),
   ];
@@ -198,7 +198,7 @@ export default function ProgressLog() {
               <Field label={t.from}>{props => <TextInput {...props} type="date" dir="ltr" max={to || today} value={from} onChange={event => setFrom(event.target.value)} />}</Field>
               <Field label={t.to}>{props => <TextInput {...props} type="date" dir="ltr" min={from || undefined} max={today} value={to} onChange={event => setTo(event.target.value)} />}</Field>
               <Field label={t.block}>{props => <Select id={props.id} options={blocks} value={block} onValueChange={setBlock} />}</Field>
-              <ItemMultiSelect single label={t.activity} items={query.data?.filters.activities ?? []} selected={activity === ALL ? [] : [activity]} onChange={next => setActivity(next[0] ?? ALL)} />
+              <ItemMultiSelect label={t.activity} items={query.data?.filters.activities ?? []} selected={chosenItems} onChange={next => setActivity(next.length ? next.join(",") : ALL)} />
               <details className="sm:col-span-2 lg:col-span-1" data-extra-filters open={Boolean(person !== ALL || source !== ALL || villa)}>
                 <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t.extra}</summary>
                 <div className="grid gap-3 pt-2">

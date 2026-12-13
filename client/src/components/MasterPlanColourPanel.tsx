@@ -77,7 +77,24 @@ export function MasterPlanColourPanel(props: {
 }
 
 /** The coloured drawing as a PNG: the SVG with its fills resolved to real colours (a canvas does not read CSS variables); a picture from another origin is left out. */
-export async function exportDrawingPng(svg: SVGSVGElement, fileName: string): Promise<void> {
+/** The drawing's canvas with a white band added under it that carries the lines (the filters applied), wrapped to the width, right-to-left when the text is Arabic. */
+export function withNoteBand(canvas: HTMLCanvasElement, note: readonly string[]): HTMLCanvasElement {
+  const fontSize = Math.max(22, Math.round(canvas.width / 70)); const pad = Math.round(fontSize * 0.8); const lineHeight = Math.round(fontSize * 1.5);
+  const probe = document.createElement("canvas").getContext("2d")!; probe.font = `${fontSize}px sans-serif`;
+  const text = note.join("  ·  "); const rtl = /[\u0600-\u06FF]/.test(text);
+  const lines: string[] = []; let current = "";
+  for (const word of text.split(/\s+/)) { const next = current ? `${current} ${word}` : word; if (current && probe.measureText(next).width > canvas.width - 2 * pad) { lines.push(current); current = word; } else current = next; }
+  if (current) lines.push(current);
+  const out = document.createElement("canvas"); out.width = canvas.width; out.height = canvas.height + lines.length * lineHeight + 2 * pad;
+  const context = out.getContext("2d")!;
+  context.fillStyle = "white"; context.fillRect(0, 0, out.width, out.height); context.drawImage(canvas, 0, 0);
+  context.fillStyle = "gainsboro"; context.fillRect(0, canvas.height, out.width, 2);
+  context.fillStyle = "black"; context.font = `${fontSize}px sans-serif`; context.textBaseline = "top"; context.direction = rtl ? "rtl" : "ltr"; context.textAlign = rtl ? "right" : "left";
+  lines.forEach((line, index) => context.fillText(line, rtl ? out.width - pad : pad, canvas.height + pad + index * lineHeight));
+  return out;
+}
+
+export async function exportDrawingPng(svg: SVGSVGElement, fileName: string, note: readonly string[] = []): Promise<void> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   const originals = Array.from(svg.querySelectorAll("polygon, polyline, line, circle, rect, text"));
   Array.from(clone.querySelectorAll("polygon, polyline, line, circle, rect, text")).forEach((node, index) => {
@@ -111,7 +128,9 @@ export async function exportDrawingPng(svg: SVGSVGElement, fileName: string): Pr
       }
     }
     context.drawImage(picture, 0, 0, canvas.width, canvas.height);
-    const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error("png"))), "image/png"));
+    // Q-108: the picture says what it shows — the matching count and every chosen filter are written on a band under it
+    const out = note.length ? withNoteBand(canvas, note) : canvas;
+    const png = await new Promise<Blob>((resolve, reject) => out.toBlob(blob => (blob ? resolve(blob) : reject(new Error("png"))), "image/png"));
     const link = document.createElement("a");
     link.href = URL.createObjectURL(png); link.download = fileName; document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);

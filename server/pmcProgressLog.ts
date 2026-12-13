@@ -1,7 +1,8 @@
 // Q-70 (1): the project's progress log — who entered what, on which villas, from what to what, and where it came from (the progress update, an import, a
 // daily report, an undo, a single cell, a QC receipt). Read with project.pmc.read; every read is filtered by the company and the project. The rows are folded
 // into entries by server/domain/progressLog.ts. The newest MAX_ROWS history rows in the chosen dates are read; past that the answer says it is cut.
-import { and, desc, eq, gte, ilike, lt, or } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, lt, or } from "drizzle-orm";
+import { chosenActivityCodes } from "../shared/activityCodes";
 import { TRPCError } from "@trpc/server";
 import { pmcActivityDefinitions, pmcBlocks, pmcQcReceiptEvents, pmcQcReceipts, pmcUnitActivityHistory, pmcUnitActivityProgress, pmcUnits, users } from "../drizzle/schema";
 import { groupProgressLog, LOG_SOURCES, type LogRow, type LogSource } from "./domain/progressLog";
@@ -16,7 +17,7 @@ const isDay = (day: string) => { if (!DAY.test(day)) return false; const moment 
 const riyadhStart = (day: string) => new Date(`${day}T00:00:00+03:00`);
 const nextDay = (day: string) => new Date(riyadhStart(day).getTime() + 86_400_000);
 
-export type ProgressLogFilter = { from?: string; to?: string; byUserId?: number; blockCode?: string; activityCode?: string; source?: LogSource; villa?: string };
+export type ProgressLogFilter = { from?: string; to?: string; byUserId?: number; blockCode?: string; activityCode?: string; activityCodes?: string[]; source?: LogSource; villa?: string };
 
 export async function getPmcProgressLog(input: Scope & ProgressLogFilter) {
   for (const day of [input.from, input.to]) if (day !== undefined && !isDay(day)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PROGRESS_LOG_DATE_INVALID" });
@@ -30,12 +31,13 @@ export async function getPmcProgressLog(input: Scope & ProgressLogFilter) {
   const villaWhere = villa === undefined ? undefined : or(villaNumber !== undefined && villaNumber <= 2_147_483_647 ? eq(pmcUnits.unitNumber, villaNumber) : undefined, ilike(pmcUnits.villaLabel, `%${villa.replace(/[%_\\]/g, "")}%`));
   const wantQc = !input.source || input.source === "qc"; const wantHistory = input.source !== "qc";
 
+  const codes = chosenActivityCodes(input);
   const historyWhere = and(
     mine(pmcUnitActivityHistory, scope),
     input.from ? gte(pmcUnitActivityHistory.changedAt, riyadhStart(input.from)) : undefined,
     input.to ? lt(pmcUnitActivityHistory.changedAt, nextDay(input.to)) : undefined,
     input.byUserId ? eq(pmcUnitActivityHistory.changedByUserId, input.byUserId) : undefined,
-    input.activityCode ? eq(pmcActivityDefinitions.code, input.activityCode) : undefined,
+    codes.length ? inArray(pmcActivityDefinitions.code, codes) : undefined,
     villaWhere,
   );
   const qcWhere = and(
@@ -43,7 +45,7 @@ export async function getPmcProgressLog(input: Scope & ProgressLogFilter) {
     input.from ? gte(pmcQcReceiptEvents.changedAt, riyadhStart(input.from)) : undefined,
     input.to ? lt(pmcQcReceiptEvents.changedAt, nextDay(input.to)) : undefined,
     input.byUserId ? eq(pmcQcReceiptEvents.changedByUserId, input.byUserId) : undefined,
-    input.activityCode ? eq(pmcActivityDefinitions.code, input.activityCode) : undefined,
+    codes.length ? inArray(pmcActivityDefinitions.code, codes) : undefined,
     villaWhere,
   );
   const [history, qc, blocks, people, qcPeople, activityList] = await Promise.all([

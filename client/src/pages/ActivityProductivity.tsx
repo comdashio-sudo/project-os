@@ -70,9 +70,9 @@ export default function ActivityProductivity() {
   const t = pickLanguage(language, text);
   const today = siteToday();
   const [kind, setKind] = useState<Kind>("thisMonth"); const [customFrom, setCustomFrom] = useState(""); const [customTo, setCustomTo] = useState("");
-  const [block, setBlock] = useState(ALL); const [activity, setActivity] = useState(ALL);
+  const [block, setBlock] = useState(ALL); const [chosenItems, setChosenItems] = useState<string[]>([]); const activity = chosenItems.length === 1 ? chosenItems[0] : ALL;
   const range = kind === "custom" ? (customFrom && customTo && customFrom <= customTo ? { from: customFrom, to: customTo } : null) : periodFor(kind, today);
-  const query = trpc.pmc.productivityReport.useQuery({ tenantId, projectId, ...(range ?? { from: today, to: today }), ...(block !== ALL ? { blockCode: block } : {}), ...(activity !== ALL ? { activityCode: activity } : {}) }, { enabled: Boolean(tenantId && projectId && range) });
+  const query = trpc.pmc.productivityReport.useQuery({ tenantId, projectId, ...(range ?? { from: today, to: today }), ...(block !== ALL ? { blockCode: block } : {}), ...(chosenItems.length ? { activityCodes: chosenItems } : {}) }, { enabled: Boolean(tenantId && projectId && range) });
   const projects = trpc.projects.list.useQuery({ tenantId }, { enabled: Boolean(tenantId) });
   const canManage = useCan("project.pmc.manage", projectId);
   const utils = trpc.useUtils();
@@ -127,7 +127,7 @@ export default function ActivityProductivity() {
     { header: t.equipmentHours, kind: "number" as const, value: (row: Row) => (row.equipment.actual === null ? null : row.equipment.hours) },
     { header: `${t.equipment} · ${t.actual}`, kind: "number" as const, value: (row: Row) => exportValue(row.equipment, "actual") }, { header: `${t.equipment} · ${t.target}`, kind: "number" as const, value: (row: Row) => exportValue(row.equipment, "target") }, { header: `${t.equipment} · ${t.variance}`, kind: "number" as const, value: (row: Row) => exportValue(row.equipment, "variance") },
   ];
-  const filtersText = [range ? `${t.period}: ${range.from} → ${range.to}` : null, block !== ALL ? `${t.block}: ${block}` : null, activity !== ALL ? `${t.activity}: ${activity}` : null].filter(Boolean).join(" · ") || undefined;
+  const filtersText = [range ? `${t.period}: ${range.from} → ${range.to}` : null, block !== ALL ? `${t.block}: ${block}` : null, chosenItems.length ? `${t.activity}: ${chosenItems.join("، ")}` : null].filter(Boolean).join(" · ") || undefined;
   const pickSetting = (code: string) => { const current = data?.settings.find(setting => setting.activityCode === code); setForm({ activityCode: code, measureUnit: current?.measureUnit ?? "m2", labourTarget: current?.labourTarget == null ? "" : String(current.labourTarget), equipmentTarget: current?.equipmentTarget == null ? "" : String(current.equipmentTarget) }); };
   const target = (value: string) => (value.trim() === "" ? null : Number(value));
   const formValid = Boolean(form.activityCode) && [form.labourTarget, form.equipmentTarget].every(value => value.trim() === "" || Number(value) > 0);
@@ -140,15 +140,15 @@ export default function ActivityProductivity() {
         <Field label={t.project}>{props => <Select id={props.id} options={(projects.data ?? []).map(project => ({ value: project.id, label: `${project.code} · ${project.name}` })).concat(projects.data?.some(project => project.id === projectId) ? [] : [{ value: projectId, label: "—" }])} value={projectId} disabled={projects.isError || !projects.data}
           onValueChange={value => { if (value !== projectId) navigate(`/projects/${tenantId}/${value}/productivity`); }} />}</Field>
         <Field label={t.block}>{props => <Select id={props.id} options={[{ value: ALL, label: t.all }, ...(data?.blocks ?? []).map(code => ({ value: code, label: code }))]} value={block} onValueChange={setBlock} />}</Field>
-        <ItemMultiSelect single label={t.activity} items={(data?.activities ?? []).map(item => ({ code: item.code, name: language === "en" && item.nameEn ? item.nameEn : item.name }))} selected={activity === ALL ? [] : [activity]} onChange={next => setActivity(next[0] ?? ALL)} />
+        <ItemMultiSelect label={t.activity} items={(data?.activities ?? []).map(item => ({ code: item.code, name: language === "en" && item.nameEn ? item.nameEn : item.name }))} selected={chosenItems} onChange={setChosenItems} />
         <Field label={t.period}>{props => <Select id={props.id} options={(["thisWeek", "lastWeek", "thisMonth", "lastMonth", "custom"] as const).map(value => ({ value, label: t[value] }))} value={kind} onValueChange={value => setKind(value as Kind)} />}</Field>
         {kind === "custom" ? <><Field label={t.from}>{props => <TextInput id={props.id} type="date" value={customFrom} max={customTo || undefined} onChange={event => setCustomFrom(event.target.value)} />}</Field>
           <Field label={t.to}>{props => <TextInput id={props.id} type="date" value={customTo} min={customFrom || undefined} onChange={event => setCustomTo(event.target.value)} />}</Field></> : null}
       </div>
       {/* owner's order 13-12 14:31: what the report shows, in view: the count, the period and the chosen filters, each of which comes off alone */}
       <ReportFilterSummary count={data?.rows.length ?? 0} countLabel={t.activity} loaded={Boolean(data)} period={range ? `${range.from} → ${range.to}` : null}
-        badges={[...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => setBlock(ALL) }] : []), ...(activity !== ALL ? [{ key: "activity", label: `${t.activity}: ${activity}`, onRemove: () => setActivity(ALL) }] : [])] as ReportBadge[]}
-        onClear={() => { setBlock(ALL); setActivity(ALL); }} />
+        badges={[...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => setBlock(ALL) }] : []), ...chosenItems.map(code => ({ key: `activity:${code}`, label: `${t.activity}: ${code}`, onRemove: () => setChosenItems(chosenItems.filter(item => item !== code)) }))] as ReportBadge[]}
+        onClear={() => { setBlock(ALL); setChosenItems([]); }} />
       {(["labour", "equipment"] as const).map(resource => (
         <section key={resource} className="flex min-w-0 flex-col gap-2" data-productivity={resource}>
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{t[resource]}</h2>{resource === "labour" ? <ExportExcelButton filters={filtersText} fileName="activity-productivity" sheetName={t.title} title={t.title} rows={data?.rows ?? []} columns={exportColumns} /> : null}</div>

@@ -3,6 +3,7 @@
 // what the site wrote (pmc_unit_activity_progress, pmc_unit_activity_history, pmc_qc_receipts); a cell never touched is «not started» with no dates.
 // Read with project.pmc.read; every table in the query is filtered by the company and the project. A whole project is 1,230 villas × 216 activities ≈ 265
 // thousand rows, so the rows come in pages (at most PAGE_MAX) in a stable order, with the total, and the screen exports them page by page.
+import { chosenActivityCodes } from "../shared/activityCodes";
 import { getPmcActivitySummary } from "./pmcActivitySummary";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -12,7 +13,7 @@ import { villaKey } from "./wo22Shared";
 export const COMPLETION_PAGE_MAX = 5000;
 // review of #574 (C, change 1): the cell has four statuses (pmc_unit_activity_progress_status), «under review» among them
 export const COMPLETION_STATUSES = ["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"] as const;
-export type CompletionFilter = { blockCode?: string; phase?: string; activityCode?: string; status?: (typeof COMPLETION_STATUSES)[number]; villa?: string };
+export type CompletionFilter = { blockCode?: string; phase?: string; activityCode?: string; activityCodes?: string[]; status?: (typeof COMPLETION_STATUSES)[number]; villa?: string };
 /** I3 04-12 15:45 (2): the cell's latest change, when it is one villa's line of a «progress update» batch — what the row's two undo actions name. */
 export type CompletionManualUpdate = { historyId: string; batchId: string; byUserId: number | null; from: (typeof COMPLETION_STATUSES)[number]; to: (typeof COMPLETION_STATUSES)[number]; batchVillas: number };
 export type CompletionRow = {
@@ -96,11 +97,11 @@ export async function getPmcCompletionReport(input: Scope & CompletionFilter & {
 
 /** The one WHERE of the report's rows: the table, its count and its figure select exactly the same villa × activity rows (tenant and project on every table). */
 function filterWhere(input: Scope & CompletionFilter, villaNumber: number | null) {
-  const { tenantId: t, projectId: p } = input;
+  const { tenantId: t, projectId: p } = input; const codes = chosenActivityCodes(input);
   return sql`u.tenant_id = ${t} AND u.project_id = ${p} AND d.tenant_id = ${t} AND d.project_id = ${p} AND b.tenant_id = ${t} AND b.project_id = ${p}
     ${input.blockCode ? sql`AND b.code = ${input.blockCode}` : sql``}
     ${input.phase ? sql`AND upper(u.phase) = upper(${input.phase})` : sql``}
-    ${input.activityCode ? sql`AND d.code = ${input.activityCode}` : sql``}
+    ${codes.length ? sql`AND d.code IN (${sql.join(codes.map(code => sql`${code}`), sql`, `)})` : sql``}
     ${input.status ? sql`AND coalesce(c.status::text, 'NOT_STARTED') = ${input.status}` : sql``}
     ${villaNumber !== null && Number.isFinite(villaNumber) ? sql`AND u.unit_number = ${villaNumber}` : sql``}`;
 }
@@ -122,8 +123,9 @@ export async function completionSummary(input: Scope & CompletionFilter, total: 
   for (const row of counts.rows as Array<{ status: string; n: number }>) byStatus[row.status as (typeof COMPLETION_STATUSES)[number]] = Number(row.n);
   const at = (latest.rows[0] as { at: unknown } | undefined)?.at;
   // a weighted figure is one of villas over ALL their activities: with an activity, a status or a villa filter it is not that figure, so none is given (no guess)
-  const whole = !input.activityCode && !input.status && !input.villa;
-  const tally = input.activityCode ? activity.activities.find(item => item.code === input.activityCode) ?? null : null;
+  const codes = chosenActivityCodes(input);
+  const whole = !codes.length && !input.status && !input.villa;
+  const tally = codes.length === 1 ? activity.activities.find(item => item.code === codes[0]) ?? null : null;
   return {
     dataAsOf: at ? new Date(at as string).toISOString() : null,
     progressPercent: whole ? activity.project.progressPercent : null,
