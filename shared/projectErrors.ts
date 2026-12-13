@@ -2909,6 +2909,11 @@ export const projectErrorMessages = {
     en: "The inspection request code is already used.",
     ur: "معائنے کی درخواست کا یہ کوڈ پہلے ہی استعمال ہو چکا ہے۔",
   },
+  PROJECT_OS_PMC_INSPECTION_ACTIVE_DUPLICATE: {
+    ar: "يوجد طلب فحص نشط لنفس الفيلا والنشاط؛ انتظر الرد عليه أو أعده قبل تقديم طلب جديد.",
+    en: "An active inspection request already covers this villa and activity; wait for its reply or return it before filing a new one.",
+    ur: "اسی ولا اور سرگرمی کے لیے معائنے کی ایک فعال درخواست موجود ہے؛ نئی درخواست سے پہلے اس کے جواب کا انتظار کریں۔",
+  },
   PROJECT_OS_PMC_INSPECTION_NOT_AT_RESULT_STEP: {
     ar: "طلب الفحص ليس في خطوة النتيجة.",
     en: "The inspection request is not at the result step.",
