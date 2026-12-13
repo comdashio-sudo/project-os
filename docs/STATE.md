@@ -7635,8 +7635,8 @@
 
 | البند | الحالة | الدليل |
 |---|---|---|
-| مرجع الخادم: قائمة البنود = مجموع صفوف كل بند، والرمز المفرد يعمل، والمربع/الحالة/الفيلا مطبقة، ورمز غير موجود يعطي صفرًا | `WRITTEN` (اختبار قاعدة بيانات كُتب في `pmcCompletionReport.database.test.ts`؛ يُشغَّل مع `pnpm test:db`) | يُحدَّث إلى `PROVEN` بعد نتيجة `pnpm test:db` في الطلب |
-| الواجهة: الاستعلام يحمل القائمة، شارة لكل بند، والتصدير بالقائمة نفسها | `PROVEN` محليًا (اختبارات `CompletionReport` و`ProgressLog` و`ActivityProductivity` و`shared/activityProductivity` و`shared/activityCodes`) | `pnpm exec vitest run` لهذه الملفات: ناجح |
+| مرجع الخادم: قائمة البنود = مجموع صفوف كل بند، والرمز المفرد يعمل، والمربع/الحالة/الفيلا مطبقة، ورمز غير موجود يعطي صفرًا | `PROVEN` محليًا (2026-12-13) | `pnpm test:db` على `project_os_integration_test`: 1342 ناجح، فشل واحد معروف G-140 (منطقة زمنية محلية، ليس من هذا الطلب)؛ الاختبار الجديد «Q-108: the item filter is any of the chosen» ناجح |
+| الواجهة: الاستعلام يحمل القائمة، شارة لكل بند، والتصدير بالقائمة نفسها | `PROVEN` محليًا (اختبارات `CompletionReport` و`ProgressLog` و`ActivityProductivity` و`shared/activityProductivity` و`shared/activityCodes`) | `pnpm exec vitest run` لهذه الملفات: ناجح؛ والاختبار الكامل `pnpm test`: 5780 ناجح و1364 متخطى (لا نقص) |
 | الرجوع من تفاصيل الفيلا يعيد الفيلا والعدسة والمرشحات | `PROVEN` للحالة المحفوظة (اختبار `keepMapReturn`/`takeMapReturn`)؛ موضع التكبير والتحريك يحفظه `usePanZoom` بمفتاح `site-map-view` | `SOURCE_VERIFIED` للموضع؛ لم يُجرَّب بصريًا في متصفح |
 | وصف المرشحات في صورة المخطط المصدّرة | `WRITTEN` + اختبار تمرير النص إلى المُصدِّر؛ رسم الشريط على الـcanvas لم يُفحص بصريًا | `UNVERIFIED` بصريًا |
 | تصدير PDF للتقارير | `OPEN` — غير موجود؛ ميزة مستقلة منفصلة، لم تُبدأ | — |
