@@ -97,6 +97,11 @@ export async function getScheduleActivityPlan(input: Scope) {
     sections: plan.sections.map(row => ({ ...row, code: groupOf.get(row.key)?.code ?? row.key, name: groupOf.get(row.key)?.name ?? "" })).sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true })),
     villas: plan.villas,
     overlaps: plan.overlaps,
+    coverage: { ...plan.coverage, overlapPairs: plan.coverage.overlapPairs.map(pair => ({ ...pair, codes: pair.activityIds.map(id => loaded.activities.find(activity => activity.id === id)?.code ?? id) })) },
+    // the planned-against-actual figure of the LINKED scope only — never the project's (coverage.percent says how much of the project it is)
+    linkedScope: plan.linkedScope,
+    // the planned figure is a linear estimate between the baseline dates (no time-phased baseline is imported); said on the screen in these words
+    plannedMethod: loaded.hasBaseline ? "baseline_linear" as const : "current_linear" as const,
     readiness: plan.readiness,
     items: Array.from(items.values()).sort((a, b) => a.code.localeCompare(b.code, "en", { numeric: true })),
     zones: Array.from(new Set(loaded.units.map(unit => unit.zoneCode))).sort((a, b) => a.localeCompare(b, "en", { numeric: true })),
