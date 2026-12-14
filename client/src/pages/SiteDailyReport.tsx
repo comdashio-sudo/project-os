@@ -412,7 +412,7 @@ export default function SiteDailyReport() {
       <WriteGate permission="project.field.manage" projectId={projectId} reason={{ ar: text.ar.noPermission, en: text.en.noPermission, ur: text.ur.noPermission }}>
         {/* specification §3: sections 0 to 10 in order; one column on a phone (the site engineer), two on a desk (the planning engineer) */}
         {/* room under the last section for the save bar, which is fixed to the bottom of a phone's screen (a sticky bar would be lost in an overflow ancestor) */}
-        <CheckedForm className="space-y-3" style={reportId ? ({ "--report-strip-top": "3.25rem" } as React.CSSProperties) : undefined} onSubmit={event => { event.preventDefault(); if (locked || problems.length > 0 || save.isPending) return; setMessage(null); autoSaving.current = false; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }); }}>
+        <CheckedForm className="space-y-3" serverError={error} style={reportId ? ({ "--report-strip-top": "3.25rem" } as React.CSSProperties) : undefined} onSubmit={event => { event.preventDefault(); if (locked || problems.length > 0 || save.isPending) return; setMessage(null); autoSaving.current = false; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }); }}>
           {!reportId && !locked && (
             <div className="space-y-1 rounded-xl border bg-card p-3" data-copy-yesterday>
               <Button type="button" variant="outline" className={tap} disabled={copy.isPending} onClick={() => { setMessage(null); copy.mutate({ ...scope, reportDate: date }); }}>{coreText.copy}</Button>
@@ -481,7 +481,6 @@ export default function SiteDailyReport() {
               <ApprovalChain scope={scope} reportId={reportId} status={detail.data?.report.status ?? null} approval={detail.data?.approval} onChanged={() => { void detail.refetch(); void utils.siteReports.list.invalidate(); }} />
             </ReportSection>}
           </div>
-          {error && <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(error, isArabic)}</p>}
           {message && <p role="status" className="rounded-xl bg-success-soft p-3 text-sm font-semibold text-success-soft-foreground">{message}</p>}
           {/* Q-56 (4a): once sent, where the report goes — or that nobody on the project can approve it yet */}
           {reportId && locked && detail.data && <ReportCorrections scope={scope} reportId={reportId} corrections={detail.data.corrections ?? []} canAdd={canWrite} onAdded={() => { void detail.refetch(); }} />}

@@ -47,15 +47,13 @@ export function InviteForm({ tenantId, projectId }: { tenantId: string; projectI
       <CardHeader><CardTitle>{t.invite}</CardTitle></CardHeader>
       <CardBody>
         <SourceNotice query={admin} isArabic={language === "ar"} title={t.role} />
-        <CheckedForm className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" onSubmit={event => { event.preventDefault(); setCopied(false); invite.mutate(chosen?.scope === "company" ? { tenantId, email, roleId, scopeType: "company" } : { tenantId, email, roleId, scopeType: "project", scopeId: projectId }); }}>
-          <Field label={t.email} required>{props => <TextInput {...props} className="md:min-h-11" type="email" dir="ltr" required value={email} onChange={event => setEmail(event.target.value)} />}</Field>
+        <CheckedForm className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" serverError={invite.error ?? make.error} onSubmit={event => { event.preventDefault(); setCopied(false); invite.mutate(chosen?.scope === "company" ? { tenantId, email, roleId, scopeType: "company" } : { tenantId, email, roleId, scopeType: "project", scopeId: projectId }); }}>
+          <Field label={t.email} required>{props => <TextInput {...props} name="email" className="md:min-h-11" type="email" dir="ltr" required value={email} onChange={event => setEmail(event.target.value)} />}</Field>
           <Field label={t.role} required>{props => <Select {...props} className="md:min-h-11" placeholder={t.pick} options={roles} value={roleId || undefined} onValueChange={setRoleId} />}</Field>
           <Button type="submit" className="min-h-11 md:min-h-11" loading={invite.isPending} disabled={!roleId}>{invite.isPending ? t.sending : t.send}</Button>
           <Button type="button" variant="secondary" className="min-h-11 sm:col-span-3" loading={make.isPending} disabled={!roleId || !email} onClick={() => { setAccount(null); make.mutate(placement()); }} data-create-with-password>{make.isPending ? m.creating : m.createNow}</Button>
         </CheckedForm>
         {chosen?.scope === "company" ? <p className="mt-2 text-sm text-muted-foreground" data-company-scope>{t.companyScope}</p> : null}
-        {invite.error ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{getLocalizedProjectError(invite.error, language)}</p> : null}
-        {make.error ? <p role="alert" className="mt-2 text-sm font-medium text-destructive" data-make-error>{getLocalizedProjectError(make.error, language)}</p> : null}
         {account ? <MemberAccountOutcome result={account} onClose={() => setAccount(null)} /> : null}
         {result ? (result.emailed ? <p role="status" className="mt-2 text-sm text-success">{t.emailed}</p> : <div role="status" className="mt-2 space-y-2 text-sm" data-invite-link><p>{t.copy}</p><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{link}</code><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? t.copied : t.copyLink}</Button><span className="text-muted-foreground">{t.whatsapp}</span></div><Button type="button" variant="secondary" className="min-h-11" loading={make.isPending} onClick={() => { setAccount(null); make.mutate({ ...placement(), email: result.email }); }} data-create-instead>{m.instead}</Button></div>) : null}
       </CardBody>
