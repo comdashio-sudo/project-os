@@ -9,6 +9,7 @@ import { membershipInvitationEmail } from "./domain/emailNotifications";
 import { mailerFromEnv } from "./emailNotifications";
 import { isReservedMailDomain, mailGateConfigFromEnv, notificationAllowance, startOfUtcDay } from "./emailGate";
 import { logError } from "./_core/logger";
+import { MailSendError } from "./_core/auth/mailer";
 
 export type InvitationMailInput = { tenantId: string; invitationId: string; email: string; inviteToken: string; roleId: string; scopeType: string; scopeId: string | null; expiresAt: Date };
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -41,8 +42,10 @@ export async function sendInvitationEmail(db: Db, input: InvitationMailInput): P
     await record("sent", mail.subject, null);
     return "sent";
   } catch (error) {
-    logError("invitation.email_failed", error, { invitationId: input.invitationId });
-    await record("failed", mail.subject, (error instanceof Error ? error.message : "send failed").slice(0, 200));
+    // the stage and the provider's codes only (MailSendError): never the key, the invitation link, the address or the message
+    const failure = error instanceof MailSendError ? error : null;
+    logError("invitation.email_failed", error, { invitationId: input.invitationId, stage: failure?.stage ?? "unknown", responseCode: failure?.responseCode ?? undefined });
+    await record("failed", mail.subject, failure ? `send failed at ${failure.stage} (${failure.code}${failure.responseCode ? ` ${failure.responseCode}` : ""})` : "send failed");
     return "failed";
   }
 }
