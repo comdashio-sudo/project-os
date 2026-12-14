@@ -299,6 +299,26 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("work order 22: site ↔ 
     }
   }, 300_000);
 
+  it("8b. owner's order 14-12 («ناهض»): every villa × item owes one delivery; confirmed delivered = the export's received cells; the Excel file is exactly the filtered view", async () => {
+    const view = await manager().pmcSite.delivery({ ...scope, limit: 5 });
+    expect(view.totals.required).toBe(WO22_VILLAS * WO22_CATALOG);
+    expect(view.totals.delivered + view.totals.remaining).toBe(view.totals.required);
+    expect(view.totals.delivered).toBeGreaterThan(0); expect(view.totals.remaining).toBeGreaterThan(0);
+    // a row is «delivered» only with a confirming answer; «no proof or link» is never counted among «not delivered»
+    const byItem = view.byItem.reduce((sum, row) => sum + row.notDelivered + row.noProofOrLink, 0);
+    expect(byItem).toBe(view.totals.remaining);
+    const first = view.rows[0];
+    const oneVilla = await manager().pmcSite.delivery({ ...scope, villa: first.villa, limit: 2000 });
+    expect(oneVilla.rows.every(row => row.villa === first.villa)).toBe(true);
+    expect(oneVilla.total).toBe(WO22_CATALOG);
+    const remaining = await manager().pmcSite.delivery({ ...scope, remainingOnly: true, limit: 1 });
+    expect(remaining.total).toBe(view.totals.remaining);
+    const file = await manager().pmcSite.exportDelivery({ ...scope, remainingOnly: true, language: "en" });
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Buffer.from(file.base64, "base64"));
+    expect(wb.worksheets[0].rowCount - 1).toBe(remaining.total);
+    expect((wb.worksheets[0].getRow(1).values as unknown[]).slice(1, 4)).toEqual(["Villa", "Block", "Model"]);
+  }, 120_000);
+
   it("9. riyals only with the financial permission; the S-curve has the planned months and the site's actual line", async () => {
     const value = await manager().pmcSite.earnedValue(scope);
     expect(value.total.villasWithoutPrice).toBe(0);

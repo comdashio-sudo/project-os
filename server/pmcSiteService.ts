@@ -5,6 +5,7 @@
 //   - pmcComparison: site ↔ consultant per cell (villa × catalogue activity), the two kinds of difference with their age, the site's note, and a summary by section;
 //   - actOnDifferences: «create an inspection request» or «update the site status» for one or many differences at once;
 //   - earned value in riyals (net area × unit price × weight) only with the financial permission; the S-curve (planned months against the site's dated statuses).
+import { deliveryByItem, deliveryRows, filterDeliveryRows, type DeliveryFilter, type DeliveryInput } from "../shared/deliveryComparison";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -444,4 +445,36 @@ export async function pmcSiteCurve(input: Scope) {
   });
   const last = points.filter(point => point.actualCumulative !== null).pop() ?? null;
   return { points, today, deviationToDate: last?.deviation ?? null, actualToDate: actualAt(today) };
+}
+
+// ------------------------------------------------------------------ delivery: required × confirmed delivered (owner's order 14-12, «ناهض»)
+
+function deliveryInputOf(state: State): DeliveryInput {
+  const columnsFor = new Map(Array.from(state.columnsFor, entry => entry).map(([code, columns]) => [code, columns.map(column => ({ id: column.id, wirCode: column.wirCode }))]));
+  const execution = new Map<string, string>(); state.progressByKey.forEach((status, key) => execution.set(key, status));
+  return {
+    units: state.units.map(unit => ({ id: unit.id, villa: unit.villaLabel ?? String(unit.unitNumber), block: placeOf(state, unit).block, modelCode: unit.modelCode })),
+    items: state.defs.map(def => ({ id: def.id, code: def.code, name: def.name, modelCode: def.modelCode, wirCode: def.wirCode })),
+    execution, columnsFor, received: state.consultantByKey,
+  };
+}
+/** Every villa × item: required, confirmed delivered (the consultant's export), remaining, beside the execution status; filtered and paged. */
+export async function pmcDeliveryComparison(input: Scope & DeliveryFilter & { offset?: number; limit?: number }) {
+  const db = await pmcGate(input, "project.pmc.read");
+  const state = await loadState(db, input);
+  const all = deliveryRows(deliveryInputOf(state));
+  const rows = filterDeliveryRows(all, input);
+  const offset = input.offset ?? 0; const limit = Math.min(input.limit ?? 200, 2000);
+  return {
+    total: rows.length, rows: rows.slice(offset, offset + limit), byItem: deliveryByItem(rows),
+    totals: { required: rows.length, delivered: rows.reduce((sum, row) => sum + row.delivered, 0), remaining: rows.reduce((sum, row) => sum + row.remaining, 0), noProofOrLink: rows.filter(row => row.delivery === "no_link" || row.delivery === "no_proof").length, conflicts: rows.filter(row => row.conflict).length },
+    readiness: { consultantColumns: state.columns.length, linkedColumns: state.columns.length - state.unlinkedColumns, records: state.consultantByKey.size },
+    blocks: Array.from(new Set(all.map(row => row.block).filter(Boolean))).sort(),
+  };
+}
+/** The same rows, unpaged and filtered the same way (the Excel export is exactly the view). */
+export async function pmcDeliveryComparisonAll(input: Scope & DeliveryFilter) {
+  const db = await pmcGate(input, "project.pmc.read");
+  const state = await loadState(db, input);
+  return filterDeliveryRows(deliveryRows(deliveryInputOf(state)), input);
 }
