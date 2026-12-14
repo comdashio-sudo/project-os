@@ -67,14 +67,14 @@ describe("UnitCard", () => {
     expect(document.querySelector("[data-open-ncr-numbers]")!.textContent).toBe("NCR-12 · NCR-9");
   });
 
-  it("04-12 15:45 (5) د: a COMPLETE item with no QC receipt (a historical import) shows both «Complete» and «No quality receipt», on screen and in the Excel file; one not done stays «—»", () => {
+  it("04-12 15:45 (5) د: a COMPLETE item with no QC receipt (a historical import) shows both «Done» and «No quality receipt», on screen and in the Excel file; one not done stays «—»", () => {
     h.cardExtra = { items: [{ code: "WALLS", name: "Walls", weightPercent: 40, status: "COMPLETE", completedOn: "2026-11-20", qcReceived: null, plannedPercent: null, actualPercent: 100 }, { code: "PAINT", name: "Paint", weightPercent: 60, status: "NOT_STARTED", completedOn: null, qcReceived: null, plannedPercent: null, actualPercent: 0 }], progressPercent: 40 };
     render(<UnitCard />);
     const rows = Array.from(document.querySelectorAll("[data-villa-items] tbody tr")).map(row => row.textContent!);
-    expect(rows[0]).toContain("Complete"); expect(rows[0]).toContain("No quality receipt");
+    expect(rows[0]).toContain("Done"); expect(rows[0]).toContain("No quality receipt");
     expect(rows[1]).not.toContain("No quality receipt");
     const [walls, paint] = h.exportedCells["villa-12-items"];
-    expect(walls).toContain("Complete"); expect(walls).toContain("No quality receipt");
+    expect(walls).toContain("Done"); expect(walls).toContain("No quality receipt");
     expect(paint).not.toContain("No quality receipt");
   });
 
@@ -139,7 +139,7 @@ describe("UnitCard", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Unit card 12");
     const items = Array.from(container.querySelectorAll("[data-kind]"));
     expect(items.map(item => item.getAttribute("data-kind"))).toEqual(["daily_report", "inspection", "ncr", "material_issue", "status_change", "submittal"]);
-    expect(items[0].textContent).toContain("Daily report · work"); expect(items[0].textContent).toContain("Walls of unit 12"); expect(items[0].textContent).toContain("In progress");
+    expect(items[0].textContent).toContain("Daily report · work"); expect(items[0].textContent).toContain("Walls of unit 12"); expect(items[0].textContent).toContain("On Progress");
     expect(items[1].textContent).toContain("Answer: A"); expect(items[1].textContent).toContain("Consultant: Alpha");
     expect(items[3].textContent).toContain("Quantity: 5 bag");
     expect(items[5].textContent).toContain("Reply: B");
@@ -167,7 +167,7 @@ describe("UnitCard", () => {
     expect(h.cardInput).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", unitNumber: 12, activityCode: "WALLS" }, true);
     const cell = document.querySelector("[data-cell-status]") as HTMLElement;
     expect(document.querySelector("[data-stall-badge]")!.textContent).toBe("Stalled: 7 working days without movement · Next activity: Paint");
-    expect(cell.textContent).toContain("Status: Complete"); expect(cell.textContent).toContain("Quality: Inspection accepted"); expect(cell.textContent).toContain("QC receipt: Received · 2026-11-11"); expect(cell.textContent).toContain("Completion rule: Block"); expect(cell.textContent).toContain("NCR rule: Block");
+    expect(cell.textContent).toContain("Status: Done"); expect(cell.textContent).toContain("Quality: Inspection accepted"); expect(cell.textContent).toContain("QC receipt: Received · 2026-11-11"); expect(cell.textContent).toContain("Completion rule: Block"); expect(cell.textContent).toContain("NCR rule: Block");
   });
 
   it("says plainly when an accepted inspection is held back by an open NCR", () => {

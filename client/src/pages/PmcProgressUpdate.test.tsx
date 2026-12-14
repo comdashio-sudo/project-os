@@ -163,11 +163,11 @@ describe("PmcProgressUpdate (Q-4)", () => {
     activity("FOOT");
     mode("Block");
     many("block", ["BLK 1", "BLK 2"]);
-    fireEvent.click(screen.getByRole("radio", { name: "In progress" }));
+    fireEvent.click(screen.getByRole("radio", { name: "On Progress" }));
     const note = document.querySelector("[data-selection-summary]")!;
     expect(note.textContent).toContain("5 villas chosen · 3 will be updated");
     expect(note.querySelector("[data-summary-excluded]")!.textContent).toBe("2 left out because their model has no such item (D)");
-    expect(note.querySelector("[data-summary-moving-back]")!.textContent).toContain("2 (Complete)");
+    expect(note.querySelector("[data-summary-moving-back]")!.textContent).toContain("2 (Done)");
     save();
     expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["1", "2", "3"], status: "IN_PROGRESS" }));
     // NEGATIVE: only villas the item does not apply to → nothing to save
@@ -256,7 +256,7 @@ describe("PmcProgressUpdate (Q-4)", () => {
     const result = document.querySelector("[data-progress-result]")!;
     expect(result.textContent).toContain("Project progress: 20.00%");
     expect(result.textContent).toContain("Villa 3: 40.00%");
-    expect(document.querySelector("[data-progress-history]")!.textContent).toMatch(/Villa 3 · Footings · — → Complete · 2026-11-11 · by Site Engineer/);
+    expect(document.querySelector("[data-progress-history]")!.textContent).toMatch(/Villa 3 · Footings · — → Done · 2026-11-11 · by Site Engineer/);
   });
   it("Q-44: after a save, «Undo this save» is offered and sends that save's batch", () => {
     render(<PmcProgressUpdate />);
