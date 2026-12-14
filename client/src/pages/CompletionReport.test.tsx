@@ -38,7 +38,7 @@ describe("CompletionReport (Q-70 2)", () => {
     render(<CompletionReport />);
     expect(document.querySelector("[data-completion-report] [data-report-count]")!.textContent).toBe("6 rows");
     expect(document.querySelectorAll("[data-completion-report] tbody tr")).toHaveLength(6);
-    expect(document.querySelector("[data-completion-report] tbody")!.textContent).toContain("Under review"); // review of #574 (C, change 1): never the raw word
+    expect(document.querySelector("[data-completion-report] tbody")!.textContent).toContain("Done · awaiting review"); // review of #574 (C, change 1): never the raw word
     expect(document.querySelector("[data-completion-report] tbody")!.textContent).not.toContain("UNDER_REVIEW");
     fireEvent.click(screen.getByRole("button", { name: "Export 6 rows to Excel" }));
     await waitFor(() => expect(h.downloaded).toEqual(["completion-report.xlsx"]));
@@ -74,7 +74,7 @@ describe("CompletionReport (Q-70 2)", () => {
   it("POSITIVE (I3 04-12 (5) ب): the figure above the table — data date, project progress, rows by status — and the Excel file carries the very same lines", async () => {
     render(<CompletionReport />);
     const figure = document.querySelector("[data-report-figure]")!.textContent!;
-    expect(figure).toContain("Data as of"); expect(figure).toContain("\u206641.25%\u2069 · 3 villas"); expect(figure).toContain("Complete 2 · Under review 1 · In progress 1 · Not started 2");
+    expect(figure).toContain("Data as of"); expect(figure).toContain("\u206641.25%\u2069 · 3 villas"); expect(figure).toContain("Done 2 · Done · awaiting review 1 · On Progress 1 · Not Started 2");
     fireEvent.click(screen.getByRole("button", { name: "Export 6 rows to Excel" }));
     await waitFor(() => expect(h.downloaded).toHaveLength(1));
     const lines = Array.from(document.querySelectorAll("[data-report-figure] dt")).map(dt => [dt.textContent, dt.nextElementSibling!.textContent]);
@@ -91,8 +91,8 @@ describe("CompletionReport (Q-70 2)", () => {
     await waitFor(() => expect(h.downloaded).toHaveLength(1));
     expect(h.meta?.extra?.[1]).toEqual(["Project progress", "No weighted figure with an activity, status or villa filter"]);
     // owner's order 13-12: the file says which filters it was made with, and the same choice is on screen as a badge that comes off alone
-    expect(h.meta?.filters).toBe("Status: Not started");
-    expect(document.querySelector('[data-report-badge="status"]')!.textContent).toContain("Not started");
+    expect(h.meta?.filters).toBe("Status: Not Started");
+    expect(document.querySelector('[data-report-badge="status"]')!.textContent).toContain("Not Started");
     fireEvent.click(document.querySelector('[data-report-badge="status"] button')!);
     expect(document.querySelector("[data-report-badge]")).toBeNull();
   });
@@ -114,7 +114,7 @@ describe("CompletionReport (Q-70 2)", () => {
     openActions("700/ACT02");
     expect(screen.getByRole("dialog").textContent).toContain("Villa 700 — actions");
     fireEvent.change(document.getElementById(screen.getByText("New status", { selector: "label" }).getAttribute("for")!)!, { target: { value: "COMPLETE" } });
-    expect(summary()).toContain("700"); expect(summary()).toContain("Footings"); expect(summary()).toContain("In progress"); expect(document.querySelector("[data-action-after]")!.textContent).toBe("Complete");
+    expect(summary()).toContain("700"); expect(summary()).toContain("Footings"); expect(summary()).toContain("On Progress"); expect(document.querySelector("[data-action-after]")!.textContent).toBe("Done");
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(h.mutations).toEqual([["edit", { tenantId: "t", projectId: "p", unitId: "u-700", activityDefinitionId: "a-ACT02", status: "COMPLETE", expectedLastChangedAt: "2026-11-20T08:00:00.000Z" }]]);
     all[1].lastAt = null as never;
@@ -126,7 +126,7 @@ describe("CompletionReport (Q-70 2)", () => {
     render(<CompletionReport />);
     openActions("700/ACT01");
     fireEvent.click(document.querySelector('[data-action-mode="row"]')!);
-    expect(document.querySelector("[data-action-after]")!.textContent).toBe("In progress");
+    expect(document.querySelector("[data-action-after]")!.textContent).toBe("On Progress");
     expect(document.querySelector("[data-action-impact]")!.textContent).toContain("The other villas of this save (2) do not change.");
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(h.mutations[0][0]).toBe("row");

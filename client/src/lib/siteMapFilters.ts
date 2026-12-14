@@ -1,3 +1,4 @@
+import { combinedExecutionStatus, executionStatusOfStored, type ExecutionStatus } from "@shared/executionStatus";
 // The progress map's filters, as plain rules (no screen): every filter narrows the villas on its own, so changing one never changes another.
 // The item filter holds several items; a villa matches when its model carries every chosen item. A villa's status class comes from the
 // server's exact (unrounded) progress, and a villa nobody has updated is «no data», never «not started».
@@ -83,9 +84,7 @@ export function villaMatches(villa: { blockCode: string; modelCode: string; phas
  * An item the villa's model does not carry has no status (null): such a villa is not in the answer at all (carriesItems already left it out).
  */
 export function itemsClass(statuses: ReadonlyArray<string | null | undefined>): ProgressClass {
-  const known = statuses.filter((value): value is string => typeof value === "string");
-  if (!known.length) return "noData";
-  if (known.every(value => value === "COMPLETE")) return "complete";
-  if (known.every(value => value === "NOT_STARTED")) return "notStarted";
-  return "inProgress";
+  // the one vocabulary (shared/executionStatus.ts): an item done and waiting for its review is DONE in execution
+  return CLASS_OF_EXECUTION[combinedExecutionStatus(statuses.filter((value): value is string => typeof value === "string").map(executionStatusOfStored))];
 }
+export const CLASS_OF_EXECUTION: Record<ExecutionStatus, ProgressClass> = { DONE: "complete", ON_PROGRESS: "inProgress", NOT_STARTED: "notStarted", NO_DATA: "noData" };
