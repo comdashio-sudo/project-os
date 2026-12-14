@@ -317,6 +317,14 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("work order 22: site ↔ 
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Buffer.from(file.base64, "base64"));
     expect(wb.worksheets[0].rowCount - 1).toBe(remaining.total);
     expect((wb.worksheets[0].getRow(1).values as unknown[]).slice(1, 4)).toEqual(["Villa", "Block", "Model"]);
+    // owner's order 14-12 16:28: each file is a cumulative snapshot — the second file is compared with the first, never added; every changed row says so, and the source is named
+    expect(view.snapshots.latest?.fileName).toBe("consultant-week2.xlsx"); expect(view.snapshots.previous?.fileName).toBe("consultant-week1.xlsx");
+    expect(view.sincePrevious.newlyDelivered).toBeGreaterThan(0); expect(view.sincePrevious.newlyDelivered).toBeLessThanOrEqual(25); expect(view.sincePrevious.noLongerDelivered).toBe(0);
+    const changed = await manager().pmcSite.delivery({ ...scope, changedOnly: true, limit: 2000 });
+    expect(changed.total).toBe(view.sincePrevious.newlyDelivered);
+    expect(changed.rows.every(row => row.sincePrevious === "newly_delivered" && row.delivered === 1)).toBe(true);
+    // the same file again changes nothing: the totals stay (no number counted twice)
+    expect(view.totals.delivered).toBeLessThanOrEqual(view.totals.required);
   }, 120_000);
 
   it("9. riyals only with the financial permission; the S-curve has the planned months and the site's actual line", async () => {

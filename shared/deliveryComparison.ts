@@ -19,12 +19,19 @@ export type DeliveryInput = {
   columnsFor: Map<string, Array<{ id: string; wirCode: string | null }>>;
   /** the consultant's cell (unit × column) */
   received: Map<string, { status: string; firstReceivedOn: string | null; statusOn?: string | null }>;
+  /** what the latest export changed in a consultant cell (unit × column), against the export before it; absent = no change */
+  changeOf?: Map<string, { from: string | null; to: string }>;
+  /** whether there is an export before the latest one to compare with */
+  hasPrevious?: boolean;
 };
+/** Against the previous month's file (each file a cumulative snapshot, compared not added). null: no previous file to compare with. */
+export type SincePrevious = "newly_delivered" | "no_longer_delivered" | "unchanged" | null;
 export type DeliveryRow = {
   villa: string; block: string; modelCode: string; itemCode: string; itemName: string; required: 1; delivered: 0 | 1; remaining: 0 | 1;
   delivery: DeliveryStatus; execution: ExecutionStatus; deliveredOn: string | null; proof: string | null;
   /** delivered while the platform does not have it executed: a difference to review, not a delivery to take back */
   conflict: "delivered_not_executed" | null;
+  sincePrevious: SincePrevious;
 };
 
 /** One row per villa × item of its model. */
@@ -46,8 +53,14 @@ export function deliveryRows(input: DeliveryInput): DeliveryRow[] {
       else delivery = "no_proof"; // the item is linked, but this villa is in no export
     }
     const delivered = delivery === "delivered" ? 1 : 0;
+    let sincePrevious: SincePrevious = input.hasPrevious ? "unchanged" : null;
+    if (input.hasPrevious && input.changeOf) for (const column of columns) {
+      const change = input.changeOf.get(`${unit.id}|${column.id}`); if (!change) continue;
+      const was = change.from !== null && CONFIRMED_DELIVERY.has(change.from); const is = CONFIRMED_DELIVERY.has(change.to);
+      if (!was && is) sincePrevious = "newly_delivered"; else if (was && !is && sincePrevious !== "newly_delivered") sincePrevious = "no_longer_delivered";
+    }
     rows.push({ villa: unit.villa, block: unit.block, modelCode: unit.modelCode, itemCode: item.code, itemName: item.name, required: 1, delivered, remaining: delivered ? 0 : 1, delivery, execution, deliveredOn, proof,
-      conflict: delivered && execution !== "DONE" ? "delivered_not_executed" : null });
+      conflict: delivered && execution !== "DONE" ? "delivered_not_executed" : null, sincePrevious });
   }
   return rows.sort((a, b) => a.villa.localeCompare(b.villa, undefined, { numeric: true }) || a.itemCode.localeCompare(b.itemCode, undefined, { numeric: true }));
 }
@@ -76,4 +89,10 @@ export const DELIVERY_LABEL: Record<"ar" | "en" | "ur", Record<DeliveryStatus, s
   ar: { delivered: "سُلّم", rejected: "مرفوض", not_delivered: "لم يُسلّم", no_link: "لا ربط بالتسليم", no_proof: "لا يوجد إثبات" },
   en: { delivered: "Delivered", rejected: "Rejected", not_delivered: "Not delivered", no_link: "No delivery link", no_proof: "No proof" },
   ur: { delivered: "حوالے ہوا", rejected: "مسترد", not_delivered: "حوالے نہیں ہوا", no_link: "حوالگی سے ربط نہیں", no_proof: "کوئی ثبوت نہیں" },
+};
+
+export const SINCE_PREVIOUS_LABEL: Record<"ar" | "en" | "ur", Record<Exclude<SincePrevious, null>, string>> = {
+  ar: { newly_delivered: "سُلّم هذا الشهر", no_longer_delivered: "لم يعد مسلّمًا", unchanged: "بلا تغيير" },
+  en: { newly_delivered: "Delivered this month", no_longer_delivered: "No longer delivered", unchanged: "No change" },
+  ur: { newly_delivered: "اس مہینے حوالے", no_longer_delivered: "اب حوالے نہیں", unchanged: "کوئی تبدیلی نہیں" },
 };

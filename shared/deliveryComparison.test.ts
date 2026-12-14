@@ -41,4 +41,12 @@ describe("delivery comparison («ناهض»)", () => {
     expect(rejected.find(r => r.villa === "101" && r.itemCode === "ITM-02")).toMatchObject({ delivery: "rejected", delivered: 0, remaining: 1 });
   });
   it("NEGATIVE: no quantity is invented — every row owes exactly one delivery", () => { expect(rows.every(r => r.required === 1 && r.delivered + r.remaining === 1)).toBe(true); });
+  it("against the previous file: a cell received only in the latest file is «delivered this month»; without a previous file there is no comparison", () => {
+    const now = deliveryRows({ ...input, hasPrevious: true, changeOf: new Map([["u2|c1", { from: "NOT_RECEIVED", to: "RECEIVED" }]]) });
+    expect(now.find(r => r.villa === "102" && r.itemCode === "ITM-01")!.sincePrevious).toBe("newly_delivered");
+    expect(now.find(r => r.villa === "101" && r.itemCode === "ITM-01")!.sincePrevious).toBe("unchanged");
+    expect(deliveryRows(input).every(r => r.sincePrevious === null)).toBe(true);
+    const back = deliveryRows({ ...input, hasPrevious: true, changeOf: new Map([["u1|c1", { from: "RECEIVED", to: "NOT_RECEIVED" }]]), received: new Map([...input.received, ["u1|c1", { status: "NOT_RECEIVED", firstReceivedOn: null, statusOn: "2026-11-16" }]]) });
+    expect(back.find(r => r.villa === "101" && r.itemCode === "ITM-01")).toMatchObject({ sincePrevious: "no_longer_delivered", delivered: 0 });
+  });
 });
