@@ -129,6 +129,8 @@ export default function Login() {
   }, []);
 
   const errorText = errorKey ? authErrorText(errorKey, language) : null;
+  // a refusal or a check that fails moves the focus to the first field that needs correcting (the message is beside it)
+  React.useEffect(() => { if (errorText || emailProblem || passwordProblem) document.querySelector<HTMLElement>('main [aria-invalid="true"]')?.focus(); }, [errorText, emailProblem, passwordProblem]);
   // the e-mail typed in one method stays when the visitor switches to the other, and so does the password
   const switchMethod = (value: string) => { setMethod(value as Method); setErrorKey(null); setEmailProblem(null); setPasswordProblem(null); };
 
@@ -226,7 +228,7 @@ export default function Login() {
               <Field label={t.email} required error={emailProblem ?? undefined}>
                 {props => <TextInput {...props} type="email" inputMode="email" autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} className="min-h-[52px] text-base" />}
               </Field>
-              <Field label={t.password} required error={passwordProblem ?? undefined}>
+              <Field label={t.password} required error={passwordProblem ?? (method === "password" && step === "email" ? errorText : null) ?? undefined}>
                 {props => <TextInput {...props} type="password" autoComplete="current-password" maxLength={PASSWORD_MAX} dir="ltr" value={password} onChange={event => setPassword(event.target.value)} className="min-h-[52px] text-base" />}
               </Field>
               <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!ready || busy}>{!ready ? t.loading : busy ? t.signingIn : t.signIn}</Button>
@@ -235,7 +237,7 @@ export default function Login() {
           ) : step === "email" ? (
             <form onSubmit={requestCode} method="post" className="mt-5 grid gap-4" noValidate>
               <p className="text-sm text-muted-foreground">{t.emailHelp}</p>
-              <Field label={t.email} required error={emailProblem ?? undefined}>
+              <Field label={t.email} required error={emailProblem ?? errorText ?? undefined}>
                 {props => <TextInput {...props} type="email" inputMode="email" autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} className="min-h-[52px] text-base" />}
               </Field>
               <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!ready || !email.trim()}>{!ready ? t.loading : busy ? t.sending : t.send}</Button>
@@ -255,7 +257,6 @@ export default function Login() {
               </div>
             </form>
           )}
-          {errorText && step === "email" ? <p role="alert" className="mt-4 rounded-[var(--radius)] bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground">{errorText}</p> : null}
           {googleEnabled && step === "email" ? (
             <a href={`/api/auth/google/start?next=${encodeURIComponent(next)}`} className="mt-5 flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-input px-4 text-sm font-medium hover:bg-muted">{t.google}</a>
           ) : null}

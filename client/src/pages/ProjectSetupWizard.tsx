@@ -53,9 +53,9 @@ function DataStep({ tenantId, projectId, onSaved }: { tenantId: string; projectI
     } catch (caught) { setError(caught); } finally { setBusy(false); }
   };
   return (
-    <CheckedForm className="grid gap-3 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <Field label={t.code} required hint={t.codeHint}>{props => <TextInput {...props} className="md:min-h-11" dir="ltr" required minLength={2} maxLength={80} disabled={Boolean(made)} value={form.code} onChange={set("code")} />}</Field>
-      <Field label={t.name} required hint={t.nameHint}>{props => <TextInput {...props} className="md:min-h-11" required minLength={2} maxLength={255} disabled={Boolean(made)} value={form.name} onChange={set("name")} />}</Field>
+    <CheckedForm className="grid gap-3 sm:grid-cols-2" serverError={error} onSubmit={event => { event.preventDefault(); void submit(); }}>
+      <Field label={t.code} required hint={t.codeHint}>{props => <TextInput {...props} name="code" className="md:min-h-11" dir="ltr" required minLength={2} maxLength={80} disabled={Boolean(made)} value={form.code} onChange={set("code")} />}</Field>
+      <Field label={t.name} required hint={t.nameHint}>{props => <TextInput {...props} name="name" className="md:min-h-11" required minLength={2} maxLength={255} disabled={Boolean(made)} value={form.name} onChange={set("name")} />}</Field>
       <Field label={t.type} required>{props => <Select {...props} className="md:min-h-11" disabled={Boolean(made)} options={Object.entries(t.types).map(([value, label]) => ({ value, label }))} value={form.projectType} onValueChange={value => setForm(current => ({ ...current, projectType: value }))} />}</Field>
       <Field label={t.location}>{props => <TextInput {...props} className="md:min-h-11" maxLength={255} value={form.location} onChange={set("location")} />}</Field>
       <Field label={t.contract}>{props => <TextInput {...props} className="md:min-h-11" dir="ltr" maxLength={80} value={form.contractNumber} onChange={set("contractNumber")} />}</Field>
@@ -65,7 +65,6 @@ function DataStep({ tenantId, projectId, onSaved }: { tenantId: string; projectI
           <div className="space-y-1"><p className="text-sm font-medium">{`${t.logo} ${t[party]}`}</p><FileDropzone accept={["image/png", "image/jpeg", "image/svg+xml"]} maxBytes={2 * 1024 * 1024} hint={t.choose} items={logos[party] ? [{ id: party, name: logos[party]!.name, size: logos[party]!.size, status: "queued" }] : []} onFiles={files => setLogos(current => ({ ...current, [party]: files[0] }))} onRemove={() => setLogos(current => ({ ...current, [party]: undefined }))} /></div>
         </div>
       ))}
-      {error ? <p role="alert" className="text-sm font-medium text-destructive sm:col-span-2">{getLocalizedProjectError(error as never, language)}</p> : null}
       {error && createdId && !projectId ? <p role="status" data-created-only className="text-sm text-foreground sm:col-span-2">{t.createdOnly}</p> : null}
       <div className="sm:col-span-2"><Button type="submit" className="min-h-11 w-full sm:w-auto md:min-h-11" loading={busy}>{busy ? t.saving : t.next}</Button></div>
     </CheckedForm>
@@ -84,12 +83,11 @@ function CompaniesStep({ tenantId, projectId }: { tenantId: string; projectId: s
       {list.isError ? <p role="alert" className="text-sm font-medium text-destructive">{getLocalizedProjectError(list.error, language)}</p> : null}
       {list.isSuccess && !active.length ? <p className="text-sm text-muted-foreground">{t.noCompanies}</p> : null}
       <ul className="divide-y divide-border" data-testid="wizard-companies">{active.map(company => <li key={company.id} className="flex items-center justify-between gap-2 py-2"><span>{company.name}</span><Badge tone="neutral">{company.role === "main" ? t.main : t.sub}</Badge></li>)}</ul>
-      <CheckedForm className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-end" onSubmit={event => { event.preventDefault(); save.mutate({ tenantId, projectId, name, role }); }}>
+      <CheckedForm className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-end" serverError={save.error} onSubmit={event => { event.preventDefault(); save.mutate({ tenantId, projectId, name, role }); }}>
         <Field label={t.company} required>{props => <TextInput {...props} className="md:min-h-11" required maxLength={255} value={name} onChange={event => setName(event.target.value)} />}</Field>
         <Field label={t.role} required>{props => <Select {...props} className="md:min-h-11" options={[{ value: "main", label: t.main }, { value: "sub", label: t.sub }]} value={role} onValueChange={value => setRole(value as "main" | "sub")} />}</Field>
         <Button type="submit" className="min-h-11 md:min-h-11" loading={save.isPending}>{t.add}</Button>
       </CheckedForm>
-      {save.error ? <p role="alert" className="text-sm font-medium text-destructive">{getLocalizedProjectError(save.error, language)}</p> : null}
     </div>
   );
 }

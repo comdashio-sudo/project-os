@@ -2,6 +2,8 @@ import React from "react";
 import { AlertCircle } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { formFieldProblems } from "@/lib/formValidation";
+import { getLocalizedProjectError } from "@/lib/projectErrors";
+import { projectErrorCode } from "@/lib/errorCode";
 import { pickLanguage } from "@/lib/language";
 
 // A form that checks itself in the person's language instead of the browser (whose messages are English and cannot say what is wrong):
@@ -127,10 +129,50 @@ function dropOrphans(form: HTMLFormElement) {
   }
 }
 
-export const CheckedForm = React.forwardRef<HTMLFormElement, React.FormHTMLAttributes<HTMLFormElement>>(function CheckedForm({ onSubmit, onInput, onChange, children, ...rest }, ref) {
+/** The code a server refusal carries, read as the field it is about when the error names none (the zod path in `data.field` is tried first). */
+const CODE_FIELDS: Array<[RegExp, string[]]> = [
+  [/EMAIL/, ["email"]], [/PASSWORD/, ["password"]], [/(OTP|MFA|CODE_(INVALID|EXPIRED|WRONG))/, ["code", "otp", "token"]],
+  [/(MEMBER_ALREADY|INVITATION)/, ["email"]], [/SLUG/, ["slug"]],
+  [/NUMBER_EXISTS/, ["number", "employeeNumber", "reportNumber", "invoiceNumber"]], [/(CODE_EXISTS|DUPLICATE|NAME_TAKEN|EXISTS)/, ["code", "name", "number"]],
+];
+
+type ServerErrorShape = { data?: { field?: unknown } } | null;
+
+/** The form control a server refusal is about: by the field path the server named (last segment), else by the error's code; null when none matches. */
+export function fieldForServerError(form: HTMLFormElement, error: unknown): Field | null {
+  const controls = Array.from(form.querySelectorAll<Field>(CHECKABLE));
+  const byName = (name: string) => controls.find(control => control.name === name || control.id === name || control.id.endsWith(`-${name}`) || control.dataset.field === name);
+  const path = (error as ServerErrorShape)?.data?.field;
+  if (typeof path === "string" && path) {
+    const hit = byName(path) ?? byName(path.split(".").pop() ?? "");
+    if (hit) return hit;
+  }
+  const code = projectErrorCode(error);
+  if (code) for (const [pattern, names] of CODE_FIELDS) if (pattern.test(code)) for (const name of names) { const hit = byName(name); if (hit) return hit; }
+  return null;
+}
+
+/**
+ * `serverError`: the error of the submit that just failed (a tRPC error). When it is about a field of this form the message is written right under
+ * that field and the focus goes there; the values the person typed stay (nothing here resets the form). When it names no field it shows once, at the top
+ * of the form, in the same alert place, so the screen keeps no second copy of it.
+ */
+export const CheckedForm = React.forwardRef<HTMLFormElement, React.FormHTMLAttributes<HTMLFormElement> & { serverError?: unknown }>(function CheckedForm({ onSubmit, onInput, onChange, children, serverError, ...rest }, ref) {
   const { language } = useLanguage();
   const [problems, setProblems] = React.useState<Problem[]>([]);
   const [long, setLong] = React.useState(false);
+  const formRef = React.useRef<HTMLFormElement | null>(null);
+  const setRefs = (node: HTMLFormElement | null) => { formRef.current = node; if (typeof ref === "function") ref(node); else if (ref) (ref as React.MutableRefObject<HTMLFormElement | null>).current = node; };
+  const [general, setGeneral] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    for (const marked of Array.from(form.querySelectorAll<Field>("[data-checked-invalid][data-server-error]"))) { clearField(marked); marked.removeAttribute("data-server-error"); }
+    if (!serverError) { setGeneral(null); return; }
+    const message = getLocalizedProjectError(serverError, language);
+    const field = fieldForServerError(form, serverError);
+    if (field) { setGeneral(null); markField(field, message); field.setAttribute("data-server-error", ""); field.focus(); } else setGeneral(message);
+  }, [serverError, language]);
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
     for (const marked of Array.from(form.querySelectorAll<Field>("[data-checked-invalid]"))) clearField(marked);
@@ -148,7 +190,9 @@ export const CheckedForm = React.forwardRef<HTMLFormElement, React.FormHTMLAttri
     onSubmit?.(event);
   };
   // once a marked field is right, its message goes (a new problem only shows on the next submit)
-  const recheck = (form: HTMLFormElement) => {
+  const recheck = (form: HTMLFormElement, target?: EventTarget) => {
+    // typing in a field the server refused clears the server's message for it (the person is correcting it)
+    if (target instanceof HTMLElement && target.hasAttribute("data-server-error")) { clearField(target as Field); target.removeAttribute("data-server-error"); }
     dropOrphans(form);
     if (!problems.length) return;
     const still = new Set(formFieldProblems(form, language).map(problem => problem.element));
@@ -157,15 +201,16 @@ export const CheckedForm = React.forwardRef<HTMLFormElement, React.FormHTMLAttri
     if (left.length !== problems.length) setProblems(left);
   };
   return (
-    <form ref={ref} noValidate {...rest} onSubmit={submit}
-      onInput={event => { recheck(event.currentTarget); onInput?.(event); }}
-      onChange={event => { recheck(event.currentTarget); onChange?.(event); }}>
+    <form ref={setRefs} noValidate {...rest} onSubmit={submit}
+      onInput={event => { recheck(event.currentTarget, event.target); onInput?.(event); }}
+      onChange={event => { recheck(event.currentTarget, event.target); onChange?.(event); }}>
       {problems.length ? (
         <div role="alert" data-form-problems className="col-span-full mb-3 basis-full rounded-[var(--radius)] bg-danger-soft p-3 text-sm text-danger-soft-foreground">
           <p className="flex items-center gap-1.5 font-medium"><AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />{pickLanguage(language, summary)(problems.length)}</p>
           {long ? <ul className="mt-1">{problems.map((problem, index) => <li key={index}><button type="button" className="min-h-11 w-full text-start underline-offset-2 hover:underline md:min-h-8" onClick={() => problem.element.focus()}>{problem.label ? `${problem.label}: ` : ""}{problem.message}</button></li>)}</ul> : null}
         </div>
       ) : null}
+      {general ? <div role="alert" data-form-server-error className="col-span-full mb-3 basis-full rounded-[var(--radius)] bg-danger-soft p-3 text-sm text-danger-soft-foreground"><p className="flex items-center gap-1.5 font-medium"><AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />{general}</p></div> : null}
       {children}
     </form>
   );

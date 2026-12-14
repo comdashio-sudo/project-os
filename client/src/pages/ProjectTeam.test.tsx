@@ -157,7 +157,7 @@ describe("ProjectTeam", () => {
     cleanup();
     h.made = undefined; h.makeError = { message: "PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", data: { projectError: { code: "PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", messages: { ar: "x", en: "Creating an account with a password is not switched on yet", ur: "x" } } } };
     render(<ProjectTeam />);
-    expect(document.querySelector("[data-make-error]")?.textContent).toContain("not switched on yet");
+    expect(document.querySelector("[data-form-server-error]")?.textContent).toContain("not switched on yet");
   });
 
   it("Q-79: an invitation whose e-mail was not sent says so and offers the account with a password instead, for the address just invited", async () => {

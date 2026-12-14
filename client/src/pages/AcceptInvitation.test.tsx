@@ -46,4 +46,17 @@ describe("accept invitation page", () => {
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     cleanup(); state.error = null; state.variables = undefined;
   });
+
+  it("#192: a refusal about the invitation sits under the code field with the focus there and the typed code kept; a server failure keeps the retry state", () => {
+    state.variables = undefined;
+    state.error = { data: { code: "BAD_REQUEST", projectError: { code: "PROJECT_OS_INVITATION_EXPIRED" } } };
+    render(<AcceptInvitation />);
+    const input = document.getElementById("invite-token") as HTMLInputElement;
+    expect(document.getElementById("invite-token-error")?.textContent).toBe("Localized error");
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("abcdefghijklmnopqrstuvwxyz1234567890");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    cleanup();
+    state.error = null;
+  });
 });
