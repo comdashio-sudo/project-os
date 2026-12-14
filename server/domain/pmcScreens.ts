@@ -319,7 +319,11 @@ export function currentActivityOf(ds: PmcDataset, unit: PmcUnit): { code: string
 }
 
 /** Each unit with its polygon and, for the chosen activity, its status; without an activity, its overall progress. */
-export function siteMap(ds: PmcDataset, activityCode?: string) {
+export function siteMap(ds: PmcDataset, activityCode?: string, activityCodes?: readonly string[]) {
+  // the status of each chosen item in each villa (null: the villa's model does not carry the item), so the screen's status filter can say «complete» about
+  // the items the person chose and not only about the villa as a whole
+  const wanted = new Set(activityCodes ?? []);
+  const wantedDefinitions = wanted.size ? new Map(ds.definitions.filter(d => wanted.has(d.code)).map(d => [d.modelCode + "\u0000" + d.code, d])) : null;
   const definitionOf = new Map(ds.definitions.filter(d => !activityCode || d.code === activityCode).map(d => [d.modelCode + "\u0000" + d.code, d]));
   // owner's order 07-12 (map lenses): the villa's last update, for its card on the map — the latest change of any of its items, in the same one pass
   const cellOf = new Map<string, PmcCell>(); const lastByUnit = new Map<string, Date>();
@@ -328,7 +332,8 @@ export function siteMap(ds: PmcDataset, activityCode?: string) {
     const definition = activityCode ? definitionOf.get(unit.modelCode + "\u0000" + activityCode) : undefined;
     const overallPercent = unitProgressOf(ds, unit);
     const cell = definition ? cellOf.get(`${unit.id}:${definition.id}`) : undefined;
-    return { unitNumber: unit.number, modelCode: unit.modelCode, zoneCode: unit.zoneCode, blockCode: unit.blockCode, phase: unit.phase ?? null, geometry: unit.geometry ?? null, status: activityCode ? (definition ? (cell?.status ?? ("NOT_STARTED" as Status)) : null) : null, progressPercent: activityCode ? null : overallPercent,
+    const itemStatus = wantedDefinitions ? Object.fromEntries(Array.from(wanted).map(code => { const def = wantedDefinitions.get(unit.modelCode + "\u0000" + code); return [code, def ? (cellOf.get(`${unit.id}:${def.id}`)?.status ?? ("NOT_STARTED" as Status)) : null]; })) as Record<string, Status | null> : undefined;
+    return { itemStatus, unitNumber: unit.number, modelCode: unit.modelCode, zoneCode: unit.zoneCode, blockCode: unit.blockCode, phase: unit.phase ?? null, geometry: unit.geometry ?? null, status: activityCode ? (definition ? (cell?.status ?? ("NOT_STARTED" as Status)) : null) : null, progressPercent: activityCode ? null : overallPercent,
       // Q-20: what the plan shows inside a villa when zoomed in: its weighted progress, and the first activity of its model (in order) not yet complete.
       overallPercent, progressState: progressStateOf(ds, unit), currentActivity: currentActivityOf(ds, unit), lastUpdatedAt: lastByUnit.get(unit.id) ?? null };
   });

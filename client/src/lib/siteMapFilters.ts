@@ -16,7 +16,7 @@ export function readFilters(raw: unknown): SiteFilters {
   const text = (key: string) => typeof source[key] === "string" ? source[key] as string : "";
   const items = Array.isArray(source.items) ? (source.items as unknown[]).filter((value): value is string => typeof value === "string") : text("activity") ? [text("activity")] : [];
   const villaStatus = (["notStarted", "inProgress", "complete", "noData"] as const).find(value => value === source.villaStatus) ?? "";
-  return { items, model: text("model"), block: text("block"), phase: text("phase"), workPackage: text("workPackage"), approval: text("approval"), ncr: text("ncr"), schedule: text("schedule"), status: text("status"), completion: text("completion"), villaStatus };
+  return { items, model: text("model"), block: text("block"), phase: text("phase"), workPackage: text("workPackage"), approval: text("approval"), ncr: text("ncr"), schedule: text("schedule"), status: "", completion: "", villaStatus };
 }
 
 export const filtersKey = (tenantId: string, projectId: string) => `site-map-filters:${tenantId}:${projectId}`;
@@ -75,4 +75,17 @@ export function villaMatches(villa: { blockCode: string; modelCode: string; phas
     if (klass !== filters.villaStatus) return false;
   }
   return true;
+}
+
+/**
+ * The status filter's own rule: when items are chosen it speaks about THOSE items, otherwise about the villa as a whole. A villa is «complete» when every
+ * chosen item is complete, «not started» when none has started, «in progress» in between (a complete item beside an open one is a villa still under way).
+ * An item the villa's model does not carry has no status (null): such a villa is not in the answer at all (carriesItems already left it out).
+ */
+export function itemsClass(statuses: ReadonlyArray<string | null | undefined>): ProgressClass {
+  const known = statuses.filter((value): value is string => typeof value === "string");
+  if (!known.length) return "noData";
+  if (known.every(value => value === "COMPLETE")) return "complete";
+  if (known.every(value => value === "NOT_STARTED")) return "notStarted";
+  return "inProgress";
 }
