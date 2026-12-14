@@ -20,6 +20,8 @@ type Reason = "NOT_LINKED" | "NO_DATES" | "NO_UNITS" | "NO_WEIGHT";
 const text = {
   ar: {
     title: "المخطط مقابل الفعلي لأنشطة الجدول", intro: "اربط كل نشاط من جدول P6 ببنود الأوزان التي ينفّذها (وأقسامها) وبالفلل التي يغطيها. المخطط من تواريخ خط الأساس عند تاريخ البيانات، والفعلي من حالة البنود في الفلل بأوزانها، والانحراف = الفعلي − المخطط (السالب تأخر).",
+    coverage: "تغطية الربط من وزن المشروع", linkedScope: "على النطاق المربوط فقط (ليس إنجاز المشروع كله)", excluded: "بنود خارج الربط (لا تدخل المخطط مقابل الفعلي)", overlapPairs: "أنشطة تتداخل (الخلية تُحسب مرة واحدة)", cells: "خلية",
+    method: { baseline_linear: "المخطط تقدير خطي بين تاريخي بداية النشاط ونهايته في خط الأساس (لا توزيع زمني معتمد مستورد)", current_linear: "لا خط أساس: المخطط تقدير خطي بين تاريخي الجدول الحالي" }, plannedNA: "المخطط عند هذا التاريخ غير متاح", byCode: "بالكود", byName: "بالاسم",
     dataDate: "تاريخ البيانات", noDataDate: "لا تاريخ بيانات في الجدول: الحساب عند اليوم", noBaseline: "لا خط أساس: المخطط من تواريخ الجدول الحالي",
     linked: "مربوط", computed: "محسوب", of: "من", activities: "نشاط", overlaps: "تُعدّ مرتين (فيلا × بند في نشاطين)",
     sections: "الأقسام", villas: "الفلل", activity: "النشاط", section: "القسم", planned: "المخطط", actual: "الفعلي", variance: "الانحراف", link: "الربط", villa: "الفيلا", count: "أنشطة",
@@ -30,6 +32,8 @@ const text = {
   },
   en: {
     title: "Schedule activities: planned against actual", intro: "Link each P6 activity to the weight items it carries (and so their sections) and the villas it covers. Planned comes from the baseline dates at the data date, actual from the items' status in those villas at their weights, and variance = actual − planned (negative is behind).",
+    coverage: "Link coverage of the project's weight", linkedScope: "On the linked scope only (not the whole project's progress)", excluded: "Items outside the links (not in planned vs actual)", overlapPairs: "Overlapping activities (the cell counts once)", cells: "cells",
+    method: { baseline_linear: "Planned is a linear estimate between the activity's baseline start and finish (no approved time-phased baseline is imported)", current_linear: "No baseline: planned is a linear estimate between the current schedule's dates" }, plannedNA: "Planned at this date is not available", byCode: "by code", byName: "by name",
     dataDate: "Data date", noDataDate: "The schedule has no data date: computed as of today", noBaseline: "No baseline: planned comes from the current schedule's dates",
     linked: "linked", computed: "computed", of: "of", activities: "activities", overlaps: "counted twice (villa × item in two activities)",
     sections: "Sections", villas: "Villas", activity: "Activity", section: "Section", planned: "Planned", actual: "Actual", variance: "Variance", link: "Link", villa: "Villa", count: "Activities",
@@ -40,6 +44,8 @@ const text = {
   },
   ur: {
     title: "شیڈول کی سرگرمیاں: منصوبہ بند بمقابلہ اصل", intro: "P6 کی ہر سرگرمی کو ان وزن آئٹمز (اور ان کے حصوں) سے جوڑیں جو وہ کرتی ہے اور ان ولاز سے جن کا احاطہ کرتی ہے۔ منصوبہ بند ڈیٹا کی تاریخ پر بنیادی تاریخوں سے، اصل ان ولاز میں آئٹمز کی حالت سے ان کے وزن کے ساتھ، اور انحراف = اصل − منصوبہ بند (منفی یعنی پیچھے)۔",
+    coverage: "منصوبے کے وزن میں ربط کی کوریج", linkedScope: "صرف مربوط دائرے پر (پورے منصوبے کی پیش رفت نہیں)", excluded: "ربط سے باہر آئٹمز", overlapPairs: "متداخل سرگرمیاں (خانہ ایک بار)", cells: "خانے",
+    method: { baseline_linear: "منصوبہ: بنیادی تاریخوں کے درمیان خطی اندازہ", current_linear: "بنیاد نہیں: موجودہ جدول کی تاریخوں سے خطی اندازہ" }, plannedNA: "اس تاریخ پر منصوبہ دستیاب نہیں", byCode: "کوڈ سے", byName: "نام سے",
     dataDate: "ڈیٹا کی تاریخ", noDataDate: "شیڈول میں ڈیٹا کی تاریخ نہیں: آج کے حساب سے", noBaseline: "بنیادی شیڈول نہیں: منصوبہ بند موجودہ شیڈول کی تاریخوں سے",
     linked: "جڑی ہوئی", computed: "حساب شدہ", of: "میں سے", activities: "سرگرمیاں", overlaps: "دو بار شمار (ولا × آئٹم دو سرگرمیوں میں)",
     sections: "حصے", villas: "ولاز", activity: "سرگرمی", section: "حصہ", planned: "منصوبہ بند", actual: "اصل", variance: "انحراف", link: "ربط", villa: "ولا", count: "سرگرمیاں",
@@ -106,6 +112,13 @@ export function ScheduleActivityPlan({ tenantId, projectId }: { tenantId: string
           {(Object.keys(r.byReason) as Reason[]).filter(key => key !== "NOT_LINKED" && r.byReason[key]).map(key => <Badge key={key} tone="warning">{t.reasons[key]}: <bdi dir="ltr">{r.byReason[key]}</bdi></Badge>)}
           {data.overlaps ? <span data-overlaps><Badge tone="warning">{t.overlaps}: <bdi dir="ltr">{data.overlaps}</bdi></Badge></span> : null}
         </div>
+        <div className="grid gap-2 rounded-lg border border-border p-3 text-sm sm:grid-cols-2" data-activity-plan-coverage>
+          <div><div className="text-xs text-muted-foreground">{t.coverage}</div><div className="text-xl font-semibold" data-coverage-percent><bdi dir="ltr">{pct(data.coverage.percent)}</bdi></div></div>
+          <div><div className="text-xs text-muted-foreground">{t.linkedScope}</div>{data.linkedScope ? <div className="flex flex-wrap gap-3" data-linked-scope><span>{t.planned} <bdi dir="ltr">{pct(data.linkedScope.planned)}</bdi></span><span>{t.actual} <bdi dir="ltr">{pct(data.linkedScope.actual)}</bdi></span><span>{t.variance} <Variance value={data.linkedScope.variance} /></span></div> : <div className="text-muted-foreground">{t.plannedNA}</div>}</div>
+          <p className="text-xs text-muted-foreground sm:col-span-2" data-planned-method>{t.method[data.plannedMethod]}</p>
+          {data.coverage.excludedItems.length ? <details className="sm:col-span-2" data-excluded-items><summary className="cursor-pointer text-xs">{t.excluded}: <bdi dir="ltr">{data.coverage.excludedItems.length}</bdi></summary><p className="mt-1 text-xs" dir="ltr">{data.coverage.excludedItems.slice(0, 60).map(item => item.code).join(", ")}{data.coverage.excludedItems.length > 60 ? " …" : ""}</p></details> : null}
+          {data.coverage.overlapPairs.length ? <details className="sm:col-span-2" data-overlap-pairs><summary className="cursor-pointer text-xs">{t.overlapPairs}: <bdi dir="ltr">{data.coverage.overlapPairs.length}</bdi></summary><ul className="mt-1 text-xs">{data.coverage.overlapPairs.slice(0, 20).map(pair => <li key={pair.activityIds.join("|")}><bdi dir="ltr">{pair.codes.join(" ↔ ")}</bdi> · <bdi dir="ltr">{pair.cells}</bdi> {t.cells}</li>)}</ul></details> : null}
+        </div>
 
         <section className="flex flex-col gap-2" data-activity-plan-sections>
           <h3 className="font-medium">{t.sections}</h3>
@@ -156,7 +169,7 @@ export function ScheduleActivityPlan({ tenantId, projectId }: { tenantId: string
                   </div>
                 </div>
                 {row.suggestion && !draft.itemCodes.length ? <div className="flex items-center gap-2 text-xs" data-suggestion>
-                  <Badge tone="info">{t.suggestion}: <bdi dir="ltr">{row.suggestion.itemCodes.join(", ")}</bdi> · {t.scopes[row.suggestion.scope as Scope]} <bdi dir="ltr">{row.suggestion.scopeValues.join(", ")}</bdi></Badge>
+                  <Badge tone="info">{t.suggestion} ({row.suggestion.by === "code" ? t.byCode : t.byName}): <bdi dir="ltr">{row.suggestion.itemCodes.join(", ")}</bdi> · {t.scopes[row.suggestion.scope as Scope]} <bdi dir="ltr">{row.suggestion.scopeValues.join(", ")}</bdi></Badge>
                   {canEdit ? <Button size="sm" variant="ghost" onClick={() => change(row.id, { itemCodes: row.suggestion!.itemCodes, scope: row.suggestion!.scope as Scope, scopeValues: row.suggestion!.scopeValues })}>{t.use}</Button> : null}
                 </div> : null}
                 {editing ? <div className="flex flex-col gap-3 rounded bg-muted/30 p-2" data-activity-editor>
