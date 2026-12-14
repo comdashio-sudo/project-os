@@ -8,7 +8,7 @@ import ExcelJS from "exceljs";
 import { and, eq } from "drizzle-orm";
 import { auditLogs, pmcActivityDefinitions, pmcActivityGroups, pmcActivityStages, pmcBlocks, pmcSiteActivityLinks, pmcSiteCells, pmcUnitActivityProgress, pmcUnits, pmcZones, projects } from "../drizzle/schema";
 import { isSiteDone, pmcComparisonAll, pmcDeliveryComparisonAll, type ComparisonRow } from "./pmcSiteService";
-import { DELIVERY_LABEL, type DeliveryFilter } from "../shared/deliveryComparison";
+import { DELIVERY_LABEL, SINCE_PREVIOUS_LABEL, type DeliveryFilter } from "../shared/deliveryComparison";
 import { EXECUTION_LABEL } from "../shared/executionStatus";
 import { pmcGate, siteToday, type Scope } from "./wo22Shared";
 
@@ -64,19 +64,19 @@ export async function exportComparisonWorkbook(input: Scope & { language?: Expor
 }
 
 const DELIVERY_HEAD = {
-  ar: ["الفيلا", "البلوك", "النموذج", "كود البند", "البند", "حالة التنفيذ", "المطلوب", "المسلّم المؤكد", "المتبقي", "حالة التسليم", "تاريخ التسليم", "المرجع", "تعارض"],
-  en: ["Villa", "Block", "Model", "Item code", "Item", "Execution", "Required", "Confirmed delivered", "Remaining", "Delivery", "Delivered on", "Reference", "Conflict"],
-  ur: ["ولا", "بلاک", "ماڈل", "آئٹم کوڈ", "آئٹم", "عمل درآمد", "مطلوب", "تصدیق شدہ حوالگی", "باقی", "حوالگی", "حوالگی کی تاریخ", "حوالہ", "تضاد"],
+  ar: ["الفيلا", "البلوك", "النموذج", "كود البند", "البند", "حالة التنفيذ", "المطلوب", "المسلّم المؤكد", "المتبقي", "حالة التسليم", "تاريخ التسليم", "المرجع", "تعارض", "مقارنة بالملف السابق"],
+  en: ["Villa", "Block", "Model", "Item code", "Item", "Execution", "Required", "Confirmed delivered", "Remaining", "Delivery", "Delivered on", "Reference", "Conflict", "Against the previous file"],
+  ur: ["ولا", "بلاک", "ماڈل", "آئٹم کوڈ", "آئٹم", "عمل درآمد", "مطلوب", "تصدیق شدہ حوالگی", "باقی", "حوالگی", "حوالگی کی تاریخ", "حوالہ", "تضاد", "پچھلی فائل کے مقابلے"],
 };
 const DELIVERY_CONFLICT = { ar: "مسلّم دون تنفيذ مسجّل", en: "Delivered, not recorded as executed", ur: "حوالے مگر عمل درآمد درج نہیں" };
 /** «ناهض»: the delivery comparison exactly as filtered on screen, one row per villa × item. */
-export async function exportDeliveryWorkbook(input: Scope & DeliveryFilter & { language?: ExportLanguage }) {
+export async function exportDeliveryWorkbook(input: Scope & DeliveryFilter & { changedOnly?: boolean; language?: ExportLanguage }) {
   const rows = await pmcDeliveryComparisonAll(input);
   const language = (input.language ?? "ar") as "ar" | "en" | "ur";
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(language === "en" ? "Delivery" : language === "ur" ? "حوالگی" : "التسليم", { views: [{ rightToLeft: language !== "en" }] });
   ws.addRow(DELIVERY_HEAD[language]); ws.getRow(1).font = { bold: true };
-  for (const row of rows) ws.addRow([row.villa, row.block, row.modelCode, row.itemCode, row.itemName, EXECUTION_LABEL[language][row.execution], row.required, row.delivered, row.remaining, DELIVERY_LABEL[language][row.delivery], row.deliveredOn ?? "", row.proof ?? "", row.conflict ? DELIVERY_CONFLICT[language] : ""]);
+  for (const row of rows) ws.addRow([row.villa, row.block, row.modelCode, row.itemCode, row.itemName, EXECUTION_LABEL[language][row.execution], row.required, row.delivered, row.remaining, DELIVERY_LABEL[language][row.delivery], row.deliveredOn ?? "", row.proof ?? "", row.conflict ? DELIVERY_CONFLICT[language] : "", row.sincePrevious ? SINCE_PREVIOUS_LABEL[language][row.sincePrevious] : ""]);
   ws.columns.forEach(column => { column.width = 16; });
   const db = await pmcGate(input, "project.pmc.read");
   await db.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "data_export_generated", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ export: "pmc_delivery_comparison", rows: rows.length }) });
