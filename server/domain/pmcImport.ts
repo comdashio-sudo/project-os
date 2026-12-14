@@ -3,6 +3,7 @@
 // (2) check the rows against what the project already holds and produce a plan
 // (what would be created, updated, left alone) plus every rejected row with its
 // reason. The service executes a plan only when it has no errors.
+import { executionStatusOfWord } from "../../shared/executionStatus";
 import { customValueProblem } from "@shared/customFields";
 import { applyOutline } from "./importEngine/outline";
 import { columnHints, type ColumnSuggestion, type FieldSource } from "./importEngine/hints";
@@ -175,7 +176,9 @@ const STATUS_ALIASES: Record<string, PmcStatus> = {
   "under review": "UNDER_REVIEW", "قيد المراجعة": "UNDER_REVIEW",
   complete: "COMPLETE", completed: "COMPLETE", "مكتمل": "COMPLETE", "منجز": "COMPLETE",
 };
-export const parsePmcStatus = (value: unknown): PmcStatus | undefined => STATUS_ALIASES[normalize(value)];
+const FROM_EXECUTION: Record<string, PmcStatus | undefined> = { DONE: "COMPLETE", ON_PROGRESS: "IN_PROGRESS", NOT_STARTED: "NOT_STARTED" };
+// the platform's own words first («under review» has no execution word), then every spelling the one vocabulary reads: Done, On Progress, Onprogress, On going …
+export const parsePmcStatus = (value: unknown): PmcStatus | undefined => STATUS_ALIASES[normalize(value)] ?? FROM_EXECUTION[executionStatusOfWord(value) ?? ""];
 
 function nonNegativeNumber(value: unknown): number | undefined {
   const raw = text(value).replace(/[%,٬،]/g, "");

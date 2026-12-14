@@ -24,7 +24,7 @@ const text = {
     noPhases: "لا مراحل في سجل الفلل بعد (عمود Phase)", noVillas: "لا فلل في المشروع بعد — استورد سجل الفلل أولًا.",
     chosen: (n: number) => `${formatNumber(n)} فيلا مختارة`, willSave: (n: number) => `سيُحدَّث ${formatNumber(n)}`,
     excluded: (n: number, models: string) => `${formatNumber(n)} مستبعدة لأن البند غير موجود في نموذجها (${models})`, movingBack: (n: number) => `${formatNumber(n)} حالتها الآن أعلى من الحالة الجديدة وستنزل:`,
-    villa: "فيلا", status: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" } as Record<string, string>,
+    villa: "فيلا", status: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل" } as Record<string, string>,
   },
   en: {
     how: "How to choose", fromList: "Choose from the list", fromMap: "Choose from the map",
@@ -34,7 +34,7 @@ const text = {
     noPhases: "No phases in the villa register yet (the Phase column)", noVillas: "No villas in the project yet — import the villa register first.",
     chosen: (n: number) => `${formatNumber(n)} villas chosen`, willSave: (n: number) => `${formatNumber(n)} will be updated`,
     excluded: (n: number, models: string) => `${formatNumber(n)} left out because their model has no such item (${models})`, movingBack: (n: number) => `${formatNumber(n)} are now at a higher status and will move back:`,
-    villa: "Villa", status: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" } as Record<string, string>,
+    villa: "Villa", status: { NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done" } as Record<string, string>,
   },
   ur: {
     how: "انتخاب کا طریقہ", fromList: "فہرست سے منتخب کریں", fromMap: "نقشے سے منتخب کریں",

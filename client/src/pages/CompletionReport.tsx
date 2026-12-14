@@ -27,14 +27,14 @@ const text = {
     filters: "التصفية", extra: "فلاتر إضافية", block: "البلوك", phase: "المرحلة", activity: "البند", status: "الحالة", villa: "رقم الفيلا", all: "الكل", model: "النموذج", weight: "الوزن %",
     started: "بدأ", completed: "اكتمل", dateUnknown: "تاريخ التنفيذ غير متوفر", dateNote: "ملاحظة التاريخ", qc: "استلام QC", lastBy: "آخر من حرّكه", rows: "صفًا", previous: "السابق", next: "التالي", none: "لا صفوف بهذه التصفية.", loadingRows: "جارٍ قراءة الصفوف…",
     exportAll: (n: string) => `تصدير ${n} صف إلى Excel`, exporting: (done: string, all: string) => `جارٍ التصدير… ${done} من ${all}`, exportFailed: "تعذّر إنشاء ملف Excel. حاول مرة أخرى.", unknown: "—",
-    received: "مستلم", notReceived: "غير مستلم", noReceipt: "لا استلام جودة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" },
+    received: "مستلم", notReceived: "غير مستلم", noReceipt: "لا استلام جودة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل" },
   },
   en: {
     title: "Completion report", intro: "One row per villa × activity of its model: the status now, the day it started and the day it was completed, the QC receipt, and who moved it last — computed from the site's records.",
     filters: "Filters", extra: "More filters", block: "Block", phase: "Phase", activity: "Activity", status: "Status", villa: "Villa number", all: "All", model: "Model", weight: "Weight %",
     started: "Started", completed: "Completed", dateUnknown: "Execution date not available", dateNote: "Date note", qc: "QC receipt", lastBy: "Last moved by", rows: "rows", previous: "Previous", next: "Next", none: "No rows with this filter.", loadingRows: "Reading the rows…",
     exportAll: (n: string) => `Export ${n} rows to Excel`, exporting: (done: string, all: string) => `Exporting… ${done} of ${all}`, exportFailed: "The Excel file could not be created. Try again.", unknown: "—",
-    received: "Received", notReceived: "Not received", noReceipt: "No quality receipt", statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" },
+    received: "Received", notReceived: "Not received", noReceipt: "No quality receipt", statuses: { NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done" },
   },
   ur: {
     title: "تکمیل رپورٹ", intro: "ہر ولا × اس کے ماڈل کی سرگرمی کے لیے ایک قطار: موجودہ حالت، شروع اور تکمیل کا دن، کیو سی وصولی، اور آخری بار کس نے بدلا — سائٹ کے ریکارڈ سے۔",

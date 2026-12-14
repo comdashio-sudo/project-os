@@ -111,7 +111,7 @@ describe("MasterPlanSiteMap (Q-76 batch 1)", () => {
     // owner's order 07-12: the tap opens the villa's card over the map — its words (aria-label) as before, and its status, progress and last update
     const card = document.querySelector("[data-site-map-chosen]")!;
     expect(card.getAttribute("aria-label")).toMatch(/^Villa 1001 · Block 1 · model [A-Z0-9+-]+ · progress (\d+%|No data)$/);
-    expect(card.querySelector("[data-villa-card-status]")!.textContent).toMatch(/^(Not started|In progress|Complete|No data)$/);
+    expect(card.querySelector("[data-villa-card-status]")!.textContent).toMatch(/^(Not Started|On Progress|Done|No data)$/);
     expect(card.querySelector("[data-villa-card-percent]")!.textContent).toMatch(/^(\d+%|No data)$/);
     expect(card.querySelector("[data-villa-card-last]")).not.toBeNull();
     fireEvent.click(document.querySelector("[data-site-map-png]")!);

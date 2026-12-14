@@ -5,6 +5,8 @@ import React, { useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import { Badge, Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Checkbox, DataTable, EmptyState, Field, PageIntro, Segmented, Select, SkeletonRows, TextInput, formatNumber, formatPercent, notify } from "@/components/ds";
 import { SourcePercentages } from "@/components/pmc/SourcePercentages";
+import { DeliveryComparison } from "@/components/pmc/DeliveryComparison";
+const DELIVERY_TAB = { ar: "التسليم: المطلوب والمسلّم", en: "Delivery: required vs delivered", ur: "حوالگی: مطلوب و حوالے شدہ" };
 import { PageMain } from "@/components/pageFrame";
 import { SourceNotice } from "@/components/SectionResilience";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -43,15 +45,16 @@ export default function PmcSiteConsultant() {
   const { language } = useLanguage();
   const t = pickLanguage(language, wo22Text);
   // «?tab=matching» opens the Matching tab directly (the readiness hints elsewhere link here)
-  const [tab, setTab] = useState(() => { const asked = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab"); return asked && ["compare", "matching", "curve", "exports"].includes(asked) ? asked : "compare"; });
+  const [tab, setTab] = useState(() => { const asked = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab"); return asked && ["compare", "delivery", "matching", "curve", "exports"].includes(asked) ? asked : "compare"; });
   const scope = { tenantId, projectId };
   return (
     // inside the product frame the frame owns the one <main> (and the one toast host, in App): the page is a plain block there
     <PageMain className="mx-auto flex w-full max-w-7xl flex-col gap-5 p-4 sm:p-6">
       <PageIntro title={t.title} summary={t.summary} actions={<Link href={`/m/${tenantId}/${projectId}/site-update`}><Button variant="secondary">{t.goToUpdate}</Button></Link>} />
       <SourcePercentages {...scope} onOpenMatching={() => setTab("matching")} />
-      <Segmented label={t.title} layout="grid" columns={4} value={tab} onValueChange={setTab} options={[{ value: "compare", label: t.tabs.compare }, { value: "matching", label: t.tabs.matching }, { value: "curve", label: t.tabs.curve }, { value: "exports", label: t.tabs.exports }]} />
+      <Segmented label={t.title} layout="grid" columns={3} value={tab} onValueChange={setTab} options={[{ value: "compare", label: t.tabs.compare }, { value: "delivery", label: DELIVERY_TAB[language === "en" ? "en" : language === "ur" ? "ur" : "ar"] }, { value: "matching", label: t.tabs.matching }, { value: "curve", label: t.tabs.curve }, { value: "exports", label: t.tabs.exports }]} />
       {tab === "compare" && <Comparison scope={scope} t={t} />}
+      {tab === "delivery" && <DeliveryComparison scope={scope} />}
       {tab === "matching" && <Matching scope={scope} t={t} />}
       {tab === "curve" && <Curve scope={scope} t={t} />}
       {tab === "exports" && <Exports scope={scope} t={t} />}
