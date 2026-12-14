@@ -127,6 +127,13 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(freshnessOf(ds)).toEqual([{ source: "cells", lastAt: new Date("2026-10-15T08:00:00.000Z"), ageDays: 0 }, { source: "baseline", lastAt: null, ageDays: null }]);
   });
 
+  it("#192-filters: the status of EACH chosen item in each villa, so «complete» can be asked about the items; an item no villa carries is null; none chosen adds nothing", () => {
+    const rows = siteMap(ds, undefined, ["WALLS", "NOPE"]);
+    expect(rows.map(u => u.itemStatus?.WALLS)).toEqual(["COMPLETE", "COMPLETE", "COMPLETE", "NOT_STARTED"]);
+    expect(rows.every(u => u.itemStatus?.NOPE === null)).toBe(true);
+    expect(siteMap(ds).every(u => u.itemStatus === undefined)).toBe(true);
+  });
+
   it("screen 3: each unit coloured by the chosen activity, or by its overall progress", () => {
     expect(siteMap(ds, "WALLS").map(u => [u.unitNumber, u.status, u.progressPercent])).toEqual([[1, "COMPLETE", null], [2, "COMPLETE", null], [3, "COMPLETE", null], [4, "NOT_STARTED", null]]);
     // Overall: unit 1 has WALLS 60 + PAINT 40 = 100; units 2 and 3 only WALLS = 60; unit 4 only PAINT = 40.
