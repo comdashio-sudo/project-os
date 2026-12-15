@@ -62,6 +62,7 @@ import { z } from "zod";
 import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
+import { getProfileDetails, saveProfileDetails } from "./userProfile";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
 import { LEDGER_MODULES } from "@shared/ledgerImportColumns";
@@ -260,6 +261,16 @@ export const appRouter = router({
   languagePreference: router({
     get: protectedProcedure.query(({ ctx }) => getAccountLanguage(ctx.user.id)),
     set: protectedProcedure.input(z.object({ language: z.enum(INTERFACE_LANGUAGES) })).mutation(({ ctx, input }) => setAccountLanguage(ctx.user.id, input.language)),
+  }),
+  // Owner's order 15-12: the person's own photo, signature, job title and phone (server/userProfile.ts). Only their own row; the inputs have no user field.
+  userProfile: router({
+    get: protectedProcedure.query(({ ctx }) => getProfileDetails(ctx.user.id)),
+    save: protectedProcedure.input(z.object({
+      jobTitle: z.string().trim().max(120).nullable().transform(value => value || null).optional(),
+      phone: z.string().trim().max(40).nullable().transform(value => value || null).optional(),
+      avatar: z.string().max(220_000).nullable().optional(),
+      signature: z.string().max(220_000).nullable().optional(),
+    }).strict()).mutation(({ ctx, input }) => saveProfileDetails(ctx.user.id, input)),
   }),
   // Q-56 (7): a page that failed to render in the browser, by its short code — one log line so a person's report finds it. Signed-in only; every
   // field is closed and bounded (no error message ever leaves the browser), and the path goes through the log's own scrubber. Writes nothing.
