@@ -137,6 +137,16 @@ export const projectErrorMessages = {
     en: "The SVG file contains script or active links, so it is not accepted as a logo. Save it again as a plain image, or use PNG.",
     ur: "SVG فائل میں اسکرپٹ یا فعال روابط ہیں، اس لیے اسے لوگو کے طور پر قبول نہیں کیا جاتا۔ اسے سادہ تصویر کے طور پر دوبارہ محفوظ کریں یا PNG استعمال کریں۔",
   },
+  PROJECT_OS_PROFILE_IMAGE_INVALID: {
+    ar: "الملف ليس صورة PNG أو JPEG أو WebP سليمة.",
+    en: "The file is not a valid PNG, JPEG or WebP picture.",
+    ur: "فائل درست PNG، JPEG یا WebP تصویر نہیں ہے۔",
+  },
+  PROJECT_OS_PROFILE_IMAGE_TOO_LARGE: {
+    ar: "الصورة أكبر من 150 كيلوبايت. اختر صورة أصغر.",
+    en: "The picture is larger than 150 KB. Choose a smaller one.",
+    ur: "تصویر 150 KB سے بڑی ہے۔ چھوٹی تصویر چنیں۔",
+  },
   PROJECT_OS_PROJECT_PROFILE_CONFLICT: {
     ar: "حفظ شخص آخر هذه البيانات في اللحظة نفسها. أعد تحميل الصفحة ثم احفظ من جديد.",
     en: "Someone else saved this at the same moment. Reload the page and save again.",

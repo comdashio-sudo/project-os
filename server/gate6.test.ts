@@ -57,6 +57,7 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   setOwnTwoStep: "D-81: a person switches his OWN second step on or off (proved by a current code): as beginEnrolment, person-level with no company to attach an audit row to",
   generateProjectAdvisoryForTenant: "records the advisor usage against the tenant's quota; the text is not stored as a record",
   setAccountLanguage: "a person's own interface-language preference (user_language_preferences, one row per signed-in person): not tenant data and not a protected business write, so no audit row (G-203)",
+  saveProfileDetails: "a person's own photo, signature, job title and phone (user_profile_details, one row per signed-in person): not tenant data and not a protected business write, so no audit row, as setAccountLanguage",
 };
 const PROJECT_GUARD = /assertProjectWithinTenant|pmcGate\(|resolveScopedAccess|authorizeInventory|authorizeNewImport|assertImportAccess|authorizeUpload|importAccess|authorizeExternalImport|authorizeDirectUpload|assertDesignAccess|assertTenderAccess|assertAttendanceAccess|assertPerformance|assertWbsItemWithinProject|where\(and\(eq\(projects\.id, input\.projectId\), eq\(projects\.tenantId, input\.tenantId\)\)\)|getProjectControlsForTenant/;
 
