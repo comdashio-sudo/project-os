@@ -2,6 +2,7 @@ import React from "react";
 import { Link, useParams } from "wouter";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, Select, TextInput, formatDate } from "@/components/ds";
 import { CheckedForm } from "@/components/CheckedForm";
+import { MailFailureReason } from "@/components/MailFailureReason";
 import { MemberAccountLine, MemberAccountOutcome, memberAccountText, type MemberAccountResult } from "@/components/MemberPasswordAccount";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SectionErrorBoundary, SourceNotice } from "@/components/SectionResilience";
@@ -55,7 +56,7 @@ export function InviteForm({ tenantId, projectId }: { tenantId: string; projectI
         </CheckedForm>
         {chosen?.scope === "company" ? <p className="mt-2 text-sm text-muted-foreground" data-company-scope>{t.companyScope}</p> : null}
         {account ? <MemberAccountOutcome result={account} onClose={() => setAccount(null)} /> : null}
-        {result ? (result.emailed ? <p role="status" className="mt-2 text-sm text-success">{t.emailed}</p> : <div role="status" className="mt-2 space-y-2 text-sm" data-invite-link><p>{t.copy}</p><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{link}</code><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? t.copied : t.copyLink}</Button><span className="text-muted-foreground">{t.whatsapp}</span></div><Button type="button" variant="secondary" className="min-h-11" loading={make.isPending} onClick={() => { setAccount(null); make.mutate({ ...placement(), email: result.email }); }} data-create-instead>{m.instead}</Button></div>) : null}
+        {result ? (result.emailed ? <p role="status" className="mt-2 text-sm text-success">{t.emailed}</p> : <div role="status" className="mt-2 space-y-2 text-sm" data-invite-link><p>{t.copy}</p><MailFailureReason outcome={result.emailOutcome} failure={result.emailFailure} language={language} /><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{link}</code><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? t.copied : t.copyLink}</Button><span className="text-muted-foreground">{t.whatsapp}</span></div><Button type="button" variant="secondary" className="min-h-11" loading={make.isPending} onClick={() => { setAccount(null); make.mutate({ ...placement(), email: result.email }); }} data-create-instead>{m.instead}</Button></div>) : null}
       </CardBody>
     </Card>
   );
@@ -84,7 +85,7 @@ function PendingInvitation({ tenantId, item, language }: { tenantId: string; ite
       {expired ? <p className="mt-1 text-xs text-muted-foreground">{t.expiredHint}</p> : null}
       {cancel.error ? <p role="alert" className="mt-1 text-sm font-medium text-destructive" data-cancel-error>{getLocalizedProjectError(cancel.error, language)}</p> : null}
       {resend.error ? <p role="alert" className="mt-1 text-sm font-medium text-destructive" data-resend-error>{getLocalizedProjectError(resend.error, language)}</p> : null}
-      {result ? (result.emailed ? <p role="status" className="mt-1 text-sm text-success" data-resend-done>{t.resent}</p> : <div role="status" className="mt-1 space-y-1" data-resend-link><p>{t.resentNoMail}</p><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{link}</code><Button type="button" variant="secondary" className="min-h-11" onClick={() => {
+      {result ? (result.emailed ? <p role="status" className="mt-1 text-sm text-success" data-resend-done>{t.resent}</p> : <div role="status" className="mt-1 space-y-1" data-resend-link><p>{t.resentNoMail}</p><MailFailureReason outcome={result.emailOutcome} failure={result.emailFailure} language={language} /><code dir="ltr" className="block break-all rounded bg-muted p-2 text-xs">{link}</code><Button type="button" variant="secondary" className="min-h-11" onClick={() => {
         void navigator.clipboard?.writeText(link).then(() => setCopiedLink(link), () => setCopiedLink(""));
       }}>{copiedLink === link ? t.copied : t.copyLink}</Button></div>) : null}
     </li>

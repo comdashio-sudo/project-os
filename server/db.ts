@@ -796,8 +796,8 @@ export async function createMembershipInvitation(input: { actorUserId: number; t
     await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_invited", entityType: "membership_invitation", entityId: invitationId, metadata: JSON.stringify({ email, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt: expiresAt.toISOString() }) });
   });
   // Q-12 (c): the invitation is mailed (company, project and role named); never fails the invitation, which already stands
-  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId, email, inviteToken, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt }).catch(() => "failed" as const);
-  return { invitationId, email, expiresAt, inviteToken, emailed: emailOutcome === "sent", emailOutcome };
+  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId, email, inviteToken, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt }).catch(() => ({ outcome: "failed" as const, failure: null }));
+  return { invitationId, email, expiresAt, inviteToken, emailed: emailOutcome.outcome === "sent", emailOutcome: emailOutcome.outcome, emailFailure: emailOutcome.failure };
 }
 
 /**
@@ -826,8 +826,8 @@ export async function resendMembershipInvitation(input: { actorUserId: number; t
     return true;
   });
   if (!changed) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_NOT_PENDING" });
-  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId: `${invitation.id}:${expiresAt.getTime()}`, email: invitation.email, inviteToken, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId, expiresAt }).catch(() => "failed" as const);
-  return { invitationId: invitation.id, email: invitation.email, expiresAt, inviteToken, emailed: emailOutcome === "sent", emailOutcome };
+  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId: `${invitation.id}:${expiresAt.getTime()}`, email: invitation.email, inviteToken, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId, expiresAt }).catch(() => ({ outcome: "failed" as const, failure: null }));
+  return { invitationId: invitation.id, email: invitation.email, expiresAt, inviteToken, emailed: emailOutcome.outcome === "sent", emailOutcome: emailOutcome.outcome, emailFailure: emailOutcome.failure };
 }
 
 /**
