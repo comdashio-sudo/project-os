@@ -1,5 +1,6 @@
 import { Button, Card, DirectionProvider, Field, Logo, Segmented, TextInput } from "@/components/ds";
 import { safeNext } from "@/const";
+import { FIELD_LANDING_KEY } from "@/lib/fieldLanding";
 import { useLanguage } from "@/contexts/LanguageContext";
 import React from "react";
 import { pickLanguage } from "@/lib/language";
@@ -30,7 +31,7 @@ const messages = {
     changeEmail: "تغيير البريد",
     resend: "إعادة إرسال الرمز",
     google: "المتابعة بحساب Google",
-    method: "طريقة الدخول", byCode: "رمز بالبريد", byPassword: "كلمة المرور", password: "كلمة المرور", passwordHelp: "أدخل بريدك وكلمة المرور التي عيّنتها.", signIn: "دخول", signingIn: "جارٍ الدخول…", forgot: "نسيت كلمة المرور؟", forgotTitle: "تعيين كلمة مرور جديدة", forgotHelp: "نرسل رمزًا إلى بريدك، ثم تكتب الرمز وكلمة المرور الجديدة معًا.", back: "العودة إلى الدخول", lockedFor: (m: number) => `محاولات خاطئة كثيرة. أعد المحاولة بعد ${m} دقيقة.`,
+    offerTitle: "هل تريد كلمة مرور؟", offerHelp: "اختياري: عيّن كلمة مرور لتدخل لاحقًا بالبريد وكلمتك بدل الرمز. نرسل رمزًا ثانيًا إلى بريدك للتأكيد.", offerSkip: "تخطَّ الآن", method: "طريقة الدخول", byCode: "رمز بالبريد", byPassword: "كلمة المرور", password: "كلمة المرور", passwordHelp: "أدخل بريدك وكلمة المرور التي عيّنتها.", signIn: "دخول", signingIn: "جارٍ الدخول…", forgot: "نسيت كلمة المرور؟", forgotTitle: "تعيين كلمة مرور جديدة", forgotHelp: "نرسل رمزًا إلى بريدك، ثم تكتب الرمز وكلمة المرور الجديدة معًا.", back: "العودة إلى الدخول", lockedFor: (m: number) => `محاولات خاطئة كثيرة. أعد المحاولة بعد ${m} دقيقة.`,
         loading: "جارٍ التحميل…",
     latestOnly: "الرمز الأحدث وحده يعمل: كل طلب رمز جديد يلغي السابق.",
     resendIn: (n: number) => `إعادة الإرسال بعد ${n} ثانية`,
@@ -51,7 +52,7 @@ const messages = {
     changeEmail: "Use another e-mail",
     resend: "Send a new code",
     google: "Continue with Google",
-    method: "How to sign in", byCode: "Code by e-mail", byPassword: "Password", password: "Password", passwordHelp: "Enter your e-mail and the password you set.", signIn: "Sign in", signingIn: "Signing in…", forgot: "Forgot the password?", forgotTitle: "Set a new password", forgotHelp: "We send a code to your e-mail; then you enter the code and the new password together.", back: "Back to sign-in", lockedFor: (m: number) => `Too many wrong attempts. Try again in ${m} min.`,
+    offerTitle: "Set a password?", offerHelp: "Optional: set a password to sign in later with your e-mail and it instead of a code. We send a second code to your e-mail to confirm.", offerSkip: "Skip for now", method: "How to sign in", byCode: "Code by e-mail", byPassword: "Password", password: "Password", passwordHelp: "Enter your e-mail and the password you set.", signIn: "Sign in", signingIn: "Signing in…", forgot: "Forgot the password?", forgotTitle: "Set a new password", forgotHelp: "We send a code to your e-mail; then you enter the code and the new password together.", back: "Back to sign-in", lockedFor: (m: number) => `Too many wrong attempts. Try again in ${m} min.`,
         loading: "Loading…",
     latestOnly: "Only the newest code works: every new request cancels the previous one.",
     resendIn: (n: number) => `Send a new code in ${n} s`,
@@ -72,7 +73,7 @@ const messages = {
     changeEmail: "کوئی اور ای میل استعمال کریں",
     resend: "نیا کوڈ بھیجیں",
     google: "Google کے ساتھ جاری رکھیں",
-    method: "لاگ ان کا طریقہ", byCode: "ای میل پر کوڈ", byPassword: "پاس ورڈ", password: "پاس ورڈ", passwordHelp: "اپنا ای میل اور اپنا مقرر کردہ پاس ورڈ درج کریں۔", signIn: "لاگ ان", signingIn: "لاگ ان ہو رہا ہے…", forgot: "پاس ورڈ بھول گئے؟", forgotTitle: "نیا پاس ورڈ مقرر کریں", forgotHelp: "ہم آپ کے ای میل پر کوڈ بھیجتے ہیں، پھر آپ کوڈ اور نیا پاس ورڈ ایک ساتھ درج کرتے ہیں۔", back: "لاگ ان پر واپس", lockedFor: (m: number) => `بہت زیادہ غلط کوششیں۔ ${m} منٹ بعد دوبارہ کوشش کریں۔`,
+    offerTitle: "پاس ورڈ مقرر کریں؟", offerHelp: "اختیاری: پاس ورڈ مقرر کریں تاکہ بعد میں کوڈ کی بجائے ای میل اور پاس ورڈ سے لاگ ان کر سکیں۔ تصدیق کے لیے ہم آپ کے ای میل پر دوسرا کوڈ بھیجیں گے۔", offerSkip: "ابھی چھوڑیں", method: "لاگ ان کا طریقہ", byCode: "ای میل پر کوڈ", byPassword: "پاس ورڈ", password: "پاس ورڈ", passwordHelp: "اپنا ای میل اور اپنا مقرر کردہ پاس ورڈ درج کریں۔", signIn: "لاگ ان", signingIn: "لاگ ان ہو رہا ہے…", forgot: "پاس ورڈ بھول گئے؟", forgotTitle: "نیا پاس ورڈ مقرر کریں", forgotHelp: "ہم آپ کے ای میل پر کوڈ بھیجتے ہیں، پھر آپ کوڈ اور نیا پاس ورڈ ایک ساتھ درج کرتے ہیں۔", back: "لاگ ان پر واپس", lockedFor: (m: number) => `بہت زیادہ غلط کوششیں۔ ${m} منٹ بعد دوبارہ کوشش کریں۔`,
         loading: "لوڈ ہو رہا ہے…",
     latestOnly: "صرف تازہ ترین کوڈ کام کرتا ہے: ہر نئی درخواست پچھلے کوڈ کو منسوخ کر دیتی ہے۔",
     resendIn: (n: number) => `${n} سیکنڈ بعد نیا کوڈ بھیجیں`,
@@ -85,6 +86,9 @@ export const CODE_MAX_LENGTH = 8;
 const RESEND_SECONDS = 60;
 const EMAIL_KEY = "login.email";
 const remembered = () => { try { return window.sessionStorage.getItem(EMAIL_KEY) ?? ""; } catch { return ""; } };
+const OFFER_KEY = "login.password-offer";
+const offerAnswered = (email: string) => { try { return window.localStorage.getItem(`${OFFER_KEY}:${email.trim().toLowerCase()}`) === "1"; } catch { return true; } };
+const answerOffer = (email: string) => { try { window.localStorage.setItem(`${OFFER_KEY}:${email.trim().toLowerCase()}`, "1"); } catch { /* private window: asked again next time */ } };
 const remember = (email: string) => { try { window.sessionStorage.setItem(EMAIL_KEY, email); } catch { /* private window: the code step still works in this tab */ } };
 
 export default function Login() {
@@ -107,6 +111,8 @@ export default function Login() {
   const [forgot, setForgot] = React.useState(false);
   // Q-79: the password just typed was a temporary one: the person must choose their own before any session opens
   const [choosing, setChoosing] = React.useState(false);
+  // after a sign-in with the mailed code the person is offered a password once per browser and address (the answer, set or skipped, is kept in this browser only)
+  const [offering, setOffering] = React.useState(false);
   const [password, setPassword] = React.useState("");
   const [passwordProblem, setPasswordProblem] = React.useState<string | null>(null);
   const passwordForm = React.useRef<HTMLFormElement>(null);
@@ -115,6 +121,8 @@ export default function Login() {
 
   // The button stays disabled until the page is interactive, so a press can never go to a form nothing is listening to.
   React.useEffect(() => { setReady(true); }, []);
+  // a new sign-in is coming: the once-per-session landing starts again for whoever signs in
+  React.useEffect(() => { try { window.sessionStorage.removeItem(FIELD_LANDING_KEY); } catch { /* no storage: nothing to clear */ } }, []);
   React.useEffect(() => {
     if (cooldown <= 0) return;
     const timer = window.setTimeout(() => setCooldown(value => Math.max(0, value - 1)), 1000);
@@ -182,6 +190,7 @@ export default function Login() {
     setErrorKey(null);
     const result = await authPost("/api/auth/email/verify", { email, code });
     if (result.ok) {
+      if (!offerAnswered(email)) { setBusy(false); setOffering(true); return; }
       window.location.assign(next);
       return;
     }
@@ -211,7 +220,15 @@ export default function Login() {
         <div className="flex w-full max-w-[400px] justify-end"><LanguageToggle showNote /></div>
         <Card className="w-full max-w-[400px] border-0 bg-transparent p-0 shadow-none" data-login-form>
           <h1 className="text-start text-[30px] font-bold leading-tight">{forgot ? t.forgotTitle : t.title}</h1>{forgot ? null : <p className="mt-2 text-[15px] text-muted-foreground">{t.subtitle}</p>}
-          {choosing ? (
+          {offering ? (
+            <div className="mt-5 grid gap-4" data-password-offer>
+              <h2 className="text-lg font-semibold">{t.offerTitle}</h2>
+              <p className="text-sm text-muted-foreground">{t.offerHelp}</p>
+              <SetPassword initialEmail={email} fixedEmail onDone={() => { answerOffer(email); window.location.assign(next); }}>
+                <Button variant="ghost" className="-ms-4 min-h-11 text-primary" onClick={() => { answerOffer(email); window.location.assign(next); }}>{t.offerSkip}</Button>
+              </SetPassword>
+            </div>
+          ) : choosing ? (
             <ChoosePasswordForm email={email.trim()} temporaryPassword={password} next={next} language={language} />
           ) : forgot ? (
             <div className="mt-5 grid gap-4">

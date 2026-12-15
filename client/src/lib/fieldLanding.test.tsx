@@ -18,5 +18,7 @@ describe("fieldLanding (Q-4 part 2)", () => {
     expect(fieldLandingPath("t1", { ...engineer, scopes: [{ scopeType: "project", scopeId: "p1" }, { scopeType: "project", scopeId: "p2" }] })).toBeNull();
     expect(fieldLandingPath("t1", { ...engineer, permissions: ["project.pmc.read"] })).toBeNull();
     expect(fieldLandingPath("t1", { ...engineer, member: false })).toBeNull();
+    // the project manager holds the update permission too, and lands on the dashboard of the level instead
+    expect(fieldLandingPath("t1", { ...engineer, permissions: ["project.pmc.read", "project.pmc.update", "project.manage"] })).toBeNull();
   });
 });
