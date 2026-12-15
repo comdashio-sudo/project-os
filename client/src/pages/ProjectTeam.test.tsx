@@ -201,9 +201,13 @@ describe("ProjectTeam", () => {
     render(<ProjectTeam />);
     fireEvent.click(screen.getByRole("button", { name: "Resend the invitation" }));
     expect(h.resend).toHaveBeenCalledWith({ tenantId: "t1", invitationId: "i1" });
-    cleanup(); h.resent = { invitationId: "i1", email: "b@example.test", expiresAt: new Date("2026-12-20T00:00:00Z"), inviteToken: "T".repeat(43), emailed: false, emailOutcome: "failed" };
+    cleanup(); h.resent = { invitationId: "i1", email: "b@example.test", expiresAt: new Date("2026-12-20T00:00:00Z"), inviteToken: "T".repeat(43), emailed: false, emailOutcome: "failed", emailFailure: { stage: "sender", code: "EENVELOPE", responseCode: 550 } };
     render(<ProjectTeam />);
     expect(document.querySelector("[data-resend-link]")?.textContent).toContain("T".repeat(43));
+    // owner's report 15-12: the reason and what fixes it, beside the link
+    expect(document.querySelector("[data-mail-failure]")?.getAttribute("data-mail-failure")).toBe("sender");
+    expect(document.querySelector("[data-mail-failure]")?.textContent).toContain("EMAIL_FROM");
+    expect(document.querySelector("[data-mail-failure]")?.textContent).toContain("EENVELOPE 550");
     const clipboard = vi.fn().mockResolvedValue(undefined);
     const originalClipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: clipboard } });
