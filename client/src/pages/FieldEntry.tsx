@@ -115,7 +115,7 @@ function ProgressEntry({ tenantId, projectId, context, t, onSaved, isArabic, kee
             {item.id === itemId && (
               <div className="mt-2 rounded-xl bg-muted p-3">
                 <div className="grid grid-cols-5 gap-2" role="group" aria-label={t.progress}>
-                  {PRESETS.map(value => <button key={value} type="button" aria-pressed={percent === value} className={`${tap} rounded-lg border text-base font-semibold ${percent === value ? "border-primary bg-primary text-white" : "bg-card"}`} onClick={() => setPercent(value)}>{value}%</button>)}
+                  {PRESETS.map(value => <button key={value} type="button" aria-pressed={percent === value} className={`${tap} rounded-lg border text-base font-semibold ${percent === value ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`} onClick={() => setPercent(value)}>{value}%</button>)}
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <button type="button" className={`${tap} rounded-lg border bg-card px-4`} onClick={() => setPercent(Math.max(0, (percent ?? selected?.lastPercent ?? 0) - 5))}>{t.minus5}</button>
@@ -376,7 +376,7 @@ export default function FieldEntry() {
         <SourceNotice query={me} isArabic={isArabic} title={t.checkingIdentity} fallback={t.offlineOff} />
         <QueueBanner items={queue.items} online={queue.online} flushing={queue.flushing} onFlush={() => void queue.flush()} onDiscard={queue.discard} onRetry={queue.retry} t={t} isArabic={isArabic} language={language} />
         <div role="tablist" className={`grid gap-2 ${tabs.length >= 4 ? "grid-cols-2" : tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
-          {tabs.map(key => <button key={key} role="tab" type="button" aria-selected={tab === key} disabled={!can[key]} className={`${tap} rounded-xl border text-base font-semibold disabled:opacity-40 ${tab === key ? "border-primary bg-primary text-white" : "bg-card"}`} onClick={() => setTab(key)}>{t[key]}</button>)}
+          {tabs.map(key => <button key={key} role="tab" type="button" aria-selected={tab === key} disabled={!can[key]} className={`${tap} rounded-xl border text-base font-semibold disabled:opacity-40 ${tab === key ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`} onClick={() => setTab(key)}>{t[key]}</button>)}
         </div>
         {can.issue && tab === "issue" && <Link href={`/m/${tenantId}/${projectId}/issue`} className={`${tap} inline-flex w-full items-center justify-center rounded-xl border border-primary text-base font-semibold text-primary`}>{t.issueToUnit}</Link>}
         {cachedContext && <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.cachedNotice}</p>}

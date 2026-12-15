@@ -120,7 +120,8 @@ export function sourceTotal(t: ReturnType<typeof useSourceCopy>, source: KpiSour
 }
 
 export function formatMoney(value: number, currency: string | null | undefined): string {
-  const digits = formatAmount(value);
+  // owner's order 15-12: an amount of a thousand or more is read in whole riyals on a figure («382,356,758 SAR», not «382,356,758.44 SAR» broken over two lines)
+  const digits = formatAmount(value, Math.abs(value) >= 1000 ? 0 : 2);
   return currency ? `${digits} ${currency}` : digits;
 }
 export const formatIndex = (value: number | null | undefined) => value === null || value === undefined ? "—" : formatNumber(value, 2);

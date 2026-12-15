@@ -31,7 +31,7 @@ export default function UserGuide() {
       <div className="mx-auto max-w-5xl px-5 py-8">
         <PageTitle title={t.title} description={t.sub} />
         <nav aria-label={t.roles} className="mt-5"><ul className="flex flex-wrap gap-2">
-          {userGuide.map(item => <li key={item.id}><button type="button" aria-current={item.id === active ? "true" : undefined} onClick={() => pick(item.id)} className={`min-h-[44px] rounded-xl border px-4 text-sm font-semibold ${item.id === active ? "border-primary bg-primary text-white" : "border-border bg-white text-foreground"}`}>{item.title[lang]}</button></li>)}
+          {userGuide.map(item => <li key={item.id}><button type="button" aria-current={item.id === active ? "true" : undefined} onClick={() => pick(item.id)} className={`min-h-[44px] rounded-xl border px-4 text-sm font-semibold ${item.id === active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-white text-foreground"}`}>{item.title[lang]}</button></li>)}
         </ul></nav>
         <section aria-labelledby="guide-section-title" className="mt-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-border">
           <h2 id="guide-section-title" className="text-2xl font-semibold">{section.title[lang]}</h2>

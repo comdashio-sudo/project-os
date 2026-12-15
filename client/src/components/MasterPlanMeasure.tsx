@@ -149,7 +149,7 @@ export function MeasurePanel(props: {
             {t.meters}
             <input type="text" inputMode="decimal" dir="ltr" className="min-h-[44px] w-40 rounded-lg border border-border px-2 text-sm" value={meters} onChange={event => setMeters(event.target.value)} />
           </label>
-          <button type="button" className="min-h-[44px] rounded-lg bg-primary px-3 text-sm text-white disabled:opacity-50" disabled={props.busy} onClick={save}>{t.saveCalibration}</button>
+          <button type="button" className="min-h-[44px] rounded-lg bg-primary px-3 text-sm text-primary-foreground disabled:opacity-50" disabled={props.busy} onClick={save}>{t.saveCalibration}</button>
         </div>
       ) : null}
       {tool === "measure" && calibration && picks.length === 2 ? <p className="text-base font-semibold" aria-live="polite">{t.length(formatMeters(measureMeters(calibration, picks[0], picks[1])))}</p> : null}

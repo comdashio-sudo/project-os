@@ -99,7 +99,7 @@ function profitLabel(totals: ScopeLevels["company"]["totals"], t: typeof text.ar
 export function Figure({ label, value, note, state }: { label: string; value: string; note?: string | null; state?: string }) {
   // Q-102: a «not available» figure reads as text, not as a large number; `note` says what the figure covers (its formula or its projects)
   const unavailable = state !== undefined && state !== "ok";
-  return <div className="rounded-xl bg-muted p-4 ring-1 ring-border" data-figure-state={state}><dt className="text-xs font-semibold text-muted-foreground">{label}</dt><dd className={`mt-1 ${unavailable ? "text-sm text-muted-foreground" : "text-xl"} font-semibold tabular-nums`}>{/* a figure such as "-2,356,758.44 SAR" keeps its own order inside a right-to-left page */}<bdi>{value}</bdi>{note ? <span className="mt-1 block text-xs font-normal text-muted-foreground" data-figure-note>{note}</span> : null}</dd></div>;
+  return <div className="rounded-xl bg-muted p-4 ring-1 ring-border" data-figure-state={state}><dt className="text-xs font-semibold text-muted-foreground">{label}</dt><dd className={`mt-1 ${unavailable ? "text-sm text-muted-foreground" : "text-lg text-foreground"} font-semibold tabular-nums`}>{/* a figure such as "-2,356,758 SAR" keeps its own order inside a right-to-left page, on one line (owner's order 15-12) */}<bdi dir={unavailable ? undefined : "ltr"} className={unavailable ? undefined : "whitespace-nowrap"}>{value}</bdi>{note ? <span className="mt-1 block text-xs font-normal text-muted-foreground" data-figure-note>{note}</span> : null}</dd></div>;
 }
 
 function ProjectTable({ rows, currency, isArabic, t, tenantId }: { rows: ProjectKpi[]; currency: string | null; isArabic: boolean; t: typeof text.ar; tenantId: string }) {
