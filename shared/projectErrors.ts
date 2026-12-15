@@ -137,6 +137,11 @@ export const projectErrorMessages = {
     en: "The SVG file contains script or active links, so it is not accepted as a logo. Save it again as a plain image, or use PNG.",
     ur: "SVG فائل میں اسکرپٹ یا فعال روابط ہیں، اس لیے اسے لوگو کے طور پر قبول نہیں کیا جاتا۔ اسے سادہ تصویر کے طور پر دوبارہ محفوظ کریں یا PNG استعمال کریں۔",
   },
+  PROJECT_OS_OWNER_ROLE_CHANGE_FORBIDDEN: {
+    ar: "دور مالك الشركة لا يُغيَّر من هنا، ولا يُعطى بتغيير دور.",
+    en: "The company owner's role is not changed here, and it is not given by changing a role.",
+    ur: "کمپنی کے مالک کا کردار یہاں تبدیل نہیں ہوتا، اور کردار بدل کر دیا بھی نہیں جاتا۔",
+  },
   PROJECT_OS_PROFILE_IMAGE_INVALID: {
     ar: "الملف ليس صورة PNG أو JPEG أو WebP سليمة.",
     en: "The file is not a valid PNG, JPEG or WebP picture.",
