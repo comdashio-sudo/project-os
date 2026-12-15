@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import UserProfile from "./UserProfile";
 import { TYPING_TEST } from "@/test/typing";
 
-const state = vi.hoisted(() => ({ isArabic: false, user: { name: "Project Manager", email: "pm@example.test" } }));
+const state = vi.hoisted(() => ({ isArabic: false, user: { name: "Project Manager", email: "pm@example.test" }, saved: [] as unknown[], stored: { jobTitle: null, phone: null, avatar: null, signature: null } as { jobTitle: string | null; phone: string | null; avatar: string | null; signature: string | null } | undefined, failed: false }));
+vi.mock("@/lib/trpc", () => ({ trpc: { userProfile: {
+  get: { useQuery: () => ({ data: state.stored, isError: state.failed }) },
+  save: { useMutation: () => ({ mutate: (input: unknown) => { state.saved.push(input); }, isPending: false }) },
+} } }));
+vi.mock("@/components/OwnProfileCard", () => ({ OwnProfileCard: () => null })); // its own test: OwnProfileCard.test.tsx
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ user: state.user, loading: false, logout: vi.fn() }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: state.isArabic, language: (state.isArabic) ? "ar" : "en", isRtl: state.isArabic }) }));
 vi.mock("@/components/BrandMark", () => ({ BrandIcon: () => <span>Dashio icon</span>, BrandMark: () => <span>Dashio</span> }));
@@ -14,7 +19,7 @@ vi.mock("@/components/OwnTwoStepCard", () => ({ OwnTwoStepCard: () => null })); 
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => <a href={href} {...props}>{children}</a> }));
 
-beforeEach(() => { localStorage.clear(); state.isArabic = false; });
+beforeEach(() => { localStorage.clear(); state.isArabic = false; state.saved = []; state.stored = { jobTitle: null, phone: null, avatar: null, signature: null }; state.failed = false; });
 afterEach(() => cleanup());
 
 // D-85: the first test types into four fields, which under load measured past the 5 s test limit; the typing has no delay and the describe a
@@ -54,5 +59,21 @@ describe("UserProfile", TYPING_TEST, () => {
     expect(screen.getByText("الأدوار والصلاحيات")).toBeTruthy();
     expect(screen.getByText("مهام المتابعة")).toBeTruthy();
     expect(screen.getByText("سجل النشاطات")).toBeTruthy();
+  });
+  it("keeps the job title and phone on the account when the details are saved, and shows the saved photo", async () => {
+    state.stored = { jobTitle: "Planner", phone: null, avatar: "data:image/png;base64,AAAA", signature: null };
+    const user = userEvent.setup({ delay: null });
+    const { container } = render(<UserProfile />);
+    expect(container.querySelector("img[src='data:image/png;base64,AAAA']")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Edit details" }));
+    expect((screen.getByLabelText("Job title") as HTMLInputElement).value).toBe("Planner");
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+    expect(state.saved).toEqual([{ jobTitle: "Planner", phone: "" }]);
+  });
+  it("falls back to the initials when the account details cannot be read", () => {
+    state.failed = true; state.stored = undefined;
+    const { container } = render(<UserProfile />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getAllByText("PM").length).toBeGreaterThan(0);
   });
 });
