@@ -5,6 +5,7 @@
 import { Select } from "@/components/ds";
 import { formatDate } from "@/components/ds/format";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { VillaBlockTable } from "@/components/VillaBlockTable";
 import { ChevronLeft, ChevronRight, Download, Maximize2, Printer, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
@@ -381,6 +382,10 @@ export function VillaItems({ tenantId, projectId, villaNumber, language }: { ten
 
 /** The page's map: the newest plan version's saved drawing, its linked villas and their progress. Shows nothing while there is no linked villa. */
 export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = true }: { tenantId: string; projectId: string; initialModelColors?: boolean }) {
+  // owner's order 15-12: the villas as the map or as a table by block, kept for this tab and project
+  const modeKey = `site-map-mode:${tenantId}:${projectId}`;
+  const [mode, setModeState] = useState<"map" | "table">(() => { try { return window.sessionStorage.getItem(modeKey) === "table" ? "table" : "map"; } catch { return "map"; } });
+  const setMode = (next: "map" | "table") => { setModeState(next); try { window.sessionStorage.setItem(modeKey, next); } catch { /* no storage: the choice lasts until the page is left */ } };
   const { language } = useLanguage();
   // back from the progress update: the same villa, lens and filters (owner's order 07-12 13:47)
   const [restored] = useState(() => takeMapReturn(tenantId, projectId));
@@ -442,6 +447,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
   };
   const visible = villas.filter(villa => passesOthers(villa) && (!filters.villaStatus || statusOf(villa) === filters.villaStatus));
+  const visibleIds = new Set(visible.map(villa => villa.polygonId));
   // the map's colours and key follow the same scope as the status filter: the chosen items, each villa keeping every chosen item's own status for its card
   const scopedVillas = filters.items.length ? villas.map(villa => ({ ...villa, scope: statusOf(villa), scopeItems: filters.items.map(code => ({ code, status: itemClassOf(villa, code) })) })) : villas;
   const statusCounts = (() => { const counts = Object.fromEntries(PROGRESS_CLASSES.map(name => [name, 0])) as Record<ProgressClass, number>; for (const villa of villas) if (passesOthers(villa)) counts[statusOf(villa)] += 1; return counts; })();
@@ -486,12 +492,23 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
         matching={visible.length} total={villas.length} reasons={unavailableReasons(filters, modelItems)} byItem={false} itemsFilterOnly={filters.items.length > 0}
         extraBadges={extraBadgeDefs} />
     </div>
-    <MasterPlanSiteMapView key={`blocks:${blockAsked ?? ""}`} initialBlock={blockAsked} barExtra={<VillaStatusBar value={filters.villaStatus} onChange={next => setFilters({ villaStatus: next })} counts={statusCounts} itemMode={filters.items.length > 0}/>} initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={scopedVillas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length}
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 sm:px-6" data-print-hide data-site-map-mode>
+      <h4 className="text-sm font-semibold">{label("عرض الفلل", "Show villas as", "ولاز کا منظر")}</h4>
+      <div className="flex gap-1 rounded-xl bg-muted p-1" role="group" aria-label={label("طريقة عرض الفلل", "How the villas are shown", "ولاز دکھانے کا طریقہ")}>
+        {([["map", label("خريطة", "Map", "نقشہ")], ["table", label("جدول بالبلوكات", "Table by block", "بلاک وار جدول")]] as const).map(([value, title]) =>
+          <button type="button" key={value} aria-pressed={mode === value} onClick={() => setMode(value)} data-site-map-mode-button={value}
+            className={`min-h-11 rounded-lg px-3 text-sm font-medium ${mode === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card"}`}>{title}</button>)}
+      </div>
+    </div>
+    {mode === "table" ? <>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 sm:px-6" data-print-hide><VillaStatusBar value={filters.villaStatus} onChange={next => setFilters({ villaStatus: next })} counts={statusCounts} itemMode={filters.items.length > 0} /></div>
+      <VillaBlockTable villas={scopedVillas.filter(villa => visibleIds.has(villa.polygonId))} statusOf={statusOf} fillOf={fillOf} hrefFor={number => `/m/${tenantId}/${projectId}/unit/${encodeURIComponent(number)}`} language={language} />
+    </> :     <MasterPlanSiteMapView key={`blocks:${blockAsked ?? ""}`} initialBlock={blockAsked} barExtra={<VillaStatusBar value={filters.villaStatus} onChange={next => setFilters({ villaStatus: next })} counts={statusCounts} itemMode={filters.items.length > 0}/>} initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={scopedVillas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length}
       viewKey={`site-map-view:${tenantId}:${projectId}`} cardHref={number => `/m/${tenantId}/${projectId}/unit/${encodeURIComponent(number)}`}
       logHref={isPmc ? number => `/projects/${tenantId}/${projectId}/progress-log?villa=${encodeURIComponent(number)}` : undefined}
       villaItems={number => <div className="space-y-3"><VillaBoq tenantId={tenantId} projectId={projectId} unitNumber={unitNumberOf(number)} language={language} /><VillaItems tenantId={tenantId} projectId={projectId} villaNumber={number} language={language} /></div>}
       initialLens={restored?.lens} initialVilla={restored?.villa} exportNote={exportNote}
-      onUpdate={isPmc && mayUpdate ? (number, lens) => { keepMapReturn(tenantId, projectId, { villa: number, lens, filters }); navigate(`/m/${tenantId}/${projectId}/progress?villa=${encodeURIComponent(number)}&return=map`); } : undefined} />
+      onUpdate={isPmc && mayUpdate ? (number, lens) => { keepMapReturn(tenantId, projectId, { villa: number, lens, filters }); navigate(`/m/${tenantId}/${projectId}/progress?villa=${encodeURIComponent(number)}&return=map`); } : undefined} />}
     {/* the counts, the coverage and the filters: under the map, folded — the map is the board's main element (owner's order 07-12) */}
     <details className="border-t border-border" data-site-map-analysis>
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold sm:px-6">{label("الأرقام والتصفية","Figures and filters","اعداد و فلٹر")}{activeFilters > 0 && <bdi className="ms-2 rounded-full bg-primary px-2 text-primary-foreground">{activeFilters}</bdi>}</summary>
