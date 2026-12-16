@@ -9,6 +9,8 @@ import { SearchCombobox, type ComboOption } from "@/components/SearchCombobox";
 import { SelectionSummaryNote, VillaPicker, emptyChoice } from "@/components/VillaPicker";
 import { readRecentActivities, rememberActivity, summarizeSelection, villasOf, type VillaChoice } from "@/lib/villaPicker";
 import { ActionBarSpacer, StickyActionBar } from "@/components/layout/pageLayout";
+import { ExportExcelButton } from "@/components/ExportExcelButton";
+import { formatDateTime, formatNumber } from "@/components/ds/format";
 import { FieldShell } from "@/components/FieldShell";
 import { UndoLastSave } from "@/components/UndoLastSave";
 import { OfflineQueuePanel } from "@/components/OfflineQueuePanel";
@@ -46,6 +48,12 @@ export default function PmcProgressUpdate() {
   const [nameLanguage, setNameLanguage] = useActivityNameLanguage();
   const withEnglish = hasEnglishNames(activities.data);
   const activityLabel = useActivityLabel(nameLanguage, withEnglish);
+  const saves = trpc.pmc.recentProgressSaves.useQuery(scope, { enabled, refetchOnMount: "always", refetchInterval: 30000 });
+  const saveCopy = pickLanguage(language, {
+    ar: { title: "آخر عمليات الحفظ", at: "تاريخ ووقت الحفظ", actor: "حدّث بواسطة", activity: "البند", code: "كود البند", date: "تاريخ التنفيذ", changed: "الفلل التي تغيّرت", villas: "الفلل المختارة", empty: "لا توجد عمليات حفظ مسجّلة بعد.", hint: "أحدث 100 عملية حفظ. ملف Excel يحتوي السجل المعروض." },
+    en: { title: "Recent saves", at: "Saved at", actor: "Updated by", activity: "Activity", code: "Activity code", date: "Work date", changed: "Villas changed", villas: "Villas selected", empty: "No saves recorded yet.", hint: "Latest 100 saves. Excel includes the displayed log." },
+    ur: { title: "حالیہ محفوظ کارروائیاں", at: "محفوظ کرنے کا وقت", actor: "اپ ڈیٹ کرنے والا", activity: "سرگرمی", code: "سرگرمی کا کوڈ", date: "کام کی تاریخ", changed: "تبدیل شدہ ولاز", villas: "منتخب ولاز", empty: "ابھی کوئی ریکارڈ دستیاب نہیں۔", hint: "تازہ ترین 100 ریکارڈ Excel میں دستیاب ہیں۔" },
+  });
   const history = trpc.pmc.progressHistory.useQuery({ ...scope, limit: 10 }, { enabled, refetchOnMount: "always", refetchOnWindowFocus: true, refetchInterval: 30000 });
   // asala video path (04-12): opened from a villa's card (?villa=&activity=), the screen starts on that villa and that item, and leads back to the card
   const search = useSearch();
@@ -121,7 +129,7 @@ export default function PmcProgressUpdate() {
   const [, navigate] = useLocation();
   const mapHref = `/projects/${tenantId}/${projectId}/controls`;
   const update = trpc.pmc.updateProgress.useMutation({
-    onSuccess: result => { if (opened.fromMap) navigate(mapHref); setIssues([]); setConfirmCount(null); setLastSave({ batchId: result.batchId, at: Date.now(), undone: false }); notify.success(t.update.saved(result.changed, result.unchanged)); setChoice(emptyChoice(choice.mode)); void history.refetch(); void picker.refetch(); },
+    onSuccess: result => { if (opened.fromMap) navigate(mapHref); setIssues([]); setConfirmCount(null); setLastSave({ batchId: result.batchId, at: Date.now(), undone: false }); notify.success(t.update.saved(result.changed, result.unchanged)); setChoice(emptyChoice(choice.mode)); void saves.refetch(); void history.refetch(); void picker.refetch(); },
     onError: (error, variables) => {
       if (isNetworkError(error) && variables.clientRequestId) {
         const kept = queue.keep({ id: variables.clientRequestId, kind: "pmcProgress", payload: { ...variables, queuedAt: new Date().toISOString() }, summary: `${variables.activityCode} · ${c.statuses[variables.status] ?? variables.status} · ${describeVillas(variables.villas ?? [])}` });
@@ -208,6 +216,31 @@ export default function PmcProgressUpdate() {
           </CardBody>
         </Card>
       )}
+      <Card>
+        <CardHeader><CardTitle>{saveCopy.title}</CardTitle></CardHeader>
+        <CardBody className="space-y-3">
+          <SourceNotice query={saves} isArabic={language === "ar"} title={saveCopy.title} />
+          {saves.data?.length ? <>
+            <p className="text-sm text-muted-foreground">{saveCopy.hint}</p>
+            <ExportExcelButton fileName="progress-save-log" sheetName={saveCopy.title} title={saveCopy.title} rows={saves.data} columns={[
+              { header: saveCopy.at, value: row => formatDateTime(row.at, language) },
+              { header: saveCopy.actor, value: row => row.actor },
+              { header: saveCopy.activity, value: row => row.activityName },
+              { header: saveCopy.code, value: row => row.activity },
+              { header: saveCopy.date, value: row => row.date },
+              { header: saveCopy.changed, value: row => row.changed },
+              { header: saveCopy.villas, value: row => row.villas },
+            ]} />
+            <ul className="max-h-96 space-y-2 overflow-auto">{saves.data.map((row, index) => (
+              <li key={index} className="space-y-1 rounded-lg border p-3 text-sm">
+                <p className="font-semibold">{row.activityName} <bdi className="text-xs text-muted-foreground" dir="ltr">{row.activity}</bdi></p>
+                <p>{saveCopy.actor} <bdi>{row.actor}</bdi> · <bdi>{formatDateTime(row.at, language)}</bdi></p>
+                <p className="text-muted-foreground">{saveCopy.date} <bdi>{row.date}</bdi> · {saveCopy.changed} <bdi>{formatNumber(row.changed)}</bdi> · {saveCopy.villas} <bdi>{formatNumber(row.villas)}</bdi></p>
+              </li>
+            ))}</ul>
+          </> : saves.data ? <p className="text-sm text-muted-foreground">{saveCopy.empty}</p> : null}
+        </CardBody>
+      </Card>
       <Card>
         <CardHeader><CardTitle>{c.history}</CardTitle></CardHeader>
         <CardBody>
