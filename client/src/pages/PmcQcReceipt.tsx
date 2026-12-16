@@ -47,6 +47,7 @@ export default function PmcQcReceipt() {
   const activityLabel = useActivityLabel(nameLanguage, withEnglish);
   const history = trpc.pmc.qcHistory.useQuery({ ...scope, limit: 10 }, { enabled });
   const counters = trpc.pmc.qcCounters.useQuery(scope, { enabled });
+  const [activitySection, setActivitySection] = useState("__all__");
   const [activityCode, setActivityCode] = useState("");
   // Q-67 (5): the same choice of villas as the progress update — from the project's own phases, blocks, models and villas
   const [choice, setChoice] = useState<VillaChoice>(emptyChoice("block"));
@@ -61,9 +62,12 @@ export default function PmcQcReceipt() {
 
   const weightOf = (item: { minWeight: number; maxWeight: number }) => item.minWeight === item.maxWeight ? formatPercent(item.minWeight, 2) : `${formatPercent(item.minWeight, 2)}–${formatPercent(item.maxWeight, 2)}`;
   // Q-67 (5): the same searchable list of items as the progress update (by code, either name or part of a word; grouped by section; last used first)
-  const options = useMemo<ComboOption[]>(() => (activities.data ?? [])
-    .map(item => ({ value: item.code, code: item.code, label: activityLabel(item), group: `${item.sectionCode} — ${activityLabel({ name: item.section, nameEn: item.sectionEn }, false)}`, description: `${c.weight} ${weightOf(item)}`, keywords: `${item.name} ${item.nameEn ?? ""} ${item.section} ${item.sectionEn ?? ""}` })),
+  const options = useMemo<Array<ComboOption & { sectionCode: string }>>(() => (activities.data ?? [])
+    .map(item => ({ value: item.code, sectionCode: item.sectionCode, code: item.code, label: activityLabel(item), group: `${item.sectionCode} — ${activityLabel({ name: item.section, nameEn: item.sectionEn }, false)}`, description: `${c.weight} ${weightOf(item)}`, keywords: `${item.name} ${item.nameEn ?? ""} ${item.section} ${item.sectionEn ?? ""}` })),
   [activities.data, c.weight, activityLabel]);
+  const allSections = pickLanguage(language, { ar: "كل الأقسام", en: "All sections", ur: "تمام سیکشن" });
+  const sections = [{ value: "__all__", label: allSections }, ...Array.from(new Map(options.map(option => [option.sectionCode, option.group ?? option.sectionCode])), ([value, label]) => ({ value, label }))];
+  const visibleActivities = activitySection === "__all__" ? options : options.filter(option => option.sectionCode === activitySection);
   const activityModels = useMemo(() => (activities.data ?? []).find(item => item.code === activityCode)?.models ?? null, [activities.data, activityCode]);
   // a receipt moves no site status back: the summary names the chosen villas and those the item does not apply to
   const summary = useMemo(() => summarizeSelection(villasOf(picker.data?.villas ?? [], choice), activityCode ? activityModels : null, "COMPLETE"), [picker.data?.villas, choice, activityCode, activityModels]);
@@ -106,7 +110,14 @@ export default function PmcQcReceipt() {
             {activities.isLoading ? <SkeletonRows rows={3} /> : (
               <>
                 {withEnglish && <ActivityNameToggle value={nameLanguage} onChange={setNameLanguage} />}
-                <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={options} value={activityCode} onChange={chooseActivity} recent={recent} placeholder={t.update.activity} disabled={!options.length} />}</Field>
+                {sections.length > 1 && <Field label={pickLanguage(language, { ar: "القسم", en: "Section", ur: "سیکشن" })}>{props => (
+                  <SearchCombobox id={props.id} data-combobox="section" options={sections} value={activitySection}
+                    onChange={value => {
+                      setActivitySection(value);
+                      if (value !== "__all__" && !options.some(option => option.value === activityCode && option.sectionCode === value)) setActivityCode("");
+                    }} />
+                )}</Field>}
+                <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={visibleActivities} value={activityCode} onChange={chooseActivity} recent={recent} placeholder={t.update.activity} disabled={!options.length} />}</Field>
               </>
             )}
             <SourceNotice query={picker} isArabic={language === "ar"} title={t.update.villas} />

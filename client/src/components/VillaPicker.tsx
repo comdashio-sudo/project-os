@@ -75,9 +75,25 @@ export function VillaPicker({ data, choice, onChoice, map, models = null }: { da
   return (
     <div className="flex flex-col gap-3" data-villa-picker={choice.mode}>
       {how}
-      <Segmented label={t.mode} value={choice.mode} onValueChange={value => onChoice(emptyChoice(value as PickerMode))} options={modes.map(mode => ({ value: mode, label: t.modes[mode] }))} />
+      <Segmented label={t.mode} value={choice.mode} onValueChange={value => onChoice(value === "list" && choice.mode === "block" ? { mode: "list", villas: chosenNow } : emptyChoice(value as PickerMode))} options={modes.map(mode => ({ value: mode, label: t.modes[mode] }))} />
       {choice.mode === "phase" && <Field label={t.phase} required>{props => <SearchCombobox id={props.id} data-combobox="phase" multiple options={groupOptions(data.phases)} values={choice.phases} onChangeMany={phases => onChoice({ mode: "phase", phases })} placeholder={t.choosePhase} />}</Field>}
-      {choice.mode === "block" && <Field label={t.block} required>{props => <SearchCombobox id={props.id} data-combobox="block" multiple options={groupOptions(data.blocks)} values={choice.blocks} onChangeMany={blocks => onChoice({ mode: "block", blocks })} placeholder={t.chooseBlock} />}</Field>}
+      {choice.mode === "block" && <Field label={t.block} required>{props => <SearchCombobox id={props.id} data-combobox="block" multiple options={groupOptions(data.blocks)} values={choice.blocks} onChangeMany={blocks => onChoice({ mode: "block", blocks, excluded: choice.excluded?.filter(id => data.villas.some(v => v.villa === id && blocks.includes(v.block))) })} placeholder={t.chooseBlock} />}</Field>}
+      {choice.mode === "block" && choice.blocks.length > 0 && <section className="space-y-2 rounded-xl border p-3">
+        <p className="text-sm font-semibold">{language === "ar" ? "فلل البلوك محددة تلقائيًا. اضغط رقم الفيلا لاستبعادها أو إعادتها." : language === "en" ? "Block villas are selected. Tap a villa to exclude or restore it." : "ولا کو ہٹانے یا واپس لانے کے لیے نمبر دبائیں۔"}</p>
+        {choice.blocks.map(block => {
+          const rows = data.villas.filter(v => v.block === block);
+          const ids = rows.map(v => v.villa);
+          const excluded = new Set(choice.excluded);
+          const change = (keys: string[], remove: boolean) => {
+            for (const id of keys) { if (remove) excluded.add(id); else excluded.delete(id); }
+            onChoice({ ...choice, excluded: Array.from(excluded) });
+          };
+          const count = rows.filter(v => !excluded.has(v.villa)).length;
+          return <div key={block}><div className="flex items-center justify-between"><strong>{t.block} {block} · {count}/{ids.length}</strong>
+            <button type="button" className="min-h-11 text-primary" onClick={() => change(ids, count > 0)}>{language === "ar" ? count ? "إلغاء تحديد الكل" : "تحديد الكل" : language === "en" ? count ? "Clear all" : "Select all" : count ? "سب ہٹائیں" : "سب منتخب کریں"}</button></div>
+            <div className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(74px,1fr))] gap-2 overflow-auto">{rows.map(v => <button type="button" key={v.villa} aria-pressed={!excluded.has(v.villa)} onClick={() => change([v.villa], !excluded.has(v.villa))} className="min-h-12 rounded-lg border p-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground">{!excluded.has(v.villa) && "✓ "}{v.villa}<small className="block">{v.model}</small></button>)}</div></div>;
+        })}
+      </section>}
       {choice.mode === "model" && <Field label={t.model} required>{props => <SearchCombobox id={props.id} data-combobox="model" multiple options={groupOptions(data.models)} values={choice.models} onChangeMany={models => onChoice({ mode: "model", models })} placeholder={t.chooseModel} />}</Field>}
       {choice.mode === "range" && (
         <div className="grid gap-3 sm:grid-cols-2">

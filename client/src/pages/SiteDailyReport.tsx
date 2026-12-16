@@ -374,6 +374,7 @@ export default function SiteDailyReport() {
           </>
         )}
         <label className="block text-sm font-medium">{t.notes}<input className={`${fieldInput} mt-1`} value={line.description} disabled={locked} onChange={event => update(line.key, { description: event.target.value })} /></label>
+        {line.lineType === "work" && <DictateButton disabled={locked} label={language === "ar" ? "إملاء وصف العمل" : language === "en" ? "Dictate work description" : "کام کی تفصیل بولیں"} onText={phrase => setLines(current => current.map(item => item.key === line.key ? { ...item, description: [item.description.trimEnd(), phrase].filter(Boolean).join(" ") } : item))} />}
         {!locked && <Button type="button" variant="outline" className={tap} onClick={() => setLines(current => current.filter(item => item.key !== line.key))}>{t.remove}</Button>}
       </li>
     );

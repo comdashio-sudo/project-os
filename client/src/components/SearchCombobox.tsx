@@ -18,10 +18,11 @@ const text = {
 };
 
 /** The options whose code, label, description or keywords hold every word typed (case ignored), in their order; Arabic and Latin alike. */
+const fold = (s: string) => s.toLowerCase().normalize("NFKC").replace(/[\u064b-\u065fـ]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 1632));
 export function matchOptions(options: ComboOption[], query: string): ComboOption[] {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = fold(query.trim()).split(/\s+/).filter(Boolean);
   if (!words.length) return options;
-  return options.filter(option => { const hay = `${option.code ?? ""} ${option.label} ${option.description ?? ""} ${option.group ?? ""} ${option.keywords ?? ""}`.toLowerCase(); return words.every(word => hay.includes(word)); });
+  return options.filter(option => { const hay = fold(`${option.code ?? ""} ${option.label} ${option.description ?? ""} ${option.group ?? ""} ${option.keywords ?? ""}`); return words.every(word => hay.includes(word)); });
 }
 
 export function SearchCombobox({ id, options, value, values, onChange, onChangeMany, multiple, recent = [], placeholder, disabled, invalid, "aria-label": ariaLabel, "aria-describedby": describedBy, "data-combobox": dataName }: {
@@ -69,7 +70,7 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
           // a combobox takes no name from its text: inside a Field its <label for=id> names it; a list with no label (the field bar's unit list) is named by its placeholder
           aria-label={ariaLabel ?? (id ? undefined : placeholder)} aria-expanded={open} aria-controls={listId} aria-haspopup="listbox" aria-describedby={describedBy} aria-invalid={invalid || undefined} data-combobox={dataName}
           className={cn(controlClass(invalid), "flex min-h-11 w-full items-center justify-between gap-2 text-start md:min-h-10", !label && "text-muted-foreground")}>
-          <span className="min-w-0 truncate">{label ?? placeholder}</span><ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
+          <span className="min-w-0 whitespace-normal break-words">{label ?? placeholder}</span><ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
@@ -77,7 +78,7 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
           className="z-50 flex max-h-[min(70vh,28rem)] w-[var(--radix-popover-trigger-width)] min-w-[16rem] flex-col overflow-hidden rounded-[var(--radius)] border border-border bg-popover text-popover-foreground shadow-md">
           <div className="flex items-center gap-2 border-b border-border px-3">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <input value={query} onChange={event => setQuery(event.target.value)} onKeyDown={onKeyDown} placeholder={t.search} aria-label={placeholder ?? t.search} aria-controls={listId}
+            <input value={query} onChange={event => setQuery(event.target.value)} onKeyDown={onKeyDown} placeholder={dataName === "activity" ? placeholder : t.search} aria-label={placeholder ?? t.search} aria-controls={listId}
               aria-activedescendant={visible[active] ? `${listId}-${active}` : undefined} className="min-h-11 w-full bg-transparent text-sm outline-none" />
           </div>
           <ul id={listId} role="listbox" aria-multiselectable={multiple || undefined} className="flex-1 overflow-y-auto p-1">
@@ -92,7 +93,7 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
                     className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-[calc(var(--radius)-2px)] px-2 py-1.5 text-sm md:min-h-10", index === active && "bg-accent text-accent-foreground")}>
                     <Check className={cn("h-4 w-4 shrink-0", isChosen ? "opacity-100" : "opacity-0")} aria-hidden="true" />
                     <span className="flex min-w-0 flex-col">
-                      <span className="flex min-w-0 items-baseline gap-2">{option.code ? <bdi dir="ltr" className="shrink-0 font-mono text-xs text-muted-foreground">{option.code}</bdi> : null}<span className="truncate">{option.label}</span></span>
+                      <span className="flex min-w-0 items-baseline gap-2">{option.code ? <bdi dir="ltr" className="shrink-0 font-mono text-xs text-muted-foreground">{option.code}</bdi> : null}<span className="whitespace-normal break-words text-start">{option.label}</span></span>
                       {option.description ? <span className="truncate text-xs text-muted-foreground">{option.description}</span> : null}
                     </span>
                   </li>

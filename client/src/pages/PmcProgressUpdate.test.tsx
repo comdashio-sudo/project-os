@@ -140,6 +140,35 @@ describe("PmcProgressUpdate (Q-4)", () => {
     expect(screen.queryByRole("textbox", { name: /Block|Phase|Model/ })).toBeNull();
   });
 
+  it("filters activities by section, clears incompatible activity and keeps the selected block", () => {
+    render(<PmcProgressUpdate />);
+    activity("PAINT");
+    mode("Block");
+    many("block", ["BLK 1"]);
+    fireEvent.change(screen.getByRole("combobox", { name: "section" }), { target: { value: "Q03" } });
+    const activities = screen.getByRole("combobox", { name: "Activity" }) as HTMLSelectElement;
+    expect(activities.value).toBe("");
+    expect(screen.queryByRole("option", { name: /Painting/ })).toBeNull();
+    activity("FOOT");
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ activityCode: "FOOT", villas: ["1", "2", "3"] }));
+    fireEvent.change(screen.getByRole("combobox", { name: "section" }), { target: { value: "__all__" } });
+    expect(screen.getByRole("option", { name: /Painting/ })).toBeTruthy();
+  });
+
+  it("shows block villas inline and preserves exclusions when switching to chosen villas", () => {
+    render(<PmcProgressUpdate />);
+    activity("PAINT");
+    mode("Block");
+    many("block", ["BLK 1"]);
+    fireEvent.click(screen.getByRole("button", { name: /✓ 1/ }));
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["2", "3"] }));
+    mode("Chosen villas");
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["2", "3"] }));
+  });
+
   it("Q-67 (2): a range is chosen between two existing villas; the list has a search, filters and «choose all in the filter»", () => {
     render(<PmcProgressUpdate />);
     activity("PAINT");
