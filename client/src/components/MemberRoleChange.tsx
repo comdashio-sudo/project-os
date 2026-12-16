@@ -29,6 +29,10 @@ export function MemberRoleChange({ tenantId, projectId, assignmentId, current, l
   return (
     <div className="flex w-full flex-wrap items-end gap-2 rounded-lg border border-border p-2" data-role-change-form={assignmentId}>
       <p className="w-full text-xs text-muted-foreground">{t.from}: {getOperationalRoleName(current, language)}</p>
+      {((listed.find(r => r.id === roleId)?.code ?? current.code) === "PLANNING_ENGINEER") && <div className="my-2 text-sm" role="status">
+        {language === "ar" ? "دور التخطيط بالشركة لا يمنح قراءة المشروع وحده. للوصول لهذا المشروع فقط اختر مهندس تخطيط المشروع." : language === "ur" ? "کمپنی کا منصوبہ ساز خود بخود منصوبہ نہیں دیکھ سکتا۔ اس منصوبے کا کردار منتخب کریں۔" : "Company planning alone does not grant project access. Select Project Planning Engineer for this project only."}
+        {listed.filter(r => r.code === "PROJECT_PLANNING_ENGINEER" && r.scope === "project" && r.id !== current.roleId).map(r => <Button type="button" key={r.id} variant="secondary" onClick={() => setRoleId(r.id)}>{r.label}</Button>)}
+      </div>}
       <div className="min-w-[14rem] flex-1"><Select aria-label={t.to} placeholder={t.to} options={options} value={roleId || undefined} onValueChange={setRoleId} /></div>
       <Button type="button" className="min-h-11" disabled={!roleId} loading={change.isPending} onClick={() => change.mutate({ tenantId, projectId, assignmentId, roleId })}>{change.isPending ? t.saving : t.save}</Button>
       <Button type="button" variant="ghost" className="min-h-11" onClick={() => setOpen(false)}>{t.cancel}</Button>
