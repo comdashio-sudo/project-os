@@ -782,7 +782,11 @@ describe("SiteDailyReport — Q-89: weather from the site, dictation, zone and b
       act(() => instance!.onresult!({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Plaster started on block one" } }] }));
       expect((screen.getAllByLabelText("Summary of the day")[0] as HTMLTextAreaElement).value).toBe("Walls done. Plaster started on block one");
       fireEvent.click(screen.getByRole("button", { name: /Stop dictating/ }));
-      expect(screen.getByRole("button", { name: /Dictate the summary/ })).toBeTruthy();
+      fireEvent.click(screen.getByText("Add work"));
+      fireEvent.click(screen.getByRole("button", { name: "Dictate work description" }));
+      act(() => instance!.onresult!({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Windows installed" } }] }));
+      expect(screen.getByDisplayValue("Windows installed")).toBeTruthy();
+      expect(screen.getByDisplayValue("Walls done. Plaster started on block one")).toBeTruthy();
     } finally { delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition; }
   });
 
