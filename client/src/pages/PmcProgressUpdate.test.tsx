@@ -38,6 +38,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     progressPicker: { useQuery: () => ({ data: PICKER, isLoading: false, error: null, refetch: vi.fn() }) },
     progressMapShapes: { useQuery: () => ({ data: (globalThis as { __q67Map?: unknown }).__q67Map ?? { shapes: [], yUp: false }, isError: false, error: null }) },
     siteMessageContext: { useQuery: () => ({ data: { projectName: "Synthetic", villas: [1, 2, 3], activities: [], requests: [] } }) },
+    recentProgressSaves: { useQuery: () => ({ data: [{ at: "2026-11-16T10:30:00Z", actor: "Abdulaziz", activity: "FOOT", activityName: "Footings", date: "2026-11-15", changed: 2, villas: 3 }], refetch: vi.fn() }) },
     progressHistory: { useQuery: () => ({ data: [{ at: "2026-11-11T09:00:00Z", from: null, to: "COMPLETE", by: "Site Engineer", unitNumber: 3, villaLabel: null, activityCode: "FOOT", activityName: "Footings" }], error: null, refetch: vi.fn() }) },
     undoProgressBatch: { useMutation: () => ({ mutate: h.undo, isPending: false, error: null }) },
     updateProgress: { useMutation: (options: { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }) => { h.options = options; return { mutate: h.mutate, isPending: false, data: h.result }; } },
@@ -154,6 +155,14 @@ describe("PmcProgressUpdate (Q-4)", () => {
     expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ activityCode: "FOOT", villas: ["1", "2", "3"] }));
     fireEvent.change(screen.getByRole("combobox", { name: "section" }), { target: { value: "__all__" } });
     expect(screen.getByRole("option", { name: /Painting/ })).toBeTruthy();
+  });
+
+  it("shows the author, activity and villa counts in the exportable save log", () => {
+    render(<PmcProgressUpdate />);
+    expect(screen.getByText(/Updated by/).textContent).toContain("Abdulaziz");
+    expect(screen.getByText(/Villas changed/).textContent).toContain("2");
+    expect(screen.getByText(/Villas selected/).textContent).toContain("3");
+    expect(screen.getAllByRole("button", { name: /Excel/i }).length).toBeGreaterThan(0);
   });
 
   it("shows block villas inline and preserves exclusions when switching to chosen villas", () => {
