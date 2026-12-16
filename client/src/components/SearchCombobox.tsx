@@ -18,7 +18,7 @@ const text = {
 };
 
 /** The options whose code, label, description or keywords hold every word typed (case ignored), in their order; Arabic and Latin alike. */
-const fold = (s: string) => s.toLowerCase().normalize("NFKC").replace(/[\u064b-\u065fـ]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
+const fold = (s: string) => s.toLowerCase().normalize("NFKC").replace(/[\u064b-\u065fـ]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 1632));
 export function matchOptions(options: ComboOption[], query: string): ComboOption[] {
   const words = fold(query.trim()).split(/\s+/).filter(Boolean);
   if (!words.length) return options;
