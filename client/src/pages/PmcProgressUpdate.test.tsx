@@ -140,6 +140,19 @@ describe("PmcProgressUpdate (Q-4)", () => {
     expect(screen.queryByRole("textbox", { name: /Block|Phase|Model/ })).toBeNull();
   });
 
+  it("shows block villas inline and preserves exclusions when switching to chosen villas", () => {
+    render(<PmcProgressUpdate />);
+    activity("PAINT");
+    mode("Block");
+    many("block", ["BLK 1"]);
+    fireEvent.click(screen.getByRole("button", { name: /✓ 1/ }));
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["2", "3"] }));
+    mode("Chosen villas");
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["2", "3"] }));
+  });
+
   it("Q-67 (2): a range is chosen between two existing villas; the list has a search, filters and «choose all in the filter»", () => {
     render(<PmcProgressUpdate />);
     activity("PAINT");
