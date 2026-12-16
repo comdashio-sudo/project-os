@@ -12,9 +12,9 @@ vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<t
   <select id={id} value={value} onChange={event => onValueChange(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
 ) }));
 const rows = [
-  { unitId: "u1", villa: "1", blockCode: "B1", modelCode: "A", phase: "PH1", lastMovedOn: "2026-10-15", workingDays: 20, state: "long", lastActivity: { code: "WALL", name: "Walls" }, nextActivity: { code: "PAINT", name: "Paint" } },
-  { unitId: "u2", villa: "2", blockCode: "B2", modelCode: "A", phase: "PH2", lastMovedOn: "2026-11-05", workingDays: 5, state: "stalled", lastActivity: { code: "FOOT", name: "Footings" }, nextActivity: { code: "WALL", name: "Walls" } },
-  { unitId: "u3", villa: "3", blockCode: "B2", modelCode: "B", lastMovedOn: "2026-11-11", workingDays: 1, state: "active", lastActivity: { code: "FOOT", name: "Footings" }, nextActivity: { code: "WALL", name: "Walls" } },
+  { unitId: "u1", villa: "1", blockCode: "B1", modelCode: "A", phase: "PH1", lastMovedOn: "2026-10-15", workingDays: 20, state: "long", lastSection: { code: "S01", name: "Structure" }, lastActivity: { code: "WALL", name: "Walls" }, nextActivity: { code: "PAINT", name: "Paint" } },
+  { unitId: "u2", villa: "2", blockCode: "B2", modelCode: "A", phase: "PH2", lastMovedOn: "2026-11-05", workingDays: 5, state: "stalled", lastSection: { code: "S02", name: "Foundation" }, lastActivity: { code: "FOOT", name: "Footings" }, nextActivity: { code: "WALL", name: "Walls" } },
+  { unitId: "u3", villa: "3", blockCode: "B2", modelCode: "B", lastMovedOn: "2026-11-11", workingDays: 1, state: "active", lastSection: { code: "S02", name: "Foundation" }, lastActivity: { code: "FOOT", name: "Footings" }, nextActivity: { code: "WALL", name: "Walls" } },
 ];
 vi.mock("@/lib/trpc", () => ({ trpc: { pmc: {
   stalledUnits: { useQuery: () => ({ data: { threshold: 3, longDays: 14, counts: { stalled: 1, long: 1, active: 1 }, rows }, isError: false, error: null, refetch: vi.fn() }) },
@@ -36,6 +36,17 @@ describe("StalledUnits (Q-14 a)", () => {
     expect(items[0].textContent).toContain("Next activity: Paint");
     fireEvent.click(screen.getByLabelText("Show the active ones too"));
     expect(document.querySelectorAll("[data-stall-rows] a")).toHaveLength(3);
+  });
+
+  it("uses activity names and restricts choices to the selected section without clearing the block", () => {
+    render(<StalledUnits />);
+    const block = screen.getByLabelText("Block") as HTMLSelectElement;
+    fireEvent.change(block, { target: { value: "B2" } });
+    fireEvent.change(screen.getByLabelText("Section"), { target: { value: "S02" } });
+    expect(screen.getByRole("option", { name: "Footings · FOOT" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Walls · WALL" })).toBeNull();
+    expect(block.value).toBe("B2");
+    expect(document.querySelector("[data-stall-rows] a")?.textContent).toContain("Section: Foundation");
   });
 
   it("filters by block, and the threshold is saved as a number", () => {
