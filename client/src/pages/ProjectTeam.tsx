@@ -56,6 +56,10 @@ export function InviteForm({ tenantId, projectId }: { tenantId: string; projectI
           <Button type="submit" className="min-h-11 md:min-h-11" loading={invite.isPending} disabled={!roleId}>{invite.isPending ? t.sending : t.send}</Button>
           <Button type="button" variant="secondary" className="min-h-11 sm:col-span-3" loading={make.isPending} disabled={!roleId || !email} onClick={() => { setAccount(null); make.mutate(placement()); }} data-create-with-password>{make.isPending ? m.creating : m.createNow}</Button>
         </CheckedForm>
+      {(chosen?.code === "PLANNING_ENGINEER") && <div className="my-2 text-sm" role="status">
+        {language === "ar" ? "دور التخطيط بالشركة لا يمنح قراءة المشروع وحده. للوصول لهذا المشروع فقط اختر مهندس تخطيط المشروع." : language === "ur" ? "کمپنی کا منصوبہ ساز خود بخود منصوبہ نہیں دیکھ سکتا۔ اس منصوبے کا کردار منتخب کریں۔" : "Company planning alone does not grant project access. Select Project Planning Engineer for this project only."}
+        {listed.filter(r => r.code === "PROJECT_PLANNING_ENGINEER" && r.scope === "project").map(r => <Button type="button" key={r.id} variant="secondary" onClick={() => setRoleId(r.id)}>{r.label}</Button>)}
+      </div>}
         <p className="mt-2 text-xs text-muted-foreground" data-same-role-hint>{t.sameRole}</p>
         {chosen?.scope === "company" ? <p className="mt-2 text-sm text-muted-foreground" data-company-scope>{t.companyScope}</p> : null}
         {account ? <MemberAccountOutcome result={account} onClose={() => setAccount(null)} /> : null}
