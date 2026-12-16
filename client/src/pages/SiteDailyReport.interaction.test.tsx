@@ -188,6 +188,16 @@ describe("SiteDailyReport — the engineer's side", () => {
     expect(h.attach.mock.calls[0]![0]).toMatchObject({ reportId: "r1", uploadKey: "uploads/key-0123456789", fileName: "wall.jpg" });
   });
 
+  it("accepts several gallery photos from one selection", async () => {
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getByText("Save draft"));
+    const input = await screen.findByLabelText("Choose photos from device") as HTMLInputElement;
+    expect(input.multiple).toBe(true);
+    expect(input.hasAttribute("capture")).toBe(false);
+    fireEvent.change(input, { target: { files: ["north", "south"].map(name => new File(["photo"], name + ".jpg", { type: "image/jpeg" })) } });
+    await waitFor(() => expect(h.attach).toHaveBeenCalledTimes(2));
+  });
+
   it("Q-73 (3): what goes to storage is the smaller copy of the photo (WebP), under its own name", async () => {
     h.compressed = new File([new Uint8Array([9])], "wall.webp", { type: "image/webp" });
     render(<SiteDailyReport />);
@@ -366,41 +376,21 @@ const SUBMITTAL = "00000000-0000-4000-8000-0000000000aa";
 const part = (key: string) => within(document.querySelector<HTMLElement>(`[data-report-section="${key}"]`)!);
 const fill = (key: string, label: string, value: string) => fireEvent.change(part(key).getByLabelText(label), { target: { value } });
 describe("SiteDailyReport — materials, HSE, obstacles and tomorrow (D-46, part 2)", () => {
-  it("fills the four sections and sends them on the server's contract; the save waits for every required field", () => {
+  it("keeps QC and HSE read-only for site entry and saves the execution sections", () => {
     render(<SiteDailyReport />);
-    const save = screen.getByText("Save draft").closest("button") as HTMLButtonElement;
-    fireEvent.click(part("materials").getByText("Add material"));
-    expect(save.disabled).toBe(true); // material, quantity and unit are required
-    fill("materials", "Material", "Concrete blocks"); fill("materials", "Quantity", "0"); fill("materials", "Unit", "pcs");
-    expect(save.disabled).toBe(true); // a received quantity is above zero
-    fill("materials", "Quantity", "1200"); fill("materials", "Supplier", "Supplier A");
-    expect(Array.from((part("materials").getByLabelText("Consultant approval") as HTMLSelectElement).options).map(option => option.textContent)).toEqual(["No approval", "MA-007 — Blocks"]);
-    fill("materials", "Consultant approval", SUBMITTAL);
-    expect(save.disabled).toBe(false);
-    fireEvent.click(part("hse").getByText("Add safety event"));
-    fill("hse", "Kind", "near_miss"); fill("hse", "People", "2.5");
-    expect(save.disabled).toBe(true); // no description, and a head count is whole
-    fill("hse", "Description", "Unsecured ladder"); fill("hse", "People", "2"); fill("hse", "Action taken", "Ladder tied off");
-    expect(document.querySelector('[data-report-section="hse"] summary')?.textContent).toContain("Near miss: 1");
+    expect(part("materials").queryByText("Add material")).toBeNull();
+    expect(part("hse").queryByText("Add safety event")).toBeNull();
+    expect(part("hse").getByText("Filled by the responsible team")).toBeTruthy();
     fireEvent.click(part("obstacles").getByText("Add obstacle"));
-    fill("obstacles", "Obstacle", "Water supply cut"); fill("obstacles", "Due date", "2026-11-10"); fill("obstacles", "Responsible", "Utilities");
+    fill("obstacles", "Obstacle", "Water supply cut");
     fireEvent.click(part("tomorrow").getByText("Add item for tomorrow"));
-    fill("tomorrow", "Activity", "Plaster block B1"); fill("tomorrow", "Quantity", "40"); fill("tomorrow", "Unit", "m2");
-    expect(save.disabled).toBe(false);
-    fireEvent.click(save);
+    fill("tomorrow", "Activity", "Plaster block B1");
+    fireEvent.click(screen.getByText("Save draft"));
     const sent = h.save.mock.calls[0]![0];
-    expect(sent.materials).toEqual([{ material: "Concrete blocks", quantity: 1200, unit: "pcs", supplier: "Supplier A", consultantSubmittalId: SUBMITTAL }]);
-    expect(sent.hse).toEqual([{ kind: "near_miss", description: "Unsecured ladder", peopleCount: 2, actionTaken: "Ladder tied off" }]);
-    expect(sent.obstacleItems).toEqual([{ issue: "Water supply cut", impact: undefined, responsible: "Utilities", action: undefined, dueDate: "2026-11-10" }]);
-    expect(sent.tomorrow).toEqual([{ area: undefined, activity: "Plaster block B1", quantity: 40, unit: "m2", resources: undefined }]);
-  });
-
-  it("a list of approvals that failed to load says so in section 5; a material can still be recorded with no approval", () => {
-    h.submittalsError = { message: "boom" };
-    render(<SiteDailyReport />);
-    expect(part("materials").getByRole("alert", { name: "Consultant approval" }).textContent).toContain("Could not load: Consultant approval");
-    fireEvent.click(part("materials").getByText("Add material"));
-    expect(Array.from(document.querySelector<HTMLSelectElement>('[data-report-section="materials"] [data-section-row] select')!.options).map(option => option.textContent)).toEqual(["No approval"]);
+    expect(sent.materials).toBeUndefined();
+    expect(sent.hse).toBeUndefined();
+    expect(sent.obstacleItems[0].issue).toBe("Water supply cut");
+    expect(sent.tomorrow[0].activity).toBe("Plaster block B1");
   });
 
   it("a removed row is not sent, and an empty section is sent as an empty list (the server replaces each list whole)", () => {
@@ -408,7 +398,7 @@ describe("SiteDailyReport — materials, HSE, obstacles and tomorrow (D-46, part
     fireEvent.click(part("tomorrow").getByText("Add item for tomorrow"));
     fireEvent.click(part("tomorrow").getByText("Remove"));
     fireEvent.click(screen.getByText("Save draft"));
-    expect(h.save.mock.calls[0]![0]).toMatchObject({ materials: [], hse: [], obstacleItems: [], tomorrow: [] });
+    expect(h.save.mock.calls[0]![0]).toMatchObject({ materials: undefined, hse: undefined, obstacleItems: [], tomorrow: [] });
   });
 
   it("opens a saved report with its four lists, and a sent report shows them without a field or a button", async () => {
@@ -431,11 +421,10 @@ describe("SiteDailyReport — materials, HSE, obstacles and tomorrow (D-46, part
     expect(part("obstacles").getByText("Nothing yet.")).toBeTruthy();
   });
 
-  it.each([["ar", "أضف حدث سلامة", "حادث وشيك"], ["ur", "حفاظتی واقعہ شامل کریں", "بال بال بچاؤ"]] as const)("%s: the sections speak the screen's language", (language, add, nearMiss) => {
+  it.each([["ar", "يُغذّى من إدخال الفريق المختص"], ["ur", "متعلقہ ٹیم اس حصے کو بھرتی ہے"]] as const)("%s: shows who fills safety in the screen language", (language, assigned) => {
     h.language = language;
     render(<SiteDailyReport />);
-    fireEvent.click(part("hse").getByText(add));
-    expect(Array.from(part("hse").getByRole("combobox").querySelectorAll("option")).map(option => option.textContent)).toContain(nearMiss);
+    expect(part("hse").getByText(assigned)).toBeTruthy();
   });
 });
 
