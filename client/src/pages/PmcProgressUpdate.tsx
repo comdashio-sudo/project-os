@@ -50,6 +50,7 @@ export default function PmcProgressUpdate() {
   // asala video path (04-12): opened from a villa's card (?villa=&activity=), the screen starts on that villa and that item, and leads back to the card
   const search = useSearch();
   const opened = useMemo(() => { const params = new URLSearchParams(search); return { villa: params.get("villa")?.trim() || null, activity: params.get("activity")?.trim() || null, fromMap: params.get("return") === "map", status: params.get("status")?.trim() || null }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [sectionCode, setSectionCode] = useState<string | null>(null);
   const [activityCode, setActivityCode] = useState(opened.activity ?? "");
   // Q-67 (2): the villas are chosen from the project's own phases, blocks, models and villas (pmc.progressPicker), with the chosen activity's status of each
   // Q-95: a reviewed WhatsApp draft opens the screen on its villas (comma-separated) and status; the person still chooses to save
@@ -67,9 +68,39 @@ export default function PmcProgressUpdate() {
 
   const weightOf = (item: { minWeight: number; maxWeight: number }) => item.minWeight === item.maxWeight ? formatPercent(item.minWeight, 2) : `${formatPercent(item.minWeight, 2)}–${formatPercent(item.maxWeight, 2)}`;
   // Q-67 (1): one searchable list — by the code, either name (Q-49) or part of a word — grouped by its section (Q01…), its code and weight shown, last used first
-  const options = useMemo<ComboOption[]>(() => (activities.data ?? [])
-    .map(item => ({ value: item.code, code: item.code, label: activityLabel(item), group: `${item.sectionCode} — ${activityLabel({ name: item.section, nameEn: item.sectionEn }, false)}`, description: `${c.weight} ${weightOf(item)}`, keywords: `${item.name} ${item.nameEn ?? ""} ${item.section} ${item.sectionEn ?? ""}` })),
-  [activities.data, c.weight, activityLabel]);
+  const catalog = activities.data ?? [];
+  const selectedActivity = catalog.find(item => item.code === activityCode);
+  const activeSection = sectionCode ?? (opened.activity ? selectedActivity?.sectionCode : "") ?? "";
+  const sectionLabel = pickLanguage(language, { ar: "القسم", en: "Section", ur: "سیکشن" });
+  const allSections = pickLanguage(language, { ar: "كل الأقسام", en: "All sections", ur: "تمام سیکشن" });
+  const sectionByCode = new Map<string, ComboOption>();
+  for (const item of catalog) {
+    if (sectionByCode.has(item.sectionCode)) continue;
+    sectionByCode.set(item.sectionCode, {
+      value: item.sectionCode,
+      code: item.sectionCode,
+      label: activityLabel({ name: item.section, nameEn: item.sectionEn }, false),
+      keywords: [item.section, item.sectionEn].filter(Boolean).join(" "),
+    });
+  }
+  const sectionOptions = [{ value: "__all__", label: allSections }, ...sectionByCode.values()];
+  const chooseSection = (code: string) => {
+    setSectionCode(code);
+    setConfirmCount(null);
+    setIssues([]);
+    if (code && selectedActivity?.sectionCode !== code) setActivityCode("");
+  };
+  const options: ComboOption[] = catalog
+    .filter(item => !activeSection || item.sectionCode === activeSection)
+    .map(item => {
+      const section = sectionByCode.get(item.sectionCode);
+      return {
+        value: item.code, code: item.code, label: activityLabel(item),
+        group: activeSection || !section ? undefined : `${item.sectionCode} — ${section.label}`,
+        description: `${c.weight} ${weightOf(item)}`,
+        keywords: [item.name, item.nameEn, item.section, item.sectionEn, item.sectionCode].filter(Boolean).join(" "),
+      };
+    });
   const activityModels = useMemo(() => (activities.data ?? []).find(item => item.code === activityCode)?.models ?? null, [activities.data, activityCode]);
   // Q-67 (3): before the save — how many villas, which the item does not apply to (their model), which would move back
   const summary = useMemo(() => summarizeSelection(villasOf(picker.data?.villas ?? [], choice), activityCode ? activityModels : null, status), [picker.data?.villas, choice, activityCode, activityModels, status]);
@@ -132,6 +163,11 @@ export default function PmcProgressUpdate() {
             {activities.isLoading ? <SkeletonRows rows={3} /> : (
               <>
                 {withEnglish && <ActivityNameToggle value={nameLanguage} onChange={setNameLanguage} />}
+                {sectionByCode.size > 0 && <Field label={sectionLabel}>{props => (
+                  <SearchCombobox id={props.id} data-combobox="section" options={sectionOptions}
+                    value={activeSection || "__all__"} onChange={value => chooseSection(value === "__all__" ? "" : value)}
+                    placeholder={allSections} />
+                )}</Field>}
                 <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={options} value={activityCode} onChange={chooseActivity} recent={recent} placeholder={language === "ar" ? "ابحث باسم البند أو الكود أو القسم" : t.update.activity} disabled={!options.length} />}</Field>
               </>
             )}
