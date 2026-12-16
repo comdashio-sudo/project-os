@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/components/ds/format";
 import { PmcRowCorrections, type AppliedEdit, type AppliedReplace, type PreviewRow } from "@/components/PmcRowCorrections";
 import { ImportGrid } from "@/components/ImportGrid";
 import { PmcRowEffects, type RowEffects } from "@/components/PmcRowEffects";
@@ -210,7 +211,7 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
   if (tab === "latestUpdates") {
     const q = trpc.pmc.latestUpdates.useQuery(input, { refetchOnMount: "always", refetchOnWindowFocus: true, refetchInterval: 60000 });
     return <>
-      {!!q.data?.recentSaves?.length && <section className="rounded-xl border p-3"><h3 className="font-semibold">{isArabic ? "آخر عمليات حفظ الإنجاز بالمشروع · قبل فلاتر التقرير" : language === "en" ? "Recent project saves · unfiltered" : "حالیہ محفوظ کارروائیاں"}</h3><ul className="max-h-56 overflow-auto divide-y">{q.data.recentSaves.map((s, i) => <li key={i} className="py-2"><bdi>{s.actor}</bdi> · <bdi>{new Date(s.at).toLocaleString(language, { timeZone: "Asia/Riyadh" })}</bdi> · <bdi>{s.activity}</bdi> · {isArabic ? "تاريخ التنفيذ" : "Work date"} <bdi>{s.date}</bdi> · {isArabic ? "تغيّر" : "Changed"} <bdi>{s.changed}/{s.villas}</bdi></li>)}</ul></section>}
+      {!!q.data?.recentSaves?.length && <section className="rounded-xl border p-3"><h3 className="font-semibold">{isArabic ? "آخر عمليات حفظ الإنجاز بالمشروع · قبل فلاتر التقرير" : language === "en" ? "Recent project saves · unfiltered" : "حالیہ محفوظ کارروائیاں"}</h3><ul className="max-h-56 overflow-auto divide-y">{q.data.recentSaves.map((s, i) => <li key={i} className="py-2"><bdi>{s.actor}</bdi> · <bdi>{formatDateTime(s.at, language)}</bdi> · <bdi>{s.activity}</bdi> · {isArabic ? "تاريخ التنفيذ" : "Work date"} <bdi>{s.date}</bdi> · {isArabic ? "تغيّر" : "Changed"} <bdi>{s.changed}/{s.villas}</bdi></li>)}</ul></section>}
     <Frame {...common} query={q} isEmpty={d => d.engineers.length === 0}>{d => (<>
       <DataTable exportAs={exp("engineers", t.engineer)} rows={d.engineers} columns={h => [
         h.text(t.engineer, e => e.name), h.number(t.updates, e => e.updates), h.number(t.activeDays, e => e.activeDays),
