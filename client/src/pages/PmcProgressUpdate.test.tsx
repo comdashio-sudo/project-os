@@ -140,6 +140,22 @@ describe("PmcProgressUpdate (Q-4)", () => {
     expect(screen.queryByRole("textbox", { name: /Block|Phase|Model/ })).toBeNull();
   });
 
+  it("filters activities by section, clears incompatible activity and keeps the selected block", () => {
+    render(<PmcProgressUpdate />);
+    activity("PAINT");
+    mode("Block");
+    many("block", ["BLK 1"]);
+    fireEvent.change(screen.getByRole("combobox", { name: "section" }), { target: { value: "Q03" } });
+    const activities = screen.getByRole("combobox", { name: "Activity" }) as HTMLSelectElement;
+    expect(activities.value).toBe("");
+    expect(screen.queryByRole("option", { name: /Painting/ })).toBeNull();
+    activity("FOOT");
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ activityCode: "FOOT", villas: ["1", "2", "3"] }));
+    fireEvent.change(screen.getByRole("combobox", { name: "section" }), { target: { value: "__all__" } });
+    expect(screen.getByRole("option", { name: /Painting/ })).toBeTruthy();
+  });
+
   it("shows block villas inline and preserves exclusions when switching to chosen villas", () => {
     render(<PmcProgressUpdate />);
     activity("PAINT");
