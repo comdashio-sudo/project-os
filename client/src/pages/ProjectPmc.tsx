@@ -35,6 +35,7 @@ import { pickLanguage } from "@/lib/language";
 import { pmcImportReason } from "@/lib/pmcImportMessages";
 import { wo22Text } from "@/lib/wo22Text";
 import { SourcePercentages } from "@/components/pmc/SourcePercentages";
+import { nextSort, orderRows, SortHeader, type TableSort } from "@/components/ds/DataTable";
 import { TableScroll } from "@/components/ds/TableScroll";
 import { PMC_GUIDE_LABELS, PMC_NOT_IN_PLATFORM, PMC_TAB_GUIDE } from "@/lib/pmcTabGuide";
 
@@ -106,11 +107,11 @@ type Tab = (typeof TABS)[number];
 type Filters = { zone?: string; block?: string; unitFrom?: number; unitTo?: number; group?: string; stage?: string; activity?: string; contractor?: string; consultant?: string; since?: Date };
 const field = "min-h-[44px] rounded-lg border border-input bg-card px-2 text-sm";
 
-function Table({ label, headers, rows }: { label: string; headers: string[]; rows: Array<Array<React.ReactNode>> }) {
+function Table({ label, headers, rows, sort, onSort }: { label: string; headers: string[]; rows: Array<Array<React.ReactNode>>; sort?: TableSort | null; onSort?: (key: string) => void }) {
   return (
     <TableScroll label={label}>
       <table className="w-full min-w-[32rem] text-sm">
-        <thead><tr className="text-[13px] text-muted-foreground">{headers.map(h => <th key={h} className="py-1 pe-3 text-start font-medium">{h}</th>)}</tr></thead>
+        <thead><tr className="text-[13px] text-muted-foreground">{headers.map((header, index) => { const key = String(index); const direction = sort?.key === key ? sort?.direction : undefined; return <th key={key} scope="col" aria-sort={direction} className="py-1 pe-3 text-start font-medium">{onSort && header ? <SortHeader label={header} direction={direction} onSort={() => onSort(key)} /> : header}</th>; })}</tr></thead>
         <tbody>{rows.map((row, i) => <tr key={i} className="border-t">{row.map((cell, j) => <td key={j} className="whitespace-nowrap py-1.5 pe-3">{cell}</td>)}</tr>)}</tbody>
       </table>
     </TableScroll>
@@ -134,13 +135,24 @@ function helpersFor<Row>(): Cols<Row> {
 /** A screen table with its own Excel button beside the heading. `exportRows` (default: all rows) is what the file gets; subtotal rows stay on screen only. */
 function DataTable<Row>({ heading, exportAs, columns, rows, exportRows }: { heading?: React.ReactNode; exportAs: ExportAs; columns: (h: Cols<Row>) => Col<Row>[]; rows: readonly Row[]; exportRows?: readonly Row[] }) {
   const list = columns(helpersFor<Row>());
+  const { language } = useLanguage();
+  const [sort, setSort] = React.useState<TableSort | null>(null);
+  const column = sort ? list[Number(sort.key)] : undefined;
+  const getKey = (row: Row) => {
+    const cell = column?.value(row);
+    return cell !== null && typeof cell === "object" && "value" in cell ? cell.value : cell;
+  };
+  const regular = exportRows ?? rows;
+  const sorted = column && sort ? orderRows(regular, getKey, sort.direction, language) : regular;
+  const pinned = exportRows ? rows.filter(row => !exportRows.includes(row)) : [];
+  const display = exportRows ? sort ? [...sorted, ...pinned] : rows : sorted;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {heading ? <h3 className="font-semibold">{heading}</h3> : <span />}
-        <ExportExcelButton fileName={exportAs.file} sheetName={exportAs.sheet} title={exportAs.title} columns={list} rows={exportRows ?? rows} />
+        <ExportExcelButton fileName={exportAs.file} sheetName={exportAs.sheet} title={exportAs.title} columns={list} rows={sorted} />
       </div>
-      <Table label={typeof heading === "string" ? heading : exportAs.sheet} headers={list.map(column => column.header)} rows={rows.map(row => list.map(column => column.cell(row)))} />
+      <Table label={typeof heading === "string" ? heading : exportAs.sheet} headers={list.map(column => column.header)} rows={display.map(row => list.map(column => column.cell(row)))} sort={sort} onSort={key => setSort(previous => nextSort(previous, key))} />
     </div>
   );
 }
