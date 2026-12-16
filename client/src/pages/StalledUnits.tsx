@@ -37,13 +37,23 @@ export default function StalledUnits() {
   const query = trpc.pmc.stalledUnits.useQuery(scope, { enabled: Boolean(tenantId && projectId) });
   // Q-19 (D): the filters live in the address (?block=&model=&phase=&activity=&state=all), so a link from the board opens them and going back keeps them
   const asked = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
+  const [section, setSection] = useState(asked.get("section") || ALL);
   const [block, setBlock] = useState(asked.get("block") || ALL); const [model, setModel] = useState(asked.get("model") || ALL); const [phase, setPhase] = useState(asked.get("phase") || ALL); const [activity, setActivity] = useState(asked.get("activity") || ALL); const [showActive, setShowActive] = useState(asked.get("state") === "all");
-  useEffect(() => { writeFilters({ block, model, phase, activity, state: showActive ? "all" : "stalled" }); }, [block, model, phase, activity, showActive]);
+  useEffect(() => { writeFilters({ block, model, phase, section, activity, state: showActive ? "all" : "stalled" }); }, [block, model, phase, section, activity, showActive]);
   const [threshold, setThreshold] = useState("");
   const save = trpc.pmc.setStallThreshold.useMutation({ onSuccess: () => void query.refetch() });
   const rows = query.data?.rows ?? [];
   const options = (values: string[]) => [{ value: ALL, label: t.all }, ...Array.from(new Set(values.filter(Boolean))).sort().map(value => ({ value, label: value }))];
-  const shown = useMemo(() => rows.filter(row => (showActive || row.state !== "active") && (block === ALL || row.blockCode === block) && (model === ALL || row.modelCode === model) && (phase === ALL || (row.phase ?? "") === phase) && (activity === ALL || row.lastActivity?.code === activity)), [rows, block, model, phase, activity, showActive]);
+  const sectionLabel = pickLanguage(language, { ar: "القسم", en: "Section", ur: "سیکشن" });
+  const sectionOptions = [{ value: ALL, label: t.all }, ...Array.from(new Map(rows.flatMap(row =>
+    row.lastSection ? [[row.lastSection.code, row.lastSection.name] as const] : []
+  )), ([value, label]) => ({ value, label }))];
+  const activityOptions = [{ value: ALL, label: t.all }, ...Array.from(new Map(rows.flatMap(row =>
+    row.lastActivity && (section === ALL || row.lastSection?.code === section)
+      ? [[row.lastActivity.code, row.lastActivity.name] as const] : []
+  )), ([value, name]) => ({ value, label: name === value ? value : `${name} · ${value}` }))
+    .sort((a, b) => a.label.localeCompare(b.label, language))];
+  const shown = useMemo(() => rows.filter(row => (showActive || row.state !== "active") && (block === ALL || row.blockCode === block) && (model === ALL || row.modelCode === model) && (phase === ALL || (row.phase ?? "") === phase) && (section === ALL || row.lastSection?.code === section) && (activity === ALL || row.lastActivity?.code === activity)), [rows, block, model, phase, section, activity, showActive]);
   // Q-57: the table the screen shows (after its filters) as Excel; the day the villa last moved stays a date, the working days a number
   const exportColumns = [
     { header: t.villa, value: (row: (typeof rows)[number]) => row.villa },
@@ -52,6 +62,7 @@ export default function StalledUnits() {
     { header: `${t.stalled} / ${t.long} / ${t.active}`, value: (row: (typeof rows)[number]) => stateLabel(row.state) },
     { header: t.days, kind: "number" as const, value: (row: (typeof rows)[number]) => row.workingDays },
     { header: t.lastMoved, kind: "date" as const, value: (row: (typeof rows)[number]) => (row.lastMovedOn ? new Date(`${row.lastMovedOn}T12:00:00Z`) : null) },
+    { header: sectionLabel, value: (row: (typeof rows)[number]) => row.lastSection?.name ?? "" },
     { header: t.lastActivity, value: (row: (typeof rows)[number]) => row.lastActivity?.name ?? "" },
     { header: t.next, value: (row: (typeof rows)[number]) => row.nextActivity?.name ?? "" },
   ];
@@ -74,7 +85,9 @@ export default function StalledUnits() {
           {/* Q-60 batch 2c: the phase, only when the villa register gave the villas one */}
           {rows.some(row => row.phase) ? <Field label={t.phase}>{props => <Select id={props.id} options={options(rows.map(row => row.phase ?? "").filter(Boolean))} value={phase} onValueChange={setPhase} />}</Field> : null}
           <Field label={t.model}>{props => <Select id={props.id} options={options(rows.map(row => row.modelCode))} value={model} onValueChange={setModel} />}</Field>
-          <Field label={t.lastActivity}>{props => <Select id={props.id} options={options(rows.map(row => row.lastActivity?.code ?? ""))} value={activity} onValueChange={setActivity} />}</Field>
+          {sectionOptions.length > 1 && <Field label={sectionLabel}>{props => <Select id={props.id} options={sectionOptions} value={section}
+            onValueChange={value => { setSection(value); if (value !== ALL && !rows.some(row => row.lastSection?.code === value && row.lastActivity?.code === activity)) setActivity(ALL); }} />}</Field>}
+          <Field label={t.lastActivity}>{props => <Select id={props.id} options={activityOptions} value={activity} onValueChange={setActivity} />}</Field>
           <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" className="h-5 w-5" checked={showActive} onChange={event => setShowActive(event.target.checked)} />{t.showActive}</label>
         </CardBody>
       </Card>
@@ -85,7 +98,7 @@ export default function StalledUnits() {
             <Link href={`/m/${tenantId}/${projectId}/unit/${encodeURIComponent(row.villa)}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-border bg-card p-3 hover:bg-muted">
               <span className="font-medium">{t.villa} <bdi dir="ltr">{row.villa}</bdi> · {row.blockCode} · {row.modelCode}</span>
               <Badge tone={row.state === "long" ? "danger" : row.state === "stalled" ? "warning" : "success"}>{stateLabel(row.state)} · <bdi dir="ltr">{row.workingDays}</bdi> {t.days}</Badge>
-              <span className="w-full text-xs text-muted-foreground">{t.lastMoved}: <bdi dir="ltr">{row.lastMovedOn}</bdi>{row.lastActivity ? <> · {t.lastActivity}: {row.lastActivity.name}</> : null}{row.nextActivity ? <> · {t.next}: {row.nextActivity.name}</> : null}</span>
+              <span className="w-full text-xs text-muted-foreground">{t.lastMoved}: <bdi dir="ltr">{row.lastMovedOn}</bdi>{row.lastSection ? <> · {sectionLabel}: {row.lastSection.name}</> : null}{row.lastActivity ? <> · {t.lastActivity}: {row.lastActivity.name}</> : null}{row.nextActivity ? <> · {t.next}: {row.nextActivity.name}</> : null}</span>
             </Link>
           </li>
         ))}
