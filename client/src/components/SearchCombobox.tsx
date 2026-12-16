@@ -35,6 +35,13 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState(0);
   const listId = React.useId();
+  const searchRef = React.useRef<HTMLInputElement>(null);
+  const inlineSearch = dataName === "activity" && !multiple;
+  const activitySearch = pickLanguage(language, {
+    ar: "ابحث باسم البند أو الكود…",
+    en: "Search by activity name or code…",
+    ur: "سرگرمی کے نام یا کوڈ سے تلاش کریں…",
+  });
   const chosen = React.useMemo(() => new Set(multiple ? values ?? [] : value ? [value] : []), [multiple, values, value]);
   // «last used» first (only while nothing is typed), then every option in its own group
   const shown = React.useMemo(() => {
@@ -51,7 +58,8 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
   const pick = (option: ComboOption | undefined) => {
     if (!option) return;
     if (multiple) { const next = new Set(chosen); if (next.has(option.value)) next.delete(option.value); else next.add(option.value); onChangeMany?.(options.map(item => item.value).filter(item => next.has(item))); }
-    else { onChange?.(option.value); setOpen(false); }
+    else onChange?.(option.value);
+    setOpen(false);
   };
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "ArrowDown") { event.preventDefault(); setActive(index => Math.min(index + 1, Math.max(visible.length - 1, 0))); }
@@ -65,23 +73,49 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild disabled={disabled}>
+      {inlineSearch ? <>
+        {selected && <div className="mb-2 flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+          <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <span className="min-w-0 break-words font-medium">{selected.label}{selected.code && <bdi dir="ltr" className="ms-2 text-xs font-normal text-muted-foreground">{selected.code}</bdi>}</span>
+        </div>}
+        <Popover.Anchor asChild>
+          <div className={cn(controlClass(invalid), "flex min-h-12 w-full items-center gap-3 ps-3 pe-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20", disabled && "opacity-60")}>
+            <Search className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <input ref={searchRef} id={id} type="search" role="combobox" autoComplete="off" disabled={disabled}
+              aria-label={ariaLabel ?? (id ? undefined : activitySearch)} aria-expanded={open} aria-haspopup="listbox"
+              aria-controls={open ? listId : undefined} aria-describedby={describedBy} aria-invalid={invalid || undefined}
+              aria-activedescendant={open && visible[active] ? `${listId}-${active}` : undefined}
+              data-combobox={dataName} value={query} placeholder={activitySearch}
+              onClick={() => setOpen(true)} onFocus={() => setOpen(true)}
+              onChange={event => { setOpen(true); setQuery(event.target.value); }}
+              onKeyDown={event => {
+                if (event.key === "Escape" || event.key === "Tab") { setOpen(false); return; }
+                if (!open && event.key === "ArrowDown") { event.preventDefault(); setOpen(true); return; }
+                if (open) onKeyDown(event);
+              }}
+              className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none placeholder:text-muted-foreground" />
+            <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground", open && "rotate-180")} aria-hidden="true" />
+          </div>
+        </Popover.Anchor>
+      </> : <Popover.Trigger asChild disabled={disabled}>
         <button type="button" id={id} role="combobox"
           // a combobox takes no name from its text: inside a Field its <label for=id> names it; a list with no label (the field bar's unit list) is named by its placeholder
           aria-label={ariaLabel ?? (id ? undefined : placeholder)} aria-expanded={open} aria-controls={listId} aria-haspopup="listbox" aria-describedby={describedBy} aria-invalid={invalid || undefined} data-combobox={dataName}
           className={cn(controlClass(invalid), "flex min-h-11 w-full items-center justify-between gap-2 text-start md:min-h-10", !label && "text-muted-foreground")}>
           <span className="min-w-0 whitespace-normal break-words">{label ?? placeholder}</span><ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
         </button>
-      </Popover.Trigger>
+      </Popover.Trigger>}
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={4} collisionPadding={8} onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement).querySelector("input")?.focus(); }}
-          className="z-50 flex max-h-[min(70vh,28rem)] w-[var(--radix-popover-trigger-width)] min-w-[16rem] flex-col overflow-hidden rounded-[var(--radius)] border border-border bg-popover text-popover-foreground shadow-md">
-          <div className="flex items-center gap-2 border-b border-border px-3">
+        <Popover.Content align="start" sideOffset={4} collisionPadding={8} onOpenAutoFocus={event => { event.preventDefault(); if (!inlineSearch) (event.currentTarget as HTMLElement).querySelector("input")?.focus(); }}
+          onCloseAutoFocus={event => { if (inlineSearch) event.preventDefault(); }}
+          onInteractOutside={event => { if (inlineSearch && event.target === searchRef.current) event.preventDefault(); }}
+          className="z-50 flex max-h-[min(70vh,28rem)] w-[var(--radix-popover-trigger-width)] min-w-0 flex-col overflow-hidden rounded-[var(--radius)] border border-border bg-popover text-popover-foreground shadow-md">
+          {!inlineSearch && <div className="flex shrink-0 items-center gap-2 border-b border-border bg-muted/40 px-3">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input value={query} onChange={event => setQuery(event.target.value)} onKeyDown={onKeyDown} placeholder={dataName === "activity" ? placeholder : t.search} aria-label={placeholder ?? t.search} aria-controls={listId}
               aria-activedescendant={visible[active] ? `${listId}-${active}` : undefined} className="min-h-11 w-full bg-transparent text-sm outline-none" />
-          </div>
-          <ul id={listId} role="listbox" aria-multiselectable={multiple || undefined} className="flex-1 overflow-y-auto p-1">
+          </div>}
+          <ul id={listId} role="listbox" aria-multiselectable={multiple || undefined} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
             {!visible.length && <li className="px-3 py-2 text-sm text-muted-foreground">{t.none}</li>}
             {visible.map((option, index) => {
               const showGroup = option.group && option.group !== visible[index - 1]?.group;
@@ -89,11 +123,11 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
               return (
                 <React.Fragment key={(option as ComboOption & { key?: string }).key ?? option.value}>
                   {showGroup && <li role="presentation" className="px-3 pb-1 pt-2 text-xs font-semibold text-muted-foreground">{option.group}</li>}
-                  <li id={`${listId}-${index}`} role="option" aria-selected={isChosen} data-value={option.value} onMouseEnter={() => setActive(index)} onClick={() => pick(option)}
+                  <li id={`${listId}-${index}`} role="option" aria-selected={isChosen} data-value={option.value} onMouseEnter={() => setActive(index)} onMouseDown={event => { if (inlineSearch) event.preventDefault(); }} onClick={() => pick(option)}
                     className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-[calc(var(--radius)-2px)] px-2 py-1.5 text-sm md:min-h-10", index === active && "bg-accent text-accent-foreground")}>
                     <Check className={cn("h-4 w-4 shrink-0", isChosen ? "opacity-100" : "opacity-0")} aria-hidden="true" />
                     <span className="flex min-w-0 flex-col">
-                      <span className="flex min-w-0 items-baseline gap-2">{option.code ? <bdi dir="ltr" className="shrink-0 font-mono text-xs text-muted-foreground">{option.code}</bdi> : null}<span className="whitespace-normal break-words text-start">{option.label}</span></span>
+                      <span className={cn("flex min-w-0 gap-1", inlineSearch ? "flex-col" : "items-baseline")}>{inlineSearch && <span className="break-words font-medium">{option.label}</span>}{option.code ? <bdi dir="ltr" className="shrink-0 font-mono text-xs text-muted-foreground">{option.code}</bdi> : null}{!inlineSearch && <span className="whitespace-normal break-words text-start">{option.label}</span>}</span>
                       {option.description ? <span className="truncate text-xs text-muted-foreground">{option.description}</span> : null}
                     </span>
                   </li>

@@ -15,6 +15,19 @@ const options = [
 afterEach(() => cleanup());
 
 describe("SearchCombobox (Q-67)", () => {
+  it("shows activity search before opening and closes results after a selection", () => {
+    const onChange = vi.fn();
+    render(<SearchCombobox data-combobox="activity" options={options} value="IP-001" onChange={onChange} />);
+    const input = screen.getByRole("combobox");
+    expect(input.getAttribute("placeholder")).toMatch(/name or code/);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.change(input, { target: { value: "foot" } });
+    fireEvent.click(screen.getByRole("option", { name: /Footings/ }));
+    expect(onChange).toHaveBeenCalledWith("IP-002");
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
   it("POSITIVE: opens on a press, filters as you type, and Enter chooses the highlighted option; arrows move the highlight", () => {
     const onChange = vi.fn();
     render(<SearchCombobox options={options} onChange={onChange} placeholder="Activity" />);
@@ -42,6 +55,7 @@ describe("SearchCombobox (Q-67)", () => {
     fireEvent.click(screen.getByRole("combobox"));
     fireEvent.click(screen.getByRole("option", { name: /Columns/ }));
     expect(onChangeMany).toHaveBeenLastCalledWith(["IP-003"]);
+    expect(screen.queryByRole("listbox")).toBeNull();
     rerender(<SearchCombobox multiple options={options} values={["IP-001", "IP-003"]} onChangeMany={onChangeMany} placeholder="Blocks" />);
     expect(screen.getByRole("combobox").textContent).toBe("Excavation, Columns");
     const many = Array.from({ length: 5 }, (_, index) => ({ value: `B${index}`, label: `BLK ${index}` }));
