@@ -83,7 +83,7 @@ export default function PmcProgressUpdate() {
       keywords: [item.section, item.sectionEn].filter(Boolean).join(" "),
     });
   }
-  const sectionOptions = [{ value: "__all__", label: allSections }, ...sectionByCode.values()];
+  const sectionOptions = [{ value: "__all__", label: allSections }, ...Array.from(sectionByCode.values())];
   const chooseSection = (code: string) => {
     setSectionCode(code);
     setConfirmCount(null);
