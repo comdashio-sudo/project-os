@@ -667,6 +667,57 @@ export async function assignTenantMembershipRole(input: { actorUserId: number; t
   return { assignmentId, membershipId: membership.id, roleId: role.id };
 }
 
+/**
+ * Owner's order 15-12: one assignment of a member moves to another role (a project manager becomes a planning engineer), in ONE transaction — the person is
+ * never left between two roles, and a refusal changes nothing. The same checks as assigning a role (company manager, not oneself, a role of this company the
+ * company is entitled to, the scope belongs to the company, separation of duties against the member's OTHER assignments that overlap the new scope), plus: the
+ * owner's own role is not changed here, and the member must not already hold the new role on that scope. One audit row names the old and the new role.
+ */
+export async function changeTenantMembershipRole(input: { actorUserId: number; tenantId: string; assignmentId: string; roleId: string; scopeType: "company" | "project"; scopeId?: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  await assertTenantManager(input.actorUserId, input.tenantId);
+  const [assignment] = await db
+    .select({ assignmentId: membershipRoles.id, membershipId: membershipRoles.membershipId, roleId: membershipRoles.roleId, roleCode: roles.code, scopeType: membershipRoles.scopeType, scopeId: membershipRoles.scopeId, userId: memberships.userId, tenantId: memberships.tenantId })
+    .from(membershipRoles).innerJoin(memberships, eq(membershipRoles.membershipId, memberships.id)).innerJoin(roles, eq(membershipRoles.roleId, roles.id))
+    .where(eq(membershipRoles.id, input.assignmentId)).limit(1);
+  if (!assignment || assignment.tenantId !== input.tenantId) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_ROLE_ASSIGNMENT_NOT_FOUND" });
+  if (assignment.userId === input.actorUserId) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_SELF_PRIVILEGE_CHANGE_FORBIDDEN" });
+  if (assignment.roleCode === "TENANT_OWNER") throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_OWNER_ROLE_CHANGE_FORBIDDEN" });
+  const [role] = await db.select({ id: roles.id, tenantId: roles.tenantId, code: roles.code, productCode: roles.productCode }).from(roles).where(eq(roles.id, input.roleId)).limit(1);
+  if (!role || role.tenantId !== input.tenantId) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_ROLE_NOT_FOUND" });
+  if (role.code === "TENANT_OWNER") throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_OWNER_ROLE_CHANGE_FORBIDDEN" });
+  if (role.productCode) await assertRoleProductEntitled({ userId: input.actorUserId, tenantId: input.tenantId, productCode: role.productCode as ProductCode });
+  await assertTenantScopeOwnership(db, input.tenantId, input.scopeType, input.scopeId);
+  const scopeId = input.scopeId ?? null;
+  const held = await db.select({ assignmentId: membershipRoles.id, roleId: roles.id, code: roles.code, scopeType: membershipRoles.scopeType, scopeId: membershipRoles.scopeId })
+    .from(membershipRoles).innerJoin(roles, eq(membershipRoles.roleId, roles.id)).where(eq(membershipRoles.membershipId, assignment.membershipId));
+  const others = held.filter(row => row.assignmentId !== assignment.assignmentId);
+  if (others.some(row => row.roleId === role.id && row.scopeType === input.scopeType && (row.scopeId ?? null) === scopeId) || (assignment.roleId === role.id && assignment.scopeType === input.scopeType && (assignment.scopeId ?? null) === scopeId)) {
+    throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_ROLE_ASSIGNMENT_EXISTS" });
+  }
+  const overlapping = others.filter(row => row.scopeType === "company" || input.scopeType === "company" || (row.scopeType === input.scopeType && (row.scopeId ?? null) === scopeId));
+  try {
+    assertOperationalRoleSeparation(overlapping.map(row => row.code), role.code);
+  } catch (error) {
+    if (error instanceof Error && error.message === "PROJECT_OS_SEPARATION_OF_DUTIES_CONFLICT") throw new TRPCError({ code: "FORBIDDEN", message: error.message });
+    throw error;
+  }
+  if (!overlapping.some(row => row.code === "TENANT_OWNER")) {
+    const roleIds = Array.from(new Set([...overlapping.map(row => row.roleId), role.id]));
+    const codes = await db.select({ permissionCode: permissions.code }).from(rolePermissions).innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id)).where(inArray(rolePermissions.roleId, roleIds));
+    if (findPermissionConflict(codes.map(row => row.permissionCode))) separationOfDutiesViolation();
+  }
+  await db.transaction(async tx => {
+    const changed = await tx.update(membershipRoles).set({ roleId: role.id, scopeType: input.scopeType, scopeId }).where(and(eq(membershipRoles.id, assignment.assignmentId), eq(membershipRoles.roleId, assignment.roleId))).returning({ id: membershipRoles.id });
+    // someone changed this assignment between the read and now: nothing is written, the screen reloads and shows what is there
+    if (!changed.length) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_ROLE_ASSIGNMENT_NOT_FOUND" });
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.membership_role_changed", entityType: "membership_role", entityId: assignment.assignmentId,
+      metadata: JSON.stringify({ membershipId: assignment.membershipId, targetUserId: assignment.userId, fromRoleId: assignment.roleId, fromScopeType: assignment.scopeType, fromScopeId: assignment.scopeId, toRoleId: role.id, toScopeType: input.scopeType, toScopeId: scopeId }) });
+  });
+  return { assignmentId: assignment.assignmentId, membershipId: assignment.membershipId, roleId: role.id, scopeType: input.scopeType };
+}
+
 export async function revokeTenantMembershipRole(input: { actorUserId: number; tenantId: string; assignmentId: string }) {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
@@ -796,8 +847,8 @@ export async function createMembershipInvitation(input: { actorUserId: number; t
     await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_invited", entityType: "membership_invitation", entityId: invitationId, metadata: JSON.stringify({ email, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt: expiresAt.toISOString() }) });
   });
   // Q-12 (c): the invitation is mailed (company, project and role named); never fails the invitation, which already stands
-  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId, email, inviteToken, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt }).catch(() => "failed" as const);
-  return { invitationId, email, expiresAt, inviteToken, emailed: emailOutcome === "sent", emailOutcome };
+  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId, email, inviteToken, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt }).catch(() => ({ outcome: "failed" as const, failure: null }));
+  return { invitationId, email, expiresAt, inviteToken, emailed: emailOutcome.outcome === "sent", emailOutcome: emailOutcome.outcome, emailFailure: emailOutcome.failure };
 }
 
 /**
@@ -826,8 +877,8 @@ export async function resendMembershipInvitation(input: { actorUserId: number; t
     return true;
   });
   if (!changed) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_NOT_PENDING" });
-  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId: `${invitation.id}:${expiresAt.getTime()}`, email: invitation.email, inviteToken, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId, expiresAt }).catch(() => "failed" as const);
-  return { invitationId: invitation.id, email: invitation.email, expiresAt, inviteToken, emailed: emailOutcome === "sent", emailOutcome };
+  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId: `${invitation.id}:${expiresAt.getTime()}`, email: invitation.email, inviteToken, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId, expiresAt }).catch(() => ({ outcome: "failed" as const, failure: null }));
+  return { invitationId: invitation.id, email: invitation.email, expiresAt, inviteToken, emailed: emailOutcome.outcome === "sent", emailOutcome: emailOutcome.outcome, emailFailure: emailOutcome.failure };
 }
 
 /**
@@ -3959,7 +4010,7 @@ export async function captureOperationalEvmSnapshot(input: { userId: number; ten
  */
 export async function captureOperationalEvmSnapshotCore(db: ProfitabilityDb, input: { actorUserId: number | null; tenantId: string; projectId: string; periodAt: Date; eacMethod: "bac_over_cpi" | "ac_plus_remaining" | "ac_plus_remaining_over_cpi_spi"; source: "operational_records" | "scheduled" }): Promise<{ id: string; sources: OperationalEvmSources } & ReturnType<typeof calculateOperationalEvm>> {
   const rows = await loadProfitabilityRows(db, { tenantId: input.tenantId, projectId: input.projectId });
-  const result = calculateOperationalEvm({ periodAt: input.periodAt, activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: input.eacMethod });
+  const result = calculateOperationalEvm({ periodAt: input.periodAt, activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: input.eacMethod, calendars: rows.calendarRows });
   const profit = snapshotExtension(rows, input.periodAt, input.eacMethod, result);
   const id = crypto.randomUUID();
   await db.transaction(async tx => {

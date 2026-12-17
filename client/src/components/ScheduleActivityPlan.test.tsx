@@ -22,7 +22,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
 import { ScheduleActivityPlan } from "./ScheduleActivityPlan";
 
 const view = {
-  dataDate: "2026-02-16T00:00:00.000Z", hasBaseline: true, overlaps: 0,
+  dataDate: "2026-02-16T00:00:00.000Z", hasBaseline: true, overlaps: 0, plannedMethod: "baseline_linear", linkedScope: { planned: 75, actual: 60, variance: -15, weight: 100 }, coverage: { totalWeight: 400, coveredWeight: 100, percent: 25, excludedItems: [{ code: "A099", weight: 300 }], overlapPairs: [] },
   readiness: { activities: 3, linked: 2, computed: 1, byReason: { NOT_LINKED: 1, NO_DATES: 1, NO_UNITS: 0, NO_WEIGHT: 0 } },
   activities: [
     { id: "a1", code: "Z02-S01", name: "Section 01 works Zone 02", link: { activityId: "a1", itemCodes: ["A001", "A002"], scope: "zones", scopeValues: ["Z02"], suggestedScore: null }, suggestion: null, planned: 100, actual: 47.0588, variance: -52.9412, reason: null, dateSource: "baseline", units: 29, weight: 29, sectionCodes: ["G01"] },
@@ -84,5 +84,14 @@ describe("ScheduleActivityPlan (Q-88)", () => {
       { activityId: "a3", itemCodes: ["A001"], scope: "blocks", scopeValues: ["BLK 04"] },
       { activityId: "a2", itemCodes: ["A018"], scope: "zones", scopeValues: ["Z03", "Z04"] },
     ]);
+  });
+
+  it("owner's order 14-12: the coverage of the project's weight, the linked-scope figure named as such, the planning method in words, and the items left out", () => {
+    render(<ScheduleActivityPlan tenantId="t" projectId="p" />);
+    const box = document.querySelector("[data-activity-plan-coverage]")!;
+    expect(box.querySelector("[data-coverage-percent]")!.textContent).toContain("25");
+    expect(box.textContent).toContain("On the linked scope only (not the whole project's progress)");
+    expect(box.querySelector("[data-planned-method]")!.textContent).toContain("linear estimate");
+    expect(box.querySelector("[data-excluded-items]")!.textContent).toContain("A099");
   });
 });

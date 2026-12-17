@@ -80,7 +80,7 @@ export function MasterPlanStructurePanel(props: StructurePanelProps) {
       ) : null}
       {props.setAside > 0 ? <p className="text-xs" data-structure-set-aside>{t.setAside(props.setAside)}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="min-h-11 rounded-lg bg-primary px-4 text-white disabled:opacity-50" disabled={high === 0} data-propose-all onClick={props.onProposeAll}>{t.proposeAll}</button>
+        <button type="button" className="min-h-11 rounded-lg bg-primary px-4 text-primary-foreground disabled:opacity-50" disabled={high === 0} data-propose-all onClick={props.onProposeAll}>{t.proposeAll}</button>
         <button type="button" className="min-h-11 rounded-lg border border-border bg-card px-4 text-foreground disabled:opacity-50" disabled={props.proposedGroups.size === 0} data-confirm-ready onClick={props.onConfirmAll}>{t.confirmAll}</button>
       </div>
       <ul aria-label={t.list} className="max-h-72 space-y-2 overflow-auto">
@@ -109,7 +109,7 @@ export function MasterPlanStructurePanel(props: StructurePanelProps) {
                     <button type="button" className="min-h-11 rounded-lg border border-border px-3" onClick={() => props.onPropose(group.id)}>{t.propose}</button>
                     <button type="button" className="min-h-11 rounded-lg border border-border px-3" onClick={() => props.onFlip(group.id, "mirror")}>{t.mirror}</button>
                     <button type="button" className="min-h-11 rounded-lg border border-border px-3" onClick={() => props.onFlip(group.id, "swapRows")}>{t.swap}</button>
-                    <button type="button" className="min-h-11 rounded-lg bg-primary px-3 text-white disabled:opacity-50" disabled={!proposed} data-confirm-group onClick={() => props.onConfirm(group.id)}>{t.confirm}</button>
+                    <button type="button" className="min-h-11 rounded-lg bg-primary px-3 text-primary-foreground disabled:opacity-50" disabled={!proposed} data-confirm-group onClick={() => props.onConfirm(group.id)}>{t.confirm}</button>
                   </>
                 ) : null}
               </div>

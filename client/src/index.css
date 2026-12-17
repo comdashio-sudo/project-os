@@ -543,3 +543,8 @@ body { font-variant-numeric: lining-nums tabular-nums; }
   [data-site-map-clean] { position: absolute !important; inset: 0 !important; overflow: visible !important; }
   [data-site-map-clean] [data-print-hide] { display: none !important; }
 }
+
+/* Owner's order 15-12 (faint text in dark mode): 123 surfaces hard-code `bg-white` while their text follows the theme, so in dark mode light text sat on a white card.
+   In dark mode such a surface takes the card colour instead. Pictures (a QR code, a saved signature, a logo) and drawing areas keep white on purpose, as does anything
+   marked data-keep-white. Unlayered, so it wins over the utility layer without !important. */
+.dark .bg-white:not(img):not(canvas):not([data-keep-white]) { background-color: var(--card); }

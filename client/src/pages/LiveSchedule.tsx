@@ -15,6 +15,7 @@ import { PAGE_NAMES } from "@shared/pageNames";
 import { ScheduleCompare } from "@/components/ScheduleCompare";
 import { ScheduleStageMapping } from "@/components/ScheduleStageMapping";
 import { ScheduleActivityPlan } from "@/components/ScheduleActivityPlan";
+import { ScheduleFromWorks } from "@/components/ScheduleFromWorks";
 import { VillaPlannedCurve } from "@/components/VillaPlannedCurve";
 import { ScheduleBaselineAdopt } from "@/components/ScheduleBaselineAdopt";
 
@@ -29,9 +30,9 @@ const time = (value: Date | string | null | undefined) => (value ? new Date(valu
 const csvCell = (value: unknown) => { const raw = value === null || value === undefined ? "" : value instanceof Date ? value.toISOString().slice(0, 10) : String(value); return /[",\n]/.test(raw) ? `"${raw.replace(/"/g, '""')}"` : raw; };
 
 const COMPUTED_TEXT = {
-  ar: { header: "التقدم (محسوب من PMC)", hint: "محسوب من خلايا الفلل في PMC لمجموعات الأوزان المربوطة بمرحلة النشاط؛ لا يُدخَل يدويًا", from: "من مجموعات", reasons: { NO_VILLA: "بلا فيلا", NO_STAGE: "بلا مرحلة", STAGE_NOT_LINKED: "مرحلة غير مربوطة", VILLA_NOT_IN_PROJECT: "فيلا خارج المشروع", NO_WEIGHT: "بلا وزن" } },
-  en: { header: "Progress (computed from PMC)", hint: "Computed from the villas' PMC cells of the weight groups linked to the activity's stage; not entered by hand", from: "from groups", reasons: { NO_VILLA: "no villa", NO_STAGE: "no stage", STAGE_NOT_LINKED: "stage not linked", VILLA_NOT_IN_PROJECT: "villa not in project", NO_WEIGHT: "no weight" } },
-  ur: { header: "پیش رفت (PMC سے نکالی گئی)", hint: "سرگرمی کے مرحلے سے منسلک وزن گروپوں کے لیے PMC میں ولاز کے خانوں سے نکالی گئی؛ ہاتھ سے درج نہیں ہوتی", from: "گروپوں سے", reasons: { NO_VILLA: "ولا نہیں", NO_STAGE: "مرحلہ نہیں", STAGE_NOT_LINKED: "مرحلہ منسلک نہیں", VILLA_NOT_IN_PROJECT: "ولا منصوبے سے باہر", NO_WEIGHT: "وزن نہیں" } },
+  ar: { header: "التقدم (محسوب من PMC)", hint: "محسوب من خلايا الفلل في PMC: لنشاط مربوط ببنود الأوزان على كل فلل نطاقه، وإلا لمجموعات الأوزان المربوطة بمرحلة نشاط فيلا واحدة؛ لا يُدخَل يدويًا", from: "من مجموعات", reasons: { NOT_LINKED: "غير مربوط ببنود الأوزان", NO_UNITS: "لا فلل في النطاق", NO_VILLA: "بلا فيلا", NO_STAGE: "بلا مرحلة", STAGE_NOT_LINKED: "مرحلة غير مربوطة", VILLA_NOT_IN_PROJECT: "فيلا خارج المشروع", NO_WEIGHT: "بلا وزن" } },
+  en: { header: "Progress (computed from PMC)", hint: "Computed from the villas' PMC cells: over every villa of its scope for an activity linked to weight items, else for the weight groups linked to a one-villa activity's stage; not entered by hand", from: "from groups", reasons: { NOT_LINKED: "not linked to weight items", NO_UNITS: "no villa in scope", NO_VILLA: "no villa", NO_STAGE: "no stage", STAGE_NOT_LINKED: "stage not linked", VILLA_NOT_IN_PROJECT: "villa not in project", NO_WEIGHT: "no weight" } },
+  ur: { header: "پیش رفت (PMC سے نکالی گئی)", hint: "PMC میں ولاز کے خانوں سے نکالی گئی: وزن آئٹمز سے جڑی سرگرمی کے لیے اس کے دائرے کی ہر ولا پر، ورنہ ایک ولا والی سرگرمی کے مرحلے سے منسلک وزن گروپوں پر؛ ہاتھ سے درج نہیں ہوتی", from: "گروپوں سے", reasons: { NOT_LINKED: "وزن آئٹمز سے ربط نہیں", NO_UNITS: "دائرے میں کوئی ولا نہیں", NO_VILLA: "ولا نہیں", NO_STAGE: "مرحلہ نہیں", STAGE_NOT_LINKED: "مرحلہ منسلک نہیں", VILLA_NOT_IN_PROJECT: "ولا منصوبے سے باہر", NO_WEIGHT: "وزن نہیں" } },
 };
 
 export default function LiveSchedule() {
@@ -144,6 +145,8 @@ export default function LiveSchedule() {
         <ScheduleStageMapping tenantId={tenantId} projectId={projectId} />
         {/* Q-88: each activity linked to weight items (sections) and villas; planned / actual / variance per activity, section and villa (schedule.activityPlan) */}
         <ScheduleActivityPlan tenantId={tenantId} projectId={projectId} />
+        {/* owner's order 17-12: the linked activities' percent from the works, previewed then written into the schedule (schedule.worksUpdatePreview / applyWorksUpdate) */}
+        <ScheduleFromWorks tenantId={tenantId} projectId={projectId} />
         {/* Q-61 (4): the planned S-curve per villa / block / model / project and the villas behind plan (schedule.plannedCurve) */}
         <VillaPlannedCurve tenantId={tenantId} projectId={projectId} />
       </>}

@@ -45,11 +45,11 @@ describe("EntriesTable (Q-82)", () => {
     const rows = Array.from(document.querySelectorAll("[data-entry-row]"));
     expect(rows.map(row => row.getAttribute("data-entry-row"))).toEqual(["open", "locked", "open"]);
     expect(rows[0].textContent).toContain("701");
-    expect(rows[0].textContent).toContain("In progress");
-    expect(rows[0].textContent).toContain("Complete");
+    expect(rows[0].textContent).toContain("On Progress");
+    expect(rows[0].textContent).toContain("Done");
     expect(rows[1].textContent).toContain("Not the latest");
     expect(rows[2].textContent).toContain("Daily report");
-    expect((screen.getByRole("checkbox", { name: "Select 701 FOOT Complete", hidden: true }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("checkbox", { name: "Select 701 FOOT Done", hidden: true }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getAllByRole("checkbox").filter(box => (box as HTMLButtonElement).disabled)).toHaveLength(1);
   });
 

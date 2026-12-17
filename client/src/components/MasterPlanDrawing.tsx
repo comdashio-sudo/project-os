@@ -894,7 +894,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const doubtful = useMemo(() => reviewQueue(items), [items]);
   const proposedNow = items.filter(item => item.state === "proposed").length;
   const confirmAllButton = proposedNow > doubtful.filter(entry => entry.reason === "unit_confirmed_elsewhere" || entry.reason === "unit_proposed_twice" || entry.reason === "model_mismatch").length && !structure
-    ? <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white" data-confirm-all onClick={() => { const result = confirmAllProposals(items); setItems(result.items); setConfirmAllNote(result.leftForPerson); }}>{t.confirmAll(proposedNow)}</button>
+    ? <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-primary-foreground" data-confirm-all onClick={() => { const result = confirmAllProposals(items); setItems(result.items); setConfirmAllNote(result.leftForPerson); }}>{t.confirmAll(proposedNow)}</button>
     : null;
 
   return (
@@ -1166,7 +1166,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                       <div className="mt-2 flex flex-wrap items-end gap-2">
                         {item.state === "proposed" ? (
                           <>
-                            <button type="button" className="min-h-[44px] rounded-lg bg-primary px-3 text-sm text-white" onClick={() => applyResult(confirmLink(items, item.polygonId))}>{t.confirm}</button>
+                            <button type="button" className="min-h-[44px] rounded-lg bg-primary px-3 text-sm text-primary-foreground" onClick={() => applyResult(confirmLink(items, item.polygonId))}>{t.confirm}</button>
                             <button type="button" className="min-h-[44px] rounded-lg border border-border px-3 text-sm" onClick={() => applyResult(rejectLink(items, item.polygonId))}>{t.reject}</button>
                           </>
                         ) : null}
@@ -1222,7 +1222,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
             />
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white disabled:opacity-50" disabled={!drawing || !hasVersion || saved.busy || (!file && !saved.layout?.latestVersion)} onClick={onSave}>{t.save}</button>
+            <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50" disabled={!drawing || !hasVersion || saved.busy || (!file && !saved.layout?.latestVersion)} onClick={onSave}>{t.save}</button>
             <button type="button" className="min-h-[44px] rounded-lg border border-border px-4 text-sm" onClick={() => download("master-plan-links.csv", exportLinksCsv(items), "text/csv")}>{t.exportCsv}</button>
             <button type="button" className="min-h-[44px] rounded-lg border border-border px-4 text-sm" onClick={() => download("master-plan-links.json", exportLinksJson(items), "application/json")}>{t.exportJson}</button>
           </div>

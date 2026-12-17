@@ -173,8 +173,8 @@ export default function PmoDashboard() {
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_actions" state={actionsQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_planning" state={planningQuery.error ? "error" : planningOverview.summary.dataRequiredProjects > 0 ? "partial" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_today_exceptions" state={exceptionsQuery.error ? "error" : null} />
-        <section className="rounded-3xl bg-primary p-7 text-white">
-          <p className="text-xs font-bold tracking-[.16em] text-secondary">Dashio</p>
+        <section className="rounded-3xl bg-primary p-7 text-primary-foreground">
+          <p className="text-xs font-bold tracking-[.16em] text-primary-foreground/80">Dashio</p>
           <h1 className="mt-2 text-3xl font-semibold">{t.title}</h1>
           <p className="mt-2 text-primary-foreground/85">{t.sub}</p>
         </section>

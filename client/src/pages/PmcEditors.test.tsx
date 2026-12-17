@@ -80,9 +80,9 @@ describe("PmcEditors", () => {
   it("a click on a matrix cell moves it to its next status through the one status write", async () => {
     render(<PmcEditors tenantId="t" projectId="p" />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Show" })); });
-    fireEvent.click(screen.getByRole("button", { name: "Unit 1 · Walls: In progress, click to make it Under review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unit 1 · Walls: On Progress, click to make it Done · awaiting review" }));
     expect(h.setStatus).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", unitId: "u1", activityDefinitionId: "d1", status: "UNDER_REVIEW" });
-    fireEvent.click(screen.getByRole("button", { name: "Unit 1 · Finish: Not started, click to make it In progress" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unit 1 · Finish: Not Started, click to make it On Progress" }));
     expect(h.setStatus).toHaveBeenLastCalledWith(expect.objectContaining({ activityDefinitionId: "d2", status: "IN_PROGRESS" }));
   });
 
@@ -130,7 +130,7 @@ describe("PmcEditors — review of #252", () => {
   it("a complete cell is the last step: one click cannot send it back to not started", async () => {
     render(<PmcEditors tenantId="t" projectId="p" />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Show" })); });
-    const done = screen.getByRole("button", { name: "Unit 1 · Roof: Complete" }) as HTMLButtonElement;
+    const done = screen.getByRole("button", { name: "Unit 1 · Roof: Done" }) as HTMLButtonElement;
     expect(done.disabled).toBe(true);
     fireEvent.click(done);
     expect(h.setStatus).not.toHaveBeenCalled();

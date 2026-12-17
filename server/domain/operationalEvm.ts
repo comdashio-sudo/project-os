@@ -1,6 +1,10 @@
 import { calculateEvm, type EacMethod, type EvmResult } from "./evm";
+import { plannedShareAt } from "./plannedValue";
+import { parseP6Calendar, type WorkingCalendar } from "./workingCalendar";
 
-type ActivityInput = { plannedValue: string | number; plannedStartAt: Date | null; plannedFinishAt: Date | null };
+// PV: the platform's one planned-value rule (server/domain/plannedValue.ts) — each activity over the working time of its P6 calendar (`calendarId` →
+// `calendars`, i.e. schedule_calendars.definition), or over calendar time when it has none.
+type ActivityInput = { plannedValue: string | number; plannedStartAt: Date | null; plannedFinishAt: Date | null; calendarId?: string | null };
 type BudgetInput = { currentAmount: string | number };
 type CostInput = { amount: string | number; status: string; entryType: string; incurredAt: Date };
 type ProgressInput = { wbsItemId: string | null; progressPercent: string | number; status: string; measuredAt: Date };
@@ -14,6 +18,8 @@ export type OperationalEvmInput = {
   progress: ProgressInput[];
   wbs: WbsInput[];
   eacMethod: Exclude<EacMethod, "manual">;
+  /** The project's schedule calendars (id → P6 definition). Absent or unknown: the activity is spread over calendar time. */
+  calendars?: Array<{ id: string; definition: string | null }>;
 };
 
 export type OperationalEvmSources = {
@@ -31,13 +37,10 @@ function numeric(value: string | number): number {
   return result;
 }
 
-function plannedValueAt(activity: ActivityInput, periodAt: Date): number {
+function plannedValueAt(activity: ActivityInput, periodAt: Date, calendars: Map<string, WorkingCalendar | null>): number {
   if (!activity.plannedStartAt || !activity.plannedFinishAt) return 0;
-  const value = numeric(activity.plannedValue);
-  if (periodAt < activity.plannedStartAt) return 0;
-  if (periodAt >= activity.plannedFinishAt || activity.plannedStartAt.getTime() === activity.plannedFinishAt.getTime()) return value;
-  const complete = (periodAt.getTime() - activity.plannedStartAt.getTime()) / (activity.plannedFinishAt.getTime() - activity.plannedStartAt.getTime());
-  return value * Math.max(0, Math.min(1, complete));
+  const calendar = activity.calendarId ? calendars.get(activity.calendarId) ?? null : null;
+  return numeric(activity.plannedValue) * plannedShareAt({ start: activity.plannedStartAt.getTime(), finish: activity.plannedFinishAt.getTime(), calendar }, periodAt.getTime());
 }
 
 export function calculateOperationalEvm(input: OperationalEvmInput): EvmResult & { sources: OperationalEvmSources } {
@@ -54,7 +57,8 @@ export function calculateOperationalEvm(input: OperationalEvmInput): EvmResult &
     });
 
   const wbsById = new Map(input.wbs.map(item => [item.id, numeric(item.plannedValue)]));
-  const pv = scheduledActivities.reduce((total, activity) => total + plannedValueAt(activity, input.periodAt), 0);
+  const calendars = new Map((input.calendars ?? []).map(item => [item.id, parseP6Calendar(item.definition)]));
+  const pv = scheduledActivities.reduce((total, activity) => total + plannedValueAt(activity, input.periodAt, calendars), 0);
   const ev = Array.from(latestProgressByWbs.entries()).reduce((total, [wbsItemId, progress]) => total + (wbsById.get(wbsItemId) ?? 0) * (numeric(progress.progressPercent) / 100), 0);
   const ac = postedCosts.reduce((total, entry) => total + numeric(entry.amount), 0);
   const bac = budgets.reduce((total, amount) => total + amount, 0);

@@ -13,6 +13,7 @@ vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<t
 // Q-61 (3): the stage mapping has its own test (client/src/components/ScheduleStageMapping.test.tsx)
 vi.mock("@/components/ScheduleStageMapping", () => ({ ScheduleStageMapping: () => null }));
 vi.mock("@/components/ScheduleActivityPlan", () => ({ ScheduleActivityPlan: () => null })); // Q-88: tested in its own file
+vi.mock("@/components/ScheduleFromWorks", () => ({ ScheduleFromWorks: () => null })); // owner's order 17-12: tested in its own file
 vi.mock("@/components/VillaPlannedCurve", () => ({ VillaPlannedCurve: () => null }));
 vi.mock("@/components/ScheduleBaselineAdopt", () => ({ ScheduleBaselineAdopt: () => null }));
 vi.mock("@/lib/trpc", () => ({ trpc: { schedule: { live: { useQuery: () => ({ data: h.data, isLoading: false, isError: false, error: null, refetch: vi.fn() }) }, computedProgress: { useQuery: () => ({ data: h.computed, isLoading: false, isError: Boolean(h.computedError), error: h.computedError ?? null }) }, compare: { useQuery: () => ({ data: undefined, isLoading: false, isError: false, error: null, refetch: vi.fn() }) } } } }));
@@ -47,6 +48,18 @@ describe("LiveSchedule (Q-23)", () => {
     cleanup(); h.computedError = null; h.computed = { linked: false, activities: [] };
     render(<LiveSchedule />);
     expect(screen.queryByText("Progress (computed from PMC)")).toBeNull(); // not linked yet: no column of zeros
+    h.computed = undefined;
+  });
+
+  it("owner's order 17-12: an activity linked to weight items shows its percent over its villas; an aggregate one not linked says so — never 0", () => {
+    h.data = live; h.computedError = null;
+    h.computed = { linked: true, activities: [
+      { activityId: "id-A1", percent: 30.6818, reason: null, villa: null, stage: null, groupIds: ["g1", "g2"], groupCodes: ["G01", "G02"], cells: 80, units: 20, source: "link" },
+      { activityId: "id-A2", percent: null, reason: "NOT_LINKED", villa: null, stage: null, groupIds: [], groupCodes: [], cells: 0, units: 0, source: "villa" },
+    ] };
+    render(<LiveSchedule />);
+    expect(document.querySelector('[data-computed-activity="id-A1"]')!.textContent).toBe("30.68%");
+    expect(document.querySelector('[data-computed-activity="id-A2"]')!.textContent).toBe("not linked to weight items");
     h.computed = undefined;
   });
 

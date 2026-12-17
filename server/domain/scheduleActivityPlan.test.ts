@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { parseP6Calendar } from "./workingCalendar";
+import { SYNTHETIC_CALENDAR } from "./workingCalendarFixture";
 import { computeActivityPlan, plannedPercentAt, suggestActivityLinks, unitsInScope, validateActivityLinks, type PlanActivity, type PlanDefinition, type PlanUnit } from "./scheduleActivityPlan";
 
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -24,6 +26,16 @@ describe("Q-88: planned against actual for schedule activities linked to weight 
     expect(plannedPercentAt(d("2026-01-01"), d("2026-01-11"), d("2026-01-05"))).toBe(40);
     expect(plannedPercentAt(d("2026-01-01"), d("2026-01-11"), d("2026-01-11"))).toBe(100);
     expect(plannedPercentAt(null, d("2026-01-11"), d("2026-01-05"))).toBeNull();
+  });
+
+  it("owner's order 16-12: with the activity's P6 calendar the planned share follows its working days (the platform's one rule)", () => {
+    const calendar = parseP6Calendar(SYNTHETIC_CALENDAR)!; // Sunday–Thursday 8 h, Friday and Saturday off
+    const start = new Date("2026-03-05T08:00:00Z"), finish = new Date("2026-03-08T17:00:00Z"), saturdayNoon = new Date("2026-03-07T12:00:00Z");
+    expect(plannedPercentAt(start, finish, saturdayNoon, calendar)).toBe(50);
+    expect(plannedPercentAt(start, finish, saturdayNoon)).toBe(64.1975); // NEGATIVE: no calendar → calendar time (52 h of 81 h)
+    const plan = computeActivityPlan({ activities: [{ id: "x", code: "x", name: "x", wbsPath: "", baselineStart: start, baselineFinish: finish, plannedStart: null, plannedFinish: null, calendar }],
+      links: [{ activityId: "x", itemCodes: ["A010"], scope: "all", scopeValues: [], suggestedScore: null }], definitions, units: [units[0]!], statusOf: new Map(), factors: FACTORS, at: saturdayNoon });
+    expect(plan.rows[0]).toMatchObject({ planned: 50, dateSource: "baseline" });
   });
 
   it("scope picks the villas by zone, block or number, codes compared without case or spacing", () => {
@@ -118,5 +130,41 @@ describe("Q-88: planned against actual for schedule activities linked to weight 
       { activityId: "a", problem: "UNKNOWN_SCOPE_VALUE", value: "BLK 09" },
       { activityId: "a", problem: "SCOPE_VALUES_REQUIRED" },
     ]);
+  });
+});
+
+describe("owner's order 14-12 (الأصالة): no weight counted twice, coverage said, suggestion by code", () => {
+  const at = d("2026-01-06");
+  // two activities both cover villa 1 × blockwork (A010): «BLK 01 blockwork» (block) and «Villa 1 blockwork» (one villa)
+  const acts = [activity("P-1", "Blockwork BLK 01", "2026-01-01", "2026-01-11"), activity("P-2", "Blockwork villa 1", "2026-01-01", "2026-01-11")];
+  const links = [
+    { activityId: "P-1", itemCodes: ["A010"], scope: "blocks" as const, scopeValues: ["BLK 01"], suggestedScore: null },
+    { activityId: "P-2", itemCodes: ["A010"], scope: "units" as const, scopeValues: ["1"], suggestedScore: null },
+  ];
+  const statusOf = new Map([["u1:bw-A", "COMPLETE"]]);
+  const plan = computeActivityPlan({ activities: acts, links, definitions, units, statusOf, factors: FACTORS, at });
+  it("each activity keeps its own scope, but the shared villa × item carries its weight ONCE in the totals", () => {
+    expect(plan.rows.find(r => r.activityId === "P-1")).toMatchObject({ weight: 60, actual: 50 }); // villas 1 and 2 × 30
+    expect(plan.rows.find(r => r.activityId === "P-2")).toMatchObject({ weight: 30, actual: 100 });
+    expect(plan.overlaps).toBe(1);
+    expect(plan.coverage.overlapPairs).toEqual([{ activityIds: ["P-1", "P-2"], cells: 1 }]);
+    // section G01 total = the two cells once: 30 + 30 = 60 (not 90); earned = villa 1's 30 → 50%
+    expect(plan.sections.find(s => s.key === "G01")).toMatchObject({ weight: 60, actual: 50, planned: 50 });
+    expect(plan.villas.find(v => v.key === "1")).toMatchObject({ weight: 30, actual: 100 });
+    expect(plan.linkedScope).toEqual({ planned: 50, actual: 50, variance: 0, weight: 60 });
+  });
+  it("coverage: the share of the project's whole weight the links reach, and the items left out — a partial figure is never the project's", () => {
+    // whole project: model A villas 1,2 × (30+20+50) = 200, model B villas 3,4 × (30+20) = 100 → 300; covered = 60
+    expect(plan.coverage).toMatchObject({ totalWeight: 300, coveredWeight: 60, percent: 20 });
+    expect(plan.coverage.excludedItems).toEqual([{ code: "A010", weight: 60 }, { code: "A020", weight: 80 }, { code: "A030", weight: 100 }]);
+  });
+  it("suggestion by code first (score 1), the scope from the block in the activity's name; by name otherwise", () => {
+    const suggestions = suggestActivityLinks([activity("S-1", "A020 BLK 02 works", "2026-01-01", "2026-01-11"), activity("S-2", "Roof slab", "2026-01-01", "2026-01-11")], definitions, units);
+    expect(suggestions.find(s => s.activityId === "S-1")).toMatchObject({ itemCodes: ["A020"], scope: "blocks", scopeValues: ["BLK 02"], score: 1, by: "code" });
+    expect(suggestions.find(s => s.activityId === "S-2")).toMatchObject({ itemCodes: ["A030"], by: "name" });
+  });
+  it("NEGATIVE: with no link nothing is covered and no linked-scope figure is made", () => {
+    const none = computeActivityPlan({ activities: acts, links: [], definitions, units, statusOf, factors: FACTORS, at });
+    expect(none.coverage).toMatchObject({ coveredWeight: 0, percent: 0 }); expect(none.linkedScope).toBeNull();
   });
 });

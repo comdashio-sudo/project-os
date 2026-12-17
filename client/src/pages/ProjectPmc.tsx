@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/components/ds/format";
 import { PmcRowCorrections, type AppliedEdit, type AppliedReplace, type PreviewRow } from "@/components/PmcRowCorrections";
 import { ImportGrid } from "@/components/ImportGrid";
 import { PmcRowEffects, type RowEffects } from "@/components/PmcRowEffects";
@@ -34,6 +35,7 @@ import { pickLanguage } from "@/lib/language";
 import { pmcImportReason } from "@/lib/pmcImportMessages";
 import { wo22Text } from "@/lib/wo22Text";
 import { SourcePercentages } from "@/components/pmc/SourcePercentages";
+import { nextSort, orderRows, SortHeader, type TableSort } from "@/components/ds/DataTable";
 import { TableScroll } from "@/components/ds/TableScroll";
 import { PMC_GUIDE_LABELS, PMC_NOT_IN_PLATFORM, PMC_TAB_GUIDE } from "@/lib/pmcTabGuide";
 
@@ -48,7 +50,7 @@ export const PMC_TEXT = {
     stage: "الموقف", count: "العدد", percent: "النسبة", heldBy: "عند من الطلب", stalled: "أكثر الأنشطة تعطلًا", open: "مفتوح", oldestDays: "أقدم (أيام)",
     stageNames: { CONFIGURATIONS: "التهيئة", MANAGER_APPROVAL: "اعتماد المدير", TECHNICAL_ASSISTANT: "المساعد الفني", WAITING_CONSULTANT: "انتظار الاستشاري", RESULT_RECEIVING: "استلام النتيجة", ANSWERED: "تم الرد", REJECTED: "مرفوض", NOT_STARTED: "لم يبدأ" } as Record<string, string>,
     group: "المجموعة", weight: "الوزن", share: "النسبة من الوزن", zone: "المنطقة", cells: "الخلايا", complete: "المكتمل", completion: "الإنجاز", unassigned: "غير مسند",
-    period: "الفترة من", status: "الحالة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" } as Record<string, string>,
+    period: "الفترة من", status: "الحالة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل" } as Record<string, string>,
     unit: "الوحدة", verification: "حالة التحقق", since: "منذ", age: "العمر (أيام)", buckets: "أعمار الانتظار", late: "أنشطة متأخرة", planned: "المخطط", actual: "الفعلي", noLate: "لا أنشطة متأخرة",
     dateCorrected: "تصحيح تاريخ (بلا خطوة جديدة)", correctDatesChoice: "تصحيح تواريخ دفعة سابقة", correctDatesExplain: "ملف حالة سبق استيراده بعد تصحيح تواريخه: يُصحَّح تاريخ كل خطوة كتبها الاستيراد في مكانها، بلا أحداث جديدة ولا تغيير حالة. الخلية التي عُدّلت من الموقع بعد الاستيراد لا تُمس.", noExecutionDate: "بلا تاريخ تنفيذ: تُعرض «تاريخ التنفيذ غير متوفر»، ويبقى وقت الاستيراد في سجل التدقيق", dateFrom: "التاريخ الحالي", dateTo: "التاريخ الجديد", dateUnknownShort: "غير متوفر", historicalChoice: "استيراد تاريخي: أعمال اكتملت قبل المنصة", historicalExplain: "لا يُطلب لهذه الصفوف فحص جودة مقبول حتى لو كانت سياسة الشركة «حجب»، وتُعلَّم كل خلية «تاريخي» في بطاقة الفيلا. أي حفظ لاحق من الموقع يزيل العلامة ويعيد الخلية تحت القاعدة.", historicalReport: (count: number) => `استيراد تاريخي: ${count} اكتمالًا لن يُطلب لها فحص جودة، وتُعلَّم خلاياها «تاريخي»`,
     savedTitle: "ما حُفظ", savedModel: "النموذج", savedActivities: "الأنشطة", savedTotal: "مجموع الأوزان", savedSkipped: "صفوف لم تُحفظ والسبب", savedNoSkips: "لم يُتخطَّ أي صف.", savedLeftOut: "صفوف تركتها أنت قبل الحفظ", openActivities: "افتح «الأنشطة» للتحقق", skippedTotals: "تُخطّيت أسطر إجمالي", ignoredColumns: "أعمدة في الملف لا يقرؤها الاستيراد (تُركت كما هي)", filledDown: "مُلئ القسم من السطر الذي فوقه (القسم مكتوب مرة واحدة فوق أنشطته)", outlineHeadings: "عناوين مرقّمة قُرئت منها المجموعة والمرحلة (لم تُستورد كأنشطة)", roundedTotals: "قُبل مجموع مقرّب كـ100% للنموذج", totalMatches: "سطر الإجمالي في الملف (الصف {row}): {file} يطابق مجموع ما قُرئ", totalDiffers: "سطر الإجمالي في الملف (الصف {row}): {file}، ومجموع ما قُرئ {sum}: صف لم يُقرأ أو إجمالي مكتوب يدويًا — راجع الصفوف المرفوضة والمتروكة", totalNotComparable: "سطر الإجمالي في الملف (الصف {row}) لا يُقارن: قيمته ليست رقمًا أو في الملف أكثر من نموذج", importKinds: { weights: "جدول الأوزان (القسم، البند الفرعي، النشاط، الوزن)", locations: "قائمة الفلل (الزون، البلوك، الفيلا، النموذج)", catalog: "الكتالوج والأوزان", status: "حالة الوحدة-النشاط", requests: "الطلبات والردود", baseline: "خط الأساس", baselineDates: "خط الأساس بتواريخ البداية والنهاية", productivityTargets: "مستهدفات الإنتاجية (النشاط، الوحدة، المستهدف لكل ساعة عامل ومعدة)" } as Record<string, string>, ignoredZero: "صفوف تُجوهلت لأن وزنها صفر أو فارغ", scaledFractions: "الأوزان مكتوبة كسورًا (مجموعها 1) فقُرئت نسبًا مئوية.",
@@ -62,9 +64,9 @@ export const PMC_TEXT = {
     engineer: "Engineer", updates: "Updates", activeDays: "Active days", unitRange: "Unit range", added: "Percent added", byGroup: "By group", total: "Total",
     request: "Request", activity: "Activity", date: "Date", contractor: "Contractor", consultant: "Consultant", reply: "Reply", units: "Units", pendingReply: "pending", perConsultant: "Replies per consultant", perDay: "Replies per day", perActivity: "Replies per activity",
     stage: "Stage", count: "Count", percent: "Percent", heldBy: "Held by", stalled: "Most stalled activities", open: "Open", oldestDays: "Oldest (days)",
-    stageNames: { CONFIGURATIONS: "Configurations", MANAGER_APPROVAL: "Manager approval", TECHNICAL_ASSISTANT: "Technical assistant", WAITING_CONSULTANT: "Waiting for consultant", RESULT_RECEIVING: "Result receiving", ANSWERED: "Answered", REJECTED: "Rejected", NOT_STARTED: "Not started" } as Record<string, string>,
+    stageNames: { CONFIGURATIONS: "Configurations", MANAGER_APPROVAL: "Manager approval", TECHNICAL_ASSISTANT: "Technical assistant", WAITING_CONSULTANT: "Waiting for consultant", RESULT_RECEIVING: "Result receiving", ANSWERED: "Answered", REJECTED: "Rejected", NOT_STARTED: "Not Started" } as Record<string, string>,
     group: "Group", weight: "Weight", share: "Share of weight", zone: "Zone", cells: "Cells", complete: "Complete", completion: "Completion", unassigned: "Unassigned",
-    period: "Period from", status: "Status", statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" } as Record<string, string>,
+    period: "Period from", status: "Status", statuses: { NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done" } as Record<string, string>,
     unit: "Unit", verification: "Verification status", since: "Since", age: "Age (days)", buckets: "Waiting age", late: "Late activities", planned: "Planned", actual: "Actual", noLate: "No late activities",
     dateCorrected: "Date corrected (no new step)", correctDatesChoice: "Correct the dates of an earlier batch", correctDatesExplain: "A status file imported before, with its dates corrected: each step the import wrote is re-dated in place — no new step, no status change. A cell changed on site after the import is left alone.", noExecutionDate: "No execution date: shown as «Execution date not available»; the import time stays in the audit trail", dateFrom: "Current date", dateTo: "New date", dateUnknownShort: "not available", historicalChoice: "Historical import: work finished before the platform", historicalExplain: "These rows need no accepted inspection even when the company's policy is «block», and each cell is marked «Historical» on the villa card. Any later save on site removes the mark and puts the cell back under the rule.", historicalReport: (count: number) => `Historical import: ${count} completions will not need an inspection, and their cells are marked «Historical»`,
     savedTitle: "What was saved", savedModel: "Model", savedActivities: "Activities", savedTotal: "Total weight", savedSkipped: "Rows not saved, and why", savedNoSkips: "No row was skipped.", savedLeftOut: "Rows you left out before saving", openActivities: "Open «Activities» to check", skippedTotals: "Totals lines skipped", ignoredColumns: "Columns of the file the import does not read (left as they are)", filledDown: "Section filled from the row above (written once above its activities)", outlineHeadings: "Numbered headings that gave the group and stage (not imported as activities)", roundedTotals: "A rounded total accepted as 100% for model", totalMatches: "The file's totals line (row {row}): {file} matches the sum read", totalDiffers: "The file's totals line (row {row}): {file}, while the sum read is {sum}: a row was not read or the total was typed by hand — check the rejected and left-out rows", totalNotComparable: "The file's totals line (row {row}) is not compared: its value is not a number or the file has more than one model", importKinds: { weights: "Weights table (section, sub-item, activity, weight)", locations: "Villa list (zone, block, villa, model)", catalog: "Catalogue and weights", status: "Unit-activity status", requests: "Requests and replies", baseline: "Baseline", baselineDates: "Baseline by start and end dates", productivityTargets: "Productivity targets (activity, unit, target per labour and equipment hour)" } as Record<string, string>, ignoredZero: "Rows skipped because their weight is zero or empty", scaledFractions: "The weights are written as fractions (totalling 1), so they were read as percentages.",
@@ -105,11 +107,11 @@ type Tab = (typeof TABS)[number];
 type Filters = { zone?: string; block?: string; unitFrom?: number; unitTo?: number; group?: string; stage?: string; activity?: string; contractor?: string; consultant?: string; since?: Date };
 const field = "min-h-[44px] rounded-lg border border-input bg-card px-2 text-sm";
 
-function Table({ label, headers, rows }: { label: string; headers: string[]; rows: Array<Array<React.ReactNode>> }) {
+function Table({ label, headers, rows, sort, onSort }: { label: string; headers: string[]; rows: Array<Array<React.ReactNode>>; sort?: TableSort | null; onSort?: (key: string) => void }) {
   return (
     <TableScroll label={label}>
       <table className="w-full min-w-[32rem] text-sm">
-        <thead><tr className="text-[13px] text-muted-foreground">{headers.map(h => <th key={h} className="py-1 pe-3 text-start font-medium">{h}</th>)}</tr></thead>
+        <thead><tr className="text-[13px] text-muted-foreground">{headers.map((header, index) => { const key = String(index); const direction = sort?.key === key ? sort?.direction : undefined; return <th key={key} scope="col" aria-sort={direction} className="py-1 pe-3 text-start font-medium">{onSort && header ? <SortHeader label={header} direction={direction} onSort={() => onSort(key)} /> : header}</th>; })}</tr></thead>
         <tbody>{rows.map((row, i) => <tr key={i} className="border-t">{row.map((cell, j) => <td key={j} className="whitespace-nowrap py-1.5 pe-3">{cell}</td>)}</tr>)}</tbody>
       </table>
     </TableScroll>
@@ -133,13 +135,24 @@ function helpersFor<Row>(): Cols<Row> {
 /** A screen table with its own Excel button beside the heading. `exportRows` (default: all rows) is what the file gets; subtotal rows stay on screen only. */
 function DataTable<Row>({ heading, exportAs, columns, rows, exportRows }: { heading?: React.ReactNode; exportAs: ExportAs; columns: (h: Cols<Row>) => Col<Row>[]; rows: readonly Row[]; exportRows?: readonly Row[] }) {
   const list = columns(helpersFor<Row>());
+  const { language } = useLanguage();
+  const [sort, setSort] = React.useState<TableSort | null>(null);
+  const column = sort ? list[Number(sort.key)] : undefined;
+  const getKey = (row: Row) => {
+    const cell = column?.value(row);
+    return cell !== null && typeof cell === "object" && "value" in cell ? cell.value : cell;
+  };
+  const regular = exportRows ?? rows;
+  const sorted = column && sort ? orderRows(regular, getKey, sort.direction, language) : regular;
+  const pinned = exportRows ? rows.filter(row => !exportRows.includes(row)) : [];
+  const display = exportRows ? sort ? [...sorted, ...pinned] : rows : sorted;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {heading ? <h3 className="font-semibold">{heading}</h3> : <span />}
-        <ExportExcelButton fileName={exportAs.file} sheetName={exportAs.sheet} title={exportAs.title} columns={list} rows={exportRows ?? rows} />
+        <ExportExcelButton fileName={exportAs.file} sheetName={exportAs.sheet} title={exportAs.title} columns={list} rows={sorted} />
       </div>
-      <Table label={typeof heading === "string" ? heading : exportAs.sheet} headers={list.map(column => column.header)} rows={rows.map(row => list.map(column => column.cell(row)))} />
+      <Table label={typeof heading === "string" ? heading : exportAs.sheet} headers={list.map(column => column.header)} rows={display.map(row => list.map(column => column.cell(row)))} sort={sort} onSort={key => setSort(previous => nextSort(previous, key))} />
     </div>
   );
 }
@@ -208,8 +221,10 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
   /** Export names: the file gets the screen's tab and the table's name, e.g. pmc-approvals-requests-<date>.xlsx. */
   const exp = (file: string, sheet: string): ExportAs => ({ file: `pmc-${tab}-${file}`, sheet, title: `${t.title} · ${sheet}` });
   if (tab === "latestUpdates") {
-    const q = trpc.pmc.latestUpdates.useQuery(input);
-    return <Frame {...common} query={q} isEmpty={d => d.engineers.length === 0}>{d => (<>
+    const q = trpc.pmc.latestUpdates.useQuery(input, { refetchOnMount: "always", refetchOnWindowFocus: true, refetchInterval: 60000 });
+    return <>
+      {!!q.data?.recentSaves?.length && <section className="rounded-xl border p-3"><h3 className="font-semibold">{isArabic ? "آخر عمليات حفظ الإنجاز بالمشروع · قبل فلاتر التقرير" : language === "en" ? "Recent project saves · unfiltered" : "حالیہ محفوظ کارروائیاں"}</h3><ul className="max-h-56 overflow-auto divide-y">{q.data.recentSaves.map((s, i) => <li key={i} className="py-2"><bdi>{s.actor}</bdi> · <bdi>{formatDateTime(s.at, language)}</bdi> · <bdi>{s.activity}</bdi> · {isArabic ? "تاريخ التنفيذ" : "Work date"} <bdi>{s.date}</bdi> · {isArabic ? "تغيّر" : "Changed"} <bdi>{s.changed}/{s.villas}</bdi></li>)}</ul></section>}
+    <Frame {...common} query={q} isEmpty={d => d.engineers.length === 0}>{d => (<>
       <DataTable exportAs={exp("engineers", t.engineer)} rows={d.engineers} columns={h => [
         h.text(t.engineer, e => e.name), h.number(t.updates, e => e.updates), h.number(t.activeDays, e => e.activeDays),
         h.text(t.unitRange, e => `${e.unitFrom} – ${e.unitTo}`, e => <bdi dir="ltr">{`${e.unitFrom} – ${e.unitTo}`}</bdi>), h.percent(t.added, e => e.addedProjectPercent),
@@ -218,7 +233,7 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
       <DataTable heading={t.byGroup} exportAs={exp("by-group", t.byGroup)} rows={d.engineers.flatMap(e => e.byGroup.map(g => ({ engineer: e.name, group: g })))} columns={h => [
         h.text(t.engineer, r => r.engineer), h.text(t.group, r => r.group.groupName), h.number(t.updates, r => r.group.updates), h.percent(t.added, r => r.group.addedProjectPercent),
       ]} />
-    </>)}</Frame>;
+    </>)}</Frame></>;
   }
   if (tab === "approvals") {
     const q = trpc.pmc.approvals.useQuery(input);
