@@ -92,6 +92,7 @@ export function ScheduleFromWorks({ tenantId, projectId }: { tenantId: string; p
         <Button className="min-h-11" data-preview-works onClick={() => { setResult(null); if (requested) void preview.refetch(); else setRequested(true); }}>{requested ? t.refresh : t.preview}</Button>
       </div>
       {preview.error ? <SourceNotice query={preview} isArabic={language === "ar"} title={t.title} /> : null}
+      {plan.error ? <SourceNotice query={plan} isArabic={language === "ar"} title={t.title} /> : null}
       {result !== null ? <p className="text-sm text-success" role="status" data-works-applied>{t.applied}: <bdi dir="ltr">{result}</bdi> {t.activitiesWord}</p> : null}
       {errorText ? <p className="text-sm text-destructive" role="alert" data-works-error>{errorText}</p> : null}
       {data ? <>
