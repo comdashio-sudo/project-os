@@ -61,12 +61,12 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-27 (P-115): the projec
 
   it("POSITIVE: an update sets the owner, response plan, review date and status, and its history row holds each change as before → after", async () => {
     const { id } = await newRisk(P, "R-01");
-    const result = await callerFor("pmo").pmo.updateRisk({ tenantId, projectId: P, riskId: id, patch: { ownerMembershipId: pmoMembership, response: "Second supplier on standby", nextReviewAt: "2026-12-01", status: "mitigating", probability: 2 } });
+    const result = await callerFor("pmo").pmo.updateRisk({ tenantId, projectId: P, riskId: id, patch: { ownerMembershipId: pmoMembership, response: "Second supplier on standby", nextReviewAt: "2030-12-01", status: "mitigating", probability: 2 } });
     expect(result.changed.sort()).toEqual(["nextReviewAt", "ownerMembershipId", "probability", "response", "status"]);
-    expect(await stored(id)).toMatchObject({ status: "mitigating", probability: 2, severity: 4, ownerMembershipId: pmoMembership, nextReviewAt: "2026-12-01", response: "Second supplier on standby" });
+    expect(await stored(id)).toMatchObject({ status: "mitigating", probability: 2, severity: 4, ownerMembershipId: pmoMembership, nextReviewAt: "2030-12-01", response: "Second supplier on standby" });
     const history = await callerFor("viewer").pmo.riskHistory({ tenantId, projectId: P, riskId: id });
     expect(history.map(item => item.action)).toEqual(["pmo.risk_updated", "pmo.risk_created"]);
-    expect(history[0]!.changes).toMatchObject({ probability: { from: 3, to: 2 }, status: { from: "open", to: "mitigating" }, nextReviewAt: { from: null, to: "2026-12-01" } });
+    expect(history[0]!.changes).toMatchObject({ probability: { from: 3, to: 2 }, status: { from: "open", to: "mitigating" }, nextReviewAt: { from: null, to: "2030-12-01" } });
     expect(history[0]!.actorName).toBe("Q27 pmo");
     // the same values again: nothing changes, nothing is written
     const before = await writes();

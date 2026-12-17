@@ -60,7 +60,7 @@ export function ProgressCurve({ curve, works, hasBaseline }: { curve: CurvePoint
         {!works.length ? <p className="text-sm text-muted-foreground" data-works-empty="">{t.none}</p> : (
           <TableScroll label={t.works}>
             <table className="w-full text-sm" data-month-works="">
-              <thead className="text-xs text-muted-foreground"><tr>{[t.item, t.villas, t.actualNow, t.plannedEnd, t.plannedInMonth, t.completed, ""].map((head, index) => <th key={index} scope="col" className="p-2 text-start font-medium">{head}</th>)}</tr></thead>
+              <thead className="text-[13px] text-muted-foreground"><tr>{[t.item, t.villas, t.actualNow, t.plannedEnd, t.plannedInMonth, t.completed, ""].map((head, index) => <th key={index} scope="col" className="p-2 text-start font-medium">{head}</th>)}</tr></thead>
               <tbody className="divide-y">{works.map(row => (
                 <tr key={row.id} data-work={row.code}>
                   {/* the same code in two models is two items: the model is named where the code repeats */}

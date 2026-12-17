@@ -91,3 +91,23 @@ describe("Q-78 (2): what a villa shows follows its size on screen", () => {
     expect(zoomForReadableNumbers([], 4000, 1000)).toBe(200);
   });
 });
+
+describe("Q-90 (2): a selected villa's number and the label halo", () => {
+  it("POSITIVE: a selected villa too small for text still writes its number, at 13 px at least, with a halo", async () => {
+    const { villaDetail, villaLabel, SELECTED_TEXT_PX } = await import("./masterPlanLabels");
+    const tiny = villaDetail({ widthPx: 6, heightPx: 6, code: "1234", number: 1234 });
+    expect(tiny.level).toBe("colour");
+    const shown = villaLabel(tiny, { selected: true, code: "1234", ink: "dark" })!;
+    expect(shown.lines).toEqual(["1234"]); expect(shown.fontPx).toBeGreaterThanOrEqual(SELECTED_TEXT_PX);
+    expect(shown.halo).toBe("var(--card)"); expect(shown.haloPx).toBeGreaterThanOrEqual(2);
+    const small = villaDetail({ widthPx: 40, heightPx: 14, code: "12", number: 12 });
+    expect(villaLabel(small, { selected: true, code: "12", ink: "light" })!.fontPx).toBeGreaterThanOrEqual(SELECTED_TEXT_PX);
+    expect(villaLabel(small, { selected: true, code: "12", ink: "light" })!.halo).toBe("var(--map-progress-ink-0)");
+  });
+  it("NEGATIVE: an unselected villa too small stays colour only (no overlap with neighbours), and its size is not raised", async () => {
+    const { villaDetail, villaLabel } = await import("./masterPlanLabels");
+    expect(villaLabel(villaDetail({ widthPx: 6, heightPx: 6, code: "1234", number: 1234 }), { selected: false, code: "1234", ink: "dark" })).toBeNull();
+    const small = villaDetail({ widthPx: 40, heightPx: 14, code: "12", number: 12 });
+    expect(villaLabel(small, { selected: false, code: "12", ink: "dark" })!.fontPx).toBe(small.fontPx);
+  });
+});

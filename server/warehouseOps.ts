@@ -214,7 +214,7 @@ export async function findMaterialForTenant(input: { userId: number; tenantId: s
 // ------------------------------------------------------------------------------------------------------------------------ issue into a cell
 
 /** Issues stock to a unit's activity: the activity names its WBS item, so the person picks the material, the unit, the activity and the quantity — nothing else. */
-export async function issueMaterialToCellForTenant(input: { userId: number; tenantId: string; projectId: string; warehouseId: string; materialId: string; pmcUnitId: string; pmcActivityDefinitionId: string; issuedQuantity: number; issuedAt: Date; referenceNumber?: string; note?: string }) {
+export async function issueMaterialToCellForTenant(input: { userId: number; tenantId: string; projectId: string; warehouseId: string; materialId: string; pmcUnitId: string; pmcActivityDefinitionId: string; issuedQuantity: number; issuedAt: Date; referenceNumber?: string; note?: string; reservationId?: string }) {
   const db = await authorizeInventory(input);
   const [unit] = await db.select({ id: pmcUnits.id, modelCode: pmcUnits.modelCode }).from(pmcUnits).where(and(eq(pmcUnits.id, input.pmcUnitId), eq(pmcUnits.tenantId, input.tenantId), eq(pmcUnits.projectId, input.projectId))).limit(1);
   if (!unit) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PMC_UNIT_NOT_FOUND" });
@@ -226,7 +226,7 @@ export async function issueMaterialToCellForTenant(input: { userId: number; tena
   if (!definition.wbsItemId) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_ACTIVITY_NOT_LINKED_TO_WBS" });
   return createMaterialIssueForTenant({
     userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, warehouseId: input.warehouseId, materialId: input.materialId, wbsItemId: definition.wbsItemId,
-    pmcUnitId: input.pmcUnitId, pmcActivityDefinitionId: input.pmcActivityDefinitionId, issuedQuantity: input.issuedQuantity, issuedAt: input.issuedAt, referenceNumber: input.referenceNumber, note: input.note,
+    pmcUnitId: input.pmcUnitId, pmcActivityDefinitionId: input.pmcActivityDefinitionId, issuedQuantity: input.issuedQuantity, issuedAt: input.issuedAt, referenceNumber: input.referenceNumber, note: input.note, reservationId: input.reservationId,
   });
 }
 

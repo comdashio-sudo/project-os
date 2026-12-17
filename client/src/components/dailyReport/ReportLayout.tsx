@@ -29,12 +29,12 @@ const text = {
 export const useLayoutText = () => pickLanguage(useLanguage().language, text);
 
 /** The strip of sections: each one's number, name and state; a tap takes the reader there (on a phone it becomes the section on screen). */
-export function SectionStrip({ titles, states, current, onPick }: { titles: Record<SectionKey, string>; states: Partial<Record<SectionKey, SectionState>>; current: SectionKey; onPick: (key: SectionKey) => void }) {
+export function SectionStrip({ titles, states, current, onPick, showApproval = true }: { showApproval?: boolean; titles: Record<SectionKey, string>; states: Partial<Record<SectionKey, SectionState>>; current: SectionKey; onPick: (key: SectionKey) => void }) {
   const t = useLayoutText();
   return (
     <nav aria-label={t.strip} data-section-strip style={{ top: "var(--report-strip-top, 0px)" }} className="sticky z-10 -mx-1 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur">
       <ol className="flex gap-2">
-        {SECTION_ORDER.map(key => {
+        {SECTION_ORDER.filter(key => showApproval || key !== "review").map(key => {
           const state = states[key] ?? "empty";
           const Icon = state === "filled" ? Check : state === "other" ? UserRound : Circle;
           return (
@@ -56,13 +56,14 @@ export function SectionStrip({ titles, states, current, onPick }: { titles: Reco
 }
 
 /** A phone's way through the report: the previous and the next section (a desk shows them all and does not draw this). */
-export function StepButtons({ at, onGo }: { at: SectionKey; onGo: (key: SectionKey) => void }) {
+export function StepButtons({ at, onGo, showApproval = true }: { showApproval?: boolean; at: SectionKey; onGo: (key: SectionKey) => void }) {
   const t = useLayoutText(); const { language } = useLanguage();
-  const index = SECTION_ORDER.indexOf(at); const previous = SECTION_ORDER[index - 1]; const next = SECTION_ORDER[index + 1];
+  const order = SECTION_ORDER.filter(key => showApproval || key !== "review");
+  const index = order.indexOf(at); const previous = order[index - 1]; const next = order[index + 1];
   const Back = language === "en" ? ChevronLeft : ChevronRight; const Forward = language === "en" ? ChevronRight : ChevronLeft;
   return (
     <div className="space-y-2 border-t pt-3 lg:hidden" data-step-buttons>
-      <p className="text-center text-xs text-muted-foreground">{t.step(index + 1, SECTION_ORDER.length)}</p>
+      <p className="text-center text-xs text-muted-foreground">{t.step(index + 1, order.length)}</p>
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" className="min-h-[44px]" disabled={!previous} data-section-previous onClick={() => previous && onGo(previous)}><Back className="h-4 w-4" aria-hidden="true" />{t.previous}</Button>
         <Button type="button" className="min-h-[44px]" disabled={!next} data-section-next onClick={() => next && onGo(next)}>{t.next}<Forward className="h-4 w-4" aria-hidden="true" /></Button>

@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -31,6 +32,10 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   lastSignedIn: timestamp("last_signed_in", { withTimezone: true }).defaultNow().notNull(),
+  // Q-79: an account a manager created with a temporary password (no e-mail involved). While true, a password sign-in opens no session: the person must first
+  // choose their own password. `authUserId` is the Supabase Auth id of that account, kept only so the manager can issue a fresh temporary password before the first sign-in.
+  mustSetPassword: boolean("must_set_password").default(false).notNull(),
+  authUserId: varchar("auth_user_id", { length: 36 }),
 });
 
 export const productCodes = ["EXECUTIVE", "PMO", "PROJECT"] as const;
@@ -925,6 +930,15 @@ export const projects = pgTable(
     plannedStartAt: timestamp("planned_start_at", { withTimezone: true }),
     plannedFinishAt: timestamp("planned_finish_at", { withTimezone: true }),
     forecastFinishAt: timestamp("forecast_finish_at", { withTimezone: true }),
+    // Q-82 batch 4: a trial project, where the manager may wipe the trial data (cells and QC receipts back by reverse saves). Migration 0063.
+    isTrial: boolean("is_trial").default(false).notNull(),
+    // 0070: removed from the company's project list by the platform owner (nothing deleted); null = listed. Restoring clears all three.
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedByUserId: integer("removed_by_user_id").references(() => users.id),
+    removalReason: varchar("removal_reason", { length: 500 }),
+    // Q-89, 0073: the site's coordinates (WGS 84, 5 decimals) — the daily report fills its weather, temperature and wind from them (server/siteWeather.ts); null = not set
+    siteLatitude: numeric("site_latitude", { precision: 8, scale: 5 }),
+    siteLongitude: numeric("site_longitude", { precision: 8, scale: 5 }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -1387,6 +1401,7 @@ export const fieldReports = pgTable(
   table => [
     uniqueIndex("field_reports_project_number_unique").on(table.projectId, table.reportNumber),
     index("field_reports_tenant_project_date_status_idx").on(table.tenantId, table.projectId, table.reportedAt, table.status),
+    unique("field_reports_id_tenant_project_unique").on(table.id, table.tenantId, table.projectId),
   ],
 );
 
@@ -2488,6 +2503,10 @@ export const pmcUnitActivityProgress = pgTable(
     assignedUserId: integer("assigned_user_id").references(() => users.id),
     lastChangedByUserId: integer("last_changed_by_user_id").references(() => users.id),
     lastChangedAt: timestamp("last_changed_at", { withTimezone: true }).defaultNow().notNull(),
+    // 210-5 (0068): written by a «historical» status import (work finished before the platform, outside the quality block); a later site save clears it
+    historical: boolean("historical").default(false).notNull(),
+    // 0071: imported without an execution date: last_changed_at is the import's time, and screens say «execution date not available»
+    dateUnknown: boolean("date_unknown").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -2507,9 +2526,13 @@ export const pmcUnitActivityHistory = pgTable(
     toStatus: pmcUnitActivityHistoryToStatusEnum("to_status").notNull(),
     changedByUserId: integer("changed_by_user_id").notNull().references(() => users.id),
     changedAt: timestamp("changed_at", { withTimezone: true }).defaultNow().notNull(),
+    // 0071: the file gave no execution date for this step; changed_at holds the import's time
+    dateUnknown: boolean("date_unknown").default(false).notNull(),
     note: varchar("note", { length: 1000 }),
   },
-  table => [index("pmc_history_tenant_project_changed_idx").on(table.tenantId, table.projectId, table.changedAt), foreignKey({ columns: [table.unitActivityProgressId], foreignColumns: [pmcUnitActivityProgress.id], name: "pmc_hist_progress_fk" })],
+  // I4 (4 د): the completion report reads each cell's history by its cell (its first start, last completion and latest change) and a page's batches by
+  // their note; without these each page row scanned the project's whole history and the first cold load timed out (drizzle/0069)
+  table => [index("pmc_history_tenant_project_changed_idx").on(table.tenantId, table.projectId, table.changedAt), index("pmc_history_progress_changed_idx").on(table.unitActivityProgressId, table.changedAt, table.id), index("pmc_history_tenant_project_note_idx").on(table.tenantId, table.projectId, table.note), foreignKey({ columns: [table.unitActivityProgressId], foreignColumns: [pmcUnitActivityProgress.id], name: "pmc_hist_progress_fk" })],
 );
 
 // Q-5: the QC engineer's receipt of a villa's activity — «received» or «not received» — kept apart from the site's progress (pmc_unit_activity_progress), so the
@@ -3067,6 +3090,25 @@ export const siteDailyReportPhotos = pgTable(
 );
 
 // Q-72 (5), 0060: a daily report that was sent is frozen; a correction is an ADDITIONAL record beside it (who, when, which part, what), never an edit of the sent figures.
+// Q-80 (2): one member's permission widened ('grant') or narrowed ('revoke') on ONE project, on top of the role (server/memberPermissionOverrides.ts).
+export const membershipPermissionOverrides = pgTable(
+  "membership_permission_overrides",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    membershipId: varchar("membership_id", { length: 36 }).notNull().references(() => memberships.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    permissionCode: varchar("permission_code", { length: 100 }).notNull(),
+    effect: varchar("effect", { length: 8 }).notNull(),
+    createdByUserId: integer("created_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("membership_permission_overrides_member_project_code_uq").on(table.membershipId, table.projectId, table.permissionCode),
+    check("membership_permission_overrides_effect_check", sql`${table.effect} IN ('grant', 'revoke')`),
+  ],
+);
+
 // Append-only by design (the application has no function that updates or deletes one; the database does not forbid it as it does for audit_logs); tied to a report of the SAME project.
 export const siteDailyReportCorrections = pgTable(
   "site_daily_report_corrections",
@@ -3105,6 +3147,48 @@ export const pmcScopeEngineers = pgTable(
     uniqueIndex("pmc_scope_engineers_scope_unique").on(table.projectId, table.scopeType, table.scopeKey),
     index("pmc_scope_engineers_tenant_project_idx").on(table.tenantId, table.projectId),
     check("pmc_scope_engineers_type_check", sql`${table.scopeType} IN ('block', 'phase')`),
+  ],
+);
+
+// Q-81 (4): a column a company adds to its activities (later its units) — a name and a type (text, number, date) — shown in the export and read by the
+// next import, beside the template's own columns (which it never replaces). Unique by label per project and entity.
+export const customFields = pgTable(
+  "custom_fields",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    entity: varchar("entity", { length: 16 }).notNull(),
+    label: varchar("label", { length: 80 }).notNull(),
+    dataType: varchar("data_type", { length: 8 }).notNull(),
+    createdByUserId: integer("created_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("custom_fields_project_entity_label_unique").on(table.projectId, table.entity, table.label),
+    index("custom_fields_tenant_project_idx").on(table.tenantId, table.projectId),
+    check("custom_fields_entity_check", sql`${table.entity} IN ('activity', 'unit')`),
+    check("custom_fields_type_check", sql`${table.dataType} IN ('text', 'number', 'date')`),
+  ],
+);
+
+// Q-81 (4): one value of a custom column for one row (an activity's id), stored as written after its type is checked.
+export const customFieldValues = pgTable(
+  "custom_field_values",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    fieldId: varchar("field_id", { length: 36 }).notNull().references(() => customFields.id),
+    entityId: varchar("entity_id", { length: 36 }).notNull(),
+    value: varchar("value", { length: 2000 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("custom_field_values_field_entity_unique").on(table.fieldId, table.entityId),
+    index("custom_field_values_tenant_project_idx").on(table.tenantId, table.projectId),
   ],
 );
 
@@ -3625,6 +3709,35 @@ export const pmcScheduleStageLinks = pgTable(
   ],
 );
 
+// Q-88: each activity of the live P6 schedule linked by a person to the weight items it carries (their groups are the sections) and the villas it covers
+// (all, zones, blocks or named villas), so a schedule whose activities are not one villa each can be set planned against actual. One link per activity;
+// suggested by name, saved with project.pmc.manage, audited. Migration 0072.
+export const pmcScheduleActivityLinks = pgTable(
+  "pmc_schedule_activity_links",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    activityId: varchar("activity_id", { length: 36 }).notNull(),
+    // the weights file's item codes, a JSON array of one or more («["A031","A032"]»)
+    itemCodesJson: text("item_codes_json").notNull(),
+    // all: every villa of the project; zones / blocks / units: the codes or villa numbers in scope_values_json
+    scope: varchar("scope", { length: 8 }).default("all").notNull(),
+    scopeValuesJson: text("scope_values_json").default("[]").notNull(),
+    // how close the names were (0..1) when the platform suggested the link; NULL when a person chose it
+    suggestedScore: numeric("suggested_score", { precision: 5, scale: 4 }),
+    updatedByUserId: integer("updated_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("pmc_schedule_activity_links_activity_unique").on(table.projectId, table.activityId),
+    index("pmc_schedule_activity_links_tenant_project_idx").on(table.tenantId, table.projectId),
+    foreignKey({ columns: [table.activityId], foreignColumns: [activities.id], name: "pmc_activity_links_activity_fk" }),
+    check("pmc_schedule_activity_links_scope_check", sql`${table.scope} IN ('all', 'zones', 'blocks', 'units')`),
+  ],
+);
+
 export const pmcSiteStatusEnum = pgEnum("pmc_site_status", ["NOT_STARTED", "IN_PROGRESS", "DONE", "INSPECTION_REQUESTED", "QC_APPROVED"]);
 export const pmcSiteCells = pgTable(
   "pmc_site_cells",
@@ -3909,11 +4022,14 @@ export const projectEquipment = pgTable(
     model: varchar("model", { length: 120 }),
     plateOrSize: varchar("plate_or_size", { length: 80 }),
     ownerCompanyId: varchar("owner_company_id", { length: 36 }),
+    // Q-89, 0073: the machine's class (heavy / light / transport / other), so the daily report totals the day's equipment by class; null = not classed
+    category: varchar("category", { length: 12 }),
     active: boolean("active").default(true).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   table => [
+    check("project_equipment_category_check", sql`${table.category} IS NULL OR ${table.category} IN ('heavy', 'light', 'transport', 'other')`),
     foreignKey({ name: "project_equipment_owner_same_project_fk", columns: [table.ownerCompanyId, table.tenantId, table.projectId], foreignColumns: [projectCompanies.id, projectCompanies.tenantId, projectCompanies.projectId] }),
     uniqueIndex("project_equipment_project_plate_unique").on(table.projectId, sql`lower(${table.plateOrSize})`).where(sql`${table.plateOrSize} IS NOT NULL`),
     index("project_equipment_tenant_project_idx").on(table.tenantId, table.projectId),
@@ -4211,6 +4327,134 @@ export const subcontractActivityBoqLinks = pgTable(
   ],
 );
 
+// Q-94: which BOQ item a material is used under and how much material one BOQ unit takes — the source of a villa's approved share (migration 0074).
+export const materialBoqLinks = pgTable(
+  "material_boq_links",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    materialId: varchar("material_id", { length: 36 }).notNull(),
+    boqItemId: varchar("boq_item_id", { length: 36 }).notNull(),
+    factor: numeric("factor", { precision: 18, scale: 6 }).default("1").notNull(),
+    updatedByUserId: integer("updated_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("material_boq_links_unique").on(table.projectId, table.materialId, table.boqItemId),
+    index("material_boq_links_tenant_project_idx").on(table.tenantId, table.projectId),
+    foreignKey({ columns: [table.materialId], foreignColumns: [materialMasters.id], name: "material_boq_links_material_fk" }),
+    foreignKey({ columns: [table.boqItemId], foreignColumns: [boqItems.id], name: "material_boq_links_boq_fk" }),
+    check("material_boq_links_factor_positive", sql`${table.factor} > 0`),
+  ],
+);
+
+// Q-94: a material reserved in a warehouse for one villa; its open part (reserved − issued − released) holds that stock back (migration 0074).
+export const materialReservations = pgTable(
+  "material_reservations",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    warehouseId: varchar("warehouse_id", { length: 36 }).notNull(),
+    materialId: varchar("material_id", { length: 36 }).notNull(),
+    pmcUnitId: varchar("pmc_unit_id", { length: 36 }).notNull(),
+    reservedQuantity: numeric("reserved_quantity", { precision: 18, scale: 3 }).notNull(),
+    issuedQuantity: numeric("issued_quantity", { precision: 18, scale: 3 }).default("0").notNull(),
+    releasedQuantity: numeric("released_quantity", { precision: 18, scale: 3 }).default("0").notNull(),
+    status: varchar("status", { length: 8 }).default("open").notNull(),
+    note: text("note"),
+    createdByUserId: integer("created_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    index("material_reservations_tenant_project_idx").on(table.tenantId, table.projectId),
+    index("material_reservations_stock_idx").on(table.warehouseId, table.materialId, table.status),
+    foreignKey({ columns: [table.warehouseId], foreignColumns: [projectWarehouses.id], name: "material_reservations_warehouse_fk" }),
+    foreignKey({ columns: [table.materialId], foreignColumns: [materialMasters.id], name: "material_reservations_material_fk" }),
+    foreignKey({ columns: [table.pmcUnitId], foreignColumns: [pmcUnits.id], name: "material_reservations_unit_fk" }),
+    check("material_reservations_status_check", sql`${table.status} IN ('open', 'closed')`),
+    check("material_reservations_quantities_check", sql`${table.reservedQuantity} > 0 AND ${table.issuedQuantity} >= 0 AND ${table.releasedQuantity} >= 0 AND ${table.issuedQuantity} + ${table.releasedQuantity} <= ${table.reservedQuantity}`),
+  ],
+);
+
+// Owner's order 12-12 (migration 0076): a cost-and-revenue file kept line by line, with its source, its matched WBS item and its state (imported / matched / approved).
+export const costRevenueImports = pgTable(
+  "cost_revenue_imports",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    fileName: varchar("file_name", { length: 255 }).notNull(),
+    fileHash: varchar("file_hash", { length: 64 }).notNull(),
+    sheetName: varchar("sheet_name", { length: 120 }).notNull(),
+    status: varchar("status", { length: 8 }).default("active").notNull(),
+    approvedPrecastHalalas: bigint("approved_precast_halalas", { mode: "number" }).notNull(),
+    approvedNonPrecastHalalas: bigint("approved_non_precast_halalas", { mode: "number" }).notNull(),
+    approvedTotalHalalas: bigint("approved_total_halalas", { mode: "number" }).notNull(),
+    vatRateBp: integer("vat_rate_bp").default(1500).notNull(),
+    toleranceHalalas: integer("tolerance_halalas").default(0).notNull(),
+    roundingResidualHalalas: bigint("rounding_residual_halalas", { mode: "number" }).default(0).notNull(),
+    checkJson: text("check_json"),
+    summaryJson: text("summary_json"),
+    createdByUserId: integer("created_by_user_id").notNull().references(() => users.id),
+    undoneByUserId: integer("undone_by_user_id").references(() => users.id),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("cost_revenue_imports_active_hash_unique").on(table.projectId, table.fileHash).where(sql`${table.status} = 'active'`),
+    index("cost_revenue_imports_tenant_project_idx").on(table.tenantId, table.projectId, table.createdAt),
+    check("cost_revenue_imports_status_check", sql`${table.status} IN ('active', 'replaced', 'undone')`),
+    check("cost_revenue_imports_figures_check", sql`${table.approvedPrecastHalalas} >= 0 AND ${table.approvedNonPrecastHalalas} >= 0 AND ${table.approvedPrecastHalalas} + ${table.approvedNonPrecastHalalas} = ${table.approvedTotalHalalas}`),
+    check("cost_revenue_imports_vat_check", sql`${table.vatRateBp} BETWEEN 0 AND 10000 AND ${table.toleranceHalalas} >= 0`),
+  ],
+);
+export const costRevenueLines = pgTable(
+  "cost_revenue_lines",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    importId: varchar("import_id", { length: 36 }).notNull(),
+    rowKey: varchar("row_key", { length: 220 }).notNull(),
+    kind: varchar("kind", { length: 12 }).notNull(),
+    sourceSheet: varchar("source_sheet", { length: 120 }).notNull(),
+    sourceRow: integer("source_row").notNull(),
+    section: varchar("section", { length: 255 }),
+    originalItem: varchar("original_item", { length: 255 }).notNull(),
+    unit: varchar("unit", { length: 32 }),
+    quantity: numeric("quantity", { precision: 18, scale: 4 }),
+    amountHalalas: bigint("amount_halalas", { mode: "number" }).notNull(),
+    revenueHalalas: bigint("revenue_halalas", { mode: "number" }).default(0).notNull(),
+    matchStatus: varchar("match_status", { length: 12 }).notNull(),
+    matchBy: varchar("match_by", { length: 6 }),
+    wbsItemId: varchar("wbs_item_id", { length: 36 }),
+    changeKind: varchar("change_kind", { length: 10 }).notNull(),
+    state: varchar("state", { length: 10 }).default("imported").notNull(),
+    approvedByUserId: integer("approved_by_user_id").references(() => users.id),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    approvalNote: text("approval_note"),
+    revenueApproved: boolean("revenue_approved").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("cost_revenue_lines_import_key_unique").on(table.importId, table.rowKey),
+    index("cost_revenue_lines_tenant_project_idx").on(table.tenantId, table.projectId),
+    foreignKey({ columns: [table.importId], foreignColumns: [costRevenueImports.id], name: "cost_revenue_lines_import_fk" }),
+    foreignKey({ columns: [table.wbsItemId], foreignColumns: [wbsItems.id], name: "cost_revenue_lines_wbs_fk" }),
+    check("cost_revenue_lines_kind_check", sql`${table.kind} IN ('non_precast', 'precast')`),
+    check("cost_revenue_lines_state_check", sql`${table.state} IN ('imported', 'matched', 'approved')`),
+    check("cost_revenue_lines_match_check", sql`${table.matchStatus} IN ('unique', 'ambiguous', 'unmatched', 'contested', 'none')`),
+    check("cost_revenue_lines_change_check", sql`${table.changeKind} IN ('new', 'modified', 'duplicate')`),
+    check("cost_revenue_lines_approved_check", sql`(${table.state} = 'approved') = (${table.approvedByUserId} IS NOT NULL AND ${table.approvedAt} IS NOT NULL)`),
+  ],
+);
+
 // Q-21 (a), batch 1: the strategy centre's register of assumptions, company-wide (no project). The values it holds for the three scenarios are the ones the
 // financial model (server/domain/strategyModel.ts) reads, and only once approved: a draft or a pending assumption moves no number. An approved assumption is
 // changed only through a change request (proposed_* + change_reason) that someone other than the requester approves; every approval, change, refusal and
@@ -4453,5 +4697,51 @@ export const strategyVariances = pgTable(
     check("strategy_variances_period_order", sql`${table.periodEnd} >= ${table.periodStart}`),
     check("strategy_variances_sample_size", sql`${table.sampleSize} >= 0`),
     check("strategy_variances_decision_shape", sql`(${table.decision} IS NULL AND ${table.initiativeId} IS NULL AND ${table.decidedByUserId} IS NULL) OR (${table.decision} = 'adjust_assumption' AND ${table.initiativeId} IS NULL AND ${table.decidedByUserId} IS NOT NULL) OR (${table.decision} = 'initiative' AND ${table.initiativeId} IS NOT NULL AND ${table.decidedByUserId} IS NOT NULL)`),
+  ],
+);
+
+// Q-82 (I3 03-12 (3)), 0065: a correction to a site record (field_reports), written beside it from the entries table — the field, the value before and after,
+// who and when. The record itself keeps what was entered; the table shows the latest corrected value.
+export const fieldReportCorrections = pgTable(
+  "field_report_corrections",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    reportId: varchar("report_id", { length: 36 }).notNull(),
+    field: varchar("field", { length: 24 }).notNull(),
+    fromValue: text("from_value").notNull(),
+    toValue: text("to_value").notNull(),
+    createdByUserId: integer("created_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    foreignKey({ name: "field_report_corrections_report_fk", columns: [table.reportId, table.tenantId, table.projectId], foreignColumns: [fieldReports.id, fieldReports.tenantId, fieldReports.projectId] }),
+    index("field_report_corrections_report_idx").on(table.reportId),
+    check("field_report_corrections_field_check", sql`${table.field} IN ('workforceCount', 'shift', 'weather', 'summary')`),
+  ],
+);
+
+// Productivity (owner's order 10-12 09:34): the unit an activity's quantity is measured in and its target output per labour hour and per equipment hour,
+// one row per activity CODE of a project (a code is one activity across the villa models, so its quantities and hours are homogeneous) (migration 0075).
+export const activityProductivitySettings = pgTable(
+  "activity_productivity_settings",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    activityCode: varchar("activity_code", { length: 40 }).notNull(),
+    measureUnit: varchar("measure_unit", { length: 8 }).notNull(),
+    labourTarget: numeric("labour_target", { precision: 14, scale: 4 }),
+    equipmentTarget: numeric("equipment_target", { precision: 14, scale: 4 }),
+    updatedByUserId: integer("updated_by_user_id").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("activity_productivity_settings_unique").on(table.projectId, table.activityCode),
+    index("activity_productivity_settings_tenant_project_idx").on(table.tenantId, table.projectId),
+    check("activity_productivity_settings_unit_check", sql`${table.measureUnit} IN ('m2', 'm3', 'lm', 'piece', 'ton', 'kg')`),
+    check("activity_productivity_settings_targets_check", sql`(${table.labourTarget} IS NULL OR ${table.labourTarget} > 0) AND (${table.equipmentTarget} IS NULL OR ${table.equipmentTarget} > 0)`),
   ],
 );

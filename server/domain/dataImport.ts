@@ -2,6 +2,7 @@ import { EXPORT_ID_HEADER, EXPORT_VERSION_HEADER, RESERVED_EXPORT_HEADERS, CYCLE
 import { importTemplateHeaders as templateHeaders } from "@shared/importTemplateHeaders";
 import { isLedgerModule, ledgerColumns, type LedgerModule } from "@shared/ledgerImportColumns";
 import { type ExportLocale } from "@shared/exportLocale";
+import { customValueProblem, type CustomFieldType } from "@shared/customFields";
 
 /** The header row in a locale. Urdu where the table has it; where it does not (the import templates and the PMC screens stay English, so their files import) the English row. */
 export const headersIn = <T,>(entry: Partial<Record<ExportLocale, T>>, locale: ExportLocale): T => (entry[locale] ?? entry.en) as T;
@@ -18,8 +19,11 @@ export type ContractImportRow = { rowNumber: number; values: { code: string; tit
 export type MaterialImportRow = { rowNumber: number; values: { code: string; description: string; unitOfMeasure: string; category: string; referenceSpecification?: string } };
 export type OpeningBalanceImportRow = { rowNumber: number; values: { warehouseCode: string; materialCode: string; quantity: number; unitCost: number } };
 export type ScheduleWbsImportRow = { rowNumber: number; kind: "wbs"; values: { code: string; name: string; plannedValue: number; /** The code of the parent WBS row in the same file (an XER carries the tree; a spreadsheet has none). */ parentCode?: string } };
-export type ScheduleActivityImportRow = { rowNumber: number; kind: "activity"; values: { wbsCode: string; code: string; name: string; plannedStartAt: Date; plannedFinishAt: Date; plannedValue: number; status: "not_started" | "in_progress" | "completed" | "blocked" } };
+export type ScheduleActivityImportRow = { rowNumber: number; kind: "activity"; values: { wbsCode: string; code: string; name: string; plannedStartAt: Date; plannedFinishAt: Date; plannedValue: number; status: "not_started" | "in_progress" | "completed" | "blocked" }; /** Q-81 (4): the project's custom columns read on this row, by column id (as stored: trimmed; an empty cell is not a value). */ custom?: Record<string, string> };
 export type ScheduleImportRow = ScheduleWbsImportRow | ScheduleActivityImportRow;
+/** Q-81 (4): a column a company added to its activities, read by the schedule import beside the template's columns (mapped as `custom:<id>`). */
+export type ImportCustomField = { id: string; label: string; dataType: CustomFieldType };
+export const CUSTOM_MAPPING_PREFIX = "custom:";
 export type ValidatedImportRow = WbsImportRow | BudgetImportRow | ContractImportRow | MaterialImportRow | ScheduleImportRow | OpeningBalanceImportRow;
 export type MasterPlanMappingRow = { rowNumber: number; values: { code: string; status?: "not_started" | "in_progress" | "completed" | "blocked"; progressPercent?: number; plannedValue?: number; actualValue?: number; forecastValue?: number } };
 export type MasterPlanSpatialImportRow = { rowNumber: number; values: { code: string; name: string; entityType: "block" | "building" | "zone" | "unit" | "area"; geometry: { x: number; y: number; width: number; height: number }; status: "not_started" | "in_progress" | "completed" | "blocked"; progressPercent: number; plannedValue: number; actualValue: number; forecastValue: number; parentCode?: string; wbsCode?: string; activityCode?: string } };
@@ -72,6 +76,8 @@ const templates: Record<ImportModuleCode, Field[]> = {
   ],
 };
 
+/** Q-81 (4): every name the template reads for a module's columns (each field's key and its aliases, in every language) — a custom column may not take one. */
+export const importTemplateNames = (moduleCode: ImportModuleCode): string[] => templates[moduleCode].flatMap(field => [field.key, ...field.aliases]);
 const normalize = (value: unknown) => String(value ?? "").replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[_\s-]+/g, " ");
 const requiredText = (value: unknown) => String(value ?? "").trim();
 const safeSpreadsheetValue = (value: unknown) => typeof value === "string" && /^[=+\-@]/.test(value.trimStart()) ? `'${value}` : value;
@@ -123,7 +129,28 @@ function analyzeScheduleRows(rows: Record<string, unknown>[], headers: string[],
   return { sheetNames, headers, mapping, rows, validRows, errors };
 }
 
-export async function analyzeScheduleImportFile(input: { format: "xlsx" | "xer"; bytes: Uint8Array }) {
+/** Q-81 (4): each activity row's custom columns, checked by their type: a value that does not fit is an error on its cell (the column's name), never dropped. */
+function readCustomColumns<T extends { rows: Record<string, unknown>[]; validRows: ScheduleImportRow[]; errors: ImportError[] }>(analysis: T, rows: Record<string, unknown>[], columns: Array<{ field: ImportCustomField; header: string }>): T {
+  if (!columns.length) return analysis;
+  const errors = [...analysis.errors];
+  const validRows = analysis.validRows.map(row => {
+    if (row.kind !== "activity") return row;
+    const source = rows[row.rowNumber - 2] ?? {};
+    const custom: Record<string, string> = {};
+    for (const { field, header } of columns) {
+      const raw = source[header];
+      const text = raw instanceof Date ? raw.toISOString().slice(0, 10) : String(raw ?? "").trim();
+      if (!text) continue;
+      const problem = customValueProblem(field.dataType, text);
+      if (problem) errors.push({ rowNumber: row.rowNumber, code: problem, field: header });
+      else custom[field.id] = field.dataType === "number" ? text.replace(/,/g, "") : text;
+    }
+    return Object.keys(custom).length ? { ...row, custom } : row;
+  });
+  return { ...analysis, validRows, errors };
+}
+
+export async function analyzeScheduleImportFile(input: { format: "xlsx" | "xer"; bytes: Uint8Array; customFields?: ImportCustomField[] }) {
   if (input.format === "xlsx") {
     const parsed = await readSpreadsheetSafely(input.bytes, "xlsx");
     if (!parsed.ok) return { sheetNames: [] as string[], headers: [] as string[], mapping: {} as Record<string, string>, rows: [] as Record<string, unknown>[], validRows: [] as ScheduleImportRow[], errors: [{ rowNumber: 0, code: parsed.code }] };
@@ -131,9 +158,14 @@ export async function analyzeScheduleImportFile(input: { format: "xlsx" | "xer";
     const sheetNames = workbook.worksheets.map(sheet => sheet.name);
     if (sheetNames.length !== 1) return { sheetNames, headers: [] as string[], mapping: {} as Record<string, string>, rows: [] as Record<string, unknown>[], validRows: [] as ScheduleImportRow[], errors: [{ rowNumber: 0, code: "IMPORT_SINGLE_SHEET_REQUIRED" }] as ImportError[] };
     const sheet = workbook.worksheets[0]; if (!sheet) return { sheetNames: [], headers: [] as string[], mapping: {} as Record<string, string>, rows: [] as Record<string, unknown>[], validRows: [] as ScheduleImportRow[], errors: [{ rowNumber: 0, code: "IMPORT_EMPTY_WORKBOOK" }] as ImportError[] };
-    const { rows, headers } = worksheetToRows(sheet); const mapping = Object.fromEntries(templates.schedule.flatMap(field => { const header = headers.find(candidate => field.aliases.includes(normalize(candidate))); return header ? [[field.key, header]] : []; })); const requiredErrors = templates.schedule.filter(field => field.required && !mapping[field.key]).map(field => ({ rowNumber: 0, code: "IMPORT_REQUIRED_COLUMN_MISSING", field: field.key })); const knownHeaders = new Set(templates.schedule.flatMap(field => field.aliases)); const unsupported = headers.filter(header => !knownHeaders.has(normalize(header))).map(header => ({ rowNumber: 0, code: "IMPORT_UNSUPPORTED_COLUMN", field: header }));
+    const { rows, headers } = worksheetToRows(sheet); const mapping = Object.fromEntries(templates.schedule.flatMap(field => { const header = headers.find(candidate => field.aliases.includes(normalize(candidate))); return header ? [[field.key, header]] : []; })); const requiredErrors = templates.schedule.filter(field => field.required && !mapping[field.key]).map(field => ({ rowNumber: 0, code: "IMPORT_REQUIRED_COLUMN_MISSING", field: field.key })); const knownHeaders = new Set(templates.schedule.flatMap(field => field.aliases));
+    // Q-81 (4): a column named like one of the project's custom columns is read into it, not refused
+    const customHeaders = new Map((input.customFields ?? []).flatMap(field => { const header = headers.find(candidate => normalize(candidate) === normalize(field.label)); return header ? [[field.id, { field, header }] as const] : []; }));
+    for (const [id, { header }] of Array.from(customHeaders)) mapping[`${CUSTOM_MAPPING_PREFIX}${id}`] = header;
+    const customHeaderSet = new Set(Array.from(customHeaders.values()).map(entry => entry.header));
+    const unsupported = headers.filter(header => !knownHeaders.has(normalize(header)) && !customHeaderSet.has(header)).map(header => ({ rowNumber: 0, code: "IMPORT_UNSUPPORTED_COLUMN", field: header }));
     const boundsError = spreadsheetBoundsError(sheet, rows); if (boundsError) return { sheetNames, headers, mapping, rows: [] as Record<string, unknown>[], validRows: [] as ScheduleImportRow[], errors: [{ rowNumber: 0, code: boundsError }] };
-    return requiredErrors.length || unsupported.length ? { sheetNames, headers, mapping, rows, validRows: [] as ScheduleImportRow[], errors: [...requiredErrors, ...unsupported] } : analyzeScheduleRows(rows, headers, mapping, sheetNames);
+    return requiredErrors.length || unsupported.length ? { sheetNames, headers, mapping, rows, validRows: [] as ScheduleImportRow[], errors: [...requiredErrors, ...unsupported] } : readCustomColumns(analyzeScheduleRows(rows, headers, mapping, sheetNames), rows, Array.from(customHeaders.values()));
   }
   const tables = new Map<string, { fields: string[]; rows: { values: Record<string, string> }[] }>(); let active: { name: string; fields: string[]; rows: { values: Record<string, string> }[] } | undefined;
   Buffer.from(input.bytes).toString("utf8").replace(/^\uFEFF/, "").split(/\r?\n/).forEach(line => { const [tag, ...values] = line.split("\t"); if (tag === "%T") { active = { name: values[0] ?? "", fields: [], rows: [] }; tables.set(active.name, active); } else if (tag === "%F" && active) active.fields = values; else if (tag === "%R" && active && active.fields.length) active.rows.push({ values: Object.fromEntries(active.fields.map((field, index) => [field, values[index] ?? ""])) }); });
@@ -224,8 +256,8 @@ export async function analyzeMasterPlanSpatialEntityFile(input: { format: "xlsx"
   return { sheetNames, mapping, rows, validRows, errors };
 }
 
-export async function analyzeImportFile(input: { moduleCode: ImportModuleCode; format: "xlsx" | "csv" | "xer"; bytes: Uint8Array; mappingOverride?: Record<string, string> }) {
-  if (input.moduleCode === "schedule") return input.format === "xlsx" || input.format === "xer" ? await analyzeScheduleImportFile({ format: input.format, bytes: input.bytes }) : { sheetNames: [], headers: [] as string[], mapping: {} as Record<string, string>, rows: [] as Record<string, unknown>[], validRows: [] as ScheduleImportRow[], errors: [{ rowNumber: 0, code: "SCHEDULE_FORMAT_INVALID" }] as ImportError[] };
+export async function analyzeImportFile(input: { moduleCode: ImportModuleCode; format: "xlsx" | "csv" | "xer"; bytes: Uint8Array; mappingOverride?: Record<string, string>; customFields?: ImportCustomField[] }) {
+  if (input.moduleCode === "schedule") return input.format === "xlsx" || input.format === "xer" ? await analyzeScheduleImportFile({ format: input.format, bytes: input.bytes, customFields: input.customFields }) : { sheetNames: [], headers: [] as string[], mapping: {} as Record<string, string>, rows: [] as Record<string, unknown>[], validRows: [] as ScheduleImportRow[], errors: [{ rowNumber: 0, code: "SCHEDULE_FORMAT_INVALID" }] as ImportError[] };
   if (input.format === "xer") return { sheetNames: [], headers: [] as string[], mapping: {} as Record<string, string>, rows: [] as Record<string, unknown>[], validRows: [] as ValidatedImportRow[], errors: [{ rowNumber: 0, code: "IMPORT_FORMAT_INVALID" }] as ImportError[] };
   const parsed = await readSpreadsheetSafely(input.format === "csv" ? Buffer.from(input.bytes).toString("utf8") : input.bytes, input.format);
   if (!parsed.ok) return { sheetNames: [] as string[], headers: [] as string[], mapping: {} as Record<string, string>, rows: [] as Record<string, unknown>[], validRows: [] as ValidatedImportRow[], errors: [{ rowNumber: 0, code: parsed.code }] };
@@ -339,8 +371,10 @@ const reservedExportHeaders: Record<ExportLocale, { id: string; version: string 
   ur: { id: `پلیٹ فارم میں ریکارڈ نمبر — اسے نہ بدلیں [${EXPORT_ID_HEADER}]`, version: `ریکارڈ کا ورژن — اسے نہ بدلیں [${EXPORT_VERSION_HEADER}]` },
 };
 
-export async function buildDataExportFile(input: { moduleCode: ExportModuleCode; format: "xlsx" | "csv"; locale: ExportLocale; rows: Record<string, unknown>[] }) {
-  const headers = headersIn(exportHeaders[input.moduleCode], input.locale);
+export async function buildDataExportFile(input: { moduleCode: ExportModuleCode; format: "xlsx" | "csv"; locale: ExportLocale; rows: Record<string, unknown>[];
+  /** Q-81 (4): the project's custom columns, after the module's own (the row carries each value under `custom:<id>`; the header is the column's name). */
+  customFields?: Array<{ id: string; label: string }> }) {
+  const headers: Record<string, string> = { ...headersIn(exportHeaders[input.moduleCode], input.locale), ...Object.fromEntries((input.customFields ?? []).map(field => [`${CUSTOM_MAPPING_PREFIX}${field.id}`, field.label])) };
   // A module that takes part in the export → edit → re-import cycle carries each row's platform id and version in two reserved columns.
   // Q-17 item 7 (decision 210-2): they stay visible, under a header that says what they are in the reader's language, grey and locked against typing;
   // they are what makes a re-import an update and not a duplicate. The header ends with the machine key in brackets, which the reader maps back (canonicalHeader).
@@ -396,10 +430,12 @@ export const importFieldsOf = (moduleCode: ImportModuleCode) => templates[module
  * opening balances) from the importer's own analysis — every row as the file writes it under the field its column was read into, each reason on its row and
  * field, the columns no field reads beside them. A file refused for its columns keeps its rows and every field (the missing one can be chosen). Pure.
  */
-export function gridOfGeneralAnalysis(moduleCode: ImportModuleCode, analysis: { headers?: string[]; mapping: Record<string, string>; rows: Record<string, unknown>[]; errors: ImportError[] }) {
+export function gridOfGeneralAnalysis(moduleCode: ImportModuleCode, analysis: { headers?: string[]; mapping: Record<string, string>; rows: Record<string, unknown>[]; errors: ImportError[] }, customFields: ImportCustomField[] = []) {
   const cell = (value: unknown) => (value instanceof Date ? value.toISOString().slice(0, 10) : String(value ?? "").trim());
   const blocked = analysis.errors.some(error => error.rowNumber === 0);
-  const all = importFieldsOf(moduleCode).map(field => ({ ...field, header: analysis.mapping[field.key] ?? "" }));
+  // Q-81 (4): the project's custom columns found in the file are columns of the grid too, after the template's own (key `custom:<id>`, the file's header)
+  const all = [...importFieldsOf(moduleCode).map(field => ({ ...field, header: analysis.mapping[field.key] ?? "" })),
+    ...customFields.filter(field => analysis.mapping[`${CUSTOM_MAPPING_PREFIX}${field.id}`]).map(field => ({ key: `${CUSTOM_MAPPING_PREFIX}${field.id}`, required: false, aliases: [] as string[], header: analysis.mapping[`${CUSTOM_MAPPING_PREFIX}${field.id}`]! }))];
   const read = new Set(Object.values(analysis.mapping));
   const ignoredColumns = (analysis.headers ?? []).filter(header => header && !read.has(header) && !RESERVED_EXPORT_HEADERS.includes(header));
   const preview = analysis.rows.map((row, index) => {

@@ -66,10 +66,19 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-21 (a) batch 4: the op
     await entrant.strategy.decideOpportunity({ tenantId, opportunityId: d, outcome: "lost", decidedAt: today(), winnerCompetitorId: rivalId, winningValue: 1_900_000 });
     const summary = await callerFor("exec").strategy.pipeline({ tenantId });
     expect(summary.inPlay).toEqual({ count: 2, value: 14_000_000, weighted: 5_000_000 });
+    // Q-102: the date of the figures is the register's newest change, not the read time
+    const [[newest]] = await connection.query<{ at: Date }[]>("SELECT max(updatedAt) AS at FROM strategy_opportunities WHERE tenantId = ?", [tenantId]);
+    expect(summary.asOf).toBe(new Date(newest!.at).toISOString());
     expect([summary.winRate.decided, summary.winRate.won, summary.winRate.byCount, summary.winRate.byValue]).toEqual([2, 1, 50, 75]);
     expect(summary.lostTo).toEqual([{ competitorId: rivalId, competitorName: "Synthetic Rival Co.", count: 1, value: 1_900_000 }]);
     expect((await entrant.strategy.opportunities({ tenantId, status: "submitted" })).map(item => item.code)).toEqual(["T-02"]);
     expect(a).toBeTruthy();
+  });
+
+  it("Q-102 EMPTY: a company with no opportunity reads 0 in play and no date — the screen says «none recorded», not a 0 that looks like a result", async () => {
+    const summary = await callerFor("ownerB").strategy.pipeline({ tenantId: tenantB });
+    expect(summary.inPlay).toEqual({ count: 0, value: 0, weighted: 0 });
+    expect(summary.asOf).toBeNull();
   });
 
   it("NEGATIVE: a decided opportunity is not edited or decided again; a future date, a winner on a win, another company's competitor, a probability over 100 — refused", async () => {

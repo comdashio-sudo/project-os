@@ -1,0 +1,26 @@
+{
+ "displacedNumber": 601,
+ "neighbourNumber": 602,
+ "results": [
+  {
+   "lang": "ar",
+   "width": 390,
+   "firstDrawMs": 17675,
+   "shapes": 1230,
+   "editor": 0,
+   "zoom": "725%",
+   "hScroll": false,
+   "errors": []
+  },
+  {
+   "lang": "ar",
+   "width": 1280,
+   "firstDrawMs": 16004,
+   "shapes": 1230,
+   "editor": 0,
+   "zoom": "725%",
+   "hScroll": false,
+   "errors": []
+  }
+ ]
+}

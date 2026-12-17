@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-36 (step 3 c): ONE entry for every import — each kind of file sent where it is imported, each card only for whoever may open that page.
 const h = vi.hoisted(() => ({ allowed: new Set<string>(), language: "en" as "ar" | "en" | "ur" }));
+vi.mock("@/components/ImportedFilesList", () => ({ ImportedFilesList: () => null })); // Q-81: its own test
+vi.mock("@/components/CustomColumnsPanel", () => ({ CustomColumnsPanel: () => null })); // Q-81 (4): its own test
 vi.mock("@/components/ProjectWorkbookPanel", () => ({ ProjectWorkbookPanel: () => null, ProjectWorkbookDownload: () => null })); // Q-51: tested in its own file
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: h.language, isArabic: h.language === "ar", isRtl: h.language !== "en", setLanguage: vi.fn() }) }));
@@ -20,7 +22,7 @@ describe("ProjectImportHub (Q-36 3 c)", () => {
     render(<ProjectImportHub />);
     expect(document.querySelector("h1")!.textContent).toBe("Import");
     expect(cards()).toEqual([
-      ["programme", "/projects/t/p/import/programme"], ["operational", "/projects/t/p/import/operational"],
+      ["programme", "/projects/t/p/import/programme"], ["costRevenue", "/projects/t/p/import/cost-revenue"], ["operational", "/projects/t/p/import/operational"],
       ["reference", "/projects/t/p/import/reference"], ["masterPlan", "/projects/t/p/import/master-plan"],
       ["pmc", "/projects/t/p/pmc?tab=import"], ["baseline", "/projects/t/p/baseline"],
     ]);

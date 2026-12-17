@@ -27,6 +27,8 @@ export type ExportMeta = {
   /** Q-72 (1): who asked for the file, and the filters the screen had on (words), so a file found later says where it came from. */
   exportedBy?: string;
   filters?: string;
+  /** I3 04-12 (5) ب: further labelled lines of the title block (a report's data date and its figure), in order, before the row count. */
+  extra?: ReadonlyArray<readonly [string, string]>;
   /** A name for the person's time zone; the UTC offset of their clock when not given. */
   timeZone?: string;
   /** The language of the workbook: its headings, its direction (Arabic and Urdu are right to left) and its labels. */
@@ -88,6 +90,7 @@ export function buildExportLayout<Row>(columns: readonly ExportColumn<Row>[], ro
   if (meta.exportedBy) metaRows.push([labels.by, meta.exportedBy]);
   if (meta.filters) metaRows.push([labels.filters, meta.filters]);
   metaRows.push([labels.generated, stamp(meta.exportedAt, meta.timeZone)]);
+  for (const [label, value] of meta.extra ?? []) metaRows.push([label, value]);
   metaRows.push([labels.rowCount, String(rows.length)]);
   const raw = rows.map(row => columns.map<ExportCell>(column => {
     const value = column.value(row);

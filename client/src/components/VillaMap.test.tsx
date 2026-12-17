@@ -29,7 +29,14 @@ describe("VillaMap (Q-67 6)", () => {
     expect(villa("702").querySelector("polygon")!.getAttribute("class")).toContain("fill-muted-foreground/35");
     fireEvent.click(villa("702"));
     expect(villa("702").getAttribute("aria-pressed")).toBe("true");
-    expect(villa("702").textContent).toBe("✓");
+    // the villa keeps its number (the choice is the pressed state and the bold outline, no longer a ✓); an unchosen villa is not pressed
+    expect(villa("702").textContent).toBe("702");
+    expect(villa("702").getAttribute("data-chosen")).toBe("true");
+    expect(villa("701").getAttribute("aria-pressed")).toBe("false");
+    expect(villa("702").querySelector("polygon")!.getAttribute("stroke-width")).toBe("2.5");
+    // the block names are hidden until asked for
+    expect(screen.queryByRole("button", { name: "BLK 33" })).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show block names" }));
     fireEvent.click(screen.getByRole("button", { name: "BLK 33" }));
     expect(sent).toHaveBeenLastCalledWith(["702", "700", "701"]);
     expect(document.querySelector("[data-map-chosen]")!.textContent).toBe("3 villas chosen");
@@ -47,6 +54,7 @@ describe("VillaMap (Q-67 6)", () => {
     expect(off.querySelector("polygon")!.getAttribute("class")).toContain("fill-transparent");
     fireEvent.click(off);
     expect(sent).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show block names" }));
     fireEvent.click(screen.getByRole("button", { name: "BLK 34" }));
     expect(sent).toHaveBeenLastCalledWith([]);
   });

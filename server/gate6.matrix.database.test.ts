@@ -27,6 +27,7 @@ type Target = { name: string; file: string; takesProject: boolean };
 // A few functions check the shape of their input before they look at who is asking (nothing is read or written by that). They are given a well-formed
 // input so the test reaches the authorization check, and the list is closed: a function that is not here must refuse a bare identity.
 const WELL_FORMED: Record<string, Record<string, unknown>> = {
+  askProductAgent: { question: "which projects are behind schedule" },
   createGoodsReceiptNoteForTenant: { receivedQuantity: 1, rejectedQuantity: 0, unitCost: 1 },
   createFieldReportForTenant: { workforceCount: 1 },
   createEmployeeTimeEntryForTenant: { actualHours: 1 },
@@ -51,7 +52,7 @@ function targets(): Target[] {
 // Functions that deliberately do not check the product licence (support must stay reachable, billing must stay payable, ...): the no-entitlement behaviour is not asked of them.
 const WITHOUT_PRODUCT_LICENCE = new Set(["previewTenantData", "requestTenantDeletion", "confirmTenantDeletion", "getTenantNavigationForUser", "acknowledgeInternalNotification", "getInternalNotificationsForTenant", "getEmailNotificationPreferences", "setEmailNotificationPreference", "getPayrollCapabilitiesForTenant", "claimSupportTicket", "transitionSupportTicket", "createSupportTicketForTenant", "getSupportTicketForTenant", "listSupportTicketsForTenant", "replyToSupportTicket", "createKnowledgeArticleForTenant", "listKnowledgeArticlesForTenant", "listApprovedSupportSourceDocuments", "createTenantPayment", "getTenantBillingForManager", "issueTenantInvoice", "confirmManualTenantPayment", "provisionTenantLicense", "setTenantLicenseFeatureOverride", "transitionTenantLicenseStatus"]);
 
-const REFUSALS = ["PROJECT_OS_TENANT_ACCESS_DENIED", "PROJECT_OS_TENANT_ACCESS_DENIED", "PROJECT_OS_PRODUCT_NOT_ENTITLED", "PROJECT_OS_PERMISSION_DENIED", "PROJECT_OS_PERMISSION_DENIED", "PROJECT_OS_TENANT_ACCESS_DENIED", "PROJECT_OS_PROJECT_NOT_FOUND", "PROJECT_OS_LICENSING_ADMIN_REQUIRED", "PROJECT_OS_SUPPORT_ACCESS_DENIED", "PROJECT_OS_TENANT_OWNER_REQUIRED"];
+const REFUSALS = ["PROJECT_OS_TENANT_ACCESS_DENIED", "PROJECT_OS_TENANT_ACCESS_DENIED", "PROJECT_OS_PRODUCT_NOT_ENTITLED", "PROJECT_OS_PERMISSION_DENIED", "PROJECT_OS_PERMISSION_DENIED", "PROJECT_OS_TENANT_ACCESS_DENIED", "PROJECT_OS_PROJECT_NOT_FOUND", "PROJECT_OS_LICENSING_ADMIN_REQUIRED", "PROJECT_OS_SUPPORT_ACCESS_DENIED", "PROJECT_OS_TENANT_OWNER_REQUIRED", "PROJECT_OS_PLATFORM_OWNER_ONLY"];
 const isRefusal = (error: unknown) => error instanceof Error && REFUSALS.some(text => error.message.includes(text));
 const describeError = (error: unknown) => (error instanceof Error ? error.message.split("\n")[0].slice(0, 90) : String(error).slice(0, 90));
 

@@ -121,3 +121,37 @@ describe("NoPermission", () => {
     expect(screen.getByText("لا تملك الصلاحية اللازمة لعرض هذه الشاشة.")).toBeTruthy();
   });
 });
+
+// I3-D (owner order 04-12, «فشل التحميل»): a failed read (a 500, a dropped connection, a timeout) says its R-code like every other error screen,
+// keeps it across retries of the same section, reports it by name only, and «أعد المحاولة» calls only that section's refetch.
+describe("a failed read carries its R-code", () => {
+  it("shows R-XXXXX with the translated sentence, keeps it when the retry fails again, and sends the code without the message", () => {
+    const send = vi.fn(() => Promise.resolve(new Response("{}")));
+    vi.stubGlobal("fetch", send);
+    const retry = vi.fn();
+    const serverError = { name: "TRPCClientError", message: "secret detail", data: { code: "INTERNAL_SERVER_ERROR" } };
+    const { rerender } = render(<ErrorState isArabic error={serverError} onRetry={retry} />);
+    const code = document.querySelector("[data-failure-code]")?.textContent ?? "";
+    expect(code).toMatch(/^R-[A-Z0-9]{5}$/);
+    expect(screen.getByText("رمز المرجع:", { exact: false })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "أعد المحاولة" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    rerender(<ErrorState isArabic error={{ ...serverError }} onRetry={retry} />);
+    expect(document.querySelector("[data-failure-code]")?.textContent).toBe(code);
+    expect(send).toHaveBeenCalledTimes(1);
+    const body = String((send.mock.calls[0] as unknown as [string, RequestInit])[1].body);
+    expect(body).toContain(code);
+    expect(body).not.toContain("secret detail");
+    vi.unstubAllGlobals();
+  });
+
+  it("a timeout and a network failure carry a code too; a refusal does not (it names the permission instead)", () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
+    render(<ErrorState isArabic={false} error={network} />);
+    expect(document.querySelector("[data-failure-code]")).not.toBeNull();
+    cleanup();
+    render(<ErrorState isArabic={false} error={forbidden} />);
+    expect(document.querySelector("[data-failure-code]")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});

@@ -55,6 +55,17 @@ describe("ImportGrid (Q-66 batch 1)", () => {
     expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["All 4", "Ready 2", "Corrected 1", "Errors 1", "Ignored 1"]);
   });
 
+  it("Q-81 (4): a company's own column (custom:<id>) is headed by its name, from the grid's fields, and its cell shows its problem", () => {
+    state.answer = { data: { fields: [{ key: "unitNumber", header: "Villa No", required: true }, { key: "custom:c-1", header: "Plot area", required: false }], ignoredColumns: [], sheets: [], warnings: [], counts: { all: 1, ready: 0, corrected: 0, errors: 1, ignored: 0 }, rows: [{ index: 0, row: 2, class: "data", status: "error", cells: { unitNumber: { value: "101" }, "custom:c-1": { value: "big", errors: [{ code: "IMPORT_INVALID_NUMBER" }] } }, rowErrors: [] }], shownTotal: 1, tab: "all", offset: 0, pageSize: 200, blocked: false, fileErrors: [], kind: "locations" }, isLoading: false, error: null, dataUpdatedAt: 1, refetch: vi.fn() };
+    grid({ editable: false });
+    expect(screen.getByRole("columnheader", { name: /Plot area/ })).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: /custom:c-1/ })).toBeNull();
+    expect(cell(2, "custom:c-1").dataset.state).toBe("error");
+    // its own column has no «column in your file» choice (it is read by its name), so it never says «not read»
+    expect(screen.queryByLabelText("Column for «Plot area» in your file")).toBeNull();
+    expect(document.querySelector('th[data-field="custom:c-1"] [data-custom-source]')!.textContent).toBe("Plot area");
+  });
+
   it("a tapped row says in words what the reader did to it (a touch screen has no hover)", () => {
     grid();
     expect(document.querySelector("[data-grid-detail]")).toBeNull();

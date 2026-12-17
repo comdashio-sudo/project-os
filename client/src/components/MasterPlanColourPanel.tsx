@@ -8,19 +8,19 @@ import { QC_KEYS, SITE_COLOUR, SITE_KEYS, type ColourKey } from "@/lib/masterPla
 
 const text = {
   ar: {
-    colourBy: "التلوين حسب", planStatus: "حالة الوحدة في الخطة", block: "البلوك", model: "النموذج", phase: "المرحلة", all: "الكل", exportPng: "تصدير PNG", card: "بطاقة الفيلا",
+    colourBy: "التلوين حسب", planStatus: "حالة الوحدة في الخطة", villaProgress: "إنجاز الفيلا الكلي", block: "البلوك", model: "النموذج", phase: "المرحلة", all: "الكل", exportPng: "تصدير PNG", exportPdf: "تصدير PDF للطباعة", exporting: "جارٍ تجهيز الملف…", exportWhole: "يُصدَّر المخطط كاملًا بكل الأرقام وإطارات البلوكات والمفتاح، أيًّا كان التكبير على الشاشة.", card: "بطاقة الفيلا",
     rule: "تُطابَق الوحدة مع الفيلا برقمها في الرمز (\u2066V-04\u2069 ← الفيلا 4).", noSource: "تعذّر تحميل حالات الموقع؛ التلوين بحالة الوحدة في الخطة.",
     source: "المصدر", site: "الموقع", qc: "استلام QC",
-    keys: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل", RECEIVED: "مستلم", NOT_RECEIVED: "غير مستلم", NOT_IN_MODEL: "ليس في نموذج الفيلا", NOT_MATCHED: "بلا فيلا مطابقة" },
+    keys: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل", RECEIVED: "مستلم", NOT_RECEIVED: "غير مستلم", NOT_IN_MODEL: "ليس في نموذج الفيلا", NOT_MATCHED: "بلا فيلا مطابقة" },
   },
   en: {
-    colourBy: "Colour by", planStatus: "Unit status in the plan", block: "Block", model: "Model", phase: "Phase", all: "All", exportPng: "Export PNG", card: "Villa card",
+    colourBy: "Colour by", planStatus: "Unit status in the plan", villaProgress: "The villa's overall progress", block: "Block", model: "Model", phase: "Phase", all: "All", exportPng: "Export PNG", exportPdf: "Export PDF for print", exporting: "Preparing the file…", exportWhole: "The whole plan is exported with every number, the block frames and the key, whatever the zoom on screen.", card: "Villa card",
     rule: "A unit is matched to a villa by the number in its code (V-04 → villa 4).", noSource: "Site statuses could not be loaded; colouring by the plan's unit status.",
     source: "Source", site: "Site", qc: "QC receipt",
-    keys: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete", RECEIVED: "Received", NOT_RECEIVED: "Not received", NOT_IN_MODEL: "Not in the villa's model", NOT_MATCHED: "No matching villa" },
+    keys: { NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done", RECEIVED: "Received", NOT_RECEIVED: "Not received", NOT_IN_MODEL: "Not in the villa's model", NOT_MATCHED: "No matching villa" },
   },
   ur: {
-    colourBy: "رنگ بلحاظ", planStatus: "منصوبے میں یونٹ کی حالت", block: "بلاک", model: "ماڈل", phase: "مرحلہ", all: "سب", exportPng: "PNG برآمد کریں", card: "ولا کارڈ",
+    colourBy: "رنگ بلحاظ", planStatus: "منصوبے میں یونٹ کی حالت", villaProgress: "ولا کی مجموعی پیش رفت", block: "بلاک", model: "ماڈل", phase: "مرحلہ", all: "سب", exportPng: "PNG برآمد کریں", exportPdf: "پرنٹ کے لیے PDF برآمد کریں", exporting: "فائل تیار ہو رہی ہے…", exportWhole: "پورا نقشہ ہر نمبر، بلاک کے فریم اور کنجی کے ساتھ برآمد ہوتا ہے، اسکرین پر زوم جو بھی ہو۔", card: "ولا کارڈ",
     rule: "یونٹ کو اس کے کوڈ کے نمبر سے ولا سے ملایا جاتا ہے (\u2066V-04\u2069 ← ولا 4)۔", noSource: "سائٹ کی حالتیں لوڈ نہیں ہو سکیں؛ منصوبے کی یونٹ حالت سے رنگ۔",
     source: "ماخذ", site: "سائٹ", qc: "QC وصولی",
     keys: { NOT_STARTED: "شروع نہیں", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیر جائزہ", COMPLETE: "مکمل", RECEIVED: "وصول", NOT_RECEIVED: "وصول نہیں", NOT_IN_MODEL: "ولا کے ماڈل میں نہیں", NOT_MATCHED: "مطابق ولا نہیں" },
@@ -28,57 +28,36 @@ const text = {
 };
 export const useColourText = () => pickLanguage(useLanguage().language, text);
 
-// the custom list cannot hold an empty value, so «all» and «the plan's status» carry this one
-const ANY = "__any";
 
 export function MasterPlanColourPanel(props: {
-  activities: Array<{ code: string; name: string }>;
+  /** the one item the drawing is coloured by (the filter bar above holds the chosen items; colouring by an item needs exactly one) */
   activityCode: string;
-  onActivity: (code: string) => void;
   source: "site" | "qc";
   onSource: (source: "site" | "qc") => void;
-  blocks: string[];
-  models: string[];
-  block: string;
-  model: string;
-  onBlock: (value: string) => void;
-  onModel: (value: string) => void;
-  /** Q-60 batch 2c: the phases the project's villas carry; the filter shows only when there are some */
-  phases?: string[];
-  phase?: string;
-  onPhase?: (value: string) => void;
   counts: Record<ColourKey, number> | null;
   failed: boolean;
-  onExportPng: () => void;
+  /** Q-83 (3): the whole plan as a page for print, PNG or PDF (drawingExport.ts) */
+  onExport: (format: "png" | "pdf") => void;
+  exporting?: boolean;
+  /** what the last export made (its size and how many villas carry their number), or why it failed */
+  exportNote?: string | null;
+  /** Q-83 (2): a PMC project's drawing is coloured by each villa's progress when no activity is chosen (a PMC villa has no status in the plan) */
+  byProgress?: boolean;
 }) {
   const t = useColourText();
   return (
     <div className="space-y-2 rounded-lg bg-muted p-3" data-colour-panel>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col text-xs">{t.colourBy}
-          <Select className="mt-1 min-w-48" aria-label={t.colourBy} value={props.activityCode || ANY} onValueChange={value => props.onActivity(value === ANY ? "" : value)}
-            options={[{ value: ANY, label: t.planStatus }, ...props.activities.map(activity => ({ value: activity.code, label: `${activity.code} · ${activity.name}` }))]} />
-        </label>
         {props.activityCode ? (
-          <>
-            <label className="flex flex-col text-xs">{t.source}
-              <Select className="mt-1" aria-label={t.source} value={props.source} onValueChange={value => props.onSource(value === "qc" ? "qc" : "site")} options={[{ value: "site", label: t.site }, { value: "qc", label: t.qc }]} />
-            </label>
-            <label className="flex flex-col text-xs">{t.block}
-              <Select className="mt-1" aria-label={t.block} value={props.block || ANY} onValueChange={value => props.onBlock(value === ANY ? "" : value)} options={[{ value: ANY, label: t.all }, ...props.blocks.map(block => ({ value: block, label: block }))]} />
-            </label>
-            <label className="flex flex-col text-xs">{t.model}
-              <Select className="mt-1" aria-label={t.model} value={props.model || ANY} onValueChange={value => props.onModel(value === ANY ? "" : value)} options={[{ value: ANY, label: t.all }, ...props.models.map(model => ({ value: model, label: model }))]} />
-            </label>
-            {props.phases?.length && props.onPhase ? (
-              <label className="flex flex-col text-xs" data-phase-filter>{t.phase}
-                <Select className="mt-1" aria-label={t.phase} value={props.phase || ANY} onValueChange={value => props.onPhase!(value === ANY ? "" : value)} options={[{ value: ANY, label: t.all }, ...props.phases.map(phase => ({ value: phase, label: phase }))]} />
-              </label>
-            ) : null}
-          </>
+          <label className="flex flex-col text-xs">{t.source}
+            <Select className="mt-1" aria-label={t.source} value={props.source} onValueChange={value => props.onSource(value === "qc" ? "qc" : "site")} options={[{ value: "site", label: t.site }, { value: "qc", label: t.qc }]} />
+          </label>
         ) : null}
-        <button type="button" className="min-h-[44px] rounded-lg border border-border bg-white px-3 text-sm" onClick={props.onExportPng}>{t.exportPng}</button>
+        <button type="button" className="min-h-[44px] rounded-lg border border-border bg-card px-3 text-sm disabled:opacity-60" disabled={props.exporting} data-export="png" onClick={() => props.onExport("png")}>{t.exportPng}</button>
+        <button type="button" className="min-h-[44px] rounded-lg border border-border bg-card px-3 text-sm disabled:opacity-60" disabled={props.exporting} data-export="pdf" onClick={() => props.onExport("pdf")}>{t.exportPdf}</button>
       </div>
+      <p className="text-xs text-muted-foreground">{t.exportWhole}</p>
+      {props.exporting ? <p role="status" className="text-xs" data-export-state="busy">{t.exporting}</p> : props.exportNote ? <p role="status" className="text-xs" data-export-state="done">{props.exportNote}</p> : null}
       {props.failed ? <p role="note" className="text-xs text-warning-soft-foreground">{t.noSource}</p> : null}
       {props.activityCode && props.counts ? (
         <>
@@ -98,7 +77,24 @@ export function MasterPlanColourPanel(props: {
 }
 
 /** The coloured drawing as a PNG: the SVG with its fills resolved to real colours (a canvas does not read CSS variables); a picture from another origin is left out. */
-export async function exportDrawingPng(svg: SVGSVGElement, fileName: string): Promise<void> {
+/** The drawing's canvas with a white band added under it that carries the lines (the filters applied), wrapped to the width, right-to-left when the text is Arabic. */
+export function withNoteBand(canvas: HTMLCanvasElement, note: readonly string[]): HTMLCanvasElement {
+  const fontSize = Math.max(22, Math.round(canvas.width / 70)); const pad = Math.round(fontSize * 0.8); const lineHeight = Math.round(fontSize * 1.5);
+  const probe = document.createElement("canvas").getContext("2d")!; probe.font = `${fontSize}px sans-serif`;
+  const text = note.join("  ·  "); const rtl = /[\u0600-\u06FF]/.test(text);
+  const lines: string[] = []; let current = "";
+  for (const word of text.split(/\s+/)) { const next = current ? `${current} ${word}` : word; if (current && probe.measureText(next).width > canvas.width - 2 * pad) { lines.push(current); current = word; } else current = next; }
+  if (current) lines.push(current);
+  const out = document.createElement("canvas"); out.width = canvas.width; out.height = canvas.height + lines.length * lineHeight + 2 * pad;
+  const context = out.getContext("2d")!;
+  context.fillStyle = "white"; context.fillRect(0, 0, out.width, out.height); context.drawImage(canvas, 0, 0);
+  context.fillStyle = "gainsboro"; context.fillRect(0, canvas.height, out.width, 2);
+  context.fillStyle = "black"; context.font = `${fontSize}px sans-serif`; context.textBaseline = "top"; context.direction = rtl ? "rtl" : "ltr"; context.textAlign = rtl ? "right" : "left";
+  lines.forEach((line, index) => context.fillText(line, rtl ? out.width - pad : pad, canvas.height + pad + index * lineHeight));
+  return out;
+}
+
+export async function exportDrawingPng(svg: SVGSVGElement, fileName: string, note: readonly string[] = []): Promise<void> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   const originals = Array.from(svg.querySelectorAll("polygon, polyline, line, circle, rect, text"));
   Array.from(clone.querySelectorAll("polygon, polyline, line, circle, rect, text")).forEach((node, index) => {
@@ -132,7 +128,9 @@ export async function exportDrawingPng(svg: SVGSVGElement, fileName: string): Pr
       }
     }
     context.drawImage(picture, 0, 0, canvas.width, canvas.height);
-    const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error("png"))), "image/png"));
+    // Q-108: the picture says what it shows — the matching count and every chosen filter are written on a band under it
+    const out = note.length ? withNoteBand(canvas, note) : canvas;
+    const png = await new Promise<Blob>((resolve, reject) => out.toBlob(blob => (blob ? resolve(blob) : reject(new Error("png"))), "image/png"));
     const link = document.createElement("a");
     link.href = URL.createObjectURL(png); link.download = fileName; document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);

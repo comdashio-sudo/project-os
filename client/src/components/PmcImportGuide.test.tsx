@@ -35,7 +35,7 @@ describe("PMC import kinds and template guide (Q-35)", () => {
   it("choosing a kind tells the screen, and the chosen one is marked; without a status (a failed lookup) the list still works and says so", () => {
     const onChange = vi.fn();
     render(<PmcImportKindList kind="weights" onChange={onChange} labels={labels} statusFailed language="ar" />);
-    expect(screen.getAllByRole("radio")).toHaveLength(7);
+    expect(screen.getAllByRole("radio")).toHaveLength(8);
     expect(screen.getAllByRole("radio").find(node => node.getAttribute("aria-checked") === "true")?.getAttribute("data-kind")).toBe("weights");
     fireEvent.click(screen.getAllByRole("radio").find(node => node.getAttribute("data-kind") === "baselineDates")!);
     expect(onChange).toHaveBeenCalledWith("baselineDates");

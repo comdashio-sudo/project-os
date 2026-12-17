@@ -29,6 +29,8 @@ const list = (value, fallback) => (value ? value.split(",").map(item => item.tri
 const ROLES = list(process.env.AUDIT_ROLES, ["owner", "project.manager", "site.engineer.1"]);
 const WIDTHS = list(process.env.AUDIT_WIDTHS, ["390", "768", "1280", "1440"]).map(Number);
 const LANGS = list(process.env.AUDIT_LANGS, ["ar", "en", "ur"]);
+// owner's order 15-12: the same audit in the dark theme (AUDIT_THEME=dark); the theme is the one the top-bar switch keeps (BoardTheme.tsx, localStorage "dashio.board.theme")
+const THEME = process.env.AUDIT_THEME === "dark" ? "dark" : "light";
 const ROUTES = [
   ["controls", "/projects/:t/:p/controls"], ["site", "/projects/:t/:p/site"], ["stalled", "/projects/:t/:p/stalled"], ["reports", "/projects/:t/:p/reports"],
   ["pmc", "/projects/:t/:p/pmc"], ["team", "/projects/:t/:p/team"], ["baseline", "/projects/:t/:p/baseline"], ["schedule", "/projects/:t/:p/schedule"],
@@ -44,7 +46,7 @@ const connection = await mysql.createConnection(url.toString());
 const [[company]] = await connection.query("SELECT id FROM companies ORDER BY created_at LIMIT 1");
 if (!company) { console.error("No demo company: run scripts/demo/seed-demo-company.mjs seed first."); process.exit(2); }
 const [[project]] = await connection.query("SELECT id FROM projects WHERE tenant_id = ? ORDER BY created_at LIMIT 1", [company.id]);
-const emailOf = role => (role === "owner" ? "owner@example.test" : `${role}@show.example.test`);
+const emailOf = role => (role === "owner" ? "demo.admin@example.test" : `${role}@show.example.test`);
 
 // Runs inside the page: every measurement is a pure function of the DOM and the computed styles.
 const measure = phone => {
@@ -89,6 +91,7 @@ try {
       const phone = width < 768;
       const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, ...(phone ? { hasTouch: true, isMobile: true } : {}) });
       await context.addCookies([{ name: "app_session_id", value: token, url: BASE_URL }]);
+      await context.addInitScript(theme => { try { localStorage.setItem("dashio.board.theme", theme); } catch { /* no storage */ } }, THEME);
       const page = await context.newPage();
       for (const lang of LANGS) for (const [slug, template] of ROUTES) {
         const errors = [];

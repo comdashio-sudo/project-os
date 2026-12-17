@@ -10,7 +10,8 @@ import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
-import { useLocation, useParams, useSearch } from "wouter";
+import { Link, useLocation, useParams, useSearch } from "wouter";
+import { isPmcImportNote } from "@shared/importAttempts";
 
 // The card of a unit — or of one of its activities — with ONE timeline (work order 14, item 1): what the site reported, what was sent to the consultant, the inspections and
 // their answers, the NCRs, the material issued into it and every change of its status, newest first. It shows no money: a material line says what and how much. The card does
@@ -18,28 +19,28 @@ import { useLocation, useParams, useSearch } from "wouter";
 const text = {
   ar: {
     title: "بطاقة الوحدة", back: "العودة إلى الإدخال الميداني", loading: "جارٍ التحميل…", retry: "إعادة المحاولة", unitUnknown: "لا وحدة بهذا الرقم في هذا المشروع.", unitLabel: "الوحدة", zone: "المنطقة", block: "البلوك", model: "النموذج", phase: "المرحلة", package: "الباقة", mockup: "فيلا نموذجية",
-    activity: "النشاط", allActivities: "كل الأنشطة (سجل الوحدة)", status: "الحالة", openNcrs: "NCR مفتوحة", planned: "المخطط اليوم %", actual: "الفعلي %", behind: "متأخر", quality: "الجودة",
-    qcReceipt: "استلام QC", qcReceived: "مستلم", qcNotReceived: "غير مستلم", qcNone: "لم يُسجَّل بعد", stalled: "متوقفة", longStalled: "متوقفة طويلًا", workingDays: "أيام عمل بلا حركة", nextActivity: "البند التالي", accepted: "فحص مقبول", notAccepted: "لا فحص مقبول", heldByNcr: "الفحص مقبول لكن NCR مفتوح يمنع احتسابه", policy: "قاعدة الإكمال", ncrRule: "قاعدة NCR",
+    updateThis: "تحديث إنجاز هذه الفيلا", activity: "النشاط", allActivities: "كل الأنشطة (سجل الوحدة)", status: "الحالة", openNcrs: "NCR مفتوحة", planned: "المخطط اليوم %", actual: "الفعلي %", behind: "متأخر", quality: "الجودة",
+    qcReceipt: "استلام QC", qcReceived: "مستلم", qcNotReceived: "غير مستلم", qcNone: "لم يُسجَّل بعد", qcNoReceipt: "لا استلام جودة", stalled: "متوقفة", longStalled: "متوقفة طويلًا", workingDays: "أيام عمل بلا حركة", nextActivity: "البند التالي", accepted: "فحص مقبول", notAccepted: "لا فحص مقبول", heldByNcr: "الفحص مقبول لكن NCR مفتوح يمنع احتسابه", policy: "قاعدة الإكمال", ncrRule: "قاعدة NCR",
     modeoff: "معطّلة", modewarn: "تحذير", modeblock: "منع",
-    NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل",
+    NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل",
     timeline: "الخط الزمني", empty: "لا أحداث بعد لهذه الوحدة.", filter: "النوع", all: "الكل",
     daily_report: "تقرير يومي", submittal: "تسليم للاستشاري", inspection: "فحص", ncr: "عدم مطابقة", material_issue: "مادة مصروفة", status_change: "تغيّر حالة", sourceManual: "تحديث الإنجاز", sourceUndo: "تراجع", sourceImport: "استيراد", qc_receipt: "استلام QC", RECEIVED: "مستلم", NOT_RECEIVED: "غير مستلم", by: "بواسطة", items: "بنود النموذج", villaProgress: "تقدم الفيلا", weight: "الوزن %", completedOn: "اكتمل", itemsNoNumber: "أوزان النموذج لا تبلغ 100، فلا رقم للفيلا", item: "البند",
     quantity: "الكمية", reply: "الرد", noReply: "بلا رد", answer: "الرد", consultant: "الاستشاري", noAnswer: "بلا رد بعد", state: "الحالة", more: "المزيد", showAll: "عرض أقدم", label: "البند",
   },
   en: {
     title: "Unit card", back: "Back to quick entry", loading: "Loading…", retry: "Retry", unitUnknown: "No unit with that number in this project.", unitLabel: "Unit", zone: "Zone", block: "Block", model: "Model", phase: "Phase", package: "Package", mockup: "Mock-up villa",
-    activity: "Activity", allActivities: "All activities (the unit's record)", status: "Status", openNcrs: "Open NCRs", planned: "Planned today %", actual: "Actual %", behind: "Behind", quality: "Quality",
-    qcReceipt: "QC receipt", qcReceived: "Received", qcNotReceived: "Not received", qcNone: "Not recorded yet", stalled: "Stalled", longStalled: "Long stalled", workingDays: "working days without movement", nextActivity: "Next activity", accepted: "Inspection accepted", notAccepted: "No accepted inspection", heldByNcr: "The inspection is accepted, but an open NCR keeps it from counting", policy: "Completion rule", ncrRule: "NCR rule",
+    updateThis: "Update this villa's progress", activity: "Activity", allActivities: "All activities (the unit's record)", status: "Status", openNcrs: "Open NCRs", planned: "Planned today %", actual: "Actual %", behind: "Behind", quality: "Quality",
+    qcReceipt: "QC receipt", qcReceived: "Received", qcNotReceived: "Not received", qcNone: "Not recorded yet", qcNoReceipt: "No quality receipt", stalled: "Stalled", longStalled: "Long stalled", workingDays: "working days without movement", nextActivity: "Next activity", accepted: "Inspection accepted", notAccepted: "No accepted inspection", heldByNcr: "The inspection is accepted, but an open NCR keeps it from counting", policy: "Completion rule", ncrRule: "NCR rule",
     modeoff: "Off", modewarn: "Warn", modeblock: "Block",
-    NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete",
+    NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done",
     timeline: "Timeline", empty: "No events yet for this unit.", filter: "Kind", all: "All",
     daily_report: "Daily report", submittal: "Consultant submittal", inspection: "Inspection", ncr: "NCR", material_issue: "Material issued", status_change: "Status change", sourceManual: "Progress update", sourceUndo: "Undo", sourceImport: "Import", qc_receipt: "QC receipt", RECEIVED: "Received", NOT_RECEIVED: "Not received", by: "by", items: "The model's items", villaProgress: "Villa progress", weight: "Weight %", completedOn: "Completed", itemsNoNumber: "the model's weights do not total 100, so the villa has no number", item: "Activity",
     quantity: "Quantity", reply: "Reply", noReply: "No reply", answer: "Answer", consultant: "Consultant", noAnswer: "No answer yet", state: "Status", more: "More", showAll: "Show older", label: "Item",
   },
   ur: {
     title: "یونٹ کارڈ", back: "فوری اندراج پر واپس", loading: "لوڈ ہو رہا ہے…", retry: "دوبارہ کوشش", unitUnknown: "اس پروجیکٹ میں اس نمبر کا کوئی یونٹ نہیں۔", unitLabel: "یونٹ", zone: "زون", block: "بلاک", model: "ماڈل", phase: "مرحلہ", package: "پیکج", mockup: "نمونے کا ولا",
-    activity: "سرگرمی", allActivities: "تمام سرگرمیاں (یونٹ کا ریکارڈ)", status: "حالت", openNcrs: "کھلے NCR", planned: "آج کا منصوبہ %", actual: "اصل %", behind: "پیچھے", quality: "معیار",
-    qcReceipt: "کیو سی وصولی", qcReceived: "وصول شدہ", qcNotReceived: "وصول نہیں ہوا", qcNone: "ابھی درج نہیں", stalled: "رکی ہوئی", longStalled: "طویل عرصے سے رکی ہوئی", workingDays: "کام کے دن بغیر حرکت", nextActivity: "اگلی سرگرمی", accepted: "معائنہ قبول شدہ", notAccepted: "کوئی قبول شدہ معائنہ نہیں", heldByNcr: "معائنہ قبول ہے، مگر کھلا NCR اسے شمار ہونے سے روکتا ہے", policy: "تکمیل کا قاعدہ", ncrRule: "NCR کا قاعدہ",
+    updateThis: "اس ولا کی پیش رفت اپ ڈیٹ کریں", activity: "سرگرمی", allActivities: "تمام سرگرمیاں (یونٹ کا ریکارڈ)", status: "حالت", openNcrs: "کھلے NCR", planned: "آج کا منصوبہ %", actual: "اصل %", behind: "پیچھے", quality: "معیار",
+    qcReceipt: "کیو سی وصولی", qcReceived: "وصول شدہ", qcNotReceived: "وصول نہیں ہوا", qcNone: "ابھی درج نہیں", qcNoReceipt: "کوالٹی وصولی نہیں", stalled: "رکی ہوئی", longStalled: "طویل عرصے سے رکی ہوئی", workingDays: "کام کے دن بغیر حرکت", nextActivity: "اگلی سرگرمی", accepted: "معائنہ قبول شدہ", notAccepted: "کوئی قبول شدہ معائنہ نہیں", heldByNcr: "معائنہ قبول ہے، مگر کھلا NCR اسے شمار ہونے سے روکتا ہے", policy: "تکمیل کا قاعدہ", ncrRule: "NCR کا قاعدہ",
     modeoff: "بند", modewarn: "تنبیہ", modeblock: "روک",
     NOT_STARTED: "شروع نہیں ہوا", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیرِ جائزہ", COMPLETE: "مکمل",
     timeline: "ٹائم لائن", empty: "اس یونٹ کے لیے ابھی کوئی واقعہ نہیں۔", filter: "قسم", all: "سب",
@@ -71,14 +72,17 @@ export default function UnitCard() {
   // Q-14: a stalled villa says so on its card (working days since its last movement); a failed reading only hides the line
   const stall = trpc.pmc.stalledUnits.useQuery(scope, { enabled, staleTime: 60_000 });
   const stallRow = stall.isError ? undefined : stall.data?.rows.find(row => row.villa === String(Number(unitNumber)) && row.state !== "active");
-  const card = trpc.cells.card.useQuery({ ...scope, unitId: unit?.id ?? "", activityDefinitionId: activity?.id }, { enabled: enabled && Boolean(unit) });
+  // owner's order 06-12 20:27 (speed): asked by the villa's number and the item's code at once, beside the villa list, not after it
+  const villaNumber = Number(unitNumber);
+  const card = trpc.cells.card.useQuery({ ...scope, unitNumber: villaNumber, ...(requested ? { activityCode: requested } : {}) }, { enabled: enabled && Number.isInteger(villaNumber) && villaNumber > 0 && !(options.data && !unit), retry: false });
   const [kind, setKind] = useState<(typeof KINDS)[number] | "all">("all");
   const [shownCount, setShownCount] = useState(PAGE);
   const back = `/m/${tenantId}/${projectId}`;
   const shell = (children: React.ReactNode) => <FieldShell wide tenantId={tenantId} projectId={projectId} title={`${t.title} ${unitNumber}`} backHref={back} backLabel={t.back}>{children}</FieldShell>;
 
   if (options.isLoading || (unit && card.isLoading)) return shell(<p role="status" className="text-sm text-muted-foreground">{t.loading}</p>);
-  const failure = options.error ?? card.error;
+  // a number the project does not have is said as such below, not as the card's refusal
+  const failure = options.error ?? (unit ? card.error : null);
   if (failure) return shell(<><p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(failure, isArabic)}</p><Button className={tap} variant="outline" onClick={() => { void options.refetch(); void card.refetch(); }}>{t.retry}</Button></>);
   if (!unit) return shell(<p role="alert" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.unitUnknown}</p>);
   const data = card.data;
@@ -89,7 +93,7 @@ export default function UnitCard() {
   const noteText = (note: string) => {
     if (/^batch\s/i.test(note)) return t.sourceManual;
     if (/^undo\s/i.test(note)) return t.sourceUndo;
-    if (/^import$/i.test(note)) return t.sourceImport;
+    if (isPmcImportNote(note)) return t.sourceImport; // «import» / «import (historical)», with the import's id since #693
     const report = /^daily report\s+(\S+)/i.exec(note);
     if (report) return `${t.daily_report} ${showDate(report[1], language)}`;
     return note;
@@ -112,7 +116,8 @@ export default function UnitCard() {
   const detail = (event: (typeof data.events)[number]) => detailParts(event).join(SEPARATOR);
   const events = data.events.filter(event => kind === "all" || event.kind === kind);
   type Item = NonNullable<typeof data.items>[number];
-  const qcText = (value: boolean | null) => (value === null ? "—" : value ? t.RECEIVED : t.NOT_RECEIVED);
+  // owner order 04-12 15:45 (5) د: a COMPLETE item with no QC receipt (e.g. from a historical import) shows both states — «complete» and «no quality receipt»
+  const qcText = (row: { status: string; qcReceived: boolean | null }) => (row.qcReceived === null ? (row.status === "COMPLETE" ? t.qcNoReceipt : "—") : row.qcReceived ? t.RECEIVED : t.NOT_RECEIVED);
   const itemColumns: Column<Item>[] = [
     { key: "item", header: t.item, render: row => <span className="whitespace-nowrap">{row.code} — {row.name}</span> },
     { key: "weight", header: t.weight, numeric: true, render: row => formatNumber(row.weightPercent, 2) },
@@ -121,7 +126,7 @@ export default function UnitCard() {
     { key: "planned", header: t.planned, numeric: true, render: row => (row.plannedPercent === null ? "—" : formatNumber(row.plannedPercent, 1)) },
     { key: "actual", header: t.actual, numeric: true, render: row => <span className="whitespace-nowrap"><bdi dir="ltr">{formatNumber(row.actualPercent, 1)}</bdi>{row.plannedPercent !== null && row.actualPercent < row.plannedPercent ? <> <Badge tone="warning">{t.behind}</Badge></> : null}</span> },
     { key: "completed", header: t.completedOn, render: row => <bdi className="whitespace-nowrap">{row.completedOn ? showDate(row.completedOn, language) : "—"}</bdi> }, // the date as the language writes it: no forced direction
-    { key: "qc", header: t.qcReceipt, render: row => <span className="whitespace-nowrap">{qcText(row.qcReceived)}</span> },
+    { key: "qc", header: t.qcReceipt, render: row => <span className="whitespace-nowrap">{qcText(row)}</span> },
   ];
   const itemExport = [
     { header: t.item, value: (row: Item) => `${row.code} — ${row.name}` },
@@ -130,7 +135,7 @@ export default function UnitCard() {
     { header: t.actual, kind: "number" as const, value: (row: Item) => row.actualPercent },
     { header: t.status, value: (row: Item) => name(row.status) },
     { header: t.completedOn, kind: "date" as const, value: (row: Item) => (row.completedOn ? new Date(`${row.completedOn}T12:00:00Z`) : null) }, // a Riyadh day: noon UTC keeps it on that day in any time zone
-    { header: t.qcReceipt, value: (row: Item) => qcText(row.qcReceived) },
+    { header: t.qcReceipt, value: (row: Item) => qcText(row) },
   ];
   // the timeline as shown (after its filter): when, what, the change and its detail
   const timelineExport = [
@@ -152,6 +157,8 @@ export default function UnitCard() {
         <p><span className="block text-xs text-muted-foreground">{t.openNcrs}</span><b className={data.openNcrs > 0 ? "text-danger-soft-foreground" : ""}>{data.openNcrs}</b>{data.openNcrNumbers?.length ? <span className="mt-0.5 block text-xs text-danger-soft-foreground" data-open-ncr-numbers=""><bdi dir="ltr">{data.openNcrNumbers.join(" · ")}</bdi></span> : null}</p>
         <label className="block text-sm font-medium sm:col-span-4">{t.activity}
           <Select className="mt-1" aria-label={t.allActivities} value={activity?.code ?? ALL_ACTIVITIES} onValueChange={value => { setShownCount(PAGE); navigate(`${back}/unit/${encodeURIComponent(unitNumber)}${value !== ALL_ACTIVITIES ? `?activity=${encodeURIComponent(value)}` : ""}`); }} options={[{ value: ALL_ACTIVITIES, label: t.allActivities }, ...activities.map(item => ({ value: item.code, label: `${item.code} — ${item.name}` }))]} /></label>
+        {/* asala video path (04-12): «تحديث الإنجاز» from the card keeps this villa and the item shown, and the progress screen leads back here */}
+        <Link href={`${back}/progress?villa=${encodeURIComponent(unitNumber)}${activity ? `&activity=${encodeURIComponent(activity.code)}` : ""}`} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium text-primary sm:col-span-4" data-update-this-villa>{t.updateThis}</Link>
         {data.activity && (
           <div className="space-y-1 sm:col-span-4" data-cell-status>
             <p className="text-sm"><b>{t.status}:</b> {name(data.status ?? "NOT_STARTED")}</p>

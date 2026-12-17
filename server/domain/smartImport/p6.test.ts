@@ -53,6 +53,29 @@ describe("P6 XER read whole (synthetic, with the table sizes of the owner's real
     const dup = new TextDecoder().decode(built.bytes).replace("A1010", "A1000");
     expect(readP6(parseXerFile(new TextEncoder().encode(dup))).issues.map(i => i.code)).toContain("XER_ACTIVITY_CODE_DUPLICATE");
   });
+
+  // 15:45 (3), «تغيير اسم عمود» for P6: an XER names its columns on its own %F line. A file whose activity code or WBS link column was renamed is refused by
+  // the code of what is missing (never read as activities without codes or without a WBS); a renamed optional date column reads the activities with no date
+  // and counts them, it does not invent one. Synthetic file.
+  const renamed = (from: string, to: string) => readP6(parseXerFile(new TextEncoder().encode(new TextDecoder().decode(built.bytes).replace(/^(%F\t(?:[^\n]*\t)?)task_id(\t[^\n]*)$/m, line => line.replace(`\t${from}\t`, `\t${to}\t`)))));
+  it("NEGATIVE: an activity code column renamed (task_code → activity_ref) refuses the file, one reason per activity, and reads no code", () => {
+    const model = renamed("task_code", "activity_ref");
+    const codes = model.issues.map(issue => issue.code);
+    expect(codes.filter(code => code === "XER_ACTIVITY_CODE_MISSING")).toHaveLength(P6_COUNTS.activities);
+    expect(model.activities.every(activity => !activity.code)).toBe(true);
+  });
+  it("NEGATIVE: the activity's WBS link column renamed (wbs_id → wbs_ref) refuses the file: no activity is tied to a guessed WBS", () => {
+    const codes = renamed("wbs_id", "wbs_ref").issues.map(issue => issue.code);
+    expect(codes.filter(code => code === "XER_WBS_REFERENCE_UNRESOLVED")).toHaveLength(P6_COUNTS.activities);
+  });
+  it("a renamed optional date column (target_start_date → start_ref) is not refused: every activity is read, its planned start empty, and nothing else changes", () => {
+    const model = renamed("target_start_date", "start_ref");
+    const original = readP6(parseXerFile(built.bytes));
+    expect(model.issues).toEqual(original.issues);
+    expect(model.activities).toHaveLength(original.activities.length);
+    expect(model.activities.map(activity => activity.code)).toEqual(original.activities.map(activity => activity.code));
+    expect(model.activities.filter(activity => activity.plannedStart === null).length).toBeGreaterThan(original.activities.filter(activity => activity.plannedStart === null).length);
+  });
 });
 
 import { readFileSync } from "node:fs";

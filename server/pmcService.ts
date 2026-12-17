@@ -2,7 +2,7 @@
 // the named PMC permission and the PMC licence feature before it touches a row,
 // and every write leaves an audit row. The arithmetic is domain/pmc.ts.
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   auditLogs,
   pmcActivityDefinitions,
@@ -100,7 +100,7 @@ export async function savePmcVerificationStatuses(input: Scope & { statuses: Arr
  * change (from, to, who, when) in the same transaction; asking for the state the
  * cell is already in changes nothing and writes nothing.
  */
-export async function setPmcUnitActivityStatus(input: Scope & { unitId: string; activityDefinitionId: string; status: PmcUnitActivityStatus; verificationStatusId?: string | null; note?: string }) {
+export async function setPmcUnitActivityStatus(input: Scope & { unitId: string; activityDefinitionId: string; status: PmcUnitActivityStatus; verificationStatusId?: string | null; note?: string; expectedLastChangedAt?: string | null }) {
   const db = await authorize(input, "project.pmc.update");
   const [unit] = await db.select({ id: pmcUnits.id, modelCode: pmcUnits.modelCode }).from(pmcUnits).where(and(mine(pmcUnits, input), eq(pmcUnits.id, input.unitId))).limit(1);
   if (!unit) throw refuse("NOT_FOUND", "PROJECT_OS_PMC_UNIT_NOT_FOUND");
@@ -113,7 +113,19 @@ export async function setPmcUnitActivityStatus(input: Scope & { unitId: string; 
     if (!status) throw refuse("NOT_FOUND", "PROJECT_OS_PMC_VERIFICATION_STATUS_NOT_FOUND");
     if (!status.active) throw refuse("BAD_REQUEST", "PROJECT_OS_PMC_VERIFICATION_STATUS_INACTIVE");
   }
-  return db.transaction(tx => applyCellStatus(tx, input, new Date()));
+  return db.transaction(async tx => {
+    // I3 04-12 15:45 (2): an edit from a row of the completion report carries the cell's «last changed» stamp as the screen showed it. If another user (or
+    // another tab) moved the cell since, the edit is refused with a translated error instead of overwriting what the screen never showed. Absent = no check
+    // (the older callers); null = the screen showed a cell nobody had moved yet.
+    if (input.expectedLastChangedAt !== undefined) {
+      await lockProjectCells(tx, input.projectId);
+      const [cell] = await tx.select({ lastChangedAt: pmcUnitActivityProgress.lastChangedAt }).from(pmcUnitActivityProgress).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), eq(pmcUnitActivityProgress.unitId, input.unitId), eq(pmcUnitActivityProgress.activityDefinitionId, input.activityDefinitionId))).for("update").limit(1);
+      const now = cell?.lastChangedAt ? cell.lastChangedAt.getTime() : null;
+      const expected = input.expectedLastChangedAt === null ? null : new Date(input.expectedLastChangedAt).getTime();
+      if (now !== expected) throw refuse("CONFLICT", "PROJECT_OS_PMC_CELL_CHANGED_SINCE_OPENED");
+    }
+    return applyCellStatus(tx, input, new Date());
+  });
 }
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -149,7 +161,7 @@ export async function applyCellStatus(tx: Tx, input: Scope & { unitId: string; a
     }
   }
   const progressId = existing?.id ?? crypto.randomUUID();
-  if (existing) await tx.update(pmcUnitActivityProgress).set({ status: input.status, verificationStatusId, lastChangedByUserId: input.userId, lastChangedAt: now }).where(eq(pmcUnitActivityProgress.id, existing.id));
+  if (existing) await tx.update(pmcUnitActivityProgress).set({ status: input.status, verificationStatusId, lastChangedByUserId: input.userId, lastChangedAt: now, historical: false }).where(eq(pmcUnitActivityProgress.id, existing.id));
   else await tx.insert(pmcUnitActivityProgress).values({ id: progressId, tenantId: input.tenantId, projectId: input.projectId, unitId: input.unitId, activityDefinitionId: input.activityDefinitionId, status: input.status, verificationStatusId, lastChangedByUserId: input.userId, lastChangedAt: now });
   const from = existing?.status ?? null;
   if (from !== input.status) await tx.insert(pmcUnitActivityHistory).values({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: progressId, fromStatus: from, toStatus: input.status, changedByUserId: input.userId, changedAt: now, note: input.note });
@@ -196,7 +208,7 @@ export async function applyCellStatuses(tx: Tx, input: Scope & { status: PmcUnit
     history.push({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, unitActivityProgressId: progressId, fromStatus: from, toStatus: input.status, changedByUserId: input.userId, changedAt: now, note: input.note });
     audits.push({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.unit_activity_changed", entityType: "pmc_unit_activity_progress", entityId: progressId, metadata: JSON.stringify({ projectId: input.projectId, unitId: target.unitId, activityDefinitionId: target.activityDefinitionId, from, to: input.status, verificationStatusId, ...(notAccepted.has(key(target.unitId, target.activityDefinitionId)) ? { warnings: ["QC_NOT_ACCEPTED"] } : {}) }) });
   }
-  for (let index = 0; index < updates.length; index += 500) await tx.update(pmcUnitActivityProgress).set({ status: input.status, lastChangedByUserId: input.userId, lastChangedAt: now }).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), inArray(pmcUnitActivityProgress.id, updates.slice(index, index + 500))));
+  for (let index = 0; index < updates.length; index += 500) await tx.update(pmcUnitActivityProgress).set({ status: input.status, lastChangedByUserId: input.userId, lastChangedAt: now, historical: false }).where(and(eq(pmcUnitActivityProgress.tenantId, input.tenantId), eq(pmcUnitActivityProgress.projectId, input.projectId), inArray(pmcUnitActivityProgress.id, updates.slice(index, index + 500))));
   for (let index = 0; index < inserts.length; index += 500) await tx.insert(pmcUnitActivityProgress).values(inserts.slice(index, index + 500));
   for (let index = 0; index < history.length; index += 500) await tx.insert(pmcUnitActivityHistory).values(history.slice(index, index + 500));
   for (let index = 0; index < audits.length; index += 500) await tx.insert(auditLogs).values(audits.slice(index, index + 500));
@@ -266,6 +278,14 @@ export async function createPmcInspectionRequest(input: Scope & { requestCode: s
   if (duplicate) throw refuse("CONFLICT", "PROJECT_OS_PMC_INSPECTION_CODE_DUPLICATE");
   const id = crypto.randomUUID();
   await db.transaction(async tx => {
+    // Q-108 (journey 1): one villa × activity has one active request at a time. Active = not yet answered and not rejected at a step; the
+    // site files again once the first is answered (or returned). Serialised per project so two concurrent requests cannot both pass.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`pmc-inspection:${input.tenantId}:${input.projectId}`}, 0))`);
+    const active = await tx.select({ requestCode: pmcInspectionRequests.requestCode, unitId: pmcInspectionRequestUnits.unitId }).from(pmcInspectionRequests)
+      .innerJoin(pmcInspectionRequestUnits, eq(pmcInspectionRequestUnits.inspectionRequestId, pmcInspectionRequests.id))
+      .where(and(mine(pmcInspectionRequests, input), eq(pmcInspectionRequests.activityDefinitionId, input.activityDefinitionId), inArray(pmcInspectionRequestUnits.unitId, unitIds), isNull(pmcInspectionRequests.responseCode),
+        sql`NOT EXISTS (SELECT 1 FROM ${pmcInspectionSteps} WHERE ${pmcInspectionSteps.inspectionRequestId} = ${pmcInspectionRequests.id} AND ${pmcInspectionSteps.status} = 'rejected')`)).limit(1);
+    if (active.length) throw refuse("CONFLICT", "PROJECT_OS_PMC_INSPECTION_ACTIVE_DUPLICATE");
     await tx.insert(pmcInspectionRequests).values({ id, tenantId: input.tenantId, projectId: input.projectId, requestCode: input.requestCode, activityDefinitionId: input.activityDefinitionId, contractorLabel: input.contractorLabel, consultantLabel: input.consultantLabel, requestedAt: input.requestedAt, notes: input.notes });
     await tx.insert(pmcInspectionRequestUnits).values(unitIds.map(unitId => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, inspectionRequestId: id, unitId })));
     await tx.insert(pmcInspectionSteps).values(PMC_INSPECTION_STEPS.map((stepCode, index) => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, inspectionRequestId: id, stepCode, stepOrder: index + 1, status: index === 0 ? ("in_progress" as const) : ("pending" as const) })));

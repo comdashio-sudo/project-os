@@ -25,15 +25,44 @@ export function smtpSettingsFromEnv(env: NodeJS.ProcessEnv = process.env): SmtpS
 
 export type SmtpMailerOptions = SmtpSettings & { transport?: Pick<Transporter, "sendMail"> };
 
+/** Where a send failed: connecting (or TLS), signing in, the sender address, the recipient, or the message itself. */
+export type MailFailureStage = "connect" | "auth" | "sender" | "recipient" | "message" | "unknown";
+/**
+ * A failed send, with ONLY the fields that can never name a person, an address, the key or the invitation link: the stage, nodemailer's error code (EAUTH,
+ * ECONNECTION, EENVELOPE, ETIMEDOUT, ESOCKET …) and the server's numeric reply code (535, 550, 553 …). The server's reply TEXT is never kept: it can quote the
+ * address. `code` lands in the log as errorCode (server/_core/logger.ts prints a string code), the rest as context.
+ */
+export class MailSendError extends Error {
+  readonly code: string;
+  constructor(readonly stage: MailFailureStage, code: string | null, readonly responseCode: number | null) {
+    super("The mail server rejected the message");
+    this.name = "MailSendError"; this.code = code ?? "EMAIL_SEND_FAILED";
+  }
+}
+const SAFE_CODE = /^[A-Z][A-Z0-9_]{1,30}$/;
+export function mailFailureOf(error: unknown): MailSendError {
+  const failure = (error ?? {}) as { code?: unknown; command?: unknown; responseCode?: unknown };
+  const code = typeof failure.code === "string" && SAFE_CODE.test(failure.code) ? failure.code : null;
+  const responseCode = typeof failure.responseCode === "number" && Number.isInteger(failure.responseCode) && failure.responseCode >= 200 && failure.responseCode < 600 ? failure.responseCode : null;
+  const command = typeof failure.command === "string" ? failure.command.toUpperCase() : "";
+  const stage: MailFailureStage = code === "EAUTH" || command.startsWith("AUTH") ? "auth"
+    : command.startsWith("MAIL") ? "sender" : command.startsWith("RCPT") || code === "EENVELOPE" ? "recipient"
+    : command === "DATA" || command === "MESSAGE" ? "message"
+    : code && ["ECONNECTION", "ETIMEDOUT", "ESOCKET", "EDNS", "ETLS", "ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EPROTOCOL"].includes(code) || command === "CONN" ? "connect" : "unknown";
+  return new MailSendError(stage, code, responseCode);
+}
+/** Implicit TLS on 465 and on the providers' alternative 2465; STARTTLS on the others (587, 2587, 25). */
+export const implicitTls = (port: number) => port === 465 || port === 2465;
+
 // The error never carries the server's reply or the credentials: both can name the recipient or the account.
 export function createSmtpMailer(options: SmtpMailerOptions): Mailer {
-  const transport = options.transport ?? nodemailer.createTransport({ host: options.host, port: options.port, secure: options.port === 465, auth: { user: options.user, pass: options.password } });
+  const transport = options.transport ?? nodemailer.createTransport({ host: options.host, port: options.port, secure: implicitTls(options.port), auth: { user: options.user, pass: options.password } });
   return {
     async send(mail: OutgoingMail) {
       try {
         await transport.sendMail({ from: options.from, ...(options.replyTo ? { replyTo: options.replyTo } : {}), to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
-      } catch {
-        throw new Error("The mail server rejected the message");
+      } catch (error) {
+        throw mailFailureOf(error);
       }
     },
   };

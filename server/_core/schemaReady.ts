@@ -115,6 +115,31 @@ export const REQUIRED_SCHEMA = [
   { migration: "0060_daily_report_corrections", kind: "table", table: "site_daily_report_corrections" },
   { migration: "0061_pmc_scope_engineers", kind: "table", table: "pmc_scope_engineers" },
   { migration: "0062_budget_line_activity_no", kind: "column", table: "budget_lines", column: "activity_no" },
+  { migration: "0063_project_trial_flag", kind: "column", table: "projects", column: "is_trial" },
+  { migration: "0064_membership_permission_overrides", kind: "table", table: "membership_permission_overrides" },
+  { migration: "0065_field_report_corrections", kind: "table", table: "field_report_corrections" },
+  { migration: "0066_q79_password_accounts", kind: "column", table: "users", column: "must_set_password" },
+  { migration: "0067_custom_fields", kind: "table", table: "custom_fields" },
+  { migration: "0067_custom_fields", kind: "table", table: "custom_field_values" },
+  { migration: "0068_pmc_historical_cells", kind: "column", table: "pmc_unit_activity_progress", column: "historical" },
+  // I4: without it the completion report still answers, slowly; listed so a database behind this release says so in /api/readyz
+  { migration: "0069_pmc_history_progress_index", kind: "index", table: "pmc_unit_activity_history", column: "pmc_history_progress_changed_idx" },
+  { migration: "0069_pmc_history_progress_index", kind: "index", table: "pmc_unit_activity_history", column: "pmc_history_tenant_project_note_idx" },
+  { migration: "0070_project_removal", kind: "column", table: "projects", column: "removed_at" },
+  { migration: "0070_project_removal", kind: "column", table: "projects", column: "removed_by_user_id" },
+  { migration: "0070_project_removal", kind: "column", table: "projects", column: "removal_reason" },
+  { migration: "0071_pmc_date_unknown", kind: "column", table: "pmc_unit_activity_progress", column: "date_unknown" },
+  { migration: "0071_pmc_date_unknown", kind: "column", table: "pmc_unit_activity_history", column: "date_unknown" },
+  { migration: "0072_pmc_schedule_activity_links", kind: "table", table: "pmc_schedule_activity_links" },
+  { migration: "0073_daily_report_site_weather", kind: "column", table: "projects", column: "site_latitude" },
+  { migration: "0073_daily_report_site_weather", kind: "column", table: "projects", column: "site_longitude" },
+  { migration: "0073_daily_report_site_weather", kind: "column", table: "project_equipment", column: "category" },
+  { migration: "0074_material_reservations", kind: "table", table: "material_boq_links" },
+  { migration: "0074_material_reservations", kind: "table", table: "material_reservations" },
+  { migration: "0075_activity_productivity", kind: "table", table: "activity_productivity_settings" },
+  { migration: "0076_cost_revenue_import", kind: "table", table: "cost_revenue_imports" },
+  { migration: "0076_cost_revenue_import", kind: "table", table: "cost_revenue_lines" },
+  { migration: "0077_user_profile_details", kind: "table", table: "user_profile_details" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;
@@ -149,6 +174,8 @@ export async function schemaReadiness(now = Date.now()): Promise<SchemaReadiness
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = ${item.table} AND indexname = ${item.column} AND indexdef LIKE '%confirmed%importing%completed%') AS present`)).rows[0]?.present
         : item.kind === "unique-index-per-kind"
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = ${item.table} AND indexname = ${item.column} AND indexdef LIKE '%project_id, module_code, file_hash%') AS present`)).rows[0]?.present
+        : item.kind === "index"
+        ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = ${item.table} AND indexname = ${item.column}) AS present`)).rows[0]?.present
         : item.kind === "trigger"
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = ${`public.${item.table}`}::regclass AND tgname = ${item.column} AND NOT tgisinternal) AS present`)).rows[0]?.present
         : item.kind === "permission"

@@ -16,7 +16,7 @@ import { trpc } from "@/lib/trpc";
 import { pickLanguage } from "@/lib/language";
 
 type Scope = { scopeType: string; scopeId: string | null };
-type Summary = { member: boolean; products: readonly string[]; permissions: readonly string[]; scopes: readonly Scope[] };
+type Summary = { member: boolean; products: readonly string[]; permissions: readonly string[]; scopes: readonly Scope[]; /** Q-80 (2): codes taken away from this member on one project */ denied?: readonly { code: string; projectId: string }[] };
 type State = { status: "loading" | "ready" | "failed"; summary?: Summary };
 
 const PermissionContext = createContext<State | null>(null);
@@ -27,7 +27,9 @@ const PRODUCT_OF_PREFIX: Record<string, string> = { project: "PROJECT", pmo: "PM
 export function summaryAllows(summary: Summary, permission: string | readonly string[], projectId?: string): boolean {
   if (!summary.member) return false;
   const accepted = typeof permission === "string" ? [permission] : permission;
-  const granted = accepted.some(code => summary.permissions.includes(code) && summary.products.includes(PRODUCT_OF_PREFIX[code.split(".")[0]] ?? "PROJECT"));
+  // Q-80 (2): a code a manager took away on this project counts for nothing here (the server refuses it the same way)
+  const deniedHere = (code: string) => Boolean(projectId) && (summary.denied ?? []).some(denial => denial.code === code && denial.projectId === projectId);
+  const granted = accepted.some(code => summary.permissions.includes(code) && !deniedHere(code) && summary.products.includes(PRODUCT_OF_PREFIX[code.split(".")[0]] ?? "PROJECT"));
   if (!granted) return false;
   if (!projectId) return true;
   return summary.scopes.some(scope => scope.scopeType === "company" || (scope.scopeType === "project" && scope.scopeId === projectId));

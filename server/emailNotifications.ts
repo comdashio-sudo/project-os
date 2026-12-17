@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lt, ne, notInArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, ne, notInArray, sql } from "drizzle-orm";
 import type { getDb } from "./db";
 import { rowsAffected } from "./_core/database";
 import {
@@ -124,7 +124,7 @@ export async function activeTenantIds(db: Executor) {
 
 /** The queues each person may approve, with what is waiting in the projects they reach. One map entry per person with something waiting. */
 export async function approvalsWaitingByUser(db: Executor, tenantId: string) {
-  const all: ProjectRow[] = await db.select({ id: projects.id, code: projects.code, name: projects.name, portfolioId: projects.portfolioId, programId: projects.programId }).from(projects).where(eq(projects.tenantId, tenantId));
+  const all: ProjectRow[] = await db.select({ id: projects.id, code: projects.code, name: projects.name, portfolioId: projects.portfolioId, programId: projects.programId }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, tenantId)));
   const result = new Map<number, ApprovalQueue[]>();
   for (const queue of approvalQueues) {
     const perProject = await queue.count(db, tenantId);
@@ -163,7 +163,7 @@ export async function enqueueDailyDigests(db: Db, now: Date) {
   for (const tenantId of await activeTenantIds(db)) {
     const holders = await permissionHolders(db, tenantId, ["project.manage"]);
     if (!holders.length) continue;
-    const all: ProjectRow[] = await db.select({ id: projects.id, code: projects.code, name: projects.name, portfolioId: projects.portfolioId, programId: projects.programId }).from(projects).where(and(eq(projects.tenantId, tenantId), notInArray(projects.status, ["cancelled", "closed"])));
+    const all: ProjectRow[] = await db.select({ id: projects.id, code: projects.code, name: projects.name, portfolioId: projects.portfolioId, programId: projects.programId }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, tenantId), notInArray(projects.status, ["cancelled", "closed"])));
     if (!all.length) continue;
     const count = async (rows: Array<{ projectId: string | null; n: number }>) => new Map(rows.map(row => [row.projectId ?? "", Number(row.n)] as const));
     const [overdue, critical, openNcr, progress] = await Promise.all([

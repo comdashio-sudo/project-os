@@ -156,6 +156,16 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("direct-upload imports an
     expect(denied).toBeTruthy();
     expect(denied).not.toBe("no error");
     expect(await count("activities")).toBe(good.activities); // nothing happened
+    // Q-81 (1): the list says who uploaded each file
+    expect(imported.createdByName).toBe("Importer");
+    // Q-81 (2): the window before deleting says, in numbers, what will go — from the undo itself, rolled back: nothing is deleted, no audit row
+    expect(await code(importer.dataImports.rollbackPreview({ ...scope, importId: imported.id }))).not.toBe("no error"); // only who may undo may preview
+    expect(await code(callerFor(users.stranger, "iat-stranger").dataImports.rollbackPreview({ ...scope, importId: imported.id }))).not.toBe("no error"); // another company
+    expect(await manager.dataImports.rollbackPreview({ ...scope, importId: imported.id })).toEqual({ canRollback: true, deleted: { activities: good.activities, wbsItems: good.wbs }, restored: {} });
+    expect(await count("activities")).toBe(good.activities);
+    expect(await count("wbs_items")).toBe(good.wbs + 1);
+    expect((await rowOf(imported.id)).status).toBe("completed");
+    expect((await connection.query<unknown[]>("SELECT 1 FROM audit_logs WHERE tenantId = ? AND entityId = ? AND action = 'data_import_rolled_back'", [T, imported.id]))[0]).toHaveLength(0);
     expect(await manager.dataImports.rollback({ ...scope, importId: imported.id })).toMatchObject({ rolledBack: true, deleted: { activities: good.activities, wbsItems: good.wbs } });
     expect(await count("activities")).toBe(0);
     expect(await count("wbs_items")).toBe(1);
@@ -186,6 +196,8 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("direct-upload imports an
     await importer.dataImports.confirm({ ...scope, importId: over.registered.id });
     expect((await pollUntilDone(importer, over.registered.id)).view.status).toBe("completed");
     const before = await count("activities");
+    // Q-81 (2): the window says why it cannot be deleted, before anything is tried
+    expect(await manager.dataImports.rollbackPreview({ ...scope, importId: over.registered.id })).toEqual({ canRollback: false, reason: "PROJECT_OS_IMPORT_ROLLBACK_HAS_UPDATES", blockedBy: null });
     expect(await code(manager.dataImports.rollback({ ...scope, importId: over.registered.id }))).toBe("PROJECT_OS_IMPORT_ROLLBACK_HAS_UPDATES");
     expect(await count("activities")).toBe(before); // refused whole: nothing deleted
     expect((await rowOf(over.registered.id)).status).toBe("completed");
@@ -200,6 +212,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("direct-upload imports an
     await connection.query("INSERT INTO progress_entries (id, tenantId, projectId, activityId, progressPercent, status, measuredAt) VALUES ('iat-progress', ?, ?, ?, 10, 'draft', NOW())", [T, P, target.entityId]);
     const activitiesBefore = await count("activities");
     const wbsBefore = await count("wbs_items");
+    // Q-81 (2): the window names what depends on it (the progress entry), and the dry run deleted nothing
+    expect(await manager.dataImports.rollbackPreview({ ...scope, importId: createdOnly.id })).toEqual({ canRollback: false, reason: "PROJECT_OS_IMPORT_ROLLBACK_IN_USE", blockedBy: "progress_entries" });
+    expect(await count("activities")).toBe(activitiesBefore);
     expect(await code(manager.dataImports.rollback({ ...scope, importId: createdOnly.id }))).toBe("PROJECT_OS_IMPORT_ROLLBACK_IN_USE");
     // the whole transaction was undone: not one row deleted, the import still completed, no rollback audit row
     expect(await count("activities")).toBe(activitiesBefore);

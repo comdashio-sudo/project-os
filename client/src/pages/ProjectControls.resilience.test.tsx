@@ -50,7 +50,7 @@ vi.mock("@/lib/trpc", () => {
   const mutation = () => ({ mutate: vi.fn(), mutateAsync: async (input: unknown) => { state.saved.push(input); return {}; }, isPending: false, error: null, data: null });
   return { trpc: {
     siteReports: { list: { useQuery: () => ({ data: [] }) }, get: { useQuery: () => ({ data: undefined }) } }, // Q-54: the labour card beside the hero
-    pmc: { stalledUnits: { useQuery: () => ({ data: { threshold: 3, longDays: 14, counts: { stalled: 2, long: 1, active: 4 }, rows: [] }, isError: false, error: null }) } },
+    pmc: { progressBoard: { useQuery: () => ({ isLoading: false, error: null, data: (state as { villaBoard?: unknown }).villaBoard }) }, stalledUnits: { useQuery: () => ({ data: { threshold: 3, longDays: 14, counts: { stalled: 2, long: 1, active: 4 }, rows: [] }, isError: false, error: null }) } },
     reportPeriods: { monthly: { useQuery: () => ({ isLoading: false, error: null, data: undefined }) } },
     schedule: { plannedCurve: { useQuery: () => ({ data: undefined, isLoading: false, error: null }) } }, // Q-64 batch 2: the planning sentence reads the baseline's curve
     projects: {
@@ -96,6 +96,15 @@ describe("ProjectControls section resilience", () => {
     expect(screen.getAllByText("This section could not be loaded. The rest of the dashboard remains available.").length).toBeGreaterThan(0);
   });
 
+  it("I3-D: a failed source names its R-code beside its own retry (the schedule's message had none)", () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
+    state.scheduleError = { name: "TRPCClientError", message: "schedule unavailable", data: { code: "INTERNAL_SERVER_ERROR", httpStatus: 500 } };
+    render(<ProjectControls focus="planning" />);
+    const section = screen.getAllByText("Schedule and WBS").map(node => node.closest("[role='alert'], [data-section-state], div")?.parentElement).find(box => box?.textContent?.includes("safe error"));
+    expect(section?.querySelector("[data-failure-code]")?.textContent).toMatch(/^R-[A-Z0-9]{5}$/);
+    vi.unstubAllGlobals();
+  });
+
   it("names the missing health input when performance data is only partial", () => {
     state.performancePartial = true;
     render(<ProjectControls focus="planning" />);
@@ -128,6 +137,20 @@ describe("ProjectControls section resilience", () => {
     expect(screen.getByText("safe error")).toBeTruthy();
   });
 
+  it("owner's order 07-12 20:27: a villas project's board no longer carries the schedule-and-budget panels (start, the manager's EVM cards, the planning centre); a project without villas keeps them", () => {
+    state.performancePartial = true;
+    (state as { villaBoard?: unknown }).villaBoard = { units: [{}], kpi: { actual: 15, plannedToday: 34, spi: 0.44 }, curve: [], hasBaseline: true, dataDate: "2026-12-07" };
+    render(<ProjectControls />);
+    expect(screen.queryByLabelText("PROJECT MANAGER COMMAND CENTER")).toBeNull();
+    expect(document.querySelector("[data-project-start]")).toBeNull();
+    expect(document.getElementById("planning-centre")).toBeNull();
+    cleanup();
+    (state as { villaBoard?: unknown }).villaBoard = undefined; // NEGATIVE: without villas the board is the schedule-and-budget board it was
+    render(<ProjectControls />);
+    expect(screen.getByLabelText("PROJECT MANAGER COMMAND CENTER")).toBeTruthy();
+    expect(document.getElementById("planning-centre")).not.toBeNull();
+  });
+
   it("gives a scoped project manager a command center and opens the selected governed tool lane", () => {
     state.performancePartial = true;
     render(<ProjectControls />);
@@ -141,25 +164,26 @@ describe("ProjectControls section resilience", () => {
     expect(navigate).toHaveBeenCalledWith("/projects/tenant-1/project-1/contracts#manager-commercial", undefined);
   });
 
-  it("contains a deliberate operational render failure while the schedule section remains available", () => {
+  it("contains a deliberate operational render failure while the schedule section remains available", async () => {
     state.performancePartial = true;
     state.contractsRenderFailure = true;
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(<ProjectControls focus="contracts" />);
-    expect(screen.getAllByText("This section could not be loaded. The rest of the dashboard remains available.").length).toBeGreaterThan(0);
-    expect(screen.getByText("Documents panel alive")).toBeTruthy(); // the page's other panels stay (the schedule is on the planning page now)
+    // the optional tools are loaded on demand (React.lazy): the panels arrive after the first draw, so the page is waited for, not read at once
+    expect((await screen.findAllByText("This section could not be loaded. The rest of the dashboard remains available.")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Documents panel alive")).toBeTruthy(); // the page's other panels stay (the schedule is on the planning page now)
     consoleError.mockRestore();
   });
 
-  it("contains a failing panel to itself: it is named, offers a retry, and the panel next to it keeps working (G-100)", () => {
+  it("contains a failing panel to itself: it is named, offers a retry, and the panel next to it keeps working (G-100)", async () => {
     state.performancePartial = true;
     state.contractsRenderFailure = true;
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(<ProjectControls focus="contracts" />);
-    const failed = screen.getByRole("region", { name: "Contracts", hidden: true });
+    const failed = await screen.findByRole("region", { name: "Contracts", hidden: true });
     expect(failed.textContent).toContain("This section could not be loaded");
     expect(within(failed).getByRole("button", { name: "Try again", hidden: true })).toBeTruthy();
-    expect(screen.getByText("Documents panel alive")).toBeTruthy(); // same group, next panel
+    expect(await screen.findByText("Documents panel alive")).toBeTruthy(); // same group, next panel
     state.contractsRenderFailure = false;
     fireEvent.click(within(failed).getByRole("button", { name: "Try again", hidden: true }));
     expect(screen.queryByRole("region", { name: "Contracts", hidden: true })).toBeNull(); // retried and rendered

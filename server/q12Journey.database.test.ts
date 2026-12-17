@@ -100,8 +100,12 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-12 journey: an owner o
     ({ id: reportId } = await site.siteReports.save({ ...A(), reportDate: DAY, weather: "clear", summary: "Blockwork on block 1", lines: [], tomorrow: [{ activity: "Plaster block 1" }] }));
     expect(await hse.siteReports.saveSection({ ...A(), reportId, section: "hse", hse: [{ kind: "meeting", description: "Toolbox talk", peopleCount: 12 }] })).toMatchObject({ rows: 1 });
     expect(await qc.siteReports.saveSection({ ...A(), reportId, section: "qc", materials: [{ material: "Blocks", quantity: 2000, unit: "pcs" }] })).toMatchObject({ rows: 1 });
+    await site.siteReports.save({ ...A(), reportId, reportDate: DAY, weather: "clear", summary: "Blockwork on block 1", lines: [], tomorrow: [{ activity: "Plaster block 1" }], hse: [], materials: [] });
     // the site engineer's own write did not touch the two sections the others wrote, and theirs did not touch the site's
     const whole = await read("site");
+    expect(whole.contributors).toMatchObject({ hse: { name: "JR hse" }, qc: { name: "JR qc" } });
+    expect((await read("hse")).contributors.qc).toBeUndefined();
+    expect((await read("qc")).contributors.hse).toBeUndefined();
     expect([whole.report.summary, whole.tomorrow.length, whole.hse.length, whole.materials.length]).toEqual(["Blockwork on block 1", 1, 1, 1]);
   });
 

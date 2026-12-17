@@ -3,6 +3,7 @@ import { FileUp } from "lucide-react";
 import { Button, FileDropzone, formatNumber } from "@/components/ds";
 import { DirectImportRunner, type DirectImportView } from "@/components/DirectImportRunner";
 import { PmcColumnMapping, type PmcImportColumns } from "@/components/PmcColumnMapping";
+import { pmcImportMessage } from "@/lib/pmcImportMessages";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -48,7 +49,8 @@ export function isolateLatin(text: string): React.ReactNode {
 /** A refusal or row problem in the page's language when the product knows its code; otherwise the code itself, so nothing is hidden. */
 export function rowProblem(code: string, language: Language): string {
   // QA of #251: the importer's row codes (IMPORT_REQUIRED_VALUE_MISSING, IMPORT_INVALID_NUMBER, …) have their sentences in the ledger importers' catalogue
-  return ledgerErrorLabel(code, language) ?? (code in projectErrorMessages ? projectErrorMessages[code as keyof typeof projectErrorMessages][language] : code);
+  // WO20 check (04-12): the matrix and Tracker row codes (PMC_UNIT_MODEL_CHANGE_BLOCKED, MATRIX_…) live in the PMC import catalogue; without it they showed as raw codes
+  return ledgerErrorLabel(code, language) ?? pmcImportMessage(code, language) ?? (code in projectErrorMessages ? projectErrorMessages[code as keyof typeof projectErrorMessages][language] : code);
 }
 
 // the equipment list's four fields by name, for the column picker and the row problems (Q-31)

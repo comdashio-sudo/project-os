@@ -99,6 +99,29 @@ export function createEmailCodeService(dependencies: EmailCodeServiceDependencie
       await attempts?.clear(passwordAttemptKey(result.email));
       return result;
     },
+
+    /**
+     * Q-79: the first sign-in of an account a manager created with a temporary password. The current (temporary) password is checked under the same lock as a
+     * sign-in; the new one must be a real password (the D-82 policy) and a different one. Nothing here is stored or logged.
+     */
+    async changeTemporaryPassword(rawEmail: unknown, rawCurrent: unknown, rawNew: unknown): Promise<{ email: string }> {
+      let email: string;
+      try { email = normalizeEmail(rawEmail); } catch { throw new EmailCodeError("CREDENTIALS_INVALID"); }
+      if (typeof rawCurrent !== "string" || !rawCurrent || rawCurrent.length > PASSWORD_POLICY.max) throw new EmailCodeError("CREDENTIALS_INVALID");
+      if (typeof rawNew !== "string" || rawNew.length < PASSWORD_POLICY.min || rawNew.length > PASSWORD_POLICY.max || !rawNew.trim() || rawNew === rawCurrent) throw new EmailCodeError("PASSWORD_WEAK");
+      if (!provider) throw new EmailCodeError("MAIL_UNAVAILABLE");
+      const key = passwordAttemptKey(email);
+      const lockedUntil = attempts ? await attempts.lockedUntil(key, now()) : null;
+      if (lockedUntil) throw new EmailCodeError("RATE_LIMITED", Math.max(1, Math.ceil((lockedUntil.getTime() - now().getTime()) / 1000)));
+      try {
+        const changed = await provider.changePassword(email, rawCurrent, rawNew);
+        await attempts?.clear(key);
+        return changed;
+      } catch (error) {
+        if (error instanceof EmailCodeError && error.code === "CREDENTIALS_INVALID") await attempts?.recordFailure(key, now(), ATTEMPT_POLICY);
+        throw error;
+      }
+    },
   };
 
   /** A mailed code, checked under the per-address guess limit: a locked address is refused before the provider is asked (five wrong guesses cannot become six). */

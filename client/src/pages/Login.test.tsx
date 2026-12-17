@@ -26,6 +26,7 @@ function stubFetch(routes: Record<string, Reply | ((body: unknown) => Reply)>) {
 const setUrl = (search: string) => window.history.replaceState({}, "", `/login${search}`);
 
 beforeEach(() => {
+  window.localStorage.clear();
   cleanup();
   state.isArabic = false;
   state.assign.mockReset();
@@ -41,6 +42,7 @@ describe("login page", TYPING_TEST, () => {
   it("asks for the address, then the code, then goes where the visitor was heading", async () => {
     const calls = stubFetch({ "/api/auth/config": { ok: true, body: { google: false } }, "/api/auth/email/request": { ok: true, body: { ok: true } }, "/api/auth/email/verify": { ok: true, body: { ok: true } } });
     withSearch("?next=%2Fpmo%2Ftenant-a");
+    window.localStorage.setItem("login.password-offer-v2:engineer@example.test", "1");
     const user = userEvent.setup();
     render(<Login />);
     await user.type(screen.getByLabelText(/^E-mail address/), "engineer@example.test");
@@ -64,7 +66,52 @@ describe("login page", TYPING_TEST, () => {
     expect(calls.filter(c => c.url.includes("/email/"))).toEqual([]);
   });
 
+  it("after the first sign-in with a code, offers a password once: skipping goes on to the destination and the offer is not repeated", async () => {
+    stubFetch({ "/api/auth/config": { ok: true, body: {} }, "/api/auth/email/request": { ok: true }, "/api/auth/email/verify": { ok: true } });
+    withSearch("?next=%2Fpmo%2Ftenant-a");
+    const user = userEvent.setup();
+    render(<Login />);
+    await user.type(screen.getByLabelText(/^E-mail address/), "engineer@example.test");
+    await user.click(screen.getByRole("button", { name: "Send code" }));
+    await user.type(await screen.findByLabelText(/^Sign-in code/), "424242");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(state.assign).toHaveBeenCalled());
+    expect(state.assign).toHaveBeenCalledWith("/pmo/tenant-a");
+    expect(window.localStorage.getItem("login.password-offer-v2:engineer@example.test")).toBe("1");
+  });
+
+  it("uses the requested code once to set the password and sign in", async () => {
+    const calls = stubFetch({ "/api/auth/config": { ok: true, body: {} }, "/api/auth/email/request": { ok: true }, "/api/auth/password/set": { ok: true } });
+    withSearch("?next=%2Fpmo%2Ftenant-a");
+    const user = userEvent.setup();
+    render(<Login />);
+    await user.type(screen.getByLabelText(/^E-mail address/), "engineer@example.test");
+    await user.click(screen.getByRole("button", { name: "Send code" }));
+    await user.type(await screen.findByLabelText(/^Sign-in code/), "424242");
+    await user.click(screen.getByRole("checkbox"));
+    await user.type(screen.getByLabelText(/^Password/), "Demo-password-123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(state.assign).toHaveBeenCalled());
+    expect(calls.filter(c => c.url !== "/api/auth/config").map(c => c.url)).toEqual(["/api/auth/email/request", "/api/auth/password/set"]);
+    expect(state.assign).toHaveBeenCalledWith("/pmo/tenant-a");
+    expect(window.localStorage.getItem("login.password-offer-v2:engineer@example.test")).toBe("1");
+  });
+
+  it("a sign-in with the code goes straight on when the offer was already answered in this browser", async () => {
+    stubFetch({ "/api/auth/config": { ok: true, body: {} }, "/api/auth/email/request": { ok: true }, "/api/auth/email/verify": { ok: true } });
+    window.localStorage.setItem("login.password-offer-v2:engineer@example.test", "1");
+    const user = userEvent.setup();
+    render(<Login />);
+    await user.type(screen.getByLabelText(/^E-mail address/), "engineer@example.test");
+    await user.click(screen.getByRole("button", { name: "Send code" }));
+    await user.type(await screen.findByLabelText(/^Sign-in code/), "424242");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(state.assign).toHaveBeenCalledWith("/"));
+    expect(screen.queryByText("Set a password?")).toBeNull();
+  });
+
   it("will not follow a next target that leaves the site", async () => {
+    window.localStorage.setItem("login.password-offer-v2:engineer@example.test", "1");
     stubFetch({ "/api/auth/config": { ok: true, body: {} }, "/api/auth/email/request": { ok: true }, "/api/auth/email/verify": { ok: true } });
     withSearch("?next=%2F%2Fevil.example");
     const user = userEvent.setup();

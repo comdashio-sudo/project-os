@@ -3,6 +3,8 @@ import { Link, useParams } from "wouter";
 import { CalendarClock, FileSpreadsheet, FolderInput, LayoutGrid, ListChecks, Map as MapIcon, type LucideIcon } from "lucide-react";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { ProjectWorkbookPanel } from "@/components/ProjectWorkbookPanel";
+import { CustomColumnsPanel } from "@/components/CustomColumnsPanel";
+import { ImportedFilesList } from "@/components/ImportedFilesList";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { useCanPage } from "@/lib/permissions";
@@ -15,6 +17,9 @@ const KINDS: ReadonlyArray<{ key: string; icon: LucideIcon; page: PageKey; path:
   { key: "programme", icon: CalendarClock, page: "controls", path: "import/programme",
     title: { ar: "البرنامج الزمني والتكلفة", en: "Programme and cost", ur: "پروگرام اور لاگت" },
     files: { ar: "ملف Primavera (XER) أو Excel للأنشطة وWBS والميزانية.", en: "A Primavera file (XER) or Excel for the activities, the WBS and the budget.", ur: "Primavera فائل (XER) یا سرگرمیوں، WBS اور بجٹ کے لیے Excel۔" } },
+  { key: "costRevenue", icon: FileSpreadsheet, page: "controls", path: "import/cost-revenue",
+    title: { ar: "التكلفة والإيراد", en: "Cost and revenue", ur: "لاگت اور آمدنی" },
+    files: { ar: "ملف Excel للتكلفة والإيراد: معاينة صفًا صفًا، ثم مطابقة واعتماد.", en: "An Excel cost and revenue file: previewed row by row, then matched and approved.", ur: "لاگت اور آمدنی کی Excel فائل: قطار بہ قطار پیش نظارہ، پھر مطابقت اور منظوری۔" } },
   { key: "operational", icon: FileSpreadsheet, page: "controls", path: "import/operational",
     title: { ar: "البيانات التشغيلية", en: "Operational data", ur: "آپریشنل ڈیٹا" },
     files: { ar: "Excel للتكاليف الفعلية وأوامر الشراء والموظفين والساعات.", en: "Excel for actual costs, purchase orders, employees and hours.", ur: "اصل لاگت، خریداری آرڈرز، ملازمین اور گھنٹوں کے لیے Excel۔" } },
@@ -62,6 +67,10 @@ export default function ProjectImportHub() {
           ))}
         </ul>
       ) : <p role="note" className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground ring-1 ring-border">{pickLanguage(language, text.nothing)}</p>}
+      {/* Q-81: every file imported into the project, in one place, with what may be done with each (the server decides) */}
+      {shown.length ? <ImportedFilesList tenantId={tenantId} projectId={projectId} language={language} /> : null}
+      {shown.length ? <CustomColumnsPanel tenantId={tenantId} projectId={projectId} language={language} /> : null}
+      {shown.length ? <CustomColumnsPanel tenantId={tenantId} projectId={projectId} language={language} entity="unit" /> : null}
       {/* Q-51: the whole project in one workbook — saved through the PMC importer's permission, so offered to whoever opens the PMC pages */}
       {can.pmc ? <ProjectWorkbookPanel tenantId={tenantId} projectId={projectId} /> : null}
     </PageMain>

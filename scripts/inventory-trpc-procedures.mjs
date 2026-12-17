@@ -10,6 +10,7 @@ const allowedFrameworkExceptions = new Map([
   ["auth.logoutEverywhere", "إنهاء كل جلسات المستخدم؛ اختبار حي في auth.session.database.test.ts (يتحقق أن كل نسخ ملف الارتباط تموت)."],
   ["system.health", "فحص مراقبة عام بلا نطاق أعمال أو كتابة."],
   ["diagnostics.renderFailed", "Q-56 (7): سطر سجل واحد برمز خطأ العرض في المتصفح، بلا قاعدة ولا كتابة؛ لمن سجّل الدخول فقط بحقول مغلقة. اختبار وحدة في server/diagnostics.test.ts (إيجابي، ورفض الحقول الزائدة والمجهول)."],
+  ["diagnostics.webVitals", "Q-73 (6): سطر سجل واحد بأرقام LCP وINP وCLS ومسار بلا معرّفات، بلا قاعدة ولا كتابة ولا هوية المستخدم؛ لمن سجّل الدخول فقط بحقول مغلقة. اختبار وحدة في server/diagnostics.test.ts (إيجابي، ورفض الحقل الزائد والرقم خارج المدى والمجهول)."],
   ["mfa.verify", "الخطوة الثانية (MFA) أُزيلت من الدخول (D-81) والإجراء باقٍ لمن فعّلها؛ منطقه verifySecondStep مختبَر مباشرة على القاعدة في mfa.database.test.ts (الرمز الصحيح، ومنع إعادة الاستعمال في جلسة أخرى، والقفل)."],
 ]);
 const validate = process.argv.includes("--validate");

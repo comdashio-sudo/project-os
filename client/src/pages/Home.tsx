@@ -14,6 +14,7 @@ import { Activity, ArrowUpRight, BarChart3, Building2, CircleAlert, ClipboardChe
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { FIELD_LANDING_KEY, fieldLandingPath, singleActiveTenant } from "@/lib/fieldLanding";
+import { levelHref } from "@/lib/levels";
 import { SourceNotice } from "@/components/SectionResilience";
 import { enumLabel, permissionLabel, productLabel } from "@/lib/labels";
 import { pickLanguage } from "@/lib/language";
@@ -58,11 +59,18 @@ export default function Home() {
   const access = trpc.accessSummary.mine.useQuery({ tenantId: onlyTenant ?? "" }, { enabled: Boolean(onlyTenant), staleTime: 30_000, retry: 1 });
   // a failed reading only means no shortcut: the workspace is shown as for everyone (nothing on the page depends on it)
   const landing = access.isError ? null : fieldLandingPath(onlyTenant, access.data);
+  // Everyone else with one active company opens on the dashboard of their own level (company, portfolio, project or warehouse: the server decides it per assignment,
+  // `levelReads.entry`). A person with no level stays on the workspace. Same once-per-session guard, so «Workspace» stays reachable.
+  const accessSettled = Boolean(onlyTenant) && (access.isSuccess || access.isError);
+  const level = trpc.levelReads.entry.useQuery({ tenantId: onlyTenant ?? "" }, { enabled: accessSettled && !landing, staleTime: 30_000, retry: 1 });
+  // a failed reading only means no shortcut: the workspace is shown as for everyone
+  const levelTarget = !level.isError && onlyTenant && level.data ? levelHref(onlyTenant, level.data.level, "projectId" in level.data ? level.data.projectId : undefined) : null;
+  const destination = landing ?? levelTarget;
   useEffect(() => {
-    if (!landing) return;
+    if (!destination) return;
     try { if (sessionStorage.getItem(FIELD_LANDING_KEY)) return; sessionStorage.setItem(FIELD_LANDING_KEY, "1"); } catch { /* no storage: still go, the guard is only for coming back */ }
-    navigate(landing);
-  }, [landing, navigate]);
+    navigate(destination);
+  }, [destination, navigate]);
   const plans = trpc.selfService.plans.useQuery(undefined, { enabled: isAuthenticated });
   const [legalName, setLegalName] = useState("");
   const [slug, setSlug] = useState("");

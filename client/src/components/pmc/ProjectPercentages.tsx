@@ -25,7 +25,7 @@ export function ProjectPercentages({ tenantId, id }: { tenantId: string; id: str
       {query.data?.length ? (
         <TableScroll label={t.percentagesTitle}>
           <table className="w-full min-w-[640px] text-sm" data-testid="project-percentages">
-            <thead className="text-xs text-muted-foreground"><tr>
+            <thead className="text-[13px] text-muted-foreground"><tr>
               <th scope="col" className="py-2 text-start">{project}</th>
               <th scope="col" className="py-2 text-start">{t.sources.site}</th><th scope="col" className="py-2 text-start">{t.sources.consultant}</th><th scope="col" className="py-2 text-start">{t.sources.monthly}</th>
               <th scope="col" className="py-2 text-start">{t.siteMinusConsultant}</th><th scope="col" className="py-2 text-start">{t.siteMinusMonthly}</th>

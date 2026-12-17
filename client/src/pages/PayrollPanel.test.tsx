@@ -8,7 +8,7 @@ import { PayrollPanel } from "./PayrollPanel";
 import { expectEmptySubmitRefused } from "@/test/checkedFormExpect";
 
 const state = vi.hoisted(() => ({
-  denied: new Set<string>(), employeesQuery: vi.fn(),
+  denied: new Set<string>(), employeesQuery: vi.fn(), registerQuery: vi.fn(),
   isArabic: false,
   capabilities: { canManageStructure: true, canRunPayroll: false, canApprovePayroll: false, canReadSensitivePayroll: true },
   runs: [] as Array<{ id: string; periodStart: Date; periodEnd: Date; status: "draft" | "review" | "approved" | "paid"; entryCount: number }>,
@@ -22,13 +22,14 @@ vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: () => "Localiz
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     employees: {
-      list: { useQuery: (...args: unknown[]) => { state.employeesQuery(...args); return { data: [{ id: "employee-1", employeeNumber: "EMP-01", fullName: "Amina Planner" }], error: null, isLoading: false }; } },
+      list: { useQuery: (...args: unknown[]) => { state.registerQuery(...args); return { data: [], error: null, isLoading: false }; } },
       payroll: {
         capabilities: { useQuery: () => ({ data: state.capabilities, error: null, isLoading: false }) },
         runs: { useQuery: () => ({ data: state.runs, error: null, isLoading: false, refetch: vi.fn() }) },
         allocationProjects: { useQuery: () => ({ data: [{ id: "project-1", code: "PRJ-01", name: "Payroll project" }], error: null }) },
         allocationOptions: { useQuery: () => ({ data: { wbs: [{ id: "wbs-1", code: "WBS-01", name: "Payroll work package" }], activities: [{ id: "activity-1", code: "ACT-01", name: "Payroll activity", wbsItemId: "wbs-1" }] }, error: null }) },
         salaryStructure: {
+          employees: { useQuery: (...args: unknown[]) => { state.employeesQuery(...args); return { data: [{ id: "employee-1", employeeNumber: "EMP-01", fullName: "Amina Planner" }], error: null, isLoading: false }; } },
           get: { useQuery: (...args: unknown[]) => { state.structureQuery(...args); return { data: { id: "structure-1", baseSalary: "10000.00", housingAllowance: "2000.00", gosiRate: "0.0975", eosMonthlyAccrual: "750.00", currency: "SAR" }, error: null, isLoading: false }; } },
           save: { useMutation: () => ({ mutate: state.save, isPending: false, error: null }) },
         },
@@ -46,7 +47,7 @@ vi.mock("@/lib/trpc", () => ({
 describe("PayrollPanel", () => {
   beforeEach(() => {
     cleanup();
-    state.denied.clear(); state.employeesQuery.mockReset();
+    state.denied.clear(); state.employeesQuery.mockReset(); state.registerQuery.mockReset();
     state.isArabic = false;
     state.capabilities = { canManageStructure: true, canRunPayroll: false, canApprovePayroll: false, canReadSensitivePayroll: true };
     state.runs = []; state.shares = [];
@@ -169,7 +170,7 @@ describe("PayrollPanel salary-structure form checks itself in the page's languag
 });
 
 describe("Q-38 (P1-06): fields named, sensitive reads asked for only by whom the server allows", () => {
-  beforeEach(() => { cleanup(); state.denied.clear(); state.employeesQuery.mockReset(); state.structureQuery.mockReset(); state.isArabic = false; });
+  beforeEach(() => { cleanup(); state.denied.clear(); state.employeesQuery.mockReset(); state.registerQuery.mockReset(); state.structureQuery.mockReset(); state.isArabic = false; });
 
   it("Q-38: the structure's amounts are named above their boxes, and the GOSI rate says it is a fraction, not a percentage", () => {
     render(<PayrollPanel tenantId="tenant-1" />);
@@ -178,11 +179,20 @@ describe("Q-38 (P1-06): fields named, sensitive reads asked for only by whom the
     expect(screen.getByLabelText("Base salary").closest("label")!.querySelector("span")!.textContent).toBe("Base salary");
   });
 
-  it("Q-38 NEGATIVE: without the employee register permission the employee list is not asked for, and the screen says why", () => {
+  it("Q-100 POSITIVE: whoever sets structures without the employee register (project.hr.manage) still chooses an employee — from the narrow structure list, not the register", () => {
     state.denied.add("project.hr.manage");
     render(<PayrollPanel tenantId="tenant-1" />);
-    expect(screen.getByRole("note").textContent).toContain("project.hr.manage");
+    expect(state.employeesQuery).toHaveBeenLastCalledWith({ tenantId: "tenant-1" }, expect.objectContaining({ enabled: true }));
+    expect(screen.getByRole("option", { name: "EMP-01 · Amina Planner" })).toBeTruthy();
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(state.registerQuery).not.toHaveBeenCalled();
+  });
+
+  it("Q-100 NEGATIVE: without project.payroll.structure the employee list is never asked for", () => {
+    state.capabilities = { ...state.capabilities, canManageStructure: false };
+    render(<PayrollPanel tenantId="tenant-1" />);
     expect(state.employeesQuery.mock.calls.every(([, options]) => !(options as { enabled?: boolean }).enabled)).toBe(true);
+    expect(state.registerQuery).not.toHaveBeenCalled();
   });
 
   it("Q-38 NEGATIVE: without the sensitive payroll read, «view the protected structure» is not offered and the structure is never asked for", () => {

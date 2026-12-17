@@ -4,7 +4,7 @@
 // the real importer (no missing or unknown column), and drops each required column to see it named as missing.
 import type { Language } from "@/lib/language";
 
-export const PMC_GUIDE_KINDS = ["weights", "locations", "catalog", "status", "requests", "baseline", "baselineDates"] as const;
+export const PMC_GUIDE_KINDS = ["weights", "locations", "catalog", "status", "requests", "baseline", "baselineDates", "productivityTargets"] as const;
 export type PmcGuideKind = (typeof PMC_GUIDE_KINDS)[number];
 export type GuideColumn = { header: string; required: boolean; note: string };
 export type KindGuide = { purpose: string; when: string; format: string; after: string; where: string; columns: GuideColumn[]; example: Array<Array<string | number>> };
@@ -75,6 +75,15 @@ const ar: Record<PmcGuideKind, KindGuide> = {
     columns: [c("النموذج", true, ""), c("رمز النشاط", true, ""), c("تاريخ البداية", true, ""), c("تاريخ النهاية", true, "")],
     example: [["النموذج", "رمز النشاط", "تاريخ البداية", "تاريخ النهاية"], ["A", "A-01", "2027-01-01", "2027-03-31"]],
   },
+  productivityTargets: {
+    purpose: "وحدة قياس كل نشاط والمستهدف لكل ساعة عامل ولكل ساعة معدة، دفعة واحدة بدل إدخالها نشاطًا نشاطًا في «تقرير الإنتاجية».",
+    when: "عند بدء متابعة الإنتاجية، وكلما تغيّرت المستهدفات.",
+    format: "صف لكل رمز نشاط. الوحدة: م² أو م³ أو م.ط أو قطعة أو طن أو كجم. المستهدف رقم موجب، والخلية الفارغة تعني «لم يُحدَّد».",
+    after: "تُنشأ المستهدفات أو تُحدَّث، وتظهر قبل الحفظ لكل صف: جديد أو معدّل (من → إلى) أو بلا تغيير. إعادة رفع الملف نفسه لا تغيّر شيئًا. وحدة نشاط له كميات في تقارير يومية لا تُغيَّر من ملف.",
+    where: "«تقرير الإنتاجية» (المستهدف والانحراف).",
+    columns: [c("رمز النشاط", true, "كما في جدول الأوزان"), c("الوحدة", true, "م² / م³ / م.ط / قطعة / طن / كجم"), c("المستهدف لكل ساعة عامل", false, "رقم موجب"), c("المستهدف لكل ساعة معدة", false, "رقم موجب")],
+    example: [["رمز النشاط", "الوحدة", "المستهدف لكل ساعة عامل", "المستهدف لكل ساعة معدة"], ["A-01", "م²", 2.5, ""], ["A-02", "م³", 9, 18]],
+  },
 };
 
 const en: Record<PmcGuideKind, KindGuide> = {
@@ -141,6 +150,15 @@ const en: Record<PmcGuideKind, KindGuide> = {
     columns: [c("model", true, ""), c("activity code", true, ""), c("start date", true, ""), c("end date", true, "")],
     example: [["model", "activity code", "start date", "end date"], ["A", "A-01", "2027-01-01", "2027-03-31"]],
   },
+  productivityTargets: {
+    purpose: "Each activity's unit of measure and its target per labour hour and per equipment hour, in one file instead of one activity at a time on the productivity report.",
+    when: "When productivity tracking starts, and whenever the targets change.",
+    format: "One row per activity code. Unit: m², m³, lm, piece, ton or kg. A target is a positive number; an empty cell means «not set».",
+    after: "The targets are created or updated, and each row says before saving whether it is new, modified (from → to) or unchanged. The same file again changes nothing. The unit of an activity with quantities in daily reports is not changed from a file.",
+    where: "«Productivity report» (target and variance).",
+    columns: [c("activity code", true, "as in the weights table"), c("unit", true, "m² / m³ / lm / piece / ton / kg"), c("labour target", false, "a positive number"), c("equipment target", false, "a positive number")],
+    example: [["activity code", "unit", "labour target", "equipment target"], ["A-01", "m2", 2.5, ""], ["A-02", "m3", 9, 18]],
+  },
 };
 
 // Urdu: the prose in Urdu, the column headers as the English file uses them (the importer reads both)
@@ -152,13 +170,14 @@ const urProse: Record<PmcGuideKind, Pick<KindGuide, "purpose" | "when" | "format
   requests: { purpose: "معائنے اور حوالگی کی درخواستیں اور کنسلٹنٹ کے جوابات۔", when: "ٹھیکیدار یا کنسلٹنٹ کی فائل سے درخواستوں کا ریکارڈ لانے کے لیے۔", format: "ہر درخواست کی ایک قطار۔ یونٹ فہرست یا رینج جیسے 1-5, 8۔ تاریخ 2027-01-31۔", after: "درخواستیں بنتی ہیں یا ان کا جواب درخواست نمبر سے اپ ڈیٹ ہوتا ہے۔", where: "«منظوریاں»، «زیر التوا» اور «معائنے»۔" },
   baseline: { purpose: "ماہانہ بیس لائن: ہر سرگرمی کی ہر مہینے منصوبہ بند فیصد، جس سے منصوبہ بند S-کرو بنتا ہے۔", when: "جب منصوبہ مہینہ بہ مہینہ ہو۔", format: "ہر ماڈل، سرگرمی اور مہینے کی ایک قطار۔ مہینہ پہلی تاریخ (2027-01-01)۔ فیصد مجموعی 0 سے 100۔", after: "بیس لائن کے نکات محفوظ ہوتے ہیں؛ اسی مہینے کا موجودہ نکتہ اپ ڈیٹ ہوتا ہے۔", where: "«پروگرام» اور S-کرو۔" },
   baselineDates: { purpose: "ہر سرگرمی کی آغاز اور اختتام کی تاریخوں سے بیس لائن؛ پلیٹ فارم درمیانی ماہانہ فیصد نکالتا ہے۔", when: "جب پروگرام میں تاریخیں ہوں، ماہانہ فیصد نہیں۔", format: "ہر ماڈل اور سرگرمی کی ایک قطار۔ دونوں تاریخیں 2027-01-31، اختتام آغاز کے بعد۔", after: "ماہانہ نکات میں بدل کر محفوظ ہوتا ہے۔", where: "«پروگرام» اور S-کرو۔" },
+  productivityTargets: { purpose: "ہر سرگرمی کی پیمائش کی اکائی اور فی مزدور گھنٹہ اور فی مشین گھنٹہ ہدف، ایک فائل میں، پیداواری رپورٹ پر ایک ایک سرگرمی کے بجائے۔", when: "پیداوار کی نگرانی شروع کرتے وقت، اور جب بھی ہدف بدلیں۔", format: "ہر سرگرمی کوڈ کی ایک قطار۔ اکائی: m²، m³، lm، عدد، ٹن یا کلوگرام۔ ہدف مثبت عدد؛ خالی خانہ یعنی «مقرر نہیں»۔", after: "ہدف بنتے یا اپ ڈیٹ ہوتے ہیں، اور محفوظ کرنے سے پہلے ہر قطار بتاتی ہے: نیا، تبدیل شدہ (سے → تک) یا بغیر تبدیلی۔ وہی فائل دوبارہ کچھ نہیں بدلتی۔ جس سرگرمی کی مقداریں روزانہ رپورٹس میں ہوں اس کی اکائی فائل سے نہیں بدلتی۔", where: "«پیداواری رپورٹ» (ہدف اور فرق)۔" },
 };
 // the notes beside the column headers, in Urdu (a header with no note keeps none)
 const urNotes: Record<string, string> = {
   "CSI section, e.g. 03": "CSI سیکشن، مثلاً 03", "a grouping inside the section": "سیکشن کے اندر گروہ", "generated when missing": "نہ ہو تو خود بنتا ہے", "the activity's name": "سرگرمی کا نام",
   "share of the unit": "یونٹ کا حصہ", "when weights differ by model": "جب ماڈل کے لحاظ سے وزن مختلف ہوں", "zone code": "زون کوڈ", "block code": "بلاک کوڈ", "villa number": "ولا نمبر",
   "model code": "ماڈل کوڈ", "when villas are not equal": "جب ولاز برابر نہ ہوں", "group code": "گروپ کوڈ", "stage code": "مرحلے کا کوڈ", "to link to costs": "لاگت سے جوڑنے کے لیے",
-  "not started / in progress / under review / complete": "not started / in progress / under review / complete (انگریزی یا عربی میں)", "e.g. 1-5, 8": "مثلاً 1-5, 8", "cumulative 0–100": "مجموعی 0–100",
+  "not started / in progress / under review / complete": "not started / in progress / under review / complete (انگریزی یا عربی میں)", "e.g. 1-5, 8": "مثلاً 1-5, 8", "cumulative 0–100": "مجموعی 0–100", "as in the weights table": "جیسا وزن کی جدول میں", "a positive number": "مثبت عدد", "m² / m³ / lm / piece / ton / kg": "م² / م³ / م.ط / عدد / ٹن / کلوگرام",
 };
 const ur = Object.fromEntries(PMC_GUIDE_KINDS.map(kind => [kind, { ...en[kind], ...urProse[kind], columns: en[kind].columns.map(column => ({ ...column, note: column.note ? urNotes[column.note] ?? column.note : "" })) }])) as Record<PmcGuideKind, KindGuide>;
 

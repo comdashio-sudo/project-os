@@ -230,6 +230,21 @@ CREATE TABLE "activity_code_values" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "activity_productivity_settings" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"activity_code" varchar(40) NOT NULL,
+	"measure_unit" varchar(8) NOT NULL,
+	"labour_target" numeric(14, 4),
+	"equipment_target" numeric(14, 4),
+	"updated_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "activity_productivity_settings_unit_check" CHECK ("activity_productivity_settings"."measure_unit" IN ('m2', 'm3', 'lm', 'piece', 'ton', 'kg')),
+	CONSTRAINT "activity_productivity_settings_targets_check" CHECK (("activity_productivity_settings"."labour_target" IS NULL OR "activity_productivity_settings"."labour_target" > 0) AND ("activity_productivity_settings"."equipment_target" IS NULL OR "activity_productivity_settings"."equipment_target" > 0))
+);
+--> statement-breakpoint
 CREATE TABLE "activity_relationships" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"tenant_id" varchar(36) NOT NULL,
@@ -514,6 +529,90 @@ CREATE TABLE "cost_entries" (
 	"source_type" varchar(40),
 	"source_id" varchar(36),
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "cost_revenue_imports" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"file_name" varchar(255) NOT NULL,
+	"file_hash" varchar(64) NOT NULL,
+	"sheet_name" varchar(120) NOT NULL,
+	"status" varchar(8) DEFAULT 'active' NOT NULL,
+	"approved_precast_halalas" bigint NOT NULL,
+	"approved_non_precast_halalas" bigint NOT NULL,
+	"approved_total_halalas" bigint NOT NULL,
+	"vat_rate_bp" integer DEFAULT 1500 NOT NULL,
+	"tolerance_halalas" integer DEFAULT 0 NOT NULL,
+	"rounding_residual_halalas" bigint DEFAULT 0 NOT NULL,
+	"check_json" text,
+	"summary_json" text,
+	"created_by_user_id" integer NOT NULL,
+	"undone_by_user_id" integer,
+	"undone_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "cost_revenue_imports_status_check" CHECK ("cost_revenue_imports"."status" IN ('active', 'replaced', 'undone')),
+	CONSTRAINT "cost_revenue_imports_figures_check" CHECK ("cost_revenue_imports"."approved_precast_halalas" >= 0 AND "cost_revenue_imports"."approved_non_precast_halalas" >= 0 AND "cost_revenue_imports"."approved_precast_halalas" + "cost_revenue_imports"."approved_non_precast_halalas" = "cost_revenue_imports"."approved_total_halalas"),
+	CONSTRAINT "cost_revenue_imports_vat_check" CHECK ("cost_revenue_imports"."vat_rate_bp" BETWEEN 0 AND 10000 AND "cost_revenue_imports"."tolerance_halalas" >= 0)
+);
+--> statement-breakpoint
+CREATE TABLE "cost_revenue_lines" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"import_id" varchar(36) NOT NULL,
+	"row_key" varchar(220) NOT NULL,
+	"kind" varchar(12) NOT NULL,
+	"source_sheet" varchar(120) NOT NULL,
+	"source_row" integer NOT NULL,
+	"section" varchar(255),
+	"original_item" varchar(255) NOT NULL,
+	"unit" varchar(32),
+	"quantity" numeric(18, 4),
+	"amount_halalas" bigint NOT NULL,
+	"revenue_halalas" bigint DEFAULT 0 NOT NULL,
+	"match_status" varchar(12) NOT NULL,
+	"match_by" varchar(6),
+	"wbs_item_id" varchar(36),
+	"change_kind" varchar(10) NOT NULL,
+	"state" varchar(10) DEFAULT 'imported' NOT NULL,
+	"approved_by_user_id" integer,
+	"approved_at" timestamp with time zone,
+	"approval_note" text,
+	"revenue_approved" boolean DEFAULT false NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "cost_revenue_lines_kind_check" CHECK ("cost_revenue_lines"."kind" IN ('non_precast', 'precast')),
+	CONSTRAINT "cost_revenue_lines_state_check" CHECK ("cost_revenue_lines"."state" IN ('imported', 'matched', 'approved')),
+	CONSTRAINT "cost_revenue_lines_match_check" CHECK ("cost_revenue_lines"."match_status" IN ('unique', 'ambiguous', 'unmatched', 'contested', 'none')),
+	CONSTRAINT "cost_revenue_lines_change_check" CHECK ("cost_revenue_lines"."change_kind" IN ('new', 'modified', 'duplicate')),
+	CONSTRAINT "cost_revenue_lines_approved_check" CHECK (("cost_revenue_lines"."state" = 'approved') = ("cost_revenue_lines"."approved_by_user_id" IS NOT NULL AND "cost_revenue_lines"."approved_at" IS NOT NULL))
+);
+--> statement-breakpoint
+CREATE TABLE "custom_field_values" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"field_id" varchar(36) NOT NULL,
+	"entity_id" varchar(36) NOT NULL,
+	"value" varchar(2000) NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "custom_fields" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"entity" varchar(16) NOT NULL,
+	"label" varchar(80) NOT NULL,
+	"data_type" varchar(8) NOT NULL,
+	"created_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "custom_fields_entity_check" CHECK ("custom_fields"."entity" IN ('activity', 'unit')),
+	CONSTRAINT "custom_fields_type_check" CHECK ("custom_fields"."data_type" IN ('text', 'number', 'date'))
 );
 --> statement-breakpoint
 CREATE TABLE "data_import_errors" (
@@ -867,6 +966,19 @@ CREATE TABLE "evm_wbs_snapshots" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "field_report_corrections" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"report_id" varchar(36) NOT NULL,
+	"field" varchar(24) NOT NULL,
+	"from_value" text NOT NULL,
+	"to_value" text NOT NULL,
+	"created_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "field_report_corrections_field_check" CHECK ("field_report_corrections"."field" IN ('workforceCount', 'shift', 'weather', 'summary'))
+);
+--> statement-breakpoint
 CREATE TABLE "field_reports" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"tenant_id" varchar(36) NOT NULL,
@@ -881,7 +993,8 @@ CREATE TABLE "field_reports" (
 	"status" "field_reports_status" DEFAULT 'draft' NOT NULL,
 	"created_by_user_id" integer NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "field_reports_id_tenant_project_unique" UNIQUE("id","tenant_id","project_id")
 );
 --> statement-breakpoint
 CREATE TABLE "goods_receipt_notes" (
@@ -1211,6 +1324,19 @@ CREATE TABLE "master_plans" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "material_boq_links" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"material_id" varchar(36) NOT NULL,
+	"boq_item_id" varchar(36) NOT NULL,
+	"factor" numeric(18, 6) DEFAULT '1' NOT NULL,
+	"updated_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "material_boq_links_factor_positive" CHECK ("material_boq_links"."factor" > 0)
+);
+--> statement-breakpoint
 CREATE TABLE "material_issues" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"tenant_id" varchar(36) NOT NULL,
@@ -1244,6 +1370,25 @@ CREATE TABLE "material_masters" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "material_reservations" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"warehouse_id" varchar(36) NOT NULL,
+	"material_id" varchar(36) NOT NULL,
+	"pmc_unit_id" varchar(36) NOT NULL,
+	"reserved_quantity" numeric(18, 3) NOT NULL,
+	"issued_quantity" numeric(18, 3) DEFAULT '0' NOT NULL,
+	"released_quantity" numeric(18, 3) DEFAULT '0' NOT NULL,
+	"status" varchar(8) DEFAULT 'open' NOT NULL,
+	"note" text,
+	"created_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "material_reservations_status_check" CHECK ("material_reservations"."status" IN ('open', 'closed')),
+	CONSTRAINT "material_reservations_quantities_check" CHECK ("material_reservations"."reserved_quantity" > 0 AND "material_reservations"."issued_quantity" >= 0 AND "material_reservations"."released_quantity" >= 0 AND "material_reservations"."issued_quantity" + "material_reservations"."released_quantity" <= "material_reservations"."reserved_quantity")
+);
+--> statement-breakpoint
 CREATE TABLE "material_returns" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"tenant_id" varchar(36) NOT NULL,
@@ -1275,6 +1420,18 @@ CREATE TABLE "membership_invitations" (
 	"accepted_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "membership_permission_overrides" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"membership_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"permission_code" varchar(100) NOT NULL,
+	"effect" varchar(8) NOT NULL,
+	"created_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "membership_permission_overrides_effect_check" CHECK ("membership_permission_overrides"."effect" IN ('grant', 'revoke'))
 );
 --> statement-breakpoint
 CREATE TABLE "membership_roles" (
@@ -1614,6 +1771,21 @@ CREATE TABLE "pmc_qc_receipts" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "pmc_schedule_activity_links" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"activity_id" varchar(36) NOT NULL,
+	"item_codes_json" text NOT NULL,
+	"scope" varchar(8) DEFAULT 'all' NOT NULL,
+	"scope_values_json" text DEFAULT '[]' NOT NULL,
+	"suggested_score" numeric(5, 4),
+	"updated_by_user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "pmc_schedule_activity_links_scope_check" CHECK ("pmc_schedule_activity_links"."scope" IN ('all', 'zones', 'blocks', 'units'))
+);
+--> statement-breakpoint
 CREATE TABLE "pmc_schedule_stage_links" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"tenant_id" varchar(36) NOT NULL,
@@ -1739,6 +1911,7 @@ CREATE TABLE "pmc_unit_activity_history" (
 	"to_status" "pmc_unit_activity_history_to_status" NOT NULL,
 	"changed_by_user_id" integer NOT NULL,
 	"changed_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"date_unknown" boolean DEFAULT false NOT NULL,
 	"note" varchar(1000)
 );
 --> statement-breakpoint
@@ -1753,6 +1926,8 @@ CREATE TABLE "pmc_unit_activity_progress" (
 	"assigned_user_id" integer,
 	"last_changed_by_user_id" integer,
 	"last_changed_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"historical" boolean DEFAULT false NOT NULL,
+	"date_unknown" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -1911,10 +2086,12 @@ CREATE TABLE "project_equipment" (
 	"model" varchar(120),
 	"plate_or_size" varchar(80),
 	"owner_company_id" varchar(36),
+	"category" varchar(12),
 	"active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "project_equipment_id_tenant_project_unique" UNIQUE("id","tenant_id","project_id")
+	CONSTRAINT "project_equipment_id_tenant_project_unique" UNIQUE("id","tenant_id","project_id"),
+	CONSTRAINT "project_equipment_category_check" CHECK ("project_equipment"."category" IS NULL OR "project_equipment"."category" IN ('heavy', 'light', 'transport', 'other'))
 );
 --> statement-breakpoint
 CREATE TABLE "project_health_snapshots" (
@@ -2123,6 +2300,12 @@ CREATE TABLE "projects" (
 	"planned_start_at" timestamp with time zone,
 	"planned_finish_at" timestamp with time zone,
 	"forecast_finish_at" timestamp with time zone,
+	"is_trial" boolean DEFAULT false NOT NULL,
+	"removed_at" timestamp with time zone,
+	"removed_by_user_id" integer,
+	"removal_reason" varchar(500),
+	"site_latitude" numeric(8, 5),
+	"site_longitude" numeric(8, 5),
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -3054,6 +3237,8 @@ CREATE TABLE "users" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_signed_in" timestamp with time zone DEFAULT now() NOT NULL,
+	"must_set_password" boolean DEFAULT false NOT NULL,
+	"auth_user_id" varchar(36),
 	CONSTRAINT "users_open_id_unique" UNIQUE("open_id")
 );
 --> statement-breakpoint
@@ -3230,6 +3415,9 @@ ALTER TABLE "activity_code_types" ADD CONSTRAINT "activity_code_types_project_id
 ALTER TABLE "activity_code_values" ADD CONSTRAINT "activity_code_values_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_code_values" ADD CONSTRAINT "activity_code_values_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_code_values" ADD CONSTRAINT "activity_code_values_code_type_id_activity_code_types_id_fk" FOREIGN KEY ("code_type_id") REFERENCES "public"."activity_code_types"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "activity_productivity_settings" ADD CONSTRAINT "activity_productivity_settings_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "activity_productivity_settings" ADD CONSTRAINT "activity_productivity_settings_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "activity_productivity_settings" ADD CONSTRAINT "activity_productivity_settings_updated_by_user_id_users_id_fk" FOREIGN KEY ("updated_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_relationships" ADD CONSTRAINT "activity_relationships_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_relationships" ADD CONSTRAINT "activity_relationships_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "activity_relationships" ADD CONSTRAINT "activity_relationships_predecessor_activity_id_activities_id_fk" FOREIGN KEY ("predecessor_activity_id") REFERENCES "public"."activities"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3280,6 +3468,21 @@ ALTER TABLE "control_record_links" ADD CONSTRAINT "control_record_links_created_
 ALTER TABLE "cost_entries" ADD CONSTRAINT "cost_entries_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cost_entries" ADD CONSTRAINT "cost_entries_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cost_entries" ADD CONSTRAINT "cost_entries_wbs_item_id_wbs_items_id_fk" FOREIGN KEY ("wbs_item_id") REFERENCES "public"."wbs_items"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cost_revenue_imports" ADD CONSTRAINT "cost_revenue_imports_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cost_revenue_imports" ADD CONSTRAINT "cost_revenue_imports_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cost_revenue_imports" ADD CONSTRAINT "cost_revenue_imports_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cost_revenue_imports" ADD CONSTRAINT "cost_revenue_imports_undone_by_user_id_users_id_fk" FOREIGN KEY ("undone_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cost_revenue_lines" ADD CONSTRAINT "cost_revenue_lines_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cost_revenue_lines" ADD CONSTRAINT "cost_revenue_lines_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cost_revenue_lines" ADD CONSTRAINT "cost_revenue_lines_approved_by_user_id_users_id_fk" FOREIGN KEY ("approved_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cost_revenue_lines" ADD CONSTRAINT "cost_revenue_lines_import_fk" FOREIGN KEY ("import_id") REFERENCES "public"."cost_revenue_imports"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cost_revenue_lines" ADD CONSTRAINT "cost_revenue_lines_wbs_fk" FOREIGN KEY ("wbs_item_id") REFERENCES "public"."wbs_items"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_field_values" ADD CONSTRAINT "custom_field_values_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_field_values" ADD CONSTRAINT "custom_field_values_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_field_values" ADD CONSTRAINT "custom_field_values_field_id_custom_fields_id_fk" FOREIGN KEY ("field_id") REFERENCES "public"."custom_fields"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_fields" ADD CONSTRAINT "custom_fields_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_fields" ADD CONSTRAINT "custom_fields_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "custom_fields" ADD CONSTRAINT "custom_fields_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "data_import_errors" ADD CONSTRAINT "data_import_errors_import_id_data_imports_id_fk" FOREIGN KEY ("import_id") REFERENCES "public"."data_imports"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "data_import_row_results" ADD CONSTRAINT "data_import_row_results_import_id_data_imports_id_fk" FOREIGN KEY ("import_id") REFERENCES "public"."data_imports"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "data_import_sources" ADD CONSTRAINT "data_import_sources_import_id_data_imports_id_fk" FOREIGN KEY ("import_id") REFERENCES "public"."data_imports"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3362,6 +3565,10 @@ ALTER TABLE "evm_wbs_snapshots" ADD CONSTRAINT "evm_wbs_snapshots_tenant_id_comp
 ALTER TABLE "evm_wbs_snapshots" ADD CONSTRAINT "evm_wbs_snapshots_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "evm_wbs_snapshots" ADD CONSTRAINT "evm_wbs_snapshots_snapshot_id_evm_snapshots_id_fk" FOREIGN KEY ("snapshot_id") REFERENCES "public"."evm_snapshots"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "evm_wbs_snapshots" ADD CONSTRAINT "evm_wbs_snapshots_wbs_item_id_wbs_items_id_fk" FOREIGN KEY ("wbs_item_id") REFERENCES "public"."wbs_items"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "field_report_corrections" ADD CONSTRAINT "field_report_corrections_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "field_report_corrections" ADD CONSTRAINT "field_report_corrections_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "field_report_corrections" ADD CONSTRAINT "field_report_corrections_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "field_report_corrections" ADD CONSTRAINT "field_report_corrections_report_fk" FOREIGN KEY ("report_id","tenant_id","project_id") REFERENCES "public"."field_reports"("id","tenant_id","project_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "field_reports" ADD CONSTRAINT "field_reports_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "field_reports" ADD CONSTRAINT "field_reports_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "field_reports" ADD CONSTRAINT "field_reports_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3436,6 +3643,11 @@ ALTER TABLE "master_plan_visualization_rules" ADD CONSTRAINT "mpvr_creator_fk" F
 ALTER TABLE "master_plans" ADD CONSTRAINT "master_plans_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "master_plans" ADD CONSTRAINT "master_plans_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "master_plans" ADD CONSTRAINT "master_plans_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_updated_by_user_id_users_id_fk" FOREIGN KEY ("updated_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_material_fk" FOREIGN KEY ("material_id") REFERENCES "public"."material_masters"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_boq_links" ADD CONSTRAINT "material_boq_links_boq_fk" FOREIGN KEY ("boq_item_id") REFERENCES "public"."boq_items"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_issues" ADD CONSTRAINT "mi_tenant_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_issues" ADD CONSTRAINT "mi_project_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_issues" ADD CONSTRAINT "mi_tx_fk" FOREIGN KEY ("inventory_transaction_id") REFERENCES "public"."warehouse_inventory_transactions"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3446,6 +3658,12 @@ ALTER TABLE "material_issues" ADD CONSTRAINT "mi_activity_fk" FOREIGN KEY ("acti
 ALTER TABLE "material_issues" ADD CONSTRAINT "mi_creator_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_masters" ADD CONSTRAINT "material_masters_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_masters" ADD CONSTRAINT "material_masters_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_warehouse_fk" FOREIGN KEY ("warehouse_id") REFERENCES "public"."project_warehouses"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_material_fk" FOREIGN KEY ("material_id") REFERENCES "public"."material_masters"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "material_reservations" ADD CONSTRAINT "material_reservations_unit_fk" FOREIGN KEY ("pmc_unit_id") REFERENCES "public"."pmc_units"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_returns" ADD CONSTRAINT "material_returns_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_returns" ADD CONSTRAINT "material_returns_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "material_returns" ADD CONSTRAINT "material_returns_material_issue_id_material_issues_id_fk" FOREIGN KEY ("material_issue_id") REFERENCES "public"."material_issues"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3456,6 +3674,10 @@ ALTER TABLE "membership_invitations" ADD CONSTRAINT "membership_invitations_tena
 ALTER TABLE "membership_invitations" ADD CONSTRAINT "membership_invitations_role_id_roles_id_fk" FOREIGN KEY ("role_id") REFERENCES "public"."roles"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "membership_invitations" ADD CONSTRAINT "membership_invitations_invited_by_user_id_users_id_fk" FOREIGN KEY ("invited_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "membership_invitations" ADD CONSTRAINT "membership_invitations_accepted_by_user_id_users_id_fk" FOREIGN KEY ("accepted_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "membership_permission_overrides" ADD CONSTRAINT "membership_permission_overrides_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "membership_permission_overrides" ADD CONSTRAINT "membership_permission_overrides_membership_id_memberships_id_fk" FOREIGN KEY ("membership_id") REFERENCES "public"."memberships"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "membership_permission_overrides" ADD CONSTRAINT "membership_permission_overrides_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "membership_permission_overrides" ADD CONSTRAINT "membership_permission_overrides_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "membership_roles" ADD CONSTRAINT "membership_roles_membership_id_memberships_id_fk" FOREIGN KEY ("membership_id") REFERENCES "public"."memberships"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "membership_roles" ADD CONSTRAINT "membership_roles_role_id_roles_id_fk" FOREIGN KEY ("role_id") REFERENCES "public"."roles"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "memberships" ADD CONSTRAINT "memberships_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3539,6 +3761,10 @@ ALTER TABLE "pmc_qc_receipts" ADD CONSTRAINT "pmc_qc_receipts_project_id_project
 ALTER TABLE "pmc_qc_receipts" ADD CONSTRAINT "pmc_qc_receipts_unit_id_pmc_units_id_fk" FOREIGN KEY ("unit_id") REFERENCES "public"."pmc_units"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pmc_qc_receipts" ADD CONSTRAINT "pmc_qc_receipts_updated_by_user_id_users_id_fk" FOREIGN KEY ("updated_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pmc_qc_receipts" ADD CONSTRAINT "pmc_qc_receipts_activity_fk" FOREIGN KEY ("activity_definition_id") REFERENCES "public"."pmc_activity_definitions"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pmc_schedule_activity_links" ADD CONSTRAINT "pmc_schedule_activity_links_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pmc_schedule_activity_links" ADD CONSTRAINT "pmc_schedule_activity_links_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pmc_schedule_activity_links" ADD CONSTRAINT "pmc_schedule_activity_links_updated_by_user_id_users_id_fk" FOREIGN KEY ("updated_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pmc_schedule_activity_links" ADD CONSTRAINT "pmc_activity_links_activity_fk" FOREIGN KEY ("activity_id") REFERENCES "public"."activities"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pmc_schedule_stage_links" ADD CONSTRAINT "pmc_schedule_stage_links_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pmc_schedule_stage_links" ADD CONSTRAINT "pmc_schedule_stage_links_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pmc_schedule_stage_links" ADD CONSTRAINT "pmc_schedule_stage_links_updated_by_user_id_users_id_fk" FOREIGN KEY ("updated_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3657,6 +3883,7 @@ ALTER TABLE "project_warehouses" ADD CONSTRAINT "pwh_creator_fk" FOREIGN KEY ("c
 ALTER TABLE "projects" ADD CONSTRAINT "projects_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "projects" ADD CONSTRAINT "projects_portfolio_id_portfolios_id_fk" FOREIGN KEY ("portfolio_id") REFERENCES "public"."portfolios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "projects" ADD CONSTRAINT "projects_program_id_programs_id_fk" FOREIGN KEY ("program_id") REFERENCES "public"."programs"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "projects" ADD CONSTRAINT "projects_removed_by_user_id_users_id_fk" FOREIGN KEY ("removed_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "purchase_orders" ADD CONSTRAINT "purchase_orders_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "purchase_orders" ADD CONSTRAINT "purchase_orders_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "purchase_orders" ADD CONSTRAINT "purchase_orders_contract_id_contracts_id_fk" FOREIGN KEY ("contract_id") REFERENCES "public"."contracts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -3896,6 +4123,8 @@ CREATE INDEX "activity_code_assignments_value_idx" ON "activity_code_assignments
 CREATE UNIQUE INDEX "activity_code_types_project_external_unique" ON "activity_code_types" USING btree ("project_id","external_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "activity_code_values_project_external_unique" ON "activity_code_values" USING btree ("project_id","external_id");--> statement-breakpoint
 CREATE INDEX "activity_code_values_type_idx" ON "activity_code_values" USING btree ("project_id","code_type_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "activity_productivity_settings_unique" ON "activity_productivity_settings" USING btree ("project_id","activity_code");--> statement-breakpoint
+CREATE INDEX "activity_productivity_settings_tenant_project_idx" ON "activity_productivity_settings" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "activity_relationships_pair_unique" ON "activity_relationships" USING btree ("project_id","predecessor_activity_id","successor_activity_id","relation_type");--> statement-breakpoint
 CREATE INDEX "activity_relationships_successor_idx" ON "activity_relationships" USING btree ("project_id","successor_activity_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "activity_resource_assignments_project_external_unique" ON "activity_resource_assignments" USING btree ("project_id","external_id");--> statement-breakpoint
@@ -3931,6 +4160,14 @@ CREATE UNIQUE INDEX "control_record_links_project_source_target_unique" ON "cont
 CREATE INDEX "control_record_links_tenant_project_source_idx" ON "control_record_links" USING btree ("tenant_id","project_id","source_type","source_id");--> statement-breakpoint
 CREATE INDEX "control_record_links_tenant_project_target_idx" ON "control_record_links" USING btree ("tenant_id","project_id","target_type","target_id");--> statement-breakpoint
 CREATE INDEX "cost_entries_tenant_project_date_idx" ON "cost_entries" USING btree ("tenant_id","project_id","incurred_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "cost_revenue_imports_active_hash_unique" ON "cost_revenue_imports" USING btree ("project_id","file_hash") WHERE "cost_revenue_imports"."status" = 'active';--> statement-breakpoint
+CREATE INDEX "cost_revenue_imports_tenant_project_idx" ON "cost_revenue_imports" USING btree ("tenant_id","project_id","created_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "cost_revenue_lines_import_key_unique" ON "cost_revenue_lines" USING btree ("import_id","row_key");--> statement-breakpoint
+CREATE INDEX "cost_revenue_lines_tenant_project_idx" ON "cost_revenue_lines" USING btree ("tenant_id","project_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "custom_field_values_field_entity_unique" ON "custom_field_values" USING btree ("field_id","entity_id");--> statement-breakpoint
+CREATE INDEX "custom_field_values_tenant_project_idx" ON "custom_field_values" USING btree ("tenant_id","project_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "custom_fields_project_entity_label_unique" ON "custom_fields" USING btree ("project_id","entity","label");--> statement-breakpoint
+CREATE INDEX "custom_fields_tenant_project_idx" ON "custom_fields" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE INDEX "data_import_errors_import_row_idx" ON "data_import_errors" USING btree ("import_id","row_number");--> statement-breakpoint
 CREATE INDEX "data_import_row_results_import_row_idx" ON "data_import_row_results" USING btree ("import_id","row_number");--> statement-breakpoint
 CREATE UNIQUE INDEX "data_import_row_results_import_row_action_unique" ON "data_import_row_results" USING btree ("import_id","row_number","action");--> statement-breakpoint
@@ -3973,6 +4210,7 @@ CREATE UNIQUE INDEX "evm_snapshots_project_period_unique" ON "evm_snapshots" USI
 CREATE INDEX "evm_snapshots_tenant_project_idx" ON "evm_snapshots" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "evm_wbs_snapshots_unique" ON "evm_wbs_snapshots" USING btree ("snapshot_id","wbs_item_id");--> statement-breakpoint
 CREATE INDEX "evm_wbs_snapshots_project_idx" ON "evm_wbs_snapshots" USING btree ("tenant_id","project_id");--> statement-breakpoint
+CREATE INDEX "field_report_corrections_report_idx" ON "field_report_corrections" USING btree ("report_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "field_reports_project_number_unique" ON "field_reports" USING btree ("project_id","report_number");--> statement-breakpoint
 CREATE INDEX "field_reports_tenant_project_date_status_idx" ON "field_reports" USING btree ("tenant_id","project_id","reported_at","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "grn_project_number_unique" ON "goods_receipt_notes" USING btree ("project_id","grn_number");--> statement-breakpoint
@@ -4020,12 +4258,16 @@ CREATE UNIQUE INDEX "master_plan_visualization_rules_project_metric_unique" ON "
 CREATE INDEX "master_plan_visualization_rules_tenant_project_idx" ON "master_plan_visualization_rules" USING btree ("tenant_id","project_id","updated_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "master_plans_project_code_unique" ON "master_plans" USING btree ("project_id","code");--> statement-breakpoint
 CREATE INDEX "master_plans_tenant_project_status_idx" ON "master_plans" USING btree ("tenant_id","project_id","status");--> statement-breakpoint
+CREATE UNIQUE INDEX "material_boq_links_unique" ON "material_boq_links" USING btree ("project_id","material_id","boq_item_id");--> statement-breakpoint
+CREATE INDEX "material_boq_links_tenant_project_idx" ON "material_boq_links" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_issues_tx_unique" ON "material_issues" USING btree ("inventory_transaction_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_issues_cost_unique" ON "material_issues" USING btree ("cost_entry_id");--> statement-breakpoint
 CREATE INDEX "material_issues_tenant_project_idx" ON "material_issues" USING btree ("tenant_id","project_id","issued_at");--> statement-breakpoint
 CREATE INDEX "material_issues_wbs_activity_idx" ON "material_issues" USING btree ("wbs_item_id","activity_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_masters_tenant_code_unique" ON "material_masters" USING btree ("tenant_id","code");--> statement-breakpoint
 CREATE INDEX "material_masters_tenant_category_active_idx" ON "material_masters" USING btree ("tenant_id","category","active");--> statement-breakpoint
+CREATE INDEX "material_reservations_tenant_project_idx" ON "material_reservations" USING btree ("tenant_id","project_id");--> statement-breakpoint
+CREATE INDEX "material_reservations_stock_idx" ON "material_reservations" USING btree ("warehouse_id","material_id","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_returns_tx_unique" ON "material_returns" USING btree ("inventory_transaction_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "material_returns_cost_unique" ON "material_returns" USING btree ("cost_entry_id");--> statement-breakpoint
 CREATE INDEX "material_returns_issue_idx" ON "material_returns" USING btree ("material_issue_id");--> statement-breakpoint
@@ -4033,6 +4275,7 @@ CREATE INDEX "material_returns_tenant_project_idx" ON "material_returns" USING b
 CREATE UNIQUE INDEX "membership_invitations_token_hash_unique" ON "membership_invitations" USING btree ("token_hash");--> statement-breakpoint
 CREATE INDEX "membership_invitations_tenant_email_status_idx" ON "membership_invitations" USING btree ("tenant_id","email","status");--> statement-breakpoint
 CREATE INDEX "membership_invitations_email_status_idx" ON "membership_invitations" USING btree ("email","status");--> statement-breakpoint
+CREATE UNIQUE INDEX "membership_permission_overrides_member_project_code_uq" ON "membership_permission_overrides" USING btree ("membership_id","project_id","permission_code");--> statement-breakpoint
 CREATE UNIQUE INDEX "membership_roles_scope_unique" ON "membership_roles" USING btree ("membership_id","role_id","scope_type","scope_id");--> statement-breakpoint
 CREATE INDEX "membership_roles_membership_idx" ON "membership_roles" USING btree ("membership_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "memberships_tenant_user_unique" ON "memberships" USING btree ("tenant_id","user_id");--> statement-breakpoint
@@ -4084,6 +4327,8 @@ CREATE INDEX "pmc_qc_receipt_events_tenant_project_changed_idx" ON "pmc_qc_recei
 CREATE INDEX "pmc_qc_receipt_events_batch_idx" ON "pmc_qc_receipt_events" USING btree ("tenant_id","project_id","batch_id") WHERE "pmc_qc_receipt_events"."batch_id" IS NOT NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_qc_receipts_unit_activity_unique" ON "pmc_qc_receipts" USING btree ("tenant_id","project_id","unit_id","activity_definition_id");--> statement-breakpoint
 CREATE INDEX "pmc_qc_receipts_tenant_project_activity_idx" ON "pmc_qc_receipts" USING btree ("tenant_id","project_id","activity_definition_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "pmc_schedule_activity_links_activity_unique" ON "pmc_schedule_activity_links" USING btree ("project_id","activity_id");--> statement-breakpoint
+CREATE INDEX "pmc_schedule_activity_links_tenant_project_idx" ON "pmc_schedule_activity_links" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_schedule_stage_links_group_unique" ON "pmc_schedule_stage_links" USING btree ("project_id","group_id");--> statement-breakpoint
 CREATE INDEX "pmc_schedule_stage_links_tenant_project_idx" ON "pmc_schedule_stage_links" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_scope_engineers_scope_unique" ON "pmc_scope_engineers" USING btree ("project_id","scope_type","scope_key");--> statement-breakpoint
@@ -4100,6 +4345,8 @@ CREATE INDEX "pmc_site_plans_tenant_project_idx" ON "pmc_site_plans" USING btree
 CREATE UNIQUE INDEX "pmc_status_factor_unique" ON "pmc_status_factors" USING btree ("project_id","status");--> statement-breakpoint
 CREATE INDEX "pmc_status_factors_tenant_project_idx" ON "pmc_status_factors" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE INDEX "pmc_history_tenant_project_changed_idx" ON "pmc_unit_activity_history" USING btree ("tenant_id","project_id","changed_at");--> statement-breakpoint
+CREATE INDEX "pmc_history_progress_changed_idx" ON "pmc_unit_activity_history" USING btree ("unit_activity_progress_id","changed_at","id");--> statement-breakpoint
+CREATE INDEX "pmc_history_tenant_project_note_idx" ON "pmc_unit_activity_history" USING btree ("tenant_id","project_id","note");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_unit_activity_unique" ON "pmc_unit_activity_progress" USING btree ("unit_id","activity_definition_id");--> statement-breakpoint
 CREATE INDEX "pmc_unit_progress_tenant_project_status_idx" ON "pmc_unit_activity_progress" USING btree ("tenant_id","project_id","status");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_units_project_number_unique" ON "pmc_units" USING btree ("project_id","unit_number");--> statement-breakpoint
@@ -4586,6 +4833,10 @@ CREATE FUNCTION project_os_qc_completion_guard() RETURNS trigger LANGUAGE plpgsq
 DECLARE completion_mode text;
 BEGIN
   IF NEW.status = 'COMPLETE' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'COMPLETE') THEN
+    -- 210-5 (0068): a historical import — the row's mark AND the import's transaction-local flag (set only by server/pmcImportService.ts in its own transaction)
+    IF NEW.historical AND current_setting('project_os.pmc_historical_import', true) IS NOT DISTINCT FROM 'on' THEN
+      RETURN NEW;
+    END IF;
     SELECT qc_completion_mode::text INTO completion_mode FROM tenant_policies WHERE tenant_id = NEW.tenant_id;
     IF completion_mode = 'block' AND NOT project_os_cell_qc_accepted(NEW.unit_id, NEW.activity_definition_id) THEN
       RAISE EXCEPTION 'QC_NOT_ACCEPTED: unit % activity % has no accepted inspection', NEW.unit_id, NEW.activity_definition_id USING ERRCODE = 'check_violation';

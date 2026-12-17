@@ -5,12 +5,13 @@
 //   - pmcComparison: site ↔ consultant per cell (villa × catalogue activity), the two kinds of difference with their age, the site's note, and a summary by section;
 //   - actOnDifferences: «create an inspection request» or «update the site status» for one or many differences at once;
 //   - earned value in riyals (net area × unit price × weight) only with the financial permission; the S-curve (planned months against the site's dated statuses).
+import { deliveryByItem, deliveryRows, filterDeliveryRows, type DeliveryFilter, type DeliveryInput } from "../shared/deliveryComparison";
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
   auditLogs, pmcActivityDefinitions, pmcActivityStages, pmcBlocks, pmcCellNotes, pmcConsultantCells, pmcConsultantColumns, pmcInspectionRequestUnits, pmcInspectionRequests, pmcInspectionSteps,
-  pmcPlanMonths, pmcSiteActivities, pmcSiteActivityLinks, pmcSiteCellEvents, pmcSiteCells, pmcStatusFactors, pmcUnitActivityProgress, pmcUnits, pmcZones, projects,
+  dataImports, pmcConsultantCellEvents, pmcPlanMonths, pmcSiteActivities, pmcSiteActivityLinks, pmcSiteCellEvents, pmcSiteCells, pmcStatusFactors, pmcUnitActivityProgress, pmcUnits, pmcZones, projects,
 } from "../drizzle/schema";
 import { getDb } from "./db";
 import { resolveScopedAccess } from "./scopeAccess";
@@ -181,7 +182,7 @@ async function loadState(db: Pick<Db, "select">, input: Scope) {
     db.select({ status: pmcStatusFactors.status, factor: pmcStatusFactors.factor }).from(pmcStatusFactors).where(mine(pmcStatusFactors, input)),
   ]);
   const [consultantCells, progress] = await Promise.all([
-    db.select({ unitId: pmcConsultantCells.unitId, columnId: pmcConsultantCells.columnId, status: pmcConsultantCells.status, firstReceivedOn: pmcConsultantCells.firstReceivedOn }).from(pmcConsultantCells).where(mine(pmcConsultantCells, input)),
+    db.select({ id: pmcConsultantCells.id, unitId: pmcConsultantCells.unitId, columnId: pmcConsultantCells.columnId, status: pmcConsultantCells.status, firstReceivedOn: pmcConsultantCells.firstReceivedOn }).from(pmcConsultantCells).where(mine(pmcConsultantCells, input)),
     db.select({ unitId: pmcUnitActivityProgress.unitId, activityDefinitionId: pmcUnitActivityProgress.activityDefinitionId, status: pmcUnitActivityProgress.status }).from(pmcUnitActivityProgress).where(mine(pmcUnitActivityProgress, input)),
   ]);
   const factors = effectiveStatusFactors(factorsRows);
@@ -226,7 +227,9 @@ export async function pmcSourcePercentages(input: Scope) {
   return {
     project: average(perUnit), byZone: group(row => row.zone), byBlock: group(row => row.block),
     byUnit: perUnit.map(row => ({ unitId: row.unitId, villa: row.villa, zone: row.zone, block: row.block, modelCode: row.modelCode, monthly: row.monthly, consultant: row.consultant, site: row.site })),
-    readiness: { siteActivities: state.site.length, confirmedLinks: state.confirmedLinks, consultantColumns: state.columns.length, unlinkedColumns: state.unlinkedColumns },
+    // I3 04-12 17:38 ب (3): how many records each source holds — a source with none has no figure («data not available»), not 0.00%
+    readiness: { siteActivities: state.site.length, confirmedLinks: state.confirmedLinks, consultantColumns: state.columns.length, unlinkedColumns: state.unlinkedColumns,
+      records: { site: state.siteCellByKey.size, consultant: state.consultantByKey.size, monthly: state.progressByKey.size } },
   };
 }
 
@@ -241,7 +244,7 @@ export async function pmcSourcePercentagesByProject(input: { userId: number; ten
   // active membership, the PROJECT licence, and an assignment carrying project.pmc.read; its projects narrow the candidates (each still passes pmcGate below)
   const covered = await resolveScopedAccess({ userId: input.userId, tenantId: input.tenantId, product: "PROJECT", permissions: ["project.pmc.read"] });
   const withUnits = new Set((await db.select({ projectId: pmcUnits.projectId }).from(pmcUnits).where(eq(pmcUnits.tenantId, input.tenantId)).groupBy(pmcUnits.projectId)).map(row => row.projectId));
-  const candidates = (await db.select({ id: projects.id, code: projects.code, name: projects.name, portfolioId: projects.portfolioId }).from(projects).where(eq(projects.tenantId, input.tenantId))).filter(project => withUnits.has(project.id) && covered.projectIds.has(project.id));
+  const candidates = (await db.select({ id: projects.id, code: projects.code, name: projects.name, portfolioId: projects.portfolioId }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId)))).filter(project => withUnits.has(project.id) && covered.projectIds.has(project.id));
   const rows: Array<{ projectId: string; code: string; name: string; portfolioId: string | null; units: number; site: number; consultant: number; monthly: number; siteMinusConsultant: number; siteMinusMonthly: number; consultantMinusMonthly: number }> = [];
   for (const project of candidates.sort((a, b) => a.code.localeCompare(b.code))) {
     const scope = { ...input, projectId: project.id };
@@ -442,4 +445,60 @@ export async function pmcSiteCurve(input: Scope) {
   });
   const last = points.filter(point => point.actualCumulative !== null).pop() ?? null;
   return { points, today, deviationToDate: last?.deviation ?? null, actualToDate: actualAt(today) };
+}
+
+// ------------------------------------------------------------------ delivery: required × confirmed delivered (owner's order 14-12, «ناهض»)
+
+function deliveryInputOf(state: State): DeliveryInput {
+  const columnsFor = new Map(Array.from(state.columnsFor, entry => entry).map(([code, columns]) => [code, columns.map(column => ({ id: column.id, wirCode: column.wirCode }))]));
+  const execution = new Map<string, string>(); state.progressByKey.forEach((status, key) => execution.set(key, status));
+  return {
+    units: state.units.map(unit => ({ id: unit.id, villa: unit.villaLabel ?? String(unit.unitNumber), block: placeOf(state, unit).block, modelCode: unit.modelCode })),
+    items: state.defs.map(def => ({ id: def.id, code: def.code, name: def.name, modelCode: def.modelCode, wirCode: def.wirCode })),
+    execution, columnsFor, received: state.consultantByKey,
+  };
+}
+/**
+ * The month's file and the one before it (each export is a cumulative SNAPSHOT: compared, never added), and what the latest one changed per cell —
+ * owner's order 14-12 16:28: «the difference from the previous month for every item and villa», and the source of every value.
+ */
+async function deliverySnapshots(db: Pick<Db, "select">, input: Scope, state: State) {
+  const imports = await db.select({ id: dataImports.id, fileName: dataImports.fileName, createdAt: dataImports.createdAt }).from(dataImports)
+    .where(and(eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId), eq(dataImports.moduleCode, "pmcConsultant"), eq(dataImports.status, "completed")))
+    .orderBy(desc(dataImports.createdAt)).limit(2);
+  const latest = imports[0] ?? null; const previous = imports[1] ?? null;
+  const changed = new Map<string, { from: string | null; to: string }>();
+  if (latest && previous) {
+    const events = await db.select({ cellId: pmcConsultantCellEvents.cellId, from: pmcConsultantCellEvents.fromStatus, to: pmcConsultantCellEvents.toStatus }).from(pmcConsultantCellEvents)
+      .where(and(eq(pmcConsultantCellEvents.tenantId, input.tenantId), eq(pmcConsultantCellEvents.projectId, input.projectId), eq(pmcConsultantCellEvents.importId, latest.id)));
+    for (const event of events) changed.set(event.cellId, { from: event.from, to: event.to });
+  }
+  const changeOf = new Map<string, { from: string | null; to: string }>();
+  for (const [key, cell] of Array.from(state.consultantByKey.entries())) { const change = changed.get((cell as { id: string }).id); if (change) changeOf.set(key, change); }
+  return { latest: latest ? { fileName: latest.fileName, importedAt: latest.createdAt } : null, previous: previous ? { fileName: previous.fileName, importedAt: previous.createdAt } : null, changeOf };
+}
+
+/** Every villa × item: required, confirmed delivered (the consultant's export), remaining, beside the execution status; filtered and paged. */
+export async function pmcDeliveryComparison(input: Scope & DeliveryFilter & { offset?: number; limit?: number; changedOnly?: boolean }) {
+  const db = await pmcGate(input, "project.pmc.read");
+  const state = await loadState(db, input);
+  const snapshots = await deliverySnapshots(db, input, state);
+  const all = deliveryRows({ ...deliveryInputOf(state), changeOf: snapshots.changeOf, hasPrevious: Boolean(snapshots.previous) });
+  const rows = filterDeliveryRows(all, input).filter(row => !input.changedOnly || row.sincePrevious !== null && row.sincePrevious !== "unchanged");
+  const offset = input.offset ?? 0; const limit = Math.min(input.limit ?? 200, 2000);
+  return {
+    snapshots: { latest: snapshots.latest, previous: snapshots.previous },
+    sincePrevious: { newlyDelivered: all.filter(row => row.sincePrevious === "newly_delivered").length, noLongerDelivered: all.filter(row => row.sincePrevious === "no_longer_delivered").length },
+    total: rows.length, rows: rows.slice(offset, offset + limit), byItem: deliveryByItem(rows),
+    totals: { required: rows.length, delivered: rows.reduce((sum, row) => sum + row.delivered, 0), remaining: rows.reduce((sum, row) => sum + row.remaining, 0), noProofOrLink: rows.filter(row => row.delivery === "no_link" || row.delivery === "no_proof").length, conflicts: rows.filter(row => row.conflict).length },
+    readiness: { consultantColumns: state.columns.length, linkedColumns: state.columns.length - state.unlinkedColumns, records: state.consultantByKey.size },
+    blocks: Array.from(new Set(all.map(row => row.block).filter(Boolean))).sort(),
+  };
+}
+/** The same rows, unpaged and filtered the same way (the Excel export is exactly the view). */
+export async function pmcDeliveryComparisonAll(input: Scope & DeliveryFilter & { changedOnly?: boolean }) {
+  const db = await pmcGate(input, "project.pmc.read");
+  const state = await loadState(db, input);
+  const snapshots = await deliverySnapshots(db, input, state);
+  return filterDeliveryRows(deliveryRows({ ...deliveryInputOf(state), changeOf: snapshots.changeOf, hasPrevious: Boolean(snapshots.previous) }), input).filter(row => !input.changedOnly || row.sincePrevious !== null && row.sincePrevious !== "unchanged");
 }

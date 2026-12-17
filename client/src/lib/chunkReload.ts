@@ -1,7 +1,6 @@
 // Q-56 (7): a tab opened before a new release asks for the page's code file under the OLD release's name, which the new release no longer has
-// (every built file carries a hash of its content in its name). The import fails, the page cannot render, and the person saw «this page could not
-// be shown». The cure is the new release: reload the page once. A guard in this tab's storage keeps it to one reload a minute, so a file that is
-// genuinely missing cannot reload the page forever; the second failure shows the error screen with its code.
+// (every built file carries a hash of its content in its name), and the import fails. Q-56 reloaded the page once at that moment; Q-84 replaced the
+// reload with a message the person acts on (below), because the reload threw away what they had typed.
 
 const KEY = "dashio.release-reload";
 const WINDOW_MS = 60_000;
@@ -15,25 +14,17 @@ export function isChunkLoadError(error: unknown): boolean {
   return name === "ChunkLoadError" || (typeof message === "string" && CHUNK_FAILURE.test(message));
 }
 
-type Store = Pick<Storage, "getItem" | "setItem">;
-const storage = (): Store | null => { try { return typeof window === "undefined" ? null : window.sessionStorage; } catch { return null; } };
+/** Q-84 (the owner, 03-12: «an error appears, then goes, and the platform reloads»): the platform never reloads by itself any more. A tab opened before a
+ *  new release that asks for a removed code file now says so and waits: the person reloads when they choose («حدّث الآن»), so nothing they typed
+ *  is thrown away. This event carries that announcement to the notice (components/ReleaseNotice.tsx). */
+export const RELEASE_EVENT = "dashio:new-release";
 
-/** Reloads the page for the new release, at most once a minute in this tab. Returns whether it did. */
-export function reloadOnceForNewRelease(options: { now?: number; store?: Store | null; reload?: () => void } = {}): boolean {
-  const store = options.store === undefined ? storage() : options.store;
-  const now = options.now ?? Date.now();
-  if (!store) return false; // no storage, no guard: never risk a reload loop
-  try {
-    const kept = store.getItem(KEY);
-    const last = kept === null ? null : Number(kept);
-    if (last !== null && Number.isFinite(last) && now - last < WINDOW_MS) return false;
-    store.setItem(KEY, String(now));
-  } catch { return false; }
-  (options.reload ?? (() => window.location.reload()))();
-  return true;
+export function announceNewRelease(target: Pick<Window, "dispatchEvent"> = window) {
+  target.dispatchEvent(new Event(RELEASE_EVENT));
 }
 
-/** The bundler announces a failed preload before the import fails; reloading then spares the person the error screen altogether. */
-export function installReleaseReload(target: Pick<Window, "addEventListener"> = window) {
-  target.addEventListener("vite:preloadError", event => { if (reloadOnceForNewRelease()) event.preventDefault(); });
+/** The bundler announces a failed preload before the import fails: tell the person a new release is out. No reload, and the failure itself still
+ *  reaches the page's boundary, which shows the same message with its code. */
+export function installReleaseNotice(target: Pick<Window, "addEventListener" | "dispatchEvent"> = window) {
+  target.addEventListener("vite:preloadError", () => announceNewRelease(target));
 }

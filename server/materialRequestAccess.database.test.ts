@@ -57,7 +57,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-32 (P0-03): the materi
   it("POSITIVE: the project manager creates a request and sees it in the register", async () => {
     const pm = callerFor("pm");
     expect((await pm.materials.list(scope())).map(item => item.code)).toContain("Q32-CEM");
-    await pm.procurement.createRequisition({ ...scope(), requisitionNumber: "MR-Q32-1", materialId, description: "Cement for the first slab", requestedQuantity: 40, unitOfMeasure: "bag", requiredAt: new Date("2026-12-01T00:00:00Z") });
+    await pm.procurement.createRequisition({ ...scope(), requisitionNumber: "MR-Q32-1", materialId, description: "Cement for the first slab", requestedQuantity: 40, unitOfMeasure: "bag", requiredAt: new Date("2030-12-01T00:00:00Z") });
     expect((await pm.procurement.register(scope())).requisitions.map(item => [item.requisitionNumber, item.status])).toEqual([["MR-Q32-1", "draft"]]);
   });
 
@@ -72,7 +72,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-32 (P0-03): the materi
   });
 
   it("NEGATIVE: what each role does not do stays refused — the keeper does not request, the procurement officer does not list warehouses, the accountant reads none of it", async () => {
-    expect(await code(callerFor("keeper").procurement.createRequisition({ ...scope(), requisitionNumber: "MR-Q32-K", materialId, description: "Not the keeper's to ask", requestedQuantity: 1, unitOfMeasure: "bag", requiredAt: new Date("2026-12-01T00:00:00Z") }))).toBe("PROJECT_OS_PERMISSION_DENIED");
+    expect(await code(callerFor("keeper").procurement.createRequisition({ ...scope(), requisitionNumber: "MR-Q32-K", materialId, description: "Not the keeper's to ask", requestedQuantity: 1, unitOfMeasure: "bag", requiredAt: new Date("2030-12-01T00:00:00Z") }))).toBe("PROJECT_OS_PERMISSION_DENIED");
     expect(await code(callerFor("proc").warehouses.list(scope()))).toBe("PROJECT_OS_PERMISSION_DENIED");
     for (const read of [(c: ReturnType<typeof callerFor>) => c.procurement.register(scope()), (c: ReturnType<typeof callerFor>) => c.materials.list(scope()), (c: ReturnType<typeof callerFor>) => c.warehouses.list(scope())]) expect(await code(read(callerFor("accountant")))).toBe("PROJECT_OS_PERMISSION_DENIED");
     // Q-33 (#378, adviser 18-11) gave the PROJECT_MANAGER template project.read on purpose («opens the project like the field roles, 205-3»), so the project

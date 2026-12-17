@@ -73,6 +73,8 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the four levels, scoped 
     warehouseA = whs.find(row => row.code === "WH-A")!.id; warehouseB = whs.find(row => row.code === "WH-B")!.id;
     await callers.owner.warehouses.recordInventory({ tenantId, projectId: ids.a, warehouseId: warehouseA, materialId: material.id, transactionType: "receipt", quantityDelta: 40, unitCost: 25, occurredAt: new Date() });
     await connection.query("INSERT INTO project_material_overrides (id, tenantId, projectId, materialId, reorderLevel, createdByUserId) VALUES (gen_random_uuid(), ?, ?, ?, 100, ?)", [tenantId, ids.a, material.id, userIds.owner]);
+    // Q-102: C has a schedule with nothing late (a real 0); B has no schedule at all (no record, so "not available", not 0).
+    await connection.query("INSERT INTO activities (id, tenantId, projectId, code, name, status, plannedStartAt, plannedFinishAt) VALUES (gen_random_uuid(), ?, ?, 'ACT-C', 'Done slab', 'completed', ?, ?)", [tenantId, ids.c, new Date("2026-01-01"), new Date("2026-02-01")]);
   }, 180_000);
   afterAll(async () => { await clear(); await connection.end(); });
 
@@ -92,6 +94,26 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the four levels, scoped 
     await expect(callers.pmA.scopes.company({ tenantId })).rejects.toThrow(PERM_DENIED);
   });
 
+  it("Q-102: each count says whether its source has data — a schedule with nothing late is 0, no schedule is «none»", async () => {
+    const view = await callers.board.scopes.company({ tenantId });
+    const by = (code: string) => view.projects.find(item => item.code === code)!;
+    expect(by("SC-A").sources).toEqual({ schedule: "ok", consultant: "ok", quality: "ok", stock: "ok" });
+    expect(by("SC-C").sources.schedule).toBe("ok");
+    expect(by("SC-C").overdueActivities).toBe(0);
+    expect(by("SC-B").sources).toEqual({ schedule: "none", consultant: "none", quality: "none", stock: "none" });
+    expect(view.totals.overdueActivities).toBe(1);
+    expect(view.totals.coverage.sources.schedule).toEqual({ ok: 2, none: 1, failed: 0 });
+    expect(view.totals.coverage.sources.quality).toEqual({ ok: 1, none: 2, failed: 0 });
+    expect(view.totals.coverage.progress.withData).toBe(0);
+    // Q-102 batch 3: the synthetic projects carry no contract value — the expected profit is «not available» with that reason, not 0
+    expect(by("SC-B").expectedProfit).toEqual({ value: null, reason: "NO_CONTRACT_VALUE" });
+    expect(view.totals.expectedProfit).toBeNull();
+    // the PMO lead's portfolio (A and C) covers only its own projects
+    const portfolio = await callers.pmo.scopes.portfolio({ tenantId });
+    expect(portfolio.totals.coverage.sources.schedule).toEqual({ ok: 2, none: 0, failed: 0 });
+    expect(portfolio.totals.coverage.sources.stock).toEqual({ ok: 1, none: 1, failed: 0 });
+  });
+
   it("level 2: the PMO lead of a portfolio sees that portfolio's projects and no others", async () => {
     const view = await callers.pmo.scopes.portfolio({ tenantId });
     expect(view.projects.map(item => item.code)).toEqual(["SC-A", "SC-C"]);
@@ -102,6 +124,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the four levels, scoped 
   it("level 3: a project user sees their project, and is refused another project in the same company", async () => {
     const own = await callers.pmA.scopes.project({ tenantId, projectId: ids.a });
     expect(own.project.code).toBe("SC-A");
+    // owner's order 16-12: no progress is recorded on any WBS item of SC-A, so a computed EVM is marked unmeasured (its EV is 0 by construction, not measured)
+    if ("measured" in own.project.evm) expect(own.project.evm.measured).toBe(false);
+    expect("schedule" in own.project).toBe(true);
     await expect(callers.pmA.scopes.project({ tenantId, projectId: ids.b })).rejects.toThrow(SCOPE_DENIED);
     await expect(callers.pmA.scopes.project({ tenantId, projectId: ids.c })).rejects.toThrow(SCOPE_DENIED);
   });

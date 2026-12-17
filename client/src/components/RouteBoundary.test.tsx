@@ -86,21 +86,33 @@ describe("Q-56 (7): the error screen's code, and a page opened before a new rele
     expect(JSON.stringify(sent)).not.toContain("page exploded");
     expect(reload.calls).toBe(0); // an ordinary render failure never reloads
   });
-  it("a removed code file (the old release's name) reloads the page once and says an update was released, instead of the error screen", () => {
+  it("Q-84: a removed code file (the old release's name) never reloads the page; it says a new version is out, with its code, and stays until closed", () => {
     reload.failure = chunkError();
     render(<RouteBoundary><Page /></RouteBoundary>);
-    expect(reload.calls).toBe(1);
-    expect(document.querySelector("[data-release-reload]")?.textContent).toContain("new version");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(reload.calls).toBe(0);
+    const notice = document.querySelector("[data-release-notice]");
+    expect(notice?.textContent).toContain("A new version of the platform is out");
+    expect(notice?.querySelector("[data-failure-code]")?.textContent).toMatch(/^R-[A-Z0-9]{5}$/);
     expect(sent[0].body.json.chunk).toBe(true);
+    expect(document.querySelector("[data-release-notice]")).not.toBeNull(); // still there: nothing removes it but the person
   });
-  it("NEGATIVE: the same failure again within the minute does not reload again (no loop) and shows the error screen with its code", () => {
+  it("Q-84: «Update now» is the person's own action, and «Close» takes the message away without reloading", () => {
     reload.failure = chunkError();
     render(<RouteBoundary><Page /></RouteBoundary>);
-    cleanup();
-    render(<RouteBoundary><Page /></RouteBoundary>);
+    fireEvent.click(document.querySelector("[data-release-update]") as HTMLElement);
     expect(reload.calls).toBe(1);
-    expect(screen.getByRole("alert").textContent).toContain("This page could not be shown");
-    expect(document.querySelector("[data-failure-code]")?.textContent).toMatch(/^R-/);
+    reload.failure = null; state.explode = false;
+    fireEvent.click(document.querySelector("[data-release-close]") as HTMLElement);
+    expect(document.querySelector("[data-release-notice]")).toBeNull();
+    expect(screen.getByText("page ok")).toBeTruthy();
+    expect(reload.calls).toBe(1);
+  });
+  it("Q-84 Arabic: the message is right to left and in Arabic", () => {
+    state.arabic = true; reload.failure = chunkError();
+    render(<RouteBoundary><Page /></RouteBoundary>);
+    const notice = document.querySelector("[data-release-notice]") as HTMLElement;
+    expect(notice.getAttribute("dir")).toBe("rtl");
+    expect(notice.textContent).toContain("صدرت نسخة جديدة من المنصة");
+    expect(notice.textContent).toContain("حدّث الآن");
   });
 });

@@ -14,6 +14,7 @@ import { GovernedProjectControlLink } from "@/components/GovernedProjectControlL
 import { DashboardSectionReporter } from "@/components/DashboardSectionReporter";
 import { SectionErrorBoundary, SectionMessage } from "@/components/SectionResilience";
 import { PmoControlLinks } from "./PmoControlLinks";
+import { PortfolioDelayAnswer } from "@/components/pmc/PortfolioDelayAnswer";
 import { ArrowLeft, CheckSquare, CircleAlert, Clock3, FolderTree, ShieldAlert, TriangleAlert } from "lucide-react";
 import React, { FormEvent, useState } from "react";
 import { Link, useParams } from "wouter";
@@ -21,9 +22,19 @@ import { enumLabel } from "@/lib/labels";
 import { useCan, WriteGate } from "@/lib/permissions";
 import { pickLanguage } from "@/lib/language";
 import { PmoRollups } from "@/components/PmoRollups";
+import { PmoScheduleBoard, type ProductivityPeriod } from "@/components/PmoScheduleBoard";
+import { ProductAgentPanel } from "@/components/ProductAgentPanel";
+import { periodFor, siteToday } from "@/lib/periodRange";
 import { OwnerSelect } from "@/components/OwnerSelect";
 import type { Language } from "@/lib/language";
 import { CheckedForm } from "@/components/CheckedForm";
+
+// owner's order 07-12 22:54 (UI audit: «AMBER» in the Arabic page): the project health is said in the page's language, never as its stored key
+const HEALTH_WORDS = {
+  ar: { green: "سليم", amber: "تحت المراقبة", red: "حرج" } as Record<string, string>,
+  en: { green: "Green", amber: "Amber", red: "Red" } as Record<string, string>,
+  ur: { green: "ٹھیک", amber: "نگرانی میں", red: "نازک" } as Record<string, string>,
+};
 
 /** Radix lists carry no empty value: "no portfolio / no programme" is this sentinel, sent to the server as an empty choice, never as an id. */
 const NONE = "__none";
@@ -49,6 +60,10 @@ export default function PmoDashboard() {
   const actionsQuery = trpc.dashboards.pmoActions.useQuery({ tenantId });
   const planningQuery = trpc.dashboards.pmoPlanning.useQuery({ tenantId });
   const exceptionsQuery = trpc.dashboards.pmoTodayExceptions.useQuery({ tenantId });
+  const scheduleQuery = trpc.dashboards.pmoSchedule.useQuery({ tenantId }); // Q-103: the schedule comparison per project
+  const [productivityPeriod, setProductivityPeriod] = useState<ProductivityPeriod>("thisMonth");
+  const productivityRange = periodFor(productivityPeriod, siteToday());
+  const productivityQuery = trpc.dashboards.pmoProductivity.useQuery({ tenantId, ...productivityRange }); // Q-103 (3b): productivity per project, apart from the schedule
   const [riskForm, setRiskForm] = useState({ projectId: "", code: "", title: "", probability: "3", severity: "3" });
   const [issueForm, setIssueForm] = useState<{ projectId: string; code: string; title: string; priority: Priority; dueAt: string }>({ projectId: "", code: "", title: "", priority: "medium", dueAt: "" });
   const [actionForm, setActionForm] = useState<{ projectId: string; title: string; priority: Priority; dueAt: string; ownerMembershipId: string }>({ projectId: "", title: "", priority: "medium", dueAt: "", ownerMembershipId: "" });
@@ -142,8 +157,6 @@ export default function PmoDashboard() {
   const submitProgram = (event: FormEvent) => { event.preventDefault(); programMutation.mutate({ tenantId, code: programForm.code, name: programForm.name, ...(programForm.portfolioId ? { portfolioId: programForm.portfolioId } : {}) }); };
   const submitProjectLink = (event: FormEvent) => { event.preventDefault(); projectLinkMutation.mutate({ tenantId, projectId: projectLinkForm.projectId, ...(projectLinkForm.programId ? { programId: projectLinkForm.programId } : {}), ...(projectLinkForm.portfolioId ? { portfolioId: projectLinkForm.portfolioId } : {}) }); };
 
-  const comparison = [{ label: planningCopy.critical, value: planningOverview.summary.criticalProjects }, { label: planningCopy.warning, value: planningOverview.summary.warningProjects }, { label: t.projects, value: planningOverview.summary.totalProjects }];
-  const comparisonMax = Math.max(1, ...comparison.map(item => Math.abs(item.value)));
   return (
     <PageMain className="min-h-screen bg-muted text-foreground">
       <PageHeader className="border-b bg-white">
@@ -160,19 +173,13 @@ export default function PmoDashboard() {
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_actions" state={actionsQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_planning" state={planningQuery.error ? "error" : planningOverview.summary.dataRequiredProjects > 0 ? "partial" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="PMO" sectionKey="pmo_today_exceptions" state={exceptionsQuery.error ? "error" : null} />
-        <section className="grid items-center gap-6 rounded-3xl border border-border bg-gradient-to-br from-white via-muted to-accent p-5 shadow-sm sm:p-8 lg:grid-cols-2">
-          <div>
-            <p className="text-sm font-bold text-primary">Dashio</p>
-            <h1 className="mt-2 text-3xl font-semibold text-foreground sm:text-4xl">{t.title}</h1>
-            <p className="mt-3 max-w-xl text-muted-foreground">{t.sub}</p>
-          </div>
-          {planningQuery.data && !planningQuery.error && <dl className="space-y-3 rounded-2xl bg-primary p-5 text-white">
-            {comparison.map(({ label, value }) => <div key={label}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3"><dt className="text-sm text-primary-foreground">{label}</dt><dd className="font-semibold tabular-nums">{value}</dd></div>
-              <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary-foreground/20"><div className="h-full rounded-full bg-secondary" style={{ width: `${100 * Math.abs(value) / comparisonMax}%` }} /></div>
-            </div>)}
-          </dl>}
+        <section className="rounded-3xl bg-primary p-7 text-primary-foreground">
+          <p className="text-xs font-bold tracking-[.16em] text-primary-foreground/80">Dashio</p>
+          <h1 className="mt-2 text-3xl font-semibold">{t.title}</h1>
+          <p className="mt-2 text-primary-foreground/85">{t.sub}</p>
         </section>
+        {/* I4 (4 د): the first-view answer — data date, planned vs actual, where the delay is and which villa/activity explains it; read after the setup */}
+        <SectionErrorBoundary title={t.title} isArabic={isArabic}><PortfolioDelayAnswer tenantId={tenantId} enabled={!setupQuery.isLoading} /></SectionErrorBoundary>
         <div className="mt-6 grid gap-3 md:grid-cols-2">
           {setupQuery.isLoading && <SectionMessage title={pickLanguage(language, { ar: "إعداد المحفظة والبرنامج", en: "Portfolio and program setup", ur: "پورٹ فولیو اور پروگرام کی ترتیب" })} isArabic={isArabic} kind="loading" />}
           {setupQuery.error && <SectionMessage title={pickLanguage(language, { ar: "إعداد المحفظة والبرنامج", en: "Portfolio and program setup", ur: "پورٹ فولیو اور پروگرام کی ترتیب" })} isArabic={isArabic} kind="error" detail={getLocalizedProjectError(setupQuery.error, isArabic)} onRetry={() => void setupQuery.refetch()} />}
@@ -208,12 +215,14 @@ export default function PmoDashboard() {
             <Label className="w-full text-sm font-medium lg:w-52">{t.projects}<Select className="mt-1" value={planningFilter} onValueChange={value => setPlanningFilter(value as typeof planningFilter)} options={[{ value: "attention", label: planningCopy.attention }, { value: "all", label: planningCopy.all }, { value: "data_required", label: planningCopy.dataRequired }]} /></Label>
           </div>
           <div className="grid gap-px border-b border-border bg-border sm:grid-cols-4"><PlanningMetric label={t.projects} value={planningOverview.summary.totalProjects} /><PlanningMetric label={planningCopy.critical} value={planningOverview.summary.criticalProjects} tone="critical" /><PlanningMetric label={planningCopy.warning} value={planningOverview.summary.warningProjects} tone="warning" /><PlanningMetric label={planningCopy.delayed} value={planningOverview.summary.delayedProjects} tone="critical" /></div>
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${planningCopy.title} — ${pickLanguage(language, { ar: "الجدول", en: "table", ur: "جدول" })}`}><div className="min-w-[820px]"><div className="grid grid-cols-[1.4fr_.8fr_.8fr_.8fr_2fr] gap-3 bg-muted/50 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><span>{t.project}</span><span>{planningCopy.evm}</span><span>{planningCopy.health}</span><span>{planningCopy.finish}</span><span>{planningCopy.signals}</span></div>{planningProjects.length ? planningProjects.map(project => <div key={project.id} className="grid grid-cols-[1.4fr_.8fr_.8fr_.8fr_2fr] items-center gap-3 border-t border-border px-5 py-4 text-sm"><div><p className="font-semibold text-foreground">{project.code} · {project.name}</p><p className="mt-1 text-xs text-muted-foreground">{enumLabel(project.lifecycleStage, language)} · {enumLabel(project.status, language)}</p></div><div><p className="font-semibold text-foreground">{project.evm?.spi !== null && project.evm?.spi !== undefined ? `SPI ${formatNumber(project.evm.spi, 2)}` : "—"}</p><p className="text-xs text-muted-foreground">{project.evm?.cpi !== null && project.evm?.cpi !== undefined ? `CPI ${formatNumber(project.evm.cpi, 2)}` : planningCopy.dataRequired}</p></div><div><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${project.health?.status === "red" ? "bg-danger-soft text-danger-soft-foreground" : project.health?.status === "amber" ? "bg-warning-soft text-warning-soft-foreground" : project.health?.status === "green" ? "bg-success-soft text-success-soft-foreground" : "bg-muted text-foreground"}`}>{project.health?.status ? project.health.status.toUpperCase() : "—"}</span></div><div><p className="font-semibold text-foreground">{project.finishVarianceDays !== null ? project.finishVarianceDays > 0 ? `+${project.finishVarianceDays} ${planningCopy.daysLate}` : planningCopy.onTrack : planningCopy.noForecast}</p><p className="text-xs text-muted-foreground">{project.forecastFinishAt ? formatDate(project.forecastFinishAt, language) : planningCopy.currentForecast}</p></div><div className="flex flex-wrap gap-1.5">{project.signals.length ? project.signals.map(signal => <span key={signal} className="inline-flex rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">{signalLabel(signal)}</span>) : <span className="inline-flex rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-success-soft-foreground">{planningCopy.onTrack}</span>}</div></div>) : <div className="px-5 py-8 text-sm text-muted-foreground">{planningCopy.empty}</div>}</div></div>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${planningCopy.title} — ${pickLanguage(language, { ar: "الجدول", en: "table", ur: "جدول" })}`}><div className="min-w-[820px]"><div className="grid grid-cols-[1.4fr_.8fr_.8fr_.8fr_2fr] gap-3 bg-muted/50 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><span>{t.project}</span><span>{planningCopy.evm}</span><span>{planningCopy.health}</span><span>{planningCopy.finish}</span><span>{planningCopy.signals}</span></div>{planningProjects.length ? planningProjects.map(project => <div key={project.id} className="grid grid-cols-[1.4fr_.8fr_.8fr_.8fr_2fr] items-center gap-3 border-t border-border px-5 py-4 text-sm"><div><p className="font-semibold text-foreground">{project.code} · {project.name}</p><p className="mt-1 text-xs text-muted-foreground">{enumLabel(project.lifecycleStage, language)} · {enumLabel(project.status, language)}</p></div><div><p className="font-semibold text-foreground">{project.evm?.spi !== null && project.evm?.spi !== undefined ? `SPI ${formatNumber(project.evm.spi, 2)}` : "—"}</p><p className="text-xs text-muted-foreground">{project.evm?.cpi !== null && project.evm?.cpi !== undefined ? `CPI ${formatNumber(project.evm.cpi, 2)}` : planningCopy.dataRequired}</p></div><div><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${project.health?.status === "red" ? "bg-danger-soft text-danger-soft-foreground" : project.health?.status === "amber" ? "bg-warning-soft text-warning-soft-foreground" : project.health?.status === "green" ? "bg-success-soft text-success-soft-foreground" : "bg-muted text-foreground"}`}>{project.health?.status ? pickLanguage(language, HEALTH_WORDS)[project.health.status] ?? project.health.status : "—"}</span></div><div><p className="font-semibold text-foreground">{project.finishVarianceDays !== null ? project.finishVarianceDays > 0 ? `+${project.finishVarianceDays} ${planningCopy.daysLate}` : planningCopy.onTrack : planningCopy.noForecast}</p><p className="text-xs text-muted-foreground">{project.forecastFinishAt ? formatDate(project.forecastFinishAt, language) : planningCopy.currentForecast}</p></div><div className="flex flex-wrap gap-1.5">{project.signals.length ? project.signals.map(signal => <span key={signal} className="inline-flex rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">{signalLabel(signal)}</span>) : <span className="inline-flex rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-success-soft-foreground">{planningCopy.onTrack}</span>}</div></div>) : <div className="px-5 py-8 text-sm text-muted-foreground">{planningCopy.empty}</div>}</div></div>
           <p className="flex items-center gap-2 border-t border-border bg-muted/30 px-5 py-3 text-xs text-muted-foreground"><CircleAlert className="h-4 w-4 text-primary" />SPI &lt; 0.90 / CPI &lt; 0.90 = {planningCopy.critical}; {pickLanguage(language, { ar: "SPI أو CPI بين 0.90 و0.94", en: "SPI or CPI between 0.90 and 0.94", ur: "SPI یا CPI 0.90 اور 0.94 کے درمیان" })} = {planningCopy.warning}.</p>
           <PlanningIndicatorTrace projects={planningProjects} isArabic={isArabic} language={language} />
         </section>}
         {planningQuery.data && planningOverview.summary.dataRequiredProjects > 0 && <div className="mt-3"><SectionMessage title={planningCopy.title} isArabic={isArabic} kind="partial" detail={planningCopy.partial} /></div>}
         </SectionErrorBoundary>
+        <SectionErrorBoundary title={pickLanguage(language, { ar: "مساعد التحليل", en: "Analysis assistant", ur: "تجزیاتی معاون" })} isArabic={isArabic}><div className="mt-6"><ProductAgentPanel tenantId={tenantId} /></div></SectionErrorBoundary>
+        <SectionErrorBoundary title={pickLanguage(language, { ar: "مقارنة الجدول لكل مشروع", en: "Schedule comparison per project", ur: "ہر پروجیکٹ کے شیڈول کا موازنہ" })} isArabic={isArabic}>{scheduleQuery.isLoading ? <div className="mt-6"><SectionMessage title={pickLanguage(language, { ar: "مقارنة الجدول لكل مشروع", en: "Schedule comparison per project", ur: "ہر پروجیکٹ کے شیڈول کا موازنہ" })} isArabic={isArabic} kind="loading" /></div> : scheduleQuery.error || !scheduleQuery.data ? <div className="mt-6"><SectionMessage title={pickLanguage(language, { ar: "مقارنة الجدول لكل مشروع", en: "Schedule comparison per project", ur: "ہر پروجیکٹ کے شیڈول کا موازنہ" })} isArabic={isArabic} kind="error" error={scheduleQuery.error} onRetry={() => void scheduleQuery.refetch()} /></div> : <PmoScheduleBoard rows={scheduleQuery.data.projects} projects={data.projects} portfolios={data.portfolios} programs={data.programs} productivity={{ period: productivityPeriod, onPeriod: setProductivityPeriod, ...productivityRange, state: productivityQuery.isLoading ? "loading" : productivityQuery.error || !productivityQuery.data ? "error" : "ready", projects: productivityQuery.data?.projects ?? [], onRetry: () => void productivityQuery.refetch() }} />}</SectionErrorBoundary>
         {planningQuery.data?.activitySignals ? <SectionErrorBoundary title={pickLanguage(language, { ar: "الأنشطة والمجاميع", en: "Activities and roll-ups", ur: "سرگرمیاں اور مجموعے" })} isArabic={isArabic}><PmoRollups data={planningQuery.data} /></SectionErrorBoundary> : null}
 
         <SectionErrorBoundary title={pickLanguage(language, { ar: "إعداد المحافظ والبرامج", en: "Portfolio and program setup", ur: "پورٹ فولیو اور پروگرام کی ترتیب" })} isArabic={isArabic}>

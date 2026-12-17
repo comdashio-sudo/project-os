@@ -7,7 +7,7 @@
 import ExcelJS from "exceljs";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { projects } from "../drizzle/schema";
 import { assertProjectWithinTenant, getDb, getTenantAccessSnapshot } from "./db";
 import { assertTenantAccess } from "./domain/authorization";
@@ -69,7 +69,7 @@ export async function listPlannerProjects(input: { userId: number; tenantId: str
   if (!covered?.projectIds.size) return [];
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
-  const rows = await db.select({ id: projects.id, code: projects.code, name: projects.name }).from(projects).where(eq(projects.tenantId, input.tenantId)).orderBy(asc(projects.code));
+  const rows = await db.select({ id: projects.id, code: projects.code, name: projects.name }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId))).orderBy(asc(projects.code));
   return rows.filter(row => covered.projectIds.has(row.id));
 }
 

@@ -7,6 +7,7 @@ import { useCan } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { SmartImportNotes } from "@/components/SmartImportNotes";
+import { P6ActivitiesTable } from "@/components/P6ActivitiesTable";
 import { MAX_IMPORT_UPLOAD_BYTES, MAX_IMPORT_UPLOAD_MB, putToStorage, UploadFailure } from "@/lib/uploadLimit";
 import { importModulePermissions } from "@shared/importPermissions";
 
@@ -63,6 +64,7 @@ export function P6ImportCard({ tenantId, projectId }: { tenantId: string; projec
   const createUpload = trpc.smartImport.createUpload.useMutation();
   const analyze = trpc.smartImport.analyze.useMutation();
   const confirm = trpc.smartImport.confirm.useMutation();
+  const utils = trpc.useUtils();
   const progress = trpc.dataImports.progress.useQuery({ tenantId, projectId, importId: importId ?? "00000000-0000-4000-8000-000000000000" }, { enabled: step === "importing" && importId !== null, refetchInterval: 2000, retry: false });
   // the background job's own verdict moves the card to its end
   const view = progress.data;
@@ -72,6 +74,19 @@ export function P6ImportCard({ tenantId, projectId }: { tenantId: string; projec
     if (ended === "completed") setFinished({ created: view.createdRows, updated: view.updatedRows });
     setStep(ended === "completed" ? "done" : "failed");
   }, [ended, view]);
+  useEffect(() => {
+    if (step !== "done") return;
+    const scope = { tenantId, projectId };
+    void Promise.all([
+      utils.schedule.live.invalidate(scope),
+      utils.schedule.plannedCurve.invalidate(scope),
+      utils.schedule.computedProgress.invalidate(scope),
+      utils.projects.getControlsSchedule.invalidate(scope),
+      utils.projects.getControlsPerformance.invalidate(scope),
+      utils.pmc.progressBoard.invalidate(scope),
+      utils.dataImports.list.invalidate(scope),
+    ]);
+  }, [step, tenantId, projectId, utils]);
   if (!canImport) return null;
 
   const reset = () => { setFile(null); setStep("choose"); setPercent(0); setProblem(null); setUpload(null); setPlan(null); setImportId(null); setFinished(null); };
@@ -121,6 +136,8 @@ export function P6ImportCard({ tenantId, projectId }: { tenantId: string; projec
       </table></div>
       {plan.issues.length ? <div role="alert" data-p6-issues><p className="text-sm font-semibold text-danger-soft-foreground">{t.problems}</p><ul className="mt-1 list-disc ps-5 text-sm">{plan.issues.map((issue, index) => <li key={`${issue.code}${index}`}><bdi dir="ltr">{issue.code}{issue.detail ? ` — ${issue.detail}` : ""}</bdi></li>)}</ul></div> : null}
       <SmartImportNotes notes={plan.warnings} language={language} title={t.warnings} />
+      {/* Q-66 (I68): the activities as read, before confirming (the same reading the confirmation writes) */}
+      {upload ? <P6ActivitiesTable tenantId={tenantId} projectId={projectId} uploadKey={upload.uploadKey} language={language} /> : null}
       <div className="flex flex-wrap gap-3"><Button className="min-h-11" disabled={!plan.canConfirm || plan.issues.length > 0} loading={confirm.isPending} onClick={() => void approve()}>{t.confirm}</Button><Button className="min-h-11" variant="secondary" onClick={reset}>{t.another}</Button></div>
     </div> : null}
     {step === "importing" && progress.isError ? <p role="alert" data-p6-progress-error className="mt-4 text-sm text-danger-soft-foreground">{t.progressFailed}</p> : null}

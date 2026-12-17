@@ -1,0 +1,6 @@
+{
+  "note": "Q-73 (6): the start-up budget of a build. Measured 2026-12-03 on main + Q-73 (6): main script 148,057 bytes gzip, stylesheet 27,491, 3 start-up requests. The limits leave about 5% headroom; raising one is a decision written in STATE, not a way to make the check pass.",
+  "mainJsGzipBytes": 155000,
+  "cssGzipBytes": 29000,
+  "initialRequests": 4
+}

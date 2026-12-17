@@ -127,6 +127,13 @@ describe("PMC screens, checked against the hand calculations", () => {
     expect(freshnessOf(ds)).toEqual([{ source: "cells", lastAt: new Date("2026-10-15T08:00:00.000Z"), ageDays: 0 }, { source: "baseline", lastAt: null, ageDays: null }]);
   });
 
+  it("#192-filters: the status of EACH chosen item in each villa, so «complete» can be asked about the items; an item no villa carries is null; none chosen adds nothing", () => {
+    const rows = siteMap(ds, undefined, ["WALLS", "NOPE"]);
+    expect(rows.map(u => u.itemStatus?.WALLS)).toEqual(["COMPLETE", "COMPLETE", "COMPLETE", "NOT_STARTED"]);
+    expect(rows.every(u => u.itemStatus?.NOPE === null)).toBe(true);
+    expect(siteMap(ds).every(u => u.itemStatus === undefined)).toBe(true);
+  });
+
   it("screen 3: each unit coloured by the chosen activity, or by its overall progress", () => {
     expect(siteMap(ds, "WALLS").map(u => [u.unitNumber, u.status, u.progressPercent])).toEqual([[1, "COMPLETE", null], [2, "COMPLETE", null], [3, "COMPLETE", null], [4, "NOT_STARTED", null]]);
     // Overall: unit 1 has WALLS 60 + PAINT 40 = 100; units 2 and 3 only WALLS = 60; unit 4 only PAINT = 40.
@@ -160,6 +167,14 @@ describe("PMC screens, checked against the hand calculations", () => {
       { month: "2026-11-01", planned: 80, actual: null, plannedInMonth: 12, actualInMonth: null, variance: null },
     ]);
     expect(result).toMatchObject({ plannedToDate: 68, actualToDate: 65, progressFromCells: 65, cellsWithoutHistory: 0 });
+  });
+
+  it("screen 10: repeated imported transitions do not earn the same villa item twice", () => {
+    const first = ds.history.find(h => h.unitId === "u4" && h.definitionId === "d2")!;
+    const duplicate = { ...first, at: at("2026-10-01") };
+    const result = programme({ ...ds, history: [duplicate, ...ds.history] });
+    expect(result.actualToDate).toBe(65);
+    expect(result.months[0]?.actual).toBe(10);
   });
 
   it("screen 10: says there is no baseline instead of drawing a flat zero line, and flags cells that have no history", () => {
@@ -197,6 +212,25 @@ describe("PMC screens, checked against the hand calculations", () => {
     // the villa against ITS OWN plan today (its model's items at their baselines, #604): progress minus that plan; a villa with no plan or no number has no variance
     for (const unit of board.units) expect(unit.variancePercent).toBe(unit.progressPercent === null || unit.plannedPercent === null ? null : Math.round((unit.progressPercent - unit.plannedPercent) * 10000) / 10000);
     expect(board.units.some(unit => unit.variancePercent !== null)).toBe(true); // the fixture has plans and progress: at least one villa is compared
+  });
+
+  it("I4 (4 د): the board names its data date — the latest cell change or history row; with nothing recorded it is null, never today", () => {
+    const board = progressBoard(ds);
+    const latest = Math.max(...ds.cells.map(c => c.lastChangedAt?.getTime() ?? 0), ...ds.history.map(h => h.at.getTime()));
+    expect(board.dataDate?.getTime()).toBe(latest);
+    expect(progressBoard({ ...ds, cells: ds.cells.map(c => ({ ...c, lastChangedAt: null })), history: [] }).dataDate).toBeNull();
+  });
+
+  it("ignores future legacy execution dates in both cells and history when reporting the data date", () => {
+    const now = new Date("2026-12-07T20:00:00Z");
+    const valid = new Date("2026-12-06T00:00:00Z");
+    const future = new Date("2029-10-17T00:00:00Z");
+    const nextRiyadhDay = new Date("2026-12-07T21:00:00Z");
+    const cells = ds.cells.map((cell, index) => ({ ...cell, lastChangedAt: index === 0 ? valid : future }));
+    const history = ds.history.map(event => ({ ...event, at: nextRiyadhDay }));
+    const result = progressBoard({ ...ds, now, cells, history });
+    expect(result.dataDate).toEqual(valid);
+    expect(progressBoard({ ...ds, now, cells: cells.map(cell => ({ ...cell, lastChangedAt: future })), history }).dataDate).toBeNull();
   });
 
   it("NEGATIVE Q-63 (3): without a baseline a villa's variance is unknown (null), never 0", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSpreadsheet } from "./excelWorkbook";
-import { parsePmcImportFile, parsePmcStatus, parseUnitList, pmcDefinitionKey, planBaseline, planBaselineDates, planCatalog, planLocations, planRequests, planStatus, type ParsedRow } from "./pmcImport";
+import { effectCounts, parsePmcImportFile, parsePmcStatus, parseUnitList, pmcDefinitionKey, planBaseline, planBaselineDates, planCatalog, planLocations, planRequests, planStatus, type ParsedRow } from "./pmcImport";
 
 const rows = (...cells: Array<Record<string, unknown>>): ParsedRow[] => cells.map((cell, index) => ({ rowNumber: index + 2, cells: cell }));
 const codes = (errors: Array<{ code: string }>) => errors.map(error => error.code);
@@ -23,7 +23,11 @@ describe("PMC import: reading files", () => {
 
   it("rejects a missing required column, an unknown column and an unreadable file before any row is read", async () => {
     expect(codes((await parsePmcImportFile({ kind: "status", format: "csv", bytes: csv("Unit,Status\n1,Complete\n") })).errors)).toEqual(["IMPORT_REQUIRED_COLUMN_MISSING"]);
-    expect(codes((await parsePmcImportFile({ kind: "status", format: "csv", bytes: csv("Unit,Activity,Status,Colour\n1,W,Complete,red\n") })).errors)).toEqual(["IMPORT_UNSUPPORTED_COLUMN"]);
+    // I3 04-12 17:38 (4): a status file sets an unknown column aside and names it (the report shows it before anything is written); the villa list still refuses one
+    const colour = await parsePmcImportFile({ kind: "status", format: "csv", bytes: csv("Unit,Activity,Status,Colour\n1,W,Complete,red\n") });
+    expect(codes(colour.errors)).toEqual([]);
+    expect(colour.notes?.ignoredColumns?.map(column => column.header)).toEqual(["Colour"]);
+    expect(codes((await parsePmcImportFile({ kind: "locations", format: "csv", bytes: csv("Block,Villa,Model,Colour\nB1,1,A,red\n") })).errors)).toEqual(["IMPORT_UNSUPPORTED_COLUMN"]);
     expect(codes((await parsePmcImportFile({ kind: "status", format: "xlsx", bytes: csv("not a workbook") })).errors)).toEqual(["IMPORT_WORKBOOK_INVALID"]);
   });
 
@@ -121,6 +125,83 @@ describe("PMC import: catalogue and weights", () => {
   });
 });
 
+describe("Q-96 part 3: the weights file says what each row will do", () => {
+  const stored = { groups: new Map([["FIN", { id: "g" }]]), stages: new Map([["INT", { id: "s", groupCode: "FIN" }]]), wbsItems: new Map<string, string>(),
+    activityCodesByModel: new Map([["A", new Set(["ACT1", "ACT2"])]]),
+    definitions: new Map([[pmcDefinitionKey("A", "ACT1"), { id: "d1", weightPercent: 60, groupCode: "FIN", stageCode: "INT", name: "Activity 1", wbsItemId: null }], [pmcDefinitionKey("A", "ACT2"), { id: "d2", weightPercent: 40, groupCode: "FIN", stageCode: "INT", name: "Activity 2", wbsItemId: null }]]) };
+  const line = (code: string, name: string, weight: number) => ({ modelCode: "A", groupCode: "FIN", stageCode: "INT", activityCode: code, activityName: name, weightPercent: String(weight) });
+
+  it("the same file again: every row unchanged, nothing to confirm", () => {
+    const plan = planCatalog(rows(line("ACT1", "Activity 1", 60), line("ACT2", "Activity 2", 40)), stored);
+    expect(effectCounts(plan.effects)).toEqual({ new: 0, modified: 0, unchanged: 2, duplicate: 0, unmatched: 0, invalid: 0 });
+    expect(plan.effects.map(item => [item.row, item.key, item.effect])).toEqual([[2, "A/ACT1", "unchanged"], [3, "A/ACT2", "unchanged"]]);
+  });
+
+  it("one renamed activity is the one modified row, with its from → to", () => {
+    const plan = planCatalog(rows(line("ACT1", "Activity 1", 60), line("ACT2", "Painting", 40)), stored);
+    expect(effectCounts(plan.effects)).toMatchObject({ modified: 1, unchanged: 1 });
+    expect(plan.effects[1]).toEqual({ row: 3, effect: "modified", key: "A/ACT2", detail: "name: Activity 2 → Painting" });
+  });
+
+  it("moved weights: each changed row says from → to; a new activity is new", () => {
+    const plan = planCatalog(rows(line("ACT1", "Activity 1", 50), line("ACT2", "Activity 2", 40), line("ACT3", "Activity 3", 10)), stored);
+    expect(plan.effects.map(item => [item.key, item.effect, item.detail])).toEqual([["A/ACT1", "modified", "weightPercent: 60 → 50"], ["A/ACT2", "unchanged", undefined], ["A/ACT3", "new", "weightPercent: 10"]]);
+  });
+
+  it("NEGATIVE: one weight changed alone breaks the model's 100 — every row of that model is refused with the reason, none is «modified»", () => {
+    const plan = planCatalog(rows(line("ACT1", "Activity 1", 65), line("ACT2", "Activity 2", 40)), stored);
+    expect(effectCounts(plan.effects)).toEqual({ new: 0, modified: 0, unchanged: 0, duplicate: 0, unmatched: 0, invalid: 2 });
+    expect(plan.effects[0].detail).toBe("PMC_MODEL_WEIGHTS_NOT_100: A totals 105 (over by 5)");
+  });
+});
+
+describe("Q-96 part 3: the inspection-requests file says what each row will do", () => {
+  const context = { units: new Map([[1, { id: "u1", modelCode: "A" }], [2, { id: "u2", modelCode: "A" }]]), definitions: new Map([["A", new Map([["WALLS", "dA"]])]]), allActivityCodes: new Set(["WALLS"]),
+    requests: new Map([["IR-1", { id: "r1", responseCode: null }], ["IR-2", { id: "r2", responseCode: "A" }]]) };
+  it("a stored request is unchanged, a missing reply is the one modified row, a new request is new, a stored reply is never rewritten", () => {
+    const plan = planRequests(rows(
+      { requestCode: "IR-1", activityCode: "WALLS", unitNumbers: "1", requestedAt: "2026-09-01", responseCode: "B" },
+      { requestCode: "IR-2", activityCode: "WALLS", unitNumbers: "1", requestedAt: "2026-09-01", responseCode: "C" },
+      { requestCode: "IR-3", activityCode: "WALLS", unitNumbers: "1, 2", requestedAt: "2026-09-02" },
+      { requestCode: "IR-4", activityCode: "WALLS", unitNumbers: "9", requestedAt: "2026-09-02" },
+    ), context);
+    expect(plan.effects.map(item => [item.row, item.key, item.effect, item.detail])).toEqual([
+      [2, "IR-1", "modified", "response: — → B"],
+      [3, "IR-2", "unchanged", "response kept: A (a stored reply is never rewritten)"],
+      [4, "IR-3", "new", "WALLS · 2 unit(s)"],
+      [5, "IR-4", "unmatched", "PMC_UNIT_NOT_FOUND: 9"],
+    ]);
+  });
+});
+
+describe("Q-96 part 3: the plan files say what each row will do", () => {
+  const sept = new Date(Date.UTC(2026, 8, 1)).toISOString();
+  const context = { definitions: new Map([[pmcDefinitionKey("A", "WALLS"), "dW"], [pmcDefinitionKey("A", "TILES"), "dT"]]), stored: new Map([["dW", new Map([[sept, { id: "b1", plannedPercent: 40 }]])]]) };
+  it("monthly file: unchanged, modified from → to, new; a month that would plan less is refused with the reason", () => {
+    const plan = planBaseline(rows(
+      { modelCode: "A", activityCode: "WALLS", period: "2026-09-15", plannedPercent: "40" },
+      { modelCode: "A", activityCode: "WALLS", period: "2026-10-01", plannedPercent: "70" },
+      { modelCode: "A", activityCode: "TILES", period: "2026-10-01", plannedPercent: "20" },
+    ), context);
+    expect(plan.effects.map(item => [item.row, item.key, item.effect, item.detail])).toEqual([
+      [2, "A/WALLS 2026-09", "unchanged", undefined], [3, "A/WALLS 2026-10", "new", "planned: 70%"], [4, "A/TILES 2026-10", "new", "planned: 20%"]]);
+    const changed = planBaseline(rows({ modelCode: "A", activityCode: "WALLS", period: "2026-09-01", plannedPercent: "45" }), context);
+    expect(changed.effects[0]).toEqual({ row: 2, effect: "modified", key: "A/WALLS 2026-09", detail: "planned: 40% → 45%" });
+    const falling = planBaseline(rows({ modelCode: "A", activityCode: "WALLS", period: "2026-10-01", plannedPercent: "30" }), context);
+    expect(falling.effects[0].effect).toBe("invalid");
+  });
+  it("start/end file: one line per activity — new with its months, and the same row again unchanged", () => {
+    const empty = { definitions: context.definitions, stored: new Map() };
+    const first = planBaselineDates(rows({ modelCode: "A", activityCode: "TILES", startDate: "2026-09-01", endDate: "2026-11-30" }), empty);
+    expect(first.effects).toEqual([{ row: 2, effect: "new", key: "A/TILES", detail: "3 month(s) planned" }]);
+    const stored = new Map([["dT", new Map(first.creates.map((point, index) => [point.periodAt.toISOString(), { id: `s${index}`, plannedPercent: point.plannedPercent }]))]]);
+    const again = planBaselineDates(rows({ modelCode: "A", activityCode: "TILES", startDate: "2026-09-01", endDate: "2026-11-30" }), { definitions: context.definitions, stored });
+    expect(again.effects).toEqual([{ row: 2, effect: "unchanged", key: "A/TILES" }]);
+    const moved = planBaselineDates(rows({ modelCode: "A", activityCode: "TILES", startDate: "2026-09-01", endDate: "2026-12-31" }), { definitions: context.definitions, stored });
+    expect(moved.effects[0]).toMatchObject({ effect: "modified", key: "A/TILES" });
+  });
+});
+
 describe("PMC import: status of each unit-activity cell", () => {
   const context = {
     units: new Map([[1, { id: "u1", modelCode: "A" }], [2, { id: "u2", modelCode: "B" }]]),
@@ -158,6 +239,48 @@ describe("PMC import: status of each unit-activity cell", () => {
     ), context);
     expect(codes(plan.errors)).toEqual(["PMC_UNIT_NOT_FOUND", "PMC_ACTIVITY_NOT_IN_UNIT_MODEL", "PMC_ACTIVITY_NOT_FOUND", "PMC_STATUS_INVALID", "PMC_VERIFICATION_STATUS_UNKNOWN", "PMC_ENGINEER_NOT_A_MEMBER", "PMC_DATE_INVALID", "IMPORT_DUPLICATE_FILE_KEY"]);
     expect(plan.operations).toHaveLength(1);
+  });
+});
+
+describe("Q-96: what each row will do, before saving — new, modified, unchanged, duplicate, unmatched, invalid, by row number", () => {
+  const context = {
+    units: new Map([[1, { id: "u1", modelCode: "A" }], [2, { id: "u2", modelCode: "A" }], [3, { id: "u3", modelCode: "A" }]]),
+    definitions: new Map([["A", new Map([["WALLS", "dA"], ["TILES", "dT"]])]]),
+    allActivityCodes: new Set(["WALLS", "TILES"]),
+    verificationStatuses: new Map<string, string>(),
+    engineers: new Map<string, number>(),
+    cells: new Map<string, { id: string; status: "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE"; verificationStatusId: string | null }>([
+      ["u1:dA", { id: "p1", status: "COMPLETE", verificationStatusId: null }], ["u2:dA", { id: "p2", status: "IN_PROGRESS", verificationStatusId: null }], ["u3:dA", { id: "p3", status: "NOT_STARTED", verificationStatusId: null }],
+    ]),
+  };
+  const file = [{ unitNumber: "1", activityCode: "WALLS", status: "COMPLETE" }, { unitNumber: "2", activityCode: "WALLS", status: "IN_PROGRESS" }, { unitNumber: "3", activityCode: "WALLS", status: "NOT_STARTED" }];
+
+  it("the same file again: every row unchanged, nothing new, nothing to confirm", () => {
+    const plan = planStatus(rows(...file), context);
+    expect(effectCounts(plan.effects)).toEqual({ new: 0, modified: 0, unchanged: 3, duplicate: 0, unmatched: 0, invalid: 0 });
+    expect(plan.operations).toHaveLength(0);
+  });
+
+  it("one row changed: exactly that row is modified (from → to), named by its row number; the others stay unchanged", () => {
+    const changed = file.map((row, i) => (i === 1 ? { ...row, status: "COMPLETE" } : row));
+    const plan = planStatus(rows(...changed), context);
+    expect(plan.effects.filter(item => item.effect !== "unchanged")).toEqual([{ row: 3, effect: "modified", key: "2 · WALLS", detail: "IN_PROGRESS → COMPLETE" }]);
+    expect(plan.operations).toEqual([expect.objectContaining({ unitNumber: 2, existing: { id: "p2", status: "IN_PROGRESS" } })]);
+  });
+
+  it("a new cell, a duplicate row, a villa the project does not have and a bad status are each classed apart", () => {
+    const plan = planStatus(rows(...file, { unitNumber: "1", activityCode: "TILES", status: "IN_PROGRESS" }, { unitNumber: "1", activityCode: "TILES", status: "COMPLETE" }, { unitNumber: "77", activityCode: "WALLS", status: "COMPLETE" }, { unitNumber: "2", activityCode: "TILES", status: "half" }), context);
+    expect(plan.effects.slice(3).map(item => [item.row, item.effect, item.key])).toEqual([[5, "new", "1 · TILES"], [6, "duplicate", "1 · TILES"], [7, "unmatched", "77 · WALLS"], [8, "invalid", "2 · TILES"]]);
+    expect(effectCounts(plan.effects)).toEqual({ new: 1, modified: 0, unchanged: 3, duplicate: 1, unmatched: 1, invalid: 1 });
+  });
+
+  it("the villa register: re-upload is unchanged; a changed weight is one modified row with its from → to; a new villa is new", () => {
+    const stored = { zones: new Map([["Z1", { id: "z1" }]]), blocks: new Map([["B1", { id: "b1", zoneCode: "Z1" }]]), units: new Map([[1, { id: "u1", blockCode: "B1", modelCode: "A", saleStatus: null, unitWeight: 1 }], [2, { id: "u2", blockCode: "B1", modelCode: "A", saleStatus: null, unitWeight: 1 }]]) };
+    const register = [{ zoneCode: "Z1", blockCode: "B1", unitNumber: "1", modelCode: "A" }, { zoneCode: "Z1", blockCode: "B1", unitNumber: "2", modelCode: "A" }];
+    expect(effectCounts(planLocations(rows(...register), stored).effects)).toMatchObject({ new: 0, modified: 0, unchanged: 2 });
+    const plan = planLocations(rows(register[0]!, { ...register[1]!, unitWeight: "2" }, { zoneCode: "Z1", blockCode: "B1", unitNumber: "3", modelCode: "A" }, { zoneCode: "Z1", blockCode: "B1", unitNumber: "3", modelCode: "A" }, { zoneCode: "Z1", blockCode: "B1", unitNumber: "1", modelCode: "B" }), stored);
+    expect(plan.effects.map(item => [item.row, item.effect])).toEqual([[2, "unchanged"], [3, "modified"], [4, "new"], [5, "duplicate"], [6, "duplicate"]]);
+    expect(plan.effects[1]!.detail).toBe("unitWeight: 1 → 2");
   });
 });
 

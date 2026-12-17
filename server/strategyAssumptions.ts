@@ -7,7 +7,7 @@
 // An approved assumption is never edited in place: its values move only when a change request is approved, and every approval, change, refusal and
 // retirement writes one row to strategy_assumption_changes (append-only in the database) and one audit row, in the same transaction as the change.
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { auditLogs, changeRequests, projectCommercialInvoices, projects, strategyAssumptionChanges, strategyAssumptions } from "../drizzle/schema";
 import { assumptionRisks } from "./domain/assumptionRisks";
 import { strategyBacklog } from "./domain/strategyBacklog";
@@ -252,7 +252,7 @@ export async function getStrategyForecast(input: Caller & { horizonMonths?: numb
   const [assumptionRows, projectRows] = await Promise.all([
     db.select().from(strategyAssumptions).where(eq(strategyAssumptions.tenantId, input.tenantId)),
     db.select({ id: projects.id, code: projects.code, contractValue: projects.contractValue, plannedFinishAt: projects.plannedFinishAt }).from(projects)
-      .where(and(eq(projects.tenantId, input.tenantId), inArray(projects.status, ["active", "on_hold"]))),
+      .where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId), inArray(projects.status, ["active", "on_hold"]))),
   ]);
   const ids = projectRows.map(row => row.id);
   const [changeRows, invoiceRows] = ids.length ? await Promise.all([

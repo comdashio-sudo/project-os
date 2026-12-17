@@ -8,12 +8,22 @@ export const TENANT = "11111111-1111-4111-8111-111111111111";
 export const PROJECT_A: ProjectKpi = {
   projectId: "22222222-2222-4222-8222-222222222222", code: "LV-01", name: "Synthetic project A", currency: "SAR",
   expectedProfit: { value: 120000 },
-  evm: { pv: 500000, ev: 450000, ac: 480000, bac: 900000, cpi: 0.94, spi: 0.9, eac: 957446.81, vac: -57446.81 },
+  evm: { pv: 500000, ev: 450000, ac: 480000, bac: 900000, cpi: 0.94, spi: 0.9, eac: 957446.81, vac: -57446.81, measured: true },
   progress: { percent: 50 },
+  schedule: { planned: 55.5556, actual: 50, spi: 0.9, measuredAt: "2026-12-15T13:34:00.000Z", evLink: { linked: 3, total: 3 } },
   overdueActivities: 3,
   pendingConsultant: { inspectionRequests: 2, submittals: 1 },
   pendingQuality: { inspectionsAwaitingResult: 1, openNcrs: 0 },
   stock: { value: 15000, materialsBelowReorder: 1 },
+  sources: { schedule: "ok", consultant: "ok", quality: "ok", stock: "ok" },
+};
+
+/** Owner's order 16-12: progress only in the weights board, none submitted on any WBS item — the EVM is computed but unmeasured (EV 0 by construction). */
+export const PROJECT_UNMEASURED: ProjectKpi = {
+  ...PROJECT_A, projectId: "44444444-4444-4444-8444-444444444444", code: "LV-03", name: "Synthetic project C",
+  evm: { pv: 0, ev: 0, ac: 50000, bac: 300000, cpi: 0, spi: null, eac: 350000, vac: -50000, measured: false },
+  progress: { percent: 32 },
+  schedule: { planned: 34.8569, actual: 32, spi: 0.918, measuredAt: "2026-12-15T13:34:00.000Z", evLink: { linked: 0, total: 3 } },
 };
 
 export const PROJECT_B: ProjectKpi = {
@@ -21,15 +31,22 @@ export const PROJECT_B: ProjectKpi = {
   expectedProfit: { value: null, reason: "PROFITABILITY_UNAVAILABLE" },
   evm: { value: null, reason: "EVM_UNAVAILABLE" },
   progress: { value: null, reason: "NO_UNITS" },
+  schedule: { value: null, reason: "NO_UNITS" },
   overdueActivities: 0,
   pendingConsultant: { inspectionRequests: 0, submittals: 0 },
   pendingQuality: { inspectionsAwaitingResult: 0, openNcrs: 2 },
   stock: { value: 0, materialsBelowReorder: 0 },
+  // Q-102: B has no schedule, nothing sent to the consultant and no reorder level — its zeros above are "nothing to count", not values
+  sources: { schedule: "none", consultant: "none", quality: "ok", stock: "none" },
 };
 
 const totals = {
   projectCount: 2, currency: "SAR", expectedProfit: 120000, stockValue: 15000, avgProgress: 50, overdueActivities: 3,
   pendingConsultant: { inspectionRequests: 2, submittals: 1 }, pendingQuality: { inspectionsAwaitingResult: 1, openNcrs: 2 }, materialsBelowReorder: 1,
+  coverage: {
+    progress: { withData: 1 },
+    sources: { schedule: { ok: 1, none: 1, failed: 0 }, consultant: { ok: 1, none: 1, failed: 0 }, quality: { ok: 2, none: 0, failed: 0 }, stock: { ok: 1, none: 1, failed: 0 } },
+  },
 };
 
 export const COMPANY: ScopeLevels["company"] = { level: "company", readOnly: true, totals, projects: [PROJECT_A, PROJECT_B] };
