@@ -109,6 +109,7 @@ describe("ProjectTeam", () => {
     expect(groups).toEqual([["لهذا المشروع", ["مهندس الموقع", "QC engineer"]], ["على مستوى الشركة", ["مهندس التخطيط"]]]);
     await act(async () => { fireEvent.click(screen.getByRole("option", { name: "مهندس التخطيط" })); });
     expect(document.querySelector("[data-company-scope]")?.textContent).toContain("للشركة كلها");
+    expect(screen.getByText(/لا يمنح قراءة المشروع/)).toBeTruthy();
     send("planner@q58.example.test");
     expect(h.invite).toHaveBeenCalledWith({ tenantId: "t1", email: "planner@q58.example.test", roleId: "r3", scopeType: "company" });
   });

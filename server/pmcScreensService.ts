@@ -1,8 +1,9 @@
 import { type ExportLocale } from "@shared/exportLocale";
 // Loads one dataset for the project and answers each PMC screen from it.
 import { TRPCError } from "@trpc/server";
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import {
+  auditLogs,
   pmcActivityDefinitions,
   pmcActivityGroups,
   pmcActivityStages,
@@ -151,7 +152,19 @@ export async function getPmcScreen<N extends PmcScreenName>(input: Scope & { scr
   // Q-49: the names in the language the person chose (display only; every figure is computed the same)
   const dataset = withActivityNames(await loadPmcDataset(db, input, now, { history: input.withHistory === true || SCREENS_READING_HISTORY.has(input.screen) }), input.names, input.language);
   const filtered = filterDataset(dataset, filters);
-  return { screen: input.screen, generatedAt: now, filters, freshness: freshnessOf(dataset), hasEnglishNames: datasetHasEnglishNames(dataset), data: compute[input.screen](filtered) as ScreenData[N], options: { zones: Array.from(new Set(dataset.units.map(u => u.zoneCode))).sort(), blocks: Array.from(new Set(dataset.units.map(u => u.blockCode))).sort(), groups: Array.from(new Set(dataset.definitions.map(d => d.groupCode))).sort(), stages: Array.from(new Set(dataset.definitions.map(d => d.stageCode))).sort(), activities: Array.from(new Set(dataset.definitions.map(d => d.code))).sort() } };
+  // Save time is distinct from the field execution date. Keep the status report unchanged.
+  const recentSaves = input.screen === "latestUpdates" ? (await db.select({
+    at: auditLogs.createdAt, name: users.name, email: users.email, metadata: auditLogs.metadata
+  }).from(auditLogs).leftJoin(users, eq(users.id, auditLogs.actorUserId))
+    .where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.entityType, "project"), eq(auditLogs.entityId, input.projectId), eq(auditLogs.action, "pmc.progress_batch_updated")))
+    .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(20)).flatMap(row => {
+      try {
+        const m = JSON.parse(row.metadata ?? "{}");
+        if (typeof m.activityCode !== "string" || typeof m.date !== "string" || typeof m.changed !== "number" || typeof m.villas !== "number") return [];
+        return [{ at: row.at, actor: row.name || row.email || "—", activity: String(m.activityCode), date: String(m.date), changed: Number(m.changed), villas: Number(m.villas) }];
+      } catch { return []; }
+    }) : undefined;
+  return { recentSaves, screen: input.screen, generatedAt: now, filters, freshness: freshnessOf(dataset), hasEnglishNames: datasetHasEnglishNames(dataset), data: compute[input.screen](filtered) as ScreenData[N], options: { zones: Array.from(new Set(dataset.units.map(u => u.zoneCode))).sort(), blocks: Array.from(new Set(dataset.units.map(u => u.blockCode))).sort(), groups: Array.from(new Set(dataset.definitions.map(d => d.groupCode))).sort(), stages: Array.from(new Set(dataset.definitions.map(d => d.stageCode))).sort(), activities: Array.from(new Set(dataset.definitions.map(d => d.code))).sort() } };
 }
 
 export async function exportPmcScreen(input: Scope & { screen: PmcScreenName; filters?: PmcFilterInput; locale: ExportLocale; now?: Date; names?: "ar" | "en" }) {
