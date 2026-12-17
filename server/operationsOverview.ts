@@ -22,12 +22,12 @@ import { siteToday } from "./wo22Shared";
 import { LOST_TIME_KINDS } from "../shared/safetyIndicators";
 import { logError } from "./_core/logger";
 import { countedReportCondition } from "./reportCounting";
+import { loadWorkingCalendars } from "./scheduleCalendarLoad";
 
 const MILESTONE_TYPES = ["TT_Mile", "TT_FinMile"];
 const HIGH_RISK_SCORE = 10;
 const LOST_TIME_WINDOW_DAYS = 30;
 const round2 = (value: number) => Math.round(value * 100) / 100;
-const isoDay = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : null);
 const daysBefore = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
 
 type Missing<R extends string> = { value: null; reason: R };
@@ -67,7 +67,7 @@ export async function getOperationsOverview(input: { userId: number; tenantId: s
   // Q-71 (2): the reports the figures count (approved, or also sent when the company needs no approval)
   const counted = await countedReportCondition(db, input.tenantId);
   const [schedule, firsts, weights, units, overdue, openNcrs, openIncidents, lostTime, highRisks, waitingDecisions, waitingEscalations, below] = await Promise.all([
-    db.select({ projectId: activities.projectId, start: activities.plannedStartAt, finish: activities.plannedFinishAt, plannedValue: activities.plannedValue, durationHours: activities.durationHours, taskType: activities.taskType })
+    db.select({ projectId: activities.projectId, start: activities.plannedStartAt, finish: activities.plannedFinishAt, plannedValue: activities.plannedValue, durationHours: activities.durationHours, taskType: activities.taskType, calendarId: activities.calendarId })
       .from(activities).where(and(eq(activities.tenantId, input.tenantId), inArray(activities.projectId, projectIds), isNotNull(activities.externalId), or(isNotNull(activities.plannedStartAt), isNotNull(activities.plannedFinishAt)))),
     db.select({ projectId: siteDailyReports.projectId, activityId: siteDailyReportLines.pmcActivityDefinitionId, date: sql<string>`min(${siteDailyReports.reportDate})::text` })
       .from(siteDailyReportLines).innerJoin(siteDailyReports, eq(siteDailyReports.id, siteDailyReportLines.reportId))
@@ -99,9 +99,12 @@ export async function getOperationsOverview(input: { userId: number; tenantId: s
   const evmInputs = moneyIds.length ? await loadProfitabilityRowsByProject(db, input.tenantId, moneyIds).catch(error => { logError("operations.evm_batch_failed", error, { tenantId: input.tenantId }); return null; }) : null;
 
   const [overdueBy, ncrBy, incidentBy, lostBy, riskBy, decisionBy, escalationBy, unitsBy] = [overdue, openNcrs, openIncidents, lostTime, highRisks, waitingDecisions, waitingEscalations, units].map(countBy);
+  const calendars = await loadWorkingCalendars(db, input.tenantId, projectIds);
   const rows = await Promise.all(projectRows.map(async (project): Promise<OperationsRow> => {
     const tasks = schedule.filter(row => row.projectId === project.id && !MILESTONE_TYPES.includes(row.taskType ?? "")).map(row => ({
-      start: isoDay(row.start ?? row.finish)!, finish: isoDay(row.finish ?? row.start)!, plannedValue: Number(row.plannedValue ?? 0), durationHours: Number(row.durationHours ?? 0),
+      // owner's order 16-12: the planned instants over the working time of the activity's own P6 calendar (the boards' PV rule), at the end of the site's today
+      start: (row.start ?? row.finish)!.toISOString(), finish: (row.finish ?? row.start)!.toISOString(), plannedValue: Number(row.plannedValue ?? 0), durationHours: Number(row.durationHours ?? 0),
+      calendar: row.calendarId ? calendars.get(row.calendarId) ?? null : null,
     }));
     const unitCount = unitsBy.get(project.id) ?? 0;
     const completions = firsts.filter(row => row.projectId === project.id && row.activityId).map(row => ({ activityId: row.activityId!, date: row.date }));
