@@ -11,6 +11,7 @@ import { actualCurve, milestoneStates, monthEnds, plannedCurve } from "./domain/
 import { getReportPeriod } from "./reportPeriods";
 import { authorize, READ_PERMISSIONS } from "./siteReports";
 import { countedReportCondition } from "./reportCounting";
+import { loadWorkingCalendars } from "./scheduleCalendarLoad";
 
 type Scope = { userId: number; tenantId: string; projectId: string };
 const mine = <T extends { tenantId: unknown; projectId: unknown }>(table: T, input: Scope) => and(eq(table.tenantId as never, input.tenantId), eq(table.projectId as never, input.projectId));
@@ -28,7 +29,7 @@ export async function getMonthlyReport(input: Scope & { month: string; includeUn
 
   const [schedule, firsts, definitions, unitCount, snapshot, lastReport] = await Promise.all([
     // the imported P6 schedule: activities that came from P6 (an external id) with both planned dates
-    db.select({ code: activities.code, name: activities.name, start: activities.plannedStartAt, finish: activities.plannedFinishAt, actualStart: activities.actualStartAt, actualFinish: activities.actualFinishAt, plannedValue: activities.plannedValue, durationHours: activities.durationHours, taskType: activities.taskType })
+    db.select({ code: activities.code, name: activities.name, start: activities.plannedStartAt, finish: activities.plannedFinishAt, actualStart: activities.actualStartAt, actualFinish: activities.actualFinishAt, plannedValue: activities.plannedValue, durationHours: activities.durationHours, taskType: activities.taskType, calendarId: activities.calendarId })
       .from(activities).where(and(mine(activities, input), isNotNull(activities.externalId), or(isNotNull(activities.plannedStartAt), isNotNull(activities.plannedFinishAt)))),
     // each villa's FIRST completion per activity, up to the month's end (the D-48 rule)
     db.select({ activityId: siteDailyReportLines.pmcActivityDefinitionId, date: sql<string>`min(${siteDailyReports.reportDate})::text` })
@@ -42,14 +43,16 @@ export async function getMonthlyReport(input: Scope & { month: string; includeUn
     db.select({ date: sql<string | null>`max(${siteDailyReports.reportDate})::text` }).from(siteDailyReports).where(and(mine(siteDailyReports, input), counted, sql`${siteDailyReports.reportDate} <= ${end}`)),
   ]);
 
-  const tasks = schedule.filter(row => !MILESTONE_TYPES.includes(row.taskType ?? "")).map(row => {
-    const startDay = isoDay(row.start ?? row.finish)!, finishDay = isoDay(row.finish ?? row.start)!;
-    return { start: startDay, finish: finishDay, plannedValue: Number(row.plannedValue ?? 0), durationHours: Number(row.durationHours ?? 0) };
-  });
+  // owner's order 16-12: each activity at its planned instants, over the working time of its own P6 calendar — the same rule as the PV of the boards
+  const calendars = await loadWorkingCalendars(db, input.tenantId, [input.projectId]);
+  const tasks = schedule.filter(row => !MILESTONE_TYPES.includes(row.taskType ?? "")).map(row => ({
+    start: (row.start ?? row.finish)!.toISOString(), finish: (row.finish ?? row.start)!.toISOString(), plannedValue: Number(row.plannedValue ?? 0), durationHours: Number(row.durationHours ?? 0),
+    calendar: row.calendarId ? calendars.get(row.calendarId) ?? null : null,
+  }));
   const completions = firsts.filter(row => row.activityId).map(row => ({ activityId: row.activityId!, date: row.date }));
   const weights = new Map(definitions.map(row => [row.id, Number(row.weightPercent)]));
   // the curve runs from the schedule's first month (or the first completion) to the report's month
-  const firstDay = [...tasks.map(task => task.start), ...completions.map(row => row.date)].sort()[0] ?? start;
+  const firstDay = [...tasks.map(task => task.start.slice(0, 10)), ...completions.map(row => row.date)].sort()[0] ?? start;
   const dates = monthEnds(firstDay, end);
   const planned = plannedCurve(tasks, dates);
   const actual = actualCurve(completions, weights, unitCount[0]?.units ?? 0, dates);

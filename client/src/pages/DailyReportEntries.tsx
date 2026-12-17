@@ -10,6 +10,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { useTableSort } from "@/components/ds/DataTable";
 
 const ALL = "__all";
 type ReportField = "mainLabourCount" | "subLabourCount" | "workHours" | "remainingDays" | "dayProgressPercent" | "summary" | "obstacles" | "recommendations";
@@ -53,6 +54,7 @@ export default function DailyReportEntries({ tenantId, projectId, from, to, setF
   const statusLabel = (value: string) => (t.statuses as Record<string, string>)[value] ?? value;
   const statuses = [{ value: ALL, label: t.all }, ...Object.keys(t.statuses).map(value => ({ value, label: statusLabel(value) }))];
 
+  const reportSort = useTableSort(reports, { date: (r: (typeof reports)[number]) => r.reportDate, number: (r: (typeof reports)[number]) => r.reportNumber, by: (r: (typeof reports)[number]) => r.preparedByName, status: (r: (typeof reports)[number]) => statusLabel(r.status) });
   return (
     <div className="flex flex-col gap-4" data-report-entries>
       <p className="text-sm text-muted-foreground">{t.intro}</p>
@@ -71,12 +73,12 @@ export default function DailyReportEntries({ tenantId, projectId, from, to, setF
           <table className="w-full min-w-[72rem] border-collapse text-sm" data-report-entries-table>
             <thead className="bg-muted/60">
               <tr>
-                <th className="p-2 text-start">{t.date}</th><th className="p-2 text-start">{t.number}</th><th className="p-2 text-start">{t.by}</th><th className="p-2 text-start">{t.status}</th>
+                <th aria-sort={reportSort.ariaSort("date")} className="p-1 text-start">{reportSort.header("date", t.date)}</th><th aria-sort={reportSort.ariaSort("number")} className="p-1 text-start">{reportSort.header("number", t.number)}</th><th aria-sort={reportSort.ariaSort("by")} className="p-1 text-start">{reportSort.header("by", t.by)}</th><th aria-sort={reportSort.ariaSort("status")} className="p-1 text-start">{reportSort.header("status", t.status)}</th>
                 {FIELDS.map(field => <th key={field} className="p-2 text-start">{t.fields[field]}</th>)}
               </tr>
             </thead>
             <tbody>
-              {reports.map(report => (
+              {reportSort.rows.map(report => (
                 <tr key={report.id} className="border-t border-border align-top" data-report-row={report.canCorrect ? "open" : report.status === "draft" ? "draft" : "locked"}>
                   <td className="whitespace-nowrap p-2"><Link href={`/m/${tenantId}/${projectId}/report?date=${report.reportDate}`} className="font-medium text-primary underline-offset-4 hover:underline"><bdi dir="ltr">{report.reportDate}</bdi></Link></td>
                   <td className="p-2"><bdi dir="ltr">{report.reportNumber ?? "—"}</bdi></td>

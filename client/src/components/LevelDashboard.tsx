@@ -112,6 +112,21 @@ export function SourceCount({ source, state, value, isArabic }: { source: KpiSou
   return <span data-source={source} data-source-state={state} className="inline-block min-w-[8rem] max-w-[12rem] whitespace-normal text-xs leading-5 text-muted-foreground">{t.na}: {state === "failed" ? t.failed : t.none[source]}</span>;
 }
 
+/**
+ * The SPI of one project in a level table, with the source it comes from under it (owner's order 16-12): a project whose WBS items carry no progress shows
+ * the weights board's SPI (actual ÷ planned to date), one with WBS progress shows EV ÷ PV. Both can sit in the same column, so each cell says which it is.
+ */
+const spiSourceCopy = {
+  ar: { weights: "من جدول الأوزان", evm: "EV ÷ PV" },
+  en: { weights: "From the weights table", evm: "EV ÷ PV" },
+  ur: { weights: "وزن کی جدول سے", evm: "EV ÷ PV" },
+};
+export function SpiValue({ value, source, isArabic }: { value: number; source: "evm" | "weights" | null; isArabic: boolean }) {
+  const language = useOptionalLanguage() ?? resolveLanguage(isArabic);
+  const t = pickLanguage(language, spiSourceCopy);
+  return <><bdi>{formatIndex(value)}</bdi>{source ? <>{" "}<span className="block text-xs font-normal leading-5 text-muted-foreground" data-spi-source={source}>{t[source]}</span></> : null}</>;
+}
+
 /** The total of one count over several projects: «not available» when no project has data, and which projects it covers when only some do. */
 export function sourceTotal(t: ReturnType<typeof useSourceCopy>, source: KpiSourceName, coverage: Record<KpiSourceState, number>, projectCount: number, value: number): { value: string; note: string | null; state: KpiSourceState } {
   if (coverage.ok === 0) return { value: `${t.na}: ${coverage.failed > 0 ? t.failed : t.none[source]}`, note: null, state: coverage.failed > 0 ? "failed" : "none" };

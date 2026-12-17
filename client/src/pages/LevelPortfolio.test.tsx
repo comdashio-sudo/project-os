@@ -2,7 +2,7 @@
 import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PORTFOLIO, PROJECT_A, PROJECT_B, TENANT } from "@/test/levelFixtures";
+import { PORTFOLIO, PROJECT_A, PROJECT_B, PROJECT_UNMEASURED, TENANT } from "@/test/levelFixtures";
 import LevelPortfolio from "./LevelPortfolio";
 
 const state = vi.hoisted(() => ({ query: {} as Record<string, unknown>, isArabic: true }));
@@ -160,7 +160,7 @@ describe("LevelPortfolio (level 2, projects management)", () => {
   it("Q-102: CPI and SPI show their value with data, and «not available» with the EVM's reason without it — never a bare dash", () => {
     const { container } = render(<LevelPortfolio />);
     expect(kpiCell(container, PROJECT_A.projectId, "cpi")?.textContent).toBe("0.94");
-    expect(kpiCell(container, PROJECT_A.projectId, "spi")?.textContent).toBe("0.90");
+    expect(kpiCell(container, PROJECT_A.projectId, "spi")?.querySelector("bdi")?.textContent).toBe("0.90");
     for (const kpi of ["cpi", "spi"]) {
       const cell = kpiCell(container, PROJECT_B.projectId, kpi);
       expect(cell?.querySelector("[data-unavailable-reason]")?.getAttribute("data-unavailable-reason")).toBe("EVM_UNAVAILABLE");
@@ -168,6 +168,29 @@ describe("LevelPortfolio (level 2, projects management)", () => {
     }
     expect(kpiCell(container, PROJECT_B.projectId, "progress")?.textContent).toBe("غير متاح: لا وحدات بتقدم مسجّل");
     expect(Array.from(container.querySelectorAll("[data-kpi]")).some(cell => cell.textContent === "—")).toBe(false);
+  });
+
+  // owner's order 16-12: a project whose WBS items carry no progress shows the weights board's SPI, and each SPI cell says which source it is
+  it("16-12: an unmeasured project's SPI is the weights board's (not 0.00) and says so; a measured one says EV ÷ PV; CPI says why it is missing", () => {
+    state.query = ok({ ...PORTFOLIO, projects: [PROJECT_UNMEASURED, PROJECT_A, PROJECT_B] });
+    const { container } = render(<LevelPortfolio />);
+    const weights = kpiCell(container, PROJECT_UNMEASURED.projectId, "spi")!;
+    expect(weights.querySelector("bdi")?.textContent).toBe("0.92");
+    expect(weights.querySelector("[data-spi-source]")?.getAttribute("data-spi-source")).toBe("weights");
+    expect(weights.textContent).toBe("0.92 من جدول الأوزان");
+    expect(kpiCell(container, PROJECT_UNMEASURED.projectId, "cpi")?.querySelector("[data-unavailable-reason]")?.getAttribute("data-unavailable-reason")).toBe("NO_WBS_PROGRESS");
+    // negative: the measured project keeps EV ÷ PV, and a project with no SPI at all shows no source line
+    expect(kpiCell(container, PROJECT_A.projectId, "spi")?.querySelector("[data-spi-source]")?.getAttribute("data-spi-source")).toBe("evm");
+    expect(kpiCell(container, PROJECT_A.projectId, "spi")?.textContent).not.toContain("من جدول الأوزان");
+    expect(kpiCell(container, PROJECT_B.projectId, "spi")?.querySelector("[data-spi-source]")).toBeNull();
+    expect(Array.from(container.querySelectorAll("[data-kpi='spi'] bdi")).some(node => node.textContent === "0.00")).toBe(false);
+  });
+
+  it("16-12: the SPI source reads in English", () => {
+    state.isArabic = false;
+    state.query = ok({ ...PORTFOLIO, projects: [PROJECT_UNMEASURED, PROJECT_A] });
+    const { container } = render(<LevelPortfolio />);
+    expect(kpiCell(container, PROJECT_UNMEASURED.projectId, "spi")?.querySelector("[data-spi-source]")?.textContent).toBe("From the weights table");
   });
 
   it("Q-102: with the EVM computed, a missing CPI says no actual cost and a missing SPI says nothing is planned yet — not 0", () => {

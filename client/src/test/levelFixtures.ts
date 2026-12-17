@@ -10,12 +10,20 @@ export const PROJECT_A: ProjectKpi = {
   expectedProfit: { value: 120000 },
   evm: { pv: 500000, ev: 450000, ac: 480000, bac: 900000, cpi: 0.94, spi: 0.9, eac: 957446.81, vac: -57446.81, measured: true },
   progress: { percent: 50 },
-  schedule: { planned: 55.5556, actual: 50, spi: 0.9 },
+  schedule: { planned: 55.5556, actual: 50, spi: 0.9, measuredAt: "2026-12-15T13:34:00.000Z", evLink: { linked: 3, total: 3 } },
   overdueActivities: 3,
   pendingConsultant: { inspectionRequests: 2, submittals: 1 },
   pendingQuality: { inspectionsAwaitingResult: 1, openNcrs: 0 },
   stock: { value: 15000, materialsBelowReorder: 1 },
   sources: { schedule: "ok", consultant: "ok", quality: "ok", stock: "ok" },
+};
+
+/** Owner's order 16-12: progress only in the weights board, none submitted on any WBS item — the EVM is computed but unmeasured (EV 0 by construction). */
+export const PROJECT_UNMEASURED: ProjectKpi = {
+  ...PROJECT_A, projectId: "44444444-4444-4444-8444-444444444444", code: "LV-03", name: "Synthetic project C",
+  evm: { pv: 0, ev: 0, ac: 50000, bac: 300000, cpi: 0, spi: null, eac: 350000, vac: -50000, measured: false },
+  progress: { percent: 32 },
+  schedule: { planned: 34.8569, actual: 32, spi: 0.918, measuredAt: "2026-12-15T13:34:00.000Z", evLink: { linked: 0, total: 3 } },
 };
 
 export const PROJECT_B: ProjectKpi = {

@@ -42,8 +42,8 @@ describe("kpiReasons (Q-102): every null figure has a reason, every value has no
     expect(kpiReasons(onlyPlan)).toMatchObject({ cpi: null, spi: "NO_PLANNED_VALUE" });
   });
   it("owner's order 16-12: with no progress on any WBS item, EV is not a measured 0 — CPI and VAC say why, and SPI comes from the weights board", () => {
-    const unmeasured = { ...PROJECT_A, evm: { pv: 235289880.05, ev: 0, ac: 0, bac: 266576165.79, cpi: null, spi: 0, eac: 266576165.79, vac: 0, measured: false }, schedule: { planned: 88.26, actual: 78.9872, spi: 0.895 } };
-    expect(kpiValues(unmeasured)).toMatchObject({ cpi: null, vac: null, spi: 0.895, spiSource: "weights" });
+    const unmeasured = { ...PROJECT_A, evm: { pv: 4120000, ev: 0, ac: 0, bac: 5000000, cpi: null, spi: 0, eac: 5000000, vac: 0, measured: false }, schedule: { planned: 82.4, actual: 72.5, spi: 0.8799, measuredAt: "2026-12-15T13:34:00.000Z", evLink: { linked: 0, total: 3 } } };
+    expect(kpiValues(unmeasured)).toMatchObject({ cpi: null, vac: null, spi: 0.8799, spiSource: "weights" });
     expect(kpiReasons(unmeasured)).toMatchObject({ cpi: "NO_WBS_PROGRESS", vac: "NO_WBS_PROGRESS", spi: null });
     const noPlan = { ...unmeasured, schedule: { value: null, reason: "NO_PLANNED_VALUE" } };
     expect(kpiValues(noPlan)).toMatchObject({ spi: null, spiSource: null });

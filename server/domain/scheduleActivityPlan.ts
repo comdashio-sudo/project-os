@@ -9,6 +9,8 @@
 // models of its villas). A villa × item counted by two activities is reported (`overlaps`, `coverage.overlapPairs`) and carries its weight ONCE in the section,
 // villa and linked-scope totals (each activity's share = weight ÷ n). `coverage` says how much of the project's weight the links reach. Pure: the caller loads rows.
 import { nameScore } from "./pmcActivityMatch";
+import { plannedShareAt } from "./plannedValue";
+import type { WorkingCalendar } from "./workingCalendar";
 
 export type LinkScope = "all" | "zones" | "blocks" | "units";
 export const LINK_SCOPES: readonly LinkScope[] = ["all", "zones", "blocks", "units"];
@@ -16,6 +18,8 @@ export type ActivityLink = { activityId: string; itemCodes: string[]; scope: Lin
 export type PlanActivity = {
   id: string; code: string; name: string; wbsPath: string;
   baselineStart: Date | null; baselineFinish: Date | null; plannedStart: Date | null; plannedFinish: Date | null;
+  /** Its P6 calendar: the planned share follows its working time (server/domain/plannedValue.ts); absent or null = calendar time. */
+  calendar?: WorkingCalendar | null;
 };
 export type PlanDefinition = { id: string; code: string; name: string; nameEn: string | null; groupId: string; modelCode: string; weightPercent: number };
 export type PlanUnit = { id: string; unitNumber: number; modelCode: string; blockCode: string; zoneCode: string };
@@ -30,13 +34,11 @@ export type RollupRow = { key: string; planned: number | null; actual: number | 
 const round = (value: number, digits = 4) => { const f = 10 ** digits; return Math.round(value * f) / f; };
 const norm = (value: string) => value.normalize("NFKC").toUpperCase().replace(/[\s\-_.]+/g, "");
 
-/** The share of [start, finish] elapsed at `at`, in percent: 0 before the start, 100 from the finish on (a zero-length activity is 0 or 100). */
-export function plannedPercentAt(start: Date | null, finish: Date | null, at: Date): number | null {
+/** The share of [start, finish] planned at `at`, in percent: 0 before the start, 100 from the finish on (a zero-length activity is 0 or 100) — the platform's one
+ *  planned-value rule (server/domain/plannedValue.ts): over the working time of `calendar` when given, else over calendar time. */
+export function plannedPercentAt(start: Date | null, finish: Date | null, at: Date, calendar: WorkingCalendar | null = null): number | null {
   if (!start || !finish) return null;
-  const s = start.getTime(); const f = finish.getTime(); const t = at.getTime();
-  if (t < s) return 0;
-  if (t >= f) return 100;
-  return f <= s ? 100 : round(((t - s) / (f - s)) * 100);
+  return round(plannedShareAt({ start: start.getTime(), finish: finish.getTime(), calendar }, at.getTime()) * 100);
 }
 
 /** The villas an activity covers under its scope. Zone and block codes compare without case, spaces or punctuation («BLK 03» = «blk-03»). */
@@ -73,7 +75,7 @@ export function computeActivityPlan(input: {
       ({ activityId: activity.id, planned: null, actual: null, variance: null, reason, dateSource, units, weight: 0, groupIds: [] });
     if (!link || !link.itemCodes.length) return empty("NOT_LINKED");
     const inBaseline = Boolean(activity.baselineStart && activity.baselineFinish);
-    const planned = inBaseline ? plannedPercentAt(activity.baselineStart, activity.baselineFinish, input.at) : plannedPercentAt(activity.plannedStart, activity.plannedFinish, input.at);
+    const planned = inBaseline ? plannedPercentAt(activity.baselineStart, activity.baselineFinish, input.at, activity.calendar ?? null) : plannedPercentAt(activity.plannedStart, activity.plannedFinish, input.at, activity.calendar ?? null);
     const dateSource = planned === null ? null : inBaseline ? "baseline" : "current";
     const scoped = unitsInScope(link, input.units);
     if (!scoped.length) return empty("NO_UNITS", dateSource);

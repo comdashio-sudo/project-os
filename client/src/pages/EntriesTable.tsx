@@ -17,6 +17,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { useTableSort } from "@/components/ds/DataTable";
 
 const ALL = "__all";
 const text = {
@@ -86,6 +87,7 @@ export default function EntriesTable() {
   const changeable = entries.filter(entry => entry.canChange);
   const statusLabel = (status: string | null) => (status ? (t.statuses as Record<string, string>)[status] ?? status : t.unknown);
   const sourceLabel = (value: string) => (t.sources as Record<string, string>)[value] ?? value;
+  const entrySort = useTableSort(entries, { when: (e: (typeof entries)[number]) => new Date(e.at), who: (e: (typeof entries)[number]) => e.byName, villa: (e: (typeof entries)[number]) => e.villa, activity: (e: (typeof entries)[number]) => `${e.activityCode} ${e.activityName}`, before: (e: (typeof entries)[number]) => statusLabel(e.from), after: (e: (typeof entries)[number]) => statusLabel(e.to), source: (e: (typeof entries)[number]) => sourceLabel(e.source) });
   const people = useMemo(() => {
     const seen = new Map<number, string>();
     for (const entry of entries) if (entry.byUserId !== null && !seen.has(entry.byUserId)) seen.set(entry.byUserId, entry.byName ?? String(entry.byUserId));
@@ -150,13 +152,13 @@ export default function EntriesTable() {
             <thead className="bg-muted/60 text-start">
               <tr>
                 <th className="w-10 p-2"><Checkbox aria-label={t.pickAll} checked={allChosen} disabled={!changeable.length} onCheckedChange={value => setChosen(value ? new Set(changeable.map(entry => entry.id)) : new Set())} /></th>
-                <th className="p-2 text-start">{t.when}</th><th className="p-2 text-start">{t.who}</th><th className="p-2 text-start">{t.villa}</th>
-                <th className="p-2 text-start">{t.activity}</th><th className="p-2 text-start">{t.before}</th><th className="p-2 text-start">{t.after}</th>
-                <th className="p-2 text-start">{t.source}</th><th className="p-2 text-start">{t.state}</th>
+                <th aria-sort={entrySort.ariaSort("when")} className="p-1 text-start">{entrySort.header("when", t.when)}</th><th aria-sort={entrySort.ariaSort("who")} className="p-1 text-start">{entrySort.header("who", t.who)}</th><th aria-sort={entrySort.ariaSort("villa")} className="p-1 text-start">{entrySort.header("villa", t.villa)}</th>
+                <th aria-sort={entrySort.ariaSort("activity")} className="p-1 text-start">{entrySort.header("activity", t.activity)}</th><th aria-sort={entrySort.ariaSort("before")} className="p-1 text-start">{entrySort.header("before", t.before)}</th><th aria-sort={entrySort.ariaSort("after")} className="p-1 text-start">{entrySort.header("after", t.after)}</th>
+                <th aria-sort={entrySort.ariaSort("source")} className="p-1 text-start">{entrySort.header("source", t.source)}</th><th className="p-2 text-start">{t.state}</th>
               </tr>
             </thead>
             <tbody>
-              {entries.map(entry => (
+              {entrySort.rows.map(entry => (
                 <tr key={entry.id} className="border-t border-border" data-entry-row={entry.canChange ? "open" : "locked"}>
                   <td className="p-2"><Checkbox aria-label={`${t.pick} ${entry.villa} ${entry.activityCode} ${statusLabel(entry.to)}`} checked={chosen.has(entry.id)} disabled={!entry.canChange} onCheckedChange={() => toggle(entry.id)} /></td>
                   <td className="whitespace-nowrap p-2"><bdi>{formatDateTime(entry.at, language)}</bdi></td>
