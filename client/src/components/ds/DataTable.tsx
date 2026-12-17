@@ -27,7 +27,7 @@ export function nextSort(sort: TableSort | null, key: string): TableSort {
 }
 export function SortHeader({ label, direction, onSort }: { label: string; direction?: Direction; onSort: () => void }) {
   const Icon = direction === "ascending" ? ArrowUp : direction === "descending" ? ArrowDown : ArrowDownUp;
-  return <button type="button" onClick={onSort} className={cn("inline-flex min-h-10 items-center gap-2 rounded px-1 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary", direction && "text-primary")}>
+  return <button type="button" onClick={onSort} className={cn("inline-flex min-h-11 items-center gap-2 rounded px-1 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary", direction && "text-primary")}>
     {label}<Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
   </button>;
 }
