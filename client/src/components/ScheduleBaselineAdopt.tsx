@@ -42,7 +42,7 @@ export function ScheduleBaselineAdopt({ tenantId, projectId, snapshots }: { tena
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span>{t.imported}: <strong>{date(snapshot.createdAt)}</strong></span>
             <span className="text-muted-foreground">· {t.dataDate}: {date(snapshot.dataDate)}</span>
-            {snapshot.isBaseline ? <Badge tone="success">{t.baseline}</Badge> : canAdopt && open !== snapshot.id ? <Button size="sm" variant="secondary" onClick={() => { setOpen(snapshot.id); setDone(false); adopt.reset(); }} data-adopt={snapshot.id}>{t.adopt}</Button> : null}
+            {snapshot.isBaseline ? <Badge tone="success">{t.baseline}</Badge> : canAdopt && open !== snapshot.id ? <Button size="sm" className="min-h-11" variant="secondary" onClick={() => { setOpen(snapshot.id); setDone(false); adopt.reset(); }} data-adopt={snapshot.id}>{t.adopt}</Button> : null}
           </div>
           {open === snapshot.id ? <div className="flex flex-col gap-2" data-adopt-form>
             <Field label={t.reason} hint={t.reasonHint} required>{props => <TextArea id={props.id} aria-describedby={props["aria-describedby"]} rows={2} value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />}</Field>

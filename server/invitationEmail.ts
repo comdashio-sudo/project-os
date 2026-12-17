@@ -1,4 +1,5 @@
-// Q-12 (c): the invitation is e-mailed to the invited address, in Arabic first, naming the company, the project (when the invitation is for one) and the role.
+// Q-12 (c): the invitation is e-mailed to the invited address, in Arabic first, naming the company, the project (when the invitation is for one) and the role
+// (by its code, in each part's language: shared/roleNames.ts; a company's own role by its name).
 // The token exists only here, in memory, and in the mail: the invitation stores its hash, and the outbox row recording the send has the link withheld — so the mail cannot be
 // re-sent from the outbox (flushEmailOutbox never takes this kind) and a database copy never holds a live invitation. The day's mail budget and the reserved-domain rule of
 // the gate (server/emailGate.ts) apply. Whatever happens, the invitation itself stands: a mail not sent is reported as `emailed: false` and the person shares the link by hand.
@@ -31,10 +32,10 @@ export async function sendInvitationEmail(db: Db, input: InvitationMailInput): P
     subject: subject.slice(0, 300), bodyText: WITHHELD, bodyHtml: WITHHELD, status, attempts: status === "skipped" ? 0 : 1, lastError, sentAt: status === "sent" ? new Date() : null,
   });
   const [company] = await db.select({ name: companies.legalName }).from(companies).where(eq(companies.id, input.tenantId)).limit(1);
-  const [role] = await db.select({ name: roles.name }).from(roles).where(and(eq(roles.id, input.roleId), eq(roles.tenantId, input.tenantId))).limit(1);
+  const [role] = await db.select({ code: roles.code, name: roles.name }).from(roles).where(and(eq(roles.id, input.roleId), eq(roles.tenantId, input.tenantId))).limit(1);
   const [project] = input.scopeType === "project" && input.scopeId ? await db.select({ name: projects.name, code: projects.code }).from(projects).where(and(eq(projects.id, input.scopeId), eq(projects.tenantId, input.tenantId))).limit(1) : [];
   const mail = membershipInvitationEmail({
-    companyName: company?.name ?? "", projectName: project ? `${project.code} · ${project.name}` : null, roleName: role?.name ?? "",
+    companyName: company?.name ?? "", projectName: project ? `${project.code} · ${project.name}` : null, roleCode: role?.code ?? null, roleName: role?.name ?? "",
     link: `${appBase()}/invite/accept?token=${encodeURIComponent(input.inviteToken)}`, expiresOn: input.expiresAt.toISOString().slice(0, 10),
   });
   if (gate.blockReservedDomains && isReservedMailDomain(input.email)) { await record("skipped", mail.subject, "reserved domain: mail to it can never be delivered"); return { outcome: "reserved_domain", failure: null }; }

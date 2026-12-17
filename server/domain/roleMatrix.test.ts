@@ -107,8 +107,10 @@ describe("role matrix: the rows are the roles the product installs", () => {
   it("has the owner and every operational role template, once, with an Arabic name that the screens also use", () => {
     expect(matrixRoles.map(role => role.code)).toEqual(["TENANT_OWNER", ...operationalRoleDefinitions.map(role => role.code)]);
     expect(Object.keys(roleNamesAr).sort()).toEqual(operationalRoleDefinitions.map(role => role.code).sort());
-    const presentation = read("client/src/lib/operationalRolePresentation.ts");
+    // the screens' names (and the invitation mail's) live in shared/roleNames.ts since 2026-12-17; the client reads them from there
+    const presentation = read("shared/roleNames.ts");
     for (const role of matrixRoles) expect(presentation, role.code).toContain(`ar: "${role.ar}"`);
+    expect(read("client/src/lib/operationalRolePresentation.ts")).toContain('import { roleDisplayNames } from "@shared/roleNames";');
   });
   it("gives the owner the six base codes db.ts grants (ownerPermissions) plus the whole operational catalogue", () => {
     const block = read("server/db.ts").match(/const ownerPermissions = \[([\s\S]*?)\n\];/)?.[1] ?? "";
