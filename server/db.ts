@@ -1041,10 +1041,17 @@ async function acceptMembershipInvitationUnscoped(input: { userId: number; invit
   const membershipId = crypto.randomUUID();
   const assignmentId = crypto.randomUUID();
   await db.transaction(async tx => {
+    // the seat is checked while this invitation still counts as pending (it holds one of the reserved seats)
     await assertTenantSeatAvailability(tx, invitation.tenantId, "activate");
+    // #644: the invitation is then claimed, and only while it is still the one read above — pending, this token, not expired. A cancellation or a resend that
+    // committed between that read and here (the token replaced, the row revoked) leaves nothing to claim, so the acceptance is refused instead of turning a
+    // cancelled invitation into a membership; the row lock also makes a concurrent cancellation wait for this answer.
+    const claimed = await tx.update(membershipInvitations).set({ status: "accepted", acceptedByUserId: input.userId, acceptedAt: new Date() })
+      .where(and(eq(membershipInvitations.id, invitation.id), eq(membershipInvitations.tokenHash, tokenHash), eq(membershipInvitations.status, "pending"), gt(membershipInvitations.expiresAt, new Date())))
+      .returning({ id: membershipInvitations.id });
+    if (claimed.length === 0) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_INVITATION_INVALID_OR_EXPIRED" });
     await tx.insert(memberships).values({ id: membershipId, tenantId: invitation.tenantId, userId: input.userId, status: "active", joinedAt: new Date() });
     await tx.insert(membershipRoles).values({ id: assignmentId, membershipId, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId });
-    await tx.update(membershipInvitations).set({ status: "accepted", acceptedByUserId: input.userId, acceptedAt: new Date() }).where(eq(membershipInvitations.id, invitation.id));
     await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: invitation.tenantId, actorUserId: input.userId, action: "tenant.invitation_accepted", entityType: "membership_invitation", entityId: invitation.id, metadata: JSON.stringify({ membershipId, assignmentId }) });
   });
   return { tenantId: invitation.tenantId, membershipId, assignmentId };
