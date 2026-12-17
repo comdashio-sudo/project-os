@@ -171,7 +171,7 @@ describe("LevelPortfolio (level 2, projects management)", () => {
   });
 
   it("Q-102: with the EVM computed, a missing CPI says no actual cost and a missing SPI says nothing is planned yet — not 0", () => {
-    const fresh = { ...PROJECT_A, evm: { pv: 0, ev: 0, ac: 0, bac: 900000, cpi: null, spi: null, eac: 900000, vac: 0 } };
+    const fresh = { ...PROJECT_A, evm: { pv: 0, ev: 0, ac: 0, bac: 900000, cpi: null, spi: null, eac: 900000, vac: 0, measured: true } };
     state.query = ok({ ...PORTFOLIO, projects: [fresh, PROJECT_B] });
     const { container } = render(<LevelPortfolio />);
     expect(kpiCell(container, PROJECT_A.projectId, "cpi")?.textContent).toBe("غير متاح: لا تكلفة فعلية مسجّلة بعد");

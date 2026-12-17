@@ -8,8 +8,9 @@ export const TENANT = "11111111-1111-4111-8111-111111111111";
 export const PROJECT_A: ProjectKpi = {
   projectId: "22222222-2222-4222-8222-222222222222", code: "LV-01", name: "Synthetic project A", currency: "SAR",
   expectedProfit: { value: 120000 },
-  evm: { pv: 500000, ev: 450000, ac: 480000, bac: 900000, cpi: 0.94, spi: 0.9, eac: 957446.81, vac: -57446.81 },
+  evm: { pv: 500000, ev: 450000, ac: 480000, bac: 900000, cpi: 0.94, spi: 0.9, eac: 957446.81, vac: -57446.81, measured: true },
   progress: { percent: 50 },
+  schedule: { planned: 55.5556, actual: 50, spi: 0.9 },
   overdueActivities: 3,
   pendingConsultant: { inspectionRequests: 2, submittals: 1 },
   pendingQuality: { inspectionsAwaitingResult: 1, openNcrs: 0 },
@@ -22,6 +23,7 @@ export const PROJECT_B: ProjectKpi = {
   expectedProfit: { value: null, reason: "PROFITABILITY_UNAVAILABLE" },
   evm: { value: null, reason: "EVM_UNAVAILABLE" },
   progress: { value: null, reason: "NO_UNITS" },
+  schedule: { value: null, reason: "NO_UNITS" },
   overdueActivities: 0,
   pendingConsultant: { inspectionRequests: 0, submittals: 0 },
   pendingQuality: { inspectionsAwaitingResult: 0, openNcrs: 2 },
