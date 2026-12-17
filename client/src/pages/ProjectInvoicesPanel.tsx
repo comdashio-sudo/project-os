@@ -8,6 +8,7 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
 import { pickLanguage } from "@/lib/language";
+import { useTableSort } from "@/components/ds/DataTable";
 
 const text = {
   ar: {
@@ -33,6 +34,7 @@ export default function ProjectInvoicesPanel({ tenantId, projectId, currency }: 
   const [paying, setPaying] = useState<string | null>(null);
   const [paidOn, setPaidOn] = useState(() => new Date().toISOString().slice(0, 10));
   const move = trpc.projectInvoices.transitionStatus.useMutation({ onSuccess: () => { setPaying(null); list.refetch(); } });
+  const invoiceSort = useTableSort(list.data ?? [], { number: (row: NonNullable<typeof list.data>[number]) => row.invoiceNumber, date: (row: NonNullable<typeof list.data>[number]) => new Date(row.invoiceDate), client: (row: NonNullable<typeof list.data>[number]) => row.clientName, total: (row: NonNullable<typeof list.data>[number]) => Number(row.totalAmount), status: (row: NonNullable<typeof list.data>[number]) => t.statuses[row.status] });
   if (list.isLoading) return <p role="status" className="mt-6 text-sm text-muted-foreground">{t.loading}</p>;
   if (!list.data) return <div className="mt-6"><p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(list.error, isArabic)}</p><Button variant="outline" className="mt-2 min-h-[44px]" onClick={() => list.refetch()}>{t.retry}</Button></div>;
   const invoices = list.data;
@@ -46,12 +48,12 @@ export default function ProjectInvoicesPanel({ tenantId, projectId, currency }: 
   ];
   return (
     <section aria-label={t.title} className="mt-6" data-testid="invoices-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{t.title}</h3><ExportExcelButton fileName="project-invoices" sheetName={t.title} title={t.title} rows={invoices} columns={exportColumns} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{t.title}</h3><ExportExcelButton fileName="project-invoices" sheetName={t.title} title={t.title} rows={invoiceSort.rows} columns={exportColumns} /></div>
       {list.data.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">{t.empty}</p> : (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[40rem] text-sm">
-            <thead><tr className="text-xs text-muted-foreground"><th className="py-1 text-start">{t.number}</th><th className="text-start">{t.date}</th><th className="text-start">{t.client}</th><th className="text-start">{t.total}</th><th className="text-start">{t.status}</th><th /></tr></thead>
-            <tbody>{list.data.map(invoice => (
+            <thead><tr className="text-xs text-muted-foreground"><th aria-sort={invoiceSort.ariaSort("number")} className="py-1 text-start">{invoiceSort.header("number", t.number)}</th><th aria-sort={invoiceSort.ariaSort("date")} className="text-start">{invoiceSort.header("date", t.date)}</th><th aria-sort={invoiceSort.ariaSort("client")} className="text-start">{invoiceSort.header("client", t.client)}</th><th aria-sort={invoiceSort.ariaSort("total")} className="text-start">{invoiceSort.header("total", t.total)}</th><th aria-sort={invoiceSort.ariaSort("status")} className="text-start">{invoiceSort.header("status", t.status)}</th><th /></tr></thead>
+            <tbody>{invoiceSort.rows.map(invoice => (
               <tr key={invoice.id} className="border-t">
                 <td className="py-1.5 pe-3">{invoice.invoiceNumber}</td><td className="whitespace-nowrap pe-3">{new Date(invoice.invoiceDate).toISOString().slice(0, 10)}</td><td className="pe-3">{invoice.clientName}</td>
                 <td className="whitespace-nowrap pe-3">{formatMoney(Number(invoice.totalAmount), currency, isArabic)}</td>

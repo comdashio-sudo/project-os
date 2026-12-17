@@ -66,7 +66,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("monthly repo
     expect(result.sCurve.plannedSource).toBe("p6");
     const point = (month: string) => result.sCurve.points.find(p => p.month === month)!;
     expect(point("2026-09").planned).toBe(25);
-    expect(point("2026-10").planned).toBeCloseTo(((1000 + 3000 * (31 / 61)) / 4000) * 100, 3);
+    // owner's order 16-12: the platform's one planned-value rule — T2 runs 1 Oct 08:00 → 30 Nov 17:00 (no calendar: calendar time), and the point is 31 Oct at 24:00:
+    // 736 of its 1,449 hours (the old curve counted whole days, 31 of 61, and differed from the boards' PV for the same date)
+    expect(point("2026-10").planned).toBeCloseTo(((1000 + 3000 * (736 / 1449)) / 4000) * 100, 3);
     // September: villa 5 first complete × WALL 60% ÷ 10 villas = 6%. October: villas 0–4 add 30% → 36% cumulative; villa 5's repeat on the 10th and villa 0's on the
     // 20th add nothing (the first completion counts, in its own month: with max(report_date) September would read 0 and the test falls)
     expect(point("2026-09").actual).toBe(6);
@@ -79,7 +81,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("monthly repo
     // were the planned line spread over T1's actual dates, an August point would appear, September would fall below 25% and October would rise above the formula
     expect(result.sCurve.points.map(p => p.month)).not.toContain("2026-08");
     expect(result.sCurve.points.find(p => p.month === "2026-09")!.planned).toBe(25);
-    expect(result.sCurve.points.find(p => p.month === "2026-10")!.planned).toBeCloseTo(((1000 + 3000 * (31 / 61)) / 4000) * 100, 3);
+    expect(result.sCurve.points.find(p => p.month === "2026-10")!.planned).toBeCloseTo(((1000 + 3000 * (736 / 1449)) / 4000) * 100, 3);
   });
 
   it("the month's figures are the sum of its weeks (actual quantities and villas first completed)", async () => {

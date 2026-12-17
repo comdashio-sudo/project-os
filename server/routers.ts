@@ -11,6 +11,7 @@ import { adoptScheduleBaseline, compareScheduleSnapshots, getLiveSchedule } from
 import { getScheduleVillaLinks } from "./scheduleVillaLinks";
 import { getScheduleStageMapping, saveScheduleStageMapping } from "./scheduleStageMapping";
 import { getActivityComputedProgress } from "./activityComputedService";
+import { applyScheduleWorksUpdate, previewScheduleWorksUpdate } from "./scheduleFromWorks";
 import { getScheduleActivityPlan, saveScheduleActivityLinks } from "./scheduleActivityPlan";
 import { getPlannedCurve } from "./plannedCurveService";
 import { getOperationsOverview } from "./operationsOverview";
@@ -42,7 +43,7 @@ import { getCellCardForTenant } from "./cellCard";
 import { boqTemplate, cashFlowTemplate, getBaselineStatus, labourTemplate, previewProjectLabour, saveProjectLabour, previewProjectBoq, previewProjectCashFlow, saveProjectBoq, saveProjectCashFlow, saveProjectContract } from "./projectBaseline";
 import { deactivateProjectCompany, getProjectProfile, listProjectCompanies, saveProjectCompany, saveProjectProfile } from "./projectProfile";
 import { applyPlannerToProject, exportDevPlanner, listPlannerProjects, plannerInputSchema, runDevPlanner } from "./devPlannerService";
-import { APPROVAL_STEPS, getReportApprovers, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
+import { APPROVAL_STEPS, getReportApprovers, changeProjectMemberRole, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
 import { getSiteWeather, setSiteLocation } from "./siteWeather";
 import { EQUIPMENT_CATEGORIES, MEASURE_UNITS, listEquipment, listLabourRoles, listSiteActivityMeasures, saveEquipment, saveLabourRole, seedDefaultLabourRoles, setEquipmentActive, setLabourRoleActive, setSiteActivityMeasure } from "./projectReferenceLists";
 import { closeConsultantSubmittalForTenant, createConsultantSubmittalForTenant, listConsultantSubmittalsForTenant, listSubmittalReplyCodesForTenant, replyConsultantSubmittalForTenant, saveSubmittalReplyCodesForManager, sendConsultantSubmittalForTenant, SUBMITTAL_TYPES } from "./consultantSubmittals";
@@ -74,7 +75,7 @@ import { decideRoleTemplateRemovals, getRoleTemplateRemovals, getOwnerOptionsFor
 import { confirmTenantDeletion, previewTenantData, requestTenantDeletion } from "./tenantDataService";
 import { PMC_IMPORT_KINDS } from "./domain/pmcImport";
 import { withClientRequest } from "./clientRequests";
-import { exportPmcScreen, getPmcScreen } from "./pmcScreensService";
+import { exportPmcScreen, getPmcScreen, listRecentProgressSaves } from "./pmcScreensService";
 import { getPmcProgressBoard, getPmcSiteMap, getPmcUnitCard, savePmcUnitGeometries, uploadPmcSitePlan } from "./pmcPlanService";
 import { getPmcProgramme } from "./pmcProgrammeService";
 import { PMC_SCREEN_NAMES, type PmcScreenName } from "./domain/pmcScreenExport";
@@ -430,6 +431,7 @@ export const appRouter = router({
     inspections: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listPmcInspectionRequests({ userId: ctx.user.id, ...input })),
     createInspection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), requestCode: z.string().trim().min(1).max(80), activityDefinitionId: z.string().uuid(), unitIds: z.array(z.string().uuid()).min(1).max(500), contractorLabel: z.string().trim().max(255).optional(), consultantLabel: z.string().trim().max(255).optional(), requestedAt: z.date(), notes: z.string().trim().max(5000).optional() })).mutation(({ ctx, input }) => createPmcInspectionRequest({ userId: ctx.user.id, ...input })),
     advanceInspection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), inspectionRequestId: z.string().uuid(), stepCode: z.enum(PMC_INSPECTION_STEPS), outcome: z.enum(["complete", "rejected"]), nextHolderLabel: z.string().trim().max(255).optional() })).mutation(({ ctx, input }) => advancePmcInspectionStep({ userId: ctx.user.id, ...input })),
+    recentProgressSaves: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), limit: z.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => listRecentProgressSaves({ userId: ctx.user.id, ...input })),
     latestUpdates: pmcScreen("latestUpdates"),
     approvals: pmcScreen("approvals"),
     inspectionFlow: pmcScreen("inspections"),
@@ -1006,6 +1008,8 @@ export const appRouter = router({
       invitations: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectInvitations({ userId: ctx.user.id, ...input })),
       // Q-12 (c): the roles a project invitation may give (project.team.invite)
       invitableRoles: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listInvitableProjectRoles({ userId: ctx.user.id, ...input })),
+      // owner's order 15-12: one of a member's roles changes to another, in one step (server/projectApprovers.ts changeProjectMemberRole)
+      changeRole: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), assignmentId: z.string().uuid(), roleId: z.string().uuid() })).mutation(({ ctx, input }) => changeProjectMemberRole({ userId: ctx.user.id, ...input })),
     }),
     approvers: router({
       get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getReportApprovers({ userId: ctx.user.id, ...input })),
@@ -1362,6 +1366,13 @@ export const appRouter = router({
       tenantId: z.string().uuid(), projectId: z.string().uuid(),
       links: z.array(z.object({ activityId: z.string().uuid(), itemCodes: z.array(z.string().trim().min(1).max(80)).max(50), scope: z.enum(["all", "zones", "blocks", "units"]), scopeValues: z.array(z.string().trim().min(1).max(80)).max(2000) })).min(1).max(500),
     })).mutation(({ ctx, input }) => saveScheduleActivityLinks({ userId: ctx.user.id, ...input })),
+    // owner's order 17-12: «update the schedule from the works» — each linked activity's percent from the villas' cells, previewed (nothing written), then
+    // confirmed for the activities previewed (server/scheduleFromWorks.ts; project.schedule.manage / project.manage under the PMC feature; audited)
+    worksUpdatePreview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => previewScheduleWorksUpdate({ userId: ctx.user.id, ...input })),
+    applyWorksUpdate: protectedProcedure.input(z.object({
+      tenantId: z.string().uuid(), projectId: z.string().uuid(),
+      expected: z.array(z.object({ activityId: z.string().uuid(), to: z.number().finite().min(0).max(100) })).min(1).max(5000),
+    })).mutation(({ ctx, input }) => applyScheduleWorksUpdate({ userId: ctx.user.id, ...input })),
     // Q-23: what changed between two snapshots of the project (an earlier and a later), activity by activity
     compare: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fromSnapshotId: z.string().uuid(), toSnapshotId: z.string().uuid() })).query(({ ctx, input }) => compareScheduleSnapshots({ userId: ctx.user.id, ...input })),
   }),

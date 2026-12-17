@@ -137,6 +137,11 @@ export const projectErrorMessages = {
     en: "The SVG file contains script or active links, so it is not accepted as a logo. Save it again as a plain image, or use PNG.",
     ur: "SVG فائل میں اسکرپٹ یا فعال روابط ہیں، اس لیے اسے لوگو کے طور پر قبول نہیں کیا جاتا۔ اسے سادہ تصویر کے طور پر دوبارہ محفوظ کریں یا PNG استعمال کریں۔",
   },
+  PROJECT_OS_OWNER_ROLE_CHANGE_FORBIDDEN: {
+    ar: "دور مالك الشركة لا يُغيَّر من هنا، ولا يُعطى بتغيير دور.",
+    en: "The company owner's role is not changed here, and it is not given by changing a role.",
+    ur: "کمپنی کے مالک کا کردار یہاں تبدیل نہیں ہوتا، اور کردار بدل کر دیا بھی نہیں جاتا۔",
+  },
   PROJECT_OS_PROFILE_IMAGE_INVALID: {
     ar: "الملف ليس صورة PNG أو JPEG أو WebP سليمة.",
     en: "The file is not a valid PNG, JPEG or WebP picture.",
@@ -2873,6 +2878,11 @@ export const projectErrorMessages = {
     ar: "لم يُحفظ ربط الأنشطة: نشاط ليس في جدول هذا المشروع، أو بند ليس في ملف الأوزان، أو منطقة أو بلوك أو فيلا غير موجودة، أو نطاق بلا قيم.",
     en: "The activity links were not saved: an activity is not in this project's schedule, an item is not in the weights file, a zone, block or villa does not exist, or a scope has no values.",
     ur: "سرگرمیوں کا ربط محفوظ نہیں ہوا: کوئی سرگرمی اس منصوبے کے شیڈول میں نہیں، کوئی آئٹم وزن کی فائل میں نہیں، کوئی زون، بلاک یا ولا موجود نہیں، یا کسی دائرے کی قدریں نہیں۔",
+  },
+  PROJECT_OS_SCHEDULE_WORKS_CHANGED: {
+    ar: "تغيّرت الأعمال أو الجدول بعد المعاينة، فلم يُحدَّث أي نشاط. اعرض المعاينة من جديد ثم أكّد.",
+    en: "The works or the schedule changed after the preview, so no activity was updated. Show the preview again, then confirm.",
+    ur: "پیش نظارہ کے بعد کام یا شیڈول بدل گیا، اس لیے کوئی سرگرمی تازہ نہیں ہوئی۔ پیش نظارہ دوبارہ دیکھیں اور پھر تصدیق کریں۔",
   },
   PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL: {
     ar: "النشاط ليس من نموذج هذه الوحدة.",

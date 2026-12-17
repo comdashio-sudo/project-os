@@ -5,16 +5,18 @@ import { act } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-12 (c): the project team page. Fabricated names only.
-const h = vi.hoisted(() => ({ cancel: vi.fn(), invitationExtra: {} as Record<string, unknown>, canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar", make: vi.fn(), made: undefined as unknown, makeError: null as unknown, reset: vi.fn(), resetData: undefined as unknown, pendingPassword: false, resend: vi.fn(), resent: undefined as unknown }));
+const h = vi.hoisted(() => ({ changeRole: vi.fn(), me: 99, cancel: vi.fn(), invitationExtra: {} as Record<string, unknown>, canManage: true, invite: vi.fn(), result: undefined as unknown, language: "en" as "en" | "ar", make: vi.fn(), made: undefined as unknown, makeError: null as unknown, reset: vi.fn(), resetData: undefined as unknown, pendingPassword: false, resend: vi.fn(), resent: undefined as unknown }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language === "ar", setLanguage: vi.fn() }) }));
 vi.mock("@/lib/permissions", () => ({ WriteGate: ({ children, permission }: { children: React.ReactNode; permission: string }) => (permission === "project.team.invite" && !h.canManage ? null : <>{children}</>), useCan: () => h.canManage }));
+vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: h.me } }) }));
 vi.mock("wouter", () => ({ useParams: () => ({ tenantId: "t1", projectId: "p1" }), Link: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => <a href={href} className={className}>{children}</a> }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     useUtils: () => ({ projects: { team: { invitations: { invalidate: vi.fn() }, list: { invalidate: vi.fn() } } } }),
     projects: { team: {
       invitableRoles: { useQuery: () => ({ isSuccess: true, data: [{ id: "r1", code: "SITE_ENGINEER", name: "Site Engineer", scope: "project" }, { id: "r2", code: "QC_CUSTOM", name: "QC engineer", scope: "project" }, { id: "r3", code: "PLANNING_ENGINEER", name: "Planning Engineer", scope: "company" }] }) },
-      list: { useQuery: () => ({ isSuccess: true, data: [{ membershipId: "m1", userId: 1, status: "active", name: "Site Engineer A", email: "a@example.test", mustSetPassword: h.pendingPassword, lastSignedIn: null, roles: [{ roleId: "r1", code: "SITE_ENGINEER", name: "Site Engineer", scope: "project" }] }], refetch: vi.fn() }) },
+      list: { useQuery: () => ({ isSuccess: true, data: [{ membershipId: "m1", userId: 1, status: "active", name: "Site Engineer A", email: "a@example.test", mustSetPassword: h.pendingPassword, lastSignedIn: null, roles: [{ assignmentId: "a1", roleId: "r1", code: "SITE_ENGINEER", name: "Site Engineer", scope: "project" }] }], refetch: vi.fn() }) },
+      changeRole: { useMutation: (options?: { onSuccess?: () => void }) => ({ mutate: (input: unknown) => { h.changeRole(input); options?.onSuccess?.(); }, isPending: false, error: null, reset: vi.fn() }) },
       invitations: { useQuery: () => ({ isSuccess: true, data: [{ id: "i1", email: "b@example.test", roleCode: "QC_CUSTOM", roleName: "QC engineer", expiresAt: new Date("2026-11-19T00:00:00Z"), ...h.invitationExtra }] }) },
     } },
     tenant: {
@@ -39,10 +41,31 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? (() => undefined);
   globalThis.ResizeObserver = globalThis.ResizeObserver ?? class { observe() {} unobserve() {} disconnect() {} };
 });
-beforeEach(() => { h.canManage = true; h.invite.mockReset(); h.result = undefined; h.language = "en"; h.make.mockReset(); h.made = undefined; h.makeError = null; h.reset.mockReset(); h.resetData = undefined; h.pendingPassword = false; });
+beforeEach(() => { h.changeRole.mockReset(); h.me = 99; h.canManage = true; h.invite.mockReset(); h.result = undefined; h.language = "en"; h.make.mockReset(); h.made = undefined; h.makeError = null; h.reset.mockReset(); h.resetData = undefined; h.pendingPassword = false; });
 afterEach(() => cleanup());
 
 describe("ProjectTeam", () => {
+  it("owner's order 15-12: the company manager changes a member's role in one step, to any role (the member's current one is not offered)", async () => {
+    render(<ProjectTeam />);
+    expect(screen.getByText(/Several people may hold the same role/)).toBeTruthy();
+    fireEvent.click(document.querySelector('[data-change-role="a1"]') as HTMLElement);
+    const form = document.querySelector('[data-role-change-form="a1"]') as HTMLElement;
+    await act(async () => { fireEvent.keyDown(within(form).getByRole("combobox"), { key: "ArrowDown" }); });
+    expect(screen.queryByRole("option", { name: "Site Engineer" })).toBeNull();
+    await act(async () => { fireEvent.click(await screen.findByRole("option", { name: /Planning Engineer/ })); });
+    fireEvent.click(within(form).getByRole("button", { name: "Save role" }));
+    expect(h.changeRole).toHaveBeenCalledWith({ tenantId: "t1", projectId: "p1", assignmentId: "a1", roleId: "r3" });
+    expect(document.querySelector('[data-role-change-form="a1"]')).toBeNull();
+  });
+  it("owner's order 15-12: no «Change role» on one's own row, nor for someone who may not manage roles", () => {
+    h.me = 1;
+    render(<ProjectTeam />);
+    expect(document.querySelector("[data-change-role]")).toBeNull();
+    cleanup(); h.me = 99; h.canManage = false;
+    render(<ProjectTeam />);
+    expect(document.querySelector("[data-change-role]")).toBeNull();
+  });
+
   it("Q-80 (3): a manager sees «Permissions» on each active member; someone who may not manage members does not", () => {
     render(<ProjectTeam />);
     expect(document.querySelector('[data-open-permissions="m1"]')).not.toBeNull();
@@ -86,6 +109,7 @@ describe("ProjectTeam", () => {
     expect(groups).toEqual([["لهذا المشروع", ["مهندس الموقع", "QC engineer"]], ["على مستوى الشركة", ["مهندس التخطيط"]]]);
     await act(async () => { fireEvent.click(screen.getByRole("option", { name: "مهندس التخطيط" })); });
     expect(document.querySelector("[data-company-scope]")?.textContent).toContain("للشركة كلها");
+    expect(screen.getByText(/لا يمنح قراءة المشروع/)).toBeTruthy();
     send("planner@q58.example.test");
     expect(h.invite).toHaveBeenCalledWith({ tenantId: "t1", email: "planner@q58.example.test", roleId: "r3", scopeType: "company" });
   });

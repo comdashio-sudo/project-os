@@ -181,6 +181,17 @@ describe("Stepper, PageIntro, DataTable, Breadcrumbs, Badge, empty and loading",
     expect(header.closest("thead")!.className).toContain("sticky");
     expect(header.className).toContain("text-[13px]"); expect(header.className).toContain("whitespace-nowrap"); expect(header.className).not.toContain("text-xs");
   });
+  it("sorts numeric and name columns with missing values last", () => {
+    inApp(<DataTable caption="Sort" rowKey={row => row.name} rows={[{ name: "Villa 10", n: 10 }, { name: "Villa 2", n: 2 }, { name: "Villa 1", n: null }]} columns={[{ key: "name", header: "Name" }, { key: "n", header: "Count", numeric: true }]} />);
+    const names = () => screen.getAllByRole("row").slice(1).map(row => row.querySelector("td")?.textContent);
+    fireEvent.click(screen.getByRole("button", { name: "Count" }));
+    expect(names()).toEqual(["Villa 2", "Villa 10", "Villa 1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Count" }));
+    expect(names()).toEqual(["Villa 10", "Villa 2", "Villa 1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    expect(names()).toEqual(["Villa 1", "Villa 2", "Villa 10"]);
+  });
+
   it("an empty table says so", () => { inApp(<DataTable caption="R" rowKey={() => "x"} rows={[]} columns={[{ key: "a", header: "A" }]} />); expect(screen.getByText("No rows")).toBeTruthy(); });
   it("breadcrumbs: the last item is the page; separators mirror in right-to-left", () => {
     inApp(<Breadcrumbs items={[{ label: "Home", href: "#" }, { label: "Here" }]} />, "ar");

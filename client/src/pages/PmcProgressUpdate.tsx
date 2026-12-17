@@ -9,6 +9,9 @@ import { SearchCombobox, type ComboOption } from "@/components/SearchCombobox";
 import { SelectionSummaryNote, VillaPicker, emptyChoice } from "@/components/VillaPicker";
 import { readRecentActivities, rememberActivity, summarizeSelection, villasOf, type VillaChoice } from "@/lib/villaPicker";
 import { ActionBarSpacer, StickyActionBar } from "@/components/layout/pageLayout";
+import { ExportExcelButton } from "@/components/ExportExcelButton";
+import { formatDateTime, formatNumber } from "@/components/ds/format";
+import { progressSaveColumns } from "@/lib/progressSaveLog";
 import { FieldShell } from "@/components/FieldShell";
 import { UndoLastSave } from "@/components/UndoLastSave";
 import { OfflineQueuePanel } from "@/components/OfflineQueuePanel";
@@ -46,10 +49,17 @@ export default function PmcProgressUpdate() {
   const [nameLanguage, setNameLanguage] = useActivityNameLanguage();
   const withEnglish = hasEnglishNames(activities.data);
   const activityLabel = useActivityLabel(nameLanguage, withEnglish);
-  const history = trpc.pmc.progressHistory.useQuery({ ...scope, limit: 10 }, { enabled });
+  const saves = trpc.pmc.recentProgressSaves.useQuery(scope, { enabled, refetchOnMount: "always", refetchInterval: 30000 });
+  const saveCopy = pickLanguage(language, {
+    ar: { title: "آخر عمليات الحفظ", at: "تاريخ ووقت الحفظ", actor: "حدّث بواسطة", activity: "البند", code: "كود البند", date: "تاريخ التنفيذ", changed: "الفلل التي تغيّرت", villas: "الفلل المختارة", empty: "لا توجد عمليات حفظ مسجّلة بعد.", hint: "أحدث 100 عملية حفظ. ملف Excel يحتوي السجل المعروض." },
+    en: { title: "Recent saves", at: "Saved at", actor: "Updated by", activity: "Activity", code: "Activity code", date: "Work date", changed: "Villas changed", villas: "Villas selected", empty: "No saves recorded yet.", hint: "Latest 100 saves. Excel includes the displayed log." },
+    ur: { title: "حالیہ محفوظ کارروائیاں", at: "محفوظ کرنے کا وقت", actor: "اپ ڈیٹ کرنے والا", activity: "سرگرمی", code: "سرگرمی کا کوڈ", date: "کام کی تاریخ", changed: "تبدیل شدہ ولاز", villas: "منتخب ولاز", empty: "ابھی کوئی ریکارڈ دستیاب نہیں۔", hint: "تازہ ترین 100 ریکارڈ Excel میں دستیاب ہیں۔" },
+  });
+  const history = trpc.pmc.progressHistory.useQuery({ ...scope, limit: 10 }, { enabled, refetchOnMount: "always", refetchOnWindowFocus: true, refetchInterval: 30000 });
   // asala video path (04-12): opened from a villa's card (?villa=&activity=), the screen starts on that villa and that item, and leads back to the card
   const search = useSearch();
   const opened = useMemo(() => { const params = new URLSearchParams(search); return { villa: params.get("villa")?.trim() || null, activity: params.get("activity")?.trim() || null, fromMap: params.get("return") === "map", status: params.get("status")?.trim() || null }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [sectionCode, setSectionCode] = useState<string | null>(null);
   const [activityCode, setActivityCode] = useState(opened.activity ?? "");
   // Q-67 (2): the villas are chosen from the project's own phases, blocks, models and villas (pmc.progressPicker), with the chosen activity's status of each
   // Q-95: a reviewed WhatsApp draft opens the screen on its villas (comma-separated) and status; the person still chooses to save
@@ -67,13 +77,43 @@ export default function PmcProgressUpdate() {
 
   const weightOf = (item: { minWeight: number; maxWeight: number }) => item.minWeight === item.maxWeight ? formatPercent(item.minWeight, 2) : `${formatPercent(item.minWeight, 2)}–${formatPercent(item.maxWeight, 2)}`;
   // Q-67 (1): one searchable list — by the code, either name (Q-49) or part of a word — grouped by its section (Q01…), its code and weight shown, last used first
-  const options = useMemo<ComboOption[]>(() => (activities.data ?? [])
-    .map(item => ({ value: item.code, code: item.code, label: activityLabel(item), group: `${item.sectionCode} — ${activityLabel({ name: item.section, nameEn: item.sectionEn }, false)}`, description: `${c.weight} ${weightOf(item)}`, keywords: `${item.name} ${item.nameEn ?? ""} ${item.section} ${item.sectionEn ?? ""}` })),
-  [activities.data, c.weight, activityLabel]);
+  const catalog = activities.data ?? [];
+  const selectedActivity = catalog.find(item => item.code === activityCode);
+  const activeSection = sectionCode ?? (opened.activity ? selectedActivity?.sectionCode : "") ?? "";
+  const sectionLabel = pickLanguage(language, { ar: "القسم", en: "Section", ur: "سیکشن" });
+  const allSections = pickLanguage(language, { ar: "كل الأقسام", en: "All sections", ur: "تمام سیکشن" });
+  const sectionByCode = new Map<string, ComboOption>();
+  for (const item of catalog) {
+    if (sectionByCode.has(item.sectionCode)) continue;
+    sectionByCode.set(item.sectionCode, {
+      value: item.sectionCode,
+      code: item.sectionCode,
+      label: activityLabel({ name: item.section, nameEn: item.sectionEn }, false),
+      keywords: [item.section, item.sectionEn].filter(Boolean).join(" "),
+    });
+  }
+  const sectionOptions = [{ value: "__all__", label: allSections }, ...Array.from(sectionByCode.values())];
+  const chooseSection = (code: string) => {
+    setSectionCode(code);
+    setConfirmCount(null);
+    setIssues([]);
+    if (code && selectedActivity?.sectionCode !== code) setActivityCode("");
+  };
+  const options: ComboOption[] = catalog
+    .filter(item => !activeSection || item.sectionCode === activeSection)
+    .map(item => {
+      const section = sectionByCode.get(item.sectionCode);
+      return {
+        value: item.code, code: item.code, label: activityLabel(item),
+        group: activeSection || !section ? undefined : `${item.sectionCode} — ${section.label}`,
+        description: `${c.weight} ${weightOf(item)}`,
+        keywords: [item.name, item.nameEn, item.section, item.sectionEn, item.sectionCode].filter(Boolean).join(" "),
+      };
+    });
   const activityModels = useMemo(() => (activities.data ?? []).find(item => item.code === activityCode)?.models ?? null, [activities.data, activityCode]);
   // Q-67 (3): before the save — how many villas, which the item does not apply to (their model), which would move back
   const summary = useMemo(() => summarizeSelection(villasOf(picker.data?.villas ?? [], choice), activityCode ? activityModels : null, status), [picker.data?.villas, choice, activityCode, activityModels, status]);
-  const chooseActivity = (code: string) => { setActivityCode(code); setRecent(rememberActivity(projectId, code)); };
+  const chooseActivity = (code: string) => { setConfirmCount(null); setActivityCode(code); setRecent(rememberActivity(projectId, code)); };
 
   const [lastSave, setLastSave] = useState<{ batchId: string; at: number; undone: boolean } | null>(null);
   // Q-24 (P-120): a save that cannot reach the server is kept on this phone (with the moment it was kept) and sent when the connection returns; the server
@@ -90,7 +130,7 @@ export default function PmcProgressUpdate() {
   const [, navigate] = useLocation();
   const mapHref = `/projects/${tenantId}/${projectId}/controls`;
   const update = trpc.pmc.updateProgress.useMutation({
-    onSuccess: result => { if (opened.fromMap) navigate(mapHref); setIssues([]); setConfirmCount(null); setLastSave({ batchId: result.batchId, at: Date.now(), undone: false }); notify.success(t.update.saved(result.changed, result.unchanged)); setChoice(emptyChoice(choice.mode)); void history.refetch(); void picker.refetch(); },
+    onSuccess: result => { if (opened.fromMap) navigate(mapHref); setIssues([]); setConfirmCount(null); setLastSave({ batchId: result.batchId, at: Date.now(), undone: false }); notify.success(t.update.saved(result.changed, result.unchanged)); setChoice(emptyChoice(choice.mode)); void saves.refetch(); void history.refetch(); void picker.refetch(); },
     onError: (error, variables) => {
       if (isNetworkError(error) && variables.clientRequestId) {
         const kept = queue.keep({ id: variables.clientRequestId, kind: "pmcProgress", payload: { ...variables, queuedAt: new Date().toISOString() }, summary: `${variables.activityCode} · ${c.statuses[variables.status] ?? variables.status} · ${describeVillas(variables.villas ?? [])}` });
@@ -132,12 +172,17 @@ export default function PmcProgressUpdate() {
             {activities.isLoading ? <SkeletonRows rows={3} /> : (
               <>
                 {withEnglish && <ActivityNameToggle value={nameLanguage} onChange={setNameLanguage} />}
-                <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={options} value={activityCode} onChange={chooseActivity} recent={recent} placeholder={t.update.activity} disabled={!options.length} />}</Field>
+                {sectionByCode.size > 0 && <Field label={sectionLabel}>{props => (
+                  <SearchCombobox id={props.id} data-combobox="section" options={sectionOptions}
+                    value={activeSection || "__all__"} onChange={value => chooseSection(value === "__all__" ? "" : value)}
+                    placeholder={allSections} />
+                )}</Field>}
+                <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={options} value={activityCode} onChange={chooseActivity} recent={recent} placeholder={language === "ar" ? "ابحث باسم البند أو الكود أو القسم" : t.update.activity} disabled={!options.length} />}</Field>
               </>
             )}
             </div><div className="grid min-w-0 gap-3 border-t border-border pt-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-s lg:border-t-0 lg:ps-5 lg:pt-0 [&_svg[viewBox]]:lg:max-h-[72vh]">{ask(1)}
             <SourceNotice query={picker} isArabic={language === "ar"} title={t.update.villas} />
-            {picker.isLoading ? <SkeletonRows rows={2} /> : picker.data ? <VillaPicker data={picker.data} choice={choice} onChoice={setChoice} models={activityCode ? activityModels : null} map={mapShapes.isError ? null : mapShapes.data ?? null} /> : null}
+            {picker.isLoading ? <SkeletonRows rows={2} /> : picker.data ? <VillaPicker data={picker.data} choice={choice} onChoice={next => { setConfirmCount(null); setChoice(next); }} models={activityCode ? activityModels : null} map={mapShapes.isError ? null : mapShapes.data ?? null} /> : null}
             </div><div className="grid min-w-0 gap-4 border-t border-border pt-4 lg:col-start-1 lg:row-start-2">{ask(2)}
             <Segmented label={t.update.status} value={status} onValueChange={value => setStatus(value as Status)} options={STATUSES.map(value => ({ value, label: c.statuses[value] }))} />
             <Field label={t.update.date} required>{props => <TextInput {...props} type="date" dir="ltr" max={siteTodayInBrowser()} value={date} onChange={event => setDate(event.target.value)} />}</Field>
@@ -172,6 +217,23 @@ export default function PmcProgressUpdate() {
           </CardBody>
         </Card>
       )}
+      <Card>
+        <CardHeader><CardTitle>{saveCopy.title}</CardTitle></CardHeader>
+        <CardBody className="space-y-3">
+          <SourceNotice query={saves} isArabic={language === "ar"} title={saveCopy.title} />
+          {saves.data?.length ? <>
+            <p className="text-sm text-muted-foreground">{saveCopy.hint}</p>
+            <ExportExcelButton fileName="progress-save-log" sheetName={saveCopy.title} title={saveCopy.title} rows={saves.data} columns={progressSaveColumns(saveCopy, language)} />
+            <ul className="max-h-96 space-y-2 overflow-auto">{saves.data.map((row, index) => (
+              <li key={index} className="space-y-1 rounded-lg border p-3 text-sm">
+                <p className="font-semibold">{row.activityName} <bdi className="text-xs text-muted-foreground" dir="ltr">{row.activity}</bdi></p>
+                <p>{saveCopy.actor} <bdi>{row.actor}</bdi> · <bdi>{formatDateTime(row.at, language)}</bdi></p>
+                <p className="text-muted-foreground">{saveCopy.date} <bdi>{row.date}</bdi> · {saveCopy.changed} <bdi>{formatNumber(row.changed)}</bdi> · {saveCopy.villas} <bdi>{formatNumber(row.villas)}</bdi></p>
+              </li>
+            ))}</ul>
+          </> : saves.data ? <p className="text-sm text-muted-foreground">{saveCopy.empty}</p> : null}
+        </CardBody>
+      </Card>
       <Card>
         <CardHeader><CardTitle>{c.history}</CardTitle></CardHeader>
         <CardBody>

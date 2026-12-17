@@ -70,6 +70,20 @@ describe("PortfolioProfitability export", EXPORT_TEST, () => {
     ]);
   });
 
+  it("after sorting by a header, the table and the Excel file share the same order", async () => {
+    state.query = { isLoading: false, error: null, data };
+    render(<PortfolioProfitability tenantId="t" />);
+    fireEvent.click(screen.getByRole("button", { name: /Forecast profit/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Forecast profit/ }));
+    expect(screen.getByRole("columnheader", { name: /Forecast profit/ }).getAttribute("aria-sort")).toBe("descending");
+    const shown = Array.from(screen.getByRole("table").querySelectorAll("tbody tr td:first-child")).map(cell => cell.textContent);
+    expect(shown).toEqual(["A · Gain", "B · Loss"]);
+    fireEvent.click(screen.getByRole("button", { name: "Export to Excel" }));
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1), EXPORT_WAIT);
+    const input = vi.mocked(buildTableWorkbook).mock.calls[0][0];
+    expect(input.rows.map(row => input.columns[0].value(row))).toEqual(shown);
+  });
+
   it("keeps the button visible but disabled when there are no rows", () => {
     state.query = { isLoading: false, error: null, data: { total: null, projects: [], unavailable: [] } };
     render(<PortfolioProfitability tenantId="t" />);
