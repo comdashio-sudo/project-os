@@ -21,6 +21,27 @@ describe("PMC import: reading files", () => {
     expect(parsed.rows[0].cells).toMatchObject({ activityCode: "WALLS", status: "Complete" });
   });
 
+  // #366: the spellings a villa register is often exported with (Block No. · Villa ID · نوع الفيلا with its diacritic) are read, not refused as unknown columns
+  it("reads a villa list headed Block No. / Villa ID / نوع الفِيلا, and a weights table headed CSI Code / Weight (%)", async () => {
+    const villas = await buildSpreadsheet({ sheetName: "Villas", headers: ["Block No.", "Villa ID", "نوع الفِيلا"], rows: [["B1", 7, "A"]], format: "xlsx" });
+    const weights = await buildSpreadsheet({ sheetName: "Weights", headers: ["CSI Code", "Activity", "Weight (%)"], rows: [["03", "Walls", 100]], format: "xlsx" });
+    const locations = await parsePmcImportFile({ kind: "locations", format: "xlsx", bytes: villas });
+    const weighted = await parsePmcImportFile({ kind: "weights", format: "xlsx", bytes: weights });
+    expect(locations.errors).toEqual([]);
+    expect(locations.rows[0].cells).toMatchObject({ blockCode: "B1", unitNumber: "7", modelCode: "A" });
+    expect(weighted.errors).toEqual([]);
+    expect(weighted.rows[0].cells).toMatchObject({ csi: "03", activityName: "Walls" });
+    const arabic = await parsePmcImportFile({ kind: "locations", format: "csv", bytes: csv("رقم البلوك,كود الفيلا,نوع الوحدة\nB2,9,B\n") });
+    expect(arabic.errors).toEqual([]);
+    expect(arabic.rows[0].cells).toMatchObject({ blockCode: "B2", unitNumber: "9", modelCode: "B" });
+  });
+
+  it("two columns that both name the villa (Villa No. and Villa ID) are refused with both names, never a guess", async () => {
+    const parsed = await parsePmcImportFile({ kind: "locations", format: "csv", bytes: csv("Block,Villa No.,Villa ID,Model\nB1,7,8,A\n") });
+    expect(parsed.rows).toEqual([]);
+    expect(parsed.errors).toEqual([expect.objectContaining({ code: "IMPORT_COLUMN_AMBIGUOUS", field: "unitNumber", detail: "Villa No. | Villa ID" })]);
+  });
+
   it("rejects a missing required column, an unknown column and an unreadable file before any row is read", async () => {
     expect(codes((await parsePmcImportFile({ kind: "status", format: "csv", bytes: csv("Unit,Status\n1,Complete\n") })).errors)).toEqual(["IMPORT_REQUIRED_COLUMN_MISSING"]);
     // I3 04-12 17:38 (4): a status file sets an unknown column aside and names it (the report shows it before anything is written); the villa list still refuses one

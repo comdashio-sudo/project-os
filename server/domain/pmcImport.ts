@@ -85,10 +85,10 @@ const FIELDS: Record<PmcImportKind, Field[]> = {
     // Q-3: a villa list often has no zone column (البلوك | الفيلا | النموذج); the units then go to one zone, DEFAULT_ZONE_CODE
     { key: "zoneCode", required: false, aliases: ["zone code", "zone", "رمز المنطقة", "المنطقة", "الزون"] },
     { key: "zoneName", required: false, aliases: ["zone name", "اسم المنطقة"] },
-    { key: "blockCode", required: true, aliases: ["block code", "block", "رمز البلوك", "البلوك", "رمز الكتلة"] },
+    { key: "blockCode", required: true, aliases: ["block code", "block", "رمز البلوك", "البلوك", "رمز الكتلة", "block no", "block number", "رقم البلوك"] },
     { key: "blockName", required: false, aliases: ["block name", "اسم البلوك", "اسم الكتلة"] },
-    { key: "unitNumber", required: true, aliases: ["unit number", "unit no", "unit", "رقم الوحدة", "الوحدة", "villa", "villa no", "villa number", "الفيلا", "رقم الفيلا"] },
-    { key: "modelCode", required: true, aliases: ["model", "model code", "type", "النموذج", "رمز النموذج", "الطراز"] },
+    { key: "unitNumber", required: true, aliases: ["unit number", "unit no", "unit", "رقم الوحدة", "الوحدة", "villa", "villa no", "villa number", "الفيلا", "رقم الفيلا", "villa id", "unit id", "كود الفيلا"] },
+    { key: "modelCode", required: true, aliases: ["model", "model code", "type", "النموذج", "رمز النموذج", "الطراز", "villa type", "unit type", "نوع الفيلا", "نوع الوحدة"] },
     { key: "saleStatus", required: false, aliases: ["sale status", "حالة البيع"] },
     { key: "unitWeight", required: false, aliases: ["unit weight", "وزن الوحدة"] },
     // Q-60 (the owner's villa register): the construction phase, the package and the mock-up mark — optional, read when the file has them
@@ -1162,7 +1162,7 @@ export function weightActivityCode(name: string): string {
 const FORMULA_ERROR = /^#(?:REF!|VALUE!|DIV\/0!|N\/A|NAME\?|NUM!|NULL!|SPILL!|CALC!|GETTING_DATA)/i;
 export function weightsToCatalogRows(rows: ParsedRow[], projectModels: string[], fileTotals: PmcFileTotal[] = []): WeightsTranslation {
   const errors: PmcImportError[] = [];
-  const kept: Array<{ rowNumber: number; csi: string; sub: string; code: string; name: string; nameEn: string; weight: number; modelCode: string }> = [];
+  const kept: Array<{ rowNumber: number; csi: string; sub: string; code: string; name: string; nameEn: string; weight: number; percentSign: boolean; modelCode: string }> = [];
   let ignoredZeroWeight = 0;
   for (const { rowNumber, cells } of rows) {
     const weightCell = text(cells.weight);
@@ -1175,13 +1175,15 @@ export function weightsToCatalogRows(rows: ParsedRow[], projectModels: string[],
     if (weight === undefined || weight < 0) { errors.push({ rowNumber, code: "IMPORT_INVALID_NUMBER", field: "weightPercent" }); continue; }
     if (!csi) { errors.push({ rowNumber, code: "PMC_CLASSIFICATION_BLANK", field: "groupCode" }); continue; }
     if (!name) { errors.push({ rowNumber, code: "IMPORT_REQUIRED_VALUE_MISSING", field: "activityName" }); continue; }
-    kept.push({ rowNumber, csi, sub: text(cells.sub), code: text(cells.activityCode) || weightActivityCode(name), name, nameEn: text(cells.activityNameEn), weight, modelCode: text(cells.modelCode) });
+    kept.push({ rowNumber, csi, sub: text(cells.sub), code: text(cells.activityCode) || weightActivityCode(name), name, nameEn: text(cells.activityNameEn), weight, percentSign: /[%٪]\s*$/.test(weightCell), modelCode: text(cells.modelCode) });
   }
   const total = kept.reduce((sum, row) => sum + row.weight, 0);
   // Q-60: fractions are judged per model — a file of seven models each totalling 1 totals 7, and is still fractions of 1 for each villa
   const sumOf = new Map<string, { sum: number; rows: number }>();
   for (const row of kept) { const entry = sumOf.get(row.modelCode) ?? { sum: 0, rows: 0 }; entry.sum += row.weight; entry.rows += 1; sumOf.set(row.modelCode, entry); }
-  const scaledFromFractions = kept.length > 0 && kept.every(row => row.weight <= 1) && Array.from(sumOf.values()).every(entry => Math.abs(entry.sum - 1) <= 0.0001 * entry.rows + 0.0001);
+  // #366: a weight written with its percent sign («1٪», «0.5%») is a percentage as written, never a fraction to be multiplied by 100 — a file that has one is
+  // read as percentages throughout (its totals are then checked as such and a model that does not reach 100 is refused by name)
+  const scaledFromFractions = kept.length > 0 && kept.every(row => row.weight <= 1 && !row.percentSign) && Array.from(sumOf.values()).every(entry => Math.abs(entry.sum - 1) <= 0.0001 * entry.rows + 0.0001);
   const models = projectModels.length ? projectModels : [];
   const withoutModel = kept.some(row => !row.modelCode);
   if (withoutModel && !models.length) errors.push({ rowNumber: 0, code: "PMC_WEIGHTS_NEED_VILLAS" });
