@@ -24,7 +24,7 @@ import { wo22Text } from "@/lib/wo22Text";
 const text = {
   ar: {
     title: "لوحة المشروع", loading: "جارٍ تحميل لوحة المشروع…",
-    profit: "الربحية", evm: "القيمة المكتسبة (EVM)", progress: "التقدم", pv: "PV", ev: "EV", ac: "AC", cpi: "CPI", spi: "SPI", eac: "EAC", vac: "VAC",
+    profit: "الربحية", evm: "القيمة المكتسبة (EVM)", progress: "التقدم", pv: "PV", ev: "EV", ac: "AC", cpi: "CPI", spi: "SPI", eac: "EAC", vac: "VAC", spiFromWeights: "الإنجاز الفعلي ÷ المخطط حتى اليوم (جدول الأوزان وخط الأساس)",
     evmUnavailable: "لا يمكن حساب القيمة المكتسبة لهذا المشروع بعد.", progressUnavailable: "لا يوجد تقدم محسوب لهذا المشروع بعد.",
     daily: "التقرير اليومي", dailyFailed: "تعذّر تحميل التقارير اليومية.", noDaily: "لا تقرير يومي مسجل لهذا المشروع.",
     report: "رقم التقرير", date: "التاريخ", workforce: "عدد العمالة", status: "الحالة",
@@ -35,7 +35,7 @@ const text = {
   },
   en: {
     title: "Project dashboard", loading: "Loading the project dashboard…",
-    profit: "Profitability", evm: "Earned value (EVM)", progress: "Progress", pv: "PV", ev: "EV", ac: "AC", cpi: "CPI", spi: "SPI", eac: "EAC", vac: "VAC",
+    profit: "Profitability", evm: "Earned value (EVM)", progress: "Progress", pv: "PV", ev: "EV", ac: "AC", cpi: "CPI", spi: "SPI", eac: "EAC", vac: "VAC", spiFromWeights: "Actual ÷ planned to date (weights table and baseline)",
     evmUnavailable: "Earned value cannot be computed for this project yet.", progressUnavailable: "No progress is computed for this project yet.",
     daily: "Daily report", dailyFailed: "Could not load the daily reports.", noDaily: "No daily report is registered for this project.",
     report: "Report number", date: "Date", workforce: "Workforce", status: "Status",
@@ -46,7 +46,7 @@ const text = {
   },
   ur: {
     title: "پروجیکٹ کا ڈیش بورڈ", loading: "پروجیکٹ کا ڈیش بورڈ لوڈ ہو رہا ہے…",
-    profit: "منافع بخشی", evm: "کمائی گئی قدر (EVM)", progress: "پیش رفت", pv: "PV", ev: "EV", ac: "AC", cpi: "CPI", spi: "SPI", eac: "EAC", vac: "VAC",
+    profit: "منافع بخشی", evm: "کمائی گئی قدر (EVM)", progress: "پیش رفت", pv: "PV", ev: "EV", ac: "AC", cpi: "CPI", spi: "SPI", eac: "EAC", vac: "VAC", spiFromWeights: "اصل پیش رفت ÷ آج تک منصوبہ (وزن کی جدول اور بیس لائن)",
     evmUnavailable: "اس پروجیکٹ کی کمائی گئی قدر ابھی حساب نہیں کی جا سکتی۔", progressUnavailable: "اس پروجیکٹ کی پیش رفت ابھی حساب نہیں کی گئی۔",
     daily: "روزانہ کی رپورٹ", dailyFailed: "روزانہ کی رپورٹیں لوڈ نہیں ہو سکیں۔", noDaily: "اس پروجیکٹ کے لیے کوئی روزانہ رپورٹ درج نہیں ہے۔",
     report: "رپورٹ نمبر", date: "تاریخ", workforce: "افرادی قوت", status: "حیثیت",
@@ -90,7 +90,7 @@ export default function LevelProject() {
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Figure label={t.progress} value={values.progress === null ? missing(why.progress) : formatPercent(values.progress)} state={values.progress === null ? "none" : "ok"} />
         <Figure label={t.cpi} value={values.cpi === null ? missing(why.cpi) : formatIndex(values.cpi)} note={values.cpi === null ? null : "EV ÷ AC"} state={values.cpi === null ? "none" : "ok"} />
-        <Figure label={t.spi} value={values.spi === null ? missing(why.spi) : formatIndex(values.spi)} note={values.spi === null ? null : "EV ÷ PV"} state={values.spi === null ? "none" : "ok"} />
+        <Figure label={t.spi} value={values.spi === null ? missing(why.spi) : formatIndex(values.spi)} note={values.spi === null ? null : values.spiSource === "weights" ? t.spiFromWeights : "EV ÷ PV"} state={values.spi === null ? "none" : "ok"} />
         <Figure label={t.profit} value={values.profit === null ? missing(why.profit) : formatMoney(values.profit, currency)} state={values.profit === null ? "none" : "ok"} />
       </dl>
       {values.progress === null && <p className="mt-4 text-sm text-muted-foreground">{t.progressUnavailable}</p>}
@@ -99,10 +99,10 @@ export default function LevelProject() {
       {"vac" in evm
         ? <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <Figure label={t.pv} value={formatMoney(evm.pv, currency)} />
-            <Figure label={t.ev} value={formatMoney(evm.ev, currency)} />
+            <Figure label={t.ev} value={evm.measured ? formatMoney(evm.ev, currency) : missing("NO_WBS_PROGRESS")} state={evm.measured ? "ok" : "none"} />
             <Figure label={t.ac} value={formatMoney(evm.ac, currency)} />
-            <Figure label={t.eac} value={formatMoney(evm.eac, currency)} />
-            <Figure label={t.vac} value={formatMoney(evm.vac, currency)} />
+            <Figure label={t.eac} value={evm.measured ? formatMoney(evm.eac, currency) : missing("NO_WBS_PROGRESS")} state={evm.measured ? "ok" : "none"} />
+            <Figure label={t.vac} value={evm.measured ? formatMoney(evm.vac, currency) : missing("NO_WBS_PROGRESS")} state={evm.measured ? "ok" : "none"} />
           </dl>
         : <p className="text-sm text-muted-foreground">{t.evmUnavailable}</p>}
     </LevelSection>

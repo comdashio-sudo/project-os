@@ -124,6 +124,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the four levels, scoped 
   it("level 3: a project user sees their project, and is refused another project in the same company", async () => {
     const own = await callers.pmA.scopes.project({ tenantId, projectId: ids.a });
     expect(own.project.code).toBe("SC-A");
+    // owner's order 16-12: no progress is recorded on any WBS item of SC-A, so a computed EVM is marked unmeasured (its EV is 0 by construction, not measured)
+    if ("measured" in own.project.evm) expect(own.project.evm.measured).toBe(false);
+    expect("schedule" in own.project).toBe(true);
     await expect(callers.pmA.scopes.project({ tenantId, projectId: ids.b })).rejects.toThrow(SCOPE_DENIED);
     await expect(callers.pmA.scopes.project({ tenantId, projectId: ids.c })).rejects.toThrow(SCOPE_DENIED);
   });
