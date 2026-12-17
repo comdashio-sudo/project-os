@@ -7844,3 +7844,10 @@
 - **حد معلن:** النطاق المرسِل ما زال قرار المالك (`BLOCKED_BY_OWNER`): الذي وُضع هو النطاق الموثَّق الوحيد في Resend، وهو لتسليم، ويخالف قاعدة فصل المنصتين، فالنطاق الخاص بداشيو مطلوب قبل أي عميل حقيقي.
 
 - **تصحيح (2026-12-15 11:40):** القالب `otp.html`: `server/testing/authEmailTemplate.test.ts` 6/6 و`bootstrap.test.ts` 43/43 تمرّان بعد إعادة التصميم؛ نُظرت صورته بـChrome. **لم يُفحص:** وصول الرسالة فعلًا وشكلها في بريد المالك (يتوقف على لصقه ومرسل SMTP).
+
+### مصفوفة تغطية المتطلبات A–F وأول تتبّع لسلسلة الأرقام (#793؛ كُتبت 2026-12-13، روجعت على `main` @ `9fb805d6` في 2026-12-17؛ وثائق فقط) — `WRITTEN`
+
+- **الوثيقة:** `docs/COVERAGE_MATRIX_A_F.md`: صف لكل مطلب (A العزل والأدوار، B PMC وEVM وP6، C الميدان والمواد، D حدود التسليمات الرسمية، E الفوترة والمدفوعات والتكلفة، F التصدير والجوال والتدقيق والنسخ) بموضعه في الكود وحالته من القائمة المغلقة، ثم تتبّع حالة خلية (فيلا × نشاط) حتى EV ولوحات PMO والتنفيذي بفجوة كل حلقة.
+- **الدليل (2026-12-17، PostgreSQL 16.15 محلي، `project_os_integration_test` وحدها):** `pnpm vitest run --no-file-parallelism` على 12 ملفًا = 77/77: `pmc.programme.database` 6، `domain/pmcEvmBridge` 5، `projectPlanningEngineer.database` 4، `costRevenue.database` 9، `costRevenueReview.database` 4، `pmoRollups.database` 4، `workConfirmations.database` 18، `subcontractCertificates.database` 8، `domain/billingEligibility` 4، `domain/paymentApproval` 3، `commercial_chain.database` 4، `pmc.database` 8 (رفض طلب الاستلام النشط المكرر، #790).
+- **ما صُحِّح عن الإصدار 1:** حالات خارج القائمة المغلقة (`OUT`، `HANDOFF`، `PARTIAL`، «بانتظار موافقتك») استُبدلت بحالات منها؛ أُزيل اسم المشروع الحقيقي ورقم من ملفاته واسم منصة أخرى (`CLAUDE.md` §3 والمقدمة)، فالتتبّع على «المشروع المرجعي» ببيانات مختلقة؛ بنود «عقد تكامل» مع منصة أخرى صارت `BLOCKED_BY_OWNER` لأنه لا مسار ربط معتمد؛ Q-99 لم يعد «بلا رد» (صف 2026-12-17)؛ Q-107 لا فرع ولا كود له على `origin` فصار `OPEN`؛ وجود `commercial_chain.database.test.ts` (BOQ ← شهادة ← فاتورة، بلا تقدّم ولا دفع) أُثبت في صف السلسلة.
+- **لم يُفحص:** المجموعة الكاملة `pnpm test`/`pnpm test:db`، والرحلات، والإنتاج، ووحدات المخازن والمواد (`UNVERIFIED`).
