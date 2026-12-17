@@ -18,6 +18,14 @@ export const PROJECT_A: ProjectKpi = {
   sources: { schedule: "ok", consultant: "ok", quality: "ok", stock: "ok" },
 };
 
+/** Owner's order 16-12: progress only in the weights board, none submitted on any WBS item — the EVM is computed but unmeasured (EV 0 by construction). */
+export const PROJECT_UNMEASURED: ProjectKpi = {
+  ...PROJECT_A, projectId: "44444444-4444-4444-8444-444444444444", code: "LV-03", name: "Synthetic project C",
+  evm: { pv: 0, ev: 0, ac: 50000, bac: 300000, cpi: 0, spi: null, eac: 350000, vac: -50000, measured: false },
+  progress: { percent: 32 },
+  schedule: { planned: 34.8569, actual: 32, spi: 0.918 },
+};
+
 export const PROJECT_B: ProjectKpi = {
   projectId: "33333333-3333-4333-8333-333333333333", code: "LV-02", name: "Synthetic project B", currency: "SAR",
   expectedProfit: { value: null, reason: "PROFITABILITY_UNAVAILABLE" },
