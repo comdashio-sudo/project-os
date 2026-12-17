@@ -2,7 +2,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COMMITMENTS, COMPANY, PROJECT_A, PROJECT_B, TENANT } from "@/test/levelFixtures";
+import { COMMITMENTS, COMPANY, PROJECT_A, PROJECT_B, PROJECT_UNMEASURED, TENANT } from "@/test/levelFixtures";
 import LevelCompany from "./LevelCompany";
 
 const state = vi.hoisted(() => ({ query: {} as Record<string, unknown>, commitments: {} as Record<string, unknown>, isArabic: true }));
@@ -60,6 +60,22 @@ describe("LevelCompany (level 1, company and board)", () => {
     expect(container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-unavailable-reason='EVM_UNAVAILABLE']`)).not.toBeNull();
     expect(container.querySelector(`[data-project-row='${PROJECT_A.projectId}'] [data-kpi='cpi']`)?.textContent).toBe("0.94");
     expect(Array.from(container.querySelectorAll("[data-kpi]")).some(node => node.textContent === "—")).toBe(false);
+  });
+
+  // owner's order 16-12: the company table shows the weights board's SPI for a project with no WBS progress, and says which source each SPI is
+  it("16-12: an unmeasured project's SPI comes from the weights table and says so; its variance and CPI say why they are missing", () => {
+    state.query = ok({ ...COMPANY, projects: [PROJECT_UNMEASURED, PROJECT_A, PROJECT_B] });
+    const { container } = render(<LevelCompany />);
+    const row = (id: string) => container.querySelector(`[data-project-row='${id}']`)!;
+    const spi = row(PROJECT_UNMEASURED.projectId).querySelector("[data-kpi='spi']")!;
+    expect(spi.querySelector("bdi")?.textContent).toBe("0.92");
+    expect(spi.querySelector("[data-spi-source]")?.textContent).toBe("من جدول الأوزان");
+    expect(row(PROJECT_UNMEASURED.projectId).querySelectorAll("[data-unavailable-reason='NO_WBS_PROGRESS']")).toHaveLength(2); // variance and CPI
+    // the unmeasured EV's VAC (-50,000 by construction) is not counted as a negative deviation: only LV-01 is
+    expect(screen.getByText("مشاريع بانحراف سلبي").parentElement!.textContent).toContain("1");
+    // negative: the measured project says EV ÷ PV, the project without any SPI has no source line
+    expect(row(PROJECT_A.projectId).querySelector("[data-kpi='spi'] [data-spi-source]")?.textContent).toBe("EV ÷ PV");
+    expect(row(PROJECT_B.projectId).querySelector("[data-kpi='spi'] [data-spi-source]")).toBeNull();
   });
 
   it("gives the one-click link to the level below: the portfolio", () => {
