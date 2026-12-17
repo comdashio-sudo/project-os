@@ -45,6 +45,27 @@
 - **الدليل:** `pnpm exec vitest run client/src/pages/LevelCompany.test.tsx client/src/pages/LevelPortfolio.test.tsx client/src/pages/LevelProject.test.tsx client/src/lib/levels.test.tsx` = 60 ناجحة (3 جديدة: إيجابي «من جدول الأوزان» 0.92 وسبب CPI/VAC `NO_WBS_PROGRESS`، وسلبي: المشروع المقيس «EV ÷ PV» والمشروع بلا SPI بلا سطر مصدر؛ تفشل الثلاث عند إخفاء سطر المصدر)؛ اختبارات النصوص (`urduCopies`/`arabicLabels`/`visibleText`/`translationKeys`/`domTables`) 163 ناجحة؛ `pnpm check` نظيف. فحص متصفح محلي (Chromium، خادم الإنتاج المبني على قاعدة `project_os_integration_test`، شركة مختلقة بمشروعين: أ بأوزان بلا إنجاز WBS، ب بإنجاز WBS): `pmc.progressBoard` للمشروع أ actual 32 ÷ plannedToday 34.8569 = SPI 0.918، والشاشات الثلاث تعرض 0.92 مع «من جدول الأوزان»، وEV/EAC/VAC/CPI «غير متاح: لا إنجاز مسجّل على بنود WBS»؛ المشروع ب يعرض 0.56 «EV ÷ PV».
 - **حدود معلنة:** لم يُجرَّب على الإنتاج ولا ببيانات الأصالة؛ مجموعة الاختبارات الكاملة يشغّلها المنسّق.
 
+### الفرز في الجداول المخصصة المتبقية (2026-12-17؛ المنفّذ الرئيسي) — `WRITTEN`
+
+- **ما تغيّر:** `useTableSort` و`TableSortScope` في `client/src/components/ds/DataTable.tsx` يعطيان الجداول المبنية يدويًا زر الرأس نفسه في `DataTable` (#818) وقواعد الترتيب نفسها: الأرقام والنسب بقيمتها، والتواريخ تاريخًا، والأسماء بترتيب اللغة مع قراءة الأرقام داخلها أرقامًا (بلوك 2 قبل بلوك 10)، والفارغ آخرًا في الاتجاهين، و`aria-sort` على الرأس.
+- **الجداول التي صارت قابلة للفرز (16 جدولًا في 13 ملفًا):** مقارنة المحفظة (`LevelPortfolio`)، مشاريع الشركة (`LevelCompany`)، رصيد المستودع وحركاته (`LevelWarehouse`)، ربحية المحفظة (`PortfolioProfitability`، والتصدير بترتيب العرض)، الفواتير (`ProjectInvoicesPanel`، والتصدير بترتيب العرض)، سجل الإدخالات وسجل QC (`EntriesTable`، `QcEntries`)، سجلات الموقع والتقارير اليومية (`SiteRecordEntries`، `DailyReportEntries`)، ثلاثة جداول PMO (`PmoRollups`)، فلل كل بلوك (`VillaBlockTable`)، الملفات المستوردة (`ImportedFilesList`)، حجوزات المواد (`MaterialReservations`).
+- **صفوف الإجماليات:** خارج الصفوف المرتبة فلا تتحرك (اختبار `tableSort.test.tsx`).
+- **لم تُرتَّب عمدًا:**
+  - جداول تحرير أو استيراد: `GridEditor`، `ImportGrid`، `ImportDiffPreview`، `ImportVersionEditor`، `PmcEditors`، `CostRevenueImport`، `PmcImportGuide`، `PmcRowEffects`، `P6ImportCard`.
+  - جداول ترتيبها زمني أو مصفوفة بطبيعتها: `CashFlowMonthly`، `ProgressCurve`، `VillaPlannedCurve`، `ScheduleActivityPlan`، `ScheduleCompare`، `PmoScheduleBoard`، `LiveSchedule`، `PmcProgramme`، مصفوفة المخاطر، توزيع الردود في `ProjectSubmittals`، `MemberPermissions`.
+  - مستندات للطباعة: `DailyReportDocument`، `WeeklyDeckSlides`.
+  - قوائم «آخر 5» في `LevelProject`.
+  - `P6ActivitiesTable` مقسّم صفحات من الخادم، فالفرز في المتصفح يرتب الصفحة الحالية وحدها ويضلّل؛ يحتاج فرزًا في الخادم.
+  - الجداول المتبقية لم تُراجَع بعد: `ProjectTenders`، `ProjectReferenceLists`، `PlatformAdmin`، `StrategyScenarios`، `MonthlyReport`، `WeeklyReport`، `IntegrationSettings`، `CompletionReport`، `ProjectFpac`، `EosLiabilityCard`، `VillaBoq`، `ProjectPercentages`، `ProjectBoardAnalysis`، `PullConfirmationsToCertificate`، `MasterPlanSiteMap`.
+- **الدليل:** `tableSort.test.tsx` (4: أسماء عربية بأرقام، أرقام سالبة وفارغة، نسب، تواريخ نصية وكائنات، الإجمالي ثابت، صفوف Excel بترتيب العرض)؛ `PortfolioProfitability.export.test.tsx` (الفرز ثم التصدير بالترتيب نفسه)؛ اختبارات الملفات الـ15 المتأثرة ناجحة.
+
+### #817 الإدخال الميداني وسجل الحفظ ومؤشراتي والوحدات المتوقفة (2026-12-17؛ المنفّذ الرئيسي يكمل طلب المالك) — `WRITTEN`
+
+- **سبب فشل CI:** الإجراء الجديد `pmc.recentProgressSaves` بلا اختبار قاعدة يسمّيه، فرفضه `pnpm coverage:trpc` (إجراء واحد غير مصنَّف).
+- **ما أُضيف:** `server/pmcSaveLog.database.test.ts`: إيجابي (حفظان: 3 فلل ثم 5 فلل منها 2 تغيّرت، يظهران الأحدث أولًا بالاسم والوقت وتاريخ التنفيذ واسم البند وكوده والعددين) وسلبي (شركة أخرى لا تقرأ السجل، والحد 201 مرفوض). أعمدة Excel في `client/src/lib/progressSaveLog.ts` واختبارها `progressSaveLog.test.ts` (صف لكل حفظ ظاهر بالترتيب نفسه، والعددان رقمان).
+- **الوحدات المتوقفة:** القسم والنشاط يظهر كل منهما بالاسم والكود معًا في القائمة والصفوف؛ تغيير القسم يبقي فلتري البلوك والنموذج (اختبار `StalledUnits.test.tsx`).
+- **بيانات:** اسم شخص في اختبار `PmcProgressUpdate.test.tsx` استُبدل باسم مُختلق.
+- **حدود معلنة:** تتبّع حفظ بعينه على الإنتاج يحتاج قراءة الإنتاج، وهي غير متاحة لهذا الوكيل.
 ### لوحة المستويات: مؤشر أداء الجدول من جدول الأوزان حين لا إنجاز على بنود WBS، وEV لا يُعرض صفرًا (أمر المالك 2026-12-16؛ المنفّذ الرئيسي، بلا ترحيلة) — `WRITTEN` / `UNVERIFIED` (الإنتاج)
 
 - **السبب (من مطابقة الأصالة مع P6):** لوحة المستويات تحسب EV من آخر إنجاز مُرسَل على بنود WBS × قيمتها المخططة. مشروع لا إنجاز فيه على أي بند WBS (الأصالة: الإنجاز في جدول الأوزان غير مربوط ببنود WBS) يأخذ EV = 0 بالبناء، فتعرض اللوحة «EV 0 SAR» و«SPI 0.00»، بينما لوحة PMO («أين المشاريع الآن») تعرض المخطط والفعلي الصحيحين من جدول الأوزان.

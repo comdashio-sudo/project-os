@@ -143,6 +143,30 @@ export const SCREENS_READING_HISTORY: ReadonlySet<PmcScreenName> = new Set<PmcSc
 /** When the person gives no date range, the history screens look at a sensible recent window rather than all time. */
 const DEFAULT_DAYS: Partial<Record<PmcScreenName, number>> = { latestUpdates: 7, weekly: 84, monthly: 365 };
 
+async function recentProgressSaves(db: Db, input: Scope, limit: number) {
+  return (await db.select({
+    at: auditLogs.createdAt, name: users.name, email: users.email, metadata: auditLogs.metadata
+  }).from(auditLogs).leftJoin(users, eq(users.id, auditLogs.actorUserId))
+    .where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.entityType, "project"), eq(auditLogs.entityId, input.projectId), eq(auditLogs.action, "pmc.progress_batch_updated")))
+    .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(limit)).flatMap(row => {
+      try {
+        const m = JSON.parse(row.metadata ?? "{}");
+        if (typeof m.activityCode !== "string" || typeof m.date !== "string" || typeof m.changed !== "number" || typeof m.villas !== "number") return [];
+        return [{ at: row.at, actor: row.name || row.email || "—", activity: String(m.activityCode), date: String(m.date), changed: Number(m.changed), villas: Number(m.villas) }];
+      } catch { return []; }
+    });
+}
+
+export async function listRecentProgressSaves(input: Scope & { limit: number }) {
+  const db = await authorizePmcRead(input);
+  const rows = await recentProgressSaves(db, input, input.limit);
+  const codes = Array.from(new Set(rows.map(row => row.activity)));
+  const definitions = codes.length ? await db.select({ code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name }).from(pmcActivityDefinitions)
+    .where(and(eq(pmcActivityDefinitions.tenantId, input.tenantId), eq(pmcActivityDefinitions.projectId, input.projectId), inArray(pmcActivityDefinitions.code, codes))) : [];
+  const names = new Map(definitions.map(item => [item.code, item.name]));
+  return rows.map(row => ({ ...row, activityName: names.get(row.activity) ?? row.activity }));
+}
+
 export async function getPmcScreen<N extends PmcScreenName>(input: Scope & { screen: N; filters?: PmcFilterInput; now?: Date; names?: "ar" | "en"; language?: "ar" | "en" | "ur"; /** verification only: load the history even for a screen that does not read it */ withHistory?: boolean }) {
   if (!PMC_SCREEN_NAMES.includes(input.screen)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_SCREEN_UNKNOWN" });
   const db = await authorizePmcRead(input);
@@ -153,17 +177,7 @@ export async function getPmcScreen<N extends PmcScreenName>(input: Scope & { scr
   const dataset = withActivityNames(await loadPmcDataset(db, input, now, { history: input.withHistory === true || SCREENS_READING_HISTORY.has(input.screen) }), input.names, input.language);
   const filtered = filterDataset(dataset, filters);
   // Save time is distinct from the field execution date. Keep the status report unchanged.
-  const recentSaves = input.screen === "latestUpdates" ? (await db.select({
-    at: auditLogs.createdAt, name: users.name, email: users.email, metadata: auditLogs.metadata
-  }).from(auditLogs).leftJoin(users, eq(users.id, auditLogs.actorUserId))
-    .where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.entityType, "project"), eq(auditLogs.entityId, input.projectId), eq(auditLogs.action, "pmc.progress_batch_updated")))
-    .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(20)).flatMap(row => {
-      try {
-        const m = JSON.parse(row.metadata ?? "{}");
-        if (typeof m.activityCode !== "string" || typeof m.date !== "string" || typeof m.changed !== "number" || typeof m.villas !== "number") return [];
-        return [{ at: row.at, actor: row.name || row.email || "—", activity: String(m.activityCode), date: String(m.date), changed: Number(m.changed), villas: Number(m.villas) }];
-      } catch { return []; }
-    }) : undefined;
+  const recentSaves = input.screen === "latestUpdates" ? await recentProgressSaves(db, input, 20) : undefined;
   return { recentSaves, screen: input.screen, generatedAt: now, filters, freshness: freshnessOf(dataset), hasEnglishNames: datasetHasEnglishNames(dataset), data: compute[input.screen](filtered) as ScreenData[N], options: { zones: Array.from(new Set(dataset.units.map(u => u.zoneCode))).sort(), blocks: Array.from(new Set(dataset.units.map(u => u.blockCode))).sort(), groups: Array.from(new Set(dataset.definitions.map(d => d.groupCode))).sort(), stages: Array.from(new Set(dataset.definitions.map(d => d.stageCode))).sort(), activities: Array.from(new Set(dataset.definitions.map(d => d.code))).sort() } };
 }
 

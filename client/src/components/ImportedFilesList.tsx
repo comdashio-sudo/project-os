@@ -19,6 +19,7 @@ import { trpc } from "@/lib/trpc";
 import { attemptState, canDiscardAttempt, canRollbackModule, type AttemptState } from "@shared/importAttempts";
 import { canReplaceKind, importKindOf } from "@shared/importKinds";
 import { getProjectError } from "@shared/projectErrors";
+import { useTableSort } from "@/components/ds/DataTable";
 
 const text = {
   ar: { edit: "تعديل", title: "ملفاتي المستوردة", hint: "كل ملف استُورد في هذا المشروع. الحذف يعيد المشروع كما كان قبل الاستيراد، ويُعرض أثره بالأرقام قبل التنفيذ.", empty: "لم يُستورد أي ملف في هذا المشروع بعد.", name: "الملف", kind: "النوع", uploaded: "رُفع (متى ومن)", rows: "الصفوف", state: "الحالة", actions: "الإجراءات", open: "فتح الصفحة", replace: "استبدال بملف جديد", discard: "حذف المحاولة", discardAsk: "حذف هذه المحاولة؟ لم يُكتب منها شيء، ويُحذف ملفها المحفوظ.", rollback: "حذف الاستيراد", rollbackTitle: "حذف هذا الاستيراد", checking: "يُحسب ما سيُحذف…", willDelete: "سيُحذف ما أنشأه هذا الاستيراد وحده، ويعود المشروع كما كان قبله:", willRestore: "ستعود هذه الأنشطة إلى قيمها قبل التحديث:", willRestoreCells: "لا يُحذف صف؛ تُكتب الحالة السابقة من جديد بسجلها، ويبقى سجل الاستيراد كما هو:", cannot: "لا يمكن حذف هذا الاستيراد:", dependsOn: "يعتمد عليه:", villas: "الفلل:", confirm: "احذف الاستيراد", done: "حُذف الاستيراد وسُجّل في سجل التدقيق.", discarded: "حُذفت المحاولة.", unknownUser: "—", state_: { rejected: "مرفوض", awaiting: "بانتظار التأكيد", processing: "قيد المعالجة", imported: "مستورد", undone: "محذوف (تراجع)" } },
@@ -64,6 +65,7 @@ export function ImportedFilesList({ tenantId, projectId, language }: { tenantId:
   const rollback = trpc.dataImports.rollback.useMutation({ onSuccess: () => { setAsking(null); setPreview(null); setMessage(t.done); refresh(); } });
   const openRollback = (row: { id: string; fileName: string }) => { setMessage(null); setPreview(null); rollback.reset(); setAsking(row); previewRollback.mutate({ tenantId, projectId, importId: row.id }); };
   const rows = imports.data ?? [];
+  const files = useTableSort(rows, { name: row => row.fileName, kind: row => pickLanguage(language, importKindOf(row.moduleCode).label), uploaded: row => new Date(row.createdAt), rows: row => Number(row.totalRows ?? 0), state: row => attemptState({ status: row.status, errorCount: Number(row.errorCount ?? 0) }) });
   const failure = discard.error ?? rollback.error ?? previewRollback.error;
   const word = (map: Record<string, { ar: string; en: string; ur: string }>, key: string) => (map[key] ? pickLanguage(language, map[key]) : key);
 
@@ -76,9 +78,9 @@ export function ImportedFilesList({ tenantId, projectId, language }: { tenantId:
       {imports.isLoading ? <LoadingState isArabic={language === "ar"} label={t.title} shape="table" rows={4} /> : imports.data && !rows.length ? <p className="text-sm text-muted-foreground">{t.empty}</p> : rows.length ? (
         <TableScroll label={t.title}>
           <table className="w-full min-w-[40rem] text-sm">
-            <thead className="text-xs text-muted-foreground"><tr>{[t.name, t.kind, t.uploaded, t.rows, t.state, t.actions].map(head => <th key={head} scope="col" className="p-2 text-start font-medium">{head}</th>)}</tr></thead>
+            <thead className="text-xs text-muted-foreground"><tr>{([["name", t.name], ["kind", t.kind], ["uploaded", t.uploaded], ["rows", t.rows], ["state", t.state]] as const).map(([key, head]) => <th key={key} scope="col" aria-sort={files.ariaSort(key)} className="p-1 text-start font-medium">{files.header(key, head)}</th>)}<th scope="col" className="p-2 text-start font-medium">{t.actions}</th></tr></thead>
             <tbody className="divide-y">
-              {rows.map(row => {
+              {files.rows.map(row => {
                 const attempt = attemptState({ status: row.status, errorCount: Number(row.errorCount ?? 0) });
                 const kind = importKindOf(row.moduleCode);
                 return (

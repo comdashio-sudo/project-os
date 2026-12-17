@@ -10,6 +10,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { useTableSort } from "@/components/ds/DataTable";
 
 const text = {
   ar: {
@@ -58,6 +59,7 @@ export default function QcEntries({ tenantId, projectId, from, to, setFrom, setT
   const allChosen = changeable.length > 0 && changeable.every(entry => chosen.has(entry.id));
   const error = reverse.error ?? edit.error;
   const errorVillas = (error as { shape?: { data?: { cause?: { villas?: string[] } } } } | null)?.shape?.data?.cause?.villas;
+  const qcSort = useTableSort(entries, { when: (e: (typeof entries)[number]) => new Date(e.at), who: (e: (typeof entries)[number]) => e.byName, villa: (e: (typeof entries)[number]) => e.villa, activity: (e: (typeof entries)[number]) => `${e.activityCode} ${e.activityName}`, before: (e: (typeof entries)[number]) => mark(e.from), after: (e: (typeof entries)[number]) => mark(e.to) });
   const marks = [{ value: "true", label: t.received }, { value: "false", label: t.notReceived }];
 
   const askDelete = async () => {
@@ -96,12 +98,12 @@ export default function QcEntries({ tenantId, projectId, from, to, setFrom, setT
             <thead className="bg-muted/60">
               <tr>
                 <th className="w-10 p-2"><Checkbox aria-label={t.pickAll} checked={allChosen} disabled={!changeable.length} onCheckedChange={value => setChosen(value ? new Set(changeable.map(entry => entry.id)) : new Set())} /></th>
-                <th className="p-2 text-start">{t.when}</th><th className="p-2 text-start">{t.who}</th><th className="p-2 text-start">{t.villa}</th><th className="p-2 text-start">{t.activity}</th>
-                <th className="p-2 text-start">{t.before}</th><th className="p-2 text-start">{t.after}</th><th className="p-2 text-start">{t.state}</th>
+                <th aria-sort={qcSort.ariaSort("when")} className="p-1 text-start">{qcSort.header("when", t.when)}</th><th aria-sort={qcSort.ariaSort("who")} className="p-1 text-start">{qcSort.header("who", t.who)}</th><th aria-sort={qcSort.ariaSort("villa")} className="p-1 text-start">{qcSort.header("villa", t.villa)}</th><th aria-sort={qcSort.ariaSort("activity")} className="p-1 text-start">{qcSort.header("activity", t.activity)}</th>
+                <th aria-sort={qcSort.ariaSort("before")} className="p-1 text-start">{qcSort.header("before", t.before)}</th><th aria-sort={qcSort.ariaSort("after")} className="p-1 text-start">{qcSort.header("after", t.after)}</th><th className="p-2 text-start">{t.state}</th>
               </tr>
             </thead>
             <tbody>
-              {entries.map(entry => (
+              {qcSort.rows.map(entry => (
                 <tr key={entry.id} className="border-t border-border" data-qc-row={entry.canChange ? "open" : "locked"}>
                   <td className="p-2"><Checkbox aria-label={`${t.pick} ${entry.villa} ${entry.activityCode} ${mark(entry.to)}`} checked={chosen.has(entry.id)} disabled={!entry.canChange} onCheckedChange={() => toggle(entry.id)} /></td>
                   <td className="whitespace-nowrap p-2"><bdi>{formatDateTime(entry.at, language)}</bdi></td>
