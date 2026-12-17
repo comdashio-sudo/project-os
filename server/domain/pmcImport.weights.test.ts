@@ -13,6 +13,30 @@ describe("weightsToCatalogRows (Q-3)", () => {
     expect(out.rows.map(item => item.cells.weightPercent)).toEqual([60, 40]);
   });
 
+  // #366: «1٪» is one percent as written; before, a file whose weights were all at most 1 and totalled 1 per model was multiplied by 100 even with the sign
+  it("a weight written with its percent sign is never read as a fraction: the file stays in percent and a model short of 100 is refused by name", () => {
+    const out = weightsToCatalogRows([
+      row(2, { csi: "03", activityName: "Columns", modelCode: "A", weight: 0.6 }),
+      row(3, { csi: "03", activityName: "Slabs", modelCode: "A", weight: 0.4 }),
+      row(4, { csi: "03", activityName: "Columns", modelCode: "C", weight: "1٪" }),
+    ], ["A", "C"]);
+    expect(out.scaledFromFractions).toBe(false);
+    expect(out.rows.map(item => item.cells.weightPercent)).toEqual([0.6, 0.4, 1]);
+    expect(planCatalog(out.rows, emptyContext).errors.map(error => error.code)).toEqual(expect.arrayContaining(["PMC_MODEL_WEIGHTS_NOT_100"]));
+    const halves = weightsToCatalogRows([row(2, { csi: "03", activityName: "Columns", weight: "0.5%" }), row(3, { csi: "03", activityName: "Slabs", weight: "0.5 %" })], ["A"]);
+    expect(halves.scaledFromFractions).toBe(false);
+    expect(halves.rows.map(item => item.cells.weightPercent)).toEqual([0.5, 0.5]);
+  });
+
+  it("fractions without a sign are still read as fractions per model (positive control for the rule above)", () => {
+    const out = weightsToCatalogRows([
+      row(2, { csi: "03", activityName: "Columns", modelCode: "A", weight: 0.6 }), row(3, { csi: "03", activityName: "Slabs", modelCode: "A", weight: 0.4 }),
+      row(4, { csi: "03", activityName: "Columns", modelCode: "C", weight: 1 }),
+    ], ["A", "C"]);
+    expect(out.scaledFromFractions).toBe(true);
+    expect(out.rows.map(item => item.cells.weightPercent)).toEqual([60, 40, 100]);
+  });
+
   it("whole percentages stay as written, and a table with no model applies to every model the villas use", () => {
     const out = weightsToCatalogRows([row(2, { csi: "03", sub: "Frame", activityName: "Columns", weight: "60%" }), row(3, { csi: "03", activityName: "Slabs", weight: 40 })], ["A", "B"]);
     expect(out.scaledFromFractions).toBe(false);
