@@ -165,6 +165,18 @@ describe("CompletionReport (Q-70 2)", () => {
   });
 
   // I4 04-12 15:45 (4 د): on a slow first load the table said «No rows» before any row was read — an empty project, as far as the reader could tell
+  it("#646: a long activity name wraps inside its column and keeps its code whole; the other columns stay on one line", () => {
+    render(<CompletionReport />);
+    const cells = Array.from(document.querySelectorAll<HTMLElement>("[data-activity-cell]"));
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) {
+      expect(cell.className).toContain("whitespace-normal");
+      expect(cell.className).toContain("max-w-96");
+      expect(cell.className).not.toContain("whitespace-nowrap");
+      expect(cell.querySelector("bdi")?.className).toContain("whitespace-nowrap");
+    }
+  });
+
   it("NEGATIVE (I4): while the first page is still being read the table says so, never «no rows»", () => {
     h.loading = true;
     render(<CompletionReport />);
