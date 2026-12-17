@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import PmoDashboard from "./PmoDashboard";
 
+vi.mock("@/components/pmc/PortfolioDelayAnswer", () => ({ PortfolioDelayAnswer: ({ tenantId, enabled }: { tenantId: string; enabled?: boolean }) => <section data-portfolio-delay="mock" data-tenant={tenantId} data-enabled={String(enabled ?? true)} /> }));
 vi.mock("@/components/OwnerSelect", () => ({ OwnerSelect: () => null }));
 vi.mock("wouter", () => ({
   useParams: () => ({ tenantId: "tenant-1" }),
@@ -19,12 +20,15 @@ vi.mock("@/lib/trpc", () => {
   return {
     trpc: {
       useUtils: () => ({ dashboards: { invalidate: vi.fn() } }),
+      agent: { ask: { useQuery: () => ({ isLoading: false, isFetching: false, error: null, data: undefined }) } },
       dashboards: {
         pmoPortfolioSetup: { useQuery: () => ({ isLoading: false, error: { message: "forbidden" }, data: undefined }) },
         pmoRisks: { useQuery: () => ({ isLoading: false, error: { message: "forbidden" }, data: undefined }) },
         pmoIssues: { useQuery: () => ({ isLoading: false, error: { message: "forbidden" }, data: undefined }) },
         pmoActions: { useQuery: () => ({ isLoading: false, error: { message: "forbidden" }, data: undefined }) },
         pmoPlanning: { useQuery: () => ({ isLoading: false, error: null, data: { planningOverview: { projects: [], summary: { totalProjects: 0, criticalProjects: 0, warningProjects: 0, dataRequiredProjects: 0, delayedProjects: 0 } } } }) },
+        pmoSchedule: { useQuery: () => ({ isLoading: false, error: null, data: { projects: [] } }) },
+        pmoProductivity: { useQuery: () => ({ isLoading: false, error: null, data: { from: "2026-12-01", to: "2026-12-31", projects: [] }, refetch: () => undefined }) },
         pmoTodayExceptions: { useQuery: () => ({ isLoading: false, error: null, data: { todayExceptions: [] } }) },
       },
       pmo: {

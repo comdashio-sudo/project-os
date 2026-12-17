@@ -66,6 +66,15 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-70: the pr
     expect((await a.asOwner.pmc.progressLog({ ...scopeOf(a), to: "2000-01-01" })).entries).toEqual([]);
   });
 
+  it("I4 (4 د): a villa narrows the log to that villa's rows only (the indicator → filtered log link); another company's villa of the same number stays out", async () => {
+    const one = await a.asOwner.pmc.progressLog({ ...scopeOf(a), villa: "705" });
+    expect(one.entries.map(entry => [entry.source, entry.villas])).toEqual([["manual", ["705"]]]);
+    const shared = await a.asOwner.pmc.progressLog({ ...scopeOf(a), villa: "701", source: "manual" });
+    expect(shared.entries.map(entry => [entry.villas, entry.villaCount])).toEqual([[["701"], 1]]); // the 4-villa save, narrowed to its one villa
+    expect(shared.entries.some(entry => entry.byUserId === b.owner.id)).toBe(false);
+    expect((await a.asOwner.pmc.progressLog({ ...scopeOf(a), villa: "999" })).entries).toEqual([]);
+  });
+
   it("review of #569 (C, note 2): someone who made only QC receipts is in the person list; the activity list is the project's own, not only what the log holds", async () => {
     const qcOnly = a.people.qaqc.id;
     const unit = (await client.query("SELECT id FROM pmc_units WHERE tenant_id = $1 AND unit_number = 702", [a.tenantId])).rows[0].id;

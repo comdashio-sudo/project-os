@@ -16,7 +16,9 @@ export const LIVE_ROUTERS = ["auth", "mfa", "accessSummary", "navigation", "tena
 
 export function createAppQueryClient() {
   let client: QueryClient;
-  const mutationCache = new MutationCache({ onSuccess: () => { void client.invalidateQueries({ refetchType: "none" }); } });
+  // a report that changes nothing the person sees (meta.changesNothing: a dashboard section's own health report) marks nothing stale — on the board it
+  // was sent while the page loaded, and every part drawn after it asked its reads a second time (owner's order 06-12, speed)
+  const mutationCache = new MutationCache({ onSuccess: (_data, _variables, _context, mutation) => { if (mutation.meta?.changesNothing) return; void client.invalidateQueries({ refetchType: "none" }); } });
   client = new QueryClient({ mutationCache, defaultOptions: { queries: { retry: shouldRetryQuery, staleTime: FRESH_FOR_MS, refetchOnWindowFocus: false } } });
   // a tRPC read's key starts with its path (["auth", "me"]); a prefix of one router name covers all its reads
   for (const router of LIVE_ROUTERS) client.setQueryDefaults([[router]], { staleTime: 0, refetchOnWindowFocus: true });

@@ -40,11 +40,36 @@ export function levelHref(tenantId: string, level: LevelId, projectId?: string):
  * it is never read as zero, so a project with no EVM is not mistaken for a project on budget.
  */
 export function kpiValues(project: ProjectKpi) {
+  // owner's order 16-12: an EV with no progress recorded on any WBS item is 0 by construction, not a measurement — CPI, VAC and the EV-based SPI are not shown;
+  // the SPI then comes from the weights board (actual ÷ planned to date), the same figure as the PMO board, and `spiSource` says which one is shown
+  const measured = "measured" in project.evm ? project.evm.measured : false;
+  const unmeasured = "measured" in project.evm && !project.evm.measured;
+  const scheduleSpi = unmeasured && "spi" in project.schedule ? project.schedule.spi : null;
+  const evmSpi = "spi" in project.evm && measured ? project.evm.spi : null;
   return {
     profit: project.expectedProfit.value,
-    cpi: "cpi" in project.evm ? project.evm.cpi : null,
-    spi: "spi" in project.evm ? project.evm.spi : null,
-    vac: "vac" in project.evm ? project.evm.vac : null,
+    cpi: "cpi" in project.evm && measured ? project.evm.cpi : null,
+    spi: evmSpi ?? scheduleSpi,
+    spiSource: evmSpi !== null ? ("evm" as const) : scheduleSpi !== null ? ("weights" as const) : null,
+    vac: "vac" in project.evm && measured ? project.evm.vac : null,
     progress: "percent" in project.progress ? project.progress.percent : null,
+  };
+}
+
+/**
+ * Q-102: why each figure of `kpiValues` is null — never a bare «—». The EVM's own reason covers CPI, SPI and VAC when the whole EVM is
+ * unavailable (no data, inconsistent inputs, money outside the caller's permission); with the EVM computed, CPI = EV ÷ AC is null only when
+ * no actual cost is recorded and SPI = EV ÷ PV only when nothing is planned up to today (server/domain/evm.ts `ratio`). `null` = the value is there.
+ */
+export function kpiReasons(project: ProjectKpi): Record<"profit" | "cpi" | "spi" | "vac" | "progress", string | null> {
+  const evmReason = "reason" in project.evm ? project.evm.reason : "measured" in project.evm && !project.evm.measured ? "NO_WBS_PROGRESS" : null;
+  const values = kpiValues(project);
+  const scheduleReason = "reason" in project.schedule ? project.schedule.reason : null;
+  return {
+    profit: "reason" in project.expectedProfit ? project.expectedProfit.reason : null,
+    cpi: evmReason ?? ("cpi" in project.evm && project.evm.cpi === null ? "NO_ACTUAL_COST" : null),
+    spi: values.spi !== null ? null : evmReason === "NO_WBS_PROGRESS" ? scheduleReason ?? "NO_PLANNED_VALUE" : evmReason ?? ("spi" in project.evm && project.evm.spi === null ? "NO_PLANNED_VALUE" : null),
+    vac: evmReason,
+    progress: "reason" in project.progress ? project.progress.reason : null,
   };
 }

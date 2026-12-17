@@ -11,6 +11,7 @@ const forbidden = { message: "PROJECT_OS_PERMISSION_DENIED", data: { code: "FORB
 
 const state = vi.hoisted(() => ({ projects: { isLoading: false, isFetching: false, error: null as unknown, data: [] as unknown[] | undefined, refetch: vi.fn() } }));
 
+vi.mock("@/components/ProjectRemoval", () => ({ usePlatformOwner: () => false, RemoveProject: () => null, RemovedProjects: () => null }));
 vi.mock("wouter", () => ({
   useParams: () => ({ tenantId: "tenant-1" }),
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,

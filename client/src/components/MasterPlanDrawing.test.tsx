@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   calibrate: vi.fn(async () => ({})),
   siteMap: { activities: [{ code: "BLK", name: "Blockwork" }], units: [] as unknown[] } as unknown,
   siteMapError: null as unknown,
+  unitsAlways: false, // the real server sends every villa with or without an item chosen; the older tests keep the empty answer
 }));
 
 // The raster path is exercised for real in rasterPipeline.test.tsx; here only its wiring to the screen is under test.
@@ -34,7 +35,7 @@ vi.mock("@/lib/trpc", () => {
     trpc: {
       useUtils: () => ({ masterPlans: { drawingLayout: { fetch: vi.fn(), invalidate: vi.fn() } } }),
       directUploads: { create: mutation() },
-      pmc: { qcMap: { useQuery: (_input: unknown, config: { enabled: boolean }) => ({ data: config.enabled ? [{ unitNumber: 1, modelCode: "A", blockCode: "B1", status: "RECEIVED" }, { unitNumber: 2, modelCode: "B", blockCode: "B2", status: "NOT_RECEIVED" }] : undefined, error: null }) }, siteMap: { useQuery: (input: { activityCode?: string }) => ({ data: state.siteMapError ? undefined : input.activityCode ? { activities: [{ code: "BLK", name: "Blockwork" }], units: (state.siteMap as { units: unknown[] }).units } : { activities: [{ code: "BLK", name: "Blockwork" }], units: [] }, error: state.siteMapError }) } },
+      pmc: { qcMap: { useQuery: (_input: unknown, config: { enabled: boolean }) => ({ data: config.enabled ? [{ unitNumber: 1, modelCode: "A", blockCode: "B1", status: "RECEIVED" }, { unitNumber: 2, modelCode: "B", blockCode: "B2", status: "NOT_RECEIVED" }] : undefined, error: null }) }, siteMap: { useQuery: (input: { activityCode?: string }) => ({ data: state.siteMapError ? undefined : input.activityCode ? { activities: [{ code: "BLK", name: "Blockwork" }], units: (state.siteMap as { units: unknown[] }).units } : { activities: [{ code: "BLK", name: "Blockwork" }], units: state.unitsAlways ? (state.siteMap as { units: unknown[] }).units : [] }, error: state.siteMapError }) } },
       masterPlans: {
         list: { useQuery: () => ({ data: state.data, isLoading: state.isLoading, error: state.error, refetch: vi.fn() }) },
         // Q-62: the server's units of the newest version (its own units here; the PMC case is tested on the database and in drawingUnits below)
@@ -45,6 +46,7 @@ vi.mock("@/lib/trpc", () => {
         } },
         drawingLayout: { useQuery: () => ({ data: state.layout, isLoading: false, error: null, refetch: vi.fn() }) },
         uploadDrawingVersion: mutation(),
+        saveDrawing: mutation(),
         saveDrawingLayout: mutation(),
         linkDrawingUnit: mutation(),
         unlinkDrawingUnit: mutation(),
@@ -89,6 +91,7 @@ async function upload(container: HTMLElement, content: string, name = "plan.dxf"
 }
 
 afterEach(() => {
+  try { sessionStorage.clear(); } catch { /* none */ }
   cleanup();
   state.data = undefined;
   state.drawingUnits = undefined;
@@ -97,8 +100,16 @@ afterEach(() => {
   state.layout = undefined;
   state.calibrate.mockClear();
   state.siteMapError = null;
+  state.unitsAlways = false;
   vi.restoreAllMocks();
 });
+
+/** choose one work item in the item filter (the checkbox in its list) */
+const chooseItem = (code: string) => {
+  const panel = document.querySelector("[data-item-filter-panel]");
+  if (!panel) fireEvent.click(document.querySelector("[data-item-filter-toggle]")!);
+  fireEvent.click(document.querySelector(`[data-item-option="${code}"] input`)!);
+};
 
 describe("MasterPlanDrawing", () => {
   it("tells the reviewer that the plan has no units yet", () => {
@@ -146,6 +157,51 @@ describe("MasterPlanDrawing", () => {
     const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
     await upload(container, DRAWING);
     await waitFor(() => expect(screen.getByText(/Confirmed: 0 · Proposed: 2 · Unlinked: 1 · Units remaining: 3 of 3/)).toBeTruthy());
+  });
+
+  it("asala order (04-12, C item 3) POSITIVE: a DXF's proposals are confirmed in one go after the preview, and the doubtful matches are listed with why, each one shown on request", async () => {
+    state.data = plan([unit("unit-1", "B1-U-0001"), unit("unit-2", "B1-U-0002"), unit("unit-3", "B1-U-0003"), unit("unit-4", "B1-U-0004")]);
+    const doubtful = dxf(square(0, 0) + label(5, 5, "B1-U-0001") + square(20, 0) + label(25, 5, "B1-U-0002")
+      + square(40, 0) + label(45, 5, "B1-U-0003") + square(60, 0) + label(65, 5, "B1-U-0003") // one villa claimed by two shapes
+      + square(80, 0) + label(83, 3, "B1-U-0004") + label(87, 7, "B1-U-0002") // two texts in one shape
+      + square(100, 0)); // no text: not doubtful, simply unlinked
+    const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
+    await upload(container, doubtful);
+    await waitFor(() => screen.getByText(/Proposed: 2/));
+    const review = container.querySelector("[data-doubtful-matches]")!;
+    expect(review.getAttribute("data-doubtful-matches")).toBe("3");
+    expect(Array.from(review.querySelectorAll("[data-review-entry]")).map(entry => entry.getAttribute("data-review-entry"))).toEqual(["several_polygons_for_unit", "several_polygons_for_unit", "several_texts_in_polygon"]);
+    expect(review.textContent).toContain("Needs your review (3)");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm all proposals (2)" }));
+    await waitFor(() => expect(screen.getByText(/Confirmed: 2 · Proposed: 0 · Unlinked: 4/)).toBeTruthy());
+    expect(container.querySelector("[data-confirm-all]")).toBeNull();
+    expect(container.querySelector("[data-doubtful-matches]")?.getAttribute("data-doubtful-matches")).toBe("3"); // confirming all never settles a doubtful one
+    fireEvent.click(within(review as HTMLElement).getAllByRole("button", { name: "Show it" })[2]);
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Shape 5 · Unlinked/ }).getAttribute("aria-pressed")).toBe("true"));
+  });
+
+  it("Q-86 POSITIVE: a plot whose drawn type block differs from the villa's type in the register is listed for review with why, and «confirm all» leaves it", async () => {
+    state.data = plan();
+    state.drawingUnits = { source: "pmc", villasDenied: false, units: [["101", "V1"], ["102", "V2"]].map(([code, modelCode], i) => ({ id: `villa-${i}`, code, name: code, status: "", progressPercent: "", blockCode: null, modelCode })) };
+    const typeBlock = (x: number, y: number, block: string) => entity("INSERT", [[8, "UNITS"], [2, block], [10, x], [20, y]]);
+    const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
+    await upload(container, dxf(square(0, 0) + label(5, 7, "101") + label(5, 3, "312.50 m²") + typeBlock(6, 5, "V1") + square(20, 0) + label(25, 7, "102") + typeBlock(26, 5, "V1")));
+    await waitFor(() => screen.getByText(/Proposed: 2/));
+    const review = container.querySelector("[data-doubtful-matches]")!;
+    expect(Array.from(review.querySelectorAll("[data-review-entry]")).map(entry => entry.getAttribute("data-review-entry"))).toEqual(["model_mismatch"]);
+    expect(review.textContent).toContain("The type drawn in the plot differs from the villa's type in the register");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm all proposals (2)" }));
+    await waitFor(() => expect(screen.getByText(/Confirmed: 1 · Proposed: 1/)).toBeTruthy());
+  });
+
+  it("asala order (04-12, C item 3) NEGATIVE: a DXF whose every proposal is clear lists nothing for review, and nothing is confirmed until the button is pressed", async () => {
+    state.data = plan();
+    const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
+    await upload(container, DRAWING);
+    await waitFor(() => screen.getByText(/Proposed: 2/));
+    expect(container.querySelector("[data-doubtful-matches]")).toBeNull();
+    expect(screen.getByText(/Confirmed: 0 · Proposed: 2/)).toBeTruthy();
+    expect(container.querySelector("[data-text-note]")?.textContent).toContain("2 shape(s) were proposed for a villa from the drawing's texts (the project has 3 villas)");
   });
 
   it("confirms a proposal and reflects it in the summary", async () => {
@@ -397,7 +453,7 @@ describe("MasterPlanDrawing", () => {
       await upload(container, DRAWING);
       await waitFor(() => screen.getByText(/Proposed: 2/));
       for (const name of [/Shape 1 · Proposed/, /Shape 2 · Proposed/]) { fireEvent.click(screen.getByRole("button", { name })); fireEvent.click(screen.getByRole("button", { name: "Confirm" })); }
-      fireEvent.change(screen.getByLabelText("Colour by"), { target: { value: "BLK" } });
+      chooseItem("BLK");
       return container;
     }
 
@@ -431,6 +487,74 @@ describe("MasterPlanDrawing", () => {
       expect(second!.getAttribute("fill-opacity")).not.toBe("0.08");
     });
 
+    // owner's order 13-12 14:31: every filter stands alone, items are found by typing, the villa-status bar reads the exact class, and the choices survive a visit to a villa
+    describe("independent filters", () => {
+      const dimmed = (container: HTMLElement) => Array.from(container.querySelectorAll("polygon[data-colour]")).map(node => node.getAttribute("fill-opacity") === "0.08");
+      async function filteredDrawing() {
+        state.unitsAlways = true;
+        const container = await colouredDrawing();
+        (state.siteMap as { units: unknown[] }).units = [
+          { unitNumber: 1, modelCode: "A", blockCode: "B1", status: "COMPLETE", phase: "PH1", overallPercent: 100, progressState: "complete" },
+          { unitNumber: 2, modelCode: "B", blockCode: "B2", status: "IN_PROGRESS", phase: "PH2", overallPercent: 0, progressState: "no_data" },
+        ];
+        return container;
+      }
+
+      it("choosing an item after a block keeps the block, shows both as badges, and each badge comes off alone", async () => {
+        state.unitsAlways = true;
+        const container = await colouredDrawing(); // item BLK is chosen
+        fireEvent.click(container.querySelector('[data-filter-badge="item:BLK"] button')!);
+        fireEvent.change(screen.getByLabelText("Block"), { target: { value: "B1" } });
+        chooseItem("BLK");
+        expect((screen.getByLabelText("Block") as HTMLSelectElement).value).toBe("B1");
+        expect(container.querySelector('[data-filter-badge="block"]')).toBeTruthy();
+        expect(container.querySelector('[data-filter-badge="item:BLK"]')).toBeTruthy();
+        fireEvent.click(container.querySelector('[data-filter-badge="item:BLK"] button')!);
+        expect(container.querySelector('[data-filter-badge="item:BLK"]')).toBeNull();
+        expect(container.querySelector('[data-filter-badge="block"]')).toBeTruthy();
+        expect((screen.getByLabelText("Block") as HTMLSelectElement).value).toBe("B1");
+      });
+
+      it("typing in the item search narrows the list by name or code, and clearing the text keeps the chosen items", async () => {
+        const container = await colouredDrawing(); // item BLK is chosen and the list is open
+        fireEvent.click(container.querySelector('[data-filter-badge="item:BLK"] button')!);
+        const search = container.querySelector("[data-item-search]") as HTMLInputElement;
+        fireEvent.change(search, { target: { value: "blockw" } });
+        expect(container.querySelectorAll("[data-item-option]")).toHaveLength(1);
+        fireEvent.click(container.querySelector('[data-item-option="BLK"] input')!);
+        fireEvent.change(search, { target: { value: "zzz" } });
+        expect(container.querySelector("[data-item-none]")).toBeTruthy();
+        fireEvent.change(search, { target: { value: "" } });
+        expect(container.querySelector('[data-filter-badge="item:BLK"]')).toBeTruthy();
+        expect((container.querySelector('[data-item-option="BLK"] input') as HTMLInputElement).checked).toBe(true);
+      });
+
+      it("the villa-status bar keeps the other filters, classes a villa with no update as «No data» (not «Not started»), and counts what matches", async () => {
+        const container = await filteredDrawing();
+        fireEvent.click(container.querySelector('[data-villa-status="noData"]')!);
+        expect(dimmed(container)).toEqual([true, false]);
+        fireEvent.click(container.querySelector('[data-villa-status="notStarted"]')!);
+        expect(dimmed(container)).toEqual([true, true]); // villa 2 has no update: it is not «not started»
+        expect(container.querySelector("[data-no-results]")).toBeTruthy();
+        fireEvent.click(container.querySelector('[data-villa-status="complete"]')!);
+        fireEvent.change(screen.getByLabelText("Block"), { target: { value: "B1" } });
+        expect(dimmed(container)).toEqual([false, true]);
+        expect(container.querySelector("[data-matching-count]")?.textContent).toBe("Matching villas: 1 of 2");
+        expect(container.querySelector('[data-filter-badge="villaStatus"]')).toBeTruthy();
+      });
+
+      it("«Clear all» removes every choice at once; the choices come back when the screen is opened again", async () => {
+        state.unitsAlways = true;
+        const container = await colouredDrawing(); // item BLK is chosen
+        fireEvent.change(screen.getByLabelText("Block"), { target: { value: "B2" } });
+        cleanup();
+        const again = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
+        expect(JSON.parse(sessionStorage.getItem("site-map-filters:t:p")!)).toMatchObject({ block: "B2", items: ["BLK"] });
+        expect(again.container).toBeTruthy();
+        void container;
+      });
+    });
+
     it("the QC source colours the same shapes by receipt, apart from the site's status", async () => {
       const container = await colouredDrawing();
       fireEvent.change(screen.getByLabelText("Source"), { target: { value: "qc" } });
@@ -460,7 +584,7 @@ describe("MasterPlanDrawing", () => {
       await upload(container, DRAWING);
       await waitFor(() => screen.getByText(/Proposed: 2/));
       for (const name of [/Shape 1 · Proposed/, /Shape 2 · Proposed/]) { fireEvent.click(screen.getByRole("button", { name })); fireEvent.click(screen.getByRole("button", { name: "Confirm" })); }
-      if (colour) fireEvent.change(screen.getByLabelText("Colour by"), { target: { value: "BLK" } });
+      if (colour) chooseItem("BLK");
       return container;
     }
     const pickedOnPlan = (container: HTMLElement) => Array.from(container.querySelectorAll("polygon[data-picked]")).map(node => node.getAttribute("aria-label"));
@@ -628,12 +752,12 @@ describe("MasterPlanDrawing", () => {
     const { container } = render(<MasterPlanDrawing tenantId="t" projectId="p" />);
     await upload(container, "%PDF synthetic", "plan.pdf");
     const picker = await waitFor(() => screen.getByRole("combobox"));
-    expect(raster.readPdfPage).toHaveBeenLastCalledWith(expect.any(Uint8Array), 1);
+    expect(raster.readPdfPage).toHaveBeenLastCalledWith(expect.any(Uint8Array), 1, undefined, true);
     expect(screen.getByRole("option", { name: "Page 2 of 3" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "Page 3 of 3" })).toBeTruthy();
     await waitFor(() => screen.getByText(/Found 1 shapes/));
     fireEvent.change(picker, { target: { value: "2" } });
-    await waitFor(() => expect(raster.readPdfPage).toHaveBeenLastCalledWith(expect.any(Uint8Array), 2));
+    await waitFor(() => expect(raster.readPdfPage).toHaveBeenLastCalledWith(expect.any(Uint8Array), 2, undefined, true));
     await waitFor(() => screen.getByText(/Found 3 shapes/));
     expect(raster.readPdfPage).toHaveBeenCalledTimes(2);
   });

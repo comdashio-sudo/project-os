@@ -19,6 +19,8 @@
 3. أنشئ قاعدة جديدة (مشروع Supabase جديد أو PostgreSQL 17). في Supabase الجديد الأدوار والامتدادات موجودة؛ في PostgreSQL عادي أنشئ الأدوار `anon` و`authenticated` و`service_role` و`supabase_auth_admin` و`supabase_storage_admin` بلا تسجيل دخول، ومخطط `extensions` بامتدادي `pgcrypto` و`uuid-ossp`.
 4. `pg_restore --no-owner --no-privileges --dbname="<رابط القاعدة الجديدة>" database.dump`
 5. حساب التطبيق وصلاحياته يعيدهما `pnpm db:migrate` ثم `scripts/provision-app-role.mjs` (الترحيلات تُتخطى لأن سجلها مستعاد، والكنسة تعيد المنح).
+   - **لماذا هذه الخطوة ضرورية:** `--no-privileges` لا يعيد المنح، فحساب التطبيق يُرفض (`42501`) حتى تُشغَّل. الدور على مستوى الخادم، فإن كان موجودًا بكلمة مروره (قاعدة نسخة على الخادم نفسه) يكفي بحساب المالك: `GRANT USAGE ON SCHEMA public TO project_os_app; SELECT project_os_apply_conventions();` دون تغيير كلمة المرور.
+   - **مثبت آليًا** (Q-91): `server/backupRestoreIsolation.database.test.ts` يصنع النسخة بالسكربت الحقيقي وعبارة اختبار، ويفك تشفيرها ويستعيدها في قاعدة مؤقتة على خادم الاختبار، ثم يقرأ بحساب التطبيق تحت RLS: الشركة أ ترى مشروعها وحده، وب كذلك، وجملة بلا شركة لا ترى شيئًا، وأ لا تكتب في ب.
 6. الملفات: `tar -xzf storage.tar.gz` ثم ارفع كل ملف إلى سلّته بالاسم نفسه (واجهة S3 أو لوحة Supabase). `MANIFEST.json` يتيح مطابقة الأحجام وSHA-256.
 7. تحقق: `node --import tsx scripts/verify-db-security.mjs` ثم افتح المنصة بحساب حقيقي.
 

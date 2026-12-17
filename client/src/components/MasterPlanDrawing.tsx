@@ -5,7 +5,7 @@ import { FileButton, Select } from "@/components/ds";
 
 /** Radix lists carry no empty value: "no unit chosen" is this sentinel, never a unit id. */
 const NO_CHOICE = "__none";
-import React, { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ChangeEvent } from "react";
 import { trpc } from "@/lib/trpc";
 import { latestVersionId } from "@/lib/masterPlanDrawingLayout";
 import { useMasterPlanDrawingLayout } from "@/lib/useMasterPlanDrawingLayout";
@@ -23,16 +23,28 @@ import type { OcrWorker } from "@/lib/raster/ocrWorker";
 import { MeasureOverlay, MeasurePanel, drawingPointFromClient, type MeasureTool } from "@/components/MasterPlanMeasure";
 import type { DrawingCalibration, PlanPoint } from "@shared/masterPlanCalibration";
 import { ManualLinkPanel, useManualText, type LinkTool } from "@/components/MasterPlanManualLink";
-import { MasterPlanColourPanel, exportDrawingPng, useColourText } from "@/components/MasterPlanColourPanel";
-import { SITE_COLOUR, colourUnits, passesFilter, type SiteUnit, unitNumberOf } from "@/lib/masterPlanColouring";
+import { MasterPlanColourPanel, useColourText } from "@/components/MasterPlanColourPanel";
+import { DETAIL_RANK, blockFrames, labelRun, orientedBox, placeBlockNames, type OrientedBox } from "@/lib/drawingShape";
+import { PAPER, exportDrawingFile, type ExportKeyEntry, type ExportSpec } from "@/lib/drawingExport";
+import { formatNumber } from "@/components/ds/format";
+import { SITE_COLOUR, colourUnits, type SiteUnit, unitNumberOf } from "@/lib/masterPlanColouring";
 import { boundsOf, hatchIndexOf, pickVilla, type ListedVilla } from "@/lib/masterPlanSelection";
 import { MasterPlanVillaList, ModelHatchDefs, ModelLegend, VillaInfoPanel } from "@/components/MasterPlanVillaList";
 import { MasterPlanStructurePanel } from "@/components/MasterPlanStructurePanel";
 import { groupShapes, matchGroups, proposalsOf, type Flips, type StructUnit } from "@/lib/dxf/dxfStructure";
-import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, type HintHandle } from "@/components/MasterPlanLinkBar";
-import { villaDetail, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
+import { PlanFilterBar, VillaStatusBar } from "@/components/PlanFilterBar";
+import { EMPTY_FILTERS, loadFilters, saveFilters, unavailableReasons, villaMatches, type SiteFilters } from "@/lib/siteMapFilters";
+import { LinkStatusBar, NumbersNote, ShapeKey, GoToVilla, VillaHint, useLinkBarText, type HintHandle } from "@/components/MasterPlanLinkBar";
+import { MIN_TEXT_PX, SELECTED_TEXT_PX, villaDetail, villaLabel, zoomForReadableNumbers } from "@/lib/masterPlanLabels";
+import { allNotStarted, progressCounts, progressLook } from "@/lib/drawingProgressColour";
+import { NO_DATA_FILL, PROGRESS_CLASSES, PROGRESS_FILL, progressClass, type ProgressClass } from "@/lib/masterPlanSiteMap";
+import { PROPOSED_COLOUR, UNIT_STATUS_COLOUR } from "@/lib/dxf/dxfReview";
+import { MasterPlanShapeEditor, type Direction, type ShapeTool, type TopologyNotice } from "@/components/MasterPlanShapeEditor";
+import { addedShapeId, applyEdits, emptyHistory, moveNearestCorner, moveTo, nudgeStep, pushEdit, shapesNeedingReview, syncItems, transformGroup, translate, undo as undoEdit } from "@/lib/dxf/shapeEdit";
+import { mergeEdit, splitEdit } from "@/lib/dxf/shapeTopology";
 import { MANUAL_LAYER, addManualShape, markerSide, removeManualShape, shapeAt, squareAround, unlinkedUnits } from "@/lib/dxf/manualLinks";
 import { confirmAllProposals,
+  reviewQueue,
   assignUnit,
   buildReview,
   clearLink,
@@ -78,6 +90,8 @@ const text = {
       duplicate_unit_code: "رمز مشترك بين وحدتين",
       several_polygons_for_unit: "وحدة يطالبها أكثر من شكل",
       rejected_by_reviewer: "رُفض يدويًا",
+      model_mismatch: "النموذج المرسوم يخالف السجل",
+      no_register_code: "لا رقم من سجل الوحدات داخل القطعة",
     },
     confirm: "تأكيد",
     reject: "رفض",
@@ -88,6 +102,11 @@ const text = {
     selected: "المحدد",
     none: "لم يُحدَّد شكل بعد",
     map: "خريطة الرسم",
+    exportTitle: "مخطط الماستر بلان",
+    exportSubtitle: (date: string, mode: string, villas: number) => `${date} · التلوين: ${mode} · ${formatNumber(villas)} فيلا مربوطة`,
+    exportModeStatus: "حالة الوحدة في الخطة", exportModeProgress: "إنجاز الفيلا الكلي (موزون)",
+    exported: (width: number, height: number, labelled: number, total: number, names: number, blocks: number) => `صُدِّر المخطط كاملًا: ${formatNumber(width)}×${formatNumber(height)} بكسل، ${formatNumber(labelled)} من ${formatNumber(total)} فيلا برقمها، و${names} من ${blocks} بلوكًا باسمه.`,
+    exportFailed: "تعذّر التصدير على هذا الجهاز. جرّب مرة أخرى أو من جهاز آخر.",
     zoomIn: "تكبير",
     zoomOut: "تصغير",
     resetView: "ملاءمة الشاشة",
@@ -112,6 +131,12 @@ const text = {
     vectorNote: (shapes: number, proposed: number, villas: number, outlines: number) => `قُرئ المخطط من رسمه المتجهي: ${shapes} شكلًا${outlines ? ` (وتُرك ${outlines} من الحدود المحيطة)` : ""}، واقتُرح ربط ${proposed} من ${villas} فيلا برقمها. راجع ثم أكّد قبل الحفظ.`,
     confirmAll: (count: number) => `تأكيد كل المقترحات (${count})`,
     confirmAllLeft: (count: number) => `تُرك ${count} مقترح لتقرره أنت: فيلاه مؤكدة على شكل آخر أو مقترحة على شكلين.`,
+    textNote: (proposed: number, villas: number) => `اقتُرح ربط ${proposed} شكلًا برقم فيلا من نصوص الرسم (للمشروع ${villas} فيلا). راجع ثم أكّد قبل الحفظ.`,
+    needsReview: (count: number) => `تحتاج مراجعتك (${count})`,
+    needsReviewNote: "مطابقات ملتبسة لا يؤكدها «تأكيد كل المقترحات»: اعرض كل شكل وقرّر ربطه أو رفضه.",
+    needsReviewMore: (count: number) => `و${count} أخرى — تظهر بعد حسم ما فوقها.`,
+    showShape: "اعرضه",
+    queueReason: { unit_confirmed_elsewhere: "فيلاه مؤكدة على شكل آخر", unit_proposed_twice: "فيلاه مقترحة على شكلين", model_mismatch: "نموذج المرسوم في القطعة يخالف نموذج الفيلا في السجل" } as Record<string, string>,
     rasterPartial: (shapes: number, villas: number) => `وُجد ${shapes} شكلًا فقط وللمشروع ${villas} فيلا: قراءة الصورة جزئية (قد تكون الفلل صغيرة جدًا في هذا الحجم). لنتيجة كاملة ارفع ملف DXF أو PDF متجهيًا من برنامج الكاد، أو اربط الباقي بالنقر.`,
     rasterNone: "لم يُعثر على أشكال فلل في هذه الصورة. لنتيجة أدق ارفع ملف DXF أو PDF متجهيًا مُصدَّرًا من برنامج الكاد، أو اربط الفلل بالنقر على الرسم.",
     rasterNote: (shapes: number, labels: number) => `وُجد ${shapes} شكلًا وقُرئ رمز ${labels} منها. كل ربط مقترح من قراءة الصورة، فأكِّده أو غيّره قبل الحساب.`,
@@ -137,6 +162,8 @@ const text = {
       duplicate_unit_code: "Code shared by two units",
       several_polygons_for_unit: "Several shapes claim this unit",
       rejected_by_reviewer: "Rejected by reviewer",
+      model_mismatch: "Drawn type differs from the register",
+      no_register_code: "No number from the units register inside the plot",
     },
     confirm: "Confirm",
     reject: "Reject",
@@ -147,6 +174,11 @@ const text = {
     selected: "Selected",
     none: "No shape selected yet",
     map: "Drawing map",
+    exportTitle: "Master plan",
+    exportSubtitle: (date: string, mode: string, villas: number) => `${date} · Coloured by: ${mode} · ${formatNumber(villas)} linked villas`,
+    exportModeStatus: "Unit status in the plan", exportModeProgress: "The villa's overall progress (weighted)",
+    exported: (width: number, height: number, labelled: number, total: number, names: number, blocks: number) => `The whole plan was exported: ${formatNumber(width)}×${formatNumber(height)} px, ${formatNumber(labelled)} of ${formatNumber(total)} villas with their number, ${names} of ${blocks} blocks named.`,
+    exportFailed: "The export failed on this device. Try again, or from another device.",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     resetView: "Fit to screen",
@@ -171,6 +203,12 @@ const text = {
     vectorNote: (shapes: number, proposed: number, villas: number, outlines: number) => `The plan was read from its vector drawing: ${shapes} shapes${outlines ? ` (${outlines} surrounding outline${outlines > 1 ? "s" : ""} set aside)` : ""}, and ${proposed} of ${villas} villas are proposed by their number. Review, then confirm before saving.`,
     confirmAll: (count: number) => `Confirm all proposals (${count})`,
     confirmAllLeft: (count: number) => `${count} proposal(s) left for you to decide: the villa is confirmed on another shape or proposed on two.`,
+    textNote: (proposed: number, villas: number) => `${proposed} shape(s) were proposed for a villa from the drawing's texts (the project has ${villas} villas). Review, then confirm before saving.`,
+    needsReview: (count: number) => `Needs your review (${count})`,
+    needsReviewNote: "Doubtful matches that «Confirm all» does not confirm: show each shape and link or reject it.",
+    needsReviewMore: (count: number) => `and ${count} more — shown once the ones above are decided.`,
+    showShape: "Show it",
+    queueReason: { unit_confirmed_elsewhere: "Its villa is confirmed on another shape", unit_proposed_twice: "Its villa is proposed on two shapes", model_mismatch: "The type drawn in the plot differs from the villa's type in the register" } as Record<string, string>,
     rasterPartial: (shapes: number, villas: number) => `Only ${shapes} shapes were found and the project has ${villas} villas: the image was read in part (the villas may be too small at this size). For a complete result upload a DXF or a vector PDF from the CAD program, or link the rest by tapping.`,
     rasterNone: "No villa shapes were found in this image. For a more exact result upload a DXF or a vector PDF exported from the CAD program, or link the villas by tapping the drawing.",
     rasterNote: (shapes: number, labels: number) => `Found ${shapes} shapes and read the code in ${labels} of them. Each proposed link comes from reading the image: confirm or change it before it counts.`,
@@ -196,6 +234,8 @@ const text = {
       duplicate_unit_code: "ایک کوڈ دو یونٹوں میں مشترک",
       several_polygons_for_unit: "کئی شکلیں اس یونٹ پر دعویٰ کرتی ہیں",
       rejected_by_reviewer: "جائزہ لینے والے نے مسترد کیا",
+      model_mismatch: "بنا ماڈل رجسٹر سے مختلف ہے",
+      no_register_code: "پلاٹ میں یونٹ رجسٹر کا کوئی نمبر نہیں",
     },
     confirm: "تصدیق کریں",
     reject: "مسترد کریں",
@@ -206,6 +246,11 @@ const text = {
     selected: "منتخب شدہ",
     none: "ابھی کوئی شکل منتخب نہیں",
     map: "ڈرائنگ کا نقشہ",
+    exportTitle: "ماسٹر پلان کا نقشہ",
+    exportSubtitle: (date: string, mode: string, villas: number) => `${date} · رنگ: ${mode} · ${formatNumber(villas)} منسلک ولاز`,
+    exportModeStatus: "منصوبے میں یونٹ کی حالت", exportModeProgress: "ولا کی مجموعی پیش رفت (وزنی)",
+    exported: (width: number, height: number, labelled: number, total: number, names: number, blocks: number) => `پورا نقشہ برآمد ہوا: ${formatNumber(width)}×${formatNumber(height)} پکسل، ${formatNumber(total)} میں سے ${formatNumber(labelled)} ولاز نمبر کے ساتھ، ${blocks} میں سے ${names} بلاک نام کے ساتھ۔`,
+    exportFailed: "اس آلے پر برآمد ناکام ہوئی۔ دوبارہ کوشش کریں یا کسی اور آلے سے۔",
     zoomIn: "زوم بڑھائیں",
     zoomOut: "زوم کم کریں",
     resetView: "اسکرین کے مطابق",
@@ -230,6 +275,12 @@ const text = {
     vectorNote: (shapes: number, proposed: number, villas: number, outlines: number) => `منصوبہ اس کی ویکٹر ڈرائنگ سے پڑھا گیا: ${shapes} شکلیں${outlines ? ` (${outlines} بیرونی حدود چھوڑ دی گئیں)` : ""}، اور ${villas} میں سے ${proposed} ولاز ان کے نمبر سے تجویز کیے گئے۔ محفوظ کرنے سے پہلے دیکھ کر تصدیق کریں۔`,
     confirmAll: (count: number) => `تمام تجاویز کی تصدیق کریں (${count})`,
     confirmAllLeft: (count: number) => `${count} تجاویز آپ کے فیصلے کے لیے چھوڑی گئیں: ولا کسی اور شکل پر تصدیق شدہ ہے یا دو شکلوں پر تجویز شدہ۔`,
+    textNote: (proposed: number, villas: number) => `ڈرائنگ کے متن سے ${proposed} شکلوں کو ولا نمبر سے جوڑنے کی تجویز ہے (منصوبے میں ${villas} ولاز)۔ محفوظ کرنے سے پہلے دیکھیں اور تصدیق کریں۔`,
+    needsReview: (count: number) => `آپ کے جائزے کی ضرورت (${count})`,
+    needsReviewNote: "مشکوک ملان جن کی «تمام تجاویز کی تصدیق» تصدیق نہیں کرتی: ہر شکل دیکھیں اور جوڑیں یا رد کریں۔",
+    needsReviewMore: (count: number) => `اور ${count} مزید — اوپر والوں کے فیصلے کے بعد دکھائی دیں گی۔`,
+    showShape: "دکھائیں",
+    queueReason: { unit_confirmed_elsewhere: "اس کا ولا کسی اور شکل پر تصدیق شدہ ہے", unit_proposed_twice: "اس کا ولا دو شکلوں پر تجویز ہے", model_mismatch: "پلاٹ میں بنا ماڈل رجسٹر میں ولا کے ماڈل سے مختلف ہے" } as Record<string, string>,
     rasterPartial: (shapes: number, villas: number) => `صرف ${shapes} شکلیں ملیں اور منصوبے میں ${villas} ولاز ہیں: تصویر جزوی طور پر پڑھی گئی (ولاز اس سائز میں بہت چھوٹے ہو سکتے ہیں)۔ مکمل نتیجے کے لیے CAD سے DXF یا ویکٹر PDF اپ لوڈ کریں، یا باقی کو ٹیپ کر کے جوڑیں۔`,
     rasterNone: "اس تصویر میں ولا کی کوئی شکل نہیں ملی۔ زیادہ درست نتیجے کے لیے CAD پروگرام سے برآمد شدہ DXF یا ویکٹر PDF اپ لوڈ کریں، یا ڈرائنگ پر ٹیپ کر کے ولاز جوڑیں۔",
     rasterNote: (shapes: number, labels: number) => `${shapes} شکلیں ملیں اور ان میں سے ${labels} کا کوڈ پڑھا گیا۔ ہر تجویز شدہ جوڑ تصویر پڑھ کر بنایا گیا ہے: شمار ہونے سے پہلے اس کی تصدیق کریں یا اسے بدلیں۔`,
@@ -271,7 +322,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   // (the «villa list» import), so the villas are never entered twice
   const versionId = latestVersionId(plansQuery.data);
   const unitsQuery = trpc.masterPlans.drawingUnits.useQuery({ tenantId, projectId, masterPlanVersionId: versionId ?? "00000000-0000-4000-8000-000000000000" }, { enabled: versionId !== null });
-  const units: PlanUnit[] = useMemo(() => (unitsQuery.data?.units ?? []).map(unit => ({ id: unit.id, code: unit.code, name: unit.name, status: unit.status, progressPercent: unit.progressPercent })), [unitsQuery.data]);
+  const units: PlanUnit[] = useMemo(() => (unitsQuery.data?.units ?? []).map(unit => ({ id: unit.id, code: unit.code, modelCode: unit.modelCode ?? null, name: unit.name, status: unit.status, progressPercent: unit.progressPercent })), [unitsQuery.data]);
   const unitSource = unitsQuery.data?.source ?? "plan";
   // The saved layout of the newest version's drawing (G-189): it fills the screen when a drawing is not open yet, and saves what the person confirms.
   const saved = useMasterPlanDrawingLayout({ tenantId, projectId, masterPlanVersionId: versionId, units, unitSource });
@@ -280,6 +331,14 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
 
   const [drawing, setDrawing] = useState<DxfDrawing | null>(null);
   const [items, setItems] = useState<ReviewItem[]>([]);
+  // Q-83 (1): outlines moved by hand, kept apart from the drawing as read (so the view and the block reading stay), with their undo history
+  const [edits, setEdits] = useState(emptyHistory);
+  const [shapeTool, setShapeTool] = useState<ShapeTool>(null);
+  const [topologyNotice, setTopologyNotice] = useState<TopologyNotice | null>(null);
+  // Q-83 (4): the 1,230 shapes mount as interruptible work after the urgent render, so the progress map above paints first instead of both in one long task
+  // (the drawing changes only when a layout loads; hand edits stay urgent through `edits`)
+  const drawnDrawing = useDeferredValue(drawing);
+  const shown = useMemo(() => (drawnDrawing ? applyEdits(drawnDrawing, edits.edits) : null), [drawnDrawing, edits.edits]);
   const [reviewPage, setReviewPage] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [choice, setChoice] = useState<Record<string, string>>({});
@@ -335,10 +394,13 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   // Q-8 (b): colour by a PMC activity's site status (Q-4 writes it), with block and model filters; the plan's unit status stays the default
   const colourText = useColourText();
   const svgRef = React.useRef<SVGSVGElement | null>(null);
-  const [activityCode, setActivityCode] = useState("");
-  const [blockFilter, setBlockFilter] = useState("");
-  const [modelFilter, setModelFilter] = useState("");
-  const [phaseFilter, setPhaseFilter] = useState("");
+  // owner's order 13-12 14:31: every filter stands on its own — choosing an item no longer clears the block, type or phase, and the choices survive a visit to a
+  // villa's page (kept for this tab, per project). Colouring by an item needs exactly one item; with none or several the drawing shows the villa's overall progress.
+  const [filters, setFiltersState] = useState<SiteFilters>(() => loadFilters(tenantId, projectId) ?? EMPTY_FILTERS);
+  const setFilters = (patch: Partial<SiteFilters>) => setFiltersState(current => ({ ...current, ...patch }));
+  useEffect(() => { saveFilters(tenantId, projectId, filters); }, [tenantId, projectId, filters]);
+  const activityCode = filters.items.length === 1 ? filters.items[0]! : "";
+  const blockFilter = filters.block; const modelFilter = filters.model; const phaseFilter = filters.phase;
   const [colourSource, setColourSource] = useState<"site" | "qc">("site");
   const siteMap = trpc.pmc.siteMap.useQuery({ tenantId, projectId, activityCode: activityCode || undefined }, { enabled: Boolean(drawing) });
   // Q-5's QC receipt for the same activity, coloured apart from the site's status
@@ -360,6 +422,23 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const detailOf = new Map((siteMap.data?.units ?? []).map(unit => [unit.unitNumber, unit as SiteUnit & { overallPercent?: number | null; currentActivity?: { code: string; name: string } | null }]));
   // the villa a plan code names, from the site map itself (with or without an activity chosen for colouring)
   const villaByCode = (code: string) => { const number = unitNumberOf(code); return number === null ? undefined : detailOf.get(number); };
+  // the confirmed villas that pass every filter, and how many sit in each status class (the status bar's numbers are over the other filters, not the status one)
+  const matchingVillas = confirmedCodes.filter(code => villaMatches(villaByCode(code) ?? null, filters, siteMap.data?.modelItems)).length;
+  const statusCounts = (() => {
+    const counts: Partial<Record<ProgressClass, number>> = { notStarted: 0, inProgress: 0, complete: 0, noData: 0 };
+    for (const code of confirmedCodes) {
+      const villa = villaByCode(code);
+      if (!villa || !villaMatches(villa, { ...filters, villaStatus: "" }, siteMap.data?.modelItems)) continue;
+      const klass = ({ no_data: "noData", not_started: "notStarted", in_progress: "inProgress", complete: "complete" } as Record<string, ProgressClass>)[(villa as { progressState?: string }).progressState ?? ""] ?? progressClass(villa.overallPercent ?? null);
+      counts[klass] = (counts[klass] ?? 0) + 1;
+    }
+    return counts;
+  })();
+  // Q-83 (2): a PMC villa has no «status in the plan» (the server sends ""), so with no activity chosen the drawing is coloured by each villa's own weighted
+  // progress, on the site map's scale; until the site map has answered nothing is coloured as if it were known
+  const progressMode = unitSource === "pmc" && !activityCode && Boolean(siteMap.data);
+  const progressOfCode = (code: string) => villaByCode(code);
+  const progressKey = progressMode ? progressCounts(confirmedCodes, progressOfCode) : null;
   // Q-40: villa types are told apart by a hatch drawn over the shape, so the fill keeps showing progress; the choice of villas is shared by the
   // drawing and the side list (one tap chooses one villa; with «several» on, or Ctrl/Shift held, taps add and remove).
   const [showTypes, setShowTypes] = useState(false);
@@ -378,7 +457,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     const selected = selectedId && itemByPolygon.get(selectedId);
     if (selected) setReviewPage(Math.floor(selected.index / reviewPageSize));
   }, [selectedId, itemByPolygon]);
-  const polygonById = useMemo(() => new Map((drawing?.polygons ?? []).map(polygon => [polygon.id, polygon])), [drawing]);
+  const polygonById = useMemo(() => new Map((shown?.polygons ?? []).map(polygon => [polygon.id, polygon])), [shown]);
   const mappedVillas = items.filter(item => item.state === "confirmed" && item.unitCode);
   const listedVillas: ListedVilla[] = mappedVillas.map(item => ({ polygonId: item.polygonId, unitCode: item.unitCode!, modelCode: villaByCode(item.unitCode!)?.modelCode ?? null }));
   function focusShapes(ids: Iterable<string>) {
@@ -407,9 +486,11 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     return () => observer.disconnect();
   }, [Boolean(geometry)]); // eslint-disable-line react-hooks/exhaustive-deps -- the node changes only when a drawing opens
   // Q-78 (2): each villa's box (width and height in drawing units), for the text its size on screen can hold
-  const boxOf = useMemo(() => new Map((drawing?.polygons ?? []).map(polygon => { const xs = polygon.points.map(p => p.x); const ys = polygon.points.map(p => p.y); return [polygon.id, { width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }] as const; })), [drawing]);
+  // Q-83 (3): each villa's oriented box on the picture (y flipped): its text is written along the villa and sized to the villa itself — the square around a
+  // turned villa (what was measured before) let a number run over its neighbours on an oblique plan
+  const boxOf = useMemo(() => new Map<string, OrientedBox>(geometry ? (shown?.polygons ?? []).map(polygon => [polygon.id, orientedBox(polygon.points.map(p => ({ x: p.x, y: geometry.flipY(p.y) })))] as const) : []), [shown, geometry]);
   const link = linkStatus(items, units);
-  const nothingStarted = nothingStartedYet(items, unitId => unitById.get(unitId)?.status ?? null) && !activityCode;
+  const nothingStarted = !activityCode && (unitSource === "pmc" ? progressMode && allNotStarted(confirmedCodes, progressOfCode) : nothingStartedYet(items, unitId => unitById.get(unitId)?.status ?? null));
   const gotoOptions = mappedVillas.map(item => { const number = unitNumberOf(item.unitCode!); const villa = villaByCode(item.unitCode!); return { value: item.polygonId, label: number !== null ? String(number) : item.unitCode!, code: item.unitCode!, description: [villa?.blockCode, villa?.modelCode].filter(Boolean).join(" · ") || undefined, keywords: item.unitCode! }; });
   // Q-74 part 1: a drawing with no numbers in it (the text matcher linked next to nothing) is linked by its structure, as proposals the person confirms
   const structUnits: StructUnit[] = useMemo(() => (unitsQuery.data?.units ?? []).map(unit => ({ id: unit.id, code: unit.code, blockCode: (unit as { blockCode?: string | null }).blockCode ?? null })), [unitsQuery.data]);
@@ -420,7 +501,15 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   const [chosenBlocks, setChosenBlocks] = useState<Record<string, string>>({});
   const [flips, setFlips] = useState<Record<string, Flips>>({});
   const [proposedGroups, setProposedGroups] = useState<Set<string>>(() => new Set());
-  useEffect(() => { setChosenBlocks({}); setFlips({}); setProposedGroups(new Set()); }, [drawing]);
+  // Reset the previous drawing's review state before the new drawing accepts input.
+  useLayoutEffect(() => {
+    setChosenBlocks({});
+    setFlips({});
+    setProposedGroups(new Set());
+    setEdits(emptyHistory());
+    setShapeTool(null);
+    setTopologyNotice(null);
+  }, [drawing]);
   const verdicts = useMemo(() => (structure ? matchGroups(structure.groups, structUnits, chosenBlocks) : {}), [structure, structUnits, chosenBlocks]);
   function proposeGroups(ids: string[], withFlips: Record<string, Flips> = flips) {
     if (!structure) return;
@@ -468,11 +557,92 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   // screen pixels a drawing unit takes now: the viewBox shown, fitted into the map's box («meet»: the tighter side decides); 1,000 px wide before it is measured
   const [, , viewWidth, viewHeight] = pan.svgProps.viewBox.split(" ").map(Number);
   const pxPerUnit = svgPx > 0 && viewWidth! > 0 ? Math.min(svgPx / viewWidth!, svgHeightPx > 0 && viewHeight! > 0 ? svgHeightPx / viewHeight! : Infinity) : geometry ? (1000 / geometry.width) * (pan.percent / 100) : 0;
-  const screenBox = (polygonId: string) => { const box = boxOf.get(polygonId) ?? { width: 0, height: 0 }; return { widthPx: box.width * pxPerUnit, heightPx: box.height * pxPerUnit }; };
   // the same scale at the fitted size, as the width the whole plan would take: what «zoom to where numbers show» measures from
   const fitPlanPx = geometry ? pxPerUnit * geometry.width / Math.max(pan.percent / 100, 1e-9) : 0;
-  const numbersShown = geometry ? mappedVillas.some(item => villaDetail({ ...screenBox(item.polygonId), code: item.unitCode!, number: unitNumberOf(item.unitCode!) }).level !== "colour") : true;
-  const zoomToNumbers = () => { if (geometry) pan.setPercent(zoomForReadableNumbers(mappedVillas.map(item => boxOf.get(item.polygonId) ?? { width: 0, height: 0 }), geometry.width, fitPlanPx, String(unitNumberOf(mappedVillas[0]?.unitCode ?? "") ?? "0000"))); };
+  // whether a villa shows its number at this zoom, along it or along its length (labelRun, as the drawing writes it)
+  const showsNumber = (polygonId: string, code: string) => { const box = boxOf.get(polygonId); return Boolean(box && labelRun(box, (width, height) => villaDetail({ widthPx: width * pxPerUnit, heightPx: height * pxPerUnit, code, number: unitNumberOf(code) }), level => DETAIL_RANK[level] ?? 0).detail.level !== "colour"); };
+  const numbersShown = geometry ? mappedVillas.some(item => showsNumber(item.polygonId, item.unitCode!)) : true;
+  // Q-83 (3): measured with the longest villa number (the first villa's «1» landed at a zoom where a 4-digit number did not fit: 5 numbers shown of 1,230),
+  // and with each villa's box laid the way its text can run (along its length when it is narrow, as labelRun writes it)
+  const zoomToNumbers = () => {
+    if (!geometry) return;
+    const longest = mappedVillas.reduce((best, item) => { const text = String(unitNumberOf(item.unitCode!) ?? item.unitCode!); return text.length > best.length ? text : best; }, "0");
+    pan.setPercent(zoomForReadableNumbers(mappedVillas.map(item => { const box = boxOf.get(item.polygonId); return box ? { width: Math.max(box.width, box.height), height: Math.min(box.width, box.height) } : { width: 0, height: 0 }; }), geometry.width, fitPlanPx, longest));
+  };
+  // Q-83 (3): the whole plan as a page for print — every villa as the map paints it, its number along it, the block frames and names, a header and the key
+  const linkText = useLinkBarText();
+  const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState<string | null>(null);
+  function exportSpec(): ExportSpec | null {
+    if (!geometry || !shown) return null;
+    const villasOut: ExportSpec["villas"] = [];
+    for (const polygon of shown.polygons) {
+      const entry = itemByPolygon.get(polygon.id);
+      if (!entry) continue;
+      const { item } = entry;
+      const { villa, progressLook_, look } = lookOf(item);
+      const confirmed = item.state === "confirmed" && Boolean(item.unitCode);
+      villasOut.push({ points: polygon.points.map(p => ({ x: p.x, y: geometry.flipY(p.y) })), fill: look.fill, fillOpacity: look.fillOpacity, stroke: look.stroke, dashed: Boolean(look.dash),
+        code: confirmed ? item.unitCode! : null, number: confirmed ? unitNumberOf(item.unitCode!) : null, percent: confirmed && villa ? villa.overallPercent ?? null : null,
+        ink: progressLook_ ? progressLook_.ink : PAPER.ink, block: confirmed ? villa?.blockCode ?? null : null });
+    }
+    const classFill: Record<ProgressClass, string> = { notStarted: PROGRESS_FILL[0]!, inProgress: PROGRESS_FILL[4]!, complete: PROGRESS_FILL[8]!, noData: NO_DATA_FILL };
+    const classLabel: Record<ProgressClass, string> = { notStarted: linkText.todo, inProgress: linkText.progress, complete: linkText.done, noData: linkText.noData };
+    const key: ExportKeyEntry[] = colouring
+      ? (Object.entries(colouring.counts) as Array<[keyof typeof SITE_COLOUR, number]>).filter(([, count]) => count > 0).map(([name, count]) => ({ colour: SITE_COLOUR[name], label: colourText.keys[name], count }))
+      : progressKey
+        ? PROGRESS_CLASSES.map(name => ({ colour: classFill[name], label: classLabel[name], count: progressKey[name] }))
+        : (["not_started", "in_progress", "completed", "blocked"] as const).map(status => ({ colour: UNIT_STATUS_COLOUR[status]!, label: { not_started: linkText.todo, in_progress: linkText.progress, completed: linkText.done, blocked: linkText.blocked }[status], count: mappedVillas.filter(item => (item.unitId ? unitById.get(item.unitId)?.status : null) === status).length }));
+    const proposedCount = items.filter(item => item.state === "proposed").length; const unlinkedCount = items.filter(item => item.state === "unlinked").length;
+    if (proposedCount) key.push({ colour: PROPOSED_COLOUR, label: linkText.proposed, count: proposedCount });
+    if (unlinkedCount) key.push({ colour: "none", label: linkText.unlinked, count: unlinkedCount, dashed: true });
+    const mode = activityCode ? `${activityCode} · ${colourSource === "qc" ? colourText.qc : colourText.site}` : progressMode ? t.exportModeProgress : t.exportModeStatus;
+    return { villas: villasOut, title: t.exportTitle, subtitle: t.exportSubtitle(new Date().toISOString().slice(0, 10), mode, mappedVillas.length), key, dir: language === "en" ? "ltr" : "rtl", background: background ? { href: background.href, width: background.width, height: background.height } : null };
+  }
+  async function runExport(format: "png" | "pdf") {
+    const spec = exportSpec();
+    if (!spec) return;
+    setExporting(true); setExportNote(null);
+    try {
+      const facts = await exportDrawingFile(format, spec, `master-plan-${activityCode ? `${activityCode}-${colourSource}` : progressMode ? "progress" : "status"}-${new Date().toISOString().slice(0, 10)}.${format}`);
+      setExportNote(t.exported(facts.width, facts.height, facts.labelled, spec.villas.filter(villa => villa.code).length, facts.names, blockFrameData?.frames.length ?? 0));
+    } catch {
+      setExportNote(t.exportFailed);
+    } finally {
+      setExporting(false);
+    }
+  }
+  // one villa's look on the drawing, shared by the map and the export
+  function lookOf(item: (typeof items)[number], isPicked = false, isSelected = false) {
+    const unit = item.unitId ? unitById.get(item.unitId) : undefined;
+    const villa = item.state === "confirmed" && item.unitCode ? villaByCode(item.unitCode) : undefined;
+    const progressLook_ = progressMode && item.state === "confirmed" && item.unitCode ? progressLook(villa) : null;
+    const look = shapeLook(item, unit?.status ?? null, { colourFill: colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : progressLook_ ? progressLook_.fill : undefined, dimmed: Boolean(item.unitCode) && !villaMatches(villa ?? null, filters, siteMap.data?.modelItems), background: Boolean(background), picked: isPicked, selected: isSelected });
+    return { unit, villa, progressLook_, look };
+  }
+  // Q-83 (3): each block framed (the hull of its villas, a margin out) and named — inside the block while its villas show no numbers, else above or below it;
+  // a name that would cover another name or another block waits for a closer zoom
+  const blockFrameData = useMemo(() => {
+    if (!geometry) return null;
+    const members: Array<{ block: string | null; points: Array<{ x: number; y: number }>; polygonId: string }> = [];
+    for (const item of items) {
+      if (item.state !== "confirmed" || !item.unitCode) continue;
+      const polygon = polygonById.get(item.polygonId); const block = villaByCode(item.unitCode)?.blockCode ?? null;
+      if (polygon && block) members.push({ block, points: polygon.points.map(p => ({ x: p.x, y: geometry.flipY(p.y) })), polygonId: item.polygonId });
+    }
+    if (!members.length) return null;
+    const sides = members.map(member => { const box = boxOf.get(member.polygonId); return box ? Math.min(box.width, box.height) : 0; }).filter(side => side > 0).sort((a, b) => a - b);
+    const typical = sides[Math.floor(sides.length / 2)] ?? 1;
+    const sample = new Map<string, string>(); for (const member of members) if (!sample.has(member.block!)) sample.set(member.block!, member.polygonId);
+    return { frames: blockFrames(members, typical * 0.22), sample };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- villaByCode reads siteMap.data, which is in the list
+  }, [geometry, items, polygonById, boxOf, siteMap.data]);
+  const blockNames = useMemo(() => {
+    if (!blockFrameData || !(pxPerUnit > 0)) return [];
+    const shows = (block: string) => { const id = blockFrameData.sample.get(block); const code = id ? itemByPolygon.get(id)?.item.unitCode : null; return Boolean(id && code && showsNumber(id, code)); };
+    return placeBlockNames(blockFrameData.frames, { fontSize: 12 / pxPerUnit, insideFontSize: 18 / pxPerUnit, numbersShown: shows });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- showsNumber follows pxPerUnit and boxOf
+  }, [blockFrameData, pxPerUnit, itemByPolygon]);
   // Q-74 (5): a plan whose frame is mostly empty page is opened on its villas, once per drawing
   const fitted = React.useRef<unknown>(null);
   useEffect(() => {
@@ -484,15 +654,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     if (box && (box.width * box.height) / (geometry.width * geometry.height) < 0.7) pan.focus(box);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per drawing: a later edit of the links does not move the view
   }, [drawing, items.length > 0]);
-  // Q-20: choosing a block in the filter brings its villas into view.
-  useEffect(() => {
-    if (!blockFilter || !drawing || !geometry) return;
-    const points = drawing.polygons.flatMap(polygon => { const item = items.find(entry => entry.polygonId === polygon.id); const villa = item?.unitCode ? villaByCode(item.unitCode) : undefined; return villa?.blockCode === blockFilter ? polygon.points.map(p => ({ x: p.x, y: geometry.flipY(p.y) })) : []; });
-    if (!points.length) return;
-    const xs = points.map(p => p.x); const ys = points.map(p => p.y);
-    pan.focus({ x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new block choice moves the view, not every render
-  }, [blockFilter]);
+  // owner's order 13-12 14:31: changing a filter keeps the map where it is (position and zoom) — a block choice no longer moves the view
 
   const applyResult = (result: ReviewResult) => {
     if (result.ok) {
@@ -570,14 +732,20 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
         }
       }
       setVectorStats(null);
-      const pdf = kind === "pdf" ? await readPdfPage(new Uint8Array(await file.arrayBuffer()), page) : null;
-      const image = pdf ? pdf.image : await readRasterImage(file);
+      // owner's order 06-12 13:23: the page is painted once at a detail size; the shapes are found on its reduced copy and the labels read from the detail
+      const pdf = kind === "pdf" ? await readPdfPage(new Uint8Array(await file.arrayBuffer()), page, undefined, true) : null;
+      const picture = pdf ? null : await readRasterImage(file);
+      const image = pdf ? pdf.image : picture!;
+      const detail = pdf ? pdf.detail : picture!.detail;
       if (pdf) setPdfSource({ file, pageCount: pdf.pageCount, page });
       const href = pdf ? pdf.preview : URL.createObjectURL(file);
       setBackground(href ? { href, width: image.width, height: image.height, page } : null);
       const [{ createOcrWorker }, { analyseRaster }] = await Promise.all([import("@/lib/raster/ocrWorker"), import("@/lib/raster/rasterAnalysis")]);
-      ocr = await createOcrWorker(OCR_ASSETS);
-      const analysis = await analyseRaster(image, ocr.recognize, (done, total) => setProgress({ done, total }));
+      // the project's own codes guide the reading: when every code is a number only digits may be read, and a read that IS a code of the project is trusted
+      const codes = units.map(unit => unit.code);
+      const digitsOnly = codes.length > 0 && codes.every(code => /^[0-9]+$/.test(code));
+      ocr = await createOcrWorker(OCR_ASSETS, undefined, digitsOnly ? "0123456789" : undefined);
+      const analysis = await analyseRaster(image, ocr.recognize, (done, total) => setProgress({ done, total }), { detail, knownCodes: codes });
       setDrawing(analysis.drawing);
       setItems(buildReview(analysis.drawing, matchDrawingToUnits(analysis.drawing, units)));
       setRasterStats({ shapes: analysis.shapeCount, labels: analysis.labelCount });
@@ -607,7 +775,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     setError(null);
     setSavedNotice(false);
     // A new raster file stores the size it was read at; a new DXF clears it; saving links only keeps what is stored.
-    const outcome = await saved.save({ file, drawing, items, background: file ? (background ? { width: background.width, height: background.height, page: background.page } : null) : undefined });
+    const outcome = await saved.save({ file, drawing: shown ?? drawing, items, background: file ? (background ? { width: background.width, height: background.height, page: background.page } : null) : undefined });
     if (outcome.ok) {
       setFile(null);
       setSavedNotice(true);
@@ -632,7 +800,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
   function placeShape(points: PlanPoint[]) {
     const unit = units.find(entry => entry.id === linkUnitId);
     if (!drawing || !unit) return;
-    const result = addManualShape(drawing, items, points, unit);
+    const result = addManualShape(shown ?? drawing, items, points, unit);
     if (!result.ok) { setLinkNotice({ kind: result.code === "UNIT_ALREADY_LINKED" ? "already" : "few" }); return; }
     setDrawing(result.drawing);
     setItems(result.items);
@@ -641,13 +809,48 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     setLinkUnitId(unlinkedUnits(units, result.items)[0]?.id ?? "");
   }
 
+  // Q-83 (5): a merge or a split is one more edit in the same history (so «undo» takes it back), and the villa list follows the shapes: the merged-away
+  // shape leaves it, a split's new piece joins it unlinked. The merged outline keeps the linked villa's shape; the larger piece of a split keeps the link.
+  function applyShapeHistory(next: ReturnType<typeof emptyHistory>) {
+    setEdits(next);
+    if (drawing) { const after = applyEdits(drawing, next.edits); setItems(current => syncItems(current, after)); }
+  }
+  function changeTopology(kind: "merge" | "split", chosenId: string, point: PlanPoint) {
+    if (kind === "merge") {
+      const tappedId = shapeAt(shown ?? drawing!, point);
+      if (!tappedId) { setTopologyNotice("NO_SHAPE"); return; }
+      const result = mergeEdit({ chosenId, tappedId, pointsOf: id => polygonById.get(id)?.points, itemOf: id => itemByPolygon.get(id)?.item });
+      if (!result.ok) { setTopologyNotice(result.code); return; }
+      applyShapeHistory(pushEdit(edits, result.edits));
+      setSelectedId(result.keptId);
+      setShapeTool(null);
+      setTopologyNotice("merged");
+      return;
+    }
+    const points = polygonById.get(chosenId)?.points;
+    if (!points) return;
+    const result = splitEdit({ chosenId, at: point, points, newId: addedShapeId(chosenId, [...Array.from(polygonById.keys()), ...Object.keys(edits.edits), ...edits.past.flatMap(past => Object.keys(past))]) });
+    if (!result.ok) { setTopologyNotice(result.code); return; }
+    applyShapeHistory(pushEdit(edits, result.edits));
+    setShapeTool(null);
+    setTopologyNotice("split");
+  }
+
   function onMapClick(event: React.MouseEvent<SVGSVGElement>) {
+    if (shapeTool && selectedId && geometry) {
+      const point = drawingPointFromClient(event.currentTarget, event.clientX, event.clientY, geometry.flipY);
+      const points = polygonById.get(selectedId)?.points;
+      if (!point || !points) return;
+      if (shapeTool === "merge" || shapeTool === "split") { changeTopology(shapeTool, selectedId, point); return; }
+      setEdits(history => pushEdit(history, { [selectedId]: shapeTool === "move" ? moveTo(points, point) : moveNearestCorner(points, point) }));
+      return;
+    }
     if (linkTool && geometry && drawing) {
       const point = drawingPointFromClient(event.currentTarget, event.clientX, event.clientY, geometry.flipY);
       if (!point) return;
       if (linkTool === "point") {
         // a tap inside a read shape that is not confirmed links that shape; elsewhere it places a small marker
-        const under = shapeAt(drawing, point);
+        const under = shapeAt(shown ?? drawing, point);
         const item = under ? items.find(entry => entry.polygonId === under) : undefined;
         const unit = units.find(entry => entry.id === linkUnitId);
         if (item && item.state !== "confirmed" && unit) {
@@ -668,8 +871,31 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     if (point) setPicks(previous => (previous.length >= 2 ? [point] : [...previous, point]));
   }
 
+  // Q-83 (1) the needs-review list and the hand corrections of the chosen villa and of its block
+  const flagged = useMemo(() => (shown ? shapesNeedingReview(shown.polygons, items) : []), [shown, items]);
+  const blockOfChosen = useMemo(() => {
+    if (!drawing || !selectedId) return null;
+    return (structure ?? groupShapes(drawing)).groups.find(group => group.polygonIds.includes(selectedId))?.polygonIds ?? null;
+  }, [drawing, selectedId, structure]);
+  const nameOfShape = (polygonId: string) => { const entry = itemByPolygon.get(polygonId); return entry?.item.unitCode ?? t.shape((entry?.index ?? 0) + 1); };
+  function nudge(direction: Direction, target: "villa" | "block") {
+    const points = selectedId ? polygonById.get(selectedId)?.points : undefined;
+    if (!selectedId || !points) return;
+    const step = nudgeStep(points);
+    const dx = direction === "right" ? step : direction === "left" ? -step : 0;
+    const dy = direction === "up" ? step : direction === "down" ? -step : 0; // the drawing's y grows upward
+    if (target === "villa") setEdits(history => pushEdit(history, { [selectedId]: translate(points, dx, dy) }));
+    else if (blockOfChosen) setEdits(history => pushEdit(history, transformGroup(id => polygonById.get(id)?.points, blockOfChosen, { dx, dy })));
+  }
+  const scaleBlock = (factor: number) => { if (blockOfChosen) setEdits(history => pushEdit(history, transformGroup(id => polygonById.get(id)?.points, blockOfChosen, { factor }))); };
+
   const unitStatusText = (status: string) => (t.unitStatus as Record<string, string>)[status] ?? status; // a PMC villa has none: its site status is the colouring
   const reasonText = (reason: string | null) => (reason && (t.reason as Record<string, string>)[reason]) || null;
+  const doubtful = useMemo(() => reviewQueue(items), [items]);
+  const proposedNow = items.filter(item => item.state === "proposed").length;
+  const confirmAllButton = proposedNow > doubtful.filter(entry => entry.reason === "unit_confirmed_elsewhere" || entry.reason === "unit_proposed_twice" || entry.reason === "model_mismatch").length && !structure
+    ? <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-primary-foreground" data-confirm-all onClick={() => { const result = confirmAllProposals(items); setItems(result.items); setConfirmAllNote(result.leftForPerson); }}>{t.confirmAll(proposedNow)}</button>
+    : null;
 
   return (
     <section aria-labelledby="master-plan-drawing-title" className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-border">
@@ -705,12 +931,45 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
       {!drawing ? <p className="text-sm text-muted-foreground">{t.empty}</p> : (
         <>
           <p className="text-sm font-medium" aria-live="polite">{t.summary(summary)}</p>
+          {file && /\.dxf$/i.test(file.name) && !units.length ? (
+            <p role="status" className="rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground">
+              {pickLanguage(language, {
+                ar: `قرأ ملف DXF ${drawing.polygons.length} شكلًا و${drawing.texts.length} عنصرًا نصيًا. ${!hasVersion ? "أنشئ الخطة الرئيسية أولًا حتى يتم تحميل وحدات المشروع للربط." : unitsQuery.isError ? "تعذّر تحميل وحدات المشروع. أعد المحاولة." : unitsQuery.isLoading ? "جارٍ تحميل وحدات المشروع." : "لا توجد وحدات متاحة للربط في هذه الخطة. راجع سجل الوحدات والصلاحيات."}`,
+                en: `DXF preview: ${drawing.polygons.length} shapes and ${drawing.texts.length} text entities. ${!hasVersion ? "Create the master plan to load its units for matching." : unitsQuery.isError ? "Project units could not be loaded. Try again." : unitsQuery.isLoading ? "Loading project units." : "No units are available for matching. Check the unit register and permissions."}`,
+                ur: `DXF میں ${drawing.polygons.length} شکلیں اور ${drawing.texts.length} متنی عناصر پڑھے گئے۔ یونٹس سے جوڑنے کے لیے ماسٹر پلان، یونٹ رجسٹر اور رسائی چیک کریں۔`,
+              })}
+              {unitsQuery.isError ? <button type="button" className="ms-2 min-h-11 underline" onClick={() => void unitsQuery.refetch()}>{pickLanguage(language, { ar: "أعد المحاولة", en: "Retry", ur: "دوبارہ کوشش کریں" })}</button> : null}
+            </p>
+          ) : null}
           {vectorStats ? (
             <div className="space-y-2 rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground" data-vector-note>
               <p>{t.vectorNote(vectorStats.shapes, vectorStats.proposed, vectorStats.villas, vectorStats.outlines)}</p>
-              {items.some(item => item.state === "proposed") && !structure ? <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white" data-confirm-all onClick={() => { const result = confirmAllProposals(items); setItems(result.items); setConfirmAllNote(result.leftForPerson); }}>{t.confirmAll(items.filter(item => item.state === "proposed").length)}</button> : null}
+              {confirmAllButton}
               {confirmAllNote ? <p data-confirm-all-left>{t.confirmAllLeft(confirmAllNote)}</p> : null}
             </div>
+          ) : null}
+          {/* asala order (04-12 17:38, C item 3): a DXF's proposals (codes read from its texts) are confirmed in one go too — before, only a vector PDF had the button */}
+          {!vectorStats && !rasterStats && !structure && (confirmAllButton || confirmAllNote) ? (
+            <div className="space-y-2 rounded-lg bg-info-soft p-3 text-sm text-info-soft-foreground" data-text-note>
+              {confirmAllButton ? <p>{t.textNote(items.filter(item => item.state === "proposed").length, units.length)}</p> : null}
+              {confirmAllButton}
+              {confirmAllNote ? <p data-confirm-all-left>{t.confirmAllLeft(confirmAllNote)}</p> : null}
+            </div>
+          ) : null}
+          {doubtful.length > 0 && !structure ? (
+            <section className="space-y-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-warning-soft-foreground" data-doubtful-matches={doubtful.length} aria-labelledby="needs-review-title">
+              <h4 id="needs-review-title" className="font-semibold">{t.needsReview(doubtful.length)}</h4>
+              <p>{t.needsReviewNote}</p>
+              <ul className="divide-y divide-border">
+                {doubtful.slice(0, 30).map(entry => (
+                  <li key={entry.polygonId} className="flex flex-wrap items-center justify-between gap-2 py-2" data-review-entry={entry.reason}>
+                    <span>{t.shape(entry.index + 1)}{entry.unitCode ? <> · <bdi dir="ltr">{entry.unitCode}</bdi></> : null} · {t.queueReason[entry.reason] ?? reasonText(entry.reason)}</span>
+                    <button type="button" className="min-h-[44px] rounded-lg border border-border bg-card px-3 text-foreground" onClick={() => { setSelectedId(entry.polygonId); focusShapes([entry.polygonId]); }}>{t.showShape}</button>
+                  </li>
+                ))}
+              </ul>
+              {doubtful.length > 30 ? <p>{t.needsReviewMore(doubtful.length - 30)}</p> : null}
+            </section>
           ) : null}
           {structure ? (
             <MasterPlanStructurePanel
@@ -754,31 +1013,30 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                   notice={linkNotice}
                 />
               ) : null}
-              <MasterPlanColourPanel
-                activities={siteMap.data?.activities ?? []}
-                activityCode={activityCode}
-                onActivity={code => { setActivityCode(code); setBlockFilter(""); setModelFilter(""); setPhaseFilter(""); }}
-                source={colourSource}
-                onSource={setColourSource}
+              <PlanFilterBar filters={filters} set={setFilters} clearAll={() => setFiltersState(EMPTY_FILTERS)}
+                items={siteMap.data?.activities ?? []}
                 blocks={Array.from(new Set((siteMap.data?.units ?? []).map(villa => villa.blockCode))).sort()}
                 models={modelCodes}
-                block={blockFilter}
-                model={modelFilter}
-                onBlock={setBlockFilter}
-                onModel={setModelFilter}
                 phases={Array.from(new Set((siteMap.data?.units ?? []).map(villa => (villa as { phase?: string | null }).phase).filter((value): value is string => Boolean(value)))).sort()}
-                phase={phaseFilter}
-                onPhase={setPhaseFilter}
+                matching={matchingVillas} total={confirmedCodes.length} reasons={unavailableReasons(filters, siteMap.data?.modelItems)} byItem={Boolean(activityCode)} />
+              <MasterPlanColourPanel
+                activityCode={activityCode}
+                source={colourSource}
+                onSource={setColourSource}
                 counts={colouring?.counts ?? null}
+                byProgress={unitSource === "pmc"}
                 failed={Boolean(colourSource === "qc" ? qcMap.error : siteMap.error)}
-                onExportPng={() => { if (svgRef.current) void exportDrawingPng(svgRef.current, `master-plan-${activityCode ? `${activityCode}-${colourSource}` : "status"}-${new Date().toISOString().slice(0, 10)}.png`); }}
+                onExport={format => void runExport(format)}
+                exporting={exporting}
+                exportNote={exportNote}
               />
               {modelCodes.length > 0 && <label className="inline-flex min-h-11 items-center gap-2 text-sm">
                 <input type="checkbox" className="h-5 w-5" checked={showTypes} onChange={event => setShowTypes(event.target.checked)} />
                 {pickLanguage(language, { ar: "إظهار أنواع الفلل بنقش", en: "Show villa types as hatching", ur: "ولا کی اقسام نقش سے دکھائیں" })}
               </label>}
               {showTypes ? <ModelLegend models={modelCodes} hatchOf={hatchOf} /> : null}
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3" data-map-bar>
+                <VillaStatusBar value={filters.villaStatus} onChange={next => setFilters({ villaStatus: next })} counts={statusCounts} />
                 <GoToVilla options={gotoOptions} onGo={goToVilla} />
                 <div className="min-w-0 flex-1"><VillaHint ref={hint} /></div>
               </div>
@@ -787,18 +1045,15 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                 <desc id="mp-map-summary">{pickLanguage(language, { ar: `${mappedVillas.length} فيلا مربوطة، والمحدد ${picked.size}`, en: `${mappedVillas.length} linked villas, ${picked.size} selected`, ur: `${mappedVillas.length} منسلک ولاز، ${picked.size} منتخب` })}</desc>
                 {showTypes ? <ModelHatchDefs size={Math.max(geometry.width, geometry.height) / 250} /> : null}
                 {background ? <image href={background.href} x={0} y={0} width={background.width} height={background.height} preserveAspectRatio="none" data-testid="drawing-background" /> : null}
-                {drawing?.polygons.map(polygon => {
+                {shown?.polygons.map(polygon => {
                   const entry = itemByPolygon.get(polygon.id);
                   if (!entry) return null;
                   const { item, index } = entry;
-                  const unit = item.unitId ? unitById.get(item.unitId) : undefined;
                   const points = polygon.points.map(p => `${p.x},${geometry.flipY(p.y)}`).join(" ");
-                  const centre = polygon.points.reduce((acc, p) => ({ x: acc.x + p.x / polygon.points.length, y: acc.y + p.y / polygon.points.length }), { x: 0, y: 0 });
                   const isSelected = selectedId === polygon.id;
-                  const villa = item.state === "confirmed" && item.unitCode ? villaByCode(item.unitCode) : undefined;
                   const isPicked = picked.has(polygon.id);
+                  const { villa, progressLook_, look } = lookOf(item, isPicked, isSelected);
                   const hatch = showTypes && villa?.modelCode ? hatchOf.get(villa.modelCode) : undefined;
-                  const look = shapeLook(item, unit?.status ?? null, { colourFill: colouring && item.state === "confirmed" && item.unitCode ? SITE_COLOUR[colouring.keyOf(item.unitCode)] : undefined, dimmed: Boolean(item.unitCode) && !passesFilter(villa ?? null, blockFilter, modelFilter, phaseFilter), background: Boolean(background), picked: isPicked, selected: isSelected });
                   return (
                     <g key={polygon.id}>
                       <polygon
@@ -806,6 +1061,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         fill={look.fill}
                         fillOpacity={look.fillOpacity}
                         data-colour={colouring && item.state === "confirmed" && item.unitCode ? colouring.keyOf(item.unitCode) : undefined}
+                        data-progress-step={progressLook_ ? progressLook_.step ?? "none" : undefined}
                         data-look={item.state === "unlinked" ? "unlinked" : item.state === "proposed" ? "proposed" : "linked"}
                         stroke={look.stroke}
                         strokeWidth={look.strokeWidth}
@@ -820,35 +1076,51 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                         aria-pressed={isPicked || isSelected}
                         tabIndex={0}
                         aria-label={`${t.shape(index + 1)}: ${item.unitCode ?? t.state[item.state]}${villa?.modelCode ? ` · ${pickLanguage(language, { ar: "النوع", en: "Type", ur: "قسم" })} ${villa.modelCode}` : ""}`}
-                        onClick={event => { if (tool === "none") choose(polygon.id, several || event.ctrlKey || event.metaKey || event.shiftKey, "plan"); }}
+                        onClick={event => { if (tool === "none" && !shapeTool) choose(polygon.id, several || event.ctrlKey || event.metaKey || event.shiftKey, "plan"); }}
                         onKeyDown={event => { if (tool === "none" && !linkTool && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); choose(polygon.id, several || event.ctrlKey || event.metaKey || event.shiftKey, "plan"); } }}
                         // While calibrating or measuring the shapes take no taps: a phone would otherwise move a tap onto the nearest shape.
-                        style={tool === "none" && !linkTool ? { cursor: "pointer" } : { pointerEvents: "none" }}
+                        style={tool === "none" && !linkTool && !shapeTool ? { cursor: "pointer" } : { pointerEvents: "none" }}
                       />
                       {hatch !== undefined ? <polygon points={points} fill={`url(#mp-hatch-${hatch})`} pointerEvents="none" data-hatch={hatch} aria-hidden="true" /> : null}
                       {item.unitCode ? (() => {
                         const detail = villaByCode(item.unitCode);
                         // Q-78 (2): what this villa can hold at its size on screen — its colour only, its number, the number and progress, or also the step —
                         // every line at least 9 px and whole, centred in the villa, so no text overlaps a neighbour at any zoom
-                        const shown = villaDetail({ ...screenBox(polygon.id), code: item.unitCode, number: unitNumberOf(item.unitCode), percent: detail ? detail.overallPercent ?? 0 : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null });
-                        if (shown.level === "colour") return null;
+                        const box = boxOf.get(polygon.id);
+                        if (!box) return null;
+                        const run = labelRun(box, (width, height) => villaDetail({ widthPx: width * pxPerUnit, heightPx: height * pxPerUnit, code: item.unitCode!, number: unitNumberOf(item.unitCode!), percent: detail ? detail.overallPercent ?? null : null, step: detail ? (detail.currentActivity ? detail.currentActivity.name : t.villaComplete) : null }), level => DETAIL_RANK[level] ?? 0);
+                        // Q-90 (2): a selected villa always says its number, and every label has a halo so it reads over the outline, the hatching and at any zoom
+                        const chosen = isSelected || isPicked;
+                        const shown = villaLabel(run.detail, { selected: chosen, code: item.unitCode!, ink: progressLook_ && (progressLook_.step ?? 0) >= 6 ? "light" : "dark" });
+                        if (!shown) return null;
                         const unitsPerPx = pxPerUnit > 0 ? 1 / pxPerUnit : 1;
-                        const size = shown.fontPx * unitsPerPx;
-                        const top = geometry.flipY(centre.y) - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;
+                        const size = (chosen ? Math.max(MIN_TEXT_PX, SELECTED_TEXT_PX) : MIN_TEXT_PX) * unitsPerPx;
+                        const halo = { stroke: shown.halo, strokeWidth: shown.haloPx * unitsPerPx, strokeLinejoin: "round" as const, paintOrder: "stroke" };
+                        // on a dark green the number is white (each pair ≥ 4.5:1, the site map's inks)
+                        const ink = progressLook_ ? progressLook_.ink : "var(--foreground)";
+                        const top = box.cy - ((shown.lines.length - 1) * size * 1.2) / 2 + size * 0.35;
+                        // Q-83 (3): written along the villa — its box's angle, or along its length when the villa is too narrow across (never upside down)
+                        const turn = run.angleDeg ? `rotate(${Math.round(run.angleDeg * 100) / 100} ${box.cx} ${box.cy})` : undefined;
                         // the map's text in the compact sans (Inter's figures, IBM Plex Sans Arabic's letters) in every language: the Urdu Nastaliq's tall lines would
                         // otherwise run into the line above inside a small villa (seen in the Q-78 screenshots)
-                        if (shown.level === "number") return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill="var(--foreground)" pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number">{shown.lines[0]}</text>;
-                        return <text x={centre.x} y={top} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill="var(--foreground)" pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level}>
-                          {shown.lines.map((line, row) => <tspan key={row} x={centre.x} dy={row ? size * 1.2 : 0} fontWeight={row === 0 ? 700 : undefined} direction={line.endsWith("%") ? "ltr" : undefined}>{line}</tspan>)}
+                        if (shown.level === "number") return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-number={item.unitCode} data-detail-level="number" data-selected-label={chosen || undefined}>{shown.lines[0]}</text>;
+                        return <text x={box.cx} y={top} transform={turn} fontSize={size} fontFamily="var(--font-arabic)" textAnchor="middle" fill={ink} {...halo} pointerEvents="none" data-villa-detail={item.unitCode} data-detail-level={shown.level} data-selected-label={chosen || undefined}>
+                          {shown.lines.map((line, row) => <tspan key={row} x={box.cx} dy={row ? size * 1.2 : 0} fontWeight={row === 0 ? 700 : undefined} direction={line.endsWith("%") ? "ltr" : undefined}>{line}</tspan>)}
                         </text>;
                       })() : null}
                     </g>
                   );
                 })}
+                {blockFrameData ? (
+                  <g data-block-frames={blockFrameData.frames.length} data-block-names={blockNames.length} pointerEvents="none" aria-hidden="true">
+                    {blockFrameData.frames.map(frame => <polygon key={frame.block} data-block-frame={frame.block} points={frame.frame.map(p => `${p.x},${p.y}`).join(" ")} fill="none" stroke="var(--foreground)" strokeOpacity={0.6} strokeWidth={1.25} vectorEffect="non-scaling-stroke" />)}
+                    {blockNames.map(name => <text key={name.block} data-block-name={name.block} data-name-where={name.where} x={name.x} y={name.y} fontSize={name.fontSize} fontWeight={700} fontFamily="var(--font-arabic)" textAnchor="middle" dominantBaseline="central" direction="ltr" fill="var(--foreground)" stroke="var(--background)" strokeWidth={name.fontSize * 0.28} paintOrder="stroke">{name.block}</text>)}
+                  </g>
+                ) : null}
                 {linkPicks.length > 0 ? <polyline data-testid="link-polygon" points={linkPicks.map(p => `${p.x},${geometry.flipY(p.y)}`).join(" ")} fill="none" stroke="currentColor" className="text-danger-soft-foreground" strokeWidth={Math.max(geometry.width, geometry.height) / 400} pointerEvents="none" /> : null}
                 <MeasureOverlay picks={picks} flipY={geometry.flipY} size={Math.max(geometry.width, geometry.height) / 150} />
               </svg>
-              <ShapeKey />
+              <ShapeKey progress={progressKey} />
             </div>
           ) : null}
 
@@ -894,7 +1166,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
                       <div className="mt-2 flex flex-wrap items-end gap-2">
                         {item.state === "proposed" ? (
                           <>
-                            <button type="button" className="min-h-[44px] rounded-lg bg-primary px-3 text-sm text-white" onClick={() => applyResult(confirmLink(items, item.polygonId))}>{t.confirm}</button>
+                            <button type="button" className="min-h-[44px] rounded-lg bg-primary px-3 text-sm text-primary-foreground" onClick={() => applyResult(confirmLink(items, item.polygonId))}>{t.confirm}</button>
                             <button type="button" className="min-h-[44px] rounded-lg border border-border px-3 text-sm" onClick={() => applyResult(rejectLink(items, item.polygonId))}>{t.reject}</button>
                           </>
                         ) : null}
@@ -933,8 +1205,24 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
             {items.length === 0 ? <p className="text-sm text-muted-foreground">{t.none}</p> : null}
           </div>
 
+          {shown && items.length > 0 ? (
+            <MasterPlanShapeEditor
+              chosenName={selectedId && polygonById.has(selectedId) ? nameOfShape(selectedId) : null}
+              tool={shapeTool}
+              onTool={next => { setShapeTool(next); setTopologyNotice(null); if (next) { setTool("none"); setPicks([]); setLinkTool(null); setLinkPicks([]); } }}
+              onNudge={nudge}
+              onScaleBlock={scaleBlock}
+              hasBlock={Boolean(blockOfChosen)}
+              undoCount={edits.past.length}
+              onUndo={() => { applyShapeHistory(undoEdit(edits)); setTopologyNotice(null); }}
+              notice={topologyNotice}
+              flagged={flagged}
+              nameOf={nameOfShape}
+              onGo={goToVilla}
+            />
+          ) : null}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-white disabled:opacity-50" disabled={!drawing || !hasVersion || saved.busy || (!file && !saved.layout?.latestVersion)} onClick={onSave}>{t.save}</button>
+            <button type="button" className="min-h-[44px] rounded-lg bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50" disabled={!drawing || !hasVersion || saved.busy || (!file && !saved.layout?.latestVersion)} onClick={onSave}>{t.save}</button>
             <button type="button" className="min-h-[44px] rounded-lg border border-border px-4 text-sm" onClick={() => download("master-plan-links.csv", exportLinksCsv(items), "text/csv")}>{t.exportCsv}</button>
             <button type="button" className="min-h-[44px] rounded-lg border border-border px-4 text-sm" onClick={() => download("master-plan-links.json", exportLinksJson(items), "application/json")}>{t.exportJson}</button>
           </div>

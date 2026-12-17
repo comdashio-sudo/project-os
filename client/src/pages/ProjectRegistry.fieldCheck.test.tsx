@@ -7,6 +7,7 @@ import ProjectRegistry from "./ProjectRegistry";
 
 const state = vi.hoisted(() => ({ createProject: vi.fn() }));
 
+vi.mock("@/components/ProjectRemoval", () => ({ usePlatformOwner: () => false, RemoveProject: () => null, RemovedProjects: () => null }));
 vi.mock("wouter", () => ({
   useParams: () => ({ tenantId: "tenant-1" }),
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,

@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import React, { Component, ReactNode } from "react";
 import { failureCode, reportRenderFailure } from "@/components/RouteBoundary";
+import { FailureCode } from "@/components/FailureCode";
 
 interface Props {
   children: ReactNode;
@@ -57,7 +58,7 @@ class ErrorBoundary extends Component<Props, State> {
               <h3 className="text-base font-medium mb-1">{COPY.ur.title}</h3>
               <p className="text-sm text-muted-foreground">{COPY.ur.body}</p>
             </div>
-            <p className="mb-4 text-xs text-muted-foreground">{COPY.ar.code} · {COPY.en.code} · {COPY.ur.code} <bdi dir="ltr" data-failure-code="" className="font-mono font-semibold">{this.state.code}</bdi></p>
+            <FailureCode label={`${COPY.ar.code} · ${COPY.en.code} · ${COPY.ur.code}`} code={this.state.code} className="mb-4 text-xs text-muted-foreground" />
             <button
               onClick={() => window.location.reload()}
               className={cn(

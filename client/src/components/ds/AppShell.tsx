@@ -5,6 +5,7 @@ import * as RadixSelect from "@radix-ui/react-select";
 import { Building2, Check, ChevronDown, ChevronsLeft, ChevronsRight, Languages, LogOut, Menu as MenuIcon, Moon, Sun, X, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LANGUAGES, LANGUAGE_NAMES } from "@/lib/language";
+import { useAccountLanguage } from "@/contexts/accountLanguage";
 import { cn } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 import { Logo } from "./Logo";
@@ -43,7 +44,7 @@ export function SidebarSwitcher({ label, options, value, onValueChange }: { labe
   const chosen = options.find(option => option.value === value)?.label;
   return (
     <RadixSelect.Root value={value || undefined} onValueChange={onValueChange}>
-      <RadixSelect.Trigger aria-label={label} data-sidebar-switcher className="flex min-h-[52px] w-full items-center justify-between gap-2 rounded-[12px] border border-sidebar-accent bg-sidebar-surface px-3 py-2 text-start text-sidebar-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+      <RadixSelect.Trigger aria-label={label} data-sidebar-switcher className="flex min-h-[52px] w-full items-center justify-between gap-2 rounded-[12px] border border-sidebar-edge bg-sidebar-surface px-3 py-2 text-start text-sidebar-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[11px] leading-4 text-sidebar-foreground/70">{label}</span>
           <span className="truncate text-sm font-semibold leading-5">{chosen ?? "—"}</span>
@@ -51,7 +52,7 @@ export function SidebarSwitcher({ label, options, value, onValueChange }: { labe
         <ChevronDown className="h-4 w-4 shrink-0 text-sidebar-foreground/70" aria-hidden="true" />
       </RadixSelect.Trigger>
       <RadixSelect.Portal>
-        <RadixSelect.Content position="popper" sideOffset={4} className="z-[60] max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-sidebar-accent bg-sidebar-surface text-sidebar-accent-foreground shadow-lg">
+        <RadixSelect.Content position="popper" sideOffset={4} className="z-[60] max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[12px] border border-sidebar-edge bg-sidebar-surface text-sidebar-accent-foreground shadow-lg">
           <RadixSelect.Viewport className="p-1">
             {options.map(option => (
               <RadixSelect.Item key={option.value} value={option.value} className="relative flex min-h-11 cursor-pointer select-none items-center rounded-[10px] py-2 ps-8 pe-3 text-sm outline-none data-[highlighted]:bg-sidebar-accent">
@@ -113,9 +114,14 @@ function UserCard({ user, initials }: { user: { name: string; email: string }; i
 /** The frame every screen sits in: a top bar (logo, company and project switchers, language, user), a sidebar of icons that folds to a drawer on a phone, and the breadcrumb trail above the content. */
 export function AppShell(props: Props) {
   const text = useDsText(); const { language, setLanguage } = useLanguage(); const { direction, mode } = useDirection();
+  // 09-12: the top bar's language choice is also kept on the signed-in account (as LanguageToggle does); before, it changed this device only and the
+  // account's older language came back at the next reload or sign-in
+  const { save: saveLanguage } = useAccountLanguage();
   const [collapsed, setCollapsed] = useState(false); const [drawer, setDrawer] = useState(false);
   const initials = props.user.name.split(" ").map(part => part[0]).slice(0, 2).join("").toUpperCase();
   const canDark = DIRECTIONS[direction].darkMode;
+  // the frame may draw its own dark (ProductShell: the purple tokens on <html>) while its design direction stays light, so the shown mode is the prop's
+  const shownMode: Mode = props.mode ?? mode;
   return (
     // Q-69: the header's and the phone bar's heights, so a page's sticky row sits under the header and its action bar above the phone bar
     <div data-app-shell="" className={cn("flex min-h-screen flex-col bg-background text-foreground print:block print:min-h-0 [--shell-top:3.5rem]", props.bottomBar?.items.length && "[--bottom-bar-h:calc(3.5rem+1px+env(safe-area-inset-bottom))] [--action-bar-safe:0px] md:[--bottom-bar-h:0px] md:[--action-bar-safe:env(safe-area-inset-bottom)]")}>
@@ -142,10 +148,12 @@ export function AppShell(props: Props) {
         <div className="hidden md:block"><Select aria-label={text.project} options={props.projects} value={props.project} onValueChange={props.onProject} className="min-h-9 w-56 md:min-h-9" /></div>
         <div className="ms-auto flex items-center gap-1">
           {props.headerTools}
+          {/* owner's order 09-12 22:11: light/dark beside the language switch, on every screen size — a moon in light, a sun in dark */}
+          {canDark && props.onModeChange ? <button type="button" data-theme-toggle={shownMode} aria-label={shownMode === "dark" ? text.toLight : text.toDark} title={shownMode === "dark" ? text.toLight : text.toDark} onClick={() => props.onModeChange?.(shownMode === "dark" ? "light" : "dark")} className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius)] hover:bg-muted">{shownMode === "dark" ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}</button> : null}
           <Menu.Root>
             <Menu.Trigger aria-label={text.language} className="grid h-11 w-11 place-items-center rounded-[var(--radius)] hover:bg-muted"><Languages className="h-5 w-5" aria-hidden="true" /></Menu.Trigger>
             <Menu.Portal><Menu.Content align="end" sideOffset={6} className="z-50 min-w-40 rounded-[var(--radius)] border border-border bg-popover p-1 text-popover-foreground shadow-lg">
-              {LANGUAGES.map(code => <Menu.Item key={code} onSelect={() => setLanguage(code)} className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[calc(var(--radius)-2px)] px-3 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"><span>{LANGUAGE_NAMES[code]}</span>{code === language ? <Check className="h-4 w-4" aria-hidden="true" /> : null}</Menu.Item>)}
+              {LANGUAGES.map(code => <Menu.Item key={code} onSelect={() => { setLanguage(code); saveLanguage(code); }} className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[calc(var(--radius)-2px)] px-3 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"><span>{LANGUAGE_NAMES[code]}</span>{code === language ? <Check className="h-4 w-4" aria-hidden="true" /> : null}</Menu.Item>)}
             </Menu.Content></Menu.Portal>
           </Menu.Root>
           <Menu.Root>
@@ -153,7 +161,6 @@ export function AppShell(props: Props) {
             <Menu.Portal><Menu.Content align="end" sideOffset={6} className="z-50 min-w-56 rounded-[var(--radius)] border border-border bg-popover p-1 text-popover-foreground shadow-lg">
               <div className="px-3 py-2"><p className="text-sm font-semibold">{props.user.name}</p><p dir="ltr" className="text-xs text-muted-foreground">{props.user.email}</p></div>
               <Menu.Separator className="my-1 h-px bg-border" />
-              {canDark && props.onModeChange ? <Menu.Item onSelect={() => props.onModeChange?.(mode === "dark" ? "light" : "dark")} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[calc(var(--radius)-2px)] px-3 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground">{mode === "dark" ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}{text.theme}: {mode === "dark" ? text.light : text.dark}</Menu.Item> : null}
               {props.onMyCompanies ? <Menu.Item onSelect={() => props.onMyCompanies?.()} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[calc(var(--radius)-2px)] px-3 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"><Building2 className="h-4 w-4" aria-hidden="true" />{text.myCompanies}</Menu.Item> : null}
               <Menu.Item onSelect={() => props.onSignOut?.()} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[calc(var(--radius)-2px)] px-3 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"><LogOut className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />{text.signOut}</Menu.Item>
             </Menu.Content></Menu.Portal>

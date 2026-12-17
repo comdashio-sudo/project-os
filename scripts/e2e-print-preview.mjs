@@ -58,7 +58,7 @@ const errors = []; page.on("pageerror", error => errors.push(String(error.messag
 
 for (const [name, url] of PAGES) {
   await page.emulateMedia({ media: "screen" });
-  await page.goto(`${BASE_URL}${url}`, { waitUntil: "networkidle" }).catch(() => undefined);
+  await page.goto(`${BASE_URL}${url}${url.includes("?") ? "&" : "?"}lang=${LANGUAGE}`, { waitUntil: "networkidle" }).catch(() => undefined);
   await page.waitForSelector("[data-page-content]", { timeout: 20_000 }).catch(() => undefined);
   const framed = (await page.locator("[data-page-content]").count()) > 0;
   const tableCount = framed ? await page.locator("[data-page-content] table").count() : 0;
@@ -88,7 +88,7 @@ for (const [name, url] of PAGES) {
 // the Excel export of a page that has tables: the file downloads, opens, and holds a sheet per table
 await page.emulateMedia({ media: "screen" });
 await page.setViewportSize({ width: 1280, height: 800 });
-await page.goto(`${BASE_URL}/pmo/${tenantId}`, { waitUntil: "networkidle" }).catch(() => undefined);
+await page.goto(`${BASE_URL}/pmo/${tenantId}?lang=${LANGUAGE}`, { waitUntil: "networkidle" }).catch(() => undefined);
 await page.waitForSelector("[data-page-actions]", { timeout: 20_000 });
 const tables = await page.locator("[data-page-content] table").count();
 const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }).catch(() => null), page.locator("[data-page-actions] button").first().click()]);

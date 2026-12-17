@@ -4,9 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-4: the site engineer's progress update on the weights table. Synthetic data only.
-const h = vi.hoisted(() => ({ send: vi.fn(), mutate: vi.fn(), result: undefined as unknown, error: null as unknown, options: {} as { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }, undo: vi.fn() }));
+const h = vi.hoisted(() => ({ navigate: vi.fn(), send: vi.fn(), mutate: vi.fn(), result: undefined as unknown, error: null as unknown, options: {} as { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }, undo: vi.fn() }));
 vi.mock("@/components/UnitJump", () => ({ UnitJump: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</> }));
-vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }), useLocation: () => ["/", vi.fn()] }));
+vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }), useLocation: () => ["/", h.navigate], useSearch: () => (globalThis as { __search?: string }).__search ?? "" }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
 vi.mock("@/lib/permissions", () => ({ useCanPage: () => true, WriteGate: ({ children }: { children: React.ReactNode }) => <>{children}</>, useCan: () => true }));
@@ -37,6 +37,8 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     progressActivities: { useQuery: () => ({ data: (globalThis as { __q49Activities?: unknown[] }).__q49Activities ?? [{ code: "FOOT", name: "Footings", sectionCode: "Q03", section: "03 Concrete", minWeight: 40, maxWeight: 40, models: ["C"] }, { code: "PAINT", name: "Painting", sectionCode: "Q09", section: "09 Finishes", minWeight: 5, maxWeight: 5, models: ["C", "D"] }], isLoading: false, error: null }) },
     progressPicker: { useQuery: () => ({ data: PICKER, isLoading: false, error: null, refetch: vi.fn() }) },
     progressMapShapes: { useQuery: () => ({ data: (globalThis as { __q67Map?: unknown }).__q67Map ?? { shapes: [], yUp: false }, isError: false, error: null }) },
+    siteMessageContext: { useQuery: () => ({ data: { projectName: "Synthetic", villas: [1, 2, 3], activities: [], requests: [] } }) },
+    recentProgressSaves: { useQuery: () => ({ data: [{ at: "2026-11-16T10:30:00Z", actor: "Site engineer (synthetic)", activity: "FOOT", activityName: "Footings", date: "2026-11-15", changed: 2, villas: 3 }], refetch: vi.fn() }) },
     progressHistory: { useQuery: () => ({ data: [{ at: "2026-11-11T09:00:00Z", from: null, to: "COMPLETE", by: "Site Engineer", unitNumber: 3, villaLabel: null, activityCode: "FOOT", activityName: "Footings" }], error: null, refetch: vi.fn() }) },
     undoProgressBatch: { useMutation: () => ({ mutate: h.undo, isPending: false, error: null }) },
     updateProgress: { useMutation: (options: { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }) => { h.options = options; return { mutate: h.mutate, isPending: false, data: h.result }; } },
@@ -45,7 +47,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
 
 import PmcProgressUpdate from "./PmcProgressUpdate";
 
-beforeEach(() => { (globalThis as { __q67Map?: unknown }).__q67Map = undefined; (globalThis as { __q49Activities?: unknown[] }).__q49Activities = undefined; h.mutate.mockReset(); h.send.mockReset(); h.result = undefined; try { localStorage.clear(); } catch { /* none */ } });
+beforeEach(() => { (globalThis as { __search?: string }).__search = undefined; (globalThis as { __q67Map?: unknown }).__q67Map = undefined; (globalThis as { __q49Activities?: unknown[] }).__q49Activities = undefined; h.mutate.mockReset(); h.send.mockReset(); h.result = undefined; try { localStorage.clear(); } catch { /* none */ } });
 afterEach(() => cleanup());
 
 const activity = (code: string) => fireEvent.change(screen.getByRole("combobox", { name: "Activity" }), { target: { value: code } });
@@ -54,6 +56,45 @@ const mode = (name: string) => fireEvent.click(screen.getByRole("radio", { name 
 const many = (name: string, values: string[]) => { const list = screen.getByRole("listbox", { name }) as HTMLSelectElement; for (const option of Array.from(list.options)) option.selected = values.includes(option.value); fireEvent.change(list); };
 const tick = (...villas: string[]) => { mode("Chosen villas"); for (const villa of villas) fireEvent.click(screen.getByRole("checkbox", { name: `Villa ${villa}` })); };
 const save = () => fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+describe("PmcProgressUpdate opened from a villa's card (asala video path, 04-12)", () => {
+  it("owner's order 07-12 13:47: opened from the board's map, it has «back to the map», and a save returns to the map; opened elsewhere a save stays", () => {
+    h.navigate.mockClear();
+    (globalThis as { __search?: string }).__search = "?villa=3&return=map";
+    render(<PmcProgressUpdate />);
+    expect(screen.getByText(/Back to the map|العودة إلى الخريطة/).closest("a")!.getAttribute("href")).toBe("/projects/t/p/controls");
+    h.options.onSuccess?.({ batchId: "b1", changed: 1, unchanged: 0 });
+    expect(h.navigate).toHaveBeenCalledWith("/projects/t/p/controls");
+    cleanup(); h.navigate.mockClear();
+    (globalThis as { __search?: string }).__search = "?villa=3";
+    render(<PmcProgressUpdate />);
+    expect(screen.queryByText(/Back to the map|العودة إلى الخريطة/)).toBeNull();
+    h.options.onSuccess?.({ batchId: "b2", changed: 1, unchanged: 0 });
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+
+  it("starts on that villa and that item, saves them as they are, and leads back to the villa's card on the item", () => {
+    (globalThis as { __search?: string }).__search = "?villa=3&activity=FOOT";
+    render(<PmcProgressUpdate />);
+    expect((screen.getAllByRole("combobox", { name: "Activity" })[0] as HTMLSelectElement).value).toBe("FOOT");
+    expect((screen.getByRole("checkbox", { name: "Villa 3" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("link", { name: "Back to villa 3" }).getAttribute("href")).toBe("/m/t/p/unit/3?activity=FOOT");
+    save();
+    expect(h.mutate).toHaveBeenCalledWith(expect.objectContaining({ activityCode: "FOOT", villas: ["3"], status: "COMPLETE" }));
+  });
+
+  it("NEGATIVE: opened without a villa it starts empty, with no way back to a villa; an unknown item chooses nothing", () => {
+    render(<PmcProgressUpdate />);
+    expect((screen.getAllByRole("combobox", { name: "Activity" })[0] as HTMLSelectElement).value).toBe("");
+    expect(screen.queryByRole("link", { name: /Back to villa/ })).toBeNull();
+    save();
+    expect(h.mutate).not.toHaveBeenCalled();
+    cleanup();
+    (globalThis as { __search?: string }).__search = "?activity=NOPE";
+    render(<PmcProgressUpdate />);
+    expect((screen.getAllByRole("combobox", { name: "Activity" })[0] as HTMLSelectElement).value).toBe("");
+  });
+});
 
 describe("PmcProgressUpdate (Q-4)", () => {
   it("the activity comes from the weights table with its section and weight; one save sends the activity, the villas, the status and the date", () => {
@@ -100,6 +141,43 @@ describe("PmcProgressUpdate (Q-4)", () => {
     expect(screen.queryByRole("textbox", { name: /Block|Phase|Model/ })).toBeNull();
   });
 
+  it("filters activities by section, clears incompatible activity and keeps the selected block", () => {
+    render(<PmcProgressUpdate />);
+    activity("PAINT");
+    mode("Block");
+    many("block", ["BLK 1"]);
+    fireEvent.change(screen.getByRole("combobox", { name: "section" }), { target: { value: "Q03" } });
+    const activities = screen.getByRole("combobox", { name: "Activity" }) as HTMLSelectElement;
+    expect(activities.value).toBe("");
+    expect(screen.queryByRole("option", { name: /Painting/ })).toBeNull();
+    activity("FOOT");
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ activityCode: "FOOT", villas: ["1", "2", "3"] }));
+    fireEvent.change(screen.getByRole("combobox", { name: "section" }), { target: { value: "__all__" } });
+    expect(screen.getByRole("option", { name: /Painting/ })).toBeTruthy();
+  });
+
+  it("shows the author, activity and villa counts in the exportable save log", () => {
+    render(<PmcProgressUpdate />);
+    expect(screen.getByText(/Updated by/).textContent).toContain("Site engineer (synthetic)");
+    expect(screen.getByText(/Villas changed/).textContent).toContain("2");
+    expect(screen.getByText(/Villas selected/).textContent).toContain("3");
+    expect(screen.getAllByRole("button", { name: /Excel/i }).length).toBeGreaterThan(0);
+  });
+
+  it("shows block villas inline and preserves exclusions when switching to chosen villas", () => {
+    render(<PmcProgressUpdate />);
+    activity("PAINT");
+    mode("Block");
+    many("block", ["BLK 1"]);
+    fireEvent.click(screen.getByRole("button", { name: /✓ 1/ }));
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["2", "3"] }));
+    mode("Chosen villas");
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["2", "3"] }));
+  });
+
   it("Q-67 (2): a range is chosen between two existing villas; the list has a search, filters and «choose all in the filter»", () => {
     render(<PmcProgressUpdate />);
     activity("PAINT");
@@ -123,11 +201,11 @@ describe("PmcProgressUpdate (Q-4)", () => {
     activity("FOOT");
     mode("Block");
     many("block", ["BLK 1", "BLK 2"]);
-    fireEvent.click(screen.getByRole("radio", { name: "In progress" }));
+    fireEvent.click(screen.getByRole("radio", { name: "On Progress" }));
     const note = document.querySelector("[data-selection-summary]")!;
     expect(note.textContent).toContain("5 villas chosen · 3 will be updated");
     expect(note.querySelector("[data-summary-excluded]")!.textContent).toBe("2 left out because their model has no such item (D)");
-    expect(note.querySelector("[data-summary-moving-back]")!.textContent).toContain("2 (Complete)");
+    expect(note.querySelector("[data-summary-moving-back]")!.textContent).toContain("2 (Done)");
     save();
     expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["1", "2", "3"], status: "IN_PROGRESS" }));
     // NEGATIVE: only villas the item does not apply to → nothing to save
@@ -216,7 +294,7 @@ describe("PmcProgressUpdate (Q-4)", () => {
     const result = document.querySelector("[data-progress-result]")!;
     expect(result.textContent).toContain("Project progress: 20.00%");
     expect(result.textContent).toContain("Villa 3: 40.00%");
-    expect(document.querySelector("[data-progress-history]")!.textContent).toMatch(/Villa 3 · Footings · — → Complete · 2026-11-11 · by Site Engineer/);
+    expect(document.querySelector("[data-progress-history]")!.textContent).toMatch(/Villa 3 · Footings · — → Done · 2026-11-11 · by Site Engineer/);
   });
   it("Q-44: after a save, «Undo this save» is offered and sends that save's batch", () => {
     render(<PmcProgressUpdate />);

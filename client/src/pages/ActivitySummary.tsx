@@ -4,8 +4,8 @@
 // blocks and phases under them, each at the full width (four columns that must stay readable).
 import React, { useState } from "react";
 import { useParams } from "wouter";
-import { Badge, DataTable, Field, Select, TextInput, type Column } from "@/components/ds";
-import { formatNumber, formatPercent } from "@/components/ds/format";
+import { Badge, DataTable, Field, Select, TextInput, sortTableData, type TableSort, type Column } from "@/components/ds";
+import { formatDateTime, formatNumber, formatPercent } from "@/components/ds/format";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { PageMain, PageTitle } from "@/components/pageFrame";
 import { SourceNotice } from "@/components/SectionResilience";
@@ -19,7 +19,7 @@ const ALL = "__all";
 const text = {
   ar: {
     title: "ملخص البنود", intro: "لكل بند: عدد الفلل التي يخصها، والمكتمل والجاري والمتبقي، ونسبة الاكتمال والنسبة المكتسبة بأوزان الفلل؛ ولكل بلوك ومرحلة: التقدم الموزون والخلايا المكتملة — بقواعد PMC نفسها.",
-    block: "البلوك", phase: "المرحلة", all: "الكل", project: "تقدم المشروع", villas: "الفلل", noNumber: "فلل بلا رقم (أوزان نموذجها لا تبلغ 100)",
+    block: "البلوك", phase: "المرحلة", all: "الكل", project: "تقدم المشروع", dataAsOf: "تاريخ البيانات", villas: "الفلل", noNumber: "فلل بلا رقم (أوزان نموذجها لا تبلغ 100)",
     activities: "البنود", activity: "البند", complete: "مكتمل", underReview: "قيد المراجعة", inProgress: "جارٍ", notStarted: "متبقٍ", completion: "الاكتمال %", earned: "المكتسب %",
     periodLabel: "الفترة", periodNone: "بلا فترة", thisWeek: "هذا الأسبوع (من الأحد)", lastWeek: "الأسبوع الماضي", thisMonth: "هذا الشهر", lastMonth: "الشهر الماضي", custom: "نطاق محدد", from: "من", to: "إلى", periodAchieved: "إنجاز الفترة", delta: "إنجاز الفترة %", periodNote: "الفرق بين التقدم عند نهاية الفترة وعند بدايتها، من سجل التغييرات.",
     reconciled: "المراحل والبلوكات تطابق إجمالي المشروع", notReconciled: "لا يطابق", missingVillas: "فلل خارج المجموعات",
@@ -30,7 +30,7 @@ const text = {
   },
   en: {
     title: "Activity summary", intro: "Per activity: the villas it applies to, complete, in progress and remaining, the completion share and the share earned by villa weight; per block and phase: the weighted progress and completed cells — by the same PMC rules.",
-    block: "Block", phase: "Phase", all: "All", project: "Project progress", villas: "Villas", noNumber: "villas without a number (their model's weights do not total 100)",
+    block: "Block", phase: "Phase", all: "All", project: "Project progress", dataAsOf: "Data as of", villas: "Villas", noNumber: "villas without a number (their model's weights do not total 100)",
     activities: "Activities", activity: "Activity", complete: "Complete", underReview: "Under review", inProgress: "In progress", notStarted: "Remaining", completion: "Completion %", earned: "Earned %",
     periodLabel: "Period", periodNone: "No period", thisWeek: "This week (from Sunday)", lastWeek: "Last week", thisMonth: "This month", lastMonth: "Last month", custom: "Custom range", from: "From", to: "To", periodAchieved: "Period achievement", delta: "Period achievement %", periodNote: "Progress at the end of the period minus progress at its start, from the change history.",
     reconciled: "Phases and blocks match the project total", notReconciled: "Does not match", missingVillas: "villas outside the groups",
@@ -41,7 +41,7 @@ const text = {
   },
   ur: {
     title: "سرگرمیوں کا خلاصہ", intro: "ہر سرگرمی کے لیے: متعلقہ ولاز، مکمل، جاری اور باقی، تکمیل کا تناسب اور ولا وزن سے حاصل تناسب؛ ہر بلاک اور مرحلے کے لیے: وزنی پیش رفت اور مکمل خانے — انہی PMC قواعد سے۔",
-    block: "بلاک", phase: "مرحلہ", all: "سب", project: "منصوبے کی پیش رفت", villas: "ولاز", noNumber: "بغیر عدد کے ولاز (ان کے ماڈل کے وزن 100 نہیں)",
+    block: "بلاک", phase: "مرحلہ", all: "سب", project: "منصوبے کی پیش رفت", dataAsOf: "ڈیٹا کی تاریخ", villas: "ولاز", noNumber: "بغیر عدد کے ولاز (ان کے ماڈل کے وزن 100 نہیں)",
     activities: "سرگرمیاں", activity: "سرگرمی", complete: "مکمل", underReview: "زیر جائزہ", inProgress: "جاری", notStarted: "باقی", completion: "تکمیل %", earned: "حاصل %",
     periodLabel: "مدت", periodNone: "کوئی مدت نہیں", thisWeek: "اس ہفتے (اتوار سے)", lastWeek: "پچھلا ہفتہ", thisMonth: "اس مہینے", lastMonth: "پچھلا مہینہ", custom: "مخصوص حد", from: "از", to: "تک", periodAchieved: "مدت کی پیش رفت", delta: "مدت کی پیش رفت %", periodNote: "مدت کے اختتام کی پیش رفت منہا اس کے آغاز کی، تبدیلیوں کی تاریخ سے۔",
     reconciled: "مراحل اور بلاکس منصوبے کے کل سے مطابقت رکھتے ہیں", notReconciled: "مطابقت نہیں", missingVillas: "گروپوں سے باہر ولاز",
@@ -56,6 +56,8 @@ export default function ActivitySummary() {
   const { tenantId = "", projectId = "" } = useParams<{ tenantId: string; projectId: string }>();
   const { language, isArabic } = useLanguage();
   const t = pickLanguage(language, text);
+  const [activitySort, setActivitySort] = useState<TableSort | null>(null);
+  const [groupSort, setGroupSort] = useState<{ blocks: TableSort | null; phases: TableSort | null }>({ blocks: null, phases: null });
   const [block, setBlock] = useState(ALL); const [phase, setPhase] = useState(ALL);
   const [kind, setKind] = useState<PeriodKind>("none"); const [customFrom, setCustomFrom] = useState(""); const [customTo, setCustomTo] = useState("");
   const today = siteToday();
@@ -78,27 +80,27 @@ export default function ActivitySummary() {
   const groupDelta = (rows: Array<{ key: string; deltaPercent: number | null }>, key: string) => rows.find(row => row.key === key)?.deltaPercent ?? null;
   const percent = (value: number | null) => (value === null ? t.unknown : formatPercent(value, 2));
   const activityColumns: Column<ActivityRow>[] = [
-    { key: "activity", header: t.activity, render: row => <span className="whitespace-nowrap">{row.code} — {row.name}</span> },
+    { key: "activity", sortValue: row => row.name, header: t.activity, render: row => <span className="whitespace-nowrap">{row.code} — {row.name}</span> },
     { key: "villas", header: t.villas, numeric: true, render: row => formatNumber(row.villas) },
     { key: "complete", header: t.complete, numeric: true, render: row => formatNumber(row.complete) },
     { key: "underReview", header: t.underReview, numeric: true, render: row => formatNumber(row.underReview) },
     { key: "inProgress", header: t.inProgress, numeric: true, render: row => formatNumber(row.inProgress) },
     { key: "notStarted", header: t.notStarted, numeric: true, render: row => formatNumber(row.notStarted) },
-    { key: "completion", header: t.completion, numeric: true, render: row => percent(row.completionPercent) },
-    { key: "earned", header: t.earned, numeric: true, render: row => percent(row.earnedPercent) },
-    ...(period ? [{ key: "delta", header: t.delta, numeric: true, render: (row: ActivityRow) => signed(activityDelta(row.code)) }] : []),
+    { key: "completion", sortValue: row => row.completionPercent, header: t.completion, numeric: true, render: row => percent(row.completionPercent) },
+    { key: "earned", sortValue: row => row.earnedPercent, header: t.earned, numeric: true, render: row => percent(row.earnedPercent) },
+    ...(period ? [{ key: "delta", header: t.delta, numeric: true, sortValue: (row: ActivityRow) => activityDelta(row.code), render: (row: ActivityRow) => signed(activityDelta(row.code)) }] : []),
   ];
   const groupColumns = (label: string): Column<GroupRow>[] => [
     { key: "key", header: label, render: row => <span className="whitespace-nowrap">{row.key}</span> },
-    { key: "engineer", header: t.engineer, render: row => (canManage && candidates.data && !candidates.isError
+    { key: "engineer", sortValue: row => row.engineer?.name, header: t.engineer, render: row => (canManage && candidates.data && !candidates.isError
       ? <Select aria-label={`${t.engineer} ${row.key}`} options={[{ value: NONE, label: t.noEngineer }, ...candidates.data.map(person => ({ value: String(person.userId), label: person.name || String(person.userId) }))]} value={row.engineer ? String(row.engineer.userId) : NONE}
           onValueChange={value => setEngineer.mutate({ tenantId, projectId, scopeType: label === t.block ? "block" : "phase", scopeKey: row.key, engineerUserId: value === NONE ? null : Number(value) })} />
       : <span className="whitespace-nowrap">{row.engineer?.name || t.noEngineer}</span>) },
     { key: "villas", header: t.villas, numeric: true, render: row => formatNumber(row.villas) },
-    { key: "progress", header: t.progress, numeric: true, render: row => percent(row.progressPercent) },
-    { key: "held", header: t.held, numeric: true, render: row => (row.held.cells ? <bdi dir="ltr">{formatPercent(row.held.percent, 2)} <span className="text-muted-foreground">({formatNumber(row.held.cells)})</span></bdi> : "—") },
-    { key: "cells", header: t.cells, numeric: true, render: row => <span className="whitespace-nowrap">{formatNumber(row.completeCells)} / {formatNumber(row.totalCells)}</span> },
-    ...(period ? [{ key: "delta", header: t.delta, numeric: true, render: (row: GroupRow) => signed(groupDelta(label === t.block ? period.blocks : period.phases, row.key)) }] : []),
+    { key: "progress", sortValue: row => row.progressPercent, header: t.progress, numeric: true, render: row => percent(row.progressPercent) },
+    { key: "held", sortValue: row => row.held.cells ? row.held.percent : null, header: t.held, numeric: true, render: row => (row.held.cells ? <bdi dir="ltr">{formatPercent(row.held.percent, 2)} <span className="text-muted-foreground">({formatNumber(row.held.cells)})</span></bdi> : "—") },
+    { key: "cells", sortValue: row => row.completeCells, header: t.cells, numeric: true, render: row => <span className="whitespace-nowrap">{formatNumber(row.completeCells)} / {formatNumber(row.totalCells)}</span> },
+    ...(period ? [{ key: "delta", header: t.delta, numeric: true, sortValue: (row: GroupRow) => groupDelta(label === t.block ? period.blocks : period.phases, row.key), render: (row: GroupRow) => signed(groupDelta(label === t.block ? period.blocks : period.phases, row.key)) }] : []),
   ];
   const activityExport = [
     { header: t.activity, value: (row: ActivityRow) => `${row.code} — ${row.name}` },
@@ -135,6 +137,8 @@ export default function ActivitySummary() {
               : <Badge tone="warning"><span data-reconciled="no">{t.notReconciled}: {(["blocks", "phases"] as const).filter(kind => !data.reconciliation[kind].matches).map(kind => `${t[kind]} (${formatNumber(data.reconciliation[kind].villasMissing)} ${t.missingVillas})`).join(" · ")}</span></Badge>}
             {data.project.held.cells > 0 ? <Badge tone="warning"><span data-ncr-held>{t.heldBadge(data.project.held.cells, data.project.held.villas, formatPercent(data.project.held.percent, 2))}</span></Badge> : null}
             <Badge tone="neutral">{t.villas}: <bdi dir="ltr">{formatNumber(data.project.villas)}</bdi></Badge>
+            {/* I3 04-12 (5) ب: the data date — the same one «تقرير الإنجاز» and its Excel file name — so two screens are compared at one moment */}
+            {data.dataAsOf ? <Badge tone="neutral"><span data-data-as-of>{t.dataAsOf}: <bdi>{formatDateTime(data.dataAsOf, language)}</bdi></span></Badge> : null}
             {data.project.villasWithoutNumber ? <Badge tone="warning"><bdi dir="ltr">{formatNumber(data.project.villasWithoutNumber)}</bdi> {t.noNumber}</Badge> : null}
           </div>
         ) : <span />}
@@ -148,14 +152,14 @@ export default function ActivitySummary() {
       </div>
       <div className="flex flex-col gap-4">
         <section className="flex min-w-0 flex-col gap-2" data-summary-activities>
-          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{t.activities}</h2><ExportExcelButton filters={filtersText} fileName="activity-summary" sheetName={t.activities} title={t.title} rows={data?.activities ?? []} columns={activityExport} /></div>
-          <DataTable caption={t.activities} columns={activityColumns} rows={data?.activities ?? []} rowKey={row => row.code} empty={data ? t.none : undefined} />
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{t.activities}</h2><ExportExcelButton filters={filtersText} fileName="activity-summary" sheetName={t.activities} title={t.title} rows={sortTableData(data?.activities ?? [], activityColumns, activitySort, language)} columns={activityExport} /></div>
+          <DataTable caption={t.activities} columns={activityColumns} sort={activitySort} onSortChange={setActivitySort} rows={data?.activities ?? []} rowKey={row => row.code} empty={data ? t.none : undefined} />
         </section>
         <div className="flex min-w-0 flex-col gap-4">
           {(["blocks", "phases"] as const).map(kind => (
             <section key={kind} className="flex min-w-0 flex-col gap-2" data-summary-group={kind}>
-              <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{t[kind]}</h2><ExportExcelButton filters={filtersText} fileName={`progress-by-${kind}`} sheetName={t[kind]} title={t.title} rows={data?.[kind] ?? []} columns={groupExport(kind === "blocks" ? t.block : t.phase)} /></div>
-              <DataTable caption={t[kind]} columns={groupColumns(kind === "blocks" ? t.block : t.phase)} rows={data?.[kind] ?? []} rowKey={row => row.key} empty={data ? t.none : undefined} />
+              <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{t[kind]}</h2><ExportExcelButton filters={filtersText} fileName={`progress-by-${kind}`} sheetName={t[kind]} title={t.title} rows={sortTableData(data?.[kind] ?? [], groupColumns(kind === "blocks" ? t.block : t.phase), groupSort[kind], language)} columns={groupExport(kind === "blocks" ? t.block : t.phase)} /></div>
+              <DataTable caption={t[kind]} columns={groupColumns(kind === "blocks" ? t.block : t.phase)} sort={groupSort[kind]} onSortChange={sort => setGroupSort(previous => ({ ...previous, [kind]: sort }))} rows={data?.[kind] ?? []} rowKey={row => row.key} empty={data ? t.none : undefined} />
             </section>
           ))}
         </div>

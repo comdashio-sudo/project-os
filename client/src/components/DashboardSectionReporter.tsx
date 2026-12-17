@@ -6,7 +6,7 @@ type DashboardState = "error" | "partial";
 
 export function DashboardSectionReporter({ tenantId, product, sectionKey, state, projectId }: { tenantId: string; product: DashboardProduct; sectionKey: string; state: DashboardState | null; projectId?: string }) {
   const reported = useRef(new Set<string>());
-  const mutation = trpc.dashboards.reportSectionIssue.useMutation();
+  const mutation = trpc.dashboards.reportSectionIssue.useMutation({ meta: { changesNothing: true } });
   useEffect(() => {
     if (!state) return;
     const fingerprint = `${tenantId}:${product}:${projectId ?? "tenant"}:${sectionKey}:${state}`;

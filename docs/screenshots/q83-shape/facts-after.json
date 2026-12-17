@@ -1,0 +1,75 @@
+{
+ "underWay": 144,
+ "results": [
+  {
+   "lang": "ar",
+   "width": 390,
+   "frames": 58,
+   "names": 12,
+   "namesInside": 0,
+   "fit": {
+    "visible": 0,
+    "rotated": 0,
+    "outside": 0,
+    "overlaps": 0,
+    "minFontPx": null
+   },
+   "numbers": {
+    "visible": 76,
+    "rotated": 76,
+    "outside": 0,
+    "overlaps": 0,
+    "minFontPx": 11.5
+   },
+   "namesAtNumbers": 58,
+   "close": {
+    "visible": 23,
+    "rotated": 23,
+    "outside": 0,
+    "overlaps": 0,
+    "minFontPx": 10.8
+   },
+   "export_png_ms": 438,
+   "export_png_note": "صُدِّر المخطط كاملًا: 3,904×4,035 بكسل، 1,230 من 1,230 فيلا برقمها، و58 من 58 بلوكًا باسمه.",
+   "export_pdf_ms": 8407,
+   "export_pdf_note": "صُدِّر المخطط كاملًا: 7,917×7,940 بكسل، 1,230 من 1,230 فيلا برقمها، و58 من 58 بلوكًا باسمه.",
+   "hScroll": false,
+   "errors": []
+  },
+  {
+   "lang": "ar",
+   "width": 1280,
+   "frames": 58,
+   "names": 58,
+   "namesInside": 58,
+   "fit": {
+    "visible": 0,
+    "rotated": 0,
+    "outside": 0,
+    "overlaps": 0,
+    "minFontPx": null
+   },
+   "numbers": {
+    "visible": 231,
+    "rotated": 231,
+    "outside": 0,
+    "overlaps": 0,
+    "minFontPx": 9.1
+   },
+   "namesAtNumbers": 58,
+   "close": {
+    "visible": 40,
+    "rotated": 40,
+    "outside": 0,
+    "overlaps": 0,
+    "minFontPx": 10.6
+   },
+   "export_png_ms": 555,
+   "export_png_note": "صُدِّر المخطط كاملًا: 3,904×4,035 بكسل، 1,230 من 1,230 فيلا برقمها، و58 من 58 بلوكًا باسمه.",
+   "export_pdf_ms": 8976,
+   "export_pdf_note": "صُدِّر المخطط كاملًا: 7,917×7,940 بكسل، 1,230 من 1,230 فيلا برقمها، و58 من 58 بلوكًا باسمه.",
+   "hScroll": false,
+   "errors": []
+  }
+ ]
+}

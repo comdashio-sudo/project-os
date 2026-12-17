@@ -20,7 +20,7 @@ vi.mock("@/lib/trpc", () => ({
       companies: { list: { useQuery: () => ({ isSuccess: true, data: [] }) }, save: { useMutation: () => ({ mutate: h.company, isPending: false, error: null }) } },
       team: { invitableRoles: { useQuery: () => ({ isSuccess: true, data: [{ id: "r-pm", name: "Project Manager" }] }) } },
     },
-    tenant: { createInvitation: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) } },
+    tenant: { createMemberWithPassword: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) }, resetMemberTemporaryPassword: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) }, createInvitation: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) } },
   },
 }));
 

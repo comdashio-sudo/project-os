@@ -1,21 +1,25 @@
+import { formatDateTime } from "@/components/ds/format";
 import { PmcRowCorrections, type AppliedEdit, type AppliedReplace, type PreviewRow } from "@/components/PmcRowCorrections";
 import { ImportGrid } from "@/components/ImportGrid";
+import { PmcRowEffects, type RowEffects } from "@/components/PmcRowEffects";
 import { PmcColumnMapping, type PmcImportColumns } from "@/components/PmcColumnMapping";
 import { ActivityNameToggle, hasEnglishNames, useActivityNameLanguage, type ActivityNameLanguage } from "@/lib/activityNames";
 import { DirectImportRunner, type DirectImportView } from "@/components/DirectImportRunner";
 import { ImportTemplatesList } from "@/components/ImportTemplates";
 import { PmcColumnProfiles } from "@/components/PmcColumnProfiles";
 import { SiteWorkbookImport } from "@/components/SiteWorkbookImport";
+import { ProjectMonthlyPlanImport } from "@/components/ProjectMonthlyPlanImport";
 import { PageMain, PageHeader } from "@/components/pageFrame";
 import { SectionErrorBoundary } from "@/components/SectionResilience";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ds/Checkbox";
 import { ALL, LabelledSelect } from "@/components/LabelledSelect";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { ErrorState } from "@/components/ScreenStates";
 import { trpc } from "@/lib/trpc";
 import { PmcImportKindList, PmcImportTemplateGuide } from "@/components/PmcImportGuide";
-import type { PmcGuideKind } from "@/lib/pmcImportGuide";
+import { PMC_GUIDE_KINDS, type PmcGuideKind } from "@/lib/pmcImportGuide";
 import { ArrowLeft, Download, FileUp, Printer } from "lucide-react";
 import { ProgressBoard } from "@/components/pmc/ProgressBoard";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -31,6 +35,7 @@ import { pickLanguage } from "@/lib/language";
 import { pmcImportReason } from "@/lib/pmcImportMessages";
 import { wo22Text } from "@/lib/wo22Text";
 import { SourcePercentages } from "@/components/pmc/SourcePercentages";
+import { nextSort, orderRows, SortHeader, type TableSort } from "@/components/ds/DataTable";
 import { TableScroll } from "@/components/ds/TableScroll";
 import { PMC_GUIDE_LABELS, PMC_NOT_IN_PLATFORM, PMC_TAB_GUIDE } from "@/lib/pmcTabGuide";
 
@@ -45,9 +50,10 @@ export const PMC_TEXT = {
     stage: "الموقف", count: "العدد", percent: "النسبة", heldBy: "عند من الطلب", stalled: "أكثر الأنشطة تعطلًا", open: "مفتوح", oldestDays: "أقدم (أيام)",
     stageNames: { CONFIGURATIONS: "التهيئة", MANAGER_APPROVAL: "اعتماد المدير", TECHNICAL_ASSISTANT: "المساعد الفني", WAITING_CONSULTANT: "انتظار الاستشاري", RESULT_RECEIVING: "استلام النتيجة", ANSWERED: "تم الرد", REJECTED: "مرفوض", NOT_STARTED: "لم يبدأ" } as Record<string, string>,
     group: "المجموعة", weight: "الوزن", share: "النسبة من الوزن", zone: "المنطقة", cells: "الخلايا", complete: "المكتمل", completion: "الإنجاز", unassigned: "غير مسند",
-    period: "الفترة من", status: "الحالة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" } as Record<string, string>,
+    period: "الفترة من", status: "الحالة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل" } as Record<string, string>,
     unit: "الوحدة", verification: "حالة التحقق", since: "منذ", age: "العمر (أيام)", buckets: "أعمار الانتظار", late: "أنشطة متأخرة", planned: "المخطط", actual: "الفعلي", noLate: "لا أنشطة متأخرة",
-    savedTitle: "ما حُفظ", savedModel: "النموذج", savedActivities: "الأنشطة", savedTotal: "مجموع الأوزان", savedSkipped: "صفوف لم تُحفظ والسبب", savedNoSkips: "لم يُتخطَّ أي صف.", savedLeftOut: "صفوف تركتها أنت قبل الحفظ", openActivities: "افتح «الأنشطة» للتحقق", skippedTotals: "تُخطّيت أسطر إجمالي", ignoredColumns: "أعمدة في الملف لا يقرؤها الاستيراد (تُركت كما هي)", filledDown: "مُلئ القسم من السطر الذي فوقه (القسم مكتوب مرة واحدة فوق أنشطته)", outlineHeadings: "عناوين مرقّمة قُرئت منها المجموعة والمرحلة (لم تُستورد كأنشطة)", roundedTotals: "قُبل مجموع مقرّب كـ100% للنموذج", totalMatches: "سطر الإجمالي في الملف (الصف {row}): {file} يطابق مجموع ما قُرئ", totalDiffers: "سطر الإجمالي في الملف (الصف {row}): {file}، ومجموع ما قُرئ {sum}: صف لم يُقرأ أو إجمالي مكتوب يدويًا — راجع الصفوف المرفوضة والمتروكة", totalNotComparable: "سطر الإجمالي في الملف (الصف {row}) لا يُقارن: قيمته ليست رقمًا أو في الملف أكثر من نموذج", importKinds: { weights: "جدول الأوزان (القسم، البند الفرعي، النشاط، الوزن)", locations: "قائمة الفلل (الزون، البلوك، الفيلا، النموذج)", catalog: "الكتالوج والأوزان", status: "حالة الوحدة-النشاط", requests: "الطلبات والردود", baseline: "خط الأساس", baselineDates: "خط الأساس بتواريخ البداية والنهاية" } as Record<string, string>, ignoredZero: "صفوف تُجوهلت لأن وزنها صفر أو فارغ", scaledFractions: "الأوزان مكتوبة كسورًا (مجموعها 1) فقُرئت نسبًا مئوية.",
+    dateCorrected: "تصحيح تاريخ (بلا خطوة جديدة)", correctDatesChoice: "تصحيح تواريخ دفعة سابقة", correctDatesExplain: "ملف حالة سبق استيراده بعد تصحيح تواريخه: يُصحَّح تاريخ كل خطوة كتبها الاستيراد في مكانها، بلا أحداث جديدة ولا تغيير حالة. الخلية التي عُدّلت من الموقع بعد الاستيراد لا تُمس.", noExecutionDate: "بلا تاريخ تنفيذ: تُعرض «تاريخ التنفيذ غير متوفر»، ويبقى وقت الاستيراد في سجل التدقيق", dateFrom: "التاريخ الحالي", dateTo: "التاريخ الجديد", dateUnknownShort: "غير متوفر", historicalChoice: "استيراد تاريخي: أعمال اكتملت قبل المنصة", historicalExplain: "لا يُطلب لهذه الصفوف فحص جودة مقبول حتى لو كانت سياسة الشركة «حجب»، وتُعلَّم كل خلية «تاريخي» في بطاقة الفيلا. أي حفظ لاحق من الموقع يزيل العلامة ويعيد الخلية تحت القاعدة.", historicalReport: (count: number) => `استيراد تاريخي: ${count} اكتمالًا لن يُطلب لها فحص جودة، وتُعلَّم خلاياها «تاريخي»`,
+    savedTitle: "ما حُفظ", savedModel: "النموذج", savedActivities: "الأنشطة", savedTotal: "مجموع الأوزان", savedSkipped: "صفوف لم تُحفظ والسبب", savedNoSkips: "لم يُتخطَّ أي صف.", savedLeftOut: "صفوف تركتها أنت قبل الحفظ", openActivities: "افتح «الأنشطة» للتحقق", skippedTotals: "تُخطّيت أسطر إجمالي", ignoredColumns: "أعمدة في الملف لا يقرؤها الاستيراد (تُركت كما هي)", filledDown: "مُلئ القسم من السطر الذي فوقه (القسم مكتوب مرة واحدة فوق أنشطته)", outlineHeadings: "عناوين مرقّمة قُرئت منها المجموعة والمرحلة (لم تُستورد كأنشطة)", roundedTotals: "قُبل مجموع مقرّب كـ100% للنموذج", totalMatches: "سطر الإجمالي في الملف (الصف {row}): {file} يطابق مجموع ما قُرئ", totalDiffers: "سطر الإجمالي في الملف (الصف {row}): {file}، ومجموع ما قُرئ {sum}: صف لم يُقرأ أو إجمالي مكتوب يدويًا — راجع الصفوف المرفوضة والمتروكة", totalNotComparable: "سطر الإجمالي في الملف (الصف {row}) لا يُقارن: قيمته ليست رقمًا أو في الملف أكثر من نموذج", importKinds: { weights: "جدول الأوزان (القسم، البند الفرعي، النشاط، الوزن)", locations: "قائمة الفلل (الزون، البلوك، الفيلا، النموذج)", catalog: "الكتالوج والأوزان", status: "حالة الوحدة-النشاط", requests: "الطلبات والردود", baseline: "خط الأساس", baselineDates: "خط الأساس بتواريخ البداية والنهاية", productivityTargets: "مستهدفات الإنتاجية (النشاط، الوحدة، المستهدف لكل ساعة عامل ومعدة)" } as Record<string, string>, ignoredZero: "صفوف تُجوهلت لأن وزنها صفر أو فارغ", scaledFractions: "الأوزان مكتوبة كسورًا (مجموعها 1) فقُرئت نسبًا مئوية.",
     importKind: "نوع الملف", confirmRows: (count: number) => `أؤكّد استيراد ${count} صف`, modelTotal: "مجموع أوزان النموذج", chooseFile: "اختر ملف Excel أو CSV", analyze: "فحص الملف", confirm: "حفظ الملف الموافَق عليه", report: "تقرير التحقق", rows: "الصفوف", create: "سيُنشأ", update: "سيُحدَّث", unchanged: "بلا تغيير", errorsFound: "صفوف مرفوضة", row: "الصف", reason: "السبب", saved: "تم الحفظ", nothingSaved: "لم يُحفظ شيء قبل موافقتك.", alreadyUpToDate: "الملف مطابق لما هو محفوظ: لا شيء ليُحفظ.",
   },
   en: {
@@ -58,11 +64,12 @@ export const PMC_TEXT = {
     engineer: "Engineer", updates: "Updates", activeDays: "Active days", unitRange: "Unit range", added: "Percent added", byGroup: "By group", total: "Total",
     request: "Request", activity: "Activity", date: "Date", contractor: "Contractor", consultant: "Consultant", reply: "Reply", units: "Units", pendingReply: "pending", perConsultant: "Replies per consultant", perDay: "Replies per day", perActivity: "Replies per activity",
     stage: "Stage", count: "Count", percent: "Percent", heldBy: "Held by", stalled: "Most stalled activities", open: "Open", oldestDays: "Oldest (days)",
-    stageNames: { CONFIGURATIONS: "Configurations", MANAGER_APPROVAL: "Manager approval", TECHNICAL_ASSISTANT: "Technical assistant", WAITING_CONSULTANT: "Waiting for consultant", RESULT_RECEIVING: "Result receiving", ANSWERED: "Answered", REJECTED: "Rejected", NOT_STARTED: "Not started" } as Record<string, string>,
+    stageNames: { CONFIGURATIONS: "Configurations", MANAGER_APPROVAL: "Manager approval", TECHNICAL_ASSISTANT: "Technical assistant", WAITING_CONSULTANT: "Waiting for consultant", RESULT_RECEIVING: "Result receiving", ANSWERED: "Answered", REJECTED: "Rejected", NOT_STARTED: "Not Started" } as Record<string, string>,
     group: "Group", weight: "Weight", share: "Share of weight", zone: "Zone", cells: "Cells", complete: "Complete", completion: "Completion", unassigned: "Unassigned",
-    period: "Period from", status: "Status", statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" } as Record<string, string>,
+    period: "Period from", status: "Status", statuses: { NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done" } as Record<string, string>,
     unit: "Unit", verification: "Verification status", since: "Since", age: "Age (days)", buckets: "Waiting age", late: "Late activities", planned: "Planned", actual: "Actual", noLate: "No late activities",
-    savedTitle: "What was saved", savedModel: "Model", savedActivities: "Activities", savedTotal: "Total weight", savedSkipped: "Rows not saved, and why", savedNoSkips: "No row was skipped.", savedLeftOut: "Rows you left out before saving", openActivities: "Open «Activities» to check", skippedTotals: "Totals lines skipped", ignoredColumns: "Columns of the file the import does not read (left as they are)", filledDown: "Section filled from the row above (written once above its activities)", outlineHeadings: "Numbered headings that gave the group and stage (not imported as activities)", roundedTotals: "A rounded total accepted as 100% for model", totalMatches: "The file's totals line (row {row}): {file} matches the sum read", totalDiffers: "The file's totals line (row {row}): {file}, while the sum read is {sum}: a row was not read or the total was typed by hand — check the rejected and left-out rows", totalNotComparable: "The file's totals line (row {row}) is not compared: its value is not a number or the file has more than one model", importKinds: { weights: "Weights table (section, sub-item, activity, weight)", locations: "Villa list (zone, block, villa, model)", catalog: "Catalogue and weights", status: "Unit-activity status", requests: "Requests and replies", baseline: "Baseline", baselineDates: "Baseline by start and end dates" } as Record<string, string>, ignoredZero: "Rows skipped because their weight is zero or empty", scaledFractions: "The weights are written as fractions (totalling 1), so they were read as percentages.",
+    dateCorrected: "Date corrected (no new step)", correctDatesChoice: "Correct the dates of an earlier batch", correctDatesExplain: "A status file imported before, with its dates corrected: each step the import wrote is re-dated in place — no new step, no status change. A cell changed on site after the import is left alone.", noExecutionDate: "No execution date: shown as «Execution date not available»; the import time stays in the audit trail", dateFrom: "Current date", dateTo: "New date", dateUnknownShort: "not available", historicalChoice: "Historical import: work finished before the platform", historicalExplain: "These rows need no accepted inspection even when the company's policy is «block», and each cell is marked «Historical» on the villa card. Any later save on site removes the mark and puts the cell back under the rule.", historicalReport: (count: number) => `Historical import: ${count} completions will not need an inspection, and their cells are marked «Historical»`,
+    savedTitle: "What was saved", savedModel: "Model", savedActivities: "Activities", savedTotal: "Total weight", savedSkipped: "Rows not saved, and why", savedNoSkips: "No row was skipped.", savedLeftOut: "Rows you left out before saving", openActivities: "Open «Activities» to check", skippedTotals: "Totals lines skipped", ignoredColumns: "Columns of the file the import does not read (left as they are)", filledDown: "Section filled from the row above (written once above its activities)", outlineHeadings: "Numbered headings that gave the group and stage (not imported as activities)", roundedTotals: "A rounded total accepted as 100% for model", totalMatches: "The file's totals line (row {row}): {file} matches the sum read", totalDiffers: "The file's totals line (row {row}): {file}, while the sum read is {sum}: a row was not read or the total was typed by hand — check the rejected and left-out rows", totalNotComparable: "The file's totals line (row {row}) is not compared: its value is not a number or the file has more than one model", importKinds: { weights: "Weights table (section, sub-item, activity, weight)", locations: "Villa list (zone, block, villa, model)", catalog: "Catalogue and weights", status: "Unit-activity status", requests: "Requests and replies", baseline: "Baseline", baselineDates: "Baseline by start and end dates", productivityTargets: "Productivity targets (activity, unit, target per labour and equipment hour)" } as Record<string, string>, ignoredZero: "Rows skipped because their weight is zero or empty", scaledFractions: "The weights are written as fractions (totalling 1), so they were read as percentages.",
     importKind: "File type", confirmRows: (count: number) => `Confirm importing ${count} rows`, modelTotal: "Weights of model", chooseFile: "Choose an Excel or CSV file", analyze: "Check the file", confirm: "Save the approved file", report: "Validation report", rows: "Rows", create: "Will create", update: "Will update", unchanged: "Unchanged", errorsFound: "Rejected rows", row: "Row", reason: "Reason", saved: "Saved", nothingSaved: "Nothing is saved until you approve.", alreadyUpToDate: "The file matches what is stored: nothing to save.",
   }, ur: {
     title: "منصوبے کا کنٹرول (PMC)", back: "منصوبے کے کنٹرولز پر واپس", loading: "لوڈ ہو رہا ہے…", retry: "دوبارہ کوشش کریں", noData: "کوئی ڈیٹا نہیں", export: "Excel برآمد کریں", pdf: "PDF", print: "پرنٹ کریں", pdfFailed: "PDF نہیں بن سکی۔ اس کے بجائے براؤزر سے پرنٹ کریں۔",
@@ -76,7 +83,8 @@ export const PMC_TEXT = {
     group: "گروپ", weight: "وزن", share: "وزن میں حصہ", zone: "زون", cells: "خانے", complete: "مکمل", completion: "تکمیل", unassigned: "غیر تفویض شدہ",
     period: "مدت از", status: "حیثیت", statuses: { NOT_STARTED: "شروع نہیں ہوا", IN_PROGRESS: "جاری", UNDER_REVIEW: "زیرِ جائزہ", COMPLETE: "مکمل" } as Record<string, string>,
     unit: "یونٹ", verification: "تصدیق کی حیثیت", since: "سے", age: "عمر (دن)", buckets: "انتظار کی مدت", late: "تاخیر والی سرگرمیاں", planned: "منصوبہ بند", actual: "اصل", noLate: "کوئی تاخیر والی سرگرمی نہیں",
-    savedTitle: "کیا محفوظ ہوا", savedModel: "ماڈل", savedActivities: "سرگرمیاں", savedTotal: "وزن کا مجموعہ", savedSkipped: "قطاریں جو محفوظ نہیں ہوئیں، اور کیوں", savedNoSkips: "کوئی قطار نہیں چھوڑی گئی۔", savedLeftOut: "قطاریں جو آپ نے محفوظ کرنے سے پہلے چھوڑیں", openActivities: "تصدیق کے لیے «سرگرمیاں» کھولیں", skippedTotals: "مجموعے کی سطریں چھوڑ دی گئیں", ignoredColumns: "فائل کے وہ کالم جو درآمد نہیں پڑھتی (جیسے ہیں ویسے چھوڑ دیے گئے)", filledDown: "سیکشن اوپر والی سطر سے بھرا گیا (اپنی سرگرمیوں کے اوپر ایک بار لکھا گیا)", outlineHeadings: "نمبر والے عنوانات جن سے گروپ اور مرحلہ پڑھا گیا (سرگرمی کے طور پر درآمد نہیں ہوئے)", roundedTotals: "ماڈل کے لیے گول مجموعہ 100% مانا گیا", totalMatches: "فائل کی مجموعے کی سطر (قطار {row}): {file} پڑھے گئے مجموعے کے برابر ہے", totalDiffers: "فائل کی مجموعے کی سطر (قطار {row}): {file}، جبکہ پڑھا گیا مجموعہ {sum} ہے: کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا — مسترد اور چھوڑی گئی قطاریں دیکھیں", totalNotComparable: "فائل کی مجموعے کی سطر (قطار {row}) کا موازنہ نہیں ہوا: اس کی قدر عدد نہیں یا فائل میں ایک سے زیادہ ماڈل ہیں", importKinds: { weights: "وزن کی جدول (سیکشن، ذیلی آئٹم، سرگرمی، وزن)", locations: "ولاز کی فہرست (زون، بلاک، ولا، ماڈل)", catalog: "کیٹلاگ اور وزن", status: "یونٹ-سرگرمی کی حیثیت", requests: "درخواستیں اور جوابات", baseline: "بیس لائن", baselineDates: "آغاز اور اختتام کی تاریخوں سے بیس لائن" } as Record<string, string>, ignoredZero: "قطاریں چھوڑ دی گئیں کیونکہ ان کا وزن صفر یا خالی ہے", scaledFractions: "وزن کسور میں لکھے ہیں (مجموعہ 1)، اس لیے انہیں فیصد کے طور پر پڑھا گیا۔",
+    dateCorrected: "تاریخ درست (کوئی نیا قدم نہیں)", correctDatesChoice: "پچھلی کھیپ کی تاریخیں درست کریں", correctDatesExplain: "پہلے امپورٹ کی گئی حالت فائل، تاریخیں درست کر کے: امپورٹ کا لکھا ہر قدم اپنی جگہ دوبارہ تاریخ پاتا ہے — کوئی نیا قدم نہیں، حالت نہیں بدلتی۔ امپورٹ کے بعد سائٹ سے بدلا گیا خانہ نہیں چھیڑا جاتا۔", noExecutionDate: "عمل درآمد کی تاریخ نہیں: «عمل درآمد کی تاریخ دستیاب نہیں» دکھایا جائے گا؛ امپورٹ کا وقت آڈٹ میں رہتا ہے", dateFrom: "موجودہ تاریخ", dateTo: "نئی تاریخ", dateUnknownShort: "دستیاب نہیں", historicalChoice: "تاریخی امپورٹ: پلیٹ فارم سے پہلے مکمل ہونے والا کام", historicalExplain: "ان قطاروں کے لیے منظور شدہ معائنہ درکار نہیں چاہے کمپنی کی پالیسی «روکیں» ہو، اور ہر خانہ ولا کارڈ پر «تاریخی» نشان زد ہوتا ہے۔ سائٹ سے بعد کی کوئی بھی محفوظ کاری یہ نشان ہٹا کر خانے کو دوبارہ قاعدے کے تحت لے آتی ہے۔", historicalReport: (count: number) => `تاریخی امپورٹ: ${count} تکمیلات کے لیے معائنہ درکار نہیں ہوگا، اور ان کے خانے «تاریخی» نشان زد ہوں گے`,
+    savedTitle: "کیا محفوظ ہوا", savedModel: "ماڈل", savedActivities: "سرگرمیاں", savedTotal: "وزن کا مجموعہ", savedSkipped: "قطاریں جو محفوظ نہیں ہوئیں، اور کیوں", savedNoSkips: "کوئی قطار نہیں چھوڑی گئی۔", savedLeftOut: "قطاریں جو آپ نے محفوظ کرنے سے پہلے چھوڑیں", openActivities: "تصدیق کے لیے «سرگرمیاں» کھولیں", skippedTotals: "مجموعے کی سطریں چھوڑ دی گئیں", ignoredColumns: "فائل کے وہ کالم جو درآمد نہیں پڑھتی (جیسے ہیں ویسے چھوڑ دیے گئے)", filledDown: "سیکشن اوپر والی سطر سے بھرا گیا (اپنی سرگرمیوں کے اوپر ایک بار لکھا گیا)", outlineHeadings: "نمبر والے عنوانات جن سے گروپ اور مرحلہ پڑھا گیا (سرگرمی کے طور پر درآمد نہیں ہوئے)", roundedTotals: "ماڈل کے لیے گول مجموعہ 100% مانا گیا", totalMatches: "فائل کی مجموعے کی سطر (قطار {row}): {file} پڑھے گئے مجموعے کے برابر ہے", totalDiffers: "فائل کی مجموعے کی سطر (قطار {row}): {file}، جبکہ پڑھا گیا مجموعہ {sum} ہے: کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا — مسترد اور چھوڑی گئی قطاریں دیکھیں", totalNotComparable: "فائل کی مجموعے کی سطر (قطار {row}) کا موازنہ نہیں ہوا: اس کی قدر عدد نہیں یا فائل میں ایک سے زیادہ ماڈل ہیں", importKinds: { weights: "وزن کی جدول (سیکشن، ذیلی آئٹم، سرگرمی، وزن)", locations: "ولاز کی فہرست (زون، بلاک، ولا، ماڈل)", catalog: "کیٹلاگ اور وزن", status: "یونٹ-سرگرمی کی حیثیت", requests: "درخواستیں اور جوابات", baseline: "بیس لائن", baselineDates: "آغاز اور اختتام کی تاریخوں سے بیس لائن", productivityTargets: "پیداواری اہداف (سرگرمی، اکائی، فی مزدور اور مشین گھنٹہ ہدف)" } as Record<string, string>, ignoredZero: "قطاریں چھوڑ دی گئیں کیونکہ ان کا وزن صفر یا خالی ہے", scaledFractions: "وزن کسور میں لکھے ہیں (مجموعہ 1)، اس لیے انہیں فیصد کے طور پر پڑھا گیا۔",
     importKind: "فائل کی قسم", confirmRows: (count: number) => `${count} قطاریں امپورٹ کرنے کی تصدیق کریں`, modelTotal: "ماڈل کے اوزان کا مجموعہ", chooseFile: "Excel یا CSV فائل منتخب کریں", analyze: "فائل جانچیں", confirm: "منظور شدہ فائل محفوظ کریں", report: "توثیق کی رپورٹ", rows: "قطاریں", create: "بنائے گا", update: "اپ ڈیٹ کرے گا", unchanged: "بغیر تبدیلی", errorsFound: "مسترد قطاریں", row: "قطار", reason: "وجہ", saved: "محفوظ ہو گیا", nothingSaved: "آپ کی منظوری تک کچھ محفوظ نہیں ہوتا۔", alreadyUpToDate: "فائل محفوظ ڈیٹا سے مطابقت رکھتی ہے: محفوظ کرنے کو کچھ نہیں۔",
   },
 };
@@ -99,11 +107,11 @@ type Tab = (typeof TABS)[number];
 type Filters = { zone?: string; block?: string; unitFrom?: number; unitTo?: number; group?: string; stage?: string; activity?: string; contractor?: string; consultant?: string; since?: Date };
 const field = "min-h-[44px] rounded-lg border border-input bg-card px-2 text-sm";
 
-function Table({ label, headers, rows }: { label: string; headers: string[]; rows: Array<Array<React.ReactNode>> }) {
+function Table({ label, headers, rows, sort, onSort }: { label: string; headers: string[]; rows: Array<Array<React.ReactNode>>; sort?: TableSort | null; onSort?: (key: string) => void }) {
   return (
     <TableScroll label={label}>
       <table className="w-full min-w-[32rem] text-sm">
-        <thead><tr className="text-xs text-muted-foreground">{headers.map(h => <th key={h} className="py-1 pe-3 text-start font-medium">{h}</th>)}</tr></thead>
+        <thead><tr className="text-[13px] text-muted-foreground">{headers.map((header, index) => { const key = String(index); const direction = sort?.key === key ? sort?.direction : undefined; return <th key={key} scope="col" aria-sort={direction} className="py-1 pe-3 text-start font-medium">{onSort && header ? <SortHeader label={header} direction={direction} onSort={() => onSort(key)} /> : header}</th>; })}</tr></thead>
         <tbody>{rows.map((row, i) => <tr key={i} className="border-t">{row.map((cell, j) => <td key={j} className="whitespace-nowrap py-1.5 pe-3">{cell}</td>)}</tr>)}</tbody>
       </table>
     </TableScroll>
@@ -127,13 +135,24 @@ function helpersFor<Row>(): Cols<Row> {
 /** A screen table with its own Excel button beside the heading. `exportRows` (default: all rows) is what the file gets; subtotal rows stay on screen only. */
 function DataTable<Row>({ heading, exportAs, columns, rows, exportRows }: { heading?: React.ReactNode; exportAs: ExportAs; columns: (h: Cols<Row>) => Col<Row>[]; rows: readonly Row[]; exportRows?: readonly Row[] }) {
   const list = columns(helpersFor<Row>());
+  const { language } = useLanguage();
+  const [sort, setSort] = React.useState<TableSort | null>(null);
+  const column = sort ? list[Number(sort.key)] : undefined;
+  const getKey = (row: Row) => {
+    const cell = column?.value(row);
+    return cell !== null && typeof cell === "object" && "value" in cell ? cell.value : cell;
+  };
+  const regular = exportRows ?? rows;
+  const sorted = column && sort ? orderRows(regular, getKey, sort.direction, language) : regular;
+  const pinned = exportRows ? rows.filter(row => !exportRows.includes(row)) : [];
+  const display = exportRows ? sort ? [...sorted, ...pinned] : rows : sorted;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {heading ? <h3 className="font-semibold">{heading}</h3> : <span />}
-        <ExportExcelButton fileName={exportAs.file} sheetName={exportAs.sheet} title={exportAs.title} columns={list} rows={exportRows ?? rows} />
+        <ExportExcelButton fileName={exportAs.file} sheetName={exportAs.sheet} title={exportAs.title} columns={list} rows={sorted} />
       </div>
-      <Table label={typeof heading === "string" ? heading : exportAs.sheet} headers={list.map(column => column.header)} rows={rows.map(row => list.map(column => column.cell(row)))} />
+      <Table label={typeof heading === "string" ? heading : exportAs.sheet} headers={list.map(column => column.header)} rows={display.map(row => list.map(column => column.cell(row)))} sort={sort} onSort={key => setSort(previous => nextSort(previous, key))} />
     </div>
   );
 }
@@ -202,8 +221,10 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
   /** Export names: the file gets the screen's tab and the table's name, e.g. pmc-approvals-requests-<date>.xlsx. */
   const exp = (file: string, sheet: string): ExportAs => ({ file: `pmc-${tab}-${file}`, sheet, title: `${t.title} · ${sheet}` });
   if (tab === "latestUpdates") {
-    const q = trpc.pmc.latestUpdates.useQuery(input);
-    return <Frame {...common} query={q} isEmpty={d => d.engineers.length === 0}>{d => (<>
+    const q = trpc.pmc.latestUpdates.useQuery(input, { refetchOnMount: "always", refetchOnWindowFocus: true, refetchInterval: 60000 });
+    return <>
+      {!!q.data?.recentSaves?.length && <section className="rounded-xl border p-3"><h3 className="font-semibold">{isArabic ? "آخر عمليات حفظ الإنجاز بالمشروع · قبل فلاتر التقرير" : language === "en" ? "Recent project saves · unfiltered" : "حالیہ محفوظ کارروائیاں"}</h3><ul className="max-h-56 overflow-auto divide-y">{q.data.recentSaves.map((s, i) => <li key={i} className="py-2"><bdi>{s.actor}</bdi> · <bdi>{formatDateTime(s.at, language)}</bdi> · <bdi>{s.activity}</bdi> · {isArabic ? "تاريخ التنفيذ" : "Work date"} <bdi>{s.date}</bdi> · {isArabic ? "تغيّر" : "Changed"} <bdi>{s.changed}/{s.villas}</bdi></li>)}</ul></section>}
+    <Frame {...common} query={q} isEmpty={d => d.engineers.length === 0}>{d => (<>
       <DataTable exportAs={exp("engineers", t.engineer)} rows={d.engineers} columns={h => [
         h.text(t.engineer, e => e.name), h.number(t.updates, e => e.updates), h.number(t.activeDays, e => e.activeDays),
         h.text(t.unitRange, e => `${e.unitFrom} – ${e.unitTo}`, e => <bdi dir="ltr">{`${e.unitFrom} – ${e.unitTo}`}</bdi>), h.percent(t.added, e => e.addedProjectPercent),
@@ -212,7 +233,7 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
       <DataTable heading={t.byGroup} exportAs={exp("by-group", t.byGroup)} rows={d.engineers.flatMap(e => e.byGroup.map(g => ({ engineer: e.name, group: g })))} columns={h => [
         h.text(t.engineer, r => r.engineer), h.text(t.group, r => r.group.groupName), h.number(t.updates, r => r.group.updates), h.percent(t.added, r => r.group.addedProjectPercent),
       ]} />
-    </>)}</Frame>;
+    </>)}</Frame></>;
   }
   if (tab === "approvals") {
     const q = trpc.pmc.approvals.useQuery(input);
@@ -306,18 +327,34 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
 
 function ImportPanel({ tenantId, projectId, t, isArabic, onOpenActivities }: { tenantId: string; projectId: string; t: T; isArabic: boolean; onOpenActivities: () => void }) {
   const { language } = useLanguage();
-  const [kind, setKind] = useState<PmcGuideKind>("weights");
+  // «?tab=import&kind=productivityTargets» opens the import on that kind (the productivity report links here, Q-98)
+  const [kind, setKind] = useState<PmcGuideKind>(() => { const asked = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("kind"); return (PMC_GUIDE_KINDS as readonly string[]).includes(asked ?? "") ? asked as PmcGuideKind : "weights"; });
+  // 210-5 (the owner, 2026-11-13): a status file of work finished before the platform — its completions are not held by the quality block, and each cell is marked «historical»
+  const [historical, setHistorical] = useState(false);
+  // owner's order 06-12 10:02: a corrected copy of an earlier status file re-dates its steps in place (no new step) — only when chosen
+  const [correctDates, setCorrectDates] = useState(false);
   // asked again every few seconds while an import is on its way, so «analysing» turns into «waiting for confirmation» or «import complete» by itself
   const importStatus = trpc.pmc.importStatus.useQuery({ tenantId, projectId }, { refetchInterval: query => (query.state.data?.some(row => row.state === "analyzing" || row.state === "pending") ? 5000 : false) });
   // The file goes browser → Storage on a signed URL (up to 50 MB), is analysed by a background job with a progress bar, and is written only after the person has read the report and confirmed.
-  type Report = { totalRows: number; errorCount: number; errors: Array<{ rowNumber: number; code: string; field?: string; detail?: string }>; counts: { create: number; update: number; unchanged: number }; details?: { dateOrder?: { order: "dmy" | "mdy"; dates: number }; rememberedMapping?: { name: string; fields: string[] }; edits?: AppliedEdit[]; replaced?: AppliedReplace[]; ignoredRows?: number[]; readRows?: number[]; preview?: PreviewRow[]; ignoredZeroWeight?: number; scaledFromFractions?: boolean; skippedTotals?: number; filledDown?: number; outlineHeadings?: number; ignoredColumns?: Array<{ header: string; samples: string[] }>; roundedTotals?: Array<{ modelCode: string; totalWeight: number }>; totalChecks?: Array<{ row: number; fileValue: number | null; readSum: number; status: "matches" | "differs" | "not_comparable" }>; columns?: PmcImportColumns; models?: Array<{ modelCode: string; activities: number; totalWeight: number }> } };
+  type Report = { totalRows: number; errorCount: number; errors: Array<{ rowNumber: number; code: string; field?: string; detail?: string }>; counts: { create: number; update: number; unchanged: number; dateCorrected?: number }; details?: { effects?: RowEffects; noExecutionDate?: number; dateCorrections?: Array<{ unitNumber: number; activityCode: string; from: string | null; to: string | null }>; historical?: boolean; completing?: number; dateOrder?: { order: "dmy" | "mdy"; dates: number }; rememberedMapping?: { name: string; fields: string[] }; edits?: AppliedEdit[]; replaced?: AppliedReplace[]; ignoredRows?: number[]; readRows?: number[]; preview?: PreviewRow[]; ignoredZeroWeight?: number; scaledFromFractions?: boolean; skippedTotals?: number; filledDown?: number; outlineHeadings?: number; ignoredColumns?: Array<{ header: string; samples: string[] }>; roundedTotals?: Array<{ modelCode: string; totalWeight: number }>; totalChecks?: Array<{ row: number; fileValue: number | null; readSum: number; status: "matches" | "differs" | "not_comparable" }>; columns?: PmcImportColumns; models?: Array<{ modelCode: string; activities: number; totalWeight: number }> } };
   const renderReport = (view: DirectImportView) => {
     const report = (view.external?.report as { pmc?: Report } | undefined)?.pmc;
     if (!report) return null;
     return (
       <div className="space-y-3" data-testid="import-report">
         <h3 className="font-semibold">{t.report}</h3>
+        {report.details?.historical && <p className="rounded-lg bg-warning-soft p-2 text-sm text-warning-soft-foreground" data-historical-report>{t.historicalReport(report.details.completing ?? 0)}</p>}
         <p className="flex flex-wrap gap-2 text-sm"><span className="rounded-full bg-muted px-2 py-0.5">{t.rows}: {report.totalRows}</span><span className="rounded-full bg-success-soft px-2 py-0.5">{t.create}: {report.counts.create}</span><span className="rounded-full bg-warning-soft px-2 py-0.5">{t.update}: {report.counts.update}</span><span className="rounded-full bg-muted px-2 py-0.5">{t.unchanged}: {report.counts.unchanged}</span><span className={`rounded-full px-2 py-0.5 ${report.errorCount ? "bg-danger-soft text-danger-soft-foreground" : "bg-muted"}`}>{t.errorsFound}: {report.errorCount}</span></p>
+        {/* owner's order 06-12 10:02: a corrected status file re-dates the import's own steps in place; rows without a date are said, not dated by the import */}
+        {(report.counts.dateCorrected ?? 0) > 0 && <p className="text-sm" data-date-corrected><span className="rounded-full bg-info-soft px-2 py-0.5">{t.dateCorrected}: {report.counts.dateCorrected}</span></p>}
+        {(report.details?.noExecutionDate ?? 0) > 0 && <p className="text-sm text-muted-foreground" data-no-execution-date>{t.noExecutionDate}: {report.details!.noExecutionDate}</p>}
+        {report.details?.effects ? <PmcRowEffects effects={report.details.effects} language={language} /> : null}
+        {(report.details?.dateCorrections ?? []).length > 0 && <DataTable exportAs={{ file: "pmc-date-corrections", sheet: t.dateCorrected, title: `${t.title} · ${t.dateCorrected}` }} rows={report.details!.dateCorrections!} columns={h => [
+          { header: t.unit, kind: "number", value: row => row.unitNumber, cell: row => row.unitNumber },
+          h.text(t.activity, row => row.activityCode),
+          h.text(t.dateFrom, row => row.from ?? t.dateUnknownShort),
+          h.text(t.dateTo, row => row.to ?? t.dateUnknownShort),
+        ]} />}
         {/* Q-3: what the weights table did quietly is said, not hidden: rows skipped for a zero weight, fractions read as percentages */}
         {(report.details?.ignoredZeroWeight ?? 0) > 0 && <p className="text-sm text-muted-foreground" data-ignored-zero>{t.ignoredZero}: {report.details!.ignoredZeroWeight}</p>}
         {report.details?.scaledFromFractions && <p className="text-sm text-muted-foreground" data-scaled-fractions>{t.scaledFractions}</p>}
@@ -382,12 +419,15 @@ function ImportPanel({ tenantId, projectId, t, isArabic, onOpenActivities }: { t
         {/* Q-35: the kinds with what the saved imports say about each, and the chosen template explained */}
         <PmcImportKindList kind={kind} onChange={setKind} labels={t.importKinds} statuses={importStatus.data} statusFailed={Boolean(importStatus.error)} language={language} />
         <PmcImportTemplateGuide kind={kind} language={language} />
-        <DirectImportRunner tenantId={tenantId} projectId={projectId} moduleCode={`pmc.${kind}`} isArabic={isArabic} fileLabel={t.chooseFile} analyzeLabel={t.analyze} confirmLabel={view => { const rows = (view.external?.report as { pmc?: Report } | undefined)?.pmc?.totalRows; return rows ? t.confirmRows(rows) : t.confirm; }} showErrors={false} renderReport={renderReport} renderResult={renderResult} templates />
+        {kind === "status" && <div className="rounded-xl border border-border p-3 text-sm" data-historical-choice><Checkbox checked={historical} onCheckedChange={setHistorical} className="justify-start"><span className="font-medium">{t.historicalChoice}</span></Checkbox><p className="mt-1 text-muted-foreground">{t.historicalExplain}</p></div>}
+        {kind === "status" && <div className="rounded-xl border border-border p-3 text-sm" data-correct-dates-choice><Checkbox checked={correctDates} onCheckedChange={setCorrectDates} className="justify-start"><span className="font-medium">{t.correctDatesChoice}</span></Checkbox><p className="mt-1 text-muted-foreground">{t.correctDatesExplain}</p></div>}
+        <DirectImportRunner tenantId={tenantId} projectId={projectId} moduleCode={`pmc.${kind}`} context={kind === "status" && (historical || correctDates) ? { ...(historical ? { historical: true } : {}), ...(correctDates ? { correctDates: true } : {}) } : undefined} isArabic={isArabic} fileLabel={t.chooseFile} analyzeLabel={t.analyze} confirmLabel={view => { const rows = (view.external?.report as { pmc?: Report } | undefined)?.pmc?.totalRows; return rows ? t.confirmRows(rows) : t.confirm; }} showErrors={false} renderReport={renderReport} renderResult={renderResult} templates />
         {/* Q-50 batch 2b: the company's saved PMC column templates */}
         <ImportTemplatesList tenantId={tenantId} projectId={projectId} kinds={Object.keys(t.importKinds).map(code => `pmc.${code}`)} kindLabel={code => (t.importKinds as Record<string, string>)[code.replace(/^pmc\./, "")]} language={language} />
         <PmcColumnProfiles tenantId={tenantId} projectId={projectId} language={language} kindLabel={kind => (t.importKinds as Record<string, string>)[kind]} />
       </div></WriteGate>
       {/* D-59: the site's old workbook — what the site-update screen and the S-curve stand on; their empty states link here (?tab=import) */}
+      <WriteGate permission="project.pmc.manage" projectId={projectId}><ProjectMonthlyPlanImport key={projectId} tenantId={tenantId} projectId={projectId} /></WriteGate>
       <WriteGate permission={"project.pmc.manage"} projectId={projectId}><SiteWorkbookImport tenantId={tenantId} projectId={projectId} /></WriteGate>
     </div>
   );

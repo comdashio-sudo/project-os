@@ -34,6 +34,7 @@ const READS: Record<PageKey, Array<(c: ReturnType<typeof callerFor>) => Promise<
   progressLog: [c => c.pmc.progressLog({ tenantId, projectId: P })],
   completionReport: [c => c.pmc.completionReport({ tenantId, projectId: P, limit: 1 })],
   activitySummary: [c => c.pmc.activitySummary({ tenantId, projectId: P })],
+  productivity: [c => c.pmc.productivityReport({ tenantId, projectId: P, from: "2026-01-01", to: "2026-01-31" })],
   meetings: [c => c.meetings.list({ tenantId, projectId: P })],
   risks: [c => c.pmo.projectRisks({ tenantId, projectId: P })],
   safety: [c => c.safety.register({ tenantId, projectId: P })],

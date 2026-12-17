@@ -47,6 +47,22 @@ describe("PMC Phase A calculation rules", () => {
     ])).toThrow(/Duplicate/);
   });
 
+  it("Q-47 rounded weights (asala import 04-12): a total the import accepted as 100 gives each villa a number, read on its own total and never above 100", () => {
+    // 136 equal weights rounded to 0.7353 total 100.0008 (the asala structure); the old reader refused them and every villa read «—»
+    const asala = (done: number) => Array.from({ length: 136 }, (_, index) => ({ weightPercent: 0.7353, status: (index < done ? "COMPLETE" : "NOT_STARTED") as "COMPLETE" | "NOT_STARTED" }));
+    expect(calculateUnitProgress({ activities: asala(136) })).toBe(100);
+    expect(calculateUnitProgress({ activities: asala(68) })).toBe(50);
+    expect(calculateUnitProgress({ activities: asala(0) })).toBe(0);
+    // a total rounded under 100 (33.33 × 3 = 99.99): complete is 100, one of three is a third
+    const thirds = (done: number) => [0, 1, 2].map(index => ({ weightPercent: 33.33, status: (index < done ? "COMPLETE" : "NOT_STARTED") as "COMPLETE" | "NOT_STARTED" }));
+    expect(calculateUnitProgress({ activities: thirds(3) })).toBe(100);
+    expect(calculateUnitProgress({ activities: thirds(1) })).toBe(33.3333);
+    // NEGATIVE: outside the import's tolerance there is still no number (a model short of an activity), and the editor's own check stays exact
+    expect(() => calculateUnitProgress({ activities: [{ weightPercent: 99.98, status: "COMPLETE" }] })).toThrow(/100%/);
+    expect(() => calculateUnitProgress({ activities: [{ weightPercent: 60, status: "COMPLETE" }] })).toThrow(/100%/);
+    expect(() => validateActivityWeights([{ activityCode: "A", weightPercent: 100.0008 }])).toThrow(/100%/);
+  });
+
   it("Rule 5: rejects blank classification at the domain boundary", () => {
     expect(() => assertActivityClassification({ groupCode: "G", stageCode: "S", activityCode: "A" })).not.toThrow();
     expect(() => assertActivityClassification({ groupCode: "G", stageCode: "", activityCode: "A" })).toThrow(/classification/);

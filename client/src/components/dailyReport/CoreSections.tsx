@@ -74,7 +74,7 @@ export function HeaderExtras({ wind, workHours, onWind, onHours, locked }: { win
     <div className="grid grid-cols-2 gap-2">
       <label className="block text-sm font-medium">{t.wind}
         <Select className="mt-1" value={wind || NONE} disabled={locked} onValueChange={value => onWind(value === NONE ? "" : value)} options={[{ value: NONE, label: "—" }, ...WIND.map(value => ({ value, label: t.windName[value] }))]} /></label>
-      <label className="block text-sm font-medium">{t.workHours}<input className={`${fieldInput} mt-1`} type="number" inputMode="decimal" min="0" max="24" step="any" value={workHours} disabled={locked} onChange={event => onHours(event.target.value)} /></label>
+      <label className="block text-sm font-medium">{t.workHours}<input className={`${fieldInput} mt-1`} type="number" inputMode="decimal" min="0" max="24" step="any" value={workHours} disabled={locked} onChange={event => onHours(event.target.value)} /><span className="mt-1 flex flex-wrap gap-2">{[8, 9, 10].map(hours => <button key={hours} type="button" disabled={locked} aria-pressed={workHours === String(hours)} className="min-h-11 rounded-md border px-3 aria-pressed:border-primary" onClick={() => onHours(String(hours))}>{hours}</button>)}</span></label>
     </div>
   );
 }

@@ -70,6 +70,17 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-59 (3): the project's 
     expect((await callerFor("owner").search.quick({ tenantId, projectId: P, query: "2026-11-20" })).hits[0].href).toBe(`/m/${tenantId}/${P}/report?date=2026-11-20`);
   });
 
+  it("owner's order 07-12 22:54: a block by its code, or by the number ending its code, opens the board's map chosen on that block", async () => {
+    expect(await search("owner", "B1")).toEqual(["block:B1"]);
+    expect(await search("owner", "1")).toEqual(["block:B1"]); // «block 1»: no villa is number 1, the block whose code ends in 1 is found
+    expect(await search("owner", "Block 1")).toEqual(["block:B1"]); // by its name
+    const hit = (await callerFor("owner").search.quick({ tenantId, projectId: P, query: "B1" })).hits[0];
+    expect(hit.href).toBe(`/projects/${tenantId}/${P}/controls?block=B1#villa-progress-map`);
+    expect(hit.detail).toBe("4"); // its villas
+    expect(await search("owner", "11")).toEqual([]); // NEGATIVE: 11 is not the end of «B1»
+    expect(await search("buyer", "B1")).toEqual([]); // NEGATIVE: without the PMC read, no block either
+  });
+
   it("NEGATIVE: a person without the PMC read finds no villa and no activity (the gate of their screens), and the search does not fail", async () => {
     expect(await search("buyer", "101")).toEqual([]);
     expect(await search("buyer", "plaster")).toEqual([]);

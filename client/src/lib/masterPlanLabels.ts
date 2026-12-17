@@ -103,3 +103,19 @@ export function zoomForReadableNumbers(boxes: Array<{ width: number; height: num
   }
   return 800;
 }
+
+/** Q-90 (2): the smallest a selected villa's number is written at, whatever its size on screen: the villa the person tapped always says which it is. */
+export const SELECTED_TEXT_PX = 13;
+/**
+ * Q-90 (2): what a villa writes once its state is known. A selected (or picked) villa whose box is too small for any text still shows its number, at
+ * SELECTED_TEXT_PX; one whose text is smaller than that is raised to it. Every label carries a halo in the opposite ink (white text: a dark halo; dark
+ * text: a light one) so it reads over the selection's thick outline, the type hatching and a neighbour's colour at any zoom.
+ */
+export function villaLabel(detail: VillaDetail, o: { selected: boolean; code: string; ink: "light" | "dark" }): (VillaDetail & { halo: string; haloPx: number }) | null {
+  const halo = o.ink === "light" ? "var(--map-progress-ink-0)" : "var(--card)";
+  let shown = detail;
+  if (o.selected && shown.level === "colour") shown = { level: "number", fontPx: SELECTED_TEXT_PX, lines: [o.code] };
+  else if (o.selected && shown.fontPx < SELECTED_TEXT_PX) shown = { ...shown, fontPx: SELECTED_TEXT_PX };
+  if (shown.level === "colour") return null;
+  return { ...shown, halo, haloPx: Math.max(2, Math.round(shown.fontPx * 0.22 * 10) / 10) };
+}

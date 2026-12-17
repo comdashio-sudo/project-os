@@ -7,7 +7,7 @@ import SiteDailyReport from "./SiteDailyReport";
 const h = vi.hoisted(() => ({
   language: "en" as "ar" | "en" | "ur", submittalsError: null as unknown, canWrite: true, canReview: true,
   dailyApproval: true as boolean | null, submitResult: { id: "r1", status: "submitted", final: false } as Record<string, unknown>,
-  save: vi.fn(), submit: vi.fn(), review: vi.fn(), attach: vi.fn(), upload: vi.fn(), seed: vi.fn(),
+  save: vi.fn(), submit: vi.fn(), review: vi.fn(), attach: vi.fn(), upload: vi.fn(), seed: vi.fn(), compressed: null as File | null,
   roles: [] as Array<{ id: string; name: string; category: string; active: boolean }>, rolesError: null as unknown, machines: [] as Array<{ id: string; equipmentType: string; model: string | null; plateOrSize: string | null; active: boolean }>,
   reports: [] as Array<{ id: string; reportDate: string; status: string; weather: string | null }>,
   detail: { report: { reportDate: "2026-10-20", weather: "clear", temperatureC: 30, summary: "Walls", obstacles: null, status: "rejected", reviewNote: "Add the count" }, lines: [] as unknown[], photos: [] as unknown[], materials: [] as unknown[], hse: [] as unknown[], obstacleItems: [] as unknown[], tomorrow: [] as unknown[],
@@ -20,6 +20,9 @@ const h = vi.hoisted(() => ({
   // Q-56 (4a): who may approve the project's reports (siteReports.approvers), and a refusal the next approval meets (4b)
   approvers: { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] } as { named: boolean; reviewFirst: boolean; people: Array<{ userId: number; name: string | null }> },
   reviewError: null as null | { message: string; data: { projectError: { code: string } } },
+  listError: null as unknown, listRefetch: vi.fn(), optionsRefetch: vi.fn(),
+  // Q-89: what the site's coordinates give (server/siteWeather.ts); by default the project has none
+  weather: { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null } as Record<string, unknown>, weatherAsked: [] as Array<{ date: string }>,
 }));
 // Q-67 (5): the field bar's villa list reads pmc.progressPicker; these tests keep the typed number it falls back to
 vi.mock("@/components/UnitJump", () => ({ UnitJump: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</> }));
@@ -30,6 +33,8 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
 vi.mock("@/lib/permissions", () => ({ useCanPage: () => true, usePermissionsLoading: () => false, useCan: (permission: string) => (permission === "project.manage" ? h.canReview : h.canWrite), WriteGate: ({ permission, children, reason }: { permission: string; children: React.ReactNode; reason?: { en: string } }) => ((permission === "project.field.manage" ? h.canWrite : true) ? <>{children}</> : <p>{reason?.en}</p>) }));
 vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: () => "localized error" }));
 vi.mock("@/lib/useDirectUpload", () => ({ useDirectUpload: () => ({ upload: h.upload, percent: null, busy: false }) }));
+// Q-73 (3): the photo is made smaller before upload; here the smaller copy is a stand-in (the decision itself is tested in compressPhoto.test.tsx)
+vi.mock("@/lib/compressPhoto", () => ({ compressPhoto: async (file: File) => h.compressed ?? file }));
 const options = {
   units: [{ id: "u12", number: 12, modelCode: "A", block: "B1", zone: "Z1" }, { id: "u13", number: 13, modelCode: "B", block: "B1", zone: "Z1" }],
   activities: [{ id: "a-walls", modelCode: "A", code: "WALLS", name: "Walls" }, { id: "a-paint", modelCode: "A", code: "PAINT", name: "Paint" }, { id: "b-walls", modelCode: "B", code: "WALLS", name: "Walls" }],
@@ -44,6 +49,7 @@ vi.mock("@/lib/trpc", () => {
     projects: {
       labourRoles: { list: { useQuery: () => ({ data: h.rolesError ? undefined : h.roles, isLoading: false, error: h.rolesError, refetch: vi.fn() }) }, seedDefaults: { useMutation: () => ({ mutate: h.seed, isPending: false, error: null }) } },
       equipment: { list: { useQuery: () => ({ data: h.machines, isLoading: false, error: null, refetch: vi.fn() }) } },
+      siteWeather: { get: { useQuery: (input: { date: string }, config: { enabled: boolean }) => { if (config.enabled) h.weatherAsked.push(input); return { data: config.enabled ? h.weather : undefined, isLoading: false, error: null }; } } },
       companies: { list: { useQuery: () => ({ data: h.companiesError ? undefined : h.companies, isLoading: false, error: h.companiesError, isError: Boolean(h.companiesError), status: h.companiesError ? "error" : "success", refetch: vi.fn() }) } },
       approvers: { get: { useQuery: () => ({ data: { prepare: { membershipId: "m5", userId: 5, name: "Site Writer" }, review: { membershipId: "m7", userId: 7, name: "Reviewer Seven" }, approve: null }, isLoading: false, error: null }) } },
     },
@@ -52,9 +58,9 @@ vi.mock("@/lib/trpc", () => {
     useUtils: () => ({ siteReports: { list: { invalidate: vi.fn() }, get: { fetch: async () => h.detail } } }),
     submittals: { list: { useQuery: (input: { submittalType?: string }) => (h.submittalsError ? { data: undefined, isLoading: false, error: h.submittalsError, isError: true, status: "error", refetch: vi.fn() } : { data: input.submittalType === "material_approval" ? [{ id: "00000000-0000-4000-8000-0000000000aa", submittalNumber: "MA-007", title: "Blocks" }] : [], isLoading: false, error: null, refetch: vi.fn() }) } },
     siteReports: {
-      options: { useQuery: () => ({ data: options, isLoading: false, error: null, refetch: vi.fn() }) },
+      options: { useQuery: () => ({ data: options, isLoading: false, error: null, refetch: h.optionsRefetch }) },
       approvers: { useQuery: () => ({ data: h.approvers, isLoading: false, error: null }) },
-      list: { useQuery: () => ({ data: h.reports, isLoading: false, error: null, refetch: vi.fn() }) },
+      list: { useQuery: () => ({ data: h.listError ? undefined : h.reports, isLoading: false, error: h.listError, refetch: h.listRefetch }) },
       get: { useQuery: (_input: unknown, config: { enabled: boolean }) => ({ data: config.enabled ? { ...h.detail, photos: h.detail.photos } : undefined, error: null, refetch: vi.fn() }) },
       save: mutation("save"), submit: mutation("submit"), review: mutation("review"), attachPhoto: mutation("attachPhoto"),
       export: { useMutation: () => ({ mutateAsync: vi.fn(async () => ({ url: "https://files.example.test/x.xlsx", fileName: "x.xlsx" })), isPending: false, error: null }) },
@@ -65,9 +71,9 @@ vi.mock("@/lib/trpc", () => {
   } };
 });
 
-beforeEach(() => { h.dailyApproval = true; h.submitResult = { id: "r1", status: "submitted", final: false }; h.copyError = null; h.reviewError = null; h.approvers = { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] }; h.check.mockReset(); h.copy.mockReset(); h.companiesError = null; h.me = { id: 7 }; h.language = "en"; h.submittalsError = null; h.detail.report.status = "rejected"; h.detail.materials = []; h.detail.hse = []; h.detail.obstacleItems = []; h.detail.tomorrow = []; h.canWrite = true; h.canReview = true; h.reports = []; h.seed.mockReset(); h.rolesError = null;
+beforeEach(() => { h.weather = { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null }; h.weatherAsked = []; h.dailyApproval = true; h.submitResult = { id: "r1", status: "submitted", final: false }; h.copyError = null; h.reviewError = null; h.approvers = { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] }; h.check.mockReset(); h.copy.mockReset(); h.companiesError = null; h.me = { id: 7 }; h.language = "en"; h.submittalsError = null; h.detail.report.status = "rejected"; h.detail.materials = []; h.detail.hse = []; h.detail.obstacleItems = []; h.detail.tomorrow = []; h.canWrite = true; h.canReview = true; h.reports = []; h.seed.mockReset(); h.rolesError = null;
   h.roles = [{ id: "r-mason", name: "Masons", category: "direct", active: true }, { id: "r-old", name: "Retired trade", category: "direct", active: false }];
-  h.machines = [{ id: "e-mix", equipmentType: "Mixer", model: null, plateOrSize: null, active: true }, { id: "e-old", equipmentType: "Crane", model: "C-9", plateOrSize: "50 t", active: false }]; for (const key of ["save", "submit", "review", "attach", "upload"] as const) h[key].mockReset(); h.upload.mockResolvedValue("uploads/key-0123456789"); });
+  h.compressed = null; h.machines = [{ id: "e-mix", equipmentType: "Mixer", model: null, plateOrSize: null, active: true }, { id: "e-old", equipmentType: "Crane", model: "C-9", plateOrSize: "50 t", active: false }]; for (const key of ["save", "submit", "review", "attach", "upload"] as const) h[key].mockReset(); h.upload.mockResolvedValue("uploads/key-0123456789"); });
 afterEach(cleanup);
 const type = (label: string | RegExp, value: string, index = 0) => fireEvent.change(screen.getAllByLabelText(label)[index]!, { target: { value } });
 
@@ -180,6 +186,27 @@ describe("SiteDailyReport — the engineer's side", () => {
     await waitFor(() => expect(h.attach).toHaveBeenCalledTimes(1));
     expect(h.upload).toHaveBeenCalledWith(expect.any(File), "image/jpeg");
     expect(h.attach.mock.calls[0]![0]).toMatchObject({ reportId: "r1", uploadKey: "uploads/key-0123456789", fileName: "wall.jpg" });
+  });
+
+  it("accepts several gallery photos from one selection", async () => {
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getByText("Save draft"));
+    const input = await screen.findByLabelText("Choose photos from device") as HTMLInputElement;
+    expect(input.multiple).toBe(true);
+    expect(input.hasAttribute("capture")).toBe(false);
+    fireEvent.change(input, { target: { files: ["north", "south"].map(name => new File(["photo"], name + ".jpg", { type: "image/jpeg" })) } });
+    await waitFor(() => expect(h.attach).toHaveBeenCalledTimes(2));
+  });
+
+  it("Q-73 (3): what goes to storage is the smaller copy of the photo (WebP), under its own name", async () => {
+    h.compressed = new File([new Uint8Array([9])], "wall.webp", { type: "image/webp" });
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getByText("Add labour")); type("Trade", "Masons");
+    fireEvent.click(screen.getByText("Save draft"));
+    fireEvent.change(screen.getByLabelText("Take a photo"), { target: { files: [new File([new Uint8Array(5000)], "wall.jpg", { type: "image/jpeg" })] } });
+    await waitFor(() => expect(h.attach).toHaveBeenCalledTimes(1));
+    expect(h.upload).toHaveBeenCalledWith(h.compressed, "image/webp");
+    expect(h.attach.mock.calls[0]![0]).toMatchObject({ fileName: "wall.webp" });
   });
 
   it("opens a report that was sent back: the reason is shown and it can be edited; a person without the power sees one sentence instead of the form", async () => {
@@ -349,41 +376,21 @@ const SUBMITTAL = "00000000-0000-4000-8000-0000000000aa";
 const part = (key: string) => within(document.querySelector<HTMLElement>(`[data-report-section="${key}"]`)!);
 const fill = (key: string, label: string, value: string) => fireEvent.change(part(key).getByLabelText(label), { target: { value } });
 describe("SiteDailyReport — materials, HSE, obstacles and tomorrow (D-46, part 2)", () => {
-  it("fills the four sections and sends them on the server's contract; the save waits for every required field", () => {
+  it("keeps QC and HSE read-only for site entry and saves the execution sections", () => {
     render(<SiteDailyReport />);
-    const save = screen.getByText("Save draft").closest("button") as HTMLButtonElement;
-    fireEvent.click(part("materials").getByText("Add material"));
-    expect(save.disabled).toBe(true); // material, quantity and unit are required
-    fill("materials", "Material", "Concrete blocks"); fill("materials", "Quantity", "0"); fill("materials", "Unit", "pcs");
-    expect(save.disabled).toBe(true); // a received quantity is above zero
-    fill("materials", "Quantity", "1200"); fill("materials", "Supplier", "Supplier A");
-    expect(Array.from((part("materials").getByLabelText("Consultant approval") as HTMLSelectElement).options).map(option => option.textContent)).toEqual(["No approval", "MA-007 — Blocks"]);
-    fill("materials", "Consultant approval", SUBMITTAL);
-    expect(save.disabled).toBe(false);
-    fireEvent.click(part("hse").getByText("Add safety event"));
-    fill("hse", "Kind", "near_miss"); fill("hse", "People", "2.5");
-    expect(save.disabled).toBe(true); // no description, and a head count is whole
-    fill("hse", "Description", "Unsecured ladder"); fill("hse", "People", "2"); fill("hse", "Action taken", "Ladder tied off");
-    expect(document.querySelector('[data-report-section="hse"] summary')?.textContent).toContain("Near miss: 1");
+    expect(part("materials").queryByText("Add material")).toBeNull();
+    expect(part("hse").queryByText("Add safety event")).toBeNull();
+    expect(part("hse").getByText("Filled by the responsible team")).toBeTruthy();
     fireEvent.click(part("obstacles").getByText("Add obstacle"));
-    fill("obstacles", "Obstacle", "Water supply cut"); fill("obstacles", "Due date", "2026-11-10"); fill("obstacles", "Responsible", "Utilities");
+    fill("obstacles", "Obstacle", "Water supply cut");
     fireEvent.click(part("tomorrow").getByText("Add item for tomorrow"));
-    fill("tomorrow", "Activity", "Plaster block B1"); fill("tomorrow", "Quantity", "40"); fill("tomorrow", "Unit", "m2");
-    expect(save.disabled).toBe(false);
-    fireEvent.click(save);
+    fill("tomorrow", "Activity", "Plaster block B1");
+    fireEvent.click(screen.getByText("Save draft"));
     const sent = h.save.mock.calls[0]![0];
-    expect(sent.materials).toEqual([{ material: "Concrete blocks", quantity: 1200, unit: "pcs", supplier: "Supplier A", consultantSubmittalId: SUBMITTAL }]);
-    expect(sent.hse).toEqual([{ kind: "near_miss", description: "Unsecured ladder", peopleCount: 2, actionTaken: "Ladder tied off" }]);
-    expect(sent.obstacleItems).toEqual([{ issue: "Water supply cut", impact: undefined, responsible: "Utilities", action: undefined, dueDate: "2026-11-10" }]);
-    expect(sent.tomorrow).toEqual([{ area: undefined, activity: "Plaster block B1", quantity: 40, unit: "m2", resources: undefined }]);
-  });
-
-  it("a list of approvals that failed to load says so in section 5; a material can still be recorded with no approval", () => {
-    h.submittalsError = { message: "boom" };
-    render(<SiteDailyReport />);
-    expect(part("materials").getByRole("alert", { name: "Consultant approval" }).textContent).toContain("Could not load: Consultant approval");
-    fireEvent.click(part("materials").getByText("Add material"));
-    expect(Array.from(document.querySelector<HTMLSelectElement>('[data-report-section="materials"] [data-section-row] select')!.options).map(option => option.textContent)).toEqual(["No approval"]);
+    expect(sent.materials).toBeUndefined();
+    expect(sent.hse).toBeUndefined();
+    expect(sent.obstacleItems[0].issue).toBe("Water supply cut");
+    expect(sent.tomorrow[0].activity).toBe("Plaster block B1");
   });
 
   it("a removed row is not sent, and an empty section is sent as an empty list (the server replaces each list whole)", () => {
@@ -391,7 +398,7 @@ describe("SiteDailyReport — materials, HSE, obstacles and tomorrow (D-46, part
     fireEvent.click(part("tomorrow").getByText("Add item for tomorrow"));
     fireEvent.click(part("tomorrow").getByText("Remove"));
     fireEvent.click(screen.getByText("Save draft"));
-    expect(h.save.mock.calls[0]![0]).toMatchObject({ materials: [], hse: [], obstacleItems: [], tomorrow: [] });
+    expect(h.save.mock.calls[0]![0]).toMatchObject({ materials: undefined, hse: undefined, obstacleItems: [], tomorrow: [] });
   });
 
   it("opens a saved report with its four lists, and a sent report shows them without a field or a button", async () => {
@@ -414,11 +421,10 @@ describe("SiteDailyReport — materials, HSE, obstacles and tomorrow (D-46, part
     expect(part("obstacles").getByText("Nothing yet.")).toBeTruthy();
   });
 
-  it.each([["ar", "أضف حدث سلامة", "حادث وشيك"], ["ur", "حفاظتی واقعہ شامل کریں", "بال بال بچاؤ"]] as const)("%s: the sections speak the screen's language", (language, add, nearMiss) => {
+  it.each([["ar", "يُغذّى من إدخال الفريق المختص"], ["ur", "متعلقہ ٹیم اس حصے کو بھرتی ہے"]] as const)("%s: shows who fills safety in the screen language", (language, assigned) => {
     h.language = language;
     render(<SiteDailyReport />);
-    fireEvent.click(part("hse").getByText(add));
-    expect(Array.from(part("hse").getByRole("combobox").querySelectorAll("option")).map(option => option.textContent)).toContain(nearMiss);
+    expect(part("hse").getByText(assigned)).toBeTruthy();
   });
 });
 
@@ -669,5 +675,142 @@ describe("SiteDailyReport — the entry page in the paper report's order (Q-58 2
     expect(h.save.mock.calls.length).toBe(before + 1);
     expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ reportId: "r9", label: "Zone C day" }); // the change was saved, on the report it belongs to
     await waitFor(() => expect(document.querySelector("[data-back-to-list]")).toBeNull()); // back on the list: no report open
+  });
+});
+
+// I3-D (owner order 04-12, «فشل التحميل»): the report list that fails to load says so with the server's sentence, its R-code and one retry that asks again
+// (it was a bare red line without a code).
+describe("SiteDailyReport — a failed load", () => {
+  it("shows the R-code and the retry asks the two reads again", () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
+    h.listError = { name: "TRPCClientError", message: "x", data: { code: "INTERNAL_SERVER_ERROR", httpStatus: 500 } };
+    render(<SiteDailyReport />);
+    expect(document.querySelector("[data-failure-code]")?.textContent).toMatch(/^R-[A-Z0-9]{5}$/);
+    expect(screen.getByRole("alert").textContent).toContain("localized error"); // the sentence comes from getLocalizedProjectError (stubbed here)
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(h.listRefetch).toHaveBeenCalledTimes(1);
+    expect(h.optionsRefetch).toHaveBeenCalledTimes(1);
+    h.listError = null;
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("SiteDailyReport — Q-89: weather from the site, dictation, zone and block lists, classes", () => {
+  const ok = { status: "OK", source: "MET Norway", latitude: 24.7, longitude: 46.7, weather: "hot", temperatureC: 46.5, wind: "moderate", windSpeedMs: 7.1, samples: 12 };
+  const selectValue = (label: string | RegExp) => (screen.getAllByLabelText(label)[0] as HTMLSelectElement).value;
+
+  it("a new report is filled once from the site's weather, says where it came from, and the save carries what the writer kept or changed", async () => {
+    h.weather = ok;
+    render(<SiteDailyReport />);
+    await waitFor(() => expect(selectValue("Weather")).toBe("hot")); // filled after the header's first commit
+    expect((screen.getAllByLabelText("Temperature (°C)")[0] as HTMLInputElement).value).toBe("46.5");
+    expect(selectValue("Wind")).toBe("moderate");
+    expect(screen.getByText(/filled from MET Norway/)).toBeTruthy();
+    // the writer changes the temperature; the save sends it, with the filled weather and wind
+    type("Temperature (°C)", "44"); type("Summary of the day", "Blockwork");
+    fireEvent.click(screen.getAllByRole("button", { name: /save/i })[0]!);
+    expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ weather: "hot", temperatureC: 44, wind: "moderate", summary: "Blockwork" });
+  });
+
+  it("NEGATIVE: an opened report keeps its own weather (no question asked); no coordinates says where to set them; a past day says to fill by hand", async () => {
+    h.weather = { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null };
+    const { unmount } = render(<SiteDailyReport />);
+    expect(screen.getByText(/Set the site's coordinates/)).toBeTruthy();
+    expect(selectValue("Weather")).toBe("__none");
+    unmount();
+    h.weather = { status: "OUT_OF_RANGE", source: "MET Norway", latitude: 24.7, longitude: 46.7 };
+    const second = render(<SiteDailyReport />);
+    expect(screen.getByText(/fill a past day by hand/)).toBeTruthy();
+    second.unmount();
+    h.weather = ok; h.weatherAsked = [];
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "draft", weather: "clear" }]; h.detail.report.status = "draft";
+    render(<SiteDailyReport />);
+    await waitFor(() => expect(selectValue("Weather")).toBe("hot")); // the new form, before a report is opened
+    fireEvent.click(screen.getAllByText("Open")[0]!);
+    await waitFor(() => expect(selectValue("Weather")).toBe("clear"));
+    expect((screen.getAllByLabelText("Temperature (°C)")[0] as HTMLInputElement).value).toBe("30");
+  });
+
+  it("NEGATIVE: the weather alone saves no draft — opening the screen writes nothing", async () => {
+    vi.useFakeTimers();
+    try {
+      h.weather = ok;
+      render(<SiteDailyReport />);
+      await act(async () => { vi.advanceTimersByTime(1); });
+      expect(selectValue("Weather")).toBe("hot");
+      await act(async () => { vi.advanceTimersByTime(30_000); });
+      expect(h.save).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("a work line's zone and block narrow the villa numbers it offers; choosing a block outside the chosen villa clears the villa", () => {
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getAllByRole("button", { name: /add work/i })[0]!);
+    const line = screen.getAllByText("Zone")[0]!.closest("[data-line]") as HTMLElement;
+    expect(within(line).getByLabelText("Zone")).toBeTruthy();
+    const unit = within(line).getByLabelText("Unit number") as HTMLInputElement;
+    const offered = () => Array.from(document.getElementById(unit.getAttribute("list")!)!.querySelectorAll("option")).map(option => option.getAttribute("value"));
+    expect(offered()).toEqual(["12", "13"]);
+    fireEvent.change(unit, { target: { value: "12" } });
+    expect((within(line).getByLabelText("Zone") as HTMLSelectElement).value).toBe("Z1");
+    expect((within(line).getByLabelText("Block") as HTMLSelectElement).value).toBe("B1");
+  });
+
+  it("dictation appears only where the browser has speech recognition, and appends each finished phrase to the summary", () => {
+    const { unmount } = render(<SiteDailyReport />);
+    expect(screen.queryByRole("button", { name: /Dictate the summary/ })).toBeNull();
+    unmount();
+    let instance: { onresult: ((event: unknown) => void) | null; lang: string; start: () => void; stop: () => void } | null = null;
+    class FakeRecognition { lang = ""; continuous = false; interimResults = true; onresult: ((event: unknown) => void) | null = null; onend: (() => void) | null = null; onerror: (() => void) | null = null; start = vi.fn(); stop = vi.fn(() => this.onend?.()); constructor() { instance = this; } }
+    (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = FakeRecognition;
+    try {
+      render(<SiteDailyReport />);
+      type("Summary of the day", "Walls done.");
+      fireEvent.click(screen.getByRole("button", { name: /Dictate the summary/ }));
+      expect(instance!.lang).toBe("en-US");
+      act(() => instance!.onresult!({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Plaster started on block one" } }] }));
+      expect((screen.getAllByLabelText("Summary of the day")[0] as HTMLTextAreaElement).value).toBe("Walls done. Plaster started on block one");
+      fireEvent.click(screen.getByRole("button", { name: /Stop dictating/ }));
+      fireEvent.click(screen.getByText("Add work"));
+      fireEvent.click(screen.getByRole("button", { name: "Dictate work description" }));
+      act(() => instance!.onresult!({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Windows installed" } }] }));
+      expect(screen.getByDisplayValue("Windows installed")).toBeTruthy();
+      expect(screen.getByDisplayValue("Walls done. Plaster started on block one")).toBeTruthy();
+    } finally { delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition; }
+  });
+
+  it("totals the day's labour by direct / indirect and its machines by class; an unknown name is «not classed», never dropped", () => {
+    h.roles = [{ id: "r-mason", name: "Masons", category: "direct", active: true }, { id: "r-guard", name: "Guards", category: "indirect", active: true }];
+    h.machines = [{ id: "e-mix", equipmentType: "Mixer", model: null, plateOrSize: null, active: true, category: "light" } as never, { id: "e-crane", equipmentType: "Crane", model: null, plateOrSize: null, active: true, category: "heavy" } as never];
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getAllByRole("button", { name: /add labour/i })[0]!);
+    const labourLine = document.querySelector('[data-line="labour"]') as HTMLElement;
+    fireEvent.change(within(labourLine).getByLabelText("Trade"), { target: { value: "Guards" } });
+    fireEvent.change(within(labourLine).getByLabelText("Count"), { target: { value: "3" } });
+    const labour = document.querySelector('[data-class-totals="labour"]') as HTMLElement;
+    expect(labour.querySelector('[data-class="indirect"]')?.textContent).toContain("3");
+    expect(labour.querySelector('[data-class="direct"]')).toBeNull();
+    fireEvent.change(screen.getAllByLabelText("Crane · Count")[0]!, { target: { value: "2" } });
+    fireEvent.change(screen.getAllByLabelText("Mixer · Count")[0]!, { target: { value: "1" } });
+    const equipment = document.querySelector('[data-class-totals="equipment"]') as HTMLElement;
+    expect(equipment.querySelector('[data-class="heavy"]')?.textContent).toContain("2");
+    expect(equipment.querySelector('[data-class="light"]')?.textContent).toContain("1");
+  });
+
+  it("#731: with the company's approval rule off the approval step is not drawn (not in the strip, no section, one step fewer); on or unknown, it is", () => {
+    const strip = () => Array.from(document.querySelectorAll("[data-section-strip] li")).length;
+    h.dailyApproval = false;
+    const off = render(<SiteDailyReport />);
+    expect(document.getElementById("report-section-review")).toBeNull();
+    const without = strip();
+    off.unmount();
+    h.dailyApproval = true;
+    const on = render(<SiteDailyReport />);
+    expect(document.getElementById("report-section-review")).not.toBeNull();
+    expect(strip()).toBe(without + 1);
+    on.unmount();
+    h.dailyApproval = null; // the rule not known yet: the step stays (never hidden by guess)
+    render(<SiteDailyReport />);
+    expect(document.getElementById("report-section-review")).not.toBeNull();
   });
 });

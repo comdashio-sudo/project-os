@@ -18,6 +18,7 @@ const data = {
   project: { villas: 5, progressPercent: 52, held: { cells: 3, villas: 2, percent: 7.5 }, villasWithoutNumber: 1 },
   reconciliation: { blocks: { villas: 5, villasMissing: 0, cells: 9, cellsMissing: 0, matches: true }, phases: { villas: 4, villasMissing: 1, cells: 7, cellsMissing: 2, matches: false } },
   filters: { blocks: ["BLK 33", "BLK 34"], phases: ["PH1", "PH2"] },
+  dataAsOf: "2026-12-04T09:30:00.000Z" as string | null,
 };
 vi.mock("@/lib/permissions", () => ({ useCan: () => h.canManage }));
 vi.mock("@/lib/trpc", () => ({ trpc: { useUtils: () => ({ pmc: { activitySummary: { invalidate: vi.fn() } } }), pmc: { scopeEngineerCandidates: { useQuery: () => ({ data: [{ userId: 7, name: "Engineer Seven (synthetic)" }], isError: false, error: null }) }, setScopeEngineer: { useMutation: () => ({ mutate: h.setEngineer }) }, activitySummary: { useQuery: (input: Record<string, unknown>) => { h.calls.push(input); return { data: { ...data, period: input.from ? h.period : null }, isError: false, error: null, refetch: vi.fn() }; } } } } }));
@@ -36,6 +37,14 @@ describe("ActivitySummary (Q-70 3)", () => {
     expect(h.exported["activity-summary"]).toEqual(data.activities);
     expect(h.exported["progress-by-blocks"]).toEqual(data.blocks);
     expect(h.exported["progress-by-phases"]).toEqual(data.phases);
+  });
+
+  it("I3 04-12 (5) ب: the data date is on the screen (the same one «تقرير الإنجاز» shows); with no update recorded none is claimed", () => {
+    render(<ActivitySummary />);
+    expect(document.querySelector("[data-data-as-of]")!.textContent).toContain("Data as of");
+    expect(document.querySelector("[data-data-as-of]")!.textContent).toContain("2026");
+    cleanup(); data.dataAsOf = null;
+    try { render(<ActivitySummary />); expect(document.querySelector("[data-data-as-of]")).toBeNull(); } finally { data.dataAsOf = "2026-12-04T09:30:00.000Z"; }
   });
 
   it("NEGATIVE: choosing a block asks the server for that block only — the screen never narrows a whole-project answer itself", () => {

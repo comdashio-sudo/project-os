@@ -3,7 +3,7 @@
 // (search.quick, each source behind its own screen's gate). Enter opens the first result; the arrows move through them.
 import React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { CalendarDays, FileText, Home, Search, type LucideIcon } from "lucide-react";
+import { CalendarDays, FileText, Home, LayoutGrid, Search, type LucideIcon } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -11,14 +11,14 @@ import { pickLanguage } from "@/lib/language";
 /** the keys, the same in every language */
 const SHORTCUT = "Ctrl K";
 const text = {
-  ar: { open: "بحث", title: "بحث سريع", placeholder: "صفحة، أو رقم فيلا، أو تاريخ تقرير 2026-11-20، أو رمز نشاط", pages: "الصفحات", villas: "الفلل", reports: "التقارير اليومية", activities: "الأنشطة", none: "لا نتائج", searching: "جارٍ البحث…", failed: "تعذّر البحث في بيانات المشروع؛ الصفحات ما زالت تظهر" },
-  en: { open: "Search", title: "Quick search", placeholder: "A page, a villa number, a report date 2026-11-20, or an activity code", pages: "Pages", villas: "Villas", reports: "Daily reports", activities: "Activities", none: "No results", searching: "Searching…", failed: "The project's data could not be searched; pages still show" },
-  ur: { open: "تلاش", title: "فوری تلاش", placeholder: "صفحہ، ولا نمبر، رپورٹ کی تاریخ 2026-11-20، یا سرگرمی کا کوڈ", pages: "صفحات", villas: "ولاز", reports: "یومیہ رپورٹس", activities: "سرگرمیاں", none: "کوئی نتیجہ نہیں", searching: "تلاش جاری ہے…", failed: "منصوبے کے ڈیٹا میں تلاش نہ ہو سکی؛ صفحات اب بھی دکھائی دیتے ہیں" },
+  ar: { open: "بحث", title: "بحث سريع", placeholder: "صفحة، أو رقم فيلا أو بلوك، أو تاريخ تقرير 2026-11-20، أو رمز نشاط", pages: "الصفحات", villas: "الفلل", blocks: "البلوكات", blockVillas: (n: string) => `${n} فيلا`, reports: "التقارير اليومية", activities: "الأنشطة", none: "لا نتائج", searching: "جارٍ البحث…", failed: "تعذّر البحث في بيانات المشروع؛ الصفحات ما زالت تظهر" },
+  en: { open: "Search", title: "Quick search", placeholder: "A page, a villa or block number, a report date 2026-11-20, or an activity code", pages: "Pages", villas: "Villas", blocks: "Blocks", blockVillas: (n: string) => `${n} villas`, reports: "Daily reports", activities: "Activities", none: "No results", searching: "Searching…", failed: "The project's data could not be searched; pages still show" },
+  ur: { open: "تلاش", title: "فوری تلاش", placeholder: "صفحہ، ولا یا بلاک نمبر، رپورٹ کی تاریخ 2026-11-20، یا سرگرمی کا کوڈ", pages: "صفحات", villas: "ولاز", blocks: "بلاک", blockVillas: (n: string) => `${n} ولاز`, reports: "یومیہ رپورٹس", activities: "سرگرمیاں", none: "کوئی نتیجہ نہیں", searching: "تلاش جاری ہے…", failed: "منصوبے کے ڈیٹا میں تلاش نہ ہو سکی؛ صفحات اب بھی دکھائی دیتے ہیں" },
 };
 
 export type SearchPage = { id: string; label: string; href?: string };
-type Result = { key: string; group: "pages" | "villas" | "reports" | "activities"; label: string; detail: string | null; href: string };
-const ICONS: Record<Result["group"], LucideIcon> = { pages: FileText, villas: Home, reports: CalendarDays, activities: Search };
+type Result = { key: string; group: "pages" | "villas" | "blocks" | "reports" | "activities"; label: string; detail: string | null; href: string };
+const ICONS: Record<Result["group"], LucideIcon> = { pages: FileText, villas: Home, blocks: LayoutGrid, reports: CalendarDays, activities: Search };
 
 /** The menu's pages whose name holds what was typed (letters and digits only, case ignored) */
 export function matchPages(pages: SearchPage[], query: string): SearchPage[] {
@@ -43,7 +43,7 @@ export function QuickSearch({ tenantId, projectId, pages, onOpen }: { tenantId: 
   const remote = trpc.search.quick.useQuery({ tenantId, projectId: projectId ?? "", query: debounced }, { enabled: open && Boolean(projectId) && debounced.length > 0, staleTime: 30_000 });
   const results: Result[] = [
     ...matchPages(pages, query).map(page => ({ key: `page:${page.id}`, group: "pages" as const, label: page.label, detail: null, href: page.href! })),
-    ...(debounced === query.trim() ? (remote.data?.hits ?? []) : []).map((hit, index) => ({ key: `${hit.kind}:${index}:${hit.label}`, group: (hit.kind === "villa" ? "villas" : hit.kind === "report" ? "reports" : "activities") as Result["group"], label: hit.label, detail: hit.detail, href: hit.href })),
+    ...(debounced === query.trim() ? (remote.data?.hits ?? []) : []).map((hit, index) => ({ key: `${hit.kind}:${index}:${hit.label}`, group: (hit.kind === "villa" ? "villas" : hit.kind === "block" ? "blocks" : hit.kind === "report" ? "reports" : "activities") as Result["group"], label: hit.label, detail: hit.detail, href: hit.href })),
   ];
   // the selection goes back to the first result when the results themselves change
   const resultKey = results.map(result => result.key).join("|");
@@ -78,7 +78,7 @@ export function QuickSearch({ tenantId, projectId, pages, onOpen }: { tenantId: 
                 <a href={result.href} role="option" aria-selected={index === active} data-quick-result={result.group} onClick={event => { event.preventDefault(); choose(result); }} onMouseEnter={() => setActive(index)}
                   className={`flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm ${index === active ? "bg-muted" : ""}`}>
                   <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="min-w-0 flex-1 truncate"><bdi>{result.label}</bdi></span>
-                  {result.detail ? <span className="max-w-[45%] truncate text-xs text-muted-foreground"><bdi>{result.detail}</bdi></span> : null}
+                  {result.detail ? <span className="max-w-[45%] truncate text-xs text-muted-foreground"><bdi>{result.group === "blocks" ? t.blockVillas(result.detail) : result.detail}</bdi></span> : null}
                 </a>
               </li>;
             })}

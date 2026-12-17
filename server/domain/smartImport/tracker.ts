@@ -1,3 +1,4 @@
+import { executionStatusOfWord } from "../../../shared/executionStatus";
 // D-44 (b): the site's unit TRACKER — one row per villa (serial | phase | block | villa number | model) and one column per activity holding its state in words
 // («Completed», «On going», empty). Recognised by its STRUCTURE, like the unit-completion matrix (matrix.ts), but it carries no weights, so it never builds a catalogue:
 // its columns are matched by name to the activities the project already has. Nothing here writes. Vertical merges (a phase or block written once beside many villas)
@@ -23,7 +24,7 @@ const STATUS: Record<string, TrackerStatus> = {
   completed: "COMPLETE", complete: "COMPLETE", done: "COMPLETE", "مكتمل": "COMPLETE", "منجز": "COMPLETE",
   "on going": "IN_PROGRESS", ongoing: "IN_PROGRESS", "in progress": "IN_PROGRESS", "جاري": "IN_PROGRESS", "قيد التنفيذ": "IN_PROGRESS",
 };
-export const trackerStatusOf = (cell: Cell | undefined): TrackerStatus | null | undefined => { const value = normName(text(cell)); return value === "" ? null : STATUS[value]; };
+export const trackerStatusOf = (cell: Cell | undefined): TrackerStatus | null | undefined => { const value = normName(text(cell)); if (value === "") return null; const own = STATUS[value]; if (own) return own; const word = executionStatusOfWord(value); return word === "DONE" ? "COMPLETE" : word === "ON_PROGRESS" ? "IN_PROGRESS" : word === "NOT_STARTED" ? null : undefined; };
 
 // the header words of the five identity columns, compared after the same normalisation as the cell (hamza, ta marbuta, case, spaces)
 const IDENTITY: Array<{ key: "serial" | "stage" | "block" | "villa" | "model"; words: string[] }> = [

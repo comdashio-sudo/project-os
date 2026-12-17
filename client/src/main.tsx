@@ -1,15 +1,19 @@
 import { trpc } from "@/lib/trpc";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { httpBatchLink } from "@trpc/client";
+import { httpBatchLink, httpLink, splitLink } from "@trpc/client";
+import { createTRPCQueryUtils } from "@trpc/react-query";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { OfflineCopyNotice } from "@/components/OfflineCopyNotice";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { installCachedReads } from "@/lib/cachedReads";
-import { installReleaseReload } from "@/lib/chunkReload";
+import { installReleaseNotice } from "@/lib/chunkReload";
+import { installWebVitals } from "@/lib/webVitals";
+import { ReleaseNotice } from "@/components/ReleaseNotice";
 import { createAppQueryClient } from "@/lib/queryDefaults";
 import { timedFetch } from "@/lib/requestTimeout";
+import { prefetchStartupReads } from "@/lib/startupReads";
 import "./index.css";
 
 // Q-73 (5): the fonts are hosted with the app (@font-face in index.css, files in client/public/fonts); no stylesheet from another host.
@@ -18,19 +22,32 @@ import "./index.css";
 const queryClient = createAppQueryClient();
 // G-100: the shell's two allowlisted reads (who am I, which companies) survive an offline start; nothing financial is ever kept.
 const cachedReads = installCachedReads(queryClient);
-// Q-56 (7): a page opened before a new release reloads once for it instead of failing on a removed code file
-installReleaseReload();
+// Q-56 (7) / Q-84: a page opened before a new release says so and waits for the person; it never reloads by itself
+installReleaseNotice();
+// Q-73 (6): LCP, INP and CLS of each page view, sent once when the page is hidden (no personal data; the library loads after start-up)
+void installWebVitals();
+
+/** Reads that compute over the whole project (every villa × item), each on its own request; and the plan list, which the map waits for. */
+const HEAVY_READS = new Set(["pmc.progressBoard", "pmc.siteMap", "pmc.completionReport", "pmc.activitySummary", "reportPeriods.monthly", "masterPlans.list", "masterPlans.siteDrawing"]);
 
 const trpcClient = trpc.createClient({
   links: [
-    httpBatchLink({
-      url: "/api/trpc",
-      transformer: superjson,
-      // Q-73 (7): the session cookie, and a time limit (30 s for a read, 2 min for a change) so no request waits without end
-      fetch: timedFetch,
+    // owner's order 06-12 (speed): a batch answers when its slowest read is done, so the few reads that compute over every villa × item go on their
+    // own request — the light reads beside them (the plan list the map waits for, the counts) no longer wait for them
+    splitLink({
+      condition: op => op.type === "query" && HEAVY_READS.has(op.path),
+      true: httpLink({ url: "/api/trpc", transformer: superjson, fetch: timedFetch }),
+      false: httpBatchLink({
+        url: "/api/trpc",
+        transformer: superjson,
+        // Q-73 (7): the session cookie, and a time limit (30 s for a read, 2 min for a change) so no request waits without end
+        fetch: timedFetch,
+      }),
     }),
   ],
 });
+// the shell's reads asked together as soon as the session is known (lib/startupReads.ts), instead of one after another as the frame appears
+void prefetchStartupReads(createTRPCQueryUtils({ queryClient, client: trpcClient }), window.location.pathname);
 
 // D-33 (G-100): the app shell (the page and its built files, never /api/) is kept by client/public/sw.js, so the phone screens open from a cold
 // start with no network; their data comes from cachedReads above and the screens' own last copies. Production builds only.
@@ -47,7 +64,7 @@ if (import.meta.env.PROD && typeof navigator !== "undefined" && "serviceWorker" 
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
-      <LanguageProvider><OfflineCopyNotice copiedAt={cachedReads.hydratedAt} /></LanguageProvider>
+      <LanguageProvider><OfflineCopyNotice copiedAt={cachedReads.hydratedAt} /><ReleaseNotice /></LanguageProvider>
       <App />
     </QueryClientProvider>
   </trpc.Provider>

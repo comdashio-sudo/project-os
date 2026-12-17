@@ -8,6 +8,7 @@ import { PageMain, PageTitle } from "@/components/pageFrame";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { PAGE_NAMES } from "@shared/pageNames";
+import { CostRevenueImport } from "@/components/CostRevenueImport";
 import { ProjectImports } from "./ProjectImports";
 import { ProjectOperationalImports } from "./ProjectOperationalImports";
 import { ProjectReferenceLists } from "./ProjectReferenceLists";
@@ -17,13 +18,14 @@ import { MasterPlanSiteMap } from "@/components/MasterPlanSiteMap";
 import { SectionErrorBoundary } from "@/components/SectionResilience";
 
 type Text = { ar: string; en: string; ur: string };
-export const IMPORT_KINDS = ["programme", "operational", "reference", "master-plan"] as const;
+export const IMPORT_KINDS = ["programme", "operational", "reference", "master-plan", "cost-revenue"] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
 
 export const IMPORT_KIND_TITLES: Record<ImportKind, Text> = {
   programme: { ar: "استيراد البرنامج الزمني والتكلفة", en: "Import the programme and cost", ur: "پروگرام اور لاگت کی درآمد" },
   operational: { ar: "استيراد البيانات التشغيلية", en: "Import operational data", ur: "آپریشنل ڈیٹا کی درآمد" },
   reference: { ar: "استيراد القوائم المرجعية", en: "Import reference lists", ur: "حوالہ جاتی فہرستوں کی درآمد" },
+  "cost-revenue": { ar: "استيراد التكلفة والإيراد (Excel)", en: "Import cost and revenue (Excel)", ur: "لاگت اور آمدنی کی درآمد (Excel)" },
   "master-plan": { ar: "مخطط الماستر بلان: الرفع والمعايرة", en: "Master plan drawing: upload and calibrate", ur: "ماسٹر پلان کا نقشہ: اپ لوڈ اور کیلیبریشن" },
 };
 
@@ -39,7 +41,7 @@ export default function ProjectImportKind() {
       <PageTitle eyebrow={<Link href={`/projects/${tenantId}/${projectId}/import`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">{pickLanguage(language, back)}</Link>}
         title={known ? pickLanguage(language, IMPORT_KIND_TITLES[known]) : pickLanguage(language, PAGE_NAMES.imports)} />
       {/* each screen in its own boundary: a failure in one (the drawing, the plan board) never takes the page down (G-100) */}
-      {known ? (known === "master-plan" ? [MasterPlanSiteMap, MasterPlanDrawing, ProjectMasterPlan] : [...(known === "programme" ? [P6ImportCard] : []), { programme: ProjectImports, operational: ProjectOperationalImports, reference: ProjectReferenceLists }[known]]).map((Screen, index) => (
+      {known ? (known === "master-plan" ? [MasterPlanSiteMap, MasterPlanDrawing, ProjectMasterPlan] : [...(known === "programme" ? [P6ImportCard] : []), { programme: ProjectImports, operational: ProjectOperationalImports, reference: ProjectReferenceLists, "cost-revenue": CostRevenueImport }[known]]).map((Screen, index) => (
         <SectionErrorBoundary key={index} title={pickLanguage(language, IMPORT_KIND_TITLES[known])} isArabic={isArabic}><Screen {...scope} /></SectionErrorBoundary>
       )) : null}
       {!known ? <p className="text-sm text-muted-foreground">{pickLanguage(language, back)}</p> : null}

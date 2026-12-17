@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { SectionNav } from "@/components/layout/pageLayout";
 import { AwaitingApprovalNote } from "@/components/dailyReport/ApprovalWho";
 import { Link, useParams } from "wouter";
@@ -33,7 +33,9 @@ export default function MonthlyReport() {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
   const scope = { tenantId, projectId };
-  const [month, setMonth] = useState(currentMonth());
+  // Q-19 (D): the month comes from the address (?month=YYYY-MM, the board's links) and is written back, so going back keeps it
+  const [month, setMonth] = useState(() => { const asked = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("month"); return asked && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : currentMonth(); });
+  useEffect(() => { if (typeof window === "undefined" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return; const params = new URLSearchParams(window.location.search); params.set("month", month); window.history.replaceState(window.history.state, "", `${window.location.pathname}?${params}${window.location.hash}`); }, [month]);
   const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   const report = trpc.reportPeriods.monthly.useQuery({ ...scope, month }, { enabled: Boolean(tenantId && projectId && valid) });
   const profile = trpc.projects.profile.get.useQuery(scope, { enabled: Boolean(tenantId && projectId) });
@@ -60,7 +62,7 @@ export default function MonthlyReport() {
             <h2 id="month-curve" className="scroll-mt-28 text-sm font-semibold">{t.curve}</h2>
             {data.sCurve.plannedSource ? null : <p role="note" className="text-sm text-muted-foreground">{t.noPlan}</p>}
             <TableScroll label={t.curve}>
-              <table className="w-full text-sm" data-s-curve><thead className="text-xs text-muted-foreground"><tr>{[t.point, t.planned, t.actual, t.deviation].map(head => <th key={head} scope="col" className="p-2 text-start">{head}</th>)}</tr></thead>
+              <table className="w-full text-sm" data-s-curve><thead className="text-[13px] text-muted-foreground"><tr>{[t.point, t.planned, t.actual, t.deviation].map(head => <th key={head} scope="col" className="p-2 text-start">{head}</th>)}</tr></thead>
                 <tbody className="divide-y">{data.sCurve.points.map(point => <tr key={point.month}><th scope="row" className="whitespace-nowrap p-2 text-start font-normal"><bdi dir="ltr">{point.month}</bdi></th><td className="p-2">{value(point.planned)}</td><td className="p-2">{value(point.actual)}</td><td className="p-2">{value(point.deviation)}</td></tr>)}</tbody></table>
             </TableScroll>
             <p className="text-sm">{t.milestones(data.milestones.length)}</p>

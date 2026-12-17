@@ -18,8 +18,11 @@ if (dbUrl.pathname !== "/project_os_integration_test") { console.error("Refusing
 const sessionFile = process.argv[2];
 if (!sessionFile) { console.error("usage: node --import tsx scripts/demo/seed-owner-shaped.mjs <sessionOutFile>"); process.exit(2); }
 
-const VILLAS = 1230; const BLOCKS = 58; const PHASES = 4; const GROUPS = 30; const ITEMS = 216;
-const MODELS = ["A-End", "A-Mid", "B", "B+", "C", "C+", "D"];
+// SEED_SHAPE=asala: the shape of the owner's newer file (390 villas, 15 blocks, 4 zones, 3 models, 114 items, every model with every item), with a
+// linked synthetic drawing, a P6 month curve and site updates spread over the last six months — for the board's design and timing (owner's order 06-12 20:27)
+const ASALA = process.env.SEED_SHAPE === "asala";
+const VILLAS = ASALA ? 390 : 1230; const BLOCKS = ASALA ? 15 : 58; const PHASES = 4; const GROUPS = ASALA ? 12 : 30; const ITEMS = ASALA ? 114 : 216;
+const MODELS = ASALA ? ["A", "B", "C"] : ["A-End", "A-Mid", "B", "B+", "C", "C+", "D"];
 const pad = (n, width) => String(n).padStart(width, "0");
 
 const email = "owner.shaped@example.test";
@@ -54,7 +57,7 @@ try {
   // every model has every item except the ones it lacks (about one in ten): its weights then add to less than 100, as the owner's did
   const definitions = [];
   for (const [modelIndex, model] of MODELS.entries()) {
-    const present = stageIds.map((_id, index) => ((index * 7 + modelIndex * 3) % 10 === 0 ? -1 : index)).filter(index => index >= 0);
+    const present = stageIds.map((_id, index) => (!ASALA && (index * 7 + modelIndex * 3) % 10 === 0 ? -1 : index)).filter(index => index >= 0);
     const share = 100 / ITEMS; // a fixed share per item of the full list, so a model that lacks items sums to less than 100
     for (const index of present) definitions.push([randomUUID(), tenantId, projectId, groupIds[index % GROUPS], stageIds[index], null, model, `IP-${pad(index + 1, 3)}`, `البند ${index + 1}`, Number(share.toFixed(6))]);
   }
@@ -65,16 +68,46 @@ try {
   if (share > 0) {
     const defsOfModel = new Map(); for (const row of definitions) (defsOfModel.get(row[6]) ?? defsOfModel.set(row[6], []).get(row[6])).push(row[0]);
     const cellRows = []; const historyRows = []; const now = new Date();
+    // with the Asala shape the updates are spread over the last six months (the S-curve needs months), else all now
+    const when = (unitIndex, defIndex) => (ASALA ? new Date(now.getTime() - (((unitIndex * 7 + defIndex * 13) % 180) * 86_400_000)) : now);
     for (const [unitIndex, unit] of unitRows.entries()) for (const [defIndex, definitionId] of (defsOfModel.get(unit[5]) ?? []).entries()) {
       if (((unitIndex * 31 + defIndex * 17) % 100) >= share) continue;
       const id = randomUUID(); const done = (unitIndex + defIndex) % 3 === 0;
-      cellRows.push([id, tenantId, projectId, unit[0], definitionId, done ? "COMPLETE" : "IN_PROGRESS", owner.id, owner.id, now]);
-      historyRows.push([randomUUID(), tenantId, projectId, id, "NOT_STARTED", done ? "COMPLETE" : "IN_PROGRESS", owner.id, now, "تحديث تجريبي"]);
+      const at = when(unitIndex, defIndex);
+      cellRows.push([id, tenantId, projectId, unit[0], definitionId, done ? "COMPLETE" : "IN_PROGRESS", owner.id, owner.id, at]);
+      historyRows.push([randomUUID(), tenantId, projectId, id, "NOT_STARTED", done ? "COMPLETE" : "IN_PROGRESS", owner.id, at, "تحديث تجريبي"]);
     }
     await bulk("pmc_unit_activity_progress", ["id", "tenant_id", "project_id", "unit_id", "activity_definition_id", "status", "assigned_user_id", "last_changed_by_user_id", "last_changed_at"], cellRows);
     await bulk("pmc_unit_activity_history", ["id", "tenant_id", "project_id", "unit_activity_progress_id", "from_status", "to_status", "changed_by_user_id", "changed_at", "note"], historyRows);
     cells = cellRows.length;
   }
+  if (ASALA) {
+    // the P6 months: an S-curve from twelve months ago to eighteen months ahead, stored as the site workbook stores it (fractions of 1)
+    const start = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 12, 1)); const months = 31; let previous = 0;
+    const planRows = Array.from({ length: months }, (_unused, index) => {
+      const t = (index + 1) / months; const cumulative = Number((t * t * (3 - 2 * t)).toFixed(8)); const row = [randomUUID(), tenantId, projectId, new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + index, 1)).toISOString().slice(0, 10), Number((cumulative - previous).toFixed(8)), cumulative];
+      previous = cumulative; return row;
+    });
+    await bulk("pmc_plan_months", ["id", "tenant_id", "project_id", "month", "planned_percent", "cumulative_percent"], planRows);
+    // a linked drawing: the blocks in rows of five, each villa a rectangle in its block
+    const plan = randomUUID(); const version = randomUUID(); const drawing = randomUUID();
+    await client.query("INSERT INTO master_plans (id, tenant_id, project_id, code, title, created_by_user_id) VALUES ($1, $2, $3, 'ASL-MP', 'مخطط عام (مختلق)', $4)", [plan, tenantId, projectId, owner.id]);
+    await client.query("INSERT INTO master_plan_versions (id, tenant_id, project_id, master_plan_id, version_number, version_kind, uploaded_by_user_id) VALUES ($1, $2, $3, $4, 1, 'original', $5)", [version, tenantId, projectId, plan, owner.id]);
+    await client.query("INSERT INTO master_plan_drawings (id, tenant_id, project_id, master_plan_version_id, created_by_user_id) VALUES ($1, $2, $3, $4, $5)", [drawing, tenantId, projectId, version, owner.id]);
+    const polygons = []; const links = [];
+    for (const [index, unit] of unitRows.entries()) {
+      const block = Math.floor(index * BLOCKS / VILLAS); const inBlock = index - Math.ceil(block * VILLAS / BLOCKS);
+      const bx = (block % 5) * 140, by = Math.floor(block / 5) * 120; const x = bx + (inBlock % 7) * 18, y = by + Math.floor(inBlock / 7) * 26;
+      const id = randomUUID();
+      polygons.push([id, tenantId, projectId, drawing, `V${index + 1}`, "", JSON.stringify([{ x, y }, { x: x + 15, y }, { x: x + 15, y: y + 22 }, { x, y: y + 22 }])]);
+      links.push([randomUUID(), tenantId, projectId, drawing, id, unit[0], owner.id]);
+    }
+    await bulk("master_plan_drawing_polygons", ["id", "tenant_id", "project_id", "drawing_id", "ref", "label", "points"], polygons);
+    await bulk("master_plan_drawing_links", ["id", "tenant_id", "project_id", "drawing_id", "polygon_id", "pmc_unit_id", "confirmed_by_user_id"], links);
+  }
+  // the planner's statistics, as the real import refreshes them after a bulk load (bulkLoadStats.ts): without this every first read is planned on
+  // «1 row» and the completion report runs past the statement timeout — a seed artefact, not what the imported project sees
+  await client.query("ANALYZE pmc_zones, pmc_blocks, pmc_units, pmc_activity_groups, pmc_activity_stages, pmc_activity_definitions, pmc_unit_activity_progress, pmc_unit_activity_history, pmc_plan_months, master_plan_drawing_polygons, master_plan_drawing_links");
   console.log(JSON.stringify({ seeded: true, tenantId, projectId, villas: VILLAS, blocks: BLOCKS, models: MODELS.length, definitions: definitions.length, cells }));
 } finally { client.release(); }
 const token = await sdk.issueSession(openId, { name: "مالك المشروع (مختلق)" });

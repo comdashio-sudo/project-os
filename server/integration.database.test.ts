@@ -1708,6 +1708,24 @@ describe.skipIf(!isIntegrationUrl(process.env.TEST_DATABASE_URL))("integration d
     await expect(caller.dashboards.executiveProjects({ tenantId: tenantA })).resolves.toMatchObject({ projects: expect.any(Array) });
     await expect(caller.dashboards.executiveDecisions({ tenantId: tenantA })).resolves.toMatchObject({ decisions: expect.any(Array) });
     await expect(caller.dashboards.executiveCashFlow({ tenantId: tenantA })).resolves.toMatchObject({ cashFlow: { plannedBudget: 1000, actualCost: 300, committedAmount: 250, totalExposure: 550, remainingBudget: 450 } });
+    // Q-102 (batch 11): each cash-flow source carries the date it last changed (rows just written: today, not stale)
+    const cashFlowSources = (await caller.dashboards.executiveCashFlow({ tenantId: tenantA })).cashFlowSources;
+    for (const key of ["budget", "cost", "commitment"] as const) expect(cashFlowSources[key]).toEqual({ asOf: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/), ageDays: expect.any(Number), stale: false });
+    // Q-102 (batch 12): a draft cost entry and a draft commitment stay out of every executive figure and are counted as left out
+    await connection.query("INSERT INTO cost_entries (id, tenantId, projectId, amount, entryType, status, incurredAt) VALUES ('int-cost-a-draft', ?, ?, 70, 'actual', 'draft', NOW())", [tenantA, projectA]);
+    await connection.query("INSERT INTO commitments (id, tenantId, projectId, code, description, amount, currency, status) VALUES ('int-commitment-a-draft', ?, ?, 'INT-COM-D', 'Draft commitment', 40, 'SAR', 'draft')", [tenantA, projectA]);
+    try {
+      const withDrafts = await caller.dashboards.executiveCashFlow({ tenantId: tenantA });
+      expect(withDrafts.cashFlow).toEqual({ plannedBudget: 1000, actualCost: 300, committedAmount: 250, totalExposure: 550, remainingBudget: 450 });
+      expect(withDrafts.cashFlowByProject).toEqual([expect.objectContaining({ id: projectA, actualCost: 300, committedAmount: 250 })]);
+      expect(withDrafts.unapproved).toEqual({ costCount: 1, costAmount: 70, commitmentCount: 1, commitmentAmount: 40 });
+      const metrics = await caller.dashboards.executiveMetrics({ tenantId: tenantA });
+      expect(metrics.costCards.find(card => card.key === "actual")).toMatchObject({ value: 300 });
+    } finally {
+      // retire the drafts without deleting: a void cost and a cancelled commitment are outside every figure
+      await connection.query("UPDATE cost_entries SET status = 'void' WHERE id = 'int-cost-a-draft'");
+      await connection.query("UPDATE commitments SET status = 'cancelled' WHERE id = 'int-commitment-a-draft'");
+    }
     await expect(caller.projects.getControlsSchedule({ tenantId: tenantA, projectId: projectA })).resolves.toMatchObject({ project: expect.any(Object), wbs: expect.any(Array), activities: expect.any(Array) });
     await expect(caller.projects.getControlsFinancials({ tenantId: tenantA, projectId: projectA })).resolves.toMatchObject({ wbs: expect.any(Array), budgets: expect.any(Array), costs: expect.any(Array), progress: expect.any(Array) });
     await expect(caller.projects.getControlsPerformance({ tenantId: tenantA, projectId: projectA })).resolves.toMatchObject({ cashFlow: { plannedBudget: 1000, actualCost: 300, committedAmount: 250, totalExposure: 550, remainingBudget: 450 } });

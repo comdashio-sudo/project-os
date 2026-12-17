@@ -14,7 +14,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FieldShell } from "@/components/FieldShell";
 import { Link, useParams } from "wouter";
 import { SourceNotice } from "@/components/SectionResilience";
-import { isRetryable } from "@/components/ScreenStates";
+import { isRefusal, isRetryable, useFailureCode } from "@/components/ScreenStates";
+import { FailureCode } from "@/components/FailureCode";
 import { type Language, pickLanguage } from "@/lib/language";
 
 // Phone entry for the two things a site engineer does all day: log progress and
@@ -72,7 +73,11 @@ const localized = (code: string, language: Language) => pickLanguage(language, g
  * again can help: a submit is re-sent with the same input, so its clientRequestId keeps a second send from writing twice; a read is fetched again.
  */
 function FieldFailure({ error, isArabic, retryLabel, onRetry }: { error: unknown; isArabic: boolean; retryLabel: string; onRetry?: () => void }) {
-  return <div role="alert" data-field-failure className="text-sm text-danger-soft-foreground"><p>{getLocalizedProjectError(error as Parameters<typeof getLocalizedProjectError>[0], isArabic)}</p>{onRetry && isRetryable(error) && <Button type="button" variant="outline" className={`${tap} mt-2`} onClick={onRetry}>{retryLabel}</Button>}</div>;
+  // I3-D: a failed read or save on the field screens shows its R-code like every other error (a refusal names the permission instead)
+  const { language } = useLanguage();
+  const refusal = isRefusal(error);
+  const code = useFailureCode(error, !refusal);
+  return <div role="alert" data-field-failure className="text-sm text-danger-soft-foreground"><p>{getLocalizedProjectError(error as Parameters<typeof getLocalizedProjectError>[0], isArabic)}</p>{!refusal && <FailureCode label={pickLanguage(language, { ar: "رمز المرجع:", en: "Reference:", ur: "حوالہ نمبر:" })} code={code} className="mt-1 text-xs" />}{onRetry && isRetryable(error) && <Button type="button" variant="outline" className={`${tap} mt-2`} onClick={onRetry}>{retryLabel}</Button>}</div>;
 }
 
 function ProgressEntry({ tenantId, projectId, context, t, onSaved, isArabic, keepOffline }: { tenantId: string; projectId: string; context: Context; t: T; onSaved: () => void; isArabic: boolean; keepOffline: KeepOffline }) {
@@ -110,7 +115,7 @@ function ProgressEntry({ tenantId, projectId, context, t, onSaved, isArabic, kee
             {item.id === itemId && (
               <div className="mt-2 rounded-xl bg-muted p-3">
                 <div className="grid grid-cols-5 gap-2" role="group" aria-label={t.progress}>
-                  {PRESETS.map(value => <button key={value} type="button" aria-pressed={percent === value} className={`${tap} rounded-lg border text-base font-semibold ${percent === value ? "border-primary bg-primary text-white" : "bg-card"}`} onClick={() => setPercent(value)}>{value}%</button>)}
+                  {PRESETS.map(value => <button key={value} type="button" aria-pressed={percent === value} className={`${tap} rounded-lg border text-base font-semibold ${percent === value ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`} onClick={() => setPercent(value)}>{value}%</button>)}
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <button type="button" className={`${tap} rounded-lg border bg-card px-4`} onClick={() => setPercent(Math.max(0, (percent ?? selected?.lastPercent ?? 0) - 5))}>{t.minus5}</button>
@@ -357,27 +362,47 @@ export default function FieldEntry() {
   useEffect(() => { if (context.data && me.data?.id) remember(contextKey, JSON.stringify(context.data)); }, [context.data, contextKey, me.data?.id]);
   const cachedContext = !context.data && Boolean(me.data?.id) && (!queue.online || (context.error && isNetworkError(context.error))) ? readCache<Context>(contextKey) : null;
   const data = context.data ?? cachedContext;
-  const can = { progress: data ? data.can.logProgress : true, issue: data ? data.can.issueMaterial : true, receive: data ? Boolean(data.can.receiveMaterial) : false, team: data ? Boolean(data.can.logTeamHours) : false };
+  const weightedProgress = data?.usesWeightedProgress === true;
+  const canUpdateWeighted = useCan("project.pmc.update", projectId);
+  const can = { progress: weightedProgress ? canUpdateWeighted : data ? data.can.logProgress : true, issue: data ? data.can.issueMaterial : true, receive: data ? Boolean(data.can.receiveMaterial) : false, team: data ? Boolean(data.can.logTeamHours) : false };
   const tabs = (["progress", "issue", ...(can.receive ? ["receive"] : []), ...(can.team ? ["team"] : [])] as Array<"progress" | "issue" | "receive" | "team">);
   const tab = chosen && can[chosen] ? chosen : can.progress ? "progress" : can.issue ? "issue" : can.receive ? "receive" : can.team ? "team" : "progress";
   const nothingAllowed = Boolean(data) && !can.progress && !can.issue && !can.receive && !can.team;
   const permissionsLoadingForWork = usePermissionsLoading();
   const canConfirmWork = useCan("project.subcontract.progress.record", projectId) && !permissionsLoadingForWork;
+  const actionCopy = pickLanguage(language, {
+    ar: { heading: "ماذا تريد أن تسجّل؟", progress: "حدّث إنجاز بند أو مجموعة فلل.", issue: "خصم كمية من المستودع وربطها بالعمل.", receive: "إضافة المواد الواردة إلى رصيد المستودع.", team: "تسجيل ساعات العمل للأفراد المعتمد حضورهم.", weighted: "اختر القسم والبند والفلل، ثم راجع التغيير قبل الحفظ.", open: "افتح تحديث إنجاز الفلل", unavailable: "غير متاح لدورك" },
+    en: { heading: "What are you recording?", progress: "Record progress for an activity or group of villas.", issue: "Deduct stock and link it to the work.", receive: "Add incoming material to warehouse stock.", team: "Record hours for people with approved attendance.", weighted: "Choose a section, activity and villas, then review before saving.", open: "Open villa progress entry", unavailable: "Unavailable for your role" },
+    ur: { heading: "آپ کیا درج کر رہے ہیں؟", progress: "سرگرمی یا ولاز کی پیش رفت درج کریں۔", issue: "گودام سے مواد کام پر جاری کریں۔", receive: "گودام میں آنے والا سامان درج کریں۔", team: "منظور شدہ حاضری کی بنیاد پر اوقات درج کریں۔", weighted: "سیکشن، سرگرمی اور ولاز منتخب کریں۔", open: "ولا کی پیش رفت کھولیں", unavailable: "آپ کے کردار کے لیے دستیاب نہیں" },
+  });
   return (
     // Q-36 (step 5): the field screens' one frame (FieldShell) — the language switch, the way back (drawn only for whoever can open the board), the title, the ways between the field screens
     <FieldShell title={t.title} backHref={`/projects/${tenantId}/${projectId}/controls`} backLabel={t.back} tenantId={tenantId} projectId={projectId} current="entry">
         <SourceNotice query={me} isArabic={isArabic} title={t.checkingIdentity} fallback={t.offlineOff} />
         <QueueBanner items={queue.items} online={queue.online} flushing={queue.flushing} onFlush={() => void queue.flush()} onDiscard={queue.discard} onRetry={queue.retry} t={t} isArabic={isArabic} language={language} />
-        <div role="tablist" className={`grid gap-2 ${tabs.length >= 4 ? "grid-cols-2" : tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
-          {tabs.map(key => <button key={key} role="tab" type="button" aria-selected={tab === key} disabled={!can[key]} className={`${tap} rounded-xl border text-base font-semibold disabled:opacity-40 ${tab === key ? "border-primary bg-primary text-white" : "bg-card"}`} onClick={() => setTab(key)}>{t[key]}</button>)}
-        </div>
+        {data && !nothingAllowed && <section aria-labelledby="field-actions-title" className="space-y-3">
+          <h2 id="field-actions-title" className="text-lg font-bold">{actionCopy.heading}</h2>
+          <div role="tablist" aria-labelledby="field-actions-title" className="grid gap-3 sm:grid-cols-2">
+            {tabs.map(key => <button key={key} role="tab" type="button" aria-label={t[key]} aria-selected={tab === key}
+              disabled={!can[key]} className={`${tap} rounded-xl border p-4 text-start transition-colors disabled:opacity-60 ${tab === key ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary" : "bg-card hover:border-primary"}`} onClick={() => setTab(key)}>
+              <span className="block text-base font-semibold">{t[key]}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{can[key] ? actionCopy[key] : actionCopy.unavailable}</span>
+            </button>)}
+          </div>
+        </section>}
         {can.issue && tab === "issue" && <Link href={`/m/${tenantId}/${projectId}/issue`} className={`${tap} inline-flex w-full items-center justify-center rounded-xl border border-primary text-base font-semibold text-primary`}>{t.issueToUnit}</Link>}
         {cachedContext && <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.cachedNotice}</p>}
         {context.isLoading && !data && <p role="status" className="text-sm text-muted-foreground">{t.loading}</p>}
-        {context.error && !data && <div><p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(context.error, isArabic)}</p><Button className={`${tap} mt-2`} variant="outline" onClick={() => context.refetch()}>{t.retry}</Button></div>}
+        {context.error && !data && <FieldFailure error={context.error} isArabic={isArabic} retryLabel={t.retry} onRetry={() => void context.refetch()} />}
         {nothingAllowed && <p role="alert" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.notAllowed}</p>}
         {data && !nothingAllowed && (tab === "progress"
-          ? <ProgressEntry tenantId={tenantId} projectId={projectId} context={data} t={t} isArabic={isArabic} keepOffline={queue.keep} onSaved={() => context.refetch()} />
+          ? weightedProgress
+            ? <section className="rounded-xl border bg-card p-4">
+              <h3 className="text-base font-semibold">{t.progress}</h3>
+              <p className="mb-3 mt-1 text-sm text-muted-foreground">{actionCopy.weighted}</p>
+              <Link href={`/m/${tenantId}/${projectId}/progress`} className={`${tap} inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 text-base font-semibold text-primary-foreground sm:w-auto`}>{actionCopy.open}</Link>
+            </section>
+            : <ProgressEntry tenantId={tenantId} projectId={projectId} context={data} t={t} isArabic={isArabic} keepOffline={queue.keep} onSaved={() => context.refetch()} />
           : tab === "issue"
             ? <MaterialIssueEntry tenantId={tenantId} projectId={projectId} context={data} t={t} isArabic={isArabic} keepOffline={queue.keep} onSaved={() => context.refetch()} />
             : tab === "receive"

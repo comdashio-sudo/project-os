@@ -53,6 +53,17 @@ export function polygonsToSave(drawing: DxfDrawing, idByRef: ReadonlyMap<string,
   });
 }
 
+/** 15:45 (3): the confirmed links on the screen, by shape reference, as the one-transaction save takes them (a proposal is never sent). */
+export function confirmedLinks(items: ReviewItem[], refs: ReadonlySet<string>): Array<{ ref: string; unitId: string }> {
+  const seen = new Set<string>();
+  const out: Array<{ ref: string; unitId: string }> = [];
+  for (const item of items) {
+    if (item.state !== "confirmed" || !item.unitId || !refs.has(item.polygonId) || seen.has(item.polygonId)) continue;
+    seen.add(item.polygonId); out.push({ ref: item.polygonId, unitId: item.unitId });
+  }
+  return out;
+}
+
 /**
  * The link changes that bring the server to the confirmed links on the screen. Unlinks come first so a unit can move from one shape to another.
  * Only confirmed items count: a proposal is never saved as a link.

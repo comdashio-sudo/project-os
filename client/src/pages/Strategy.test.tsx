@@ -24,7 +24,7 @@ vi.mock("./StrategyGoalActions", () => ({ NewGoal: () => null, NewInitiative: ()
 import Strategy from "./Strategy";
 
 const assumption = { id: A, code: "winRate", name: "Synthetic win rate", unit: "percent", status: "approved", confidence: "medium", nextReviewAt: "2027-02-01", values: { conservative: 15, base: 20, optimistic: 25 }, pendingChange: { values: { conservative: 10, base: 15, optimistic: 20 }, reason: "x", requestedByUserId: 1 } };
-const pipeline = { counts: { open: 1, submitted: 0, won: 1, lost: 2, withdrawn: 1 }, inPlay: { count: 1, value: 2_000_000, weighted: 800_000 }, winRate: { window: { from: "2025-11-20", to: "2026-11-20" }, decided: 3, won: 1, byCount: 33.33, byValue: 33.33 }, lostTo: [{ competitorId: "c", count: 2, value: 3_000_000, competitorName: "Synthetic Rival" }] };
+const pipeline = { counts: { open: 1, submitted: 0, won: 1, lost: 2, withdrawn: 1 }, inPlay: { count: 1, value: 2_000_000, weighted: 800_000 }, winRate: { window: { from: "2025-11-20", to: "2026-11-20" }, decided: 3, won: 1, byCount: 33.33, byValue: 33.33 }, lostTo: [{ competitorId: "c", count: 2, value: 3_000_000, competitorName: "Synthetic Rival" }], asOf: "2026-11-18T09:00:00.000Z" };
 
 describe("Q-21 (b): the strategy centre", () => {
   beforeEach(() => {
@@ -62,5 +62,24 @@ describe("Q-21 (b): the strategy centre", () => {
     expect(container.querySelector('[data-strategy-empty="goals"]')).toBeTruthy();
     expect(container.querySelector('[data-strategy-empty="variances"]')).toBeTruthy();
     expect(container.querySelector("[data-strategy-assumption]")).toBeNull();
+  });
+
+  it("Q-102: the weighted value carries its formula and the register's date; with no opportunity in play it says so — not «0 · 0 SAR»", () => {
+    const withData = render(<Strategy />).container;
+    expect(withData.querySelector("[data-strategy-weighted='ok'] [data-strategy-formula]")!.textContent).toBe("Σ (value × probability ÷ 100) over the opportunities in play");
+    expect(withData.querySelector("[data-strategy-as-of]")!.getAttribute("data-strategy-as-of")).toBe("2026-11-18T09:00:00.000Z");
+    expect(withData.querySelector("[data-strategy-as-of]")!.textContent).toContain("Register last updated");
+    cleanup();
+    h.pipeline = ok({ ...pipeline, counts: { open: 0, submitted: 0, won: 1, lost: 2, withdrawn: 1 }, inPlay: { count: 0, value: 0, weighted: 0 } });
+    const decidedOnly = render(<Strategy />).container;
+    expect(decidedOnly.querySelector("[data-strategy-in-play='none']")!.textContent).toContain("No opportunity in play");
+    expect(decidedOnly.querySelector("[data-strategy-weighted='none']")!.textContent).toContain("Not available: No opportunity in play");
+    expect(decidedOnly.querySelector("[data-strategy-section='pipeline']")!.textContent).not.toContain("0 SAR");
+    cleanup();
+    h.pipeline = ok({ counts: { open: 0, submitted: 0, won: 0, lost: 0, withdrawn: 0 }, inPlay: { count: 0, value: 0, weighted: 0 }, winRate: { ...pipeline.winRate, decided: 0, won: 0, byCount: null, byValue: null }, lostTo: [], asOf: null });
+    const nothing = render(<Strategy />).container;
+    expect(nothing.querySelector("[data-strategy-in-play='none']")!.textContent).toContain("No opportunity recorded yet");
+    expect(nothing.querySelector("[data-strategy-weighted='none']")!.textContent).toContain("Not available: No opportunity recorded yet");
+    expect(nothing.querySelector("[data-strategy-as-of]")).toBeNull();
   });
 });

@@ -21,5 +21,8 @@ export const canDiscardAttempt = (state: AttemptState) => state === "rejected" |
 export const canRollbackAttempt = (state: AttemptState) => state === "imported";
 /** Modules whose created rows can be taken back (and so replaced). Opening stock is a ledger of stock movements: it is never erased by an undo. One list for the server and the screen. */
 // p6update (G-208, Q-23): undone by putting the previous values back from the snapshot taken before it; p6 (a full XER import) still is not
-export const ROLLBACK_MODULES = ["wbs", "budget", "contracts", "materials", "schedule", "p6update", "p6"] as const;
+// pmc.status (I3 04-12 17:38, item 4): undone by putting each cell's previous status back (server/pmcImportUndo.ts), never a delete
+export const ROLLBACK_MODULES = ["wbs", "budget", "contracts", "materials", "schedule", "p6update", "p6", "pmc.status"] as const;
 export const canRollbackModule = (moduleCode: string) => (ROLLBACK_MODULES as readonly string[]).includes(moduleCode);
+/** A PMC status-import history note: «import» or «import (historical)», each followed by the import's id since I3 04-12 17:38 (4). Read by the progress log and the villa card alike. */
+export const isPmcImportNote = (note: string) => /^import(?: \(historical\))?(?: [0-9a-f-]{36})?$/i.test(note);

@@ -43,7 +43,7 @@ const empty = (): Deadlines => ({ projects: [], counts: { activities: 0, actions
  */
 export async function overdueByUser(db: Db, tenantId: string, now: Date, onlyUserId?: number): Promise<Map<number, Deadlines>> {
   const all: ProjectRow[] = await db.select({ id: projects.id, code: projects.code, name: projects.name, portfolioId: projects.portfolioId, programId: projects.programId })
-    .from(projects).where(and(eq(projects.tenantId, tenantId), notInArray(projects.status, ["cancelled", "closed"])));
+    .from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, tenantId), notInArray(projects.status, ["cancelled", "closed"])));
   const live = all.map(project => project.id);
   const byId = new Map(all.map(project => [project.id, project] as const));
   const [late, overdueActions, overdueRfis, overdueSubmittals] = await Promise.all([

@@ -9,7 +9,7 @@ vi.mock("./LabourLoadingCard", () => ({ default: () => null })); // tested on it
 vi.mock("./CashFlowMonthly", () => ({ default: () => null }));
 vi.mock("./ProjectInvoicesPanel", () => ({ default: () => null }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: state.arabic, language: (state.arabic) ? "ar" : "en", isRtl: state.arabic }) }));
-vi.mock("@/lib/trpc", () => ({ trpc: { profitability: { project: { useQuery: () => ({ ...state.report, refetch: state.refetch }) }, history: { useQuery: () => state.history }, costBreakdown: { useQuery: () => state.breakdown } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { costRevenue: { summary: { useQuery: () => ({ data: { available: false, reason: "NO_IMPORT" }, error: null, isFetching: false }) } }, profitability: { project: { useQuery: () => ({ ...state.report, refetch: state.refetch }) }, history: { useQuery: () => state.history }, costBreakdown: { useQuery: () => state.breakdown } } } }));
 afterEach(() => { cleanup(); state.arabic = false; state.report = { data: undefined, isLoading: false, error: null }; state.history = { data: [] }; state.breakdown = { data: undefined, isLoading: false, error: null }; state.refetch.mockReset(); });
 
 const ok = <T,>(data: T) => ({ status: "ok" as const, data });
@@ -121,5 +121,15 @@ describe("ProjectFpac (real profitability)", () => {
     expect(screen.getByText("الربح المتوقع عند الإتمام (FPAC)")).toBeTruthy();
     expect(screen.getByTestId("freshness").textContent).toContain("التقدم: اليوم");
     expect(screen.getByTestId("freshness").textContent).toContain("العمالة: قبل 3 أيام");
+  });
+
+  it("Q-102: a project without a contract value, or without a budget and actual cost, says so and shows no profit", () => {
+    show(report({ headline: { status: "unavailable", reason: "NO_CONTRACT_VALUE" } }));
+    expect(screen.queryByTestId("fpac-value")).toBeNull();
+    expect(screen.getByText(/This project has no contract value, so no profit is calculated/)).toBeTruthy();
+    cleanup();
+    state.arabic = true;
+    show(report({ headline: { status: "unavailable", reason: "NO_COST_BASIS" } }));
+    expect(screen.getByText(/لا ميزانية ولا تكلفة فعلية لهذا المشروع، فلا يُحسب ربح/)).toBeTruthy();
   });
 });

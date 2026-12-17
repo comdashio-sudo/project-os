@@ -68,6 +68,32 @@ describe("Select (custom list, not the browser's)", () => {
     expect(groups).toEqual([["For this project", ["Site engineer"]], ["Company-wide", ["Planning engineer"]]]);
   });
 
+  it("a list of more than five options has a search box: a word of the name or the code keeps only the matches, and choosing still works", async () => {
+    const onChange = vi.fn();
+    const many = Array.from({ length: 12 }, (_, index) => ({ value: `B${index + 1}`, label: index === 4 ? "Foundation works" : `Block ${index + 1}` }));
+    inApp(<Select aria-label="Item" onValueChange={onChange} options={many} />);
+    await act(async () => { fireEvent.keyDown(screen.getByRole("combobox", { name: "Item" }), { key: "ArrowDown" }); });
+    const search = await screen.findByRole("searchbox", { name: "Type a word of the name or code" });
+    expect(screen.getAllByRole("option")).toHaveLength(12);
+    await act(async () => { fireEvent.change(search, { target: { value: "found" } }); });
+    expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual(["Foundation works"]);
+    await act(async () => { fireEvent.change(search, { target: { value: "b12" } }); }); // the code matches too
+    expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual(["Block 12"]);
+    await act(async () => { fireEvent.change(search, { target: { value: "zzz" } }); });
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(document.querySelector("[data-select-no-match]")).not.toBeNull();
+    await act(async () => { fireEvent.change(search, { target: { value: "block 3" } }); });
+    await act(async () => { fireEvent.click(screen.getByRole("option", { name: "Block 3" })); });
+    expect(onChange).toHaveBeenCalledWith("B3");
+  });
+
+  it("NEGATIVE: a short list (five options or fewer) has no search box", async () => {
+    inApp(<Select aria-label="Type" onValueChange={vi.fn()} options={Array.from({ length: 5 }, (_, index) => ({ value: `${index}`, label: `Option ${index}` }))} />);
+    await act(async () => { fireEvent.keyDown(screen.getByRole("combobox", { name: "Type" }), { key: "ArrowDown" }); });
+    await screen.findAllByRole("option");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
   it("opens a listbox, chooses with the keyboard, and never puts a native select in the page", async () => {
     const onChange = vi.fn();
     inApp(<Select aria-label="Type" value="a" onValueChange={onChange} options={[{ value: "a", label: "Residential" }, { value: "b", label: "Commercial" }]} />);
@@ -146,6 +172,26 @@ describe("Stepper, PageIntro, DataTable, Breadcrumbs, Badge, empty and loading",
     inApp(<DataTable caption="Rows" rowKey={row => String(row.id)} rows={[{ id: 1, n: 1234.5 }]} columns={[{ key: "n", header: "N", numeric: true, render: row => formatNumber(Number(row.n), 2) }]} />);
     expect(screen.getByRole("region", { name: "Rows" })).toBeTruthy(); expect(screen.getByRole("columnheader", { name: "N" }).getAttribute("scope")).toBe("col"); expect(screen.getByText("1,234.50").className).toContain("tabular-nums");
   });
+  it("Q-19 (D) readability: the header stays in view on a long table (its box scrolls vertically, not only sideways) and reads at 13px on one line", () => {
+    inApp(<DataTable caption="Long" rowKey={row => String(row.id)} rows={Array.from({ length: 40 }, (_, id) => ({ id }))} columns={[{ key: "id", header: "Villa number" }]} />);
+    const box = screen.getByRole("region", { name: "Long" });
+    // sticky sticks to the nearest scroll container: an overflow-x-only box grows to the table's height, so the header scrolled away with the page
+    expect(box.className).toContain("overflow-auto"); expect(box.className).toContain("max-h-[75vh]"); expect(box.className).not.toContain("overflow-x-auto");
+    const header = screen.getByRole("columnheader", { name: "Villa number" });
+    expect(header.closest("thead")!.className).toContain("sticky");
+    expect(header.className).toContain("text-[13px]"); expect(header.className).toContain("whitespace-nowrap"); expect(header.className).not.toContain("text-xs");
+  });
+  it("sorts numeric and name columns with missing values last", () => {
+    inApp(<DataTable caption="Sort" rowKey={row => row.name} rows={[{ name: "Villa 10", n: 10 }, { name: "Villa 2", n: 2 }, { name: "Villa 1", n: null }]} columns={[{ key: "name", header: "Name" }, { key: "n", header: "Count", numeric: true }]} />);
+    const names = () => screen.getAllByRole("row").slice(1).map(row => row.querySelector("td")?.textContent);
+    fireEvent.click(screen.getByRole("button", { name: "Count" }));
+    expect(names()).toEqual(["Villa 2", "Villa 10", "Villa 1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Count" }));
+    expect(names()).toEqual(["Villa 10", "Villa 2", "Villa 1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    expect(names()).toEqual(["Villa 1", "Villa 2", "Villa 10"]);
+  });
+
   it("an empty table says so", () => { inApp(<DataTable caption="R" rowKey={() => "x"} rows={[]} columns={[{ key: "a", header: "A" }]} />); expect(screen.getByText("No rows")).toBeTruthy(); });
   it("breadcrumbs: the last item is the page; separators mirror in right-to-left", () => {
     inApp(<Breadcrumbs items={[{ label: "Home", href: "#" }, { label: "Here" }]} />, "ar");
