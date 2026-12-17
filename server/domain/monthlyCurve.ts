@@ -1,9 +1,13 @@
 // D-53 (a), §6: the monthly report's S-curve and milestones, as pure functions (the service, server/monthlyReport.ts, reads the rows).
 //
-// - PLANNED: the imported P6 schedule (activities with an external id). Each activity spreads its weight evenly over its planned days, so the planned share at a date
-//   is weight × (days of the activity elapsed by then ÷ its days). The weight is its planned value; when the schedule carries no values at all, its duration.
+// - PLANNED: the imported P6 schedule (activities with an external id). Each activity's weight is spread by the platform's one planned-value rule
+//   (server/domain/plannedValue.ts): over the working time of its P6 calendar when it has one, else over calendar time. A date alone is a whole day (the finish
+//   day and the curve's date included); a timestamp is used as it is. The weight is its planned value; when the schedule carries no values at all, its duration.
 // - ACTUAL: the daily reports (the same rule as the weekly engine, D-48): an activity's share is its weight in its model × the villas completed by then (first approved
 //   completion) ÷ the villas of the project. So a planned figure is never read from the actuals, and an actual one never from the schedule.
+import { instantOf, plannedShareAt } from "./plannedValue";
+import type { WorkingCalendar } from "./workingCalendar";
+
 const DAY_MS = 86_400_000;
 const day = (value: string) => Date.parse(`${value}T00:00:00Z`);
 const round = (value: number, places = 4) => Math.round(value * 10 ** places) / 10 ** places;
@@ -22,22 +26,18 @@ export function monthEnds(from: string, to: string): string[] {
   return out;
 }
 
-export type ScheduledActivity = { start: string; finish: string; plannedValue: number; durationHours: number };
-/** The planned cumulative percentage (0–100) at each date; null when the schedule has nothing to weigh. */
+export type ScheduledActivity = { start: string; finish: string; plannedValue: number; durationHours: number; calendar?: WorkingCalendar | null };
+/** The planned cumulative percentage (0–100) at each date (a date alone = the end of that day); null when the schedule has nothing to weigh. */
 export function plannedCurve(activities: ScheduledActivity[], dates: string[]): Array<number | null> {
-  const usable = activities.filter(activity => day(activity.finish) >= day(activity.start));
-  const byValue = usable.some(activity => activity.plannedValue > 0);
+  const spans = activities.map(activity => ({ activity, start: instantOf(activity.start, "start"), finish: instantOf(activity.finish, "end"), calendar: activity.calendar ?? null }))
+    .filter(span => Number.isFinite(span.start) && Number.isFinite(span.finish) && span.finish >= span.start);
+  const byValue = spans.some(span => span.activity.plannedValue > 0);
   const weightOf = (activity: ScheduledActivity) => (byValue ? activity.plannedValue : activity.durationHours);
-  const total = usable.reduce((sum, activity) => sum + weightOf(activity), 0);
+  const total = spans.reduce((sum, span) => sum + weightOf(span.activity), 0);
   if (!(total > 0)) return dates.map(() => null);
   return dates.map(date => {
-    const at = day(date);
-    const done = usable.reduce((sum, activity) => {
-      const start = day(activity.start), finish = day(activity.finish);
-      const span = (finish - start) / DAY_MS + 1; // inclusive days: a one-day activity is done on its day
-      const elapsed = Math.min(Math.max((at - start) / DAY_MS + 1, 0), span);
-      return sum + weightOf(activity) * (elapsed / span);
-    }, 0);
+    const at = instantOf(date, "end");
+    const done = spans.reduce((sum, span) => sum + weightOf(span.activity) * plannedShareAt(span, at), 0);
     return round((done / total) * 100);
   });
 }

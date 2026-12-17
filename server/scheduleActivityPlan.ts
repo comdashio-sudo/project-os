@@ -15,6 +15,7 @@ import {
 } from "./domain/scheduleActivityPlan";
 import { effectiveStatusFactors, type PmcUnitActivityStatus } from "./domain/pmc";
 import { pmcGate, type Db, type Scope } from "./wo22Shared";
+import { loadWorkingCalendars } from "./scheduleCalendarLoad";
 
 const mine = <T extends { tenantId: unknown; projectId: unknown }>(table: T, scope: Scope) => and(eq(table.tenantId as never, scope.tenantId), eq(table.projectId as never, scope.projectId));
 
@@ -29,7 +30,7 @@ export async function savedActivityLinks(db: Reader, scope: Scope): Promise<Acti
 /** The schedule (with each activity's baseline dates and WBS path), the weight items, the villas with their block and zone, the groups — by tenant and project. */
 async function loadPlanInputs(db: Reader, scope: Scope) {
   const [current, wbs, definitions, units, groups, snapshots, baseline] = await Promise.all([
-    db.select({ id: activities.id, code: activities.code, name: activities.name, wbsItemId: activities.wbsItemId, plannedStartAt: activities.plannedStartAt, plannedFinishAt: activities.plannedFinishAt })
+    db.select({ id: activities.id, code: activities.code, name: activities.name, wbsItemId: activities.wbsItemId, plannedStartAt: activities.plannedStartAt, plannedFinishAt: activities.plannedFinishAt, calendarId: activities.calendarId })
       .from(activities).where(mine(activities, scope)).orderBy(asc(activities.plannedStartAt), asc(activities.code)),
     db.select({ id: wbsItems.id, parentId: wbsItems.parentId, name: wbsItems.name }).from(wbsItems).where(mine(wbsItems, scope)),
     db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, nameEn: pmcActivityDefinitions.nameEn, groupId: pmcActivityDefinitions.groupId, modelCode: pmcActivityDefinitions.modelCode, weightPercent: pmcActivityDefinitions.weightPercent })
@@ -47,11 +48,13 @@ async function loadPlanInputs(db: Reader, scope: Scope) {
     ? new Map((await db.select({ activityId: scheduleSnapshotActivities.activityId, plannedStartAt: scheduleSnapshotActivities.plannedStartAt, plannedFinishAt: scheduleSnapshotActivities.plannedFinishAt })
         .from(scheduleSnapshotActivities).where(and(mine(scheduleSnapshotActivities, scope), eq(scheduleSnapshotActivities.snapshotId, baseline[0].id)))).map(row => [row.activityId, row]))
     : new Map<string, { plannedStartAt: Date | null; plannedFinishAt: Date | null }>();
+  // owner's order 16-12: the planned share at the data date over the working time of each activity's P6 calendar (server/domain/plannedValue.ts)
+  const calendars = await loadWorkingCalendars(db, scope.tenantId, [scope.projectId]);
   const wbsById = new Map(wbs.map(item => [item.id, item]));
   const pathOf = (id: string | null) => { const names: string[] = []; let at = id ? wbsById.get(id) : undefined; for (let guard = 0; at && guard < 30; guard += 1) { names.unshift(at.name); at = at.parentId ? wbsById.get(at.parentId) : undefined; } return names.join(" / "); };
   const planActivities: PlanActivity[] = current.map(row => {
     const was = base.get(row.id);
-    return { id: row.id, code: row.code, name: row.name, wbsPath: pathOf(row.wbsItemId), baselineStart: was?.plannedStartAt ?? null, baselineFinish: was?.plannedFinishAt ?? null, plannedStart: row.plannedStartAt, plannedFinish: row.plannedFinishAt };
+    return { id: row.id, code: row.code, name: row.name, wbsPath: pathOf(row.wbsItemId), baselineStart: was?.plannedStartAt ?? null, baselineFinish: was?.plannedFinishAt ?? null, plannedStart: row.plannedStartAt, plannedFinish: row.plannedFinishAt, calendar: row.calendarId ? calendars.get(row.calendarId) ?? null : null };
   });
   const planDefinitions: PlanDefinition[] = definitions.map(row => ({ ...row, weightPercent: Number(row.weightPercent) }));
   const planUnits: PlanUnit[] = units.map(row => ({ ...row, unitNumber: Number(row.unitNumber) }));

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { parseP6Calendar } from "./workingCalendar";
+import { SYNTHETIC_CALENDAR } from "./workingCalendarFixture";
 import { computeActivityPlan, plannedPercentAt, suggestActivityLinks, unitsInScope, validateActivityLinks, type PlanActivity, type PlanDefinition, type PlanUnit } from "./scheduleActivityPlan";
 
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -24,6 +26,16 @@ describe("Q-88: planned against actual for schedule activities linked to weight 
     expect(plannedPercentAt(d("2026-01-01"), d("2026-01-11"), d("2026-01-05"))).toBe(40);
     expect(plannedPercentAt(d("2026-01-01"), d("2026-01-11"), d("2026-01-11"))).toBe(100);
     expect(plannedPercentAt(null, d("2026-01-11"), d("2026-01-05"))).toBeNull();
+  });
+
+  it("owner's order 16-12: with the activity's P6 calendar the planned share follows its working days (the platform's one rule)", () => {
+    const calendar = parseP6Calendar(SYNTHETIC_CALENDAR)!; // Sunday–Thursday 8 h, Friday and Saturday off
+    const start = new Date("2026-03-05T08:00:00Z"), finish = new Date("2026-03-08T17:00:00Z"), saturdayNoon = new Date("2026-03-07T12:00:00Z");
+    expect(plannedPercentAt(start, finish, saturdayNoon, calendar)).toBe(50);
+    expect(plannedPercentAt(start, finish, saturdayNoon)).toBe(64.1975); // NEGATIVE: no calendar → calendar time (52 h of 81 h)
+    const plan = computeActivityPlan({ activities: [{ id: "x", code: "x", name: "x", wbsPath: "", baselineStart: start, baselineFinish: finish, plannedStart: null, plannedFinish: null, calendar }],
+      links: [{ activityId: "x", itemCodes: ["A010"], scope: "all", scopeValues: [], suggestedScore: null }], definitions, units: [units[0]!], statusOf: new Map(), factors: FACTORS, at: saturdayNoon });
+    expect(plan.rows[0]).toMatchObject({ planned: 50, dateSource: "baseline" });
   });
 
   it("scope picks the villas by zone, block or number, codes compared without case or spacing", () => {
