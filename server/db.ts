@@ -4010,7 +4010,7 @@ export async function captureOperationalEvmSnapshot(input: { userId: number; ten
  */
 export async function captureOperationalEvmSnapshotCore(db: ProfitabilityDb, input: { actorUserId: number | null; tenantId: string; projectId: string; periodAt: Date; eacMethod: "bac_over_cpi" | "ac_plus_remaining" | "ac_plus_remaining_over_cpi_spi"; source: "operational_records" | "scheduled" }): Promise<{ id: string; sources: OperationalEvmSources } & ReturnType<typeof calculateOperationalEvm>> {
   const rows = await loadProfitabilityRows(db, { tenantId: input.tenantId, projectId: input.projectId });
-  const result = calculateOperationalEvm({ periodAt: input.periodAt, activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: input.eacMethod });
+  const result = calculateOperationalEvm({ periodAt: input.periodAt, activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: input.eacMethod, calendars: rows.calendarRows });
   const profit = snapshotExtension(rows, input.periodAt, input.eacMethod, result);
   const id = crypto.randomUUID();
   await db.transaction(async tx => {
