@@ -9,18 +9,22 @@ import { membershipInvitationEmail } from "./domain/emailNotifications";
 import { mailerFromEnv } from "./emailNotifications";
 import { isReservedMailDomain, mailGateConfigFromEnv, notificationAllowance, startOfUtcDay } from "./emailGate";
 import { logError } from "./_core/logger";
+import { MailSendError } from "./_core/auth/mailer";
 
 export type InvitationMailInput = { tenantId: string; invitationId: string; email: string; inviteToken: string; roleId: string; scopeType: string; scopeId: string | null; expiresAt: Date };
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 export type InvitationMailOutcome = "sent" | "disabled" | "over_budget" | "reserved_domain" | "failed";
+/** Why a mail was not sent, shown to the person who invited (owner's report 15-12: the screen said only «not sent»). The stage and the provider's codes only — never a key, the link or the message. */
+export type InvitationMailFailure = { stage: string; code: string; responseCode: number | null };
+export type InvitationMailResult = { outcome: InvitationMailOutcome; failure: InvitationMailFailure | null };
 
 const appBase = () => (process.env.APP_BASE_URL ?? "").replace(/\/+$/, "");
 const WITHHELD = "[the invitation link is withheld from the record]";
 
 // Takes the database as an argument and never imports db.ts (db.ts calls this), like server/emailNotifications.ts.
-export async function sendInvitationEmail(db: Db, input: InvitationMailInput): Promise<InvitationMailOutcome> {
+export async function sendInvitationEmail(db: Db, input: InvitationMailInput): Promise<InvitationMailResult> {
   const mailer = mailerFromEnv();
-  if (!mailer || !appBase()) return "disabled";
+  if (!mailer || !appBase()) return { outcome: "disabled", failure: null };
   const gate = mailGateConfigFromEnv();
   const record = (status: "sent" | "failed" | "skipped", subject: string, lastError: string | null) => db.insert(emailOutbox).values({
     id: crypto.randomUUID(), tenantId: input.tenantId, recipientUserId: null, recipientEmail: input.email, kind: "membership_invitation", dedupeKey: `invitation:${input.invitationId}`,
@@ -33,16 +37,18 @@ export async function sendInvitationEmail(db: Db, input: InvitationMailInput): P
     companyName: company?.name ?? "", projectName: project ? `${project.code} · ${project.name}` : null, roleName: role?.name ?? "",
     link: `${appBase()}/invite/accept?token=${encodeURIComponent(input.inviteToken)}`, expiresOn: input.expiresAt.toISOString().slice(0, 10),
   });
-  if (gate.blockReservedDomains && isReservedMailDomain(input.email)) { await record("skipped", mail.subject, "reserved domain: mail to it can never be delivered"); return "reserved_domain"; }
+  if (gate.blockReservedDomains && isReservedMailDomain(input.email)) { await record("skipped", mail.subject, "reserved domain: mail to it can never be delivered"); return { outcome: "reserved_domain", failure: null }; }
   const [{ n: sentToday }] = await db.select({ n: sql<number>`count(*)::int` }).from(emailOutbox).where(and(eq(emailOutbox.status, "sent"), gte(emailOutbox.sentAt, startOfUtcDay(new Date()))));
-  if (notificationAllowance(gate, sentToday) <= 0) { await record("skipped", mail.subject, "over today's mail budget: share the link by hand"); return "over_budget"; }
+  if (notificationAllowance(gate, sentToday) <= 0) { await record("skipped", mail.subject, "over today's mail budget: share the link by hand"); return { outcome: "over_budget", failure: null }; }
   try {
     await mailer.send({ to: input.email, subject: mail.subject, text: mail.text, html: mail.html });
     await record("sent", mail.subject, null);
-    return "sent";
+    return { outcome: "sent", failure: null };
   } catch (error) {
-    logError("invitation.email_failed", error, { invitationId: input.invitationId });
-    await record("failed", mail.subject, (error instanceof Error ? error.message : "send failed").slice(0, 200));
-    return "failed";
+    // the stage and the provider's codes only (MailSendError): never the key, the invitation link, the address or the message
+    const failure = error instanceof MailSendError ? error : null;
+    logError("invitation.email_failed", error, { invitationId: input.invitationId, stage: failure?.stage ?? "unknown", responseCode: failure?.responseCode ?? undefined });
+    await record("failed", mail.subject, failure ? `send failed at ${failure.stage} (${failure.code}${failure.responseCode ? ` ${failure.responseCode}` : ""})` : "send failed");
+    return { outcome: "failed", failure: { stage: failure?.stage ?? "unknown", code: failure?.code ?? "EMAIL_SEND_FAILED", responseCode: failure?.responseCode ?? null } };
   }
 }

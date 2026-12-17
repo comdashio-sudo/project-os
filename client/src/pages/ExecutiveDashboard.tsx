@@ -251,8 +251,8 @@ export default function ExecutiveDashboard() {
         <DashboardSectionReporter tenantId={tenantId} product="EXECUTIVE" sectionKey="executive_projects" state={projectsQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="EXECUTIVE" sectionKey="executive_decisions" state={decisionsQuery.error ? "error" : null} />
         <DashboardSectionReporter tenantId={tenantId} product="EXECUTIVE" sectionKey="executive_cash_flow" state={cashFlowQuery.error ? "error" : null} />
-        <section className="rounded-3xl bg-primary p-7 text-white">
-          <p className="text-xs font-bold tracking-[.16em] text-secondary">
+        <section className="rounded-3xl bg-primary p-7 text-primary-foreground">
+          <p className="text-xs font-bold tracking-[.16em] text-primary-foreground/80">
             {t.projectOs}
           </p>
           <h1 className="mt-2 text-3xl font-semibold">{t.title}</h1>

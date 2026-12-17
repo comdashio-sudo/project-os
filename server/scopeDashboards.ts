@@ -1,12 +1,14 @@
 // The four levels a role works at (work order 12, item 2): company/board (every project, view only), the project portfolio, one project, one project warehouse.
 // Each level answers with the same indicators, summed over exactly the projects the caller's OWN assignment covers; the server decides the scope
 // (scopeAccess.ts) and a person who can see project A is refused project B, whatever id they send.
+import { progressBoard } from "./domain/pmcScreens";
 import { TRPCError } from "@trpc/server";
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   activities,
   consultantSubmittals,
   ncrs,
+  pmcActivityDefinitions,
   pmcInspectionRequests,
   projectMaterialOverrides,
   materialMasters,
@@ -35,7 +37,12 @@ export type ProjectKpis = {
   currency: string;
   /** Final profit at completion (FPAC) from the profitability engine, or why it cannot be computed. */
   expectedProfit: { value: number } | Unavailable;
-  evm: { pv: number; ev: number; ac: number; bac: number; cpi: number | null; spi: number | null; eac: number; vac: number } | Unavailable;
+  /** `measured` (owner's order 16-12): false when no progress is recorded on any WBS item, so EV (and with it CPI, SPI, EAC, VAC) has nothing behind it and is not shown as 0. */
+  evm: { pv: number; ev: number; ac: number; bac: number; cpi: number | null; spi: number | null; eac: number; vac: number; measured: boolean } | Unavailable;
+  /** Owner's order 16-12: the schedule indicator from the weights board (pmc.progressBoard, the same figures as the PMO board): planned to date, actual, SPI = actual ÷ planned. */
+  schedule: { planned: number; actual: number; spi: number | null;
+    /** the one measurement instant both figures were read at (the request's «now») */ measuredAt: string;
+    /** how the weights reach EV: only weights activities linked to a WBS item feed EV (server/domain/pmcEvmBridge.ts); linked of total */ evLink: { linked: number; total: number } } | Unavailable;
   /** Weighted unit progress from the location/activity register (0–100). */
   progress: { percent: number } | Unavailable;
   /** Schedule activities past their planned finish and not completed. */
@@ -131,7 +138,11 @@ async function kpisFor(db: Db, tenantId: string, projectIds: string[], now: Date
       const loaded = profitabilityBatch?.get(project.id) ?? await loadProfitabilityRows(db, { tenantId, projectId: project.id });
       const live = liveEvm(loaded, now, DEFAULT_EAC_METHOD);
       if ("error" in live) evm = unavailable(live.error);
-      else evm = { pv: round2(live.pv), ev: round2(live.ev), ac: round2(live.ac), bac: round2(live.bac), cpi: live.cpi, spi: live.spi, eac: round2(live.eac), vac: round2(live.vac) };
+      else {
+        // owner's order 16-12: EV is the planned value of the WBS items × their latest submitted progress; with none submitted it is 0 by construction, not a measured 0
+        const measured = loaded.progressRows.some(row => row.status === "submitted" && row.wbsItemId && row.measuredAt <= now);
+        evm = { pv: round2(live.pv), ev: round2(live.ev), ac: round2(live.ac), bac: round2(live.bac), cpi: live.cpi, spi: live.spi, eac: round2(live.eac), vac: round2(live.vac), measured };
+      }
       const report = buildProfitabilityReport(reportInputFor(loaded, now, DEFAULT_EAC_METHOD));
       expectedProfit = report.headline.status === "ok" ? { value: report.headline.data.fpac } : unavailable(report.headline.reason);
     } catch (error) {
@@ -139,11 +150,19 @@ async function kpisFor(db: Db, tenantId: string, projectIds: string[], now: Date
       logError("levels.project_profitability_failed", error, { tenantId, projectId: project.id });
     }
     let progress: ProjectKpis["progress"] = unavailable("NO_UNITS");
+    let schedule: ProjectKpis["schedule"] = unavailable("NO_UNITS");
     try {
       const dataset = pmcBatch?.get(project.id) ?? await loadPmcDataset(db, { userId: 0, tenantId, projectId: project.id }, now);
       const unitRows = dataset.units.flatMap(unit => { const percent = unitProgressOf(dataset, unit); return percent === null ? [] : [{ progressPercent: percent, unitWeight: unit.weight }]; });
       if (unitRows.length) progress = { percent: calculateProjectProgress(unitRows) };
-    } catch (error) { progress = unavailable("PROGRESS_UNAVAILABLE"); logError("levels.project_progress_failed", error, { tenantId, projectId: project.id }); }
+      if (dataset.units.length) {
+        const kpi = progressBoard(dataset).kpi;
+        const [link] = await db.select({ total: sql<number>`count(*)::int`, linked: sql<number>`count(${pmcActivityDefinitions.wbsItemId})::int` }).from(pmcActivityDefinitions)
+          .where(and(eq(pmcActivityDefinitions.tenantId, tenantId), eq(pmcActivityDefinitions.projectId, project.id)));
+        schedule = kpi.plannedToday === null ? unavailable("NO_PLANNED_VALUE")
+          : { planned: kpi.plannedToday, actual: kpi.actual, spi: kpi.spi, measuredAt: now.toISOString(), evLink: { linked: Number(link?.linked ?? 0), total: Number(link?.total ?? 0) } };
+      }
+    } catch (error) { progress = unavailable("PROGRESS_UNAVAILABLE"); schedule = unavailable("PROGRESS_UNAVAILABLE"); logError("levels.project_progress_failed", error, { tenantId, projectId: project.id }); }
     // Q-39 review (#385): the levels opened with pmo.read or project.read carry no amounts for whoever may not see this project's money (205-1)
     const money = seesMoney(project.id);
     if (!money) { expectedProfit = unavailable("MONEY_HIDDEN"); evm = unavailable("MONEY_HIDDEN"); }
@@ -151,7 +170,7 @@ async function kpisFor(db: Db, tenantId: string, projectIds: string[], now: Date
     else if (!seesProfit(project.id)) expectedProfit = unavailable("MONEY_HIDDEN");
     return {
       projectId: project.id, code: project.code, name: project.name, currency: project.currency,
-      expectedProfit, evm, progress,
+      expectedProfit, evm, progress, schedule,
       overdueActivities: overdue.n.get(project.id) ?? 0,
       pendingConsultant: { inspectionRequests: waitingRequests.n.get(project.id) ?? 0, submittals: waitingSubmittals.n.get(project.id) ?? 0 },
       pendingQuality: { inspectionsAwaitingResult: waitingInspections.n.get(project.id) ?? 0, openNcrs: openNcrs.n.get(project.id) ?? 0 },

@@ -157,6 +157,34 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-88: P6 act
     expect(view.villas).toHaveLength(VILLAS);
   });
 
+  it("owner's order 14-12 (الأصالة): ONE activity end to end — P6 code and WBS → items and villas → weights and the site's update → planned / actual / variance → the map and the completion report; coverage said", async () => {
+    // 1. the P6 row as imported: its code, its WBS node (zone 02), its baseline dates
+    const p6 = (await client.query(`SELECT a.code, w.code AS wbs, to_char(a.planned_start_at, 'YYYY-MM-DD') AS start, to_char(a.planned_finish_at, 'YYYY-MM-DD') AS finish FROM activities a JOIN wbs_items w ON w.id = a.wbs_item_id WHERE a.id = $1`, [activityId["Z02-S01"]])).rows[0];
+    expect(p6).toEqual({ code: "Z02-S01", wbs: "Z02", start: "2026-01-01", finish: "2026-02-01" });
+    // 2. its link: section 1's 17 items, zone Z02 = 29 villas (2, 19, 36 …), 17 × 0.5 = 8.5 each → 246.5
+    const before = await a.callerFor(a.people.site).schedule.activityPlan(scope());
+    const row = () => before.activities.find(item => item.code === "Z02-S01")!;
+    expect(row()).toMatchObject({ link: { itemCodes: itemsOf(1), scope: "zones", scopeValues: ["Z02"] }, units: 29, weight: 246.5, planned: 100, actual: 47.0588, variance: -52.9412, dateSource: "baseline" });
+    expect(before.plannedMethod).toBe("baseline_linear");
+    // coverage: whole project 491 × 136 × 0.5 = 33,388; linked = sections 1–7 everywhere except section 7 in zones 16–17 (56 villas × 17 × 0.5 = 476) = 28,738.5 → 86.0746%; section 8's 17 items are left out
+    expect(before.coverage).toMatchObject({ totalWeight: 33388, coveredWeight: 28738.5 });
+    expect(before.coverage.percent).toBeCloseTo((28738.5 / 33388) * 100, 3);
+    expect(before.coverage.excludedItems.map(item => item.code)).toEqual(expect.arrayContaining(itemsOf(8)));
+    expect(before.linkedScope).not.toBeNull();
+    // 3. the site engineer marks item A009 done on villa 2 (zone 2) — the same update screen as on site
+    await a.callerFor(a.people.site).pmc.updateProgress({ ...scope(), activityCode: "A009", villas: ["2"], status: "COMPLETE", date: "2026-02-15" });
+    const after = (await a.callerFor(a.people.site).schedule.activityPlan(scope())).activities.find(item => item.code === "Z02-S01")!;
+    // (29 villas × 8 items + 1) ÷ (29 × 17) = 233 ÷ 493 = 47.2617%; planned unchanged (100), variance −52.7383
+    expect(after.actual).toBeCloseTo((233 / 493) * 100, 3); expect(after.planned).toBe(100); expect(after.variance).toBeCloseTo((233 / 493) * 100 - 100, 3);
+    // 4. the map with A009 chosen: villa 2 done, villa 19 (same zone) not started
+    const map = await a.callerFor(a.people.site).pmc.siteMap({ ...scope(), activityCodes: ["A009"] });
+    const unit = (n: number) => map.units.find(item => item.unitNumber === n)!;
+    expect(unit(2).itemStatus).toEqual({ A009: "COMPLETE" }); expect(unit(19).itemStatus).toEqual({ A009: "NOT_STARTED" });
+    // 5. the completion report (the management report's rows): villa 2 × A009 = COMPLETE
+    const report = await a.callerFor(a.people.site).pmc.completionReport({ ...scope(), villa: "2", activityCode: "A009" });
+    expect(report.rows).toHaveLength(1); expect(report.rows[0]).toMatchObject({ status: "COMPLETE" });
+  });
+
   it("an empty item list removes a link (audited); a second activity on the same villas × items is reported as an overlap", async () => {
     expect(await a.callerFor(a.people.planner).schedule.saveActivityLinks({ ...scope(), links: [
       { activityId: activityId["Z01-S07"], itemCodes: [], scope: "all", scopeValues: [] },
@@ -165,6 +193,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-88: P6 act
     const view = await a.callerFor(a.people.site).schedule.activityPlan(scope());
     expect(view.activities.find(row => row.code === "Z01-S07")).toMatchObject({ reason: "NOT_LINKED" });
     expect(view.overlaps).toBe(17); // villa 1 × 17 items of section 1
+    // owner's order 14-12: the shared cells carry their weight ONCE — section 1's total stays 491 × 17 × 0.5, and the pair is listed for review
+    expect(view.sections.find(row => row.code === "G01")!.weight).toBe(4173.5);
+    expect(view.coverage.overlapPairs[0]).toMatchObject({ cells: 17, codes: expect.arrayContaining(["Z01-S01", "Z16-S07"]) });
     expect((await client.query("SELECT count(*)::int AS n FROM audit_logs WHERE tenant_id = $1 AND action = 'pmc.schedule_activity_links_saved'", [a.tenantId])).rows[0].n).toBe(2);
   });
 });

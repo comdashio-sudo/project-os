@@ -40,6 +40,7 @@ export default function PmcSiteUpdate() {
   const [, navigate] = useLocation();
   const noSiteWorkbook = activities.isSuccess && (activities.data ?? []).length === 0;
   useEffect(() => { if (noSiteWorkbook) navigate(`/m/${tenantId}/${projectId}/progress`, { replace: true }); }, [noSiteWorkbook, navigate, tenantId, projectId]);
+  const [activitySection, setActivitySection] = useState("__all__");
   const [activityId, setActivityId] = useState("");
   // Q-67 (5): the villas from the project's own phases, blocks, models and villas (pmc.progressPicker), as in the progress update and the QC receipt; a person
   // who may not read them, or a list that failed, keeps the typed list, range and block below
@@ -59,6 +60,9 @@ export default function PmcSiteUpdate() {
 
   // Q-67 (5): one searchable list of the site activities (by name, sub-name or CSI section, or part of a word), grouped by CSI section
   const options = useMemo<ComboOption[]>(() => (activities.data ?? []).map(item => ({ value: item.id, label: item.name, group: item.csiName ?? undefined, description: item.subName ?? undefined, keywords: `${item.subName ?? ""} ${item.csiName ?? ""}` })), [activities.data]);
+  const allSections = pickLanguage(language, { ar: "كل الأقسام", en: "All sections", ur: "تمام سیکشن" });
+  const sections = [{ value: "__all__", label: allSections }, ...Array.from(new Set(options.flatMap(option => option.group ? [option.group] : []))).map(group => ({ value: group, label: group }))];
+  const visibleActivities = activitySection === "__all__" ? options : options.filter(option => option.group === activitySection);
 
   const update = trpc.pmcSite.update.useMutation({
     onSuccess: (result, input) => {
@@ -94,7 +98,14 @@ export default function PmcSiteUpdate() {
                     <Link href={`/projects/${tenantId}/${projectId}/pmc?tab=import`} className="inline-flex min-h-11 items-center self-start rounded-[var(--radius)] border bg-card px-3 font-medium text-primary">{t.importSiteFile}</Link>
                   </div>
                 ) : null}
-                <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={options} value={activityId} onChange={setActivityId} placeholder={t.update.activity} disabled={activities.data?.length === 0} />}</Field>
+                {sections.length > 1 && <Field label={pickLanguage(language, { ar: "القسم", en: "Section", ur: "سیکشن" })}>{props => (
+                  <SearchCombobox id={props.id} data-combobox="section" options={sections} value={activitySection}
+                    onChange={value => {
+                      setActivitySection(value);
+                      if (value !== "__all__" && !options.some(option => option.value === activityId && option.group === value)) setActivityId("");
+                    }} />
+                )}</Field>}
+                <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={visibleActivities} value={activityId} onChange={setActivityId} placeholder={t.update.activity} disabled={activities.data?.length === 0} />}</Field>
               </>
             )}
             {usePicker ? <><VillaPicker data={picker.data!} choice={choice} onChoice={setChoice} /><SelectionSummaryNote summary={summary} /></> : (

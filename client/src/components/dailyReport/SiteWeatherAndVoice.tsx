@@ -61,32 +61,38 @@ export function WeatherNote({ status, filled, fill, locked }: { status: string |
   );
 }
 
-type Recognition = { lang: string; continuous: boolean; interimResults: boolean; start: () => void; stop: () => void; onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+type Recognition = { lang: string; continuous: boolean; interimResults: boolean; start: () => void; stop: () => void; onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; onerror: ((event?: { error?: string }) => void) | null };
 const recognitionClass = () => (typeof window === "undefined" ? undefined : ((window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Recognition }).webkitSpeechRecognition));
 const SPEECH_LANG = { ar: "ar-SA", en: "en-US", ur: "ur-PK" } as const;
 
 /** Appends what is said to the field, one finished phrase at a time. */
-export function DictateButton({ onText, disabled }: { onText: (phrase: string) => void; disabled: boolean }) {
+export function DictateButton({ onText, disabled, label }: { label?: string; onText: (phrase: string) => void; disabled: boolean }) {
   const t = useText();
   const { language } = useLanguage();
   const Recognizer = useMemo(recognitionClass, []);
   const [listening, setListening] = useState(false);
   const current = useRef<Recognition | null>(null);
-  useEffect(() => () => current.current?.stop(), []);
-  if (!Recognizer) return null;
+  const [problem, setProblem] = useState("");
+  const fallback = language === "ar" ? "تعذّر الإملاء. استخدم ميكروفون لوحة المفاتيح أو اكتب النص." : language === "en" ? "Voice unavailable. Use keyboard dictation or type." : "کی بورڈ کا مائیک استعمال کریں۔";
+  useEffect(() => () => { const r = current.current; if (r) { r.onresult = r.onerror = r.onend = null; r.stop(); } }, [disabled]);
+  if (!Recognizer) return disabled || label ? null : <small>{fallback}</small>;
   const toggle = () => {
     if (listening) { current.current?.stop(); return; }
+    setProblem("");
+    try {
+    let heard = false;
     const recognition = new Recognizer();
     recognition.lang = SPEECH_LANG[language as keyof typeof SPEECH_LANG] ?? "ar-SA"; recognition.continuous = true; recognition.interimResults = false;
-    recognition.onresult = event => { for (let i = event.resultIndex; i < event.results.length; i += 1) { const result = event.results[i]; if (result?.isFinal && result[0].transcript.trim()) onText(result[0].transcript.trim()); } };
-    recognition.onend = () => { setListening(false); current.current = null; };
-    recognition.onerror = () => { setListening(false); current.current = null; };
+    recognition.onresult = event => { for (let i = event.resultIndex; i < event.results.length; i += 1) { const result = event.results[i]; if (result?.isFinal && result[0]?.transcript.trim()) { heard = true; onText(result[0].transcript.trim()); } } };
+    recognition.onend = () => { if (current.current !== recognition) return; if (!heard) setProblem(fallback); setListening(false); current.current = null; };
+    recognition.onerror = event => { if (current.current !== recognition) return; setProblem(language === "ar" && event?.error === "not-allowed" ? "اسمح للمتصفح باستخدام الميكروفون ثم أعد المحاولة." : fallback); setListening(false); current.current = null; };
     current.current = recognition; setListening(true); recognition.start();
+    } catch { current.current = null; setListening(false); setProblem(fallback); }
   };
   return (
     <span className="inline-flex items-center gap-2">
-      <Button type="button" size="sm" variant="secondary" disabled={disabled} aria-pressed={listening} onClick={toggle} data-dictate>{listening ? <MicOff className="h-4 w-4" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}{listening ? t.stop : t.dictate}</Button>
-      {listening ? <span role="status" className="text-xs text-muted-foreground">{t.listening}</span> : null}
+      <Button type="button" size="sm" variant="secondary" disabled={disabled} aria-pressed={listening} onClick={toggle} data-dictate>{listening ? <MicOff className="h-4 w-4" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}{listening ? t.stop : label ?? t.dictate}</Button>
+      {problem && <span role="alert">{problem}</span>}{listening ? <span role="status" className="text-xs text-muted-foreground">{t.listening}</span> : null}
     </span>
   );
 }

@@ -7,7 +7,15 @@ export const PMC_SCREEN_NAMES = ["latestUpdates", "approvals", "inspections", "a
 export type PmcScreenName = (typeof PMC_SCREEN_NAMES)[number];
 export type ScreenTable = { sheetName: string; headers: string[]; rows: unknown[][] };
 type Locale = ExportLocale;
-const pick = (locale: Locale, ar: string[], en: string[]) => (locale === "ar" ? ar : en);
+// Urdu column headings, keyed by the English heading (docs/TRANSLATION_REVIEW.md: a native speaker still reviews them, #209); a heading with no entry stays English.
+const UR_HEADINGS: Record<string, string> = {
+  Engineer: "انجینئر", Updates: "اپ ڈیٹس", "Active days": "فعال دن", "From unit": "یونٹ سے", "To unit": "یونٹ تک", "Percent added": "شامل شدہ فیصد",
+  Request: "درخواست", Activity: "سرگرمی", Date: "تاریخ", Contractor: "ٹھیکیدار", Consultant: "مشیر", Reply: "جواب", Units: "یونٹس",
+  Stage: "مرحلہ", Count: "تعداد", Percent: "فیصد", Group: "گروپ", Zone: "علاقہ", Cells: "خانے", Complete: "مکمل", "Weight complete": "مکمل وزن", "Completion %": "تکمیل فیصد",
+  "Period from": "مدت از", Unit: "یونٹ", "Verification status": "تصدیق کی حالت", Since: "تاریخ آغاز", "Age (days)": "عمر (دن)", Status: "حالت", Weight: "وزن",
+};
+const URDU_WORD: Record<string, string> = { count: "تعداد", weight: "وزن" };
+const pick = (locale: Locale, ar: string[], en: string[]) => (locale === "ar" ? ar : locale === "ur" ? en.map(heading => UR_HEADINGS[heading] ?? heading) : en);
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 // A cell that starts with = + - or @ would run as a formula when opened in a spreadsheet.
 const safe = (value: unknown) => (typeof value === "string" && /^[=+\-@]/.test(value.trimStart()) ? `'${value}` : value);
@@ -46,7 +54,7 @@ function build(name: PmcScreenName, data: never, locale: Locale): ScreenTable {
     case "activities": {
       const d = data as ScreenData["activities"];
       const labels = d.columns.map(c => c.label);
-      return { sheetName: "activities", headers: [...pick(locale, ["المجموعة", "النشاط"], ["Group", "Activity"]), ...labels.flatMap(label => [`${label} (${locale === "ar" ? "العدد" : "count"})`, `${label} (${locale === "ar" ? "الوزن" : "weight"})`])], rows: d.groups.flatMap(g => g.activities.map(a => [g.groupCode, a.code, ...a.cells.flatMap(c => [c.count, c.weightPoints])])) };
+      return { sheetName: "activities", headers: [...pick(locale, ["المجموعة", "النشاط"], ["Group", "Activity"]), ...labels.flatMap(label => [`${label} (${locale === "ar" ? "العدد" : locale === "ur" ? URDU_WORD.count : "count"})`, `${label} (${locale === "ar" ? "الوزن" : locale === "ur" ? URDU_WORD.weight : "weight"})`])], rows: d.groups.flatMap(g => g.activities.map(a => [g.groupCode, a.code, ...a.cells.flatMap(c => [c.count, c.weightPoints])])) };
     }
     case "zones": {
       const d = data as ScreenData["zones"];

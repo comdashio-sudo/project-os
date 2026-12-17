@@ -11,6 +11,7 @@ import { adoptScheduleBaseline, compareScheduleSnapshots, getLiveSchedule } from
 import { getScheduleVillaLinks } from "./scheduleVillaLinks";
 import { getScheduleStageMapping, saveScheduleStageMapping } from "./scheduleStageMapping";
 import { getActivityComputedProgress } from "./activityComputedService";
+import { applyScheduleWorksUpdate, previewScheduleWorksUpdate } from "./scheduleFromWorks";
 import { getScheduleActivityPlan, saveScheduleActivityLinks } from "./scheduleActivityPlan";
 import { getPlannedCurve } from "./plannedCurveService";
 import { getOperationsOverview } from "./operationsOverview";
@@ -25,9 +26,9 @@ import { getReportPeriod } from "./reportPeriods";
 import { getWeeklyReport, MAX_WEEKLY_PHOTOS, saveWeeklyReport, WEEKLY_TEXTS } from "./weeklyReports";
 import { getMonthlyReport } from "./monthlyReport";
 import { saveProjectMonthlyPlan } from "./projectMonthlyPlan";
-import { actOnDifferences, canSeeFinancials, confirmSiteActivityLinks, listCatalogActivities, listSiteActivities, pmcComparison, pmcEarnedValue, pmcSiteCurve, pmcSourcePercentages, pmcSourcePercentagesByProject, savePmcCellNote, siteCellHistory, updateSiteStatus } from "./pmcSiteService";
+import { pmcDeliveryComparison, actOnDifferences, canSeeFinancials, confirmSiteActivityLinks, listCatalogActivities, listSiteActivities, pmcComparison, pmcEarnedValue, pmcSiteCurve, pmcSourcePercentages, pmcSourcePercentagesByProject, savePmcCellNote, siteCellHistory, updateSiteStatus } from "./pmcSiteService";
 import { linkConsultantColumns, listConsultantColumns } from "./consultantImport";
-import { exportComparisonWorkbook, exportMonthlyReportWorkbook } from "./wo22Exports";
+import { exportComparisonWorkbook, exportDeliveryWorkbook, exportMonthlyReportWorkbook } from "./wo22Exports";
 import { discardImportAttempt, previewImportRollback, rollbackImport } from "./importAttempts";
 import { TRPCError } from "@trpc/server";
 import { SLUG_MAX_LENGTH, SLUG_MIN_LENGTH, SLUG_RULE } from "@shared/slug";
@@ -42,7 +43,7 @@ import { getCellCardForTenant } from "./cellCard";
 import { boqTemplate, cashFlowTemplate, getBaselineStatus, labourTemplate, previewProjectLabour, saveProjectLabour, previewProjectBoq, previewProjectCashFlow, saveProjectBoq, saveProjectCashFlow, saveProjectContract } from "./projectBaseline";
 import { deactivateProjectCompany, getProjectProfile, listProjectCompanies, saveProjectCompany, saveProjectProfile } from "./projectProfile";
 import { applyPlannerToProject, exportDevPlanner, listPlannerProjects, plannerInputSchema, runDevPlanner } from "./devPlannerService";
-import { APPROVAL_STEPS, getReportApprovers, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
+import { APPROVAL_STEPS, getReportApprovers, changeProjectMemberRole, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
 import { getSiteWeather, setSiteLocation } from "./siteWeather";
 import { EQUIPMENT_CATEGORIES, MEASURE_UNITS, listEquipment, listLabourRoles, listSiteActivityMeasures, saveEquipment, saveLabourRole, seedDefaultLabourRoles, setEquipmentActive, setLabourRoleActive, setSiteActivityMeasure } from "./projectReferenceLists";
 import { closeConsultantSubmittalForTenant, createConsultantSubmittalForTenant, listConsultantSubmittalsForTenant, listSubmittalReplyCodesForTenant, replyConsultantSubmittalForTenant, saveSubmittalReplyCodesForManager, sendConsultantSubmittalForTenant, SUBMITTAL_TYPES } from "./consultantSubmittals";
@@ -62,6 +63,7 @@ import { z } from "zod";
 import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
+import { getProfileDetails, saveProfileDetails } from "./userProfile";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
 import { LEDGER_MODULES } from "@shared/ledgerImportColumns";
@@ -73,7 +75,7 @@ import { decideRoleTemplateRemovals, getRoleTemplateRemovals, getOwnerOptionsFor
 import { confirmTenantDeletion, previewTenantData, requestTenantDeletion } from "./tenantDataService";
 import { PMC_IMPORT_KINDS } from "./domain/pmcImport";
 import { withClientRequest } from "./clientRequests";
-import { exportPmcScreen, getPmcScreen } from "./pmcScreensService";
+import { exportPmcScreen, getPmcScreen, listRecentProgressSaves } from "./pmcScreensService";
 import { getPmcProgressBoard, getPmcSiteMap, getPmcUnitCard, savePmcUnitGeometries, uploadPmcSitePlan } from "./pmcPlanService";
 import { getPmcProgramme } from "./pmcProgrammeService";
 import { PMC_SCREEN_NAMES, type PmcScreenName } from "./domain/pmcScreenExport";
@@ -261,6 +263,16 @@ export const appRouter = router({
     get: protectedProcedure.query(({ ctx }) => getAccountLanguage(ctx.user.id)),
     set: protectedProcedure.input(z.object({ language: z.enum(INTERFACE_LANGUAGES) })).mutation(({ ctx, input }) => setAccountLanguage(ctx.user.id, input.language)),
   }),
+  // Owner's order 15-12: the person's own photo, signature, job title and phone (server/userProfile.ts). Only their own row; the inputs have no user field.
+  userProfile: router({
+    get: protectedProcedure.query(({ ctx }) => getProfileDetails(ctx.user.id)),
+    save: protectedProcedure.input(z.object({
+      jobTitle: z.string().trim().max(120).nullable().transform(value => value || null).optional(),
+      phone: z.string().trim().max(40).nullable().transform(value => value || null).optional(),
+      avatar: z.string().max(220_000).nullable().optional(),
+      signature: z.string().max(220_000).nullable().optional(),
+    }).strict()).mutation(({ ctx, input }) => saveProfileDetails(ctx.user.id, input)),
+  }),
   // Q-56 (7): a page that failed to render in the browser, by its short code — one log line so a person's report finds it. Signed-in only; every
   // field is closed and bounded (no error message ever leaves the browser), and the path goes through the log's own scrubber. Writes nothing.
   diagnostics: router({
@@ -419,6 +431,7 @@ export const appRouter = router({
     inspections: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listPmcInspectionRequests({ userId: ctx.user.id, ...input })),
     createInspection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), requestCode: z.string().trim().min(1).max(80), activityDefinitionId: z.string().uuid(), unitIds: z.array(z.string().uuid()).min(1).max(500), contractorLabel: z.string().trim().max(255).optional(), consultantLabel: z.string().trim().max(255).optional(), requestedAt: z.date(), notes: z.string().trim().max(5000).optional() })).mutation(({ ctx, input }) => createPmcInspectionRequest({ userId: ctx.user.id, ...input })),
     advanceInspection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), inspectionRequestId: z.string().uuid(), stepCode: z.enum(PMC_INSPECTION_STEPS), outcome: z.enum(["complete", "rejected"]), nextHolderLabel: z.string().trim().max(255).optional() })).mutation(({ ctx, input }) => advancePmcInspectionStep({ userId: ctx.user.id, ...input })),
+    recentProgressSaves: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), limit: z.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => listRecentProgressSaves({ userId: ctx.user.id, ...input })),
     latestUpdates: pmcScreen("latestUpdates"),
     approvals: pmcScreen("approvals"),
     inspectionFlow: pmcScreen("inspections"),
@@ -431,7 +444,7 @@ export const appRouter = router({
     programme: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPmcProgramme({ userId: ctx.user.id, ...input })),
     // Q-63: the progress board (KPI bar, villa counts, each villa's progress and this month's increase); the same PMC read gate as the site map
     progressBoard: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPmcProgressBoard({ userId: ctx.user.id, ...input })),
-    siteMap: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().max(80).optional(), names: z.enum(["ar", "en"]).optional(), language: z.enum(EXPORT_LOCALES).optional() })).query(({ ctx, input }) => getPmcSiteMap({ userId: ctx.user.id, ...input })),
+    siteMap: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().max(80).optional(), activityCodes: z.array(z.string().max(80)).max(40).optional(), names: z.enum(["ar", "en"]).optional(), language: z.enum(EXPORT_LOCALES).optional() })).query(({ ctx, input }) => getPmcSiteMap({ userId: ctx.user.id, ...input })),
     unitCard: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitNumber: z.number().int().min(0), names: z.enum(["ar", "en"]).optional(), language: z.enum(EXPORT_LOCALES).optional() })).query(({ ctx, input }) => getPmcUnitCard({ userId: ctx.user.id, ...input })),
     uploadSitePlan: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileName: z.string().trim().min(1).max(255) }).and(z.union([z.object({ base64: z.string().min(1).max(12_000_000) }), z.object({ uploadKey: z.string().min(1).max(1024) })]))).mutation(({ ctx, input }) => uploadPmcSitePlan({ userId: ctx.user.id, ...input })),
     saveUnitGeometries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), geojson: z.string().min(2).max(8_000_000) })).mutation(({ ctx, input }) => savePmcUnitGeometries({ userId: ctx.user.id, ...input })),
@@ -530,6 +543,9 @@ export const appRouter = router({
     comparison: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), kind: z.enum(["site_done_not_received", "received_not_done"]).optional(), zone: z.string().max(80).optional(), block: z.string().max(255).optional(), section: z.string().max(255).optional(), villa: z.string().max(40).optional(), minAgeDays: z.number().int().min(0).max(10_000).optional(), offset: z.number().int().min(0).max(1_000_000).optional(), limit: z.number().int().min(1).max(2000).optional() })).query(({ ctx, input }) => pmcComparison({ userId: ctx.user.id, ...input })),
     saveNote: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitId: z.string().uuid(), activityCode: z.string().min(1).max(80), note: z.string().max(2000) })).mutation(({ ctx, input }) => savePmcCellNote({ userId: ctx.user.id, ...input })),
     act: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), action: z.enum(["create_inspection", "update_site"]), items: z.array(z.object({ unitId: z.string().uuid(), activityCode: z.string().min(1).max(80) })).min(1).max(2000), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })).mutation(({ ctx, input }) => actOnDifferences({ userId: ctx.user.id, ...input })),
+    // owner's order 14-12 («ناهض»): required × confirmed delivered × remaining for every villa × item, delivery apart from execution
+    delivery: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), villa: z.string().max(40).optional(), block: z.string().max(255).optional(), item: z.string().max(120).optional(), remainingOnly: z.boolean().optional(), changedOnly: z.boolean().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(2000).optional() })).query(({ ctx, input }) => pmcDeliveryComparison({ userId: ctx.user.id, ...input })),
+    exportDelivery: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), villa: z.string().max(40).optional(), block: z.string().max(255).optional(), item: z.string().max(120).optional(), remainingOnly: z.boolean().optional(), changedOnly: z.boolean().optional(), language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportDeliveryWorkbook({ userId: ctx.user.id, ...input })),
     exportComparison: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportComparisonWorkbook({ userId: ctx.user.id, ...input })),
     exportMonthlyReport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), source: z.enum(["site", "monthly"]).optional(), reportDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })).mutation(({ ctx, input }) => exportMonthlyReportWorkbook({ userId: ctx.user.id, ...input })),
     canSeeFinancials: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => canSeeFinancials({ userId: ctx.user.id, ...input })),
@@ -992,6 +1008,8 @@ export const appRouter = router({
       invitations: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectInvitations({ userId: ctx.user.id, ...input })),
       // Q-12 (c): the roles a project invitation may give (project.team.invite)
       invitableRoles: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listInvitableProjectRoles({ userId: ctx.user.id, ...input })),
+      // owner's order 15-12: one of a member's roles changes to another, in one step (server/projectApprovers.ts changeProjectMemberRole)
+      changeRole: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), assignmentId: z.string().uuid(), roleId: z.string().uuid() })).mutation(({ ctx, input }) => changeProjectMemberRole({ userId: ctx.user.id, ...input })),
     }),
     approvers: router({
       get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getReportApprovers({ userId: ctx.user.id, ...input })),
@@ -1348,6 +1366,13 @@ export const appRouter = router({
       tenantId: z.string().uuid(), projectId: z.string().uuid(),
       links: z.array(z.object({ activityId: z.string().uuid(), itemCodes: z.array(z.string().trim().min(1).max(80)).max(50), scope: z.enum(["all", "zones", "blocks", "units"]), scopeValues: z.array(z.string().trim().min(1).max(80)).max(2000) })).min(1).max(500),
     })).mutation(({ ctx, input }) => saveScheduleActivityLinks({ userId: ctx.user.id, ...input })),
+    // owner's order 17-12: «update the schedule from the works» — each linked activity's percent from the villas' cells, previewed (nothing written), then
+    // confirmed for the activities previewed (server/scheduleFromWorks.ts; project.schedule.manage / project.manage under the PMC feature; audited)
+    worksUpdatePreview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => previewScheduleWorksUpdate({ userId: ctx.user.id, ...input })),
+    applyWorksUpdate: protectedProcedure.input(z.object({
+      tenantId: z.string().uuid(), projectId: z.string().uuid(),
+      expected: z.array(z.object({ activityId: z.string().uuid(), to: z.number().finite().min(0).max(100) })).min(1).max(5000),
+    })).mutation(({ ctx, input }) => applyScheduleWorksUpdate({ userId: ctx.user.id, ...input })),
     // Q-23: what changed between two snapshots of the project (an earlier and a later), activity by activity
     compare: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fromSnapshotId: z.string().uuid(), toSnapshotId: z.string().uuid() })).query(({ ctx, input }) => compareScheduleSnapshots({ userId: ctx.user.id, ...input })),
   }),

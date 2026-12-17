@@ -17,14 +17,14 @@ const text = {
     activity: "النشاط", overall: "التقدم الكلي للوحدة", loading: "جارٍ التحميل…", retry: "إعادة المحاولة", noPlan: "لم يُرفع مخطط الموقع بعد. ارفع صورة المخطط (PNG أو JPEG) ثم ملف GeoJSON لحدود الوحدات.",
     uploadPlan: "رفع صورة المخطط", uploadGeo: "رفع ملف GeoJSON للوحدات", saved: (n: number) => `حُفظت مضلعات ${n} وحدة`, uploaded: "رُفع المخطط",
     withoutPolygon: (n: number) => `${n} وحدة بلا مضلع على المخطط`, legend: "دليل الألوان", notInModel: "النشاط غير موجود في نموذج الوحدة",
-    statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" } as Record<string, string>,
+    statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل" } as Record<string, string>,
     historical: "تاريخي", historicalHint: "استُورد سجلًّا لعمل اكتمل قبل المنصة، خارج حجب الجودة؛ أي حفظ من الموقع يزيل العلامة", unit: "الوحدة", model: "النموذج", zone: "المنطقة", block: "البلوك", progress: "التقدم", close: "إغلاق", engineer: "المهندس", verification: "حالة التحقق", weight: "الوزن", errors: "مشاكل في الملف", planAlt: "مخطط الموقع", noNumber: "بلا رقم", changeStatus: "تغيير الحالة", earned: "القيمة المكتسبة", linkedMoved: (n: number) => `${n} بند WBS تحرّك`, evNone: "لا بند WBS مرتبط تغيّر تقدمه",
   },
   en: {
     activity: "Activity", overall: "Overall unit progress", loading: "Loading…", retry: "Retry", noPlan: "No site plan has been uploaded yet. Upload the plan image (PNG or JPEG), then a GeoJSON file with the unit outlines.",
     uploadPlan: "Upload plan image", uploadGeo: "Upload unit GeoJSON", saved: (n: number) => `Saved outlines for ${n} units`, uploaded: "Plan uploaded",
     withoutPolygon: (n: number) => `${n} units have no outline on the plan`, legend: "Colour key", notInModel: "The activity is not in this unit's model",
-    statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" } as Record<string, string>,
+    statuses: { NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done" } as Record<string, string>,
     historical: "Historical", historicalHint: "Imported as the record of work finished before the platform, outside the quality block; any save on site removes the mark", unit: "Unit", model: "Model", zone: "Zone", block: "Block", progress: "Progress", close: "Close", engineer: "Engineer", verification: "Verification", weight: "Weight", errors: "Problems in the file", planAlt: "Site plan", noNumber: "no number", changeStatus: "Change status", earned: "Earned value", linkedMoved: (n: number) => `${n} WBS item(s) moved`, evNone: "No linked WBS item changed its progress",
   }, ur: {
     activity: "سرگرمی", overall: "یونٹ کی مجموعی پیش رفت", loading: "لوڈ ہو رہا ہے…", retry: "دوبارہ کوشش کریں", noPlan: "ابھی تک سائٹ کا نقشہ اپ لوڈ نہیں ہوا۔ نقشے کی تصویر (PNG یا JPEG) اپ لوڈ کریں، پھر یونٹوں کی حدود والی GeoJSON فائل۔",

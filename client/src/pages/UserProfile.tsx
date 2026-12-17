@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
 import { Select } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
 import { BrandIcon, BrandMark } from "@/components/BrandMark";
@@ -11,13 +12,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ClipboardCheck, Clock3, Mail, MapPin, Pencil, Plus, ShieldCheck, Trash2, UserRound, X } from "lucide-react";
 import React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FieldError } from "@/components/FieldError";
 import { formFieldErrors } from "@/lib/formValidation";
 import { Link } from "wouter";
 import { pickLanguage } from "@/lib/language";
 import { OwnTwoStepCard } from "@/components/OwnTwoStepCard";
 import { OwnPasswordCard } from "@/components/auth/OwnPasswordCard";
+import { OwnProfileCard } from "@/components/OwnProfileCard";
 import { CheckedForm } from "@/components/CheckedForm";
 
 type TaskStatus = "open" | "in_progress" | "done";
@@ -44,6 +46,11 @@ export default function UserProfile() {
   const { isArabic, language, isRtl } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<ProfileDraft>(() => readStored(profileKey, { name: "", jobTitle: "", phone: "", location: "", bio: "" }));
+  // the photo, job title and phone kept on the account (shared with OwnProfileCard through the same query); a failed read only means the local draft and the initials show
+  const stored = trpc.userProfile.get.useQuery(undefined, { retry: 1, staleTime: 30_000 });
+  const keepOnAccount = trpc.userProfile.save.useMutation();
+  const storedLoaded = stored.data;
+  useEffect(() => { if (!storedLoaded) return; setDraft(current => ({ ...current, jobTitle: current.jobTitle || storedLoaded.jobTitle || "", phone: current.phone || storedLoaded.phone || "" })); }, [storedLoaded]);
   const [tasks, setTasks] = useState<PersonalTask[]>(() => readStored(taskKey, []));
   const [activities, setActivities] = useState<ActivityEntry[]>(() => readStored(activityKey, []));
   const [newTask, setNewTask] = useState({ title: "", project: "", dueDate: "" });
@@ -60,7 +67,7 @@ export default function UserProfile() {
   if (!user) return <main className="flex min-h-screen items-center justify-center bg-background p-6 text-center"><Card><CardContent className="p-8"><UserRound className="mx-auto h-8 w-8 text-primary" /><p className="mt-4">{t.unauth}</p></CardContent></Card></main>;
 
   const recordActivity = (action: string, detail: string) => { const next = [{ id: crypto.randomUUID(), action, detail, at: new Date().toISOString() }, ...activities].slice(0, 30); setActivities(next); window.localStorage.setItem(activityKey, JSON.stringify(next)); };
-  const saveProfile = (event: React.FormEvent) => { event.preventDefault(); window.localStorage.setItem(profileKey, JSON.stringify(draft)); setEditing(false); recordActivity(t.profileSaved, draft.jobTitle || t.profile); };
+  const saveProfile = (event: React.FormEvent) => { event.preventDefault(); window.localStorage.setItem(profileKey, JSON.stringify(draft)); setEditing(false); keepOnAccount.mutate({ jobTitle: draft.jobTitle, phone: draft.phone }); recordActivity(t.profileSaved, draft.jobTitle || t.profile); };
   const addTask = (event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); const errors = formFieldErrors(event.currentTarget, language); setFieldErrors(errors); if (Object.keys(errors).length) return; const next = [{ ...newTask, id: crypto.randomUUID(), status: "open" as const }, ...tasks]; setTasks(next); window.localStorage.setItem(taskKey, JSON.stringify(next)); recordActivity(t.taskAdded, newTask.title); setNewTask({ title: "", project: "", dueDate: "" }); setShowTaskForm(false); };
   const updateTask = (id: string, status: TaskStatus) => { const task = tasks.find(item => item.id === id); const next = tasks.map(item => item.id === id ? { ...item, status } : item); setTasks(next); window.localStorage.setItem(taskKey, JSON.stringify(next)); if (task) recordActivity(t.taskStatusChanged, `${task.title} · ${statusLabel(status, t)}`); };
   const removeTask = (id: string) => { const task = tasks.find(item => item.id === id); const next = tasks.filter(item => item.id !== id); setTasks(next); window.localStorage.setItem(taskKey, JSON.stringify(next)); if (task) recordActivity(t.taskDeleted, task.title); };
@@ -68,10 +75,11 @@ export default function UserProfile() {
   return <main className="min-h-screen bg-[var(--dashio-paper)] text-foreground" dir={isRtl ? "rtl" : "ltr"}>
     <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4"><Link href="/" aria-label={t.back}><BrandMark className="h-8 w-auto max-w-36" /></Link><div className="flex items-center gap-2"><LanguageToggle /><Button variant="ghost" onClick={() => void logout()}>{t.signOut}</Button></div></div></header>
     <div className="mx-auto max-w-7xl space-y-6 px-5 py-8">
-      <section className="relative overflow-hidden rounded-[24px] bg-[var(--dashio-bg-dark)] p-6 text-white shadow-xl sm:p-8"><div aria-hidden="true" className="absolute inset-0 opacity-50 [background-image:linear-gradient(color-mix(in_oklab,var(--dashio-aqua)_6%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklab,var(--dashio-aqua)_6%,transparent)_1px,transparent_1px)] [background-size:38px_38px]" /><div className="relative flex flex-wrap items-center justify-between gap-6"><div><p className="text-xs font-bold tracking-[.16em] text-[var(--dashio-aqua)]">{pickLanguage(language, { ar: "Dashio · الملف الشخصي", en: "Dashio · PROFILE", ur: "Dashio · پروفائل" })}</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{t.profile}</h1><p className="mt-3 max-w-2xl leading-7 text-hero-foreground/80">{t.subtitle}</p></div><div className="flex items-center gap-3"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--dashio-aqua)] text-lg font-bold text-[var(--dashio-ink)]">{initials || <BrandIcon className="h-6 w-6" alt="Dashio" />}</div><div><p className="font-semibold">{displayName}</p><p className="text-sm text-hero-foreground/75">{user.email}</p></div></div></div></section>
+      <section className="relative overflow-hidden rounded-[24px] bg-[var(--dashio-bg-dark)] p-6 text-white shadow-xl sm:p-8"><div aria-hidden="true" className="absolute inset-0 opacity-50 [background-image:linear-gradient(color-mix(in_oklab,var(--dashio-aqua)_6%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklab,var(--dashio-aqua)_6%,transparent)_1px,transparent_1px)] [background-size:38px_38px]" /><div className="relative flex flex-wrap items-center justify-between gap-6"><div><p className="text-xs font-bold tracking-[.16em] text-[var(--dashio-aqua)]">{pickLanguage(language, { ar: "Dashio · الملف الشخصي", en: "Dashio · PROFILE", ur: "Dashio · پروفائل" })}</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{t.profile}</h1><p className="mt-3 max-w-2xl leading-7 text-hero-foreground/80">{t.subtitle}</p></div><div className="flex items-center gap-3"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--dashio-aqua)] text-lg font-bold text-[var(--dashio-ink)]">{!stored.isError && stored.data?.avatar ? <img src={stored.data.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : (initials || <BrandIcon className="h-6 w-6" alt="Dashio" />)}</div><div><p className="font-semibold">{displayName}</p><p className="text-sm text-hero-foreground/75">{user.email}</p></div></div></div></section>
       <div className="grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
         <Card><CardHeader><div className="flex items-start justify-between gap-3"><div><CardTitle className="flex items-center gap-2"><UserRound className="h-5 w-5 text-primary" />{t.identity}</CardTitle><CardDescription className="mt-2">{t.identityHint}</CardDescription></div>{!editing && <Button variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil className="me-1.5 h-4 w-4" />{t.edit}</Button>}</div></CardHeader><CardContent>{editing ? <CheckedForm className="space-y-4" onSubmit={saveProfile}><ProfileField label={t.name} value={draft.name} onChange={value => setDraft(current => ({ ...current, name: value }))} /><ProfileField label={t.jobTitle} value={draft.jobTitle} onChange={value => setDraft(current => ({ ...current, jobTitle: value }))} /><div className="grid gap-4 sm:grid-cols-2"><ProfileField label={t.phone} value={draft.phone} onChange={value => setDraft(current => ({ ...current, phone: value }))} /><ProfileField label={t.location} value={draft.location} onChange={value => setDraft(current => ({ ...current, location: value }))} /></div><div><Label htmlFor="profile-bio">{t.bio}</Label><Textarea id="profile-bio" className="mt-1.5" value={draft.bio} onChange={event => setDraft(current => ({ ...current, bio: event.target.value }))} /></div><div className="flex gap-2"><Button type="submit">{t.save}</Button><Button type="button" variant="ghost" onClick={() => setEditing(false)}>{t.cancel}</Button></div></CheckedForm> : <div className="space-y-4"><ProfileValue icon={Mail} label={t.email} value={user.email ?? "—"} /><ProfileValue icon={UserRound} label={t.name} value={displayName} /><ProfileValue icon={ShieldCheck} label={t.jobTitle} value={draft.jobTitle || "—"} /><ProfileValue icon={MapPin} label={t.location} value={draft.location || "—"} />{draft.bio && <p className="border-t pt-4 text-sm leading-7 text-muted-foreground">{draft.bio}</p>}</div>}</CardContent></Card>
         <Card><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-[var(--dashio-aqua-text)]" />{t.roles}</CardTitle><CardDescription>{t.rolesHint}</CardDescription></CardHeader><CardContent><div className="rounded-xl border border-dashed border-border bg-muted/30 p-6 text-center"><ShieldCheck className="mx-auto h-8 w-8 text-muted-foreground" /><p className="mt-3 font-medium">{t.noRoles}</p><p className="mt-2 text-sm text-muted-foreground">{user.email}</p></div></CardContent></Card>
+        <OwnProfileCard />
         <OwnTwoStepCard />
         <OwnPasswordCard email={user?.email} />
       </div>

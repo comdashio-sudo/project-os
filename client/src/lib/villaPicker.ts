@@ -5,7 +5,7 @@ export type PickerVilla = { villa: string; number: number; block: string; phase:
 export type VillaChoice =
   | { mode: "list"; villas: string[] }
   | { mode: "range"; from: string; to: string }
-  | { mode: "block"; blocks: string[] }
+  | { mode: "block"; blocks: string[]; excluded?: string[] }
   | { mode: "phase"; phases: string[] }
   | { mode: "model"; models: string[] };
 
@@ -19,7 +19,8 @@ export function villasOf(all: PickerVilla[], choice: VillaChoice): PickerVilla[]
   }
   const wanted = new Set(choice.mode === "block" ? choice.blocks : choice.mode === "phase" ? choice.phases : choice.models);
   const keyOf = (villa: PickerVilla) => (choice.mode === "block" ? villa.block : choice.mode === "phase" ? villa.phase ?? "" : villa.model);
-  return all.filter(villa => wanted.has(keyOf(villa)));
+  const excluded = new Set(choice.mode === "block" ? choice.excluded : []);
+  return all.filter(villa => wanted.has(keyOf(villa)) && !excluded.has(villa.villa));
 }
 
 const RANK: Record<string, number> = { NOT_STARTED: 0, IN_PROGRESS: 1, UNDER_REVIEW: 2, COMPLETE: 3 };

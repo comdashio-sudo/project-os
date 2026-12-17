@@ -17,6 +17,7 @@ import {
   projectCommercialInvoices,
   projects,
   purchaseOrders,
+  scheduleCalendars,
   warehouseInventoryTransactions,
   wbsItems,
 } from "../drizzle/schema";
@@ -43,10 +44,10 @@ export async function loadProfitabilityRows(db: Db, scope: { tenantId: string; p
 export async function loadProfitabilityRowsByProject(db: Db, tenantId: string, projectIds: string[]) {
   const ids = Array.from(new Set(projectIds));
   const ours = <T extends { tenantId: unknown; projectId: unknown }>(table: T) => and(eq(table.tenantId as never, tenantId), inArray(table.projectId as never, ids));
-  const [projectRows, changeRows, activityRows, budgetRows, costRows, progressRows, wbsRows, snapshotRows, poRows, grnRows, paidRows, wbsMaterials, grnMaterials, labourRows, paidInvoiceRows] = ids.length ? await Promise.all([
+  const [projectRows, changeRows, activityRows, budgetRows, costRows, progressRows, wbsRows, snapshotRows, poRows, grnRows, paidRows, wbsMaterials, grnMaterials, labourRows, paidInvoiceRows, calendarRows] = ids.length ? await Promise.all([
     db.select({ projectId: projects.id, id: projects.id, code: projects.code, name: projects.name, currency: projects.currency, contractValue: projects.contractValue, updatedAt: projects.updatedAt }).from(projects).where(and(inArray(projects.id, ids), eq(projects.tenantId, tenantId))),
     db.select({ projectId: changeRequests.projectId, id: changeRequests.id, status: changeRequests.status, contractValueImpact: changeRequests.contractValueImpact, reviewedAt: changeRequests.reviewedAt }).from(changeRequests).where(ours(changeRequests)),
-    db.select({ projectId: activities.projectId, plannedValue: activities.plannedValue, plannedStartAt: activities.plannedStartAt, plannedFinishAt: activities.plannedFinishAt }).from(activities).where(ours(activities)),
+    db.select({ projectId: activities.projectId, plannedValue: activities.plannedValue, plannedStartAt: activities.plannedStartAt, plannedFinishAt: activities.plannedFinishAt, calendarId: activities.calendarId }).from(activities).where(ours(activities)),
     db.select({ projectId: budgetLines.projectId, wbsItemId: budgetLines.wbsItemId, currentAmount: budgetLines.currentAmount }).from(budgetLines).where(ours(budgetLines)),
     db.select({ projectId: costEntries.projectId, id: costEntries.id, wbsItemId: costEntries.wbsItemId, amount: costEntries.amount, status: costEntries.status, entryType: costEntries.entryType, incurredAt: costEntries.incurredAt, category: costEntries.category, sourceType: costEntries.sourceType, sourceId: costEntries.sourceId }).from(costEntries).where(ours(costEntries)),
     db.select({ projectId: progressEntries.projectId, wbsItemId: progressEntries.wbsItemId, progressPercent: progressEntries.progressPercent, status: progressEntries.status, measuredAt: progressEntries.measuredAt }).from(progressEntries).where(ours(progressEntries)),
@@ -60,7 +61,9 @@ export async function loadProfitabilityRowsByProject(db: Db, tenantId: string, p
     db.select({ projectId: goodsReceiptNotes.projectId, last: max(goodsReceiptNotes.receivedAt) }).from(goodsReceiptNotes).where(ours(goodsReceiptNotes)).groupBy(goodsReceiptNotes.projectId),
     db.select({ projectId: employeeTimeEntries.projectId, last: max(employeeTimeEntries.workDate) }).from(employeeTimeEntries).where(and(ours(employeeTimeEntries), inArray(employeeTimeEntries.status, ["submitted", "approved"]))).groupBy(employeeTimeEntries.projectId),
     db.select({ projectId: projectCommercialInvoices.projectId, amount: projectCommercialInvoices.totalAmount, paidAt: projectCommercialInvoices.paidAt, updatedAt: projectCommercialInvoices.updatedAt }).from(projectCommercialInvoices).where(and(ours(projectCommercialInvoices), eq(projectCommercialInvoices.status, "paid"))),
-  ]) : [[], [], [], [], [], [], [], [], [], [], [], [], [], [], []] as never;
+    // owner's order 16-12: the P6 calendars of the schedule, so the PV spreads each activity over its working time (server/domain/plannedValue.ts)
+    db.select({ projectId: scheduleCalendars.projectId, id: scheduleCalendars.id, definition: scheduleCalendars.definition }).from(scheduleCalendars).where(ours(scheduleCalendars)),
+  ]) : [[], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []] as never;
   const snapshotIds = snapshotRows.map(row => row.id);
   const wbsSnapshotRows = snapshotIds.length ? await db.select({ snapshotId: evmWbsSnapshots.snapshotId, wbsItemId: evmWbsSnapshots.wbsItemId, eac: evmWbsSnapshots.eac }).from(evmWbsSnapshots).where(inArray(evmWbsSnapshots.snapshotId, snapshotIds)) : [];
   // each row goes back to its own project, without the projectId it was grouped by (the shapes stay those of the one-project reads)
@@ -70,6 +73,7 @@ export async function loadProfitabilityRowsByProject(db: Db, tenantId: string, p
     return (projectId: string) => out.get(projectId) ?? [];
   };
   const projectOf = byProject(projectRows), changesOf = byProject(changeRows), activitiesOf = byProject(activityRows), budgetsOf = byProject(budgetRows), costsOf = byProject(costRows);
+  const calendarsOf = byProject(calendarRows);
   const progressOf = byProject(progressRows), wbsOf = byProject(wbsRows), posOf = byProject(poRows), grnsOf = byProject(grnRows), paidInvoicesOf = byProject(paidInvoiceRows);
   const valueOf = <R extends { projectId: string }, V>(rows: R[], pick: (row: R) => V) => { const map = new Map(rows.map(row => [row.projectId, pick(row)])); return (projectId: string) => map.get(projectId); };
   const paidTotal = valueOf(paidRows, row => Number(row.total ?? 0));
@@ -78,7 +82,7 @@ export async function loadProfitabilityRowsByProject(db: Db, tenantId: string, p
   const result = new Map<string, {
     project: ReturnType<typeof projectOf>[number] | null; changeRows: ReturnType<typeof changesOf>; activityRows: ReturnType<typeof activitiesOf>; budgetRows: ReturnType<typeof budgetsOf>; costRows: ReturnType<typeof costsOf>;
     progressRows: ReturnType<typeof progressOf>; wbsRows: ReturnType<typeof wbsOf>; lastSnapshot: (typeof snapshotRows)[number] | null; lastWbs: Array<{ wbsItemId: string | null; eac: string }>; poRows: ReturnType<typeof posOf>;
-    grnRows: ReturnType<typeof grnsOf>; paidReceipts: number; paidInvoiceRows: ReturnType<typeof paidInvoicesOf>; lastMaterialsAt: Date | null; lastLabourAt: Date | null;
+    grnRows: ReturnType<typeof grnsOf>; calendarRows: ReturnType<typeof calendarsOf>; paidReceipts: number; paidInvoiceRows: ReturnType<typeof paidInvoicesOf>; lastMaterialsAt: Date | null; lastLabourAt: Date | null;
   }>();
   for (const projectId of ids) {
     const lastSnapshot = snapshotOf(projectId) ?? null;
@@ -86,7 +90,7 @@ export async function loadProfitabilityRowsByProject(db: Db, tenantId: string, p
       project: projectOf(projectId)[0] ?? null, changeRows: changesOf(projectId), activityRows: activitiesOf(projectId), budgetRows: budgetsOf(projectId), costRows: costsOf(projectId),
       progressRows: progressOf(projectId), wbsRows: wbsOf(projectId), lastSnapshot,
       lastWbs: lastSnapshot ? wbsSnapshotRows.filter(row => row.snapshotId === lastSnapshot.id).map(({ wbsItemId, eac }) => ({ wbsItemId, eac })) : [],
-      poRows: posOf(projectId), grnRows: grnsOf(projectId), paidReceipts: paidTotal(projectId) ?? 0, paidInvoiceRows: paidInvoicesOf(projectId),
+      poRows: posOf(projectId), grnRows: grnsOf(projectId), calendarRows: calendarsOf(projectId), paidReceipts: paidTotal(projectId) ?? 0, paidInvoiceRows: paidInvoicesOf(projectId),
       lastMaterialsAt: laterOf(lastWarehouse(projectId) ?? null, lastReceipt(projectId) ?? null), lastLabourAt: lastLabour(projectId) ?? null,
     });
   }
@@ -98,7 +102,7 @@ const laterOf = (a: Date | null, b: Date | null) => (a && b ? (a > b ? a : b) : 
 /** What the live EVM engine says, or why it could not run (never a thrown error into the screen). */
 export function liveEvm(rows: ProfitabilityRows, now: Date, method: EacMethodUsed) {
   try {
-    return calculateOperationalEvm({ periodAt: now, activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: method });
+    return calculateOperationalEvm({ periodAt: now, activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: method, calendars: rows.calendarRows });
   } catch (error) {
     return { error: error instanceof RangeError ? "EVM_INPUTS_INCONSISTENT" : "EVM_UNAVAILABLE" } as const;
   }

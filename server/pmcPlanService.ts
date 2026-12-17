@@ -69,7 +69,7 @@ export async function savePmcUnitGeometries(input: Scope & { geojson: string }) 
 }
 
 /** The plan (with a short-lived link to the image) and every unit with its polygon and colour source. */
-export async function getPmcSiteMap(input: Scope & { activityCode?: string; now?: Date; names?: "ar" | "en"; language?: "ar" | "en" | "ur" }) {
+export async function getPmcSiteMap(input: Scope & { activityCode?: string; activityCodes?: string[]; now?: Date; names?: "ar" | "en"; language?: "ar" | "en" | "ur" }) {
   const db = await authorizePmcRead(input);
   const [plan] = await db.select().from(pmcSitePlans).where(and(eq(pmcSitePlans.tenantId, input.tenantId), eq(pmcSitePlans.projectId, input.projectId))).orderBy(desc(pmcSitePlans.createdAt)).limit(1);
   // Q-49: the activity names in the chosen language (display only). Q-83 (4): the site map never reads the status history (the largest table), so it is not loaded
@@ -81,7 +81,7 @@ export async function getPmcSiteMap(input: Scope & { activityCode?: string; now?
     activities: Array.from(new Map(dataset.definitions.map(d => [d.code, { code: d.code, name: d.name, groupName: d.groupName }])).values()).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })),
     // the items each model carries, so the item filter can say which villas an item (or several together) can match
     modelItems: Object.fromEntries(Array.from(dataset.definitions.reduce((map, d) => map.set(d.modelCode, [...(map.get(d.modelCode) ?? []), d.code]), new Map<string, string[]>()))),
-    units: siteMap(dataset, input.activityCode),
+    units: siteMap(dataset, input.activityCode, input.activityCodes),
     withoutPolygon: dataset.units.filter(unit => !unit.geometry).length,
     hasEnglishNames: datasetHasEnglishNames(dataset),
   };
