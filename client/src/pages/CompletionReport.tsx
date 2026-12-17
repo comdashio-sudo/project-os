@@ -176,7 +176,8 @@ export default function CompletionReport() {
     { key: "block", header: t.block, render: row => <span className="whitespace-nowrap">{row.blockCode}</span> },
     { key: "phase", header: t.phase, render: row => <span className="whitespace-nowrap">{row.phase ?? t.unknown}</span> },
     { key: "model", header: t.model, render: row => <span className="whitespace-nowrap">{row.modelCode}</span> },
-    { key: "activity", header: t.activity, render: row => <span className="whitespace-nowrap">{<span>{row.activityCode} — {row.activityName}</span>}</span> },
+    // #646: a long activity name wraps inside its column (13–24 rem) instead of stretching every row of the table; the code stays whole and in its own direction
+    { key: "activity", header: t.activity, render: row => <span className="block min-w-52 max-w-96 whitespace-normal leading-6" data-activity-cell><bdi className="whitespace-nowrap">{row.activityCode}</bdi> — {row.activityName}</span> },
     { key: "weight", header: t.weight, numeric: true, render: row => <span className="whitespace-nowrap">{formatNumber(row.weightPercent, 2)}</span> },
     { key: "status", header: t.status, render: row => <span className="whitespace-nowrap">{<Badge tone={row.status === "COMPLETE" ? "success" : row.status === "UNDER_REVIEW" ? "warning" : row.status === "IN_PROGRESS" ? "info" : "neutral"}>{statusLabel(row.status)}</Badge>}</span> },
     { key: "started", header: t.started, render: row => <span className="whitespace-nowrap">{<bdi dir="ltr">{row.startedOn ?? t.unknown}</bdi>}</span> },
