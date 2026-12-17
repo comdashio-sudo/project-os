@@ -2879,6 +2879,11 @@ export const projectErrorMessages = {
     en: "The activity links were not saved: an activity is not in this project's schedule, an item is not in the weights file, a zone, block or villa does not exist, or a scope has no values.",
     ur: "سرگرمیوں کا ربط محفوظ نہیں ہوا: کوئی سرگرمی اس منصوبے کے شیڈول میں نہیں، کوئی آئٹم وزن کی فائل میں نہیں، کوئی زون، بلاک یا ولا موجود نہیں، یا کسی دائرے کی قدریں نہیں۔",
   },
+  PROJECT_OS_SCHEDULE_WORKS_CHANGED: {
+    ar: "تغيّرت الأعمال أو الجدول بعد المعاينة، فلم يُحدَّث أي نشاط. اعرض المعاينة من جديد ثم أكّد.",
+    en: "The works or the schedule changed after the preview, so no activity was updated. Show the preview again, then confirm.",
+    ur: "پیش نظارہ کے بعد کام یا شیڈول بدل گیا، اس لیے کوئی سرگرمی تازہ نہیں ہوئی۔ پیش نظارہ دوبارہ دیکھیں اور پھر تصدیق کریں۔",
+  },
   PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL: {
     ar: "النشاط ليس من نموذج هذه الوحدة.",
     en: "The activity is not part of this unit's model.",
