@@ -48,3 +48,10 @@ describe("the villa picker (Q-67)", () => {
     expect(matchOptions(options, "  ")).toEqual(options);
   });
 });
+
+it("keeps the block and saves only checked villas", () => {
+  expect(villasOf(villas, { mode: "block", blocks: ["BLK 33"], excluded: ["701"] }).map(v => v.villa)).toEqual(["700"]);
+});
+it("matches Arabic spelling, digits and words in any order", () => {
+  expect(matchOptions([{value:"x",label:"أَعْمال النافذة",code:"ACT-12"}], "١٢ النافذه اعمال")).toHaveLength(1);
+});

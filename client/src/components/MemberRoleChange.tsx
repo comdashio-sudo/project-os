@@ -9,9 +9,9 @@ import { trpc } from "@/lib/trpc";
 // The roles offered are the invitation's own (projects.team.invitableRoles), in the same two groups; the server decides the scope and every check. Several people may
 // hold the same role, so no role is hidden because someone already has it.
 const text = {
-  ar: { change: "تغيير الدور", to: "الدور الجديد", save: "احفظ الدور", saving: "جارٍ الحفظ…", cancel: "إلغاء", company: "على الشركة كلها", same: "اختر دورًا غير الحالي.", from: "الدور الحالي" },
-  en: { change: "Change role", to: "New role", save: "Save role", saving: "Saving…", cancel: "Cancel", company: "company-wide", same: "Choose a role other than the current one.", from: "Current role" },
-  ur: { change: "کردار بدلیں", to: "نیا کردار", save: "کردار محفوظ کریں", saving: "محفوظ ہو رہا ہے…", cancel: "منسوخ", company: "پوری کمپنی پر", same: "موجودہ کے علاوہ کوئی کردار چنیں۔", from: "موجودہ کردار" },
+  ar: { companyPlanning: "دور التخطيط بالشركة لا يمنح قراءة المشروع وحده. للوصول لهذا المشروع فقط اختر مهندس تخطيط المشروع.", change: "تغيير الدور", to: "الدور الجديد", save: "احفظ الدور", saving: "جارٍ الحفظ…", cancel: "إلغاء", company: "على الشركة كلها", same: "اختر دورًا غير الحالي.", from: "الدور الحالي" },
+  en: { companyPlanning: "Company planning alone does not grant project access. Select Project Planning Engineer for this project only.", change: "Change role", to: "New role", save: "Save role", saving: "Saving…", cancel: "Cancel", company: "company-wide", same: "Choose a role other than the current one.", from: "Current role" },
+  ur: { companyPlanning: "کمپنی کا منصوبہ ساز خود بخود منصوبہ نہیں دیکھ سکتا۔ اس منصوبے کا کردار منتخب کریں۔", change: "کردار بدلیں", to: "نیا کردار", save: "کردار محفوظ کریں", saving: "محفوظ ہو رہا ہے…", cancel: "منسوخ", company: "پوری کمپنی پر", same: "موجودہ کے علاوہ کوئی کردار چنیں۔", from: "موجودہ کردار" },
 };
 
 export function MemberRoleChange({ tenantId, projectId, assignmentId, current, language, onChanged }: {
@@ -29,6 +29,10 @@ export function MemberRoleChange({ tenantId, projectId, assignmentId, current, l
   return (
     <div className="flex w-full flex-wrap items-end gap-2 rounded-lg border border-border p-2" data-role-change-form={assignmentId}>
       <p className="w-full text-xs text-muted-foreground">{t.from}: {getOperationalRoleName(current, language)}</p>
+      {((listed.find(r => r.id === roleId)?.code ?? current.code) === "PLANNING_ENGINEER") && <div className="my-2 text-sm" role="status">
+        {t.companyPlanning}
+        {listed.filter(r => r.code === "PROJECT_PLANNING_ENGINEER" && r.scope === "project" && r.id !== current.roleId).map(r => <Button type="button" key={r.id} variant="secondary" onClick={() => setRoleId(r.id)}>{r.label}</Button>)}
+      </div>}
       <div className="min-w-[14rem] flex-1"><Select aria-label={t.to} placeholder={t.to} options={options} value={roleId || undefined} onValueChange={setRoleId} /></div>
       <Button type="button" className="min-h-11" disabled={!roleId} loading={change.isPending} onClick={() => change.mutate({ tenantId, projectId, assignmentId, roleId })}>{change.isPending ? t.saving : t.save}</Button>
       <Button type="button" variant="ghost" className="min-h-11" onClick={() => setOpen(false)}>{t.cancel}</Button>
