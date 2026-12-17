@@ -41,12 +41,17 @@ describe("StalledUnits (Q-14 a)", () => {
   it("uses activity names and restricts choices to the selected section without clearing the block", () => {
     render(<StalledUnits />);
     const block = screen.getByLabelText("Block") as HTMLSelectElement;
+    const model = screen.getByLabelText("Model") as HTMLSelectElement;
     fireEvent.change(block, { target: { value: "B2" } });
+    fireEvent.change(model, { target: { value: "A" } });
+    expect(screen.getByRole("option", { name: "Foundation · S02" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Section"), { target: { value: "S02" } });
     expect(screen.getByRole("option", { name: "Footings · FOOT" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Walls · WALL" })).toBeNull();
     expect(block.value).toBe("B2");
-    expect(document.querySelector("[data-stall-rows] a")?.textContent).toContain("Section: Foundation");
+    expect(model.value).toBe("A");
+    expect(document.querySelector("[data-stall-rows] a")?.textContent).toContain("Section: Foundation S02");
+    expect(document.querySelector("[data-stall-rows] a")?.textContent).toContain("Footings FOOT");
   });
 
   it("filters by block, and the threshold is saved as a number", () => {

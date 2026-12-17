@@ -47,7 +47,8 @@ export default function StalledUnits() {
   const sectionLabel = pickLanguage(language, { ar: "القسم", en: "Section", ur: "سیکشن" });
   const sectionOptions = [{ value: ALL, label: t.all }, ...Array.from(new Map(rows.flatMap(row =>
     row.lastSection ? [[row.lastSection.code, row.lastSection.name] as const] : []
-  )), ([value, label]) => ({ value, label }))];
+  )), ([value, name]) => ({ value, label: name && name !== value ? `${name} · ${value}` : value }))
+    .sort((a, b) => a.label.localeCompare(b.label, language))];
   const activityOptions = [{ value: ALL, label: t.all }, ...Array.from(new Map(rows.flatMap(row =>
     row.lastActivity && (section === ALL || row.lastSection?.code === section)
       ? [[row.lastActivity.code, row.lastActivity.name] as const] : []
@@ -98,7 +99,7 @@ export default function StalledUnits() {
             <Link href={`/m/${tenantId}/${projectId}/unit/${encodeURIComponent(row.villa)}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-border bg-card p-3 hover:bg-muted">
               <span className="font-medium">{t.villa} <bdi dir="ltr">{row.villa}</bdi> · {row.blockCode} · {row.modelCode}</span>
               <Badge tone={row.state === "long" ? "danger" : row.state === "stalled" ? "warning" : "success"}>{stateLabel(row.state)} · <bdi dir="ltr">{row.workingDays}</bdi> {t.days}</Badge>
-              <span className="w-full text-xs text-muted-foreground">{t.lastMoved}: <bdi dir="ltr">{row.lastMovedOn}</bdi>{row.lastSection ? <> · {sectionLabel}: {row.lastSection.name}</> : null}{row.lastActivity ? <> · {t.lastActivity}: {row.lastActivity.name}</> : null}{row.nextActivity ? <> · {t.next}: {row.nextActivity.name}</> : null}</span>
+              <span className="w-full text-xs text-muted-foreground">{t.lastMoved}: <bdi dir="ltr">{row.lastMovedOn}</bdi>{row.lastSection ? <> · {sectionLabel}: {row.lastSection.name} <bdi dir="ltr">{row.lastSection.code}</bdi></> : null}{row.lastActivity ? <> · {t.lastActivity}: {row.lastActivity.name} <bdi dir="ltr">{row.lastActivity.code}</bdi></> : null}{row.nextActivity ? <> · {t.next}: {row.nextActivity.name}</> : null}</span>
             </Link>
           </li>
         ))}

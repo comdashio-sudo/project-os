@@ -11,6 +11,7 @@ import { readRecentActivities, rememberActivity, summarizeSelection, villasOf, t
 import { ActionBarSpacer, StickyActionBar } from "@/components/layout/pageLayout";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { formatDateTime, formatNumber } from "@/components/ds/format";
+import { progressSaveColumns } from "@/lib/progressSaveLog";
 import { FieldShell } from "@/components/FieldShell";
 import { UndoLastSave } from "@/components/UndoLastSave";
 import { OfflineQueuePanel } from "@/components/OfflineQueuePanel";
@@ -222,15 +223,7 @@ export default function PmcProgressUpdate() {
           <SourceNotice query={saves} isArabic={language === "ar"} title={saveCopy.title} />
           {saves.data?.length ? <>
             <p className="text-sm text-muted-foreground">{saveCopy.hint}</p>
-            <ExportExcelButton fileName="progress-save-log" sheetName={saveCopy.title} title={saveCopy.title} rows={saves.data} columns={[
-              { header: saveCopy.at, value: row => formatDateTime(row.at, language) },
-              { header: saveCopy.actor, value: row => row.actor },
-              { header: saveCopy.activity, value: row => row.activityName },
-              { header: saveCopy.code, value: row => row.activity },
-              { header: saveCopy.date, value: row => row.date },
-              { header: saveCopy.changed, value: row => row.changed },
-              { header: saveCopy.villas, value: row => row.villas },
-            ]} />
+            <ExportExcelButton fileName="progress-save-log" sheetName={saveCopy.title} title={saveCopy.title} rows={saves.data} columns={progressSaveColumns(saveCopy, language)} />
             <ul className="max-h-96 space-y-2 overflow-auto">{saves.data.map((row, index) => (
               <li key={index} className="space-y-1 rounded-lg border p-3 text-sm">
                 <p className="font-semibold">{row.activityName} <bdi className="text-xs text-muted-foreground" dir="ltr">{row.activity}</bdi></p>
