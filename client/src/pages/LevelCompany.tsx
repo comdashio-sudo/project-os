@@ -9,6 +9,7 @@ import { LevelDashboard, LevelSection, NotAvailable, SourceCount, formatIndex, f
 import { SourceNotice } from "@/components/SectionResilience";
 import { kpiReasons, kpiValues, levelHref, type ProjectKpi, type ScopeLevels } from "@/lib/levels";
 import { TableScroll } from "@/components/ds/TableScroll";
+import { useTableSort } from "@/components/ds/DataTable";
 
 // Level 1, the company and the board (view only): every project on one page, read from `scopes.company`. It composes the server's figures;
 // it computes no money of its own. A person without company scope is answered with the no-permission sentence, never a 403.
@@ -103,23 +104,24 @@ export function Figure({ label, value, note, state }: { label: string; value: st
 }
 
 function ProjectTable({ rows, currency, isArabic, t, tenantId }: { rows: ProjectKpi[]; currency: string | null; isArabic: boolean; t: typeof text.ar; tenantId: string }) {
+  const comparison = useTableSort(rows, { project: row => `${row.code} ${row.name}`, profit: row => kpiValues(row).profit, deviation: row => kpiValues(row).vac, cpi: row => kpiValues(row).cpi, spi: row => kpiValues(row).spi, progress: row => kpiValues(row).progress, late: row => (row.sources.schedule === "ok" ? row.overdueActivities : null) });
   return <div>
     <TableScroll label={t.allProjects}>
     <table className="w-full min-w-[640px] text-sm">
       <thead className="text-start text-xs text-muted-foreground">
         <tr>
-          <th scope="col" className="py-2 text-start">{t.project}</th>
-          <th scope="col" className="py-2 text-start">{t.profit}</th>
-          <th scope="col" className="py-2 text-start">{t.deviation}</th>
-          <th scope="col" className="py-2 text-start">{t.cpi}</th>
-          <th scope="col" className="py-2 text-start">{t.spi}</th>
-          <th scope="col" className="py-2 text-start">{t.progress}</th>
-          <th scope="col" className="py-2 text-start">{t.lateActivities}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("project")} className="py-1 text-start">{comparison.header("project", t.project)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("profit")} className="py-1 text-start">{comparison.header("profit", t.profit)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("deviation")} className="py-1 text-start">{comparison.header("deviation", t.deviation)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("cpi")} className="py-1 text-start">{comparison.header("cpi", t.cpi)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("spi")} className="py-1 text-start">{comparison.header("spi", t.spi)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("progress")} className="py-1 text-start">{comparison.header("progress", t.progress)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("late")} className="py-1 text-start">{comparison.header("late", t.lateActivities)}</th>
           <th scope="col" className="py-2 text-start"><span className="sr-only">{t.open}</span></th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
-        {rows.map(row => {
+        {comparison.rows.map(row => {
           const value = kpiValues(row);
           const why = kpiReasons(row);
           return <tr key={row.projectId} data-project-row={row.projectId}>

@@ -9,6 +9,7 @@ import { LevelDashboard, LevelSection, NotAvailable, SourceCount, formatIndex, f
 import { kpiReasons, kpiValues, levelHref, type ProjectKpi, type ScopeLevels } from "@/lib/levels";
 import { Figure } from "@/pages/LevelCompany";
 import { TableScroll } from "@/components/ds/TableScroll";
+import { useTableSort } from "@/components/ds/DataTable";
 
 // Level 2, projects management (portfolio): the projects the caller's own PMO assignment covers, from `scopes.portfolio`. It compares
 // the projects, and shows what waits for the consultant and what waits for quality. Each project opens its own level with one click.
@@ -53,6 +54,10 @@ export default function LevelPortfolio() {
   const sources = useSourceCopy(isArabic);
   const query = trpc.scopes.portfolio.useQuery({ tenantId }, { enabled: Boolean(tenantId) });
   const rows: ProjectKpi[] = query.data?.projects ?? [];
+  const comparison = useTableSort(rows, {
+    project: row => `${row.code} ${row.name}`, progress: row => kpiValues(row).progress, cpi: row => kpiValues(row).cpi, spi: row => kpiValues(row).spi,
+    profit: row => kpiValues(row).profit, late: row => (row.sources.schedule === "ok" ? row.overdueActivities : null), stock: row => (row.sources.stock === "ok" ? row.stock.materialsBelowReorder : null),
+  });
   // The level below is a project, and the person chooses which one: a link per project of the comparison, each to that row's project (G-196).
   // Without a project there is nothing to choose, so no link is shown.
   const belowLinks = rows.map(row => ({ id: row.projectId, label: `${row.code} · ${row.name}`, href: levelHref(tenantId, "project", row.projectId) }));
@@ -102,18 +107,18 @@ export default function LevelPortfolio() {
         <table className="w-full min-w-[640px] text-sm">
           <thead className="text-xs text-muted-foreground">
             <tr>
-              <th scope="col" className="py-2 text-start">{t.project}</th>
-              <th scope="col" className="py-2 text-start">{t.progress}</th>
-              <th scope="col" className="py-2 text-start">{t.cpi}</th>
-              <th scope="col" className="py-2 text-start">{t.spi}</th>
-              <th scope="col" className="py-2 text-start">{t.profit}</th>
-              <th scope="col" className="py-2 text-start">{t.lateActivities}</th>
-              <th scope="col" className="py-2 text-start">{t.stockBelow}</th>
+              <th scope="col" aria-sort={comparison.ariaSort("project")} className="py-1 text-start">{comparison.header("project", t.project)}</th>
+              <th scope="col" aria-sort={comparison.ariaSort("progress")} className="py-1 text-start">{comparison.header("progress", t.progress)}</th>
+              <th scope="col" aria-sort={comparison.ariaSort("cpi")} className="py-1 text-start">{comparison.header("cpi", t.cpi)}</th>
+              <th scope="col" aria-sort={comparison.ariaSort("spi")} className="py-1 text-start">{comparison.header("spi", t.spi)}</th>
+              <th scope="col" aria-sort={comparison.ariaSort("profit")} className="py-1 text-start">{comparison.header("profit", t.profit)}</th>
+              <th scope="col" aria-sort={comparison.ariaSort("late")} className="py-1 text-start">{comparison.header("late", t.lateActivities)}</th>
+              <th scope="col" aria-sort={comparison.ariaSort("stock")} className="py-1 text-start">{comparison.header("stock", t.stockBelow)}</th>
               <th scope="col" className="py-2 text-start"><span className="sr-only">{t.open}</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {rows.map(row => {
+            {comparison.rows.map(row => {
               const value = kpiValues(row);
               const why = kpiReasons(row);
               return <tr key={row.projectId} data-project-row={row.projectId}>

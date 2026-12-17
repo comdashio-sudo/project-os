@@ -9,6 +9,7 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { CheckedForm } from "@/components/CheckedForm";
 import { SourceNotice } from "@/components/SectionResilience";
+import { TableSortScope } from "@/components/ds/DataTable";
 
 // Q-94 (owner's orders 09-12 and 10-12 01:48): reserve a material for a villa against its approved BOQ share and the warehouse's stock, before it is
 // issued. A villa without an approved share says «لا حصة معتمدة» and cannot be reserved for (the server refuses too). The share comes from linking the
@@ -62,9 +63,9 @@ export function MaterialReservations({ tenantId, projectId }: { tenantId: string
         {material?.boqLinks.length ? <p className="text-xs text-muted-foreground">{t.links}: {material.boqLinks.map(item => `${item.boqCode} × ${formatNumber(item.factor, 3)}`).join("، ")}</p> : null}
         {!board.data.hasApprovedShare ? <p role="status" data-no-approved-share className="rounded-[var(--radius)] border border-warning bg-warning-soft p-2 text-sm text-warning-soft-foreground"><strong>{t.noShare}.</strong> {t.noShareHelp}</p> : null}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-sm">
-            <thead><tr className="text-muted-foreground">{[t.villa, t.block, t.model, t.share, t.held, t.remaining, t.quantity].map(header => <th key={header} className="p-1.5 text-start font-medium">{header}</th>)}</tr></thead>
-            <tbody>{board.data.villas.map(villa => (
+          <TableSortScope rows={board.data.villas} readers={{ villa: villa => villa.unitNumber, block: villa => villa.blockCode, model: villa => villa.modelCode, share: villa => villa.share, held: villa => villa.held, remaining: villa => villa.remaining }}>{sort => <table className="w-full min-w-[40rem] text-sm">
+            <thead><tr className="text-muted-foreground">{([["villa", t.villa], ["block", t.block], ["model", t.model], ["share", t.share], ["held", t.held], ["remaining", t.remaining]] as const).map(([key, header]) => <th key={key} aria-sort={sort.ariaSort(key)} className="p-1 text-start font-medium">{sort.header(key, header)}</th>)}<th className="p-1.5 text-start font-medium">{t.quantity}</th></tr></thead>
+            <tbody>{sort.rows.map(villa => (
               <tr key={villa.unitId} data-reservation-villa={villa.unitNumber} className="border-t border-border">
                 <td className="p-1.5 tabular-nums">{villa.unitNumber}</td><td className="p-1.5">{villa.blockCode}</td><td className="p-1.5">{villa.modelCode}</td>
                 <td className="p-1.5 tabular-nums">{villa.share === null ? <span data-villa-no-share className="text-warning">{t.noShare}</span> : n(villa.share)}</td>
@@ -74,7 +75,7 @@ export function MaterialReservations({ tenantId, projectId }: { tenantId: string
                   <Button type="submit" className="min-h-11" disabled={reserve.isPending || !(Number(quantities[villa.unitId]) > 0)}>{t.reserve}</Button>
                 </CheckedForm>}</td>
               </tr>))}</tbody>
-          </table>
+          </table>}</TableSortScope>
         </div>
         <div>
           <h4 className="text-sm font-semibold">{t.reservations}</h4>
