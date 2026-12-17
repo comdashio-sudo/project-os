@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Work order 21: the PMC table editors (bulk units, weights to 100%, the click-to-update status matrix).
 const h = vi.hoisted(() => ({
+  saveName: vi.fn(), exportCatalog: vi.fn(),
   canUpdate: true, canManage: true,
   structure: {
     blocks: [{ id: "b1", code: "B1", name: "Block 1", zoneCode: "Z1" }],
@@ -25,6 +26,8 @@ vi.mock("@/lib/trpc", () => ({
       structure: { useQuery: () => ({ data: h.structure, error: null, refetch: vi.fn() }) },
       statusGrid: { useQuery: (_input: unknown, options: { enabled: boolean }) => ({ data: options.enabled ? h.grid : undefined, error: null, refetch: vi.fn() }) },
       createUnits: { useMutation: () => ({ mutate: h.createUnits, isPending: false, error: h.createError, data: undefined }) },
+      exportCatalog: { useMutation: () => ({ mutate: h.exportCatalog, isPending: false, error: null }) },
+      saveActivityEnglishName: { useMutation: (config: { onSuccess: () => void }) => ({ mutate: (input: unknown) => { h.saveName(input); config.onSuccess(); }, isPending: false, error: null, isSuccess: false }) },
       saveActivityWeights: { useMutation: (config: { onSuccess: () => void }) => ({ mutate: (input: unknown) => { h.saveWeights(input); config.onSuccess(); }, isPending: false, error: null, isSuccess: false }) },
       setUnitActivityStatus: { useMutation: () => ({ mutate: h.setStatus, isPending: false, error: null }) },
     },
@@ -77,9 +80,9 @@ describe("PmcEditors", () => {
   it("a click on a matrix cell moves it to its next status through the one status write", async () => {
     render(<PmcEditors tenantId="t" projectId="p" />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Show" })); });
-    fireEvent.click(screen.getByRole("button", { name: "Unit 1 · Walls: In progress, click to make it Under review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unit 1 · Walls: On Progress, click to make it Done · awaiting review" }));
     expect(h.setStatus).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", unitId: "u1", activityDefinitionId: "d1", status: "UNDER_REVIEW" });
-    fireEvent.click(screen.getByRole("button", { name: "Unit 1 · Finish: Not started, click to make it In progress" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unit 1 · Finish: Not Started, click to make it On Progress" }));
     expect(h.setStatus).toHaveBeenLastCalledWith(expect.objectContaining({ activityDefinitionId: "d2", status: "IN_PROGRESS" }));
   });
 
@@ -127,7 +130,7 @@ describe("PmcEditors — review of #252", () => {
   it("a complete cell is the last step: one click cannot send it back to not started", async () => {
     render(<PmcEditors tenantId="t" projectId="p" />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Show" })); });
-    const done = screen.getByRole("button", { name: "Unit 1 · Roof: Complete" }) as HTMLButtonElement;
+    const done = screen.getByRole("button", { name: "Unit 1 · Roof: Done" }) as HTMLButtonElement;
     expect(done.disabled).toBe(true);
     fireEvent.click(done);
     expect(h.setStatus).not.toHaveBeenCalled();
@@ -139,5 +142,25 @@ describe("PmcEditors — review of #252", () => {
     expect(screen.queryByRole("region", { name: "Create units in bulk" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save the weights" })).toBeNull();
     expect(screen.getByRole("button", { name: "Show" })).toBeTruthy();
+  });
+
+  it("Q-49: an activity's English name is saved on its own for its code (empty clears it); nothing to save until it changes", () => {
+    render(<PmcEditors tenantId="t" projectId="p" />);
+    const field = screen.getByLabelText("English name (optional): WALLS") as HTMLInputElement;
+    const save = within(document.querySelector('[data-english-name="WALLS"]') as HTMLElement).getByRole("button", { name: "Save name" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(field, { target: { value: "  Block walls " } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    expect(h.saveName).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", activityCode: "WALLS", nameEn: "Block walls" });
+    fireEvent.change(field, { target: { value: "x" } });
+    fireEvent.change(field, { target: { value: "   " } });
+    expect(save.disabled).toBe(true); // blank again equals the stored (none): nothing to save
+  });
+
+  it("Q-49: the catalogue is exported in the reader's language as a file that imports back", () => {
+    render(<PmcEditors tenantId="t" projectId="p" />);
+    fireEvent.click(screen.getByRole("button", { name: "Export the catalogue (Excel, both names)" }));
+    expect(h.exportCatalog).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", locale: "en" });
   });
 });

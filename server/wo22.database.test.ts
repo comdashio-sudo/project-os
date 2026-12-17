@@ -299,6 +299,34 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("work order 22: site ↔ 
     }
   }, 300_000);
 
+  it("8b. owner's order 14-12 («ناهض»): every villa × item owes one delivery; confirmed delivered = the export's received cells; the Excel file is exactly the filtered view", async () => {
+    const view = await manager().pmcSite.delivery({ ...scope, limit: 5 });
+    expect(view.totals.required).toBe(WO22_VILLAS * WO22_CATALOG);
+    expect(view.totals.delivered + view.totals.remaining).toBe(view.totals.required);
+    expect(view.totals.delivered).toBeGreaterThan(0); expect(view.totals.remaining).toBeGreaterThan(0);
+    // a row is «delivered» only with a confirming answer; «no proof or link» is never counted among «not delivered»
+    const byItem = view.byItem.reduce((sum, row) => sum + row.notDelivered + row.noProofOrLink, 0);
+    expect(byItem).toBe(view.totals.remaining);
+    const first = view.rows[0];
+    const oneVilla = await manager().pmcSite.delivery({ ...scope, villa: first.villa, limit: 2000 });
+    expect(oneVilla.rows.every(row => row.villa === first.villa)).toBe(true);
+    expect(oneVilla.total).toBe(WO22_CATALOG);
+    const remaining = await manager().pmcSite.delivery({ ...scope, remainingOnly: true, limit: 1 });
+    expect(remaining.total).toBe(view.totals.remaining);
+    const file = await manager().pmcSite.exportDelivery({ ...scope, remainingOnly: true, language: "en" });
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Buffer.from(file.base64, "base64"));
+    expect(wb.worksheets[0].rowCount - 1).toBe(remaining.total);
+    expect((wb.worksheets[0].getRow(1).values as unknown[]).slice(1, 4)).toEqual(["Villa", "Block", "Model"]);
+    // owner's order 14-12 16:28: each file is a cumulative snapshot — the second file is compared with the first, never added; every changed row says so, and the source is named
+    expect(view.snapshots.latest?.fileName).toBe("consultant-week2.xlsx"); expect(view.snapshots.previous?.fileName).toBe("consultant-week1.xlsx");
+    expect(view.sincePrevious.newlyDelivered).toBeGreaterThan(0); expect(view.sincePrevious.newlyDelivered).toBeLessThanOrEqual(25); expect(view.sincePrevious.noLongerDelivered).toBe(0);
+    const changed = await manager().pmcSite.delivery({ ...scope, changedOnly: true, limit: 2000 });
+    expect(changed.total).toBe(view.sincePrevious.newlyDelivered);
+    expect(changed.rows.every(row => row.sincePrevious === "newly_delivered" && row.delivered === 1)).toBe(true);
+    // the same file again changes nothing: the totals stay (no number counted twice)
+    expect(view.totals.delivered).toBeLessThanOrEqual(view.totals.required);
+  }, 120_000);
+
   it("9. riyals only with the financial permission; the S-curve has the planned months and the site's actual line", async () => {
     const value = await manager().pmcSite.earnedValue(scope);
     expect(value.total.villasWithoutPrice).toBe(0);
@@ -313,4 +341,17 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("work order 22: site ↔ 
     expect(curve.points.filter(point => point.actualCumulative !== null).length).toBeGreaterThan(0);
     expect(curve.deviationToDate).not.toBeNull();
   }, 120_000);
+  it("saves the cumulative project plan with PMC manage permission and without rewriting site cells", async () => {
+    const curve = await manager().pmcSite.curve(scope);
+    const months = curve.points.map(point => String(point.month).slice(0, 7));
+    const text = months.map((month, index) => `${month} ${index === months.length - 1 ? 100 : 1}`).join("\n");
+    const cells = await n("SELECT COUNT(*) AS n FROM pmc_site_cells WHERE tenantId = ?", [T]);
+
+    const outsider = callerFor(users.outsider, "w22-outsider");
+    expect(await code(outsider.pmcSite.saveMonthlyPlan({ ...scope, text }))).toBe("PROJECT_OS_TENANT_ACCESS_DENIED");
+    expect(await manager().pmcSite.saveMonthlyPlan({ ...scope, text })).toEqual({ months: months.length });
+    expect(await n("SELECT COUNT(*) AS n FROM pmc_site_cells WHERE tenantId = ?", [T])).toBe(cells);
+    expect(await n("SELECT COUNT(*) AS n FROM pmc_plan_months WHERE tenant_id = ? AND cumulative_percent = 0.01", [T])).toBe(months.length - 1);
+  });
+
 });

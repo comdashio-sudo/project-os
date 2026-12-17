@@ -1,5 +1,5 @@
 // Master Plan drawing (G-189): which files the server keeps as a drawing, how many pages each has, and what a saved layout may contain.
-// Everything here is pure except the PDF page count, which reads the file's bytes with pdf.js (the same library the browser uses, legacy build for Node).
+import { PDFDocument } from "pdf-lib";
 
 export type DrawingKind = { kind: "pdf" | "png" | "jpeg" | "dxf"; mimeType: string };
 
@@ -27,21 +27,13 @@ export function detectDrawingKind(bytes: Uint8Array): DrawingKind | null {
   return null;
 }
 
-/** The pages of a PDF, counted by pdf.js. A file it cannot read counts as zero pages, which the caller refuses. */
+/** Read the page tree without loading a renderer or a worker in the server bundle. */
 export async function countPdfPages(bytes: Uint8Array): Promise<number> {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const task = pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, useSystemFonts: false, disableFontFace: true, verbosity: 0 });
   try {
-    const document = await task.promise;
-    try {
-      return document.numPages;
-    } finally {
-      await document.destroy();
-    }
+    const document = await PDFDocument.load(bytes, { updateMetadata: false });
+    return document.getPageCount();
   } catch {
     return 0;
-  } finally {
-    await task.destroy();
   }
 }
 

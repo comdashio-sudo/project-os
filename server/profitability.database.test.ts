@@ -56,7 +56,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Project profitability (F
     await connection.query("INSERT INTO roles (id, tenantId, code, name, productCode) VALUES ('profit-role-manager', ?, 'PROFIT_MANAGER','Profit manager','PROJECT'), ('profit-role-scoped', ?, 'PROFIT_SCOPED','Profit scoped','PROJECT')", [T, T]);
     await connection.query("INSERT INTO role_permissions (roleId, permissionId) VALUES ('profit-role-manager', ?),('profit-role-manager', ?),('profit-role-manager', ?),('profit-role-scoped', ?),('profit-role-scoped', ?)", [pid("executive.read"), pid("project.read"), pid("project.write"), pid("executive.read"), pid("project.read")]);
     await grantOperationalPermissions(connection, "profit-role-manager");
-    await grantOperationalPermissions(connection, "profit-role-scoped", ["project.cashflow.read"]);
+    await grantOperationalPermissions(connection, "profit-role-scoped", ["project.cashflow.read", "project.profit.read"]); // Q-53: profitability reads project.profit.read (0046 gave it to every cash-flow reader)
     await connection.query("INSERT INTO memberships (id, tenantId, userId, status) VALUES ('profit-m-manager', ?, ?, 'active'),('profit-m-low', ?, ?, 'active'),('profit-m-scoped', ?, ?, 'active')", [T, ids.manager, T, ids.low, T, ids.scoped]);
     await connection.query("INSERT INTO membership_roles (id, membershipId, roleId, scopeType, scopeId) VALUES ('profit-mr-manager','profit-m-manager','profit-role-manager','company',NULL),('profit-mr-scoped','profit-m-scoped','profit-role-scoped','project',?)", [P]);
   }, 60_000);
@@ -163,6 +163,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Project profitability (F
     expect(all.projects[0].fpac).toBeLessThan(0);
     expect(all.total).toMatchObject({ currency: "SAR" });
     expect(all.projects.some(p => p.projectId === P_FOREIGN)).toBe(false);
+    // Q-102: PR-A moves from its 2026-09-30 snapshot; PR-A2 has none and says so instead of a blank
+    expect(all.projects.find(p => p.code === "PR-A")).toMatchObject({ movementSince: "2026-09-30T00:00:00.000Z", movementReason: null });
+    expect(all.projects.find(p => p.code === "PR-A2")).toMatchObject({ movement: null, movementSince: null, movementReason: "NO_PREVIOUS_SNAPSHOT" });
     const own = await scoped.profitability.portfolio({ tenantId: T });
     expect(own.projects.map(p => p.code)).toEqual(["PR-A"]);
   }, 60_000);

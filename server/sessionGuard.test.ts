@@ -25,6 +25,7 @@ const OPEN_ROUTES: Record<string, string> = {
   "/api/auth/email/request": "asks for a sign-in code; answers the same for every address (no account enumeration) and is rate limited",
   "/api/auth/email/verify": "exchanges the code for a session; attempt-limited per address",
   "/api/auth/password/sign-in": "D-82: exchanges a password for a session; one answer for every refusal, locked per address after five wrong ones, and rate limited per source",
+  "/api/auth/password/change-temporary": "Q-79: the first sign-in of an account a manager created with a temporary password: the temporary one is checked at the identity provider (under the same per-address lock as a password sign-in), only an account still marked as temporary may use it, the new password replaces it, and only then a session starts; rate limited per source",
   "/api/auth/password/set": "D-82: sets or replaces the password with a mailed code (the same code as /api/auth/email/request), then signs in; attempt-limited per address",
   "/api/auth/google/start": "starts the optional Google sign-in",
   "/api/auth/google/callback": "completes the optional Google sign-in (state-checked)",

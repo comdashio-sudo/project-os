@@ -21,8 +21,9 @@ const figures: WeekFigures & Record<string, unknown> = {
 };
 vi.mock("wouter", () => ({ Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language !== "en" }) }));
-vi.mock("@/lib/permissions", () => ({ useCan: () => h.canWrite }));
+vi.mock("@/lib/permissions", () => ({ useCan: () => h.canWrite, useCanPage: () => true }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
+  auth: { me: { useQuery: () => ({ data: { id: 1 }, error: null }) } },
   projects: { profile: { get: { useQuery: () => ({ data: h.profile, error: h.profileError }) } } },
   useUtils: () => ({ reportPeriods: { weekly: { invalidate: vi.fn() } } }),
   reportPeriods: {
@@ -45,6 +46,20 @@ describe("the weekly report editor (D-49 b)", () => {
     expect(Array.from(paint.querySelectorAll("td")).map(cell => cell.textContent)).toEqual(["—", "12.00", "—", "—", "0"]);
     // every field on the page is a text or the week's date: none holds a figure
     expect(Array.from(document.querySelectorAll("input:not([type=checkbox]):not([type=file])")).map(input => (input as HTMLInputElement).type)).toEqual(["date"]); // the file input is the map picture (D-50), not a number
+  });
+
+  it("Q-56 (4a): says how many of the week's daily reports wait for an approver (they are not counted until approved), with the way to them; nothing when none waits", () => {
+    const { unmount } = render(<WeeklyReport />);
+    expect(document.querySelector("[data-awaiting-approval]")).toBeNull();
+    unmount();
+    figures.awaitingApproval = 2;
+    try {
+      render(<WeeklyReport />);
+      const note = document.querySelector("[data-awaiting-approval]") as HTMLElement;
+      expect(note.getAttribute("data-awaiting-approval")).toBe("2");
+      expect(note.textContent).toContain("2 daily reports are waiting for approval by someone other than their writer");
+      expect(note.querySelector("a")!.getAttribute("href")).toBe("/m/t/p/report");
+    } finally { delete figures.awaitingApproval; }
   });
 
   it("suggests the summary, the analysis and the issues from the figures, only into empty texts; then saves the words and the chosen photos", async () => {
@@ -128,5 +143,29 @@ describe("the proposed texts (D-49 b)", () => {
     expect(screen.getByRole("note").textContent).toContain("without logos");
     const buttons = Array.from(document.querySelector("[data-weekly-exports]")!.querySelectorAll("button")).filter(button => /PowerPoint|PDF/.test(button.textContent ?? ""));
     expect(buttons.every(button => !(button as HTMLButtonElement).disabled)).toBe(true);
+  });
+
+  it("Q-49: the activity names switch shows only when an activity has an English name; the figures stay the same, a missing English name is marked", () => {
+    const { unmount } = render(<WeeklyReport />);
+    expect(document.querySelector("[data-activity-name-toggle]")).toBeNull();
+    unmount();
+    const activities = figures.activities as unknown as Array<{ name: string; nameEn?: string | null }>;
+    activities[0].name = "بلوك"; activities[0].nameEn = "Blockwork";
+    try {
+      render(<WeeklyReport />);
+      const card = document.querySelector("[data-week-figures]")!;
+      expect(document.querySelector("[data-activity-name-toggle]")).not.toBeNull();
+      expect(card.textContent).toContain("BLK · Blockwork");
+      expect(card.textContent).toContain("PLS · Plaster · in Arabic");
+      expect(card.textContent).toContain("80.0%");
+    } finally { activities[0].name = "Blockwork"; activities[0].nameEn = undefined; }
+  });
+  it("Q-69: a section row jumps to the week's three parts, and the save is on the shared action bar", () => {
+    render(<WeeklyReport />);
+    const nav = screen.getByRole("navigation", { name: "Report sections" });
+    for (const id of ["week-figures", "week-words", "week-photos"]) expect(nav.querySelector(`a[href="#${id}"]`)).not.toBeNull();
+    for (const id of ["week-figures", "week-words", "week-photos"]) expect(document.getElementById(id)).not.toBeNull();
+    const bar = screen.getByRole("region", { name: /Save/ });
+    expect(bar.hasAttribute("data-sticky-action-bar")).toBe(true);
   });
 });

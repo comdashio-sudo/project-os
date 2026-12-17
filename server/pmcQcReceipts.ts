@@ -7,17 +7,19 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { auditLogs, pmcActivityDefinitions, pmcBlocks, pmcQcReceiptEvents, pmcQcReceipts, pmcUnitActivityProgress, pmcUnits, users } from "../drizzle/schema";
 import { authorize, mine, type Scope } from "./pmcService";
-import { resolveVillaBatch } from "./pmcProgressUpdate";
+import { assertCellsNotChangedSince, resolveVillaBatch } from "./pmcProgressUpdate";
 import { villaKey } from "./wo22Shared";
 
-export type QcReceiptInput = Scope & { activityCode: string; villas?: string[]; range?: string; blockCode?: string; received: boolean; date: string };
+export type QcReceiptInput = Scope & { activityCode: string; villas?: string[]; range?: string; blockCode?: string; received: boolean; date: string; queuedAt?: string };
 
 export async function updatePmcQcReceipts(input: QcReceiptInput) {
   const db = await authorize(input, "project.qc.receive");
   const targets = await resolveVillaBatch(db, input);
   const unitIds = targets.map(target => target.unitId);
   const now = new Date();
+  const batchId = randomUUID(); // Q-44: the save's id, on each event and the audit row, so it can be undone
   return db.transaction(async tx => {
+    await assertCellsNotChangedSince(tx, input, pmcQcReceipts, targets); // Q-24: a receipt kept offline does not overwrite one recorded after it
     const existing = await tx.select({ id: pmcQcReceipts.id, unitId: pmcQcReceipts.unitId, activityDefinitionId: pmcQcReceipts.activityDefinitionId, received: pmcQcReceipts.received, receivedOn: pmcQcReceipts.receivedOn })
       .from(pmcQcReceipts).where(and(mine(pmcQcReceipts, input), inArray(pmcQcReceipts.unitId, unitIds)));
     const byKey = new Map(existing.map(row => [`${row.unitId}/${row.activityDefinitionId}`, row]));
@@ -33,11 +35,11 @@ export async function updatePmcQcReceipts(input: QcReceiptInput) {
       const receiptId = row?.id ?? randomUUID();
       if (row) await tx.update(pmcQcReceipts).set({ received: input.received, receivedOn: input.date, updatedByUserId: input.userId, updatedAt: now }).where(eq(pmcQcReceipts.id, row.id));
       else await tx.insert(pmcQcReceipts).values({ id: receiptId, tenantId: input.tenantId, projectId: input.projectId, unitId: target.unitId, activityDefinitionId: target.activityDefinitionId, received: input.received, receivedOn: input.date, updatedByUserId: input.userId });
-      await tx.insert(pmcQcReceiptEvents).values({ id: randomUUID(), tenantId: input.tenantId, projectId: input.projectId, receiptId, fromReceived: row ? row.received : null, toReceived: input.received, receivedOn: input.date, changedByUserId: input.userId, changedAt: now });
+      await tx.insert(pmcQcReceiptEvents).values({ id: randomUUID(), tenantId: input.tenantId, projectId: input.projectId, receiptId, fromReceived: row ? row.received : null, toReceived: input.received, receivedOn: input.date, changedByUserId: input.userId, changedAt: now, batchId });
       changed += 1;
     }
-    await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.qc_receipt_batch_updated", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ activityCode: input.activityCode, received: input.received, date: input.date, villas: targets.length, changed }) });
-    return { changed, unchanged: targets.length - changed, villas: targets.map(target => target.villa), warnings: notCompleteOnSite.length ? [{ code: "QC_NOT_COMPLETE_ON_SITE", villas: notCompleteOnSite }] : [] };
+    await tx.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmc.qc_receipt_batch_updated", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ batchId, activityCode: input.activityCode, received: input.received, date: input.date, villas: targets.length, changed }) });
+    return { batchId, changed, unchanged: targets.length - changed, villas: targets.map(target => target.villa), warnings: notCompleteOnSite.length ? [{ code: "QC_NOT_COMPLETE_ON_SITE", villas: notCompleteOnSite }] : [] };
   });
 }
 
@@ -45,7 +47,7 @@ export async function updatePmcQcReceipts(input: QcReceiptInput) {
 export async function pmcQcCounters(input: Scope) {
   const db = await authorize(input, "project.pmc.read");
   const [definitions, units, receipts] = await Promise.all([
-    db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, modelCode: pmcActivityDefinitions.modelCode }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, input)),
+    db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, nameEn: pmcActivityDefinitions.nameEn, modelCode: pmcActivityDefinitions.modelCode }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, input)),
     db.select({ modelCode: pmcUnits.modelCode }).from(pmcUnits).where(mine(pmcUnits, input)),
     db.select({ activityDefinitionId: pmcQcReceipts.activityDefinitionId, received: pmcQcReceipts.received }).from(pmcQcReceipts).where(and(mine(pmcQcReceipts, input), eq(pmcQcReceipts.received, true))),
   ]);
@@ -53,9 +55,9 @@ export async function pmcQcCounters(input: Scope) {
   for (const unit of units) unitsPerModel.set(unit.modelCode, (unitsPerModel.get(unit.modelCode) ?? 0) + 1);
   const receivedPerDefinition = new Map<string, number>();
   for (const receipt of receipts) receivedPerDefinition.set(receipt.activityDefinitionId, (receivedPerDefinition.get(receipt.activityDefinitionId) ?? 0) + 1);
-  const byCode = new Map<string, { code: string; name: string; received: number; total: number }>();
+  const byCode = new Map<string, { code: string; name: string; nameEn: string | null; received: number; total: number }>();
   for (const definition of definitions) {
-    const row = byCode.get(definition.code) ?? { code: definition.code, name: definition.name, received: 0, total: 0 };
+    const row = byCode.get(definition.code) ?? { code: definition.code, name: definition.name, nameEn: definition.nameEn, received: 0, total: 0 };
     row.received += receivedPerDefinition.get(definition.id) ?? 0; row.total += unitsPerModel.get(definition.modelCode) ?? 0;
     byCode.set(definition.code, row);
   }

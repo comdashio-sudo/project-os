@@ -1,36 +1,47 @@
 /** @vitest-environment jsdom */
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SiteDailyReport from "./SiteDailyReport";
 
 const h = vi.hoisted(() => ({
   language: "en" as "ar" | "en" | "ur", submittalsError: null as unknown, canWrite: true, canReview: true,
-  save: vi.fn(), submit: vi.fn(), review: vi.fn(), attach: vi.fn(), upload: vi.fn(), seed: vi.fn(),
+  dailyApproval: true as boolean | null, submitResult: { id: "r1", status: "submitted", final: false } as Record<string, unknown>,
+  save: vi.fn(), submit: vi.fn(), review: vi.fn(), attach: vi.fn(), upload: vi.fn(), seed: vi.fn(), compressed: null as File | null,
   roles: [] as Array<{ id: string; name: string; category: string; active: boolean }>, rolesError: null as unknown, machines: [] as Array<{ id: string; equipmentType: string; model: string | null; plateOrSize: string | null; active: boolean }>,
   reports: [] as Array<{ id: string; reportDate: string; status: string; weather: string | null }>,
   detail: { report: { reportDate: "2026-10-20", weather: "clear", temperatureC: 30, summary: "Walls", obstacles: null, status: "rejected", reviewNote: "Add the count" }, lines: [] as unknown[], photos: [] as unknown[], materials: [] as unknown[], hse: [] as unknown[], obstacleItems: [] as unknown[], tomorrow: [] as unknown[],
     // D-45 (c): what the server reads for the day, and the chain as it stands
     inspections: { wir: { submitted: 3, approved: 1, rejected: 1, pending: 1, items: [{ id: "w1", code: "WIR-001", state: "approved" }, { id: "w2", code: "WIR-002", state: "rejected" }, { id: "w3", code: "WIR-003", state: "pending" }] }, rfi: { submitted: 0, approved: 0, rejected: 0, pending: 0, items: [] as Array<{ id: string; number: string; state: string }> } },
     approval: { prepare: { holder: 5 as number | null, by: 5 as number | null, at: "2026-10-20T08:00:00Z" as string | null }, review: { holder: 7 as number | null, by: null as number | null, at: null as string | null, note: null as string | null }, approve: { holder: null as number | null, by: null as number | null, at: null as string | null } } },
-  me: { id: 7 }, check: vi.fn(), copy: vi.fn(), companiesError: null as unknown,
+  me: { id: 7 }, check: vi.fn(), copy: vi.fn(), copyError: null as null | { message: string; data: { projectError: { code: string } } }, companiesError: null as unknown,
   companies: [{ id: "c-main", name: "Main Contractor Co.", active: true }, { id: "c-old", name: "Gone Sub Co.", active: false }],
-  dryRun: { applied: [{ unitId: "u12", activityDefinitionId: "a-walls", from: null, to: "IN_PROGRESS" }], skipped: [{ unitId: "u13", activityDefinitionId: "a-walls" }], gate: { mode: "warn", notAccepted: [{ unitId: "u12", activityDefinitionId: "a-walls" }] } },
+  dryRun: { applied: [{ unitId: "u12", activityDefinitionId: "a-walls", from: null, to: "IN_PROGRESS" }], skipped: [{ unitId: "u13", activityDefinitionId: "a-walls" }], notAccepted: [{ unitId: "u12", activityDefinitionId: "a-walls" }] },
+  // Q-56 (4a): who may approve the project's reports (siteReports.approvers), and a refusal the next approval meets (4b)
+  approvers: { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] } as { named: boolean; reviewFirst: boolean; people: Array<{ userId: number; name: string | null }> },
+  reviewError: null as null | { message: string; data: { projectError: { code: string } } },
+  listError: null as unknown, listRefetch: vi.fn(), optionsRefetch: vi.fn(),
+  // Q-89: what the site's coordinates give (server/siteWeather.ts); by default the project has none
+  weather: { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null } as Record<string, unknown>, weatherAsked: [] as Array<{ date: string }>,
 }));
+// Q-67 (5): the field bar's villa list reads pmc.progressPicker; these tests keep the typed number it falls back to
+vi.mock("@/components/UnitJump", () => ({ UnitJump: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</> }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: (await import("../test/dsSelectStandIn")).NativeSelect }));
 vi.mock("wouter", () => ({ useLocation: () => ["/", vi.fn()], Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language !== "en" }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
-vi.mock("@/lib/permissions", () => ({ usePermissionsLoading: () => false, useCan: (permission: string) => (permission === "project.manage" ? h.canReview : h.canWrite), WriteGate: ({ permission, children, reason }: { permission: string; children: React.ReactNode; reason?: { en: string } }) => ((permission === "project.field.manage" ? h.canWrite : true) ? <>{children}</> : <p>{reason?.en}</p>) }));
+vi.mock("@/lib/permissions", () => ({ useCanPage: () => true, usePermissionsLoading: () => false, useCan: (permission: string) => (permission === "project.manage" ? h.canReview : h.canWrite), WriteGate: ({ permission, children, reason }: { permission: string; children: React.ReactNode; reason?: { en: string } }) => ((permission === "project.field.manage" ? h.canWrite : true) ? <>{children}</> : <p>{reason?.en}</p>) }));
 vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: () => "localized error" }));
 vi.mock("@/lib/useDirectUpload", () => ({ useDirectUpload: () => ({ upload: h.upload, percent: null, busy: false }) }));
+// Q-73 (3): the photo is made smaller before upload; here the smaller copy is a stand-in (the decision itself is tested in compressPhoto.test.tsx)
+vi.mock("@/lib/compressPhoto", () => ({ compressPhoto: async (file: File) => h.compressed ?? file }));
 const options = {
   units: [{ id: "u12", number: 12, modelCode: "A", block: "B1", zone: "Z1" }, { id: "u13", number: 13, modelCode: "B", block: "B1", zone: "Z1" }],
   activities: [{ id: "a-walls", modelCode: "A", code: "WALLS", name: "Walls" }, { id: "a-paint", modelCode: "A", code: "PAINT", name: "Paint" }, { id: "b-walls", modelCode: "B", code: "WALLS", name: "Walls" }],
 };
 vi.mock("@/lib/trpc", () => {
-  const mutation = (name: "save" | "submit" | "review" | "attachPhoto") => ({ useMutation: (config: { onSuccess?: (result: unknown, variables: unknown) => void }) => ({
-    mutate: (input: unknown) => { const key = name === "attachPhoto" ? "attach" : name; h[key](input); const result = name === "save" ? { id: "r1", status: "draft" } : name === "review" ? ((input as { dryRun?: boolean }).dryRun ? h.dryRun : { applied: [], skipped: [] }) : { id: "r1", status: "submitted" }; config.onSuccess?.(result, input); },
+  const mutation = (name: "save" | "submit" | "review" | "attachPhoto") => ({ useMutation: (config: { onSuccess?: (result: unknown, variables: unknown) => void; onError?: (error: unknown, variables: unknown) => void }) => ({
+    mutate: (input: unknown) => { const key = name === "attachPhoto" ? "attach" : name; h[key](input); if (name === "review" && h.reviewError && !(input as { dryRun?: boolean }).dryRun && !(input as { leaveNotAccepted?: boolean }).leaveNotAccepted) { config.onError?.(h.reviewError, input); return; } const result = name === "save" ? { id: "r1", status: "draft" } : name === "review" ? ((input as { dryRun?: boolean }).dryRun ? h.dryRun : { applied: [], skipped: [] }) : h.submitResult; config.onSuccess?.(result, input); },
     mutateAsync: async (input: unknown) => { h.attach(input); config.onSuccess?.({}, input); return {}; }, isPending: false, error: null,
   }) });
   return { trpc: {
@@ -38,29 +49,65 @@ vi.mock("@/lib/trpc", () => {
     projects: {
       labourRoles: { list: { useQuery: () => ({ data: h.rolesError ? undefined : h.roles, isLoading: false, error: h.rolesError, refetch: vi.fn() }) }, seedDefaults: { useMutation: () => ({ mutate: h.seed, isPending: false, error: null }) } },
       equipment: { list: { useQuery: () => ({ data: h.machines, isLoading: false, error: null, refetch: vi.fn() }) } },
+      siteWeather: { get: { useQuery: (input: { date: string }, config: { enabled: boolean }) => { if (config.enabled) h.weatherAsked.push(input); return { data: config.enabled ? h.weather : undefined, isLoading: false, error: null }; } } },
       companies: { list: { useQuery: () => ({ data: h.companiesError ? undefined : h.companies, isLoading: false, error: h.companiesError, isError: Boolean(h.companiesError), status: h.companiesError ? "error" : "success", refetch: vi.fn() }) } },
       approvers: { get: { useQuery: () => ({ data: { prepare: { membershipId: "m5", userId: 5, name: "Site Writer" }, review: { membershipId: "m7", userId: 7, name: "Reviewer Seven" }, approve: null }, isLoading: false, error: null }) } },
     },
     auth: { me: { useQuery: () => ({ data: h.me }) } },
+    policy: { effective: { useQuery: () => ({ data: h.dailyApproval === null ? undefined : { dailyReportApproval: h.dailyApproval }, isLoading: false, error: null }) } },
     useUtils: () => ({ siteReports: { list: { invalidate: vi.fn() }, get: { fetch: async () => h.detail } } }),
     submittals: { list: { useQuery: (input: { submittalType?: string }) => (h.submittalsError ? { data: undefined, isLoading: false, error: h.submittalsError, isError: true, status: "error", refetch: vi.fn() } : { data: input.submittalType === "material_approval" ? [{ id: "00000000-0000-4000-8000-0000000000aa", submittalNumber: "MA-007", title: "Blocks" }] : [], isLoading: false, error: null, refetch: vi.fn() }) } },
     siteReports: {
-      options: { useQuery: () => ({ data: options, isLoading: false, error: null, refetch: vi.fn() }) },
-      list: { useQuery: () => ({ data: h.reports, isLoading: false, error: null, refetch: vi.fn() }) },
+      options: { useQuery: () => ({ data: options, isLoading: false, error: null, refetch: h.optionsRefetch }) },
+      approvers: { useQuery: () => ({ data: h.approvers, isLoading: false, error: null }) },
+      list: { useQuery: () => ({ data: h.listError ? undefined : h.reports, isLoading: false, error: h.listError, refetch: h.listRefetch }) },
       get: { useQuery: (_input: unknown, config: { enabled: boolean }) => ({ data: config.enabled ? { ...h.detail, photos: h.detail.photos } : undefined, error: null, refetch: vi.fn() }) },
       save: mutation("save"), submit: mutation("submit"), review: mutation("review"), attachPhoto: mutation("attachPhoto"),
       export: { useMutation: () => ({ mutateAsync: vi.fn(async () => ({ url: "https://files.example.test/x.xlsx", fileName: "x.xlsx" })), isPending: false, error: null }) },
-      copyFromYesterday: { useMutation: (config: { onSuccess?: (result: unknown, variables: unknown) => void }) => ({ mutate: (input: unknown) => { h.copy(input); config.onSuccess?.({ id: "r-copy" }, input); }, isPending: false, error: null }) },
+      addCorrection: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }) },
+      copyFromYesterday: { useMutation: (config: { onSuccess?: (result: unknown, variables: unknown) => void; onError?: (error: unknown, variables: unknown) => void }) => ({ mutate: (input: unknown) => { h.copy(input); if (h.copyError && !(input as { sourceReportId?: string }).sourceReportId) { config.onError?.(h.copyError, input); return; } config.onSuccess?.({ id: "r-copy" }, input); }, isPending: false, error: null }) },
       check: { useMutation: (config: { onSuccess?: (result: unknown, variables: unknown) => void }) => ({ mutate: (input: unknown) => { h.check(input); config.onSuccess?.({}, input); }, isPending: false, error: null }) },
     },
   } };
 });
 
-beforeEach(() => { h.check.mockReset(); h.copy.mockReset(); h.companiesError = null; h.me = { id: 7 }; h.language = "en"; h.submittalsError = null; h.detail.report.status = "rejected"; h.detail.materials = []; h.detail.hse = []; h.detail.obstacleItems = []; h.detail.tomorrow = []; h.canWrite = true; h.canReview = true; h.reports = []; h.seed.mockReset(); h.rolesError = null;
+beforeEach(() => { h.weather = { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null }; h.weatherAsked = []; h.dailyApproval = true; h.submitResult = { id: "r1", status: "submitted", final: false }; h.copyError = null; h.reviewError = null; h.approvers = { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] }; h.check.mockReset(); h.copy.mockReset(); h.companiesError = null; h.me = { id: 7 }; h.language = "en"; h.submittalsError = null; h.detail.report.status = "rejected"; h.detail.materials = []; h.detail.hse = []; h.detail.obstacleItems = []; h.detail.tomorrow = []; h.canWrite = true; h.canReview = true; h.reports = []; h.seed.mockReset(); h.rolesError = null;
   h.roles = [{ id: "r-mason", name: "Masons", category: "direct", active: true }, { id: "r-old", name: "Retired trade", category: "direct", active: false }];
-  h.machines = [{ id: "e-mix", equipmentType: "Mixer", model: null, plateOrSize: null, active: true }, { id: "e-old", equipmentType: "Crane", model: "C-9", plateOrSize: "50 t", active: false }]; for (const key of ["save", "submit", "review", "attach", "upload"] as const) h[key].mockReset(); h.upload.mockResolvedValue("uploads/key-0123456789"); });
+  h.compressed = null; h.machines = [{ id: "e-mix", equipmentType: "Mixer", model: null, plateOrSize: null, active: true }, { id: "e-old", equipmentType: "Crane", model: "C-9", plateOrSize: "50 t", active: false }]; for (const key of ["save", "submit", "review", "attach", "upload"] as const) h[key].mockReset(); h.upload.mockResolvedValue("uploads/key-0123456789"); });
 afterEach(cleanup);
 const type = (label: string | RegExp, value: string, index = 0) => fireEvent.change(screen.getAllByLabelText(label)[index]!, { target: { value } });
+
+describe("SiteDailyReport — several reports of one day (Q-58 1)", () => {
+  it("a save after opening a report names it; a new report is unnamed; the label goes with the save", async () => {
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "draft", weather: "clear" }];
+    h.detail.report.status = "draft";
+    render(<SiteDailyReport />);
+    fireEvent.change(screen.getByLabelText(/Shift \/ area \/ contractor/), { target: { value: "Zone B night" } });
+    fireEvent.click(screen.getByText("Save draft"));
+    expect(h.save.mock.calls[0]![0]).toMatchObject({ label: "Zone B night" });
+    expect(h.save.mock.calls[0]![0]).not.toHaveProperty("reportId");
+    fireEvent.click(screen.getAllByText("Open")[0]!);
+    await waitFor(() => expect(screen.getByText("New report")).toBeTruthy());
+    fireEvent.click(screen.getByText("Save draft"));
+    expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ reportId: "r9", reportDate: "2026-10-20" });
+  });
+
+  it("«copy from yesterday» meets two reports there: it asks which, and copies the one chosen", () => {
+    // the server's shape: a translated sentence in `message`, the product code in data.projectError.code (never read from `message`)
+    h.copyError = { message: "Your previous day holds more than one report: say which to copy.", data: { projectError: { code: "PROJECT_OS_SITE_REPORT_COPY_WHICH" } } };
+    h.reports = [
+      { id: "y1", reportDate: "2026-10-19", status: "approved", weather: null, preparedByUserId: 7, reportNumber: "DR-0003", label: "Zone A" },
+      { id: "y2", reportDate: "2026-10-19", status: "approved", weather: null, preparedByUserId: 7, reportNumber: "DR-0004", label: "Zone B" },
+      { id: "o1", reportDate: "2026-10-19", status: "approved", weather: null, preparedByUserId: 99, reportNumber: "DR-0005", label: "Someone else" },
+    ] as never;
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getByText("Copy from yesterday"));
+    const which = document.querySelector("[data-copy-which]") as HTMLElement;
+    expect(within(which).getAllByRole("button").map(button => button.textContent)).toEqual(["DR-0003 · Zone A", "DR-0004 · Zone B"]); // mine only
+    fireEvent.click(within(which).getByText("DR-0004 · Zone B"));
+    expect(h.copy).toHaveBeenLastCalledWith(expect.objectContaining({ sourceReportId: "y2" }));
+  });
+});
 
 describe("SiteDailyReport — the engineer's side", () => {
   it("builds a report from labour, equipment and a work line, refuses a work line that names no real unit or activity, and saves what the server takes", () => {
@@ -104,6 +151,29 @@ describe("SiteDailyReport — the engineer's side", () => {
     expect(screen.queryByText("Save draft")).toBeNull();
   });
 
+  it("Q-71 (2): with the company's approval rule off, the button says «Send the report» and a sent report says it is final — with the cells QC held back counted", () => {
+    h.dailyApproval = false; h.submitResult = { id: "r1", status: "approved", final: true, applied: [{}], skipped: [{ reason: "QC_NOT_ACCEPTED" }, { reason: "NOT_FORWARD" }], warnings: [] };
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getByText("Add equipment")); type("Equipment", "Mixer");
+    expect(screen.queryByText("Send for approval")).toBeNull();
+    fireEvent.click(screen.getByText("Save draft"));
+    fireEvent.click(screen.getByText("Send the report").closest("button")!);
+    expect(h.submit).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", reportId: "r1" });
+    expect(screen.getByText("The report was sent and is final: it counts in the week and month. Progress cells updated: 1. Cells not updated because their inspection is not accepted: 1")).toBeTruthy();
+    expect(screen.queryByText("The report was sent for approval")).toBeNull();
+  });
+
+  it("Q-71 (2) NEGATIVE: while the rule is unknown the wording is neutral (never «for approval» by guess); a report that waits says so", () => {
+    h.dailyApproval = null;
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getByText("Add equipment")); type("Equipment", "Mixer");
+    fireEvent.click(screen.getByText("Save draft"));
+    fireEvent.click(screen.getByText("Send the report").closest("button")!);
+    // the server decides: here it answered that the report waits (the rule was on after all)
+    expect(screen.getByText("The report was sent for approval")).toBeTruthy();
+    expect(screen.queryByText(/is final/)).toBeNull();
+  });
+
   it("a photo needs a saved draft; the camera input asks for the back camera; the file goes to storage and is attached", async () => {
     render(<SiteDailyReport />);
     expect(screen.getByText("Save the draft first, then add photos.")).toBeTruthy();
@@ -118,10 +188,31 @@ describe("SiteDailyReport — the engineer's side", () => {
     expect(h.attach.mock.calls[0]![0]).toMatchObject({ reportId: "r1", uploadKey: "uploads/key-0123456789", fileName: "wall.jpg" });
   });
 
+  it("accepts several gallery photos from one selection", async () => {
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getByText("Save draft"));
+    const input = await screen.findByLabelText("Choose photos from device") as HTMLInputElement;
+    expect(input.multiple).toBe(true);
+    expect(input.hasAttribute("capture")).toBe(false);
+    fireEvent.change(input, { target: { files: ["north", "south"].map(name => new File(["photo"], name + ".jpg", { type: "image/jpeg" })) } });
+    await waitFor(() => expect(h.attach).toHaveBeenCalledTimes(2));
+  });
+
+  it("Q-73 (3): what goes to storage is the smaller copy of the photo (WebP), under its own name", async () => {
+    h.compressed = new File([new Uint8Array([9])], "wall.webp", { type: "image/webp" });
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getByText("Add labour")); type("Trade", "Masons");
+    fireEvent.click(screen.getByText("Save draft"));
+    fireEvent.change(screen.getByLabelText("Take a photo"), { target: { files: [new File([new Uint8Array(5000)], "wall.jpg", { type: "image/jpeg" })] } });
+    await waitFor(() => expect(h.attach).toHaveBeenCalledTimes(1));
+    expect(h.upload).toHaveBeenCalledWith(h.compressed, "image/webp");
+    expect(h.attach.mock.calls[0]![0]).toMatchObject({ fileName: "wall.webp" });
+  });
+
   it("opens a report that was sent back: the reason is shown and it can be edited; a person without the power sees one sentence instead of the form", async () => {
     h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "rejected", weather: "clear" }];
     render(<SiteDailyReport />);
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getAllByText("Open")[0]!);
     expect(await screen.findByText(/Add the count/)).toBeTruthy();
     cleanup(); h.canWrite = false;
     render(<SiteDailyReport />);
@@ -139,11 +230,43 @@ describe("SiteDailyReport — the project manager's side", () => {
     fireEvent.click(within(panel).getByText("What will move?"));
     expect(h.review).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", reportId: "r5", decision: "approve", dryRun: true });
     const preview = panel.querySelector("[data-preview]") as HTMLElement;
-    expect(preview.textContent).toContain("12 · WALLS: — → IN_PROGRESS");
+    expect(preview.textContent).toContain("12 · WALLS — Walls: — → IN_PROGRESS");
     expect(preview.textContent).toContain("These will not move");
-    expect(preview.textContent).toContain("Quality warning");
+    expect(preview.textContent).toContain("No QC receipt for these villas and activities"); // Q-56 (4b): read from the server's «notAccepted»
     fireEvent.click(within(panel).getByText("Approve"));
     expect(h.review).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", reportId: "r5", decision: "approve" });
+    expect(within(panel).getByText("Report approved and progress moved")).toBeTruthy();
+  });
+
+  it("Q-56 (4a): on one's own report there is no approve button (the server refuses it) — it says who approves; with nobody else, it says to invite a project manager", () => {
+    h.reports = [{ id: "r5", reportDate: "2026-10-23", status: "submitted", weather: null, preparedByUserId: 7 } as never];
+    const { unmount } = render(<SiteDailyReport />);
+    let item = screen.getByRole("region", { name: "Approve reports" }).querySelector("[data-review=r5]") as HTMLElement;
+    expect(within(item).queryByText("Approve")).toBeNull();
+    expect(within(item).queryByText("What will move?")).toBeNull();
+    expect(item.textContent).toContain("You prepared this report, so someone else approves it.");
+    expect(item.querySelector("[data-approvers]")!.textContent).toContain("Manager Nine"); // the others, never the preparer
+    expect(item.querySelector("[data-approvers]")!.textContent).not.toContain("Reviewer Seven");
+    unmount();
+    h.approvers = { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }] };
+    render(<SiteDailyReport />);
+    item = screen.getByRole("region", { name: "Approve reports" }).querySelector("[data-review=r5]") as HTMLElement;
+    const none = item.querySelector("[data-approvers=none]") as HTMLElement;
+    expect(none.textContent).toContain("Invite a project manager");
+    expect(within(none).getByText("Project team → invite").closest("a")!.getAttribute("href")).toBe("/projects/t/p/team");
+  });
+
+  it("Q-56 (4b): approving meets QC — the villas and activities that hold it are named, and the report can be approved without moving them", () => {
+    h.reviewError = { message: "Quality control has not accepted some villas.", data: { projectError: { code: "PROJECT_OS_QC_NOT_ACCEPTED" } } };
+    render(<SiteDailyReport />);
+    const panel = screen.getByRole("region", { name: "Approve reports" });
+    fireEvent.click(within(panel).getByText("Approve"));
+    // the refusal runs the preview at once: the list of what holds it, by villa number and activity name
+    expect(h.review).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", reportId: "r5", decision: "approve", dryRun: true });
+    const held = panel.querySelector("[data-qc-held]") as HTMLElement;
+    expect(held.textContent).toContain("12 · WALLS — Walls");
+    fireEvent.click(within(held).getByText("Approve the report without moving these villas"));
+    expect(h.review).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", reportId: "r5", decision: "approve", leaveNotAccepted: true });
     expect(within(panel).getByText("Report approved and progress moved")).toBeTruthy();
   });
 
@@ -178,10 +301,12 @@ describe("SiteDailyReport — the frame of sections 0 to 10 (D-46, part 1)", () 
   it("draws the eleven sections in order; inspections (4) and the chain (10) are no longer locked, and inspections take no typing", () => {
     render(<SiteDailyReport />);
     const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-report-section]"));
-    expect(sections.map(node => node.dataset.reportSection)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
-    for (const number of ["4", "10"]) expect(document.querySelector(`[data-report-section="${number}"] [data-locked-section]`)).toBeNull();
-    expect(document.querySelectorAll('[data-report-section="4"] input, [data-report-section="4"] select, [data-report-section="4"] textarea')).toHaveLength(0);
-    expect(part(4).getByText("Save the report to see its day's inspections.")).toBeTruthy();
+    // Q-58 (2): the paper report's order — 1 header, 2 work done, 3 labour, 4 equipment, 5 materials, 6 inspections, 7 safety, 8 obstacles, 9 tomorrow, 10 photos, ✓ review
+    expect(sections.map(node => node.dataset.reportSection)).toEqual(["header", "work", "labour", "equipment", "materials", "inspections", "hse", "obstacles", "tomorrow", "photos", "review"]);
+    expect(sections.map(node => node.dataset.sectionNumber)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "✓"]);
+    for (const number of ["inspections", "review"]) expect(document.querySelector(`[data-report-section="${number}"] [data-locked-section]`)).toBeNull();
+    expect(document.querySelectorAll('[data-report-section="inspections"] input, [data-report-section="inspections"] select, [data-report-section="inspections"] textarea')).toHaveLength(0);
+    expect(part("inspections").getByText("Save the report to see its day's inspections.")).toBeTruthy();
   });
 
   it("offers only the project's active labour roles and equipment, and the save sends the same input as before", () => {
@@ -190,10 +315,14 @@ describe("SiteDailyReport — the frame of sections 0 to 10 (D-46, part 1)", () 
     const trade = screen.getByLabelText("Trade") as HTMLSelectElement;
     expect(Array.from(trade.options).map(option => option.value)).toEqual(["", "Masons"]);
     fireEvent.change(trade, { target: { value: "Masons" } }); type("Count", "6");
-    expect(document.querySelector('[data-report-section="1"] summary')?.textContent).toContain("Total: 6 workers");
+    expect(document.querySelector('[data-report-section="labour"] summary')?.textContent).toContain("Total: 6 workers");
     fireEvent.click(screen.getByText("Save draft"));
-    expect(Object.keys(h.save.mock.calls[0]![0]).sort()).toEqual(["equipment", "hse", "labour", "lines", "materials", "obstacleItems", "obstacles", "projectId", "reportDate", "summary", "temperatureC", "tenantId", "tomorrow", "weather", "wind", "workHours"]);
+    // Q-24: plus the request identifier the phone keeps it under if the connection drops (the server answers a resend of it with the first answer)
+    expect((h.save.mock.calls[0]![0] as { clientRequestId?: string }).clientRequestId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(Object.keys(h.save.mock.calls[0]![0]).filter(key => key !== "clientRequestId").sort()).toEqual(["equipment", "hse", "labour", "lines", "materials", "newReportId", "obstacleItems", "obstacles", "projectId", "reportDate", "summary", "temperatureC", "tenantId", "tomorrow", "weather", "wind", "workHours"]);
     expect(h.save.mock.calls[0]![0].lines).toEqual([expect.objectContaining({ lineType: "labour", label: "Masons", quantity: 6 })]);
+    // Q-58 (1): a new report carries the id the screen chose for it (a second save of it changes it, never makes another)
+    expect(h.save.mock.calls[0]![0].newReportId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("an empty role list offers the default list to the project manager only", () => {
@@ -223,7 +352,7 @@ describe("SiteDailyReport — review of #237", () => {
   it("offers only active equipment: a retired crane is not a choice", () => {
     render(<SiteDailyReport />);
     fireEvent.click(screen.getByText("Add equipment"));
-    const machine = document.querySelector<HTMLSelectElement>('[data-report-section="2"] [data-line="equipment"] select')!;
+    const machine = document.querySelector<HTMLSelectElement>('[data-report-section="equipment"] [data-line="equipment"] select')!;
     expect(Array.from(machine.options).map(option => option.value)).toEqual(["", "Mixer"]);
     expect(Array.from(machine.options).some(option => option.value.includes("Crane"))).toBe(false);
   });
@@ -231,64 +360,45 @@ describe("SiteDailyReport — review of #237", () => {
   it("a cleared work-day field shows a dash for the weekday and the screen stays up", () => {
     render(<SiteDailyReport />);
     fireEvent.change(screen.getByLabelText("Work day"), { target: { value: "" } });
-    expect(document.querySelector('[data-report-section="0"]')?.textContent).toContain("Day: —");
+    expect(document.querySelector('[data-report-section="header"]')?.textContent).toContain("Day: —");
     expect(screen.getByText("Save draft")).toBeTruthy();
   });
 
   it("the approval section, all locked for now, starts closed", () => {
     render(<SiteDailyReport />);
-    expect((document.querySelector('[data-report-section="10"]') as HTMLDetailsElement).open).toBe(false);
+    expect((document.querySelector('[data-report-section="review"]') as HTMLDetailsElement).open).toBe(false);
   });
 });
 
 // D-46 (2): sections 5 to 8 on the contract of D-45 (b) (#240)
 const SUBMITTAL = "00000000-0000-4000-8000-0000000000aa";
-const part = (number: number) => within(document.querySelector<HTMLElement>(`[data-report-section="${number}"]`)!);
-const fill = (number: number, label: string, value: string) => fireEvent.change(part(number).getByLabelText(label), { target: { value } });
+// Q-58 (2): a section is found by its key (the paper order numbers it differently)
+const part = (key: string) => within(document.querySelector<HTMLElement>(`[data-report-section="${key}"]`)!);
+const fill = (key: string, label: string, value: string) => fireEvent.change(part(key).getByLabelText(label), { target: { value } });
 describe("SiteDailyReport — materials, HSE, obstacles and tomorrow (D-46, part 2)", () => {
-  it("fills the four sections and sends them on the server's contract; the save waits for every required field", () => {
+  it("keeps QC and HSE read-only for site entry and saves the execution sections", () => {
     render(<SiteDailyReport />);
-    const save = screen.getByText("Save draft").closest("button") as HTMLButtonElement;
-    fireEvent.click(part(5).getByText("Add material"));
-    expect(save.disabled).toBe(true); // material, quantity and unit are required
-    fill(5, "Material", "Concrete blocks"); fill(5, "Quantity", "0"); fill(5, "Unit", "pcs");
-    expect(save.disabled).toBe(true); // a received quantity is above zero
-    fill(5, "Quantity", "1200"); fill(5, "Supplier", "Supplier A");
-    expect(Array.from((part(5).getByLabelText("Consultant approval") as HTMLSelectElement).options).map(option => option.textContent)).toEqual(["No approval", "MA-007 — Blocks"]);
-    fill(5, "Consultant approval", SUBMITTAL);
-    expect(save.disabled).toBe(false);
-    fireEvent.click(part(6).getByText("Add safety event"));
-    fill(6, "Kind", "near_miss"); fill(6, "People", "2.5");
-    expect(save.disabled).toBe(true); // no description, and a head count is whole
-    fill(6, "Description", "Unsecured ladder"); fill(6, "People", "2"); fill(6, "Action taken", "Ladder tied off");
-    expect(document.querySelector('[data-report-section="6"] summary')?.textContent).toContain("Near miss: 1");
-    fireEvent.click(part(7).getByText("Add obstacle"));
-    fill(7, "Obstacle", "Water supply cut"); fill(7, "Due date", "2026-11-10"); fill(7, "Responsible", "Utilities");
-    fireEvent.click(part(8).getByText("Add item for tomorrow"));
-    fill(8, "Activity", "Plaster block B1"); fill(8, "Quantity", "40"); fill(8, "Unit", "m2");
-    expect(save.disabled).toBe(false);
-    fireEvent.click(save);
+    expect(part("materials").queryByText("Add material")).toBeNull();
+    expect(part("hse").queryByText("Add safety event")).toBeNull();
+    expect(part("hse").getByText("Filled by the responsible team")).toBeTruthy();
+    fireEvent.click(part("obstacles").getByText("Add obstacle"));
+    fill("obstacles", "Obstacle", "Water supply cut");
+    fireEvent.click(part("tomorrow").getByText("Add item for tomorrow"));
+    fill("tomorrow", "Activity", "Plaster block B1");
+    fireEvent.click(screen.getByText("Save draft"));
     const sent = h.save.mock.calls[0]![0];
-    expect(sent.materials).toEqual([{ material: "Concrete blocks", quantity: 1200, unit: "pcs", supplier: "Supplier A", consultantSubmittalId: SUBMITTAL }]);
-    expect(sent.hse).toEqual([{ kind: "near_miss", description: "Unsecured ladder", peopleCount: 2, actionTaken: "Ladder tied off" }]);
-    expect(sent.obstacleItems).toEqual([{ issue: "Water supply cut", impact: undefined, responsible: "Utilities", action: undefined, dueDate: "2026-11-10" }]);
-    expect(sent.tomorrow).toEqual([{ area: undefined, activity: "Plaster block B1", quantity: 40, unit: "m2", resources: undefined }]);
-  });
-
-  it("a list of approvals that failed to load says so in section 5; a material can still be recorded with no approval", () => {
-    h.submittalsError = { message: "boom" };
-    render(<SiteDailyReport />);
-    expect(part(5).getByRole("alert", { name: "Consultant approval" }).textContent).toContain("Could not load: Consultant approval");
-    fireEvent.click(part(5).getByText("Add material"));
-    expect(Array.from(document.querySelector<HTMLSelectElement>('[data-report-section="5"] [data-section-row] select')!.options).map(option => option.textContent)).toEqual(["No approval"]);
+    expect(sent.materials).toBeUndefined();
+    expect(sent.hse).toBeUndefined();
+    expect(sent.obstacleItems[0].issue).toBe("Water supply cut");
+    expect(sent.tomorrow[0].activity).toBe("Plaster block B1");
   });
 
   it("a removed row is not sent, and an empty section is sent as an empty list (the server replaces each list whole)", () => {
     render(<SiteDailyReport />);
-    fireEvent.click(part(8).getByText("Add item for tomorrow"));
-    fireEvent.click(part(8).getByText("Remove"));
+    fireEvent.click(part("tomorrow").getByText("Add item for tomorrow"));
+    fireEvent.click(part("tomorrow").getByText("Remove"));
     fireEvent.click(screen.getByText("Save draft"));
-    expect(h.save.mock.calls[0]![0]).toMatchObject({ materials: [], hse: [], obstacleItems: [], tomorrow: [] });
+    expect(h.save.mock.calls[0]![0]).toMatchObject({ materials: undefined, hse: undefined, obstacleItems: [], tomorrow: [] });
   });
 
   it("opens a saved report with its four lists, and a sent report shows them without a field or a button", async () => {
@@ -298,23 +408,23 @@ describe("SiteDailyReport — materials, HSE, obstacles and tomorrow (D-46, part
     h.detail.hse = [{ id: "s1", kind: "meeting", description: "Toolbox talk", peopleCount: 30, actionTaken: null }];
     h.detail.tomorrow = [{ id: "t1", area: "B2", activity: "Formwork", quantity: null, unit: null, resources: "6 carpenters" }];
     render(<SiteDailyReport />);
-    fireEvent.click(screen.getAllByText("View")[0]!);
-    await waitFor(() => expect((part(5).getByLabelText("Material") as HTMLInputElement).value).toBe("Cement"));
-    expect((part(6).getByLabelText("Description") as HTMLTextAreaElement).value).toBe("Toolbox talk");
-    expect((part(8).getByLabelText("Resources") as HTMLInputElement).value).toBe("6 carpenters");
-    expect(document.querySelector('[data-report-section="6"] summary')?.textContent).toContain("Toolbox meeting: 1");
-    for (const number of [5, 6, 7, 8]) {
+    fireEvent.click(screen.getAllByText("Open")[0]!);
+    await waitFor(() => expect((part("materials").getByLabelText("Material") as HTMLInputElement).value).toBe("Cement"));
+    expect((part("hse").getByLabelText("Description") as HTMLTextAreaElement).value).toBe("Toolbox talk");
+    expect((part("tomorrow").getByLabelText("Resources") as HTMLInputElement).value).toBe("6 carpenters");
+    expect(document.querySelector('[data-report-section="hse"] summary')?.textContent).toContain("Toolbox meeting: 1");
+    for (const number of ["materials", "hse", "obstacles", "tomorrow"]) {
       expect(Array.from(document.querySelectorAll<HTMLInputElement>(`[data-report-section="${number}"] input, [data-report-section="${number}"] select, [data-report-section="${number}"] textarea`)).every(field => field.disabled)).toBe(true);
-      expect(part(number).queryAllByRole("button")).toHaveLength(0);
+      // only the phone's «previous / next» (moving between sections changes nothing)
+      expect(part(number).queryAllByRole("button").filter(button => !button.closest("[data-step-buttons]"))).toHaveLength(0);
     }
-    expect(part(7).getByText("Nothing yet.")).toBeTruthy();
+    expect(part("obstacles").getByText("Nothing yet.")).toBeTruthy();
   });
 
-  it.each([["ar", "أضف حدث سلامة", "حادث وشيك"], ["ur", "حفاظتی واقعہ شامل کریں", "بال بال بچاؤ"]] as const)("%s: the sections speak the screen's language", (language, add, nearMiss) => {
+  it.each([["ar", "يُغذّى من إدخال الفريق المختص"], ["ur", "متعلقہ ٹیم اس حصے کو بھرتی ہے"]] as const)("%s: shows who fills safety in the screen language", (language, assigned) => {
     h.language = language;
     render(<SiteDailyReport />);
-    fireEvent.click(part(6).getByText(add));
-    expect(Array.from(part(6).getByRole("combobox").querySelectorAll("option")).map(option => option.textContent)).toContain(nearMiss);
+    expect(part("hse").getByText(assigned)).toBeTruthy();
   });
 });
 
@@ -324,7 +434,7 @@ describe("SiteDailyReport — inspections, photo place and the approval chain (Q
     h.detail.report.status = status;
     h.reports = [{ id: "r9", reportDate: "2026-10-20", status, weather: "clear" }];
     render(<SiteDailyReport />);
-    fireEvent.click(screen.getAllByText(status === "draft" || status === "rejected" ? "Edit" : "View")[0]!);
+    fireEvent.click(screen.getAllByText("Open")[0]!);
     await waitFor(() => expect(document.querySelector("[data-chain-step]")).toBeTruthy());
   };
 
@@ -334,17 +444,17 @@ describe("SiteDailyReport — inspections, photo place and the approval chain (Q
     expect(Array.from(wir.querySelectorAll("[data-count]")).map(node => node.textContent)).toEqual(["3", "1", "1", "1"]);
     expect(within(wir).getByText("WIR-002")).toBeTruthy();
     expect(within(document.querySelector<HTMLElement>('[data-inspections="Requests for information (RFI)"]')!).getByText("Nothing on this day.")).toBeTruthy();
-    expect(document.querySelector('[data-report-section="4"] summary')?.textContent).toContain("WIR 3 · RFI 0");
+    expect(document.querySelector('[data-report-section="inspections"] summary')?.textContent).toContain("WIR 3 · RFI 0");
   });
 
   it("a photo carries its zone and a unit of this project; an unknown unit number blocks the camera", async () => {
     await openSaved("draft");
-    fireEvent.change(part(9).getByLabelText("Unit number (optional)"), { target: { value: "99" } });
-    expect(part(9).getByRole("alert").textContent).toBe("No unit with that number");
-    expect((part(9).getByLabelText("Take a photo") as HTMLInputElement).disabled).toBe(true);
-    fireEvent.change(part(9).getByLabelText("Unit number (optional)"), { target: { value: "12" } });
-    fireEvent.change(part(9).getByLabelText("Zone (optional)"), { target: { value: "North gate" } });
-    fireEvent.change(part(9).getByLabelText("Take a photo"), { target: { files: [new File([new Uint8Array([1])], "slab.jpg", { type: "image/jpeg" })] } });
+    fireEvent.change(part("photos").getByLabelText("Unit number (optional)"), { target: { value: "99" } });
+    expect(part("photos").getByRole("alert").textContent).toBe("No unit with that number");
+    expect((part("photos").getByLabelText("Take a photo") as HTMLInputElement).disabled).toBe(true);
+    fireEvent.change(part("photos").getByLabelText("Unit number (optional)"), { target: { value: "12" } });
+    fireEvent.change(part("photos").getByLabelText("Zone (optional)"), { target: { value: "North gate" } });
+    fireEvent.change(part("photos").getByLabelText("Take a photo"), { target: { files: [new File([new Uint8Array([1])], "slab.jpg", { type: "image/jpeg" })] } });
     await waitFor(() => expect(h.attach).toHaveBeenCalledTimes(1));
     expect(h.attach.mock.calls[0]![0]).toMatchObject({ reportId: "r9", zone: "North gate", pmcUnitId: "u12" });
   });
@@ -359,11 +469,11 @@ describe("SiteDailyReport — inspections, photo place and the approval chain (Q
     expect(steps[0]!.textContent).not.toMatch(/· —/);
     expect(steps[1]!.textContent).toContain("You");
     expect(steps[2]!.textContent).toContain("Not assigned");
-    const back = part(10).getByText("Send back to its writer").closest("button") as HTMLButtonElement;
+    const back = part("review").getByText("Send back to its writer").closest("button") as HTMLButtonElement;
     expect(back.disabled).toBe(true);
-    fireEvent.click(part(10).getByText("Passes review"));
+    fireEvent.click(part("review").getByText("Passes review"));
     expect(h.check).toHaveBeenCalledWith(expect.objectContaining({ reportId: "r9", decision: "pass" }));
-    fireEvent.change(part(10).getByLabelText("Review note (required to send back)"), { target: { value: "Count again" } });
+    fireEvent.change(part("review").getByLabelText("Review note (required to send back)"), { target: { value: "Count again" } });
     fireEvent.click(back);
     expect(h.check).toHaveBeenLastCalledWith(expect.objectContaining({ decision: "return", note: "Count again" }));
   });
@@ -391,22 +501,22 @@ describe("SiteDailyReport — inspections, photo place and the approval chain (Q
 });
 
 // Q-9 (b): wind and hours (0), the labour matrix (1), the equipment of the day (2), «copy from yesterday», on the D-45 (a) contract
-const addTrade = (company: string, roleId: string) => fireEvent.change(part(1).getByLabelText(`Add a trade: ${company}`), { target: { value: roleId } });
+const addTrade = (company: string, roleId: string) => fireEvent.change(part("labour").getByLabelText(`Add a trade: ${company}`), { target: { value: roleId } });
 describe("SiteDailyReport — header extras, labour matrix, equipment of the day, copy from yesterday (Q-9 b)", () => {
   it("sends wind, hours, the matrix cells above zero and the day's machines; only active companies and trades are offered", () => {
     render(<SiteDailyReport />);
-    fireEvent.change(part(0).getByLabelText("Wind"), { target: { value: "moderate" } });
-    fireEvent.change(part(0).getByLabelText("Working hours"), { target: { value: "10" } });
+    fireEvent.change(part("header").getByLabelText("Wind"), { target: { value: "moderate" } });
+    fireEvent.change(part("header").getByLabelText("Working hours"), { target: { value: "10" } });
     expect(document.querySelector('[data-company="c-old"]')).toBeNull();
     // a trade appears once it is added; a retired trade is not offered
-    expect(part(1).queryByLabelText("Main Contractor Co. · Masons · Day")).toBeNull();
-    expect(Array.from((part(1).getByLabelText("Add a trade: Main Contractor Co.") as HTMLSelectElement).options).map(option => option.value)).not.toContain("r-old");
+    expect(part("labour").queryByLabelText("Main Contractor Co. · Masons · Day")).toBeNull();
+    expect(Array.from((part("labour").getByLabelText("Add a trade: Main Contractor Co.") as HTMLSelectElement).options).map(option => option.value)).not.toContain("r-old");
     addTrade("Main Contractor Co.", "r-mason");
-    fireEvent.change(part(1).getByLabelText("Main Contractor Co. · Masons · Day"), { target: { value: "12" } });
-    fireEvent.change(part(1).getByLabelText("Main Contractor Co. · Masons · Night"), { target: { value: "0" } });
+    fireEvent.change(part("labour").getByLabelText("Main Contractor Co. · Masons · Day"), { target: { value: "12" } });
+    fireEvent.change(part("labour").getByLabelText("Main Contractor Co. · Masons · Night"), { target: { value: "0" } });
     expect(document.querySelector("[data-labour-total]")?.textContent).toBe("Total: 12 workers");
-    fireEvent.change(part(2).getByLabelText("Mixer · Count"), { target: { value: "2" } });
-    fireEvent.change(part(2).getByLabelText("Mixer · Hours"), { target: { value: "8" } });
+    fireEvent.change(part("equipment").getByLabelText("Mixer · Count"), { target: { value: "2" } });
+    fireEvent.change(part("equipment").getByLabelText("Mixer · Hours"), { target: { value: "8" } });
     fireEvent.click(screen.getByText("Save draft"));
     expect(h.save.mock.calls[0]![0]).toMatchObject({ wind: "moderate", workHours: 10, labour: [{ companyId: "c-main", labourRoleId: "r-mason", shift: "day", headcount: 12 }], equipment: [{ equipmentId: "e-mix", count: 2, hours: 8 }] });
   });
@@ -415,20 +525,20 @@ describe("SiteDailyReport — header extras, labour matrix, equipment of the day
     render(<SiteDailyReport />);
     const save = screen.getByText("Save draft").closest("button") as HTMLButtonElement;
     addTrade("Main Contractor Co.", "r-mason");
-    fireEvent.change(part(1).getByLabelText("Main Contractor Co. · Masons · Day"), { target: { value: "2.5" } });
-    expect(part(1).getByRole("alert").textContent).toBe("A count is a whole number from zero.");
+    fireEvent.change(part("labour").getByLabelText("Main Contractor Co. · Masons · Day"), { target: { value: "2.5" } });
+    expect(part("labour").getByRole("alert").textContent).toBe("A count is a whole number from zero.");
     expect(save.disabled).toBe(true);
-    fireEvent.change(part(1).getByLabelText("Main Contractor Co. · Masons · Day"), { target: { value: "3" } });
-    fireEvent.change(part(2).getByLabelText("Mixer · Count"), { target: { value: "0" } });
+    fireEvent.change(part("labour").getByLabelText("Main Contractor Co. · Masons · Day"), { target: { value: "3" } });
+    fireEvent.change(part("equipment").getByLabelText("Mixer · Count"), { target: { value: "0" } });
     expect(save.disabled).toBe(true);
-    fireEvent.change(part(2).getByLabelText("Mixer · Count"), { target: { value: "1" } });
-    fireEvent.change(part(0).getByLabelText("Working hours"), { target: { value: "30" } });
+    fireEvent.change(part("equipment").getByLabelText("Mixer · Count"), { target: { value: "1" } });
+    fireEvent.change(part("header").getByLabelText("Working hours"), { target: { value: "30" } });
     expect(save.disabled).toBe(true);
-    fireEvent.change(part(0).getByLabelText("Working hours"), { target: { value: "9" } });
+    fireEvent.change(part("header").getByLabelText("Working hours"), { target: { value: "9" } });
     expect(save.disabled).toBe(false);
     // removing the trade takes its cells away: nothing of it is sent
-    fireEvent.click(part(1).getByLabelText("Remove: Main Contractor Co. · Masons"));
-    expect(part(1).queryByLabelText("Main Contractor Co. · Masons · Day")).toBeNull();
+    fireEvent.click(part("labour").getByLabelText("Remove: Main Contractor Co. · Masons"));
+    expect(part("labour").queryByLabelText("Main Contractor Co. · Masons · Day")).toBeNull();
     fireEvent.click(save);
     expect(h.save.mock.calls[0]![0].labour).toEqual([]);
   });
@@ -446,10 +556,10 @@ describe("SiteDailyReport — header extras, labour matrix, equipment of the day
     Object.assign(h.detail, { labour: [{ companyId: "c-main", labourRoleId: "r-mason", shift: "night", headcount: 4 }], equipment: [{ equipmentId: "e-mix", count: 3, hours: 7 }] });
     h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "rejected", weather: "clear" }];
     render(<SiteDailyReport />);
-    fireEvent.click(screen.getByText("Edit"));
-    await waitFor(() => expect((part(1).getByLabelText("Main Contractor Co. · Masons · Night") as HTMLInputElement).value).toBe("4"));
-    expect((part(0).getByLabelText("Working hours") as HTMLInputElement).value).toBe("9");
-    expect((part(2).getByLabelText("Mixer · Count") as HTMLInputElement).value).toBe("3");
+    fireEvent.click(screen.getAllByText("Open")[0]!);
+    await waitFor(() => expect((part("labour").getByLabelText("Main Contractor Co. · Masons · Night") as HTMLInputElement).value).toBe("4"));
+    expect((part("header").getByLabelText("Working hours") as HTMLInputElement).value).toBe("9");
+    expect((part("equipment").getByLabelText("Mixer · Count") as HTMLInputElement).value).toBe("3");
     Object.assign(h.detail, { labour: [], equipment: [] });
   });
 
@@ -468,9 +578,239 @@ describe("SiteDailyReport — exports (Q-9 c)", () => {
     cleanup();
     h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "approved", weather: "clear" }];
     render(<SiteDailyReport />);
-    fireEvent.click(screen.getByText("View"));
+    fireEvent.click(screen.getAllByText("Open")[0]!);
     await waitFor(() => expect(document.querySelector("[data-report-exports]")).toBeTruthy());
     expect(document.querySelector("[data-report-document]")).toBeTruthy();
     expect(screen.getByText("Download PDF")).toBeTruthy();
+  });
+});
+
+describe("SiteDailyReport — the entry page in the paper report's order (Q-58 2)", () => {
+  it("opens with «new report» and the reports with what each waits for: the approver by name, the reason it was sent back", () => {
+    h.reports = [
+      { id: "r1", reportDate: "2026-11-20", reportNumber: "DR-0003", label: "Night shift", status: "submitted", weather: null, preparedByUserId: 7 },
+      { id: "r2", reportDate: "2026-11-19", status: "rejected", reviewNote: "Add the subcontractor's labour", weather: null, preparedByUserId: 7 },
+      { id: "r3", reportDate: "2026-11-18", status: "approved", weather: null, preparedByUserId: 7 },
+      { id: "r4", reportDate: "2026-11-17", status: "draft", weather: null, preparedByUserId: 7 },
+    ] as never;
+    render(<SiteDailyReport />);
+    const header = document.querySelector("[data-reports-header]")!;
+    // the list and «new report» come before the form's first section
+    expect(header.compareDocumentPosition(document.querySelector('[data-report-section="header"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(header as HTMLElement).getByText("New report")).toBeTruthy();
+    expect(Array.from(header.querySelectorAll("[data-report-state]")).map(node => node.textContent)).toEqual([
+      "Waiting for approval by Manager Nine", // the preparer (7) is not their own approver
+      "Sent back: Add the subcontractor's labour", "Approved", "Draft",
+    ]);
+    expect(header.textContent).toContain("Night shift");
+  });
+
+  it("the strip names every section with its state: the header fills as it is typed; the safety, materials and inspections sections are another engineer's while empty", () => {
+    render(<SiteDailyReport />);
+    const chips = Array.from(document.querySelectorAll<HTMLElement>("[data-section-strip] [data-section-chip]"));
+    expect(chips.map(chip => chip.dataset.sectionChip)).toEqual(["header", "work", "labour", "equipment", "materials", "inspections", "hse", "obstacles", "tomorrow", "photos", "review"]);
+    const state = (key: string) => document.querySelector<HTMLElement>(`[data-section-chip="${key}"]`)!.dataset.sectionState;
+    expect([state("header"), state("work"), state("materials"), state("inspections"), state("hse")]).toEqual(["empty", "empty", "other", "other", "other"]);
+    type("Summary of the day", "Masonry in B1");
+    expect(state("header")).toBe("filled");
+    // the header says it holds the one required field
+    expect(document.querySelector('[data-report-section="header"] [data-required]')?.textContent).toBe("Required");
+  });
+
+  it("a phone walks the report one section at a time: «next» moves on, the strip jumps; a desk draws every section", () => {
+    render(<SiteDailyReport />);
+    const current = () => document.querySelector<HTMLElement>("[data-report-section][data-current]")?.dataset.reportSection;
+    const hiddenOnPhone = () => Array.from(document.querySelectorAll<HTMLElement>("[data-report-section]")).filter(node => node.className.includes("max-lg:hidden")).map(node => node.dataset.reportSection);
+    expect(current()).toBe("header");
+    expect(hiddenOnPhone()).toHaveLength(10); // every section but the one in hand (a desk ignores max-lg:hidden)
+    fireEvent.click(within(document.querySelector<HTMLElement>('[data-report-section="header"]')!).getByText("Next"));
+    expect(current()).toBe("work");
+    fireEvent.click(document.querySelector<HTMLElement>('[data-section-chip="photos"]')!);
+    expect(current()).toBe("photos");
+    expect(hiddenOnPhone()).not.toContain("photos");
+    fireEvent.click(within(document.querySelector<HTMLElement>('[data-report-section="photos"]')!).getByText("Previous"));
+    expect(current()).toBe("tomorrow");
+  });
+
+  it("the draft saves itself a few seconds after a change — never a blank form, never a report just opened (a sent-back report keeps its reason)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "rejected", weather: "clear" }];
+      render(<SiteDailyReport />);
+      await act(async () => { vi.advanceTimersByTime(6000); });
+      expect(h.save).not.toHaveBeenCalled(); // nothing written yet: no draft is made
+      fireEvent.change(screen.getByLabelText("Work day"), { target: { value: "2026-10-19" } });
+      await act(async () => { await Promise.resolve(); });
+      await act(async () => { vi.advanceTimersByTime(6000); });
+      expect(h.save).not.toHaveBeenCalled(); // a day picked, nothing else: still no draft
+      type("Summary of the day", "Masonry in B1");
+      await act(async () => { vi.advanceTimersByTime(4100); });
+      expect(h.save).toHaveBeenCalledTimes(1);
+      expect(h.save.mock.calls[0]![0]).toMatchObject({ summary: "Masonry in B1", newReportId: expect.any(String) });
+      expect(document.querySelector("[data-autosaved]")).not.toBeNull();
+      await act(async () => { vi.advanceTimersByTime(6000); });
+      expect(h.save).toHaveBeenCalledTimes(1); // saved once; nothing changed since
+      h.save.mockClear();
+      fireEvent.click(screen.getAllByText("Open")[0]!);
+      await waitFor(() => expect((screen.getByLabelText("Summary of the day") as HTMLTextAreaElement).value).toBe("Walls"));
+      await act(async () => { await Promise.resolve(); }); // the opened report's effects run (a pending autosave would be scheduled here)
+      await act(async () => { vi.advanceTimersByTime(6000); });
+      await act(async () => { vi.advanceTimersByTime(6000); });
+      expect(h.save).not.toHaveBeenCalled(); // opening the sent-back report saved nothing (a save would clear its reason)
+      type("Summary of the day", "Walls, with the subcontractor's labour");
+      await act(async () => { vi.advanceTimersByTime(4100); });
+      expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ reportId: "r9", summary: "Walls, with the subcontractor's labour" });
+    } finally { vi.useRealTimers(); }
+  });
+  it("Q-75 (owner): an open report has «Reports list»; it saves the last change first (no draft lost) and returns to the list; with no report open there is none", async () => {
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "draft", weather: "clear" }];
+    h.detail.report.status = "draft";
+    render(<SiteDailyReport />);
+    expect(document.querySelector("[data-back-to-list]")).toBeNull(); // NEGATIVE: nothing open, nothing to go back from
+    fireEvent.click(screen.getAllByText("Open")[0]!);
+    const back = await waitFor(() => { const button = document.querySelector("[data-back-to-list]") as HTMLElement | null; expect(button?.textContent).toBe("Reports list"); return button!; });
+    fireEvent.change(screen.getByLabelText(/Shift \/ area \/ contractor/), { target: { value: "Zone C day" } });
+    const before = h.save.mock.calls.length;
+    fireEvent.click(back);
+    expect(h.save.mock.calls.length).toBe(before + 1);
+    expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ reportId: "r9", label: "Zone C day" }); // the change was saved, on the report it belongs to
+    await waitFor(() => expect(document.querySelector("[data-back-to-list]")).toBeNull()); // back on the list: no report open
+  });
+});
+
+// I3-D (owner order 04-12, «فشل التحميل»): the report list that fails to load says so with the server's sentence, its R-code and one retry that asks again
+// (it was a bare red line without a code).
+describe("SiteDailyReport — a failed load", () => {
+  it("shows the R-code and the retry asks the two reads again", () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
+    h.listError = { name: "TRPCClientError", message: "x", data: { code: "INTERNAL_SERVER_ERROR", httpStatus: 500 } };
+    render(<SiteDailyReport />);
+    expect(document.querySelector("[data-failure-code]")?.textContent).toMatch(/^R-[A-Z0-9]{5}$/);
+    expect(screen.getByRole("alert").textContent).toContain("localized error"); // the sentence comes from getLocalizedProjectError (stubbed here)
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(h.listRefetch).toHaveBeenCalledTimes(1);
+    expect(h.optionsRefetch).toHaveBeenCalledTimes(1);
+    h.listError = null;
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("SiteDailyReport — Q-89: weather from the site, dictation, zone and block lists, classes", () => {
+  const ok = { status: "OK", source: "MET Norway", latitude: 24.7, longitude: 46.7, weather: "hot", temperatureC: 46.5, wind: "moderate", windSpeedMs: 7.1, samples: 12 };
+  const selectValue = (label: string | RegExp) => (screen.getAllByLabelText(label)[0] as HTMLSelectElement).value;
+
+  it("a new report is filled once from the site's weather, says where it came from, and the save carries what the writer kept or changed", async () => {
+    h.weather = ok;
+    render(<SiteDailyReport />);
+    await waitFor(() => expect(selectValue("Weather")).toBe("hot")); // filled after the header's first commit
+    expect((screen.getAllByLabelText("Temperature (°C)")[0] as HTMLInputElement).value).toBe("46.5");
+    expect(selectValue("Wind")).toBe("moderate");
+    expect(screen.getByText(/filled from MET Norway/)).toBeTruthy();
+    // the writer changes the temperature; the save sends it, with the filled weather and wind
+    type("Temperature (°C)", "44"); type("Summary of the day", "Blockwork");
+    fireEvent.click(screen.getAllByRole("button", { name: /save/i })[0]!);
+    expect(h.save.mock.calls.at(-1)![0]).toMatchObject({ weather: "hot", temperatureC: 44, wind: "moderate", summary: "Blockwork" });
+  });
+
+  it("NEGATIVE: an opened report keeps its own weather (no question asked); no coordinates says where to set them; a past day says to fill by hand", async () => {
+    h.weather = { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null };
+    const { unmount } = render(<SiteDailyReport />);
+    expect(screen.getByText(/Set the site's coordinates/)).toBeTruthy();
+    expect(selectValue("Weather")).toBe("__none");
+    unmount();
+    h.weather = { status: "OUT_OF_RANGE", source: "MET Norway", latitude: 24.7, longitude: 46.7 };
+    const second = render(<SiteDailyReport />);
+    expect(screen.getByText(/fill a past day by hand/)).toBeTruthy();
+    second.unmount();
+    h.weather = ok; h.weatherAsked = [];
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "draft", weather: "clear" }]; h.detail.report.status = "draft";
+    render(<SiteDailyReport />);
+    await waitFor(() => expect(selectValue("Weather")).toBe("hot")); // the new form, before a report is opened
+    fireEvent.click(screen.getAllByText("Open")[0]!);
+    await waitFor(() => expect(selectValue("Weather")).toBe("clear"));
+    expect((screen.getAllByLabelText("Temperature (°C)")[0] as HTMLInputElement).value).toBe("30");
+  });
+
+  it("NEGATIVE: the weather alone saves no draft — opening the screen writes nothing", async () => {
+    vi.useFakeTimers();
+    try {
+      h.weather = ok;
+      render(<SiteDailyReport />);
+      await act(async () => { vi.advanceTimersByTime(1); });
+      expect(selectValue("Weather")).toBe("hot");
+      await act(async () => { vi.advanceTimersByTime(30_000); });
+      expect(h.save).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("a work line's zone and block narrow the villa numbers it offers; choosing a block outside the chosen villa clears the villa", () => {
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getAllByRole("button", { name: /add work/i })[0]!);
+    const line = screen.getAllByText("Zone")[0]!.closest("[data-line]") as HTMLElement;
+    expect(within(line).getByLabelText("Zone")).toBeTruthy();
+    const unit = within(line).getByLabelText("Unit number") as HTMLInputElement;
+    const offered = () => Array.from(document.getElementById(unit.getAttribute("list")!)!.querySelectorAll("option")).map(option => option.getAttribute("value"));
+    expect(offered()).toEqual(["12", "13"]);
+    fireEvent.change(unit, { target: { value: "12" } });
+    expect((within(line).getByLabelText("Zone") as HTMLSelectElement).value).toBe("Z1");
+    expect((within(line).getByLabelText("Block") as HTMLSelectElement).value).toBe("B1");
+  });
+
+  it("dictation appears only where the browser has speech recognition, and appends each finished phrase to the summary", () => {
+    const { unmount } = render(<SiteDailyReport />);
+    expect(screen.queryByRole("button", { name: /Dictate the summary/ })).toBeNull();
+    unmount();
+    let instance: { onresult: ((event: unknown) => void) | null; lang: string; start: () => void; stop: () => void } | null = null;
+    class FakeRecognition { lang = ""; continuous = false; interimResults = true; onresult: ((event: unknown) => void) | null = null; onend: (() => void) | null = null; onerror: (() => void) | null = null; start = vi.fn(); stop = vi.fn(() => this.onend?.()); constructor() { instance = this; } }
+    (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = FakeRecognition;
+    try {
+      render(<SiteDailyReport />);
+      type("Summary of the day", "Walls done.");
+      fireEvent.click(screen.getByRole("button", { name: /Dictate the summary/ }));
+      expect(instance!.lang).toBe("en-US");
+      act(() => instance!.onresult!({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Plaster started on block one" } }] }));
+      expect((screen.getAllByLabelText("Summary of the day")[0] as HTMLTextAreaElement).value).toBe("Walls done. Plaster started on block one");
+      fireEvent.click(screen.getByRole("button", { name: /Stop dictating/ }));
+      fireEvent.click(screen.getByText("Add work"));
+      fireEvent.click(screen.getByRole("button", { name: "Dictate work description" }));
+      act(() => instance!.onresult!({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Windows installed" } }] }));
+      expect(screen.getByDisplayValue("Windows installed")).toBeTruthy();
+      expect(screen.getByDisplayValue("Walls done. Plaster started on block one")).toBeTruthy();
+    } finally { delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition; }
+  });
+
+  it("totals the day's labour by direct / indirect and its machines by class; an unknown name is «not classed», never dropped", () => {
+    h.roles = [{ id: "r-mason", name: "Masons", category: "direct", active: true }, { id: "r-guard", name: "Guards", category: "indirect", active: true }];
+    h.machines = [{ id: "e-mix", equipmentType: "Mixer", model: null, plateOrSize: null, active: true, category: "light" } as never, { id: "e-crane", equipmentType: "Crane", model: null, plateOrSize: null, active: true, category: "heavy" } as never];
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getAllByRole("button", { name: /add labour/i })[0]!);
+    const labourLine = document.querySelector('[data-line="labour"]') as HTMLElement;
+    fireEvent.change(within(labourLine).getByLabelText("Trade"), { target: { value: "Guards" } });
+    fireEvent.change(within(labourLine).getByLabelText("Count"), { target: { value: "3" } });
+    const labour = document.querySelector('[data-class-totals="labour"]') as HTMLElement;
+    expect(labour.querySelector('[data-class="indirect"]')?.textContent).toContain("3");
+    expect(labour.querySelector('[data-class="direct"]')).toBeNull();
+    fireEvent.change(screen.getAllByLabelText("Crane · Count")[0]!, { target: { value: "2" } });
+    fireEvent.change(screen.getAllByLabelText("Mixer · Count")[0]!, { target: { value: "1" } });
+    const equipment = document.querySelector('[data-class-totals="equipment"]') as HTMLElement;
+    expect(equipment.querySelector('[data-class="heavy"]')?.textContent).toContain("2");
+    expect(equipment.querySelector('[data-class="light"]')?.textContent).toContain("1");
+  });
+
+  it("#731: with the company's approval rule off the approval step is not drawn (not in the strip, no section, one step fewer); on or unknown, it is", () => {
+    const strip = () => Array.from(document.querySelectorAll("[data-section-strip] li")).length;
+    h.dailyApproval = false;
+    const off = render(<SiteDailyReport />);
+    expect(document.getElementById("report-section-review")).toBeNull();
+    const without = strip();
+    off.unmount();
+    h.dailyApproval = true;
+    const on = render(<SiteDailyReport />);
+    expect(document.getElementById("report-section-review")).not.toBeNull();
+    expect(strip()).toBe(without + 1);
+    on.unmount();
+    h.dailyApproval = null; // the rule not known yet: the step stays (never hidden by guess)
+    render(<SiteDailyReport />);
+    expect(document.getElementById("report-section-review")).not.toBeNull();
   });
 });

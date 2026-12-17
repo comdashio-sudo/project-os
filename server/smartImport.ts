@@ -5,7 +5,7 @@
 //                      its own confirmation step, its progress screen and its audit trail are all still in force. This module adds no way around any of them.
 // Profiles: after a correction, the column map is saved under the source's name and applied to the next file with the same headers.
 import { createHash, randomUUID } from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { auditLogs, dataImportRowResults, dataImportSources, dataImports, importSourceProfiles } from "../drizzle/schema";
 import { buildSpreadsheet } from "./domain/excelWorkbook";
@@ -13,23 +13,26 @@ import { authorizeNewImport, getDataImportDetailForTenant, getDb } from "./db";
 import { detectFormat, understand, type Understanding } from "./domain/smartImport/understand";
 import { KINDS, type KindCode } from "./domain/smartImport/kinds";
 import { normalizeHeader } from "./domain/smartImport/dictionary";
+import { headerOverlap, headerSignature, PROFILE_MATCH } from "./domain/importProfiles";
 import { hasTranslator, translate } from "./domain/smartImport/translate";
 import { registerImportUpload } from "./importJobs";
 import { analyzeMatrixImport, confirmMatrixImport, type MatrixPlan } from "./matrixImport";
 import { analyzeConsultantImport, confirmConsultantImport, type ConsultantPlan } from "./consultantImport";
 import { analyzeSiteLegacyImport, confirmSiteLegacyImport, type SiteLegacyPlan } from "./siteLegacyImport";
 import { analyzeP6Import, confirmP6Import, type P6Plan } from "./p6Import";
+import { parseXerFile, readP6 } from "./domain/smartImport/p6Xer";
+import { startP6ImportJob } from "./importJobs";
 import { analyzeScheduleUpdate, confirmScheduleUpdate, type ScheduleUpdatePlan } from "./p6Update";
 import { readTableWithAi, smartReadingQuote } from "./smartReading";
 import { MAX_DIRECT_UPLOAD_BYTES, storageCreateUploadUrl, storageDelete, storageGetSignedUrl, storageHead, storagePut, storageRead } from "./storage";
 import { logError } from "./_core/logger";
+import { IMPORT_STATEMENT_TIMEOUT_MS, withStatementTimeout } from "./_core/database";
 
 type Identity = { userId: number; tenantId: string; projectId: string };
 const EXTENSIONS: Record<string, string> = { xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv", xer: "text/plain", pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg" };
 const safeName = (name: string) => name.normalize("NFKC").replace(/[^A-Za-z0-9._\-؀-ۿݐ-ݿ]+/g, "_").replace(/^[._]+/, "").slice(0, 120) || "file";
 const smartPrefix = (input: Identity) => `imports/${input.tenantId}/${input.projectId}/smart/`;
 const extensionOf = (fileName: string) => fileName.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
-const PROFILE_MATCH = 0.75;
 
 async function database() { const db = await getDb(); if (!db) throw new Error("Database connection is not available"); return db; }
 
@@ -54,17 +57,28 @@ async function takeSmartUpload(input: Identity & { uploadKey: string }) {
   return bytes;
 }
 
-const signatureOf = (headers: string[]) => Array.from(new Set(headers.map(normalizeHeader).filter(Boolean))).sort();
-const overlap = (a: string[], b: string[]) => { if (!a.length || !b.length) return 0; const set = new Set(b); return a.filter(item => set.has(item)).length / Math.max(a.length, b.length); };
+// Q-66 (6): the signature and its overlap are shared with the PMC import's remembered columns (domain/importProfiles.ts)
+const signatureOf = headerSignature;
+const overlap = headerOverlap;
 
 type ProfileRow = { id: string; name: string; kind: string; headerSignature: string; columnMapJson: string; timesUsed: number };
+// import_source_profiles also holds the column-mapping templates of Q-50 (kind = the job importer's module, map = field → header): the smart reader reads
+// only its own profiles (its table kinds and the unit matrix, map = header → field), never one of those (review of #446)
+const SMART_PROFILE_KINDS = [...Object.keys(KINDS), "unitMatrix"];
+const smartProfiles = (tenantId: string) => and(eq(importSourceProfiles.tenantId, tenantId), inArray(importSourceProfiles.kind, SMART_PROFILE_KINDS));
+/** A profile name is the company's across every kind (one unique index): a name another kind already uses is refused before anything is written. */
+async function assertProfileName(db: Awaited<ReturnType<typeof database>>, tenantId: string, name: string | undefined, kind: string) {
+  if (!name) return;
+  const [taken] = await db.select({ kind: importSourceProfiles.kind }).from(importSourceProfiles).where(and(eq(importSourceProfiles.tenantId, tenantId), eq(importSourceProfiles.name, name))).limit(1);
+  if (taken && taken.kind !== kind) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_IMPORT_TEMPLATE_NAME_TAKEN" });
+}
 type ColumnMap = Record<string, string | null>; // normalised header -> field key (null: ignored)
 
 /** The saved profile of this company whose headers overlap enough with the file's: the same source, sent again. */
 async function findProfile(tenantId: string, headers: string[]): Promise<{ profile: ProfileRow; map: ColumnMap } | null> {
   const db = await database();
   const profiles = await db.select({ id: importSourceProfiles.id, name: importSourceProfiles.name, kind: importSourceProfiles.kind, headerSignature: importSourceProfiles.headerSignature, columnMapJson: importSourceProfiles.columnMapJson, timesUsed: importSourceProfiles.timesUsed })
-    .from(importSourceProfiles).where(eq(importSourceProfiles.tenantId, tenantId));
+    .from(importSourceProfiles).where(smartProfiles(tenantId));
   const mine = signatureOf(headers);
   let best: { profile: ProfileRow; score: number } | null = null;
   for (const profile of profiles) { const score = overlap(mine, JSON.parse(profile.headerSignature) as string[]); if (score >= PROFILE_MATCH && (!best || score > best.score)) best = { profile, score }; }
@@ -108,7 +122,11 @@ export async function analyzeSmartUpload(input: Identity & { uploadKey: string; 
     return { understanding: strip(result), profile: null, scheduleUpdatePlan };
   }
   if (result.kind === "xer") {
-    const p6Plan = await analyzeP6Import({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, bytes });
+    // the asala import sweep (04-12): a large schedule (the owner's is 16,469 activities, 15 MB) is counted by writing it in a transaction that is rolled back;
+    // its bulk inserts run longer than a request statement may (Q-73 (7), 25 s) and the analysis was stopped («استغرق الطلب وقتًا أطول من المسموح»). Above
+    // the size whose confirmation already runs as a background job, the analysis gets the import job's statement limit; the function's own limit still bounds it.
+    const analyse = () => analyzeP6Import({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, bytes });
+    const p6Plan = bytes.length > P6_BACKGROUND_MIN_BYTES ? await withStatementTimeout(IMPORT_STATEMENT_TIMEOUT_MS, analyse) : await analyse();
     return { understanding: strip(result), profile: null, p6Plan };
   }
   if (result.kind === "unitMatrix") {
@@ -131,12 +149,42 @@ export async function analyzeSmartUpload(input: Identity & { uploadKey: string; 
   return { understanding: strip(result), profile };
 }
 
+/** A Primavera file above this size is written by a background job (a 10 MB export takes tens of seconds to read and write: not a request's work). */
+export const P6_BACKGROUND_MIN_BYTES = 2 * 1024 * 1024;
+
 export type SmartConfirmation = { importId: string; status: string; module: string; rowsSent: number; rowsExcluded: number; excluded: Array<{ rowNumber: number; reason: string }>; notes: string[]; profileId: string | null; matrixChanges?: MatrixPlan["changes"]; consultantPlan?: ConsultantPlan; siteLegacyPlan?: SiteLegacyPlan; p6Counts?: P6Plan["counts"]; scheduleUpdate?: Pick<ScheduleUpdatePlan, "updated" | "started" | "finished" | "moved" | "unknown" | "unchanged"> };
 
 /** Step 3: the person approved. The rows go to the existing importer in its own template; the original file is kept and linked to the import. */
+/** Q-66 (I68): how many activities the P6 card's review table shows at once (a file of 16,000 activities is never sent whole). */
+export const P6_GRID_PAGE_SIZE = 200;
+
+/**
+ * Q-66 (I68, the limit left by #632): the review table of a Primavera file uploaded from the P6 card, BEFORE it is confirmed — that path has no import
+ * attempt yet, so the attempts' grid cannot read it. The stored upload is read again by the P6 importer's own reader (the same reading the confirmation
+ * writes), one page of activities at a time, with a search by code, name or WBS. Reads only, behind the same gate as the analysis (the schedule import's
+ * permission) and the same key check (an upload of this company and project only).
+ */
+export async function p6ImportGrid(input: Identity & { uploadKey: string; search?: string; offset?: number }) {
+  await authorizeNewImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: "schedule" });
+  const model = readP6(parseXerFile(await takeSmartUpload(input)));
+  const wbsCode = new Map(model.wbs.map(node => [node.externalId, node.code]));
+  const day = (value: string | null) => (value ? value.slice(0, 10) : "");
+  const all = model.activities.map((activity, index) => ({
+    row: index + 1, code: activity.code, name: activity.name, wbsCode: wbsCode.get(activity.wbsExternalId) ?? "", plannedStart: day(activity.plannedStart), plannedFinish: day(activity.plannedFinish),
+    percentComplete: activity.percentComplete, status: activity.statusCode,
+    // a date the schedule does not carry is said on the row (it is written as the schedule has it, never invented)
+    missingDates: !activity.plannedStart || !activity.plannedFinish,
+  }));
+  const query = input.search?.trim().toLowerCase();
+  const shown = query ? all.filter(row => row.code.toLowerCase().includes(query) || row.name.toLowerCase().includes(query) || row.wbsCode.toLowerCase().includes(query)) : all;
+  const offset = Math.max(0, input.offset ?? 0);
+  return { total: all.length, wbs: model.wbs.length, missingDates: all.filter(row => row.missingDates).length, shownTotal: shown.length, offset, pageSize: P6_GRID_PAGE_SIZE, rows: shown.slice(offset, offset + P6_GRID_PAGE_SIZE), issues: model.issues };
+}
+
 export async function confirmSmartImport(input: Identity & { uploadKey: string; fileName: string; kind: KindCode; sheet?: string; forced: Record<number, string | null>; approvedHash?: string; profileName?: string; profileId?: string | null; duplicateMode?: "create_only" | "update_existing" | "upsert" | "skip_duplicates" | "fail_on_duplicate" }): Promise<SmartConfirmation> {
   const db = await database();
   const bytes = await takeSmartUpload(input);
+  await assertProfileName(db, input.tenantId, input.profileName, input.kind === "unitMatrix" ? "unitMatrix" : input.kind);
   const format = detectFormat(bytes, input.fileName);
   if (input.kind === "scheduleUpdate") {
     if (format !== "xlsx" && format !== "xls") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_SMART_IMPORT_FORMAT_UNSUPPORTED" });
@@ -153,8 +201,10 @@ export async function confirmSmartImport(input: Identity & { uploadKey: string; 
         if (input.profileName) {
           const signature = JSON.stringify(signatureOf(plan.activityNames));
           const [row] = await tx.insert(importSourceProfiles).values({ id: randomUUID(), tenantId: input.tenantId, name: input.profileName, kind: "unitMatrix", headerSignature: signature, columnMapJson: JSON.stringify({ unitMatrix: true, activities: plan.activityNames.length }), timesUsed: 1, createdByUserId: input.userId })
-            .onConflictDoUpdate({ target: [importSourceProfiles.tenantId, importSourceProfiles.name], set: { kind: "unitMatrix", headerSignature: signature, timesUsed: sql`${importSourceProfiles.timesUsed} + 1`, updatedAt: sql`now()` } }).returning({ id: importSourceProfiles.id });
+            .onConflictDoUpdate({ target: [importSourceProfiles.tenantId, importSourceProfiles.name], set: { headerSignature: signature, timesUsed: sql`${importSourceProfiles.timesUsed} + 1`, updatedAt: sql`now()` }, setWhere: eq(importSourceProfiles.kind, "unitMatrix") }).returning({ id: importSourceProfiles.id });
+          if (!row) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_IMPORT_TEMPLATE_NAME_TAKEN" });
           profileId = row.id;
+        // a usage counter and a best-effort source link: zero rows (the profile deleted meanwhile) changes nothing that matters, the import is already committed
         } else if (profileId) await tx.update(importSourceProfiles).set({ timesUsed: sql`${importSourceProfiles.timesUsed} + 1`, updatedAt: sql`now()` }).where(and(eq(importSourceProfiles.id, profileId), eq(importSourceProfiles.tenantId, input.tenantId)));
         if (profileId) await tx.update(dataImportSources).set({ profileId }).where(and(eq(dataImportSources.importId, importId), eq(dataImportSources.tenantId, input.tenantId)));
       });
@@ -176,7 +226,12 @@ export async function confirmSmartImport(input: Identity & { uploadKey: string; 
   let mapping: ColumnMap = {}; let mergedFilled = 0; let sheetName: string | null = input.sheet ?? null; let headers: string[] = [];
 
   if (format === "xer") {
-    // a Primavera export is read whole (the WBS tree, activities, relationships, resources, assignments, codes, calendars) and written in one transaction
+    // a Primavera export is read whole (the WBS tree, activities, relationships, resources, assignments, codes, calendars) and written in ONE transaction.
+    // A small file finishes inside the request. A large one (Q-61) becomes a background job: the answer is the import in `importing`, the screen polls `imports.progress` until `completed` or `failed` (with a reason).
+    if (bytes.length > P6_BACKGROUND_MIN_BYTES) {
+      const started = await startP6ImportJob({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, uploadKey: input.uploadKey, fileName: input.fileName, bytes, approvedHash: input.approvedHash });
+      return { importId: started.id, status: started.status, module: "p6", rowsSent: 0, rowsExcluded: 0, excluded: [], notes: [], profileId: null };
+    }
     const plan = await confirmP6Import({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, bytes, approvedHash: input.approvedHash, source: { key: input.uploadKey, name: input.fileName } });
     return { importId: plan.importId!, status: "completed", module: "p6", rowsSent: plan.summary.activities, rowsExcluded: 0, excluded: [], notes: plan.warnings, profileId: null, p6Counts: plan.counts };
   } else if (format === "pdf" || format === "image" || format === "unknown") {
@@ -208,10 +263,13 @@ export async function confirmSmartImport(input: Identity & { uploadKey: string; 
       if (input.profileName && Object.keys(mapping).length) {
         const signature = JSON.stringify(signatureOf(headers));
         const [row] = await tx.insert(importSourceProfiles).values({ id: randomUUID(), tenantId: input.tenantId, name: input.profileName, kind: input.kind, headerSignature: signature, columnMapJson: JSON.stringify(mapping), timesUsed: 1, createdByUserId: input.userId })
-          .onConflictDoUpdate({ target: [importSourceProfiles.tenantId, importSourceProfiles.name], set: { kind: input.kind, headerSignature: signature, columnMapJson: JSON.stringify(mapping), timesUsed: sql`${importSourceProfiles.timesUsed} + 1`, updatedAt: sql`now()` } })
+          .onConflictDoUpdate({ target: [importSourceProfiles.tenantId, importSourceProfiles.name], set: { headerSignature: signature, columnMapJson: JSON.stringify(mapping), timesUsed: sql`${importSourceProfiles.timesUsed} + 1`, updatedAt: sql`now()` }, setWhere: eq(importSourceProfiles.kind, input.kind) })
           .returning({ id: importSourceProfiles.id });
+        // the name was free of other kinds when checked above; one taken since (a race) is refused, never taken over
+        if (!row) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_IMPORT_TEMPLATE_NAME_TAKEN" });
         profileId = row.id;
       } else if (profileId) {
+        // a usage counter on the profile the analysis returned: zero rows (deleted meanwhile) changes nothing that matters
         await tx.update(importSourceProfiles).set({ timesUsed: sql`${importSourceProfiles.timesUsed} + 1`, updatedAt: sql`now()` }).where(and(eq(importSourceProfiles.id, profileId), eq(importSourceProfiles.tenantId, input.tenantId)));
       }
       await tx.insert(dataImportSources).values({ importId: registered.id, tenantId: input.tenantId, projectId: input.projectId, sourceKey: input.uploadKey, sourceName: input.fileName, detectedKind: input.kind, sheetName, mappingJson: JSON.stringify(mapping), profileId, mergedCellsFilled: mergedFilled });
@@ -225,7 +283,7 @@ export async function listImportProfiles(input: { userId: number; tenantId: stri
   await authorizeNewImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: "any" });
   const db = await database();
   return db.select({ id: importSourceProfiles.id, name: importSourceProfiles.name, kind: importSourceProfiles.kind, timesUsed: importSourceProfiles.timesUsed, updatedAt: importSourceProfiles.updatedAt }).from(importSourceProfiles)
-    .where(eq(importSourceProfiles.tenantId, input.tenantId)).orderBy(desc(importSourceProfiles.updatedAt)).limit(200);
+    .where(smartProfiles(input.tenantId)).orderBy(desc(importSourceProfiles.updatedAt)).limit(200);
 }
 
 /** From an item card: the original file an item came from (a short-lived signed link). `entityId` is the id the import wrote; `importId` names the import directly. */

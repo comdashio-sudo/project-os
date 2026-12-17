@@ -6,7 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { useCan, usePermissionsLoading } from "@/lib/permissions";
 import { NoPermission } from "@/components/ScreenStates";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LanguageToggle } from "@/components/LanguageToggle";
+import { FieldShell } from "@/components/FieldShell";
 import { Link, useParams } from "wouter";
 import { pickLanguage } from "@/lib/language";
 
@@ -19,7 +19,7 @@ const remember = (key: string, value: string) => { try { localStorage.setItem(ke
 
 const text = {
   ar: {
-    title: "صرف سريع إلى وحدة", back: "العودة إلى الإدخال السريع", find: "ابحث بالرمز أو الاسم", scan: "مسح QR", scanning: "وجّه الكاميرا إلى ملصق المادة", scanFailed: "تعذّر قراءة الملصق، اكتب الرمز",
+    title: "صرف سريع إلى وحدة", back: "العودة إلى الإدخال الميداني", find: "ابحث بالرمز أو الاسم", scan: "مسح QR", scanning: "وجّه الكاميرا إلى ملصق المادة", scanFailed: "تعذّر قراءة الملصق، اكتب الرمز",
     quantity: "الكمية", unit: "رقم الوحدة", activity: "النشاط", warehouse: "المستودع", save: "حفظ الصرف", saving: "جارٍ الحفظ…", onHand: "المتوفر", noResults: "لا توجد مادة بهذا الاسم",
     unitUnknown: "لا توجد وحدة بهذا الرقم في هذا المشروع", pickActivity: "اختر النشاط", more: "صرف آخر", saved: "تم الصرف", cost: "التكلفة المحمّلة", tooMuch: "الكمية أكبر من المتوفر",
     noActivities: "لا نشاط مربوط ببند WBS في هذا المشروع، فلا يمكن تحميل تكلفة.", loading: "جارٍ التحميل…", retry: "إعادة المحاولة", notAllowed: "دورك لا يتيح الصرف من المستودع.", model: "النموذج",
@@ -85,7 +85,7 @@ export default function QuickIssue() {
   const [quantity, setQuantity] = useState("1");
   const [unitNumber, setUnitNumber] = useState(() => remembered(key("unit")) ?? "");
   const [activityId, setActivityId] = useState(() => remembered(key("activity")) ?? "");
-  const [done, setDone] = useState<{ cost: number; summary: string } | null>(null);
+  const [done, setDone] = useState<{ cost: number | null; summary: string } | null>(null);
   const requestId = useRef(globalThis.crypto.randomUUID());
   const quantityBox = useRef<HTMLInputElement>(null);
   const data = options.data;
@@ -122,18 +122,15 @@ export default function QuickIssue() {
   const again = () => { setDone(null); setPicked(null); setQuery(""); setQuantity("1"); };
 
   return (
-    <main className="min-h-screen bg-background px-4 py-4 text-foreground" dir={isRtl ? "rtl" : "ltr"}>
-      <div className="mb-2 flex justify-end"><LanguageToggle /></div>
-      <div className="mx-auto max-w-md space-y-4">
-        <Link href={`/m/${tenantId}/${projectId}`} className={`${tap} inline-flex items-center text-sm font-semibold text-primary`}>{t.back}</Link>
-        <h1 className="text-xl font-semibold">{t.title}</h1>
+    // Q-36 (step 5): the field screens' one frame (FieldShell); the way back is to the field entry. No tabs here: this screen has its own unit box
+    <FieldShell title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}>
         {issueDenied && <NoPermission isArabic={isArabic} scope="section" />}
         {options.isLoading && <p role="status" className="text-sm text-muted-foreground">{t.loading}</p>}
         {options.error && <div><p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(options.error, isArabic)}</p><Button className={tap} variant="outline" onClick={() => options.refetch()}>{t.retry}</Button></div>}
         {data && data.activities.length === 0 && <p role="alert" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.noActivities}</p>}
         {data && done && (
           <div className="space-y-3">
-            <p role="status" className="rounded-xl bg-success-soft p-4 text-base font-semibold text-success-soft-foreground">{t.saved}: {done.summary}<br />{t.cost}: <bdi>{formatAmount(done.cost)}</bdi></p>
+            <p role="status" className="rounded-xl bg-success-soft p-4 text-base font-semibold text-success-soft-foreground">{t.saved}: {done.summary}{done.cost === null ? null : <><br />{t.cost}: <bdi>{formatAmount(done.cost)}</bdi></>}</p>
             <Button className={`${tap} w-full text-base`} onClick={again}>{t.more}</Button>
           </div>
         )}
@@ -189,7 +186,6 @@ export default function QuickIssue() {
             )}
           </div>
         )}
-      </div>
-    </main>
+    </FieldShell>
   );
 }

@@ -64,6 +64,82 @@ export const REQUIRED_SCHEMA = [
   { migration: "0034_weekly_reports", kind: "table", table: "weekly_report_photos" },
   { migration: "0035_stocktakes", kind: "table", table: "stocktakes" },
   { migration: "0035_stocktakes", kind: "table", table: "stocktake_lines" },
+  { migration: "0037_schedule_snapshots", kind: "table", table: "schedule_snapshots" },
+  { migration: "0037_schedule_snapshots", kind: "table", table: "schedule_snapshot_activities" },
+  { migration: "0036_qc_receipt_batch_id", kind: "column", table: "pmc_qc_receipt_events", column: "batch_id" },
+  // G-209: a trigger is present when the table carries it by that name
+  { migration: "0038_p6_same_project_guards", kind: "trigger", table: "activity_code_assignments", column: "activity_code_assignments_same_project" },
+  { migration: "0038_p6_same_project_guards", kind: "trigger", table: "activity_resource_assignments", column: "activity_resource_assignments_same_project" },
+  { migration: "0038_p6_same_project_guards", kind: "trigger", table: "activity_code_values", column: "activity_code_values_same_project" },
+  { migration: "0038_p6_same_project_guards", kind: "trigger", table: "activities", column: "activities_calendar_same_project" },
+  { migration: "0039_project_meetings", kind: "table", table: "project_meetings" },
+  { migration: "0039_project_meetings", kind: "table", table: "project_meeting_attendees" },
+  { migration: "0039_project_meetings", kind: "table", table: "project_meeting_items" },
+  { migration: "0039_project_meetings", kind: "column", table: "actions", column: "meeting_id" },
+  { migration: "0039_project_meetings", kind: "trigger", table: "project_meetings", column: "project_meetings_issue_only" },
+  { migration: "0039_project_meetings", kind: "trigger", table: "project_meeting_items", column: "project_meeting_items_append_only" },
+  { migration: "0042_pmc_english_names", kind: "column", table: "pmc_activity_groups", column: "name_en" },
+  { migration: "0042_pmc_english_names", kind: "column", table: "pmc_activity_stages", column: "name_en" },
+  { migration: "0042_pmc_english_names", kind: "column", table: "pmc_activity_definitions", column: "name_en" },
+  { migration: "0039_project_meetings", kind: "trigger", table: "project_meeting_attendees", column: "project_meeting_attendees_append_only" },
+  { migration: "0040_work_confirmations", kind: "table", table: "subcontract_work_confirmations" },
+  { migration: "0040_work_confirmations", kind: "table", table: "subcontract_work_confirmation_lines" },
+  { migration: "0041_material_request_warehouse", kind: "column", table: "procurement_requisitions", column: "warehouse_id" },
+  { migration: "0041_material_request_warehouse", kind: "column", table: "procurement_requisitions", column: "subcontract_id" },
+  { migration: "0043_risk_register", kind: "column", table: "risks", column: "next_review_at" },
+  { migration: "0043_risk_register", kind: "column", table: "risks", column: "closed_at" },
+  { migration: "0043_risk_register", kind: "column", table: "risks", column: "closure_reason" },
+  { migration: "0043_risk_register", kind: "column", table: "risks", column: "issue_id" },
+  { migration: "0044_safety_register", kind: "table", table: "safety_incidents" },
+  { migration: "0044_safety_register", kind: "table", table: "work_permits" },
+  { migration: "0045_employee_reports_to", kind: "column", table: "employees", column: "reports_to_employee_id" },
+  // 0046 adds a catalogue row only (Q-53): ready when the permission exists; the code that checks it would otherwise refuse every profitability read
+  { migration: "0046_profit_read_permission", kind: "permission", table: "permissions", column: "project.profit.read" },
+  { migration: "0047_strategy_assumptions", kind: "table", table: "strategy_assumptions" },
+  { migration: "0047_strategy_assumptions", kind: "table", table: "strategy_assumption_changes" },
+  { migration: "0048_strategy_market", kind: "column", table: "strategy_assumptions", column: "evidence" },
+  { migration: "0049_strategy_competitors_swot", kind: "table", table: "strategy_competitors" },
+  { migration: "0049_strategy_competitors_swot", kind: "table", table: "strategy_swot_items" },
+  { migration: "0050_strategy_opportunities", kind: "table", table: "strategy_opportunities" },
+  { migration: "0051_strategy_goals_variances", kind: "table", table: "strategy_goals" },
+  { migration: "0051_strategy_goals_variances", kind: "table", table: "strategy_initiatives" },
+  { migration: "0051_strategy_goals_variances", kind: "table", table: "strategy_variances" },
+  { migration: "0052_subcontract_activity_boq_links", kind: "table", table: "subcontract_activity_boq_links" },
+  { migration: "0053_site_reports_many_per_day", kind: "column", table: "site_daily_reports", column: "label" },
+  { migration: "0054_strategy_changes_erasure", kind: "trigger", table: "strategy_assumption_changes", column: "strategy_assumption_changes_delete_on_erasure" },
+  { migration: "0055_pmc_schedule_stage_links", kind: "table", table: "pmc_schedule_stage_links" },
+  { migration: "0056_master_plan_links_pmc_units", kind: "column", table: "master_plan_drawing_links", column: "pmc_unit_id" },
+  { migration: "0057_import_duplicate_per_kind", kind: "unique-index-per-kind", table: "data_imports", column: "data_imports_tenant_file_hash_unique" },
+  { migration: "0058_pmc_unit_phase_package", kind: "column", table: "pmc_units", column: "phase" },
+  { migration: "0059_daily_report_approval_policy", kind: "column", table: "tenant_policies", column: "daily_report_approval" },
+  { migration: "0060_daily_report_corrections", kind: "table", table: "site_daily_report_corrections" },
+  { migration: "0061_pmc_scope_engineers", kind: "table", table: "pmc_scope_engineers" },
+  { migration: "0062_budget_line_activity_no", kind: "column", table: "budget_lines", column: "activity_no" },
+  { migration: "0063_project_trial_flag", kind: "column", table: "projects", column: "is_trial" },
+  { migration: "0064_membership_permission_overrides", kind: "table", table: "membership_permission_overrides" },
+  { migration: "0065_field_report_corrections", kind: "table", table: "field_report_corrections" },
+  { migration: "0066_q79_password_accounts", kind: "column", table: "users", column: "must_set_password" },
+  { migration: "0067_custom_fields", kind: "table", table: "custom_fields" },
+  { migration: "0067_custom_fields", kind: "table", table: "custom_field_values" },
+  { migration: "0068_pmc_historical_cells", kind: "column", table: "pmc_unit_activity_progress", column: "historical" },
+  // I4: without it the completion report still answers, slowly; listed so a database behind this release says so in /api/readyz
+  { migration: "0069_pmc_history_progress_index", kind: "index", table: "pmc_unit_activity_history", column: "pmc_history_progress_changed_idx" },
+  { migration: "0069_pmc_history_progress_index", kind: "index", table: "pmc_unit_activity_history", column: "pmc_history_tenant_project_note_idx" },
+  { migration: "0070_project_removal", kind: "column", table: "projects", column: "removed_at" },
+  { migration: "0070_project_removal", kind: "column", table: "projects", column: "removed_by_user_id" },
+  { migration: "0070_project_removal", kind: "column", table: "projects", column: "removal_reason" },
+  { migration: "0071_pmc_date_unknown", kind: "column", table: "pmc_unit_activity_progress", column: "date_unknown" },
+  { migration: "0071_pmc_date_unknown", kind: "column", table: "pmc_unit_activity_history", column: "date_unknown" },
+  { migration: "0072_pmc_schedule_activity_links", kind: "table", table: "pmc_schedule_activity_links" },
+  { migration: "0073_daily_report_site_weather", kind: "column", table: "projects", column: "site_latitude" },
+  { migration: "0073_daily_report_site_weather", kind: "column", table: "projects", column: "site_longitude" },
+  { migration: "0073_daily_report_site_weather", kind: "column", table: "project_equipment", column: "category" },
+  { migration: "0074_material_reservations", kind: "table", table: "material_boq_links" },
+  { migration: "0074_material_reservations", kind: "table", table: "material_reservations" },
+  { migration: "0075_activity_productivity", kind: "table", table: "activity_productivity_settings" },
+  { migration: "0076_cost_revenue_import", kind: "table", table: "cost_revenue_imports" },
+  { migration: "0076_cost_revenue_import", kind: "table", table: "cost_revenue_lines" },
+  { migration: "0077_user_profile_details", kind: "table", table: "user_profile_details" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;
@@ -96,6 +172,14 @@ export async function schemaReadiness(now = Date.now()): Promise<SchemaReadiness
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = ${item.table} AND e.enumlabel = ${item.column}) AS present`)).rows[0]?.present
         : item.kind === "unique-index-confirmed-only"
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = ${item.table} AND indexname = ${item.column} AND indexdef LIKE '%confirmed%importing%completed%') AS present`)).rows[0]?.present
+        : item.kind === "unique-index-per-kind"
+        ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = ${item.table} AND indexname = ${item.column} AND indexdef LIKE '%project_id, module_code, file_hash%') AS present`)).rows[0]?.present
+        : item.kind === "index"
+        ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = ${item.table} AND indexname = ${item.column}) AS present`)).rows[0]?.present
+        : item.kind === "trigger"
+        ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = ${`public.${item.table}`}::regclass AND tgname = ${item.column} AND NOT tgisinternal) AS present`)).rows[0]?.present
+        : item.kind === "permission"
+        ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM permissions WHERE code = ${item.column}) AS present`)).rows[0]?.present
         : item.kind === "immutable-column-locked"
         ? (await db.execute(sql`SELECT (current_user <> 'project_os_app') OR NOT has_column_privilege(current_user, ${`public.${item.table}`}, ${item.column}, 'UPDATE') AS present`)).rows[0]?.present
         : (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ${item.table} AND column_name = ${item.column}) AS present`)).rows[0]?.present;

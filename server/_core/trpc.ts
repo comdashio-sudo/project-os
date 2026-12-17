@@ -5,7 +5,7 @@ import superjson from "superjson";
 import { mfaGateRefusal } from "../mfa";
 import { ZodError } from "zod";
 import type { TrpcContext } from "./context";
-import { runWithDbContext, type DbContext } from "./database";
+import { isStatementTimeout, runWithDbContext, type DbContext } from "./database";
 import { dbContextForUser } from "./requestContext";
 
 // A schema rule whose message is a catalogue code gives that code; any other refused rule gives the generic "check the marked field" message.
@@ -22,7 +22,8 @@ const t = initTRPC.context<TrpcContext>().create({
     const issue = error.cause instanceof ZodError ? error.cause.issues[0] : undefined;
     const known = issue ? zodIssueError(issue.message) : getProjectError(error.message);
     // An unexpected failure inside a procedure says "server error", not "check your data": the person did nothing wrong.
-    const projectError = error.code === "INTERNAL_SERVER_ERROR" && known.code === "PROJECT_OS_REQUEST_FAILED" ? getProjectError("PROJECT_OS_SERVER_ERROR") : known;
+    // Q-73 (7): a statement the database stopped at statement_timeout says so («took too long, try again»), not «server error»
+    const projectError = isStatementTimeout(error.cause ?? error) ? getProjectError("PROJECT_OS_REQUEST_TIMEOUT") : error.code === "INTERNAL_SERVER_ERROR" && known.code === "PROJECT_OS_REQUEST_FAILED" ? getProjectError("PROJECT_OS_SERVER_ERROR") : known;
     const { stack: _internalStack, ...safeData } = shape.data;
     return {
       ...shape,

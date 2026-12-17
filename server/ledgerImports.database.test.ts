@@ -23,6 +23,7 @@ const scope = { tenantId: T, projectId: P };
 
 async function clear() {
   await connection.query("DELETE FROM audit_logs WHERE tenantId = ?", [T]);
+  await connection.query("DELETE FROM import_source_profiles WHERE tenantId = ?", [T]);
   await connection.query("DELETE r FROM data_import_row_results r INNER JOIN data_imports i ON i.id = r.importId WHERE i.tenantId = ?", [T]);
   await connection.query("DELETE e FROM data_import_errors e INNER JOIN data_imports i ON i.id = e.importId WHERE i.tenantId = ?", [T]);
   await connection.query("DELETE FROM data_imports WHERE tenantId = ?", [T]);
@@ -142,6 +143,31 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Excel cycle for costs, p
       expect(errorCodes(view)).toEqual(expect.arrayContaining(["COST_ROW_NOT_LINKED", "COST_WBS_NOT_FOUND", "COST_BUDGET_LINE_NOT_FOUND", "COST_BUDGET_LINE_WITHOUT_WBS", "COST_LINK_MISMATCH", "IMPORT_INVALID_NUMBER", "COST_CATEGORY_INVALID", "IMPORT_INVALID_DATE"]));
       await expect(ops.dataImports.confirm({ ...scope, importId: view.id })).rejects.toThrow("PROJECT_OS_IMPORT_NOT_CONFIRMABLE");
       expect(await countOf("cost_entries")).toBe(1); // only the template's row from the previous case
+    });
+
+    it("Q-66 (I68): the review grid shows every row as the ledger's reader read it, each refusal on its cell — reads only; a reader sees nothing", async () => {
+      const ops = callerFor(users.ops, "led-ops");
+      const before = await countOf("cost_entries");
+      const view = await upload(ops, "costs", await sheet("costs", [["1.1", "", "materials", "2026-09-01", 100], ["1.1", "", "bogus", "2026-09-01", 106]]), "costs-grid.xlsx");
+      const page = await ops.dataImports.grid({ ...scope, importId: view.id });
+      expect(page.kind).toBe("costs");
+      expect(page.blocked).toBe(false);
+      expect(page.counts).toMatchObject({ all: 2, errors: 1 });
+      const bad = page.rows.find(row => row.status === "error")!;
+      expect(bad.cells.category.value).toBe("bogus");
+      expect(bad.cells.category.errors?.map(error => error.code)).toEqual(["COST_CATEGORY_INVALID"]);
+      expect(page.rows.find(row => row.status === "ready")!.cells.amount.value).toBe("100");
+      expect(await countOf("cost_entries")).toBe(before); // the grid reads only
+      // NEGATIVE: a reader (no cost permission) reads nothing
+      await expect(callerFor(users.reader, "led-reader").dataImports.grid({ ...scope, importId: view.id })).rejects.toThrow();
+      // a file refused for an unknown column: its rows are shown with that column beside them, the reason said, and it still cannot be confirmed
+      const refused = await upload(ops, "costs", await sheet("costs", [["1.1", "", "materials", "2026-09-01", 100, "check on site"]], ["Notes"]), "costs-grid-notes.xlsx");
+      const blocked = await ops.dataImports.grid({ ...scope, importId: refused.id });
+      expect(blocked.blocked).toBe(true);
+      expect(blocked.fileErrors.map(error => error.code)).toContain("IMPORT_UNSUPPORTED_COLUMN");
+      expect(blocked.rows.map(row => row.unused?.Notes)).toEqual(["check on site"]);
+      await expect(ops.dataImports.confirm({ ...scope, importId: refused.id })).rejects.toThrow("PROJECT_OS_IMPORT_NOT_CONFIRMABLE");
+      expect(await countOf("cost_entries")).toBe(before);
     });
 
     it("a budget line linked to a WBS item is enough; re-importing an export changes nothing; a posted cost cannot be rewritten from the sheet", async () => {
@@ -329,6 +355,17 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Excel cycle for costs, p
       await expect(costOnly.dataImports.createUpload({ ...scope, moduleCode: "employees", fileName: "e.xlsx", sourceFormat: "xlsx" })).rejects.toThrow();
       await expect(costOnly.dataImports.export({ ...scope, moduleCode: "timeEntries", format: "xlsx", locale: "en" })).rejects.toThrow();
     });
+
+    it("Q-66 (I68): the employees grid is behind the HR gate, and building it is an audited read of the records", async () => {
+      const ops = callerFor(users.ops, "led-ops");
+      const view = await upload(ops, "employees", await sheet("employees", [["E-200", "Example TwoHundred", "Clerk", "Admin", "2026-02-01", "active"]]), "employees-grid.xlsx");
+      const reads = await auditCount("hr.employee_records_read");
+      const page = await ops.dataImports.grid({ ...scope, importId: view.id });
+      expect(page.rows.map(row => row.cells.employeeNumber?.value)).toEqual(["E-200"]);
+      expect(await auditCount("hr.employee_records_read")).toBe(reads + 1);
+      // NEGATIVE: cost permission only — no employee records through the grid either
+      await expect(callerFor(users.costOnly, "led-cost").dataImports.grid({ ...scope, importId: view.id })).rejects.toThrow();
+    });
   });
 
   // ------------------------------------------------------------------------------------------------------------------------------------- hours
@@ -365,6 +402,119 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Excel cycle for costs, p
       const edited = await upload(ops, "timeEntries", await edit(file, ws => { ws.getCell(2, 3).value = 4; }), "hours-edit.xlsx");
       expect(errorCodes(edited)).toContain("TIME_ENTRY_READ_ONLY");
       expect(Number((await one<{ h: string }>("SELECT actualHours AS h FROM employee_time_entries WHERE tenantId = ?", [T])).h)).toBe(8);
+    });
+  });
+
+  // -------------------------------------------------------------------------------------------------------------- Q-31 (P0-02): choosing the columns
+  describe("a person chooses the columns of a file whose headers the importer does not know", () => {
+    const customSheet = async (rows: unknown[][]) => {
+      const workbook = new ExcelJS.Workbook(); const worksheet = workbook.addWorksheet("Data");
+      worksheet.addRow(["Ref WBS", "Spend date", "Value", "Notes"]); rows.forEach(row => worksheet.addRow(row));
+      return Buffer.from(await workbook.xlsx.writeBuffer());
+    };
+    const ledgerColumnsOf = (view: Awaited<ReturnType<typeof pollUntilDone>>) => (view.external?.report as { ledger?: { columns?: { headers: string[]; fields: Array<{ key: string; header: string | null }>; overridden: boolean } } } | undefined)?.ledger?.columns;
+
+    it("the report lists the file's columns and what each field found; the chosen columns are analysed again, previewed and written the same way", async () => {
+      const ops = callerFor(users.ops, "led-ops");
+      const view = await upload(ops, "costs", await customSheet([["1.2", "2026-09-02", 777, "site note"]]), "costs-own-headers.xlsx");
+      expect(view.status).toBe("uploaded");
+      expect(errorCodes(view)).toEqual(expect.arrayContaining(["IMPORT_REQUIRED_COLUMN_MISSING", "IMPORT_UNSUPPORTED_COLUMN"]));
+      const found = ledgerColumnsOf(view)!;
+      expect(found.headers).toEqual(["Ref WBS", "Spend date", "Value", "Notes"]);
+      expect(found.fields.find(field => field.key === "amount")).toMatchObject({ header: null });
+      expect(found.overridden).toBe(false);
+
+      const before = await countOf("cost_entries");
+      await ops.dataImports.reanalyze({ ...scope, importId: view.id, mappingOverride: { wbsCode: "Ref WBS", incurredAt: "Spend date", amount: "Value", __others__: "ignore" } });
+      const again = await pollUntilDone(ops, view.id);
+      expect(again.status).toBe("validated");
+      expect(ledgerColumnsOf(again)).toMatchObject({ overridden: true, fields: expect.arrayContaining([expect.objectContaining({ key: "amount", required: true, header: "Value", source: "chosen" })]) });
+      expect(await ops.dataImports.diff({ ...scope, importId: view.id })).toMatchObject({ supported: true, summary: { new: 1, conflict: 0 }, rejected: 0 });
+      expect(await countOf("cost_entries")).toBe(before); // nothing written before the confirmation
+      expect(await confirmWithHash(ops, view.id)).toMatchObject({ status: "completed", createdRows: 1 });
+      const posted = await one<{ amount: string; wbsItemId: string }>("SELECT amount, wbsItemId FROM cost_entries WHERE tenantId = ? AND sourceId = ?", [T, view.id]);
+      expect([Number(posted.amount), posted.wbsItemId]).toEqual([777, W2]);
+    });
+
+    it("a choice naming a column the file does not have, or one column for two fields, is refused whole; a person who may not import costs cannot re-analyse", async () => {
+      const ops = callerFor(users.ops, "led-ops");
+      const view = await upload(ops, "costs", await customSheet([["1.2", "2026-09-03", 555, ""]]), "costs-bad-choice.xlsx");
+      await ops.dataImports.reanalyze({ ...scope, importId: view.id, mappingOverride: { incurredAt: "Spend date", amount: "Total" } });
+      const missing = await pollUntilDone(ops, view.id);
+      expect(missing.analysis?.errors).toEqual([expect.objectContaining({ code: "IMPORT_MAPPING_INVALID", field: "Total" })]);
+      await ops.dataImports.reanalyze({ ...scope, importId: view.id, mappingOverride: { incurredAt: "Value", amount: "Value" } });
+      const twice = await pollUntilDone(ops, view.id);
+      expect(twice.analysis?.errors).toEqual([expect.objectContaining({ code: "IMPORT_MAPPING_INVALID", field: "Value" })]);
+      expect(twice.external?.canConfirm).toBe(false);
+
+      const reader = callerFor(users.reader, "led-reader");
+      await expect(reader.dataImports.reanalyze({ ...scope, importId: view.id, mappingOverride: { incurredAt: "Spend date", amount: "Value" } })).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(await countOf("cost_entries", "AND sourceId = '" + view.id + "'")).toBe(0);
+    });
+  });
+
+  // Q-50 batch 2 (adviser's decision I52): the mapping a person confirmed is kept as a company template; the next file with the same columns is OFFERED it
+  // (>= 80% header match), never given it silently; saving and deleting take the import permission of that kind and leave audit rows; another company sees none.
+  describe("company templates of a confirmed column mapping (Q-50 batch 2)", () => {
+    const own = async (headers: string[], rows: unknown[][]) => {
+      const workbook = new ExcelJS.Workbook(); const worksheet = workbook.addWorksheet("Data");
+      worksheet.addRow(headers); rows.forEach(row => worksheet.addRow(row));
+      return Buffer.from(await workbook.xlsx.writeBuffer());
+    };
+    const HEADERS = ["Ref WBS", "Spend date", "Value", "Notes"];
+
+    it("POSITIVE: saved after a confirmed mapping, offered to the next file with the same columns (not applied), listed, and deleted with audit rows", async () => {
+      const ops = callerFor(users.ops, "led-ops");
+      const first = await upload(ops, "costs", await own(HEADERS, [["1.2", "2026-09-05", 12, "a"]]), "costs-template-1.xlsx");
+      expect(first.suggestedTemplate).toBeNull();
+      await ops.dataImports.reanalyze({ ...scope, importId: first.id, mappingOverride: { wbsCode: "Ref WBS", incurredAt: "Spend date", amount: "Value", __others__: "ignore" } });
+      expect((await pollUntilDone(ops, first.id)).status).toBe("validated");
+      const saved = await ops.dataImports.saveTemplate({ ...scope, importId: first.id, name: "Site office cost sheet" });
+      expect(saved.mapping).toMatchObject({ wbsCode: "Ref WBS", incurredAt: "Spend date", amount: "Value" });
+      expect(await auditCount("import_template_saved")).toBe(1);
+
+      const second = await upload(ops, "costs", await own(HEADERS, [["1.2", "2026-09-06", 13, "b"]]), "costs-template-2.xlsx");
+      expect(second.status).toBe("uploaded"); // offered, not applied: the file still reads as missing its columns until the person applies the template
+      expect(second.suggestedTemplate).toMatchObject({ id: saved.id, name: "Site office cost sheet", score: 1, mapping: saved.mapping });
+      expect((await ops.dataImports.templates(scope)).map(template => [template.name, template.kind])).toEqual([["Site office cost sheet", "costs"]]);
+
+      await ops.dataImports.reanalyze({ ...scope, importId: second.id, mappingOverride: { ...second.suggestedTemplate!.mapping, __others__: "ignore" } });
+      expect((await pollUntilDone(ops, second.id)).status).toBe("validated");
+
+      await ops.dataImports.deleteTemplate({ ...scope, templateId: saved.id });
+      expect(await auditCount("import_template_deleted")).toBe(1);
+      expect(await ops.dataImports.templates(scope)).toEqual([]);
+    });
+
+    it("NEGATIVE: not saved from an unfinished analysis; not offered below 80% of the headers; not saved, listed or deleted without the kind's import permission; another company's template reads as not found", async () => {
+      const ops = callerFor(users.ops, "led-ops");
+      const reader = callerFor(users.reader, "led-reader");
+      const unfinished = await upload(ops, "costs", await own(HEADERS, [["1.2", "2026-09-07", 14, "c"]]), "costs-template-3.xlsx");
+      await expect(ops.dataImports.saveTemplate({ ...scope, importId: unfinished.id, name: "Too early" })).rejects.toThrow("PROJECT_OS_IMPORT_TEMPLATE_NOT_READY");
+
+      await ops.dataImports.reanalyze({ ...scope, importId: unfinished.id, mappingOverride: { wbsCode: "Ref WBS", incurredAt: "Spend date", amount: "Value", __others__: "ignore" } });
+      await pollUntilDone(ops, unfinished.id);
+      await expect(reader.dataImports.saveTemplate({ ...scope, importId: unfinished.id, name: "Reader" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+      const saved = await ops.dataImports.saveTemplate({ ...scope, importId: unfinished.id, name: "Cost sheet B" });
+      expect(await reader.dataImports.templates(scope)).toEqual([]); // may not import costs: the costs template is not listed
+      expect((await callerFor(users.costOnly, "led-cost").dataImports.templates(scope)).map(template => template.name)).toContain("Cost sheet B"); // may import costs: sees it
+      await expect(reader.dataImports.deleteTemplate({ ...scope, templateId: saved.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+      // half the headers changed: below the threshold, nothing is offered
+      const other = await upload(ops, "costs", await own(["Ref WBS", "Date", "Amount SAR", "Notes"], [["1.2", "2026-09-08", 15, "d"]]), "costs-template-4.xlsx");
+      expect(other.suggestedTemplate).toBeNull();
+
+      // review of #446: a name another kind already uses (here a smart-import profile) is refused, and that row stays as it was
+      await connection.query("INSERT INTO import_source_profiles (id, tenantId, name, kind, headerSignature, columnMapJson, timesUsed, createdByUserId) VALUES ('79300000-0000-4000-8000-0000000009aa', ?, 'Weights sheet', 'unitMatrix', '[\"a\"]', '{\"unitMatrix\":true}', 3, ?)", [T, users.ops]);
+      await expect(ops.dataImports.saveTemplate({ ...scope, importId: unfinished.id, name: "Weights sheet" })).rejects.toThrow("PROJECT_OS_IMPORT_TEMPLATE_NAME_TAKEN");
+      expect(await one<{ kind: string; columnMapJson: string; timesUsed: number }>("SELECT kind, columnMapJson, timesUsed FROM import_source_profiles WHERE id = '79300000-0000-4000-8000-0000000009aa'")).toMatchObject({ kind: "unitMatrix", columnMapJson: '{"unitMatrix":true}', timesUsed: 3 });
+      // the same name and the same kind updates that template (one row, not two)
+      const again = await ops.dataImports.saveTemplate({ ...scope, importId: unfinished.id, name: "Cost sheet B" });
+      expect(again.id).toBe(saved.id);
+      expect(await countOf("import_source_profiles", "AND name = 'Cost sheet B'")).toBe(1);
+
+      // a template id of another company: not found, and nothing deleted
+      await expect(ops.dataImports.deleteTemplate({ ...scope, templateId: "79300000-0000-4000-8000-0000000009ff" })).rejects.toThrow("PROJECT_OS_IMPORT_TEMPLATE_NOT_FOUND");
     });
   });
 });

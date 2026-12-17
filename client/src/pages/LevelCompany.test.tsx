@@ -2,7 +2,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COMMITMENTS, COMPANY, PROJECT_A, TENANT } from "@/test/levelFixtures";
+import { COMMITMENTS, COMPANY, PROJECT_A, PROJECT_B, PROJECT_UNMEASURED, TENANT } from "@/test/levelFixtures";
 import LevelCompany from "./LevelCompany";
 
 const state = vi.hoisted(() => ({ query: {} as Record<string, unknown>, commitments: {} as Record<string, unknown>, isArabic: true }));
@@ -49,6 +49,33 @@ describe("LevelCompany (level 1, company and board)", () => {
     const lv2 = container.querySelector("[data-project-row='33333333-3333-4333-8333-333333333333']")!;
     expect(lv2.textContent).toContain("غير متاح");
     expect(lv2.textContent).not.toContain("0 SAR");
+  });
+
+  it("Q-102: CPI, SPI, variance and progress say why they are not available, never a bare dash", () => {
+    const { container } = render(<LevelCompany />);
+    const cell = (kpi: string) => container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-kpi='${kpi}']`);
+    expect(cell("cpi")?.textContent).toBe("غير متاح: تعذّر احتساب القيمة المكتسبة");
+    expect(cell("spi")?.textContent).toBe("غير متاح: تعذّر احتساب القيمة المكتسبة");
+    expect(cell("progress")?.textContent).toBe("غير متاح: لا وحدات بتقدم مسجّل");
+    expect(container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-unavailable-reason='EVM_UNAVAILABLE']`)).not.toBeNull();
+    expect(container.querySelector(`[data-project-row='${PROJECT_A.projectId}'] [data-kpi='cpi']`)?.textContent).toBe("0.94");
+    expect(Array.from(container.querySelectorAll("[data-kpi]")).some(node => node.textContent === "—")).toBe(false);
+  });
+
+  // owner's order 16-12: the company table shows the weights board's SPI for a project with no WBS progress, and says which source each SPI is
+  it("16-12: an unmeasured project's SPI comes from the weights table and says so; its variance and CPI say why they are missing", () => {
+    state.query = ok({ ...COMPANY, projects: [PROJECT_UNMEASURED, PROJECT_A, PROJECT_B] });
+    const { container } = render(<LevelCompany />);
+    const row = (id: string) => container.querySelector(`[data-project-row='${id}']`)!;
+    const spi = row(PROJECT_UNMEASURED.projectId).querySelector("[data-kpi='spi']")!;
+    expect(spi.querySelector("bdi")?.textContent).toBe("0.92");
+    expect(spi.querySelector("[data-spi-source]")?.textContent).toBe("من جدول الأوزان");
+    expect(row(PROJECT_UNMEASURED.projectId).querySelectorAll("[data-unavailable-reason='NO_WBS_PROGRESS']")).toHaveLength(2); // variance and CPI
+    // the unmeasured EV's VAC (-50,000 by construction) is not counted as a negative deviation: only LV-01 is
+    expect(screen.getByText("مشاريع بانحراف سلبي").parentElement!.textContent).toContain("1");
+    // negative: the measured project says EV ÷ PV, the project without any SPI has no source line
+    expect(row(PROJECT_A.projectId).querySelector("[data-kpi='spi'] [data-spi-source]")?.textContent).toBe("EV ÷ PV");
+    expect(row(PROJECT_B.projectId).querySelector("[data-kpi='spi'] [data-spi-source]")).toBeNull();
   });
 
   it("gives the one-click link to the level below: the portfolio", () => {
@@ -114,5 +141,12 @@ describe("LevelCompany (level 1, company and board)", () => {
     render(<LevelCompany />);
     expect(screen.getByRole("heading", { name: "Company and board dashboard" })).toBeTruthy();
     expect(screen.getByText("Level 1 of 4 · Company and board")).toBeTruthy();
+  });
+
+  it("Q-102: a project without a schedule reads «not available» in the late column, and the late total says what it covers", () => {
+    const { container } = render(<LevelCompany />);
+    expect(container.querySelector(`[data-project-row='${PROJECT_B.projectId}'] [data-source='schedule']`)?.textContent).toBe("غير متاح: لا جدول زمني");
+    expect(container.querySelector(`[data-project-row='${PROJECT_A.projectId}'] [data-source='schedule']`)?.textContent).toBe("3");
+    expect(container.querySelector("[data-section='company-totals'] [data-figure-note]")?.textContent).toBe("يشمل 1 من 2 مشروع لها بيانات");
   });
 });

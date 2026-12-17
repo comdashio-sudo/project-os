@@ -13,6 +13,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
+import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
 
 const root = new URL("..", import.meta.url).pathname;
 const output = join(root, ".vercel", "output");
@@ -44,6 +45,9 @@ await build({
   logLevel: "warning",
 });
 
+// D-47 (b): the PDF font is read from disk next to the function (server/reportExport/dailyReportPdf.ts)
+cpSync(join(root, "server", "assets", "fonts"), join(output, "functions", "api.func", "fonts"), { recursive: true });
+
 writeFileSync(join(output, "functions", "api.func", ".vc-config.json"), JSON.stringify({
   runtime: "nodejs22.x",
   handler: "index.mjs",
@@ -60,10 +64,13 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
   routes: [
     // The page and its files come from the CDN, not from Express, so the security headers (CSP, HSTS, ...) are attached here to every response.
     { src: "/(.*)", headers: responseSecurityHeaders(true), continue: true },
+    // How long a browser keeps each kind of static file: one table with Express (server/_core/cacheRules.ts) — hashed /assets a year (scripts, styles,
+    // the fonts the styles import, images), /fonts a week, brand marks a day, the page and the service worker always asked again.
+    ...staticCacheRules.map(rule => ({ src: rule.pattern, headers: { "Cache-Control": rule.cacheControl }, continue: true })),
     { src: "/api/(.*)", dest: "/api" },
     { src: "/healthz", dest: "/api" },
     { handle: "filesystem" },
-    { src: "/(.*)", dest: "/index.html" },
+    { src: "/(.*)", dest: "/index.html", headers: { "Cache-Control": NO_CACHE } },
   ],
   crons: PRO_CRONS
     ? [

@@ -1,0 +1,200 @@
+[
+ {
+  "lang": "ar",
+  "width": 390,
+  "tabs": [
+   "الكل 6",
+   "جاهز 5",
+   "صُحّح 5",
+   "أخطاء 0",
+   "متجاهَل 1"
+  ],
+  "states": {
+   "ok": 12,
+   "corrected": 8,
+   "ignored": 3,
+   "warning": 1
+  },
+  "rows": [
+   "4:corrected",
+   "5:corrected",
+   "6:corrected",
+   "7:corrected",
+   "8:corrected",
+   "9:ignored"
+  ],
+  "summary": "5 صف جاهز0 صف مرفوضمجاميع التحقق:مجموع أوزان النموذج A(100%)✅",
+  "offer": null,
+  "download": "بالألوان نفسها وعمود ملاحظات، لترسله لمن عبّأ الملف.نزّل النسخة المنظّفة (Excel)",
+  "hScroll": false,
+  "warnings": "تحذير في صف واحد (برتقالي): لا يمنع الاستيراد، لكن راجعه. الصفوف: 9",
+  "warnedCell": "0.9 — تحذير: مكتوب في الملف 90%، ومجموع ما قُرئ 100% — صف لم يُقرأ أو مجموع مكتوب يدويًا. راجع الصفوف المرفوضة والمتروكة.",
+  "detail": "الصف 9 · متجاهَلسطر مجموع: لا يُقرأتحذير: مكتوب في الملف 90%، ومجموع ما قُرئ 100% — صف لم يُقرأ أو مجموع مكتوب يدويًا. راجع الصفوف المرفوضة والمتروكة.",
+  "errors": []
+ },
+ {
+  "lang": "ar",
+  "width": 1280,
+  "tabs": [
+   "الكل 6",
+   "جاهز 5",
+   "صُحّح 5",
+   "أخطاء 0",
+   "متجاهَل 1"
+  ],
+  "states": {
+   "ok": 12,
+   "corrected": 8,
+   "ignored": 3,
+   "warning": 1
+  },
+  "rows": [
+   "4:corrected",
+   "5:corrected",
+   "6:corrected",
+   "7:corrected",
+   "8:corrected",
+   "9:ignored"
+  ],
+  "summary": "5 صف جاهز0 صف مرفوضمجاميع التحقق:مجموع أوزان النموذج A(100%)✅",
+  "offer": null,
+  "download": "بالألوان نفسها وعمود ملاحظات، لترسله لمن عبّأ الملف.نزّل النسخة المنظّفة (Excel)",
+  "hScroll": false,
+  "warnings": "تحذير في صف واحد (برتقالي): لا يمنع الاستيراد، لكن راجعه. الصفوف: 9",
+  "warnedCell": "0.9 — تحذير: مكتوب في الملف 90%، ومجموع ما قُرئ 100% — صف لم يُقرأ أو مجموع مكتوب يدويًا. راجع الصفوف المرفوضة والمتروكة.",
+  "detail": "الصف 9 · متجاهَلسطر مجموع: لا يُقرأتحذير: مكتوب في الملف 90%، ومجموع ما قُرئ 100% — صف لم يُقرأ أو مجموع مكتوب يدويًا. راجع الصفوف المرفوضة والمتروكة.",
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 390,
+  "tabs": [
+   "All 6",
+   "Ready 5",
+   "Corrected 5",
+   "Errors 0",
+   "Ignored 1"
+  ],
+  "states": {
+   "ok": 12,
+   "corrected": 8,
+   "ignored": 3,
+   "warning": 1
+  },
+  "rows": [
+   "4:corrected",
+   "5:corrected",
+   "6:corrected",
+   "7:corrected",
+   "8:corrected",
+   "9:ignored"
+  ],
+  "summary": "5 rows ready0 rows rejectedTotals checks:Weights of model A(100%)✅",
+  "offer": null,
+  "download": "In the same colours with a notes column, to send to whoever filled in the file.Download the cleaned copy (Excel)",
+  "hScroll": false,
+  "warnings": "A warning on one row (orange): it does not stop the import, but check it. Rows: 9",
+  "warnedCell": "0.9 — Warning: the file says 90%, while the sum read is 100% — a row was not read or the total was typed by hand. Check the rejected and left-out rows.",
+  "detail": "Row 9 · IgnoredTotals line: not readWarning: the file says 90%, while the sum read is 100% — a row was not read or the total was typed by hand. Check the rejected and left-out rows.",
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 1280,
+  "tabs": [
+   "All 6",
+   "Ready 5",
+   "Corrected 5",
+   "Errors 0",
+   "Ignored 1"
+  ],
+  "states": {
+   "ok": 12,
+   "corrected": 8,
+   "ignored": 3,
+   "warning": 1
+  },
+  "rows": [
+   "4:corrected",
+   "5:corrected",
+   "6:corrected",
+   "7:corrected",
+   "8:corrected",
+   "9:ignored"
+  ],
+  "summary": "5 rows ready0 rows rejectedTotals checks:Weights of model A(100%)✅",
+  "offer": null,
+  "download": "In the same colours with a notes column, to send to whoever filled in the file.Download the cleaned copy (Excel)",
+  "hScroll": false,
+  "warnings": "A warning on one row (orange): it does not stop the import, but check it. Rows: 9",
+  "warnedCell": "0.9 — Warning: the file says 90%, while the sum read is 100% — a row was not read or the total was typed by hand. Check the rejected and left-out rows.",
+  "detail": "Row 9 · IgnoredTotals line: not readWarning: the file says 90%, while the sum read is 100% — a row was not read or the total was typed by hand. Check the rejected and left-out rows.",
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 390,
+  "tabs": [
+   "سب 6",
+   "تیار 5",
+   "درست کیا گیا 5",
+   "غلطیاں 0",
+   "نظرانداز 1"
+  ],
+  "states": {
+   "ok": 12,
+   "corrected": 8,
+   "ignored": 3,
+   "warning": 1
+  },
+  "rows": [
+   "4:corrected",
+   "5:corrected",
+   "6:corrected",
+   "7:corrected",
+   "8:corrected",
+   "9:ignored"
+  ],
+  "summary": "5 قطاریں تیار0 قطاریں مستردمجموعوں کی جانچ:ماڈل کے اوزان کا مجموعہ A(100%)✅",
+  "offer": null,
+  "download": "انہی رنگوں اور نوٹس کے کالم کے ساتھ، فائل بھرنے والے کو بھیجنے کے لیے۔صاف شدہ نقل ڈاؤن لوڈ کریں (Excel)",
+  "hScroll": false,
+  "warnings": "ایک قطار پر انتباہ (نارنجی): یہ امپورٹ نہیں روکتا، لیکن اسے دیکھیں۔ قطاریں: 9",
+  "warnedCell": "0.9 — انتباہ: فائل میں 90% لکھا ہے، جبکہ پڑھا گیا مجموعہ 100% ہے — کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا۔ مسترد اور چھوڑی گئی قطاریں دیکھیں۔",
+  "detail": "قطار 9 · نظراندازمیزان کی سطر: نہیں پڑھی جاتیانتباہ: فائل میں 90% لکھا ہے، جبکہ پڑھا گیا مجموعہ 100% ہے — کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا۔ مسترد اور چھوڑی گئی قطاریں دیکھیں۔",
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 1280,
+  "tabs": [
+   "سب 6",
+   "تیار 5",
+   "درست کیا گیا 5",
+   "غلطیاں 0",
+   "نظرانداز 1"
+  ],
+  "states": {
+   "ok": 12,
+   "corrected": 8,
+   "ignored": 3,
+   "warning": 1
+  },
+  "rows": [
+   "4:corrected",
+   "5:corrected",
+   "6:corrected",
+   "7:corrected",
+   "8:corrected",
+   "9:ignored"
+  ],
+  "summary": "5 قطاریں تیار0 قطاریں مستردمجموعوں کی جانچ:ماڈل کے اوزان کا مجموعہ A(100%)✅",
+  "offer": null,
+  "download": "انہی رنگوں اور نوٹس کے کالم کے ساتھ، فائل بھرنے والے کو بھیجنے کے لیے۔صاف شدہ نقل ڈاؤن لوڈ کریں (Excel)",
+  "hScroll": false,
+  "warnings": "ایک قطار پر انتباہ (نارنجی): یہ امپورٹ نہیں روکتا، لیکن اسے دیکھیں۔ قطاریں: 9",
+  "warnedCell": "0.9 — انتباہ: فائل میں 90% لکھا ہے، جبکہ پڑھا گیا مجموعہ 100% ہے — کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا۔ مسترد اور چھوڑی گئی قطاریں دیکھیں۔",
+  "detail": "قطار 9 · نظراندازمیزان کی سطر: نہیں پڑھی جاتیانتباہ: فائل میں 90% لکھا ہے، جبکہ پڑھا گیا مجموعہ 100% ہے — کوئی قطار نہیں پڑھی گئی یا مجموعہ ہاتھ سے لکھا گیا۔ مسترد اور چھوڑی گئی قطاریں دیکھیں۔",
+  "errors": []
+ }
+]

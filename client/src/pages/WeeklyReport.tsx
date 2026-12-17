@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { SectionNav, StickyActionBar } from "@/components/layout/pageLayout";
+import { AwaitingApprovalNote } from "@/components/dailyReport/ApprovalWho";
+import { ActivityNameToggle, hasEnglishNames, useActivityLabel, useActivityNameLanguage } from "@/lib/activityNames";
 import { Link, useParams } from "wouter";
 import { Button, Card, CardBody, CardHeader, CardTitle, Field, TableScroll, TextArea, TextInput, formatDate, formatNumber, formatPercent } from "@/components/ds";
-import { PageMain } from "@/components/pageFrame";
+import { PageMain, PageTitle } from "@/components/pageFrame";
+import { ReportPeriodTabs } from "@/components/ReportPeriodTabs";
 import { SectionFailed } from "@/components/ScreenStates";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -19,7 +23,7 @@ type TextKey = (typeof TEXTS)[number];
 const MAX_PHOTOS = 24;
 const text = {
   ar: {
-    title: "التقرير الأسبوعي", back: "ضوابط المشروع", week: "بداية الأسبوع", previous: "الأسبوع السابق", next: "الأسبوع التالي", figures: "أرقام الأسبوع (من اليوميات المعتمدة، لا تُحرَّر)",
+    title: "التقرير الأسبوعي", back: "لوحة المشروع", week: "بداية الأسبوع", previous: "الأسبوع السابق", next: "الأسبوع التالي", figures: "أرقام الأسبوع (من اليوميات المعتمدة، لا تُحرَّر)",
     reports: "تقارير يومية معدودة", workingDays: "أيام العمل", missing: "أيام بلا تقرير", labour: "العمالة (رجل×يوم)", direct: "مباشرة", indirect: "غير مباشرة", ncrOpen: "NCR مفتوحة", incidents: "حوادث",
     activity: "النشاط", planned: "المخطط", actual: "الفعلي", variance: "الانحراف", ofPlan: "من المخطط", completed: "وحدات اكتملت", noActivities: "لا أسطر عمل في يوميات هذا الأسبوع.",
     words: "نصوص التقرير", suggest: "اقترح من الأرقام", suggested: "مُلئت النصوص الفارغة من الأرقام؛ عدّلها كما تشاء.", photos: "صور الأسبوع", chosen: (n: number) => `${formatNumber(n)} من ${MAX_PHOTOS} مختارة`, noPhotos: "لا صور في يوميات هذا الأسبوع.",
@@ -27,7 +31,7 @@ const text = {
     labels: { summary: "الملخص", analysis: "التحليل", correctiveActions: "الإجراءات التصحيحية", milestones: "المعالم", outlook: "النظرة للأسبوعين القادمين", engineering: "الهندسة", procurement: "المشتريات", commercial: "التجاري", interfaces: "الواجهات", issues: "المشكلات", decisions: "القرارات المطلوبة" } as Record<TextKey, string>,
   },
   en: {
-    title: "Weekly report", back: "Project controls", week: "Week starting", previous: "Previous week", next: "Next week", figures: "The week's figures (from approved daily reports, not editable)",
+    title: "Weekly report", back: "Project board", week: "Week starting", previous: "Previous week", next: "Next week", figures: "The week's figures (from approved daily reports, not editable)",
     reports: "Daily reports counted", workingDays: "Working days", missing: "Days without a report", labour: "Labour (man-days)", direct: "Direct", indirect: "Indirect", ncrOpen: "Open NCRs", incidents: "Incidents",
     activity: "Activity", planned: "Planned", actual: "Actual", variance: "Variance", ofPlan: "Of plan", completed: "Units completed", noActivities: "No work lines in this week's daily reports.",
     words: "Report texts", suggest: "Suggest from the figures", suggested: "Empty texts were filled from the figures; edit them as you wish.", photos: "The week's photos", chosen: (n: number) => `${formatNumber(n)} of ${MAX_PHOTOS} chosen`, noPhotos: "No photos in this week's daily reports.",
@@ -35,7 +39,7 @@ const text = {
     labels: { summary: "Summary", analysis: "Analysis", correctiveActions: "Corrective actions", milestones: "Milestones", outlook: "Outlook for the next two weeks", engineering: "Engineering", procurement: "Procurement", commercial: "Commercial", interfaces: "Interfaces", issues: "Issues", decisions: "Decisions required" } as Record<TextKey, string>,
   },
   ur: {
-    title: "ہفتہ وار رپورٹ", back: "پروجیکٹ کنٹرولز", week: "ہفتے کا آغاز", previous: "پچھلا ہفتہ", next: "اگلا ہفتہ", figures: "ہفتے کے اعداد (منظور شدہ روزانہ رپورٹوں سے، قابلِ ترمیم نہیں)",
+    title: "ہفتہ وار رپورٹ", back: "پروجیکٹ بورڈ", week: "ہفتے کا آغاز", previous: "پچھلا ہفتہ", next: "اگلا ہفتہ", figures: "ہفتے کے اعداد (منظور شدہ روزانہ رپورٹوں سے، قابلِ ترمیم نہیں)",
     reports: "شمار شدہ روزانہ رپورٹیں", workingDays: "کام کے دن", missing: "رپورٹ کے بغیر دن", labour: "مزدوری (آدمی-دن)", direct: "براہِ راست", indirect: "بالواسطہ", ncrOpen: "کھلی NCR", incidents: "حادثات",
     activity: "سرگرمی", planned: "منصوبہ", actual: "اصل", variance: "فرق", ofPlan: "منصوبے کا", completed: "مکمل یونٹس", noActivities: "اس ہفتے کی روزانہ رپورٹوں میں کام کی کوئی سطر نہیں۔",
     words: "رپورٹ کی تحریریں", suggest: "اعداد سے تجویز کریں", suggested: "خالی تحریریں اعداد سے بھری گئیں؛ جیسے چاہیں ترمیم کریں۔", photos: "ہفتے کی تصاویر", chosen: (n: number) => `${MAX_PHOTOS} میں سے ${formatNumber(n)} منتخب`, noPhotos: "اس ہفتے کی روزانہ رپورٹوں میں کوئی تصویر نہیں۔",
@@ -50,6 +54,9 @@ export function currentWeekStart(today = new Date()) { const day = new Date(Date
 const shift = (weekStart: string, days: number) => { const day = new Date(`${weekStart}T00:00:00Z`); day.setUTCDate(day.getUTCDate() + days); return iso(day); };
 const figure = (value: number | null | undefined, decimals = 0) => (value === null || value === undefined ? "—" : formatNumber(value, decimals));
 
+// Q-69: the section row's own name, distinct from the page title's
+const SECTIONS_LABEL = { ar: "أقسام التقرير", en: "Report sections", ur: "رپورٹ کے حصے" } as const;
+
 export default function WeeklyReport() {
   const { tenantId = "", projectId = "" } = useParams<{ tenantId: string; projectId: string }>();
   const { language } = useLanguage();
@@ -58,6 +65,10 @@ export default function WeeklyReport() {
   const [weekStart, setWeekStart] = useState(currentWeekStart());
   const canWrite = useCan(["project.field.manage", "project.manage"], projectId);
   const figures = trpc.reportPeriods.get.useQuery({ ...scope, kind: "week", anchor: weekStart }, { enabled: Boolean(tenantId && projectId && /^\d{4}-\d{2}-\d{2}$/.test(weekStart)) });
+  // Q-49: the activity names in Arabic or English (display only), offered when an activity has an English name
+  const [nameLanguage, setNameLanguage] = useActivityNameLanguage();
+  const withEnglish = hasEnglishNames(figures.data?.activities);
+  const activityLabel = useActivityLabel(nameLanguage, withEnglish);
   const saved = trpc.reportPeriods.weekly.useQuery({ ...scope, weekStart }, { enabled: Boolean(tenantId && projectId && /^\d{4}-\d{2}-\d{2}$/.test(weekStart)) });
   const profile = trpc.projects.profile.get.useQuery(scope, { enabled: Boolean(tenantId && projectId) });
   const utils = trpc.useUtils();
@@ -84,41 +95,46 @@ export default function WeeklyReport() {
   const data = figures.data;
   return (
     <PageMain className="mx-auto flex max-w-6xl flex-col gap-5 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><Link href={`/projects/${tenantId}/${projectId}/controls`} className="inline-flex min-h-11 items-center text-sm text-primary">{t.back}</Link><h1 className="text-xl font-semibold">{t.title}</h1></div>
-        <div className="flex flex-wrap items-end gap-2">
+      {/* Q-59 (4): the template's head — the period tabs, the title, the period's controls in the filter bar */}
+      <PageTitle eyebrow={<ReportPeriodTabs tenantId={tenantId} projectId={projectId} current="weekly" />} title={t.title} filters={<>
           <Button variant="secondary" onClick={() => setWeekStart(shift(weekStart, -7))}>{t.previous}</Button>
           <Field label={t.week}>{props => <TextInput {...props} type="date" value={weekStart} onChange={event => setWeekStart(event.target.value)} />}</Field>
           <Button variant="secondary" onClick={() => setWeekStart(shift(weekStart, 7))}>{t.next}</Button>
-        </div>
-      </div>
+      </>} />
+      {/* Q-69: the shared section row — the week's three parts, kept under the header */}
+      <SectionNav label={pickLanguage(language, SECTIONS_LABEL)} sections={[{ id: "week-figures", label: t.figures }, { id: "week-words", label: t.words }, { id: "week-photos", label: t.photos }]} />
       {figures.error ? <SectionFailed title={t.figures} error={figures.error} isArabic={language === "ar"} onRetry={() => figures.refetch()} /> : data ? (
-        <Card aria-label={t.figures} data-week-figures>
+        <>
+        {/* Q-56 (4a): the figures count approved reports only — say how many of the period's reports still wait for an approver */}
+        <AwaitingApprovalNote scope={scope} count={(data as { awaitingApproval?: number }).awaitingApproval} />
+        <Card id="week-figures" aria-label={t.figures} data-week-figures className="scroll-mt-28">
           <CardHeader><CardTitle>{t.figures}</CardTitle><p className="text-sm text-muted-foreground"><bdi dir="ltr">{formatDate(data.period.start, language)} – {formatDate(data.period.end, language)}</bdi></p></CardHeader>
           <CardBody className="flex flex-col gap-4">
+            {withEnglish && <ActivityNameToggle value={nameLanguage} onChange={setNameLanguage} />}
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-6">{([[t.reports, data.reports.length], [t.workingDays, data.period.workingDayCount], [t.missing, data.missingWorkingDays.length], [`${t.labour} · ${t.direct}`, data.labour.period.direct], [`${t.labour} · ${t.indirect}`, data.labour.period.indirect], [t.ncrOpen, data.quality.ncr.open]] as const).map(([label, value]) => (
               <div key={label} className="rounded-[var(--radius)] bg-muted p-2"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-lg font-semibold">{formatNumber(value)}</dd></div>))}</dl>
             {data.activities.length === 0 ? <p className="text-sm text-muted-foreground">{t.noActivities}</p> : (
               <TableScroll label={t.figures}>
                 <table className="w-full text-sm"><thead className="text-xs text-muted-foreground"><tr>{[t.activity, t.planned, t.actual, t.variance, t.ofPlan, t.completed].map(head => <th key={head} scope="col" className="p-2 text-start">{head}</th>)}</tr></thead>
                   <tbody className="divide-y">{data.activities.map(activity => (
-                    <tr key={activity.activityId}><th scope="row" className="p-2 text-start font-normal"><bdi>{activity.code}</bdi> · {activity.name}</th><td className="p-2">{figure(activity.period.planned, 2)}</td><td className="p-2">{figure(activity.period.actual, 2)}</td>
+                    <tr key={activity.activityId}><th scope="row" className="p-2 text-start font-normal"><bdi>{activity.code}</bdi> · {activityLabel(activity)}</th><td className="p-2">{figure(activity.period.planned, 2)}</td><td className="p-2">{figure(activity.period.actual, 2)}</td>
                       <td className="p-2">{figure(activity.period.variance, 2)}</td><td className="p-2">{activity.period.percentOfPlan === null ? "—" : formatPercent(activity.period.percentOfPlan, 1)}</td><td className="p-2">{formatNumber(activity.period.completedUnits)}</td></tr>
                   ))}</tbody></table>
               </TableScroll>
             )}
           </CardBody>
         </Card>
+        </>
       ) : null}
       {saved.error ? <SectionFailed title={t.words} error={saved.error} isArabic={language === "ar"} onRetry={() => saved.refetch()} /> : (
-        <Card aria-label={t.words}>
+        <Card id="week-words" aria-label={t.words} className="scroll-mt-28">
           <CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{t.words}</CardTitle>{canWrite ? <Button variant="secondary" disabled={!data} onClick={suggest}>{t.suggest}</Button> : null}</div>{canWrite ? null : <p role="note" className="text-sm text-muted-foreground">{t.readOnly}</p>}</CardHeader>
           <CardBody className="grid gap-4 md:grid-cols-2">
             {TEXTS.map(key => <Field key={key} label={t.labels[key]}>{props => <TextArea {...props} dir="auto" maxLength={8000} readOnly={!canWrite} value={texts[key]} onChange={event => setTexts(current => ({ ...current, [key]: event.target.value }))} />}</Field>)}
           </CardBody>
         </Card>
       )}
-      <Card aria-label={t.photos}>
+      <Card id="week-photos" aria-label={t.photos} className="scroll-mt-28">
         <CardHeader><CardTitle>{t.photos}</CardTitle><p className="text-sm text-muted-foreground" aria-live="polite">{t.chosen(photoIds.length)}</p></CardHeader>
         <CardBody>{photos.length === 0 ? <p className="text-sm text-muted-foreground">{t.noPhotos}</p> : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">{photos.map(photo => (
@@ -137,11 +153,10 @@ export default function WeeklyReport() {
         parties: [profile.data?.clientName ?? null, profile.data?.consultantName ?? null, profile.data?.contractorName ?? null],
       } : null} />
       {canWrite ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button loading={save.isPending} onClick={() => { setNotice(null); save.mutate({ ...scope, weekStart, texts, photoIds }); }}>{save.isPending ? t.saving : t.save}</Button>
-          {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
-          {save.error ? <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(save.error, language)}</p> : null}
-        </div>
+        // Q-69: the save on the shared action bar, its outcome as the bar's line
+        <StickyActionBar label={t.save} summary={save.error ? <span role="alert" className="text-danger-soft-foreground">{getLocalizedProjectError(save.error, language)}</span> : notice ? <span role="status">{notice}</span> : undefined}>
+          <Button size="lg" className="min-h-12 w-full sm:w-auto" loading={save.isPending} onClick={() => { setNotice(null); save.mutate({ ...scope, weekStart, texts, photoIds }); }}>{save.isPending ? t.saving : t.save}</Button>
+        </StickyActionBar>
       ) : null}
     </PageMain>
   );

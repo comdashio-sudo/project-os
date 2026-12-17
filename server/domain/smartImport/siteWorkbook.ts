@@ -112,8 +112,9 @@ export function readSiteWorkbook(sheets: SheetGrid[], asOf: string): SiteWorkboo
     const activity = text(item.get("Activity")); if (!activity) continue;
     out.summary.push({ row: item.row, activity, completed: numberOf(item.get("Completed")) ?? 0, inProgress: numberOf(item.get("In Progress")) ?? 0, remaining: numberOf(item.get("Remaining")) ?? 0, weighted: numberOf(item.get("Weighted %", "Weighted")) });
   }
+  // the AppSheet copy names the running total «Cum%» (and the running cost «Cum»); both spellings are the same column
   for (const item of table(byName.get(SHEETS.plan))?.rows ?? []) {
-    const month = dateOf(item.get("Month")); const percent = numberOf(item.get("%")); const cumulative = numberOf(item.get("Cumulative %"));
+    const month = dateOf(item.get("Month")); const percent = numberOf(item.get("%")); const cumulative = numberOf(item.get("Cumulative %", "Cum%", "Cum %", "Cumulative%"));
     if (!month || percent === null || cumulative === null) { reject("PLanned P6", item.row, "SITE_FIELD_MISSING", !month ? "Month" : "%"); continue; }
     out.plan.push({ row: item.row, month: `${month.slice(0, 7)}-01`, cost: numberOf(item.get("Cost")), percent, cumulativePercent: cumulative });
   }

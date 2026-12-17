@@ -5,6 +5,7 @@ import { nanoid } from "nanoid";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
+import { cacheControlFor, NO_CACHE } from "./cacheRules";
 import { logError } from "./logger";
 
 export async function setupVite(app: Express, server: Server) {
@@ -57,10 +58,12 @@ export function serveStatic(app: Express) {
     logError("static.build_directory_missing", undefined, { distPath });
   }
 
-  app.use(express.static(distPath));
+  // the same cache table as the Vercel CDN routes (server/_core/cacheRules.ts)
+  app.use(express.static(distPath, { setHeaders: (res, filePath) => { const control = cacheControlFor(`/${path.relative(distPath, filePath).split(path.sep).join("/")}`); if (control) res.setHeader("Cache-Control", control); } }));
 
   // fall through to index.html if the file doesn't exist
   app.use("/{*path}", (_req, res) => {
+    res.setHeader("Cache-Control", NO_CACHE);
     res.sendFile(path.resolve(distPath, "index.html"));
   });
 }

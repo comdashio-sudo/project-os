@@ -3,11 +3,11 @@
 // or the polygons needs project.pmc.manage.
 import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { auditLogs, pmcSitePlans, pmcUnits, projects } from "../drizzle/schema";
+import { and, desc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { activities, auditLogs, ncrs, pmcQcReceipts, pmcSitePlans, pmcUnits, projects } from "../drizzle/schema";
 import { assertProjectWithinTenant, assertTenantFeatureAccess, ensureDefaultCommercialCatalog, getDb } from "./db";
 import { imageSize, parseGeoJsonUnits } from "./domain/pmcGeometry";
-import { siteMap, unitCard } from "./domain/pmcScreens";
+import { progressBoard, siteMap, unitCard, withActivityNames, datasetHasEnglishNames } from "./domain/pmcScreens";
 import { authorizePmcRead, loadPmcDataset } from "./pmcScreensService";
 import { takeDirectUpload } from "./directUploadKeys";
 import { storageGetSignedUrl, storagePut } from "./storage";
@@ -69,23 +69,51 @@ export async function savePmcUnitGeometries(input: Scope & { geojson: string }) 
 }
 
 /** The plan (with a short-lived link to the image) and every unit with its polygon and colour source. */
-export async function getPmcSiteMap(input: Scope & { activityCode?: string; now?: Date }) {
+export async function getPmcSiteMap(input: Scope & { activityCode?: string; activityCodes?: string[]; now?: Date; names?: "ar" | "en"; language?: "ar" | "en" | "ur" }) {
   const db = await authorizePmcRead(input);
   const [plan] = await db.select().from(pmcSitePlans).where(and(eq(pmcSitePlans.tenantId, input.tenantId), eq(pmcSitePlans.projectId, input.projectId))).orderBy(desc(pmcSitePlans.createdAt)).limit(1);
-  const dataset = await loadPmcDataset(db, input, input.now ?? new Date());
+  // Q-49: the activity names in the chosen language (display only). Q-83 (4): the site map never reads the status history (the largest table), so it is not loaded
+  const dataset = withActivityNames(await loadPmcDataset(db, input, input.now ?? new Date(), { history: false }), input.names, input.language);
   const [project] = await db.select({ currency: projects.currency }).from(projects).where(and(eq(projects.id, input.projectId), eq(projects.tenantId, input.tenantId))).limit(1);
   return {
     currency: project?.currency ?? "SAR",
     plan: plan ? { url: await storageGetSignedUrl(plan.fileKey), widthPx: plan.widthPx, heightPx: plan.heightPx, fileName: plan.fileName, uploadedAt: plan.createdAt } : null,
-    activities: Array.from(new Map(dataset.definitions.map(d => [d.code, { code: d.code, name: d.name }])).values()).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })),
-    units: siteMap(dataset, input.activityCode),
+    activities: Array.from(new Map(dataset.definitions.map(d => [d.code, { code: d.code, name: d.name, groupName: d.groupName }])).values()).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })),
+    // the items each model carries, so the item filter can say which villas an item (or several together) can match
+    modelItems: Object.fromEntries(Array.from(dataset.definitions.reduce((map, d) => map.set(d.modelCode, [...(map.get(d.modelCode) ?? []), d.code]), new Map<string, string[]>()))),
+    units: siteMap(dataset, input.activityCode, input.activityCodes),
     withoutPolygon: dataset.units.filter(unit => !unit.geometry).length,
+    hasEnglishNames: datasetHasEnglishNames(dataset),
   };
 }
 
-export async function getPmcUnitCard(input: Scope & { unitNumber: number; now?: Date }) {
+/** Q-63: the progress board — the KPI bar, the villa counts and each villa's progress and this month's increase — behind the PMC read gate. */
+export async function getPmcProgressBoard(input: Scope & { now?: Date }) {
   const db = await authorizePmcRead(input);
   const dataset = await loadPmcDataset(db, input, input.now ?? new Date());
+  // Q-63 (3): the NCRs still open (not closed, not cancelled) on a villa of this project, by villa number
+  const unitNumber = new Map(dataset.units.map(unit => [unit.id, unit.number]));
+  const open = await db.select({ unitId: ncrs.pmcUnitId, number: ncrs.ncrNumber }).from(ncrs).where(and(eq(ncrs.tenantId, input.tenantId), eq(ncrs.projectId, input.projectId), isNotNull(ncrs.pmcUnitId), notInArray(ncrs.status, ["closed", "cancelled"])));
+  const openNcrsByUnit = new Map<number, string[]>();
+  for (const row of open) { const number = unitNumber.get(row.unitId!); if (number !== undefined) openNcrsByUnit.set(number, [...(openNcrsByUnit.get(number) ?? []), row.number]); }
+  // owner's order 09-12 18:59 (4): the two counters of the board's «next two weeks», each from its own source, or null when the project has none (never 0):
+  // QC due = a villa's item marked complete with no QC receipt received for it (the QC screen's rule); critical = the schedule's activities not completed
+  // with a total float ≤ 0 as P6 computed it — null when no activity of the project carries a float (a schedule made by hand)
+  const [received, schedule] = await Promise.all([
+    db.select({ unitId: pmcQcReceipts.unitId, definitionId: pmcQcReceipts.activityDefinitionId }).from(pmcQcReceipts).where(and(eq(pmcQcReceipts.tenantId, input.tenantId), eq(pmcQcReceipts.projectId, input.projectId), eq(pmcQcReceipts.received, true))),
+    db.select({ status: activities.status, float: activities.totalFloatHours }).from(activities).where(and(eq(activities.tenantId, input.tenantId), eq(activities.projectId, input.projectId))),
+  ]);
+  const receivedKeys = new Set(received.map(row => `${row.unitId}:${row.definitionId}`));
+  const complete = dataset.cells.filter(cell => cell.status === "COMPLETE");
+  const qcDue = complete.length ? complete.filter(cell => !receivedKeys.has(`${cell.unitId}:${cell.definitionId}`)).length : null;
+  const withFloat = schedule.filter(row => row.float !== null);
+  const critical = withFloat.length ? withFloat.filter(row => row.status !== "completed" && Number(row.float) <= 0).length : null;
+  return { ...progressBoard(dataset, { openNcrsByUnit }), signals: { qcDue, critical } };
+}
+
+export async function getPmcUnitCard(input: Scope & { unitNumber: number; now?: Date; names?: "ar" | "en"; language?: "ar" | "en" | "ur" }) {
+  const db = await authorizePmcRead(input);
+  const dataset = withActivityNames(await loadPmcDataset(db, input, input.now ?? new Date()), input.names, input.language);
   const card = unitCard(dataset, input.unitNumber);
   if (!card) throw refuse("NOT_FOUND", "PROJECT_OS_PMC_UNIT_NOT_FOUND");
   return card;

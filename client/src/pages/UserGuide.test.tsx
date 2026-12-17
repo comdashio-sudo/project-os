@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { existsSync, readdirSync } from "node:fs";
 import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -20,6 +21,11 @@ describe("UserGuide", () => {
     expect(steps).toHaveLength(userGuide[0]!.steps.length);
     const first = steps[0]!.closest("li")!;
     expect(within(first).getByRole("img").getAttribute("src")).toBe("/guide/cost-control-1.jpg");
+    // Q-73 (3): the WebP copy first (the JPEG stays for a browser without it), decoded off the main thread and loaded when near
+    const picture = within(first).getByRole("img").closest("picture")!;
+    expect(picture.querySelector("source")!.getAttribute("srcset")).toBe("/guide/cost-control-1.webp");
+    expect(picture.querySelector("source")!.getAttribute("type")).toBe("image/webp");
+    expect([within(first).getByRole("img").getAttribute("decoding"), within(first).getByRole("img").getAttribute("loading")]).toEqual(["async", "lazy"]);
     expect(within(first).getByRole("link", { name: "افتح الشاشة" }).getAttribute("href")).toBe("/projects/t1/p1/controls");
     expect(first.textContent).toContain("الصلاحية المطلوبة");
   });
@@ -49,5 +55,11 @@ describe("UserGuide", () => {
     expect(screen.getByText(/What is not yours/)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Cost control");
     expect(screen.getAllByRole("link", { name: "Open the screen" })).toHaveLength(userGuide[0]!.steps.length);
+  });
+
+  it("Q-73 (3): every guide picture has its WebP copy beside it (a new JPEG without one would load the heavy file for everyone)", () => {
+    const jpgs = readdirSync("client/public/guide").filter(name => name.endsWith(".jpg"));
+    expect(jpgs.length).toBeGreaterThan(20);
+    expect(jpgs.filter(name => !existsSync(`client/public/guide/${name.replace(/\.jpg$/, ".webp")}`))).toEqual([]);
   });
 });

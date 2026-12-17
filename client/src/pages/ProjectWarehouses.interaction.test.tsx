@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+const exported = vi.hoisted(() => ({ build: vi.fn(async (..._args: unknown[]) => new ArrayBuffer(8)) }));
+vi.mock("@/lib/excelExport", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/excelExport")>()), buildTableWorkbook: exported.build, downloadWorkbook: vi.fn() }));
 import { ProjectWarehouses } from "./ProjectWarehouses";
 import { expectEmptySubmitRefused } from "@/test/checkedFormExpect";
 import { TYPING_TEST } from "@/test/typing";
@@ -12,7 +14,8 @@ vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<t
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: (false) ? "ar" : "en", isRtl: false }) }));
 vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: () => "Localized inventory error" }));
 vi.mock("./ProjectStocktakes", () => ({ ProjectStocktakes: () => null }));
-vi.mock("@/lib/trpc", () => ({ trpc: { warehouses: { list: { useQuery: () => ({ isLoading: false, refetch: state.refetch, data: { warehouses: [{ id: "11111111-1111-4111-8111-111111111111", code: "WH-01", name: "Main store", active: true }, { id: "55555555-5555-4555-8555-555555555555", code: "WH-02", name: "Site store", active: true }], balances: [{ id: "11111111-1111-4111-8111-111111111111:22222222-2222-4222-8222-222222222222", warehouseId: "11111111-1111-4111-8111-111111111111", materialId: "22222222-2222-4222-8222-222222222222", quantityOnHand: "8.000", material: { code: "MAT-01", description: "Concrete", unitOfMeasure: "m3" } }], transactions: [] } }) }, create: { useMutation: () => ({ mutate: state.create, isPending: false, error: state.error }) }, recordInventory: { useMutation: () => ({ mutate: state.record, isPending: false, error: null }) }, issueToWork: { useMutation: () => ({ mutate: state.issueToWork, isPending: false, error: null }) }, transferInventory: { useMutation: () => ({ mutate: state.transferInventory, isPending: false, error: null }) } }, materials: { list: { useQuery: () => ({ isLoading: false, data: [{ id: "22222222-2222-4222-8222-222222222222", code: "MAT-01", description: "Concrete" }] }) } }, projects: { getControlsSchedule: { useQuery: () => ({ isLoading: false, data: { wbs: [{ id: "33333333-3333-4333-8333-333333333333", code: "WBS-01", name: "Structure" }], activities: [{ id: "44444444-4444-4444-8444-444444444444", wbsItemId: "33333333-3333-4333-8333-333333333333", code: "ACT-01", name: "Pour concrete" }] } }) } } } }));
+vi.mock("./WarehouseReturnTransfer", () => ({ WarehouseReturnTransfer: () => null }));
+vi.mock("@/lib/trpc", () => ({ trpc: { warehouses: { list: { useQuery: () => ({ isLoading: false, refetch: state.refetch, data: { warehouses: [{ id: "11111111-1111-4111-8111-111111111111", code: "WH-01", name: "Main store", active: true }, { id: "55555555-5555-4555-8555-555555555555", code: "WH-02", name: "Site store", active: true }], balances: [{ id: "11111111-1111-4111-8111-111111111111:22222222-2222-4222-8222-222222222222", warehouseId: "11111111-1111-4111-8111-111111111111", materialId: "22222222-2222-4222-8222-222222222222", quantityOnHand: "8.000", material: { code: "MAT-01", description: "Concrete", unitOfMeasure: "m3" } }], transactions: [] } }) }, create: { useMutation: () => ({ mutate: state.create, isPending: false, error: state.error }) }, recordInventory: { useMutation: () => ({ mutate: state.record, isPending: false, error: null }) }, issueToWork: { useMutation: () => ({ mutate: state.issueToWork, isPending: false, error: null }) }, transferInventory: { useMutation: () => ({ mutate: state.transferInventory, isPending: false, error: null }) }, reservationOptions: { useQuery: () => ({ isLoading: false, refetch: () => undefined, data: { warehouses: [], materials: [], boqItems: [] } }) } }, materials: { list: { useQuery: () => ({ isLoading: false, data: [{ id: "22222222-2222-4222-8222-222222222222", code: "MAT-01", description: "Concrete" }] }) } }, projects: { getControlsSchedule: { useQuery: () => ({ isLoading: false, data: { wbs: [{ id: "33333333-3333-4333-8333-333333333333", code: "WBS-01", name: "Structure" }], activities: [{ id: "44444444-4444-4444-8444-444444444444", wbsItemId: "33333333-3333-4333-8333-333333333333", code: "ACT-01", name: "Pour concrete" }] } }) } } } }));
 
 describe("ProjectWarehouses interaction", TYPING_TEST, () => {
   beforeEach(() => { cleanup(); state.error = null; state.create.mockReset(); state.record.mockReset(); state.issueToWork.mockReset(); state.transferInventory.mockReset(); state.refetch.mockReset(); });
@@ -48,5 +51,17 @@ describe("ProjectWarehouses forms check themselves in the page's language (D-64)
     cleanup(); state.error = null; state.create.mockReset();
     render(<ProjectWarehouses tenantId="tenant-1" projectId="project-1" />);
     expectEmptySubmitRefused(document.querySelector("form")!, "en", state.create);
+  });
+  // Q-57: the balances export as Excel; the value, the average cost and the unpriced quantity are empty cells for a reader the server gave no prices (never 0)
+  it("Q-57: the balances export the quantity as a number and leave the price columns empty when the server sent no cost", async () => {
+    exported.build.mockClear();
+    render(<ProjectWarehouses tenantId="tenant-1" projectId="project-1" />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Export to Excel" })[0]); // the balances come first
+    await vi.waitFor(() => expect(exported.build).toHaveBeenCalledTimes(1), { timeout: 5000 });
+    const call = exported.build.mock.calls[0][0] as { rows: unknown[]; columns: Array<{ header: string; value: (row: unknown) => unknown }> };
+    const cell = (header: string) => call.columns.find(column => column.header === header)!.value(call.rows[0]);
+    expect(cell("On hand")).toBe(8);
+    expect(cell("Material")).toBe("MAT-01");
+    for (const header of ["Value", "Average cost", "Unpriced quantity"]) expect(call.columns.some(column => column.header === header) ? cell(header) : null, header).toBeNull();
   });
 });

@@ -46,6 +46,8 @@ function configureTenantAndProjectWithForeignWbs() {
       return queryResult(idSelectionCount === 1 ? [{ id: "project-a" }] : []);
     }
 
+    if (keys === "code,effect,projectId") return queryResult([]); // Q-80 (2): no permission overrides
+
     throw new Error(`Unexpected select shape: ${keys}`);
   });
 }

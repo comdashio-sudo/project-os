@@ -9,9 +9,16 @@ import { RouteBoundary } from "./RouteBoundary";
 const state = vi.hoisted(() => ({ arabic: false, location: "/a", explode: true }));
 vi.mock("wouter", () => ({ Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a>, useLocation: () => [state.location] }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: state.arabic, language: (state.arabic) ? "ar" : "en", isRtl: state.arabic }) }));
-function Page() { if (state.explode) throw new Error("page exploded"); return <p>page ok</p>; }
+const reload = vi.hoisted(() => ({ calls: 0, failure: null as Error | null }));
+function Page() { if (reload.failure) throw reload.failure; if (state.explode) throw new Error("page exploded"); return <p>page ok</p>; }
+const sent: Array<{ url: string; body: { json: Record<string, unknown> } }> = [];
 
-beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); });
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  sent.length = 0; reload.calls = 0; reload.failure = null; window.sessionStorage.clear();
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => { sent.push({ url, body: JSON.parse(String(init.body)) }); return new Response("{}"); }));
+  Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, pathname: "/projects/t/p/baseline", reload: () => { reload.calls += 1; } } });
+});
 afterEach(() => { cleanup(); vi.restoreAllMocks(); state.arabic = false; state.location = "/a"; state.explode = true; });
 
 describe("RouteBoundary (G-100)", () => {
@@ -32,7 +39,10 @@ describe("RouteBoundary (G-100)", () => {
   it("reports only the error name to the console, never its message (a message can carry data)", () => {
     render(<RouteBoundary><Page /></RouteBoundary>);
     const calls = (console.error as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(call => call[0] === "[Route] render failed");
-    expect(calls).toEqual([["[Route] render failed", "Error"]]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].slice(0, 2)).toEqual(["[Route] render failed", "Error"]);
+    expect(calls[0][2]).toMatch(/^R-[A-Z0-9]{5}$/);
+    expect(JSON.stringify(calls)).not.toContain("page exploded");
   });
   it("starts clean when the person moves to another page", () => {
     const view = render(<RouteBoundary><Page /></RouteBoundary>);
@@ -61,5 +71,48 @@ describe("every signed-in page goes through the boundary", () => {
     expect(routed.length).toBeGreaterThan(15);
     const unprotected = routed.filter(name => !publicPages.has(name) && !new RegExp(`const ${name} = withAuth\\(`).test(app));
     expect(unprotected).toEqual([]);
+  });
+});
+
+describe("Q-56 (7): the error screen's code, and a page opened before a new release", () => {
+  const chunkError = () => Object.assign(new TypeError("Failed to fetch dynamically imported module: /assets/ProjectBaseline-OLDHASH.js"), {});
+  it("shows a short code and sends the same code, the error's name and the path — never the message — to the server", () => {
+    render(<RouteBoundary><Page /></RouteBoundary>);
+    const code = document.querySelector("[data-failure-code]")?.textContent ?? "";
+    expect(code).toMatch(/^R-[A-Z0-9]{5}$/);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).toBe("/api/trpc/diagnostics.renderFailed");
+    expect(sent[0].body.json).toEqual({ code, errorName: "Error", route: "/projects/t/p/baseline", chunk: false });
+    expect(JSON.stringify(sent)).not.toContain("page exploded");
+    expect(reload.calls).toBe(0); // an ordinary render failure never reloads
+  });
+  it("Q-84: a removed code file (the old release's name) never reloads the page; it says a new version is out, with its code, and stays until closed", () => {
+    reload.failure = chunkError();
+    render(<RouteBoundary><Page /></RouteBoundary>);
+    expect(reload.calls).toBe(0);
+    const notice = document.querySelector("[data-release-notice]");
+    expect(notice?.textContent).toContain("A new version of the platform is out");
+    expect(notice?.querySelector("[data-failure-code]")?.textContent).toMatch(/^R-[A-Z0-9]{5}$/);
+    expect(sent[0].body.json.chunk).toBe(true);
+    expect(document.querySelector("[data-release-notice]")).not.toBeNull(); // still there: nothing removes it but the person
+  });
+  it("Q-84: «Update now» is the person's own action, and «Close» takes the message away without reloading", () => {
+    reload.failure = chunkError();
+    render(<RouteBoundary><Page /></RouteBoundary>);
+    fireEvent.click(document.querySelector("[data-release-update]") as HTMLElement);
+    expect(reload.calls).toBe(1);
+    reload.failure = null; state.explode = false;
+    fireEvent.click(document.querySelector("[data-release-close]") as HTMLElement);
+    expect(document.querySelector("[data-release-notice]")).toBeNull();
+    expect(screen.getByText("page ok")).toBeTruthy();
+    expect(reload.calls).toBe(1);
+  });
+  it("Q-84 Arabic: the message is right to left and in Arabic", () => {
+    state.arabic = true; reload.failure = chunkError();
+    render(<RouteBoundary><Page /></RouteBoundary>);
+    const notice = document.querySelector("[data-release-notice]") as HTMLElement;
+    expect(notice.getAttribute("dir")).toBe("rtl");
+    expect(notice.textContent).toContain("صدرت نسخة جديدة من المنصة");
+    expect(notice.textContent).toContain("حدّث الآن");
   });
 });

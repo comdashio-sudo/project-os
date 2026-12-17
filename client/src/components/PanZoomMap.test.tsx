@@ -1,9 +1,13 @@
 /** @vitest-environment jsdom */
 // The buttons and the reset, on an invented drawing. Drags and pinches need a real pointer, so they are checked in a browser instead.
 import React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PanZoomControls, usePanZoom } from "./PanZoomMap";
+
+// The wheel is applied on an animation frame; when the whole suite runs at once on CI a frame can come later than the default 1 s wait (main went red on it).
+configure({ asyncUtilTimeout: 8000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 const DRAWING = { x: 0, y: 0, width: 400, height: 200 };
 const labels = { zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Reset view" };
@@ -95,18 +99,48 @@ describe("Q-20: the zoom toolbar", () => {
     expect(shown()).toEqual([0, 0, 400, 200]);
   });
 
-  it("Ctrl + wheel zooms around the pointer; a plain wheel leaves the map alone (the page scrolls)", () => {
+  it("Q-78 (1): the mouse wheel over the map zooms around the pointer (plain, Ctrl + wheel and a touchpad pinch alike), and the percent follows", async () => {
     render(<Kept />);
     const map = screen.getByRole("img", { name: "map" });
     map.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 200, right: 400, bottom: 200, x: 0, y: 0, toJSON: () => ({}) });
-    fireEvent.wheel(map, { deltaY: -100, clientX: 100, clientY: 50 });
-    expect(percent()).toBe("100%");
-    fireEvent.wheel(map, { deltaY: -100, clientX: 100, clientY: 50, ctrlKey: true });
+    const plain = new WheelEvent("wheel", { deltaY: -100, clientX: 100, clientY: 50, bubbles: true, cancelable: true });
+    act(() => { map.dispatchEvent(plain); });
+    expect(plain.defaultPrevented).toBe(true); // over the map the page does not scroll
+    await waitFor(() => expect(shown()[2]).toBeLessThan(400));
     const [x, y, width] = shown();
     expect(width).toBeLessThan(400);
     // the drawing point under the pointer (100, 50) stays under it: a quarter of the way across and down
     expect(x + width * 0.25).toBeCloseTo(100, 6);
     expect(y + shown()[3] * 0.25).toBeCloseTo(50, 6);
+    expect(Number(percent().replace("%", ""))).toBeGreaterThan(100);
+    const before = shown()[2];
+    fireEvent.wheel(map, { deltaY: -100, clientX: 100, clientY: 50, ctrlKey: true }); // a touchpad pinch
+    await waitFor(() => expect(shown()[2]).toBeLessThan(before));
+    const pinched = shown()[2];
+    expect(pinched).toBeLessThan(before);
+    fireEvent.wheel(map, { deltaY: 3, deltaMode: 1, clientX: 100, clientY: 50 }); // a wheel that counts lines (3 lines = 48 px) zooms out
+    await waitFor(() => expect(shown()[2]).toBeGreaterThan(pinched));
+    expect(shown()[2]).toBeCloseTo(pinched * Math.exp(48 / 300), 6); // by 48 px' worth (3 lines × 16), not by 3 px' worth
+  });
+
+  it("Q-78 (1) after #637: a wheel is not lost when the map re-renders before the next frame (main went red on CI when it was)", async () => {
+    const view = render(<Kept />);
+    const map = screen.getByRole("img", { name: "map" });
+    map.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 200, right: 400, bottom: 200, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.wheel(map, { deltaY: -100, clientX: 100, clientY: 50 });
+    view.rerender(<Kept />); // any render between the wheel and the frame (a parent's, a percent, a query) used to cancel the frame and drop the wheel
+    await waitFor(() => expect(shown()[2]).toBeLessThan(400));
+    expect(shown()[2]).toBeCloseTo(400 * Math.exp(-100 / 300), 6); // one wheel, applied once
+  });
+
+  it("Q-78 (1) NEGATIVE: a wheel with the pointer outside the map is the page's: not prevented, and the view does not move", () => {
+    render(<><Kept /><div data-testid="outside">page</div></>);
+    const before = shown();
+    const outside = new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true });
+    act(() => { screen.getByTestId("outside").dispatchEvent(outside); });
+    expect(outside.defaultPrevented).toBe(false);
+    expect(shown()).toEqual(before);
+    expect(percent()).toBe("100%");
   });
 
   it("a double click zooms in around that point", () => {

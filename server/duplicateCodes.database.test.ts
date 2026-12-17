@@ -30,13 +30,20 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a code alrea
     ["warehouses.create", "project_warehouses", "code", "PROJECT_OS_WAREHOUSE_CODE_EXISTS", (caller, f, code) => caller.warehouses.create({ ...scope(f), code, name: "Main store" })],
     ["boq.create", "boq_items", "code", "PROJECT_OS_BOQ_CODE_EXISTS", (caller, f, code) => caller.boq.create({ ...scope(f), code, description: "Concrete", unitOfMeasure: "m3", quantity: 10, unitRate: 300 })],
     ["subcontracts.create", "subcontract_contracts", "code", "PROJECT_OS_SUBCONTRACT_CODE_EXISTS", (caller, f, code) => caller.subcontracts.create({ ...scope(f), code, title: "Finishes", subcontractorName: "Sub Example", contractValue: 2000 })],
+    // I3 03-12 (the /field-records page): the six registers on that page answered 500 for a number already used in the project
+    ["fieldReports.create", "field_reports", "report_number", "PROJECT_OS_FIELD_REPORT_NUMBER_EXISTS", (caller, f, code) => caller.fieldReports.create({ ...scope(f), reportNumber: code, reportType: "daily", reportedAt: new Date("2026-11-02"), shift: "day", workforceCount: 12, summary: "Daily site record" })],
+    ["qualityInspections.create", "quality_inspections", "inspection_number", "PROJECT_OS_INSPECTION_NUMBER_EXISTS", (caller, f, code) => caller.qualityInspections.create({ ...scope(f), inspectionNumber: code, inspectionType: "witness", inspectedAt: new Date("2026-11-02"), outcome: "pass", summary: "Slab pour inspection" })],
+    ["hse.create", "hse_observations", "observation_number", "PROJECT_OS_HSE_NUMBER_EXISTS", (caller, f, code) => caller.hse.create({ ...scope(f), observationNumber: code, title: "Open edge", description: "Missing guard rail", category: "safety", severity: "high" })],
+    ["rfis.create", "rfis", "rfi_number", "PROJECT_OS_RFI_NUMBER_EXISTS", (caller, f, code) => caller.rfis.create({ ...scope(f), rfiNumber: code, subject: "Rebar spacing", question: "Confirm the spacing on level 2" })],
+    ["ncrs.create", "ncrs", "ncr_number", "PROJECT_OS_NCR_NUMBER_EXISTS", (caller, f, code) => caller.ncrs.create({ ...scope(f), ncrNumber: code, title: "Cover too thin", description: "Concrete cover below spec" })],
+    ["changes.create", "change_requests", "change_number", "PROJECT_OS_CHANGE_NUMBER_EXISTS", (caller, f, code) => caller.changes.create({ ...scope(f), changeNumber: code, title: "Extra door", description: "Add a service door", impactScheduleDays: 2, impactCost: 100, currency: "SAR" })],
   ];
 
   const count = async (table: string, column: string, f: Fixture, code: string) => Number((await owner.query(`SELECT count(*) FROM ${table} WHERE project_id = $1 AND ${column} = $2`, [f.projectId, code])).rows[0].count);
   const audits = async (f: Fixture) => Number((await owner.query("SELECT count(*) FROM audit_logs WHERE tenant_id = $1", [f.tenantId])).rows[0].count);
 
   it.each(PATHS)("%s: the same code twice in one project is CONFLICT with its own message; one row, one audit line; another company's project may use it", async (_name, table, column, message, create) => {
-    const code = `DUP-${table.slice(0, 6)}-1`;
+    const code = `DUP-${table.slice(0, 12)}-1`;
     const caller = a.callerFor(a.owner);
     await create(caller, a, code);
     const before = await audits(a);

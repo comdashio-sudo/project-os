@@ -27,6 +27,7 @@ export type MatrixOptions = {
   /** cells (unit index 0-based, activity index 0-based) switched to the opposite state AFTER the percentages were computed, so the file disagrees with itself */ flip?: Array<[number, number]>;
   /** activities already complete in an EARLIER report: the next month adds to them */ completeBefore?: number;
   reportDate?: Date;
+  /** how many zones (the owner's report has 17; default 3, as the existing tests expect). Each zone holds 2 blocks when set, 4 by default */ zoneCount?: number;
   /** unit index (0-based) -> a different Oracle code than the one a previous report gave it */ oracleOverride?: Record<number, string>;
   /** number of units (default 491) */ units?: number;
 };
@@ -44,11 +45,12 @@ export async function buildMatrixWorkbook(options: MatrixOptions = {}): Promise<
   const divisionOf = weights.map((_w, i) => Math.floor(i / perDivision));
   const divisionWeight = DIVISIONS.map((_d, d) => weights.reduce((sum, w, i) => sum + (divisionOf[i] === d ? w : 0), 0));
 
-  // locations: 3 zones, 12 blocks, units spread over them
-  const zones = ["Z1", "Z2", "Z3"];
+  // locations: 3 zones × 4 blocks by default; with zoneCount, that many zones × 2 blocks (WO20 check of 04-12: the report's 17 zones)
+  const zoneCount = options.zoneCount ?? 3; const blocksPerZone = options.zoneCount ? 2 : 4;
+  const zones = Array.from({ length: zoneCount }, (_z, z) => `Z${z + 1}`);
   const blockOfUnit: Array<{ zone: string; block: string; plot: number }> = [];
-  const blockCount = 12; const perBlock = Math.ceil(unitCount / blockCount);
-  for (let u = 0; u < unitCount; u++) { const b = Math.floor(u / perBlock); blockOfUnit.push({ zone: zones[Math.floor(b / 4)], block: `B${String(b + 1).padStart(2, "0")}`, plot: (u % perBlock) + 1 }); }
+  const blockCount = zoneCount * blocksPerZone; const perBlock = Math.ceil(unitCount / blockCount);
+  for (let u = 0; u < unitCount; u++) { const b = Math.floor(u / perBlock); blockOfUnit.push({ zone: zones[Math.min(zoneCount - 1, Math.floor(b / blocksPerZone))], block: `B${String(b + 1).padStart(2, "0")}`, plot: (u % perBlock) + 1 }); }
 
   // completion: each unit is complete up to a level, with a few deterministic holes
   const done: boolean[][] = Array.from({ length: unitCount }, (_u, u) => {

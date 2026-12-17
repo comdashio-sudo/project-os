@@ -9,14 +9,15 @@ const buildTenantNavigation = (input: NavInput) => build({ ...input, snapshot: {
 describe("buildTenantNavigation", () => {
   it("returns only items backed by licensed products, permissions, and company scope", () => {
     const items = buildTenantNavigation({ tenantId: "tenant-a", projectId: "project-a", snapshot: { tenantId: "tenant-a", membershipStatus: "active", entitledProducts: ["EXECUTIVE", "PMO", "PROJECT"], permissionCodes: ["executive.read", "pmo.read", "project.read", "tenant.manage"], scopes: [{ scopeType: "company", scopeId: null }] } });
-    expect(items.map(item => item.id)).toEqual(["levels", "executive-dashboard", "pmo-dashboard", "project-registry", "tenant-administration", "project-controls"]);
+    // Q-59 (1): every page this person may open, by section; then the company's
+    expect(items.map(item => item.id)).toEqual(["project-controls", "project-site", "project-field-records", "project-daily-report", "project-safety", "project-planning", "project-schedule", "project-risks", "project-meetings", "project-reports", "project-weekly-report", "project-monthly-report", "project-supply", "project-commercial", "project-contracts", "project-profitability", "project-baseline", "project-import", "project-guide", "operations", "pmo-dashboard", "executive-dashboard", "project-registry", "levels", "tenant-administration"]);
   });
 
   it("does not reveal tenant-wide or unrelated project links to a project-scoped project user", () => {
     const items = buildTenantNavigation({ tenantId: "tenant-a", projectId: "project-a", snapshot: { tenantId: "tenant-a", membershipStatus: "active", entitledProducts: ["PROJECT"], permissionCodes: ["project.read"], scopes: [{ scopeType: "project", scopeId: "project-a" }] } });
-    expect(items.map(item => item.id)).toEqual(["levels", "project-controls"]);
-    // the levels entry is company-wide and reveals no project; the project's own links are not offered for project-b
-    expect(buildTenantNavigation({ tenantId: "tenant-a", projectId: "project-b", snapshot: { tenantId: "tenant-a", membershipStatus: "active", entitledProducts: ["PROJECT"], permissionCodes: ["project.read"], scopes: [{ scopeType: "project", scopeId: "project-a" }] } }).map(item => item.id)).toEqual(["levels"]);
+    expect(items.map(item => item.id)).toEqual(["project-controls", "project-site", "project-field-records", "project-daily-report", "project-safety", "project-planning", "project-schedule", "project-meetings", "project-reports", "project-weekly-report", "project-monthly-report", "project-supply", "project-commercial", "project-contracts", "project-profitability", "project-baseline", "project-import", "project-guide", "operations", "levels"]);
+    // the levels and operations entries answer over the person's own projects and reveal none; the project's own links are not offered for project-b
+    expect(buildTenantNavigation({ tenantId: "tenant-a", projectId: "project-b", snapshot: { tenantId: "tenant-a", membershipStatus: "active", entitledProducts: ["PROJECT"], permissionCodes: ["project.read"], scopes: [{ scopeType: "project", scopeId: "project-a" }] } }).map(item => item.id)).toEqual(["operations", "levels"]);
   });
 
   it.each(["project.payroll.structure", "project.payroll.run", "project.payroll.approve", "project.payroll.sensitive.read"])("reveals one governed payroll route for %s", permission => {
@@ -32,14 +33,16 @@ describe("buildTenantNavigation by role", () => {
   const allProducts = ["EXECUTIVE", "PMO", "PROJECT"] as const;
   // The company owner holds the whole catalog at company scope (server/db.ts ensureTenantOperationalRoles). Only the codes the navigation checks are listed.
   const ownerPermissions = ["executive.read", "pmo.read", "pmo.write", "project.read", "project.hr.manage", "project.payroll.structure", "project.payroll.run", "project.payroll.approve", "project.payroll.sensitive.read", "project.performance.read_own", "tenant.manage"];
-  const companyModules = ["levels", "executive-dashboard", "pmo-dashboard", "project-registry", "employee-registry", "payroll", "tenant-administration"];
+  // Q-36 (step 2): administration · projects and PMO · people and payroll · executive, with the levels under it
+  // Q-59 (1): operations · PMO · executive · projects · people and payroll · levels · administration
+  const companyModules = ["operations", "pmo-dashboard", "executive-dashboard", "project-registry", "employee-registry", "payroll", "levels", "tenant-administration"];
 
   it("shows nothing to a member who holds no permission, even with every product licensed", () => {
     expect(ids({ tenantId: "tenant-a", projectId: "project-a", snapshot: { tenantId: "tenant-a", membershipStatus: "active", entitledProducts: allProducts, permissionCodes: [], scopes: company } })).toEqual([]);
   });
 
   it("shows a single-product person only that product's module", () => {
-    expect(ids({ tenantId: "tenant-a", snapshot: { tenantId: "tenant-a", membershipStatus: "active", entitledProducts: ["PMO"], permissionCodes: ["pmo.read", "pmo.write"], scopes: company } })).toEqual(["levels", "pmo-dashboard"]);
+    expect(ids({ tenantId: "tenant-a", snapshot: { tenantId: "tenant-a", membershipStatus: "active", entitledProducts: ["PMO"], permissionCodes: ["pmo.read", "pmo.write"], scopes: company } })).toEqual(["pmo-dashboard", "levels"]);
   });
 
   it("hides a permission whose product the tenant does not license", () => {
@@ -51,7 +54,7 @@ describe("buildTenantNavigation by role", () => {
     expect(ids({ tenantId: "tenant-a", snapshot: owner })).toEqual(companyModules);
     // my-performance is listed here although the server refuses the page to a person with no employee record linked to the account.
     // That rule belongs to fix/ui-performance-self-only; this assertion changes with it.
-    expect(ids({ tenantId: "tenant-a", projectId: "project-a", snapshot: owner })).toEqual([...companyModules, "project-controls", "my-performance"]);
+    expect(ids({ tenantId: "tenant-a", projectId: "project-a", snapshot: owner })).toEqual(["project-controls", "my-performance", "project-site", "project-field-records", "project-daily-report", "project-safety", "project-planning", "project-schedule", "project-risks", "project-meetings", "project-reports", "project-weekly-report", "project-monthly-report", "project-supply", "project-commercial", "project-contracts", "project-profitability", "project-baseline", "project-import", "project-guide", ...companyModules]);
   });
 
   it("shows nothing to a suspended owner", () => {
@@ -74,7 +77,7 @@ describe("buildTenantNavigation: the levels entry", () => {
   });
 
   it("offers a project person the levels entry, and the project's own links once a project is open", () => {
-    expect(ids({ tenantId: "tenant-a", projectId: "project-a", snapshot: snapshot({ permissionCodes: ["project.read"] }) })).toEqual(["levels", "project-controls"]);
+    expect(ids({ tenantId: "tenant-a", projectId: "project-a", snapshot: snapshot({ permissionCodes: ["project.read"] }) })).toEqual(["project-controls", "project-site", "project-field-records", "project-daily-report", "project-safety", "project-planning", "project-schedule", "project-meetings", "project-reports", "project-weekly-report", "project-monthly-report", "project-supply", "project-commercial", "project-contracts", "project-profitability", "project-baseline", "project-import", "project-guide", "operations", "levels"]);
   });
 
   it("does not offer the levels entry to someone holding no level permission", () => {
@@ -87,8 +90,103 @@ describe("buildTenantNavigation: the levels entry", () => {
   });
 
   it("offers the company level only with a company-wide executive assignment", () => {
-    expect(ids({ tenantId: "tenant-a", snapshot: snapshot({ entitledProducts: ["EXECUTIVE"], permissionCodes: ["executive.read"], scopes: [{ scopeType: "company", scopeId: null }] }) })).toEqual(["levels", "executive-dashboard"]);
+    expect(ids({ tenantId: "tenant-a", snapshot: snapshot({ entitledProducts: ["EXECUTIVE"], permissionCodes: ["executive.read"], scopes: [{ scopeType: "company", scopeId: null }] }) })).toEqual(["executive-dashboard", "levels"]);
     expect(ids({ tenantId: "tenant-a", snapshot: snapshot({ entitledProducts: ["EXECUTIVE"], permissionCodes: ["executive.read"], scopes: [{ scopeType: "project", scopeId: "project-a" }] }) })).toEqual([]);
   });
 });
 
+describe("Q-36 (step 2): two groups, the project's first", () => {
+  const all = ["EXECUTIVE", "PMO", "PROJECT"] as const;
+  it("with a project open, every project item comes before every company item, and each item says its group", () => {
+    const items = buildTenantNavigation({ tenantId: "t", projectId: "p", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: [...all], permissionCodes: ["project.read", "project.manage", "tenant.manage", "executive.read"], scopes: [{ scopeType: "company", scopeId: null }] } });
+    const groups = items.map(item => item.group);
+    expect(groups.indexOf("company")).toBeGreaterThan(groups.lastIndexOf("project"));
+    expect(items.filter(item => item.group === "project").map(item => item.id)).toEqual(["project-controls", "project-site", "project-field-records", "project-daily-report", "project-safety", "project-planning", "project-schedule", "project-meetings", "project-reports", "project-weekly-report", "project-monthly-report", "project-supply", "project-commercial", "project-contracts", "project-profitability", "project-baseline", "project-import", "project-team", "project-guide"]);
+    expect(items.find(item => item.id === "project-team")?.href).toBe("/projects/t/p/team");
+  });
+  it("NEGATIVE: the team link needs project.manage or project.team.invite on THIS project, as its page does; a reader of the project does not get it", () => {
+    const reader = buildTenantNavigation({ tenantId: "t", projectId: "p", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: ["PROJECT"], permissionCodes: ["project.read"], scopes: [{ scopeType: "project", scopeId: "p" }] } });
+    expect(reader.map(item => item.id)).not.toContain("project-team");
+    const inviterElsewhere = buildTenantNavigation({ tenantId: "t", projectId: "p", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: ["PROJECT"], permissionCodes: ["project.team.invite"], scopes: [{ scopeType: "project", scopeId: "other" }] } });
+    expect(inviterElsewhere.map(item => item.id)).not.toContain("project-team");
+  });
+  it("without a project, only the company group", () => {
+    const items = buildTenantNavigation({ tenantId: "t", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: [...all], permissionCodes: ["project.read", "tenant.manage"], scopes: [{ scopeType: "company", scopeId: null }] } });
+    expect(new Set(items.map(item => item.group))).toEqual(new Set(["company"]));
+  });
+});
+
+describe("Q-36 (step 2 b): «الموقع والتنفيذ»", () => {
+  const nav = (codes: string[], scopeId: string | null = "p") => buildTenantNavigation({ tenantId: "t", projectId: "p", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: ["PROJECT"], permissionCodes: codes, scopes: [scopeId ? { scopeType: "project", scopeId } : { scopeType: "company", scopeId: null }] } }).map(item => item.id);
+  it("POSITIVE: whoever may open one of its four pages on this project gets the entry, right after «لوحة المشروع», at /projects/t/p/site", () => {
+    for (const code of ["project.read", "project.pmc.read", "project.qc.receive", "project.hse.manage"]) expect(nav([code])).toContain("project-site");
+    const items = buildTenantNavigation({ tenantId: "t", projectId: "p", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: ["PROJECT"], permissionCodes: ["project.pmc.read"], scopes: [{ scopeType: "project", scopeId: "p" }] } });
+    expect(items.find(item => item.id === "project-site")).toMatchObject({ group: "project", href: "/projects/t/p/site" });
+  });
+  it("NEGATIVE: a warehouse keeper (none of the four pages) does not get it, nor a site engineer of ANOTHER project, nor anyone without a licensed PROJECT product", () => {
+    expect(nav(["project.inventory.manage"])).not.toContain("project-site");
+    expect(nav(["project.read", "project.pmc.read"], "other")).not.toContain("project-site");
+    const unlicensed = buildTenantNavigation({ tenantId: "t", projectId: "p", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: ["PMO"], permissionCodes: ["project.read"], scopes: [{ scopeType: "project", scopeId: "p" }] } });
+    expect(unlicensed.map(item => item.id)).not.toContain("project-site");
+  });
+});
+
+describe("Q-36 (step 2 c): «التقارير»", () => {
+  const nav = (codes: string[], scopeId = "p") => buildTenantNavigation({ tenantId: "t", projectId: "p", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: ["PROJECT"], permissionCodes: codes, scopes: [{ scopeType: "project", scopeId }] } });
+  it("POSITIVE: whoever may open one of the three reports gets the entry, right after «الموقع والتنفيذ», at /projects/t/p/reports", () => {
+    for (const code of ["project.read", "project.pmc.read", "project.hse.manage"]) expect(nav([code]).map(item => item.id)).toContain("project-reports");
+    expect(nav(["project.pmc.read"]).find(item => item.id === "project-reports")).toMatchObject({ group: "project", href: "/projects/t/p/reports" });
+  });
+  it("NEGATIVE: a warehouse keeper, or a reader of ANOTHER project, does not get it", () => {
+    expect(nav(["project.inventory.manage"]).map(item => item.id)).not.toContain("project-reports");
+    expect(nav(["project.read", "project.pmc.read"], "other").map(item => item.id)).not.toContain("project-reports");
+  });
+});
+
+describe("Q-36 (step 4 b): the board's levels in the menu", () => {
+  const nav = (codes: string[], scopeId = "p") => buildTenantNavigation({ tenantId: "t", projectId: "p", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: ["PROJECT"], permissionCodes: codes, scopes: [{ scopeType: "project", scopeId }] } });
+  it("POSITIVE (Q-56 2): whoever opens the project board gets «Planning and control» and «Warehouses and procurement», each a page of its own", () => {
+    const items = nav(["project.read"]);
+    expect(items.find(item => item.id === "project-planning")).toMatchObject({ group: "project", href: "/projects/t/p/planning" });
+    expect(items.find(item => item.id === "project-supply")).toMatchObject({ group: "project", href: "/projects/t/p/supply" });
+  });
+  it("Q-56 (2): no item of the menu is a place inside another page (no «#»): each opens its own address", () => {
+    const items = nav(["project.read", "project.pmc.read", "project.manage", "project.performance.read_own", "pmo.read", "executive.read", "tenant.manage"]);
+    expect(items.length).toBeGreaterThan(5);
+    expect(items.filter(item => item.href.includes("#")).map(item => item.href)).toEqual([]);
+    const hrefs = items.map(item => item.href); expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+  it("NEGATIVE: not without the board's own permission (the board's gate, shared/pageAccess.ts), nor on another project", () => {
+    expect(nav(["project.pmc.read"]).map(item => item.id)).not.toEqual(expect.arrayContaining(["project-planning"]));
+    expect(nav(["project.pmc.read"]).map(item => item.id)).not.toContain("project-supply");
+    expect(nav(["project.read"], "other").map(item => item.id)).not.toContain("project-planning");
+  });
+});
+
+
+describe("Q-59 (1): the project's items in sections, each page shown only to whoever its own gate lets in", () => {
+  const nav = (codes: string[], scopeId = "p") => buildTenantNavigation({ tenantId: "t", projectId: "p", snapshot: { tenantId: "t", membershipStatus: "active", entitledProducts: ["EXECUTIVE", "PMO", "PROJECT"], permissionCodes: codes, scopes: [{ scopeType: "project", scopeId }] } });
+  it("POSITIVE: a PMC reader gets the site's four pages, PMC and the comparison, each in its section, and the sections come in the order of the menu", () => {
+    const items = nav(["project.read", "project.pmc.read", "pmo.read"]);
+    const section = (id: string) => items.find(item => item.id === id)?.section;
+    expect(["project-daily-report", "project-progress", "project-qc", "project-stalled"].map(section)).toEqual(["site", "site", "site", "site"]);
+    expect(["project-quality", "project-pmc", "project-risks", "project-site-consultant", "project-profitability", "project-baseline"].map(section)).toEqual(["quality", "planning", "planning", "reports", "supply", "setup"]);
+    const order = ["overview", "site", "quality", "planning", "reports", "supply", "setup", "company"];
+    const seen = items.map(item => order.indexOf(item.section));
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    expect(items.find(item => item.id === "project-qc")?.href).toBe("/m/t/p/qc");
+  });
+  it("NEGATIVE: without project.pmc.read no PMC page is offered (progress, QC, stalled, PMC, comparison, quality — its page waits for the PMC read too)", () => {
+    const ids = nav(["project.read"]).map(item => item.id);
+    for (const id of ["project-progress", "project-qc", "project-stalled", "project-pmc", "project-site-consultant", "project-quality"]) expect(ids).not.toContain(id);
+    expect(ids).toContain("project-daily-report");
+  });
+  it("NEGATIVE: a page's item is not offered on a project the person holds nothing on", () => {
+    expect(nav(["project.read", "project.pmc.read"], "other").filter(item => item.group === "project")).toEqual([]);
+  });
+  it("every item says its section, and no two items share an address", () => {
+    const items = nav(["project.read", "project.pmc.read", "project.manage", "pmo.read", "project.performance.read_own"]);
+    expect(items.every(item => typeof item.section === "string")).toBe(true);
+    const hrefs = items.map(item => item.href); expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+});

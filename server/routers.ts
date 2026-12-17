@@ -1,12 +1,35 @@
-import { createPmcUnits, getPmcStatusGrid, getPmcStructure, savePmcActivityWeights } from "./pmcEditorService";
+import { getMemberProjectPermissions, resetMemberProjectPermissions, saveMemberProjectPermissions } from "./memberPermissionOverrides";
+import { listRemovedProjects, previewProjectRemoval, removeProject, restoreProject } from "./projectRemoval";
+import { isCalendarDay } from "../shared/siteReportRange";
+import { exportFilledProjectWorkbook } from "./projectWorkbookExport";
+import { applyProjectWorkbook, previewProjectWorkbook } from "./projectWorkbookImport";
+import { buildProjectWorkbook } from "./domain/projectWorkbook";
+import { createPmcUnits, exportPmcCatalog, getPmcStatusGrid, getPmcStructure, savePmcActivityEnglishName, savePmcActivityWeights } from "./pmcEditorService";
+import { createWorkConfirmation, listWorkConfirmations, transitionWorkConfirmation, workConfirmationOptions , listActivityBoqLinks, setActivityBoqLinks, billingEligibility} from "./workConfirmations";
+import { addProjectMeetingAction, addProjectMeetingItem, createProjectMeeting, exportProjectMeeting, getProjectMeeting, issueProjectMeeting, listProjectMeetings, MEETING_TYPES, MINUTES_EXPORT_FORMATS } from "./meetings";
+import { adoptScheduleBaseline, compareScheduleSnapshots, getLiveSchedule } from "./scheduleSnapshots";
+import { getScheduleVillaLinks } from "./scheduleVillaLinks";
+import { getScheduleStageMapping, saveScheduleStageMapping } from "./scheduleStageMapping";
+import { getActivityComputedProgress } from "./activityComputedService";
+import { applyScheduleWorksUpdate, previewScheduleWorksUpdate } from "./scheduleFromWorks";
+import { getScheduleActivityPlan, saveScheduleActivityLinks } from "./scheduleActivityPlan";
+import { getPlannedCurve } from "./plannedCurveService";
+import { getOperationsOverview } from "./operationsOverview";
+import { completeMyActionForTenant, getMyWorkForTenant } from "./myWork";
+import { getMyDeadlinesForTenant } from "./deadlineAlerts";
 import { approveStocktake, getStocktake, listStocktakes, openStocktake, recordStocktakeCounts } from "./stocktakes";
+import { createStrategyGoal, createStrategyInitiative, decideStrategyVariance, listStrategyGoals, listStrategyInitiatives, listStrategyVariances, recordStrategyVariance, updateStrategyGoal, updateStrategyInitiative } from "./strategyGoals";
+import { createStrategyOpportunity, decideStrategyOpportunity, getStrategyPipelineSummary, listStrategyOpportunities, updateStrategyOpportunity } from "./strategyOpportunities";
+import { createStrategyCompetitor, createStrategySwot, listStrategyCompetitors, listStrategySwot, updateStrategyCompetitor, updateStrategySwot } from "./strategyCompetitors";
+import { createStrategyAssumption, getStrategyAssumptionRisks, getStrategyForecast, decideStrategyAssumption, decideStrategyAssumptionChange, getStrategyAssumptionChanges, listStrategyAssumptions, requestStrategyAssumptionChange, retireStrategyAssumption, submitStrategyAssumption, updateStrategyAssumptionDraft } from "./strategyAssumptions";
 import { getReportPeriod } from "./reportPeriods";
 import { getWeeklyReport, MAX_WEEKLY_PHOTOS, saveWeeklyReport, WEEKLY_TEXTS } from "./weeklyReports";
 import { getMonthlyReport } from "./monthlyReport";
-import { actOnDifferences, canSeeFinancials, confirmSiteActivityLinks, listCatalogActivities, listSiteActivities, pmcComparison, pmcEarnedValue, pmcSiteCurve, pmcSourcePercentages, pmcSourcePercentagesByProject, savePmcCellNote, siteCellHistory, updateSiteStatus } from "./pmcSiteService";
+import { saveProjectMonthlyPlan } from "./projectMonthlyPlan";
+import { pmcDeliveryComparison, actOnDifferences, canSeeFinancials, confirmSiteActivityLinks, listCatalogActivities, listSiteActivities, pmcComparison, pmcEarnedValue, pmcSiteCurve, pmcSourcePercentages, pmcSourcePercentagesByProject, savePmcCellNote, siteCellHistory, updateSiteStatus } from "./pmcSiteService";
 import { linkConsultantColumns, listConsultantColumns } from "./consultantImport";
-import { exportComparisonWorkbook, exportMonthlyReportWorkbook } from "./wo22Exports";
-import { discardImportAttempt, rollbackImport } from "./importAttempts";
+import { exportComparisonWorkbook, exportDeliveryWorkbook, exportMonthlyReportWorkbook } from "./wo22Exports";
+import { discardImportAttempt, previewImportRollback, rollbackImport } from "./importAttempts";
 import { TRPCError } from "@trpc/server";
 import { SLUG_MAX_LENGTH, SLUG_MIN_LENGTH, SLUG_RULE } from "@shared/slug";
 import { API_SCOPES, createApiKeyForManager, listApiKeysForManager, revokeApiKeyForManager } from "./integrations/apiKeys";
@@ -19,19 +42,28 @@ import { integrationSystems } from "../drizzle/schema";
 import { getCellCardForTenant } from "./cellCard";
 import { boqTemplate, cashFlowTemplate, getBaselineStatus, labourTemplate, previewProjectLabour, saveProjectLabour, previewProjectBoq, previewProjectCashFlow, saveProjectBoq, saveProjectCashFlow, saveProjectContract } from "./projectBaseline";
 import { deactivateProjectCompany, getProjectProfile, listProjectCompanies, saveProjectCompany, saveProjectProfile } from "./projectProfile";
-import { applyPlannerToProject, exportDevPlanner, plannerInputSchema, runDevPlanner } from "./devPlannerService";
-import { APPROVAL_STEPS, getReportApprovers, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
-import { MEASURE_UNITS, listEquipment, listLabourRoles, listSiteActivityMeasures, saveEquipment, saveLabourRole, seedDefaultLabourRoles, setEquipmentActive, setLabourRoleActive, setSiteActivityMeasure } from "./projectReferenceLists";
+import { applyPlannerToProject, exportDevPlanner, listPlannerProjects, plannerInputSchema, runDevPlanner } from "./devPlannerService";
+import { APPROVAL_STEPS, getReportApprovers, changeProjectMemberRole, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
+import { getSiteWeather, setSiteLocation } from "./siteWeather";
+import { EQUIPMENT_CATEGORIES, MEASURE_UNITS, listEquipment, listLabourRoles, listSiteActivityMeasures, saveEquipment, saveLabourRole, seedDefaultLabourRoles, setEquipmentActive, setLabourRoleActive, setSiteActivityMeasure } from "./projectReferenceLists";
 import { closeConsultantSubmittalForTenant, createConsultantSubmittalForTenant, listConsultantSubmittalsForTenant, listSubmittalReplyCodesForTenant, replyConsultantSubmittalForTenant, saveSubmittalReplyCodesForManager, sendConsultantSubmittalForTenant, SUBMITTAL_TYPES } from "./consultantSubmittals";
 import { getEffectivePolicyForProject, getTenantPolicyForManager, setTenantPolicyForManager } from "./qualityGate";
-import { attachSiteReportPhotoForTenant, getSiteDailyReportForTenant, listFieldOptionsForTenant, listSiteDailyReportsForTenant, reviewSiteDailyReportForTenant, checkSiteDailyReportForTenant, copySiteDailyReportFromYesterday, HSE_KINDS, saveSiteDailyReportForTenant, saveSiteDailyReportSectionForTenant, submitSiteDailyReportForTenant } from "./siteReports";
-import { findMaterialForTenant, getIssueCellOptionsForTenant, issueMaterialToCellForTenant, recordStocktakeForTenant, returnMaterialToWarehouseForTenant, transferBetweenProjectsForTenant } from "./warehouseOps";
+import { addSiteDailyReportCorrectionForTenant, CORRECTION_SECTIONS, attachSiteReportPhotoForTenant, getSiteDailyReportForTenant, listFieldOptionsForTenant, listSiteDailyReportsForTenant, reviewSiteDailyReportForTenant, listSiteReportApproversForTenant, checkSiteDailyReportForTenant, copySiteDailyReportFromYesterday, HSE_KINDS, saveSiteDailyReportForTenant, saveSiteDailyReportSectionForTenant, submitSiteDailyReportForTenant } from "./siteReports";
+import { approveCostRevenueLines, getCostRevenueSummary, previewCostRevenue, saveCostRevenue, undoCostRevenue } from "./costRevenue";
+import { getMaterialReservationBoard, getMaterialReservationOptions, releaseMaterialReservation, reserveMaterialForUnit, saveMaterialBoqLink } from "./materialReservations";
+import { findMaterialForTenant, getIssueCellOptionsForTenant, issueMaterialToCellForTenant, listReturnableIssuesForTenant, listTransferTargetsForTenant, recordStocktakeForTenant, returnMaterialToWarehouseForTenant, transferBetweenProjectsForTenant } from "./warehouseOps";
+import { getPortfolioDelay } from "./portfolioDelay";
+import { getPmoSchedule } from "./pmoSchedule";
+import { getExecutiveExceptions } from "./executiveExceptions";
+import { getExecutiveProductivity, getPmoProductivity } from "./pmoProductivity";
+import { askProductAgent } from "./productAgent";
 import { getCompanyLevel, getPortfolioLevel, getProjectLevel, getWarehouseLevel } from "./scopeDashboards";
 import { levelReadsRouter } from "./levelReads";
 import { z } from "zod";
 import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
-import { exportSiteDailyReport } from "./dailyReportExport";
+import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
+import { getProfileDetails, saveProfileDetails } from "./userProfile";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
 import { LEDGER_MODULES } from "@shared/ledgerImportColumns";
@@ -39,30 +71,43 @@ import { exportProjectData } from "./ledgerImports";
 import { createDirectUpload, DIRECT_UPLOAD_PURPOSES } from "./directUpload";
 import { riyalCurrency } from "./domain/currency";
 import { productCodes } from "../drizzle/schema";
-import { decideRoleTemplateRemovals, getRoleTemplateRemovals, acceptMembershipInvitation, acknowledgeInternalNotification, getEndOfServiceLiabilityForTenant, addProjectDocumentVersion, assignTenantMember, assignTenantMembershipRole, captureOperationalEvmSnapshot, captureProjectHealthSnapshot, confirmAndImportData, createAction, createActivity, createAndAnalyzeDataImport, createBoqItemForTenant, createBudgetLine, createChangeRequestForTenant, createClaimForTenant, createCommitmentForTenant, createContractForTenant, createControlRecordLinkForTenant, createCostEntry, createDataExport, buildImportTemplateForUser, createDecision, createFieldReportForTenant, createHseObservationForTenant, createIssue, createMaterialMasterForTenant, createMasterPlanForTenant, createMasterPlanSpatialEntityForTenant, createMasterPlanVersionForTenant, createMembershipInvitation, createNcrForTenant, createPortfolioForTenant, createProgramForTenant, createProgressEntry, createProjectCommercialInvoiceForTenant, createProjectDocumentWithVersion, createProjectForTenant, createProjectResourceForTenant, createPurchaseOrderForTenant, createQualityInspectionForTenant, createRfiForTenant, createRisk, createSubcontractCertificateForTenant, createSubcontractContractForTenant, createTenantForUser, createTenantRole, createWbsItem, findAssignableTenantUser, generateProjectAdvisoryForTenant, getBoqItemsForTenant, getChangeRequestsForTenant, getClaimsForTenant, getCommercialCatalogForAdministrator, getContractsCommitmentsForTenant, getControlRecordLinksForTenant, getDataImportDetailForTenant, getDataImportsForTenant, getExecutiveDashboard, getFieldEntryContextForTenant, getFieldReportsForTenant, getHseObservationsForTenant, getInternalNotificationsForTenant, getMaterialCatalogForTenant, getMasterPlansForTenant, getNcrsForTenant, getPmoDashboard, getPortfolioProfitabilityForTenant, getProfitabilityCostBreakdownForTenant, getProfitabilityHistoryForTenant, getProjectCommercialInvoicesForTenant, getProjectProfitabilityForTenant, getProjectControlsForTenant, getProjectDocumentsForTenant, getProjectResourcesForTenant, getPurchaseOrdersForTenant, getQualityInspectionsForTenant, getRfisForTenant, getSubcontractCertificatesForTenant, getSubcontractContractsForTenant, getTenantAccessSnapshot, getTenantAdministration, getTenantLicenseForManager, getTenantNavigationForUser, linkProjectToProgramForTenant, listProjectsForTenant, listTenantsForUser, provisionTenantLicense, revokeTenantMembershipRole, saveEvmSnapshot, saveProjectMaterialOverrideForTenant, setTenantLicenseFeatureOverride, transitionActionEscalation, transitionChangeRequestStatus, transitionClaimStatus, transitionFieldReportStatus, transitionHseObservationStatus, transitionIssueEscalation, transitionNcrStatus, transitionProjectDocumentStatus, transitionProjectLifecycle, transitionPurchaseOrderStatus, transitionQualityInspectionStatus, transitionRfiStatus, transitionTenantLicenseStatus, transitionTenantMembershipStatus, updateProjectResourceAllocationForTenant, updateTenantRole , getProjectLabourCostForTenant, getTenantLabourSettings, saveTenantLabourSettings , getProjectCashFlowForTenant, transitionProjectCommercialInvoiceStatus , createTeamTimeEntriesForTenant, getTeamHoursSheetForTenant } from "./db";
+import { decideRoleTemplateRemovals, getRoleTemplateRemovals, getOwnerOptionsForTenant, acceptMembershipInvitation, resendMembershipInvitation, revokeMembershipInvitation, acknowledgeInternalNotification, getEndOfServiceLiabilityForTenant, addProjectDocumentVersion, assignTenantMember, assignTenantMembershipRole, captureOperationalEvmSnapshot, captureProjectHealthSnapshot, confirmAndImportData, createAction, createActivity, createAndAnalyzeDataImport, createBoqItemForTenant, createBudgetLine, createChangeRequestForTenant, createClaimForTenant, createCommitmentForTenant, createContractForTenant, createControlRecordLinkForTenant, createCostEntry, createDataExport, buildImportTemplateForUser, createDecision, transitionDecision, createFieldReportForTenant, createHseObservationForTenant, createIssue, createMaterialMasterForTenant, createMasterPlanForTenant, createMasterPlanSpatialEntityForTenant, createMasterPlanVersionForTenant, createMembershipInvitation, createNcrForTenant, createPortfolioForTenant, createProgramForTenant, createProgressEntry, createProjectCommercialInvoiceForTenant, createProjectDocumentWithVersion, createProjectForTenant, createProjectResourceForTenant, createPurchaseOrderForTenant, createQualityInspectionForTenant, createRfiForTenant, createRisk, createSubcontractCertificateForTenant, createSubcontractContractForTenant, createTenantForUser, createTenantRole, createWbsItem, findAssignableTenantUser, generateProjectAdvisoryForTenant, getBoqItemsForTenant, getChangeRequestsForTenant, getClaimsForTenant, getCommercialCatalogForAdministrator, getContractsCommitmentsForTenant, getControlRecordLinksForTenant, getDataImportDetailForTenant, getDataImportsForTenant, getExecutiveDashboard, getFieldEntryContextForTenant, getFieldReportsForTenant, getHseObservationsForTenant, getInternalNotificationsForTenant, getMaterialCatalogForTenant, getMasterPlansForTenant, getNcrsForTenant, getPmoDashboard, getPortfolioProfitabilityForTenant, getProfitabilityCostBreakdownForTenant, getProfitabilityHistoryForTenant, getProjectCommercialInvoicesForTenant, getProjectProfitabilityForTenant, getProjectControlsForTenant, getProjectDocumentsForTenant, getProjectResourcesForTenant, getPurchaseOrdersForTenant, getQualityInspectionsForTenant, getRfisForTenant, getSubcontractCertificatesForTenant, getSubcontractContractsForTenant, getTenantAccessSnapshot, getTenantAdministration, getTenantLicenseForManager, getTenantNavigationForUser, linkProjectToProgramForTenant, listProjectsForTenant, listTenantsForUser, provisionTenantLicense, revokeTenantMembershipRole, saveEvmSnapshot, saveProjectMaterialOverrideForTenant, setTenantLicenseFeatureOverride, transitionActionEscalation, transitionChangeRequestStatus, transitionClaimStatus, transitionFieldReportStatus, transitionHseObservationStatus, transitionIssueEscalation, transitionNcrStatus, transitionProjectDocumentStatus, transitionProjectLifecycle, transitionPurchaseOrderStatus, transitionQualityInspectionStatus, transitionRfiStatus, transitionTenantLicenseStatus, transitionTenantMembershipStatus, updateProjectResourceAllocationForTenant, updateTenantRole, getProjectLabourCostForTenant, getTenantLabourSettings, saveTenantLabourSettings, getProjectCashFlowForTenant, transitionProjectCommercialInvoiceStatus, createTeamTimeEntriesForTenant, getTeamHoursSheetForTenant, transitionSubcontractCertificateForTenant } from "./db";
 import { confirmTenantDeletion, previewTenantData, requestTenantDeletion } from "./tenantDataService";
 import { PMC_IMPORT_KINDS } from "./domain/pmcImport";
 import { withClientRequest } from "./clientRequests";
-import { exportPmcScreen, getPmcScreen } from "./pmcScreensService";
-import { getPmcSiteMap, getPmcUnitCard, savePmcUnitGeometries, uploadPmcSitePlan } from "./pmcPlanService";
+import { exportPmcScreen, getPmcScreen, listRecentProgressSaves } from "./pmcScreensService";
+import { getPmcProgressBoard, getPmcSiteMap, getPmcUnitCard, savePmcUnitGeometries, uploadPmcSitePlan } from "./pmcPlanService";
 import { getPmcProgramme } from "./pmcProgrammeService";
 import { PMC_SCREEN_NAMES, type PmcScreenName } from "./domain/pmcScreenExport";
-import { analyzePmcImport, confirmPmcImport } from "./pmcImportService";
+import { analyzePmcImport, confirmPmcImport, deletePmcColumnProfile, listPmcColumnProfiles } from "./pmcImportService";
 import { PMC_INSPECTION_STEPS, PMC_STATUSES, advancePmcInspectionStep, createPmcInspectionRequest, getPmcProgress, getPmcStatusFactors, listPmcInspectionRequests, listPmcVerificationStatuses, respondPmcInspection, savePmcVerificationStatuses, setPmcStatusFactors, setPmcUnitActivityStatus } from "./pmcService";
 import { applyMasterPlanMappingFile, importMasterPlanSpatialEntitiesFromFile } from "./db";
 import { createMasterPlanSnapshotForTenant, getMasterPlanSnapshotsForTenant, getMasterPlanVisualizationRulesForTenant, saveMasterPlanVisualizationRuleForTenant } from "./db";
 import { getPmcProjectSummaryForTenant } from "./db";
-import { analyzeSmartUpload, confirmSmartImport, createSmartUpload, getImportSourceLink, listImportProfiles } from "./smartImport";
-import { createImportUpload, getImportProgress, previewImportDiff, registerImportUpload, requestImportConfirmation, requestImportReanalysis } from "./importJobs";
+import { createMemberWithPassword, resetMemberTemporaryPassword } from "./db";
+import { adminUserProvider } from "./_core/auth/supabaseAdmin";
+import { getPmcImportStatus } from "./pmcImportStatus";
+import { analyzeSmartUpload, confirmSmartImport, createSmartUpload, getImportSourceLink, listImportProfiles, p6ImportGrid } from "./smartImport";
+import { closeWorkPermit, getSafetyRegister, issueWorkPermit, recordSafetyIncident, updateSafetyIncident } from "./safety";
+import { closeProjectRisk, convertRiskToIssue, listProjectRisks, projectRiskHistory, updateProjectRisk } from "./projectRisks";
+// Q-27 (P-115): what a risk update may change. Text fields take null to clear; scores are 1–5; the review date is a calendar day; "closed" goes through closeRisk.
+const riskText = (max: number) => z.string().trim().max(max).transform(value => value || null).nullable();
+const riskScale = z.number().int().min(1).max(5);
+const riskPatchSchema = z.object({
+  title: z.string().trim().min(2).max(255), cause: riskText(4000), impact: riskText(4000), probability: riskScale, severity: riskScale,
+  residualProbability: riskScale.nullable(), residualSeverity: riskScale.nullable(), response: riskText(4000), mitigation: riskText(4000), trigger: riskText(2000),
+  ownerMembershipId: z.string().uuid().nullable(), nextReviewAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), status: z.enum(["open", "mitigating", "accepted"]),
+}).partial().strict();
+import { createImportUpload, createImportVersion, deleteImportTemplate, downloadCleanedImport, getImportGrid, getImportProgress, listImportTemplates, previewImportDiff, registerImportUpload, requestImportConfirmation, requestImportCorrection, requestImportReanalysis, saveImportTemplate, MAX_VERSION_EDITS } from "./importJobs";
 import { createMaterialIssueForTenant, createProjectWarehouseForTenant, getProjectWarehousesForTenant, recordWarehouseInventoryTransactionForTenant, transferWarehouseInventoryForTenant } from "./db";
 import { createProcurementRequisitionForTenant, createSupplierForTenant, getProcurementRegisterForTenant, linkProcurementRequisitionPurchaseOrderForTenant, transitionProcurementRequisitionForTenant } from "./db";
 import { createGoodsReceiptNoteForTenant, getGoodsReceiptNotesForTenant } from "./db";
 import { confirmManualTenantPayment, createSelfServiceTenant, createTenantPayment, assertMayCreateCompany, getPlatformOverview, getPublicCommercialPlans, getTenantBillingForManager, issueTenantInvoice } from "./db";
 import { claimSupportTicket, createKnowledgeArticleForTenant, createSupportTicketForTenant, getSupportTicketForTenant, listApprovedSupportSourceDocuments, listKnowledgeArticlesForTenant, listSupportTicketsForTenant, replyToSupportTicket, transitionSupportTicket } from "./db";
 import { reportDashboardSectionIssueForTenant } from "./db";
-import { getEmailNotificationPreferences, setEmailNotificationPreference, adjustPayrollAllocationForTenant, allocatePayrollEntryByHoursForTenant, allocateApprovedPayrollCostForTenant, archiveEmployeeForTenant, createEmployeeAttendanceForTenant, createEmployeeForTenant, createEmployeeTimeEntryForTenant, createEmploymentContractForTenant, createPayrollRunForTenant, getEmployeeAttendanceForTenant, getEmployeeIdentityForTenant, getEmployeeTimeEntriesForTenant, getEmployeesForTenant, getEmploymentContractsForTenant, getPayrollAllocationOptionsForTenant, getPayrollAllocationProjectsForTenant, getPayrollCapabilitiesForTenant, getPayrollRunDetailsForTenant, getPayrollRunsForTenant, getSalaryStructureForTenant, saveSalaryStructureForTenant, transitionEmployeeAttendanceForTenant, transitionEmployeeTimeEntryForTenant, transitionPayrollRunForTenant } from "./db";
+import { getEmailNotificationPreferences, setEmailNotificationPreference, adjustPayrollAllocationForTenant, allocatePayrollEntryByHoursForTenant, allocateApprovedPayrollCostForTenant, archiveEmployeeForTenant, createEmployeeAttendanceForTenant, createEmployeeForTenant, createEmployeeTimeEntryForTenant, createEmploymentContractForTenant, createPayrollRunForTenant, getEmployeeAttendanceForTenant, getEmployeeIdentityForTenant, getEmployeeTimeEntriesForTenant, getEmployeesForTenant, getEmploymentContractsForTenant, getPayrollAllocationOptionsForTenant, getPayrollAllocationProjectsForTenant, getPayrollCapabilitiesForTenant, getPayrollRunDetailsForTenant, getPayrollRunsForTenant, getSalaryStructureForTenant, getSalaryStructureEmployeesForTenant, saveSalaryStructureForTenant, transitionEmployeeAttendanceForTenant, transitionEmployeeTimeEntryForTenant, transitionPayrollRunForTenant } from "./db";
 import { createEmployeeAssignmentForTenant, getEmployeeAssignmentOptionsForTenant, getEmployeeAssignmentsForTenant } from "./db";
-import { createEmployeePerformanceExclusionForTenant, createEmployeePerformanceObjectionForTenant, getEmployeePerformanceForTenant, transitionEmployeePerformanceObjectionForTenant } from "./db";
+import { createEmployeePerformanceExclusionForTenant, createEmployeePerformanceObjectionForTenant, getEmployeePerformanceForTenant, getOwnPerformanceAvailabilityForTenant, listDirectReportsForTenant, setEmployeeManagerForTenant, transitionEmployeePerformanceObjectionForTenant } from "./db";
 import { assertTenantAccess } from "./domain/authorization";
 import { calculateEvm } from "./domain/evm";
 import { addDesignRevision, approveDesignDrawing, cancelDesignDrawing, createDesignSubmittal, createDesignTransmittal, getDesignDashboard, listDesignComments, listDesignDrawings, listDesignRevisions, listDesignSubmittals, listDesignTransmittals, raiseDesignComment, registerDesignDrawing, transitionDesignComment, transitionDesignSubmittal, transitionDesignTransmittal } from "./designService";
@@ -70,7 +115,9 @@ import { COMMENT_SEVERITIES, COMMENT_STATUSES, DESIGN_DISCIPLINES, SUBMITTAL_REP
 import { addTenderBidAdjustment, awardTender, createTenderPackage, disqualifyTenderBid, enterTenderBid, getTenderComparison, inviteTenderSupplier, listTenderInvitees, listTenderPackages, listTenderSuppliers, removeTenderBidAdjustment, reviseTenderBid, transitionTenderPackage, withdrawTenderBid } from "./tenderService";
 import { ADJUSTMENT_KINDS } from "./domain/tenders";
 import { setMasterPlanSnapshotSharing, setMasterPlanVersionGeometry, updateMasterPlanEntityLayout } from "./masterPlanTools";
-import { getMasterPlanDrawingLayout, linkMasterPlanDrawingUnit, listMasterPlanDrawingVersions, saveMasterPlanDrawingCalibration, saveMasterPlanDrawingLayout, unlinkMasterPlanDrawingUnit, uploadMasterPlanDrawingVersion } from "./masterPlanDrawing";
+import { getBoqVillaRollup } from "./boqVillaRollup";
+import { getSiteMessageContext } from "./siteMessageContext";
+import { getMasterPlanDrawingLayout, getSiteMapDrawing, linkMasterPlanDrawingUnit, listMasterPlanDrawingUnits, listMasterPlanDrawingVersions, saveMasterPlanDrawingCalibration, saveMasterPlanDrawing, saveMasterPlanDrawingLayout, unlinkMasterPlanDrawingUnit, uploadMasterPlanDrawingVersion } from "./masterPlanDrawing";
 
 import { masterPlanVisionRouter } from "./masterPlanVision";
 import { COOKIE_NAME } from "@shared/const";
@@ -79,10 +126,28 @@ import { sdk } from "./_core/sdk";
 import { sessionStore } from "./_core/sessionStore";
 import { systemRouter } from "./_core/systemRouter";
 import { mfaProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { logInfo, logWarn, safePath } from "./_core/logger";
 import { createCompanyLogoUpload, getCompanyProfile, updateCompanyProfile } from "./companyProfile";
 import { listPmcQcHistory, pmcQcCounters, pmcVillaStates, updatePmcQcReceipts, pmcQcMap } from "./pmcQcReceipts";
 import { getStalledUnits, setStallThreshold } from "./stalledUnits";
-import { listPmcProgressHistory, listProgressActivities, PROGRESS_STATUSES, updatePmcProgress } from "./pmcProgressUpdate";
+import { getPmcProgressLog } from "./pmcProgressLog";
+import { LOG_SOURCES } from "./domain/progressLog";
+import { COMPLETION_STATUSES, getPmcCompletionReport } from "./pmcCompletionReport";
+import { listScopeEngineerCandidates, setPmcScopeEngineer } from "./pmcScopeEngineers";
+import { createCustomField, deleteCustomField, listCustomFields } from "./customFields";
+import { exportPmcUnits } from "./pmcUnitsExport";
+import { CUSTOM_FIELD_TYPES } from "@shared/customFields";
+import { getPmcActivitySummary } from "./pmcActivitySummary";
+import { getActivityProductivityReport, saveActivityProductivitySetting } from "./activityProductivity";
+import { quickSearch } from "./quickSearch";
+import { listPmcProgressHistory, listProgressActivities, listProgressMapShapes, listProgressPicker, PROGRESS_STATUSES, updatePmcProgress } from "./pmcProgressUpdate";
+import { undoPmcProgressBatch, undoPmcProgressRow, undoPmcQcReceiptBatch } from "./pmcUndo";
+import { editPmcEntry, listPmcEntries, reversePmcEntries } from "./pmcEntries";
+import { correctDailyReportField, listDailyReportEntries, REPORT_FIELD_KEYS } from "./dailyReportEntries";
+import { correctSiteRecordField, listSiteRecordEntries, SITE_RECORD_FIELD_KEYS } from "./siteRecordEntries";
+import { editQcEntry, listQcEntries, reverseQcEntries } from "./qcEntries";
+import { setTrialProject, trialProjectStatus, wipeTrialData } from "./trialProject";
+import { LOG_SOURCES as ENTRY_SOURCES } from "./domain/progressLog";
 import { beginEnrolment, confirmEnrolment, getCompanySecurity, mfaStatus, setCompanyRequireTwoStep, setOwnTwoStep, verifySecondStep } from "./mfa";
 import { deferralEnds, MFA_DEFERRAL_COOKIE, MFA_DEFERRAL_COOKIE_MAX_AGE_MS, signDeferral } from "./_core/mfaDeferral";
 
@@ -98,7 +163,8 @@ const masterPlanVisualizationRuleSchema = z.discriminatedUnion("metric", [
 ]);
 
 const pmcFiltersInput = z.object({ zone: z.string().max(80).optional(), block: z.string().max(80).optional(), unitFrom: z.number().int().min(0).optional(), unitTo: z.number().int().min(0).optional(), group: z.string().max(80).optional(), stage: z.string().max(80).optional(), activity: z.string().max(80).optional(), contractor: z.string().max(255).optional(), consultant: z.string().max(255).optional(), since: z.date().optional(), until: z.date().optional() }).optional();
-const pmcScreenInput = z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), filters: pmcFiltersInput });
+// Q-49: `names` — the activity names in Arabic or English (display only); `language` — the reader's language, for the mark on a missing English name
+const pmcScreenInput = z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), filters: pmcFiltersInput, names: z.enum(["ar", "en"]).optional(), language: z.enum(EXPORT_LOCALES).optional() });
 const pmcScreen = <N extends PmcScreenName>(screen: N) => protectedProcedure.input(pmcScreenInput).query(({ ctx, input }) => getPmcScreen({ userId: ctx.user.id, screen, ...input }));
 
 // the project profile's free text: trimmed, an empty string stored as «not given»
@@ -107,7 +173,7 @@ const logoChange = z.object({ uploadKey: z.string().min(1).max(1024) }).strict()
 const importModuleSchema = z.enum(["wbs", "budget", "contracts", "materials", "schedule", "openingBalances"]);
 // the general importer's modules plus the PMC and master-plan imports, which now travel the same direct-upload path (server/externalImports.ts)
 const uploadModuleSchema = z.union([importModuleSchema, z.enum(EXTERNAL_MODULES)]);
-const importContextSchema = z.object({ masterPlanVersionId: z.string().uuid().optional() }).strict();
+const importContextSchema = z.object({ masterPlanVersionId: z.string().uuid().optional(), historical: z.boolean().optional(), correctDates: z.boolean().optional() }).strict();
 const importDuplicateModeSchema = z.enum(["create_only", "update_existing", "upsert", "skip_duplicates", "fail_on_duplicate"]);
 const smartKindSchema = z.enum(["xer", "unitMatrix", "consultantExport", "siteWorkbook", "scheduleUpdate", "boq", "schedule", "materials", "budget", "contracts", "valuation", "dailyReport"]);
 const smartForcedSchema = z.record(z.string().regex(/^\d{1,3}$/), z.string().max(64).nullable()).transform(value => Object.fromEntries(Object.entries(value).map(([key, field]) => [Number(key), field])) as Record<number, string | null>).refine(value => Object.keys(value).length <= 80, { message: "PROJECT_OS_IMPORT_MAPPING_INVALID" });
@@ -117,12 +183,105 @@ const importFormatRule = (value: { moduleCode: string; sourceFormat: string }, c
   if (value.moduleCode !== "schedule" && value.sourceFormat === "xer") context.addIssue({ code: "custom", message: "PROJECT_OS_IMPORT_FORMAT_INVALID" });
 };
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const strategyGoalFields = {
+  code: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(2).max(200),
+  assumptionId: z.string().uuid().nullish(),
+  unit: z.enum(["percent", "sar", "months", "days", "count"]),
+  targetValue: z.number().finite(),
+  periodStart: isoDate,
+  periodEnd: isoDate,
+  status: z.enum(["active", "achieved", "retired"]).optional(),
+};
+const strategyInitiativeFields = {
+  code: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(2).max(200),
+  goalId: z.string().uuid().nullish(),
+  ownerUserId: z.number().int().positive().nullish(),
+  dueAt: isoDate.nullish(),
+  status: z.enum(["planned", "in_progress", "done", "cancelled"]).optional(),
+  note: z.string().trim().max(500).nullish(),
+};
+const strategyOpportunityFields = {
+  code: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(2).max(200),
+  clientName: z.string().trim().max(200).nullish(),
+  sector: z.string().trim().max(120).nullish(),
+  region: z.string().trim().max(120).nullish(),
+  estimatedValue: z.number().finite(),
+  probabilityPercent: z.number().finite(),
+  expectedAwardAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish(),
+  durationMonths: z.number().int().nullish(),
+  status: z.enum(["open", "submitted"]).optional(),
+};
+const strategyCompetitorFields = {
+  name: z.string().trim().min(2).max(200),
+  sector: z.string().trim().max(120).nullish(),
+  region: z.string().trim().max(120).nullish(),
+  projectTypes: z.string().trim().max(300).nullish(),
+  sizeValue: z.number().finite().nonnegative().nullish(),
+  sizeEvidence: z.enum(["confirmed", "estimate", "analysis"]).optional(),
+  sourceNote: z.string().trim().max(500).nullish(),
+  sourceUrl: z.string().trim().max(500).nullish(),
+  collectedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+};
+const strategySwotFields = {
+  kind: z.enum(["strength", "weakness", "opportunity", "threat"]),
+  statement: z.string().trim().max(500),
+  evidence: z.string().trim().max(500),
+  competitorId: z.string().uuid().nullish(),
+  assumptionId: z.string().uuid().nullish(),
+};
+const strategyValues = z.object({ conservative: z.number().finite(), base: z.number().finite(), optimistic: z.number().finite() });
+const strategyAssumptionFields = {
+  name: z.string().trim().min(2).max(200),
+  unit: z.enum(["percent", "sar", "months", "days", "count"]),
+  sourceType: z.enum(["internal", "external", "management"]),
+  sourceNote: z.string().trim().max(500).nullish(),
+  confidence: z.enum(["high", "medium", "low"]),
+  reviewFrequency: z.enum(["monthly", "quarterly", "annual", "event"]),
+  nextReviewAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish(),
+  values: strategyValues,
+  // Q-21 (a), batch 2: the market study
+  module: z.enum(["general", "market"]).optional(),
+  evidence: z.enum(["confirmed", "estimate", "analysis"]).optional(),
+  sourceUrl: z.string().trim().max(500).nullish(),
+};
+
+// Q-31 (P0-02): a person's choice of columns for a baseline file sent inside the request (field key → the header as the file writes it; "" = no column)
+const baselineColumnChoice = z.record(z.string().min(1).max(64), z.string().max(128)).refine(value => Object.keys(value).length <= 8, { message: "PROJECT_OS_IMPORT_MAPPING_INVALID" }).optional();
+
+/** Q-73 (6): a route with every id-like part replaced by «:id» (the browser does it too; the server never trusts that it did). */
+const VITALS_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+|[A-Za-z0-9_-]{20,})$/i;
+export const vitalsRoute = (path: string) => (path.split(/[?#]/)[0] ?? "/").split("/").map(part => (part && VITALS_ID.test(part) ? ":id" : part)).join("/") || "/";
+
 export const appRouter = router({
   system: systemRouter,
   // Work order 16, item 4 (G-203): the interface language kept on the signed-in person's account. Only their own row (server/userLanguage.ts).
   languagePreference: router({
     get: protectedProcedure.query(({ ctx }) => getAccountLanguage(ctx.user.id)),
     set: protectedProcedure.input(z.object({ language: z.enum(INTERFACE_LANGUAGES) })).mutation(({ ctx, input }) => setAccountLanguage(ctx.user.id, input.language)),
+  }),
+  // Owner's order 15-12: the person's own photo, signature, job title and phone (server/userProfile.ts). Only their own row; the inputs have no user field.
+  userProfile: router({
+    get: protectedProcedure.query(({ ctx }) => getProfileDetails(ctx.user.id)),
+    save: protectedProcedure.input(z.object({
+      jobTitle: z.string().trim().max(120).nullable().transform(value => value || null).optional(),
+      phone: z.string().trim().max(40).nullable().transform(value => value || null).optional(),
+      avatar: z.string().max(220_000).nullable().optional(),
+      signature: z.string().max(220_000).nullable().optional(),
+    }).strict()).mutation(({ ctx, input }) => saveProfileDetails(ctx.user.id, input)),
+  }),
+  // Q-56 (7): a page that failed to render in the browser, by its short code — one log line so a person's report finds it. Signed-in only; every
+  // field is closed and bounded (no error message ever leaves the browser), and the path goes through the log's own scrubber. Writes nothing.
+  diagnostics: router({
+    renderFailed: protectedProcedure.input(z.object({ code: z.string().regex(/^R-[A-Z0-9]{5}$/), errorName: z.string().regex(/^[A-Za-z]{1,60}$/), route: z.string().max(200), chunk: z.boolean() }).strict())
+      .mutation(({ ctx, input }) => { logWarn("client.render_failed", { code: input.code, errorName: input.errorName, route: safePath(input.route), chunk: input.chunk, userId: ctx.user.id }); return { logged: true }; }),
+    // Q-73 (6): the three Web Vitals of one page view, from the person's own browser. Closed, bounded numbers and the route with every id replaced (again here,
+    // whatever the browser sent); no user id: the numbers are about the platform, not the person. Writes nothing but one log line.
+    webVitals: protectedProcedure.input(z.object({ route: z.string().max(200), lcp: z.number().int().min(0).max(120_000).optional(), inp: z.number().int().min(0).max(60_000).optional(), cls: z.number().min(0).max(10).optional(), navigation: z.enum(["navigate", "reload", "back-forward", "prerender", "other"]).optional() }).strict())
+      .mutation(({ input }) => { logInfo("client.web_vitals", { route: safePath(vitalsRoute(input.route)), ...(input.lcp !== undefined ? { lcp: input.lcp } : {}), ...(input.inp !== undefined ? { inp: input.inp } : {}), ...(input.cls !== undefined ? { cls: input.cls } : {}), ...(input.navigation ? { navigation: input.navigation } : {}) }); return { logged: true }; }),
   }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -180,8 +339,8 @@ export const appRouter = router({
   accessSummary: router({
     mine: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const snapshot = await getTenantAccessSnapshot({ userId: ctx.user.id, tenantId: input.tenantId });
-      if (!snapshot || snapshot.membershipStatus !== "active") return { member: false as const, products: [] as string[], permissions: [] as string[], scopes: [] as { scopeType: string; scopeId: string | null }[] };
-      return { member: true as const, products: snapshot.entitledProducts as string[], permissions: [...snapshot.permissionCodes].sort(), scopes: snapshot.scopes.map(scope => ({ scopeType: scope.scopeType as string, scopeId: (scope.scopeId ?? null) as string | null })) };
+      if (!snapshot || snapshot.membershipStatus !== "active") return { member: false as const, products: [] as string[], permissions: [] as string[], scopes: [] as { scopeType: string; scopeId: string | null }[], denied: [] as { code: string; projectId: string }[] };
+      return { member: true as const, products: snapshot.entitledProducts as string[], permissions: [...snapshot.permissionCodes].sort(), scopes: snapshot.scopes.map(scope => ({ scopeType: scope.scopeType as string, scopeId: (scope.scopeId ?? null) as string | null })), denied: (snapshot.denials ?? []).map(denial => ({ code: denial.code, projectId: denial.projectId })) };
     }),
   }),
   navigation: router({
@@ -189,25 +348,80 @@ export const appRouter = router({
   }),
   pmc: router({
     summary: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPmcProjectSummaryForTenant({ userId: ctx.user.id, ...input })),
+    // Q-35: per PMC import kind, what the saved imports say (imported, waiting for confirmation, analysing, failed, never) — read from data_imports
+    importStatus: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPmcImportStatus({ userId: ctx.user.id, ...input })),
     progress: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPmcProgress({ userId: ctx.user.id, ...input })),
-    setUnitActivityStatus: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitId: z.string().uuid(), activityDefinitionId: z.string().uuid(), status: z.enum(PMC_STATUSES), verificationStatusId: z.string().uuid().nullable().optional(), note: z.string().trim().max(1000).optional() })).mutation(({ ctx, input }) => setPmcUnitActivityStatus({ userId: ctx.user.id, ...input })),
+    setUnitActivityStatus: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitId: z.string().uuid(), activityDefinitionId: z.string().uuid(), status: z.enum(PMC_STATUSES), verificationStatusId: z.string().uuid().nullable().optional(), note: z.string().trim().max(1000).optional(), expectedLastChangedAt: z.string().datetime().nullable().optional() })).mutation(({ ctx, input }) => setPmcUnitActivityStatus({ userId: ctx.user.id, ...input })),
     // D-80 (work order 21): the PMC table editors (server/pmcEditorService.ts). Read: project.pmc.read; write: project.pmc.manage; the PMC licence feature on both.
     structure: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPmcStructure({ userId: ctx.user.id, ...input })),
     // Q-4: the site engineer's progress update on the weights table (server/pmcProgressUpdate.ts): the activities, one atomic update for several villas, the history
     progressActivities: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProgressActivities({ userId: ctx.user.id, ...input })),
-    updateProgress: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().max(80), villas: z.array(z.string().trim().min(1).max(40)).max(500).optional(), range: z.string().trim().max(40).optional(), blockCode: z.string().trim().max(80).optional(), status: z.enum(PROGRESS_STATUSES), date: z.string().trim().max(10) })).mutation(({ ctx, input }) => updatePmcProgress({ userId: ctx.user.id, ...input })),
+    progressMapShapes: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProgressMapShapes({ userId: ctx.user.id, ...input })),
+    progressPicker: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().max(80).optional() })).query(({ ctx, input }) => listProgressPicker({ userId: ctx.user.id, ...input })),
+    updateProgress: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().max(80), villas: z.array(z.string().trim().min(1).max(40)).max(20000).optional(), range: z.string().trim().max(40).optional(), blockCode: z.string().trim().max(80).optional(), modelCode: z.string().trim().max(80).optional(), phase: z.string().trim().max(40).optional(), status: z.enum(PROGRESS_STATUSES), date: z.string().trim().max(10), queuedAt: z.string().datetime().optional(), confirmCount: z.number().int().positive().optional(), clientRequestId: z.string().uuid().optional() })).mutation(({ ctx, input: { clientRequestId, ...input } }) => withClientRequest({ tenantId: input.tenantId, userId: ctx.user.id, requestId: clientRequestId, action: "pmc.updateProgress" }, () => updatePmcProgress({ userId: ctx.user.id, ...input }))),
     progressHistory: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), villa: z.string().trim().max(40).optional(), limit: z.number().int().min(1).max(100).optional() })).query(({ ctx, input }) => listPmcProgressHistory({ userId: ctx.user.id, ...input })),
+    // Q-70 (1): the progress log — one row per entry a person made, with its villas, before → after and source (server/pmcProgressLog.ts)
+    progressLog: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().trim().max(10).optional(), to: z.string().trim().max(10).optional(), byUserId: z.number().int().positive().optional(), blockCode: z.string().trim().max(80).optional(), activityCode: z.string().trim().max(80).optional(), activityCodes: z.array(z.string().trim().min(1).max(80)).max(500).optional(), villa: z.string().trim().max(40).optional(), source: z.enum(LOG_SOURCES as [string, ...string[]], { message: "PROJECT_OS_PROGRESS_LOG_SOURCE_INVALID" }).optional() })).query(({ ctx, input }) => getPmcProgressLog({ userId: ctx.user.id, ...input, source: input.source as (typeof LOG_SOURCES)[number] | undefined })),
+    // Q-70 (3): the activity summary — per activity, block and phase, by the PMC progress rules (server/pmcActivitySummary.ts)
+    // Q-72 (4): the engineer in charge of a block or a phase (server/pmcScopeEngineers.ts); null clears it
+    scopeEngineerCandidates: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listScopeEngineerCandidates({ userId: ctx.user.id, ...input })),
+    setScopeEngineer: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), scopeType: z.enum(["block", "phase"]), scopeKey: z.string().trim().min(1).max(80), engineerUserId: z.number().int().positive().nullable() })).mutation(({ ctx, input }) => setPmcScopeEngineer({ userId: ctx.user.id, ...input })),
+    // Q-95: what a pasted site WhatsApp message is matched against (read only; nothing is received or sent through an API)
+    siteMessageContext: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getSiteMessageContext({ userId: ctx.user.id, ...input })),
+    // Productivity (owner's order 10-12 09:34): labour and equipment output per activity from the daily reports (server/activityProductivity.ts)
+    productivityReport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), blockCode: z.string().trim().min(1).max(80).optional(), activityCode: z.string().trim().min(1).max(40).optional(), activityCodes: z.array(z.string().trim().min(1).max(40)).max(500).optional() })).query(({ ctx, input }) => getActivityProductivityReport({ userId: ctx.user.id, ...input })),
+    saveProductivitySetting: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().min(1).max(40), measureUnit: z.enum(["m2", "m3", "lm", "piece", "ton", "kg"]), labourTarget: z.number().finite().positive().max(1e9).nullable(), equipmentTarget: z.number().finite().positive().max(1e9).nullable(), confirmUnitChange: z.boolean().optional() })).mutation(({ ctx, input }) => saveActivityProductivitySetting({ userId: ctx.user.id, ...input })),
+    activitySummary: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), blockCode: z.string().trim().max(80).optional(), phase: z.string().trim().max(40).optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })).query(({ ctx, input }) => getPmcActivitySummary({ userId: ctx.user.id, ...input })),
+    // Q-70 (2): the completion report — one row per villa × activity, in pages (server/pmcCompletionReport.ts)
+    completionReport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), blockCode: z.string().trim().max(80).optional(), phase: z.string().trim().max(40).optional(), activityCode: z.string().trim().max(80).optional(), activityCodes: z.array(z.string().trim().min(1).max(80)).max(500).optional(), status: z.enum(COMPLETION_STATUSES).optional(), villa: z.string().trim().max(40).optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(5000).optional() })).query(({ ctx, input }) => getPmcCompletionReport({ userId: ctx.user.id, ...input })),
     // Q-14 (a): the stalled villas (working days since the last progress or QC movement) and the project's threshold (server/stalledUnits.ts)
     stalledUnits: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getStalledUnits({ userId: ctx.user.id, ...input })),
     setStallThreshold: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), thresholdDays: z.number().int().min(1, { message: "PROJECT_OS_STALL_THRESHOLD_INVALID" }).max(60, { message: "PROJECT_OS_STALL_THRESHOLD_INVALID" }) })).mutation(({ ctx, input }) => setStallThreshold({ userId: ctx.user.id, ...input })),
     // Q-5: the QC engineer's receipts (server/pmcQcReceipts.ts): one atomic batch, the counters per activity, the history, a villa's two states
-    updateQcReceipts: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().max(80), villas: z.array(z.string().trim().min(1).max(40)).max(500).optional(), range: z.string().trim().max(40).optional(), blockCode: z.string().trim().max(80).optional(), received: z.boolean(), date: z.string().trim().max(10) })).mutation(({ ctx, input }) => updatePmcQcReceipts({ userId: ctx.user.id, ...input })),
+    // Q-82: the entries table — one row per change to a villa activity; «delete» and «edit» are reverse saves (server/pmcEntries.ts)
+    entries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().trim().max(10).optional(), to: z.string().trim().max(10).optional(), byUserId: z.number().int().positive().optional(), villa: z.string().trim().max(40).optional(), activityCode: z.string().trim().max(80).optional(), source: z.enum(ENTRY_SOURCES as [string, ...string[]]).optional() })).query(({ ctx, input }) => listPmcEntries({ userId: ctx.user.id, ...input, source: input.source as (typeof ENTRY_SOURCES)[number] | undefined })),
+    reverseEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), ids: z.array(z.string().uuid()).min(1, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }).max(500, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }), dryRun: z.boolean().optional() })).mutation(({ ctx, input }) => reversePmcEntries({ userId: ctx.user.id, ...input })),
+    // Q-82 batch 2: the daily reports in the entries table; «edit» of a sent figure is a correction record beside it (server/dailyReportEntries.ts)
+    reportEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().optional(), to: z.string().optional(), status: z.enum(["draft", "submitted", "approved", "rejected"]).optional() }))
+      .query(({ ctx, input }) => listDailyReportEntries({ userId: ctx.user.id, ...input })),
+    correctReportField: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), field: z.enum(REPORT_FIELD_KEYS as [string, ...string[]]), value: z.string().max(5_000) }))
+      .mutation(({ ctx, input }) => correctDailyReportField({ userId: ctx.user.id, ...input, field: input.field as (typeof REPORT_FIELD_KEYS)[number] })),
+    // Q-82 (I3 03-12): the site record (field_reports) in the entries table; «edit» is a correction record beside it (server/siteRecordEntries.ts, 0065)
+    siteRecordEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().optional(), to: z.string().optional(), status: z.enum(["draft", "submitted", "reviewed", "approved", "rejected"]).optional() }))
+      .query(({ ctx, input }) => listSiteRecordEntries({ userId: ctx.user.id, ...input })),
+    correctSiteRecordField: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), field: z.enum(SITE_RECORD_FIELD_KEYS as [string, ...string[]]), value: z.string().max(10_000) }))
+      .mutation(({ ctx, input }) => correctSiteRecordField({ userId: ctx.user.id, ...input, field: input.field as (typeof SITE_RECORD_FIELD_KEYS)[number] })),
+    // Q-82 batch 3: the QC receipts in the entries table; «delete» and «edit» are new receipt events beside the old ones (server/qcEntries.ts)
+    qcEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().trim().max(10).optional(), to: z.string().trim().max(10).optional(), villa: z.string().trim().max(40).optional(), activityCode: z.string().trim().max(80).optional() }))
+      .query(({ ctx, input }) => listQcEntries({ userId: ctx.user.id, ...input })),
+    reverseQcEntries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), ids: z.array(z.string().uuid()).min(1, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }).max(500, { message: "PROJECT_OS_ENTRIES_CHOSEN_INVALID" }), dryRun: z.boolean().optional() }))
+      .mutation(({ ctx, input }) => reverseQcEntries({ userId: ctx.user.id, ...input })),
+    editQcEntry: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), received: z.boolean(), date: z.string().trim().max(10) }))
+      .mutation(({ ctx, input }) => editQcEntry({ userId: ctx.user.id, ...input })),
+    // Q-82 batch 4: «حذف كل بيانات التجربة» — only in a project marked as a trial, by the project manager after typing the name; reverse saves (server/trialProject.ts)
+    trialProject: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => trialProjectStatus({ userId: ctx.user.id, ...input })),
+    setTrialProject: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), isTrial: z.boolean(), confirmName: z.string().max(255) }))
+      .mutation(({ ctx, input }) => setTrialProject({ userId: ctx.user.id, ...input })),
+    wipeTrialData: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), confirmName: z.string().max(255).optional(), dryRun: z.boolean().optional() }))
+      .mutation(({ ctx, input }) => wipeTrialData({ userId: ctx.user.id, ...input })),
+    editEntry: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), status: z.enum(["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"]) })).mutation(({ ctx, input }) => editPmcEntry({ userId: ctx.user.id, ...input })),
+    undoProgressBatch: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), batchId: z.string().uuid(), correctHistorical: z.boolean().optional() })).mutation(({ ctx, input }) => undoPmcProgressBatch({ userId: ctx.user.id, ...input })),
+    // I3 04-12 15:45 (2): take back ONE villa of a progress-update batch (server/pmcUndo.ts undoPmcProgressRow); a retry with the same clientRequestId replays
+    undoProgressRow: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), historyId: z.string().uuid(), clientRequestId: z.string().uuid().optional() })).mutation(({ ctx, input: { clientRequestId, ...input } }) => withClientRequest({ tenantId: input.tenantId, userId: ctx.user.id, requestId: clientRequestId, action: "pmc.undoProgressRow" }, () => undoPmcProgressRow({ userId: ctx.user.id, ...input }))),
+    undoQcReceiptBatch: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), batchId: z.string().uuid() })).mutation(({ ctx, input }) => undoPmcQcReceiptBatch({ userId: ctx.user.id, ...input })),
+    updateQcReceipts: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().max(80), villas: z.array(z.string().trim().min(1).max(40)).max(500).optional(), range: z.string().trim().max(40).optional(), blockCode: z.string().trim().max(80).optional(), received: z.boolean(), date: z.string().trim().max(10), queuedAt: z.string().datetime().optional(), clientRequestId: z.string().uuid().optional() })).mutation(({ ctx, input: { clientRequestId, ...input } }) => withClientRequest({ tenantId: input.tenantId, userId: ctx.user.id, requestId: clientRequestId, action: "pmc.updateQcReceipts" }, () => updatePmcQcReceipts({ userId: ctx.user.id, ...input }))),
     qcCounters: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => pmcQcCounters({ userId: ctx.user.id, ...input })),
     qcHistory: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), villa: z.string().trim().max(40).optional(), limit: z.number().int().min(1).max(100).optional() })).query(({ ctx, input }) => listPmcQcHistory({ userId: ctx.user.id, ...input })),
     // Q-8: one activity's QC state per villa, for the master plan's colouring
     qcMap: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().min(1).max(80) })).query(({ ctx, input }) => pmcQcMap({ userId: ctx.user.id, ...input })),
     villaStates: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), villa: z.string().trim().min(1).max(40) })).query(({ ctx, input }) => pmcVillaStates({ userId: ctx.user.id, ...input })),
     createUnits: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), blockId: z.string().uuid(), modelCode: z.string().trim().min(1).max(80), from: z.number().int().min(1), to: z.number().int().min(1) })).mutation(({ ctx, input }) => createPmcUnits({ userId: ctx.user.id, ...input })),
+    // Q-49: the catalogue as a file that imports back (each name beside its English one); project.pmc.read
+    exportCatalog: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportPmcCatalog({ userId: ctx.user.id, ...input })),
+    // Q-81 (4), batch 5: the units with the company's own unit columns, in a sheet the locations import reads back (the PMC importer's permission)
+    exportUnits: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportPmcUnits({ userId: ctx.user.id, ...input })),
+    // Q-49: an activity's optional English name (every model's definition of the code); project.pmc.manage, audited
+    saveActivityEnglishName: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().min(1).max(80), nameEn: z.string().trim().max(255).nullable() })).mutation(({ ctx, input }) => savePmcActivityEnglishName({ userId: ctx.user.id, ...input })),
     saveActivityWeights: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), modelCode: z.string().trim().min(1).max(80), weights: z.array(z.object({ activityDefinitionId: z.string().uuid(), weightPercent: z.number().min(0).max(100) })).min(1).max(500) })).mutation(({ ctx, input }) => savePmcActivityWeights({ userId: ctx.user.id, ...input })),
     statusGrid: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), blockId: z.string().uuid().optional(), from: z.number().int().min(1).optional(), to: z.number().int().min(1).optional() })).query(({ ctx, input }) => getPmcStatusGrid({ userId: ctx.user.id, ...input })),
     statusFactors: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPmcStatusFactors({ userId: ctx.user.id, ...input })),
@@ -217,6 +431,7 @@ export const appRouter = router({
     inspections: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listPmcInspectionRequests({ userId: ctx.user.id, ...input })),
     createInspection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), requestCode: z.string().trim().min(1).max(80), activityDefinitionId: z.string().uuid(), unitIds: z.array(z.string().uuid()).min(1).max(500), contractorLabel: z.string().trim().max(255).optional(), consultantLabel: z.string().trim().max(255).optional(), requestedAt: z.date(), notes: z.string().trim().max(5000).optional() })).mutation(({ ctx, input }) => createPmcInspectionRequest({ userId: ctx.user.id, ...input })),
     advanceInspection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), inspectionRequestId: z.string().uuid(), stepCode: z.enum(PMC_INSPECTION_STEPS), outcome: z.enum(["complete", "rejected"]), nextHolderLabel: z.string().trim().max(255).optional() })).mutation(({ ctx, input }) => advancePmcInspectionStep({ userId: ctx.user.id, ...input })),
+    recentProgressSaves: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), limit: z.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => listRecentProgressSaves({ userId: ctx.user.id, ...input })),
     latestUpdates: pmcScreen("latestUpdates"),
     approvals: pmcScreen("approvals"),
     inspectionFlow: pmcScreen("inspections"),
@@ -227,11 +442,16 @@ export const appRouter = router({
     pendingAtVerifier: pmcScreen("pending"),
     stagesView: pmcScreen("stages"),
     programme: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPmcProgramme({ userId: ctx.user.id, ...input })),
-    siteMap: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().max(80).optional() })).query(({ ctx, input }) => getPmcSiteMap({ userId: ctx.user.id, ...input })),
-    unitCard: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitNumber: z.number().int().min(0) })).query(({ ctx, input }) => getPmcUnitCard({ userId: ctx.user.id, ...input })),
+    // Q-63: the progress board (KPI bar, villa counts, each villa's progress and this month's increase); the same PMC read gate as the site map
+    progressBoard: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPmcProgressBoard({ userId: ctx.user.id, ...input })),
+    siteMap: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().max(80).optional(), activityCodes: z.array(z.string().max(80)).max(40).optional(), names: z.enum(["ar", "en"]).optional(), language: z.enum(EXPORT_LOCALES).optional() })).query(({ ctx, input }) => getPmcSiteMap({ userId: ctx.user.id, ...input })),
+    unitCard: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitNumber: z.number().int().min(0), names: z.enum(["ar", "en"]).optional(), language: z.enum(EXPORT_LOCALES).optional() })).query(({ ctx, input }) => getPmcUnitCard({ userId: ctx.user.id, ...input })),
     uploadSitePlan: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileName: z.string().trim().min(1).max(255) }).and(z.union([z.object({ base64: z.string().min(1).max(12_000_000) }), z.object({ uploadKey: z.string().min(1).max(1024) })]))).mutation(({ ctx, input }) => uploadPmcSitePlan({ userId: ctx.user.id, ...input })),
     saveUnitGeometries: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), geojson: z.string().min(2).max(8_000_000) })).mutation(({ ctx, input }) => savePmcUnitGeometries({ userId: ctx.user.id, ...input })),
     exportScreen: protectedProcedure.input(pmcScreenInput.extend({ screen: z.enum(PMC_SCREEN_NAMES), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportPmcScreen({ userId: ctx.user.id, ...input })),
+    // Q-66 (6): the company's remembered column choices for PMC files — seen and deleted by whoever imports them
+    columnProfiles: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listPmcColumnProfiles({ userId: ctx.user.id, ...input })),
+    deleteColumnProfile: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), profileId: z.string().uuid() })).mutation(({ ctx, input }) => deletePmcColumnProfile({ userId: ctx.user.id, ...input })),
     analyzeImport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), kind: z.enum(PMC_IMPORT_KINDS), format: z.enum(["xlsx", "csv"]), base64: z.string().min(1).max(12_000_000) })).mutation(({ ctx, input }) => analyzePmcImport({ userId: ctx.user.id, ...input })),
     confirmImport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), kind: z.enum(PMC_IMPORT_KINDS), format: z.enum(["xlsx", "csv"]), base64: z.string().min(1).max(12_000_000), approvedHash: z.string().length(64) })).mutation(({ ctx, input }) => confirmPmcImport({ userId: ctx.user.id, ...input })),
     respondInspection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), inspectionRequestId: z.string().uuid(), responseCode: z.enum(["A", "B", "C", "UR"]) })).mutation(({ ctx, input }) => respondPmcInspection({ userId: ctx.user.id, ...input })),
@@ -246,16 +466,51 @@ export const appRouter = router({
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getControlRecordLinksForTenant({ userId: ctx.user.id, ...input })),
     create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), sourceType: z.enum(["risk", "issue", "action", "decision"]), sourceId: z.string().uuid(), targetType: z.enum(["risk", "issue", "action", "decision", "rfi", "ncr"]), targetId: z.string().uuid() })).mutation(({ ctx, input }) => createControlRecordLinkForTenant({ userId: ctx.user.id, ...input })),
   }),
+  // Q-81 (4): custom columns of a project's activities — read with project.read; added and deleted with the schedule import's permission, each audited
+  customFields: router({
+    list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entity: z.enum(["activity", "unit"]) })).query(({ ctx, input }) => listCustomFields({ userId: ctx.user.id, ...input })),
+    create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entity: z.enum(["activity", "unit"]), label: z.string().trim().min(1).max(80), dataType: z.enum(CUSTOM_FIELD_TYPES) })).mutation(({ ctx, input }) => createCustomField({ userId: ctx.user.id, ...input })),
+    delete: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fieldId: z.string().uuid() })).mutation(({ ctx, input }) => deleteCustomField({ userId: ctx.user.id, ...input })),
+  }),
   dataImports: router({
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid().optional() })).query(({ ctx, input }) => getDataImportsForTenant({ userId: ctx.user.id, ...input })),
     detail: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid() })).query(({ ctx, input }) => getDataImportDetailForTenant({ userId: ctx.user.id, ...input })),
     analyze: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), moduleCode: z.enum(["wbs", "budget", "contracts", "materials", "schedule", "openingBalances"]), fileName: z.string().trim().min(1).max(255), sourceFormat: z.enum(["xlsx", "csv", "xer"]), base64: z.string().min(1).max(14_000_000), duplicateMode: z.enum(["create_only", "update_existing", "upsert", "skip_duplicates", "fail_on_duplicate"]).optional(), mappingOverride: z.record(z.string().min(1).max(64), z.string().min(1).max(128)).optional() }).superRefine((value, context) => { if (value.moduleCode === "schedule" && value.sourceFormat !== "xlsx" && value.sourceFormat !== "xer") context.addIssue({ code: "custom", message: "PROJECT_OS_SCHEDULE_FORMAT_INVALID" }); if (value.moduleCode !== "schedule" && value.sourceFormat === "xer") context.addIssue({ code: "custom", message: "PROJECT_OS_IMPORT_FORMAT_INVALID" }); if (value.mappingOverride && Object.keys(value.mappingOverride).length > 6) context.addIssue({ code: "custom", message: "PROJECT_OS_IMPORT_MAPPING_INVALID" }); })).mutation(({ ctx, input }) => createAndAnalyzeDataImport({ userId: ctx.user.id, ...input })),
-    reanalyze: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), mappingOverride: z.record(z.string().min(1).max(64), z.string().min(1).max(128)) }).refine(value => Object.keys(value.mappingOverride).length <= 6, { message: "PROJECT_OS_IMPORT_MAPPING_INVALID" })).mutation(({ ctx, input }) => requestImportReanalysis({ userId: ctx.user.id, ...input })),
+    // Q-50 batch 2: company templates of column mappings (PMC files and operational ledgers), offered at >= 80% header match, applied only by the person
+    templates: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listImportTemplates({ userId: ctx.user.id, ...input })),
+    saveTemplate: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), name: z.string().trim().min(2).max(160) })).mutation(({ ctx, input }) => saveImportTemplate({ userId: ctx.user.id, ...input })),
+    deleteTemplate: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), templateId: z.string().uuid() })).mutation(({ ctx, input }) => deleteImportTemplate({ userId: ctx.user.id, ...input })),
+    reanalyze: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), mappingOverride: z.record(z.string().min(1).max(64), z.string().max(128)) }).refine(value => Object.keys(value.mappingOverride).length <= 12, { message: "PROJECT_OS_IMPORT_MAPPING_INVALID" })).mutation(({ ctx, input }) => requestImportReanalysis({ userId: ctx.user.id, ...input })),
+    // Q-50 batch 4: corrections in the preview of a PMC file (a cell by row and field, or a row left out); the full set each time, analysed again in the background
+    correct: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), edits: z.object({
+      cells: z.array(z.object({ row: z.number().int().min(1).max(1_048_576), field: z.string().min(1).max(64), value: z.string().max(500) })).max(200),
+      ignoreRows: z.array(z.number().int().min(1).max(1_048_576)).max(500),
+      readRows: z.array(z.number().int().min(1).max(1_048_576)).max(500).optional(),
+      // Q-66 (5b): «apply to every cell like it» — one rule per column and value
+      replace: z.array(z.object({ field: z.string().min(1).max(64), from: z.string().max(500), to: z.string().max(500) })).max(50).optional(),
+    }).refine(value => new Set((value.replace ?? []).map(rule => `${rule.field}\u0000${rule.from.trim()}`)).size === (value.replace ?? []).length && new Set(value.cells.map(cell => `${cell.row}:${cell.field}`)).size === value.cells.length && new Set(value.ignoreRows).size === value.ignoreRows.length && new Set(value.readRows ?? []).size === (value.readRows ?? []).length && !(value.readRows ?? []).some(row => value.ignoreRows.includes(row)), { message: "PROJECT_OS_IMPORT_EDITS_INVALID" }) })).mutation(({ ctx, input }) => requestImportCorrection({ userId: ctx.user.id, ...input })),
     confirm: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), approvedDiffHash: z.string().regex(/^[0-9a-f]{64}$/).optional() })).mutation(({ ctx, input }) => requestImportConfirmation({ userId: ctx.user.id, ...input })),
     // Export → edit → re-import: what the file would change, row by row, before anything is written.
     diff: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), kind: z.enum(["new", "modified", "conflict", "all"]).optional(), offset: z.number().int().min(0).max(10_000_000).optional() })).query(({ ctx, input }) => previewImportDiff({ userId: ctx.user.id, ...input })),
+    // Q-66 batch 1: the review grid of a PMC import (every row as the importer read it, a page at a time) — reads only
+    grid: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), tab: z.enum(["all", "ready", "corrected", "errors", "ignored"]).optional(), search: z.string().max(200).optional(), offset: z.number().int().min(0).max(10_000_000).optional() })).query(({ ctx, input }) => getImportGrid({ userId: ctx.user.id, ...input })),
+    // Q-66 batch 1 (8): the cleaned copy (xlsx in the grid's colours, with notes) as a signed link
+    gridDownload: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), language: z.enum(INTERFACE_LANGUAGES) })).mutation(({ ctx, input }) => downloadCleanedImport({ userId: ctx.user.id, ...input })),
+    // Q-81 (3): a confirmed import edited in its grid, saved as a NEW attempt of the same kind (analysed, compared and confirmed like any file)
+    createVersion: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), edits: z.object({
+      cells: z.array(z.object({ index: z.number().int().min(0), field: z.string().min(1).max(100), value: z.string().max(2000) })).max(MAX_VERSION_EDITS),
+      removeRows: z.array(z.number().int().min(0)).max(MAX_VERSION_EDITS),
+      addRows: z.array(z.record(z.string().max(100), z.string().max(2000))).max(MAX_VERSION_EDITS),
+    }) })).mutation(({ ctx, input }) => createImportVersion({ userId: ctx.user.id, ...input })),
     // The blank import template of a module, generated from the importer's own field table.
     template: protectedProcedure.input(z.object({ moduleCode: z.union([importModuleSchema, z.enum(LEDGER_MODULES)]), locale: z.enum(EXPORT_LOCALES) })).mutation(({ input }) => buildImportTemplateForUser(input)),
+    // Q-51 batch 1: «كراسة بيانات المشروع» — the whole project in one workbook, built from the importers' own field tables (server/domain/projectWorkbook.ts)
+    projectWorkbook: protectedProcedure.input(z.object({ locale: z.enum(EXPORT_LOCALES) })).mutation(async ({ input }) => { const file = await buildProjectWorkbook(input); return { fileName: file.fileName, contentType: file.contentType, base64: file.bytes.toString("base64") }; }),
+    // Q-51 batch 2a: the workbook's PMC sheets applied in order, one transaction per sheet (server/projectWorkbookImport.ts); the PMC importer's permission
+    // Q-51 batch 3: the workbook pre-filled with the project's models, units and activities (the PMC importer's permission)
+    projectWorkbookFilled: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportFilledProjectWorkbook({ userId: ctx.user.id, ...input })),
+    projectWorkbookPreview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(4_200_000) })).mutation(({ ctx, input }) => previewProjectWorkbook({ userId: ctx.user.id, ...input })),
+    projectWorkbookApply: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(4_200_000), approvedHash: z.string().regex(/^[0-9a-f]{64}$/) })).mutation(({ ctx, input }) => applyProjectWorkbook({ userId: ctx.user.id, ...input })),
     // Direct upload (work order 6): the file goes browser → Storage by a signed URL, and is analysed / imported by a job the screen polls.
     createUpload: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), moduleCode: uploadModuleSchema, fileName: z.string().trim().min(1).max(255), sourceFormat: z.enum(["xlsx", "csv", "xer"]), context: importContextSchema.optional() }).superRefine(importFormatRule)).mutation(({ ctx, input }) => createImportUpload({ userId: ctx.user.id, ...input })),
     registerUpload: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), moduleCode: uploadModuleSchema, fileName: z.string().trim().min(1).max(255), sourceFormat: z.enum(["xlsx", "csv", "xer"]), uploadKey: z.string().min(1).max(1024), context: importContextSchema.optional(), duplicateMode: importDuplicateModeSchema.optional(), mappingOverride: z.record(z.string().min(1).max(64), z.string().min(1).max(128)).refine(value => Object.keys(value).length <= 6, { message: "PROJECT_OS_IMPORT_MAPPING_INVALID" }).optional() }).superRefine(importFormatRule)).mutation(({ ctx, input }) => registerImportUpload({ userId: ctx.user.id, ...input })),
@@ -263,10 +518,17 @@ export const appRouter = router({
     // The import log lists attempts. An attempt that wrote nothing can be deleted; a confirmed import can be rolled back by a project manager (only what it created).
     discard: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid() })).mutation(({ ctx, input }) => discardImportAttempt({ userId: ctx.user.id, ...input })),
     rollback: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid() })).mutation(({ ctx, input }) => rollbackImport({ userId: ctx.user.id, ...input })),
+    // Q-81 (2): what the undo would delete (or why it cannot), run inside a transaction that is rolled back — nothing is kept, no audit row
+    rollbackPreview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid() })).mutation(({ ctx, input }) => previewImportRollback({ userId: ctx.user.id, ...input })),
     export: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), moduleCode: z.enum(["wbs", "budget", "activities", "contracts", "materials", ...LEDGER_MODULES]), format: z.enum(["xlsx", "csv"]), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportProjectData({ userId: ctx.user.id, ...input })),
+  }),
+  // Q-59 (3): the project's quick search (Ctrl+K) — each source through its own screen's gate (server/quickSearch.ts)
+  search: router({
+    quick: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), query: z.string().trim().min(1).max(80) })).query(({ ctx, input }) => quickSearch({ userId: ctx.user.id, ...input })),
   }),
   // Work order 22: the site ↔ the consultant ↔ the monthly report (server/pmcSiteService.ts, server/consultantImport.ts, server/wo22Exports.ts)
   pmcSite: router({
+    saveMonthlyPlan: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), text: z.string().min(1).max(30_000) })).mutation(({ ctx, input }) => saveProjectMonthlyPlan({ userId: ctx.user.id, ...input })),
     activities: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listSiteActivities({ userId: ctx.user.id, ...input })),
     catalog: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listCatalogActivities({ userId: ctx.user.id, ...input })),
     confirmLinks: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), links: z.array(z.object({ siteActivityId: z.string().uuid(), activityCodes: z.array(z.string().min(1).max(80)).max(20) })).min(1).max(500) })).mutation(({ ctx, input }) => confirmSiteActivityLinks({ userId: ctx.user.id, ...input })),
@@ -281,6 +543,9 @@ export const appRouter = router({
     comparison: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), kind: z.enum(["site_done_not_received", "received_not_done"]).optional(), zone: z.string().max(80).optional(), block: z.string().max(255).optional(), section: z.string().max(255).optional(), villa: z.string().max(40).optional(), minAgeDays: z.number().int().min(0).max(10_000).optional(), offset: z.number().int().min(0).max(1_000_000).optional(), limit: z.number().int().min(1).max(2000).optional() })).query(({ ctx, input }) => pmcComparison({ userId: ctx.user.id, ...input })),
     saveNote: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitId: z.string().uuid(), activityCode: z.string().min(1).max(80), note: z.string().max(2000) })).mutation(({ ctx, input }) => savePmcCellNote({ userId: ctx.user.id, ...input })),
     act: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), action: z.enum(["create_inspection", "update_site"]), items: z.array(z.object({ unitId: z.string().uuid(), activityCode: z.string().min(1).max(80) })).min(1).max(2000), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })).mutation(({ ctx, input }) => actOnDifferences({ userId: ctx.user.id, ...input })),
+    // owner's order 14-12 («ناهض»): required × confirmed delivered × remaining for every villa × item, delivery apart from execution
+    delivery: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), villa: z.string().max(40).optional(), block: z.string().max(255).optional(), item: z.string().max(120).optional(), remainingOnly: z.boolean().optional(), changedOnly: z.boolean().optional(), offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(2000).optional() })).query(({ ctx, input }) => pmcDeliveryComparison({ userId: ctx.user.id, ...input })),
+    exportDelivery: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), villa: z.string().max(40).optional(), block: z.string().max(255).optional(), item: z.string().max(120).optional(), remainingOnly: z.boolean().optional(), changedOnly: z.boolean().optional(), language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportDeliveryWorkbook({ userId: ctx.user.id, ...input })),
     exportComparison: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportComparisonWorkbook({ userId: ctx.user.id, ...input })),
     exportMonthlyReport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), source: z.enum(["site", "monthly"]).optional(), reportDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })).mutation(({ ctx, input }) => exportMonthlyReportWorkbook({ userId: ctx.user.id, ...input })),
     canSeeFinancials: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => canSeeFinancials({ userId: ctx.user.id, ...input })),
@@ -292,6 +557,8 @@ export const appRouter = router({
     createUpload: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileName: z.string().trim().min(1).max(255) })).mutation(({ ctx, input }) => createSmartUpload({ userId: ctx.user.id, ...input })),
     analyze: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255), sheet: z.string().max(160).optional(), kind: smartKindSchema.optional(), forced: smartForcedSchema.optional(), useAi: z.boolean().optional() })).mutation(({ ctx, input }) => analyzeSmartUpload({ userId: ctx.user.id, ...input })),
     confirm: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255), kind: smartKindSchema, sheet: z.string().max(160).optional(), forced: smartForcedSchema, approvedHash: z.string().regex(/^[0-9a-f]{64}$/).optional(), profileName: z.string().trim().min(1).max(160).optional(), profileId: z.string().uuid().nullable().optional(), duplicateMode: importDuplicateModeSchema.optional() })).mutation(({ ctx, input }) => confirmSmartImport({ userId: ctx.user.id, ...input })),
+    // Q-66 (I68): the review table of a P6 file from the P6 card, before it is confirmed (reads the upload again; writes nothing)
+    p6Grid: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), search: z.string().max(200).optional(), offset: z.number().int().min(0).max(1_000_000).optional() })).query(({ ctx, input }) => p6ImportGrid({ userId: ctx.user.id, ...input })),
     profiles: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listImportProfiles({ userId: ctx.user.id, ...input })),
     source: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), entityId: z.string().uuid().optional(), importId: z.string().uuid().optional() }).refine(value => Boolean(value.entityId || value.importId), { message: "PROJECT_OS_IMPORT_NOT_FOUND" })).query(({ ctx, input }) => getImportSourceLink({ userId: ctx.user.id, ...input })),
   }),
@@ -349,8 +616,16 @@ export const appRouter = router({
     saveDrawingLayout: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid(), polygons: z.array(z.object({ id: z.string().uuid().optional(), ref: z.string().min(1).max(80), label: z.string().max(120), points: z.array(z.object({ x: z.number().finite(), y: z.number().finite() })).min(3).max(1000) })).max(5000), background: z.object({ width: z.number().int().min(1).max(20000), height: z.number().int().min(1).max(20000), page: z.number().int().min(1).max(10000) }).nullable().optional() })).mutation(({ ctx, input }) => saveMasterPlanDrawingLayout({ userId: ctx.user.id, ...input })),
     // Q-7: the two-point calibration (two points of the drawing and the real distance between them in metres).
     saveDrawingCalibration: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid(), calibration: z.object({ a: z.object({ x: z.number().finite(), y: z.number().finite() }), b: z.object({ x: z.number().finite(), y: z.number().finite() }), meters: z.number().finite() }) })).mutation(({ ctx, input }) => saveMasterPlanDrawingCalibration({ userId: ctx.user.id, ...input })),
-    linkDrawingUnit: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid(), polygonId: z.string().uuid(), entityId: z.string().uuid() })).mutation(({ ctx, input }) => linkMasterPlanDrawingUnit({ userId: ctx.user.id, ...input })),
+    // Q-62: the units a drawing is linked to — the version's own, or the project's PMC villas when the version has none
+    drawingUnits: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid() })).query(({ ctx, input }) => listMasterPlanDrawingUnits({ userId: ctx.user.id, ...input })),
+    // Q-93: the BOQ on the master plan — planned, executed, approved and invoiced per villa, per block and for the project
+    boqByVilla: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getBoqVillaRollup({ userId: ctx.user.id, ...input })),
+    // owner's order 07-12 13:02: the board's map — the plan version, its units and its layout in one request
+    siteDrawing: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getSiteMapDrawing({ userId: ctx.user.id, ...input })),
+    linkDrawingUnit: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid(), polygonId: z.string().uuid(), entityId: z.string().uuid().optional(), pmcUnitId: z.string().uuid().optional() }).refine(value => (value.entityId === undefined) !== (value.pmcUnitId === undefined), { message: "PROJECT_OS_MASTER_PLAN_UNIT_NOT_FOUND" })).mutation(({ ctx, input }) => linkMasterPlanDrawingUnit({ userId: ctx.user.id, ...input })),
     unlinkDrawingUnit: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid(), polygonId: z.string().uuid() })).mutation(({ ctx, input }) => unlinkMasterPlanDrawingUnit({ userId: ctx.user.id, ...input })),
+    // 15:45 (3): the drawing screen's save — new file, shapes and links in ONE transaction (masterPlanDrawing.ts saveMasterPlanDrawing)
+    saveDrawing: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid(), uploadKey: z.string().min(1).max(1024).optional(), fileName: z.string().trim().min(1).max(255).optional(), polygons: z.array(z.object({ ref: z.string().min(1).max(80), label: z.string().max(120), points: z.array(z.object({ x: z.number().finite(), y: z.number().finite() })).min(3).max(1000) })).max(5000), background: z.object({ width: z.number().int().min(1).max(20000), height: z.number().int().min(1).max(20000), page: z.number().int().min(1).max(10000) }).nullable().optional(), links: z.array(z.object({ ref: z.string().min(1).max(80), unitId: z.string().uuid() })).max(5000) })).mutation(({ ctx, input }) => saveMasterPlanDrawing({ userId: ctx.user.id, ...input })),
     uploadDrawingVersion: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), masterPlanVersionId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255) })).mutation(({ ctx, input }) => uploadMasterPlanDrawingVersion({ userId: ctx.user.id, ...input })),
   }),
   tenantData: router({
@@ -374,6 +649,12 @@ export const appRouter = router({
     createRole: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), code: z.string().trim().min(3).max(80).regex(/^[A-Za-z0-9_ -]+$/), name: z.string().trim().min(2).max(160), productCode: z.enum(productCodes), permissionCodes: z.array(z.string().trim().min(3).max(120)).min(1).max(30) })).mutation(({ ctx, input }) => createTenantRole({ actorUserId: ctx.user.id, ...input })),
     updateRole: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), roleId: z.string().uuid(), name: z.string().trim().min(2).max(160), permissionCodes: z.array(z.string().trim().min(3).max(120)).min(1).max(30) })).mutation(({ ctx, input }) => updateTenantRole({ actorUserId: ctx.user.id, ...input })),
     createInvitation: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), email: z.string().trim().email().max(320), roleId: z.string().uuid(), scopeType: z.enum(["company", "portfolio", "program", "project"]), scopeId: z.string().uuid().optional() })).mutation(({ ctx, input }) => createMembershipInvitation({ actorUserId: ctx.user.id, ...input })),
+    // Q-79: add a member with an account that works now (the production site sends no e-mail): a temporary password, shown once to the manager
+    createMemberWithPassword: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), email: z.string().trim().email().max(320), roleId: z.string().uuid(), scopeType: z.enum(["company", "portfolio", "program", "project"]), scopeId: z.string().uuid().optional(), password: z.string().min(10).max(72).optional() })).mutation(({ ctx, input }) => createMemberWithPassword({ actorUserId: ctx.user.id, ...input }, adminUserProvider())),
+    resetMemberTemporaryPassword: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), membershipId: z.string().uuid(), password: z.string().min(10).max(72).optional() })).mutation(({ ctx, input }) => resetMemberTemporaryPassword({ actorUserId: ctx.user.id, ...input }, adminUserProvider())),
+    // A pending invitation whose mail never arrived: the link is replaced (the old one stops working) and the mail is sent again, by whoever may invite this person here
+    resendInvitation: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), invitationId: z.string().uuid() })).mutation(({ ctx, input }) => resendMembershipInvitation({ actorUserId: ctx.user.id, ...input })),
+    revokeInvitation: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), invitationId: z.string().uuid() })).mutation(({ ctx, input }) => revokeMembershipInvitation({ actorUserId: ctx.user.id, ...input })),
     acceptInvitation: protectedProcedure.input(z.object({ inviteToken: z.string().min(32).max(256) })).mutation(({ ctx, input }) => acceptMembershipInvitation({ userId: ctx.user.id, ...input })),
     assignMembershipRole: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), membershipId: z.string().uuid(), roleId: z.string().uuid(), scopeType: z.enum(["company", "portfolio", "program", "project"]), scopeId: z.string().uuid().optional() })).mutation(({ ctx, input }) => assignTenantMembershipRole({ actorUserId: ctx.user.id, ...input })),
     revokeMembershipRole: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), assignmentId: z.string().uuid() })).mutation(({ ctx, input }) => revokeTenantMembershipRole({ actorUserId: ctx.user.id, ...input })),
@@ -397,7 +678,13 @@ export const appRouter = router({
         eacMethod: z.enum(["bac_over_cpi", "ac_plus_remaining", "ac_plus_remaining_over_cpi_spi", "manual"]),
         manualEac: z.number().finite().nonnegative().optional(),
       }))
-      .query(({ input }) => calculateEvm(input)),
+      // a figure the rules refuse (EV above BAC, a zero CPI for a method that divides by it) is the person's input to fix, not a server fault: a BAD_REQUEST with a reason they can read
+      .query(({ input }) => {
+        try { return calculateEvm(input); } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          throw new TRPCError({ code: "BAD_REQUEST", message: /EV cannot exceed BAC/.test(error.message) ? "PROJECT_OS_EVM_EV_EXCEEDS_BAC" : /CPI and SPI/.test(error.message) ? "PROJECT_OS_EVM_CPI_SPI_NOT_POSITIVE" : /CPI must be/.test(error.message) ? "PROJECT_OS_EVM_CPI_NOT_POSITIVE" : "PROJECT_OS_EVM_INVALID" });
+        }
+      }),
     saveEvmSnapshot: protectedProcedure
       .input(z.object({
         tenantId: z.string().uuid(), projectId: z.string().uuid(), periodAt: z.date(),
@@ -444,7 +731,7 @@ export const appRouter = router({
     }),
     executiveMetrics: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getExecutiveDashboard({ userId: ctx.user.id, ...input });
-      return { totals: dashboard.totals };
+      return { totals: dashboard.totals, costCards: dashboard.costCards };
     }),
     executiveProjects: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getExecutiveDashboard({ userId: ctx.user.id, ...input });
@@ -456,8 +743,11 @@ export const appRouter = router({
     }),
     executiveCashFlow: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getExecutiveDashboard({ userId: ctx.user.id, ...input });
-      return { cashFlow: dashboard.cashFlow, cashFlowByProject: dashboard.cashFlowByProject, cashFlowByPortfolio: dashboard.cashFlowByPortfolio };
+      return { cashFlow: dashboard.cashFlow, cashFlowSources: dashboard.cashFlowSources, unapproved: dashboard.unapproved, cashFlowByProject: dashboard.cashFlowByProject, cashFlowByPortfolio: dashboard.cashFlowByPortfolio };
     }),
+    // Q-102 (batch 4): what waits on management in the executive's own scope — delay in days with its source, open decisions, control exceptions, ranked
+    // (server/executiveExceptions.ts). executive.read per assignment; a source that fails is named and the rest still answer.
+    executiveExceptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getExecutiveExceptions({ userId: ctx.user.id, tenantId: input.tenantId })),
     pmo: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPmoDashboard({ userId: ctx.user.id, ...input })),
     pmoRegisters: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getPmoDashboard({ userId: ctx.user.id, ...input });
@@ -472,8 +762,16 @@ export const appRouter = router({
     pmoActions: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => ({ actions: (await getPmoDashboard({ userId: ctx.user.id, ...input })).actions })),
     pmoPlanning: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getPmoDashboard({ userId: ctx.user.id, ...input });
-      return { planningOverview: dashboard.planningOverview };
+      return { planningOverview: dashboard.planningOverview, activitySignals: dashboard.activitySignals, commercialSignals: dashboard.commercialSignals, programTotals: dashboard.programTotals, portfolioTotals: dashboard.portfolioTotals, programs: dashboard.programs, portfolios: dashboard.portfolios, projects: dashboard.projects.map(project => ({ id: project.id, code: project.code, name: project.name })) };
     }),
+    // I4 (4 د): the company dashboards' first-view answer per project (data date, planned vs actual, the villa and activity behind) — project.pmc.read per assignment
+    portfolioDelay: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPortfolioDelay({ userId: ctx.user.id, ...input })),
+    // Q-103: the PMO board's schedule comparison per project — baseline, current, actual, forecast, data date, milestones, critical path, SPI/CPI with the
+    // missing input named (server/pmoSchedule.ts; formulas in docs/PMO_FORMULAS.md). project.read, pmo.read or executive.read, each per assignment
+    pmoSchedule: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPmoSchedule({ userId: ctx.user.id, ...input })),
+    pmoProductivity: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).query(({ ctx, input }) => getPmoProductivity({ userId: ctx.user.id, ...input })),
+    // Q-102 (batch 5): productivity of the period (labour and equipment) for the projects the caller's executive.read covers only (server/pmoProductivity.ts)
+    executiveProductivity: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).query(({ ctx, input }) => getExecutiveProductivity({ userId: ctx.user.id, ...input })),
     pmoTodayExceptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(async ({ ctx, input }) => {
       const dashboard = await getPmoDashboard({ userId: ctx.user.id, ...input });
       return { todayExceptions: dashboard.todayExceptions };
@@ -493,10 +791,12 @@ export const appRouter = router({
       photoIds: z.array(z.string().uuid()).max(MAX_WEEKLY_PHOTOS) })).mutation(({ ctx, input }) => saveWeeklyReport({ userId: ctx.user.id, ...input })),
   }),
   siteReports: router({
+    // Q-72 (5): the correction of a sent report — an additional record, the sent report untouched
+    addCorrection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), section: z.enum(CORRECTION_SECTIONS), note: z.string().max(2000) })).mutation(({ ctx, input }) => addSiteDailyReportCorrectionForTenant({ userId: ctx.user.id, ...input })),
     options: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listFieldOptionsForTenant({ userId: ctx.user.id, ...input })),
-    list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), status: z.enum(["draft", "submitted", "approved", "rejected"]).optional() })).query(({ ctx, input }) => listSiteDailyReportsForTenant({ userId: ctx.user.id, ...input })),
+    list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), status: z.enum(["draft", "submitted", "approved", "rejected"]).optional(), from: z.string().refine(isCalendarDay).optional(), to: z.string().refine(isCalendarDay).optional() })).query(({ ctx, input }) => listSiteDailyReportsForTenant({ userId: ctx.user.id, ...input })),
     get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid() })).query(({ ctx, input }) => getSiteDailyReportForTenant({ userId: ctx.user.id, ...input })),
-    save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), weather: z.string().trim().max(24).optional(), temperatureC: z.number().min(-50).max(70).optional(), summary: z.string().trim().max(5000).optional(), obstacles: z.string().trim().max(5000).optional(), lines: z.array(z.object({ lineType: z.enum(["labour", "equipment", "work"]), label: z.string().trim().max(160).optional(), quantity: z.number().finite().min(0).max(100000).optional(), hours: z.number().finite().min(0).max(24).optional(), description: z.string().trim().max(2000).optional(), pmcUnitId: z.string().uuid().optional(), pmcActivityDefinitionId: z.string().uuid().optional(), reportedStatus: z.enum(["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"]).optional(), plannedQuantity: z.number().finite().min(0).max(1e9).optional(), actualQuantity: z.number().finite().min(0).max(1e9).optional() })).max(300),
+    save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), weather: z.string().trim().max(24).optional(), temperatureC: z.number().finite().optional() /* the range is checked by name in siteReports.ts (Q-72 5) */, summary: z.string().trim().max(5000).optional(), obstacles: z.string().trim().max(5000).optional(), lines: z.array(z.object({ lineType: z.enum(["labour", "equipment", "work"]), label: z.string().trim().max(160).optional(), quantity: z.number().finite().min(0).max(100000).optional(), hours: z.number().finite().min(0).max(24).optional(), description: z.string().trim().max(2000).optional(), pmcUnitId: z.string().uuid().optional(), pmcActivityDefinitionId: z.string().uuid().optional(), reportedStatus: z.enum(["NOT_STARTED", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETE"]).optional(), plannedQuantity: z.number().finite().min(0).max(1e9).optional(), actualQuantity: z.number().finite().min(0).max(1e9).optional() })).max(300),
       // D-45 (a): the header's wind and working hours, the labour matrix and the equipment of the day
       wind: z.string().trim().max(24).optional(), workHours: z.number().finite().min(0).max(24).optional(),
       labour: z.array(z.object({ companyId: z.string().uuid(), labourRoleId: z.string().uuid(), shift: z.enum(["day", "night"]), headcount: z.number().int().min(0).max(100000) })).max(600).optional(),
@@ -505,18 +805,22 @@ export const appRouter = router({
       materials: z.array(z.object({ material: z.string().trim().min(1).max(160), quantity: z.number().finite().positive().max(1e9), unit: z.string().trim().min(1).max(24), supplier: z.string().trim().max(160).optional(), consultantSubmittalId: z.string().uuid().optional() })).max(200).optional(),
       hse: z.array(z.object({ kind: z.enum(HSE_KINDS), description: z.string().trim().min(1).max(2000), peopleCount: z.number().int().min(0).max(100000).optional(), actionTaken: z.string().trim().max(2000).optional() })).max(200).optional(),
       obstacleItems: z.array(z.object({ issue: z.string().trim().min(1).max(2000), impact: z.string().trim().max(2000).optional(), responsible: z.string().trim().max(160).optional(), action: z.string().trim().max(2000).optional(), dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })).max(100).optional(),
-      tomorrow: z.array(z.object({ area: z.string().trim().max(160).optional(), activity: z.string().trim().min(1).max(255), quantity: z.number().finite().min(0).max(1e9).optional(), unit: z.string().trim().max(24).optional(), resources: z.string().trim().max(2000).optional() })).max(200).optional() })).mutation(({ ctx, input }) => saveSiteDailyReportForTenant({ userId: ctx.user.id, ...input })),
+      tomorrow: z.array(z.object({ area: z.string().trim().max(160).optional(), activity: z.string().trim().min(1).max(255), quantity: z.number().finite().min(0).max(1e9).optional(), unit: z.string().trim().max(24).optional(), resources: z.string().trim().max(2000).optional() })).max(200).optional(), queuedAt: z.string().datetime().optional(), clientRequestId: z.string().uuid().optional(),
+      // Q-58 (1): the report a save changes (none: a new report of that day) and the label that tells reports of one day apart
+      reportId: z.string().uuid().optional(), newReportId: z.string().uuid().optional(), label: z.string().trim().max(120).optional() })).mutation(({ ctx, input: { clientRequestId, ...input } }) => withClientRequest({ tenantId: input.tenantId, userId: ctx.user.id, requestId: clientRequestId, action: "siteReports.save" }, () => saveSiteDailyReportForTenant({ userId: ctx.user.id, ...input }))),
     // Q-12: the HSE engineer's and the QA/QC engineer's section of the day's report (server/siteReports.ts saveSiteDailyReportSectionForTenant)
     saveSection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), section: z.enum(["hse", "qc"]),
       materials: z.array(z.object({ material: z.string().trim().min(1).max(160), quantity: z.number().finite().positive().max(1e9), unit: z.string().trim().min(1).max(24), supplier: z.string().trim().max(160).optional(), consultantSubmittalId: z.string().uuid().optional() })).max(200).optional(),
       hse: z.array(z.object({ kind: z.enum(HSE_KINDS), description: z.string().trim().min(1).max(2000), peopleCount: z.number().int().min(0).max(100000).optional(), actionTaken: z.string().trim().max(2000).optional() })).max(200).optional() }))
       .mutation(({ ctx, input }) => saveSiteDailyReportSectionForTenant({ userId: ctx.user.id, ...input })),
-    copyFromYesterday: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).mutation(({ ctx, input }) => copySiteDailyReportFromYesterday({ userId: ctx.user.id, ...input })),
+    copyFromYesterday: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), sourceReportId: z.string().uuid().optional() })).mutation(({ ctx, input }) => copySiteDailyReportFromYesterday({ userId: ctx.user.id, ...input })),
     submit: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid() })).mutation(({ ctx, input }) => submitSiteDailyReportForTenant({ userId: ctx.user.id, ...input })),
-    review: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), decision: z.enum(["approve", "reject"]), note: z.string().trim().max(500).optional(), dryRun: z.boolean().optional() })).mutation(({ ctx, input }) => reviewSiteDailyReportForTenant({ userId: ctx.user.id, ...input })),
+    review: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), decision: z.enum(["approve", "reject"]), note: z.string().trim().max(500).optional(), dryRun: z.boolean().optional(), leaveNotAccepted: z.boolean().optional() })).mutation(({ ctx, input }) => reviewSiteDailyReportForTenant({ userId: ctx.user.id, ...input })),
+    // Q-56 (4a): who may approve the project's daily reports (names only), for the report's readers
+    approvers: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listSiteReportApproversForTenant({ userId: ctx.user.id, ...input })),
     attachPhoto: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), uploadKey: z.string().min(10).max(600), fileName: z.string().trim().min(1).max(255), caption: z.string().trim().max(255).optional(), zone: z.string().trim().max(80).optional(), pmcUnitId: z.string().uuid().optional() })).mutation(({ ctx, input }) => attachSiteReportPhotoForTenant({ userId: ctx.user.id, ...input })),
     // D-47: the report's exports, read through the same gate as reading it; a signed link to the file written to storage
-    export: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), format: z.enum(["xlsx"]), locale: z.enum(EXPORT_LOCALES).default("ar") })).mutation(({ ctx, input }) => exportSiteDailyReport({ userId: ctx.user.id, ...input })),
+    export: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), format: z.enum(EXPORT_FORMATS), locale: z.enum(EXPORT_LOCALES).default("ar") })).mutation(({ ctx, input }) => exportSiteDailyReport({ userId: ctx.user.id, ...input })),
     // D-45 (c): the review step of the chain (prepare → review → approve)
     check: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), decision: z.enum(["pass", "return"]), note: z.string().trim().max(500).optional() })).mutation(({ ctx, input }) => checkSiteDailyReportForTenant({ userId: ctx.user.id, ...input })),
   }),
@@ -532,10 +836,14 @@ export const appRouter = router({
   policy: router({
     effective: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getEffectivePolicyForProject({ userId: ctx.user.id, ...input })),
     get: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getTenantPolicyForManager({ userId: ctx.user.id, ...input })),
-    set: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), qcCompletionMode: z.enum(["off", "warn", "block"]), qcAcceptedCodes: z.array(z.string().trim().min(1).max(4)).min(1).max(8), materialApprovalMode: z.enum(["off", "warn", "block"]), ncrAcceptanceMode: z.enum(["off", "warn", "block"]).optional() })).mutation(({ ctx, input }) => setTenantPolicyForManager({ userId: ctx.user.id, ...input })),
+    set: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), qcCompletionMode: z.enum(["off", "warn", "block"]), qcAcceptedCodes: z.array(z.string().trim().min(1).max(4)).min(1).max(8), materialApprovalMode: z.enum(["off", "warn", "block"]), ncrAcceptanceMode: z.enum(["off", "warn", "block"]).optional(), dailyReportApproval: z.boolean().optional() })).mutation(({ ctx, input }) => setTenantPolicyForManager({ userId: ctx.user.id, ...input })),
   }),
   cells: router({
-    card: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitId: z.string().uuid(), activityDefinitionId: z.string().uuid().optional() })).query(({ ctx, input }) => getCellCardForTenant({ userId: ctx.user.id, ...input })),
+    card: protectedProcedure.input(z.union([
+      z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitId: z.string().uuid(), activityDefinitionId: z.string().uuid().optional() }),
+      // owner's order 06-12 20:27 (speed): the villa by its number and the item by its code, so the card is asked at once, not after the villa list
+      z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), unitNumber: z.number().int().positive(), activityCode: z.string().min(1).max(80).optional() }),
+    ])).query(({ ctx, input }) => getCellCardForTenant({ userId: ctx.user.id, ...input })),
   }),
   // Work order 12, items 8 and 9: the company manager's side of the integration layer (keys, webhooks, the exchange log, the mappings).
   integrations: router({
@@ -559,6 +867,10 @@ export const appRouter = router({
     runConnection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), connectionId: z.string().uuid(), direction: z.enum(["in", "out", "both"]) })).mutation(({ ctx, input }) => runConnectionForManager({ userId: ctx.user.id, ...input })),
   }),
   // The four levels a role works at (work order 12, item 2): each answers over exactly the projects the caller's own assignment covers.
+  // Q-53 (adviser 20-11): «التشغيل» — a row per project the caller reads (project.read at its scope), from existing records only (server/operationsOverview.ts)
+  operations: router({
+    overview: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getOperationsOverview({ userId: ctx.user.id, ...input })),
+  }),
   scopes: router({
     company: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getCompanyLevel({ userId: ctx.user.id, ...input })),
     portfolio: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPortfolioLevel({ userId: ctx.user.id, ...input })),
@@ -573,12 +885,44 @@ export const appRouter = router({
     linkProject: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), programId: z.string().uuid().optional(), portfolioId: z.string().uuid().optional() })).mutation(({ ctx, input }) => linkProjectToProgramForTenant({ userId: ctx.user.id, ...input })),
     createRisk: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), code: z.string().trim().min(1).max(80), title: z.string().trim().min(2).max(255), probability: z.number().int().min(1).max(5), severity: z.number().int().min(1).max(5), dueAt: z.date().optional() })).mutation(({ ctx, input }) => createRisk({ userId: ctx.user.id, ...input })),
     createIssue: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), code: z.string().trim().min(1).max(80), title: z.string().trim().min(2).max(255), priority: z.enum(["low", "medium", "high", "critical"]), dueAt: z.date().optional() })).mutation(({ ctx, input }) => createIssue({ userId: ctx.user.id, ...input })),
-    createAction: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), title: z.string().trim().min(2).max(255), priority: z.enum(["low", "medium", "high", "critical"]), dueAt: z.date().optional() })).mutation(({ ctx, input }) => createAction({ userId: ctx.user.id, ...input })),
+    createAction: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), title: z.string().trim().min(2).max(255), priority: z.enum(["low", "medium", "high", "critical"]), dueAt: z.date().optional(), ownerMembershipId: z.string().uuid().optional() })).mutation(({ ctx, input }) => createAction({ userId: ctx.user.id, ...input })),
     transitionIssueEscalation: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), issueId: z.string().uuid(), nextStatus: z.enum(["pending", "escalated"]) })).mutation(({ ctx, input }) => transitionIssueEscalation({ userId: ctx.user.id, ...input })),
     transitionActionEscalation: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), actionId: z.string().uuid(), nextStatus: z.enum(["pending", "escalated"]) })).mutation(({ ctx, input }) => transitionActionEscalation({ userId: ctx.user.id, ...input })),
+    // Q-27 (P-115): the project risk register — read with pmo.read, written with pmo.write, on the project (server/projectRisks.ts)
+    projectRisks: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectRisks({ userId: ctx.user.id, ...input })),
+    updateRisk: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), riskId: z.string().uuid(), patch: riskPatchSchema })).mutation(({ ctx, input }) => updateProjectRisk({ userId: ctx.user.id, ...input })),
+    closeRisk: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), riskId: z.string().uuid(), reason: z.string().trim().min(3).max(2000) })).mutation(({ ctx, input }) => closeProjectRisk({ userId: ctx.user.id, ...input })),
+    convertRiskToIssue: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), riskId: z.string().uuid(), issueCode: z.string().trim().min(1).max(80), priority: z.enum(["low", "medium", "high", "critical"]), dueAt: z.date().optional() })).mutation(({ ctx, input }) => convertRiskToIssue({ userId: ctx.user.id, ...input })),
+    riskHistory: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), riskId: z.string().uuid() })).query(({ ctx, input }) => projectRiskHistory({ userId: ctx.user.id, ...input })),
+  }),
+  // Q-28 (P-117): the safety register — incidents, permits to work, LTIFR and TRIR (server/safety.ts); read with project.read, written with project.hse.manage
+  safety: router({
+    register: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), from: z.string().refine(isCalendarDay).optional(), to: z.string().refine(isCalendarDay).optional() })).query(({ ctx, input }) => getSafetyRegister({ userId: ctx.user.id, ...input })),
+    recordIncident: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), incidentNumber: z.string().trim().min(1).max(60), occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), kind: z.enum(["near_miss", "first_aid", "medical_treatment", "restricted_work", "lost_time", "fatality", "property_damage", "environmental"]), title: z.string().trim().min(2).max(255), description: z.string().trim().min(2).max(4000), location: z.string().trim().max(160).optional(), peopleInvolved: z.number().int().min(0).max(10000).optional(), lostDays: z.number().int().min(0).max(10000).optional(), rootCause: z.string().trim().max(4000).optional(), correctiveAction: z.string().trim().max(4000).optional() })).mutation(({ ctx, input }) => recordSafetyIncident({ userId: ctx.user.id, ...input })),
+    updateIncident: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), incidentId: z.string().uuid(), status: z.enum(["investigating", "closed"]).optional(), lostDays: z.number().int().min(0).max(10000).optional(), rootCause: z.string().trim().max(4000).nullable().optional(), correctiveAction: z.string().trim().max(4000).nullable().optional() })).mutation(({ ctx, input }) => updateSafetyIncident({ userId: ctx.user.id, ...input })),
+    issuePermit: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), permitNumber: z.string().trim().min(1).max(60), permitType: z.enum(["hot_work", "work_at_height", "confined_space", "excavation", "electrical", "lifting", "other"]), description: z.string().trim().min(2).max(4000), location: z.string().trim().max(160).optional(), responsibleParty: z.string().trim().max(160).optional(), validFrom: z.date(), validTo: z.date() })).mutation(({ ctx, input }) => issueWorkPermit({ userId: ctx.user.id, ...input })),
+    closePermit: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), permitId: z.string().uuid(), outcome: z.enum(["closed", "cancelled"]), note: z.string().trim().min(3).max(500) })).mutation(({ ctx, input }) => closeWorkPermit({ userId: ctx.user.id, ...input })),
+  }),
+  // Q-25 (P-113): project meetings — the minutes, item by item, and the actions they raise (server/meetings.ts)
+  meetings: router({
+    list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectMeetings({ userId: ctx.user.id, ...input })),
+    get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), meetingId: z.string().uuid() })).query(({ ctx, input }) => getProjectMeeting({ userId: ctx.user.id, ...input })),
+    create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), meetingType: z.enum(MEETING_TYPES), title: z.string().trim().min(2).max(255), heldAt: z.date(), location: z.string().trim().max(255).optional(), previousMeetingId: z.string().uuid().optional(),
+      attendees: z.array(z.object({ membershipId: z.string().uuid().optional(), name: z.string().trim().min(1).max(160), organisation: z.string().trim().max(160).optional(), present: z.boolean().optional() })).max(100) })).mutation(({ ctx, input }) => createProjectMeeting({ userId: ctx.user.id, ...input })),
+    addItem: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), meetingId: z.string().uuid(), topic: z.string().trim().min(1).max(255), discussion: z.string().trim().max(5000).optional(), decision: z.string().trim().max(5000).optional() })).mutation(({ ctx, input }) => addProjectMeetingItem({ userId: ctx.user.id, ...input })),
+    addAction: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), meetingId: z.string().uuid(), title: z.string().trim().min(2).max(255), ownerMembershipId: z.string().uuid(), dueAt: z.date().optional(), priority: z.enum(["low", "medium", "high", "critical"]).default("medium") })).mutation(({ ctx, input }) => addProjectMeetingAction({ userId: ctx.user.id, ...input })),
+    issue: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), meetingId: z.string().uuid() })).mutation(({ ctx, input }) => issueProjectMeeting({ userId: ctx.user.id, ...input })),
+    // Q-25 batch 2: the minutes as Word or PDF, for whoever reads them
+    export: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), meetingId: z.string().uuid(), format: z.enum(MINUTES_EXPORT_FORMATS), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportProjectMeeting({ userId: ctx.user.id, ...input })),
   }),
   executive: router({
-    createDecision: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), problem: z.string().trim().min(2).max(5000), options: z.string().trim().min(2).max(5000), recommendation: z.string().trim().max(5000).optional() })).mutation(({ ctx, input }) => createDecision({ userId: ctx.user.id, ...input })),
+    createDecision: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), problem: z.string().trim().min(2).max(5000), options: z.string().trim().min(2).max(5000), recommendation: z.string().trim().max(5000).optional(), decisionOwnerMembershipId: z.string().uuid().optional(), costImpact: z.number().finite().optional(), scheduleImpactDays: z.number().int().min(-3650).max(3650).optional(), riskImpact: z.string().trim().max(5000).optional() })).mutation(({ ctx, input }) => createDecision({ userId: ctx.user.id, ...input })),
+    ownerOptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getOwnerOptionsForTenant({ userId: ctx.user.id, ...input })),
+    myWork: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getMyWorkForTenant({ userId: ctx.user.id, ...input })),
+    // Q-26 (P-119): what is overdue for me in this company now, by the daily digest's own rule (server/deadlineAlerts.ts)
+    myDeadlines: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getMyDeadlinesForTenant({ userId: ctx.user.id, ...input })),
+    completeMyAction: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), actionId: z.string().uuid() })).mutation(({ ctx, input }) => completeMyActionForTenant({ userId: ctx.user.id, ...input })),
+    transitionDecision: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), decisionId: z.string().uuid(), nextStatus: z.enum(["submitted", "approved", "rejected", "implemented"]), decision: z.string().trim().max(5000).optional() })).mutation(({ ctx, input }) => transitionDecision({ userId: ctx.user.id, ...input })),
   }),
   // Q-11 (b): the residential development planner (server/devPlannerService.ts). Nothing is stored; a project planning permission in the company.
   devPlanner: router({
@@ -586,8 +930,17 @@ export const appRouter = router({
     export: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), plan: plannerInputSchema, locale: z.enum(["ar", "en", "ur"]) })).mutation(({ ctx, input }) => exportDevPlanner({ userId: ctx.user.id, ...input })),
     // Q-11 (c): the likely plan written into a project's base file — planned labour and the planned cash flow (project.manage on that project)
     applyToProject: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), plan: plannerInputSchema, constructionStart: z.string().max(7) })).mutation(({ ctx, input }) => applyPlannerToProject({ userId: ctx.user.id, ...input })),
+    // Q-34: the projects «apply to a project» may write into (project.manage), not the company register
+    projects: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listPlannerProjects({ userId: ctx.user.id, ...input })),
   }),
   projects: router({
+    // Owner's order 05-12 22:57 (3): the platform owner removes a project from the list and restores it; nothing is deleted (server/projectRemoval.ts)
+    removal: router({
+      preview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => previewProjectRemoval({ userId: ctx.user.id, ...input })),
+      remove: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), typedName: z.string().trim().min(1).max(255), reason: z.string().trim().max(500).optional() })).mutation(({ ctx, input }) => removeProject({ userId: ctx.user.id, ...input })),
+      restore: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).mutation(({ ctx, input }) => restoreProject({ userId: ctx.user.id, ...input })),
+      removed: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listRemovedProjects({ userId: ctx.user.id, ...input })),
+    }),
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listProjectsForTenant({ userId: ctx.user.id, ...input })),
     getControls: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getProjectControlsForTenant({ userId: ctx.user.id, ...input })),
     getControlsSchedule: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(async ({ ctx, input }) => {
@@ -615,16 +968,16 @@ export const appRouter = router({
       status: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getBaselineStatus({ userId: ctx.user.id, ...input })),
       saveContract: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), contractValue: z.number({ message: "PROJECT_OS_CONTRACT_VALUE_INVALID" }), plannedStartAt: z.string({ message: "PROJECT_OS_CONTRACT_DATES_INVALID" }).max(10, { message: "PROJECT_OS_CONTRACT_DATES_INVALID" }), plannedFinishAt: z.string({ message: "PROJECT_OS_CONTRACT_DATES_INVALID" }).max(10, { message: "PROJECT_OS_CONTRACT_DATES_INVALID" }) })).mutation(({ ctx, input }) => saveProjectContract({ userId: ctx.user.id, ...input })),
       // Q-10 (b): the planned cash flow from a small Excel/CSV file (a month and a share per row; the shares total 100%). preview writes nothing; save replaces the plan.
-      previewCashFlow: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(1_500_000), format: z.enum(["xlsx", "csv"]) })).mutation(({ ctx, input }) => previewProjectCashFlow({ userId: ctx.user.id, ...input })),
-      saveCashFlow: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(1_500_000), format: z.enum(["xlsx", "csv"]) })).mutation(({ ctx, input }) => saveProjectCashFlow({ userId: ctx.user.id, ...input })),
+      previewCashFlow: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(1_500_000), format: z.enum(["xlsx", "csv"]), mapping: baselineColumnChoice })).mutation(({ ctx, input }) => previewProjectCashFlow({ userId: ctx.user.id, ...input })),
+      saveCashFlow: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(1_500_000), format: z.enum(["xlsx", "csv"]), mapping: baselineColumnChoice })).mutation(({ ctx, input }) => saveProjectCashFlow({ userId: ctx.user.id, ...input })),
       cashFlowTemplate: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(["ar", "en", "ur"]) })).query(({ ctx, input }) => cashFlowTemplate({ userId: ctx.user.id, ...input })),
       // Q-10 (c): the bill of quantities from an Excel/CSV file (item code, description, unit, quantity, rate). Same authority as adding one item (project.wbs.manage).
-      previewBoq: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(4_200_000), format: z.enum(["xlsx", "csv"]) })).mutation(({ ctx, input }) => previewProjectBoq({ userId: ctx.user.id, ...input })),
-      saveBoq: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(4_200_000), format: z.enum(["xlsx", "csv"]) })).mutation(({ ctx, input }) => saveProjectBoq({ userId: ctx.user.id, ...input })),
+      previewBoq: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(4_200_000), format: z.enum(["xlsx", "csv"]), mapping: baselineColumnChoice })).mutation(({ ctx, input }) => previewProjectBoq({ userId: ctx.user.id, ...input })),
+      saveBoq: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(4_200_000), format: z.enum(["xlsx", "csv"]), mapping: baselineColumnChoice })).mutation(({ ctx, input }) => saveProjectBoq({ userId: ctx.user.id, ...input })),
       boqTemplate: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(["ar", "en", "ur"]) })).query(({ ctx, input }) => boqTemplate({ userId: ctx.user.id, ...input })),
       // Q-10 (d): the planned labour histogram (month, optional trade, workers). preview writes nothing; save replaces the plan. project.manage.
-      previewLabour: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(1_500_000), format: z.enum(["xlsx", "csv"]) })).mutation(({ ctx, input }) => previewProjectLabour({ userId: ctx.user.id, ...input })),
-      saveLabour: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(1_500_000), format: z.enum(["xlsx", "csv"]) })).mutation(({ ctx, input }) => saveProjectLabour({ userId: ctx.user.id, ...input })),
+      previewLabour: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(1_500_000), format: z.enum(["xlsx", "csv"]), mapping: baselineColumnChoice })).mutation(({ ctx, input }) => previewProjectLabour({ userId: ctx.user.id, ...input })),
+      saveLabour: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileBase64: z.string().min(1).max(1_500_000), format: z.enum(["xlsx", "csv"]), mapping: baselineColumnChoice })).mutation(({ ctx, input }) => saveProjectLabour({ userId: ctx.user.id, ...input })),
       labourTemplate: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(["ar", "en", "ur"]) })).query(({ ctx, input }) => labourTemplate({ userId: ctx.user.id, ...input })),
     }),
     // Work order 23, P-17 (D-42 a): the project's profile and the companies on it (server/projectProfile.ts). Read: project.read or project.manage; write: project.manage.
@@ -645,10 +998,18 @@ export const appRouter = router({
     // Work order 23, P-18 (D-42 b): the people on the project (put there by tenant.createInvitation / tenant.assignMembershipRole with scope «project») and the report chain
     team: router({
       list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectTeam({ userId: ctx.user.id, ...input })),
+      // Q-80 (2): one member's permissions on this project, widened or narrowed on top of the role (server/memberPermissionOverrides.ts)
+      permissions: router({
+        get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), membershipId: z.string().uuid() })).query(({ ctx, input }) => getMemberProjectPermissions({ actorUserId: ctx.user.id, ...input })),
+        save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), membershipId: z.string().uuid(), grants: z.array(z.string().trim().min(1).max(100)).max(100), revokes: z.array(z.string().trim().min(1).max(100)).max(100) })).mutation(({ ctx, input }) => saveMemberProjectPermissions({ actorUserId: ctx.user.id, ...input })),
+        reset: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), membershipId: z.string().uuid() })).mutation(({ ctx, input }) => resetMemberProjectPermissions({ actorUserId: ctx.user.id, ...input })),
+      }),
       // Q-12 (c): the invitations still waiting for this project (project.manage). Inviting itself stays tenant.createInvitation with scope «project».
       invitations: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listProjectInvitations({ userId: ctx.user.id, ...input })),
       // Q-12 (c): the roles a project invitation may give (project.team.invite)
       invitableRoles: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listInvitableProjectRoles({ userId: ctx.user.id, ...input })),
+      // owner's order 15-12: one of a member's roles changes to another, in one step (server/projectApprovers.ts changeProjectMemberRole)
+      changeRole: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), assignmentId: z.string().uuid(), roleId: z.string().uuid() })).mutation(({ ctx, input }) => changeProjectMemberRole({ userId: ctx.user.id, ...input })),
     }),
     approvers: router({
       get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getReportApprovers({ userId: ctx.user.id, ...input })),
@@ -661,9 +1022,14 @@ export const appRouter = router({
       save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid().optional(), name: z.string().trim().min(1).max(120), category: z.enum(["direct", "indirect"]), sortOrder: z.number().int().min(0).max(100000).optional() })).mutation(({ ctx, input }) => saveLabourRole({ userId: ctx.user.id, ...input })),
       setActive: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), active: z.boolean() })).mutation(({ ctx, input }) => setLabourRoleActive({ userId: ctx.user.id, ...input })),
     }),
+    // Q-89: the site's coordinates and the weather they give the daily report (MET Norway, free, no key)
+    siteWeather: router({
+      get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).query(({ ctx, input }) => getSiteWeather({ userId: ctx.user.id, ...input })),
+      setLocation: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), latitude: z.number().finite().min(-90).max(90).nullable(), longitude: z.number().finite().min(-180).max(180).nullable() })).mutation(({ ctx, input }) => setSiteLocation({ userId: ctx.user.id, ...input })),
+    }),
     equipment: router({
       list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listEquipment({ userId: ctx.user.id, ...input })),
-      save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid().optional(), equipmentType: z.string().trim().min(1).max(120), model: z.string().trim().max(120).nullable(), plateOrSize: z.string().trim().max(80).nullable(), ownerCompanyId: z.string().uuid().nullable() })).mutation(({ ctx, input }) => saveEquipment({ userId: ctx.user.id, ...input })),
+      save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid().optional(), equipmentType: z.string().trim().min(1).max(120), model: z.string().trim().max(120).nullable(), plateOrSize: z.string().trim().max(80).nullable(), ownerCompanyId: z.string().uuid().nullable(), category: z.enum(EQUIPMENT_CATEGORIES).nullable().optional() })).mutation(({ ctx, input }) => saveEquipment({ userId: ctx.user.id, ...input })),
       setActive: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), id: z.string().uuid(), active: z.boolean() })).mutation(({ ctx, input }) => setEquipmentActive({ userId: ctx.user.id, ...input })),
     }),
     siteActivities: router({
@@ -768,7 +1134,10 @@ export const appRouter = router({
     }),
   }),
   performance: router({
+    // Q-52: may this account read its own indicators here (linked employee record + read_own)? Asked before get, so «not linked» is not a refused request
+    availability: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getOwnPerformanceAvailabilityForTenant({ userId: ctx.user.id, ...input })),
     get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), employeeId: z.string().uuid().optional() })).query(({ ctx, input }) => getEmployeePerformanceForTenant({ userId: ctx.user.id, ...input })),
+    directReports: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listDirectReportsForTenant({ userId: ctx.user.id, ...input })),
     exclude: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), employeeId: z.string().uuid(), sourceType: z.enum(["activity", "action", "rfi", "ncr", "quality_inspection", "field_report", "material_request"]), sourceId: z.string().uuid(), reason: z.string().trim().min(10).max(1000) })).mutation(({ ctx, input }) => createEmployeePerformanceExclusionForTenant({ userId: ctx.user.id, ...input })),
     objections: router({
       create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), statement: z.string().trim().min(20).max(8000) })).mutation(({ ctx, input }) => createEmployeePerformanceObjectionForTenant({ userId: ctx.user.id, ...input })),
@@ -785,6 +1154,7 @@ export const appRouter = router({
     identity: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), employeeId: z.string().uuid() })).query(({ ctx, input }) => getEmployeeIdentityForTenant({ userId: ctx.user.id, ...input })),
     create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), employeeNumber: z.string().trim().min(1).max(80), fullName: z.string().trim().min(2).max(255), jobTitle: z.string().trim().min(2).max(160), department: z.string().trim().min(2).max(160), hireDate: z.date(), nationality: z.string().trim().max(120).optional(), identityDocumentType: z.string().trim().max(80).optional(), identityReference: z.string().trim().max(512).optional(), linkedUserId: z.number().int().positive().optional(), retentionPolicy: z.enum(["standard", "extended", "legal_hold"]).default("standard") })).mutation(({ ctx, input }) => createEmployeeForTenant({ userId: ctx.user.id, ...input })),
     archive: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), employeeId: z.string().uuid() })).mutation(({ ctx, input }) => archiveEmployeeForTenant({ userId: ctx.user.id, ...input })),
+    setManager: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), employeeId: z.string().uuid(), reportsToEmployeeId: z.string().uuid().nullable() })).mutation(({ ctx, input }) => setEmployeeManagerForTenant({ userId: ctx.user.id, ...input })),
     contracts: router({
       list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), employeeId: z.string().uuid() })).query(({ ctx, input }) => getEmploymentContractsForTenant({ userId: ctx.user.id, ...input })),
       create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), employeeId: z.string().uuid(), contractType: z.enum(["permanent", "fixed_term", "temporary", "consulting"]), startDate: z.date(), endDate: z.date().optional(), probationEndDate: z.date().optional(), renewalOfContractId: z.string().uuid().optional(), retentionPolicy: z.enum(["standard", "extended", "legal_hold"]).default("standard") }).refine(value => !value.endDate || value.endDate >= value.startDate, { message: "PROJECT_OS_EMPLOYMENT_CONTRACT_DATES_INVALID", path: ["endDate"] }).refine(value => !value.probationEndDate || value.probationEndDate >= value.startDate, { message: "PROJECT_OS_EMPLOYMENT_CONTRACT_DATES_INVALID", path: ["probationEndDate"] })).mutation(({ ctx, input }) => createEmploymentContractForTenant({ userId: ctx.user.id, ...input })),
@@ -795,6 +1165,8 @@ export const appRouter = router({
       allocationProjects: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getPayrollAllocationProjectsForTenant({ userId: ctx.user.id, ...input })),
       allocationOptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPayrollAllocationOptionsForTenant({ userId: ctx.user.id, ...input })),
       salaryStructure: router({
+        // Q-100: the active employees' number and name, for whoever sets structures (project.payroll.structure) — not the full register
+        employees: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => getSalaryStructureEmployeesForTenant({ userId: ctx.user.id, ...input })),
         get: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), employeeId: z.string().uuid() })).query(({ ctx, input }) => getSalaryStructureForTenant({ userId: ctx.user.id, ...input })),
         save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), employeeId: z.string().uuid(), baseSalary: z.number().finite().nonnegative(), housingAllowance: z.number().finite().nonnegative().default(0), transportAllowance: z.number().finite().nonnegative().default(0), hardshipAllowance: z.number().finite().nonnegative().default(0), gosiRate: z.number().finite().min(0).max(1).default(0), otherDeductions: z.number().finite().nonnegative().default(0), eosAccrualMode: z.enum(["computed", "manual"]).default("computed"), eosMonthlyAccrual: z.number().finite().nonnegative().default(0), currency: riyalCurrency() })).mutation(({ ctx, input }) => saveSalaryStructureForTenant({ userId: ctx.user.id, ...input })),
       }),
@@ -812,6 +1184,71 @@ export const appRouter = router({
     createMaster: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), code: z.string().trim().min(1).max(120), description: z.string().trim().min(2).max(255), unitOfMeasure: z.string().trim().min(1).max(40), category: z.string().trim().min(2).max(120), referenceSpecification: z.string().trim().max(255).optional() })).mutation(({ ctx, input }) => createMaterialMasterForTenant({ userId: ctx.user.id, ...input })),
     saveProjectOverride: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), materialId: z.string().uuid(), projectDescription: z.string().trim().max(255).optional(), referenceSpecification: z.string().trim().max(255).optional(), reorderLevel: z.number().finite().positive().nullable().optional(), active: z.boolean() })).mutation(({ ctx, input }) => saveProjectMaterialOverrideForTenant({ userId: ctx.user.id, ...input, reorderLevel: input.reorderLevel ?? undefined })),
   }),
+  // Q-43 (P2-06): proof of a subcontractor's work without prices (server/workConfirmations.ts).
+  workConfirmations: router({
+    list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid().optional() })).query(({ ctx, input }) => listWorkConfirmations({ userId: ctx.user.id, ...input })),
+    // batch 4: the pickers of the preparation screen — no rate, amount or contract value
+    options: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => workConfirmationOptions({ userId: ctx.user.id, ...input })),
+    create: protectedProcedure.input(z.object({
+      tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid(), confirmationNumber: z.string().trim().min(1).max(60),
+      periodStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), periodEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), note: z.string().trim().max(500).nullish(),
+      lines: z.array(z.discriminatedUnion("kind", [
+        z.object({ kind: z.literal("unit"), pmcUnitId: z.string().uuid(), pmcActivityDefinitionId: z.string().uuid(), percent: z.number().finite(), note: z.string().trim().max(300).nullish(), correctsLineId: z.string().uuid().nullish(), historical: z.boolean().optional() }),
+        z.object({ kind: z.literal("quantity"), boqItemId: z.string().uuid(), quantity: z.number().finite(), note: z.string().trim().max(300).nullish(), correctsLineId: z.string().uuid().nullish(), historical: z.boolean().optional() }),
+      ])).min(1).max(500),
+    })).mutation(({ ctx, input }) => createWorkConfirmation({ userId: ctx.user.id, ...input })),
+    transition: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), confirmationId: z.string().uuid(), nextStatus: z.enum(["submitted", "approved", "rejected", "cancelled"]), reason: z.string().trim().max(500).nullish() })).mutation(({ ctx, input }) => transitionWorkConfirmation({ userId: ctx.user.id, ...input })),
+    // batch 6: how a unit line is priced — per subcontract, an activity → its BOQ item and the item's quantity in one villa (commitment managers; no rate)
+    // Q-92: approved / billed / remaining per villa × activity and per BOQ item for one subcontract, and which cells would be billed again (no money)
+    billingEligibility: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid() })).query(({ ctx, input }) => billingEligibility({ userId: ctx.user.id, ...input })),
+    activityBoqLinks: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid() })).query(({ ctx, input }) => listActivityBoqLinks({ userId: ctx.user.id, ...input })),
+    setActivityBoqLinks: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid(),
+      links: z.array(z.object({ pmcActivityDefinitionId: z.string().uuid(), boqItemId: z.string().uuid(), quantityPerUnit: z.number().finite() })).max(500) }))
+      .mutation(({ ctx, input }) => setActivityBoqLinks({ userId: ctx.user.id, ...input })),
+  }),
+  // Q-21 (a), batch 1: the strategy centre's register of assumptions, company-wide (server/strategyAssumptions.ts).
+  strategy: router({
+    assumptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), module: z.enum(["general", "market"]).optional() })).query(({ ctx, input }) => listStrategyAssumptions({ userId: ctx.user.id, ...input })),
+    // Q-21 (a), batch 5: the assumption-risk board (read-only)
+    assumptionRisks: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), horizonMonths: z.number().int().min(6).max(120).optional() })).query(({ ctx, input }) => getStrategyAssumptionRisks({ userId: ctx.user.id, ...input })),
+    assumptionChanges: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), assumptionId: z.string().uuid() })).query(({ ctx, input }) => getStrategyAssumptionChanges({ userId: ctx.user.id, ...input })),
+    createAssumption: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), code: z.string().trim().min(2).max(60).regex(/^[A-Za-z0-9_.-]+$/), ...strategyAssumptionFields })).mutation(({ ctx, input }) => createStrategyAssumption({ userId: ctx.user.id, ...input })),
+    updateDraft: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), assumptionId: z.string().uuid(), ...strategyAssumptionFields })).mutation(({ ctx, input }) => updateStrategyAssumptionDraft({ userId: ctx.user.id, ...input })),
+    submitAssumption: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), assumptionId: z.string().uuid() })).mutation(({ ctx, input }) => submitStrategyAssumption({ userId: ctx.user.id, ...input })),
+    decideAssumption: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), assumptionId: z.string().uuid(), decision: z.enum(["approve", "return"]), reason: z.string().trim().max(500).optional() })).mutation(({ ctx, input }) => decideStrategyAssumption({ userId: ctx.user.id, ...input })),
+    requestChange: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), assumptionId: z.string().uuid(), values: strategyValues, reason: z.string().trim().min(1).max(500) })).mutation(({ ctx, input }) => requestStrategyAssumptionChange({ userId: ctx.user.id, ...input })),
+    decideChange: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), assumptionId: z.string().uuid(), decision: z.enum(["approve", "reject"]) })).mutation(({ ctx, input }) => decideStrategyAssumptionChange({ userId: ctx.user.id, ...input })),
+    // Q-21 (a), batch 6 (unit 5): goals, initiatives and variances (server/strategyGoals.ts)
+    goals: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listStrategyGoals({ userId: ctx.user.id, ...input })),
+    createGoal: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), ...strategyGoalFields })).mutation(({ ctx, input }) => createStrategyGoal({ userId: ctx.user.id, ...input })),
+    updateGoal: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), goalId: z.string().uuid(), ...strategyGoalFields })).mutation(({ ctx, input }) => updateStrategyGoal({ userId: ctx.user.id, ...input })),
+    initiatives: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listStrategyInitiatives({ userId: ctx.user.id, ...input })),
+    createInitiative: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), ...strategyInitiativeFields })).mutation(({ ctx, input }) => createStrategyInitiative({ userId: ctx.user.id, ...input })),
+    updateInitiative: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), initiativeId: z.string().uuid(), ...strategyInitiativeFields })).mutation(({ ctx, input }) => updateStrategyInitiative({ userId: ctx.user.id, ...input })),
+    variances: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), assumptionId: z.string().uuid().optional() })).query(({ ctx, input }) => listStrategyVariances({ userId: ctx.user.id, ...input })),
+    recordVariance: protectedProcedure.input(z.object({
+      tenantId: z.string().uuid(), assumptionId: z.string().uuid(), periodStart: isoDate, periodEnd: isoDate, recurring: z.boolean().optional(), note: z.string().trim().max(500).nullish(),
+      actual: z.discriminatedUnion("source", [z.object({ source: z.literal("pipeline") }), z.object({ source: z.literal("manual"), value: z.number().finite(), sampleSize: z.number().int().min(1) })]),
+    })).mutation(({ ctx, input }) => recordStrategyVariance({ userId: ctx.user.id, ...input })),
+    decideVariance: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), varianceId: z.string().uuid(), decision: z.enum(["adjust_assumption", "initiative"]), reason: z.string().trim().min(1).max(500), values: strategyValues.optional(), initiativeId: z.string().uuid().optional() }))
+      .mutation(({ ctx, input }) => decideStrategyVariance({ userId: ctx.user.id, ...input })),
+    // Q-21 (a), batch 4: the company's opportunities pipeline (server/strategyOpportunities.ts)
+    opportunities: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), status: z.enum(["open", "submitted", "won", "lost", "withdrawn"]).optional() })).query(({ ctx, input }) => listStrategyOpportunities({ userId: ctx.user.id, ...input })),
+    createOpportunity: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), ...strategyOpportunityFields })).mutation(({ ctx, input }) => createStrategyOpportunity({ userId: ctx.user.id, ...input })),
+    updateOpportunity: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), opportunityId: z.string().uuid(), ...strategyOpportunityFields })).mutation(({ ctx, input }) => updateStrategyOpportunity({ userId: ctx.user.id, ...input })),
+    decideOpportunity: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), opportunityId: z.string().uuid(), outcome: z.enum(["won", "lost", "withdrawn"]), decidedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), winnerCompetitorId: z.string().uuid().nullish(), winningValue: z.number().finite().nullish(), note: z.string().trim().max(500).nullish() })).mutation(({ ctx, input }) => decideStrategyOpportunity({ userId: ctx.user.id, ...input })),
+    pipeline: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), months: z.number().int().min(1).max(60).optional() })).query(({ ctx, input }) => getStrategyPipelineSummary({ userId: ctx.user.id, ...input })),
+    // Q-21 (a), batch 3: competitors and SWOT (server/strategyCompetitors.ts)
+    competitors: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), includeArchived: z.boolean().optional() })).query(({ ctx, input }) => listStrategyCompetitors({ userId: ctx.user.id, ...input })),
+    createCompetitor: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), ...strategyCompetitorFields })).mutation(({ ctx, input }) => createStrategyCompetitor({ userId: ctx.user.id, ...input })),
+    updateCompetitor: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), competitorId: z.string().uuid(), archived: z.boolean().optional(), ...strategyCompetitorFields })).mutation(({ ctx, input }) => updateStrategyCompetitor({ userId: ctx.user.id, ...input })),
+    swot: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), includeArchived: z.boolean().optional(), competitorId: z.string().uuid().optional() })).query(({ ctx, input }) => listStrategySwot({ userId: ctx.user.id, ...input })),
+    createSwot: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), ...strategySwotFields })).mutation(({ ctx, input }) => createStrategySwot({ userId: ctx.user.id, ...input })),
+    updateSwot: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), swotId: z.string().uuid(), archived: z.boolean().optional(), ...strategySwotFields })).mutation(({ ctx, input }) => updateStrategySwot({ userId: ctx.user.id, ...input })),
+    // Q-21 (c): the model on the approved assumptions and the backlog (server/strategyAssumptions.ts getStrategyForecast)
+    forecast: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), horizonMonths: z.number().int().min(12).max(60).optional() })).query(({ ctx, input }) => getStrategyForecast({ userId: ctx.user.id, ...input })),
+    retireAssumption: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), assumptionId: z.string().uuid(), reason: z.string().trim().min(1).max(500) })).mutation(({ ctx, input }) => retireStrategyAssumption({ userId: ctx.user.id, ...input })),
+  }),
   // G-104 (D-32 part 2): the stocktake document — open, count, approve (server/stocktakes.ts).
   stocktakes: router({
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listStocktakes({ userId: ctx.user.id, ...input })),
@@ -819,6 +1256,19 @@ export const appRouter = router({
     open: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), warehouseId: z.string().uuid(), stocktakeNumber: z.string().trim().min(1).max(60), note: z.string().trim().max(500).optional() })).mutation(({ ctx, input }) => openStocktake({ userId: ctx.user.id, ...input })),
     count: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), stocktakeId: z.string().uuid(), counts: z.array(z.object({ lineId: z.string().uuid(), countedQuantity: z.number() })).min(1).max(5000) })).mutation(({ ctx, input }) => recordStocktakeCounts({ userId: ctx.user.id, ...input })),
     approve: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), stocktakeId: z.string().uuid(), reason: z.string().max(500) })).mutation(({ ctx, input }) => approveStocktake({ userId: ctx.user.id, ...input })),
+  }),
+  // Owner's order 12-12: the cost-and-revenue file of a project — preview (writes nothing), save, undo, approve, and the summary the dashboard and the export read (server/costRevenue.ts)
+  // Q-104: the in-product analysis agent — read, analyse, draft only (server/productAgent.ts). A query: it has no mutation, writes nothing and calls no model.
+  // Its scope is the PMO board's (project.read / pmo.read / executive.read per assignment); a request to act comes back as a draft with executed: false.
+  agent: router({
+    ask: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), question: z.string().trim().min(2).max(300) })).query(({ ctx, input }) => askProductAgent({ userId: ctx.user.id, ...input })),
+  }),
+  costRevenue: router({
+    summary: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getCostRevenueSummary({ userId: ctx.user.id, ...input })),
+    preview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileName: z.string().trim().min(1).max(255), contentBase64: z.string().min(1).max(4_400_000), approvedPrecastHalalas: z.number().int().nonnegative(), approvedNonPrecastHalalas: z.number().int().nonnegative(), approvedTotalHalalas: z.number().int().nonnegative(), vatRateBp: z.number().int().min(0).max(10000).optional(), toleranceHalalas: z.number().int().min(0).max(1000).optional() })).mutation(({ ctx, input }) => { const { tenantId, projectId, ...rest } = input; return previewCostRevenue({ userId: ctx.user.id, tenantId, projectId }, rest); }),
+    save: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fileName: z.string().trim().min(1).max(255), contentBase64: z.string().min(1).max(4_400_000), approvedPrecastHalalas: z.number().int().nonnegative(), approvedNonPrecastHalalas: z.number().int().nonnegative(), approvedTotalHalalas: z.number().int().nonnegative(), vatRateBp: z.number().int().min(0).max(10000).optional(), toleranceHalalas: z.number().int().min(0).max(1000).optional(), previewHash: z.string().length(64) })).mutation(({ ctx, input }) => { const { tenantId, projectId, ...rest } = input; return saveCostRevenue({ userId: ctx.user.id, tenantId, projectId }, rest); }),
+    undo: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid() })).mutation(({ ctx, input }) => undoCostRevenue({ userId: ctx.user.id, tenantId: input.tenantId, projectId: input.projectId }, input.importId)),
+    approve: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), importId: z.string().uuid(), allMatched: z.boolean().optional(), includeRevenue: z.boolean().optional(), decisions: z.array(z.object({ lineId: z.string().uuid(), wbsItemId: z.string().uuid().nullable(), note: z.string().trim().max(500).optional(), revenue: z.boolean().optional() })).max(500).optional() })).mutation(({ ctx, input }) => { const { tenantId, projectId, ...rest } = input; return approveCostRevenueLines({ userId: ctx.user.id, tenantId, projectId }, rest); }),
   }),
   warehouses: router({
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getProjectWarehousesForTenant({ userId: ctx.user.id, ...input })),
@@ -829,10 +1279,18 @@ export const appRouter = router({
     // Work order 12, item 3
     returnToWarehouse: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), materialIssueId: z.string().uuid(), quantity: z.number().finite().positive({ message: "PROJECT_OS_MATERIAL_RETURN_QUANTITY_INVALID" }), reason: z.string().trim().max(500), returnedAt: z.date(), warehouseId: z.string().uuid().optional(), clientRequestId: z.string().uuid().optional() })).mutation(({ ctx, input: { clientRequestId, ...input } }) => withClientRequest({ tenantId: input.tenantId, userId: ctx.user.id, requestId: clientRequestId, action: "warehouses.returnToWarehouse" }, () => returnMaterialToWarehouseForTenant({ userId: ctx.user.id, ...input }))),
     transferBetweenProjects: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), sourceProjectId: z.string().uuid(), sourceWarehouseId: z.string().uuid(), destinationProjectId: z.string().uuid(), destinationWarehouseId: z.string().uuid(), materialId: z.string().uuid(), quantity: z.number().finite().positive({ message: "PROJECT_OS_INVENTORY_TRANSFER_QUANTITY_INVALID" }), reason: z.string().trim().max(500), transferredAt: z.date(), referenceNumber: z.string().trim().max(120).optional() })).mutation(({ ctx, input }) => transferBetweenProjectsForTenant({ userId: ctx.user.id, ...input })),
+    returnableIssues: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listReturnableIssuesForTenant({ userId: ctx.user.id, ...input })),
+    transferTargets: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listTransferTargetsForTenant({ userId: ctx.user.id, ...input })),
     stocktake: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), warehouseId: z.string().uuid(), note: z.string().trim().max(500), reference: z.string().trim().max(120).optional(), countedAt: z.date(), lines: z.array(z.object({ materialId: z.string().uuid(), countedQuantity: z.number().finite().min(0) })).min(1).max(2000) })).mutation(({ ctx, input }) => recordStocktakeForTenant({ userId: ctx.user.id, ...input })),
     cellOptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getIssueCellOptionsForTenant({ userId: ctx.user.id, ...input })),
     findMaterial: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), warehouseId: z.string().uuid(), query: z.string().trim().min(1).max(120) })).query(({ ctx, input }) => findMaterialForTenant({ userId: ctx.user.id, ...input })),
-    issueToCell: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), warehouseId: z.string().uuid(), materialId: z.string().uuid(), pmcUnitId: z.string().uuid(), pmcActivityDefinitionId: z.string().uuid(), issuedQuantity: z.number().finite().positive({ message: "PROJECT_OS_MATERIAL_ISSUE_AMOUNT_INVALID" }), issuedAt: z.date(), referenceNumber: z.string().trim().max(120).optional(), note: z.string().trim().max(500).optional(), clientRequestId: z.string().uuid().optional() })).mutation(({ ctx, input: { clientRequestId, ...input } }) => withClientRequest({ tenantId: input.tenantId, userId: ctx.user.id, requestId: clientRequestId, action: "warehouses.issueToCell" }, () => issueMaterialToCellForTenant({ userId: ctx.user.id, ...input }))),
+    // Q-94: materials reserved for a villa against its approved BOQ share and the stock (server/materialReservations.ts)
+    reservationOptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getMaterialReservationOptions({ userId: ctx.user.id, ...input })),
+    reservationBoard: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), warehouseId: z.string().uuid(), materialId: z.string().uuid() })).query(({ ctx, input }) => getMaterialReservationBoard({ userId: ctx.user.id, ...input })),
+    reserveForUnit: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), warehouseId: z.string().uuid(), materialId: z.string().uuid(), pmcUnitId: z.string().uuid(), quantity: z.number().finite().positive({ message: "PROJECT_OS_RESERVATION_QUANTITY_INVALID" }), note: z.string().trim().max(500).optional(), clientRequestId: z.string().uuid().optional() })).mutation(({ ctx, input: { clientRequestId, ...input } }) => withClientRequest({ tenantId: input.tenantId, userId: ctx.user.id, requestId: clientRequestId, action: "warehouses.reserveForUnit" }, () => reserveMaterialForUnit({ userId: ctx.user.id, ...input }))),
+    releaseReservation: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reservationId: z.string().uuid(), quantity: z.number().finite().positive({ message: "PROJECT_OS_RELEASE_QUANTITY_INVALID" }).optional() })).mutation(({ ctx, input }) => releaseMaterialReservation({ userId: ctx.user.id, ...input })),
+    saveMaterialBoqLink: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), materialId: z.string().uuid(), boqItemId: z.string().uuid(), factor: z.number().finite().positive({ message: "PROJECT_OS_MATERIAL_BOQ_LINK_INVALID" }) })).mutation(({ ctx, input }) => saveMaterialBoqLink({ userId: ctx.user.id, ...input })),
+    issueToCell: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), warehouseId: z.string().uuid(), materialId: z.string().uuid(), pmcUnitId: z.string().uuid(), pmcActivityDefinitionId: z.string().uuid(), issuedQuantity: z.number().finite().positive({ message: "PROJECT_OS_MATERIAL_ISSUE_AMOUNT_INVALID" }), issuedAt: z.date(), referenceNumber: z.string().trim().max(120).optional(), note: z.string().trim().max(500).optional(), reservationId: z.string().uuid().optional(), clientRequestId: z.string().uuid().optional() })).mutation(({ ctx, input: { clientRequestId, ...input } }) => withClientRequest({ tenantId: input.tenantId, userId: ctx.user.id, requestId: clientRequestId, action: "warehouses.issueToCell" }, () => issueMaterialToCellForTenant({ userId: ctx.user.id, ...input }))),
   }),
   goodsReceipts: router({
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getGoodsReceiptNotesForTenant({ userId: ctx.user.id, ...input })),
@@ -841,7 +1299,7 @@ export const appRouter = router({
   procurement: router({
     register: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getProcurementRegisterForTenant({ userId: ctx.user.id, ...input })),
     createSupplier: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), code: z.string().trim().min(1).max(80), legalName: z.string().trim().min(2).max(240), contactName: z.string().trim().max(160).optional(), contactEmail: z.string().trim().email().max(254).optional(), contactPhone: z.string().trim().max(60).optional() })).mutation(({ ctx, input }) => createSupplierForTenant({ userId: ctx.user.id, ...input })),
-    createRequisition: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), requisitionNumber: z.string().trim().min(1).max(120), supplierId: z.string().uuid().optional(), materialId: z.string().uuid(), wbsItemId: z.string().uuid().optional(), activityId: z.string().uuid().optional(), description: z.string().trim().min(5).max(10_000), requestedQuantity: z.number().finite().positive(), unitOfMeasure: z.string().trim().min(1).max(40), requiredAt: z.date() })).mutation(({ ctx, input }) => createProcurementRequisitionForTenant({ userId: ctx.user.id, ...input })),
+    createRequisition: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), requisitionNumber: z.string().trim().min(1).max(120), supplierId: z.string().uuid().optional(), materialId: z.string().uuid(), wbsItemId: z.string().uuid().optional(), activityId: z.string().uuid().optional(), description: z.string().trim().min(5).max(10_000), requestedQuantity: z.number().finite().positive(), unitOfMeasure: z.string().trim().min(1).max(40), requiredAt: z.date(), warehouseId: z.string().uuid().optional(), subcontractId: z.string().uuid().optional() })).mutation(({ ctx, input }) => createProcurementRequisitionForTenant({ userId: ctx.user.id, ...input })),
     transitionRequisition: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), requisitionId: z.string().uuid(), nextStatus: z.enum(["submitted", "approved", "rejected", "cancelled", "closed"]) })).mutation(({ ctx, input }) => transitionProcurementRequisitionForTenant({ userId: ctx.user.id, ...input })),
     linkPurchaseOrder: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), requisitionId: z.string().uuid(), purchaseOrderId: z.string().uuid() })).mutation(({ ctx, input }) => linkProcurementRequisitionPurchaseOrderForTenant({ userId: ctx.user.id, ...input })),
   }),
@@ -860,8 +1318,11 @@ export const appRouter = router({
   subcontracts: router({
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getSubcontractContractsForTenant({ userId: ctx.user.id, ...input })),
     create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), code: z.string().trim().min(1).max(80), title: z.string().trim().min(1).max(255), subcontractorName: z.string().trim().min(1).max(255), supplierId: z.string().uuid().optional(), contractValue: z.number().finite().min(0), retentionPercent: z.number().finite().min(0).max(100).optional(), advancePercent: z.number().finite().min(0).max(100).optional() })).mutation(({ ctx, input }) => createSubcontractContractForTenant({ userId: ctx.user.id, ...input })),
+    transitionCertificate: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), certificateId: z.string().uuid(), nextStatus: z.enum(["submitted", "approved", "paid", "cancelled"]) })).mutation(({ ctx, input }) => transitionSubcontractCertificateForTenant({ userId: ctx.user.id, ...input })),
     listCertificates: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid().optional() })).query(({ ctx, input }) => getSubcontractCertificatesForTenant({ userId: ctx.user.id, ...input })),
-    createCertificate: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid(), certificateNumber: z.string().trim().min(1).max(80), periodStart: z.date(), periodEnd: z.date(), lines: z.array(z.object({ boqItemId: z.string().uuid(), currentQuantity: z.number().finite() })).min(1) })).mutation(({ ctx, input }) => createSubcontractCertificateForTenant({ userId: ctx.user.id, ...input })),
+    createCertificate: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), subcontractId: z.string().uuid(), certificateNumber: z.string().trim().min(1).max(80), periodStart: z.date(), periodEnd: z.date(), lines: z.array(z.object({ boqItemId: z.string().uuid(), currentQuantity: z.number().finite() })).max(500),
+      // Q-43 batch 5: approved work confirmations of this subcontract pulled into the certificate (their quantity lines, priced from BOQ here)
+      confirmationIds: z.array(z.string().uuid()).max(100).optional() }).refine(value => value.lines.length > 0 || (value.confirmationIds?.length ?? 0) > 0, { message: "PROJECT_OS_WORK_CONFIRMATION_NOTHING_TO_PULL" })).mutation(({ ctx, input }) => createSubcontractCertificateForTenant({ userId: ctx.user.id, ...input })),
   }),
   projectInvoices: router({
     list: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getProjectCommercialInvoicesForTenant({ userId: ctx.user.id, ...input })),
@@ -881,6 +1342,39 @@ export const appRouter = router({
   }),
   activities: router({
     create: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), wbsItemId: z.string().uuid().optional(), code: z.string().trim().min(1).max(80), name: z.string().trim().min(2).max(255), plannedValue: z.number().finite().nonnegative().optional(), plannedStartAt: z.date(), plannedFinishAt: z.date() })).mutation(({ ctx, input }) => createActivity({ userId: ctx.user.id, ...input })),
+  }),
+  schedule: router({
+    // Q-23: the live schedule — today against the baseline snapshot, critical by P6 float, planned against actual at the data date, a two-week look-ahead
+    live: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getLiveSchedule({ userId: ctx.user.id, ...input })),
+    // Q-61 (2): which villa each P6 activity belongs to, and where the schedule and the villas disagree (read only)
+    villaLinks: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getScheduleVillaLinks({ userId: ctx.user.id, ...input })),
+    // Q-61 (3): which schedule stages each weight group follows, once per project (suggested by name; saved with project.pmc.manage, audited)
+    stageMapping: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getScheduleStageMapping({ userId: ctx.user.id, ...input })),
+    saveStageMapping: protectedProcedure.input(z.object({
+      tenantId: z.string().uuid(), projectId: z.string().uuid(),
+      links: z.array(z.object({ groupId: z.string().uuid(), stageCodes: z.array(z.string().trim().min(1).max(80)).max(20), anchor: z.enum(["span", "start", "end"]) })).min(1).max(200),
+    })).mutation(({ ctx, input }) => saveScheduleStageMapping({ userId: ctx.user.id, ...input })),
+    // Q-61 (4): the planned S-curve per villa / block / model / project from the baseline and the weights, against the site's actual (project.pmc.read)
+    // Q-61 (5): a later P6 import adopted as the new baseline — explicit, with a reason, audited (project.schedule.manage / project.manage)
+    adoptBaseline: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), snapshotId: z.string().uuid(), reason: z.string().max(500) })).mutation(({ ctx, input }) => adoptScheduleBaseline({ userId: ctx.user.id, ...input })),
+    plannedCurve: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getPlannedCurve({ userId: ctx.user.id, ...input })),
+    // Q-71 (1) batch 2: each P6 activity's progress computed from the villas' PMC cells (server/activityComputedService.ts), read-only
+    computedProgress: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getActivityComputedProgress({ userId: ctx.user.id, ...input })),
+    // Q-88: the live schedule's activities linked to weight items (sections) and villas, and each one's planned / actual / variance at the data date
+    activityPlan: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => getScheduleActivityPlan({ userId: ctx.user.id, ...input })),
+    saveActivityLinks: protectedProcedure.input(z.object({
+      tenantId: z.string().uuid(), projectId: z.string().uuid(),
+      links: z.array(z.object({ activityId: z.string().uuid(), itemCodes: z.array(z.string().trim().min(1).max(80)).max(50), scope: z.enum(["all", "zones", "blocks", "units"]), scopeValues: z.array(z.string().trim().min(1).max(80)).max(2000) })).min(1).max(500),
+    })).mutation(({ ctx, input }) => saveScheduleActivityLinks({ userId: ctx.user.id, ...input })),
+    // owner's order 17-12: «update the schedule from the works» — each linked activity's percent from the villas' cells, previewed (nothing written), then
+    // confirmed for the activities previewed (server/scheduleFromWorks.ts; project.schedule.manage / project.manage under the PMC feature; audited)
+    worksUpdatePreview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => previewScheduleWorksUpdate({ userId: ctx.user.id, ...input })),
+    applyWorksUpdate: protectedProcedure.input(z.object({
+      tenantId: z.string().uuid(), projectId: z.string().uuid(),
+      expected: z.array(z.object({ activityId: z.string().uuid(), to: z.number().finite().min(0).max(100) })).min(1).max(5000),
+    })).mutation(({ ctx, input }) => applyScheduleWorksUpdate({ userId: ctx.user.id, ...input })),
+    // Q-23: what changed between two snapshots of the project (an earlier and a later), activity by activity
+    compare: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fromSnapshotId: z.string().uuid(), toSnapshotId: z.string().uuid() })).query(({ ctx, input }) => compareScheduleSnapshots({ userId: ctx.user.id, ...input })),
   }),
   costs: router({
     createActual: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), wbsItemId: z.string().uuid().optional(), amount: z.number().finite().positive(), incurredAt: z.date(), category: z.enum(["materials", "labour", "subcontract", "other"]).optional() })).mutation(({ ctx, input }) => createCostEntry({ userId: ctx.user.id, ...input })),

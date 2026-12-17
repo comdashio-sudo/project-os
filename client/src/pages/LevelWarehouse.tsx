@@ -11,6 +11,7 @@ import { Figure } from "@/pages/LevelCompany";
 import { type ScopeLevels, levelHref } from "@/lib/levels";
 import { enumLabel } from "@/lib/labels";
 import { TableScroll } from "@/components/ds/TableScroll";
+import { TableSortScope } from "@/components/ds/DataTable";
 
 // Level 4, one project warehouse: balance, movements, shortages and the materials not yet approved. The balance, movements and shortages
 // come from `scopes.warehouse` (scopeDashboards.ts). The warehouse is chosen from the project's own list (`warehouses.list`) by the
@@ -79,23 +80,23 @@ export default function LevelWarehouse() {
     <LevelSection id="warehouse-balance" title={t.balance}>
       <dl className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3">
         <Figure label={t.materials} value={String(data.totals.materials)} />
-        <Figure label={t.stockValue} value={amount(data.totals.stockValue)} />
+        {data.totals.stockValue === null ? null : <Figure label={t.stockValue} value={amount(data.totals.stockValue)} />}
         <Figure label={t.belowReorder} value={String(data.totals.materialsBelowReorder)} />
       </dl>
-      {data.stock.length === 0 ? <p className="text-sm text-muted-foreground">{t.noMovements}</p> : <TableScroll label={t.balance}><table className="w-full min-w-[640px] text-sm">
-        <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="py-2 text-start">{t.code}</th><th scope="col" className="py-2 text-start">{t.description}</th><th scope="col" className="py-2 text-start">{t.quantity}</th><th scope="col" className="py-2 text-start">{t.unit}</th><th scope="col" className="py-2 text-start">{t.value}</th><th scope="col" className="py-2 text-start">{t.reorder}</th></tr></thead>
-        <tbody className="divide-y divide-border">{data.stock.map(line => <tr key={line.materialId} data-material-row={line.materialId} className={line.belowReorder ? "bg-warning-soft" : undefined}>
-          <th scope="row" className="py-3 text-start font-medium">{line.code}</th><td className="py-3">{line.description}</td><td className="py-3">{line.quantity}</td><td className="py-3">{line.unit}</td><td className="py-3">{amount(line.value)}</td><td className="py-3">{line.reorderLevel ?? "—"}</td>
+      {data.stock.length === 0 ? <p className="text-sm text-muted-foreground">{t.noMovements}</p> : <TableScroll label={t.balance}><TableSortScope rows={data.stock} readers={{ code: (line: (typeof data.stock)[number]) => line.code, description: (line: (typeof data.stock)[number]) => line.description, quantity: (line: (typeof data.stock)[number]) => line.quantity, unit: (line: (typeof data.stock)[number]) => line.unit, value: (line: (typeof data.stock)[number]) => line.value, reorder: (line: (typeof data.stock)[number]) => line.reorderLevel }}>{balance => (<table className="w-full min-w-[640px] text-sm">
+        <thead className="text-xs text-muted-foreground"><tr><th scope="col" aria-sort={balance.ariaSort("code")} className="py-1 text-start">{balance.header("code", t.code)}</th><th scope="col" aria-sort={balance.ariaSort("description")} className="py-1 text-start">{balance.header("description", t.description)}</th><th scope="col" aria-sort={balance.ariaSort("quantity")} className="py-1 text-start">{balance.header("quantity", t.quantity)}</th><th scope="col" aria-sort={balance.ariaSort("unit")} className="py-1 text-start">{balance.header("unit", t.unit)}</th><th scope="col" aria-sort={balance.ariaSort("value")} className="py-1 text-start">{balance.header("value", t.value)}</th><th scope="col" aria-sort={balance.ariaSort("reorder")} className="py-1 text-start">{balance.header("reorder", t.reorder)}</th></tr></thead>
+        <tbody className="divide-y divide-border">{balance.rows.map(line => <tr key={line.materialId} data-material-row={line.materialId} className={line.belowReorder ? "bg-warning-soft" : undefined}>
+          <th scope="row" className="py-3 text-start font-medium">{line.code}</th><td className="py-3">{line.description}</td><td className="py-3">{line.quantity}</td><td className="py-3">{line.unit}</td><td className="py-3">{line.value === null ? "—" : amount(line.value)}</td><td className="py-3">{line.reorderLevel ?? "—"}</td>
         </tr>)}</tbody>
-      </table></TableScroll>}
+      </table>)}</TableSortScope></TableScroll>}
     </LevelSection>
     <LevelSection id="warehouse-movements" title={t.movements}>
-      {data.recentMovements.length === 0 ? <p className="text-sm text-muted-foreground">{t.noMovements}</p> : <TableScroll label={t.movements}><table className="w-full min-w-[560px] text-sm">
-        <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="py-2 text-start">{t.date}</th><th scope="col" className="py-2 text-start">{t.type}</th><th scope="col" className="py-2 text-start">{t.quantity}</th><th scope="col" className="py-2 text-start">{t.reference}</th></tr></thead>
-        <tbody className="divide-y divide-border">{data.recentMovements.map(item => <tr key={item.id}>
+      {data.recentMovements.length === 0 ? <p className="text-sm text-muted-foreground">{t.noMovements}</p> : <TableScroll label={t.movements}><TableSortScope rows={data.recentMovements} readers={{ date: (item: (typeof data.recentMovements)[number]) => new Date(item.occurredAt), type: (item: (typeof data.recentMovements)[number]) => enumLabel(item.transactionType, language), quantity: (item: (typeof data.recentMovements)[number]) => item.quantityDelta, reference: (item: (typeof data.recentMovements)[number]) => item.referenceNumber }}>{movements => (<table className="w-full min-w-[560px] text-sm">
+        <thead className="text-xs text-muted-foreground"><tr><th scope="col" aria-sort={movements.ariaSort("date")} className="py-1 text-start">{movements.header("date", t.date)}</th><th scope="col" aria-sort={movements.ariaSort("type")} className="py-1 text-start">{movements.header("type", t.type)}</th><th scope="col" aria-sort={movements.ariaSort("quantity")} className="py-1 text-start">{movements.header("quantity", t.quantity)}</th><th scope="col" aria-sort={movements.ariaSort("reference")} className="py-1 text-start">{movements.header("reference", t.reference)}</th></tr></thead>
+        <tbody className="divide-y divide-border">{movements.rows.map(item => <tr key={item.id}>
           <td className="py-3">{formatDate(item.occurredAt, language)}</td><td className="py-3">{enumLabel(item.transactionType, language)}</td><td className="py-3">{item.quantityDelta}</td><td className="py-3">{item.referenceNumber ?? "—"}</td>
         </tr>)}</tbody>
-      </table></TableScroll>}
+      </table>)}</TableSortScope></TableScroll>}
     </LevelSection>
     <LevelSection id="warehouse-shortages" title={t.shortages}>
       {shortages.length === 0 ? <p className="text-sm text-muted-foreground">{t.noShortage}</p> : <ul className="space-y-2 text-sm">

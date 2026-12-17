@@ -1,7 +1,11 @@
-import { DirectImportRunner } from "@/components/DirectImportRunner";
+import { DirectImportRunner, type DirectImportView } from "@/components/DirectImportRunner";
+import { ImportTemplatesList } from "@/components/ImportTemplates";
+import { ImportGrid, type GridReason } from "@/components/ImportGrid";
+import { PmcColumnMapping, type PmcImportColumns } from "@/components/PmcColumnMapping";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ledgerErrorLabel } from "@/lib/ledgerMessages";
+import { pmcImportReason } from "@/lib/pmcImportMessages";
 import { WriteGate } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
@@ -63,6 +67,23 @@ export function ProjectOperationalImports({ tenantId, projectId }: { tenantId: s
   const columns = ledgerColumns[moduleCode].filter(column => !column.readOnly);
   const fieldLabel = (field: string) => ledgerColumns[moduleCode].find(column => column.key === field)?.[locale];
   const error = template.error ?? exporter.error;
+  // a ledger reason in the ledger's own words, the field it names in the screen's; a reading reason (a column, a sheet) in the importer's shared words
+  const reasonOf = (error: GridReason) => {
+    const said = ledgerErrorLabel(error.code, language) ?? pmcImportReason({ ...error, field: undefined, rowNumber: error.rowNumber ?? 0 } as Parameters<typeof pmcImportReason>[0], language);
+    return error.field ? `${said} · ${fieldLabel(error.field) ?? error.field}` : said;
+  };
+  // Q-31 (P0-02): which column each field was read from; the person can choose another and analyse again (the preview and the write then read the same way)
+  const renderReport = (view: DirectImportView) => {
+    const report = view.external?.report as { ledger?: { columns?: PmcImportColumns } } | undefined;
+    const found = report?.ledger?.columns;
+    if (!found) return null;
+    return <>
+      <PmcColumnMapping key={`${view.id}:${JSON.stringify(found.fields)}`} tenantId={tenantId} projectId={projectId} importId={view.id} columns={found} language={language} isArabic={isArabic} fieldLabel={fieldLabel} />
+      {/* Q-66 (adviser's I68: one grid in every import screen): the file as the ledger's reader read it — every row, each reason on its cell — to look at
+          before confirming; corrected in the file itself (no in-place correction for a ledger) */}
+      <ImportGrid key={`${view.id}:grid:${JSON.stringify(found.fields)}`} tenantId={tenantId} projectId={projectId} importId={view.id} columns={found} applied={[]} ignoredRows={[]} readRows={[]} language={language} editable={false} fieldLabel={fieldLabel} reason={reasonOf} />
+    </>;
+  };
   return (
     <section className="rounded-[var(--radius-lg)] border border-border bg-card p-5 shadow-sm sm:p-6" data-testid="operational-imports">
       <div className="flex items-start gap-3"><span className="grid h-10 w-10 place-items-center rounded-[var(--radius-md)] bg-[var(--dashio-indigo)]/10 text-primary"><FileSpreadsheet className="h-5 w-5" /></span><div><h2 className="font-semibold">{t.title}</h2><p className="mt-1 text-xs text-muted-foreground">{t.note}</p></div></div>
@@ -74,11 +95,13 @@ export function ProjectOperationalImports({ tenantId, projectId }: { tenantId: s
         <Button type="button" variant="outline" className="min-h-[44px]" disabled={template.isPending} onClick={() => template.mutate({ moduleCode, locale })}><Download className="me-1 h-4 w-4" />{t.template}</Button>
         <Button type="button" variant="outline" className="min-h-[44px]" disabled={exporter.isPending} onClick={() => exporter.mutate({ tenantId, projectId, moduleCode, format: "xlsx", locale })}><Download className="me-1 h-4 w-4" />{t.export}</Button>
       </div>
-      {error && <p role="alert" className="mt-3 text-sm text-red-700">{getLocalizedProjectError(error, isArabic)}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-danger-soft-foreground">{getLocalizedProjectError(error, isArabic)}</p>}
       <div className="mt-5 border-t border-border pt-4">
         <WriteGate permission={ledgerImportPermission[moduleCode]} projectId={projectId} reason={{ ar: text.ar.denied, en: text.en.denied, ur: text.ur.denied }}>
-          <DirectImportRunner tenantId={tenantId} projectId={projectId} moduleCode={moduleCode} isArabic={isArabic} fileLabel={t.chooseFile} analyzeLabel={t.analyze} confirmLabel={t.confirm} withDiff fieldLabel={fieldLabel} errorLabel={code => ledgerErrorLabel(code, isArabic)} />
+          <DirectImportRunner tenantId={tenantId} projectId={projectId} moduleCode={moduleCode} isArabic={isArabic} fileLabel={t.chooseFile} analyzeLabel={t.analyze} confirmLabel={t.confirm} withDiff fieldLabel={fieldLabel} errorLabel={code => ledgerErrorLabel(code, isArabic)} renderReport={renderReport} templates />
         </WriteGate>
+        {/* Q-50 batch 2b: the company's saved ledger column templates (the server lists only the kinds this person may import) */}
+        <div className="mt-4"><ImportTemplatesList tenantId={tenantId} projectId={projectId} kinds={LEDGER_MODULES} kindLabel={code => t.modules[code as LedgerModule]} language={language} /></div>
       </div>
     </section>
   );

@@ -108,7 +108,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-5: the QC engineer's r
     expect(result).toMatchObject({ changed: 2, unchanged: 0, warnings: [{ code: "QC_NOT_COMPLETE_ON_SITE", villas: ["3"] }] });
     expect(await count("pmc_qc_receipt_events")).toBe(2);
     expect(await progressOf(3)).toBe(0); // QC does not move the site's progress
-    expect((await qc().pmc.qcCounters(scope)).find(row => row.code === "FOOT")).toEqual({ code: "FOOT", name: "Footings", received: 2, total: 4, notReceived: 2 });
+    expect((await qc().pmc.qcCounters(scope)).find(row => row.code === "FOOT")).toEqual({ code: "FOOT", name: "Footings", nameEn: null, received: 2, total: 4, notReceived: 2 });
     const card = await qc().pmc.villaStates({ ...scope, villa: "1" });
     expect(card!.activities.find(row => row.code === "FOOT")).toEqual({ code: "FOOT", name: "Footings", siteStatus: "COMPLETE", qcReceived: true, qcOn: yesterday });
     const history = await qc().pmc.qcHistory({ ...scope, villa: "3" });
@@ -145,5 +145,21 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-5: the QC engineer's r
     expect((await qc().pmc.qcMap({ ...scope, activityCode: "NO-SUCH" })).map(row => row.status)).toEqual([null, null, null, null]);
     expect((await callerFor(users.reader, "q5q-reader").pmc.qcMap({ ...scope, activityCode: "FOOT" }))[0]!.status).toBe("RECEIVED");
     await expect(qc().pmc.qcMap({ tenantId: T_OTHER, projectId: P_OTHER, activityCode: "FOOT" })).rejects.toThrow();
+  });
+
+  // Q-24 (P-120): a receipt kept offline and sent later is written once (the same identifier again answers the stored result); one kept BEFORE a newer
+  // receipt on the same villa is refused, the villa named, and the newer one stands.
+  it("Q-24: a receipt sent after the connection returns is written once; one kept before a newer receipt is refused, villa named", async () => {
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const queuedAt = new Date().toISOString(); const clientRequestId = crypto.randomUUID();
+    const sent = await qc().pmc.updateQcReceipts({ ...scope, activityCode: "FOOT", villas: ["2"], received: true, date: today, queuedAt, clientRequestId });
+    const again = await qc().pmc.updateQcReceipts({ ...scope, activityCode: "FOOT", villas: ["2"], received: true, date: today, queuedAt, clientRequestId });
+    expect(again).toEqual(sent);
+    const keptAt = new Date().toISOString();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    await qc().pmc.updateQcReceipts({ ...scope, activityCode: "FOOT", villas: ["2"], received: false, date: today });
+    const refused = await qc().pmc.updateQcReceipts({ ...scope, activityCode: "FOOT", villas: ["2"], received: true, date: today, queuedAt: keptAt, clientRequestId: crypto.randomUUID() }).then(() => null, caught => caught);
+    expect(((refused as { cause?: { issues?: Array<{ code: string; villa?: string }> } } | null)?.cause?.issues ?? []).map(issue => `${issue.code}:${issue.villa}`)).toEqual(["SITE_CHANGED_SINCE:2"]);
+    expect((await qc().pmc.qcMap({ ...scope, activityCode: "FOOT" })).find(row => row.unitNumber === 2)?.status).toBe("NOT_RECEIVED");
   });
 });

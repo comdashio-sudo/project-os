@@ -29,6 +29,11 @@ export type TenantAccessSnapshot = {
   scopes: readonly { scopeType: ScopeType; scopeId: string | null }[];
   /** One entry per (assignment, permission it carries): the permission and the scope it was granted on travel together. */
   grants: readonly AccessGrant[];
+  /**
+   * Q-80 (2): permissions a manager took away from this member on one project (membership_permission_overrides, effect «revoke»). A denial beats every grant
+   * of the same code on that project, a company-wide one included; it touches no other project.
+   */
+  denials?: readonly { code: string; projectId: string }[];
 };
 
 /** Does one grant's scope cover the requested scope? A company-wide grant covers everything; any other covers exactly its own scope. */
@@ -38,9 +43,12 @@ const grantCovers = (grant: Pick<AccessGrant, "scopeType" | "scopeId">, requeste
  * True only when ONE assignment carries one of the permissions AND covers the scope (G-142, D-18). A viewer on project A who manages project B
  * does not manage A. Without a scope the question is «on any assignment at all», as it always was for an unscoped check.
  */
-export function holdsPermission(snapshot: Pick<TenantAccessSnapshot, "grants">, permission: string | readonly string[], scope?: { type: ScopeType; id?: string }): boolean {
+export function holdsPermission(snapshot: Pick<TenantAccessSnapshot, "grants" | "denials">, permission: string | readonly string[], scope?: { type: ScopeType; id?: string }): boolean {
   const accepted = typeof permission === "string" ? [permission] : permission;
-  return snapshot.grants.some(grant => accepted.includes(grant.code) && (!scope || grantCovers(grant, scope)));
+  const denials = snapshot.denials ?? [];
+  // Q-80 (2): a code denied on the requested project counts for nothing there; without a requested scope, a grant held only on a project where it is denied counts for nothing
+  const denied = (grant: AccessGrant) => denials.some(denial => denial.code === grant.code && (scope ? scope.type === "project" && scope.id === denial.projectId : grant.scopeType === "project" && grant.scopeId === denial.projectId));
+  return snapshot.grants.some(grant => accepted.includes(grant.code) && (!scope || grantCovers(grant, scope)) && !denied(grant));
 }
 
 export function productsForPackage(packageCode: SubscriptionPackageCode): readonly ProductCode[] {

@@ -9,8 +9,12 @@ const state = vi.hoisted(() => ({
   progressError: null as unknown, sheet: { data: undefined, isLoading: false, error: null } as Record<string, unknown>, sheetCalls: vi.fn(), team: vi.fn(), teamResult: { saved: 0, errors: [] } as { saved: number; errors: Array<{ index: number; assignmentId: string; code: string }> },
   teamError: null as unknown, sheetRefetch: vi.fn(), sent: vi.fn(), receipt: vi.fn(), receiptError: null as unknown, sendError: null as unknown, me: { id: 7 } as { id: number } | null, variables: {} as Record<string, unknown>,
 }));
+// Q-67 (5): the field bar's villa list reads pmc.progressPicker; these tests keep the typed number it falls back to
+vi.mock("@/components/UnitJump", () => ({ UnitJump: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</> }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: (await import("../test/dsSelectStandIn")).NativeSelect }));
-vi.mock("wouter", () => ({ Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }) }));
+vi.mock("wouter", () => ({ useLocation: () => ["/", () => undefined], Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }) }));
+const permissionState = vi.hoisted(() => ({ canConfirmWork: true }));
+vi.mock("@/lib/permissions", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/permissions")>()), useCan: (permission: string | readonly string[]) => (permission === "project.subcontract.progress.record" ? permissionState.canConfirmWork : true), usePermissionsLoading: () => false }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: state.arabic, language: (state.arabic) ? "ar" : "en", isRtl: state.arabic }) }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
   auth: { me: { useQuery: () => ({ data: state.me }) } },
@@ -52,6 +56,21 @@ describe("FieldEntry (phone entry)", () => {
     expect(state.progress).toHaveBeenCalledWith(expect.objectContaining({ tenantId: "t", projectId: "p", wbsItemId: "x1", percentComplete: 75 }));
     expect(screen.getByRole("status").textContent).toContain("Saved: 1 · Foundations → 75%");
     expect(screen.getByText("Record another")).toBeTruthy();
+  });
+
+  it("Q-71 (1): an item PMC computes is shown with its percent and source and cannot be picked; a manual item still can", () => {
+    load({ ...context, wbs: [{ ...context.wbs[0], computedFromPmc: true, pmcActivityCodes: ["WALLS", "SLAB"] }, { ...context.wbs[1], computedFromPmc: false, pmcActivityCodes: [] }] } as never);
+    const computed = screen.getByText("1 · Foundations").closest("li")!;
+    expect(computed.querySelector("button")).toBeNull();
+    expect(computed.textContent).toContain("40%");
+    expect(computed.textContent).toContain("computed from the villas' PMC cells");
+    expect(computed.textContent).toContain("WALLS، SLAB");
+    fireEvent.click(screen.getByText("1 · Foundations"));
+    expect(screen.queryByText("75%")).toBeNull(); // no percentage buttons opened for it
+    fireEvent.click(screen.getByText("2 · Structure"));
+    fireEvent.click(screen.getByText("75%"));
+    fireEvent.click(screen.getByText("Save"));
+    expect(state.progress).toHaveBeenCalledWith(expect.objectContaining({ wbsItemId: "x2", percentComplete: 75 }));
   });
 
   it("cannot save progress before a percentage is chosen, and steps by five from the last value", () => {
@@ -127,7 +146,7 @@ describe("FieldEntry (phone entry)", () => {
   it("renders in Arabic, right to left", () => {
     state.arabic = true;
     load();
-    expect(screen.getByText("إدخال سريع من الموقع")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "الإدخال الميداني" })).toBeTruthy();
     expect(screen.getByText("تسجيل تقدم")).toBeTruthy();
     expect(document.querySelector("main")?.getAttribute("dir")).toBe("rtl");
   });
@@ -156,6 +175,18 @@ const sheet = {
   ],
 };
 const withTeam = { ...context, can: { ...context.can, logTeamHours: true } };
+
+describe("FieldEntry: the way to the subcontractor work confirmation (Q-43 batch 4)", () => {
+  afterEach(() => { permissionState.canConfirmWork = true; });
+  it("is offered to whoever may record one, and not to anyone else", () => {
+    load();
+    expect(screen.getByRole("link", { name: "Subcontractor work confirmation" }).getAttribute("href")).toBe("/m/t/p/work-confirmation");
+    cleanup();
+    permissionState.canConfirmWork = false;
+    load();
+    expect(screen.queryByRole("link", { name: "Subcontractor work confirmation" })).toBeNull();
+  });
+});
 
 describe("FieldEntry: requests that survive a lost connection (G-033)", () => {
   afterEach(() => setOnline(true));
@@ -369,7 +400,7 @@ describe("FieldEntry: receiving against a purchase order (G-031)", () => {
   });
 
   it("issues priced stock at its average and asks for no cost; stock nobody priced still asks for one", () => {
-    load({ ...context, materials: [{ ...context.materials[0], onHand: [{ warehouseId: "w1", quantity: 120, averageCost: 15 }] }, { ...context.materials[1], onHand: [{ warehouseId: "w1", quantity: 5, averageCost: null }] }] });
+    load({ ...context, materials: [{ ...context.materials[0], onHand: [{ warehouseId: "w1", quantity: 120, averageCost: 15, priced: true }] }, { ...context.materials[1], onHand: [{ warehouseId: "w1", quantity: 5, averageCost: null, priced: false }] }] });
     fireEvent.click(screen.getByText("Issue material"));
     fireEvent.click(screen.getByText(/CEM · Cement/));
     expect(screen.queryByLabelText("Unit cost")).toBeNull();
@@ -383,6 +414,19 @@ describe("FieldEntry: receiving against a purchase order (G-031)", () => {
     expect(screen.getByLabelText("Unit cost")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "2" } });
     expect((screen.getByText("Save") as HTMLButtonElement).disabled).toBe(true); // no average and no typed cost
+  });
+
+  it("Q-32: priced stock shown to someone who may not see money asks for no cost and shows no average or total", () => {
+    load({ ...context, materials: [{ ...context.materials[0], lastUnitCost: null, onHand: [{ warehouseId: "w1", quantity: 120, averageCost: null, priced: true }] }] });
+    fireEvent.click(screen.getByText("Issue material"));
+    fireEvent.click(screen.getByText(/CEM · Cement/));
+    expect(screen.queryByLabelText("Unit cost")).toBeNull();
+    expect(screen.queryByText(/Average cost/)).toBeNull();
+    expect(screen.getByText(/Issued at the stock's average cost/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: "10" } });
+    expect(screen.queryByText(/Total/)).toBeNull();
+    fireEvent.click(screen.getByText("Save"));
+    expect(state.issue).toHaveBeenLastCalledWith(expect.objectContaining({ materialId: "m1", issuedQuantity: 10, unitCost: undefined }));
   });
 
   it("cannot save without a quantity, and a typed cost beats the last price", () => {
@@ -527,6 +571,17 @@ describe("FieldEntry: what is kept on the phone belongs to a person (names are p
       expect(document.querySelector("[data-field-failure]")!.getAttribute("role")).toBe("alert");
       fireEvent.click(screen.getByRole("button", { name: "Retry" }));
       expect(state.progress).toHaveBeenCalledWith(sent);
+    });
+
+    it("I3-D: a save that failed with a server error (a 500 on a write) shows its R-code, keeps what was sent, and «Retry» sends only that save again", () => {
+      vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}"))));
+      const sent = { tenantId: "t", projectId: "p", wbsItemId: "x1", percentComplete: 40, reportedAt: new Date(), clientRequestId: "req-2" };
+      state.progressError = serverError; state.variables.progress = sent;
+      load();
+      expect(document.querySelector("[data-field-failure] [data-failure-code]")?.textContent).toMatch(/^R-[A-Z0-9]{5}$/);
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(state.progress).toHaveBeenCalledWith(sent);
+      vi.unstubAllGlobals();
     });
 
     it("a failed material issue is re-sent the same way, and the button is 44px", () => {

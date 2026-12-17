@@ -1,0 +1,176 @@
+[
+ {
+  "lang": "ar",
+  "width": 390,
+  "villas": 1230,
+  "frames": 58,
+  "numbers": 0,
+  "label": "⁨BLK 01⁩ · 22 فيلا",
+  "total": "1230 فيلا · الإنجاز الكلي ⁦52.8%⁩",
+  "key": [
+   "لم تبدأ86",
+   "قيد التنفيذ1007",
+   "مكتملة137",
+   "لا بيانات0"
+  ],
+  "steps": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "mapWidth": 332,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "ar",
+  "width": 1280,
+  "villas": 1230,
+  "frames": 58,
+  "numbers": 1230,
+  "label": "⁨BLK 01⁩ · 22 فيلا",
+  "total": "1230 فيلا · الإنجاز الكلي ⁦52.8%⁩",
+  "key": [
+   "لم تبدأ86",
+   "قيد التنفيذ1007",
+   "مكتملة137",
+   "لا بيانات0"
+  ],
+  "steps": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "mapWidth": 942,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 390,
+  "villas": 1230,
+  "frames": 58,
+  "numbers": 0,
+  "label": "⁨BLK 01⁩ · 22 villas",
+  "total": "1230 villas · overall progress 52.8%",
+  "key": [
+   "Not started86",
+   "In progress1007",
+   "Complete137",
+   "No data0"
+  ],
+  "steps": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "mapWidth": 332,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 1280,
+  "villas": 1230,
+  "frames": 58,
+  "numbers": 1230,
+  "label": "⁨BLK 01⁩ · 22 villas",
+  "total": "1230 villas · overall progress 52.8%",
+  "key": [
+   "Not started86",
+   "In progress1007",
+   "Complete137",
+   "No data0"
+  ],
+  "steps": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "mapWidth": 942,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 390,
+  "villas": 1230,
+  "frames": 58,
+  "numbers": 0,
+  "label": "⁨BLK 01⁩ · 22 ولاز",
+  "total": "1230 ولاز · مجموعی پیش رفت ⁦52.8%⁩",
+  "key": [
+   "شروع نہیں86",
+   "جاری1007",
+   "مکمل137",
+   "کوئی ڈیٹا نہیں0"
+  ],
+  "steps": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "mapWidth": 332,
+  "hScroll": false,
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 1280,
+  "villas": 1230,
+  "frames": 58,
+  "numbers": 1230,
+  "label": "⁨BLK 01⁩ · 22 ولاز",
+  "total": "1230 ولاز · مجموعی پیش رفت ⁦52.8%⁩",
+  "key": [
+   "شروع نہیں86",
+   "جاری1007",
+   "مکمل137",
+   "کوئی ڈیٹا نہیں0"
+  ],
+  "steps": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "mapWidth": 942,
+  "hScroll": false,
+  "errors": []
+ }
+]

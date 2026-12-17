@@ -4,10 +4,11 @@
 //
 // Which daily reports count: the APPROVED ones (the record), unless includeUnapproved asks for every report but a rejected one (a draft view for the planner).
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { ncrs, pmcActivityDefinitions, pmcInspectionRequests, pmcUnits, projectEquipment, projectLabourRoles, projectProfiles, rfis, siteDailyReportEquipment, siteDailyReportHse, siteDailyReportLabour, siteDailyReportLines, siteDailyReports } from "../drizzle/schema";
 import { activityFigures, ncrAges, periodRange, round, workDaysOf, workingDays, type ActivityDayRow, type PeriodKind } from "./domain/reportPeriod";
 import { authorize, HSE_KINDS, READ_PERMISSIONS } from "./siteReports";
+import { countedReportCondition, reportsNeedApproval } from "./reportCounting";
 
 type Scope = { userId: number; tenantId: string; projectId: string };
 const mine = <T extends { tenantId: unknown; projectId: unknown }>(table: T, input: Scope) => and(eq(table.tenantId as never, input.tenantId), eq(table.projectId as never, input.projectId));
@@ -33,7 +34,8 @@ export async function getReportPeriod(input: Scope & { kind: PeriodKind; anchor:
   const [profile] = await db.select({ workDays: projectProfiles.workDays, workStart: projectProfiles.workStart, workEnd: projectProfiles.workEnd }).from(projectProfiles).where(mine(projectProfiles, input)).limit(1);
   const workDays = workDaysOf(profile?.workDays);
   const working = workingDays(range.days, workDays);
-  const counted = input.includeUnapproved ? sql`${siteDailyReports.status} <> 'rejected'` : sql`${siteDailyReports.status} = 'approved'`;
+  // Q-71 (2): approved only when the company's daily reports need approval; otherwise a sent report counts too
+  const counted = await countedReportCondition(db, input.tenantId, input.includeUnapproved);
   const upToEnd = and(mine(siteDailyReports, input), counted, sql`${siteDailyReports.reportDate} <= ${range.end}`);
   const inPeriod = and(upToEnd, sql`${siteDailyReports.reportDate} >= ${range.start}`);
   const profileHours = profile?.workStart && profile.workEnd ? round((Date.parse(`1970-01-01T${profile.workEnd}Z`) - Date.parse(`1970-01-01T${profile.workStart}Z`)) / 3_600_000, 2) : null;
@@ -52,7 +54,7 @@ export async function getReportPeriod(input: Scope & { kind: PeriodKind; anchor:
       completedUnits: sql<number>`count(DISTINCT ${siteDailyReportLines.pmcUnitId}) FILTER (WHERE ${siteDailyReportLines.reportedStatus} = 'COMPLETE')::int` })
       .from(siteDailyReportLines).innerJoin(siteDailyReports, eq(siteDailyReports.id, siteDailyReportLines.reportId))
       .where(and(upToEnd, eq(siteDailyReportLines.lineType, "work"), sql`${siteDailyReportLines.pmcActivityDefinitionId} IS NOT NULL`)).groupBy(siteDailyReportLines.pmcActivityDefinitionId, siteDailyReports.reportDate),
-    db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, modelCode: pmcActivityDefinitions.modelCode }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, input)).orderBy(asc(pmcActivityDefinitions.modelCode), asc(pmcActivityDefinitions.code)),
+    db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, nameEn: pmcActivityDefinitions.nameEn, modelCode: pmcActivityDefinitions.modelCode }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, input)).orderBy(asc(pmcActivityDefinitions.modelCode), asc(pmcActivityDefinitions.code)),
     db.select({ modelCode: pmcUnits.modelCode, units: sql<number>`count(*)::int` }).from(pmcUnits).where(mine(pmcUnits, input)).groupBy(pmcUnits.modelCode),
     db.select({ date: siteDailyReports.reportDate, category: projectLabourRoles.category, shift: siteDailyReportLabour.shift, headcount: sql<number>`sum(${siteDailyReportLabour.headcount})::int` })
       .from(siteDailyReportLabour).innerJoin(siteDailyReports, eq(siteDailyReports.id, siteDailyReportLabour.reportId)).innerJoin(projectLabourRoles, eq(projectLabourRoles.id, siteDailyReportLabour.labourRoleId))
@@ -77,28 +79,39 @@ export async function getReportPeriod(input: Scope & { kind: PeriodKind; anchor:
     }).from(ncrs).where(mine(ncrs, input)),
   ]);
 
-  // safety man-hours: each day's headcount times that day's working hours (the report's, else the project's); a day with neither is counted, not guessed
-  const headcountByDay = new Map<string, number>();
-  for (const row of labourRows) headcountByDay.set(row.date, (headcountByDay.get(row.date) ?? 0) + row.headcount);
+  // safety man-hours: each REPORT's headcount times that report's working hours (else the project's working day); a report with people but no hours is
+  // counted, not guessed. Per report, not per day: two reports of one day (two engineers or contractors) used to multiply the whole day's headcount twice.
+  const headcountRows = reports.length ? await db.select({ reportId: siteDailyReportLabour.reportId, headcount: sql<number>`coalesce(sum(${siteDailyReportLabour.headcount}), 0)::int` })
+    .from(siteDailyReportLabour).where(and(eq(siteDailyReportLabour.tenantId, input.tenantId), eq(siteDailyReportLabour.projectId, input.projectId), inArray(siteDailyReportLabour.reportId, reports.map(report => report.id))))
+    .groupBy(siteDailyReportLabour.reportId) : [];
+  const headcountByReport = new Map(headcountRows.map(row => [row.reportId, row.headcount]));
   let manHours = 0; let daysWithoutHours = 0;
   for (const report of reports) {
+    const people = headcountByReport.get(report.id) ?? 0;
     const hours = num(report.workHours) ?? profileHours;
-    if (hours === null) { if (headcountByDay.get(report.date)) daysWithoutHours += 1; continue; }
-    manHours += (headcountByDay.get(report.date) ?? 0) * hours;
+    if (hours === null) { if (people) daysWithoutHours += 1; continue; }
+    manHours += people * hours;
   }
 
   const unitsOf = new Map(unitsPerModel.map(row => [row.modelCode, row.units]));
   const dayRows: ActivityDayRow[] = activityRows.map(row => ({ activityId: row.activityId!, date: row.date, planned: num(row.planned), actual: num(row.actual), completedUnits: row.completedUnits }));
   const active = new Set(dayRows.map(row => row.activityId));
-  const facts = definitions.filter(definition => active.has(definition.id)).map(definition => ({ activityId: definition.id, code: definition.code, name: definition.name, modelCode: definition.modelCode, unitsInModel: unitsOf.get(definition.modelCode) ?? 0 }));
+  const facts = definitions.filter(definition => active.has(definition.id)).map(definition => ({ activityId: definition.id, code: definition.code, name: definition.name, nameEn: definition.nameEn, modelCode: definition.modelCode, unitsInModel: unitsOf.get(definition.modelCode) ?? 0 }));
   const labourDay = (date: string, category: string) => labourRows.filter(row => row.date === date && row.category === category).reduce((total, row) => total + row.headcount, 0);
   const reportedDays = new Set(reports.map(report => report.date));
   const equipmentIds = Array.from(new Set(equipmentRows.map(row => row.equipmentId)));
   const wir = (code: string | null) => wirRows.filter(row => row.code === code).reduce((total, row) => total + row.items, 0);
   const rfi = (states: string[]) => rfiRows.filter(row => states.includes(row.status)).reduce((total, row) => total + row.items, 0);
 
+  // Q-56 (4a): the reports of the period that are sent and wait for an approver — the figures above count approved reports only, so a period whose reports all
+  // wait reads empty; the screen says how many wait instead of leaving the reader to guess
+  // Q-71 (2): with no approval rule nothing waits — a sent report is final and counted above
+  const needApproval = await reportsNeedApproval(db, input.tenantId);
+  const [{ awaiting }] = !needApproval ? [{ awaiting: 0 }] : await db.select({ awaiting: sql<number>`count(*)::int` }).from(siteDailyReports)
+    .where(and(mine(siteDailyReports, input), eq(siteDailyReports.status, "submitted"), sql`${siteDailyReports.reportDate} >= ${range.start}`, sql`${siteDailyReports.reportDate} <= ${range.end}`));
   return {
     period: { kind: input.kind, start: range.start, end: range.end, workDays, workingDays: working, workingDayCount: working.length, includeUnapproved: Boolean(input.includeUnapproved) },
+    awaitingApproval: awaiting,
     reports: reports.map(report => ({ id: report.id, date: report.date, reportNumber: report.reportNumber, status: report.status })),
     missingWorkingDays: working.filter(day => !reportedDays.has(day)),
     activities: activityFigures(dayRows, facts, range, working.length, completedFrom(firsts, range.start)),

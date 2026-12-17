@@ -99,6 +99,56 @@ describe("LevelProject (level 3, one project)", () => {
     expect(container.querySelector("[data-section='project-progress']")?.textContent).toContain("غير متاح");
   });
 
+  it("Q-102: CPI and SPI carry their formula with a value, and «not available» with the reason without one — never a bare dash", () => {
+    const withData = render(<LevelProject />);
+    const progress = withData.container.querySelector("[data-section='project-progress']")!;
+    expect(progress.textContent).toContain("0.94");
+    expect(progress.textContent).toContain("EV ÷ AC");
+    expect(progress.textContent).toContain("EV ÷ PV");
+    cleanup();
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, evm: { pv: 0, ev: 0, ac: 0, bac: 900000, cpi: null, spi: null, eac: 900000, vac: 0, measured: true } } });
+    const empty = render(<LevelProject />).container.querySelector("[data-section='project-progress']")!;
+    expect(empty.textContent).toContain("غير متاح: لا تكلفة فعلية مسجّلة بعد");
+    expect(empty.textContent).toContain("غير متاح: لا قيمة مخططة حتى اليوم");
+    expect(empty.textContent).not.toContain("—");
+  });
+
+  it("owner's order 16-12: with no progress on any WBS item, EV, EAC and VAC say why instead of 0 SAR, and SPI is actual ÷ planned from the weights board", () => {
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, evm: { pv: 4120000, ev: 0, ac: 0, bac: 5000000, cpi: null, spi: 0, eac: 5000000, vac: 0, measured: false }, schedule: { planned: 82.4, actual: 72.5, spi: 0.8799, measuredAt: "2026-12-15T13:34:00.000Z", evLink: { linked: 0, total: 3 } } } });
+    const { container } = render(<LevelProject />);
+    const progress = container.querySelector("[data-section='project-progress']")!;
+    expect(progress.textContent).toContain("0.88");
+    expect(progress.textContent).toContain("جدول الأوزان");
+    expect(progress.textContent).not.toContain("EV ÷ PV");
+    expect(progress.textContent).toContain("غير متاح: لا إنجاز مسجّل على بنود WBS");
+    const evm = container.querySelector("[data-section='project-evm']")!;
+    expect(evm.textContent).toContain("4,120,000 SAR");
+    // owner's order 17-12: the inputs at one measurement instant, the source of the actual and how the weights reach EV
+    const inputs = container.querySelector("[data-spi-inputs]")!;
+    expect(inputs.querySelector("[data-spi-actual]")!.textContent).toContain("72.5");
+    expect(inputs.querySelector("[data-spi-planned]")!.textContent).toContain("82.4");
+    expect(inputs.querySelector("[data-spi-at]")!.textContent).toMatch(/2026/);
+    expect(inputs.textContent).toContain("جدول الأوزان");
+    expect(inputs.querySelector("[data-spi-ev-link]")!.getAttribute("data-spi-ev-link")).toBe("0/3");
+    expect(inputs.textContent).toContain("اربط بنود جدول الأوزان ببنود WBS");
+    expect((evm.textContent!.match(/لا إنجاز مسجّل على بنود WBS/g) ?? []).length).toBe(3);
+  });
+
+  it("NEGATIVE: with no baseline to the measurement date the inputs panel says why, never 0", () => {
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, schedule: { value: null, reason: "NO_PLANNED_VALUE" } } });
+    const { container } = render(<LevelProject />);
+    const unavailable = container.querySelector("[data-spi-inputs='unavailable']")!;
+    expect(unavailable.textContent).toContain("لا قيمة مخططة حتى اليوم");
+    expect(container.querySelector("[data-spi-actual]")).toBeNull();
+  });
+
+  it("a measured project (WBS progress) shows the inputs without the weights-to-EV hint", () => {
+    state.project = ok({ ...PROJECT_LEVEL, project: PROJECT_A });
+    const { container } = render(<LevelProject />);
+    expect(container.querySelector("[data-spi-inputs]")).not.toBeNull();
+    expect(container.querySelector("[data-spi-ev-link]")).toBeNull();
+  });
+
   it("shows the no-permission sentence, not a 403, and no profitability panel, to a person without project scope", () => {
     state.project = failed({ data: { code: "FORBIDDEN" }, message: "Role scope does not cover the requested resource." });
     const { container } = render(<LevelProject />);
@@ -112,5 +162,17 @@ describe("LevelProject (level 3, one project)", () => {
     const { container } = render(<LevelProject />);
     expect(screen.getByRole("alert").textContent).toContain("تعذّر تحميل: التقرير اليومي");
     expect(container.querySelector("[data-section='project-inspections']")?.textContent).toContain("QI-0001");
+  });
+
+  it("Q-102: with no inspection and no NCR, or a failed read, the two quality figures say «not available» and why, not 0", () => {
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, sources: { ...PROJECT_A.sources, quality: "none" } } });
+    const first = render(<LevelProject />);
+    const figures = Array.from(first.container.querySelectorAll("[data-section='project-inspections'] dl > div bdi")).map(node => node.textContent);
+    expect(figures).toEqual(["غير متاح: لا فحص ولا عدم مطابقة", "غير متاح: لا فحص ولا عدم مطابقة"]);
+    first.unmount();
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, sources: { ...PROJECT_A.sources, quality: "failed" } } });
+    const { container } = render(<LevelProject />);
+    expect(Array.from(container.querySelectorAll("[data-section='project-inspections'] dl > div bdi")).map(node => node.textContent)).toEqual(["غير متاح: تعذّر قراءة المصدر", "غير متاح: تعذّر قراءة المصدر"]);
+    expect(container.querySelector("[data-section='project-handovers']")).toBeTruthy();
   });
 });

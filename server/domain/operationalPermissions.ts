@@ -19,7 +19,7 @@ export const governedActionPermissions = {
   // procurement
   createSupplierForTenant: ["project.procurement.manage"],
   createProcurementRequisitionForTenant: ["project.material.request", "project.procurement.manage"],
-  transitionProcurementRequisitionForTenant: ["project.procurement.manage"],
+  transitionProcurementRequisitionForTenant: ["project.procurement.manage", "project.material.request"],
   linkProcurementRequisitionPurchaseOrderForTenant: ["project.procurement.manage"],
   createPurchaseOrderForTenant: ["project.procurement.manage"],
   transitionPurchaseOrderStatus: ["project.procurement.manage"],
@@ -30,6 +30,7 @@ export const governedActionPermissions = {
   createCommitmentForTenant: ["project.commitment.manage"],
   createSubcontractContractForTenant: ["project.commitment.manage"],
   createSubcontractCertificateForTenant: ["project.commitment.manage"],
+  transitionSubcontractCertificateForTenant: ["project.commitment.manage"],
   createClaimForTenant: ["project.commitment.manage"],
   transitionClaimStatus: ["project.commitment.manage"],
   createProjectCommercialInvoiceForTenant: ["project.invoice.match"],
@@ -64,11 +65,11 @@ export const governedActionPermissions = {
   getTeamHoursSheetForTenant: ["project.manage"],
   createTeamTimeEntriesForTenant: ["project.manage"],
   // cash-flow figures
-  getProjectProfitabilityForTenant: ["project.cashflow.read"],
+  getProjectProfitabilityForTenant: ["project.profit.read"],
   getProjectLabourCostForTenant: ["project.cashflow.read"],
   getProjectCashFlowForTenant: ["project.cashflow.read"],
   getProfitabilityCostBreakdownForTenant: ["project.cashflow.read"],
-  getProfitabilityHistoryForTenant: ["project.cashflow.read"],
+  getProfitabilityHistoryForTenant: ["project.profit.read"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type GovernedAction = keyof typeof governedActionPermissions;

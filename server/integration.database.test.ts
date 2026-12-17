@@ -120,6 +120,8 @@ describe.skipIf(!isIntegrationUrl(process.env.TEST_DATABASE_URL))("integration d
     await connection.query("DELETE FROM evm_snapshots WHERE projectId IN (?, ?)", [projectA, projectB]);
     await connection.query("DELETE FROM project_health_snapshots WHERE projectId IN (?, ?)", [projectA, projectB]);
     await connection.query("DELETE FROM internal_notifications WHERE projectId IN (?, ?)", [projectA, projectB]);
+    await connection.query("DELETE FROM schedule_snapshot_activities WHERE projectId IN (?, ?)", [projectA, projectB]); // Q-23
+    await connection.query("DELETE FROM schedule_snapshots WHERE projectId IN (?, ?)", [projectA, projectB]); // Q-23
     await connection.query("DELETE FROM activities WHERE projectId IN (?, ?)", [projectA, projectB]);
     await connection.query("DELETE FROM wbs_items WHERE projectId IN (?, ?)", [projectA, projectB]);
     await connection.query("DELETE FROM tenant_license_feature_overrides WHERE tenantLicenseId IN (SELECT id FROM tenant_licenses WHERE tenantId IN (?, ?))", [tenantA, tenantB]);
@@ -302,6 +304,8 @@ describe.skipIf(!isIntegrationUrl(process.env.TEST_DATABASE_URL))("integration d
     await connection?.query("DELETE FROM memberships WHERE userId IN (SELECT id FROM users WHERE openId IN ('integration-test-user','integration-unassigned-user','integration-finance-user'))");
     await connection?.query("DELETE FROM tenant_license_feature_overrides WHERE tenantLicenseId IN (SELECT id FROM tenant_licenses WHERE createdByUserId IN (SELECT id FROM users WHERE openId IN ('integration-test-user','integration-unassigned-user','integration-finance-user')))");
     await connection?.query("DELETE FROM tenant_licenses WHERE createdByUserId IN (SELECT id FROM users WHERE openId IN ('integration-test-user','integration-unassigned-user','integration-finance-user'))");
+    await connection?.query("DELETE FROM schedule_snapshot_activities WHERE projectId IN (?, ?)", [projectA, projectB]); // Q-23
+    await connection?.query("DELETE FROM schedule_snapshots WHERE projectId IN (?, ?)", [projectA, projectB]); // Q-23
     await connection?.query("DELETE FROM projects WHERE id IN (?, ?)", [projectA, projectB]);
     await connection?.query("DELETE FROM programs WHERE tenantId IN (?, ?)", [tenantA, tenantB]);
     await connection?.query("DELETE FROM portfolios WHERE tenantId IN (?, ?)", [tenantA, tenantB]);
@@ -1316,15 +1320,15 @@ describe.skipIf(!isIntegrationUrl(process.env.TEST_DATABASE_URL))("integration d
     const foreignPurchaseOrderId = "71717171-7171-4717-8717-717171717172";
     await connection.query("INSERT INTO wbs_items (id, tenantId, projectId, code, name, plannedValue) VALUES (?, ?, ?, 'WBS-PRQ-FOREIGN', 'Foreign work package', 1)", [foreignWbsId, tenantB, projectB]);
     await connection.query("INSERT INTO purchase_orders (id, tenantId, projectId, purchaseOrderNumber, supplierName, orderDate, amount, currency, summary, status, createdByUserId) VALUES (?, ?, ?, 'PO-PRQ-FOREIGN', 'Foreign supplier', ?, 99, 'SAR', 'Foreign purchase order must not be linkable', 'approved', ?)", [foreignPurchaseOrderId, tenantB, projectB, new Date("2026-08-20T00:00:00.000Z"), integrationUserId]);
-    await expect(caller.procurement.createRequisition({ tenantId: tenantA, projectId: projectB, requisitionNumber: "PR-BLOCKED", supplierId: supplier.id, materialId: material.id, wbsItemId: wbs.id, activityId: activity.id, description: "Blocked foreign request", requestedQuantity: 3, unitOfMeasure: "m3", requiredAt: new Date("2026-08-30T00:00:00.000Z") })).rejects.toThrow("PROJECT_OS_PROJECT_NOT_FOUND");
-    await expect(caller.procurement.createRequisition({ tenantId: tenantA, projectId: projectA, requisitionNumber: "PR-WBS-BLOCKED", supplierId: supplier.id, materialId: material.id, wbsItemId: foreignWbsId, description: "Blocked foreign work package", requestedQuantity: 3, unitOfMeasure: "m3", requiredAt: new Date("2026-08-30T00:00:00.000Z") })).rejects.toThrow("PROJECT_OS_WBS_NOT_FOUND");
+    await expect(caller.procurement.createRequisition({ tenantId: tenantA, projectId: projectB, requisitionNumber: "PR-BLOCKED", supplierId: supplier.id, materialId: material.id, wbsItemId: wbs.id, activityId: activity.id, description: "Blocked foreign request", requestedQuantity: 3, unitOfMeasure: "m3", requiredAt: new Date(Date.now() + 30 * 86_400_000) /* Q-42: a request is for today or later */ })).rejects.toThrow("PROJECT_OS_PROJECT_NOT_FOUND");
+    await expect(caller.procurement.createRequisition({ tenantId: tenantA, projectId: projectA, requisitionNumber: "PR-WBS-BLOCKED", supplierId: supplier.id, materialId: material.id, wbsItemId: foreignWbsId, description: "Blocked foreign work package", requestedQuantity: 3, unitOfMeasure: "m3", requiredAt: new Date(Date.now() + 30 * 86_400_000) /* Q-42: a request is for today or later */ })).rejects.toThrow("PROJECT_OS_WBS_NOT_FOUND");
     await connection.query("UPDATE tenant_entitlements SET active = false WHERE tenantId = ? AND productCode = 'PROJECT'", [tenantA]);
     try {
-      await expect(caller.procurement.createRequisition({ tenantId: tenantA, projectId: projectA, requisitionNumber: "PR-NO-LICENSE", supplierId: supplier.id, materialId: material.id, wbsItemId: wbs.id, activityId: activity.id, description: "Must not write without product entitlement", requestedQuantity: 3, unitOfMeasure: "m3", requiredAt: new Date("2026-08-30T00:00:00.000Z") })).rejects.toThrow("PROJECT_OS_PRODUCT_NOT_ENTITLED");
+      await expect(caller.procurement.createRequisition({ tenantId: tenantA, projectId: projectA, requisitionNumber: "PR-NO-LICENSE", supplierId: supplier.id, materialId: material.id, wbsItemId: wbs.id, activityId: activity.id, description: "Must not write without product entitlement", requestedQuantity: 3, unitOfMeasure: "m3", requiredAt: new Date(Date.now() + 30 * 86_400_000) /* Q-42: a request is for today or later */ })).rejects.toThrow("PROJECT_OS_PRODUCT_NOT_ENTITLED");
     } finally {
       await connection.query("UPDATE tenant_entitlements SET active = true WHERE tenantId = ? AND productCode = 'PROJECT'", [tenantA]);
     }
-    const requisition = await caller.procurement.createRequisition({ tenantId: tenantA, projectId: projectA, requisitionNumber: "PR-TRPC", supplierId: supplier.id, materialId: material.id, wbsItemId: wbs.id, activityId: activity.id, description: "Procure structural concrete", requestedQuantity: 12, unitOfMeasure: "m3", requiredAt: new Date("2026-08-30T00:00:00.000Z") });
+    const requisition = await caller.procurement.createRequisition({ tenantId: tenantA, projectId: projectA, requisitionNumber: "PR-TRPC", supplierId: supplier.id, materialId: material.id, wbsItemId: wbs.id, activityId: activity.id, description: "Procure structural concrete", requestedQuantity: 12, unitOfMeasure: "m3", requiredAt: new Date(Date.now() + 30 * 86_400_000) /* Q-42: a request is for today or later */ });
     await expect(caller.procurement.transitionRequisition({ tenantId: tenantA, projectId: projectA, requisitionId: requisition.id, nextStatus: "submitted" })).resolves.toMatchObject({ status: "submitted" });
     await expect(caller.procurement.transitionRequisition({ tenantId: tenantA, projectId: projectA, requisitionId: requisition.id, nextStatus: "approved" })).resolves.toMatchObject({ status: "approved" });
     // G-103: the order is placed with a register supplier; the name on the order is the register's, and the register's rules apply
@@ -1704,6 +1708,24 @@ describe.skipIf(!isIntegrationUrl(process.env.TEST_DATABASE_URL))("integration d
     await expect(caller.dashboards.executiveProjects({ tenantId: tenantA })).resolves.toMatchObject({ projects: expect.any(Array) });
     await expect(caller.dashboards.executiveDecisions({ tenantId: tenantA })).resolves.toMatchObject({ decisions: expect.any(Array) });
     await expect(caller.dashboards.executiveCashFlow({ tenantId: tenantA })).resolves.toMatchObject({ cashFlow: { plannedBudget: 1000, actualCost: 300, committedAmount: 250, totalExposure: 550, remainingBudget: 450 } });
+    // Q-102 (batch 11): each cash-flow source carries the date it last changed (rows just written: today, not stale)
+    const cashFlowSources = (await caller.dashboards.executiveCashFlow({ tenantId: tenantA })).cashFlowSources;
+    for (const key of ["budget", "cost", "commitment"] as const) expect(cashFlowSources[key]).toEqual({ asOf: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/), ageDays: expect.any(Number), stale: false });
+    // Q-102 (batch 12): a draft cost entry and a draft commitment stay out of every executive figure and are counted as left out
+    await connection.query("INSERT INTO cost_entries (id, tenantId, projectId, amount, entryType, status, incurredAt) VALUES ('int-cost-a-draft', ?, ?, 70, 'actual', 'draft', NOW())", [tenantA, projectA]);
+    await connection.query("INSERT INTO commitments (id, tenantId, projectId, code, description, amount, currency, status) VALUES ('int-commitment-a-draft', ?, ?, 'INT-COM-D', 'Draft commitment', 40, 'SAR', 'draft')", [tenantA, projectA]);
+    try {
+      const withDrafts = await caller.dashboards.executiveCashFlow({ tenantId: tenantA });
+      expect(withDrafts.cashFlow).toEqual({ plannedBudget: 1000, actualCost: 300, committedAmount: 250, totalExposure: 550, remainingBudget: 450 });
+      expect(withDrafts.cashFlowByProject).toEqual([expect.objectContaining({ id: projectA, actualCost: 300, committedAmount: 250 })]);
+      expect(withDrafts.unapproved).toEqual({ costCount: 1, costAmount: 70, commitmentCount: 1, commitmentAmount: 40 });
+      const metrics = await caller.dashboards.executiveMetrics({ tenantId: tenantA });
+      expect(metrics.costCards.find(card => card.key === "actual")).toMatchObject({ value: 300 });
+    } finally {
+      // retire the drafts without deleting: a void cost and a cancelled commitment are outside every figure
+      await connection.query("UPDATE cost_entries SET status = 'void' WHERE id = 'int-cost-a-draft'");
+      await connection.query("UPDATE commitments SET status = 'cancelled' WHERE id = 'int-commitment-a-draft'");
+    }
     await expect(caller.projects.getControlsSchedule({ tenantId: tenantA, projectId: projectA })).resolves.toMatchObject({ project: expect.any(Object), wbs: expect.any(Array), activities: expect.any(Array) });
     await expect(caller.projects.getControlsFinancials({ tenantId: tenantA, projectId: projectA })).resolves.toMatchObject({ wbs: expect.any(Array), budgets: expect.any(Array), costs: expect.any(Array), progress: expect.any(Array) });
     await expect(caller.projects.getControlsPerformance({ tenantId: tenantA, projectId: projectA })).resolves.toMatchObject({ cashFlow: { plannedBudget: 1000, actualCost: 300, committedAmount: 250, totalExposure: 550, remainingBudget: 450 } });
@@ -1796,8 +1818,14 @@ describe.skipIf(!isIntegrationUrl(process.env.TEST_DATABASE_URL))("integration d
     const [rows] = await connection.query<{ amount: string; posted: number; progress: number; audits: number }[]>("SELECT (SELECT amount FROM cost_entries WHERE id = ?) AS amount, (SELECT COUNT(*) FROM cost_entries WHERE id = ? AND status = 'posted' AND entryType = 'actual') AS posted, (SELECT COUNT(*) FROM progress_entries WHERE id = ? AND status = 'submitted') AS progress, (SELECT COUNT(*) FROM audit_logs WHERE tenantId = ? AND entityId IN (?, ?, ?)) AS audits", [approved.costEntryId, approved.costEntryId, approved.progressEntryId, tenantA, assignment.id, attendance.id, time.id]);
     expect(rows[0]).toMatchObject({ amount: "1200.00", posted: 1, progress: 1, audits: 7 });
     await expect(caller.performance.get({ tenantId: tenantB, projectId: projectB, employeeId: employee.id })).rejects.toThrow("PROJECT_OS_TENANT_ACCESS_DENIED");
+    // Q-52: availability says, without refusing, whether this account may read its own indicators here. It still refuses another company
+    // and a project outside the company, and it reads nothing but the caller's own link.
+    await expect(caller.performance.availability({ tenantId: tenantA, projectId: projectA })).resolves.toEqual({ linked: true, canRead: true, canManage: true });
+    await expect(caller.performance.availability({ tenantId: tenantB, projectId: projectB })).rejects.toThrow("PROJECT_OS_TENANT_ACCESS_DENIED");
+    await expect(caller.performance.availability({ tenantId: tenantA, projectId: projectB })).rejects.toThrow("PROJECT_OS_PROJECT_NOT_FOUND");
     await connection.query("UPDATE tenant_entitlements SET active = false WHERE tenantId = ? AND productCode = 'PROJECT'", [tenantA]);
     try {
+      await expect(caller.performance.availability({ tenantId: tenantA, projectId: projectA })).rejects.toThrow("PROJECT_OS_PRODUCT_NOT_ENTITLED");
       await expect(caller.performance.get({ tenantId: tenantA, projectId: projectA })).rejects.toThrow("PROJECT_OS_PRODUCT_NOT_ENTITLED");
       await expect(caller.performance.objections.create({ tenantId: tenantA, projectId: projectA, statement: "The operating evidence should be reviewed before any interpretation." })).rejects.toThrow("PROJECT_OS_PRODUCT_NOT_ENTITLED");
     } finally {
@@ -1817,6 +1845,7 @@ describe.skipIf(!isIntegrationUrl(process.env.TEST_DATABASE_URL))("integration d
     const unlinked = appRouter.createCaller(unlinkedContext);
     await connection.query("INSERT INTO memberships (id, tenantId, userId, status) VALUES ('int-membership-perf-unlinked', ?, ?, 'active')", [tenantA, unassignedUserId]);
     try {
+      await expect(unlinked.performance.availability({ tenantId: tenantA, projectId: projectA })).resolves.toEqual({ linked: false, canRead: false, canManage: false });
       await expect(unlinked.performance.get({ tenantId: tenantA, projectId: projectA })).rejects.toThrow("PROJECT_OS_PERFORMANCE_EMPLOYEE_LINK_REQUIRED");
       await expect(unlinked.performance.get({ tenantId: tenantA, projectId: projectA, employeeId: employee.id })).rejects.toThrow("PROJECT_OS_PERFORMANCE_EMPLOYEE_LINK_REQUIRED");
     } finally {
@@ -1824,6 +1853,7 @@ describe.skipIf(!isIntegrationUrl(process.env.TEST_DATABASE_URL))("integration d
     }
     await connection.query("UPDATE employees SET employmentStatus = 'suspended' WHERE id = ?", [employee.id]);
     try {
+      await expect(caller.performance.availability({ tenantId: tenantA, projectId: projectA })).resolves.toEqual({ linked: false, canRead: true, canManage: true });
       await expect(caller.performance.get({ tenantId: tenantA, projectId: projectA })).rejects.toThrow("PROJECT_OS_PERFORMANCE_EMPLOYEE_LINK_REQUIRED");
     } finally {
       await connection.query("UPDATE employees SET employmentStatus = 'active' WHERE id = ?", [employee.id]);

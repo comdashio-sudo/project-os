@@ -59,6 +59,8 @@ const ROUTE_FILTER = String(process.env.ROUTE_FILTER ?? "").split(",").map(item 
 const PMC_TABS = ["approvals", "inspections", "activities", "zones", "weekly", "monthly", "pending", "stages", "editors", "import"];
 const ROUTES = [...new Set([...APP_SOURCE.matchAll(/path="([^"]+)"/g)].map(match => match[1]))]
   .flatMap(pattern => (pattern.endsWith("/pmc") ? [pattern, ...PMC_TABS.map(tab => `${pattern}?tab=${tab}`)] : [pattern]))
+  // Q-56 (1): each kind of import is a page of its own (client/src/pages/ProjectImportKind.tsx)
+  .flatMap(pattern => (pattern.endsWith("/import/:kind") ? ["programme", "operational", "reference", "master-plan"].map(kind => pattern.replace(":kind", kind)) : [pattern]))
   .map(pattern => pattern.replace(":tenantId", TENANT_ID).replace(":projectId", PROJECT_ID).replace(":unitNumber", "101"))
   .filter(route => !ROUTE_FILTER.length || ROUTE_FILTER.some(fragment => route.includes(fragment)));
 
@@ -67,7 +69,10 @@ const ALLOWED_ENGLISH = new Set(["WBS", "EVM", "PV", "EV", "AC", "SPI", "CPI", "
   // Added with the English-leftovers pass (sanctioned by the owner's list): the product name in capitals, and an image file format named in upload hints.
   "DASHIO", "WEBP",
   // D-30 (G-165): image and drawing formats named in upload hints, like WEBP above, and BAC (budget at completion) beside EAC.
-  "PNG", "JPG", "JPEG", "SVG", "DXF", "DWG", "BAC"]);
+  "PNG", "JPG", "JPEG", "SVG", "DXF", "DWG", "BAC",
+  // I3-D (3): SOFT warnings classified as noise — a key's name on the keyboard («Ctrl K» beside the search), a program named like Excel, the safety rates'
+  // standard acronyms, the P6 file's own table names and the consultant's form code (WIR), the PMC «Tracker» file's name, and «S-Curve».
+  "Ctrl", "PowerPoint", "LTIFR", "TRIR", "PROJWBS", "TASK", "WIR", "Tracker", "Curve"]);
 
 const findings = [];
 const pages = [];
@@ -114,6 +119,15 @@ async function auditPage(browser, route, vp, token) {
       // An e-mail address is data (the synthetic *.example.test addresses are kept on purpose), and "PROJECT OS" is the product name.
       const text = raw.replace(/[\w.+-]+@[\w.-]+/g, " ").replace(/PROJECT OS/g, " ");
       const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      // Q-59 (6): content cut off at a side edge without a scroll bar (an RTL page wider than the screen shifts left, where nothing scrolls to it):
+      // a box inside the page's content that starts before the left edge or ends after the right one. Fixed bars and scrolling tables are not counted.
+      const vw = document.documentElement.clientWidth;
+      const insideScroller = element => { for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) { const style = getComputedStyle(node); if (/(auto|scroll)/.test(style.overflowX)) return true; } return false; };
+      const offscreenList = [...document.querySelectorAll("[data-page-content] *")].filter(element => { const box = element.getBoundingClientRect(); return box.width > 0 && box.height > 0 && (box.left < -1 || box.right > vw + 1) && getComputedStyle(element).position !== "fixed" && !insideScroller(element); });
+      const offscreen = offscreenList.length;
+      const chainOf = element => { const out = []; for (let node = element.parentElement; node && node !== document.body && out.length < 9; node = node.parentElement) { const box = node.getBoundingClientRect(); out.push(`${node.tagName.toLowerCase()}.${String(node.className).slice(0, 28)} ${Math.round(box.left)}..${Math.round(box.right)} ov=${getComputedStyle(node).overflowX}`); } return out.join(" > "); };
+      const offscreenChain = offscreenList[0] ? chainOf(offscreenList[0]) : "";
+      const offscreenSample = offscreenList.slice(0, 6).map(element => { const box = element.getBoundingClientRect(); return `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 50)} ${Math.round(box.left)}..${Math.round(box.right)} "${(element.textContent ?? "").trim().slice(0, 30)}"`; });
       const targets = [...document.querySelectorAll("button, a[href], [role='button'], input, select, textarea")].filter(visible);
       // D-76: what a finger hits. A checkbox, a radio or a visually hidden input inside its <label> (or named by one) is tapped through that label, so the label's box is the target; an input the
       // keyboard and the screen reader skip (a hidden file input behind its own button) is not a target at all.
@@ -136,7 +150,7 @@ async function auditPage(browser, route, vp, token) {
       const denied = new RegExp(denialSource).test(text);
       // a section that still says it is loading after the network settled never reached a state (Arabic: جارٍ / جاري)
       const loading = /جارٍ|جاري/.test(text);
-      return { textLength: raw.trim().length, overflow, targets: targets.length, small, smallSample, easternDigits, latin, shortWords, attributeWords, denied, loading, dir: document.documentElement.dir, lang: document.documentElement.lang };
+      return { textLength: raw.trim().length, overflow, offscreen, offscreenSample, offscreenChain, targets: targets.length, small, smallSample, easternDigits, latin, shortWords, attributeWords, denied, loading, dir: document.documentElement.dir, lang: document.documentElement.lang };
     }, [vp.mobile, NO_PERMISSION_TEXT.source, LANGUAGE_NAMES]);
     let screenshot = null;
     if (SCREENSHOTS) {
@@ -150,7 +164,9 @@ async function auditPage(browser, route, vp, token) {
     if (serverFailures.length) note("server-failure", route, vp.name, [...new Set(serverFailures)].slice(0, 5));
     if (measured.textLength < 30) note("blank-page", route, vp.name, `text length ${measured.textLength}`);
     if (vp.mobile && measured.overflow > 1) note("horizontal-scroll", route, vp.name, `overflow ${measured.overflow}px`);
+    if (vp.mobile && measured.offscreen > 0) note("offscreen-content", route, vp.name, `${measured.offscreen} boxes past the screen's edge: ${measured.offscreenSample.join(" | ")} || parents: ${measured.offscreenChain}`);
     if (vp.mobile && measured.small > 0) note("small-touch-target", route, vp.name, { summary: `${measured.small} of ${measured.targets} controls under 44px`, sample: measured.smallSample });
+    if (measured.lang !== LANGUAGE) note("wrong-language", route, vp.name, `lang=${measured.lang}, audited ${LANGUAGE}`);
     if (measured.dir !== EXPECTED_DIR) note("not-rtl", route, vp.name, `dir=${measured.dir}, expected ${EXPECTED_DIR} in ${LANGUAGE}`);
     if (measured.easternDigits.length) note("eastern-digits", route, vp.name, measured.easternDigits.slice(0, 10));
     const unexpected = measured.latin.filter(word => !ALLOWED_ENGLISH.has(word));
@@ -174,6 +190,15 @@ async function auditPage(browser, route, vp, token) {
 mkdirSync(OUT_DIR, { recursive: true });
 const token = readFileSync(SESSION_FILE, "utf8").trim();
 const browser = await chromium.launch({ executablePath: CHROMIUM, args: ["--no-sandbox"] });
+// The language saved on the account wins over this browser's on sign-in (client/src/contexts/LanguageContext.tsx): set it to the audited language
+// first, or an English or Urdu run quietly audits the Arabic pages (it did, 20-11: every page of the en and ur runs had lang=ar).
+{
+  const setup = await browser.newContext();
+  await setup.addCookies([{ name: "app_session_id", value: token, url: BASE_URL }]);
+  const response = await setup.request.post(`${BASE_URL}/api/trpc/languagePreference.set`, { data: { json: { language: LANGUAGE } } });
+  if (!response.ok()) throw new Error(`could not set the audited account's language to ${LANGUAGE}: HTTP ${response.status()}`);
+  await setup.close();
+}
 try {
   for (const route of ROUTES) {
     for (const vp of VIEWPORTS) await auditPage(browser, route, vp, token);
@@ -186,14 +211,16 @@ try {
 // Work order 15 uses it for the four level dashboards, which belong to another agent: the demonstration company's data showed them overflowing a phone, and the order
 // forbids touching them, so the finding is recorded and handed over instead of being fixed here (docs/STATE.md). Remove the entry when they are fixed.
 const advisory = String(process.env.ADVISORY_ROUTES ?? "").split(",").map(item => item.trim()).filter(Boolean);
-for (const finding of findings) if (advisory.some(fragment => finding.route.includes(fragment)) && ["console-error", "uncaught-error", "server-failure", "blank-page", "horizontal-scroll", "navigation-failed"].includes(finding.kind)) finding.kind = `advisory-${finding.kind}`;
+for (const finding of findings) if (advisory.some(fragment => finding.route.includes(fragment)) && ["console-error", "uncaught-error", "server-failure", "blank-page", "horizontal-scroll", "offscreen-content", "navigation-failed"].includes(finding.kind)) finding.kind = `advisory-${finding.kind}`;
 // D-76: on the pages named here a control under 44px on a phone (measured where the finger lands) fails the run; elsewhere it stays a soft finding until
 // those pages are brought to 44px too. TOUCH_STRICT_ROUTES (comma-separated route fragments) replaces the list.
 const TOUCH_STRICT = String(process.env.TOUCH_STRICT_ROUTES ?? "/pmc,/controls,/site-update").split(",").map(item => item.trim()).filter(Boolean);
 for (const finding of findings) if (finding.kind === "small-touch-target" && TOUCH_STRICT.some(fragment => finding.route.includes(fragment))) finding.kind = "small-touch-target-strict";
-const hard = findings.filter(f => ["console-error", "uncaught-error", "server-failure", "blank-page", "horizontal-scroll", "navigation-failed", "small-touch-target-strict", "eastern-digits"].includes(f.kind));
+const hard = findings.filter(f => ["console-error", "uncaught-error", "server-failure", "blank-page", "horizontal-scroll", "offscreen-content", "navigation-failed", "small-touch-target-strict", "eastern-digits", "wrong-language"].includes(f.kind));
 const soft = findings.filter(f => !hard.includes(f));
 const report = { role: ROLE, language: LANGUAGE, routes: ROUTES.length, viewports: VIEWPORTS.map(v => v.name), pages, hard, soft, summary: { hard: hard.length, soft: soft.length } };
 writeFileSync(path.join(OUT_DIR, "audit.json"), JSON.stringify(report, null, 2));
+// The CI log shows each hard finding (kind, route, viewport, the first 300 characters of its detail): audit.json is only an artifact, and a failing run was a number with no page.
+for (const finding of hard) console.log(`HARD ${finding.kind} ${finding.route ?? ""} ${finding.viewport?.name ?? finding.viewport ?? ""} ${JSON.stringify(finding.detail ?? finding.message ?? finding.text ?? finding).slice(0, 1600)}`);
 console.log(JSON.stringify({ routes: ROUTES.length, pages: pages.length, hard: hard.length, soft: soft.length, outDir: OUT_DIR }));
 process.exit(hard.length > 0 ? 1 : 0);

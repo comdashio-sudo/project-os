@@ -116,16 +116,38 @@ export function usePanZoom(drawing: Bounds | null, options: { storageKey?: strin
     }
   }
 
-  // Q-20: Ctrl (or ⌘) + wheel zooms around the pointer; a plain wheel still scrolls the page. The listener is not passive, so the page does not also zoom.
+  // Q-78 (1) (the owner, 29-11, on the live map): the mouse wheel over the map zooms around the pointer — a plain wheel, Ctrl (or ⌘) + wheel and a touchpad
+  // pinch (which the browser sends as Ctrl + wheel) alike. The listener is on the map only and not passive, so over the map the page neither scrolls nor
+  // zooms, and with the pointer anywhere else the page scrolls as before. The buttons, the slider and the percent follow the same view.
+  // The wheels of one frame are added up and applied once. What is waiting lives in refs, not in the effect, so a render between a wheel and its frame
+  // (the effect re-attaches the listener on every render) does not cancel the frame and lose the wheel — main went red on CI when it did (after #637).
+  const wheel = useRef({ frame: 0, delta: 0, anchor: { x: 0, y: 0 } as Point, size: { width: 0, height: 0 } as BoxSize });
+  const latest = useRef({ bounds, update });
+  latest.current = { bounds, update };
+  useEffect(() => () => { cancelAnimationFrame(wheel.current.frame); wheel.current.frame = 0; }, []);
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (event.deltaY === 0) return;
       event.preventDefault();
       const rect = svg.getBoundingClientRect();
-      const factor = Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) / 300);
-      update(current => zoomAt(bounds, current, factor, { x: event.clientX - rect.left, y: event.clientY - rect.top }, { width: rect.width, height: rect.height }));
+      // a wheel that reports lines or pages (Firefox) is turned into pixels first, so every mouse zooms at the same pace
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
+      const waiting = wheel.current;
+      waiting.delta += Math.max(-100, Math.min(100, pixels));
+      waiting.anchor = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      waiting.size = { width: rect.width, height: rect.height };
+      if (waiting.frame) return;
+      waiting.frame = requestAnimationFrame(() => {
+        waiting.frame = 0;
+        const factor = Math.exp(-Math.max(-180, Math.min(180, waiting.delta)) / 300);
+        const point = waiting.anchor;
+        const size = waiting.size;
+        waiting.delta = 0;
+        const { bounds: now, update: apply } = latest.current;
+        apply(current => zoomAt(now, current, factor, point, size));
+      });
     };
     svg.addEventListener("wheel", onWheel, { passive: false });
     return () => svg.removeEventListener("wheel", onWheel);
@@ -167,13 +189,15 @@ export function usePanZoom(drawing: Bounds | null, options: { storageKey?: strin
 export function PanZoomControls({ pan, labels }: { pan: PanZoom; labels: { zoomIn: string; zoomOut: string; reset: string; hundred?: string; slider?: string } }) {
   const button = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] border border-border bg-card px-3 text-sm font-medium hover:bg-muted";
   return (
-    <div role="toolbar" aria-label={labels.slider ?? labels.zoomIn} className="sticky top-14 z-10 mb-2 flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-border bg-card/95 p-2 backdrop-blur">
+    // owner's order 09-12 18:59 (3): on a phone the toolbar is one short row that scrolls with the page (a sticky bar there covered the search and the lenses);
+    // from 768 px it stays sticky under the header, with the slider and the 100% button
+    <div role="toolbar" aria-label={labels.slider ?? labels.zoomIn} className="mb-2 flex flex-nowrap items-center gap-2 rounded-[var(--radius)] border border-border bg-card/95 p-1.5 backdrop-blur md:sticky md:top-14 md:z-10 md:flex-wrap md:p-2" data-pan-zoom-toolbar>
       <button type="button" className={button} onClick={pan.zoomOut} aria-label={labels.zoomOut} disabled={pan.percent <= MIN_ZOOM * 100}>−</button>
-      <input type="range" min={MIN_ZOOM * 100} max={MAX_ZOOM * 100} step={ZOOM_STEP_PERCENT} value={Math.min(MAX_ZOOM * 100, Math.max(MIN_ZOOM * 100, Math.round(pan.percent / ZOOM_STEP_PERCENT) * ZOOM_STEP_PERCENT))} onChange={event => pan.setPercent(Number(event.target.value))} aria-label={labels.slider ?? labels.zoomIn} aria-valuetext={`${pan.percent}%`} className="h-11 min-w-28 flex-1 accent-[var(--primary)]" />
+      <input type="range" min={MIN_ZOOM * 100} max={MAX_ZOOM * 100} step={ZOOM_STEP_PERCENT} value={Math.min(MAX_ZOOM * 100, Math.max(MIN_ZOOM * 100, Math.round(pan.percent / ZOOM_STEP_PERCENT) * ZOOM_STEP_PERCENT))} onChange={event => pan.setPercent(Number(event.target.value))} aria-label={labels.slider ?? labels.zoomIn} aria-valuetext={`${pan.percent}%`} className="hidden md:block h-11 min-w-28 flex-1 accent-[var(--primary)]" />
       <button type="button" className={button} onClick={pan.zoomIn} aria-label={labels.zoomIn} disabled={pan.percent >= MAX_ZOOM * 100}>+</button>
       <output aria-live="polite" data-zoom-percent className="min-w-14 text-center text-sm font-semibold tabular-nums"><bdi dir="ltr">{pan.percent}%</bdi></output>
       <button type="button" className={button} onClick={pan.reset}>{labels.reset}</button>
-      <button type="button" className={button} onClick={() => pan.setPercent(100)}>{labels.hundred ?? "100%"}</button>
+      <button type="button" className={`${button.replace("inline-flex", "hidden md:inline-flex")}`} onClick={() => pan.setPercent(100)}>{labels.hundred ?? "100%"}</button>
     </div>
   );
 }

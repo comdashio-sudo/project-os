@@ -23,6 +23,28 @@ export function calculateOperationalCashFlow(input: CashFlowInput) {
   return { plannedBudget, actualCost, committedAmount, inventoryValue, totalExposure, remainingBudget: plannedBudget - totalExposure };
 }
 
+/**
+ * Q-102: when each cash-flow source last changed, so the summary's figures carry a date: the newest of the dates given, its age in whole
+ * days, and stale past `staleAfterDays`. No dates (no rows) is null, never «today».
+ */
+export function cashFlowSourceDate(dates: readonly Date[], now: Date, staleAfterDays = 30): { asOf: string; ageDays: number; stale: boolean } | null {
+  if (!dates.length) return null;
+  const newest = Math.max(...dates.map(date => date.getTime()));
+  const ageDays = Math.max(0, Math.floor((now.getTime() - newest) / 86_400_000));
+  return { asOf: new Date(newest).toISOString(), ageDays, stale: ageDays > staleAfterDays };
+}
+
+/**
+ * Q-102: the executive dashboard counts approved money only — posted cost entries and commitments past draft. What it leaves out is
+ * not hidden: the count and amount of the draft cost entries and draft commitments are returned so the page can say so.
+ */
+export function unapprovedExcluded(input: { costs: readonly { amount: number; status: string }[]; commitments: readonly { amount: number; status: string }[] }) {
+  const draftCosts = input.costs.filter(row => row.status === "draft");
+  const draftCommitments = input.commitments.filter(row => row.status === "draft");
+  const sum = (rows: readonly { amount: number }[]) => Math.round(rows.reduce((total, row) => total + row.amount, 0) * 100) / 100;
+  return { costCount: draftCosts.length, costAmount: sum(draftCosts), commitmentCount: draftCommitments.length, commitmentAmount: sum(draftCommitments) };
+}
+
 // ---------------------------------------------------------------- net cash flow by month (G-013)
 
 export type CashMovement = { amount: number; at: Date };

@@ -7,12 +7,15 @@ const operationalRoleNames = {
   ACCOUNTANT: { ar: "المحاسب", en: "Accountant", ur: "اکاؤنٹنٹ" },
   HR_MANAGER: { ar: "مدير الموارد البشرية", en: "HR Manager", ur: "HR مینیجر" },
   PLANNING_ENGINEER: { ar: "مهندس التخطيط", en: "Planning Engineer", ur: "منصوبہ بندی انجینئر" },
+  PROJECT_PLANNING_ENGINEER: { ar: "مهندس تخطيط المشروع", en: "Project Planning Engineer", ur: "پروجیکٹ منصوبہ بندی انجینئر" },
   SITE_ENGINEER: { ar: "مهندس الموقع", en: "Site Engineer", ur: "سائٹ انجینئر" },
   QA_QC_MANAGER: { ar: "مدير الجودة وضبط الجودة", en: "QA/QC Manager", ur: "QA/QC مینیجر" },
   HSE_MANAGER: { ar: "مدير الصحة والسلامة والبيئة", en: "HSE Manager", ur: "HSE مینیجر" },
   PROJECT_MANAGER: { ar: "مدير المشروع", en: "Project Manager", ur: "پروجیکٹ مینیجر" },
   EXECUTIVE: { ar: "المستوى التنفيذي", en: "Executive", ur: "ایگزیکٹو" },
   PMO_LEAD: { ar: "مسؤول مكتب إدارة المشاريع (PMO)", en: "PMO Lead", ur: "PMO لیڈ" },
+  MANAGEMENT_VIEWER: { ar: "مشاهد الإدارة", en: "Management Viewer", ur: "انتظامیہ ناظر" },
+  OPERATIONS_MANAGER: { ar: "مدير العمليات", en: "Operations Manager", ur: "آپریشنز مینیجر" },
   COST_CONTROLLER: { ar: "مراقب التكلفة (كوست كنترول)", en: "Cost Controller", ur: "لاگت کنٹرولر" },
   PROJECT_COORDINATOR: { ar: "منسق المشروع", en: "Project Coordinator", ur: "پروجیکٹ کوآرڈینیٹر" },
   DESIGN_COORDINATOR_ARCHITECTURAL: { ar: "منسق التصميم المعماري", en: "Design Coordinator (Architectural)", ur: "ڈیزائن کوآرڈینیٹر (تعمیراتی)" },
@@ -28,6 +31,10 @@ export const operationalRoleProfiles = {
   PLANNING_ENGINEER: {
     ar: { purpose: "ضبط الخطة والقياس", focus: "WBS والجدول وEVM", boundary: "لا يثبت تكلفة فعلية أو يعتمد صرفًا" },
     en: { purpose: "Control planning and measurement", focus: "WBS, schedule, and EVM", boundary: "Does not post actual cost or approve disbursement" }, ur: { purpose: "منصوبہ بندی اور پیمائش کا کنٹرول", focus: "WBS، شیڈول اور EVM", boundary: "اصل لاگت درج نہیں کرتا اور ادائیگی کی منظوری نہیں دیتا" },
+  },
+  PROJECT_PLANNING_ENGINEER: {
+    ar: { purpose: "إدخال بيانات مشروع واحد", focus: "التقرير اليومي وتحديث الإنجاز والاستيراد التشغيلي", boundary: "لا يرى المالية ولا الفريق ولا الصلاحيات" },
+    en: { purpose: "Enter one project's data", focus: "Daily report, progress update, and operational imports", boundary: "Sees no finance, team, or permissions" }, ur: { purpose: "ایک پروجیکٹ کا ڈیٹا درج کریں", focus: "روزانہ رپورٹ، پیش رفت کی تازہ کاری اور آپریشنل درآمد", boundary: "مالیات، ٹیم یا اجازتیں نہیں دیکھتا" },
   },
   SITE_ENGINEER: {
     ar: { purpose: "تشغيل الموقع والإبلاغ", focus: "التقدم والتقارير والجودة وHSE وRFI/NCR", boundary: "لا يغير الخط الأساس أو ميزانية المشروع" },
@@ -62,12 +69,20 @@ export const operationalRoleProfiles = {
     en: { purpose: "Manage workforce and sensitive payroll", focus: "Employees, attendance, KPIs, and payroll structure", boundary: "Cannot also be accountant in the same scope" }, ur: { purpose: "افرادی قوت اور حساس تنخواہ کا انتظام کریں", focus: "ملازمین، حاضری، KPIs اور تنخواہ کا ڈھانچہ", boundary: "اسی دائرے میں اکاؤنٹنٹ نہیں ہو سکتا" },
   },
   EXECUTIVE: {
-    ar: { purpose: "رؤية المحفظة واتخاذ القرار", focus: "لوحة القيادة التنفيذية", boundary: "للاطلاع فقط؛ لا يكتب في أي مشروع" },
+    ar: { purpose: "رؤية المحفظة واتخاذ القرار", focus: "لوحة الإدارة التنفيذية", boundary: "للاطلاع فقط؛ لا يكتب في أي مشروع" },
     en: { purpose: "See the portfolio and decide", focus: "The executive dashboard", boundary: "Read-only; writes to no project" }, ur: { purpose: "پورٹ فولیو دیکھیں اور فیصلہ کریں", focus: "ایگزیکٹو ڈیش بورڈ", boundary: "صرف پڑھنے کے لیے؛ کسی پروجیکٹ میں نہیں لکھتا" },
   },
   PMO_LEAD: {
     ar: { purpose: "ضبط المحفظة والاستثناءات", focus: "المحافظ والبرامج والمخاطر والقضايا والإجراءات والتصعيد", boundary: "لا يعدّل بيانات تشغيل المشروع (التكلفة والتخطيط والمشتريات)" },
     en: { purpose: "Govern the portfolio and its exceptions", focus: "Portfolios, programs, risks, issues, actions and escalation", boundary: "Does not edit a project's operating data (cost, planning, procurement)" }, ur: { purpose: "پورٹ فولیو اور اس کے استثنیات کا انتظام کریں", focus: "پورٹ فولیوز، پروگرامز، خطرات، مسائل، اقدامات اور اضافہ", boundary: "پروجیکٹ کا آپریٹنگ ڈیٹا (لاگت، منصوبہ بندی، خریداری) تبدیل نہیں کرتا" },
+  },
+  MANAGEMENT_VIEWER: {
+    ar: { purpose: "متابعة سير المشاريع دون تدخل", focus: "سجل المشاريع وصفحاتها ولوحة مكتب إدارة المشاريع", boundary: "للاطلاع فقط؛ لا يرى المال ولا الرواتب، ولا يكتب ولا يعتمد" },
+    en: { purpose: "Follow the projects without acting on them", focus: "The project register and pages, and the PMO dashboard", boundary: "Read-only; sees no money or pay, writes and approves nothing" }, ur: { purpose: "مداخلت کے بغیر منصوبوں کی پیش رفت دیکھیں", focus: "منصوبوں کا رجسٹر اور صفحات، اور PMO ڈیش بورڈ", boundary: "صرف پڑھنے کے لیے؛ رقم یا تنخواہ نہیں دیکھتا، نہ لکھتا ہے نہ منظوری دیتا ہے" },
+  },
+  OPERATIONS_MANAGER: {
+    ar: { purpose: "متابعة تشغيل كل المشاريع واتخاذ ما يُحال إليه", focus: "تقدم المشاريع والمتأخر والجودة والسلامة والمواد والتكلفة والميزانية والتدفق النقدي، والقرارات والتصعيدات الموجّهة إليه", boundary: "لا يرى ربحية المشروع ولا هوامش الشركة ولا الرواتب، ولا يُدخل بيانات ميدانية" },
+    en: { purpose: "Follow the operation of every project and decide what is referred to them", focus: "Project progress, delays, quality, safety, materials, cost, budget and cash flow, and the decisions and escalations addressed to them", boundary: "Sees no project profitability, company margins or pay, and enters no field data" }, ur: { purpose: "تمام منصوبوں کے عمل کی نگرانی اور ان کے حوالے کیے گئے امور کا فیصلہ", focus: "منصوبوں کی پیش رفت، تاخیر، معیار، حفاظت، مواد، لاگت، بجٹ اور نقد بہاؤ، اور ان کے نام فیصلے اور اضافے", boundary: "منصوبے کا منافع، کمپنی کے مارجن یا تنخواہیں نہیں دیکھتا، اور فیلڈ ڈیٹا درج نہیں کرتا" },
   },
   COST_CONTROLLER: {
     ar: { purpose: "ضبط التكلفة دون تحريك المال", focus: "الميزانية والتكلفة الفعلية والتدفق النقدي وEVM وتسوية عروض المناقصات", boundary: "لا يحمل الالتزامات ولا مطابقة الفواتير ولا إدخال العروض" },

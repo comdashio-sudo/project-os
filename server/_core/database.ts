@@ -11,6 +11,8 @@
 // statement or transaction and never leaks to the next user of a pooled connection. That also works behind a
 // transaction-mode pooler (Supabase's port 6543), where a session-level SET would not survive between statements.
 //
+// The same set_config carries statement_timeout (Q-73 (7)): no statement holds a connection past it, behind the pooler too.
+//
 // A statement that runs with no context sees NO tenant rows: the safe default is denial. Code that legitimately needs
 // every tenant (sign-up, accepting an invitation, the licence cron, a tenant export) says so with withSystemContext().
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -23,7 +25,14 @@ import { assertTestDatabaseUrl } from "../testing/testDatabase";
 pg.types.setTypeParser(20, value => Number(value));
 
 export type Db = NodePgDatabase;
-export type DbContext = { userId: number | null; tenantIds: string[]; system: boolean; reason?: string };
+/** statementTimeoutMs: Q-73 (7), how long one statement of this context may run before the database stops it (default STATEMENT_TIMEOUT_MS). */
+export type DbContext = { userId: number | null; tenantIds: string[]; system: boolean; reason?: string; statementTimeoutMs?: number };
+
+/** Q-73 (7): no request statement holds a connection (and the person) longer than this; a background import job gets IMPORT_STATEMENT_TIMEOUT_MS. */
+export const statementTimeoutMs = () => { const configured = Number(process.env.DATABASE_STATEMENT_TIMEOUT_MS ?? ""); return Number.isInteger(configured) && configured > 0 ? configured : 25_000; };
+export const IMPORT_STATEMENT_TIMEOUT_MS = 240_000;
+/** PostgreSQL stopped the statement because it ran past statement_timeout (SQLSTATE 57014, query_canceled). */
+export const isStatementTimeout = (error: unknown) => pgErrorCode(error) === "57014";
 
 const contextStorage = new AsyncLocalStorage<DbContext>();
 // Tests that call a service function directly (no request, so no middleware) act as the server's own jobs. The test setup installs a system
@@ -35,6 +44,8 @@ export const currentDbContext = () => contextStorage.getStore() ?? fallbackForTe
 export const runWithDbContext = <T>(context: DbContext, work: () => Promise<T>): Promise<T> => contextStorage.run(context, work);
 /** Runs `work` with all tenants visible. `reason` is a sentence for whoever reads the code later; it is not a credential. */
 export const withSystemContext = <T>(reason: string, work: () => Promise<T>): Promise<T> => contextStorage.run({ userId: null, tenantIds: [], system: true, reason }, work);
+/** Q-73 (7): runs `work` in the caller's context with a longer (or shorter) statement limit, e.g. a background import job. */
+export const withStatementTimeout = <T>(ms: number, work: () => Promise<T>): Promise<T> => { const context = currentDbContext(); return context ? contextStorage.run({ ...context, statementTimeoutMs: ms }, work) : work(); };
 
 /**
  * For the few acts that create or join a company, which nobody can see until the act is done: runs `work` with every company visible and then
@@ -51,7 +62,7 @@ export async function withSystemContextJoining<T>(reason: string, work: () => Pr
 }
 
 const settingsSql = (client: pg.PoolClient | pg.Client, context: DbContext) =>
-  `SELECT set_config('app.user_id', ${client.escapeLiteral(String(context.userId ?? ""))}, true), set_config('app.tenant_ids', ${client.escapeLiteral(context.tenantIds.join(","))}, true), set_config('app.system', ${client.escapeLiteral(context.system ? "on" : "off")}, true)`;
+  `SELECT set_config('app.user_id', ${client.escapeLiteral(String(context.userId ?? ""))}, true), set_config('app.tenant_ids', ${client.escapeLiteral(context.tenantIds.join(","))}, true), set_config('app.system', ${client.escapeLiteral(context.system ? "on" : "off")}, true), set_config('statement_timeout', ${client.escapeLiteral(String(Math.round(context.statementTimeoutMs ?? statementTimeoutMs())))}, true)`;
 
 const textOf = (config: unknown): string => (typeof config === "string" ? config : String((config as { text?: string } | null)?.text ?? ""));
 

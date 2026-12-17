@@ -55,6 +55,11 @@ export function buildReview(drawing: DxfDrawing, report: DxfMatchReport): Review
     if (!item) continue;
     Object.assign(item, { state: "proposed", unitId: link.unitId, unitCode: link.code });
   }
+  // Q-86: a proposal whose plot holds another register type stays proposed, with the reason — a person decides it.
+  for (const mismatch of report.modelMismatches ?? []) {
+    const item = items.get(mismatch.polygonId);
+    if (item && item.state === "proposed") item.reason = "model_mismatch";
+  }
   for (const unmatched of report.unmatched) {
     if (unmatched.kind !== "polygon") continue;
     const item = items.get(unmatched.polygonId);
@@ -95,6 +100,51 @@ export function confirmLink(items: ReviewItem[], polygonId: string): ReviewResul
   if (current.state !== "proposed" || !current.unitId) return { ok: false, error: { code: "NOT_PROPOSED", message: ERRORS.NOT_PROPOSED } };
   if (confirmedOnOtherShape(items, current.unitId, polygonId)) return { ok: false, error: { code: "UNIT_ALREADY_CONFIRMED", message: ERRORS.UNIT_ALREADY_CONFIRMED } };
   return replaceItem(items, polygonId, item => ({ ...item, state: "confirmed", reason: null, candidateUnitIds: [] }));
+}
+
+/**
+ * Q-62 batch 3: confirm every proposal at once — a vector plan of 1,230 villas proposes 1,230 links, one by one is not a way to work. A proposal whose villa is
+ * already confirmed on another shape, or proposed on two shapes, is left for a person (never a guess); everything else is confirmed exactly as proposed.
+ */
+export function confirmAllProposals(items: ReviewItem[]): { items: ReviewItem[]; confirmed: number; leftForPerson: number } {
+  const confirmedUnits = new Set(items.filter(item => item.state === "confirmed" && item.unitId).map(item => item.unitId!));
+  const proposedCount = new Map<string, number>();
+  for (const item of items) if (item.state === "proposed" && item.unitId) proposedCount.set(item.unitId, (proposedCount.get(item.unitId) ?? 0) + 1);
+  let confirmed = 0; let leftForPerson = 0;
+  const next = items.map(item => {
+    if (item.state !== "proposed" || !item.unitId) return item;
+    if (item.reason === "model_mismatch" || confirmedUnits.has(item.unitId) || (proposedCount.get(item.unitId) ?? 0) > 1) { leftForPerson += 1; return item; }
+    confirmed += 1;
+    return { ...item, state: "confirmed" as const, reason: null, candidateUnitIds: [] };
+  });
+  return { items: next, confirmed, leftForPerson };
+}
+
+/**
+ * Asala order (04-12 17:38, C item 3): after the preview, the shapes a person must decide — listed with why, so «confirm all» never hides a doubtful match.
+ * - the matcher could not decide (two texts in one shape, a code shared by two villas, a villa claimed by two shapes);
+ * - a proposal «confirm all» leaves (its villa is confirmed on another shape, or proposed on two shapes, or — Q-86 — the plot holds
+ *   a block named after another register type than the villa's).
+ * Confirmed and rejected shapes, and shapes with no text at all, are not doubtful — they are not listed.
+ */
+export const AMBIGUOUS_REASONS = ["several_texts_in_polygon", "duplicate_unit_code", "several_polygons_for_unit"] as const;
+export type ReviewQueueReason = (typeof AMBIGUOUS_REASONS)[number] | "unit_confirmed_elsewhere" | "unit_proposed_twice" | "model_mismatch";
+export function reviewQueue(items: ReviewItem[]): { polygonId: string; index: number; reason: ReviewQueueReason; unitCode: string | null }[] {
+  const confirmedUnits = new Set(items.filter(item => item.state === "confirmed" && item.unitId).map(item => item.unitId!));
+  const proposedCount = new Map<string, number>();
+  for (const item of items) if (item.state === "proposed" && item.unitId) proposedCount.set(item.unitId, (proposedCount.get(item.unitId) ?? 0) + 1);
+  const queue: { polygonId: string; index: number; reason: ReviewQueueReason; unitCode: string | null }[] = [];
+  items.forEach((item, index) => {
+    if (item.state === "confirmed") return;
+    if (item.state === "proposed" && item.unitId) {
+      if (confirmedUnits.has(item.unitId)) queue.push({ polygonId: item.polygonId, index, reason: "unit_confirmed_elsewhere", unitCode: item.unitCode });
+      else if ((proposedCount.get(item.unitId) ?? 0) > 1) queue.push({ polygonId: item.polygonId, index, reason: "unit_proposed_twice", unitCode: item.unitCode });
+      else if (item.reason === "model_mismatch") queue.push({ polygonId: item.polygonId, index, reason: "model_mismatch", unitCode: item.unitCode });
+      return;
+    }
+    if (item.state === "unlinked" && (AMBIGUOUS_REASONS as readonly string[]).includes(item.reason ?? "")) queue.push({ polygonId: item.polygonId, index, reason: item.reason as ReviewQueueReason, unitCode: item.unitCode });
+  });
+  return queue;
 }
 
 export function assignUnit(items: ReviewItem[], polygonId: string, unit: ProjectUnit): ReviewResult {
@@ -163,7 +213,7 @@ export function exportLinksJson(items: ReviewItem[]): string {
 // D-75: the colours are the status tokens of client/src/index.css (they follow the light and dark themes); the drawing is SVG, so var() resolves.
 export const UNIT_STATUS_COLOUR: Record<string, string> = {
   not_started: "var(--status-todo)",
-  in_progress: "var(--status-late)",
+  in_progress: "var(--status-progress)",
   completed: "var(--status-done)",
   blocked: "var(--status-blocked)",
 };
@@ -175,4 +225,39 @@ export function polygonFill(item: ReviewItem, unitStatus: string | null): string
   if (item.state === "proposed") return PROPOSED_COLOUR;
   if (item.state === "unlinked") return UNLINKED_COLOUR;
   return (unitStatus && UNIT_STATUS_COLOUR[unitStatus]) || FALLBACK_STATUS_COLOUR;
+}
+
+/**
+ * Q-74 (1): the one sentence over the drawing. «Linked N of M villas»; the shapes still unlinked that are not villas (a border, a title box) are named
+ * apart and are not a shortage: of the unlinked shapes, as many as there are villas still without a shape (less the proposals) could be villas.
+ */
+export type LinkStatus = { total: number; linked: number; remaining: number; noNumber: number; complete: boolean };
+export function linkStatus(items: ReviewItem[], units: ProjectUnit[]): LinkStatus {
+  const summary = summarizeReview(items, units);
+  const couldBeVillas = Math.max(0, summary.unitsRemaining - summary.proposed);
+  return { total: summary.unitsTotal, linked: summary.unitsConfirmed, remaining: summary.unitsRemaining, noNumber: Math.max(0, summary.unlinked - couldBeVillas), complete: summary.unitsTotal > 0 && summary.unitsRemaining === 0 };
+}
+
+/** Q-74 (4): linked villas exist and none has started — said in words, so a grey plan is not read as a failed link. */
+export function nothingStartedYet(items: ReviewItem[], statusOf: (unitId: string) => string | null): boolean {
+  const linked = items.filter(item => item.state === "confirmed" && item.unitId);
+  return linked.length > 0 && linked.every(item => { const status = statusOf(item.unitId!); return !status || status === "not_started"; });
+}
+
+export type ShapeLook = { fill: string; fillOpacity: number; stroke: string; strokeWidth: number; dash: string | undefined };
+
+/**
+ * Q-74 (2): «not started» and «not linked» must differ at a glance, in both themes. A not-started villa is a solid fill with a solid border; a shape with no
+ * link has NO fill and a red dashed border. Widths are screen pixels (the shapes draw with a non-scaling stroke), so a thin line never vanishes when the
+ * plan is fitted to a phone.
+ */
+export function shapeLook(item: ReviewItem, unitStatus: string | null, o: { colourFill?: string; dimmed: boolean; background: boolean; picked: boolean; selected: boolean }): ShapeLook {
+  const unlinked = item.state === "unlinked";
+  return {
+    fill: unlinked ? "none" : o.colourFill ?? polygonFill(item, unitStatus),
+    fillOpacity: o.dimmed ? 0.08 : o.background ? 0.55 : 0.92,
+    stroke: o.picked ? "var(--primary)" : o.selected ? "var(--foreground)" : unlinked ? "var(--status-blocked)" : "var(--muted-foreground)",
+    strokeWidth: o.picked ? 3 : o.selected ? 2 : unlinked ? 1.25 : 1,
+    dash: unlinked ? "5 3" : undefined,
+  };
 }

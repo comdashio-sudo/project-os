@@ -12,7 +12,14 @@ const TRPC_TOO_MANY_REQUESTS = -32029;
  */
 export function trpcRateLimitBody(req: Pick<Request, "path" | "query">) {
   const projectError = getProjectError("PROJECT_OS_RATE_LIMITED");
-  const paths = decodeURIComponent(req.path.replace(/^\/api\/trpc\/?/, "")).split(",").filter(Boolean);
+  const rawPath = req.path.replace(/^\/api\/trpc\/?/, "");
+  let decodedPath = rawPath;
+  try {
+    decodedPath = decodeURIComponent(rawPath);
+  } catch {
+    // A malformed path still needs the same rate-limit response.
+  }
+  const paths = decodedPath.split(",").filter(Boolean);
   const one = (path: string) => ({ error: { json: { message: "PROJECT_OS_RATE_LIMITED", code: TRPC_TOO_MANY_REQUESTS, data: { code: "TOO_MANY_REQUESTS", httpStatus: 429, path, projectError } } } });
   return req.query?.batch ? (paths.length ? paths : [""]).map(one) : one(paths[0] ?? "");
 }

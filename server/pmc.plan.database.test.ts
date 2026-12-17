@@ -33,7 +33,7 @@ const scope = { tenantId: T, projectId: P };
 async function clear() {
   const t = [T, T_OTHER];
   await connection.query("DELETE FROM audit_logs WHERE tenantId IN (?, ?)", t);
-  for (const table of ["pmc_site_plans", "pmc_unit_activity_history", "pmc_unit_activity_progress", "pmc_verification_statuses", "pmc_activity_definitions", "pmc_activity_stages", "pmc_activity_groups", "pmc_units", "pmc_blocks", "pmc_zones"]) await connection.query(`DELETE FROM ${table} WHERE tenantId IN (?, ?)`, t);
+  for (const table of ["ncrs", "pmc_site_plans", "pmc_unit_activity_history", "pmc_unit_activity_progress", "pmc_verification_statuses", "pmc_activity_definitions", "pmc_activity_stages", "pmc_activity_groups", "pmc_units", "pmc_blocks", "pmc_zones"]) await connection.query(`DELETE FROM ${table} WHERE tenantId IN (?, ?)`, t);
   await connection.query("DELETE mr FROM membership_roles mr INNER JOIN roles r ON r.id = mr.roleId WHERE r.tenantId IN (?, ?)", t);
   await connection.query("DELETE rp FROM role_permissions rp INNER JOIN roles r ON r.id = rp.roleId WHERE r.tenantId IN (?, ?)", t);
   await connection.query("DELETE FROM roles WHERE tenantId IN (?, ?)", t);
@@ -128,5 +128,35 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC site plan on a real 
     await expect(none.pmc.siteMap(scope)).rejects.toThrow("PROJECT_OS_PERMISSION_DENIED");
     await expect(none.pmc.unitCard({ ...scope, unitNumber: 1 })).rejects.toThrow("PROJECT_OS_PERMISSION_DENIED");
     await expect(reader.pmc.siteMap({ tenantId: T, projectId: P_OTHER })).rejects.toThrow("PROJECT_OS_PROJECT_NOT_FOUND");
+  }, 60_000);
+
+  it("Q-63: the progress board — the actual (25: villa 1 at 100, the rest 0), no baseline so planned and SPI unknown, counts, and each villa — closed without the PMC read and to another company's project", async () => {
+    const reader = callerFor(users.reader, "pmcp-reader");
+    const board = await reader.pmc.progressBoard(scope);
+    expect(board.hasBaseline).toBe(false);
+    expect(board.kpi).toMatchObject({ actual: 25, plannedToday: null, variance: null, spi: null, monthTarget: null, perWeekNeeded: null });
+    expect(board.counts).toEqual({ villas: 4, done: 1, inProgress: 0, notStarted: 3, unknown: 0 });
+    expect(board.units.map(u => [u.unitNumber, u.blockCode, u.progressPercent, u.hasGeometry])).toEqual([[1, "B1", 100, true], [2, "B1", 0, true], [3, "B1", 0, true], [4, "B1", 0, false]]);
+    // Q-63 (2): the phase cards add up to the project's villas (these villas carry no phase: one «no phase» card of all four, actual 25)
+    expect(board.phases.reduce((sum, card) => sum + card.villas, 0)).toBe(4);
+    expect(board.phases.at(-1)).toMatchObject({ phase: null, villas: 4, done: 1, notStarted: 3, actual: 25 });
+    // Q-63 (3): an NCR still open on villa 2 is named on it; a closed one, a site-wide one (no villa) and another company's are not
+    const [[villa2]] = await connection.query<{ id: string }[]>("SELECT id FROM pmc_units WHERE tenantId = ? AND projectId = ? AND unitNumber = 2", [T, P]);
+    const [[villa3]] = await connection.query<{ id: string }[]>("SELECT id FROM pmc_units WHERE tenantId = ? AND projectId = ? AND unitNumber = 3", [T, P]);
+    const ncr = (number: string, status: string, unitId: string | null) => connection.query("INSERT INTO ncrs (id, tenantId, projectId, ncrNumber, title, description, status, pmcUnitId, createdByUserId) VALUES (UUID(), ?, ?, ?, 'NCR (synthetic)', 'x', ?, ?, ?)", [T, P, number, status, unitId, users.reader]);
+    await ncr("NCR-P63-OPEN", "open", villa2.id); await ncr("NCR-P63-CLOSED", "closed", villa3.id); await ncr("NCR-P63-SITE", "open", null);
+    const withNcr = await reader.pmc.progressBoard(scope);
+    expect(withNcr.units.map(u => [u.unitNumber, u.openNcrs])).toEqual([[1, []], [2, ["NCR-P63-OPEN"]], [3, []], [4, []]]);
+    await connection.query("DELETE FROM ncrs WHERE tenantId = ? AND ncrNumber LIKE 'NCR-P63-%'", [T]);
+    // owner's order 09-12 18:59 (4): QC due = complete items with no received QC receipt (villa 1 WALLS and PAINT); critical = no float in any activity → null
+    expect(withNcr.signals).toEqual({ qcDue: 2, critical: null });
+    await connection.query("INSERT INTO pmc_qc_receipts (id, tenantId, projectId, unitId, activityDefinitionId, received, receivedOn) VALUES (UUID(), ?, ?, ?, ?, true, '2026-12-01')", [T, P, U[0], D_WALLS]);
+    await connection.query("INSERT INTO activities (id, tenantId, projectId, code, name, status, totalFloatHours) VALUES (UUID(), ?, ?, 'CP-1', 'Critical (synthetic)', 'in_progress', 0), (UUID(), ?, ?, 'CP-2', 'Slack (synthetic)', 'not_started', 40), (UUID(), ?, ?, 'CP-3', 'Done on the path (synthetic)', 'completed', 0)", [T, P, T, P, T, P]);
+    expect((await reader.pmc.progressBoard(scope)).signals).toEqual({ qcDue: 1, critical: 1 });
+    await connection.query("DELETE FROM pmc_qc_receipts WHERE tenantId = ? AND projectId = ?", [T, P]);
+    await connection.query("DELETE FROM activities WHERE tenantId = ? AND projectId = ? AND code LIKE 'CP-%'", [T, P]);
+    const none = callerFor(users.none, "pmcp-none");
+    await expect(none.pmc.progressBoard(scope)).rejects.toThrow("PROJECT_OS_PERMISSION_DENIED");
+    await expect(reader.pmc.progressBoard({ tenantId: T, projectId: P_OTHER })).rejects.toThrow("PROJECT_OS_PROJECT_NOT_FOUND");
   }, 60_000);
 });

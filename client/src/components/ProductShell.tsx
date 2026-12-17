@@ -4,8 +4,13 @@ import { SourceNotice } from "@/components/SectionResilience";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
-import { Briefcase, FolderKanban, Gauge, Layers, LayoutPanelTop, Settings, SlidersHorizontal, Target, Users, Wallet, type LucideIcon } from "lucide-react";
+import { useCan } from "@/lib/permissions";
+import { PAGE_NAMES, PROJECT_SUBPAGE_NAMES } from "@shared/pageNames";
+import { Activity, AlertTriangle, BookOpen, Briefcase, CalendarClock, CalendarRange, CheckCircle2, ClipboardCheck, ClipboardList, Compass, FileBarChart, FileInput, FileSignature, FileText, FolderInput, FolderKanban, Gauge, GitCompare, HardHat, Handshake, Layers, LayoutGrid, LayoutPanelTop, PauseCircle, PieChart, Settings, ShieldAlert, ShieldCheck, SlidersHorizontal, Target, TrendingUp, Users, UsersRound, Wallet, Warehouse, type LucideIcon } from "lucide-react";
 import { InShellProvider } from "@/components/pageFrame";
+import { QuickSearch } from "@/components/QuickSearch";
+import { PageActions, PrintHeader } from "@/components/PageActions";
+import { useBoardTheme, useBoardThemeOnPage } from "@/components/BoardTheme";
 import React from "react";
 import { useLocation } from "wouter";
 
@@ -14,12 +19,18 @@ import { useLocation } from "wouter";
 // only what their roles allow. Direction A is the platform's visual direction (owner's choice, work order 21).
 const MODULE_LABELS: Record<string, { ar: string; en: string; ur: string }> = {
   "navigation.levels": { ar: "المستويات", en: "Levels", ur: "سطحیں" },
-  "navigation.executiveDashboard": { ar: "القيادة التنفيذية", en: "Executive", ur: "ایگزیکٹو" },
+  "navigation.executiveDashboard": PAGE_NAMES.executive, // Q-36: one name per page (shared/pageNames.ts)
   "navigation.pmoDashboard": { ar: "PMO", en: "PMO", ur: "PMO" },
   "navigation.projectRegistry": { ar: "سجل المشاريع", en: "Project registry", ur: "پروجیکٹ رجسٹر" },
   "navigation.employeeRegistry": { ar: "الموظفون والقوى العاملة", en: "People & workforce", ur: "افراد اور افرادی قوت" },
   "navigation.payroll": { ar: "الرواتب وتكلفة العمالة", en: "Payroll & labor cost", ur: "تنخواہ اور لیبر لاگت" },
-  "navigation.projectControls": { ar: "ضوابط المشروع", en: "Project controls", ur: "پروجیکٹ کنٹرولز" },
+  "navigation.projectControls": PAGE_NAMES.board,
+  "navigation.projectPlanning": PAGE_NAMES.planning,
+  "navigation.projectSite": PAGE_NAMES.site,
+  "navigation.projectSupply": PAGE_NAMES.supply,
+  "navigation.projectReports": PAGE_NAMES.reports,
+  "navigation.projectCommercial": PAGE_NAMES.commercial,
+  "navigation.projectTeam": PAGE_NAMES.team,
   "navigation.myPerformance": { ar: "مؤشراتي", en: "My indicators", ur: "میرے اشاریے" },
   "navigation.tenantAdministration": { ar: "إدارة الشركة", en: "Tenant administration", ur: "کمپنی کا انتظام" },
 };
@@ -32,21 +43,47 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
   "employee-registry": Users,
   "payroll": Wallet,
   "project-controls": SlidersHorizontal,
+  "project-planning": ClipboardList,
+  "project-site": HardHat,
+  "project-supply": Warehouse,
+  "project-reports": FileBarChart,
+  "project-commercial": Handshake,
+  "project-team": UsersRound,
   "my-performance": Target,
   "tenant-administration": Settings,
 };
+// Q-59 (1): the new items — each page under its one name (shared/pageNames.ts), with its own icon
+const MORE_ICONS: Record<string, LucideIcon> = {
+  "project-daily-report": FileText, "project-field-records": ClipboardList, "project-contracts": Handshake, "project-progress": TrendingUp, "project-qc": CheckCircle2, "project-stalled": PauseCircle,
+  "project-quality": ClipboardCheck, "project-submittals": FileSignature, "project-safety": ShieldCheck,
+  "project-schedule": CalendarClock, "project-pmc": LayoutGrid, "project-risks": AlertTriangle, "project-meetings": CalendarRange,
+  "project-weekly-report": Activity, "project-monthly-report": PieChart, "project-site-consultant": GitCompare,
+  "project-profitability": TrendingUp, "project-baseline": FolderInput, "project-import": FileInput, "project-guide": BookOpen,
+  "operations": ShieldAlert, "strategy": Compass,
+};
+/** The sections of the side menu (server/domain/navigation.ts NavigationSection), named here; each folds and remembers it */
+const SECTION_TITLES: Record<string, { ar: string; en: string; ur: string }> = {
+  overview: { ar: "نظرة عامة", en: "Overview", ur: "جائزہ" },
+  site: { ar: "الموقع اليومي", en: "Daily site", ur: "روزانہ سائٹ" },
+  quality: { ar: "الجودة والسلامة", en: "Quality and safety", ur: "معیار اور حفاظت" },
+  planning: { ar: "التخطيط والتحكم", en: "Planning and control", ur: "منصوبہ بندی اور کنٹرول" },
+  reports: { ar: "التقارير", en: "Reports", ur: "رپورٹس" },
+  supply: { ar: "التوريد والمال", en: "Supply and money", ur: "سپلائی اور مالیات" },
+  setup: { ar: "الإعداد", en: "Setup", ur: "ترتیب" },
+};
 const WORKSPACE = { ar: "مساحة العمل", en: "Workspace", ur: "ورک اسپیس" };
+/** Q-59 (5): the phone's bar — the site's daily pages, each only if the menu (already filtered by the server) holds it; «More» opens the menu */
+const BOTTOM_BAR_IDS = ["project-daily-report", "project-progress", "project-qc"] as const;
+const MORE = { ar: "المزيد", en: "More", ur: "مزید" };
+// Q-36 (step 2): the two groups of the side menu, the open project's first
+const GROUP_TITLES = { project: { ar: "المشروع", en: "Project", ur: "منصوبہ" }, company: { ar: "الشركة", en: "Company", ur: "کمپنی" } };
 const SOURCE_TITLES = {
   navigation: { ar: "القائمة الجانبية", en: "side menu", ur: "سائیڈ مینو" },
   companies: { ar: "قائمة الشركات", en: "company list", ur: "کمپنیوں کی فہرست" },
   projects: { ar: "قائمة المشاريع", en: "project list", ur: "پروجیکٹوں کی فہرست" },
 };
 
-// The phone screens (/m/…) and the setup wizard (/setup/…) carry :tenantId but are full-screen flows of their own: they are not framed.
-const UNFRAMED_ROOTS = new Set(["m", "setup"]);
-export function isFramedPath(path: string): boolean {
-  return !UNFRAMED_ROOTS.has(path.split("?")[0].split("/")[1] ?? "");
-}
+export { isFramedPath } from "@/components/framedPath";
 
 // Choosing another project keeps the person on the same screen of the other project when the current address names a project
 // (/projects/t/p/quality → /projects/t/q/quality, /levels/t/projects/p → /levels/t/projects/q); otherwise it opens that project's controls page.
@@ -64,19 +101,30 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
   const { language } = useLanguage();
   const { user, logout } = useAuth();
   const [location, setLocation] = useLocation();
+  // owner's order 09-12 22:11: the light/dark choice lives in the top bar and applies to every screen in the frame; kept in this browser (same key as before)
+  const [theme, setTheme] = useBoardTheme();
+  useBoardThemeOnPage(theme);
   const navigation = trpc.navigation.get.useQuery(projectId ? { tenantId, projectId } : { tenantId });
   const tenants = trpc.tenant.mine.useQuery();
-  const projects = trpc.projects.list.useQuery({ tenantId });
+  // Q-34: the project register is read only by who holds project.read (the server's own check): asking without it put «could not load: project list — you do not
+  // have permission» above every page of a planning engineer or a project manager scoped to their project (the planner opened on it). Unknown permissions
+  // (no provider, failed lookup) still ask, and the server still refuses.
+  const canReadProjects = useCan("project.read");
+  const projects = trpc.projects.list.useQuery({ tenantId }, { enabled: canReadProjects });
 
+  // Q-36 (step 2): the project group is titled with the project («المشروع: رمز · اسم») once its name is known
+  const projectTitle = (() => { const named = projectId ? (projects.data ?? []).find(item => item.id === projectId) : undefined; const word = pickLanguage(language, GROUP_TITLES.project); return named ? `${word}: ${named.code} · ${named.name}` : word; })();
   const nav: NavItem[] = (navigation.data ?? []).map(item => ({
     id: item.id,
-    label: MODULE_LABELS[item.labelKey] ? pickLanguage(language, MODULE_LABELS[item.labelKey]) : item.id,
-    icon: MODULE_ICONS[item.id] ?? LayoutPanelTop,
+    label: MODULE_LABELS[item.labelKey] ? pickLanguage(language, MODULE_LABELS[item.labelKey]) : item.labelKey.startsWith("page.") && item.labelKey.slice(5) in PAGE_NAMES ? pickLanguage(language, PAGE_NAMES[item.labelKey.slice(5) as keyof typeof PAGE_NAMES]) : item.id,
+    icon: MODULE_ICONS[item.id] ?? MORE_ICONS[item.id] ?? LayoutPanelTop,
+    section: "section" in item && typeof item.section === "string" && SECTION_TITLES[item.section] ? { key: item.section, title: pickLanguage(language, SECTION_TITLES[item.section]) } : undefined,
     href: item.href,
+    group: "group" in item && item.group === "project" ? projectTitle : pickLanguage(language, GROUP_TITLES.company),
   }));
   // The module the person is in: the LONGEST link the address equals or starts with followed by "/" (so /p1 never matches /p10). The registry's
   // /projects/:tenantId is a prefix of every project address, so on a project page whose longest match is the registry (or nothing), the
-  // module is "Project controls"; a project page with its own module (e.g. my-performance) keeps it.
+  // module is "Project board"; a project page with its own module (e.g. my-performance) keeps it.
   const projectBase = projectId ? `/projects/${tenantId}/${projectId}` : undefined;
   const onProject = Boolean(projectBase) && (location === projectBase || location.startsWith(`${projectBase}/`));
   const controlsId = (navigation.data ?? []).find(item => item.labelKey === "navigation.projectControls")?.id;
@@ -90,15 +138,23 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
     <>
       <SourceNotice query={navigation} isArabic={isArabic} title={pickLanguage(language, SOURCE_TITLES.navigation)} />
       <SourceNotice query={tenants} isArabic={isArabic} title={pickLanguage(language, SOURCE_TITLES.companies)} />
-      <SourceNotice query={projects} isArabic={isArabic} title={pickLanguage(language, SOURCE_TITLES.projects)} />
+      {canReadProjects && <SourceNotice query={projects} isArabic={isArabic} title={pickLanguage(language, SOURCE_TITLES.projects)} />}
     </>
   );
   const crumbs: Crumb[] = [{ label: pickLanguage(language, WORKSPACE), href: "/" }];
   // a project screen names its project between the workspace and the module
   const currentProject = projectId ? (projects.data ?? []).find(item => item.id === projectId) : undefined;
   if (currentProject) crumbs.push({ label: `${currentProject.code} · ${currentProject.name}`, href: `/projects/${tenantId}/${projectId}/controls` });
-  if (active) crumbs.push({ label: active.label });
+  // Q-36 (step 1): a project page names itself — workspace › project › «لوحة المشروع» or the sub-page (team, base file, PMC…), not always the module
+  const subpage = onProject && projectBase ? PROJECT_SUBPAGE_NAMES[location.split("?")[0].split("#")[0].slice(projectBase.length + 1).split("/")[0] ?? ""] : undefined;
+  if (subpage && subpage !== "board" && subpage !== "myPerformance") crumbs.push({ label: pickLanguage(language, PAGE_NAMES.board), href: `/projects/${tenantId}/${projectId}/controls` }, { label: pickLanguage(language, PAGE_NAMES[subpage]) });
+  else if (subpage) crumbs.push({ label: pickLanguage(language, PAGE_NAMES[subpage]) });
+  else if (active) crumbs.push({ label: active.label });
 
+  // Q-57: what the printed sheet and the exported file say about where they came from
+  const companyName = (tenants.data ?? []).find(item => item.tenantId === tenantId)?.legalName;
+  const projectName = currentProject ? `${currentProject.code} · ${currentProject.name}` : undefined;
+  const pageTitle = crumbs[crumbs.length - 1]?.label ?? "";
   const companies = (tenants.data ?? []).map(item => ({ value: item.tenantId, label: item.legalName }));
   const projectOptions = (projects.data ?? []).map(item => ({ value: item.id, label: `${item.code} · ${item.name}` }));
 
@@ -115,9 +171,15 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
         project={projectId ?? ""}
         onProject={value => setLocation(projectSwitchHref(location, tenantId, projectId, value))}
         breadcrumbs={crumbs}
+        bottomBar={{ items: BOTTOM_BAR_IDS.map(id => nav.find(item => item.id === id)).filter((item): item is NavItem => Boolean(item)), moreLabel: pickLanguage(language, MORE) }}
+        headerTools={<QuickSearch tenantId={tenantId} projectId={projectId} pages={nav.map(item => ({ id: item.id, label: item.label, href: item.href }))} onOpen={href => setLocation(href)} />}
+        actions={<PageActions company={companyName} project={projectName} pageTitle={pageTitle} />}
+        printHeader={<PrintHeader company={companyName} project={projectName} pageTitle={pageTitle} user={user?.name ?? undefined} />}
         user={{ name: user?.name ?? "", email: user?.email ?? "" }}
         onSignOut={() => { void logout(); }}
         onMyCompanies={() => setLocation(`/companies/${tenantId}`)}
+        mode={theme}
+        onModeChange={setTheme}
       >
         {notices}
         <InShellProvider>{children}</InShellProvider>

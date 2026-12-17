@@ -108,7 +108,8 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC table editors (work 
     const manager = callerFor(users.manager, "pmce-manager");
     await expect(manager.pmc.createUnits({ ...scope, blockId: id(202), modelCode: "A", from: 40, to: 41 })).rejects.toMatchObject({ code: "NOT_FOUND", message: "PROJECT_OS_PMC_BLOCK_NOT_FOUND" });
     await expect(manager.pmc.createUnits({ tenantId: T_OTHER, projectId: P_OTHER, blockId: id(202), modelCode: "A", from: 40, to: 41 })).rejects.toMatchObject({ code: "FORBIDDEN" });
-    const [rows] = await connection.query<{ n: number }[]>("SELECT count(*)::int AS n FROM pmc_units WHERE unitNumber IN (40, 41)");
+    // the count is of THESE two companies: other test files run on the same database at the same time and may hold a unit 40 of their own (main's CI went red on b2adca4)
+    const [rows] = await connection.query<{ n: number }[]>("SELECT count(*)::int AS n FROM pmc_units WHERE unitNumber IN (40, 41) AND tenantId IN (?, ?)", [T, T_OTHER]);
     expect(rows[0].n).toBe(0);
   });
 

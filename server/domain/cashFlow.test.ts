@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateOperationalCashFlow, monthlyNetCashFlow } from "./cashFlow";
+import { calculateOperationalCashFlow, cashFlowSourceDate, monthlyNetCashFlow, unapprovedExcluded } from "./cashFlow";
 
 describe("operational cash flow", () => {
   it("يجمع الميزانية والتكلفة الفعلية والالتزامات ويستبعد السجلات الملغاة", () => {
@@ -49,5 +49,29 @@ describe("net cash flow by month", () => {
     expect(result.months.map(row => [row.month, row.net, row.cumulative])).toEqual([["2026-12", 10, 10], ["2027-01", 0, 10], ["2027-02", -4, 6]]);
     expect(monthlyNetCashFlow({ receipts: [], outflows: [] })).toEqual({ months: [], totals: { receipts: 0, outflows: 0, net: 0 }, lowestCumulative: null });
     expect(() => monthlyNetCashFlow({ receipts: [{ amount: Number.NaN, at: at("2026-01-01") }], outflows: [] })).toThrow(RangeError);
+  });
+});
+
+describe("Q-102: the date behind a cash-flow source", () => {
+  const now = new Date("2026-12-12T12:00:00.000Z");
+  it("full data: the newest date, its age, not stale", () => {
+    expect(cashFlowSourceDate([new Date("2026-12-01T00:00:00.000Z"), new Date("2026-12-10T00:00:00.000Z")], now)).toEqual({ asOf: "2026-12-10T00:00:00.000Z", ageDays: 2, stale: false });
+  });
+  it("no data: null, never today", () => {
+    expect(cashFlowSourceDate([], now)).toBeNull();
+  });
+  it("stale: past 30 days, with its age", () => {
+    expect(cashFlowSourceDate([new Date("2026-11-01T00:00:00.000Z")], now)).toEqual({ asOf: "2026-11-01T00:00:00.000Z", ageDays: 41, stale: true });
+    expect(cashFlowSourceDate([new Date("2026-11-12T12:00:00.000Z")], now)).toMatchObject({ ageDays: 30, stale: false });
+  });
+});
+
+describe("Q-102: unapproved money left out of the executive figures", () => {
+  it("counts the draft cost entries and draft commitments, and only those", () => {
+    expect(unapprovedExcluded({ costs: [{ amount: 75, status: "draft" }, { amount: 0.1, status: "draft" }, { amount: 200, status: "posted" }, { amount: 50, status: "void" }], commitments: [{ amount: 300, status: "draft" }, { amount: 90, status: "cancelled" }, { amount: 40, status: "committed" }] }))
+      .toEqual({ costCount: 2, costAmount: 75.1, commitmentCount: 1, commitmentAmount: 300 });
+  });
+  it("no drafts: zero counts", () => {
+    expect(unapprovedExcluded({ costs: [{ amount: 1, status: "posted" }], commitments: [] })).toEqual({ costCount: 0, costAmount: 0, commitmentCount: 0, commitmentAmount: 0 });
   });
 });

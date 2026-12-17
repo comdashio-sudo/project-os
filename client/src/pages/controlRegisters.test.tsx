@@ -4,9 +4,16 @@ import { describe, expect, it, vi } from "vitest";
 import ExecutiveDashboard from "./ExecutiveDashboard";
 import PmoDashboard from "./PmoDashboard";
 import ProjectControls from "./ProjectControls";
-import { commitmentFormAfterResponse, contractFormAfterResponse } from "./ProjectContracts";
+import { ProjectContracts, commitmentFormAfterResponse, contractFormAfterResponse } from "./ProjectContracts";
+import { ProjectDocuments } from "./ProjectDocuments";
+import { ProjectNcrs } from "./ProjectNcrs";
+import { ProjectRfis } from "./ProjectRfis";
 import ProjectRegistry, { lifecycleFeedbackTargetsProject } from "./ProjectRegistry";
 import TenantAdministration from "./TenantAdministration";
+
+// the optional tools (contracts, documents, RFIs, NCRs) are loaded on demand inside ProjectControls (React.lazy), which a synchronous server render cannot
+// wait for: their registers are rendered as the panels themselves, with the props the page gives them
+const panel = (Component: typeof ProjectContracts) => <Component tenantId="tenant-1" projectId="project-1" />;
 
 const state = vi.hoisted(() => ({
   isArabic: false,
@@ -82,6 +89,7 @@ const state = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/components/OwnerSelect", () => ({ OwnerSelect: () => null }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: (await import("../test/dsSelectStandIn")).NativeSelect }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <span>Language toggle</span> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: state.isArabic, language: (state.isArabic) ? "ar" : "en", isRtl: state.isArabic }) }));
@@ -93,6 +101,7 @@ vi.mock("./ProjectWarehouses", () => ({ ProjectWarehouses: () => null }));
 vi.mock("./ProjectProcurement", () => ({ ProjectProcurement: () => null }));
 vi.mock("./ProjectGoodsReceipts", () => ({ ProjectGoodsReceipts: () => null }));
 vi.mock("./ProjectReferenceLists", () => ({ ProjectReferenceLists: () => null }));
+vi.mock("@/components/pmc/PortfolioDelayAnswer", () => ({ PortfolioDelayAnswer: () => null }));
 vi.mock("wouter", () => ({
   useLocation: () => ["/", vi.fn()],
   Link: ({ children, ...props }: { children: React.ReactNode }) => <a {...props}>{children}</a>,
@@ -100,6 +109,7 @@ vi.mock("wouter", () => ({
 }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    schedule: { plannedCurve: { useQuery: () => ({ data: undefined, isLoading: false, error: null }) } }, // Q-64 batch 2: the planning sentence reads the baseline's curve
     // the company-data card belongs to the owner; for everyone else the server refuses its preview and the card renders nothing
     tenantData: { preview: { useQuery: () => ({ data: undefined, error: new Error("PROJECT_OS_TENANT_OWNER_REQUIRED"), isLoading: false, refetch: vi.fn() }) }, requestDeletion: { useMutation: () => ({ mutate: vi.fn() }) }, confirmDeletion: { useMutation: () => ({ mutate: vi.fn() }) } },
     useUtils: () => ({
@@ -112,21 +122,29 @@ vi.mock("@/lib/trpc", () => ({
       },
     }),
     profitability: { portfolio: { useQuery: () => ({ isLoading: false, error: null, data: { total: { currency: "SAR", fpac: 0 }, projects: [], unavailable: [] } }) } },
+    agent: { ask: { useQuery: () => ({ isLoading: false, isFetching: false, error: null, data: undefined }) } },
     dashboards: {
       pmoPortfolioSetup: { useQuery: () => ({ isLoading: false, error: null, data: { portfolios: state.pmoData.portfolios, programs: state.pmoData.programs, projects: state.pmoData.projects, decisions: state.pmoData.decisions, rfis: state.pmoData.rfis, ncrs: state.pmoData.ncrs } }) },
       pmoRisks: { useQuery: () => ({ isLoading: false, error: null, data: { risks: state.pmoData.risks } }) },
       pmoIssues: { useQuery: () => ({ isLoading: false, error: null, data: { issues: state.pmoData.issues } }) },
       pmoActions: { useQuery: () => ({ isLoading: false, error: null, data: { actions: state.pmoData.actions } }) },
       pmoPlanning: { useQuery: () => ({ isLoading: false, error: null, data: { planningOverview: { projects: [], summary: { totalProjects: 0, criticalProjects: 0, warningProjects: 0, dataRequiredProjects: 0, delayedProjects: 0 } } } }) },
+      pmoSchedule: { useQuery: () => ({ isLoading: false, error: null, data: { projects: [] } }) },
+      pmoProductivity: { useQuery: () => ({ isLoading: false, error: null, data: { from: "2026-12-01", to: "2026-12-31", projects: [] }, refetch: () => undefined }) },
       pmoTodayExceptions: { useQuery: () => ({ isLoading: false, error: null, data: { todayExceptions: [] } }) },
       executiveMetrics: { useQuery: () => ({ isLoading: false, error: null, data: { totals: state.executiveData.totals } }) },
       executiveProjects: { useQuery: () => ({ isLoading: false, error: null, data: { projects: state.executiveData.projects } }) },
       executiveDecisions: { useQuery: () => ({ isLoading: false, error: null, data: { decisions: state.executiveData.decisions } }) },
+      executiveProductivity: { useQuery: () => ({ isLoading: false, error: null, data: { from: "2026-12-01", to: "2026-12-12", projects: [] } }) },
+      executiveExceptions: { useQuery: () => ({ isLoading: false, error: null, data: { asOf: new Date("2026-12-12T00:00:00Z"), projectCount: 0, delays: [], items: [], topRisks: { recorded: 0, open: 0, items: [] }, failed: [] } }) },
       executiveCashFlow: { useQuery: () => ({ isLoading: false, error: null, data: { cashFlow: state.executiveData.cashFlow, cashFlowByProject: state.executiveData.cashFlowByProject, cashFlowByPortfolio: state.executiveData.cashFlowByPortfolio } }) },
       reportSectionIssue: { useMutation: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null }) },
     },
+    search: { quick: { useQuery: () => ({ data: undefined, error: null, isFetching: false }) } },
     navigation: { get: { useQuery: () => ({ isLoading: false, error: null, data: [] }) } },
-    pmc: { siteMap: { useQuery: () => ({ data: undefined, error: null }) }, qcMap: { useQuery: () => ({ data: undefined, error: null }) }, stalledUnits: { useQuery: () => ({ data: undefined, isError: false, error: null }) } },
+    pmc: { siteMap: { useQuery: () => ({ data: undefined, error: null }) }, progressBoard: { useQuery: () => ({ data: undefined, error: null }) }, qcMap: { useQuery: () => ({ data: undefined, error: null }) }, stalledUnits: { useQuery: () => ({ data: undefined, isError: false, error: null }) } },
+    reportPeriods: { monthly: { useQuery: () => ({ isLoading: false, error: null, data: undefined }) } },
+    siteReports: { list: { useQuery: () => ({ data: [], error: null }) }, get: { useQuery: () => ({ data: undefined, error: null }) } }, // Q-54: the labour card beside the hero
     masterPlans: {
       list: { useQuery: () => ({ isLoading: false, error: null, data: { plans: [], versions: [], entities: [] }, refetch: vi.fn() }) },
       visualizationRules: { useQuery: () => ({ isLoading: false, error: null, data: [], refetch: vi.fn() }) },
@@ -140,7 +158,9 @@ vi.mock("@/lib/trpc", () => ({
       importSpatialEntities: { useMutation: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null }) },
       // the saved drawing layout (G-189) is loaded by the drawing section of the plan screen
       drawingLayout: { useQuery: () => ({ isLoading: false, error: null, data: undefined, refetch: vi.fn() }) },
+      drawingUnits: { useQuery: () => ({ isLoading: false, error: null, data: undefined, refetch: vi.fn() }) },
       uploadDrawingVersion: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
+      saveDrawing: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
       saveDrawingLayout: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
       linkDrawingUnit: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
       unlinkDrawingUnit: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
@@ -160,6 +180,9 @@ vi.mock("@/lib/trpc", () => ({
       export: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: null }) },
       template: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: null }) },
       diff: { useQuery: () => ({ isLoading: false, error: null, data: undefined, refetch: vi.fn() }) },
+      templates: { useQuery: () => ({ isLoading: false, error: null, data: [] }) },
+      saveTemplate: { useMutation: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null, data: null }) },
+      deleteTemplate: { useMutation: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null, data: null }) },
     },
     projects: {
       getControls: { useQuery: () => ({ isLoading: false, error: null, data: state.projectControlsData, refetch: vi.fn() }) },
@@ -237,7 +260,7 @@ vi.mock("@/lib/trpc", () => ({
       assignMember: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: state.tenantAssignmentError, isSuccess: state.tenantAssignmentSuccess }) },
       createRole: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: state.tenantRoleError, isSuccess: state.tenantRoleSuccess }) },
       updateRole: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: state.tenantRoleUpdateError, isSuccess: state.tenantRoleUpdateSuccess }) },
-      createInvitation: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: state.tenantInvitationError, data: null }) },
+      createMemberWithPassword: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) }, resetMemberTemporaryPassword: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, data: undefined }) }, createInvitation: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: state.tenantInvitationError, data: null }) },
       assignMembershipRole: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: state.tenantExistingRoleAssignmentError, isSuccess: state.tenantExistingRoleAssignmentSuccess }) },
       revokeMembershipRole: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: state.tenantRoleRevocationError, isSuccess: state.tenantRoleRevocationSuccess }) },
       transitionMembershipStatus: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, isSuccess: false }) },
@@ -393,8 +416,10 @@ describe("control-register dashboards", () => {
   });
 
   it("يعرض نموذج النشاط وسجل الجدولة وحالة النشاط باللغتين", () => {
+    // Q-59 (2): the registers live on their levels' pages now (planning, site records, contracts); read together they hold what the board held
+    const allLevels = () => (["planning", "site", "supply", "contracts"] as const).map(focus => renderToStaticMarkup(<ProjectControls focus={focus} />)).concat([ProjectContracts, ProjectDocuments, ProjectRfis, ProjectNcrs].map(Component => renderToStaticMarkup(panel(Component)))).join("");
     state.isArabic = false;
-    let markup = renderToStaticMarkup(<ProjectControls />);
+    let markup = allLevels();
     expect(markup).toContain("Activities &amp; schedule");
     expect(markup).toContain("Schedule activity");
     expect(markup).toContain("A-01 · Mobilize crew");
@@ -423,7 +448,7 @@ describe("control-register dashboards", () => {
     expect(markup).not.toContain("RAW SERVER MESSAGE");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls />);
+    markup = allLevels();
     expect(markup).toContain("الأنشطة والجدولة");
     expect(markup).toContain("جدولة نشاط");
     expect(markup).toContain("لم يبدأ");
@@ -447,11 +472,11 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ سجل العقود والالتزامات موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.contractRegisterError = {};
-    let markup = renderToStaticMarkup(<ProjectControls />);
+    let markup = renderToStaticMarkup(panel(ProjectContracts));
     expect(markup).toContain("Localized error");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls />);
+    markup = renderToStaticMarkup(panel(ProjectContracts));
     expect(markup).toContain("خطأ موضّع");
     state.contractRegisterError = null;
     state.isArabic = false;
@@ -460,11 +485,11 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ سجل NCR موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.ncrError = {};
-    let markup = renderToStaticMarkup(<ProjectControls />);
+    let markup = renderToStaticMarkup(panel(ProjectNcrs));
     expect(markup).toContain("Localized error");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls />);
+    markup = renderToStaticMarkup(panel(ProjectNcrs));
     expect(markup).toContain("خطأ موضّع");
     state.ncrError = null;
     state.isArabic = false;
@@ -473,11 +498,11 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ التقاط صحة المشروع موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.projectHealthError = {};
-    let markup = renderToStaticMarkup(<ProjectControls />);
+    let markup = renderToStaticMarkup(<ProjectControls focus="planning" />);
     expect(markup).toContain("Localized error");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls />);
+    markup = renderToStaticMarkup(<ProjectControls focus="planning" />);
     expect(markup).toContain("خطأ موضّع");
     state.projectHealthError = null;
     state.isArabic = false;
@@ -496,11 +521,11 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ سجل المستندات موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.documentRegisterError = {};
-    let markup = renderToStaticMarkup(<ProjectControls />);
+    let markup = renderToStaticMarkup(panel(ProjectDocuments));
     expect(markup).toContain("Localized error");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls />);
+    markup = renderToStaticMarkup(panel(ProjectDocuments));
     expect(markup).toContain("خطأ موضّع");
     state.documentRegisterError = null;
     state.isArabic = false;
@@ -509,11 +534,11 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ انتقال مراجعة المستند موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.documentTransitionError = {};
-    let markup = renderToStaticMarkup(<ProjectControls />);
+    let markup = renderToStaticMarkup(panel(ProjectDocuments));
     expect(markup).toContain("Localized error");
 
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls />);
+    markup = renderToStaticMarkup(panel(ProjectDocuments));
     expect(markup).toContain("خطأ موضّع");
     state.documentTransitionError = null;
     state.isArabic = false;
@@ -681,10 +706,10 @@ describe("control-register dashboards", () => {
   it("يعرض خطأ سجل RFI موضّعًا باللغتين", () => {
     state.isArabic = false;
     state.rfiError = {};
-    let markup = renderToStaticMarkup(<ProjectControls />);
+    let markup = renderToStaticMarkup(panel(ProjectRfis));
     expect(markup).toContain("Localized error");
     state.isArabic = true;
-    markup = renderToStaticMarkup(<ProjectControls />);
+    markup = renderToStaticMarkup(panel(ProjectRfis));
     expect(markup).toContain("خطأ موضّع");
     state.rfiError = null;
     state.isArabic = false;

@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   machines: [] as Array<{ id: string; equipmentType: string; model: string | null; plateOrSize: string | null; ownerCompanyId: string | null; ownerName: string | null; active: boolean }>,
   activities: [] as Array<{ id: string; code: string; name: string; measureUnit: "villa" | "lm" | "m2" | "piece"; totalQuantity: number | null }>,
   rolesError: null as unknown, companiesEnabled: [] as boolean[],
+  weather: { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null } as Record<string, unknown>,
 }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: (await import("../test/dsSelectStandIn")).NativeSelect }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language !== "en" }) }));
@@ -30,11 +31,13 @@ vi.mock("@/lib/trpc", () => {
     labourRoles: { list: query(() => h.roles, () => h.rolesError), save: mutation("roleSave", { id: "r-new" }), setActive: mutation("roleActive"), seedDefaults: mutation("seed", { added: 80, offered: 80 }) },
     equipment: { list: query(() => h.machines), save: mutation("machineSave", { id: "m-new" }), setActive: mutation("machineActive") },
     companies: { list: { useQuery: (_input: unknown, options?: { enabled?: boolean }) => { h.companiesEnabled.push(options?.enabled !== false); return { data: [{ id: "c-main", name: "Main Contractor Co.", role: "main", active: true }, { id: "c-old", name: "Former Sub Co.", role: "sub", active: false }], isLoading: false, isFetching: false, error: null, refetch: vi.fn() }; } } },
+    siteWeather: { get: query(() => h.weather), setLocation: mutation("setLocation") },
     siteActivities: { list: query(() => h.activities), setMeasure: mutation("setMeasure", (input: { siteActivityId: string }) => ({ id: input.siteActivityId })) },
   } } };
 });
 
 beforeEach(() => {
+  h.weather = { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null };
   h.language = "en"; h.canEdit = true; h.canPmc = true; h.calls = {}; h.errors = {}; h.rolesError = null; h.companiesEnabled = [];
   h.roles = [{ id: "r1", name: "Masons", category: "direct", defaultKey: null, active: true, sortOrder: 1 }, { id: "r2", name: "Site engineer", category: "indirect", defaultKey: null, active: true, sortOrder: 2 }, { id: "r3", name: "Old trade", category: "direct", defaultKey: null, active: false, sortOrder: 3 }];
   h.machines = [{ id: "m1", equipmentType: "Mixer", model: "MX-2", plateOrSize: "PLT-100", ownerCompanyId: "c-main", ownerName: "Main Contractor Co.", active: true }];
@@ -108,11 +111,11 @@ describe("equipment", () => {
     expect((screen.getByLabelText(/^Plate or size/) as HTMLInputElement).maxLength).toBe(80); // the server's limit (review of #250)
     expect(Array.from(owner.options).map(option => option.textContent)).toEqual(["No owner", "Main Contractor Co."]);
     type("Type", "Excavator"); fireEvent.click(screen.getByRole("button", { name: "Add equipment" }));
-    expect(h.calls.machineSave).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", id: undefined, equipmentType: "Excavator", model: null, plateOrSize: null, ownerCompanyId: null });
+    expect(h.calls.machineSave).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", id: undefined, equipmentType: "Excavator", model: null, plateOrSize: null, ownerCompanyId: null, category: null });
     fireEvent.click(within(document.querySelector('[data-machine="m1"]')!).getByRole("button", { name: "Edit" }));
     fireEvent.change(owner, { target: { value: "__none" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(h.calls.machineSave).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", id: "m1", equipmentType: "Mixer", model: "MX-2", plateOrSize: "PLT-100", ownerCompanyId: null });
+    expect(h.calls.machineSave).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", id: "m1", equipmentType: "Mixer", model: "MX-2", plateOrSize: "PLT-100", ownerCompanyId: null, category: null });
   });
 
   it("an empty register says what to do next", () => {
@@ -146,7 +149,7 @@ describe("activities and their units", () => {
 });
 
 describe("three languages", () => {
-  it.each([["ar", ["أدوار العمالة", "المعدات", "الأنشطة ووحداتها"]], ["ur", ["مزدوروں کے کردار", "سازوسامان", "سرگرمیاں اور اکائیاں"]]] as const)("%s: the tabs", (language, tabs) => {
+  it.each([["ar", ["أدوار العمالة", "المعدات", "الأنشطة ووحداتها", "الموقع والطقس"]], ["ur", ["مزدوروں کے کردار", "سازوسامان", "سرگرمیاں اور اکائیاں", "سائٹ اور موسم"]]] as const)("%s: the tabs", (language, tabs) => {
     h.language = language;
     render(<ProjectReferenceLists tenantId="t" projectId="p" />);
     expect(screen.getAllByRole("radio").map(node => node.textContent)).toEqual([...tabs]);
@@ -168,5 +171,46 @@ describe("the two Excel imports (D-84 b)", () => {
     expect(screen.queryByText("equipment import")).toBeNull();
     tab("Activities and units");
     expect(screen.queryByText("tracker import")).toBeNull();
+  });
+});
+
+describe("Q-89: the site's coordinates and the equipment's class", () => {
+  it("a machine's class is shown, chosen and sent; «not classed» sends null", () => {
+    h.machines = [{ ...h.machines[0]!, category: "heavy" } as never];
+    render(<ProjectReferenceLists tenantId="t" projectId="p" />);
+    tab("Equipment");
+    expect(document.querySelector('[data-machine="m1"] [data-machine-class="heavy"]')?.textContent).toBe("Heavy");
+    type("Type", "Pickup"); fireEvent.change(screen.getByLabelText(/^Class/), { target: { value: "transport" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add equipment" }));
+    expect(h.calls.machineSave).toHaveBeenLastCalledWith(expect.objectContaining({ equipmentType: "Pickup", category: "transport" }));
+    fireEvent.click(within(document.querySelector('[data-machine="m1"]')!).getByRole("button", { name: "Edit" }));
+    expect((screen.getByLabelText(/^Class/) as HTMLSelectElement).value).toBe("heavy");
+  });
+
+  it("the project manager sets the coordinates; the screen says none are set yet and what they are for", () => {
+    render(<ProjectReferenceLists tenantId="t" projectId="p" />);
+    tab("Site and weather");
+    expect(document.querySelector('[data-site-location="none"]')).toBeTruthy();
+    expect(screen.getByText(/Only the coordinates are sent/)).toBeTruthy();
+    type("Latitude", "24.7136"); type("Longitude", "46.6753");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(h.calls.setLocation).toHaveBeenLastCalledWith({ tenantId: "t", projectId: "p", latitude: 24.7136, longitude: 46.6753 });
+  });
+
+  it("NEGATIVE: one coordinate alone is refused beside the field, nothing sent; a reader sees the fields shut and no button", () => {
+    const { unmount } = render(<ProjectReferenceLists tenantId="t" projectId="p" />);
+    tab("Site and weather");
+    type("Latitude", "24.7136");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("Enter the latitude and the longitude together.")).toBeTruthy();
+    expect(h.calls.setLocation).toBeUndefined();
+    unmount();
+    h.canEdit = false; h.weather = { status: "OK", source: "MET Norway", latitude: 24.7136, longitude: 46.6753, temperatureC: 31.2, windSpeedMs: 4.4, weather: "clear", wind: "light" };
+    render(<ProjectReferenceLists tenantId="t" projectId="p" />);
+    tab("Site and weather");
+    expect((screen.getByLabelText(/^Latitude/) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText(/^Latitude/) as HTMLInputElement).value).toBe("24.7136");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(document.querySelector('[data-site-weather="ok"]')?.textContent).toContain("31.2");
   });
 });

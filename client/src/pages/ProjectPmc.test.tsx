@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
 }));
 // D-59: the site workbook import on the same tab has its own tests (SiteWorkbookImport.interaction.test.tsx); here it stands as a marker
 vi.mock("@/components/SiteWorkbookImport", () => ({ SiteWorkbookImport: () => <p data-site-workbook-import>site workbook import</p> }));
+vi.mock("@/components/ProjectMonthlyPlanImport", () => ({ ProjectMonthlyPlanImport: () => null }));
 vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }) }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: (await import("../test/dsSelectStandIn")).NativeSelect }));
 vi.mock("@/lib/pdfExport", () => ({ exportElementToPdf: vi.fn(async () => "x.pdf") }));
@@ -40,7 +41,10 @@ const h = vi.hoisted(() => {
   return { screenQuery, reply };
 });
 vi.mock("@/lib/uploadLimit", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/uploadLimit")>()), putToStorage: state.put }));
-vi.mock("@/lib/trpc", async () => ({ trpc: { ...(await import("../test/importsTrpcMock")).importsTrpc(state.imports), directUploads: { create: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }) } }, pmcSite: { percentages: { useQuery: () => ({ isLoading: false, error: null, data: undefined }) } }, pmc: {
+vi.mock("@/lib/trpc", async () => ({ trpc: { ...(await import("../test/importsTrpcMock")).importsTrpc(state.imports), auth: { me: { useQuery: () => ({ data: { id: 1 }, error: null }) } }, directUploads: { create: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }) } }, pmcSite: { percentages: { useQuery: () => ({ isLoading: false, error: null, data: undefined }) } }, pmc: { columnProfiles: { useQuery: () => ({ data: (globalThis as { __q66Profiles?: unknown[] }).__q66Profiles ?? [], isLoading: false, isError: false, error: null }) }, deleteColumnProfile: { useMutation: (options: { onSuccess?: () => void }) => ({ mutate: (input: unknown) => { (globalThis as { __q66Deleted?: unknown[] }).__q66Deleted = [...((globalThis as { __q66Deleted?: unknown[] }).__q66Deleted ?? []), input]; options.onSuccess?.(); }, isPending: false, error: null }) },
+  importStatus: { useQuery: () => ({ data: undefined, error: null }) },
+  // Q-49: the names switch reads the catalogue structure (no English name here: no switch)
+  structure: { useQuery: () => ({ data: { models: [] }, error: null }) },
   latestUpdates: { useQuery: h.screenQuery({ engineers: [{ userId: 1, name: "Eng One", updates: 3, activeDays: 2, perDay: [], unitFrom: 1, unitTo: 4, addedProjectPercent: 40, byGroup: [{ groupCode: "CIV", groupName: "Civil", addedProjectPercent: 30, updates: 2 }] }], totals: { updates: 3, addedProjectPercent: 40 } }, { engineers: [], totals: { updates: 0, addedProjectPercent: 0 } }) },
   approvals: { useQuery: h.screenQuery({ requests: [{ code: "IR-1", activityCode: "WALLS", activityName: "Walls", requestedAt: new Date("2026-10-10"), contractor: "C1", consultant: "X", response: "A", units: 2 }], byConsultant: [h.reply], byDay: [h.reply], byActivity: [h.reply], contractors: [], consultants: [] }, { requests: [], byConsultant: [], byDay: [], byActivity: [], contractors: [], consultants: [] }) },
   inspectionFlow: { useQuery: h.screenQuery({ total: 4, byStage: [{ stage: "WAITING_CONSULTANT", count: 1, percent: 25 }], heldBy: [{ holder: "Consultant X", count: 1 }], stalledActivities: [{ activityCode: "PAINT", activityName: "Paint", open: 2, oldestDays: 14 }] }, { total: 0, byStage: [], heldBy: [], stalledActivities: [] }) },
@@ -81,6 +85,17 @@ describe("ProjectPmc screens", () => {
     open("Monthly"); expect(screen.getAllByText("2026-10-01").length).toBeGreaterThan(0);
     open("Pending"); expect(screen.getByText("Verifier pending", { selector: "td" })).toBeTruthy();
     open("Stages"); expect(screen.getByText(/WALLS \(Actual 75% \/ Planned 80%\)/)).toBeTruthy();
+  });
+
+  it("Q-37 (c): the open tab says what it is for and when to use it, and the full guide lists every tab and what PMC does not have", () => {
+    render(<ProjectPmc />);
+    const guide = document.querySelector("[data-pmc-tab-guide]")!;
+    expect(guide.getAttribute("data-pmc-tab-guide")).toBe("latestUpdates");
+    expect(guide.textContent).toContain("Who updated progress and when");
+    fireEvent.click(screen.getByRole("tab", { name: "Approvals" }));
+    expect(document.querySelector("[data-pmc-tab-guide]")!.textContent).toContain("Inspection requests sent to the consultant");
+    expect(document.querySelectorAll("[data-pmc-guide-all] dt")).toHaveLength(14); // Q-63: the progress board is the 14th tab
+    expect(document.querySelector("[data-pmc-not-in-platform]")!.textContent).toContain("Google Sheets");
   });
 
   it("sends the chosen filters with the query", () => {
@@ -146,20 +161,78 @@ describe("ProjectPmc import (direct upload, G-139)", () => {
     await waitFor(() => expect((screen.getByText("Check the file").closest("button") as HTMLButtonElement).disabled).toBe(false));
   };
 
+  it("Q-66 (6): the company's remembered columns are listed with their kind and map, and forgotten in two steps", async () => {
+    (globalThis as { __q66Profiles?: unknown[] }).__q66Profiles = [{ id: "00000000-0000-4000-8000-0000000000a1", kind: "locations", mapping: { blockCode: "Plot Block", unitNumber: "House" }, headers: 3, timesUsed: 2, updatedAt: "2026-11-27T10:00:00Z" }];
+    render(<ProjectPmc />);
+    open("Import");
+    const section = document.querySelector("[data-column-profiles]")!;
+    expect(section.querySelector('[data-column-profile="locations"]')!.textContent).toContain("Plot Block");
+    expect(section.textContent).toContain("used 2 times");
+    fireEvent.click(within(section as HTMLElement).getByRole("button", { name: "Forget this choice" }));
+    // NEGATIVE: nothing is deleted before the confirmation
+    expect((globalThis as { __q66Deleted?: unknown[] }).__q66Deleted).toBeUndefined();
+    fireEvent.click(within(section as HTMLElement).getByRole("button", { name: "Confirm forgetting" }));
+    expect((globalThis as { __q66Deleted?: unknown[] }).__q66Deleted).toEqual([{ tenantId: "t", projectId: "p", profileId: "00000000-0000-4000-8000-0000000000a1" }]);
+    (globalThis as { __q66Profiles?: unknown[] }).__q66Profiles = undefined; (globalThis as { __q66Deleted?: unknown[] }).__q66Deleted = undefined;
+  });
+
+  it("Q-66 (4): the report says in which order the file's numeric dates were read, with an example; a file with no such dates says nothing", async () => {
+    state.imports.progress = view({ status: "validated", external: external(pmcReport({ details: { dateOrder: { order: "dmy", dates: 6 } } })) });
+    render(<ProjectPmc />);
+    await choose("status.csv");
+    fireEvent.click(screen.getByText("Check the file"));
+    const report = await screen.findByTestId("import-report");
+    expect(report.querySelector("[data-date-order]")!.textContent).toBe("The file's dates (6) were read day first: 05/09/2026 = 5 September 2026. If your file writes the month first, correct it before confirming.");
+    cleanup();
+    state.imports.progress = view({ status: "validated", external: external(pmcReport()) });
+    render(<ProjectPmc />);
+    await choose("status.csv");
+    fireEvent.click(screen.getByText("Check the file"));
+    expect((await screen.findByTestId("import-report")).querySelector("[data-date-order]")).toBeNull();
+  });
+
   it("uploads straight to storage, shows the job's report with every rejected row, and offers no Save while there are errors", async () => {
     state.imports.progress = view({ status: "uploaded", external: external(pmcReport({ errorCount: 2, errors: [{ rowNumber: 2, code: "PMC_UNIT_NOT_FOUND", field: "unitNumber", detail: "99" }, { rowNumber: 4, code: "PMC_STATUS_INVALID", field: "status" }], canConfirm: false })) });
     render(<ProjectPmc />);
     await choose("status.csv");
-    fireEvent.change(screen.getByLabelText("File type"), { target: { value: "status" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Unit-activity status/ })); // Q-35: the kinds are a list with their state, not a dropdown
     fireEvent.click(screen.getByText("Check the file"));
     await waitFor(() => expect(state.imports.registerUpload).toHaveBeenCalled());
     expect(state.imports.createUpload).toHaveBeenCalledWith(expect.objectContaining({ moduleCode: "pmc.status", sourceFormat: "csv", tenantId: "t", projectId: "p" }));
     expect(state.put).toHaveBeenCalledTimes(1); // the file went to storage, not inside a request
     expect(state.imports.registerUpload).toHaveBeenCalledWith(expect.objectContaining({ moduleCode: "pmc.status", uploadKey: "imports/t/p/pending/k/f" }));
     const report = await screen.findByTestId("import-report");
-    expect(report.textContent).toContain("PMC_UNIT_NOT_FOUND");
+    expect(report.textContent).toContain("The villa is not in the project"); // Q-31: said in words, no longer the raw code
     expect(report.textContent).toContain("Rejected rows: 2");
-    expect(screen.queryByText("Save the approved file")).toBeNull();
+    expect(screen.queryByText(/Confirm importing|Save the approved file/)).toBeNull();
+  });
+
+  it("210-5: a status file can be imported as historical — the choice is offered for statuses only, travels with the upload, and the report says it", async () => {
+    state.imports.progress = view({ status: "validated", external: external(pmcReport({ details: { historical: true, completing: 3 } })) });
+    render(<ProjectPmc />);
+    open("Import");
+    // NEGATIVE: the weights table (the default kind) offers no historical choice
+    expect(document.querySelector("[data-historical-choice]")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Unit-activity status/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Historical import/ }));
+    fireEvent.change(screen.getByLabelText("Choose an Excel or CSV file"), { target: { files: [fileOf("old-site.csv")] } });
+    await waitFor(() => expect((screen.getByText("Check the file").closest("button") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByText("Check the file"));
+    await waitFor(() => expect(state.imports.registerUpload).toHaveBeenCalled());
+    expect(state.imports.createUpload).toHaveBeenCalledWith(expect.objectContaining({ moduleCode: "pmc.status", context: { historical: true } }));
+    expect(state.imports.registerUpload).toHaveBeenCalledWith(expect.objectContaining({ moduleCode: "pmc.status", context: { historical: true } }));
+    expect((await screen.findByTestId("import-report")).querySelector("[data-historical-report]")!.textContent).toBe("Historical import: 3 completions will not need an inspection, and their cells are marked «Historical»");
+  });
+
+  it("210-5 NEGATIVE: an ordinary status file sends no historical choice", async () => {
+    state.imports.progress = view({ status: "validated", external: external(pmcReport()) });
+    render(<ProjectPmc />);
+    await choose("status.csv");
+    fireEvent.click(screen.getByRole("radio", { name: /Unit-activity status/ }));
+    fireEvent.click(screen.getByText("Check the file"));
+    await waitFor(() => expect(state.imports.registerUpload).toHaveBeenCalled());
+    expect(state.imports.createUpload.mock.calls[0][0].context).toBeUndefined();
+    expect((await screen.findByTestId("import-report")).querySelector("[data-historical-report]")).toBeNull();
   });
 
   it("shows the progress of a running analysis", async () => {
@@ -173,8 +246,7 @@ describe("ProjectPmc import (direct upload, G-139)", () => {
   it("offers the baseline as start and end dates too, and sends that module", async () => {
     render(<ProjectPmc />);
     await choose("dates.csv");
-    expect(Array.from((screen.getByLabelText("File type") as HTMLSelectElement).options).map(option => option.textContent)).toContain("Baseline by start and end dates");
-    fireEvent.change(screen.getByLabelText("File type"), { target: { value: "baselineDates" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Baseline by start and end dates/ }));
     fireEvent.click(screen.getByText("Check the file"));
     await waitFor(() => expect(state.imports.createUpload).toHaveBeenCalledWith(expect.objectContaining({ moduleCode: "pmc.baselineDates" })));
   });
@@ -186,8 +258,42 @@ describe("ProjectPmc import (direct upload, G-139)", () => {
     fireEvent.click(screen.getByText("Check the file"));
     expect((await screen.findByTestId("import-report")).textContent).toContain("Will create: 500");
     expect(state.imports.confirm).not.toHaveBeenCalled(); // the analysis alone writes nothing
-    fireEvent.click(screen.getByText("Save the approved file"));
+    fireEvent.click(screen.getByText("Confirm importing 500 rows")); // Q-66 batch 1: the button names what it writes
     await waitFor(() => expect(state.imports.confirm).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", importId: IMPORT }));
+  });
+
+  it("Q-56 (5): after saving, says what was saved — activities and their total per model, the rows not saved and why — and opens «Activities»", async () => {
+    state.imports.progress = view({ status: "completed", createdRows: 10, analysis: null, external: external(pmcReport({ kind: "weights", canConfirm: false, details: { models: [{ modelCode: "A", activities: 5, totalWeight: 100 }, { modelCode: "B", activities: 5, totalWeight: 100 }], skippedTotals: 1, ignoredZeroWeight: 2 } })) });
+    render(<ProjectPmc />);
+    await choose("weights.xlsx");
+    fireEvent.click(screen.getByText("Check the file"));
+    const result = await screen.findByTestId("import-result");
+    const rows = Array.from(result.querySelectorAll("[data-import-result-models] tbody tr")).map(row => Array.from(row.querySelectorAll("td")).map(cell => cell.textContent));
+    expect(rows).toEqual([["A", "5", "100%"], ["B", "5", "100%"]]);
+    const skipped = result.querySelector("[data-import-result-skipped]")!.textContent!;
+    expect(skipped).toContain("Totals lines skipped: 1");
+    expect(skipped).toContain("Rows skipped because their weight is zero or empty: 2");
+    expect(screen.queryByText(/Confirm importing|Save the approved file/)).toBeNull(); // saved: nothing to confirm again
+    fireEvent.click(screen.getByText("Open «Activities» to check"));
+    expect(screen.getByRole("tab", { name: "Activities" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("Q-56 (5) NEGATIVE: a completed import with nothing skipped says so; one without a saved report shows only the counts, no invented result", async () => {
+    state.imports.progress = view({ status: "completed", createdRows: 4, analysis: null, external: external(pmcReport({ kind: "locations", canConfirm: false })) });
+    const { unmount } = render(<ProjectPmc />);
+    await choose("units.xlsx");
+    fireEvent.click(screen.getByText("Check the file"));
+    const result = await screen.findByTestId("import-result");
+    expect(result.textContent).toContain("No row was skipped.");
+    expect(result.querySelector("[data-import-result-models]")).toBeNull();
+    expect(screen.queryByText("Open «Activities» to check")).toBeNull();
+    unmount();
+    state.imports.progress = view({ status: "completed", createdRows: 4, analysis: null, external: null });
+    render(<ProjectPmc />);
+    await choose("units.xlsx");
+    fireEvent.click(screen.getByText("Check the file"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("4"));
+    expect(screen.queryByTestId("import-result")).toBeNull();
   });
 
   it("says plainly when the file matches what is already stored", async () => {
@@ -196,7 +302,7 @@ describe("ProjectPmc import (direct upload, G-139)", () => {
     await choose("units.csv");
     fireEvent.click(screen.getByText("Check the file"));
     expect(await screen.findByText("The file matches what is stored: nothing to save.")).toBeTruthy();
-    expect(screen.queryByText("Save the approved file")).toBeNull();
+    expect(screen.queryByText(/Confirm importing|Save the approved file/)).toBeNull();
   });
 
   it("D-59: the import tab also offers the site's old workbook (the next step the site update and the S-curve link to)", () => {
@@ -364,8 +470,8 @@ describe("ProjectPmc Excel export, table by table", EXPORT_TEST, () => {
     fireEvent.change(screen.getByLabelText("Choose an Excel or CSV file"), { target: { files: [new File(["a\n1\n"], "s.csv", { type: "text/csv" })] } });
     await waitFor(() => expect((screen.getByText("Check the file").closest("button") as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByText("Check the file"));
-    await screen.findByTestId("import-report");
-    const result = await exportTable(document.querySelector("table") as HTMLTableElement);
+    const report = await screen.findByTestId("import-report");
+    const result = await exportTable(report.querySelector("table") as HTMLTableElement); // the report's own table (the template guide above has an example table)
     expect(result.headers).toEqual(["Row", "Reason"]);
     expect(result.headers).toEqual(result.tableHeaders);
     expect(result.exportedRows).toBe(2);
@@ -384,5 +490,20 @@ describe("PMC data freshness: the age of a source in each language", () => {
       for (const source of ["locations", "catalog", "status", "requests", "baseline"] as const) expect(PMC_TEXT[language].sources[source]).toBeTruthy();
     }
     expect(PMC_TEXT.ur.freshness).toBe("ڈیٹا کی تازگی");
+  });
+  it("Q-69: the fourteen tabs are one row kept under the header (no wrapping), and choosing one brings it into the row's view", () => {
+    const seen: string[] = [];
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) { seen.push(this.textContent ?? ""); } as typeof original;
+    try {
+      render(<ProjectPmc />);
+      const row = document.querySelector("[data-pmc-tabs]") as HTMLElement;
+      expect(row.className).toMatch(/\bsticky\b/);
+      expect(row.className).not.toMatch(/\bflex-wrap\b/);
+      expect(row.style.top).toBe("var(--shell-top, 0px)");
+      const tabs = Array.from(row.querySelectorAll('[role="tab"]'));
+      fireEvent.click(tabs[tabs.length - 1]);
+      expect(seen.at(-1)).toBe(tabs[tabs.length - 1].textContent);
+    } finally { HTMLElement.prototype.scrollIntoView = original; }
   });
 });

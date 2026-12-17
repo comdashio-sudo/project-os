@@ -12,7 +12,13 @@ import { appRouter } from "../../server/routers";
 import { createTenantForUser, ensureDefaultCommercialCatalog, getDb, upsertUser } from "../../server/db";
 import { deleteTenantData } from "../../server/tenantData";
 import { seedDemoExtras } from "./demoExtras";
-import { storageConfiguration, storagePut } from "../../server/storage";
+import { seedReportsModeProject } from "./demoReportsProject";
+import { seedWeightsModeProject } from "./demoWeightsMode";
+import { seedSafetyAndMeetings } from "./demoSafetyMeetings";
+import { seedPlanningCentre } from "./demoPlanningCentre";
+import { seedWorkConfirmations } from "./demoWorkConfirmations";
+import { seedLiveSchedule } from "./demoLiveSchedule";
+import { storageConfiguration, storageDelete, storagePut } from "../../server/storage";
 import { calculateEvm } from "../../server/domain/evm";
 import { fpac } from "../../server/domain/profitability";
 import { effectiveStatusFactors } from "../../server/domain/pmc";
@@ -119,7 +125,8 @@ export async function seedDemoCompany(options: { ownerEmail: string; log?: Log }
     const client = client0;
     await client.query("BEGIN");
     // `lock_timeout` is not needed here: this is a brand-new company, nothing else touches its rows
-    await client.query(`INSERT INTO tenant_policies (id, tenant_id, qc_completion_mode, qc_accepted_codes, material_approval_mode, ncr_acceptance_mode, updated_by_user_id) VALUES ($1,$2,'warn','A,B','warn','block',$3) ON CONFLICT DO NOTHING`, [randomUUID(), tenantId, owner.id]);
+    // Q-71 (2): the demonstration shows the full daily-report chain (prepare → review → approve), so its company turns «daily reports need approval» on
+    await client.query(`INSERT INTO tenant_policies (id, tenant_id, qc_completion_mode, qc_accepted_codes, material_approval_mode, ncr_acceptance_mode, daily_report_approval, updated_by_user_id) VALUES ($1,$2,'warn','A,B','warn','block',true,$3) ON CONFLICT DO NOTHING`, [randomUUID(), tenantId, owner.id]);
     await bulk(client, "portfolios", ["id", "tenant_id", "code", "name", "status"], [[portfolioId, tenantId, DEMO.portfolioCode, DEMO.portfolioName, "active"]]);
     await bulk(client, "projects", ["id", "tenant_id", "portfolio_id", "code", "name", "project_type", "lifecycle_stage", "status", "currency", "contract_value", "original_budget", "current_budget", "planned_start_at", "planned_finish_at", "forecast_finish_at"], [
       [projectId, tenantId, portfolioId, DEMO.projectCode, DEMO.projectName, "villas", "execution", "active", DEMO.currency, MONEY.contractValue, MONEY.bac, MONEY.bac, T0, addDays(T0, 500), addDays(T0, 530)],
@@ -504,10 +511,39 @@ export async function seedDemoCompany(options: { ownerEmail: string; log?: Log }
     await client.query("COMMIT");
     log(`EVM now: PV ${Math.round(evmNow.pv)} EV ${Math.round(evmNow.ev)} AC ${Math.round(evmNow.ac)} CPI ${evmNow.cpi} SPI ${evmNow.spi} EAC ${Math.round(evmNow.eac)}`);
 
+    // ---------------------------------------------------------------------------------------------------------- 9. Q-55 batch 2: the second project in «reports mode»
+    const reportsMode = await seedReportsModeProject({ client: client0, tenantId, projectId: project2Id, now, owner, siteEngineer: people.get("site2")!, manager: people.get("pm")!, callerFor, roleIds,
+      storagePut: storageReady ? (key, data, type) => storagePut(key, data, type) : undefined, log });
+
+    // ---------------------------------------------------------------------------------------------------------- 10. Q-55 batch 1: the first project in «weights and deliveries mode»
+    const weightsMode = await seedWeightsModeProject({ client: client0, bulk, tenantId, projectId, ownerId: owner.id, qcUserId: people.get("qc")!.id, siteUserId: people.get("site1")!.id,
+      unitIds, cells, defId, modelOf, groupIds, stageIds, day, today: PROJECT_DAYS, owner: callerFor(owner) as never,
+      storagePut: storageReady ? (key, data, type) => storagePut(key, data, type) : undefined, log });
+
+    // ---------------------------------------------------------------------------------------------------------- 11. Q-55 batch 3 (a): the safety register and the meetings
+    const memberships = new Map((await client.query<{ id: string; user_id: number }>("SELECT id, user_id FROM memberships WHERE tenant_id = $1 AND status = 'active'", [tenantId])).rows.map(row => [Number(row.user_id), row.id]));
+    // the safety engineer keeps the register of the reports-mode project too: its approved dailies carry the labour and the working hours, so LTIFR and TRIR
+    // have their man-hours (the villas' older reports carry none), given through the platform's own role assignment
+    await ownerCaller.tenant.assignMembershipRole({ tenantId, membershipId: memberships.get(people.get("hse")!.id)!, roleId: roleIds.get("HSE_MANAGER")!, scopeType: "project", scopeId: project2Id });
+    const safetyAndMeetings = await seedSafetyAndMeetings({ client: client0, tenantId, projectId, safetyProjectId: project2Id, now,
+      callerOf: key => callerFor(people.get(key)!) as never, membershipOf: key => memberships.get(people.get(key)?.id ?? -1), nameOf: key => people.get(key)!.name, log });
+
+    // ---------------------------------------------------------------------------------------------------------- 12. Q-55 batch 3 (b): the strategic planning centre
+    const planningCentre = await seedPlanningCentre({ tenantId, now, ownerCaller: ownerCaller as never, approverCaller: callerFor(people.get("board")!) as never,
+      approverMembershipId: memberships.get(people.get("board")!.id)!, ownerUserId: owner.id, peopleIds: Object.fromEntries(Array.from(people.entries()).map(([key, person]) => [key, person.id])), log });
+
+    // ---------------------------------------------------------------------------------------------------------- 13. Q-55 batch 3 (b): contractor work confirmations and the claim
+    const workConfirmations = await seedWorkConfirmations({ tenantId, projectId, subcontractId: subIds[1], now, callerOf: key => callerFor(people.get(key)!) as never, log });
+
+    // ---------------------------------------------------------------------------------------------------------- 14. Q-55 batch 3 (b): the live schedule, in a third project (I57, 08:41)
+    const liveSchedule = await seedLiveSchedule({ tenantId, now, ownerCaller: ownerCaller as never, plannerUserId: people.get("plan")!.id,
+      plannerMembershipId: memberships.get(people.get("plan")!.id)!, planningRoleId: roleIds.get("PLANNING_ENGINEER")!, log,
+      storagePut: storageReady ? (key, data, type) => storagePut(key, data, type) : undefined });
+
     // the audit trail records that this is the demonstration
     await client.query("INSERT INTO audit_logs (id, tenant_id, actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,'demo.seeded','company',$2,$4)", [randomUUID(), tenantId, owner.id, JSON.stringify({ units: UNIT_COUNT, reports: reportRows.length, submittals: submittalRows.length, inspections: inspections.length, ncrs: ncrRows.length, issues })]);
     client0.release();
-    return { created: true as const, tenantId, projectId, project2Id, portfolioId, owner: { email: ownerEmail }, people: DEMO_PEOPLE.map(person => ({ level: person.level, email: person.email })), evm: { pv: evmNow.pv, ev: evmNow.ev, ac: evmNow.ac, cpi: evmNow.cpi, spi: evmNow.spi, eac: evmNow.eac } };
+    return { created: true as const, tenantId, projectId, project2Id, portfolioId, reportsMode, weightsMode, safetyAndMeetings, planningCentre, workConfirmations, liveSchedule, owner: { email: ownerEmail }, people: DEMO_PEOPLE.map(person => ({ level: person.level, email: person.email })), evm: { pv: evmNow.pv, ev: evmNow.ev, ac: evmNow.ac, cpi: evmNow.cpi, spi: evmNow.spi, eac: evmNow.eac } };
   } catch (error) {
     await client0.query("ROLLBACK").catch(() => undefined);
     client0.release();
@@ -534,7 +570,9 @@ export async function deleteDemoCompany(options: { ownerEmail: string; log?: Log
     if (!marker || strangers.length) throw new Error(`Refusing: the company has members that are not the demonstration's own (${strangers.length}).`);
     const owner = (await client.query("SELECT id FROM users WHERE email = $1", [options.ownerEmail.trim().toLowerCase()])).rows[0];
     if (!owner) throw new Error("The owner's user was not found.");
-    const report = await deleteTenantData({ db, tenantId: company.id, actorUserId: Number(owner.id) });
+    // the stored files go with the rows (photos, the consultant's exports): without a delete the erasure cannot verify them and says FAIL
+    let storageReady = false; try { storageConfiguration(); storageReady = true; } catch { storageReady = false; }
+    const report = await deleteTenantData({ db, tenantId: company.id, actorUserId: Number(owner.id), storageDelete: storageReady ? key => storageDelete(key) : undefined });
     log(`erased: ${report.verification}, ${report.rowsDeleted} rows over ${report.tablesChecked} tables, ${report.passes} pass(es), ${report.retained.auditRows} audit rows kept`);
     return { deleted: true as const, verification: report.verification, rowsDeleted: report.rowsDeleted, tablesChecked: report.tablesChecked, remaining: report.remaining, auditRowsKept: report.retained.auditRows, peopleScrubbed: report.people.scrubbed };
   } finally { client.release(); }

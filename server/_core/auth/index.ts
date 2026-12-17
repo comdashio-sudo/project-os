@@ -1,5 +1,6 @@
 import type { Express } from "express";
-import { isEligibleToSignIn, upsertUser } from "../../db";
+import { isEligibleToSignIn, markPasswordChosen, passwordChangeRequired, retireTemporaryPassword, upsertUser } from "../../db";
+import { adminUserProvider } from "./supabaseAdmin";
 import { ENV } from "../env";
 import { sdk } from "../sdk";
 import { createDbAttemptLimiter } from "./attemptRepository";
@@ -16,8 +17,11 @@ export function registerDefaultAuthRoutes(app: Express) {
     emailCodes: createEmailCodeService({ provider: supabase ? createSupabaseCodeProvider(supabase) : null, attempts: createDbAttemptLimiter(), ttlSeconds: ENV.authCodeTtlSeconds }),
     google: googleConfig ? { config: googleConfig, keys: googleKeys() } : null,
     secret: ENV.cookieSecret,
-    isEligible: email => isEligibleToSignIn(email),
+    isEligible: (email, options) => isEligibleToSignIn(email, options),
     upsertUser: user => upsertUser(user),
+    passwordChangeRequired: email => passwordChangeRequired(email),
+    markPasswordChosen: email => markPasswordChosen(email),
+    retireTemporaryPassword: email => retireTemporaryPassword(email, adminUserProvider()),
     createSessionToken: (openId, options) => sdk.issueSession(openId, { name: options.name, expiresInMs: options.expiresInMs }),
   });
 }

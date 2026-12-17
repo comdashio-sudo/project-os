@@ -5,6 +5,8 @@ import type { TrpcContext } from "./_core/context";
 import { ENV } from "./_core/env";
 import { appRouter } from "./routers";
 import { MAX_DIRECT_UPLOAD_BYTES } from "./storage";
+import ExcelJS from "exceljs";
+import { ORPHAN_UPLOAD_MAX_AGE_MS, sweepImportJobs } from "./importJobs";
 import { startFakeS3, type FakeS3 } from "./testing/fakeS3";
 
 // G-139 on a real database: the PMC files and the master-plan files no longer travel inside a request. They go browser → Storage by a signed URL (a REAL HTTP PUT),
@@ -30,13 +32,15 @@ async function clear() {
     await connection.query("DELETE r FROM data_import_row_results r INNER JOIN data_imports i ON i.id = r.importId WHERE i.tenantId = ?", [tenant]);
     await connection.query("DELETE e FROM data_import_errors e INNER JOIN data_imports i ON i.id = e.importId WHERE i.tenantId = ?", [tenant]);
     await connection.query("DELETE FROM data_imports WHERE tenantId = ?", [tenant]);
-    for (const table of ["document_versions", "project_documents", "pmc_site_plans", "pmc_unit_activity_history", "pmc_unit_activity_progress", "pmc_units", "pmc_blocks", "pmc_zones", "master_plan_spatial_entities", "master_plan_versions", "master_plans"]) await connection.query(`DELETE FROM ${table} WHERE tenantId = ?`, [tenant]);
+    for (const table of ["import_source_profiles", "document_versions", "project_documents", "pmc_site_plans", "pmc_unit_activity_history", "pmc_unit_activity_progress", "pmc_units", "pmc_blocks", "pmc_zones", "master_plan_spatial_entities", "master_plan_versions", "master_plans"]) await connection.query(`DELETE FROM ${table} WHERE tenantId = ?`, [tenant]);
     await connection.query("DELETE mr FROM membership_roles mr INNER JOIN roles r ON r.id = mr.roleId WHERE r.tenantId = ?", [tenant]);
     await connection.query("DELETE rp FROM role_permissions rp INNER JOIN roles r ON r.id = rp.roleId WHERE r.tenantId = ?", [tenant]);
     await connection.query("DELETE FROM roles WHERE tenantId = ?", [tenant]);
     await connection.query("DELETE FROM memberships WHERE tenantId = ?", [tenant]);
     await connection.query("DELETE FROM tenant_entitlements WHERE tenantId = ?", [tenant]);
     await connection.query("DELETE FROM subscriptions WHERE tenantId = ?", [tenant]);
+    await connection.query("DELETE FROM schedule_snapshot_activities WHERE tenantId = ?", [tenant]); // Q-23
+    await connection.query("DELETE FROM schedule_snapshots WHERE tenantId = ?", [tenant]); // Q-23
     await connection.query("DELETE FROM projects WHERE tenantId = ?", [tenant]);
     await connection.query("DELETE FROM companies WHERE id = ?", [tenant]);
   }
@@ -192,6 +196,262 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC and master-plan impo
     expect(second.view.external).toMatchObject({ canConfirm: false });
     await expect(pmc.dataImports.confirm({ ...scope, importId: again.registered.id })).rejects.toThrow("PROJECT_OS_IMPORT_NOTHING_TO_CONFIRM");
     expect(await count("pmc_units")).toBe(60_002);
+  }, 120_000);
+
+  it("Q-31 (P0-02): columns the importer does not recognise are mapped by a person, re-analysed, and written with that mapping; a bad mapping or another module's gate is refused", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    // headers nobody's alias list knows: the file is refused, and the report lists the file's columns and the fields still unmapped
+    const csv = Buffer.from("Plot Block,House,Kind\nBQ1,71001,A\nBQ1,71002,A\n", "utf8");
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-own-headers.csv", bytes: csv, format: "csv" });
+    const first = await pollUntilDone(pmc, registered.id);
+    expect(first.view.status).toBe("uploaded");
+    const columns = (first.view.external!.report as { pmc: { details: { columns: { headers: string[]; fields: Array<{ key: string; header: string | null }> } } } }).pmc.details.columns;
+    expect(columns.headers).toEqual(["Plot Block", "House", "Kind"]);
+    expect(columns.fields.filter(field => field.header === null).map(field => field.key)).toEqual(expect.arrayContaining(["blockCode", "unitNumber", "modelCode"]));
+    // NEGATIVE: a header the file does not have — nothing is applied, and the file still cannot be confirmed
+    await pmc.dataImports.reanalyze({ ...scope, importId: registered.id, mappingOverride: { blockCode: "Plot Block", unitNumber: "Villa", modelCode: "Kind" } });
+    const refused = await pollUntilDone(pmc, registered.id);
+    expect(refused.view.status).toBe("uploaded");
+    expect(refused.view.analysis!.errors.map(error => error.code)).toEqual(["IMPORT_MAPPING_INVALID"]);
+    await expect(pmc.dataImports.confirm({ ...scope, importId: registered.id })).rejects.toThrow("PROJECT_OS_IMPORT_NOT_CONFIRMABLE");
+    // NEGATIVE: the general importer (no project.pmc.manage) cannot re-map a PMC file
+    await expect(callerFor(users.importer, "ext-importer").dataImports.reanalyze({ ...scope, importId: registered.id, mappingOverride: { blockCode: "Plot Block" } })).rejects.toThrow();
+    // POSITIVE: the person's mapping — validated, the report says the columns were chosen, and the write uses the same mapping
+    await pmc.dataImports.reanalyze({ ...scope, importId: registered.id, mappingOverride: { blockCode: "Plot Block", unitNumber: "House", modelCode: "Kind" } });
+    const mapped = await pollUntilDone(pmc, registered.id);
+    expect(mapped.view).toMatchObject({ status: "validated", totalRows: 2 });
+    expect((mapped.view.external!.report as { pmc: { details: { columns: { overridden: boolean } } } }).pmc.details.columns.overridden).toBe(true);
+    expect(await pmc.dataImports.confirm({ ...scope, importId: registered.id })).toMatchObject({ status: "completed", createdRows: 2 });
+    const [units] = await connection.query<{ unitNumber: number }[]>("SELECT unitNumber FROM pmc_units WHERE tenantId = ? AND unitNumber IN (71001, 71002) ORDER BY unitNumber", [T]);
+    expect(units.map(unit => Number(unit.unitNumber))).toEqual([71001, 71002]);
+  }, 120_000);
+
+  it("Q-50 batch 4: a cell corrected (and a row left out) in the preview is analysed again, audited with both values, and written — the stored file untouched", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    // row 3 holds a unit number Excel left as text with a typo, row 4 a stray note line under the table
+    const csv = Buffer.from("Block Code,Unit Number,Model Code\nBQ2,72001,A\nBQ2,72x02,A\nBQ2,see the site plan,A\n", "utf8");
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-typo.csv", bytes: csv, format: "csv" });
+    const first = await pollUntilDone(pmc, registered.id);
+    expect(first.view.status).toBe("uploaded");
+    expect(first.view.analysis!.errors.map(error => error.rowNumber)).toEqual([3, 4]);
+    const hash = (await connection.query<{ fileHash: string }[]>("SELECT fileHash FROM data_imports WHERE id = ?", [registered.id]))[0][0].fileHash;
+    // NEGATIVE: a correction of a row the table does not have is refused with that row; nothing can be confirmed
+    await pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [{ row: 40, field: "unitNumber", value: "72040" }], ignoreRows: [] } });
+    const outside = await pollUntilDone(pmc, registered.id);
+    expect(outside.view.analysis!.errors.map(error => [error.rowNumber, error.code])).toEqual([[40, "IMPORT_EDIT_INVALID"]]);
+    await expect(pmc.dataImports.confirm({ ...scope, importId: registered.id })).rejects.toThrow("PROJECT_OS_IMPORT_NOT_CONFIRMABLE");
+    // NEGATIVE: the general importer (no project.pmc.manage) cannot correct a PMC file; the same cell twice is refused before anything runs
+    await expect(callerFor(users.importer, "ext-importer").dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [{ row: 3, field: "unitNumber", value: "72002" }], ignoreRows: [] } })).rejects.toThrow();
+    await expect(pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [{ row: 3, field: "unitNumber", value: "72002" }, { row: 3, field: "unitNumber", value: "72003" }], ignoreRows: [] } })).rejects.toThrow("PROJECT_OS_IMPORT_EDITS_INVALID");
+    // POSITIVE: the typo corrected and the note line left out — validated, and the report says what was changed and from what
+    await pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [{ row: 3, field: "unitNumber", value: "72002" }], ignoreRows: [4] } });
+    const corrected = await pollUntilDone(pmc, registered.id);
+    expect(corrected.view).toMatchObject({ status: "validated", totalRows: 2 });
+    const details = (corrected.view.external!.report as { pmc: { details: { edits: unknown[]; ignoredRows: number[] } } }).pmc.details;
+    expect(details.edits).toEqual([{ row: 3, field: "unitNumber", header: "Unit Number", from: "72x02", to: "72002" }]);
+    expect(details.ignoredRows).toEqual([4]);
+    const [audit] = await connection.query<{ action: string; metadata: string }[]>("SELECT action, metadata FROM audit_logs WHERE tenantId = ? AND entityId = ? AND action = 'data_import_cells_corrected' ORDER BY createdAt", [T, registered.id]);
+    expect(audit).toHaveLength(1);
+    expect(JSON.parse(audit[0].metadata)).toMatchObject({ projectId: P, moduleCode: "pmc.locations", fileHash: hash, edits: [{ row: 3, field: "unitNumber", header: "Unit Number", from: "72x02", to: "72002" }], ignoredRows: [4] });
+    // the write reads the same corrections: two units, and the confirm audit names them too; the stored object is the uploaded one
+    expect(await pmc.dataImports.confirm({ ...scope, importId: registered.id })).toMatchObject({ status: "completed", createdRows: 2 });
+    const [units] = await connection.query<{ unitNumber: number }[]>("SELECT unitNumber FROM pmc_units WHERE tenantId = ? AND unitNumber IN (72001, 72002, 72040) ORDER BY unitNumber", [T]);
+    expect(units.map(unit => Number(unit.unitNumber))).toEqual([72001, 72002]);
+    const [confirmed] = await connection.query<{ metadata: string }[]>("SELECT metadata FROM audit_logs WHERE tenantId = ? AND action = 'pmc.import_confirmed' ORDER BY createdAt DESC LIMIT 1", [T]);
+    expect(JSON.parse(confirmed[0].metadata)).toMatchObject({ kind: "locations", edits: [{ row: 3, from: "72x02", to: "72002" }], ignoredRows: [4] });
+    expect((await connection.query<{ fileHash: string }[]>("SELECT fileHash FROM data_imports WHERE id = ?", [registered.id]))[0][0].fileHash).toBe(hash);
+  }, 120_000);
+
+  it("Q-66 batch 1: the review grid shows every row as the importer read it — the corrected cell with the file's value, the error on its cell, the row left out — and writes nothing", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    const csv = Buffer.from("Block Code,Unit Number,Model Code\nBQ4,74001,A\nBQ4,74x02,A\nBQ4,74003,A\nBQ4,see the site plan,A\n", "utf8");
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-grid.csv", bytes: csv, format: "csv" });
+    expect((await pollUntilDone(pmc, registered.id)).view.status).toBe("uploaded");
+    const units = await count("pmc_units");
+    const grid = (input: { tab?: "all" | "ready" | "corrected" | "errors" | "ignored"; search?: string; offset?: number } = {}) => pmc.dataImports.grid({ ...scope, importId: registered.id, ...input });
+    const first = await grid();
+    expect(first.fields.map(field => [field.key, field.header])).toEqual(expect.arrayContaining([["blockCode", "Block Code"], ["unitNumber", "Unit Number"], ["modelCode", "Model Code"]]));
+    expect(first.counts).toEqual({ all: 4, ready: 2, corrected: 0, errors: 2, ignored: 0 });
+    const bad = first.rows.find(row => row.row === 3)!;
+    expect(bad).toMatchObject({ status: "error", cells: { unitNumber: { value: "74x02" } } });
+    expect([...(bad.cells.unitNumber.errors ?? []), ...bad.rowErrors].length).toBeGreaterThan(0);
+    // POSITIVE: the typo corrected and the note line left out — the grid follows the new analysis
+    await pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [{ row: 3, field: "unitNumber", value: "74002" }], ignoreRows: [5] } });
+    expect((await pollUntilDone(pmc, registered.id)).view.status).toBe("validated");
+    const after = await grid();
+    expect(after.counts).toEqual({ all: 4, ready: 3, corrected: 1, errors: 0, ignored: 1 });
+    expect(after.rows.find(row => row.row === 3)).toMatchObject({ status: "corrected", cells: { unitNumber: { value: "74002", from: "74x02", why: "edited" } } });
+    expect((await grid({ tab: "ignored" })).rows.map(row => [row.row, row.class])).toEqual([[5, "leftOut"]]);
+    expect((await grid({ search: "74003" })).rows.map(row => row.row)).toEqual([4]);
+    expect((await grid({ offset: 10 })).rows).toEqual([]);
+    expect(await count("pmc_units")).toBe(units); // the grid reads only
+    // NEGATIVE: the general importer (no project.pmc.manage) and another company's member read nothing; a master-plan import has no grid
+    await expect(callerFor(users.importer, "ext-importer").dataImports.grid({ ...scope, importId: registered.id })).rejects.toThrow();
+    await expect(callerFor(users.pmc, "ext-pmc").dataImports.grid({ tenantId: T2, projectId: P2, importId: registered.id })).rejects.toThrow();
+    const planner = callerFor(users.planner, "ext-planner");
+    const plan = await upload(planner, "masterPlanMapping", { name: "mp-grid.csv", bytes: Buffer.from("Code,Status,Progress\nV-1,in_progress,40\n", "utf8"), format: "csv" }, { masterPlanVersionId: MPV });
+    await pollUntilDone(planner, plan.registered.id);
+    await expect(planner.dataImports.grid({ ...scope, importId: plan.registered.id })).rejects.toThrow("PROJECT_OS_IMPORT_GRID_UNAVAILABLE");
+    // once written, the import is no longer waiting for a confirmation: Q-81 (3) reads its grid (to edit it as a new version), but nothing corrects it in place
+    await pmc.dataImports.confirm({ ...scope, importId: registered.id });
+    await expect(grid()).resolves.toMatchObject({ kind: "locations" });
+    await expect(pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [{ row: 3, field: "unitNumber", value: "72002" }], ignoreRows: [] } })).rejects.toThrow();
+  }, 120_000);
+
+  it("Q-66 batch 1: a file read with the company's remembered columns (Q-66 (6)) is shown in the grid read the same way", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    // the Q-31 test above confirmed «Plot Block, House, Kind» with a person's choice of columns: the next file of that shape is read with it
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-remembered.csv", bytes: Buffer.from("Plot Block,House,Kind\nBQ7,77001,A\nBQ7,77002,A\n", "utf8"), format: "csv" });
+    const done = await pollUntilDone(pmc, registered.id);
+    expect(done.view.status).toBe("validated");
+    expect((done.view.external!.report as { pmc: { details: { rememberedMapping?: unknown } } }).pmc.details.rememberedMapping).toBeTruthy();
+    const page = await pmc.dataImports.grid({ ...scope, importId: registered.id });
+    expect(page.fields.find(field => field.key === "unitNumber")?.header).toBe("House");
+    expect(page.counts).toMatchObject({ all: 2, ready: 2, errors: 0 });
+    expect(page.rows.map(row => row.cells.unitNumber.value)).toEqual(["77001", "77002"]);
+  }, 120_000);
+
+  it("Q-66 (B's note 2 on #590): a file refused for its columns shows its rows in the grid beside the reasons — and still cannot be confirmed", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    const units = await count("pmc_units");
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-columns.csv", bytes: Buffer.from("Block Code,Unit Number,Kind of villa\nBQ8,78001,A\nBQ8,78002,B\n", "utf8"), format: "csv" });
+    await pollUntilDone(pmc, registered.id);
+    const page = await pmc.dataImports.grid({ ...scope, importId: registered.id });
+    expect(page.blocked).toBe(true);
+    expect(page.fileErrors.map(error => error.code)).toEqual(expect.arrayContaining(["IMPORT_REQUIRED_COLUMN_MISSING"]));
+    expect(page.rows.map(row => row.cells.unitNumber?.value)).toEqual(["78001", "78002"]);
+    expect(page.ignoredColumns).toContain("Kind of villa");
+    expect(page.rows.map(row => row.unused?.["Kind of villa"])).toEqual(["A", "B"]);
+    expect(page.fields.find(field => field.key === "modelCode")).toBeTruthy(); // the field with no column is in the header, to be chosen
+    // NEGATIVE: seeing the rows reads nothing — confirming is refused and no villa is written; another company reads nothing
+    await expect(pmc.dataImports.confirm({ ...scope, importId: registered.id })).rejects.toThrow("PROJECT_OS_IMPORT_NOT_CONFIRMABLE");
+    expect(await count("pmc_units")).toBe(units);
+    await expect(callerFor(users.pmc, "ext-pmc").dataImports.grid({ tenantId: T2, projectId: P2, importId: registered.id })).rejects.toThrow();
+    // a file that is read is not «blocked»
+    const fine = await upload(pmc, "pmc.locations", { name: "units-columns-ok.csv", bytes: Buffer.from("Block Code,Unit Number,Model Code\nBQ8,78003,A\n", "utf8"), format: "csv" });
+    await pollUntilDone(pmc, fine.registered.id);
+    const read = await pmc.dataImports.grid({ ...scope, importId: fine.registered.id });
+    expect(read.blocked).toBe(false);
+    expect(read.fileErrors).toEqual([]);
+  }, 120_000);
+
+  it("Q-66 (7): a file of several sheets — the grid lists every sheet, the one read and why; the rows are that sheet's only, as written", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    const book = new ExcelJS.Workbook();
+    book.addWorksheet("Cover").addRow(["Synthetic villa list"]);
+    const villas = book.addWorksheet("Villas"); villas.addRow(["Villa list (synthetic)"]); villas.addRow(["Block Code", "Unit Number", "Model Code"]); villas.addRow(["BQ8", 78001, "A"]); villas.addRow(["BQ8", 78002, "B"]);
+    const lists = book.addWorksheet("Lists", { state: "hidden" }); lists.addRow(["Block Code", "Unit Number", "Model Code"]); lists.addRow(["BQ8", 78999, "Z"]);
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-sheets.xlsx", bytes: Buffer.from(await book.xlsx.writeBuffer()), format: "xlsx" });
+    expect((await pollUntilDone(pmc, registered.id)).view.status).toBe("validated");
+    const page = await pmc.dataImports.grid({ ...scope, importId: registered.id });
+    expect(page.sheets).toEqual([{ name: "Cover", read: false, why: "missing", headerRow: 1, missing: expect.arrayContaining(["unitNumber"]) }, { name: "Villas", read: true, why: "complete", headerRow: 2 }, { name: "Lists", read: false, why: "hidden" }]);
+    expect(page.rows.map(row => row.cells.unitNumber.value)).toEqual(["78001", "78002"]);
+    // NEGATIVE: the list is the grid's — another company's import is refused, and a hidden sheet's rows are never written
+    await expect(callerFor(users.pmc, "ext-pmc").dataImports.grid({ tenantId: T2, projectId: P2, importId: registered.id })).rejects.toThrow();
+    expect(await pmc.dataImports.confirm({ ...scope, importId: registered.id })).toMatchObject({ status: "completed", createdRows: 2 });
+    const [units] = await connection.query<{ unitNumber: number }[]>("SELECT unitNumber FROM pmc_units WHERE tenantId = ? AND unitNumber BETWEEN 78001 AND 78999 ORDER BY unitNumber", [T]);
+    expect(units.map(unit => unit.unitNumber)).toEqual([78001, 78002]);
+  }, 120_000);
+
+  it("Q-66 (5b): «every cell like it» — one rule corrects a column's value in every row, is audited with its count, shown in the grid, and written", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    const csv = Buffer.from("Block Code,Unit Number,Model Code\nBQ9,79001,a\nBQ9,79002,a\nBQ9,79003,B\nBQ9,79004,a\n", "utf8");
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-rule.csv", bytes: csv, format: "csv" });
+    await pollUntilDone(pmc, registered.id);
+    // NEGATIVE: a rule for a value no cell has is refused by name and nothing can be confirmed; the same rule twice is refused before anything runs
+    await pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [], ignoreRows: [], replace: [{ field: "modelCode", from: "Z", to: "A" }] } });
+    const refused = await pollUntilDone(pmc, registered.id);
+    expect(refused.view.analysis!.errors.map(error => [error.rowNumber, error.code])).toEqual([[0, "IMPORT_EDIT_INVALID"]]);
+    await expect(pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [], ignoreRows: [], replace: [{ field: "modelCode", from: "a", to: "A" }, { field: "modelCode", from: " a", to: "C" }] } })).rejects.toThrow("PROJECT_OS_IMPORT_EDITS_INVALID");
+    // POSITIVE: «a» → «A» in the whole column
+    await pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [], ignoreRows: [], replace: [{ field: "modelCode", from: "a", to: "A" }] } });
+    const done = await pollUntilDone(pmc, registered.id);
+    expect(done.view.status).toBe("validated");
+    expect((done.view.external!.report as { pmc: { details: { replaced: unknown[] } } }).pmc.details.replaced).toEqual([{ field: "modelCode", header: "Model Code", from: "a", to: "A", cells: 3 }]);
+    const [audit] = await connection.query<{ metadata: string }[]>("SELECT metadata FROM audit_logs WHERE tenantId = ? AND entityId = ? AND action = 'data_import_cells_corrected' ORDER BY createdAt DESC LIMIT 1", [T, registered.id]);
+    expect(JSON.parse(audit[0].metadata)).toMatchObject({ replaced: [{ field: "modelCode", from: "a", to: "A", cells: 3 }] });
+    const page = await pmc.dataImports.grid({ ...scope, importId: registered.id, tab: "corrected" });
+    expect(page.rows.map(row => [row.row, row.cells.modelCode])).toEqual([2, 3, 5].map(row => [row, { value: "A", from: "a", why: "replaced" }]));
+    expect(await pmc.dataImports.confirm({ ...scope, importId: registered.id })).toMatchObject({ status: "completed", createdRows: 4 });
+    const [units] = await connection.query<{ unitNumber: number; modelCode: string }[]>("SELECT unitNumber, modelCode FROM pmc_units WHERE tenantId = ? AND unitNumber BETWEEN 79001 AND 79004 ORDER BY unitNumber", [T]);
+    expect(units.map(unit => unit.modelCode)).toEqual(["A", "A", "B", "A"]);
+    const [confirmed] = await connection.query<{ metadata: string }[]>("SELECT metadata FROM audit_logs WHERE tenantId = ? AND action = 'pmc.import_confirmed' ORDER BY createdAt DESC LIMIT 1", [T]);
+    expect(JSON.parse(confirmed[0].metadata)).toMatchObject({ replaced: [{ from: "a", to: "A", cells: 3 }] });
+  }, 120_000);
+
+  it("Q-66 (8): the cleaned copy is the grid's rows in an xlsx behind a signed link, refused to whoever cannot read the grid, and swept after a day", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-cleaned.csv", bytes: Buffer.from("Block Code,Unit Number,Model Code\nBQ10,80001,A\nBQ10,80x02,A\n", "utf8"), format: "csv" });
+    await pollUntilDone(pmc, registered.id);
+    const copy = await pmc.dataImports.gridDownload({ ...scope, importId: registered.id, language: "en" });
+    expect(copy).toMatchObject({ rows: 2, fileName: expect.stringMatching(/^pmc-locations-.*-cleaned\.xlsx$/) });
+    const response = await fetch(copy.url);
+    expect(response.ok).toBe(true);
+    const book = new ExcelJS.Workbook(); await book.xlsx.load(Buffer.from(await response.arrayBuffer()));
+    const sheet = book.worksheets[0];
+    expect(sheet.rowCount).toBe(3);
+    expect(sheet.getCell("A3").value).toBe(3);
+    expect(sheet.getCell("E3").value).toBe("Error");
+    expect(String(sheet.getCell("F3").value)).toContain("Villa number");
+    const key = Array.from(s3.objects.keys()).find(item => item.includes(`/cleaned/${registered.id}/`))!;
+    expect(key.startsWith(`imports/${T}/${P}/cleaned/`)).toBe(true);
+    // NEGATIVE: the general importer and another company's member get no copy
+    await expect(callerFor(users.importer, "ext-importer").dataImports.gridDownload({ ...scope, importId: registered.id, language: "en" })).rejects.toThrow();
+    await expect(pmc.dataImports.gridDownload({ tenantId: T2, projectId: P2, importId: registered.id, language: "en" })).rejects.toThrow();
+    // a day later the sweep removes the copy (and only what is that old)
+    await sweepImportJobs(Date.now() + 60_000);
+    expect(s3.objects.has(key)).toBe(true);
+    await sweepImportJobs(Date.now() + ORPHAN_UPLOAD_MAX_AGE_MS + 60_000);
+    expect(s3.objects.has(key)).toBe(false);
+  }, 120_000);
+
+  it("Q-66 batch 1: a long file is read a page at a time, with the counts of the whole file", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    const lines = ["Block Code,Unit Number,Model Code", ...Array.from({ length: 450 }, (_unused, index) => `BQ5,${75001 + index},A`)];
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-grid-long.csv", bytes: Buffer.from(lines.join("\n"), "utf8"), format: "csv" });
+    expect((await pollUntilDone(pmc, registered.id)).view.status).toBe("validated");
+    const reads = () => s3.requests.filter(request => request.method === "GET" && !request.presigned).length;
+    const before = reads();
+    const pages = [];
+    for (const offset of [0, 200, 400]) pages.push(await pmc.dataImports.grid({ ...scope, importId: registered.id, offset }));
+    // review of #590 (B): the pages, the tabs and the search read the file once, not once each
+    expect(reads() - before).toBe(1);
+    await pmc.dataImports.grid({ ...scope, importId: registered.id, tab: "errors", search: "75001" });
+    expect(reads() - before).toBe(1);
+    expect(pages.map(page => page.rows.length)).toEqual([200, 200, 50]);
+    expect(pages[0].counts).toMatchObject({ all: 450, ready: 450 });
+    expect(pages[2].rows.at(-1)).toMatchObject({ row: 451, cells: { unitNumber: { value: "75450" } } });
+    // the stored report keeps the first 200 reasons; the grid marks every rejected row of the file
+    const bad = ["Block Code,Unit Number,Model Code", ...Array.from({ length: 250 }, (_unused, index) => `BQ6,76x${index},A`)];
+    const rejected = await upload(pmc, "pmc.locations", { name: "units-grid-bad.csv", bytes: Buffer.from(bad.join("\n"), "utf8"), format: "csv" });
+    expect((await pollUntilDone(pmc, rejected.registered.id)).view.status).toBe("uploaded");
+    const errors = await pmc.dataImports.grid({ ...scope, importId: rejected.registered.id, tab: "errors", offset: 200 });
+    expect(errors.counts).toMatchObject({ all: 250, errors: 250, ready: 0 });
+    expect(errors.rows.at(-1)).toMatchObject({ row: 251, status: "error" });
+  }, 120_000);
+
+  it("Q-50 batch 4: other columns drop the corrections; the master plan (and every non-PMC kind) is refused corrections", async () => {
+    const pmc = callerFor(users.pmc, "ext-pmc");
+    const csv = Buffer.from("Block Code,Unit Number,Model Code\nBQ3,73001,A\nBQ3,73x02,A\n", "utf8");
+    const { registered } = await upload(pmc, "pmc.locations", { name: "units-typo-2.csv", bytes: csv, format: "csv" });
+    await pollUntilDone(pmc, registered.id);
+    await pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [{ row: 3, field: "unitNumber", value: "73002" }], ignoreRows: [] } });
+    expect((await pollUntilDone(pmc, registered.id)).view.status).toBe("validated");
+    // Q-50 4c: the preview classes every row read; a row cannot be both left out and read as data
+    const classed = await pmc.dataImports.progress({ ...scope, importId: registered.id });
+    expect((classed.external!.report as { pmc: { details: { preview: Array<{ row: number; class: string }> } } }).pmc.details.preview.map(row => [row.row, row.class])).toEqual([[2, "data"], [3, "data"]]);
+    await expect(pmc.dataImports.correct({ ...scope, importId: registered.id, edits: { cells: [], ignoreRows: [3], readRows: [3] } })).rejects.toThrow("PROJECT_OS_IMPORT_EDITS_INVALID");
+    // a new column choice is a new reading: the correction is dropped and the typo is an error again
+    await pmc.dataImports.reanalyze({ ...scope, importId: registered.id, mappingOverride: { blockCode: "Block Code", unitNumber: "Unit Number", modelCode: "Model Code" } });
+    const remapped = await pollUntilDone(pmc, registered.id);
+    expect(remapped.view.status).toBe("uploaded");
+    expect(remapped.view.analysis!.errors.map(error => error.rowNumber)).toEqual([3]);
+    // NEGATIVE: a master-plan import (and, by the same rule, a ledger or the equipment list) takes no corrections
+    const planner = callerFor(users.planner, "ext-planner");
+    const mapping = Buffer.from("Entity Code,Unit Number\nV-1,1\n", "utf8");
+    const plan = await upload(planner, "masterPlanMapping", { name: "mp-map.csv", bytes: mapping, format: "csv" }, { masterPlanVersionId: MPV });
+    await pollUntilDone(planner, plan.registered.id);
+    await expect(planner.dataImports.correct({ ...scope, importId: plan.registered.id, edits: { cells: [{ row: 2, field: "unitNumber", value: "2" }], ignoreRows: [] } })).rejects.toThrow("PROJECT_OS_IMPORT_EDITS_NOT_ALLOWED");
   }, 120_000);
 
   it("the master-plan mapping rides the same path: the version it belongs to is kept with the import, and another company's version is refused", async () => {

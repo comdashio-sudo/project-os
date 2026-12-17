@@ -39,6 +39,8 @@ async function clear() {
   await connection.query("DELETE FROM memberships WHERE tenantId = ?", [T]);
   await connection.query("DELETE FROM tenant_entitlements WHERE tenantId = ?", [T]);
   await connection.query("DELETE FROM subscriptions WHERE tenantId = ?", [T]);
+  await connection.query("DELETE FROM schedule_snapshot_activities WHERE tenantId = ?", [T]); // Q-23
+  await connection.query("DELETE FROM schedule_snapshots WHERE tenantId = ?", [T]); // Q-23
   await connection.query("DELETE FROM projects WHERE tenantId = ?", [T]);
   await connection.query("DELETE FROM companies WHERE id = ?", [T]);
   await clearP6Tenant(connection, T2);
@@ -131,7 +133,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("a Primavera P6 export th
     await manager.smartImport.confirm({ ...scope, uploadKey: target.uploadKey, fileName: "schedule-v2.xer", kind: "xer", forced: {} as never, approvedHash: plan.fileHash });
     expect(await n("SELECT COUNT(*) AS n FROM activities WHERE tenantId = ?", [T])).toBe(611);
     expect(await n("SELECT COUNT(*) AS n FROM activities WHERE tenantId = ? AND name = 'Activity five (renamed)'", [T])).toBe(1);
-    await expect(manager.smartImport.confirm({ ...scope, uploadKey: (await upload(manager, "again.xer", new TextEncoder().encode(text))).uploadKey, fileName: "again.xer", kind: "xer", forced: {} as never })).rejects.toThrow();
+    await expect(manager.smartImport.confirm({ ...scope, uploadKey: (await upload(manager, "again.xer", new TextEncoder().encode(text))).uploadKey, fileName: "again.xer", kind: "xer", forced: {} as never })).rejects.toThrow("PROJECT_OS_IMPORT_DUPLICATE_DETECTED");
   }, 180_000);
 
   it("refuses: a reader without schedule permission, a file with two projects — and writes nothing", async () => {
@@ -146,15 +148,16 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("a Primavera P6 export th
   }, 60_000);
 
   // ---- D-4 (#153), review items 2 and 4
-  it("a confirmed P6 import cannot be rolled back: refused as PROJECT_OS_IMPORT_ROLLBACK_MODULE_UNSUPPORTED (even for project.manage), and no activity goes", async () => {
+  it("Q-23: an XER import that updated rows, or that a later import followed, is not undone — refused, and nothing goes (negative)", async () => {
     const manager = callerFor(users.manager, "p6x-manager");
-    const [record] = await one<{ id: string }>("SELECT id FROM data_imports WHERE tenantId = ? AND projectId = ? AND moduleCode = 'p6' AND status = 'completed' LIMIT 1", [T, P]);
-    expect(record?.id).toBeTruthy();
+    const records = await one<{ id: string }>("SELECT id FROM data_imports WHERE tenantId = ? AND projectId = ? AND moduleCode = 'p6' AND status = 'completed' ORDER BY createdAt", [T, P]);
+    expect(records.length).toBe(2); // the first full import, then the newer export that updated by the source's keys
     const before = await n("SELECT COUNT(*) AS n FROM activities WHERE tenantId = ? AND projectId = ?", [T, P]);
     expect(before).toBe(611);
-    await expect(manager.dataImports.rollback({ ...scope, importId: record.id })).rejects.toThrow("PROJECT_OS_IMPORT_ROLLBACK_MODULE_UNSUPPORTED");
+    await expect(manager.dataImports.rollback({ ...scope, importId: records[1].id })).rejects.toThrow("PROJECT_OS_IMPORT_ROLLBACK_HAS_UPDATES");
+    await expect(manager.dataImports.rollback({ ...scope, importId: records[0].id })).rejects.toThrow("PROJECT_OS_SCHEDULE_ROLLBACK_NOT_LATEST");
     expect(await n("SELECT COUNT(*) AS n FROM activities WHERE tenantId = ? AND projectId = ?", [T, P])).toBe(before);
-    expect(await n("SELECT COUNT(*) AS n FROM data_imports WHERE id = ? AND status = 'completed'", [record.id])).toBe(1);
+    expect(await n("SELECT COUNT(*) AS n FROM data_imports WHERE tenantId = ? AND projectId = ? AND moduleCode = 'p6' AND status = 'completed'", [T, P])).toBe(2);
   }, 60_000);
 
   it("isolation between companies: a user who holds every schedule permission in ANOTHER company can neither analyse nor confirm on this project, and nothing is written", async () => {
@@ -201,4 +204,83 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("a Primavera P6 export th
     await insert("79000000-0000-4000-8000-00000000f0a2", b1.id, b2.id);
     expect(await n("SELECT COUNT(*) AS n FROM activity_relationships WHERE id = '79000000-0000-4000-8000-00000000f0a2'")).toBe(1);
   }, 60_000);
+
+  // G-209: the same guard on the schedule's other sibling tables. Both projects hold a full import written AFTER the guards existed (the positive: the
+  // import's own rows pass); each negative points one of project B's rows at project A's row and is refused, and the row is left as it was.
+  it("G-209: a code assignment, a resource assignment, a code value's parent or type, and an activity's calendar cannot reach another project", async () => {
+    const first = async (sql: string, params: unknown[]) => (await one<Record<string, string>>(sql, params))[0];
+    const crossing = async (sql: string, params: unknown[], message: string) => expect(connection.query(sql, params)).rejects.toThrow(message);
+    // an activity's calendar
+    const actB = await first("SELECT id, calendarId FROM activities WHERE tenantId = ? AND projectId = ? AND calendarId IS NOT NULL ORDER BY code LIMIT 1", [T, PB]);
+    const calA = await first("SELECT id FROM schedule_calendars WHERE tenantId = ? AND projectId = ? LIMIT 1", [T, P]);
+    const calB2 = await first("SELECT id FROM schedule_calendars WHERE tenantId = ? AND projectId = ? AND id <> ? LIMIT 1", [T, PB, actB.calendarId]);
+    await crossing("UPDATE activities SET calendarId = ? WHERE id = ?", [calA.id, actB.id], "ACTIVITY_CALENDAR_CROSS_PROJECT");
+    await connection.query("UPDATE activities SET calendarId = ? WHERE id = ?", [calB2.id, actB.id]); // positive: another calendar of B
+    expect((await first("SELECT calendarId FROM activities WHERE id = ?", [actB.id])).calendarId).toBe(calB2.id);
+    await connection.query("UPDATE activities SET calendarId = ? WHERE id = ?", [actB.calendarId, actB.id]);
+    // a resource assignment
+    const resB = await first("SELECT id, resourceId FROM activity_resource_assignments WHERE tenantId = ? AND projectId = ? LIMIT 1", [T, PB]);
+    const resA = await first("SELECT id FROM project_resources WHERE tenantId = ? AND projectId = ? LIMIT 1", [T, P]);
+    await crossing("UPDATE activity_resource_assignments SET resourceId = ? WHERE id = ?", [resA.id, resB.id], "ACTIVITY_RESOURCE_ASSIGNMENT_CROSS_PROJECT");
+    const actA = await first("SELECT id FROM activities WHERE tenantId = ? AND projectId = ? LIMIT 1", [T, P]);
+    await crossing("UPDATE activity_resource_assignments SET activityId = ? WHERE id = ?", [actA.id, resB.id], "ACTIVITY_RESOURCE_ASSIGNMENT_CROSS_PROJECT");
+    expect((await first("SELECT resourceId FROM activity_resource_assignments WHERE id = ?", [resB.id])).resourceId).toBe(resB.resourceId);
+    // a code assignment: A's value, and a value of B that belongs to another code type
+    const codeB = await first("SELECT id, codeTypeId, codeValueId FROM activity_code_assignments WHERE tenantId = ? AND projectId = ? LIMIT 1", [T, PB]);
+    const valueA = await first("SELECT id FROM activity_code_values WHERE tenantId = ? AND projectId = ? LIMIT 1", [T, P]);
+    const otherTypeB = await first("SELECT id FROM activity_code_values WHERE tenantId = ? AND projectId = ? AND codeTypeId <> ? LIMIT 1", [T, PB, codeB.codeTypeId]);
+    await crossing("UPDATE activity_code_assignments SET codeValueId = ? WHERE id = ?", [valueA.id, codeB.id], "ACTIVITY_CODE_ASSIGNMENT_CROSS_PROJECT");
+    await crossing("UPDATE activity_code_assignments SET codeValueId = ? WHERE id = ?", [otherTypeB.id, codeB.id], "ACTIVITY_CODE_ASSIGNMENT_CROSS_PROJECT");
+    expect((await first("SELECT codeValueId FROM activity_code_assignments WHERE id = ?", [codeB.id])).codeValueId).toBe(codeB.codeValueId);
+    // a code value: A's code type, and a parent of A
+    const valueB = await first("SELECT id, codeTypeId FROM activity_code_values WHERE tenantId = ? AND projectId = ? LIMIT 1", [T, PB]);
+    const typeA = await first("SELECT id FROM activity_code_types WHERE tenantId = ? AND projectId = ? LIMIT 1", [T, P]);
+    await crossing("UPDATE activity_code_values SET codeTypeId = ? WHERE id = ?", [typeA.id, valueB.id], "ACTIVITY_CODE_VALUE_CROSS_PROJECT");
+    await crossing("UPDATE activity_code_values SET parentId = ? WHERE id = ?", [valueA.id, valueB.id], "ACTIVITY_CODE_VALUE_CROSS_PROJECT");
+    expect(await n("SELECT COUNT(*) AS n FROM activity_code_values WHERE id = ? AND parentId IS NULL", [valueB.id])).toBe(1);
+  }, 60_000);
+
+  it("Q-23: project B's XER import created everything and is its latest — undone exactly: all nine tables of B are empty, A is untouched, the import is marked, audited and snapshotted; an import without the list of what it created is refused first", async () => {
+    const manager = callerFor(users.manager, "p6x-manager");
+    const nine = ["wbs_items", "activities", "schedule_calendars", "project_resources", "activity_resource_assignments", "activity_relationships", "activity_code_types", "activity_code_values", "activity_code_assignments"];
+    const countsOf = async (projectId: string) => Promise.all(nine.map(table => n(`SELECT COUNT(*) AS n FROM ${table} WHERE tenantId = ? AND projectId = ?`, [T, projectId])));
+    const aBefore = await countsOf(P);
+    const bBefore = await countsOf(PB);
+    expect(bBefore.every(count => count > 0)).toBe(true);
+    const [record] = await one<{ id: string; summaryJson: string }>("SELECT id, summaryJson FROM data_imports WHERE tenantId = ? AND projectId = ? AND moduleCode = 'p6' AND status = 'completed'", [T, PB]);
+    // NEGATIVE: an import made before the list of created rows was kept (simulated by removing it) is refused, and nothing goes
+    const summary = JSON.parse(record.summaryJson); const { created, ...withoutList } = summary.p6;
+    // the earlier test added one relationship of its own between two of B's activities: the import did not create it, so it is not in the list
+    const listed = new Set((created as Record<string, string[]>).relationships);
+    const extra = (await one<{ id: string }>("SELECT id FROM activity_relationships WHERE tenantId = ? AND projectId = ?", [T, PB])).filter(row => !listed.has(row.id));
+    expect(extra.length).toBe(1);
+    expect(Object.values(created as Record<string, string[]>).reduce((sum, ids) => sum + ids.length, 0)).toBe(bBefore.reduce((sum, count) => sum + count, 0) - 1);
+    await connection.query("UPDATE data_imports SET summaryJson = ? WHERE id = ?", [JSON.stringify({ ...summary, p6: withoutList }), record.id]);
+    await expect(manager.dataImports.rollback({ tenantId: T, projectId: PB, importId: record.id })).rejects.toThrow("PROJECT_OS_IMPORT_ROLLBACK_INCOMPLETE_RECORD");
+    expect(await countsOf(PB)).toEqual(bBefore);
+    await connection.query("UPDATE data_imports SET summaryJson = ? WHERE id = ?", [record.summaryJson, record.id]);
+    // NEGATIVE: a row the import did not create now depends on its activities — the whole undo is refused, nothing goes
+    await expect(manager.dataImports.rollback({ tenantId: T, projectId: PB, importId: record.id })).rejects.toThrow("PROJECT_OS_IMPORT_ROLLBACK_IN_USE");
+    expect(await countsOf(PB)).toEqual(bBefore);
+    expect(await n("SELECT COUNT(*) AS n FROM data_imports WHERE id = ? AND status = 'completed'", [record.id])).toBe(1);
+    await connection.query("DELETE FROM activity_relationships WHERE id = ?", [extra[0].id]);
+    // POSITIVE
+    const done = await manager.dataImports.rollback({ tenantId: T, projectId: PB, importId: record.id });
+    expect(done.rolledBack).toBe(true);
+    expect(await countsOf(PB)).toEqual(nine.map(() => 0));
+    expect(await countsOf(P)).toEqual(aBefore);
+    expect(await n("SELECT COUNT(*) AS n FROM data_imports WHERE id = ? AND status = 'cancelled'", [record.id])).toBe(1);
+    expect(await n("SELECT COUNT(*) AS n FROM audit_logs WHERE tenantId = ? AND entityId = ? AND action = 'data_import_rolled_back'", [T, record.id])).toBe(1);
+    expect(await n("SELECT COUNT(*) AS n FROM schedule_snapshots WHERE tenantId = ? AND projectId = ? AND source = 'p6_rollback'", [T, PB])).toBe(1);
+    await expect(manager.dataImports.rollback({ tenantId: T, projectId: PB, importId: record.id })).rejects.toThrow("PROJECT_OS_IMPORT_ROLLBACK_NOT_COMPLETED");
+    // the baseline (review of #497): the undone import's snapshot is no longer it, the p6_rollback snapshot is not it, and the NEXT import of B becomes it
+    expect(await n("SELECT COUNT(*) AS n FROM schedule_snapshots WHERE tenantId = ? AND projectId = ? AND isBaseline = true", [T, PB])).toBe(0);
+    expect(await n("SELECT COUNT(*) AS n FROM schedule_snapshots WHERE tenantId = ? AND projectId = ? AND importId = ?", [T, PB, record.id])).toBeGreaterThanOrEqual(2); // kept as a record
+    const target = await manager.smartImport.createUpload({ tenantId: T, projectId: PB, fileName: "b2.xer" });
+    expect((await fetch(target.uploadUrl, { method: "PUT", headers: target.headers, body: Buffer.from(buildP6Xer({ nameSuffix: " (B2)" }).bytes) })).ok).toBe(true);
+    const plan = (await manager.smartImport.analyze({ tenantId: T, projectId: PB, uploadKey: target.uploadKey, fileName: "b2.xer" })).p6Plan!;
+    await manager.smartImport.confirm({ tenantId: T, projectId: PB, uploadKey: target.uploadKey, fileName: "b2.xer", kind: "xer", forced: {} as never, approvedHash: plan.fileHash });
+    const [next] = await one<{ id: string }>("SELECT id FROM data_imports WHERE tenantId = ? AND projectId = ? AND moduleCode = 'p6' AND status = 'completed'", [T, PB]);
+    expect(await n("SELECT COUNT(*) AS n FROM schedule_snapshots WHERE tenantId = ? AND projectId = ? AND importId = ? AND isBaseline = true", [T, PB, next.id])).toBe(1);
+  }, 120_000);
 });

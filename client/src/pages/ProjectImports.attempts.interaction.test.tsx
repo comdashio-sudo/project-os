@@ -45,6 +45,24 @@ describe("the import log shows what each attempt is and what can be done with it
     expect(state.mock.discard).toHaveBeenCalledWith({ tenantId: "tenant-1", projectId: "project-1", importId: ids.rejected });
   });
 
+  it("Q-81 (1): opened from «My imported files» with ?replace=<import>, the importer is set to replace that import (its kind, update-existing-and-add-new) before any file is chosen", () => {
+    window.history.replaceState(null, "", `/projects/tenant-1/project-1/import/programme?replace=${ids.imported}`);
+    try {
+      state.mock.list = [row(ids.imported, "budget-v1.xlsx", "completed", 0, "budget")];
+      render(<ProjectImports tenantId="tenant-1" projectId="project-1" />);
+      expect(screen.getByTestId("replace-note").textContent).toContain("differences are shown before anything is written");
+    } finally { window.history.replaceState(null, "", "/"); }
+  });
+
+  it("NEGATIVE (Q-81 1): a ?replace naming an import that is not imported, or not of this project, sets nothing", () => {
+    window.history.replaceState(null, "", `/projects/tenant-1/project-1/import/programme?replace=${ids.awaiting}`);
+    try {
+      state.mock.list = [row(ids.awaiting, "wbs.xlsx", "validated", 0)];
+      render(<ProjectImports tenantId="tenant-1" projectId="project-1" />);
+      expect(screen.queryByTestId("replace-note")).toBeNull();
+    } finally { window.history.replaceState(null, "", "/"); }
+  });
+
   it("offers «Roll back this import» and «Replace with a newer version» on an imported one, and rolls back only after confirmation", async () => {
     setup();
     const user = userEvent.setup();
@@ -68,15 +86,22 @@ describe("the import log shows what each attempt is and what can be done with it
     expect(ledger.queryByRole("button", { name: "Replace with a newer version" })).toBeNull();
   });
 
-  // D-4 (#153): a Primavera schedule (p6) and its progress update (p6update) are written «completed», but the server refuses their rollback
-  // (PROJECT_OS_IMPORT_ROLLBACK_MODULE_UNSUPPORTED) — so the log offers neither button for them, while a «schedule» import still gets both.
-  it.each(["p6", "p6update"])("offers neither «Roll back» nor «Replace» on a completed %s import (the server refuses its rollback)", moduleCode => {
+  // Q-23: a full Primavera schedule (p6) can be rolled back (the server undoes it only when it created everything and is the latest, and says why otherwise);
+  // «Replace» is not offered — an .xer goes through the smart import box, not this screen's uploader.
+  it.each(["p6", "p6update", "pmc.status"])("offers «Roll back» but not «Replace» on a completed %s import", moduleCode => {
     state.mock.list = [row("00000000-0000-4000-8000-0000000000a6", "schedule.xer", "completed", 0, moduleCode)];
     render(<ProjectImports tenantId="tenant-1" projectId="project-1" />);
     const imported = within(screen.getByTestId("import-attempt-imported"));
     expect(imported.getByText("Imported")).toBeTruthy();
-    expect(imported.queryByRole("button", { name: "Roll back this import" })).toBeNull();
+    expect(imported.getByRole("button", { name: "Roll back this import" })).toBeTruthy();
     expect(imported.queryByRole("button", { name: "Replace with a newer version" })).toBeNull();
+  });
+
+  it("G-208 (Q-23): offers both on a completed p6update import — the server puts the activities back from the snapshot taken before it", () => {
+    state.mock.list = [row("00000000-0000-4000-8000-0000000000a8", "update.xls", "completed", 0, "p6update")];
+    render(<ProjectImports tenantId="tenant-1" projectId="project-1" />);
+    const imported = within(screen.getByTestId("import-attempt-imported"));
+    expect(imported.getByRole("button", { name: "Roll back this import" })).toBeTruthy();
   });
 
   it("still offers both on a completed «schedule» import (positive control for the p6 case)", () => {

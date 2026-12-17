@@ -52,8 +52,8 @@ export const matrixColumns: readonly MatrixColumn[] = [
     { tier: "edit", sources: [s(DB, "createPortfolioForTenant", "pmo.write")] },
   ] },
   { id: "pmc", title: "ضبط المشروع PMC", kind: "screen", actions: [
-    { tier: "see", sources: [s(PMC, "listPmcVerificationStatuses", "project.pmc.read")] },
-    { tier: "edit", sources: [s(PMC, "setPmcUnitActivityStatus", "project.pmc.update"), s(PMC, "setPmcStatusFactors", "project.pmc.manage")] },
+    { tier: "see", sources: [s(PMC, "listPmcVerificationStatuses", "project.pmc.read"), s("server/scheduleStageMapping.ts", "getScheduleStageMapping", "project.pmc.read"), s("server/scheduleVillaLinks.ts", "getScheduleVillaLinks", "project.pmc.read"), s("server/plannedCurveService.ts", "getPlannedCurve", "project.pmc.read")] },
+    { tier: "edit", sources: [s(PMC, "setPmcUnitActivityStatus", "project.pmc.update"), s(PMC, "setPmcStatusFactors", "project.pmc.manage"), s("server/scheduleStageMapping.ts", "saveScheduleStageMapping", "project.pmc.manage")] },
   ] },
   { id: "siteConsultant", title: "الموقع والاستشاري", kind: "screen", actions: [
     { tier: "see", sources: [
@@ -67,7 +67,7 @@ export const matrixColumns: readonly MatrixColumn[] = [
   ], note: "أمر العمل 22 (D-5). القيمة المكتسبة بالريال في عمود «التكاليف والميزانية» (project.budget.manage)." },
   { id: "imports", title: "الاستيراد والتراجع", kind: "screen", actions: [
     { tier: "edit", sources: [
-      s("server/p6Import.ts", "inTransaction", "project.schedule.manage", "project.wbs.manage"), s("server/p6Update.ts", "confirmScheduleUpdate", "project.schedule.manage", "project.wbs.manage"),
+      s("server/p6Import.ts", "inTransaction", "project.schedule.manage", "project.wbs.manage"), s("server/p6Update.ts", "confirmScheduleUpdate", "project.schedule.manage", "project.wbs.manage"), s("server/scheduleSnapshots.ts", "adoptScheduleBaseline", "project.schedule.manage", "project.manage"),
       s("server/matrixImport.ts", "confirmMatrixImport", "project.pmc.manage"), s("server/consultantImport.ts", "confirmConsultantImport", "project.pmc.manage"), s("server/siteLegacyImport.ts", "confirmSiteLegacyImport", "project.pmc.manage"),
       s("server/importAttempts.ts", "discardImportAttempt", "project.wbs.manage", "project.budget.manage", "project.commitment.manage", "project.procurement.manage", "project.inventory.manage", "project.schedule.manage"),
       s("server/importAttempts.ts", "rollbackImport", "project.manage"),
@@ -81,12 +81,13 @@ export const matrixColumns: readonly MatrixColumn[] = [
     ] },
   ] },
   { id: "supply", title: "المشتريات والمستودع", kind: "screen", actions: [
-    { tier: "see", sources: [s(DB, "getProcurementRegisterForTenant", "project.read"), s(DB, "getProjectWarehousesForTenant", "project.read")] },
+    // Q-32: the material request is read by who asks, who buys and who issues against it; the warehouse list as the warehouse level reads it
+    { tier: "see", sources: [s(DB, "getProcurementRegisterForTenant", "project.read", "project.material.request", "project.procurement.manage", "project.inventory.manage"), s(DB, "getProjectWarehousesForTenant", "project.read", "project.inventory.manage", "project.manage")] },
     { tier: "edit", sources: [
       s(DB, "createPurchaseOrderForTenant", "project.procurement.manage"), s(DB, "createGoodsReceiptNoteForTenant", "project.inventory.manage"),
       s(DB, "createMaterialIssueForTenant", "project.inventory.manage"), s(DB, "createProcurementRequisitionForTenant", "project.material.request", "project.procurement.manage"),
     ] },
-  ] },
+  ], note: "Q-32 (قرار المستشار 18-11): أمين المستودع يرى الكميات لا القيمة — قيمة المخزون ومتوسط التكلفة وتكلفة الحركة والصرف تُرجَع لقرّاء مال المشروع فقط (inventoryMoneyVisible = projectMoneyVisible)، وإلا null؛ والمخزون المسعَّر يُصرف بمتوسطه دون عرضه (علامة priced)." },
   { id: "planning", title: "الخطة والتقدم", kind: "screen", actions: [
     { tier: "see", sources: [s(DB, "getProjectResourcesForTenant", "project.read")] },
     { tier: "edit", sources: [
@@ -104,8 +105,11 @@ export const matrixColumns: readonly MatrixColumn[] = [
     { tier: "approve", sources: [s(TENDER, "awardTender", "project.tender.award")] },
   ] },
   { id: "profit", title: "الربح", kind: "data", actions: [
-    { tier: "see", sources: [s(DB, "getProjectProfitabilityForTenant", "project.cashflow.read"), s(DB, "getPortfolioProfitabilityForTenant", "executive.read")] },
-  ], note: "الربحية قراءة فقط؛ لا تُحرَّر ولا تُعتمد." },
+    { tier: "see", sources: [
+      s(DB, "getProjectProfitabilityForTenant", "project.profit.read"), s(DB, "getProfitabilityHistoryForTenant", "project.profit.read"), s(DB, "getPortfolioProfitabilityForTenant", "executive.read"),
+      s(DB, "projectProfitVisible", "project.profit.read"),
+    ] },
+  ], note: "الربحية قراءة فقط؛ لا تُحرَّر ولا تُعتمد. Q-53: project.profit.read وحدها تفتح تقرير الربحية وتاريخه، فقارئ التدفق النقدي والتكلفة (مدير العمليات) لا يراها؛ والربح المتوقع في لوحات المستويات لقارئ الربحية وحده (projectProfitVisible)، ولم يعد يصل لمن يحمل صلاحية كتابة مال فقط (إدخال التكلفة أو EVM) دون التقرير." },
   { id: "costs", title: "التكاليف والميزانية", kind: "data", actions: [
     { tier: "see", sources: [s(DB, "projectMoneyVisible", "project.cashflow.read", "project.budget.manage", "project.cost.enter", "project.evm.manage"), s(DB, "getProjectCashFlowForTenant", "project.cashflow.read"), s(SITE, "pmcEarnedValue", "project.budget.manage")] },
     { tier: "edit", sources: [s(DB, "createBudgetLine", "project.budget.manage"), s(DB, "createCostEntry", "project.cost.enter")] },
@@ -145,6 +149,11 @@ export const outsideColumns: Readonly<Record<string, string>> = {
   "project.performance.read_own": "أداء الشخص نفسه («أدائي») في شاشة القوى العاملة؛ لا عمود.",
   "project.performance.manage": "تقييم الأداء في شاشة القوى العاملة؛ لا عمود.",
   "project.settings.labour": "إعدادات تحميل تكلفة العمالة على مستوى الشركة (server/db.ts)؛ لا عمود.",
+  "strategy.read": "Q-21 (أ): قراءة سجل افتراضات مركز التخطيط وسجل تغييراتها (server/strategyAssumptions.ts)، بتعيين على نطاق الشركة فقط؛ يملكه مالك الشركة وقالب EXECUTIVE؛ لا عمود.",
+  "strategy.manage": "Q-21 (أ): إدخال مسودة افتراض وتصحيحها وإرسالها، وطلب تغيير افتراض معتمد (server/strategyAssumptions.ts)، بنطاق الشركة؛ يملكه مالك الشركة؛ لا عمود.",
+  "strategy.approve": "Q-21 (أ): اعتماد الافتراض وطلبات تغييره وإيقافه (server/strategyAssumptions.ts)، بنطاق الشركة، ولا يعتمد من أعدّ أو طلب؛ يملكه مالك الشركة؛ لا عمود.",
+
+  "project.subcontract.progress.record": "Q-43 (P2-06): إعداد إثبات أعمال المقاول وإرساله وإلغاء مسودته، بلا أسعار (server/workConfirmations.ts)؛ يملكه مهندس الموقع ومدير المشروع، والاعتماد بـproject.commitment.manage لغير المُعِدّ؛ لا عمود.",
   "project.consultant.respond": "Q-17 (205-4): تسجيل رد الاستشاري على تقديم مواد (server/consultantSubmittals.ts، REPLY مع project.design.approve)؛ يملكه مدير المشروع ومهندس التخطيط، ولم يعد project.manage يكفي له؛ لا عمود.",
   "project.qc.receive": "Q-5: استلام QC (مستلم / غير مستلم) لعدة فلل مرة واحدة (server/pmcQcReceipts.ts updatePmcQcReceipts)؛ يملكه دور QA_QC_MANAGER وحده، لا عمود.",
   "project.team.invite": "Q-12 (ج): دعوة أشخاص إلى مشروع واحد بدور مشروع مسموح (server/db.ts createMembershipInvitation، القاعدة projectInviteRoleRefusal)؛ لا عمود.",
@@ -162,12 +171,15 @@ export const roleNamesAr = {
   ACCOUNTANT: "المحاسب",
   HR_MANAGER: "مدير الموارد البشرية",
   PLANNING_ENGINEER: "مهندس التخطيط",
+  PROJECT_PLANNING_ENGINEER: "مهندس تخطيط المشروع",
   SITE_ENGINEER: "مهندس الموقع",
   QA_QC_MANAGER: "مدير الجودة وضبط الجودة",
   HSE_MANAGER: "مدير الصحة والسلامة والبيئة",
   PROJECT_MANAGER: "مدير المشروع",
   EXECUTIVE: "المستوى التنفيذي",
   PMO_LEAD: "مسؤول مكتب إدارة المشاريع (PMO)",
+  MANAGEMENT_VIEWER: "مشاهد الإدارة",
+  OPERATIONS_MANAGER: "مدير العمليات",
   COST_CONTROLLER: "مراقب التكلفة (كوست كنترول)",
   PROJECT_COORDINATOR: "منسق المشروع",
   DESIGN_COORDINATOR_ARCHITECTURAL: "منسق التصميم المعماري",

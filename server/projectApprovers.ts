@@ -10,7 +10,7 @@ import { TRPCError } from "@trpc/server";
 import { auditLogs, membershipInvitations, membershipRoles, memberships, permissions, projectReportApprovers, rolePermissions, roles, users } from "../drizzle/schema";
 import { projectInviteRoleRefusal, SETS_UP_PROJECTS } from "./domain/operationalRoles";
 import { projectGate, violates } from "./projectProfile";
-import { getTenantAccessSnapshot } from "./db";
+import { assertTenantManager, changeTenantMembershipRole, getTenantAccessSnapshot } from "./db";
 import { holdsPermission } from "./domain/authorization";
 
 type Scope = { userId: number; tenantId: string; projectId: string };
@@ -22,13 +22,13 @@ const ON_PROJECT_STATUSES = ["invited", "active"] as const;
 const coversProject = (projectId: string) => or(eq(membershipRoles.scopeType, "company"), and(eq(membershipRoles.scopeType, "project"), eq(membershipRoles.scopeId, projectId)));
 
 async function team(db: Db, input: Scope, membershipIds?: string[]) {
-  const rows = await db.select({ membershipId: memberships.id, userId: memberships.userId, status: memberships.status, name: users.name, email: users.email, roleId: roles.id, roleCode: roles.code, roleName: roles.name, scopeType: membershipRoles.scopeType })
+  const rows = await db.select({ membershipId: memberships.id, userId: memberships.userId, status: memberships.status, name: users.name, email: users.email, mustSetPassword: users.mustSetPassword, lastSignedIn: users.lastSignedIn, assignmentId: membershipRoles.id, roleId: roles.id, roleCode: roles.code, roleName: roles.name, scopeType: membershipRoles.scopeType })
     .from(memberships).innerJoin(users, eq(users.id, memberships.userId)).innerJoin(membershipRoles, eq(membershipRoles.membershipId, memberships.id)).innerJoin(roles, eq(roles.id, membershipRoles.roleId))
     .where(and(eq(memberships.tenantId, input.tenantId), inArray(memberships.status, [...ON_PROJECT_STATUSES]), coversProject(input.projectId), membershipIds ? inArray(memberships.id, membershipIds.length ? membershipIds : ["-"]) : undefined));
-  const byMember = new Map<string, { membershipId: string; userId: number; status: string; name: string | null; email: string | null; roles: Array<{ roleId: string; code: string; name: string; scope: "company" | "project" }> }>();
+  const byMember = new Map<string, { membershipId: string; userId: number; status: string; name: string | null; email: string | null; mustSetPassword: boolean; lastSignedIn: Date | null; roles: Array<{ assignmentId: string; roleId: string; code: string; name: string; scope: "company" | "project" }> }>();
   for (const row of rows) {
-    const member = byMember.get(row.membershipId) ?? { membershipId: row.membershipId, userId: row.userId, status: row.status, name: row.name, email: row.email, roles: [] };
-    member.roles.push({ roleId: row.roleId, code: row.roleCode, name: row.roleName, scope: row.scopeType === "company" ? "company" : "project" });
+    const member = byMember.get(row.membershipId) ?? { membershipId: row.membershipId, userId: row.userId, status: row.status, name: row.name, email: row.email, mustSetPassword: row.mustSetPassword, lastSignedIn: row.lastSignedIn, roles: [] };
+    member.roles.push({ assignmentId: row.assignmentId, roleId: row.roleId, code: row.roleCode, name: row.roleName, scope: row.scopeType === "company" ? "company" : "project" });
     byMember.set(row.membershipId, member);
   }
   return Array.from(byMember.values()).sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
@@ -43,24 +43,54 @@ export async function listProjectTeam(input: Scope) {
 /** Q-12 (c): the invitations still waiting for this project (made with scope «project» and this project's id): who, as which role, until when. project.manage. */
 export async function listProjectInvitations(input: Scope) {
   const db = await projectGate(input, ["project.manage", "project.team.invite"]);
-  const rows = await db.select({ id: membershipInvitations.id, email: membershipInvitations.email, roleName: roles.name, expiresAt: membershipInvitations.expiresAt })
+  const managesCompany = await assertTenantManager(input.userId, input.tenantId).then(() => true, () => false);
+  const projectScope = and(eq(membershipInvitations.scopeType, "project"), eq(membershipInvitations.scopeId, input.projectId));
+  const visibleScope = managesCompany ? or(projectScope, eq(membershipInvitations.scopeType, "company")) : projectScope;
+  const rows = await db.select({ id: membershipInvitations.id, email: membershipInvitations.email, roleCode: roles.code, roleName: roles.name, scopeType: membershipInvitations.scopeType, expiresAt: membershipInvitations.expiresAt })
     .from(membershipInvitations).innerJoin(roles, and(eq(roles.id, membershipInvitations.roleId), eq(roles.tenantId, membershipInvitations.tenantId)))
-    .where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.scopeType, "project"), eq(membershipInvitations.scopeId, input.projectId), eq(membershipInvitations.status, "pending")));
+    .where(and(eq(membershipInvitations.tenantId, input.tenantId), visibleScope, eq(membershipInvitations.status, "pending")));
   const now = Date.now();
-  return rows.filter(row => row.expiresAt.getTime() > now).sort((a, b) => a.email.localeCompare(b.email));
+  // Owner's order 09-12 (Q-85): an invitation past its date still blocks inviting the same address, so it stays in the list — marked expired — to resend or cancel.
+  return rows.map(row => ({ ...row, expired: row.expiresAt.getTime() <= now })).sort((a, b) => a.email.localeCompare(b.email));
 }
 
 /** Q-12 (c): the roles a project invitation may give — the company's roles that pass projectInviteRoleRefusal (a project role, nothing company-wide, no onward
- *  invitation, no staff or pay data). The same rule the server applies to a project inviter; offered to the company manager on this page too. */
+ *  invitation, no staff or pay data). The same rule the server applies to a project inviter (createMembershipInvitation).
+ *  Q-58 (3): the company manager (tenant.manage for the whole company — the same test createMembershipInvitation makes) may invite any of the company's roles,
+ *  so this page offers him all of them, each with the scope its invitation takes: «project» (this project) for a role that passes the rule above, «company»
+ *  for one that carries a company-wide permission (the planning engineer sets projects up for the company: project.create at company scope). A project
+ *  inviter still gets only the project roles, scope «project». Each role carries its code, so the screen names it in the reader's language. */
 export async function listInvitableProjectRoles(input: Scope) {
   const db = await projectGate(input, ["project.team.invite"]);
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   const setsUpProjects = Boolean(snapshot && holdsPermission(snapshot, SETS_UP_PROJECTS.permission, SETS_UP_PROJECTS.scope));
-  const rows = await db.select({ id: roles.id, name: roles.name, productCode: roles.productCode, code: permissions.code })
+  const managesCompany = await assertTenantManager(input.userId, input.tenantId).then(() => true, () => false);
+  const rows = await db.select({ id: roles.id, code: roles.code, name: roles.name, productCode: roles.productCode, permission: permissions.code })
     .from(roles).leftJoin(rolePermissions, eq(rolePermissions.roleId, roles.id)).leftJoin(permissions, eq(permissions.id, rolePermissions.permissionId)).where(eq(roles.tenantId, input.tenantId));
-  const byRole = new Map<string, { id: string; name: string; productCode: string | null; codes: string[] }>();
-  for (const row of rows) { const role = byRole.get(row.id) ?? { id: row.id, name: row.name, productCode: row.productCode, codes: [] }; if (row.code) role.codes.push(row.code); byRole.set(row.id, role); }
-  return Array.from(byRole.values()).filter(role => role.codes.length && projectInviteRoleRefusal(role, role.codes, { setsUpProjects }) === null).map(role => ({ id: role.id, name: role.name })).sort((a, b) => a.name.localeCompare(b.name));
+  const byRole = new Map<string, { id: string; code: string; name: string; productCode: string | null; codes: string[] }>();
+  for (const row of rows) { const role = byRole.get(row.id) ?? { id: row.id, code: row.code, name: row.name, productCode: row.productCode, codes: [] }; if (row.permission) role.codes.push(row.permission); byRole.set(row.id, role); }
+  return Array.from(byRole.values()).filter(role => role.codes.length).flatMap(role => {
+    const projectRole = projectInviteRoleRefusal(role, role.codes, { setsUpProjects }) === null;
+    if (!projectRole && !managesCompany) return [];
+    return [{ id: role.id, code: role.code, name: role.name, scope: projectRole ? "project" as const : "company" as const }];
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Owner's order 15-12: a member's role on this project changes to another (a project manager becomes a planning engineer). Only the company manager (the one who
+ * may assign roles at all); the assignment must cover this project (on this project, or company-wide). The new role takes the scope the invitation list gives it
+ * here (listInvitableProjectRoles): a project role on this project, a company-wide role on the whole company — the same rule as inviting with it.
+ * The change itself, its checks and its audit row are changeTenantMembershipRole's, in one transaction. Several people may hold the same role: nothing here limits it.
+ */
+export async function changeProjectMemberRole(input: Scope & { assignmentId: string; roleId: string }) {
+  const db = await projectGate(input, ["project.team.invite"]);
+  await assertTenantManager(input.userId, input.tenantId);
+  const [assignment] = await db.select({ id: membershipRoles.id }).from(membershipRoles).innerJoin(memberships, eq(memberships.id, membershipRoles.membershipId))
+    .where(and(eq(membershipRoles.id, input.assignmentId), eq(memberships.tenantId, input.tenantId), coversProject(input.projectId))).limit(1);
+  if (!assignment) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_ROLE_ASSIGNMENT_NOT_FOUND" });
+  const offered = (await listInvitableProjectRoles(input)).find(role => role.id === input.roleId);
+  if (!offered) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_ROLE_NOT_FOUND" });
+  return changeTenantMembershipRole({ actorUserId: input.userId, tenantId: input.tenantId, assignmentId: input.assignmentId, roleId: input.roleId, ...(offered.scope === "project" ? { scopeType: "project" as const, scopeId: input.projectId } : { scopeType: "company" as const }) });
 }
 
 export async function getReportApprovers(input: Scope) {

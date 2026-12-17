@@ -1,4 +1,6 @@
+import { applyReservationToIssue } from "./materialReservationGuard";
 import { type ExportLocale } from "@shared/exportLocale";
+import { PROGRESS_COMPUTED_FROM_PMC, pmcComputedWbs, progressSourceOf } from "./progressSource";
 import { isReservedMailDomain, mailGateConfigFromEnv } from "./emailGate";
 import { emitWebhookEvent, kickWebhookDelivery } from "./integrations/webhooks";
 import { loadTenantPolicy, materialApprovalState } from "./qualityGate";
@@ -25,6 +27,7 @@ import {
   memberships,
   membershipInvitations,
   membershipRoles,
+  membershipPermissionOverrides,
   changeRequests,
   internalNotifications,
   fieldReports,
@@ -95,6 +98,9 @@ import {
   scheduledJobs,
   selfServiceSignupAttempts,
   subcontractCertificateLines,
+  subcontractWorkConfirmations,
+  subcontractWorkConfirmationLines,
+  subcontractActivityBoqLinks,
   subcontractCertificates,
   subcontractContracts,
   suppliers,
@@ -118,6 +124,7 @@ import {
   pmcInspectionRequests,
   pmcInspectionSteps,
   pmcBaselines,
+  customFieldValues,
 } from "../drizzle/schema";
 import { holdsPermission, productsForPackage, type ScopeType, type TenantAccessSnapshot } from "./domain/authorization";
 import { defaultCommercialFeatures, defaultCommercialPlans } from "./domain/commercialCatalog";
@@ -125,7 +132,8 @@ import { assertTenantAccess } from "./domain/authorization";
 import { calculateEvm, type EvmInput } from "./domain/evm";
 import { calculateOperationalEvm, type OperationalEvmSources } from "./domain/operationalEvm";
 import { calculateEmployeePerformance, type PerformanceSourceRecord, type PerformanceSourceType } from "./domain/employeePerformance";
-import { calculateOperationalCashFlow, monthlyNetCashFlow } from "./domain/cashFlow";
+import { executiveCostCards } from "./domain/executiveCostCards";
+import { calculateOperationalCashFlow, cashFlowSourceDate, monthlyNetCashFlow, unapprovedExcluded } from "./domain/cashFlow";
 import { emailNotificationsActive, enqueueSupportEscalationEmails, flushEmailSoon } from "./emailNotifications";
 import { adjustmentAtAverage, issueToWorkCost, pricedReceipt, stockPosition, transferValuation, valuedIssue, type StockPosition } from "./domain/inventoryValuation";
 import { calculateProjectHealth } from "./domain/projectHealth";
@@ -139,6 +147,7 @@ import { buildPmoPlanningOverview } from "./domain/pmoPlanning";
 import { buildPmoTodayExceptions } from "./domain/pmoTodayExceptions";
 import { ENV } from "./_core/env";
 import { openIdForEmail } from "./_core/auth/emailCode";
+import { AdminUserError, generateTemporaryPassword, type AdminUserProvider } from "./_core/auth/supabaseAdmin";
 import { invokeLLM, isLlmEnabled } from "./_core/llm";
 import { MAX_DIRECT_UPLOAD_BYTES, storageGetSignedUrl, storagePut } from "./storage";
 import { takeDirectUpload } from "./directUploadKeys";
@@ -164,6 +173,7 @@ import { findPermissionConflict } from "./domain/operationalPermissions";
 import { anyImportPermission, importPermissionFor } from "@shared/importPermissions";
 
 export { getDb } from "./_core/database";
+import { importCustomFields, readCustomFields, readCustomValues } from "./customFieldsRead";
 import { getDb, isUniqueViolation, rowsAffected, withSystemContext, withSystemContextJoining } from "./_core/database";
 
 export async function upsertUser(user: InsertUser): Promise<void> {
@@ -188,11 +198,12 @@ export async function upsertUser(user: InsertUser): Promise<void> {
  * Sign-in is by invitation only (owner's decision 2026-10-25, docs/TASLEEM_AUDIT.md 1.11). An address may sign in when it is the platform owner's (OWNER_EMAIL), already has an account, or
  * has a pending, unexpired invitation from a company. Everyone else gets no code and no session. The check spans companies (an invitation belongs to one), so it reads in the system view.
  */
-export async function isEligibleToSignIn(rawEmail: string): Promise<boolean> {
+export async function isEligibleToSignIn(rawEmail: string, options: { sendsMail?: boolean } = {}): Promise<boolean> {
   const email = rawEmail.trim().toLowerCase();
   if (ENV.ownerEmail && email === ENV.ownerEmail) return true;
-  // A code to a reserved domain (.test, example.com…) is never delivered and bounces, so in production it is not sent at all.
-  if (mailGateConfigFromEnv().blockReservedDomains && isReservedMailDomain(email)) return false;
+  // A code to a reserved domain (.test, example.com…) is never delivered and bounces, so in production it is not sent at all. A password sign-in sends no
+  // mail (Q-22: the synthetic readiness account on production is *.example.test), so it skips only this gate — the account or invitation is still required.
+  if ((options.sendsMail ?? true) && mailGateConfigFromEnv().blockReservedDomains && isReservedMailDomain(email)) return false;
   if (ENV.registrationOpen) return true;
   return withSystemContext("invite-only sign-in: does this address have an account or a pending invitation", async () => {
     const db = await getDb(); if (!db) return false;
@@ -222,7 +233,7 @@ export async function getTenantAccessSnapshot(input: { userId: number; tenantId:
   const currentMembership = membership[0];
   if (!currentMembership) return null;
 
-  const [entitlements, scopes, grantedPermissions] = await Promise.all([
+  const [entitlements, scopes, grantedPermissions, overrides] = await Promise.all([
     db.select({ productCode: tenantEntitlements.productCode }).from(tenantEntitlements).where(and(eq(tenantEntitlements.tenantId, input.tenantId), eq(tenantEntitlements.active, true))),
     db.select({ scopeType: membershipRoles.scopeType, scopeId: membershipRoles.scopeId }).from(membershipRoles).where(eq(membershipRoles.membershipId, currentMembership.id)),
     // one row per (assignment, permission it carries), so the scope stays with the permission it was granted on (G-142, D-18)
@@ -233,15 +244,22 @@ export async function getTenantAccessSnapshot(input: { userId: number; tenantId:
       .innerJoin(rolePermissions, eq(roles.id, rolePermissions.roleId))
       .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
       .where(eq(membershipRoles.membershipId, currentMembership.id)),
+    // Q-80 (2): this member's per-project overrides, only for projects of this company
+    db.select({ code: membershipPermissionOverrides.permissionCode, projectId: membershipPermissionOverrides.projectId, effect: membershipPermissionOverrides.effect })
+      .from(membershipPermissionOverrides)
+      .where(and(eq(membershipPermissionOverrides.tenantId, input.tenantId), eq(membershipPermissionOverrides.membershipId, currentMembership.id))),
   ]);
+  const addedGrants = overrides.filter(row => row.effect === "grant").map(row => ({ code: row.code, scopeType: "project" as ScopeType, scopeId: row.projectId }));
+  const denials = overrides.filter(row => row.effect === "revoke").map(row => ({ code: row.code, projectId: row.projectId }));
 
   return {
     tenantId: input.tenantId,
     membershipStatus: currentMembership.status,
     entitledProducts: Array.from(new Set(entitlements.map(item => item.productCode as ProductCode))),
-    permissionCodes: Array.from(new Set(grantedPermissions.map(item => item.code))),
-    scopes,
-    grants: grantedPermissions.map(item => ({ code: item.code, scopeType: item.scopeType as ScopeType, scopeId: item.scopeId ?? null })),
+    permissionCodes: Array.from(new Set([...grantedPermissions.map(item => item.code), ...addedGrants.map(item => item.code)])),
+    scopes: [...scopes, ...addedGrants.filter(grant => !scopes.some(scope => scope.scopeType === "project" && scope.scopeId === grant.scopeId)).map(grant => ({ scopeType: grant.scopeType, scopeId: grant.scopeId }))],
+    grants: [...grantedPermissions.map(item => ({ code: item.code, scopeType: item.scopeType as ScopeType, scopeId: item.scopeId ?? null })), ...addedGrants],
+    denials,
   };
 }
 
@@ -649,6 +667,57 @@ export async function assignTenantMembershipRole(input: { actorUserId: number; t
   return { assignmentId, membershipId: membership.id, roleId: role.id };
 }
 
+/**
+ * Owner's order 15-12: one assignment of a member moves to another role (a project manager becomes a planning engineer), in ONE transaction — the person is
+ * never left between two roles, and a refusal changes nothing. The same checks as assigning a role (company manager, not oneself, a role of this company the
+ * company is entitled to, the scope belongs to the company, separation of duties against the member's OTHER assignments that overlap the new scope), plus: the
+ * owner's own role is not changed here, and the member must not already hold the new role on that scope. One audit row names the old and the new role.
+ */
+export async function changeTenantMembershipRole(input: { actorUserId: number; tenantId: string; assignmentId: string; roleId: string; scopeType: "company" | "project"; scopeId?: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  await assertTenantManager(input.actorUserId, input.tenantId);
+  const [assignment] = await db
+    .select({ assignmentId: membershipRoles.id, membershipId: membershipRoles.membershipId, roleId: membershipRoles.roleId, roleCode: roles.code, scopeType: membershipRoles.scopeType, scopeId: membershipRoles.scopeId, userId: memberships.userId, tenantId: memberships.tenantId })
+    .from(membershipRoles).innerJoin(memberships, eq(membershipRoles.membershipId, memberships.id)).innerJoin(roles, eq(membershipRoles.roleId, roles.id))
+    .where(eq(membershipRoles.id, input.assignmentId)).limit(1);
+  if (!assignment || assignment.tenantId !== input.tenantId) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_ROLE_ASSIGNMENT_NOT_FOUND" });
+  if (assignment.userId === input.actorUserId) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_SELF_PRIVILEGE_CHANGE_FORBIDDEN" });
+  if (assignment.roleCode === "TENANT_OWNER") throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_OWNER_ROLE_CHANGE_FORBIDDEN" });
+  const [role] = await db.select({ id: roles.id, tenantId: roles.tenantId, code: roles.code, productCode: roles.productCode }).from(roles).where(eq(roles.id, input.roleId)).limit(1);
+  if (!role || role.tenantId !== input.tenantId) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_ROLE_NOT_FOUND" });
+  if (role.code === "TENANT_OWNER") throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_OWNER_ROLE_CHANGE_FORBIDDEN" });
+  if (role.productCode) await assertRoleProductEntitled({ userId: input.actorUserId, tenantId: input.tenantId, productCode: role.productCode as ProductCode });
+  await assertTenantScopeOwnership(db, input.tenantId, input.scopeType, input.scopeId);
+  const scopeId = input.scopeId ?? null;
+  const held = await db.select({ assignmentId: membershipRoles.id, roleId: roles.id, code: roles.code, scopeType: membershipRoles.scopeType, scopeId: membershipRoles.scopeId })
+    .from(membershipRoles).innerJoin(roles, eq(membershipRoles.roleId, roles.id)).where(eq(membershipRoles.membershipId, assignment.membershipId));
+  const others = held.filter(row => row.assignmentId !== assignment.assignmentId);
+  if (others.some(row => row.roleId === role.id && row.scopeType === input.scopeType && (row.scopeId ?? null) === scopeId) || (assignment.roleId === role.id && assignment.scopeType === input.scopeType && (assignment.scopeId ?? null) === scopeId)) {
+    throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_ROLE_ASSIGNMENT_EXISTS" });
+  }
+  const overlapping = others.filter(row => row.scopeType === "company" || input.scopeType === "company" || (row.scopeType === input.scopeType && (row.scopeId ?? null) === scopeId));
+  try {
+    assertOperationalRoleSeparation(overlapping.map(row => row.code), role.code);
+  } catch (error) {
+    if (error instanceof Error && error.message === "PROJECT_OS_SEPARATION_OF_DUTIES_CONFLICT") throw new TRPCError({ code: "FORBIDDEN", message: error.message });
+    throw error;
+  }
+  if (!overlapping.some(row => row.code === "TENANT_OWNER")) {
+    const roleIds = Array.from(new Set([...overlapping.map(row => row.roleId), role.id]));
+    const codes = await db.select({ permissionCode: permissions.code }).from(rolePermissions).innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id)).where(inArray(rolePermissions.roleId, roleIds));
+    if (findPermissionConflict(codes.map(row => row.permissionCode))) separationOfDutiesViolation();
+  }
+  await db.transaction(async tx => {
+    const changed = await tx.update(membershipRoles).set({ roleId: role.id, scopeType: input.scopeType, scopeId }).where(and(eq(membershipRoles.id, assignment.assignmentId), eq(membershipRoles.roleId, assignment.roleId))).returning({ id: membershipRoles.id });
+    // someone changed this assignment between the read and now: nothing is written, the screen reloads and shows what is there
+    if (!changed.length) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_ROLE_ASSIGNMENT_NOT_FOUND" });
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.membership_role_changed", entityType: "membership_role", entityId: assignment.assignmentId,
+      metadata: JSON.stringify({ membershipId: assignment.membershipId, targetUserId: assignment.userId, fromRoleId: assignment.roleId, fromScopeType: assignment.scopeType, fromScopeId: assignment.scopeId, toRoleId: role.id, toScopeType: input.scopeType, toScopeId: scopeId }) });
+  });
+  return { assignmentId: assignment.assignmentId, membershipId: assignment.membershipId, roleId: role.id, scopeType: input.scopeType };
+}
+
 export async function revokeTenantMembershipRole(input: { actorUserId: number; tenantId: string; assignmentId: string }) {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
@@ -730,9 +799,12 @@ export async function assignTenantMember(input: { actorUserId: number; tenantId:
   return { membershipId, assignmentId, status: "invited" as const };
 }
 
-export async function createMembershipInvitation(input: { actorUserId: number; tenantId: string; email: string; roleId: string; scopeType: "company" | "portfolio" | "program" | "project"; scopeId?: string }) {
-  const db = await getDb();
-  if (!db) throw new Error("Database connection is not available");
+type MemberAdditionInput = { actorUserId: number; tenantId: string; email: string; roleId: string; scopeType: "company" | "portfolio" | "program" | "project"; scopeId?: string };
+/**
+ * Who may add someone to a company, and with which role: one rule for the invitation and for the account created with a temporary password (Q-79), so neither can
+ * give more than the other. Returns the role and the normalised address.
+ */
+async function assertMayAddMember(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, input: MemberAdditionInput) {
   // A company manager (tenant.manage) invites anywhere in the company. Q-12 (c): someone holding project.team.invite on ONE project (the planning engineer, the
   // project manager) may invite onto that project only, with a project role that passes projectInviteRoleRefusal; anything else stays refused as before.
   let projectInviter = false; let setsUpProjects = false;
@@ -752,10 +824,19 @@ export async function createMembershipInvitation(input: { actorUserId: number; t
     if (projectInviteRoleRefusal(role, roleCodes, { setsUpProjects }) !== null) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_INVITATION_ROLE_NOT_ALLOWED" });
   }
   if (role.productCode) await assertRoleProductEntitled({ userId: input.actorUserId, tenantId: input.tenantId, productCode: role.productCode as ProductCode });
+  return { role, email };
+}
+
+export async function createMembershipInvitation(input: { actorUserId: number; tenantId: string; email: string; roleId: string; scopeType: "company" | "portfolio" | "program" | "project"; scopeId?: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const { role, email } = await assertMayAddMember(db, input);
   const [existingMembership] = await db.select({ id: memberships.id }).from(memberships).innerJoin(users, eq(memberships.userId, users.id)).where(and(eq(memberships.tenantId, input.tenantId), eq(users.email, email))).limit(1);
   if (existingMembership) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_MEMBER_ALREADY_EXISTS" });
-  const [pendingInvitation] = await db.select({ id: membershipInvitations.id }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).limit(1);
-  if (pendingInvitation) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_ALREADY_PENDING" });
+  const [pendingInvitation] = await db.select({ id: membershipInvitations.id, scopeType: membershipInvitations.scopeType, scopeId: membershipInvitations.scopeId }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).limit(1);
+  // Owner's order 09-12 (Q-85): the refusal says WHERE the waiting invitation stands. On this same scope it is in the inviter's own list (expired ones too) to resend or cancel;
+  // on another scope (another project, or the company) the inviter may not see it, so the message says so instead of pointing at a list that does not show it.
+  if (pendingInvitation) throw new TRPCError({ code: "CONFLICT", message: pendingInvitation.scopeType === input.scopeType && (pendingInvitation.scopeId ?? null) === (input.scopeId ?? null) ? "PROJECT_OS_INVITATION_ALREADY_PENDING" : "PROJECT_OS_INVITATION_PENDING_OTHER_SCOPE" });
   const invitationId = crypto.randomUUID();
   const inviteToken = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(inviteToken).digest("hex");
@@ -766,8 +847,183 @@ export async function createMembershipInvitation(input: { actorUserId: number; t
     await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_invited", entityType: "membership_invitation", entityId: invitationId, metadata: JSON.stringify({ email, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt: expiresAt.toISOString() }) });
   });
   // Q-12 (c): the invitation is mailed (company, project and role named); never fails the invitation, which already stands
-  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId, email, inviteToken, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt }).catch(() => "failed" as const);
-  return { invitationId, email, expiresAt, inviteToken, emailed: emailOutcome === "sent", emailOutcome };
+  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId, email, inviteToken, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, expiresAt }).catch(() => ({ outcome: "failed" as const, failure: null }));
+  return { invitationId, email, expiresAt, inviteToken, emailed: emailOutcome.outcome === "sent", emailOutcome: emailOutcome.outcome, emailFailure: emailOutcome.failure };
+}
+
+/**
+ * Re-send a pending invitation. The link in the first mail may never have arrived (the production site had no mail set up), and the same address cannot be invited twice
+ * while an invitation waits. Whoever may invite this person onto this scope (the same rule as inviting) replaces the link: the old token stops working at once, the new one lives
+ * seven days, the invitation keeps its person, role and scope, and the change is audited without the token. The mail is sent again; if it cannot be, the new link is returned.
+ */
+export async function resendMembershipInvitation(input: { actorUserId: number; tenantId: string; invitationId: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  // the door first: an active member of this company with the product licence on, holding the right to invite (anywhere or onto a project); the exact scope is checked below against the invitation
+  const snapshot = await getTenantAccessSnapshot({ userId: input.actorUserId, tenantId: input.tenantId });
+  if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: ["tenant.manage", "project.team.invite"] });
+  const [invitation] = await db.select().from(membershipInvitations).where(and(eq(membershipInvitations.id, input.invitationId), eq(membershipInvitations.tenantId, input.tenantId))).limit(1);
+  if (!invitation) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_INVITATION_NOT_FOUND" });
+  await assertMayAddMember(db, { actorUserId: input.actorUserId, tenantId: input.tenantId, email: invitation.email, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId ?? undefined });
+  if (invitation.status !== "pending") throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_NOT_PENDING" });
+  const inviteToken = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(inviteToken).digest("hex");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const changed = await db.transaction(async tx => {
+    const rows = await tx.update(membershipInvitations).set({ tokenHash, expiresAt, updatedAt: new Date() }).where(and(eq(membershipInvitations.id, invitation.id), eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.status, "pending"))).returning({ id: membershipInvitations.id });
+    if (rows.length === 0) return false;
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.invitation_resent", entityType: "membership_invitation", entityId: invitation.id, metadata: JSON.stringify({ email: invitation.email, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId, expiresAt: expiresAt.toISOString() }) });
+    return true;
+  });
+  if (!changed) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_NOT_PENDING" });
+  const emailOutcome = await sendInvitationEmail(db, { tenantId: input.tenantId, invitationId: `${invitation.id}:${expiresAt.getTime()}`, email: invitation.email, inviteToken, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId, expiresAt }).catch(() => ({ outcome: "failed" as const, failure: null }));
+  return { invitationId: invitation.id, email: invitation.email, expiresAt, inviteToken, emailed: emailOutcome.outcome === "sent", emailOutcome: emailOutcome.outcome, emailFailure: emailOutcome.failure };
+}
+
+/**
+ * Cancel a pending invitation (owner's order 09-12, Q-85): whoever may invite this person onto this scope (the same rule as inviting and resending) withdraws it. Its link stops
+ * working, its reserved seat is freed and the address can be invited again — onto this scope or another. The row is kept as «revoked» and the change is audited.
+ */
+export async function revokeMembershipInvitation(input: { actorUserId: number; tenantId: string; invitationId: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const snapshot = await getTenantAccessSnapshot({ userId: input.actorUserId, tenantId: input.tenantId });
+  if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: ["tenant.manage", "project.team.invite"] });
+  const [invitation] = await db.select().from(membershipInvitations).where(and(eq(membershipInvitations.id, input.invitationId), eq(membershipInvitations.tenantId, input.tenantId))).limit(1);
+  if (!invitation) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_INVITATION_NOT_FOUND" });
+  await assertMayAddMember(db, { actorUserId: input.actorUserId, tenantId: input.tenantId, email: invitation.email, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId ?? undefined });
+  const changed = await db.transaction(async tx => {
+    // the token is replaced by one nobody holds: a revoked row's old link can never match again
+    const rows = await tx.update(membershipInvitations).set({ status: "revoked", tokenHash: createHash("sha256").update(randomBytes(32)).digest("hex"), updatedAt: new Date() }).where(and(eq(membershipInvitations.id, invitation.id), eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.status, "pending"))).returning({ id: membershipInvitations.id });
+    if (rows.length === 0) return false;
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.invitation_revoked", entityType: "membership_invitation", entityId: invitation.id, metadata: JSON.stringify({ email: invitation.email, roleId: invitation.roleId, scopeType: invitation.scopeType, scopeId: invitation.scopeId }) });
+    return true;
+  });
+  if (!changed) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_INVITATION_NOT_PENDING" });
+  return { invitationId: invitation.id, email: invitation.email };
+}
+
+// ───────── Q-79: a member's account created by a manager with a temporary password (no e-mail involved) ─────────
+
+/** True while this address's account holds a temporary password a manager issued and its owner has not yet chosen their own. */
+export const passwordChangeRequired = (rawEmail: string) => withSystemContext("sign-in: is this account still on a temporary password", async () => {
+  const db = await getDb(); if (!db) return false;
+  const [user] = await db.select({ mustSetPassword: users.mustSetPassword }).from(users).where(eq(users.openId, openIdForEmail(rawEmail.trim().toLowerCase()))).limit(1);
+  return user?.mustSetPassword === true;
+});
+export const markPasswordChosen = (rawEmail: string) => withSystemContext("sign-in: the person chose their own password", async () => {
+  const db = await getDb(); if (!db) return;
+  await db.update(users).set({ mustSetPassword: false }).where(and(eq(users.openId, openIdForEmail(rawEmail.trim().toLowerCase())), eq(users.mustSetPassword, true)));
+});
+
+const memberAccountError = (code: string, trpcCode: "PRECONDITION_FAILED" | "BAD_GATEWAY" | "BAD_REQUEST" = "BAD_REQUEST") => new TRPCError({ code: trpcCode, message: code });
+function adminFailure(error: unknown): never {
+  if (error instanceof AdminUserError) {
+    if (error.code === "PASSWORD_WEAK") throw memberAccountError("PROJECT_OS_AUTH_PASSWORD_WEAK");
+    throw memberAccountError("PROJECT_OS_ADMIN_USER_UNAVAILABLE", "BAD_GATEWAY");
+  }
+  throw error;
+}
+const passwordFor = (given?: string) => given ?? generateTemporaryPassword();
+
+/**
+ * Q-79 (owner's order 2026-12-02): add a member with an account that already works, because the production site sends no e-mail. The caller holds the same authority
+ * the invitation needs (assertMayAddMember: the same role and scope rules, so this cannot give more). The temporary password is returned ONCE and is kept nowhere: not in
+ * the database, not in the audit log, not in a log line. An address Supabase Auth already knows keeps whatever password it has unless it has never signed in here.
+ */
+export async function createMemberWithPassword(input: MemberAdditionInput & { password?: string }, adminUsers: AdminUserProvider | null) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const { role, email } = await assertMayAddMember(db, input);
+  if (!adminUsers) throw memberAccountError("PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", "PRECONDITION_FAILED");
+  const [existingMembership] = await db.select({ id: memberships.id }).from(memberships).innerJoin(users, eq(memberships.userId, users.id)).where(and(eq(memberships.tenantId, input.tenantId), eq(users.email, email))).limit(1);
+  if (existingMembership) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_MEMBER_ALREADY_EXISTS" });
+  const [pending] = await db.select({ id: membershipInvitations.id }).from(membershipInvitations).where(and(eq(membershipInvitations.tenantId, input.tenantId), eq(membershipInvitations.email, email), eq(membershipInvitations.status, "pending"))).limit(1);
+  await db.transaction(tx => assertTenantSeatAvailability(tx, input.tenantId, pending ? "activate" : "reserve"));
+  const openId = openIdForEmail(email);
+  const [known] = await db.select({ id: users.id }).from(users).where(eq(users.openId, openId)).limit(1);
+  // Review of #652 (D): a person who already has an account somebody uses is never made a member without their say, and a password is never set on an account this path did not make.
+  // Such an address goes down the ordinary invitation path (a pending membership the person accepts). Only an address nobody ever proved they own is given the manager's password.
+  const invitationInstead = async () => {
+    const invitation = await createMembershipInvitation({ actorUserId: input.actorUserId, tenantId: input.tenantId, email, roleId: role.id, scopeType: input.scopeType, ...(input.scopeId ? { scopeId: input.scopeId } : {}) });
+    return { membershipId: null, userId: null, email, accountExisted: true, passwordIssued: false, temporaryPassword: null as string | null, invitation: { inviteToken: invitation.inviteToken, emailed: invitation.emailed } };
+  };
+  if (known) return invitationInstead();
+  const password = passwordFor(input.password);
+  let authUserId: string;
+  try {
+    const created = await adminUsers.createConfirmedUser(email, password);
+    if (created === "exists") {
+      const account = await adminUsers.findUser(email);
+      if (!account || account.confirmed) return invitationInstead();
+      await adminUsers.setPassword(account.id, password); // nobody ever proved they own this mailbox (a code requested and never used): no one is dispossessed
+      authUserId = account.id;
+    } else authUserId = created.id;
+  } catch (error) { adminFailure(error); }
+  const membershipId = crypto.randomUUID();
+  const assignmentId = crypto.randomUUID();
+  const userId = await db.transaction(async tx => {
+    await tx.insert(users).values({ openId, email, name: email.split("@")[0], loginMethod: "password", role: defaultRoleFor(openId), mustSetPassword: true, authUserId }).onConflictDoNothing({ target: users.openId });
+    const [row] = await tx.select({ id: users.id }).from(users).where(eq(users.openId, openId)).limit(1);
+    if (!row) throw new Error("the member's user row is missing after it was written");
+    await assertTenantSeatAvailability(tx, input.tenantId, pending ? "activate" : "reserve");
+    await tx.insert(memberships).values({ id: membershipId, tenantId: input.tenantId, userId: row.id, status: "active", joinedAt: new Date() });
+    await tx.insert(membershipRoles).values({ id: assignmentId, membershipId, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null });
+    if (pending) await tx.update(membershipInvitations).set({ status: "accepted", acceptedByUserId: row.id, acceptedAt: new Date() }).where(eq(membershipInvitations.id, pending.id));
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_created_with_password", entityType: "membership", entityId: membershipId, metadata: JSON.stringify({ email, roleId: role.id, scopeType: input.scopeType, scopeId: input.scopeId ?? null, fromInvitationId: pending?.id ?? null }) });
+    return row.id;
+  });
+  return { membershipId, userId, email, accountExisted: false, passwordIssued: true, temporaryPassword: password as string | null, invitation: null as { inviteToken: string; emailed: boolean } | null };
+}
+
+/**
+ * Review of #652 (D): a temporary password a manager knows must not outlive the moment the person proves the mailbox is theirs another way (a mailed code, Google).
+ * That sign-in replaces it with a random password nobody knows and clears the mark. Never blocks the sign-in: when the provider cannot be reached the mark stays, and
+ * a password sign-in with the old temporary one still only leads to "choose your own".
+ */
+export const retireTemporaryPassword = (rawEmail: string, adminUsers: AdminUserProvider | null) => withSystemContext("sign-in: the person proved the mailbox, so the temporary password is retired", async () => {
+  const db = await getDb(); if (!db) return;
+  const [user] = await db.select({ id: users.id, mustSetPassword: users.mustSetPassword, authUserId: users.authUserId }).from(users).where(eq(users.openId, openIdForEmail(rawEmail.trim().toLowerCase()))).limit(1);
+  if (!user?.mustSetPassword) return;
+  if (!adminUsers || !user.authUserId) return;
+  await adminUsers.setPassword(user.authUserId, generateTemporaryPassword());
+  await db.update(users).set({ mustSetPassword: false }).where(eq(users.id, user.id));
+});
+
+/**
+ * Q-79: a new temporary password for someone a manager created and who has not signed in yet (must_set_password is still true). Once the person chose their own
+ * password this refuses: a manager can never set a password that someone is using. Same authority as adding the member.
+ */
+export async function resetMemberTemporaryPassword(input: { actorUserId: number; tenantId: string; membershipId: string; password?: string }, adminUsers: AdminUserProvider | null) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const [target] = await db.select({ userId: memberships.userId, email: users.email, mustSetPassword: users.mustSetPassword, authUserId: users.authUserId }).from(memberships).innerJoin(users, eq(memberships.userId, users.id)).where(and(eq(memberships.id, input.membershipId), eq(memberships.tenantId, input.tenantId))).limit(1);
+  // who is asking is settled before anything about the membership is said: a stranger is refused, only a manager of this company learns that the membership is not there
+  if (!target) { await assertTenantManager(input.actorUserId, input.tenantId); throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_MEMBERSHIP_NOT_FOUND" }); }
+  await assertMayManageMember(db, input.actorUserId, input.tenantId, input.membershipId);
+  if (!adminUsers) throw memberAccountError("PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED", "PRECONDITION_FAILED");
+  if (!target.mustSetPassword || !target.authUserId) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_PASSWORD_ALREADY_CHOSEN" });
+  // review of #652 (B): the account is shared by every company the person belongs to, so a manager of one company never sets the password of someone who also belongs to another
+  // (row-level security hides other companies from the caller, so this one read runs in the system view)
+  const elsewhere = await withSystemContext("password reset: does this person belong to another company", async () => { const system = await getDb(); if (!system) return true; const [other] = await system.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.userId, target.userId), ne(memberships.tenantId, input.tenantId))).limit(1); return Boolean(other); });
+  if (elsewhere) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PASSWORD_RESET_SHARED_ACCOUNT" });
+  const password = passwordFor(input.password);
+  try { await adminUsers.setPassword(target.authUserId, password); } catch (error) { adminFailure(error); }
+  await db.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.actorUserId, action: "tenant.member_temporary_password_reset", entityType: "membership", entityId: input.membershipId, metadata: JSON.stringify({ email: target.email }) });
+  return { email: target.email, temporaryPassword: password };
+}
+
+/** The company manager, or someone holding project.team.invite on every project this member is placed on (and no wider placement). */
+async function assertMayManageMember(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, actorUserId: number, tenantId: string, membershipId: string): Promise<void> {
+  try { await assertTenantManager(actorUserId, tenantId); return; } catch (refusal) {
+    const placements = await db.select({ scopeType: membershipRoles.scopeType, scopeId: membershipRoles.scopeId }).from(membershipRoles).where(eq(membershipRoles.membershipId, membershipId));
+    if (!placements.length || placements.some(placement => placement.scopeType !== "project" || !placement.scopeId)) throw refusal;
+    const snapshot = await getTenantAccessSnapshot({ userId: actorUserId, tenantId });
+    if (!snapshot) throw refusal;
+    for (const placement of placements) assertTenantAccess(snapshot, { tenantId, product: "PROJECT", permission: "project.team.invite", scope: { type: "project", id: placement.scopeId! } });
+  }
 }
 
 /** Accepting proves possession of the invitation token, and the invitation names a company the caller cannot see yet: it runs as system, then the caller learns the company. */
@@ -809,18 +1065,20 @@ export async function writeAuditLog(input: {
   await db.insert(auditLogs).values(input);
 }
 
-export async function assertProjectWithinTenant(input: { tenantId: string; projectId: string }): Promise<void> {
+export async function assertProjectWithinTenant(input: { tenantId: string; projectId: string; allowRemoved?: boolean }): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
 
-  const project = await db
-    .select({ id: projects.id })
-    .from(projects)
-    .where(and(eq(projects.id, input.projectId), eq(projects.tenantId, input.tenantId)))
-    .limit(1);
-
-  // NOT_FOUND, not a server error: a project of another company is "not found" to this caller (QA on #248); the message is unchanged
-  if (!project[0]) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PROJECT_NOT_FOUND" });
+  // 0070: a project the platform owner removed from the list is closed to everyone, also by its direct link, until restored; only the removal screen itself
+  // (preview / restore, server/projectRemoval.ts) passes allowRemoved
+  const scoped = and(eq(projects.id, input.projectId), eq(projects.tenantId, input.tenantId));
+  const project = await db.select({ id: projects.id }).from(projects).where(input.allowRemoved ? scoped : and(scoped, isNull(projects.removedAt))).limit(1);
+  if (project[0]) return;
+  // not found as an open project: say «removed» only when it is this company's removed project, otherwise «not found»
+  // (NOT_FOUND, not a server error: a project of another company is "not found" to this caller — QA on #248)
+  const existing = input.allowRemoved ? [] : await db.select({ id: projects.id }).from(projects).where(scoped).limit(1);
+  if (existing[0]) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PROJECT_REMOVED" });
+  throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PROJECT_NOT_FOUND" });
 }
 
 export async function getPmcProjectSummaryForTenant(input: { userId: number; tenantId: string; projectId: string }) {
@@ -1386,8 +1644,22 @@ export const BOQ_MONEY_READERS = ["project.cashflow.read", "project.wbs.manage"]
 export function projectMoneyVisible(snapshot: Pick<TenantAccessSnapshot, "grants">, projectId: string) {
   return holdsPermission(snapshot, PROJECT_MONEY_READERS, { type: "project", id: projectId });
 }
+/** Q-53: who sees a project's expected profit where it rides along a wider read (the levels dashboards): the holders of project.profit.read, the same people as
+ *  the profitability report. A reader of cash flow and cost (the operations manager) does not, nor a holder of a money-writing power alone (the accountant's
+ *  cost entry, the planner's earned value), who before Q-53 saw the expected profit there but never the report. */
+export function projectProfitVisible(snapshot: Pick<TenantAccessSnapshot, "grants">, projectId: string) {
+  return holdsPermission(snapshot, "project.profit.read", { type: "project", id: projectId });
+}
+/** Q-45 (b): who sees the value of a project's purchase orders — whoever sees its money (205-1), and whoever manages its procurement. */
+export function purchaseOrderMoneyVisible(snapshot: Pick<TenantAccessSnapshot, "grants">, projectId: string) {
+  return projectMoneyVisible(snapshot, projectId) || holdsPermission(snapshot, "project.procurement.manage", { type: "project", id: projectId });
+}
 export function contractMoneyVisible(snapshot: Pick<TenantAccessSnapshot, "grants">, projectId: string) {
   return holdsPermission(snapshot, CONTRACT_MONEY_READERS, { type: "project", id: projectId });
+}
+/** Q-32 (adviser 18-11): stock value is project money — the warehouse keeper sees quantities, the value is for the project-money readers (205-1). */
+export function inventoryMoneyVisible(snapshot: Pick<TenantAccessSnapshot, "grants">, projectId: string) {
+  return projectMoneyVisible(snapshot, projectId);
 }
 export function boqMoneyVisible(snapshot: Pick<TenantAccessSnapshot, "grants">, projectId: string) {
   return holdsPermission(snapshot, BOQ_MONEY_READERS, { type: "project", id: projectId });
@@ -1406,7 +1678,7 @@ export async function getProjectControlsForTenant(input: { userId: number; tenan
     db.select({ id: projects.id, code: projects.code, name: projects.name, currency: projects.currency, currentBudget: projects.currentBudget, actualCost: projects.actualCost, forecastCost: projects.forecastCost }).from(projects).where(and(eq(projects.id, input.projectId), eq(projects.tenantId, input.tenantId))).limit(1),
     db.select({ id: wbsItems.id, code: wbsItems.code, name: wbsItems.name, parentId: wbsItems.parentId, plannedValue: wbsItems.plannedValue, earnedValue: wbsItems.earnedValue, actualCost: wbsItems.actualCost, progressPercent: wbsItems.progressPercent }).from(wbsItems).where(and(eq(wbsItems.tenantId, input.tenantId), eq(wbsItems.projectId, input.projectId))),
     db.select({ id: activities.id, wbsItemId: activities.wbsItemId, code: activities.code, name: activities.name, status: activities.status, plannedValue: activities.plannedValue, earnedValue: activities.earnedValue, plannedStartAt: activities.plannedStartAt, plannedFinishAt: activities.plannedFinishAt }).from(activities).where(and(eq(activities.tenantId, input.tenantId), eq(activities.projectId, input.projectId))),
-    db.select({ id: budgetLines.id, wbsItemId: budgetLines.wbsItemId, costCode: budgetLines.costCode, originalAmount: budgetLines.originalAmount, currentAmount: budgetLines.currentAmount }).from(budgetLines).where(and(eq(budgetLines.tenantId, input.tenantId), eq(budgetLines.projectId, input.projectId))),
+    db.select({ id: budgetLines.id, wbsItemId: budgetLines.wbsItemId, costCode: budgetLines.costCode, originalAmount: budgetLines.originalAmount, currentAmount: budgetLines.currentAmount, activityNo: budgetLines.activityNo }).from(budgetLines).where(and(eq(budgetLines.tenantId, input.tenantId), eq(budgetLines.projectId, input.projectId))),
     db.select({ id: costEntries.id, wbsItemId: costEntries.wbsItemId, amount: costEntries.amount, entryType: costEntries.entryType, status: costEntries.status, incurredAt: costEntries.incurredAt }).from(costEntries).where(and(eq(costEntries.tenantId, input.tenantId), eq(costEntries.projectId, input.projectId))).orderBy(desc(costEntries.incurredAt)),
     db.select({ id: progressEntries.id, wbsItemId: progressEntries.wbsItemId, progressPercent: progressEntries.progressPercent, status: progressEntries.status, measuredAt: progressEntries.measuredAt }).from(progressEntries).where(and(eq(progressEntries.tenantId, input.tenantId), eq(progressEntries.projectId, input.projectId))).orderBy(desc(progressEntries.measuredAt)),
     db.select({ id: evmSnapshots.id, periodAt: evmSnapshots.periodAt, pv: evmSnapshots.pv, ev: evmSnapshots.ev, ac: evmSnapshots.ac, cpi: evmSnapshots.cpi, spi: evmSnapshots.spi, eac: evmSnapshots.eac, etc: evmSnapshots.etc, vac: evmSnapshots.vac }).from(evmSnapshots).where(and(eq(evmSnapshots.tenantId, input.tenantId), eq(evmSnapshots.projectId, input.projectId))).orderBy(desc(evmSnapshots.periodAt)).limit(1),
@@ -1417,14 +1689,15 @@ export async function getProjectControlsForTenant(input: { userId: number; tenan
   const settledByCommitment = await settledAmountsByCommitment(db, input.tenantId, [input.projectId]);
   const inventoryValue = (await inventoryValueByProject(db, input.tenantId, [input.projectId])).get(input.projectId) ?? 0;
   const cashFlow = calculateOperationalCashFlow({ inventoryValue, budgetAmounts: budgets.map(row => Number(row.currentAmount)), costEntries: costs.map(row => ({ amount: Number(row.amount), status: row.status })), commitments: commitmentRows.map(row => ({ amount: Number(row.amount), status: row.status, settledAmount: settledByCommitment.get(row.id) ?? 0 })) });
-  const full = { project: projectRows[0]!, wbs, activities: activitiesForProject, budgets, costs, progress, latestEvm: latestEvm[0] ?? null, latestHealth: latestHealth[0] ?? null, cashFlow };
+  const computedWbs = await pmcComputedWbs(db, input); // Q-71 (1): which items PMC computes
+  const full = { project: projectRows[0]!, wbs: wbs.map(row => ({ ...row, ...progressSourceOf(computedWbs, row.id) })), activities: activitiesForProject, budgets, costs, progress, latestEvm: latestEvm[0] ?? null, latestHealth: latestHealth[0] ?? null, cashFlow };
   // Q-17 (205-1): the money of the project (budget, cost, cash flow, earned value) is for project.cashflow.read, or for a power over that money itself.
   // Without it the same read answers the schedule and progress only: the amounts are null and the money lists are empty, and moneyVisible says so.
   if (projectMoneyVisible(snapshot, input.projectId)) return { ...full, moneyVisible: true as boolean };
   return {
     ...full,
     project: { ...full.project, currentBudget: null, actualCost: null, forecastCost: null },
-    wbs: wbs.map(row => ({ ...row, plannedValue: null, earnedValue: null, actualCost: null })),
+    wbs: full.wbs.map(row => ({ ...row, plannedValue: null, earnedValue: null, actualCost: null })),
     activities: activitiesForProject.map(row => ({ ...row, plannedValue: null, earnedValue: null })),
     budgets: [], costs: [], latestEvm: null, cashFlow: null, moneyVisible: false as boolean,
   };
@@ -1496,12 +1769,12 @@ async function computeExecutiveDashboard(input: { userId: number; tenantId: stri
   const covered = await resolveScopedAccess({ userId: input.userId, tenantId: input.tenantId, product: "EXECUTIVE", permissions: ["executive.read"] });
 
   const [allProjectRows, allHealthRows, allDecisionRows, allBudgetRows, allCostRows, allCommitmentRows, allPortfolioRows] = await Promise.all([
-    db.select({ id: projects.id, portfolioId: projects.portfolioId, code: projects.code, name: projects.name, status: projects.status, currentBudget: projects.currentBudget, actualCost: projects.actualCost, forecastCost: projects.forecastCost, forecastFinishAt: projects.forecastFinishAt }).from(projects).where(eq(projects.tenantId, input.tenantId)),
+    db.select({ id: projects.id, portfolioId: projects.portfolioId, code: projects.code, name: projects.name, status: projects.status, currentBudget: projects.currentBudget, actualCost: projects.actualCost, forecastCost: projects.forecastCost, forecastFinishAt: projects.forecastFinishAt }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId))),
     db.select({ projectId: projectHealthSnapshots.projectId, status: projectHealthSnapshots.status, overallScore: projectHealthSnapshots.overallScore, confidence: projectHealthSnapshots.confidence, periodAt: projectHealthSnapshots.periodAt }).from(projectHealthSnapshots).where(eq(projectHealthSnapshots.tenantId, input.tenantId)).orderBy(desc(projectHealthSnapshots.periodAt)),
     db.select({ id: decisions.id, projectId: decisions.projectId, problem: decisions.problem, status: decisions.status, costImpact: decisions.costImpact, scheduleImpactDays: decisions.scheduleImpactDays, createdAt: decisions.createdAt }).from(decisions).where(eq(decisions.tenantId, input.tenantId)).orderBy(desc(decisions.createdAt)),
-    db.select({ projectId: budgetLines.projectId, amount: budgetLines.currentAmount }).from(budgetLines).where(eq(budgetLines.tenantId, input.tenantId)),
-    db.select({ projectId: costEntries.projectId, amount: costEntries.amount, status: costEntries.status }).from(costEntries).where(eq(costEntries.tenantId, input.tenantId)),
-    db.select({ id: commitments.id, projectId: commitments.projectId, amount: commitments.amount, status: commitments.status }).from(commitments).where(eq(commitments.tenantId, input.tenantId)),
+    db.select({ projectId: budgetLines.projectId, amount: budgetLines.currentAmount, updatedAt: budgetLines.updatedAt }).from(budgetLines).where(eq(budgetLines.tenantId, input.tenantId)),
+    db.select({ projectId: costEntries.projectId, amount: costEntries.amount, status: costEntries.status, createdAt: costEntries.createdAt }).from(costEntries).where(eq(costEntries.tenantId, input.tenantId)),
+    db.select({ id: commitments.id, projectId: commitments.projectId, amount: commitments.amount, status: commitments.status, updatedAt: commitments.updatedAt }).from(commitments).where(eq(commitments.tenantId, input.tenantId)),
     db.select({ id: portfolios.id, code: portfolios.code, name: portfolios.name }).from(portfolios).where(eq(portfolios.tenantId, input.tenantId)),
   ]);
 
@@ -1509,21 +1782,41 @@ async function computeExecutiveDashboard(input: { userId: number; tenantId: stri
   const projectRows = allProjectRows.filter(project => covered.projectIds.has(project.id));
   const [healthRows, decisionRows, budgetRows, costRows, commitmentRows] = [mine(allHealthRows), mine(allDecisionRows), mine(allBudgetRows), mine(allCostRows), mine(allCommitmentRows)];
   const portfolioRows = covered.company ? allPortfolioRows : allPortfolioRows.filter(portfolio => projectRows.some(project => project.portfolioId === portfolio.id));
+  // Q-102 (batch 12): unapproved money stays out of the executive figures — posted cost entries and commitments past draft only; the drafts left out are counted
+  const coveredIds = new Set(projectRows.map(project => project.id));
+  const unapproved = unapprovedExcluded({ costs: costRows.filter(row => coveredIds.has(row.projectId)).map(row => ({ amount: Number(row.amount), status: row.status })), commitments: commitmentRows.filter(row => coveredIds.has(row.projectId)).map(row => ({ amount: Number(row.amount), status: row.status })) });
+  const approvedCostRows = costRows.filter(row => row.status === "posted");
+  const approvedCommitmentRows = commitmentRows.filter(row => row.status !== "draft");
   const latestHealthByProject = new Map<string, (typeof healthRows)[number]>();
   healthRows.forEach(item => { if (!latestHealthByProject.has(item.projectId)) latestHealthByProject.set(item.projectId, item); });
   const projectsWithHealth = projectRows.map(project => ({ ...project, health: latestHealthByProject.get(project.id) ?? null }));
   const totals = projectRows.reduce((accumulator, project) => ({ budget: accumulator.budget + Number(project.currentBudget), actual: accumulator.actual + Number(project.actualCost), forecast: accumulator.forecast + Number(project.forecastCost) }), { budget: 0, actual: 0, forecast: 0 });
   const budgetsByProject = new Map<string, number[]>(); budgetRows.forEach(item => budgetsByProject.set(item.projectId, [...(budgetsByProject.get(item.projectId) ?? []), Number(item.amount)]));
-  const costsByProject = new Map<string, { amount: number; status: "draft" | "posted" | "void" }[]>(); costRows.forEach(item => costsByProject.set(item.projectId, [...(costsByProject.get(item.projectId) ?? []), { amount: Number(item.amount), status: item.status }]));
+  const costsByProject = new Map<string, { amount: number; status: "draft" | "posted" | "void" }[]>(); approvedCostRows.forEach(item => costsByProject.set(item.projectId, [...(costsByProject.get(item.projectId) ?? []), { amount: Number(item.amount), status: item.status }]));
   const settledByCommitment = await settledAmountsByCommitment(db, input.tenantId, projectRows.map(project => project.id));
   const inventoryByProject = await inventoryValueByProject(db, input.tenantId, projectRows.map(project => project.id));
-  const commitmentsByProject = new Map<string, { amount: number; status: string; settledAmount: number }[]>(); commitmentRows.forEach(item => commitmentsByProject.set(item.projectId, [...(commitmentsByProject.get(item.projectId) ?? []), { amount: Number(item.amount), status: item.status, settledAmount: settledByCommitment.get(item.id) ?? 0 }]));
+  const commitmentsByProject = new Map<string, { amount: number; status: string; settledAmount: number }[]>(); approvedCommitmentRows.forEach(item => commitmentsByProject.set(item.projectId, [...(commitmentsByProject.get(item.projectId) ?? []), { amount: Number(item.amount), status: item.status, settledAmount: settledByCommitment.get(item.id) ?? 0 }]));
   const cashFlowByProject = projectRows.map(project => ({ id: project.id, code: project.code, name: project.name, ...calculateOperationalCashFlow({ inventoryValue: inventoryByProject.get(project.id) ?? 0, budgetAmounts: budgetsByProject.get(project.id) ?? [], costEntries: costsByProject.get(project.id) ?? [], commitments: commitmentsByProject.get(project.id) ?? [] }) }));
   const cashFlow = cashFlowByProject.reduce((accumulator, project) => ({ plannedBudget: accumulator.plannedBudget + project.plannedBudget, actualCost: accumulator.actualCost + project.actualCost, committedAmount: accumulator.committedAmount + project.committedAmount, totalExposure: accumulator.totalExposure + project.totalExposure, remainingBudget: accumulator.remainingBudget + project.remainingBudget }), { plannedBudget: 0, actualCost: 0, committedAmount: 0, totalExposure: 0, remainingBudget: 0 });
   const portfolioById = new Map(portfolioRows.map(item => [item.id, item]));
   const cashFlowPortfolioAccumulator = new Map<string | null, { portfolioId: string | null; code: string | null; name: string | null; projectCount: number; plannedBudget: number; actualCost: number; committedAmount: number; totalExposure: number; remainingBudget: number }>();
   projectRows.forEach(project => { const source = cashFlowByProject.find(item => item.id === project.id)!; const previous = cashFlowPortfolioAccumulator.get(project.portfolioId) ?? { portfolioId: project.portfolioId, code: project.portfolioId ? portfolioById.get(project.portfolioId)?.code ?? null : null, name: project.portfolioId ? portfolioById.get(project.portfolioId)?.name ?? null : null, projectCount: 0, plannedBudget: 0, actualCost: 0, committedAmount: 0, totalExposure: 0, remainingBudget: 0 }; cashFlowPortfolioAccumulator.set(project.portfolioId, { ...previous, projectCount: previous.projectCount + 1, plannedBudget: previous.plannedBudget + source.plannedBudget, actualCost: previous.actualCost + source.actualCost, committedAmount: previous.committedAmount + source.committedAmount, totalExposure: previous.totalExposure + source.totalExposure, remainingBudget: previous.remainingBudget + source.remainingBudget }); });
-  return { totals, projects: projectsWithHealth, decisions: decisionRows.filter(item => !["implemented", "rejected"].includes(item.status)), cashFlow, cashFlowByProject, cashFlowByPortfolio: Array.from(cashFlowPortfolioAccumulator.values()) };
+  // Q-102: the three cards from their known sources (see domain/executiveCostCards.ts); `totals` (the stored columns) stays for the API, the screen reads costCards
+  const coveredBudget = budgetRows.filter(row => coveredIds.has(row.projectId)); const coveredCost = approvedCostRows.filter(row => coveredIds.has(row.projectId));
+  const latest = (dates: Date[]) => dates.length ? new Date(Math.max(...dates.map(date => date.getTime()))) : null;
+  const costCards = executiveCostCards({
+    projectCount: projectRows.length, stored: totals,
+    computed: { budget: coveredBudget.length ? cashFlow.plannedBudget : null, actual: coveredCost.length ? cashFlow.actualCost : null },
+    lastBudgetAt: latest(coveredBudget.map(row => row.updatedAt)), lastCostAt: latest(coveredCost.map(row => row.createdAt)), now: new Date(),
+  });
+  // Q-102: the date behind each cash-flow figure's source, over the same covered projects the figures sum
+  const now = new Date();
+  const cashFlowSources = {
+    budget: cashFlowSourceDate(coveredBudget.map(row => row.updatedAt), now),
+    cost: cashFlowSourceDate(coveredCost.map(row => row.createdAt), now),
+    commitment: cashFlowSourceDate(approvedCommitmentRows.filter(row => coveredIds.has(row.projectId) && row.status !== "cancelled").map(row => row.updatedAt), now),
+  };
+  return { totals, costCards, projects: projectsWithHealth, decisions: decisionRows.filter(item => !["implemented", "rejected"].includes(item.status)), cashFlow, cashFlowSources, unapproved, cashFlowByProject, cashFlowByPortfolio: Array.from(cashFlowPortfolioAccumulator.values()) };
 }
 
 export async function getPmoDashboard(input: { userId: number; tenantId: string }) {
@@ -1538,7 +1831,7 @@ export async function getPmoDashboard(input: { userId: number; tenantId: string 
   const [allPortfolioRows, allProgramRows, allProjectRows, allRiskRows, allIssueRows, allActionRows, allDecisionRows, allRfiRows, allNcrRows, allEvmRows, allHealthRows, allChangeRows, allMaterialOverrideRows, allInventoryTransactionRows] = await Promise.all([
     db.select({ id: portfolios.id, code: portfolios.code, name: portfolios.name, status: portfolios.status }).from(portfolios).where(eq(portfolios.tenantId, input.tenantId)),
     db.select({ id: programs.id, portfolioId: programs.portfolioId, code: programs.code, name: programs.name, status: programs.status }).from(programs).where(eq(programs.tenantId, input.tenantId)),
-    db.select({ id: projects.id, portfolioId: projects.portfolioId, programId: projects.programId, code: projects.code, name: projects.name, lifecycleStage: projects.lifecycleStage, status: projects.status, currency: projects.currency, plannedFinishAt: projects.plannedFinishAt, forecastFinishAt: projects.forecastFinishAt }).from(projects).where(eq(projects.tenantId, input.tenantId)),
+    db.select({ id: projects.id, portfolioId: projects.portfolioId, programId: projects.programId, code: projects.code, name: projects.name, lifecycleStage: projects.lifecycleStage, status: projects.status, currency: projects.currency, plannedFinishAt: projects.plannedFinishAt, forecastFinishAt: projects.forecastFinishAt }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId))),
     db.select({ id: risks.id, projectId: risks.projectId, code: risks.code, title: risks.title, probability: risks.probability, severity: risks.severity, status: risks.status, dueAt: risks.dueAt }).from(risks).where(eq(risks.tenantId, input.tenantId)),
     db.select({ id: issues.id, projectId: issues.projectId, code: issues.code, title: issues.title, priority: issues.priority, escalationStatus: issues.escalationStatus, status: issues.status, dueAt: issues.dueAt }).from(issues).where(eq(issues.tenantId, input.tenantId)),
     db.select({ id: actions.id, projectId: actions.projectId, title: actions.title, priority: actions.priority, escalationStatus: actions.escalationStatus, status: actions.status, dueAt: actions.dueAt }).from(actions).where(eq(actions.tenantId, input.tenantId)),
@@ -1584,7 +1877,8 @@ export async function getPmoDashboard(input: { userId: number; tenantId: string 
     return {
       ...project,
       health: health ? { status: health.status, overallScore: Number(health.overallScore), periodAt: health.periodAt } : null,
-      evm: evm ? { cpi: evm.cpi === null ? null : Number(evm.cpi), spi: evm.spi === null ? null : Number(evm.spi), eac: Number(evm.eac), vac: Number(evm.vac), periodAt: evm.periodAt } : null,
+      // Q-39 review (money): EAC and VAC are amounts — only for whoever may see this project's money (205-1); CPI and SPI are ratios and stay
+      evm: evm ? { cpi: evm.cpi === null ? null : Number(evm.cpi), spi: evm.spi === null ? null : Number(evm.spi), eac: projectMoneyVisible(snapshot, project.id) ? Number(evm.eac) : null, vac: projectMoneyVisible(snapshot, project.id) ? Number(evm.vac) : null, periodAt: evm.periodAt } : null,
       openRiskCount: riskRows.filter(item => item.projectId === project.id && item.status !== "closed" && item.probability * item.severity >= 15).length,
       criticalIssueCount: issueRows.filter(item => item.projectId === project.id && !["resolved", "closed"].includes(item.status) && item.priority === "critical").length,
       overdueActionCount: actionRows.filter(item => item.projectId === project.id && !["completed", "cancelled"].includes(item.status) && item.dueAt !== null && item.dueAt < today).length,
@@ -1595,11 +1889,62 @@ export async function getPmoDashboard(input: { userId: number; tenantId: string 
     risks: riskRows,
     issues: issueRows,
     actions: actionRows,
-    changes: changeRows.map(change => ({ ...change, impactCost: Number(change.impactCost) })),
+    changes: changeRows.map(change => ({ ...change, impactCost: Number(change.impactCost), costVisible: projectMoneyVisible(snapshot, change.projectId) })),
     materialShortages,
     today,
   });
-  return { portfolios: portfolioRows, programs: programRows, projects: projectRows, risks: riskRows, issues: issueRows, actions: actionRows, decisions: decisionRows, rfis: rfiRows, ncrs: ncrRows, planningOverview, todayExceptions };
+  // Q-45 (b, adviser 18-11): overdue and critical activities per project, and the same signals added up per program and portfolio — every number from the
+  // database. «Critical» is total float ≤ 0 as P6 computed it; a project none of whose activities carries a float (scheduled by hand) is null: «غير متاح».
+  const activitySignalRows = projectRows.length
+    ? await db.select({
+      projectId: activities.projectId,
+      overdue: sql<string>`COUNT(*) FILTER (WHERE ${activities.status} <> 'completed' AND ${activities.plannedFinishAt} IS NOT NULL AND ${activities.plannedFinishAt} < now())`,
+      critical: sql<string>`COUNT(*) FILTER (WHERE ${activities.status} <> 'completed' AND ${activities.totalFloatHours} IS NOT NULL AND ${activities.totalFloatHours} <= 0)`,
+      withFloat: sql<string>`COUNT(${activities.totalFloatHours})`,
+    }).from(activities).where(and(eq(activities.tenantId, input.tenantId), inArray(activities.projectId, projectRows.map(project => project.id)))).groupBy(activities.projectId)
+    : [];
+  const activitySignalByProject = new Map(activitySignalRows.map(row => [row.projectId, { overdue: Number(row.overdue), critical: Number(row.withFloat) > 0 ? Number(row.critical) : null }]));
+  const activitySignals = projectRows.map(project => ({ projectId: project.id, overdueActivities: activitySignalByProject.get(project.id)?.overdue ?? 0, criticalActivities: activitySignalByProject.get(project.id)?.critical ?? null }));
+  // Q-45 (b, third batch): open purchase orders and cost against budget per project. The COUNT of open orders is not money and is shown to every reader;
+  // the amounts — the orders' value, the current budget and the posted actual cost — only to whoever may see that project's money (205-1), and the
+  // orders' value also to whoever manages its procurement. Everyone else gets null, which the screen says as «hidden», never 0.
+  const visibleIds = projectRows.map(project => project.id);
+  const [openOrderRows, budgetRows, actualRows] = visibleIds.length ? await Promise.all([
+    db.select({ projectId: purchaseOrders.projectId, n: sql<string>`count(*)`, amount: sql<string>`COALESCE(SUM(${purchaseOrders.amount}), 0)` }).from(purchaseOrders)
+      .where(and(eq(purchaseOrders.tenantId, input.tenantId), inArray(purchaseOrders.projectId, visibleIds), inArray(purchaseOrders.status, ["submitted", "approved", "issued"]))).groupBy(purchaseOrders.projectId),
+    db.select({ projectId: budgetLines.projectId, amount: sql<string>`COALESCE(SUM(${budgetLines.currentAmount}), 0)` }).from(budgetLines)
+      .where(and(eq(budgetLines.tenantId, input.tenantId), inArray(budgetLines.projectId, visibleIds))).groupBy(budgetLines.projectId),
+    db.select({ projectId: costEntries.projectId, amount: sql<string>`COALESCE(SUM(${costEntries.amount}), 0)` }).from(costEntries)
+      .where(and(eq(costEntries.tenantId, input.tenantId), inArray(costEntries.projectId, visibleIds), eq(costEntries.entryType, "actual"), eq(costEntries.status, "posted"))).groupBy(costEntries.projectId),
+  ]) : [[], [], []];
+  const commercialSignals = projectRows.map(project => {
+    const seesMoney = projectMoneyVisible(snapshot, project.id);
+    const seesOrders = purchaseOrderMoneyVisible(snapshot, project.id);
+    const orders = openOrderRows.find(row => row.projectId === project.id);
+    return {
+      projectId: project.id, currency: project.currency,
+      openPurchaseOrders: Number(orders?.n ?? 0),
+      openPurchaseOrderAmount: seesOrders ? Number(orders?.amount ?? 0) : null,
+      budget: seesMoney ? Number(budgetRows.find(row => row.projectId === project.id)?.amount ?? 0) : null,
+      actualCost: seesMoney ? Number(actualRows.find(row => row.projectId === project.id)?.amount ?? 0) : null,
+    };
+  });
+  const planningByProject = new Map(planningOverview.projects.map(item => [item.id, item]));
+  const rollUp = (members: typeof projectRows) => {
+    const signals = members.map(project => activitySignals.find(item => item.projectId === project.id)!);
+    const knownCritical = signals.filter(item => item.criticalActivities !== null);
+    return {
+      projects: members.length,
+      overdueActivities: signals.reduce((total, item) => total + item.overdueActivities, 0),
+      criticalActivities: knownCritical.length ? knownCritical.reduce((total, item) => total + (item.criticalActivities ?? 0), 0) : null,
+      openHighRisks: members.reduce((total, project) => total + (planningByProject.get(project.id)?.openRiskCount ?? 0), 0),
+      criticalIssues: members.reduce((total, project) => total + (planningByProject.get(project.id)?.criticalIssueCount ?? 0), 0),
+      overdueActions: members.reduce((total, project) => total + (planningByProject.get(project.id)?.overdueActionCount ?? 0), 0),
+    };
+  };
+  const programTotals = programRows.map(program => ({ programId: program.id, ...rollUp(projectRows.filter(project => project.programId === program.id)) }));
+  const portfolioTotals = portfolioRows.map(portfolio => ({ portfolioId: portfolio.id, ...rollUp(projectRows.filter(project => project.portfolioId === portfolio.id)) }));
+  return { portfolios: portfolioRows, programs: programRows, projects: projectRows, risks: riskRows, issues: issueRows, actions: actionRows, decisions: decisionRows, rfis: rfiRows, ncrs: ncrRows, planningOverview, todayExceptions, activitySignals, programTotals, portfolioTotals, commercialSignals };
 }
 
 export async function getContractsCommitmentsForTenant(input: { userId: number; tenantId: string; projectId: string }) {
@@ -1927,10 +2272,10 @@ export async function createRfiForTenant(input: { userId: number; tenantId: stri
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.rfi.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => {
+  await conflictOnDuplicate("PROJECT_OS_RFI_NUMBER_EXISTS", () => db.transaction(async tx => {
     await tx.insert(rfis).values({ id, tenantId: input.tenantId, projectId: input.projectId, rfiNumber: input.rfiNumber, subject: input.subject, question: input.question, dueAt: input.dueAt, createdByUserId: input.userId });
     await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "rfis.created", entityType: "rfi", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, rfiNumber: input.rfiNumber }) });
-  });
+  }));
   return { id, status: "draft" as const };
 }
 
@@ -1978,10 +2323,10 @@ export async function createNcrForTenant(input: { userId: number; tenantId: stri
   if (input.pmcActivityDefinitionId && !activity) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_PMC_ACTIVITY_NOT_FOUND" });
   if (unit && activity && unit.modelCode !== activity.modelCode) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL" });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => {
+  await conflictOnDuplicate("PROJECT_OS_NCR_NUMBER_EXISTS", () => db.transaction(async tx => {
     await tx.insert(ncrs).values({ id, tenantId: input.tenantId, projectId: input.projectId, ncrNumber: input.ncrNumber, title: input.title, description: input.description, dueAt: input.dueAt, pmcUnitId: input.pmcUnitId, pmcActivityDefinitionId: input.pmcActivityDefinitionId, createdByUserId: input.userId });
     await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "ncrs.created", entityType: "ncr", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, ncrNumber: input.ncrNumber, ...(input.pmcUnitId ? { pmcUnitId: input.pmcUnitId } : {}), ...(input.pmcActivityDefinitionId ? { pmcActivityDefinitionId: input.pmcActivityDefinitionId } : {}) }) });
-  });
+  }));
   return { id, status: "open" as const };
 }
 
@@ -2067,7 +2412,7 @@ export async function createChangeRequestForTenant(input: { userId: number; tena
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: ["project.manage", "project.commitment.manage"], scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(changeRequests).values({ id, tenantId: input.tenantId, projectId: input.projectId, changeNumber: input.changeNumber, title: input.title, description: input.description, impactScheduleDays: input.impactScheduleDays, impactCost: String(input.impactCost), contractValueImpact: String(input.contractValueImpact ?? 0), currency: input.currency, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "project.change_request_created", entityType: "change_request", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, changeNumber: input.changeNumber, impactScheduleDays: input.impactScheduleDays, impactCost: input.impactCost, currency: input.currency }) }); });
+  await conflictOnDuplicate("PROJECT_OS_CHANGE_NUMBER_EXISTS", () => db.transaction(async tx => { await tx.insert(changeRequests).values({ id, tenantId: input.tenantId, projectId: input.projectId, changeNumber: input.changeNumber, title: input.title, description: input.description, impactScheduleDays: input.impactScheduleDays, impactCost: String(input.impactCost), contractValueImpact: String(input.contractValueImpact ?? 0), currency: input.currency, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "project.change_request_created", entityType: "change_request", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, changeNumber: input.changeNumber, impactScheduleDays: input.impactScheduleDays, impactCost: input.impactCost, currency: input.currency }) }); }));
   return { id, status: "draft" as const };
 }
 
@@ -2101,7 +2446,7 @@ export async function createHseObservationForTenant(input: { userId: number; ten
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.hse.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(hseObservations).values({ id, tenantId: input.tenantId, projectId: input.projectId, observationNumber: input.observationNumber, title: input.title, description: input.description, category: input.category, severity: input.severity, dueAt: input.dueAt, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "hse.observation_created", entityType: "hse_observation", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, observationNumber: input.observationNumber, category: input.category, severity: input.severity }) }); });
+  await conflictOnDuplicate("PROJECT_OS_HSE_NUMBER_EXISTS", () => db.transaction(async tx => { await tx.insert(hseObservations).values({ id, tenantId: input.tenantId, projectId: input.projectId, observationNumber: input.observationNumber, title: input.title, description: input.description, category: input.category, severity: input.severity, dueAt: input.dueAt, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "hse.observation_created", entityType: "hse_observation", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, observationNumber: input.observationNumber, category: input.category, severity: input.severity }) }); }));
   return { id, status: "open" as const };
 }
 
@@ -2135,7 +2480,7 @@ export async function createFieldReportForTenant(input: { userId: number; tenant
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.field.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(fieldReports).values({ id, tenantId: input.tenantId, projectId: input.projectId, reportNumber: input.reportNumber, reportType: input.reportType, reportedAt: input.reportedAt, shift: input.shift, workforceCount: input.workforceCount, weather: input.weather?.trim() || null, summary: input.summary, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "field_report.created", entityType: "field_report", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, reportNumber: input.reportNumber, reportType: input.reportType, reportedAt: input.reportedAt.toISOString(), shift: input.shift, workforceCount: input.workforceCount }) }); });
+  await conflictOnDuplicate("PROJECT_OS_FIELD_REPORT_NUMBER_EXISTS", () => db.transaction(async tx => { await tx.insert(fieldReports).values({ id, tenantId: input.tenantId, projectId: input.projectId, reportNumber: input.reportNumber, reportType: input.reportType, reportedAt: input.reportedAt, shift: input.shift, workforceCount: input.workforceCount, weather: input.weather?.trim() || null, summary: input.summary, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "field_report.created", entityType: "field_report", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, reportNumber: input.reportNumber, reportType: input.reportType, reportedAt: input.reportedAt.toISOString(), shift: input.shift, workforceCount: input.workforceCount }) }); }));
   return { id, status: "draft" as const };
 }
 
@@ -2168,7 +2513,7 @@ export async function createQualityInspectionForTenant(input: { userId: number; 
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.quality.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(qualityInspections).values({ id, tenantId: input.tenantId, projectId: input.projectId, inspectionNumber: input.inspectionNumber, inspectionType: input.inspectionType, inspectedAt: input.inspectedAt, outcome: input.outcome, summary: input.summary, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "quality.inspection_created", entityType: "quality_inspection", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, inspectionNumber: input.inspectionNumber, inspectionType: input.inspectionType, outcome: input.outcome, inspectedAt: input.inspectedAt.toISOString() }) }); });
+  await conflictOnDuplicate("PROJECT_OS_INSPECTION_NUMBER_EXISTS", () => db.transaction(async tx => { await tx.insert(qualityInspections).values({ id, tenantId: input.tenantId, projectId: input.projectId, inspectionNumber: input.inspectionNumber, inspectionType: input.inspectionType, inspectedAt: input.inspectedAt, outcome: input.outcome, summary: input.summary, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "quality.inspection_created", entityType: "quality_inspection", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, inspectionNumber: input.inspectionNumber, inspectionType: input.inspectionType, outcome: input.outcome, inspectedAt: input.inspectedAt.toISOString() }) }); }));
   return { id, status: "draft" as const };
 }
 
@@ -2552,9 +2897,10 @@ export async function transitionEmployeeTimeEntryForTenant(input: { userId: numb
       if (loaded.hourlyCost !== null) { hourlyRate = loaded.hourlyCost; rateSource = "loaded"; }
     }
   }
-  const costEntryId = input.status === "approved" ? crypto.randomUUID() : undefined; const progressEntryId = input.status === "approved" && entry.reportedProgressPercent !== null && entry.reportedProgressPercent !== undefined ? crypto.randomUUID() : undefined;
-  await db.transaction(async tx => { if (costEntryId) await tx.insert(costEntries).values({ id: costEntryId, tenantId: input.tenantId, projectId: input.projectId, wbsItemId: entry.wbsItemId, amount: String(Math.round(Number(entry.actualHours) * hourlyRate * 100) / 100), entryType: "actual", status: "posted", incurredAt: entry.workDate, category: "labour", sourceType: "time_entry", sourceId: entry.id }); if (progressEntryId) await tx.insert(progressEntries).values({ id: progressEntryId, tenantId: input.tenantId, projectId: input.projectId, wbsItemId: entry.wbsItemId, activityId: entry.activityId, progressPercent: String(entry.reportedProgressPercent), status: "submitted", measuredAt: entry.workDate }); await tx.update(employeeTimeEntries).set({ status: input.status, reviewedByUserId: input.status === "approved" || input.status === "rejected" ? input.userId : undefined, costEntryId, progressEntryId, rateSource: input.status === "approved" ? rateSource : undefined }).where(eq(employeeTimeEntries.id, entry.id)); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "employee.time_entry_transitioned", entityType: "employee_time_entry", entityId: entry.id, metadata: JSON.stringify({ projectId: input.projectId, previousStatus: entry.status, status: input.status, costEntryId, progressEntryId, rateSource: input.status === "approved" ? rateSource : undefined }) }); });
-  return { id: entry.id, previousStatus: entry.status, status: input.status, costEntryId, progressEntryId };
+  const costEntryId = input.status === "approved" ? crypto.randomUUID() : undefined; const computedFromPmc = input.status === "approved" && entry.wbsItemId ? (await pmcComputedWbs(db, input)).has(entry.wbsItemId) : false; // Q-71 (1): the hours are approved, the percent of an item PMC computes is not copied
+  const progressEntryId = input.status === "approved" && !computedFromPmc && entry.reportedProgressPercent !== null && entry.reportedProgressPercent !== undefined ? crypto.randomUUID() : undefined;
+  await db.transaction(async tx => { if (costEntryId) await tx.insert(costEntries).values({ id: costEntryId, tenantId: input.tenantId, projectId: input.projectId, wbsItemId: entry.wbsItemId, amount: String(Math.round(Number(entry.actualHours) * hourlyRate * 100) / 100), entryType: "actual", status: "posted", incurredAt: entry.workDate, category: "labour", sourceType: "time_entry", sourceId: entry.id }); if (progressEntryId) await tx.insert(progressEntries).values({ id: progressEntryId, tenantId: input.tenantId, projectId: input.projectId, wbsItemId: entry.wbsItemId, activityId: entry.activityId, progressPercent: String(entry.reportedProgressPercent), status: "submitted", measuredAt: entry.workDate }); await tx.update(employeeTimeEntries).set({ status: input.status, reviewedByUserId: input.status === "approved" || input.status === "rejected" ? input.userId : undefined, costEntryId, progressEntryId, rateSource: input.status === "approved" ? rateSource : undefined }).where(eq(employeeTimeEntries.id, entry.id)); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "employee.time_entry_transitioned", entityType: "employee_time_entry", entityId: entry.id, metadata: JSON.stringify({ projectId: input.projectId, previousStatus: entry.status, status: input.status, costEntryId, progressEntryId, rateSource: input.status === "approved" ? rateSource : undefined, ...(computedFromPmc && entry.reportedProgressPercent !== null ? { progressNotCopied: "COMPUTED_FROM_PMC" } : {}) }) }); });
+  return { id: entry.id, previousStatus: entry.status, status: input.status, costEntryId, progressEntryId, ...(computedFromPmc && entry.reportedProgressPercent !== null ? { progressNotCopied: "COMPUTED_FROM_PMC" as const } : {}) };
 }
 
 type PerformanceAccess = { employee: { id: string; linkedUserId: number | null; employeeNumber: string; fullName: string }; isOwn: boolean };
@@ -2584,14 +2930,91 @@ async function assertPerformanceAccess(input: { userId: number; tenantId: string
   return { employee: ownEmployee, isOwn };
 }
 
+/**
+ * Q-52: whether the signed-in account may read its own indicators here — linked to an active employee record of this company (the same rule as
+ * assertPerformanceAccess) and holding project.performance.read_own on the project — without refusing. The page asks this first and calls
+ * performance.get only when both hold, so the ordinary state «no linked employee record» is said in words, not answered with a refused request.
+ * Tenant access and the project's company are checked as for every read; nothing about the employee is returned. performance.get itself is
+ * unchanged and still refuses a direct call (FORBIDDEN, PROJECT_OS_PERFORMANCE_EMPLOYEE_LINK_REQUIRED).
+ */
+export async function getOwnPerformanceAvailabilityForTenant(input: { userId: number; tenantId: string; projectId: string }) {
+  const db = await getDb(); if (!db) throw new Error("Database connection is not available");
+  const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
+  if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
+  // A company whose PROJECT licence is off is refused here like every other tenant read (gate6.matrix), before anything is read.
+  if (!snapshot.entitledProducts.includes("PROJECT")) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PRODUCT_NOT_ENTITLED" });
+  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  const [own] = await db.select({ id: employees.id }).from(employees).where(and(eq(employees.tenantId, input.tenantId), eq(employees.linkedUserId, input.userId), eq(employees.employmentStatus, "active"))).limit(1);
+  let canRead = true;
+  try { assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.performance.read_own", scope: { type: "project", id: input.projectId } }); } catch { canRead = false; }
+  // Q-17 (205-5, G-147): whether the page may ask for the direct-reports list (listDirectReportsForTenant refuses without project.performance.manage).
+  let canManage = true;
+  try { assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.performance.manage", scope: { type: "project", id: input.projectId } }); } catch { canManage = false; }
+  return { linked: Boolean(own), canRead, canManage };
+}
+
 function performanceRecord(input: PerformanceSourceRecord) { return input; }
 
-// Owner decision (2026-10-23): each person sees only their own indicators, whatever their role. The server enforces it: any other employee id
-// is refused before that employee's records are read. Managers keep their write path (performance.exclude) through loadEmployeePerformance.
+// Owner decision (2026-10-23): each person sees their own indicators, whatever their role. Q-17 (205-5, G-147, executive decision under the owner's
+// delegation of 2026-11-13) adds one door: a performance manager on the project also sees the people who report to them DIRECTLY (the employee's
+// reportsToEmployeeId is the caller's own active employee record) and are assigned on the project. Any other employee id is refused before that
+// employee's records are read. Managers keep their write path (performance.exclude) through loadEmployeePerformance.
 export async function getEmployeePerformanceForTenant(input: { userId: number; tenantId: string; projectId: string; employeeId?: string; now?: Date }) {
   const access = await assertPerformanceAccess({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId });
-  if (input.employeeId !== undefined && input.employeeId !== access.employee.id) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PERFORMANCE_SELF_ONLY" });
-  return loadEmployeePerformance(input, access);
+  if (input.employeeId === undefined || input.employeeId === access.employee.id) return loadEmployeePerformance(input, access);
+  await assertDirectReport({ tenantId: input.tenantId, managerEmployeeId: access.employee.id, employeeId: input.employeeId });
+  return loadEmployeePerformance(input, await assertPerformanceAccess(input));
+}
+
+async function assertDirectReport(input: { tenantId: string; managerEmployeeId: string; employeeId: string }) {
+  const db = await getDb(); if (!db) throw new Error("Database connection is not available");
+  const [report] = await db.select({ id: employees.id }).from(employees)
+    .where(and(eq(employees.id, input.employeeId), eq(employees.tenantId, input.tenantId), eq(employees.reportsToEmployeeId, input.managerEmployeeId))).limit(1);
+  if (!report) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PERFORMANCE_SELF_ONLY" });
+}
+
+/** Q-17 (205-5, G-147): the caller's direct reports who are assigned on the project, for the performance manager's picker. */
+export async function listDirectReportsForTenant(input: { userId: number; tenantId: string; projectId: string }) {
+  const db = await getDb(); if (!db) throw new Error("Database connection is not available");
+  await assertPerformanceManager(input);
+  const [own] = await db.select({ id: employees.id }).from(employees)
+    .where(and(eq(employees.tenantId, input.tenantId), eq(employees.linkedUserId, input.userId), eq(employees.employmentStatus, "active"))).limit(1);
+  if (!own) return [];
+  const assigned = db.select({ employeeId: employeeAssignments.employeeId }).from(employeeAssignments)
+    .where(and(eq(employeeAssignments.tenantId, input.tenantId), eq(employeeAssignments.projectId, input.projectId), inArray(employeeAssignments.status, ["planned", "active"])));
+  return db.select({ id: employees.id, employeeNumber: employees.employeeNumber, fullName: employees.fullName, jobTitle: employees.jobTitle }).from(employees)
+    .where(and(eq(employees.tenantId, input.tenantId), eq(employees.reportsToEmployeeId, own.id), eq(employees.employmentStatus, "active"), inArray(employees.id, assigned)))
+    .orderBy(employees.employeeNumber);
+}
+
+/** Q-17 (205-5, G-147): set or clear an employee's direct manager. HR only; same company, active, not self, and no loop up the chain. */
+export async function setEmployeeManagerForTenant(input: { userId: number; tenantId: string; employeeId: string; reportsToEmployeeId: string | null }) {
+  const db = await getDb(); if (!db) throw new Error("Database connection is not available");
+  await assertHrRecordAccess({ ...input, permission: "project.hr.manage" });
+  const [employee] = await db.select({ id: employees.id, reportsToEmployeeId: employees.reportsToEmployeeId }).from(employees)
+    .where(and(eq(employees.id, input.employeeId), eq(employees.tenantId, input.tenantId))).limit(1);
+  if (!employee) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_EMPLOYEE_NOT_FOUND" });
+  const next = input.reportsToEmployeeId;
+  if (next !== null) {
+    if (next === employee.id) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_EMPLOYEE_MANAGER_SELF" });
+    const [manager] = await db.select({ id: employees.id }).from(employees)
+      .where(and(eq(employees.id, next), eq(employees.tenantId, input.tenantId), eq(employees.employmentStatus, "active"))).limit(1);
+    if (!manager) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_EMPLOYEE_MANAGER_INVALID" });
+    // walk up from the new manager: reaching this employee means the line would loop
+    let cursor: string | null = next;
+    for (let step = 0; cursor !== null && step < 100; step += 1) {
+      if (cursor === employee.id) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_EMPLOYEE_MANAGER_LOOP" });
+      const [above] = await db.select({ reportsTo: employees.reportsToEmployeeId }).from(employees)
+        .where(and(eq(employees.id, cursor), eq(employees.tenantId, input.tenantId))).limit(1);
+      cursor = above?.reportsTo ?? null;
+    }
+    if (cursor !== null) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_EMPLOYEE_MANAGER_LOOP" });
+  }
+  await db.transaction(async tx => {
+    await tx.update(employees).set({ reportsToEmployeeId: next }).where(and(eq(employees.id, employee.id), eq(employees.tenantId, input.tenantId)));
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "hr.employee_manager_set", entityType: "employee", entityId: employee.id, metadata: JSON.stringify({ previousManagerEmployeeId: employee.reportsToEmployeeId, managerEmployeeId: next }) });
+  });
+  return { id: employee.id, reportsToEmployeeId: next };
 }
 
 async function loadEmployeePerformance(input: { tenantId: string; projectId: string; now?: Date }, access: PerformanceAccess) {
@@ -2660,7 +3083,7 @@ export async function transitionEmployeePerformanceObjectionForTenant(input: { u
 export async function getEmployeesForTenant(input: { userId: number; tenantId: string }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available");
   await assertHrRecordAccess({ ...input, permission: "project.hr.manage" });
-  return db.select({ id: employees.id, employeeNumber: employees.employeeNumber, fullName: employees.fullName, jobTitle: employees.jobTitle, department: employees.department, hireDate: employees.hireDate, employmentStatus: employees.employmentStatus, nationality: employees.nationality, linkedUserId: employees.linkedUserId, retentionPolicy: employees.retentionPolicy, archivedAt: employees.archivedAt, createdAt: employees.createdAt }).from(employees).where(eq(employees.tenantId, input.tenantId)).orderBy(desc(employees.createdAt));
+  return db.select({ id: employees.id, employeeNumber: employees.employeeNumber, fullName: employees.fullName, jobTitle: employees.jobTitle, department: employees.department, hireDate: employees.hireDate, employmentStatus: employees.employmentStatus, nationality: employees.nationality, linkedUserId: employees.linkedUserId, reportsToEmployeeId: employees.reportsToEmployeeId, retentionPolicy: employees.retentionPolicy, archivedAt: employees.archivedAt, createdAt: employees.createdAt }).from(employees).where(eq(employees.tenantId, input.tenantId)).orderBy(desc(employees.createdAt));
 }
 
 export async function getEmployeeIdentityForTenant(input: { userId: number; tenantId: string; employeeId: string }) {
@@ -2761,6 +3184,16 @@ export async function saveSalaryStructureForTenant(input: { userId: number; tena
   return { id };
 }
 
+/** Q-100 (Q-38 batch 2, rebuilt on main): whoever sets salary structures (project.payroll.structure for the whole company) chooses whose — so he reads
+ *  the active employees' number and name only: no identity, contact, salary or HR file. The full register stays project.hr.manage (getEmployeesForTenant)
+ *  and a structure's amounts stay project.payroll.sensitive.read (getSalaryStructureForTenant). A read: no audit row, as for the register itself. */
+export async function getSalaryStructureEmployeesForTenant(input: { userId: number; tenantId: string }) {
+  const db = await getDb(); if (!db) throw new Error("Database connection is not available");
+  await assertPayrollAccess({ ...input, permission: "project.payroll.structure" });
+  return db.select({ id: employees.id, employeeNumber: employees.employeeNumber, fullName: employees.fullName }).from(employees)
+    .where(and(eq(employees.tenantId, input.tenantId), eq(employees.employmentStatus, "active"))).orderBy(employees.employeeNumber);
+}
+
 export async function getSalaryStructureForTenant(input: { userId: number; tenantId: string; employeeId: string }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available");
   await assertPayrollAccess({ ...input, permission: "project.payroll.sensitive.read" });
@@ -2822,7 +3255,7 @@ export async function getPayrollAllocationOptionsForTenant(input: { userId: numb
 export async function getPayrollAllocationProjectsForTenant(input: { userId: number; tenantId: string }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available");
   await assertPayrollAccess({ ...input, permission: "project.payroll.approve" });
-  return db.select({ id: projects.id, code: projects.code, name: projects.name }).from(projects).where(eq(projects.tenantId, input.tenantId)).orderBy(asc(projects.code));
+  return db.select({ id: projects.id, code: projects.code, name: projects.name }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId))).orderBy(asc(projects.code));
 }
 
 export async function createPayrollRunForTenant(input: { userId: number; tenantId: string; periodStart: Date; periodEnd: Date }) {
@@ -3009,11 +3442,20 @@ export async function adjustPayrollAllocationForTenant(input: { userId: number; 
   return { id: adjustmentId, allocationId: allocation.id, previousAmount, newAmount, costEntryId: newCostEntryId };
 }
 
+// Q-32 (P0-03): a material request is read by the people who work it, on their own project: who asks (project.material.request), who buys and approves
+// (project.procurement.manage) and who issues from the warehouse against it (project.inventory.manage) — not only by a holder of project.read, which the
+// project manager, the procurement officer and the warehouse keeper templates do not carry (Q-17 205-3 kept it from the warehouse role). Reading matches
+// what each role may already write; nobody gains project.read, and the register carries no amounts (orders: number and status; requests: quantities).
+const MATERIAL_REQUEST_READERS = ["project.read", "project.material.request", "project.procurement.manage", "project.inventory.manage"];
+// the warehouse list, under the same powers the warehouse level reads it with (server/levelReads.ts getProjectWarehouses). It carries stock values, as it does for a
+// holder of project.read: the keeper already records unit costs on receipts and issues.
+const WAREHOUSE_READERS = ["project.read", "project.inventory.manage", "project.manage"];
+
 export async function getMaterialCatalogForTenant(input: { userId: number; tenantId: string; projectId: string }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
-  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.read", scope: { type: "project", id: input.projectId } });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: MATERIAL_REQUEST_READERS, scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const [masters, overrides] = await Promise.all([db.select().from(materialMasters).where(eq(materialMasters.tenantId, input.tenantId)).orderBy(materialMasters.code), db.select().from(projectMaterialOverrides).where(and(eq(projectMaterialOverrides.tenantId, input.tenantId), eq(projectMaterialOverrides.projectId, input.projectId)))]);
   const byMaterial = new Map(overrides.map(item => [item.materialId, item]));
@@ -3059,6 +3501,7 @@ export async function getFieldEntryContextForTenant(input: { userId: number; ten
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId }); if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.read", scope: { type: "project", id: input.projectId } }); await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const onProject = { type: "project" as const, id: input.projectId };
+  const seesStockMoney = inventoryMoneyVisible(snapshot, input.projectId);
   const mine = <T extends { tenantId: unknown; projectId: unknown }>(table: T) => and(eq(table.tenantId as never, input.tenantId), eq(table.projectId as never, input.projectId));
   const [warehouses, materials, movements, issues, receipts, wbs, progress, issuedOrders] = await Promise.all([
     db.select({ id: projectWarehouses.id, code: projectWarehouses.code, name: projectWarehouses.name }).from(projectWarehouses).where(and(mine(projectWarehouses), eq(projectWarehouses.active, true))).orderBy(asc(projectWarehouses.code)),
@@ -3079,11 +3522,16 @@ export async function getFieldEntryContextForTenant(input: { userId: number; ten
   const lastIssued = new Map<string, number>();
   issues.forEach(i => { if (!lastCost.has(`issue:${i.materialId}`) && Number(i.unitCost) > 0) lastCost.set(`issue:${i.materialId}`, Number(i.unitCost)); lastIssued.set(i.materialId, (lastIssued.get(i.materialId) ?? 0) + 1); });
   const latestProgress = new Map<string, { percent: number; measuredAt: Date }>();
+  const [computedWbs, [weightedActivity]] = await Promise.all([
+    pmcComputedWbs(db, input),
+    db.select({ id: pmcActivityDefinitions.id }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions)).limit(1),
+  ]);
   progress.forEach(p => { if (p.wbsItemId && !latestProgress.has(p.wbsItemId)) latestProgress.set(p.wbsItemId, { percent: Number(p.progressPercent), measuredAt: p.measuredAt }); });
   return {
     warehouses,
-    materials: materials.map(m => ({ ...m, lastUnitCost: lastCost.get(`issue:${m.id}`) ?? lastCost.get(m.id) ?? null, timesIssued: lastIssued.get(m.id) ?? 0, onHand: warehouses.map(w => { const position = positionAt(w.id, m.id); return { warehouseId: w.id, quantity: position.quantity, averageCost: position.averageCost }; }) })).sort((a, b) => b.timesIssued - a.timesIssued || a.code.localeCompare(b.code)),
-    wbs: wbs.map(w => ({ ...w, lastPercent: latestProgress.get(w.id)?.percent ?? null, lastMeasuredAt: latestProgress.get(w.id)?.measuredAt ?? null })),
+    materials: materials.map(m => ({ ...m, lastUnitCost: seesStockMoney ? lastCost.get(`issue:${m.id}`) ?? lastCost.get(m.id) ?? null : null, timesIssued: lastIssued.get(m.id) ?? 0, onHand: warehouses.map(w => { const position = positionAt(w.id, m.id); return { warehouseId: w.id, quantity: position.quantity, averageCost: seesStockMoney ? position.averageCost : null, priced: position.averageCost !== null }; }) })).sort((a, b) => b.timesIssued - a.timesIssued || a.code.localeCompare(b.code)),
+    wbs: wbs.map(w => ({ ...w, lastPercent: latestProgress.get(w.id)?.percent ?? null, lastMeasuredAt: latestProgress.get(w.id)?.measuredAt ?? null, ...progressSourceOf(computedWbs, w.id) })),
+    usesWeightedProgress: Boolean(weightedActivity),
     lastIssuedWbsItemId: issues[0]?.wbsItemId ?? null,
     // Issued purchase orders a storekeeper can receive against, each with the material last received on it (the likely next one).
     purchaseOrders: issuedOrders.map(order => ({ id: order.id, purchaseOrderNumber: order.purchaseOrderNumber, supplierName: order.supplierName, currency: order.currency, hasCommitment: Boolean(order.commitmentId), lastReceivedMaterialId: receipts.find(receipt => receipt.purchaseOrderId === order.id)?.materialId ?? null })),
@@ -3095,7 +3543,7 @@ export async function getFieldEntryContextForTenant(input: { userId: number; ten
 export async function getProjectWarehousesForTenant(input: { userId: number; tenantId: string; projectId: string }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId }); if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
-  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.read", scope: { type: "project", id: input.projectId } }); await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: WAREHOUSE_READERS, scope: { type: "project", id: input.projectId } }); await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const [warehouses, balanceMovements, transactions, materials] = await Promise.all([
     db.select().from(projectWarehouses).where(and(eq(projectWarehouses.tenantId, input.tenantId), eq(projectWarehouses.projectId, input.projectId))).orderBy(desc(projectWarehouses.createdAt)),
     db.select({ warehouseId: warehouseInventoryTransactions.warehouseId, materialId: warehouseInventoryTransactions.materialId, quantityDelta: warehouseInventoryTransactions.quantityDelta, valueDelta: warehouseInventoryTransactions.valueDelta }).from(warehouseInventoryTransactions).where(and(eq(warehouseInventoryTransactions.tenantId, input.tenantId), eq(warehouseInventoryTransactions.projectId, input.projectId))),
@@ -3106,8 +3554,9 @@ export async function getProjectWarehousesForTenant(input: { userId: number; ten
   // Quantity, value and weighted-average cost of every (warehouse, material); the unpriced quantity is reported beside the value so a missing price is never read as "worth nothing".
   const movementsByKey = new Map<string, { warehouseId: string; materialId: string; movements: { quantityDelta: number; valueDelta: number | null }[] }>();
   balanceMovements.forEach(item => { const key = `${item.warehouseId}:${item.materialId}`; const entry = movementsByKey.get(key) ?? { warehouseId: item.warehouseId, materialId: item.materialId, movements: [] }; entry.movements.push({ quantityDelta: Number(item.quantityDelta), valueDelta: item.valueDelta === null ? null : Number(item.valueDelta) }); movementsByKey.set(key, entry); });
-  const balances = Array.from(movementsByKey.values()).map(entry => { const position = stockPosition(entry.movements); return { warehouseId: entry.warehouseId, materialId: entry.materialId, quantityOnHand: position.quantity.toFixed(3), stockValue: position.value.toFixed(2), averageCost: position.averageCost === null ? null : position.averageCost.toFixed(4), unpricedQuantity: position.unpricedQuantity.toFixed(3) }; });
-  return { warehouses, balances: balances.map(item => ({ id: `${item.warehouseId}:${item.materialId}`, tenantId: input.tenantId, projectId: input.projectId, ...item, material: materialById.get(item.materialId) ?? null })), transactions: transactions.map(item => ({ ...item, material: materialById.get(item.materialId) ?? null })) };
+  const seesMoney = inventoryMoneyVisible(snapshot, input.projectId);
+  const balances = Array.from(movementsByKey.values()).map(entry => { const position = stockPosition(entry.movements); return { warehouseId: entry.warehouseId, materialId: entry.materialId, quantityOnHand: position.quantity.toFixed(3), stockValue: seesMoney ? position.value.toFixed(2) : null, averageCost: seesMoney && position.averageCost !== null ? position.averageCost.toFixed(4) : null, priced: position.averageCost !== null, unpricedQuantity: position.unpricedQuantity.toFixed(3) }; });
+  return { moneyVisible: seesMoney, warehouses, balances: balances.map(item => ({ id: `${item.warehouseId}:${item.materialId}`, tenantId: input.tenantId, projectId: input.projectId, ...item, material: materialById.get(item.materialId) ?? null })), transactions: transactions.map(item => ({ ...item, unitCost: seesMoney ? item.unitCost : null, valueDelta: seesMoney ? item.valueDelta : null, material: materialById.get(item.materialId) ?? null })) };
 }
 
 export async function createProjectWarehouseForTenant(input: { userId: number; tenantId: string; projectId: string; code: string; name: string; locationDescription?: string }) {
@@ -3168,7 +3617,7 @@ export async function transferWarehouseInventoryForTenant(input: { userId: numbe
   return { id: transferId, sourceTransactionId, destinationTransactionId, sourcePreviousQuantity, sourceNextQuantity, destinationPreviousQuantity, destinationNextQuantity };
 }
 
-export async function createMaterialIssueForTenant(input: { userId: number; tenantId: string; projectId: string; warehouseId: string; materialId: string; wbsItemId: string; activityId?: string; pmcUnitId?: string; pmcActivityDefinitionId?: string; issuedQuantity: number; unitCost?: number; referenceNumber?: string; note?: string; issuedAt: Date }) {
+export async function createMaterialIssueForTenant(input: { userId: number; tenantId: string; projectId: string; warehouseId: string; materialId: string; wbsItemId: string; activityId?: string; pmcUnitId?: string; pmcActivityDefinitionId?: string; issuedQuantity: number; unitCost?: number; referenceNumber?: string; note?: string; issuedAt: Date; /** Q-94: issued against this reservation */ reservationId?: string }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available"); const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId }); if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.inventory.manage", scope: { type: "project", id: input.projectId } }); await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   if (!Number.isFinite(input.issuedQuantity) || input.issuedQuantity <= 0 || (input.unitCost !== undefined && (!Number.isFinite(input.unitCost) || input.unitCost <= 0))) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_MATERIAL_ISSUE_AMOUNT_INVALID" });
@@ -3182,15 +3631,32 @@ export async function createMaterialIssueForTenant(input: { userId: number; tena
     if (approval !== "approved") { if (materialPolicy === "block") throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_MATERIAL_NOT_APPROVED" }); issueWarnings.push({ code: "MATERIAL_NOT_APPROVED", state: approval }); }
   }
   const transactionId = crypto.randomUUID(); const costEntryId = crypto.randomUUID(); const issueId = crypto.randomUUID(); let previousQuantity = 0; let nextQuantity = 0; let charged = { unitCost: 0, totalCost: 0, basis: "manual" as "weighted_average" | "manual" };
-  await db.transaction(async tx => { await tx.execute(sql`SELECT id FROM project_warehouses WHERE id = ${input.warehouseId} FOR UPDATE`); const position = await stockPositionOf(tx, { tenantId: input.tenantId, projectId: input.projectId, warehouseId: input.warehouseId, materialId: input.materialId }); previousQuantity = position.quantity; nextQuantity = previousQuantity - input.issuedQuantity; if (nextQuantity < 0) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_INVENTORY_INSUFFICIENT_STOCK" }); let costing: ReturnType<typeof issueToWorkCost>; try { costing = issueToWorkCost(position, input.issuedQuantity, input.unitCost); } catch { throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_MATERIAL_ISSUE_COST_REQUIRED" }); } charged = { unitCost: costing.unitCost, totalCost: costing.totalCost, basis: costing.basis }; await tx.insert(warehouseInventoryTransactions).values({ id: transactionId, tenantId: input.tenantId, projectId: input.projectId, warehouseId: input.warehouseId, materialId: input.materialId, transactionType: "issue", quantityDelta: String(-input.issuedQuantity), unitCost: costing.basis === "weighted_average" ? costing.unitCost.toFixed(4) : null, valueDelta: costing.valueDelta === null ? null : costing.valueDelta.toFixed(2), referenceNumber: input.referenceNumber, note: input.note, occurredAt: input.issuedAt, createdByUserId: input.userId }); await tx.insert(costEntries).values({ id: costEntryId, tenantId: input.tenantId, projectId: input.projectId, wbsItemId: input.wbsItemId, amount: String(charged.totalCost), entryType: "actual", status: "posted", incurredAt: input.issuedAt, category: "materials", sourceType: "material_issue", sourceId: issueId }); await tx.insert(materialIssues).values({ id: issueId, tenantId: input.tenantId, projectId: input.projectId, inventoryTransactionId: transactionId, costEntryId, materialId: input.materialId, wbsItemId: input.wbsItemId, activityId: input.activityId, pmcUnitId: input.pmcUnitId, pmcActivityDefinitionId: input.pmcActivityDefinitionId, issuedQuantity: String(input.issuedQuantity), unitCost: String(charged.unitCost), totalCost: String(charged.totalCost), issuedAt: input.issuedAt, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "warehouse.material_issued_to_work", entityType: "material_issue", entityId: issueId, metadata: JSON.stringify({ projectId: input.projectId, warehouseId: input.warehouseId, materialId: input.materialId, wbsItemId: input.wbsItemId, activityId: input.activityId ?? null, issuedQuantity: input.issuedQuantity, unitCost: charged.unitCost, totalCost: charged.totalCost, costBasis: charged.basis, inventoryTransactionId: transactionId, costEntryId, previousQuantity, nextQuantity }) }); await emitWebhookEvent(tx, input.tenantId, "material.issued", { issueId, projectId: input.projectId, warehouseId: input.warehouseId, materialId: input.materialId, quantity: input.issuedQuantity }); }); kickWebhookDelivery();
-  return { id: issueId, inventoryTransactionId: transactionId, costEntryId, totalCost: charged.totalCost, unitCost: charged.unitCost, costBasis: charged.basis, previousQuantity, nextQuantity, warnings: issueWarnings };
+  await db.transaction(async tx => { await tx.execute(sql`SELECT id FROM project_warehouses WHERE id = ${input.warehouseId} FOR UPDATE`); const position = await stockPositionOf(tx, { tenantId: input.tenantId, projectId: input.projectId, warehouseId: input.warehouseId, materialId: input.materialId }); previousQuantity = position.quantity; nextQuantity = previousQuantity - input.issuedQuantity; if (nextQuantity < 0) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_INVENTORY_INSUFFICIENT_STOCK" }); await applyReservationToIssue(tx, input, previousQuantity, issueId); let costing: ReturnType<typeof issueToWorkCost>; try { costing = issueToWorkCost(position, input.issuedQuantity, input.unitCost); } catch { throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_MATERIAL_ISSUE_COST_REQUIRED" }); } charged = { unitCost: costing.unitCost, totalCost: costing.totalCost, basis: costing.basis }; await tx.insert(warehouseInventoryTransactions).values({ id: transactionId, tenantId: input.tenantId, projectId: input.projectId, warehouseId: input.warehouseId, materialId: input.materialId, transactionType: "issue", quantityDelta: String(-input.issuedQuantity), unitCost: costing.basis === "weighted_average" ? costing.unitCost.toFixed(4) : null, valueDelta: costing.valueDelta === null ? null : costing.valueDelta.toFixed(2), referenceNumber: input.referenceNumber, note: input.note, occurredAt: input.issuedAt, createdByUserId: input.userId }); await tx.insert(costEntries).values({ id: costEntryId, tenantId: input.tenantId, projectId: input.projectId, wbsItemId: input.wbsItemId, amount: String(charged.totalCost), entryType: "actual", status: "posted", incurredAt: input.issuedAt, category: "materials", sourceType: "material_issue", sourceId: issueId }); await tx.insert(materialIssues).values({ id: issueId, tenantId: input.tenantId, projectId: input.projectId, inventoryTransactionId: transactionId, costEntryId, materialId: input.materialId, wbsItemId: input.wbsItemId, activityId: input.activityId, pmcUnitId: input.pmcUnitId, pmcActivityDefinitionId: input.pmcActivityDefinitionId, issuedQuantity: String(input.issuedQuantity), unitCost: String(charged.unitCost), totalCost: String(charged.totalCost), issuedAt: input.issuedAt, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "warehouse.material_issued_to_work", entityType: "material_issue", entityId: issueId, metadata: JSON.stringify({ projectId: input.projectId, warehouseId: input.warehouseId, materialId: input.materialId, wbsItemId: input.wbsItemId, activityId: input.activityId ?? null, issuedQuantity: input.issuedQuantity, unitCost: charged.unitCost, totalCost: charged.totalCost, costBasis: charged.basis, inventoryTransactionId: transactionId, costEntryId, previousQuantity, nextQuantity }) }); await emitWebhookEvent(tx, input.tenantId, "material.issued", { issueId, projectId: input.projectId, warehouseId: input.warehouseId, materialId: input.materialId, quantity: input.issuedQuantity }); }); kickWebhookDelivery();
+  const seesMoney = inventoryMoneyVisible(snapshot, input.projectId);
+  return { id: issueId, inventoryTransactionId: transactionId, costEntryId, totalCost: seesMoney ? charged.totalCost : null, unitCost: seesMoney ? charged.unitCost : null, costBasis: charged.basis, previousQuantity, nextQuantity, warnings: issueWarnings };
+}
+
+/** Q-42 (adviser 18-11): «due soon» is the next 7 days. */
+export const DUE_SOON_DAYS = 7;
+/** Q-42: how soon an open request is due — computed, never stored. A request that is closed, rejected, cancelled or fully issued has no due state. */
+export function requisitionDueState(status: string, remaining: number, requiredDay: string, today: string, soonDay: string): "overdue" | "due_soon" | "later" | null {
+  if (remaining <= 0 || ["closed", "rejected", "cancelled"].includes(status)) return null;
+  if (requiredDay < today) return "overdue";
+  return requiredDay <= soonDay ? "due_soon" : "later";
 }
 
 export async function getProcurementRegisterForTenant(input: { userId: number; tenantId: string; projectId: string }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available"); const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId }); if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
-  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.read", scope: { type: "project", id: input.projectId } }); await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: MATERIAL_REQUEST_READERS, scope: { type: "project", id: input.projectId } }); await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const [supplierRows, requisitions, materials, wbsRows, activityRows, purchaseOrderRows, issueRows] = await Promise.all([db.select().from(suppliers).where(eq(suppliers.tenantId, input.tenantId)).orderBy(suppliers.code), db.select().from(procurementRequisitions).where(and(eq(procurementRequisitions.tenantId, input.tenantId), eq(procurementRequisitions.projectId, input.projectId))).orderBy(desc(procurementRequisitions.createdAt)), db.select({ id: materialMasters.id, code: materialMasters.code, description: materialMasters.description }).from(materialMasters).where(eq(materialMasters.tenantId, input.tenantId)), db.select({ id: wbsItems.id, code: wbsItems.code, name: wbsItems.name }).from(wbsItems).where(and(eq(wbsItems.tenantId, input.tenantId), eq(wbsItems.projectId, input.projectId))), db.select({ id: activities.id, code: activities.code, name: activities.name, wbsItemId: activities.wbsItemId }).from(activities).where(and(eq(activities.tenantId, input.tenantId), eq(activities.projectId, input.projectId))), db.select({ id: purchaseOrders.id, purchaseOrderNumber: purchaseOrders.purchaseOrderNumber, status: purchaseOrders.status }).from(purchaseOrders).where(and(eq(purchaseOrders.tenantId, input.tenantId), eq(purchaseOrders.projectId, input.projectId))).orderBy(desc(purchaseOrders.createdAt)), db.select({ requisitionId: warehouseInventoryTransactions.requisitionId, quantityDelta: warehouseInventoryTransactions.quantityDelta }).from(warehouseInventoryTransactions).where(and(eq(warehouseInventoryTransactions.tenantId, input.tenantId), eq(warehouseInventoryTransactions.projectId, input.projectId), eq(warehouseInventoryTransactions.transactionType, "issue")))]);
-  const supplierById = new Map(supplierRows.map(item => [item.id, item])); const materialById = new Map(materials.map(item => [item.id, item])); const wbsById = new Map(wbsRows.map(item => [item.id, item])); const activityById = new Map(activityRows.map(item => [item.id, item])); const purchaseOrderById = new Map(purchaseOrderRows.map(item => [item.id, item])); const issuedByRequisition = new Map<string, number>(); issueRows.forEach(item => { if (item.requisitionId) issuedByRequisition.set(item.requisitionId, (issuedByRequisition.get(item.requisitionId) ?? 0) + Math.abs(Number(item.quantityDelta))); }); return { suppliers: supplierRows, wbsItems: wbsRows, activities: activityRows, purchaseOrders: purchaseOrderRows, requisitions: requisitions.map(item => { const issuedQuantity = issuedByRequisition.get(item.id) ?? 0; return { ...item, supplier: item.supplierId ? supplierById.get(item.supplierId) ?? null : null, material: item.materialId ? materialById.get(item.materialId) ?? null : null, wbs: item.wbsItemId ? wbsById.get(item.wbsItemId) ?? null : null, activity: item.activityId ? activityById.get(item.activityId) ?? null : null, purchaseOrder: item.purchaseOrderId ? purchaseOrderById.get(item.purchaseOrderId) ?? null : null, issuedQuantity, remainingQuantity: Math.max(0, Number(item.requestedQuantity) - issuedQuantity) }; }) };
+  // Q-42: where each request would be issued from and whom it is for (names only — the subcontract's value never travels here), and how soon it is due
+  const [warehouseRows, subcontractRows] = await Promise.all([
+    db.select({ id: projectWarehouses.id, code: projectWarehouses.code, name: projectWarehouses.name }).from(projectWarehouses).where(and(eq(projectWarehouses.tenantId, input.tenantId), eq(projectWarehouses.projectId, input.projectId))),
+    db.select({ id: subcontractContracts.id, code: subcontractContracts.code, title: subcontractContracts.title, subcontractorName: subcontractContracts.subcontractorName }).from(subcontractContracts).where(and(eq(subcontractContracts.tenantId, input.tenantId), eq(subcontractContracts.projectId, input.projectId))),
+  ]);
+  const warehouseById = new Map(warehouseRows.map(item => [item.id, item])); const subcontractById = new Map(subcontractRows.map(item => [item.id, item]));
+  const today = siteDay(new Date()); const soon = siteDay(new Date(Date.now() + DUE_SOON_DAYS * 86_400_000));
+  const supplierById = new Map(supplierRows.map(item => [item.id, item])); const materialById = new Map(materials.map(item => [item.id, item])); const wbsById = new Map(wbsRows.map(item => [item.id, item])); const activityById = new Map(activityRows.map(item => [item.id, item])); const purchaseOrderById = new Map(purchaseOrderRows.map(item => [item.id, item])); const issuedByRequisition = new Map<string, number>(); issueRows.forEach(item => { if (item.requisitionId) issuedByRequisition.set(item.requisitionId, (issuedByRequisition.get(item.requisitionId) ?? 0) + Math.abs(Number(item.quantityDelta))); }); return { suppliers: supplierRows, wbsItems: wbsRows, activities: activityRows, purchaseOrders: purchaseOrderRows, requisitions: requisitions.map(item => { const issuedQuantity = issuedByRequisition.get(item.id) ?? 0; return { ...item, supplier: item.supplierId ? supplierById.get(item.supplierId) ?? null : null, material: item.materialId ? materialById.get(item.materialId) ?? null : null, wbs: item.wbsItemId ? wbsById.get(item.wbsItemId) ?? null : null, activity: item.activityId ? activityById.get(item.activityId) ?? null : null, purchaseOrder: item.purchaseOrderId ? purchaseOrderById.get(item.purchaseOrderId) ?? null : null, issuedQuantity, remainingQuantity: Math.max(0, Number(item.requestedQuantity) - issuedQuantity), warehouse: item.warehouseId ? warehouseById.get(item.warehouseId) ?? null : null, subcontract: item.subcontractId ? subcontractById.get(item.subcontractId) ?? null : null, dueState: requisitionDueState(item.status, Number(item.requestedQuantity) - issuedQuantity, siteDay(item.requiredAt), today, soon) }; }) };
 }
 
 export async function createSupplierForTenant(input: { userId: number; tenantId: string; code: string; legalName: string; contactName?: string; contactEmail?: string; contactPhone?: string }) {
@@ -3199,18 +3665,36 @@ export async function createSupplierForTenant(input: { userId: number; tenantId:
   const id = crypto.randomUUID(); await db.transaction(async tx => { await tx.insert(suppliers).values({ id, tenantId: input.tenantId, code: input.code, legalName: input.legalName, contactName: input.contactName, contactEmail: input.contactEmail, contactPhone: input.contactPhone, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "procurement.supplier_created", entityType: "supplier", entityId: id, metadata: JSON.stringify({ code: input.code }) }); }); return { id };
 }
 
-export async function createProcurementRequisitionForTenant(input: { userId: number; tenantId: string; projectId: string; requisitionNumber: string; supplierId?: string; materialId: string; wbsItemId?: string; activityId?: string; description: string; requestedQuantity: number; unitOfMeasure: string; requiredAt: Date }) {
+/** The calendar day at the site (Riyadh, UTC+3), as server/wo22Shared.ts siteToday reads it (not imported: that module imports this one). */
+const siteDay = (moment: Date) => new Date(moment.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
+
+export async function createProcurementRequisitionForTenant(input: { userId: number; tenantId: string; projectId: string; requisitionNumber: string; supplierId?: string; materialId: string; wbsItemId?: string; activityId?: string; description: string; requestedQuantity: number; unitOfMeasure: string; requiredAt: Date; warehouseId?: string; subcontractId?: string }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available"); const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId }); if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: ["project.material.request", "project.procurement.manage"], scope: { type: "project", id: input.projectId } }); await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  // Q-42: the warehouse to issue from and the subcontract it is for are optional and a preference only — but each must be of this company AND this project
+  const [[warehouse], [subcontract]] = await Promise.all([
+    input.warehouseId ? db.select({ id: projectWarehouses.id, active: projectWarehouses.active }).from(projectWarehouses).where(and(eq(projectWarehouses.id, input.warehouseId), eq(projectWarehouses.tenantId, input.tenantId), eq(projectWarehouses.projectId, input.projectId))).limit(1) : Promise.resolve([]),
+    input.subcontractId ? db.select({ id: subcontractContracts.id }).from(subcontractContracts).where(and(eq(subcontractContracts.id, input.subcontractId), eq(subcontractContracts.tenantId, input.tenantId), eq(subcontractContracts.projectId, input.projectId))).limit(1) : Promise.resolve([]),
+  ]);
+  if (input.warehouseId && !warehouse) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_WAREHOUSE_NOT_FOUND" });
+  if (warehouse && !warehouse.active) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_WAREHOUSE_INACTIVE" });
+  if (input.subcontractId && !subcontract) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_SUBCONTRACT_NOT_FOUND" });
   const [[duplicate], [supplier], [material], [wbs], [activity]] = await Promise.all([db.select({ id: procurementRequisitions.id }).from(procurementRequisitions).where(and(eq(procurementRequisitions.projectId, input.projectId), eq(procurementRequisitions.requisitionNumber, input.requisitionNumber))).limit(1), input.supplierId ? db.select({ id: suppliers.id, active: suppliers.active }).from(suppliers).where(and(eq(suppliers.id, input.supplierId), eq(suppliers.tenantId, input.tenantId))).limit(1) : Promise.resolve([]), db.select({ id: materialMasters.id, unitOfMeasure: materialMasters.unitOfMeasure }).from(materialMasters).where(and(eq(materialMasters.id, input.materialId), eq(materialMasters.tenantId, input.tenantId))).limit(1), input.wbsItemId ? db.select({ id: wbsItems.id }).from(wbsItems).where(and(eq(wbsItems.id, input.wbsItemId), eq(wbsItems.tenantId, input.tenantId), eq(wbsItems.projectId, input.projectId))).limit(1) : Promise.resolve([]), input.activityId ? db.select({ id: activities.id, wbsItemId: activities.wbsItemId }).from(activities).where(and(eq(activities.id, input.activityId), eq(activities.tenantId, input.tenantId), eq(activities.projectId, input.projectId))).limit(1) : Promise.resolve([])]);
   if (duplicate) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_REQUISITION_NUMBER_EXISTS" }); if (input.supplierId && !supplier) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_SUPPLIER_NOT_FOUND" }); if (supplier && !supplier.active) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_SUPPLIER_INACTIVE" }); if (!material) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_MATERIAL_NOT_FOUND" }); if (material.unitOfMeasure !== input.unitOfMeasure) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_REQUISITION_UNIT_MISMATCH" }); if (input.wbsItemId && !wbs) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_WBS_NOT_FOUND" }); if (input.activityId && !activity) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_ACTIVITY_NOT_FOUND" }); if (input.wbsItemId && activity?.wbsItemId && activity.wbsItemId !== input.wbsItemId) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_ACTIVITY_WBS_MISMATCH" });
-  const id = crypto.randomUUID(); await db.transaction(async tx => { await tx.insert(procurementRequisitions).values({ id, tenantId: input.tenantId, projectId: input.projectId, requisitionNumber: input.requisitionNumber, supplierId: input.supplierId, materialId: input.materialId, wbsItemId: input.wbsItemId, activityId: input.activityId, description: input.description, requestedQuantity: String(input.requestedQuantity), unitOfMeasure: input.unitOfMeasure, requiredAt: input.requiredAt, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "procurement.requisition_created", entityType: "procurement_requisition", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, requisitionNumber: input.requisitionNumber, supplierId: input.supplierId ?? null, materialId: input.materialId, wbsItemId: input.wbsItemId ?? null, activityId: input.activityId ?? null }) }); }); return { id, status: "draft" as const };
+  // Q-42 (adviser 18-11): a request is for today or later, by the site's calendar; a date already gone is refused, not filed as late (after the reference checks, which keep their order)
+  if (siteDay(input.requiredAt) < siteDay(new Date())) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_REQUISITION_REQUIRED_AT_PAST" });
+  const id = crypto.randomUUID(); await db.transaction(async tx => { await tx.insert(procurementRequisitions).values({ id, tenantId: input.tenantId, projectId: input.projectId, requisitionNumber: input.requisitionNumber, supplierId: input.supplierId, materialId: input.materialId, wbsItemId: input.wbsItemId, activityId: input.activityId, description: input.description, requestedQuantity: String(input.requestedQuantity), unitOfMeasure: input.unitOfMeasure, requiredAt: input.requiredAt, warehouseId: input.warehouseId, subcontractId: input.subcontractId, createdByUserId: input.userId }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "procurement.requisition_created", entityType: "procurement_requisition", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, requisitionNumber: input.requisitionNumber, supplierId: input.supplierId ?? null, materialId: input.materialId, wbsItemId: input.wbsItemId ?? null, activityId: input.activityId ?? null }) }); }); return { id, status: "draft" as const };
 }
 
 const procurementTransitions: Record<string, readonly string[]> = { draft: ["submitted", "cancelled"], submitted: ["approved", "rejected", "cancelled"], approved: ["cancelled"], partially_issued: ["closed"], closed: [], rejected: [], cancelled: [] };
 export async function transitionProcurementRequisitionForTenant(input: { userId: number; tenantId: string; projectId: string; requisitionId: string; nextStatus: "submitted" | "approved" | "rejected" | "cancelled" | "closed" }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available"); const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId }); if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
-  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.procurement.manage", scope: { type: "project", id: input.projectId } }); await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId }); const [record] = await db.select({ id: procurementRequisitions.id, status: procurementRequisitions.status, requestedQuantity: procurementRequisitions.requestedQuantity }).from(procurementRequisitions).where(and(eq(procurementRequisitions.id, input.requisitionId), eq(procurementRequisitions.tenantId, input.tenantId), eq(procurementRequisitions.projectId, input.projectId))).limit(1); if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_REQUISITION_NOT_FOUND" }); if (!procurementTransitions[record.status].includes(input.nextStatus)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_REQUISITION_TRANSITION_INVALID" }); if (input.nextStatus === "closed") { const rows = await db.select({ quantityDelta: warehouseInventoryTransactions.quantityDelta }).from(warehouseInventoryTransactions).where(and(eq(warehouseInventoryTransactions.requisitionId, record.id), eq(warehouseInventoryTransactions.transactionType, "issue"))); const issued = rows.reduce((total, row) => total + Math.abs(Number(row.quantityDelta)), 0); if (issued !== Number(record.requestedQuantity)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_REQUISITION_CLOSURE_NOT_FULFILLED" }); }
+  // Q-42 (adviser 18-11): procurement moves every request; whoever asks for materials submits or cancels THEIR OWN request (draft → submitted,
+  // draft/submitted → cancelled) and nothing else — approving, rejecting and closing stay with procurement.
+  const onProject = { type: "project" as const, id: input.projectId };
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: ["project.procurement.manage", "project.material.request"], scope: onProject });
+  const procurement = holdsPermission(snapshot, "project.procurement.manage", onProject);
+  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId }); const [record] = await db.select({ id: procurementRequisitions.id, status: procurementRequisitions.status, requestedQuantity: procurementRequisitions.requestedQuantity, createdByUserId: procurementRequisitions.createdByUserId }).from(procurementRequisitions).where(and(eq(procurementRequisitions.id, input.requisitionId), eq(procurementRequisitions.tenantId, input.tenantId), eq(procurementRequisitions.projectId, input.projectId))).limit(1); if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_REQUISITION_NOT_FOUND" }); if (!procurement && (record.createdByUserId !== input.userId || !((input.nextStatus === "submitted" && record.status === "draft") || (input.nextStatus === "cancelled" && (record.status === "draft" || record.status === "submitted"))))) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PERMISSION_DENIED" }); if (!procurementTransitions[record.status].includes(input.nextStatus)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_REQUISITION_TRANSITION_INVALID" }); if (input.nextStatus === "closed") { const rows = await db.select({ quantityDelta: warehouseInventoryTransactions.quantityDelta }).from(warehouseInventoryTransactions).where(and(eq(warehouseInventoryTransactions.requisitionId, record.id), eq(warehouseInventoryTransactions.transactionType, "issue"))); const issued = rows.reduce((total, row) => total + Math.abs(Number(row.quantityDelta)), 0); if (issued !== Number(record.requestedQuantity)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_REQUISITION_CLOSURE_NOT_FULFILLED" }); }
   await db.transaction(async tx => { await tx.update(procurementRequisitions).set({ status: input.nextStatus, reviewedAt: ["approved", "rejected"].includes(input.nextStatus) ? new Date() : undefined }).where(eq(procurementRequisitions.id, record.id)); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "procurement.requisition_transitioned", entityType: "procurement_requisition", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, previousStatus: record.status, nextStatus: input.nextStatus }) }); }); return { id: record.id, previousStatus: record.status, status: input.nextStatus };
 }
 
@@ -3333,15 +3817,17 @@ export async function createIssue(input: { userId: number; tenantId: string; pro
   return { id };
 }
 
-export async function createAction(input: { userId: number; tenantId: string; projectId: string; title: string; priority: "low" | "medium" | "high" | "critical"; dueAt?: Date }) {
+export async function createAction(input: { userId: number; tenantId: string; projectId: string; title: string; priority: "low" | "medium" | "high" | "critical"; dueAt?: Date; ownerMembershipId?: string }) {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PMO", permission: "pmo.write", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  // Q-45 (c): the action's owner — whose «مهامي» it appears in — is an active member of this company
+  if (input.ownerMembershipId) await assertActiveMember(db, input.tenantId, input.ownerMembershipId, "PROJECT_OS_ACTION_OWNER_INVALID");
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(actions).values({ id, tenantId: input.tenantId, projectId: input.projectId, title: input.title, priority: input.priority, dueAt: input.dueAt, status: "open" }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmo.action_created", entityType: "action", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, priority: input.priority }) }); });
+  await db.transaction(async tx => { await tx.insert(actions).values({ id, tenantId: input.tenantId, projectId: input.projectId, title: input.title, priority: input.priority, dueAt: input.dueAt, ownerMembershipId: input.ownerMembershipId, status: "open" }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "pmo.action_created", entityType: "action", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, priority: input.priority }) }); });
   return { id };
 }
 
@@ -3392,16 +3878,103 @@ export async function transitionActionEscalation(input: { userId: number; tenant
   return { id: input.actionId, previousStatus: action.escalationStatus, status: input.nextStatus };
 }
 
-export async function createDecision(input: { userId: number; tenantId: string; projectId: string; problem: string; options: string; recommendation?: string }) {
+/** Q-45 (a, adviser 18-11): who records a decision — the project manager or the PMO on the project, or the company manager. Each code is checked with its own product. */
+export function assertDecisionRecorder(snapshot: TenantAccessSnapshot, tenantId: string, projectId: string) {
+  const attempts: Array<{ product: ProductCode; permission: string; scope: { type: "project"; id: string } | { type: "company" } }> = [
+    { product: "PROJECT", permission: "project.manage", scope: { type: "project", id: projectId } },
+    { product: "PMO", permission: "pmo.write", scope: { type: "project", id: projectId } },
+    { product: "EXECUTIVE", permission: "tenant.manage", scope: { type: "company" } },
+  ];
+  let refusal: unknown = null;
+  for (const attempt of attempts) {
+    try { assertTenantAccess(snapshot, { tenantId, ...attempt }); return; } catch (error) { refusal ??= error; }
+  }
+  throw refusal;
+}
+
+/** Q-45 (a): taking part in a decision (submitting, deciding, implementing) needs an active membership of a company that holds a licensed product; the
+ *  step's own rule (recorder / owner) is checked by the caller. */
+export function assertDecisionParticipant(snapshot: TenantAccessSnapshot) {
+  if (snapshot.membershipStatus !== "active") throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
+  if (!(["EXECUTIVE", "PMO", "PROJECT"] as const).some(product => snapshot.entitledProducts.includes(product))) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PRODUCT_NOT_ENTITLED" });
+}
+
+/** Q-45: an owner (of a decision or an action) is an active member of THIS company. */
+export async function assertActiveMember(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, tenantId: string, membershipId: string, refusal: string) {
+  const [owner] = await db.select({ id: memberships.id, status: memberships.status }).from(memberships).where(and(eq(memberships.id, membershipId), eq(memberships.tenantId, tenantId))).limit(1);
+  if (!owner || owner.status !== "active") throw new TRPCError({ code: "BAD_REQUEST", message: refusal });
+}
+const assertDecisionOwner = (db: NonNullable<Awaited<ReturnType<typeof getDb>>>, tenantId: string, membershipId: string) => assertActiveMember(db, tenantId, membershipId, "PROJECT_OS_DECISION_OWNER_INVALID");
+
+/** Q-45 (c): the active members of the company, by name, to pick an owner for a decision or an action — for whoever may record one on this project. */
+export async function getOwnerOptionsForTenant(input: { userId: number; tenantId: string; projectId: string }) {
   const db = await getDb();
   if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
-  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "EXECUTIVE", permission: "tenant.manage", scope: { type: "project", id: input.projectId } });
+  assertDecisionRecorder(snapshot, input.tenantId, input.projectId);
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  return db.select({ membershipId: memberships.id, name: users.name }).from(memberships).innerJoin(users, eq(users.id, memberships.userId))
+    .where(and(eq(memberships.tenantId, input.tenantId), eq(memberships.status, "active"))).orderBy(asc(users.name));
+}
+
+export async function createDecision(input: { userId: number; tenantId: string; projectId: string; problem: string; options: string; recommendation?: string; decisionOwnerMembershipId?: string; costImpact?: number; scheduleImpactDays?: number; riskImpact?: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
+  if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
+  // Q-45 (a): recorded by the project manager or the PMO on this project, or the company manager (was the company manager alone)
+  assertDecisionRecorder(snapshot, input.tenantId, input.projectId);
+  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  if (input.decisionOwnerMembershipId) await assertDecisionOwner(db, input.tenantId, input.decisionOwnerMembershipId);
   const id = crypto.randomUUID();
-  await db.transaction(async tx => { await tx.insert(decisions).values({ id, tenantId: input.tenantId, projectId: input.projectId, problem: input.problem, options: input.options, recommendation: input.recommendation, status: "draft" }); await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "executive.decision_created", entityType: "decision", entityId: id, metadata: JSON.stringify({ projectId: input.projectId }) }); });
+  await db.transaction(async tx => {
+    await tx.insert(decisions).values({ id, tenantId: input.tenantId, projectId: input.projectId, problem: input.problem, options: input.options, recommendation: input.recommendation, decisionOwnerMembershipId: input.decisionOwnerMembershipId, costImpact: input.costImpact === undefined ? undefined : String(input.costImpact), scheduleImpactDays: input.scheduleImpactDays, riskImpact: input.riskImpact, status: "draft" });
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "executive.decision_created", entityType: "decision", entityId: id, metadata: JSON.stringify({ projectId: input.projectId, decisionOwnerMembershipId: input.decisionOwnerMembershipId ?? null }) });
+  });
   return { id };
+}
+
+/** Q-45 (a): the simplified cycle — draft → submitted → approved | rejected → implemented (from approved). Nothing goes back. */
+const decisionTransitions: Record<string, readonly string[]> = { draft: ["submitted"], submitted: ["approved", "rejected"], approved: ["implemented"], rejected: [], implemented: [] };
+
+/**
+ * Q-45 (a, adviser 18-11): moves a decision one step, with an audit row in the same transaction.
+ *  - submit: whoever recorded it (the creation audit row's actor), once it names its owner;
+ *  - approve / reject: the decision owner ALONE, with the decision's text — a rejection's reason is mandatory; the date is the server's;
+ *  - implement: the recorder or the owner, once approved.
+ */
+export async function transitionDecision(input: { userId: number; tenantId: string; projectId: string; decisionId: string; nextStatus: "submitted" | "approved" | "rejected" | "implemented"; decision?: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
+  if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
+  assertDecisionParticipant(snapshot);
+  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  const [caller] = await db.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.tenantId, input.tenantId), eq(memberships.userId, input.userId))).limit(1);
+  const text = input.decision?.trim() ?? "";
+  return db.transaction(async tx => {
+    const [record] = await tx.select({ id: decisions.id, status: decisions.status, ownerId: decisions.decisionOwnerMembershipId }).from(decisions)
+      .where(and(eq(decisions.id, input.decisionId), eq(decisions.tenantId, input.tenantId), eq(decisions.projectId, input.projectId))).limit(1).for("update");
+    if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_DECISION_NOT_FOUND" });
+    if (!decisionTransitions[record.status]?.includes(input.nextStatus)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_DECISION_TRANSITION_INVALID" });
+    const [created] = await tx.select({ actorUserId: auditLogs.actorUserId }).from(auditLogs).where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.action, "executive.decision_created"), eq(auditLogs.entityId, record.id))).limit(1);
+    const isRecorder = created?.actorUserId === input.userId;
+    const isOwner = Boolean(caller && record.ownerId && caller.id === record.ownerId);
+    if (input.nextStatus === "submitted") {
+      if (!isRecorder) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PERMISSION_DENIED" });
+      if (!record.ownerId) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_DECISION_OWNER_REQUIRED" });
+    } else if (input.nextStatus === "approved" || input.nextStatus === "rejected") {
+      if (!isOwner) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_DECISION_OWNER_ONLY" });
+      if (text.length < 2) throw new TRPCError({ code: "BAD_REQUEST", message: input.nextStatus === "rejected" ? "PROJECT_OS_DECISION_REASON_REQUIRED" : "PROJECT_OS_DECISION_TEXT_REQUIRED" });
+    } else if (!isRecorder && !isOwner) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PERMISSION_DENIED" });
+    const deciding = input.nextStatus === "approved" || input.nextStatus === "rejected";
+    const updated = await tx.update(decisions).set({ status: input.nextStatus, ...(deciding ? { decision: text, decidedAt: new Date() } : {}), updatedAt: new Date() })
+      .where(and(eq(decisions.id, record.id), eq(decisions.status, record.status))).returning({ id: decisions.id });
+    if (updated.length !== 1) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_DECISION_TRANSITION_INVALID" });
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "executive.decision_transitioned", entityType: "decision", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, previousStatus: record.status, nextStatus: input.nextStatus }) });
+    return { id: record.id, previousStatus: record.status, status: input.nextStatus };
+  });
 }
 
 export async function saveEvmSnapshot(input: EvmInput & { userId: number; tenantId: string; projectId: string; periodAt: Date }) {
@@ -3437,7 +4010,7 @@ export async function captureOperationalEvmSnapshot(input: { userId: number; ten
  */
 export async function captureOperationalEvmSnapshotCore(db: ProfitabilityDb, input: { actorUserId: number | null; tenantId: string; projectId: string; periodAt: Date; eacMethod: "bac_over_cpi" | "ac_plus_remaining" | "ac_plus_remaining_over_cpi_spi"; source: "operational_records" | "scheduled" }): Promise<{ id: string; sources: OperationalEvmSources } & ReturnType<typeof calculateOperationalEvm>> {
   const rows = await loadProfitabilityRows(db, { tenantId: input.tenantId, projectId: input.projectId });
-  const result = calculateOperationalEvm({ periodAt: input.periodAt, activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: input.eacMethod });
+  const result = calculateOperationalEvm({ periodAt: input.periodAt, activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: input.eacMethod, calendars: rows.calendarRows });
   const profit = snapshotExtension(rows, input.periodAt, input.eacMethod, result);
   const id = crypto.randomUUID();
   await db.transaction(async tx => {
@@ -3456,7 +4029,8 @@ export async function getProjectProfitabilityForTenant(input: { userId: number; 
   if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
-  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.cashflow.read", scope: { type: "project", id: input.projectId } });
+  // Q-53: profitability is its own power (project.profit.read), so a reader of cash flow and cost (the operations manager) does not see it
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.profit.read", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const rows = await loadProfitabilityRows(db, { tenantId: input.tenantId, projectId: input.projectId });
   return buildProfitabilityReport(reportInputFor(rows, input.now ?? new Date(), input.eacMethod ?? DEFAULT_EAC_METHOD));
@@ -3523,7 +4097,7 @@ export async function getProfitabilityHistoryForTenant(input: { userId: number; 
   if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
-  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.cashflow.read", scope: { type: "project", id: input.projectId } });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.profit.read", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const rows = await db.select({ periodAt: evmSnapshots.periodAt, fpac: evmSnapshots.fpac, adjustedContractValue: evmSnapshots.adjustedContractValue }).from(evmSnapshots).where(and(eq(evmSnapshots.tenantId, input.tenantId), eq(evmSnapshots.projectId, input.projectId), sql`${evmSnapshots.fpac} IS NOT NULL`)).orderBy(desc(evmSnapshots.periodAt)).limit(24);
   return rows.reverse().map(row => ({ periodAt: row.periodAt, fpac: Number(row.fpac), adjustedContractValue: Number(row.adjustedContractValue) }));
@@ -3536,11 +4110,11 @@ export async function getPortfolioProfitabilityForTenant(input: { userId: number
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "EXECUTIVE", permission: "executive.read" });
-  const all = await db.select({ id: projects.id, code: projects.code, name: projects.name, currency: projects.currency }).from(projects).where(and(eq(projects.tenantId, input.tenantId), eq(projects.status, "active")));
+  const all = await db.select({ id: projects.id, code: projects.code, name: projects.name, currency: projects.currency }).from(projects).where(and(isNull(projects.removedAt), eq(projects.tenantId, input.tenantId), eq(projects.status, "active")));
   // a project counts only where the executive.read assignment itself covers it (G-142, D-18)
   const visible = all.filter(project => holdsPermission(snapshot, "executive.read", { type: "project", id: project.id }));
   const now = input.now ?? new Date();
-  type Entry = { projectId: string; code: string; name: string; currency: string; fpac: number; movement: number | null };
+  type Entry = { projectId: string; code: string; name: string; currency: string; fpac: number; movement: number | null; movementSince: string | null; movementReason: string | null };
   // D-23: every visible project's inputs in one round of statements; on a failed batch each project falls back to its own read
   const batch = await loadProfitabilityRowsByProject(db, input.tenantId, visible.map(project => project.id)).catch(error => { logError("portfolio.profitability_batch_failed", error, { tenantId: input.tenantId }); return null; });
   const settled = await Promise.all(visible.map(async (project): Promise<{ entry: Entry } | { failure: { projectId: string; code: string; name: string; reason: string } }> => {
@@ -3548,7 +4122,10 @@ export async function getPortfolioProfitabilityForTenant(input: { userId: number
     try {
       const report = buildProfitabilityReport(reportInputFor(batch?.get(project.id) ?? await loadProfitabilityRows(db, { tenantId: input.tenantId, projectId: project.id }), now, DEFAULT_EAC_METHOD));
       if (report.headline.status !== "ok") return failure(report.headline.reason);
-      return { entry: { projectId: project.id, code: project.code, name: project.name, currency: project.currency, fpac: report.headline.data.fpac, movement: report.movement.status === "ok" ? report.movement.data.delta : null } };
+      return { entry: { projectId: project.id, code: project.code, name: project.name, currency: project.currency, fpac: report.headline.data.fpac, movement: report.movement.status === "ok" ? report.movement.data.delta : null,
+        // Q-102: the snapshot the movement is measured from, or why there is none — never a bare blank
+        movementSince: report.movement.status === "ok" ? report.movement.data.since : null,
+        movementReason: report.movement.status === "ok" ? null : report.movement.reason } };
     } catch {
       return failure("PROFITABILITY_UNAVAILABLE");
     }
@@ -3747,6 +4324,8 @@ export async function createProgressEntry(input: { userId: number; tenantId: str
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.progress.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   await assertWbsItemWithinProject({ tenantId: input.tenantId, projectId: input.projectId, wbsItemId: input.wbsItemId });
+  // Q-71 (1): an item a PMC activity computes takes no typed percent (server/progressSource.ts)
+  if ((await pmcComputedWbs(db, input)).has(input.wbsItemId)) throw new TRPCError({ code: "CONFLICT", message: PROGRESS_COMPUTED_FROM_PMC });
   const id = crypto.randomUUID();
   await db.transaction(async tx => {
     await tx.insert(progressEntries).values({ id, tenantId: input.tenantId, projectId: input.projectId, wbsItemId: input.wbsItemId, progressPercent: String(input.percentComplete), measuredAt: input.reportedAt, status: "submitted" });
@@ -3784,7 +4363,7 @@ export async function getDataImportsForTenant(input: { userId: number; tenantId:
     await assertTenantFeatureAccess({ userId: input.userId, tenantId: input.tenantId, product: "PROJECT", permission: "project.read", featureCode: "DATA_IMPORT", scope: { type: "project", id: input.projectId } });
   } else assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.read", scope: { type: "company", id: input.tenantId } });
   const filter = input.projectId ? and(eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId)) : eq(dataImports.tenantId, input.tenantId);
-  return db.select({ id: dataImports.id, projectId: dataImports.projectId, moduleCode: dataImports.moduleCode, templateCode: dataImports.templateCode, fileName: dataImports.fileName, status: dataImports.status, progressPercent: dataImports.progressPercent, progressStage: dataImports.progressStage, failureReason: dataImports.failureReason, duplicateMode: dataImports.duplicateMode, totalRows: dataImports.totalRows, validRows: dataImports.validRows, invalidRows: dataImports.invalidRows, createdRows: dataImports.createdRows, updatedRows: dataImports.updatedRows, skippedRows: dataImports.skippedRows, completedAt: dataImports.completedAt, createdAt: dataImports.createdAt, errorCount: sql<number>`(SELECT count(*)::int FROM data_import_errors e WHERE e.import_id = data_imports.id AND e.severity = 'error')` }).from(dataImports).where(filter).orderBy(desc(dataImports.createdAt));
+  return db.select({ id: dataImports.id, projectId: dataImports.projectId, moduleCode: dataImports.moduleCode, templateCode: dataImports.templateCode, fileName: dataImports.fileName, sourceFormat: dataImports.sourceFormat, status: dataImports.status, progressPercent: dataImports.progressPercent, progressStage: dataImports.progressStage, failureReason: dataImports.failureReason, duplicateMode: dataImports.duplicateMode, totalRows: dataImports.totalRows, validRows: dataImports.validRows, invalidRows: dataImports.invalidRows, createdRows: dataImports.createdRows, updatedRows: dataImports.updatedRows, skippedRows: dataImports.skippedRows, completedAt: dataImports.completedAt, createdAt: dataImports.createdAt, errorCount: sql<number>`(SELECT count(*)::int FROM data_import_errors e WHERE e.import_id = data_imports.id AND e.severity = 'error')`, createdByName: users.name }).from(dataImports).leftJoin(users, eq(users.id, dataImports.createdByUserId)).where(filter).orderBy(desc(dataImports.createdAt)); // Q-81: who uploaded each file
 }
 
 export async function getDataImportDetailForTenant(input: { userId: number; tenantId: string; projectId: string; importId: string }) {
@@ -3849,15 +4428,17 @@ export async function authorizeNewImport(input: { userId: number; tenantId: stri
  * The same file is refused only when an earlier copy was CONFIRMED (confirmed / importing / completed): a refused or unconfirmed analysis wrote nothing and must not block it.
  * The unique index (data_imports_tenant_file_hash_unique) is the final guard at the moment of confirmation; this is the early, readable refusal at upload.
  */
-export async function assertFileNotAlreadyImported(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, input: { tenantId: string; fileHash: string }) {
-  const [hit] = await db.select({ id: dataImports.id }).from(dataImports).where(and(eq(dataImports.tenantId, input.tenantId), eq(dataImports.fileHash, input.fileHash), inArray(dataImports.status, ["confirmed", "importing", "completed"]))).limit(1);
-  if (hit) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_IMPORT_DUPLICATE_DETECTED" });
+/** Q-62: per company, project and kind of import — the same file may go through the PMC villa list AND the master plan's units, or into two projects. The
+ *  refusal says when and under which name the file was imported (an «issues» entry the screen shows), not only that it was. */
+export async function assertFileNotAlreadyImported(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, input: { tenantId: string; projectId: string; moduleCode: string; fileHash: string }) {
+  const [hit] = await db.select({ id: dataImports.id, fileName: dataImports.fileName, createdAt: dataImports.createdAt, completedAt: dataImports.completedAt }).from(dataImports).where(and(eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId), eq(dataImports.moduleCode, input.moduleCode), eq(dataImports.fileHash, input.fileHash), inArray(dataImports.status, ["confirmed", "importing", "completed"]))).limit(1);
+  if (hit) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_IMPORT_DUPLICATE_DETECTED", cause: { issues: [{ code: "ALREADY_IMPORTED", detail: `${(hit.completedAt ?? hit.createdAt).toISOString().slice(0, 16).replace("T", " ")} UTC · ${hit.fileName}` }] } as never });
 }
 
 export async function createAndAnalyzeDataImport(input: { userId: number; tenantId: string; projectId: string; moduleCode: ImportModuleCode; fileName: string; sourceFormat: "xlsx" | "csv" | "xer"; base64: string; duplicateMode?: "create_only" | "update_existing" | "upsert" | "skip_duplicates" | "fail_on_duplicate"; mappingOverride?: Record<string, string> }) {
   const db = await authorizeNewImport(input);
   const bytes = Buffer.from(input.base64, "base64"); if (!bytes.length || bytes.length > 10 * 1024 * 1024) throw new Error("PROJECT_OS_IMPORT_FILE_INVALID");
-  const analysis = await analyzeImportFile({ moduleCode: input.moduleCode, format: input.sourceFormat, bytes, mappingOverride: input.mappingOverride }); await addOpeningBalanceReferenceErrors(db, { tenantId: input.tenantId, projectId: input.projectId, moduleCode: input.moduleCode, analysis }); const id = crypto.randomUUID(); const fileHash = createHash("sha256").update(bytes).digest("hex"); await assertFileNotAlreadyImported(db, { tenantId: input.tenantId, fileHash });
+  const analysis = await analyzeImportFile({ moduleCode: input.moduleCode, format: input.sourceFormat, bytes, mappingOverride: input.mappingOverride, customFields: await importCustomFields(db, input, input.moduleCode) }); await addOpeningBalanceReferenceErrors(db, { tenantId: input.tenantId, projectId: input.projectId, moduleCode: input.moduleCode, analysis }); const id = crypto.randomUUID(); const fileHash = createHash("sha256").update(bytes).digest("hex"); await assertFileNotAlreadyImported(db, { tenantId: input.tenantId, projectId: input.projectId, moduleCode: input.moduleCode, fileHash });
   const stored = await storagePut(`imports/${input.tenantId}/${input.projectId}/${id}/${input.fileName}`, bytes, input.sourceFormat === "csv" ? "text/csv" : input.sourceFormat === "xer" ? "text/plain" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   const duplicateMode = input.duplicateMode ?? "fail_on_duplicate";
   // The same file cannot be uploaded twice by one tenant (unique file hash): say so by name instead of a generic failure, and point to re-analysis for a file that is still waiting.
@@ -3873,7 +4454,7 @@ export async function reanalyzeDataImport(input: { userId: number; tenantId: str
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: anyImportPermission, scope: { type: "project", id: input.projectId } }); await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId }); await assertTenantFeatureAccess({ userId: input.userId, tenantId: input.tenantId, product: "PROJECT", permission: anyImportPermission, featureCode: "DATA_IMPORT", scope: { type: "project", id: input.projectId } });
   const [record] = await db.select({ id: dataImports.id, moduleCode: dataImports.moduleCode, sourceFormat: dataImports.sourceFormat, fileKey: dataImports.fileKey, status: dataImports.status }).from(dataImports).where(and(eq(dataImports.id, input.importId), eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId))).limit(1);
   if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_IMPORT_NOT_FOUND" }); assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: importPermissionFor(record.moduleCode), scope: { type: "project", id: input.projectId } }); if (record.status !== "uploaded" && record.status !== "validated" && record.status !== "failed") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_NOT_CONFIRMABLE" }); if (record.moduleCode !== "wbs" && record.moduleCode !== "budget" && record.moduleCode !== "contracts" && record.moduleCode !== "materials" && record.moduleCode !== "schedule" && record.moduleCode !== "openingBalances") throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_MODULE_INVALID" });
-  const response = await fetch(await storageGetSignedUrl(record.fileKey)); if (!response.ok) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_FILE_UNAVAILABLE" }); const bytes = Buffer.from(await response.arrayBuffer()); const analysis = await analyzeImportFile({ moduleCode: record.moduleCode, format: record.sourceFormat as "xlsx" | "csv" | "xer", /* a legacy .xls import is the smart box's own and never re-analysed here */ bytes, mappingOverride: input.mappingOverride }); await addOpeningBalanceReferenceErrors(db, { tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode, analysis });
+  const response = await fetch(await storageGetSignedUrl(record.fileKey)); if (!response.ok) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_FILE_UNAVAILABLE" }); const bytes = Buffer.from(await response.arrayBuffer()); const analysis = await analyzeImportFile({ moduleCode: record.moduleCode, format: record.sourceFormat as "xlsx" | "csv" | "xer", /* a legacy .xls import is the smart box's own and never re-analysed here */ bytes, mappingOverride: input.mappingOverride , customFields: await importCustomFields(db, input, record.moduleCode) }); await addOpeningBalanceReferenceErrors(db, { tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode, analysis });
   await db.transaction(async tx => { await tx.delete(dataImportErrors).where(eq(dataImportErrors.importId, record.id)); await tx.update(dataImports).set({ status: analysis.errors.length ? "uploaded" : "validated", validRows: analysis.validRows.length, invalidRows: analysis.rows.length - analysis.validRows.length, mappingJson: JSON.stringify(analysis.mapping), summaryJson: JSON.stringify({ sheetNames: analysis.sheetNames }) }).where(eq(dataImports.id, record.id)); if (analysis.errors.length) await bulkInsert(tx, dataImportErrors).values(analysis.errors.map(error => ({ id: crypto.randomUUID(), importId: record.id, rowNumber: error.rowNumber, code: error.code, severity: "error" as const, suggestedFix: "field" in error ? error.field : null, value: "detail" in error && error.detail ? String(error.detail).slice(0, 200) : null }))); { const ignored = analysisWarnings(analysis); if (ignored.length) await bulkInsert(tx, dataImportErrors).values(ignored.map(warning => ({ id: crypto.randomUUID(), importId: record.id, rowNumber: warning.rowNumber, code: warning.code, severity: "warning" as const, suggestedFix: warning.field ?? null }))); } await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "data_import_reanalyzed", entityType: "data_import", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, mapping: analysis.mapping }) }); });
   return { id: record.id, status: analysis.errors.length ? "uploaded" as const : "validated" as const, headers: analysis.headers, mapping: analysis.mapping, errors: analysis.errors, totalRows: analysis.rows.length };
 }
@@ -3893,7 +4474,7 @@ export async function recordApprovedDiffHash(db: Db, input: { tenantId: string; 
 async function loadStoredForCycle(db: Db, input: { tenantId: string; projectId: string; moduleCode: CycleModuleCode }): Promise<Map<string, StoredRow>> {
   const entries: Array<[string, StoredRow]> = [];
   if (input.moduleCode === "wbs") for (const row of await db.select({ id: wbsItems.id, updatedAt: wbsItems.updatedAt, code: wbsItems.code, name: wbsItems.name, plannedValue: wbsItems.plannedValue }).from(wbsItems).where(and(eq(wbsItems.tenantId, input.tenantId), eq(wbsItems.projectId, input.projectId)))) entries.push([row.code, { id: row.id, version: row.updatedAt.toISOString(), values: { code: row.code, name: row.name, plannedValue: row.plannedValue } }]);
-  else if (input.moduleCode === "budget") for (const row of await db.select({ id: budgetLines.id, updatedAt: budgetLines.updatedAt, costCode: budgetLines.costCode, originalAmount: budgetLines.originalAmount, currentAmount: budgetLines.currentAmount }).from(budgetLines).where(and(eq(budgetLines.tenantId, input.tenantId), eq(budgetLines.projectId, input.projectId)))) entries.push([row.costCode, { id: row.id, version: row.updatedAt.toISOString(), values: { costCode: row.costCode, originalAmount: row.originalAmount, currentAmount: row.currentAmount } }]);
+  else if (input.moduleCode === "budget") for (const row of await db.select({ id: budgetLines.id, updatedAt: budgetLines.updatedAt, costCode: budgetLines.costCode, originalAmount: budgetLines.originalAmount, currentAmount: budgetLines.currentAmount, activityNo: budgetLines.activityNo }).from(budgetLines).where(and(eq(budgetLines.tenantId, input.tenantId), eq(budgetLines.projectId, input.projectId)))) entries.push([row.costCode, { id: row.id, version: row.updatedAt.toISOString(), values: { costCode: row.costCode, originalAmount: row.originalAmount, currentAmount: row.currentAmount, activityNo: row.activityNo ?? "" } }]);
   else if (input.moduleCode === "contracts") for (const row of await db.select({ id: contracts.id, updatedAt: contracts.updatedAt, code: contracts.code, title: contracts.title, counterparty: contracts.counterparty, contractValue: contracts.contractValue, currency: contracts.currency }).from(contracts).where(and(eq(contracts.tenantId, input.tenantId), eq(contracts.projectId, input.projectId)))) entries.push([row.code, { id: row.id, version: row.updatedAt.toISOString(), values: { code: row.code, title: row.title, counterparty: row.counterparty, contractValue: row.contractValue, currency: row.currency } }]);
   else for (const row of await db.select({ id: materialMasters.id, updatedAt: materialMasters.updatedAt, code: materialMasters.code, description: materialMasters.description, unitOfMeasure: materialMasters.unitOfMeasure, category: materialMasters.category, referenceSpecification: materialMasters.referenceSpecification }).from(materialMasters).where(eq(materialMasters.tenantId, input.tenantId))) entries.push([row.code, { id: row.id, version: row.updatedAt.toISOString(), values: { code: row.code, description: row.description, unitOfMeasure: row.unitOfMeasure, category: row.category, referenceSpecification: row.referenceSpecification } }]);
   return new Map(entries);
@@ -3927,7 +4508,7 @@ export async function previewDataImportDiff(input: { userId: number; tenantId: s
   const fileResponse = await fetch(await storageGetSignedUrl(record.fileKey)); if (!fileResponse.ok) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_FILE_UNAVAILABLE" });
   const bytes = Buffer.from(await fileResponse.arrayBuffer());
   if (!bytes.length || bytes.length > MAX_DIRECT_UPLOAD_BYTES || createHash("sha256").update(bytes).digest("hex") !== record.fileHash) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_FILE_INVALID" });
-  const analysis = await analyzeImportFile({ moduleCode: record.moduleCode, format: record.sourceFormat as "xlsx" | "csv" | "xer", bytes, mappingOverride: record.mappingJson ? JSON.parse(record.mappingJson) as Record<string, string> : undefined });
+  const analysis = await analyzeImportFile({ moduleCode: record.moduleCode, format: record.sourceFormat as "xlsx" | "csv" | "xer", bytes, mappingOverride: record.mappingJson ? JSON.parse(record.mappingJson) as Record<string, string> : undefined, customFields: await importCustomFields(db, input, record.moduleCode) });
   if (analysis.errors.length) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_DIFF_UNAVAILABLE" });
   const diff = await computeCycleDiff(db, { tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode, analysis });
   const kind = input.kind ?? "all";
@@ -3974,7 +4555,7 @@ async function confirmAndImportDataInner(input: { userId: number; tenantId: stri
   if (!bytes.length || bytes.length > MAX_DIRECT_UPLOAD_BYTES || createHash("sha256").update(bytes).digest("hex") !== record.fileHash) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_FILE_INVALID" });
   const storedMapping = record.mappingJson ? JSON.parse(record.mappingJson) as Record<string, string> : undefined;
   await input.onStage?.("parsing", 25);
-  const analysis = await analyzeImportFile({ moduleCode: record.moduleCode, format: record.sourceFormat as "xlsx" | "csv" | "xer", bytes, mappingOverride: storedMapping });
+  const analysis = await analyzeImportFile({ moduleCode: record.moduleCode, format: record.sourceFormat as "xlsx" | "csv" | "xer", bytes, mappingOverride: storedMapping, customFields: await importCustomFields(db, input, record.moduleCode) });
   await input.onStage?.("validating", 45);
   await addOpeningBalanceReferenceErrors(db, { tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode, analysis });
   if (analysis.errors.length || !analysis.validRows.length) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_IMPORT_VALIDATION_FAILED" });
@@ -4001,6 +4582,10 @@ async function confirmAndImportDataInner(input: { userId: number; tenantId: stri
       await updateChunked(tx, wbsItems, scheduleScope, [wbsItems.name, wbsItems.plannedValue], updatedWbs.filter(operation => !parentOf(operation)).map(operation => ({ id: operation.entityId!, values: [operation.row.values.name, String(operation.row.values.plannedValue)] })));
       const createdActivities = activityOperations.filter(operation => operation.action === "created"); if (createdActivities.length) await bulkInsert(tx, activities).values(createdActivities.map(operation => ({ id: operation.entityId!, tenantId: input.tenantId, projectId: input.projectId, wbsItemId: operation.wbsItemId!, code: operation.row.values.code, name: operation.row.values.name, status: operation.row.values.status, plannedValue: String(operation.row.values.plannedValue), plannedStartAt: operation.row.values.plannedStartAt, plannedFinishAt: operation.row.values.plannedFinishAt })));
       await updateChunked(tx, activities, [[activities.tenantId, input.tenantId], [activities.projectId, input.projectId]], [activities.wbsItemId, activities.name, activities.status, activities.plannedValue, activities.plannedStartAt, activities.plannedFinishAt], activityOperations.filter(operation => operation.action === "updated").map(operation => ({ id: operation.entityId!, values: [operation.wbsItemId!, operation.row.values.name, operation.row.values.status, String(operation.row.values.plannedValue), operation.row.values.plannedStartAt.toISOString(), operation.row.values.plannedFinishAt.toISOString()] })));
+      // Q-81 (4): the project's custom columns read on each activity row, written in this same transaction (one value per column and activity; a newer
+      // value replaces the older; an empty cell leaves what is there — a file without the column never clears it). A skipped row writes nothing.
+      const customValues = activityOperations.filter(operation => operation.action !== "skipped" && operation.entityId && operation.row.custom).flatMap(operation => Object.entries(operation.row.custom!).map(([fieldId, value]) => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, fieldId, entityId: operation.entityId!, value })));
+      for (let start = 0; start < customValues.length; start += 500) await tx.insert(customFieldValues).values(customValues.slice(start, start + 500)).onConflictDoUpdate({ target: [customFieldValues.fieldId, customFieldValues.entityId], set: { value: sql`excluded.value`, updatedAt: new Date() }, setWhere: and(eq(customFieldValues.tenantId, input.tenantId), eq(customFieldValues.projectId, input.projectId)) });
       await tx.delete(dataImportRowResults).where(eq(dataImportRowResults.importId, record.id)); await bulkInsert(tx, dataImportRowResults).values(operations.map(operation => ({ id: crypto.randomUUID(), importId: record.id, rowNumber: operation.row.rowNumber, rowKey: operation.key, action: operation.action, entityId: operation.entityId })));
       await tx.update(dataImports).set({ status: "completed", createdRows: created.length, updatedRows: updated.length, skippedRows: skipped.length, startedAt: now, completedAt: now }).where(and(eq(dataImports.id, record.id), eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId), eq(dataImports.status, expectedStatus)));
       await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "data_import_completed", entityType: "data_import", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, moduleCode: record.moduleCode, duplicateMode: record.duplicateMode, createdRows: created.length, updatedRows: updated.length, skippedRows: skipped.length }) });
@@ -4071,7 +4656,7 @@ async function confirmAndImportDataInner(input: { userId: number; tenantId: stri
   await db.transaction(async tx => {
     if (created.length) {
       if (record.moduleCode === "wbs") await bulkInsert(tx, wbsItems).values(created.map(operation => { const row = operation.row as WbsImportRow; return { id: operation.entityId!, tenantId: input.tenantId, projectId: input.projectId, code: row.values.code, name: row.values.name, plannedValue: String(row.values.plannedValue) }; }));
-      else if (record.moduleCode === "budget") await bulkInsert(tx, budgetLines).values(created.map(operation => { const row = operation.row as BudgetImportRow; return { id: operation.entityId!, tenantId: input.tenantId, projectId: input.projectId, costCode: row.values.costCode, originalAmount: String(row.values.originalAmount), currentAmount: String(row.values.currentAmount) }; }));
+      else if (record.moduleCode === "budget") await bulkInsert(tx, budgetLines).values(created.map(operation => { const row = operation.row as BudgetImportRow; return { id: operation.entityId!, tenantId: input.tenantId, projectId: input.projectId, costCode: row.values.costCode, originalAmount: String(row.values.originalAmount), currentAmount: String(row.values.currentAmount), activityNo: row.values.activityNo ?? null }; }));
       else if (record.moduleCode === "contracts") await bulkInsert(tx, contracts).values(created.map(operation => { const row = operation.row as ContractImportRow; return { id: operation.entityId!, tenantId: input.tenantId, projectId: input.projectId, code: row.values.code, title: row.values.title, counterparty: row.values.counterparty, contractValue: String(row.values.contractValue), currency: row.values.currency }; }));
       else await bulkInsert(tx, materialMasters).values(created.map(operation => { const row = operation.row as MaterialImportRow; return { id: operation.entityId!, tenantId: input.tenantId, code: row.values.code, description: row.values.description, unitOfMeasure: row.values.unitOfMeasure, category: row.values.category, referenceSpecification: row.values.referenceSpecification, createdByUserId: input.userId }; }));
     }
@@ -4081,6 +4666,8 @@ async function confirmAndImportDataInner(input: { userId: number; tenantId: stri
     else if (record.moduleCode === "budget") await updateChunked(tx, budgetLines, [[budgetLines.tenantId, input.tenantId], [budgetLines.projectId, input.projectId]], [budgetLines.originalAmount, budgetLines.currentAmount], updated.map(operation => { const row = operation.row as BudgetImportRow; return { id: operation.entityId!, values: [String(row.values.originalAmount), String(row.values.currentAmount)] }; }));
     else if (record.moduleCode === "contracts") await updateChunked(tx, contracts, [[contracts.tenantId, input.tenantId], [contracts.projectId, input.projectId]], [contracts.title, contracts.counterparty, contracts.contractValue, contracts.currency], updated.map(operation => { const row = operation.row as ContractImportRow; return { id: operation.entityId!, values: [row.values.title, row.values.counterparty, String(row.values.contractValue), row.values.currency] }; }));
     else await updateChunked(tx, materialMasters, [[materialMasters.tenantId, input.tenantId]], [materialMasters.description, materialMasters.unitOfMeasure, materialMasters.category, materialMasters.referenceSpecification], updated.map(operation => { const row = operation.row as MaterialImportRow; return { id: operation.entityId!, values: [row.values.description, row.values.unitOfMeasure, row.values.category, row.values.referenceSpecification ?? null] }; }));
+    // Q-65: the activity number is written only for the rows whose file gave one (a file without the column, or a blank cell, never clears what is stored)
+    if (record.moduleCode === "budget") await updateChunked(tx, budgetLines, [[budgetLines.tenantId, input.tenantId], [budgetLines.projectId, input.projectId]], [budgetLines.activityNo], updated.filter(operation => (operation.row as BudgetImportRow).values.activityNo).map(operation => ({ id: operation.entityId!, values: [(operation.row as BudgetImportRow).values.activityNo!] })));
     await tx.delete(dataImportRowResults).where(eq(dataImportRowResults.importId, record.id));
     await bulkInsert(tx, dataImportRowResults).values(operations.map(operation => ({ id: crypto.randomUUID(), importId: record.id, rowNumber: operation.row.rowNumber, rowKey: operation.key, action: operation.action, entityId: operation.entityId })));
     await tx.update(dataImports).set({ status: "completed", createdRows: created.length, updatedRows: updated.length, skippedRows: skipped.length, startedAt: now, completedAt: now }).where(and(eq(dataImports.id, record.id), eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId), eq(dataImports.status, expectedStatus)));
@@ -4102,14 +4689,20 @@ export async function createDataExport(input: { userId: number; tenantId: string
   const rows: Record<string, unknown>[] = input.moduleCode === "wbs"
     ? (await db.select({ id: wbsItems.id, updatedAt: wbsItems.updatedAt, code: wbsItems.code, name: wbsItems.name, plannedValue: wbsItems.plannedValue }).from(wbsItems).where(and(eq(wbsItems.tenantId, input.tenantId), eq(wbsItems.projectId, input.projectId))).orderBy(wbsItems.code)).map(row => ({ code: row.code, name: row.name, plannedValue: Number(row.plannedValue), ...versioned(row) }))
     : input.moduleCode === "budget"
-      ? (await db.select({ id: budgetLines.id, updatedAt: budgetLines.updatedAt, costCode: budgetLines.costCode, originalAmount: budgetLines.originalAmount, currentAmount: budgetLines.currentAmount }).from(budgetLines).where(and(eq(budgetLines.tenantId, input.tenantId), eq(budgetLines.projectId, input.projectId))).orderBy(budgetLines.costCode)).map(row => ({ costCode: row.costCode, originalAmount: Number(row.originalAmount), currentAmount: Number(row.currentAmount), ...versioned(row) }))
+      ? (await db.select({ id: budgetLines.id, updatedAt: budgetLines.updatedAt, costCode: budgetLines.costCode, originalAmount: budgetLines.originalAmount, currentAmount: budgetLines.currentAmount, activityNo: budgetLines.activityNo }).from(budgetLines).where(and(eq(budgetLines.tenantId, input.tenantId), eq(budgetLines.projectId, input.projectId))).orderBy(budgetLines.costCode)).map(row => ({ costCode: row.costCode, originalAmount: Number(row.originalAmount), currentAmount: Number(row.currentAmount), activityNo: row.activityNo ?? "", ...versioned(row) }))
       : input.moduleCode === "contracts"
         ? (await db.select({ id: contracts.id, updatedAt: contracts.updatedAt, code: contracts.code, title: contracts.title, counterparty: contracts.counterparty, contractValue: contracts.contractValue, currency: contracts.currency }).from(contracts).where(and(eq(contracts.tenantId, input.tenantId), eq(contracts.projectId, input.projectId))).orderBy(contracts.code)).map(row => ({ code: row.code, title: row.title, counterparty: row.counterparty, contractValue: Number(row.contractValue), currency: row.currency, ...versioned(row) }))
         : input.moduleCode === "materials"
           ? (await db.select({ id: materialMasters.id, updatedAt: materialMasters.updatedAt, code: materialMasters.code, description: materialMasters.description, unitOfMeasure: materialMasters.unitOfMeasure, category: materialMasters.category, referenceSpecification: materialMasters.referenceSpecification }).from(materialMasters).where(eq(materialMasters.tenantId, input.tenantId)).orderBy(materialMasters.code)).map(row => ({ code: row.code, description: row.description, unitOfMeasure: row.unitOfMeasure, category: row.category, referenceSpecification: row.referenceSpecification ?? "", ...versioned(row) }))
-          : (await db.select({ code: activities.code, name: activities.name, plannedValue: activities.plannedValue, plannedStartAt: activities.plannedStartAt, plannedFinishAt: activities.plannedFinishAt, status: activities.status }).from(activities).where(and(eq(activities.tenantId, input.tenantId), eq(activities.projectId, input.projectId)))).map(row => ({ ...row, plannedValue: Number(row.plannedValue), plannedStartAt: row.plannedStartAt?.toISOString().slice(0, 10) ?? "", plannedFinishAt: row.plannedFinishAt?.toISOString().slice(0, 10) ?? "" }));
+          : (await db.select({ id: activities.id, code: activities.code, name: activities.name, plannedValue: activities.plannedValue, plannedStartAt: activities.plannedStartAt, plannedFinishAt: activities.plannedFinishAt, status: activities.status }).from(activities).where(and(eq(activities.tenantId, input.tenantId), eq(activities.projectId, input.projectId)))).map(row => ({ ...row, plannedValue: Number(row.plannedValue), plannedStartAt: row.plannedStartAt?.toISOString().slice(0, 10) ?? "", plannedFinishAt: row.plannedFinishAt?.toISOString().slice(0, 10) ?? "" }));
   if (feature.limitValue !== null && rows.length > feature.limitValue) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_LICENSE_LIMIT_EXCEEDED" });
-  const file = await buildDataExportFile({ moduleCode: input.moduleCode, format: input.format, locale: input.locale, rows });
+  // Q-81 (4): the activities' custom columns, each with its values, after the module's own columns
+  const customFields = input.moduleCode === "activities" ? await readCustomFields(db, input, "activity") : [];
+  if (customFields.length) {
+    const values = await readCustomValues(db, input, customFields.map(field => field.id));
+    for (const row of rows) { const own = values.get(String(row.id)) ?? {}; for (const field of customFields) row[`custom:${field.id}`] = field.dataType === "number" && own[field.id] ? Number(own[field.id]) : own[field.id] ?? ""; }
+  }
+  const file = await buildDataExportFile({ moduleCode: input.moduleCode, format: input.format, locale: input.locale, rows, customFields });
   if (file.bytes.length > 10 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "PROJECT_OS_EXPORT_FILE_TOO_LARGE" });
   const exportId = crypto.randomUUID();
   await db.transaction(async tx => { await tx.insert(auditLogs).values({ id: exportId, tenantId: input.tenantId, actorUserId: input.userId, action: "data_export_generated", entityType: "data_export", entityId: exportId, metadata: JSON.stringify({ projectId: input.projectId, moduleCode: input.moduleCode, format: input.format, locale: input.locale, rowCount: rows.length }) }); });
@@ -4244,56 +4837,96 @@ export async function getSubcontractCertificatesForTenant(input: { userId: numbe
   }));
 }
 
-export async function createSubcontractCertificateForTenant(input: { userId: number; tenantId: string; projectId: string; subcontractId: string; certificateNumber: string; periodStart: Date; periodEnd: Date; lines: { boqItemId: string; currentQuantity: number }[] }) {
+/**
+ * Q-43 batch 5 (docs/proposals/subcontractor-progress.md §5 «السحب إلى مستخلص»): the quantity lines of approved work confirmations of THIS subcontract,
+ * summed per BOQ item (an approved correction counts with its sign). A confirmation is pulled once, whole; one with a historical line (work approved
+ * before the platform) or a unit line (villa × activity × percent — no BOQ rate prices it yet) is refused, never pulled in part.
+ */
+async function confirmationQuantities(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, input: { tenantId: string; projectId: string; subcontractId: string; confirmationIds: string[] }) {
+  const headers = await db.select({ id: subcontractWorkConfirmations.id, subcontractId: subcontractWorkConfirmations.subcontractId, status: subcontractWorkConfirmations.status, certificateId: subcontractWorkConfirmations.certificateId })
+    .from(subcontractWorkConfirmations)
+    .where(and(eq(subcontractWorkConfirmations.tenantId, input.tenantId), eq(subcontractWorkConfirmations.projectId, input.projectId), inArray(subcontractWorkConfirmations.id, input.confirmationIds)));
+  if (headers.length !== input.confirmationIds.length || headers.some(header => header.subcontractId !== input.subcontractId)) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_WORK_CONFIRMATION_NOT_FOUND" });
+  if (headers.some(header => header.status !== "approved")) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_WORK_CONFIRMATION_NOT_APPROVED" });
+  if (headers.some(header => header.certificateId)) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_WORK_CONFIRMATION_ALREADY_PULLED" });
+  const lines = await db.select({ kind: subcontractWorkConfirmationLines.kind, boqItemId: subcontractWorkConfirmationLines.boqItemId, quantity: subcontractWorkConfirmationLines.quantity, historical: subcontractWorkConfirmationLines.historical, activityId: subcontractWorkConfirmationLines.pmcActivityDefinitionId, percent: subcontractWorkConfirmationLines.percent })
+    .from(subcontractWorkConfirmationLines)
+    .where(and(eq(subcontractWorkConfirmationLines.tenantId, input.tenantId), eq(subcontractWorkConfirmationLines.projectId, input.projectId), inArray(subcontractWorkConfirmationLines.confirmationId, input.confirmationIds)));
+  if (lines.some(line => line.historical)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_WORK_CONFIRMATION_HISTORICAL" });
+  // Q-43 batch 6 (G45, option (b)): a unit line (villa × activity × percent) is priced through this subcontract's link of the activity to a BOQ item:
+  // percent ÷ 100 × the item's quantity in one villa. An activity with no link is refused, never guessed (the units are then added by hand on their item)
+  const unitActivities = Array.from(new Set(lines.filter(line => line.kind === "unit").map(line => line.activityId!)));
+  const links = unitActivities.length ? await db.select().from(subcontractActivityBoqLinks).where(and(eq(subcontractActivityBoqLinks.tenantId, input.tenantId), eq(subcontractActivityBoqLinks.projectId, input.projectId),
+    eq(subcontractActivityBoqLinks.subcontractId, input.subcontractId), inArray(subcontractActivityBoqLinks.pmcActivityDefinitionId, unitActivities))) : [];
+  const linkOf = new Map(links.map(link => [link.pmcActivityDefinitionId, link]));
+  if (unitActivities.some(activityId => !linkOf.has(activityId))) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_WORK_CONFIRMATION_UNIT_NOT_PRICED" });
+  const byItem = new Map<string, number>();
+  const fromUnits = new Set<string>();
+  for (const line of lines) {
+    const link = line.kind === "unit" ? linkOf.get(line.activityId!)! : null;
+    const item = link ? link.boqItemId : line.boqItemId!;
+    const quantity = link ? (Number(line.percent) / 100) * Number(link.quantityPerUnit) : Number(line.quantity);
+    byItem.set(item, (byItem.get(item) ?? 0) + quantity);
+    if (link) fromUnits.add(item);
+  }
+  for (const [item, quantity] of Array.from(byItem)) byItem.set(item, Math.round(quantity * 1000) / 1000);
+  return Array.from(byItem.entries()).filter(([, quantity]) => quantity !== 0).map(([boqItemId, currentQuantity]) => ({ boqItemId, currentQuantity, fromUnits: fromUnits.has(boqItemId) }));
+}
+
+export async function createSubcontractCertificateForTenant(input: { userId: number; tenantId: string; projectId: string; subcontractId: string; certificateNumber: string; periodStart: Date; periodEnd: Date; lines: { boqItemId: string; currentQuantity: number }[]; confirmationIds?: string[] }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
   assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.commitment.manage", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
 
-  const [subcontract] = await db.select().from(subcontractContracts).where(and(eq(subcontractContracts.id, input.subcontractId), eq(subcontractContracts.tenantId, input.tenantId))).limit(1);
+  // G-214: the subcontract must be of THIS project (it was looked up by company only, so a certificate on one project could claim against another's subcontract)
+  const [subcontract] = await db.select().from(subcontractContracts).where(and(eq(subcontractContracts.id, input.subcontractId), eq(subcontractContracts.tenantId, input.tenantId), eq(subcontractContracts.projectId, input.projectId))).limit(1);
   if (!subcontract) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_SUBCONTRACT_NOT_FOUND" });
 
-  const [duplicate] = await db.select({ id: subcontractCertificates.id }).from(subcontractCertificates).where(and(eq(subcontractCertificates.projectId, input.projectId), eq(subcontractCertificates.certificateNumber, input.certificateNumber))).limit(1);
+  const [duplicate] = await db.select({ id: subcontractCertificates.id }).from(subcontractCertificates).where(and(eq(subcontractCertificates.tenantId, input.tenantId), eq(subcontractCertificates.projectId, input.projectId), eq(subcontractCertificates.certificateNumber, input.certificateNumber))).limit(1);
   if (duplicate) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_CERTIFICATE_NUMBER_EXISTS" });
 
+  // Q-43 batch 5: lines from approved work confirmations, beside (never on top of) the lines typed by hand — the same BOQ item from both is refused
+  const confirmationIds = Array.from(new Set(input.confirmationIds ?? []));
+  const pulled = confirmationIds.length ? await confirmationQuantities(db, { tenantId: input.tenantId, projectId: input.projectId, subcontractId: input.subcontractId, confirmationIds }) : [];
+  if (pulled.some(line => input.lines.some(typed => typed.boqItemId === line.boqItemId))) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_CERTIFICATE_LINE_TWICE" });
+  input = { ...input, lines: [...input.lines, ...pulled] };
+  if (!input.lines.length) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_WORK_CONFIRMATION_NOTHING_TO_PULL" });
   const boqIds = input.lines.map(l => l.boqItemId);
-  const boqRows = await db.select().from(boqItems).where(and(eq(boqItems.projectId, input.projectId), inArray(boqItems.id, boqIds)));
+  const boqRows = await db.select().from(boqItems).where(and(eq(boqItems.tenantId, input.tenantId), eq(boqItems.projectId, input.projectId), inArray(boqItems.id, boqIds)));
   const boqMap = new Map(boqRows.map(b => [b.id, b]));
 
-  // Get previous cumulative quantities
-  const prevLines = await db.select({ boqItemId: subcontractCertificateLines.boqItemId, cumulativeQuantity: sql<string>`SUM(${subcontractCertificateLines.currentQuantity})` })
-    .from(subcontractCertificateLines)
-    .innerJoin(subcontractCertificates, eq(subcontractCertificates.id, subcontractCertificateLines.certificateId))
-    .where(and(eq(subcontractCertificates.subcontractId, input.subcontractId), eq(subcontractCertificates.status, 'approved')))
-    .groupBy(subcontractCertificateLines.boqItemId);
-  const prevQtyMap = new Map(prevLines.map(p => [p.boqItemId, Number(p.cumulativeQuantity)]));
-
-  let grossAmount = 0;
   const certificateId = crypto.randomUUID();
-  const processedLines = input.lines.map(line => {
-    const boq = boqMap.get(line.boqItemId);
-    if (!boq) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_REQUEST_FAILED" });
-    const prevQty = prevQtyMap.get(line.boqItemId) ?? 0;
-    const cumulativeQty = prevQty + line.currentQuantity;
-    const amount = line.currentQuantity * Number(boq.unitRate);
-    grossAmount += amount;
-    return {
-      id: crypto.randomUUID(),
-      certificateId,
-      boqItemId: line.boqItemId,
-      previousQuantity: String(prevQty),
-      currentQuantity: String(line.currentQuantity),
-      cumulativeQuantity: String(cumulativeQty),
-      unitRate: boq.unitRate,
-      currentAmount: String(amount)
-    };
-  });
-
-  const retentionAmount = grossAmount * (Number(subcontract.retentionPercent) / 100);
-  const netAmount = grossAmount - retentionAmount; // Simplified recovery logic
-
+  let grossAmount = 0;
+  // G-214: the previous quantity, the "one open certificate" rule and the insert happen in one transaction, after locking the subcontract, so two
+  // certificates cannot both claim the same quantity: «previous» is every quantity already certified (approved AND paid — a paid certificate stays
+  // certified), and a new certificate waits until the earlier one is approved, paid or cancelled.
   await db.transaction(async tx => {
+    await tx.execute(sql`SELECT id FROM subcontract_contracts WHERE id = ${input.subcontractId} FOR UPDATE`);
+    const [open] = await tx.select({ certificateNumber: subcontractCertificates.certificateNumber }).from(subcontractCertificates)
+      .where(and(eq(subcontractCertificates.tenantId, input.tenantId), eq(subcontractCertificates.subcontractId, input.subcontractId), inArray(subcontractCertificates.status, ["draft", "submitted"]))).limit(1);
+    if (open) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_CERTIFICATE_OPEN_EXISTS" });
+    const prevLines = await tx.select({ boqItemId: subcontractCertificateLines.boqItemId, cumulativeQuantity: sql<string>`SUM(${subcontractCertificateLines.currentQuantity})` })
+      .from(subcontractCertificateLines)
+      .innerJoin(subcontractCertificates, eq(subcontractCertificates.id, subcontractCertificateLines.certificateId))
+      .where(and(eq(subcontractCertificates.tenantId, input.tenantId), eq(subcontractCertificates.subcontractId, input.subcontractId), inArray(subcontractCertificates.status, CERTIFIED_STATUSES)))
+      .groupBy(subcontractCertificateLines.boqItemId);
+    const prevQtyMap = new Map(prevLines.map(p => [p.boqItemId, Number(p.cumulativeQuantity)]));
+    const processedLines = input.lines.map(line => {
+      const boq = boqMap.get(line.boqItemId);
+      if (!boq) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_REQUEST_FAILED" });
+      const prevQty = prevQtyMap.get(line.boqItemId) ?? 0;
+      const cumulativeQty = prevQty + line.currentQuantity;
+      // Q-43 batch 6 (review of #499): a quantity that came from unit lines (percent × the linked quantity per villa) is computed, not typed and seen
+      // by a person before the pull — so it may not take the item past its BOQ quantity; refused, nothing written (a quantity line has OVER_BOQ at entry)
+      if ((line as { fromUnits?: boolean }).fromUnits && Math.round(cumulativeQty * 1000) > Math.round(Number(boq.quantity) * 1000)) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_WORK_CONFIRMATION_UNIT_OVER_BOQ" });
+      const amount = line.currentQuantity * Number(boq.unitRate);
+      grossAmount += amount;
+      return { id: crypto.randomUUID(), certificateId, boqItemId: line.boqItemId, previousQuantity: String(prevQty), currentQuantity: String(line.currentQuantity), cumulativeQuantity: String(cumulativeQty), unitRate: boq.unitRate, currentAmount: String(amount) };
+    });
+    const retentionAmount = grossAmount * (Number(subcontract.retentionPercent) / 100);
+    const netAmount = grossAmount - retentionAmount; // Simplified recovery logic
     await tx.insert(subcontractCertificates).values({
       id: certificateId,
       tenantId: input.tenantId,
@@ -4310,6 +4943,13 @@ export async function createSubcontractCertificateForTenant(input: { userId: num
     for (const line of processedLines) {
       await tx.insert(subcontractCertificateLines).values(line);
     }
+    // each confirmation is pulled once: the link is set only where none is (rows < count means another certificate took it first — nothing is kept)
+    if (confirmationIds.length) {
+      const linked = await tx.update(subcontractWorkConfirmations).set({ certificateId, updatedAt: new Date() })
+        .where(and(eq(subcontractWorkConfirmations.tenantId, input.tenantId), eq(subcontractWorkConfirmations.projectId, input.projectId), eq(subcontractWorkConfirmations.subcontractId, input.subcontractId), eq(subcontractWorkConfirmations.status, "approved"), inArray(subcontractWorkConfirmations.id, confirmationIds), isNull(subcontractWorkConfirmations.certificateId)))
+        .returning({ id: subcontractWorkConfirmations.id });
+      if (linked.length !== confirmationIds.length) throw new TRPCError({ code: "CONFLICT", message: "PROJECT_OS_WORK_CONFIRMATION_ALREADY_PULLED" });
+    }
     await tx.insert(auditLogs).values({
       id: crypto.randomUUID(),
       tenantId: input.tenantId,
@@ -4317,11 +4957,49 @@ export async function createSubcontractCertificateForTenant(input: { userId: num
       action: "project.subcontract_certificate_created",
       entityType: "subcontract_certificate",
       entityId: certificateId,
-      metadata: JSON.stringify({ projectId: input.projectId, subcontractId: input.subcontractId, certificateNumber: input.certificateNumber, grossAmount })
+      metadata: JSON.stringify({ projectId: input.projectId, subcontractId: input.subcontractId, certificateNumber: input.certificateNumber, grossAmount, ...(confirmationIds.length ? { confirmationIds, pulledLines: pulled } : {}) })
     });
   });
 
   return { id: certificateId };
+}
+
+/** G-214: the certificate statuses whose quantities count as already certified. */
+const CERTIFIED_STATUSES = ["approved", "paid"] as const;
+const certificateTransitions: Record<string, readonly string[]> = { draft: ["submitted", "cancelled"], submitted: ["approved", "cancelled"], approved: ["paid"], paid: [], cancelled: [] };
+
+/** G-214: a certificate moves draft → submitted → approved → paid (or is cancelled before approval). Until now no code moved it, so every certificate stayed
+ *  a draft and «previous quantity» was always zero. The person who manages commitments moves it, on this project, with an audit row in the same
+ *  transaction; the approval records who approved and when. A certificate already approved or paid is never cancelled or edited back. */
+export async function transitionSubcontractCertificateForTenant(input: { userId: number; tenantId: string; projectId: string; certificateId: string; nextStatus: "submitted" | "approved" | "paid" | "cancelled" }) {
+  const db = await getDb(); if (!db) throw new Error("Database connection is not available");
+  const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
+  if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: "project.commitment.manage", scope: { type: "project", id: input.projectId } });
+  await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
+  let previousStatus = "";
+  await db.transaction(async tx => {
+    const [record] = await tx.select({ id: subcontractCertificates.id, status: subcontractCertificates.status, subcontractId: subcontractCertificates.subcontractId, createdByUserId: subcontractCertificates.createdByUserId }).from(subcontractCertificates)
+      .where(and(eq(subcontractCertificates.id, input.certificateId), eq(subcontractCertificates.tenantId, input.tenantId), eq(subcontractCertificates.projectId, input.projectId))).limit(1).for("update");
+    if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_CERTIFICATE_NOT_FOUND" });
+    if (!certificateTransitions[record.status]?.includes(input.nextStatus)) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_CERTIFICATE_TRANSITION_INVALID" });
+    previousStatus = record.status;
+    const approving = input.nextStatus === "approved";
+    // G-214 (adviser 19-11): separation of duties — whoever prepared the certificate or submitted it does not approve it. The submitter is read from the
+    // audit row this function writes in the same transaction as the move to «submitted» (no new column).
+    if (approving) {
+      const [submitted] = await tx.select({ actorUserId: auditLogs.actorUserId }).from(auditLogs).where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.action, "project.subcontract_certificate_transitioned"), eq(auditLogs.entityId, record.id), sql`${auditLogs.metadata}::jsonb ->> 'nextStatus' = 'submitted'`)).orderBy(desc(auditLogs.createdAt)).limit(1);
+      if (record.createdByUserId === input.userId || submitted?.actorUserId === input.userId) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_CERTIFICATE_SELF_APPROVAL" });
+    }
+    await tx.update(subcontractCertificates).set({ status: input.nextStatus, ...(approving ? { approvedByUserId: input.userId, approvedAt: new Date() } : {}), updatedAt: new Date() }).where(eq(subcontractCertificates.id, record.id));
+    // Q-92: a cancelled certificate bills nothing, so it lets go of the work confirmations it pulled — they wait to be billed again, once, by a later
+    // certificate (before this, they kept the cancelled certificate's id and could never be pulled: approved work that no certificate could ever bill)
+    const released = input.nextStatus === "cancelled" ? await tx.update(subcontractWorkConfirmations).set({ certificateId: null, updatedAt: new Date() })
+      .where(and(eq(subcontractWorkConfirmations.tenantId, input.tenantId), eq(subcontractWorkConfirmations.projectId, input.projectId), eq(subcontractWorkConfirmations.certificateId, record.id)))
+      .returning({ id: subcontractWorkConfirmations.id }) : [];
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "project.subcontract_certificate_transitioned", entityType: "subcontract_certificate", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, subcontractId: record.subcontractId, previousStatus: record.status, nextStatus: input.nextStatus, ...(released.length ? { releasedConfirmationIds: released.map(row => row.id) } : {}) }) });
+  });
+  return { id: input.certificateId, previousStatus, status: input.nextStatus };
 }
 
 export async function getProjectCommercialInvoicesForTenant(input: { userId: number; tenantId: string; projectId: string }) {

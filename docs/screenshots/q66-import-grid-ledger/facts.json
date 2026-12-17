@@ -1,0 +1,188 @@
+[
+ {
+  "lang": "ar",
+  "width": 390,
+  "tabs": [
+   "الكل 5",
+   "جاهز 2",
+   "صُحّح 0",
+   "أخطاء 3",
+   "متجاهَل 0"
+  ],
+  "states": {
+   "ok": 22,
+   "error": 3
+  },
+  "rows": [
+   "2:ready",
+   "3:ready",
+   "4:error",
+   "5:error",
+   "6:error"
+  ],
+  "summary": "2 صف جاهز3 صف مرفوض",
+  "offer": null,
+  "download": "بالألوان نفسها وعمود ملاحظات، لترسله لمن عبّأ الملف.نزّل النسخة المنظّفة (Excel)",
+  "blocked": null,
+  "hScroll": false,
+  "unusedHeaders": [],
+  "unusedValues": [],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "ar",
+  "width": 1280,
+  "tabs": [
+   "الكل 5",
+   "جاهز 2",
+   "صُحّح 0",
+   "أخطاء 3",
+   "متجاهَل 0"
+  ],
+  "states": {
+   "ok": 22,
+   "error": 3
+  },
+  "rows": [
+   "2:ready",
+   "3:ready",
+   "4:error",
+   "5:error",
+   "6:error"
+  ],
+  "summary": "2 صف جاهز3 صف مرفوض",
+  "offer": null,
+  "download": "بالألوان نفسها وعمود ملاحظات، لترسله لمن عبّأ الملف.نزّل النسخة المنظّفة (Excel)",
+  "blocked": null,
+  "hScroll": false,
+  "unusedHeaders": [],
+  "unusedValues": [],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 390,
+  "tabs": [
+   "All 5",
+   "Ready 2",
+   "Corrected 0",
+   "Errors 3",
+   "Ignored 0"
+  ],
+  "states": {
+   "ok": 22,
+   "error": 3
+  },
+  "rows": [
+   "2:ready",
+   "3:ready",
+   "4:error",
+   "5:error",
+   "6:error"
+  ],
+  "summary": "2 rows ready3 rows rejected",
+  "offer": null,
+  "download": "In the same colours with a notes column, to send to whoever filled in the file.Download the cleaned copy (Excel)",
+  "blocked": null,
+  "hScroll": false,
+  "unusedHeaders": [],
+  "unusedValues": [],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "width": 1280,
+  "tabs": [
+   "All 5",
+   "Ready 2",
+   "Corrected 0",
+   "Errors 3",
+   "Ignored 0"
+  ],
+  "states": {
+   "ok": 22,
+   "error": 3
+  },
+  "rows": [
+   "2:ready",
+   "3:ready",
+   "4:error",
+   "5:error",
+   "6:error"
+  ],
+  "summary": "2 rows ready3 rows rejected",
+  "offer": null,
+  "download": "In the same colours with a notes column, to send to whoever filled in the file.Download the cleaned copy (Excel)",
+  "blocked": null,
+  "hScroll": false,
+  "unusedHeaders": [],
+  "unusedValues": [],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 390,
+  "tabs": [
+   "سب 5",
+   "تیار 2",
+   "درست کیا گیا 0",
+   "غلطیاں 3",
+   "نظرانداز 0"
+  ],
+  "states": {
+   "ok": 22,
+   "error": 3
+  },
+  "rows": [
+   "2:ready",
+   "3:ready",
+   "4:error",
+   "5:error",
+   "6:error"
+  ],
+  "summary": "2 قطاریں تیار3 قطاریں مسترد",
+  "offer": null,
+  "download": "انہی رنگوں اور نوٹس کے کالم کے ساتھ، فائل بھرنے والے کو بھیجنے کے لیے۔صاف شدہ نقل ڈاؤن لوڈ کریں (Excel)",
+  "blocked": null,
+  "hScroll": false,
+  "unusedHeaders": [],
+  "unusedValues": [],
+  "detail": null,
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "width": 1280,
+  "tabs": [
+   "سب 5",
+   "تیار 2",
+   "درست کیا گیا 0",
+   "غلطیاں 3",
+   "نظرانداز 0"
+  ],
+  "states": {
+   "ok": 22,
+   "error": 3
+  },
+  "rows": [
+   "2:ready",
+   "3:ready",
+   "4:error",
+   "5:error",
+   "6:error"
+  ],
+  "summary": "2 قطاریں تیار3 قطاریں مسترد",
+  "offer": null,
+  "download": "انہی رنگوں اور نوٹس کے کالم کے ساتھ، فائل بھرنے والے کو بھیجنے کے لیے۔صاف شدہ نقل ڈاؤن لوڈ کریں (Excel)",
+  "blocked": null,
+  "hScroll": false,
+  "unusedHeaders": [],
+  "unusedValues": [],
+  "detail": null,
+  "errors": []
+ }
+]

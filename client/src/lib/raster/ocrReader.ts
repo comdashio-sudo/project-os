@@ -1,6 +1,7 @@
 // Reads the label inside each shape. Each crop is cut a few pixels inside the outline and enlarged 3 times first: at the original size
 // Tesseract reads small text poorly, while the enlarged crop reads every code in the synthetic test drawing.
-import type { GrayImage, LabelRead, RasterShape } from "./rasterCore";
+import { cropLabel } from "./labelCrop";
+import type { GrayImage, LabelRead, RasterDetail, RasterShape } from "./rasterCore";
 
 export type OcrResult = { text: string; confidence: number };
 export type Recognizer = (image: GrayImage) => Promise<OcrResult>;
@@ -13,11 +14,14 @@ export async function readLabels(
   shapes: RasterShape[],
   recognize: Recognizer,
   onProgress?: (done: number, total: number) => void,
+  detail?: RasterDetail,
 ): Promise<LabelRead[]> {
   const reads: LabelRead[] = [];
   for (let index = 0; index < shapes.length; index++) {
     const shape = shapes[index];
-    const crop = cropScaled(image, shape);
+    // the label cut clean from inside the shape's own outline (labelCrop.ts), from the detail image when there is one; the plain enlarged box is the
+    // fallback for a shape where no digits-like row was found
+    const crop = cropLabel(detail?.image ?? image, shape, detail?.scale ?? 1) ?? cropScaled(image, shape);
     if (crop) {
       const result = await recognize(crop);
       reads.push({ polygonId: shape.id, text: result.text, confidence: result.confidence });
@@ -32,11 +36,13 @@ export async function readLabels(
 
 // The part of the shape inside its outline, enlarged LABEL_SCALE times by bilinear sampling. Null when the shape is too small.
 export function cropScaled(image: GrayImage, shape: RasterShape): GrayImage | null {
-  const width = shape.width - 2 * INSET;
-  const height = shape.height - 2 * INSET;
+  // Q-62: a small villa of a coloured plan (20 to 40 pixels) would lose its number to a fixed inset: the inset shrinks with the shape
+  const inset = Math.min(INSET, Math.floor(Math.min(shape.width, shape.height) * 0.12));
+  const width = shape.width - 2 * inset;
+  const height = shape.height - 2 * inset;
   if (width < 4 || height < 4) return null;
-  const x0 = shape.x + INSET;
-  const y0 = shape.y + INSET;
+  const x0 = shape.x + inset;
+  const y0 = shape.y + inset;
   const outWidth = width * LABEL_SCALE;
   const outHeight = height * LABEL_SCALE;
   const data = new Uint8Array(outWidth * outHeight);

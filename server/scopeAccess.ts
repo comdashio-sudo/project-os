@@ -4,7 +4,7 @@
 // `project.read` on project A and some other role on project B appears to hold `project.read` on both (GAP_LIST G-142). The four dashboards
 // below must not inherit that: here a scope counts only if the SAME assignment carries the permission asked for.
 import { TRPCError } from "@trpc/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { memberships, membershipRoles, permissions, projects, rolePermissions, roles, tenantEntitlements } from "../drizzle/schema";
 import { getDb } from "./db";
 import type { ProductCode } from "../drizzle/schema";
@@ -45,7 +45,8 @@ export async function resolveScopedAccess(input: { userId: number; tenantId: str
   const company = assignments.some(item => item.scopeType === "company");
   if (input.requireCompanyScope && !company) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_PERMISSION_DENIED" });
 
-  const rows = await db.select({ id: projects.id, portfolioId: projects.portfolioId, programId: projects.programId }).from(projects).where(eq(projects.tenantId, input.tenantId));
+  // 0070: a project the platform owner removed from the list is in no one's scope until it is restored (server/projectRemoval.ts)
+  const rows = await db.select({ id: projects.id, portfolioId: projects.portfolioId, programId: projects.programId }).from(projects).where(and(eq(projects.tenantId, input.tenantId), isNull(projects.removedAt)));
   const visible = new Set<string>();
   for (const project of rows) {
     const inScope = company || assignments.some(item =>

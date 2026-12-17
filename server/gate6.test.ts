@@ -31,15 +31,19 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   setPmcUnitActivityStatus: "delegates to applyCellStatus (pmcService.ts), which writes the pmc.unit_activity_changed audit row in the same transaction",
   issueMaterialToCellForTenant: "delegates to createMaterialIssueForTenant, which writes the warehouse.material_issued_to_work audit row in the same transaction",
   analyzePmcImport: "analysis only: nothing is written until the approved file is confirmed, and confirmation is audited",
+  previewImportRollback: "Q-81: a dry run — the undo runs in a transaction that is rolled back at its end, so nothing is written and no audit row is kept; the real undo (rollbackImport) is audited",
   exportPmcScreen: "a read-only export; PMC reads are not audited (listed as a gap in docs/GATE6_RECORDS.md)",
+  exportPmcCatalog: "Q-49: a read-only export of the project's own catalogue (both names); PMC reads are not audited (the same gap as exportPmcScreen)",
   claimSupportTicket: "delegates to transitionSupportTicket, which writes the audit row",
   createImportUpload: "mints a signed upload URL and records nothing; the import is recorded by registerImportUpload, whose job writes data_import_uploaded (or data_import_failed)",
   requestImportConfirmation: "a small import is written by confirmAndImportData, which writes data_import_completed; a large one by runImportConfirmation, which calls the same function and writes data_import_failed when it cannot",
   requestImportReanalysis: "a small import is re-analysed by reanalyzeDataImport; a large one by runImportAnalysis, whose job writes data_import_uploaded (or data_import_failed)",
+  requestImportCorrection: "the corrections are kept on the import and analysed by runImportAnalysis, whose job writes data_import_cells_corrected with every correction (row, column, the file's value, the new one) and data_import_uploaded in the verdict's transaction (or data_import_failed)",
   createSmartUpload: "mints a signed upload URL for the smart import box and records nothing; the import is recorded (and audited) by confirmSmartImport, which writes smart_import_confirmed and hands the rows to registerImportUpload",
   analyzeSmartUpload: "reads the uploaded original and answers what it understood; nothing is imported. The only record it can make is the AI-reading usage counter (smart_reading_usage), when the owner has turned the AI reading on",
   createDirectUpload: "mints a signed upload URL and records nothing; the attachment or site plan is recorded (and audited) by the document / site-plan procedure that takes the uploadKey",
   createCompanyLogoUpload: "mints a signed upload URL and records nothing; the logo is recorded (and audited) by tenant.updateProfile, which takes the uploadKey",
+  previewProjectWorkbook: "Q-51: reads the uploaded workbook and returns what each sheet would do; it runs the sheets inside one transaction that is always rolled back, so nothing is kept (the save, applyProjectWorkbook, writes an audit row per sheet)",
   previewProjectBoq: "reads the uploaded file and returns the check report; writes nothing (the save, saveProjectBoq, is audited)",
   runDevPlanner: "a calculation: reads nothing of the company and stores nothing",
   exportDevPlanner: "a calculation turned into a workbook: stores nothing",
@@ -53,8 +57,10 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   setOwnTwoStep: "D-81: a person switches his OWN second step on or off (proved by a current code): as beginEnrolment, person-level with no company to attach an audit row to",
   generateProjectAdvisoryForTenant: "records the advisor usage against the tenant's quota; the text is not stored as a record",
   setAccountLanguage: "a person's own interface-language preference (user_language_preferences, one row per signed-in person): not tenant data and not a protected business write, so no audit row (G-203)",
+  changeProjectMemberRole: "checks that the assignment covers this project and gives the role its invitation scope, then calls changeTenantMembershipRole, which writes the audit row in the same transaction as the change",
+  saveProfileDetails: "a person's own photo, signature, job title and phone (user_profile_details, one row per signed-in person): not tenant data and not a protected business write, so no audit row, as setAccountLanguage",
 };
-const PROJECT_GUARD = /assertProjectWithinTenant|resolveScopedAccess|authorizeInventory|authorizeNewImport|assertImportAccess|authorizeUpload|importAccess|authorizeExternalImport|authorizeDirectUpload|assertDesignAccess|assertTenderAccess|assertAttendanceAccess|assertPerformance|assertWbsItemWithinProject|where\(and\(eq\(projects\.id, input\.projectId\), eq\(projects\.tenantId, input\.tenantId\)\)\)|getProjectControlsForTenant/;
+const PROJECT_GUARD = /assertProjectWithinTenant|pmcGate\(|resolveScopedAccess|authorizeInventory|authorizeNewImport|assertImportAccess|authorizeUpload|importAccess|authorizeExternalImport|authorizeDirectUpload|assertDesignAccess|assertTenderAccess|assertAttendanceAccess|assertPerformance|assertWbsItemWithinProject|where\(and\(eq\(projects\.id, input\.projectId\), eq\(projects\.tenantId, input\.tenantId\)\)\)|getProjectControlsForTenant/;
 
 describe("Gate 6, static part (G-110)", () => {
   it("finds the mutations it is meant to guard (the scan is not vacuous)", () => {
@@ -76,6 +82,15 @@ describe("Gate 6, static part (G-110)", () => {
       if (!PROJECT_GUARD.test(body)) unguarded.push(name);
     }
     expect(unguarded).toEqual([]);
+  });
+
+  it("the PMC gate counted above proves the project itself: pmcGate calls assertProjectWithinTenant and the PMC feature check", () => {
+    const shared = readFileSync(join(import.meta.dirname, "wo22Shared.ts"), "utf8");
+    const start = shared.search(/export async function pmcGate\b/);
+    expect(start).toBeGreaterThan(-1);
+    const body = shared.slice(start, start + shared.slice(start).search(/\n}\n/) + 2);
+    expect(body).toMatch(/assertProjectWithinTenant\(/);
+    expect(body).toMatch(/assertTenantFeatureAccess\(/);
   });
 
   it("keeps the audit exemption list honest", () => {

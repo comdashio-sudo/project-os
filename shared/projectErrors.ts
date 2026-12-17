@@ -6,6 +6,27 @@ export type BilingualMessage = {
 };
 
 export const projectErrorMessages = {
+  // Q-80 (2): a member's permissions on one project
+  PROJECT_OS_MEMBER_NOT_ON_PROJECT: {
+    ar: "هذا العضو غير مُسند إلى هذا المشروع.",
+    en: "This member is not placed on this project.",
+    ur: "یہ رکن اس پروجیکٹ پر مقرر نہیں ہے۔",
+  },
+  PROJECT_OS_PERMISSION_OVERRIDE_NOT_ALLOWED: {
+    ar: "لا تُمنح هذه الصلاحية لعضو في مشروع (صلاحيات الشركة والدعوة وبيانات الموظفين والرواتب خارج هذه الشاشة).",
+    en: "This permission cannot be given to a member on a project (company, invitation, staff and payroll permissions are outside this screen).",
+    ur: "یہ اجازت کسی پروجیکٹ پر رکن کو نہیں دی جا سکتی (کمپنی، دعوت، عملے اور تنخواہ کی اجازتیں اس اسکرین سے باہر ہیں)۔",
+  },
+  PROJECT_OS_PERMISSION_OVERRIDE_EXCEEDS_GRANTOR: {
+    ar: "لا تستطيع منح صلاحية لا تملكها أنت في هذا المشروع.",
+    en: "You cannot give a permission you do not hold on this project.",
+    ur: "آپ وہ اجازت نہیں دے سکتے جو اس پروجیکٹ پر آپ کے پاس نہیں ہے۔",
+  },
+  PROJECT_OS_PERMISSION_OVERRIDE_CONFLICT: {
+    ar: "لا تُضاف الصلاحية وتُسحب في الوقت نفسه.",
+    en: "A permission cannot be added and taken away at the same time.",
+    ur: "ایک اجازت ایک ساتھ دی اور واپس نہیں لی جا سکتی۔",
+  },
   PROJECT_OS_AUTH_REQUIRED: {
     ar: "يلزم تسجيل الدخول لمتابعة هذه العملية.",
     en: "You must sign in to continue this operation.",
@@ -76,6 +97,11 @@ export const projectErrorMessages = {
     en: "The export or deletion cannot run: the database has a table that is not yet classified as company data. Nothing was changed; contact support.",
     ur: "ایکسپورٹ یا حذف نہیں چل سکتا: ڈیٹا بیس میں ایک جدول ہے جو ابھی کمپنی کے ڈیٹا کے طور پر درجہ بند نہیں ہوا۔ کچھ تبدیل نہیں ہوا؛ سپورٹ سے رابطہ کریں۔",
   },
+  PROJECT_OS_SITE_LOCATION_INVALID: {
+    ar: "إحداثيات الموقع غير صحيحة: خط العرض بين -90 و90 وخط الطول بين -180 و180، ويُدخلان معًا أو يُتركان فارغين معًا.",
+    en: "The site coordinates are not valid: latitude between -90 and 90 and longitude between -180 and 180, both given or both left empty.",
+    ur: "سائٹ کے نقاط درست نہیں: عرض البلد -90 سے 90 اور طول البلد -180 سے 180 کے درمیان، دونوں ایک ساتھ دیں یا دونوں خالی چھوڑیں۔",
+  },
   PROJECT_OS_PROJECT_NOT_FOUND: {
     ar: "المشروع المطلوب غير متاح ضمن مساحة العمل هذه.",
     en: "The requested project is not available in this workspace.",
@@ -110,6 +136,21 @@ export const projectErrorMessages = {
     ar: "ملف SVG يحتوي على شيفرة أو روابط تنفيذية، فلا يُقبل شعارًا. احفظه من جديد صورةً بسيطة أو استعمل PNG.",
     en: "The SVG file contains script or active links, so it is not accepted as a logo. Save it again as a plain image, or use PNG.",
     ur: "SVG فائل میں اسکرپٹ یا فعال روابط ہیں، اس لیے اسے لوگو کے طور پر قبول نہیں کیا جاتا۔ اسے سادہ تصویر کے طور پر دوبارہ محفوظ کریں یا PNG استعمال کریں۔",
+  },
+  PROJECT_OS_OWNER_ROLE_CHANGE_FORBIDDEN: {
+    ar: "دور مالك الشركة لا يُغيَّر من هنا، ولا يُعطى بتغيير دور.",
+    en: "The company owner's role is not changed here, and it is not given by changing a role.",
+    ur: "کمپنی کے مالک کا کردار یہاں تبدیل نہیں ہوتا، اور کردار بدل کر دیا بھی نہیں جاتا۔",
+  },
+  PROJECT_OS_PROFILE_IMAGE_INVALID: {
+    ar: "الملف ليس صورة PNG أو JPEG أو WebP سليمة.",
+    en: "The file is not a valid PNG, JPEG or WebP picture.",
+    ur: "فائل درست PNG، JPEG یا WebP تصویر نہیں ہے۔",
+  },
+  PROJECT_OS_PROFILE_IMAGE_TOO_LARGE: {
+    ar: "الصورة أكبر من 150 كيلوبايت. اختر صورة أصغر.",
+    en: "The picture is larger than 150 KB. Choose a smaller one.",
+    ur: "تصویر 150 KB سے بڑی ہے۔ چھوٹی تصویر چنیں۔",
   },
   PROJECT_OS_PROJECT_PROFILE_CONFLICT: {
     ar: "حفظ شخص آخر هذه البيانات في اللحظة نفسها. أعد تحميل الصفحة ثم احفظ من جديد.",
@@ -286,6 +327,22 @@ export const projectErrorMessages = {
     en: "This employee number is already in use in this workspace.",
     ur: "یہ ملازم نمبر اس ورک اسپیس میں پہلے ہی استعمال ہو رہا ہے۔",
   },
+  // Q-17 (205-5, G-147): the direct manager of an employee
+  PROJECT_OS_EMPLOYEE_MANAGER_SELF: {
+    ar: "لا يكون الموظف مديرًا مباشرًا لنفسه.",
+    en: "An employee cannot be their own direct manager.",
+    ur: "کوئی ملازم اپنا براہِ راست مینیجر خود نہیں ہو سکتا۔",
+  },
+  PROJECT_OS_EMPLOYEE_MANAGER_INVALID: {
+    ar: "المدير المباشر يجب أن يكون موظفًا نشطًا في الشركة نفسها.",
+    en: "The direct manager must be an active employee of the same company.",
+    ur: "براہِ راست مینیجر اسی کمپنی کا فعال ملازم ہونا چاہیے۔",
+  },
+  PROJECT_OS_EMPLOYEE_MANAGER_LOOP: {
+    ar: "هذا الاختيار يجعل الموظف مديرًا لمديره، فيدور خط التبعية على نفسه.",
+    en: "This choice would make the employee their own manager's manager: the reporting line would loop.",
+    ur: "اس انتخاب سے ملازم اپنے ہی مینیجر کا مینیجر بن جائے گا اور رپورٹنگ لائن دائرے میں گھوم جائے گی۔",
+  },
   PROJECT_OS_EMPLOYEE_LINKED_USER_INVALID: {
     ar: "يمكن ربط بطاقة الموظف بحساب عضو في مساحة العمل فقط.",
     en: "An employee record can only be linked to a workspace member account.",
@@ -322,9 +379,49 @@ export const projectErrorMessages = {
     ur: "منتخب کردہ صارف کی اس تنظیم میں پہلے ہی رکنیت موجود ہے۔",
   },
   PROJECT_OS_INVITATION_ALREADY_PENDING: {
-    ar: "توجد دعوة معلقة بالفعل لهذا البريد ضمن الشركة.",
-    en: "A pending invitation already exists for this email in the organization.",
-    ur: "اس ای میل کے لیے تنظیم میں پہلے ہی ایک زیرِ التوا دعوت موجود ہے۔",
+    ar: "توجد دعوة معلقة لهذا البريد على هذا النطاق نفسه. تجدها في «دعوات بانتظار القبول»: أعد إرسالها أو ألغها.",
+    en: "A pending invitation for this email already stands on this same scope. Find it under «Invitations waiting»: resend it or cancel it.",
+    ur: "اس ای میل کی دعوت اسی دائرے پر پہلے سے زیرِ التوا ہے۔ اسے «زیر التوا دعوتیں» میں دیکھیں: دوبارہ بھیجیں یا منسوخ کریں۔",
+  },
+  PROJECT_OS_INVITATION_PENDING_OTHER_SCOPE: {
+    ar: "لهذا البريد دعوة معلقة على نطاق آخر في الشركة (مشروع آخر أو الشركة كلها)، فلا تظهر في قائمة هذا المشروع. يلغيها أو يعيد إرسالها من يملك الدعوة على ذلك النطاق أو مدير الشركة، ثم تُرسل الدعوة من هنا.",
+    en: "This email has a pending invitation on another scope of the organization (another project, or the whole company), so it is not in this project's list. Whoever may invite on that scope, or the company manager, cancels or resends it; then invite from here.",
+    ur: "اس ای میل کی دعوت کمپنی کے کسی اور دائرے (دوسرے پروجیکٹ یا پوری کمپنی) پر زیرِ التوا ہے، اس لیے اس پروجیکٹ کی فہرست میں نہیں۔ اُس دائرے پر دعوت کا اختیار رکھنے والا یا کمپنی مینیجر اسے منسوخ کرے یا دوبارہ بھیجے؛ پھر یہاں سے مدعو کریں۔",
+  },
+  PROJECT_OS_INVITATION_NOT_FOUND: {
+    ar: "لم نجد هذه الدعوة في الشركة الحالية.",
+    en: "This invitation was not found in the current organization.",
+    ur: "یہ دعوت موجودہ تنظیم میں نہیں ملی۔",
+  },
+  PROJECT_OS_PLATFORM_OWNER_ONLY: {
+    ar: "هذا الإجراء لمالك المنصة وحده.",
+    en: "Only the platform owner can do this.",
+    ur: "یہ کام صرف پلیٹ فارم کا مالک کر سکتا ہے۔",
+  },
+  PROJECT_OS_PROJECT_NAME_MISMATCH: {
+    ar: "الاسم المكتوب لا يطابق اسم المشروع. اكتبه كما يظهر تمامًا.",
+    en: "The typed name does not match the project's name. Type it exactly as shown.",
+    ur: "لکھا گیا نام منصوبے کے نام سے نہیں ملتا۔ بالکل ویسا ہی لکھیں جیسا دکھایا گیا ہے۔",
+  },
+  PROJECT_OS_PROJECT_ALREADY_REMOVED: {
+    ar: "هذا المشروع أُزيل من القائمة مسبقًا.",
+    en: "This project was already removed from the list.",
+    ur: "یہ منصوبہ پہلے ہی فہرست سے ہٹایا جا چکا ہے۔",
+  },
+  PROJECT_OS_PROJECT_REMOVED: {
+    ar: "هذا المشروع أُزيل من القائمة ولا يُفتح حتى يستعيده مالك المنصة من «المشاريع المُزالة».",
+    en: "This project was removed from the list and cannot be opened until the platform owner restores it from «Removed projects».",
+    ur: "یہ منصوبہ فہرست سے ہٹا دیا گیا ہے اور جب تک پلیٹ فارم کا مالک «ہٹائے گئے منصوبے» سے بحال نہ کرے، نہیں کھلے گا۔",
+  },
+  PROJECT_OS_PROJECT_NOT_REMOVED: {
+    ar: "هذا المشروع ليس مُزالًا، فلا شيء يُستعاد.",
+    en: "This project is not removed, so there is nothing to restore.",
+    ur: "یہ منصوبہ ہٹایا نہیں گیا، اس لیے بحال کرنے کو کچھ نہیں۔",
+  },
+  PROJECT_OS_INVITATION_NOT_PENDING: {
+    ar: "هذه الدعوة لم تعد معلّقة (قُبلت أو انتهت). أنشئ دعوة جديدة إن لزم.",
+    en: "This invitation is no longer pending (accepted or ended). Create a new one if needed.",
+    ur: "یہ دعوت اب زیرِ التوا نہیں رہی (قبول ہو چکی یا ختم)۔ ضرورت ہو تو نئی دعوت بنائیں۔",
   },
   PROJECT_OS_INVITATION_INVALID_OR_EXPIRED: {
     ar: "رابط الدعوة غير صالح أو انتهت صلاحيته.",
@@ -471,6 +568,11 @@ export const projectErrorMessages = {
     en: "The file is not an accepted drawing (PDF, PNG, JPEG or text DXF), or its pages cannot be read.",
     ur: "یہ فائل قابلِ قبول ڈرائنگ نہیں (PDF، PNG، JPEG یا متنی DXF)، یا اس کے صفحات نہیں پڑھے جا سکتے۔",
   },
+  PROJECT_OS_MASTER_PLAN_DRAWING_SAVE_CONFLICT: {
+    ar: "حُفظ الرسم من شاشة أخرى في اللحظة نفسها، فلم يُحفظ شيء من هذا الحفظ. أعد فتح الصفحة ثم احفظ مرة أخرى.",
+    en: "The drawing was saved from another screen at the same moment, so nothing of this save was kept. Reopen the page and save again.",
+    ur: "ڈرائنگ اسی لمحے کسی دوسری اسکرین سے محفوظ ہوئی، اس لیے اس بار کچھ محفوظ نہیں ہوا۔ صفحہ دوبارہ کھولیں اور پھر محفوظ کریں۔",
+  },
   PROJECT_OS_MASTER_PLAN_LINK_EXISTS: {
     ar: "هذا الشكل مرتبط بوحدة بالفعل. ألغِ الربط الحالي قبل ربطه من جديد.",
     en: "This shape is already linked to a unit. Unlink it before linking it again.",
@@ -541,6 +643,32 @@ export const projectErrorMessages = {
     ar: "كلمة المرور قصيرة أو ضعيفة: 8 أحرف على الأقل.",
     en: "The password is too short or too weak: at least 8 characters.",
     ur: "پاس ورڈ چھوٹا یا کمزور ہے: کم از کم 8 حروف۔",
+  },
+  // Q-79: a member's account created by a manager with a temporary password
+  PROJECT_OS_ADMIN_USER_CREATION_NOT_CONFIGURED: {
+    ar: "إنشاء حساب بكلمة مرور غير مُفعَّل بعد: يحتاج المالك إلى إضافة مفتاح الخادم SUPABASE_SERVICE_ROLE_KEY في إعدادات Vercel (الخطوات في ملف OWNER_ACTIONS). الدعوة العادية بالرابط تعمل كما هي.",
+    en: "Creating an account with a password is not switched on yet: the owner must add the server key SUPABASE_SERVICE_ROLE_KEY in the Vercel settings (steps in OWNER_ACTIONS). The ordinary invitation by link works as before.",
+    ur: "پاس ورڈ کے ساتھ اکاؤنٹ بنانا ابھی فعال نہیں: مالک کو Vercel کی سیٹنگز میں سرور کی SUPABASE_SERVICE_ROLE_KEY شامل کرنی ہوگی (مراحل OWNER_ACTIONS میں)۔ لنک والی عام دعوت پہلے کی طرح کام کرتی ہے۔",
+  },
+  PROJECT_OS_ADMIN_USER_UNAVAILABLE: {
+    ar: "تعذّر الوصول إلى خدمة الدخول لإنشاء الحساب. لم يُنشأ شيء؛ أعد المحاولة بعد قليل.",
+    en: "The sign-in service could not be reached to create the account. Nothing was created; try again shortly.",
+    ur: "اکاؤنٹ بنانے کے لیے سائن اِن سروس تک رسائی نہ ہو سکی۔ کچھ نہیں بنا؛ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_MEMBERSHIP_NOT_FOUND: {
+    ar: "لم تُعثر على العضوية المطلوبة في هذه الشركة.",
+    en: "The requested membership was not found in this company.",
+    ur: "اس کمپنی میں مطلوبہ رکنیت نہیں ملی۔",
+  },
+  PROJECT_OS_PASSWORD_RESET_SHARED_ACCOUNT: {
+    ar: "هذا الشخص عضو في شركة أخرى أيضًا، فلا يمكن لمدير هذه الشركة تعيين كلمة مرور لحسابه.",
+    en: "This person also belongs to another company, so a manager of this company cannot set a password for the account.",
+    ur: "یہ شخص کسی اور کمپنی کا بھی رکن ہے، اس لیے اس کمپنی کا مینیجر اس کے اکاؤنٹ کا پاس ورڈ مقرر نہیں کر سکتا۔",
+  },
+  PROJECT_OS_PASSWORD_ALREADY_CHOSEN: {
+    ar: "اختار هذا الشخص كلمة مروره بنفسه، فلا يمكن تعيين كلمة مرور مؤقتة جديدة له.",
+    en: "This person has chosen their own password, so a new temporary one cannot be set.",
+    ur: "اس شخص نے اپنا پاس ورڈ خود چن لیا ہے، اس لیے نیا عارضی پاس ورڈ نہیں دیا جا سکتا۔",
   },
   // D-79: storage inside the database
   PROJECT_OS_STORAGE_FILE_TOO_LARGE: {
@@ -983,15 +1111,30 @@ export const projectErrorMessages = {
     en: "The requested work-hours transition is not allowed from its current status.",
     ur: "درخواست کردہ کام کے گھنٹوں کی تبدیلی اپنی موجودہ حیثیت سے اجازت یافتہ نہیں ہے۔",
   },
+  PROJECT_OS_IMPORT_TEMPLATE_NOT_READY: {
+    ar: "لا يُحفظ القالب إلا بعد تحليل ناجح للملف بأعمدة مكتملة.",
+    en: "A template can be saved only after the file was analysed successfully with every required column.",
+    ur: "سانچہ صرف اس وقت محفوظ ہوتا ہے جب فائل کا تجزیہ تمام لازمی کالموں کے ساتھ کامیاب ہو جائے۔",
+  },
+  PROJECT_OS_IMPORT_TEMPLATE_NAME_TAKEN: {
+    ar: "هذا الاسم مستعمل لقالب من نوع استيراد آخر في الشركة. اختر اسمًا آخر.",
+    en: "This name is already used by a template of another import type in this company. Choose another name.",
+    ur: "یہ نام اس کمپنی میں کسی دوسری درآمدی قسم کے سانچے کے لیے پہلے سے استعمال ہو رہا ہے۔ کوئی اور نام منتخب کریں۔",
+  },
+  PROJECT_OS_IMPORT_TEMPLATE_NOT_FOUND: {
+    ar: "القالب غير موجود في هذه الشركة.",
+    en: "The template does not exist in this company.",
+    ur: "یہ سانچہ اس کمپنی میں موجود نہیں ہے۔",
+  },
   PROJECT_OS_PERFORMANCE_EMPLOYEE_LINK_REQUIRED: {
     ar: "يلزم ربط حسابك ببطاقة موظف نشطة لعرض مؤشراتك الفردية.",
     en: "Your account must be linked to an active employee record to view individual indicators.",
     ur: "انفرادی اشاریے دیکھنے کے لیے آپ کا اکاؤنٹ کسی فعال ملازم کے ریکارڈ سے جڑا ہونا چاہیے۔",
   },
   PROJECT_OS_PERFORMANCE_SELF_ONLY: {
-    ar: "لا يمكن عرض مؤشرات موظف آخر هنا. تُعرض مؤشراتك الفردية فقط.",
-    en: "Another employee's indicators cannot be viewed here. Only your own individual indicators are shown.",
-    ur: "یہاں کسی دوسرے ملازم کے اشاریے نہیں دیکھے جا سکتے۔ صرف آپ کے اپنے انفرادی اشاریے دکھائے جاتے ہیں۔",
+    ar: "لا يمكن عرض مؤشرات موظف آخر هنا. تُعرض مؤشراتك، ومؤشرات من يتبعك مباشرة إن كنت تدير الأداء في هذا المشروع.",
+    en: "Another employee's indicators cannot be viewed here. You see your own, and those of the people who report to you directly if you manage performance on this project.",
+    ur: "یہاں کسی دوسرے ملازم کے اشاریے نہیں دیکھے جا سکتے۔ آپ اپنے اشاریے دیکھتے ہیں، اور اگر آپ اس منصوبے میں کارکردگی کا انتظام کرتے ہیں تو اپنے براہِ راست ماتحتوں کے بھی۔",
   },
   PROJECT_OS_PERFORMANCE_EXCLUSION_REASON_REQUIRED: {
     ar: "أدخل سببًا موثقًا وواضحًا لاستبعاد هذا السجل من المؤشر.",
@@ -1103,6 +1246,176 @@ export const projectErrorMessages = {
     en: "The count has no lines; add at least one material.",
     ur: "گنتی میں کوئی قطار نہیں ہے؛ کم از کم ایک مادّہ شامل کریں۔",
   },
+  PROJECT_OS_DECISION_OWNER_INVALID: {
+    ar: "مالك القرار يجب أن يكون عضوًا نشطًا في الشركة.",
+    en: "The decision owner must be an active member of the company.",
+    ur: "فیصلے کا مالک کمپنی کا فعال رکن ہونا چاہیے۔",
+  },
+  PROJECT_OS_DECISION_NOT_FOUND: {
+    ar: "القرار غير موجود في هذا المشروع.",
+    en: "The decision is not on this project.",
+    ur: "یہ فیصلہ اس پروجیکٹ میں موجود نہیں۔",
+  },
+  PROJECT_OS_DECISION_TRANSITION_INVALID: {
+    ar: "لا تصح هذه الخطوة من حالة القرار الحالية (مسودة ← رفع ← اعتماد أو رفض ← تنفيذ، ولا رجوع).",
+    en: "This step is not allowed from the decision's current state (draft → submitted → approved or rejected → implemented, no going back).",
+    ur: "فیصلے کی موجودہ حالت سے یہ قدم درست نہیں (مسودہ ← پیش ← منظور یا مسترد ← نافذ، واپسی نہیں)۔",
+  },
+  PROJECT_OS_DECISION_OWNER_REQUIRED: {
+    ar: "حدّد مالك القرار قبل رفعه.",
+    en: "Name the decision owner before submitting it.",
+    ur: "پیش کرنے سے پہلے فیصلے کا مالک مقرر کریں۔",
+  },
+  PROJECT_OS_DECISION_OWNER_ONLY: {
+    ar: "لا يعتمد القرار أو يرفضه إلا مالكه.",
+    en: "Only the decision owner can approve or reject it.",
+    ur: "صرف فیصلے کا مالک اسے منظور یا مسترد کر سکتا ہے۔",
+  },
+  PROJECT_OS_DECISION_REASON_REQUIRED: {
+    ar: "سبب الرفض إلزامي.",
+    en: "A reason is required to reject.",
+    ur: "مسترد کرنے کی وجہ لازمی ہے۔",
+  },
+  PROJECT_OS_DECISION_TEXT_REQUIRED: {
+    ar: "اكتب نص القرار.",
+    en: "Write the decision's text.",
+    ur: "فیصلے کا متن لکھیں۔",
+  },
+  PROJECT_OS_ACTION_OWNER_ONLY: {
+    ar: "لا يُنجز المهمة إلا صاحبها.",
+    en: "Only the action's owner can mark it done.",
+    ur: "صرف کام کا مالک ہی اسے مکمل کر سکتا ہے۔",
+  },
+  PROJECT_OS_ACTION_NOT_OPEN: {
+    ar: "المهمة ليست مفتوحة (منجزة أو ملغاة).",
+    en: "The action is not open (already done or cancelled).",
+    ur: "یہ کام کھلا نہیں ہے (مکمل یا منسوخ)۔",
+  },
+  PROJECT_OS_ACTION_OWNER_INVALID: {
+    ar: "صاحب المهمة يجب أن يكون عضوًا نشطًا في الشركة.",
+    en: "The action's owner must be an active member of the company.",
+    ur: "کام کا مالک کمپنی کا فعال رکن ہونا چاہیے۔",
+  },
+  PROJECT_OS_UNDO_BATCH_NOT_FOUND: {
+    ar: "لا يوجد حفظ بهذا المعرّف في هذا المشروع يمكن التراجع عنه.",
+    en: "There is no save with this id on this project to undo.",
+    ur: "اس پروجیکٹ میں اس شناخت کے ساتھ کوئی محفوظ کردہ عمل نہیں جسے واپس لیا جا سکے۔",
+  },
+  PROJECT_OS_ENTRY_NOT_FOUND: {
+    ar: "لا يوجد إدخال بهذا المعرّف في هذا المشروع.",
+    en: "There is no entry with this id on this project.",
+    ur: "اس پروجیکٹ میں اس شناخت کے ساتھ کوئی اندراج نہیں۔",
+  },
+  PROJECT_OS_ENTRY_NOT_YOURS: {
+    ar: "تعدّل أو تحذف إدخالاتك أنت خلال 24 ساعة فقط؛ وما سواها لمدير المشروع.",
+    en: "You can edit or delete only your own entries of the last 24 hours; anything else is for the project manager.",
+    ur: "آپ صرف پچھلے 24 گھنٹوں کے اپنے اندراجات میں ترمیم یا حذف کر سکتے ہیں؛ باقی پروجیکٹ مینیجر کے لیے ہے۔",
+  },
+  PROJECT_OS_ENTRY_NOT_LATEST: {
+    ar: "هذا الإدخال ليس آخر تغيير على خليته: احذف التغييرات الأحدث أولاً أو اخترها معه.",
+    en: "This entry is not its cell's latest change: delete the newer changes first, or choose them with it.",
+    ur: "یہ اندراج اپنے خانے کی آخری تبدیلی نہیں: پہلے نئی تبدیلیاں حذف کریں یا انہیں ساتھ منتخب کریں۔",
+  },
+  PROJECT_OS_ENTRY_ALREADY_REVERSED: {
+    ar: "حُذف هذا الإدخال أو عُدّل من قبل.",
+    en: "This entry has already been deleted or edited.",
+    ur: "یہ اندراج پہلے ہی حذف یا ترمیم ہو چکا ہے۔",
+  },
+  PROJECT_OS_ENTRY_SAME_STATUS: {
+    ar: "الحالة الجديدة هي الحالة الحالية نفسها.",
+    en: "The new status is the same as the current one.",
+    ur: "نئی حالت موجودہ حالت جیسی ہی ہے۔",
+  },
+  PROJECT_OS_TRIAL_NAME_MISMATCH: {
+    ar: "اكتب اسم المشروع كما هو تماماً للتأكيد.",
+    en: "Type the project's name exactly as it is to confirm.",
+    ur: "تصدیق کے لیے پروجیکٹ کا نام بالکل ویسا ہی لکھیں۔",
+  },
+  PROJECT_OS_TRIAL_SAME: {
+    ar: "المشروع على هذه الحالة أصلاً.",
+    en: "The project is already in this state.",
+    ur: "پروجیکٹ پہلے ہی اسی حالت میں ہے۔",
+  },
+  PROJECT_OS_TRIAL_HAS_APPROVALS: {
+    ar: "في المشروع مستخلص أعمال مقاول باطن مُقدَّم أو معتمد: لا تُمسح بيانات مشروع عليه اعتمادات. ألغِ المستخلص أو ارفضه أولاً.",
+    en: "The project has a subcontract work confirmation submitted or approved: the data of a project with approvals is not wiped. Cancel or reject the confirmation first.",
+    ur: "پروجیکٹ میں ذیلی ٹھیکیدار کی کام کی تصدیق جمع یا منظور شدہ ہے: منظوریوں والے پروجیکٹ کا ڈیٹا صاف نہیں ہوتا۔ پہلے تصدیق منسوخ یا مسترد کریں۔",
+  },
+  PROJECT_OS_PROJECT_NOT_TRIAL: {
+    ar: "حذف بيانات التجربة متاح في مشروع تجريبي فقط.",
+    en: "Wiping the trial data is available in a trial project only.",
+    ur: "آزمائشی ڈیٹا صاف کرنا صرف آزمائشی پروجیکٹ میں دستیاب ہے۔",
+  },
+  PROJECT_OS_TRIAL_CHANGED: {
+    ar: "تغيّرت البيانات أثناء الحذف ولم يُحفظ شيء. أعد المحاولة.",
+    en: "The data changed during the wipe and nothing was saved. Try again.",
+    ur: "صاف کرنے کے دوران ڈیٹا بدل گیا اور کچھ محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_ENTRY_STATUS_INVALID: {
+    ar: "اختر حالة من القائمة.",
+    en: "Choose a status from the list.",
+    ur: "فہرست سے حالت منتخب کریں۔",
+  },
+  PROJECT_OS_ENTRIES_CHOSEN_INVALID: {
+    ar: "اختر من صف واحد إلى 500 صف.",
+    en: "Choose between 1 and 500 rows.",
+    ur: "1 سے 500 قطاریں منتخب کریں۔",
+  },
+  PROJECT_OS_ENTRIES_DATE_INVALID: {
+    ar: "التاريخ غير صالح.",
+    en: "The date is not valid.",
+    ur: "تاریخ درست نہیں۔",
+  },
+  PROJECT_OS_REPORT_ENTRY_FIELD_INVALID: {
+    ar: "هذا الحقل لا يُعدَّل من الجدول.",
+    en: "This field cannot be edited from the table.",
+    ur: "یہ خانہ جدول سے تبدیل نہیں ہوتا۔",
+  },
+  PROJECT_OS_REPORT_ENTRY_VALUE_INVALID: {
+    ar: "القيمة خارج حدودها: رقم موجب للأعداد والساعات (حتى 24) والنسبة (حتى 100)، ونص حتى 5000 حرف.",
+    en: "The value is out of range: a positive number for counts, hours (up to 24) and the percentage (up to 100), and text up to 5,000 characters.",
+    ur: "قدر حد سے باہر ہے: تعداد، گھنٹوں (24 تک) اور فیصد (100 تک) کے لیے مثبت عدد، اور 5000 حروف تک متن۔",
+  },
+  PROJECT_OS_REPORT_ENTRY_SAME_VALUE: {
+    ar: "القيمة الجديدة هي القيمة الحالية نفسها.",
+    en: "The new value is the same as the current one.",
+    ur: "نئی قدر موجودہ قدر جیسی ہی ہے۔",
+  },
+  PROJECT_OS_UNDO_NOT_YOURS: {
+    ar: "لا يتراجع عن الحفظ إلا من حفظه؛ صحّح بحفظ جديد.",
+    en: "Only the person who saved it can undo a save; correct it with a new save.",
+    ur: "محفوظ کرنے والا ہی اسے واپس لے سکتا ہے؛ نئی محفوظ کاری سے درست کریں۔",
+  },
+  PROJECT_OS_UNDO_EXPIRED: {
+    ar: "انتهت مدة التراجع (15 دقيقة من الحفظ)؛ صحّح بحفظ جديد.",
+    en: "The undo window (15 minutes after the save) has passed; correct it with a new save.",
+    ur: "واپسی کی مدت (محفوظ کرنے کے 15 منٹ بعد تک) ختم ہو گئی؛ نئی محفوظ کاری سے درست کریں۔",
+  },
+  PROJECT_OS_UNDO_ALREADY_DONE: {
+    ar: "تم التراجع عن هذا الحفظ من قبل؛ لا تراجع ثانٍ.",
+    en: "This save has already been undone; it cannot be undone twice.",
+    ur: "یہ محفوظ کاری پہلے ہی واپس لی جا چکی ہے؛ دوبارہ واپسی نہیں۔",
+  },
+  PROJECT_OS_PMC_CELL_CHANGED_SINCE_OPENED: {
+    ar: "غيّر مستخدم آخر هذا البند بعد أن فتحتَ الصفحة، فلم يُحفظ تعديلك. حدّث الصفحة لترى حالته الحالية ثم عدّل.",
+    en: "Another user changed this item after you opened the page, so your edit was not saved. Refresh to see its current status, then edit.",
+    ur: "آپ کے صفحہ کھولنے کے بعد کسی اور صارف نے یہ آئٹم بدل دیا، اس لیے آپ کی تبدیلی محفوظ نہیں ہوئی۔ موجودہ حالت دیکھنے کے لیے صفحہ تازہ کریں، پھر تبدیلی کریں۔",
+  },
+  PROJECT_OS_UNDO_CELLS_CONFIRMED: {
+    ar: "بعض فلل هذا الحفظ دخلت إثبات أعمال مقاول مُرسَلًا أو معتمدًا، فلا يُتراجع عنه: التراجع يترك مطالبة بلا إنجاز. صحّح الإنجاز بحفظ جديد بعد معالجة الإثبات.",
+    en: "Some villas of this save are in a subcontractor's work confirmation that is submitted or approved, so it is not undone: undoing it would leave a claim with no progress behind it. Correct the progress by a new save once the confirmation is dealt with.",
+    ur: "اس محفوظ کردہ کے کچھ ولاز ٹھیکیدار کے بھیجے گئے یا منظور شدہ کام کی تصدیق میں ہیں، اس لیے اسے واپس نہیں کیا جاتا: واپسی دعوے کو بغیر پیش رفت کے چھوڑ دے گی۔ تصدیق نمٹنے کے بعد نئی محفوظ کاری سے پیش رفت درست کریں۔",
+  },
+  PROJECT_OS_UNDO_CELLS_CHANGED: {
+    ar: "تغيّرت فلل من هذا الحفظ بعده، فلا تراجع؛ صحّح بحفظ جديد.",
+    en: "Villas of this save changed after it, so it cannot be undone; correct it with a new save.",
+    ur: "اس محفوظ کاری کے بعد اس کے ولاز بدل گئے، اس لیے واپسی نہیں؛ نئی محفوظ کاری سے درست کریں۔",
+  },
+  PROJECT_OS_STOCKTAKE_QUICK_STOPPED: {
+    ar: "الجرد السريع موقوف؛ سجّل الجرد من «الجرد بالاعتماد» في صفحة المستودع، فيعتمده شخص غير الذي فتحه.",
+    en: "The quick count is stopped; record the count through «Approved stocktake» on the warehouse page, approved by someone other than the person who opened it.",
+    ur: "فوری گنتی بند ہے؛ گنتی گودام کے صفحے پر «منظور شدہ گنتی» سے درج کریں، جسے کھولنے والے کے علاوہ کوئی اور منظور کرے۔",
+  },
   PROJECT_OS_STOCKTAKE_QUANTITY_INVALID: {
     ar: "الكمية المعدودة يجب أن تكون صفرًا أو أكثر.",
     en: "A counted quantity must be zero or more.",
@@ -1133,6 +1446,21 @@ export const projectErrorMessages = {
     en: "This step cannot be taken now: the order is prepare, then review, then approve, and the report is not at this step.",
     ur: "یہ مرحلہ ابھی نہیں ہو سکتا: ترتیب تیاری، پھر جائزہ، پھر منظوری ہے، اور رپورٹ اس مرحلے پر نہیں ہے۔",
   },
+  PROJECT_OS_SITE_REPORT_LABOUR_TOO_MANY: {
+    ar: "عدد العمالة في خلية واحدة أكثر من 5000: راجع الرقم (غالبًا زيادة صفر).",
+    en: "A labour cell holds more than 5,000 people: check the figure (often an extra zero).",
+    ur: "ایک خانے میں 5,000 سے زیادہ مزدور ہیں؛ عدد جانچیں (اکثر ایک صفر زیادہ ہوتا ہے)۔",
+  },
+  PROJECT_OS_SITE_REPORT_EQUIPMENT_TOO_MANY: {
+    ar: "عدد المعدّات لآلة واحدة أكثر من 1000: راجع الرقم.",
+    en: "A machine count is above 1,000: check the figure.",
+    ur: "ایک مشین کی تعداد 1,000 سے زیادہ ہے؛ عدد جانچیں۔",
+  },
+  PROJECT_OS_SITE_REPORT_TEMPERATURE_RANGE: {
+    ar: "درجة الحرارة خارج المعقول (من -20 إلى 70 مئوية): راجع الرقم.",
+    en: "The temperature is out of range (-20 to 70 °C): check the figure.",
+    ur: "درجہ حرارت حد سے باہر ہے (-20 سے 70 °C)؛ عدد جانچیں۔",
+  },
   PROJECT_OS_SITE_REPORT_LABOUR_DUPLICATE: {
     ar: "خلية العمالة نفسها (الشركة والدور والوردية) مكررة في التقرير. اجمعها في سطر واحد.",
     en: "The same labour cell (company, role and shift) appears twice in the report. Put it on one row.",
@@ -1147,6 +1475,21 @@ export const projectErrorMessages = {
     ar: "شركة أو دور عمالة أو معدة في التقرير ليست من قوائم هذا المشروع.",
     en: "A company, labour role or machine in the report is not in this project's lists.",
     ur: "رپورٹ میں کوئی کمپنی، مزدور کردار یا مشین اس پروجیکٹ کی فہرستوں میں نہیں ہے۔",
+  },
+  PROJECT_OS_SITE_REPORT_DATE_FIXED: {
+    ar: "يوم التقرير لا يتغير بعد حفظه. لتقرير يوم آخر أنشئ تقريرًا جديدًا.",
+    en: "A saved report's day does not change. For another day, start a new report.",
+    ur: "محفوظ رپورٹ کا دن نہیں بدلتا۔ کسی اور دن کے لیے نئی رپورٹ شروع کریں۔",
+  },
+  PROJECT_OS_SITE_REPORT_COPY_WHICH: {
+    ar: "لليوم السابق أكثر من تقرير: اختر التقرير الذي تنسخ منه.",
+    en: "The previous day has more than one report: choose the one to copy from.",
+    ur: "پچھلے دن کی ایک سے زیادہ رپورٹس ہیں: وہ رپورٹ منتخب کریں جس سے نقل کرنی ہے۔",
+  },
+  PROJECT_OS_SITE_REPORT_SAVE_WHICH: {
+    ar: "لك أكثر من تقرير لهذا اليوم، والحفظ لم يحدّد أيّها. حدّث الصفحة وافتح التقرير المقصود من «تقارير حديثة» ثم احفظه.",
+    en: "You have more than one report for this day and the save did not say which. Reload the page, open the report from «Recent reports» and save it.",
+    ur: "اس دن کی آپ کی ایک سے زیادہ رپورٹس ہیں اور محفوظ کرتے وقت یہ نہیں بتایا گیا کہ کون سی۔ صفحہ دوبارہ لوڈ کریں، «حالیہ رپورٹس» سے مطلوبہ رپورٹ کھولیں اور محفوظ کریں۔",
   },
   PROJECT_OS_SITE_REPORT_EXISTS: {
     ar: "لك تقرير لهذا اليوم بالفعل، فلا يُنسخ فوقه. افتح التقرير الموجود.",
@@ -1177,6 +1520,41 @@ export const projectErrorMessages = {
     ar: "بند التقرير ناقص: العمالة والمعدات تحتاج اسمًا وعددًا موجبًا، وبند العمل يحتاج وصفًا أو حالة.",
     en: "A report line is incomplete: labour and equipment need a name and a positive number, and a work line needs a description or a status.",
     ur: "رپورٹ کی ایک قطار نامکمل ہے: افرادی قوت اور آلات کے لیے نام اور مثبت عدد درکار ہے، اور کام کی قطار کے لیے تفصیل یا حیثیت ضروری ہے۔",
+  },
+  PROJECT_OS_SITE_REPORT_CORRECTION_NOT_SENT: {
+    ar: "التقرير ما زال بيد معدّه؛ عدّله مباشرة. التصحيح يُسجَّل فقط على تقرير أُرسل أو اعتُمد.",
+    en: "The report is still in its preparer's hands; edit it directly. A correction is recorded only on a report that was sent or approved.",
+    ur: "رپورٹ ابھی تیار کنندہ کے پاس ہے؛ اسے براہِ راست درست کریں۔ تصحیح صرف بھیجی یا منظور شدہ رپورٹ پر درج ہوتی ہے۔",
+  },
+  PROJECT_OS_SITE_REPORT_CORRECTION_EMPTY: {
+    ar: "اكتب ما الذي يُصحَّح وما الصحيح.",
+    en: "Write what is being corrected and what is right.",
+    ur: "لکھیں کہ کیا درست کیا جا رہا ہے اور صحیح کیا ہے۔",
+  },
+  PROJECT_OS_PERIOD_FROM_REQUIRED: {
+    ar: "حدّد بداية الفترة.",
+    en: "Give the start of the period.",
+    ur: "مدت کا آغاز بتائیں۔",
+  },
+  PROJECT_OS_PERIOD_INVERTED: {
+    ar: "نهاية الفترة قبل بدايتها.",
+    en: "The end of the period is before its start.",
+    ur: "مدت کا اختتام اس کے آغاز سے پہلے ہے۔",
+  },
+  PROJECT_OS_PMC_SCOPE_ENGINEER_NOT_SET: {
+    ar: "لا مهندس مسؤول مُسمّى لهذا البلوك أو هذه المرحلة.",
+    en: "No engineer in charge is named for this block or phase.",
+    ur: "اس بلاک یا مرحلے کے لیے کوئی ذمہ دار انجینئر نامزد نہیں۔",
+  },
+  PROJECT_OS_PMC_SCOPE_UNKNOWN: {
+    ar: "هذا البلوك أو هذه المرحلة غير موجودة في المشروع.",
+    en: "This block or phase does not exist in the project.",
+    ur: "یہ بلاک یا مرحلہ اس پروجیکٹ میں موجود نہیں ہے۔",
+  },
+  PROJECT_OS_PMC_SCOPE_ENGINEER_NOT_A_MEMBER: {
+    ar: "المهندس المختار ليس عضوًا فعّالًا في الشركة.",
+    en: "The chosen engineer is not an active member of the company.",
+    ur: "منتخب انجینئر کمپنی کا فعال رکن نہیں ہے۔",
   },
   PROJECT_OS_SITE_REPORT_LOCKED: {
     ar: "التقرير أُرسل أو اعتُمد ولا يُعدَّل.",
@@ -1398,6 +1776,151 @@ export const projectErrorMessages = {
     en: "The webhook address points inside a private network and is not accepted.",
     ur: "ویب ہُک کا پتا نجی نیٹ ورک کے اندر ہے اور قبول نہیں کیا جاتا۔",
   },
+  PROJECT_OS_RESERVATION_NO_APPROVED_SHARE: {
+    ar: "لا حصة معتمدة لهذه المادة في هذه الفيلا: لا بند BOQ مرتبط بالمادة بكمية لنموذج الفيلا، فلا يُسمح بالحجز.",
+    en: "No approved share of this material for this villa: no BOQ item linked to the material carries a quantity for the villa's model, so it cannot be reserved.",
+    ur: "اس ولا کے لیے اس مواد کا کوئی منظور شدہ حصہ نہیں: مواد سے منسلک کسی BOQ آئٹم میں ولا کے ماڈل کی مقدار نہیں، اس لیے ریزرو نہیں ہو سکتا۔",
+  },
+  PROJECT_OS_RESERVATION_OVER_SHARE: {
+    ar: "الكمية تتجاوز ما بقي من حصة الفيلا المعتمدة (المصروف والمحجوز محسوبان).",
+    en: "The quantity exceeds what is left of the villa's approved share (issued and reserved counted).",
+    ur: "مقدار ولا کے منظور شدہ حصے کے باقی سے زیادہ ہے (جاری اور ریزرو شمار ہیں)۔",
+  },
+  PROJECT_OS_RESERVATION_OVER_STOCK: {
+    ar: "الكمية تتجاوز الرصيد الحر في المستودع (الرصيد ناقص الحجوزات المفتوحة).",
+    en: "The quantity exceeds the free stock in the warehouse (on hand less open reservations).",
+    ur: "مقدار گودام کے آزاد اسٹاک سے زیادہ ہے (موجود ناقص کھلے ریزرویشن)۔",
+  },
+  PROJECT_OS_PRODUCTIVITY_PERIOD_INVALID: {
+    ar: "بداية الفترة بعد نهايتها.",
+    en: "The period starts after it ends.",
+    ur: "مدت کا آغاز اس کے اختتام کے بعد ہے۔",
+  },
+  PROJECT_OS_PRODUCTIVITY_SETTING_INVALID: {
+    ar: "اختر وحدة قياس، واجعل المستهدف رقمًا موجبًا أو اتركه فارغًا.",
+    en: "Pick a unit, and make each target a positive number or leave it empty.",
+    ur: "اکائی منتخب کریں، اور ہر ہدف مثبت عدد رکھیں یا خالی چھوڑ دیں۔",
+  },
+  PROJECT_OS_PRODUCTIVITY_UNIT_CHANGE_NEEDS_CONFIRM: {
+    ar: "لهذا النشاط كميات في تقارير يومية سابقة سُجّلت بالوحدة الحالية. تغيير الوحدة يحتاج تأكيدًا صريحًا، وسيُسجَّل في التدقيق.",
+    en: "This activity has quantities in earlier daily reports, written in the current unit. Changing the unit needs an explicit confirmation, and it is audited.",
+    ur: "اس سرگرمی کی مقداریں پچھلی روزانہ رپورٹس میں موجودہ اکائی میں درج ہیں۔ اکائی بدلنے کے لیے واضح تصدیق درکار ہے، اور یہ آڈٹ میں درج ہوگا۔",
+  },
+  PROJECT_OS_PRODUCTIVITY_ACTIVITY_NOT_FOUND: {
+    ar: "هذا النشاط غير موجود في جدول أوزان المشروع.",
+    en: "This activity is not in the project's weights table.",
+    ur: "یہ سرگرمی منصوبے کے وزن کی جدول میں نہیں ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_FILE_EMPTY: {
+    ar: "الملف فارغ.",
+    en: "The file is empty.",
+    ur: "فائل خالی ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_FILE_TOO_LARGE: {
+    ar: "الملف أكبر من 3 ميغابايت.",
+    en: "The file is larger than 3 MB.",
+    ur: "فائل 3 MB سے بڑی ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_WORKBOOK_INVALID: {
+    ar: "تعذّر فتح الملف كمصنف Excel (xlsx) سليم.",
+    en: "The file could not be opened as a valid Excel (xlsx) workbook.",
+    ur: "فائل کو درست Excel (xlsx) کے طور پر نہیں کھولا جا سکا۔",
+  },
+  PROJECT_OS_COST_REVENUE_SHEET_NOT_RECOGNISED: {
+    ar: "لم نجد في الملف ورقة تكلفة (رأس فيه الوصف والمبلغ وبنود بكميات).",
+    en: "No cost sheet was found in the file (a header with description and amount, and items with quantities).",
+    ur: "فائل میں لاگت کی شیٹ نہیں ملی (تفصیل اور رقم کا عنوان اور مقداروں والے آئٹمز)۔",
+  },
+  PROJECT_OS_COST_REVENUE_PREVIEW_STALE: {
+    ar: "تغيّر الملف أو الأرقام أو بنية WBS منذ المعاينة. أعد المعاينة قبل الحفظ.",
+    en: "The file, the figures or the WBS changed since the preview. Preview again before saving.",
+    ur: "پیش نظارہ کے بعد فائل، اعداد یا WBS بدل گئے۔ محفوظ کرنے سے پہلے دوبارہ پیش نظارہ کریں۔",
+  },
+  PROJECT_OS_COST_REVENUE_DUPLICATE_FILE: {
+    ar: "هذا الملف نفسه محفوظ سابقًا في هذا المشروع. لم يُكتب شيء.",
+    en: "This same file is already saved in this project. Nothing was written.",
+    ur: "یہی فائل اس پروجیکٹ میں پہلے سے محفوظ ہے۔ کچھ نہیں لکھا گیا۔",
+  },
+  PROJECT_OS_COST_REVENUE_TOTALS_MISMATCH: {
+    ar: "أرقام الملف لا تطابق الأرقام المعتمدة (Precast وNon-Precast والإجمالي). لم يُحفظ شيء؛ راجع التحقق في المعاينة.",
+    en: "The file's figures do not match the approved figures (Precast, Non-Precast, total). Nothing was saved; see the check in the preview.",
+    ur: "فائل کے اعداد منظور شدہ اعداد (Precast، Non-Precast، کل) سے نہیں ملتے۔ کچھ محفوظ نہیں ہوا؛ پیش نظارہ میں جانچ دیکھیں۔",
+  },
+  PROJECT_OS_COST_REVENUE_IMPORT_NOT_FOUND: {
+    ar: "هذا الاستيراد غير موجود في هذا المشروع.",
+    en: "This import is not in this project.",
+    ur: "یہ درآمد اس پروجیکٹ میں نہیں ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_UNDO_NOT_CURRENT: {
+    ar: "يُلغى الاستيراد الحالي فقط. هذا استيراد أُلغي أو استُبدل.",
+    en: "Only the current import can be undone. This one is undone or replaced.",
+    ur: "صرف موجودہ درآمد واپس لی جا سکتی ہے۔ یہ واپس یا تبدیل ہو چکی ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_IMPORT_NOT_CURRENT: {
+    ar: "هذا ليس الاستيراد الحالي للمشروع. حدّث الصفحة.",
+    en: "This is not the project's current import. Refresh the page.",
+    ur: "یہ پروجیکٹ کی موجودہ درآمد نہیں ہے۔ صفحہ تازہ کریں۔",
+  },
+  PROJECT_OS_COST_REVENUE_LINE_NOT_FOUND: {
+    ar: "هذا السطر غير موجود في الاستيراد الحالي.",
+    en: "This line is not in the current import.",
+    ur: "یہ لائن موجودہ درآمد میں نہیں ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_VAT_RATE_REQUIRED: {
+    ar: "أدخل نسبة الضريبة قبل الحفظ (0 مقبول): لا تُفترض نسبة.",
+    en: "Enter the VAT rate before saving (0 is accepted): no rate is assumed.",
+    ur: "محفوظ کرنے سے پہلے VAT کی شرح درج کریں (0 قبول ہے): کوئی شرح فرض نہیں کی جاتی۔",
+  },
+  PROJECT_OS_COST_REVENUE_EXCEPTION_NEEDS_NOTE: {
+    ar: "اعتماد استثناء يحتاج سببًا مكتوبًا (3 أحرف على الأقل).",
+    en: "Approving an exception needs a written reason (at least 3 characters).",
+    ur: "استثنا کی منظوری کے لیے تحریری وجہ (کم از کم 3 حروف) ضروری ہے۔",
+  },
+  PROJECT_OS_COST_REVENUE_WBS_NOT_IN_PROJECT: {
+    ar: "بند WBS المختار ليس من هذا المشروع.",
+    en: "The chosen WBS item is not in this project.",
+    ur: "منتخب WBS آئٹم اس پروجیکٹ کا نہیں ہے۔",
+  },
+  PROJECT_OS_RESERVATION_QUANTITY_INVALID: {
+    ar: "أدخل كمية حجز موجبة.",
+    en: "Enter a positive quantity to reserve.",
+    ur: "ریزرو کے لیے مثبت مقدار درج کریں۔",
+  },
+  PROJECT_OS_RESERVATION_NOT_FOUND: {
+    ar: "الحجز غير موجود في هذا المشروع.",
+    en: "The reservation does not exist in this project.",
+    ur: "یہ ریزرویشن اس منصوبے میں موجود نہیں۔",
+  },
+  PROJECT_OS_RESERVATION_CLOSED: {
+    ar: "هذا الحجز مغلق: لا كمية مفتوحة فيه.",
+    en: "This reservation is closed: nothing in it is open.",
+    ur: "یہ ریزرویشن بند ہے: اس میں کچھ کھلا نہیں۔",
+  },
+  PROJECT_OS_RELEASE_QUANTITY_INVALID: {
+    ar: "كمية الإلغاء يجب أن تكون موجبة ولا تتجاوز الجزء المفتوح من الحجز.",
+    en: "The quantity to release must be positive and no more than the reservation's open part.",
+    ur: "منسوخ کی جانے والی مقدار مثبت اور ریزرویشن کے کھلے حصے سے زیادہ نہ ہو۔",
+  },
+  PROJECT_OS_ISSUE_OVER_RESERVATION: {
+    ar: "الصرف يتجاوز الجزء المفتوح من الحجز.",
+    en: "The issue exceeds the reservation's open part.",
+    ur: "اجراء ریزرویشن کے کھلے حصے سے زیادہ ہے۔",
+  },
+  PROJECT_OS_ISSUE_RESERVATION_MISMATCH: {
+    ar: "الحجز لا يخص هذا المستودع أو هذه المادة أو هذه الفيلا.",
+    en: "The reservation is not for this warehouse, material or villa.",
+    ur: "یہ ریزرویشن اس گودام، مواد یا ولا کا نہیں۔",
+  },
+  PROJECT_OS_ISSUE_RESERVED_STOCK: {
+    ar: "الكمية محجوزة لفلل أخرى: الصرف بلا حجز لا يتجاوز الرصيد الحر. اصرف مقابل حجز الفيلا أو ألغِ جزءًا من الحجوزات.",
+    en: "The quantity is reserved for other villas: an issue without a reservation cannot exceed the free stock. Issue against the villa's reservation or release part of the reservations.",
+    ur: "مقدار دوسرے ولاز کے لیے ریزرو ہے: بغیر ریزرویشن اجراء آزاد اسٹاک سے زیادہ نہیں ہو سکتا۔",
+  },
+  PROJECT_OS_MATERIAL_BOQ_LINK_INVALID: {
+    ar: "اختر مادة وبند BOQ نشطًا من هذا المشروع، ومعاملًا موجبًا.",
+    en: "Choose a material and an active BOQ item of this project, and a positive factor.",
+    ur: "اس منصوبے کا مواد اور فعال BOQ آئٹم، اور مثبت ضارب منتخب کریں۔",
+  },
   PROJECT_OS_INVENTORY_INSUFFICIENT_STOCK: {
     ar: "لا يمكن أن تؤدي الحركة إلى رصيد مخزون سالب.",
     en: "The movement cannot result in a negative stock balance.",
@@ -1573,6 +2096,37 @@ export const projectErrorMessages = {
     en: "Too many attempts. Wait a moment and try again.",
     ur: "بہت زیادہ کوششیں۔ کچھ دیر انتظار کریں اور دوبارہ کوشش کریں۔",
   },
+  // The /field-records page's registers: a number already used in the project is the user's input (409 with its own message), never a 500 (I3 03-12)
+  PROJECT_OS_FIELD_REPORT_NUMBER_EXISTS: {
+    ar: "رقم التقرير الميداني مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This field report number is already used in this project. Choose another number.",
+    ur: "یہ فیلڈ رپورٹ نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_INSPECTION_NUMBER_EXISTS: {
+    ar: "رقم فحص الجودة مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This quality inspection number is already used in this project. Choose another number.",
+    ur: "یہ کوالٹی معائنہ نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_HSE_NUMBER_EXISTS: {
+    ar: "رقم ملاحظة HSE مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This HSE observation number is already used in this project. Choose another number.",
+    ur: "یہ HSE مشاہدہ نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_RFI_NUMBER_EXISTS: {
+    ar: "رقم طلب المعلومات مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This RFI number is already used in this project. Choose another number.",
+    ur: "یہ RFI نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_NCR_NUMBER_EXISTS: {
+    ar: "رقم حالة عدم المطابقة مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This NCR number is already used in this project. Choose another number.",
+    ur: "یہ NCR نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
+  PROJECT_OS_CHANGE_NUMBER_EXISTS: {
+    ar: "رقم طلب التغيير مستعمل في هذا المشروع. اختر رقمًا آخر.",
+    en: "This change request number is already used in this project. Choose another number.",
+    ur: "یہ تبدیلی کی درخواست کا نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔",
+  },
   PROJECT_OS_WBS_CODE_EXISTS: {
     ar: "رمز بند هيكل تجزئة العمل مستعمل في هذا المشروع. اختر رمزًا آخر.",
     en: "This WBS code is already used in this project. Choose another code.",
@@ -1603,6 +2157,43 @@ export const projectErrorMessages = {
     en: "This risk code is already used in this project. Choose another code.",
     ur: "خطرے کا یہ کوڈ اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا کوڈ منتخب کریں۔",
   },
+  // Q-28 (P-117): the safety register
+  PROJECT_OS_SAFETY_DATE_IN_FUTURE: { ar: "تاريخ الحادث بعد يوم الموقع. أدخل تاريخًا وقع فعلًا.", en: "The incident date is after the site day. Enter a date that has happened.", ur: "واقعے کی تاریخ سائٹ کے دن کے بعد ہے۔ ایسی تاریخ درج کریں جو گزر چکی ہو۔" },
+  PROJECT_OS_SAFETY_LOST_DAYS_INVALID: { ar: "أيام العمل الضائعة تُسجَّل للإصابة المضيّعة للوقت أو الوفاة فقط.", en: "Lost days are recorded only for a lost-time injury or a fatality.", ur: "ضائع دن صرف وقت ضائع کرنے والی چوٹ یا موت کے لیے درج ہوتے ہیں۔" },
+  PROJECT_OS_SAFETY_NUMBER_EXISTS: { ar: "هذا الرقم مستعمل في سجل السلامة لهذا المشروع. اختر رقمًا آخر.", en: "This number is already used in this project's safety register. Choose another number.", ur: "یہ نمبر اس پروجیکٹ کے حفاظتی رجسٹر میں پہلے سے استعمال ہو رہا ہے۔ کوئی دوسرا نمبر منتخب کریں۔" },
+  PROJECT_OS_SAFETY_INCIDENT_NOT_FOUND: { ar: "الحادث غير موجود في هذا المشروع.", en: "This incident does not exist in this project.", ur: "یہ واقعہ اس پروجیکٹ میں موجود نہیں ہے۔" },
+  PROJECT_OS_SAFETY_INCIDENT_CLOSED: { ar: "هذا الحادث مغلق ولا يُعدَّل.", en: "This incident is closed and cannot be changed.", ur: "یہ واقعہ بند ہے اور اس میں تبدیلی نہیں ہو سکتی۔" },
+  PROJECT_OS_SAFETY_TRANSITION_INVALID: { ar: "لا يمكن نقل الحادث إلى هذه الحالة من حالته الحالية.", en: "The incident cannot move to this status from its current one.", ur: "واقعہ اپنی موجودہ حالت سے اس حالت میں منتقل نہیں ہو سکتا۔" },
+  PROJECT_OS_SAFETY_CORRECTIVE_ACTION_REQUIRED: { ar: "اكتب الإجراء التصحيحي قبل إغلاق الحادث.", en: "Write the corrective action before closing the incident.", ur: "واقعہ بند کرنے سے پہلے اصلاحی اقدام لکھیں۔" },
+  PROJECT_OS_SAFETY_PERMIT_WINDOW_INVALID: { ar: "نهاية صلاحية التصريح يجب أن تكون بعد بدايتها.", en: "The permit must end after it starts.", ur: "اجازت نامے کا اختتام اس کے آغاز کے بعد ہونا چاہیے۔" },
+  PROJECT_OS_SAFETY_PERMIT_NOT_FOUND: { ar: "التصريح غير موجود في هذا المشروع.", en: "This permit does not exist in this project.", ur: "یہ اجازت نامہ اس پروجیکٹ میں موجود نہیں ہے۔" },
+  PROJECT_OS_SAFETY_PERMIT_CLOSED: { ar: "هذا التصريح مغلق أو ملغى من قبل.", en: "This permit is already closed or cancelled.", ur: "یہ اجازت نامہ پہلے ہی بند یا منسوخ ہو چکا ہے۔" },
+  // Q-27 (P-115): the project risk register
+  PROJECT_OS_RISK_NOT_FOUND: {
+    ar: "الخطر غير موجود في هذا المشروع.",
+    en: "This risk does not exist in this project.",
+    ur: "یہ خطرہ اس پروجیکٹ میں موجود نہیں ہے۔",
+  },
+  PROJECT_OS_RISK_CLOSED: {
+    ar: "هذا الخطر مغلق ولا يُعدَّل. سجّل خطرًا جديدًا إن عاد.",
+    en: "This risk is closed and cannot be changed. Register a new risk if it returns.",
+    ur: "یہ خطرہ بند ہے اور اس میں تبدیلی نہیں ہو سکتی۔ اگر یہ دوبارہ سامنے آئے تو نیا خطرہ درج کریں۔",
+  },
+  PROJECT_OS_RISK_OWNER_INVALID: {
+    ar: "مالك الخطر يجب أن يكون عضوًا فعّالًا في الشركة نفسها.",
+    en: "The risk owner must be an active member of this company.",
+    ur: "خطرے کا مالک اسی کمپنی کا فعال رکن ہونا چاہیے۔",
+  },
+  PROJECT_OS_RISK_ALREADY_CONVERTED: {
+    ar: "هذا الخطر تحوّل إلى قضية من قبل.",
+    en: "This risk has already been turned into an issue.",
+    ur: "یہ خطرہ پہلے ہی ایک مسئلے میں تبدیل ہو چکا ہے۔",
+  },
+  PROJECT_OS_ISSUE_CODE_EXISTS: {
+    ar: "رمز القضية مستعمل في هذا المشروع. اختر رمزًا آخر.",
+    en: "This issue code is already used in this project. Choose another code.",
+    ur: "مسئلے کا یہ کوڈ اس پروجیکٹ میں پہلے ہی استعمال ہو رہا ہے۔ کوئی دوسرا کوڈ منتخب کریں۔",
+  },
   PROJECT_OS_BOQ_CODE_EXISTS: {
     ar: "رمز بند جدول الكميات مستعمل في هذا المشروع.",
     en: "This BOQ item code is already used in this project.",
@@ -1612,6 +2203,31 @@ export const projectErrorMessages = {
     ar: "رقم المستخلص مستعمل في هذا المشروع.",
     en: "This certificate number is already used in this project.",
     ur: "سرٹیفکیٹ کا یہ نمبر اس پروجیکٹ میں پہلے ہی استعمال ہو چکا ہے۔",
+  },
+  PROJECT_OS_REQUISITION_REQUIRED_AT_PAST: {
+    ar: "تاريخ الحاجة مضى. اختر اليوم أو تاريخًا قادمًا.",
+    en: "The date the material is needed has passed. Choose today or a later date.",
+    ur: "ضرورت کی تاریخ گزر چکی ہے۔ آج یا آنے والی تاریخ منتخب کریں۔",
+  },
+  PROJECT_OS_CERTIFICATE_OPEN_EXISTS: {
+    ar: "لهذا العقد من الباطن مستخلص لم يُعتمد بعد. اعتمده أو ألغه قبل إنشاء مستخلص جديد، حتى لا تُطالب الكمية نفسها مرتين.",
+    en: "This subcontract already has a certificate that is not approved yet. Approve or cancel it before creating a new one, so the same quantity is not claimed twice.",
+    ur: "اس ذیلی ٹھیکے کا ایک سرٹیفکیٹ ابھی منظور نہیں ہوا۔ نیا سرٹیفکیٹ بنانے سے پہلے اسے منظور یا منسوخ کریں، تاکہ ایک ہی مقدار دو بار نہ مانگی جائے۔",
+  },
+  PROJECT_OS_CERTIFICATE_NOT_FOUND: {
+    ar: "المستخلص غير موجود في هذا المشروع.",
+    en: "The certificate was not found in this project.",
+    ur: "یہ سرٹیفکیٹ اس پروجیکٹ میں نہیں ملا۔",
+  },
+  PROJECT_OS_CERTIFICATE_SELF_APPROVAL: {
+    ar: "لا يعتمد المستخلص من أعدّه أو أرسله. يعتمده شخص آخر يملك صلاحية الالتزامات (فصل المهام).",
+    en: "A certificate is not approved by the person who prepared or submitted it. Someone else who manages commitments approves it (separation of duties).",
+    ur: "سرٹیفکیٹ وہ شخص منظور نہیں کرتا جس نے اسے تیار یا جمع کیا۔ اسے کوئی اور شخص منظور کرے جس کے پاس وابستگیوں کا اختیار ہو (فرائض کی علیحدگی)۔",
+  },
+  PROJECT_OS_CERTIFICATE_TRANSITION_INVALID: {
+    ar: "لا يمكن نقل المستخلص إلى هذه الحالة من حالته الحالية. المسار: مسودة ← مُرسَل ← معتمد ← مدفوع، والإلغاء قبل الاعتماد فقط.",
+    en: "The certificate cannot move to this status from its current one. The path is draft → submitted → approved → paid, and it can be cancelled only before approval.",
+    ur: "سرٹیفکیٹ اپنی موجودہ حالت سے اس حالت میں نہیں جا سکتا۔ راستہ: مسودہ ← جمع شدہ ← منظور شدہ ← ادا شدہ، اور منسوخی صرف منظوری سے پہلے۔",
   },
   PROJECT_OS_DASHBOARD_OWNER_NOT_FOUND: {
     ar: "لا مستلم مؤهل لهذا التنبيه في الشركة.",
@@ -1654,9 +2270,9 @@ export const projectErrorMessages = {
     ur: "اکائی کی لاگت صفر سے زیادہ عدد ہونی چاہیے۔",
   },
   PROJECT_OS_IMPORT_DUPLICATE_DETECTED: {
-    ar: "هذا الملف مستورد سابقًا في هذا المشروع.",
-    en: "This file was already imported into this project.",
-    ur: "یہ فائل اس پروجیکٹ میں پہلے ہی درآمد ہو چکی ہے۔",
+    ar: "هذا الملف نفسه مستورد سابقًا في هذا المشروع بنوع الاستيراد نفسه. الملف نفسه بنوع استيراد آخر أو في مشروع آخر مقبول.",
+    en: "This same file was already imported into this project with this same kind of import. The same file with another kind of import, or into another project, is accepted.",
+    ur: "یہی فائل اس پروجیکٹ میں اسی قسم کی درآمد کے ساتھ پہلے درآمد ہو چکی ہے۔ یہی فائل کسی دوسری قسم کی درآمد یا دوسرے پروجیکٹ میں قبول ہے۔",
   },
   PROJECT_OS_CONSULTANT_EXPORT_NOT_RECOGNISED: {
     ar: "لم نتعرّف على هذا الملف كتصدير من نظام الاستشاري (نبحث عن صف فيه Zone وBlock وUnit وVilla Type، ثم الأنشطة ورقم WIR لكل نشاط).",
@@ -1673,10 +2289,35 @@ export const projectErrorMessages = {
     en: "The site's old record was already imported into this project; it is imported only once.",
     ur: "سائٹ کا پرانا ریکارڈ اس پروجیکٹ میں پہلے ہی درآمد ہو چکا ہے؛ یہ صرف ایک بار درآمد ہوتا ہے۔",
   },
+  PROJECT_OS_PROGRESS_COMPUTED_FROM_PMC: {
+    ar: "تقدّم هذا البند محسوب من خلايا الفلل في PMC (أنشطته المربوطة)، فلا يُدخَل يدويًا. حدّث الإنجاز من «تحديث الإنجاز» أو التقرير اليومي.",
+    en: "This item's progress is computed from the villas' PMC cells (its linked activities), so it is not entered by hand. Update progress from the progress update or the daily report.",
+    ur: "اس آئٹم کی پیش رفت PMC میں ولاز کے خانوں (اس کی منسلک سرگرمیوں) سے نکالی جاتی ہے، اس لیے ہاتھ سے درج نہیں ہوتی۔ پیش رفت «پیش رفت اپ ڈیٹ» یا روزانہ رپورٹ سے اپ ڈیٹ کریں۔",
+  },
+  PROJECT_OS_PROGRESS_LOG_DATE_INVALID: {
+    ar: "تاريخ السجل غير صالح: اكتب التاريخ بالشكل سنة-شهر-يوم، وليكن «من» قبل «إلى» أو مثله.",
+    en: "The log's date is not valid: write it as year-month-day, with «from» on or before «to».",
+    ur: "لاگ کی تاریخ درست نہیں: سال-مہینہ-دن کی شکل میں لکھیں، اور «سے» «تک» سے پہلے یا برابر ہو۔",
+  },
+  PROJECT_OS_PROGRESS_LOG_SOURCE_INVALID: {
+    ar: "مصدر الإدخال غير معروف في سجل الإنجاز.",
+    en: "This source of entry is not known in the progress log.",
+    ur: "پیش رفت لاگ میں اندراج کا یہ ذریعہ معلوم نہیں۔",
+  },
+  PROJECT_OS_COMPLETION_FILTER_INVALID: {
+    ar: "تصفية تقرير الإنجاز غير صالحة: اكتب رقم الفيلا رقمًا، واختر الحالة من القائمة.",
+    en: "The completion report's filter is not valid: write the villa as a number and choose the status from the list.",
+    ur: "تکمیل رپورٹ کا فلٹر درست نہیں: ولا نمبر کے طور پر لکھیں اور حالت فہرست سے منتخب کریں۔",
+  },
   PROJECT_OS_STALL_THRESHOLD_INVALID: {
     ar: "حد التوقف عدد أيام عمل من 1 إلى 60.",
     en: "The stall threshold is a number of working days from 1 to 60.",
     ur: "رکاوٹ کی حد 1 سے 60 تک کام کے دنوں کی تعداد ہے۔",
+  },
+  PROJECT_OS_SITE_UPDATE_CONFIRM_COUNT: {
+    ar: "لم يُحفظ شيء بعد: هذا التحديث يشمل أكثر من 100 فيلا، فأكّد عددها أولًا.",
+    en: "Nothing was saved yet: this update covers more than 100 villas, so confirm their number first.",
+    ur: "ابھی کچھ محفوظ نہیں ہوا: یہ اپ ڈیٹ 100 سے زیادہ ولاز پر ہے، پہلے ان کی تعداد کی تصدیق کریں۔",
   },
   PROJECT_OS_SITE_UPDATE_INVALID: {
     ar: "لم يُحفظ شيء: في الإدخال ما يجب تصحيحه (فيلا غير موجودة، أو تاريخ في المستقبل، أو حقل ناقص، أو نشاط لا ينطبق على نموذج الفيلا). التفاصيل تحت النموذج.",
@@ -1713,6 +2354,66 @@ export const projectErrorMessages = {
     en: "This kind of import cannot be rolled back (opening balances are a stock-movement ledger that is never erased).",
     ur: "اس قسم کی درآمد واپس نہیں کی جا سکتی (ابتدائی بیلنس اسٹاک حرکات کا ریکارڈ ہے جو مٹایا نہیں جاتا)۔",
   },
+  PROJECT_OS_MEETING_NOT_FOUND: {
+    ar: "الاجتماع غير موجود في هذا المشروع.",
+    en: "The meeting is not in this project.",
+    ur: "یہ میٹنگ اس پروجیکٹ میں نہیں ہے۔",
+  },
+  PROJECT_OS_MEETING_ISSUED: {
+    ar: "صدر محضر هذا الاجتماع، فلا يُضاف إليه شيء. سجّل ما يلزم في الاجتماع التالي.",
+    en: "The minutes of this meeting are issued, so nothing is added to them. Record it in the next meeting.",
+    ur: "اس میٹنگ کی کارروائی جاری ہو چکی ہے، اس میں کچھ شامل نہیں ہوتا۔ اگلی میٹنگ میں درج کریں۔",
+  },
+  PROJECT_OS_MEETING_ATTENDEE_INVALID: {
+    ar: "أحد الحضور المختارين ليس عضوًا نشطًا في هذه الشركة.",
+    en: "One of the attendees chosen is not an active member of this company.",
+    ur: "منتخب حاضرین میں سے ایک اس کمپنی کا فعال رکن نہیں۔",
+  },
+  PROJECT_OS_SCHEDULE_BASELINE_REASON_REQUIRED: {
+    ar: "اكتب سبب اعتماد خط الأساس الجديد (خمسة أحرف على الأقل).",
+    en: "Write why this becomes the new baseline (at least five characters).",
+    ur: "نیا بنیادی منصوبہ منظور کرنے کی وجہ لکھیں (کم از کم پانچ حروف)۔",
+  },
+  PROJECT_OS_SCHEDULE_BASELINE_NOT_IMPORT: {
+    ar: "يُعتمد خط أساس جديد من استيراد P6 كامل فقط، لا من تحديث أنشطة.",
+    en: "Only a full P6 import can become the new baseline, not an activity update.",
+    ur: "صرف مکمل P6 درآمد نیا بنیادی منصوبہ بن سکتی ہے، سرگرمیوں کی تازہ کاری نہیں۔",
+  },
+  PROJECT_OS_SCHEDULE_ALREADY_BASELINE: {
+    ar: "هذا الاستيراد هو خط الأساس الحالي.",
+    en: "This import is already the baseline.",
+    ur: "یہ درآمد پہلے ہی بنیادی منصوبہ ہے۔",
+  },
+  PROJECT_OS_SCHEDULE_SNAPSHOT_NOT_FOUND: {
+    ar: "إحدى لقطتي المقارنة غير موجودة في هذا المشروع.",
+    en: "One of the two snapshots to compare is not in this project.",
+    ur: "موازنے کے دو اسنیپ شاٹس میں سے ایک اس پروجیکٹ میں نہیں۔",
+  },
+  PROJECT_OS_SCHEDULE_ROLLBACK_NO_SNAPSHOT: {
+    ar: "هذا التحديث أُكّد قبل حفظ لقطات الجدول الزمني، فلا توجد قيم سابقة دقيقة لإعادتها. استورد تحديثًا صحيحًا فوقه بدل التراجع.",
+    en: "This update was confirmed before schedule snapshots were kept, so there are no exact previous values to put back. Import a correct update over it instead.",
+    ur: "یہ تازہ کاری شیڈول اسنیپ شاٹس محفوظ ہونے سے پہلے تصدیق ہوئی تھی، اس لیے واپس رکھنے کے لیے درست پچھلی قدریں نہیں۔ واپسی کے بجائے درست تازہ کاری اوپر درآمد کریں۔",
+  },
+  PROJECT_OS_SCHEDULE_ROLLBACK_NOT_LATEST: {
+    ar: "بعد هذا التحديث استيراد أو تحديث آخر للجدول الزمني. تراجع عن الأحدث أولًا.",
+    en: "Another schedule import or update came after this one. Undo the latest one first.",
+    ur: "اس کے بعد شیڈول کی ایک اور درآمد یا تازہ کاری ہوئی ہے۔ پہلے تازہ ترین کو واپس کریں۔",
+  },
+  PROJECT_OS_SCHEDULE_ROLLBACK_CHANGED_SINCE: {
+    ar: "بعض الأنشطة التي غيّرها هذا التحديث عُدّلت بعده، فالتراجع يمحو عملًا لاحقًا. لم يُغيَّر شيء.",
+    en: "Some activities this update changed were edited after it, so undoing it would erase later work. Nothing was changed.",
+    ur: "اس تازہ کاری سے بدلی گئی کچھ سرگرمیاں بعد میں دوبارہ بدلی گئیں، اس لیے واپسی بعد کا کام مٹا دے گی۔ کچھ نہیں بدلا۔",
+  },
+  PROJECT_OS_CLIENT_CLOCK_AHEAD: {
+    ar: "ساعة هذا الهاتف متقدمة على الوقت الحقيقي، فلا يمكن التحقق من أن ما حفظته لا يمحو عملًا أحدث. صحّح ساعة الهاتف ثم احفظ من جديد.",
+    en: "This phone's clock is ahead of the real time, so it cannot be checked that what you kept does not erase newer work. Correct the phone's clock, then save again.",
+    ur: "اس فون کی گھڑی اصل وقت سے آگے ہے، اس لیے جانچ نہیں ہو سکتی کہ آپ کا محفوظ کیا نئے کام کو نہ مٹائے۔ فون کی گھڑی درست کریں پھر دوبارہ محفوظ کریں۔",
+  },
+  PROJECT_OS_SITE_REPORT_CHANGED_SINCE: {
+    ar: "حُفظ تقرير هذا اليوم بعد أن حفظتَ نسختك على الهاتف دون اتصال، فلم تُرسل نسختك حتى لا تمحو الأحدث. افتح التقرير وأضف ما ينقصه ثم احذف النسخة المحفوظة.",
+    en: "This day's report was saved after you kept your version on the phone offline, so yours was not sent, to avoid erasing the newer one. Open the report, add what is missing, then discard the kept version.",
+    ur: "اس دن کی رپورٹ آپ کے آف لائن محفوظ کرنے کے بعد محفوظ ہوئی، اس لیے آپ کا نسخہ نہیں بھیجا گیا تاکہ نیا نہ مٹے۔ رپورٹ کھولیں، جو کمی ہو شامل کریں، پھر محفوظ نسخہ حذف کریں۔",
+  },
   PROJECT_OS_IMPORT_ROLLBACK_HAS_UPDATES: {
     ar: "هذا الاستيراد عدّل صفوفًا كانت موجودة، ولم تُحفظ قيمها السابقة، فلا يمكن إعادتها. استورد النسخة الصحيحة فوقه بدل التراجع.",
     en: "This import changed rows that already existed and their previous values were not kept, so they cannot be restored. Import the correct version over it instead.",
@@ -1722,6 +2423,21 @@ export const projectErrorMessages = {
     ar: "لا يمكن التراجع: عناصر أنشأها هذا الاستيراد صارت مستعملة في مكان آخر (ولم يُحذف شيء).",
     en: "Cannot roll back: items this import created are now used elsewhere (nothing was deleted).",
     ur: "واپسی ممکن نہیں: اس درآمد کی بنائی ہوئی چیزیں اب کہیں اور استعمال ہو رہی ہیں (کچھ حذف نہیں ہوا)۔",
+  },
+  PROJECT_OS_IMPORT_ROLLBACK_CELLS_CHANGED: {
+    ar: "تغيّرت فلل من هذا الملف بعد استيراده (حفظ أو اعتماد تقرير أو استلام جودة أو استيراد آخر)، فلم يُحذف شيء؛ الفلل مذكورة أدناه. صحّحها بتحديث جديد.",
+    en: "Villas of this file changed after it was imported (a save, a report's approval, a QC receipt or another import), so nothing was undone; the villas are listed below. Correct them with a new update.",
+    ur: "اس فائل کے کچھ ولاز درآمد کے بعد بدل گئے (محفوظ کاری، رپورٹ کی منظوری، معیار کی وصولی یا دوسری درآمد)، اس لیے کچھ واپس نہیں ہوا؛ ولاز نیچے درج ہیں۔ نئی اپ ڈیٹ سے درست کریں۔",
+  },
+  PROJECT_OS_IMPORT_ROLLBACK_CELLS_CONFIRMED: {
+    ar: "بعض فلل هذا الملف دخلت إثبات أعمال مقاول مُرسَلًا أو معتمدًا، فلم يُحذف شيء: الحذف يترك مطالبة بلا إنجاز. الفلل مذكورة أدناه.",
+    en: "Some villas of this file are in a subcontractor's work confirmation that is submitted or approved, so nothing was undone: undoing it would leave a claim with no progress behind it. The villas are listed below.",
+    ur: "اس فائل کے کچھ ولاز ٹھیکیدار کے بھیجے گئے یا منظور شدہ کام کی تصدیق میں ہیں، اس لیے کچھ واپس نہیں ہوا: واپسی دعوے کو بغیر پیش رفت کے چھوڑ دے گی۔ ولاز نیچے درج ہیں۔",
+  },
+  PROJECT_OS_IMPORT_ROLLBACK_NOT_NAMED: {
+    ar: "استُورد هذا الملف قبل أن تحمل سجلات الاستيراد اسمه، فلا يُعرف بدقة ما كتبه؛ لم يُحذف شيء. صحّح الحالات بتحديث جديد أو بملف حالة جديد.",
+    en: "This file was imported before import records carried its name, so what it wrote cannot be told exactly; nothing was undone. Correct the statuses with a new update or a new status file.",
+    ur: "یہ فائل اس وقت درآمد ہوئی جب درآمد کے ریکارڈ میں اس کا نام نہیں ہوتا تھا، اس لیے اس نے کیا لکھا ٹھیک معلوم نہیں؛ کچھ واپس نہیں ہوا۔ نئی اپ ڈیٹ یا نئی حالت فائل سے درست کریں۔",
   },
   PROJECT_OS_IMPORT_ROLLBACK_INCOMPLETE_RECORD: {
     ar: "سجل هذا الاستيراد لا يطابق البيانات الحالية (صف أنشأه غير موجود)، فلم يُحذف شيء.",
@@ -1757,6 +2473,61 @@ export const projectErrorMessages = {
     ar: "معاينة الفروق غير متاحة قبل نجاح التحقق من الملف.",
     en: "The difference preview is not available until the file passes validation.",
     ur: "فائل کی توثیق کامیاب ہونے تک فرق کا پیش نظارہ دستیاب نہیں ہے۔",
+  },
+  PROJECT_OS_IMPORT_GRID_UNAVAILABLE: {
+    ar: "جدول المراجعة متاح لملف PMC ينتظر تأكيدك فقط: ارفع الملف أو انتظر انتهاء تحليله.",
+    en: "The review table is available only for a PMC file waiting for your confirmation: upload the file or wait for its analysis to finish.",
+    ur: "جائزے کی جدول صرف اس PMC فائل کے لیے دستیاب ہے جو آپ کی تصدیق کی منتظر ہو: فائل اپ لوڈ کریں یا اس کے تجزیے کے ختم ہونے کا انتظار کریں۔",
+  },
+  PROJECT_OS_CUSTOM_FIELD_INVALID: {
+    ar: "اكتب اسمًا للعمود (حتى 80 حرفًا) واختر نوعه: نص أو رقم أو تاريخ.",
+    en: "Give the column a name (up to 80 characters) and choose its type: text, number or date.",
+    ur: "کالم کا نام لکھیں (80 حروف تک) اور اس کی قسم چنیں: متن، عدد یا تاریخ۔",
+  },
+  PROJECT_OS_CUSTOM_FIELD_RESERVED: {
+    ar: "هذا الاسم عمود أساسي في قالب الأنشطة؛ اختر اسمًا آخر حتى لا يختلط به.",
+    en: "This name is one of the activities template's own columns; choose another so the two are not confused.",
+    ur: "یہ نام سرگرمیوں کے سانچے کا اپنا کالم ہے؛ کوئی اور نام چنیں تاکہ دونوں میں الجھن نہ ہو۔",
+  },
+  PROJECT_OS_CUSTOM_FIELD_DUPLICATE: {
+    ar: "في المشروع عمود بهذا الاسم من قبل.",
+    en: "The project already has a column with this name.",
+    ur: "منصوبے میں اس نام کا کالم پہلے سے موجود ہے۔",
+  },
+  PROJECT_OS_CUSTOM_FIELD_LIMIT: {
+    ar: "بلغ المشروع الحد الأعلى للأعمدة المضافة (20). احذف عمودًا لا تحتاجه ثم أضف الجديد.",
+    en: "The project has reached the most added columns (20). Delete one you do not need, then add the new one.",
+    ur: "منصوبہ شامل کیے گئے کالموں کی حد (20) تک پہنچ گیا ہے۔ غیر ضروری کالم حذف کریں پھر نیا شامل کریں۔",
+  },
+  PROJECT_OS_CUSTOM_FIELD_NOT_FOUND: {
+    ar: "هذا العمود غير موجود في المشروع (ربما حُذف من قبل).",
+    en: "This column is not in the project (it may already have been deleted).",
+    ur: "یہ کالم منصوبے میں نہیں (شاید پہلے ہی حذف ہو چکا ہے)۔",
+  },
+  PROJECT_OS_IMPORT_VERSION_UNAVAILABLE: {
+    ar: "التعديل كنسخة جديدة متاح لاستيراد مؤكَّد فقط؛ المحاولة التي لم تُؤكَّد تُصحَّح في جدولها.",
+    en: "Editing as a new version is available only for a confirmed import; an unconfirmed attempt is corrected in its own table.",
+    ur: "نئے ورژن کے طور پر ترمیم صرف تصدیق شدہ درآمد کے لیے دستیاب ہے؛ غیر تصدیق شدہ کوشش اپنی جدول میں درست کی جاتی ہے۔",
+  },
+  PROJECT_OS_IMPORT_VERSION_UNSUPPORTED: {
+    ar: "هذا الملف لا يُعدَّل هنا (ملف جدول زمني XER أو مصنف بأكثر من ورقة): عدّله في برنامجه واستبدله بملف جديد.",
+    en: "This file cannot be edited here (an XER schedule or a workbook of several sheets): edit it in its own program and replace it with a new file.",
+    ur: "یہ فائل یہاں ترمیم نہیں ہو سکتی (XER شیڈول یا کئی شیٹس والی ورک بک): اسے اس کے اپنے پروگرام میں ترمیم کریں اور نئی فائل سے بدلیں۔",
+  },
+  PROJECT_OS_IMPORT_VERSION_NO_CHANGES: {
+    ar: "لم تعدّل شيئًا بعد: غيّر خلية أو احذف صفًا أو أضف صفًا ثم احفظ.",
+    en: "You have not changed anything yet: change a cell, remove a row or add one, then save.",
+    ur: "آپ نے ابھی کچھ نہیں بدلا: کوئی خانہ بدلیں، قطار حذف کریں یا شامل کریں، پھر محفوظ کریں۔",
+  },
+  PROJECT_OS_IMPORT_VERSION_EDIT_INVALID: {
+    ar: "بعض التعديلات تشير إلى صف أو عمود ليس في هذا الاستيراد. أعد فتح الجدول وحاول مرة أخرى.",
+    en: "Some edits name a row or a column that is not in this import. Open the table again and retry.",
+    ur: "کچھ ترامیم ایسی قطار یا کالم کی طرف اشارہ کرتی ہیں جو اس درآمد میں نہیں۔ جدول دوبارہ کھولیں اور پھر کوشش کریں۔",
+  },
+  PROJECT_OS_WORKBOOK_NOT_RECOGNISED: {
+    ar: "هذا الملف ليس كراسة بيانات المشروع من داشيو (أو من إصدار آخر). نزّل الكراسة من المنصة واملأها ثم ارفعها.",
+    en: "This file is not the Dashio project workbook (or is from another version). Download the workbook from the platform, fill it in and upload it.",
+    ur: "یہ فائل Dashio کی پروجیکٹ ورک بک نہیں ہے (یا کسی اور ورژن کی ہے)۔ پلیٹ فارم سے ورک بک ڈاؤن لوڈ کریں، بھریں اور اپ لوڈ کریں۔",
   },
   PROJECT_OS_IMPORT_FILE_INVALID: {
     ar: "الملف غير صالح أو غير مقروء.",
@@ -1918,6 +2689,61 @@ export const projectErrorMessages = {
     en: "The file format is not supported.",
     ur: "فائل کا فارمیٹ معاون نہیں ہے۔",
   },
+  PROJECT_OS_IMPORT_SHEET_AMBIGUOUS: {
+    ar: "أكثر من ورقة في الملف فيها أعمدة هذا الملف: احذف الورقة الزائدة أو أبقِ الجدول في ورقة واحدة.",
+    en: "More than one sheet in the file holds this file's columns: remove the extra sheet or keep the table on one sheet.",
+    ur: "فائل کی ایک سے زیادہ شیٹس میں اس فائل کے کالم ہیں: زائد شیٹ حذف کریں یا جدول ایک ہی شیٹ پر رکھیں۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_NOT_APPROVED: {
+    ar: "لا يُسحب إلى المستخلص إلا إثبات أعمال معتمد.",
+    en: "Only an approved work confirmation can be pulled into a certificate.",
+    ur: "صرف منظور شدہ کام کی تصدیق ہی بل میں شامل کی جا سکتی ہے۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_ALREADY_PULLED: {
+    ar: "هذا الإثبات سُحب إلى مستخلص من قبل؛ لا يُسحب مرتين.",
+    en: "This confirmation is already in a certificate; it cannot be pulled twice.",
+    ur: "یہ تصدیق پہلے ہی ایک بل میں شامل ہے؛ اسے دو بار شامل نہیں کیا جا سکتا۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_HISTORICAL: {
+    ar: "إثبات فيه أعمال تاريخية (اعتُمدت قبل المنصة) لا يُسحب إلى مستخلص.",
+    en: "A confirmation with historical work (approved before the platform) cannot be pulled into a certificate.",
+    ur: "تاریخی کام (پلیٹ فارم سے پہلے منظور شدہ) والی تصدیق بل میں شامل نہیں کی جا سکتی۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_UNIT_NOT_PRICED: {
+    ar: "نشاط في أسطر الوحدات (فيلا × نشاط × نسبة) غير مربوط ببند جدول كميات في هذا العقد؛ اربطه ببنده وكميته للفيلا الواحدة، أو أضف الوحدات يدويًا ببندها.",
+    en: "An activity in the unit lines (villa × activity × percent) is not linked to a BOQ item in this subcontract; link it to its item and the quantity per villa, or add the units by hand against their item.",
+    ur: "یونٹ لائنوں (ولا × سرگرمی × فیصد) کی ایک سرگرمی اس ذیلی معاہدے میں کسی BOQ آئٹم سے منسلک نہیں؛ اسے اس کے آئٹم اور فی ولا مقدار سے منسلک کریں، یا یونٹس ہاتھ سے ان کے آئٹم پر شامل کریں۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_UNIT_OVER_BOQ: {
+    ar: "أسطر الوحدات المسحوبة تتجاوز بها كمية بند جدول الكميات المعتمدة (مع ما صُدِّق قبلًا)؛ راجع كمية الفيلا الواحدة في ربط النشاط بالبند، ولم يُنشأ المستخلص.",
+    en: "The unit lines pulled would take a BOQ item past its quantity (with what was certified before); check the quantity per villa in the activity's link to the item. No certificate was created.",
+    ur: "کھینچی گئی یونٹ لائنیں BOQ آئٹم کو اس کی مقدار سے آگے لے جائیں گی (پہلے تصدیق شدہ سمیت)؛ سرگرمی کے آئٹم سے ربط میں فی ولا مقدار دیکھیں۔ کوئی سرٹیفکیٹ نہیں بنا۔",
+  },
+  PROJECT_OS_ACTIVITY_BOQ_LINKS_INVALID: {
+    ar: "ربط الأنشطة ببنود جدول الكميات غير صالح: نشاط مكرر، أو كمية غير موجبة، أو نشاط أو بند ليس من هذا المشروع.",
+    en: "The activity-to-BOQ links are not valid: an activity twice, a quantity that is not positive, or an activity or item not of this project.",
+    ur: "سرگرمیوں کا BOQ آئٹمز سے ربط درست نہیں: ایک سرگرمی دو بار، غیر مثبت مقدار، یا ایسی سرگرمی یا آئٹم جو اس منصوبے کا نہیں۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_NOTHING_TO_PULL: {
+    ar: "لا أسطر في المستخلص: أضف بندًا أو اسحب إثباتًا بكمية غير صفرية.",
+    en: "The certificate has no lines: add an item or pull a confirmation with a non-zero quantity.",
+    ur: "بل میں کوئی لائن نہیں: کوئی آئٹم شامل کریں یا غیر صفر مقدار والی تصدیق شامل کریں۔",
+  },
+  PROJECT_OS_CERTIFICATE_LINE_TWICE: {
+    ar: "البند نفسه مكتوب يدويًا ومسحوب من إثبات؛ اختر أحدهما حتى لا تُطالب بالكمية مرتين.",
+    en: "The same item is typed by hand and pulled from a confirmation; keep one so the quantity is not claimed twice.",
+    ur: "ایک ہی آئٹم ہاتھ سے بھی لکھا گیا اور تصدیق سے بھی آیا؛ ایک رکھیں تاکہ مقدار دو بار نہ مانگی جائے۔",
+  },
+  PROJECT_OS_IMPORT_EDITS_INVALID: {
+    ar: "التصحيحات غير صالحة: الخلية نفسها أو الصف نفسه مكرر.",
+    en: "The corrections are not valid: the same cell or the same row appears twice.",
+    ur: "درستیاں درست نہیں: ایک ہی خانہ یا ایک ہی قطار دو بار ہے۔",
+  },
+  PROJECT_OS_IMPORT_EDITS_NOT_ALLOWED: {
+    ar: "تصحيح الخلايا في المعاينة متاح لملفات PMC (الفلل والأنشطة والأوزان والحالات والطلبات وخط الأساس) فقط؛ صحّح هذا الملف في Excel ثم ارفعه.",
+    en: "Correcting cells in the preview is available for PMC files only (villas, activities, weights, statuses, requests, baseline); correct this file in Excel and upload it again.",
+    ur: "پیش نظارہ میں خانوں کی درستی صرف PMC فائلوں (ولاز، سرگرمیاں، اوزان، حالتیں، درخواستیں، بیس لائن) کے لیے ہے؛ اس فائل کو Excel میں درست کر کے دوبارہ اپ لوڈ کریں۔",
+  },
   PROJECT_OS_IMPORT_MAPPING_INVALID: {
     ar: "ربط الأعمدة غير صالح.",
     en: "The column mapping is invalid.",
@@ -2038,15 +2864,60 @@ export const projectErrorMessages = {
     en: "The inspection activity was not found.",
     ur: "معائنے کی سرگرمی نہیں ملی۔",
   },
+  PROJECT_OS_PMC_GROUP_NOT_FOUND: {
+    ar: "مجموعة الأوزان غير موجودة في هذا المشروع.",
+    en: "The weight group was not found in this project.",
+    ur: "وزن کا گروپ اس منصوبے میں نہیں ملا۔",
+  },
+  PROJECT_OS_PMC_STAGE_LINK_INVALID: {
+    ar: "لم يُحفظ الربط: مرحلة ليست في الجدول الحالي، أو ربط «بداية/نهاية» بأكثر من مرحلة واحدة.",
+    en: "The links were not saved: a stage is not in the current schedule, or a start/end link names more than one stage.",
+    ur: "ربط محفوظ نہیں ہوا: کوئی مرحلہ موجودہ شیڈول میں نہیں، یا آغاز/اختتام کا ربط ایک سے زیادہ مرحلوں کا نام لیتا ہے۔",
+  },
+  PROJECT_OS_PMC_ACTIVITY_LINK_INVALID: {
+    ar: "لم يُحفظ ربط الأنشطة: نشاط ليس في جدول هذا المشروع، أو بند ليس في ملف الأوزان، أو منطقة أو بلوك أو فيلا غير موجودة، أو نطاق بلا قيم.",
+    en: "The activity links were not saved: an activity is not in this project's schedule, an item is not in the weights file, a zone, block or villa does not exist, or a scope has no values.",
+    ur: "سرگرمیوں کا ربط محفوظ نہیں ہوا: کوئی سرگرمی اس منصوبے کے شیڈول میں نہیں، کوئی آئٹم وزن کی فائل میں نہیں، کوئی زون، بلاک یا ولا موجود نہیں، یا کسی دائرے کی قدریں نہیں۔",
+  },
+  PROJECT_OS_SCHEDULE_WORKS_CHANGED: {
+    ar: "تغيّرت الأعمال أو الجدول بعد المعاينة، فلم يُحدَّث أي نشاط. اعرض المعاينة من جديد ثم أكّد.",
+    en: "The works or the schedule changed after the preview, so no activity was updated. Show the preview again, then confirm.",
+    ur: "پیش نظارہ کے بعد کام یا شیڈول بدل گیا، اس لیے کوئی سرگرمی تازہ نہیں ہوئی۔ پیش نظارہ دوبارہ دیکھیں اور پھر تصدیق کریں۔",
+  },
   PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL: {
     ar: "النشاط ليس من نموذج هذه الوحدة.",
     en: "The activity is not part of this unit's model.",
     ur: "یہ سرگرمی اس یونٹ کے ماڈل کا حصہ نہیں ہے۔",
   },
+  PROJECT_OS_EVM_EV_EXCEEDS_BAC: {
+    ar: "القيمة المكتسبة (EV) لا تتجاوز الميزانية عند الإنجاز (BAC): صحّح الرقمين.",
+    en: "Earned value (EV) cannot exceed the budget at completion (BAC): correct the two figures.",
+    ur: "حاصل شدہ قدر (EV) تکمیل پر بجٹ (BAC) سے زیادہ نہیں ہو سکتی؛ دونوں اعداد درست کریں۔",
+  },
+  PROJECT_OS_EVM_CPI_NOT_POSITIVE: {
+    ar: "هذه الطريقة تقسم على مؤشر أداء التكلفة (CPI)، وهو صفر هنا: أدخل التكلفة الفعلية (AC) والقيمة المكتسبة (EV) أكبر من صفر، أو اختر طريقة أخرى.",
+    en: "This method divides by the cost performance index (CPI), which is zero here: enter actual cost (AC) and earned value (EV) above zero, or pick another method.",
+    ur: "یہ طریقہ لاگت کارکردگی اشاریہ (CPI) پر تقسیم کرتا ہے جو یہاں صفر ہے؛ حقیقی لاگت (AC) اور حاصل شدہ قدر (EV) صفر سے زیادہ دیں یا دوسرا طریقہ چنیں۔",
+  },
+  PROJECT_OS_EVM_CPI_SPI_NOT_POSITIVE: {
+    ar: "هذه الطريقة تقسم على CPI وSPI معًا، وأحدهما صفر هنا: أدخل التكلفة الفعلية والقيمة المخططة والمكتسبة أكبر من صفر، أو اختر طريقة أخرى.",
+    en: "This method divides by both CPI and SPI, and one of them is zero here: enter actual cost, planned value and earned value above zero, or pick another method.",
+    ur: "یہ طریقہ CPI اور SPI دونوں پر تقسیم کرتا ہے اور ان میں سے ایک صفر ہے؛ حقیقی لاگت، منصوبہ بند قدر اور حاصل شدہ قدر صفر سے زیادہ دیں یا دوسرا طریقہ چنیں۔",
+  },
+  PROJECT_OS_EVM_INVALID: {
+    ar: "أرقام الحساب غير صالحة: راجعها وأعد المحاولة.",
+    en: "The figures cannot be calculated: check them and try again.",
+    ur: "ان اعداد سے حساب نہیں ہو سکتا؛ انہیں جانچ کر دوبارہ کوشش کریں۔",
+  },
   PROJECT_OS_PMC_IMPORT_FILE_CHANGED: {
     ar: "تغيّر الملف منذ المعاينة؛ أعد رفعه ومعاينته.",
     en: "The file changed since the preview; upload and preview it again.",
     ur: "پیش نظارہ کے بعد فائل بدل گئی ہے؛ اسے دوبارہ اپ لوڈ کرکے پیش نظارہ دیکھیں۔",
+  },
+  PROJECT_OS_PMC_IMPORT_HISTORICAL_STATUS_ONLY: {
+    ar: "خيار «استيراد تاريخي» لملف حالات الأنشطة وحده؛ ألغِ اختياره أو اختر نوع الحالات.",
+    en: "«Historical import» is for the activity-status file only; untick it or choose the status kind.",
+    ur: "«تاریخی امپورٹ» صرف سرگرمیوں کی حالت والی فائل کے لیے ہے؛ اسے ہٹائیں یا حالت کی قسم منتخب کریں۔",
   },
   PROJECT_OS_PMC_INSPECTION_ALREADY_ANSWERED: {
     ar: "طلب الفحص أُجيب عنه سابقًا.",
@@ -2057,6 +2928,11 @@ export const projectErrorMessages = {
     ar: "رمز طلب الفحص مستعمل.",
     en: "The inspection request code is already used.",
     ur: "معائنے کی درخواست کا یہ کوڈ پہلے ہی استعمال ہو چکا ہے۔",
+  },
+  PROJECT_OS_PMC_INSPECTION_ACTIVE_DUPLICATE: {
+    ar: "يوجد طلب فحص نشط لنفس الفيلا والنشاط؛ انتظر الرد عليه أو أعده قبل تقديم طلب جديد.",
+    en: "An active inspection request already covers this villa and activity; wait for its reply or return it before filing a new one.",
+    ur: "اسی ولا اور سرگرمی کے لیے معائنے کی ایک فعال درخواست موجود ہے؛ نئی درخواست سے پہلے اس کے جواب کا انتظار کریں۔",
   },
   PROJECT_OS_PMC_INSPECTION_NOT_AT_RESULT_STEP: {
     ar: "طلب الفحص ليس في خطوة النتيجة.",
@@ -2122,6 +2998,11 @@ export const projectErrorMessages = {
     ar: "نطاق الوحدات غير صالح: يجب أن يبدأ من 1 فأكثر، وألا تكون نهايته قبل بدايته، وألا يتجاوز 500 وحدة في المرة.",
     en: "The unit range is invalid: it must start at 1 or more, not end before it starts, and cover at most 500 units at a time.",
     ur: "یونٹس کی حد درست نہیں: یہ 1 یا اس سے زیادہ سے شروع ہو، شروع سے پہلے ختم نہ ہو، اور ایک بار میں زیادہ سے زیادہ 500 یونٹس ہوں۔",
+  },
+  PROJECT_OS_PMC_ACTIVITY_CHANGED: {
+    ar: "تغيّرت أنشطة هذا الرمز أثناء الحفظ؛ لم يُحفظ شيء. أعد المحاولة.",
+    en: "The activities of this code changed while saving; nothing was saved. Try again.",
+    ur: "محفوظ کرتے وقت اس کوڈ کی سرگرمیاں بدل گئیں؛ کچھ محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔",
   },
   PROJECT_OS_PMC_UNITS_EXIST: {
     ar: "بعض أرقام هذا النطاق موجودة في المشروع؛ لم تُنشأ أي وحدة. اختر نطاقًا لا يتداخل معها.",
@@ -2243,6 +3124,186 @@ export const projectErrorMessages = {
     en: "A supplier was chosen from the register but the counterparty type is not \"supplier\".",
     ur: "رجسٹر سے سپلائر منتخب کیا گیا ہے مگر فریق کی قسم “سپلائر” نہیں ہے۔",
   },
+  PROJECT_OS_STRATEGY_ASSUMPTION_APPROVED_LOCKED: {
+    ar: "الافتراض معتمد ولا يُعدَّل مباشرة؛ قدّم طلب تغيير يعتمده شخص آخر.",
+    en: "This assumption is approved and cannot be edited directly; submit a change request for someone else to approve.",
+    ur: "یہ مفروضہ منظور شدہ ہے اور براہ راست تبدیل نہیں ہوتا؛ تبدیلی کی درخواست دیں جسے کوئی اور منظور کرے۔",
+  },
+  PROJECT_OS_STRATEGY_ASSUMPTION_CODE_EXISTS: {
+    ar: "في الشركة افتراض بهذا الرمز.",
+    en: "The company already has an assumption with this code.",
+    ur: "کمپنی میں اس کوڈ کا مفروضہ پہلے سے موجود ہے۔",
+  },
+  PROJECT_OS_STRATEGY_ASSUMPTION_NOT_APPROVED: {
+    ar: "طلب التغيير لافتراض معتمد فقط؛ المسودة تُعدَّل مباشرة.",
+    en: "A change request is only for an approved assumption; a draft is edited directly.",
+    ur: "تبدیلی کی درخواست صرف منظور شدہ مفروضے کے لیے ہے؛ مسودہ براہ راست تبدیل ہوتا ہے۔",
+  },
+  PROJECT_OS_STRATEGY_ASSUMPTION_NOT_DRAFT: {
+    ar: "هذا الإجراء للمسودة فقط.",
+    en: "This action is for a draft only.",
+    ur: "یہ عمل صرف مسودے کے لیے ہے۔",
+  },
+  PROJECT_OS_STRATEGY_ASSUMPTION_NOT_FOUND: {
+    ar: "الافتراض غير موجود في هذه الشركة.",
+    en: "The assumption was not found in this company.",
+    ur: "یہ مفروضہ اس کمپنی میں نہیں ملا۔",
+  },
+  PROJECT_OS_STRATEGY_ASSUMPTION_NOT_PENDING: {
+    ar: "الافتراض ليس بانتظار الاعتماد.",
+    en: "The assumption is not awaiting approval.",
+    ur: "یہ مفروضہ منظوری کا منتظر نہیں ہے۔",
+  },
+  PROJECT_OS_STRATEGY_ASSUMPTION_RETIRED: {
+    ar: "الافتراض متوقف بالفعل.",
+    en: "The assumption is already retired.",
+    ur: "یہ مفروضہ پہلے ہی موقوف ہے۔",
+  },
+  PROJECT_OS_STRATEGY_CHANGE_ALREADY_PENDING: {
+    ar: "لهذا الافتراض طلب تغيير بانتظار القرار؛ يُبَتّ فيه أولًا.",
+    en: "This assumption already has a change request awaiting a decision; decide it first.",
+    ur: "اس مفروضے کی ایک تبدیلی کی درخواست فیصلے کی منتظر ہے؛ پہلے اس کا فیصلہ کریں۔",
+  },
+  PROJECT_OS_STRATEGY_CHANGE_REASON_REQUIRED: {
+    ar: "اكتب سبب التغيير.",
+    en: "Write the reason for the change.",
+    ur: "تبدیلی کی وجہ لکھیں۔",
+  },
+  PROJECT_OS_STRATEGY_COLLECTED_AT_FUTURE: {
+    ar: "تاريخ جمع المعلومة لم يأتِ بعد. اختر اليوم أو تاريخًا مضى.",
+    en: "The date the information was gathered is in the future. Choose today or an earlier date.",
+    ur: "معلومات جمع کرنے کی تاریخ ابھی نہیں آئی۔ آج یا گزری ہوئی تاریخ منتخب کریں۔",
+  },
+  PROJECT_OS_STRATEGY_COMPETITOR_EXISTS: {
+    ar: "في الشركة منافس بهذا الاسم.",
+    en: "The company already has a competitor with this name.",
+    ur: "کمپنی میں اس نام کا حریف پہلے سے موجود ہے۔",
+  },
+  PROJECT_OS_STRATEGY_COMPETITOR_NOT_FOUND: {
+    ar: "المنافس غير موجود في هذه الشركة.",
+    en: "The competitor was not found in this company.",
+    ur: "یہ حریف اس کمپنی میں نہیں ملا۔",
+  },
+  PROJECT_OS_STRATEGY_SOURCE_REQUIRED: {
+    ar: "اذكر مصدر المعلومة: رابطًا أو ملاحظة.",
+    en: "Name the source of the information: a link or a note.",
+    ur: "معلومات کا ماخذ بتائیں: لنک یا نوٹ۔",
+  },
+  PROJECT_OS_STRATEGY_SWOT_EVIDENCE_REQUIRED: {
+    ar: "نقطة SWOT تحتاج نصها والدليل عليها.",
+    en: "A SWOT point needs its statement and the evidence behind it.",
+    ur: "SWOT نکتے کے لیے اس کا متن اور اس کا ثبوت ضروری ہے۔",
+  },
+  PROJECT_OS_STRATEGY_SWOT_NOT_FOUND: {
+    ar: "نقطة SWOT غير موجودة في هذه الشركة.",
+    en: "The SWOT point was not found in this company.",
+    ur: "یہ SWOT نکتہ اس کمپنی میں نہیں ملا۔",
+  },
+  PROJECT_OS_STRATEGY_DECIDED_AT_FUTURE: {
+    ar: "تاريخ النتيجة لم يأتِ بعد. اختر اليوم أو تاريخًا مضى.",
+    en: "The outcome date is in the future. Choose today or an earlier date.",
+    ur: "نتیجے کی تاریخ ابھی نہیں آئی۔ آج یا گزری ہوئی تاریخ منتخب کریں۔",
+  },
+  PROJECT_OS_STRATEGY_OPPORTUNITY_CODE_EXISTS: {
+    ar: "في الشركة فرصة بهذا الرمز.",
+    en: "The company already has an opportunity with this code.",
+    ur: "کمپنی میں اس کوڈ کا موقع پہلے سے موجود ہے۔",
+  },
+  PROJECT_OS_STRATEGY_OPPORTUNITY_DECIDED: {
+    ar: "حُسمت نتيجة هذه الفرصة، فأرقامها لا تُعدَّل لأن منها تُحسب نسبة الفوز الفعلية.",
+    en: "This opportunity's outcome is decided; its figures are not edited because the actual win rate is computed from them.",
+    ur: "اس موقع کا نتیجہ طے ہو چکا ہے؛ اس کے اعداد تبدیل نہیں ہوتے کیونکہ اصل جیت کی شرح انہی سے نکلتی ہے۔",
+  },
+  PROJECT_OS_STRATEGY_OPPORTUNITY_NOT_FOUND: {
+    ar: "الفرصة غير موجودة في هذه الشركة.",
+    en: "The opportunity was not found in this company.",
+    ur: "یہ موقع اس کمپنی میں نہیں ملا۔",
+  },
+  PROJECT_OS_STRATEGY_GOAL_NOT_FOUND: {
+    ar: "الهدف غير موجود في هذه الشركة.",
+    en: "The goal was not found in this company.",
+    ur: "یہ ہدف اس کمپنی میں نہیں ملا۔",
+  },
+  PROJECT_OS_STRATEGY_GOAL_CODE_EXISTS: {
+    ar: "رمز الهدف مستعمل في هذه الشركة.",
+    en: "This goal code is already used in this company.",
+    ur: "یہ ہدف کوڈ اس کمپنی میں پہلے سے استعمال ہے۔",
+  },
+  PROJECT_OS_STRATEGY_GOAL_RETIRED: {
+    ar: "الهدف متوقف؛ لا يُعدَّل.",
+    en: "The goal is retired; it is not edited.",
+    ur: "ہدف موقوف ہے؛ اس میں ترمیم نہیں ہوتی۔",
+  },
+  PROJECT_OS_STRATEGY_INITIATIVE_NOT_FOUND: {
+    ar: "المبادرة غير موجودة في هذه الشركة.",
+    en: "The initiative was not found in this company.",
+    ur: "یہ اقدام اس کمپنی میں نہیں ملا۔",
+  },
+  PROJECT_OS_STRATEGY_INITIATIVE_CODE_EXISTS: {
+    ar: "رمز المبادرة مستعمل في هذه الشركة.",
+    en: "This initiative code is already used in this company.",
+    ur: "یہ اقدام کوڈ اس کمپنی میں پہلے سے استعمال ہے۔",
+  },
+  PROJECT_OS_STRATEGY_OWNER_NOT_MEMBER: {
+    ar: "مسؤول المبادرة ليس عضوًا نشطًا في هذه الشركة.",
+    en: "The initiative's owner is not an active member of this company.",
+    ur: "اقدام کا ذمہ دار اس کمپنی کا فعال رکن نہیں ہے۔",
+  },
+  PROJECT_OS_STRATEGY_VARIANCE_NOT_FOUND: {
+    ar: "الانحراف غير موجود في هذه الشركة.",
+    en: "The variance was not found in this company.",
+    ur: "یہ فرق اس کمپنی میں نہیں ملا۔",
+  },
+  PROJECT_OS_STRATEGY_VARIANCE_DECIDED: {
+    ar: "حُسم قرار هذا الانحراف من قبل؛ القرار نهائي.",
+    en: "A decision on this variance was already taken; it is final.",
+    ur: "اس فرق پر فیصلہ پہلے ہو چکا ہے؛ یہ حتمی ہے۔",
+  },
+  PROJECT_OS_STRATEGY_NO_ACTUAL: {
+    ar: "لا فرص حُسمت (فوز أو خسارة) في هذه الفترة، فلا قيمة فعلية لها بعد.",
+    en: "No opportunity was won or lost in this period, so there is no actual value for it yet.",
+    ur: "اس مدت میں کوئی موقع جیتا یا ہارا نہیں گیا، اس لیے ابھی کوئی اصل قدر نہیں۔",
+  },
+  PROJECT_OS_STRATEGY_ACTUAL_SOURCE_INVALID: {
+    ar: "الفعلي من خط الفرص (نسبة الفوز) لافتراض بوحدة النسبة المئوية فقط؛ أدخل الفعلي يدويًا مع عدد العناصر.",
+    en: "The actual from the pipeline (the win rate) is only for a percent assumption; enter the actual by hand with how many items it rests on.",
+    ur: "پائپ لائن سے اصل (جیت کی شرح) صرف فیصد والے مفروضے کے لیے ہے؛ اصل قدر ہاتھ سے عناصر کی تعداد کے ساتھ درج کریں۔",
+  },
+  PROJECT_OS_STRATEGY_PERIOD_INVALID: {
+    ar: "الفترة غير صالحة: نهايتها قبل بدايتها أو بعد اليوم.",
+    en: "The period is not valid: it ends before it starts, or after today.",
+    ur: "مدت درست نہیں: یہ شروع ہونے سے پہلے یا آج کے بعد ختم ہوتی ہے۔",
+  },
+  PROJECT_OS_STRATEGY_WINNER_ONLY_WHEN_LOST: {
+    ar: "المنافس الفائز وقيمته تُذكر فقط حين تكون النتيجة «خسارة».",
+    en: "The winning competitor and its value are given only when the outcome is «lost».",
+    ur: "جیتنے والا حریف اور اس کی قیمت صرف اس وقت درج ہوتی ہے جب نتیجہ «ہار» ہو۔",
+  },
+  PROJECT_OS_STRATEGY_MARKET_SOURCE_REQUIRED: {
+    ar: "مؤشر السوق يحتاج مصدرًا: رابطًا أو ملاحظة بمكان المعلومة.",
+    en: "A market indicator needs a source: a link or a note saying where the figure came from.",
+    ur: "مارکیٹ کے اشاریے کے لیے ماخذ ضروری ہے: لنک یا نوٹ کہ یہ عدد کہاں سے آیا۔",
+  },
+  PROJECT_OS_STRATEGY_NO_PENDING_CHANGE: {
+    ar: "لا طلب تغيير بانتظار القرار لهذا الافتراض.",
+    en: "This assumption has no change request awaiting a decision.",
+    ur: "اس مفروضے کی کوئی تبدیلی کی درخواست فیصلے کی منتظر نہیں۔",
+  },
+  PROJECT_OS_STRATEGY_SOURCE_URL_INVALID: {
+    ar: "رابط المصدر عنوان يبدأ بـ https://.",
+    en: "The source link is an address starting with https://.",
+    ur: "ماخذ کا لنک https:// سے شروع ہونے والا پتہ ہونا چاہیے۔",
+  },
+  PROJECT_OS_STRATEGY_SELF_APPROVAL: {
+    ar: "من أعدّ الافتراض أو طلب تغييره لا يعتمده؛ يعتمده شخص آخر.",
+    en: "Whoever prepared the assumption or requested its change cannot approve it; someone else must.",
+    ur: "جس نے مفروضہ تیار کیا یا اس کی تبدیلی مانگی وہ اسے منظور نہیں کر سکتا؛ کوئی اور منظور کرے۔",
+  },
+  PROJECT_OS_STRATEGY_VALUE_INVALID: {
+    ar: "قيم السيناريوهات الثلاثة أرقام.",
+    en: "The three scenario values must be numbers.",
+    ur: "تینوں منظرناموں کی قدریں عدد ہونی چاہئیں۔",
+  },
   PROJECT_OS_STOCKTAKE_ALREADY_OPEN: {
     ar: "لهذا المستودع جرد مفتوح لم يُعتمد بعد؛ أكمله أو اعتمده قبل فتح جرد جديد.",
     en: "This warehouse already has a stocktake being counted; finish or approve it before opening another.",
@@ -2322,6 +3383,11 @@ export const projectErrorMessages = {
     ar: "حدث خطأ في الخادم وسُجّل لدى فريق التشغيل. أعد المحاولة بعد قليل.",
     en: "A server error occurred and was recorded for the operations team. Try again shortly.",
     ur: "سرور پر خرابی پیش آئی اور آپریشنز ٹیم کے لیے ریکارڈ کی گئی۔ کچھ دیر بعد دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_REQUEST_TIMEOUT: {
+    ar: "استغرق الطلب وقتًا أطول من المسموح فأُوقف. أعد المحاولة، وإن تكرر فضيّق ما تطلبه (فترة أقصر أو تصفية).",
+    en: "The request took longer than allowed and was stopped. Try again, and if it happens again, ask for less (a shorter period or a filter).",
+    ur: "درخواست میں اجازت سے زیادہ وقت لگا اس لیے روک دی گئی۔ دوبارہ کوشش کریں، اور اگر پھر ہو تو کم مانگیں (چھوٹی مدت یا فلٹر)۔",
   },
   PROJECT_OS_REQUEST_TOO_LARGE: {
     ar: "حجم البيانات المرسلة أكبر من الحد المسموح به.",
@@ -2592,6 +3658,76 @@ export const projectErrorMessages = {
     ar: "وحده من حفظ العرض يقرر مشاركته.",
     en: "Only the person who saved the view decides whether it is shared.",
     ur: "صرف وہی شخص فیصلہ کرتا ہے کہ محفوظ منظر کو شیئر کیا جائے جس نے اسے محفوظ کیا ہو۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_BOQ_NOT_FOUND: {
+    ar: "بند الكميات غير موجود في هذا المشروع.",
+    en: "The BOQ item was not found in this project.",
+    ur: "یہ BOQ آئٹم اس پروجیکٹ میں نہیں ملا۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_CORRECTION_INVALID: {
+    ar: "التصحيح يجب أن يشير إلى سطر معتمد من إثبات المقاول نفسه، للوحدة والنشاط أو بند الكميات نفسه.",
+    en: "A correction must refer to an approved line of the same subcontract, for the same unit and activity or the same BOQ item.",
+    ur: "تصحیح کو اسی ذیلی معاہدے کی کسی منظور شدہ سطر کا حوالہ دینا چاہیے، اسی یونٹ اور سرگرمی یا اسی BOQ آئٹم کے لیے۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_CORRECTION_BELOW_ZERO: {
+    ar: "التصحيح يتجاوز ما أُثبت لهذا المقاول: لا يمكن أن يقل المجموع عن صفر.",
+    en: "The correction takes back more than was confirmed for this subcontract: the total cannot go below zero.",
+    ur: "یہ تصحیح اس ذیلی معاہدے کے لیے تصدیق شدہ مقدار سے زیادہ واپس لیتی ہے: مجموعہ صفر سے کم نہیں ہو سکتا۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_DUPLICATE: {
+    ar: "هذه الوحدة وهذا النشاط مُثبَتان لهذا المقاول بما يتجاوز 100% مع إثبات سابق غير ملغى. راجع الإثباتات السابقة، أو صحّح بإثبات تصحيح.",
+    en: "This unit and activity would be confirmed for this subcontractor past 100% together with an earlier confirmation that is not cancelled. Check the earlier confirmations, or correct with a correction line.",
+    ur: "یہ یونٹ اور سرگرمی اس ٹھیکیدار کے لیے پہلے کی غیر منسوخ تصدیق کے ساتھ 100% سے زیادہ ہو جائیں گی۔ پہلے کی تصدیقات دیکھیں، یا تصحیح کی سطر سے درست کریں۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_LINES_REQUIRED: {
+    ar: "أضف سطرًا واحدًا على الأقل: وحدة ونشاطًا ونسبة، أو بند كميات وكمية.",
+    en: "Add at least one line: a unit, an activity and a percent, or a BOQ item and a quantity.",
+    ur: "کم از کم ایک سطر شامل کریں: یونٹ، سرگرمی اور فیصد، یا BOQ آئٹم اور مقدار۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_LINE_INVALID: {
+    ar: "النسبة بين 0 و100، والكمية أكبر من صفر.",
+    en: "A percent is above 0 and at most 100; a quantity is above zero.",
+    ur: "فیصد 0 سے زیادہ اور زیادہ سے زیادہ 100 ہو؛ مقدار صفر سے زیادہ ہو۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_NOT_FOUND: {
+    ar: "إثبات الأعمال غير موجود في هذا المشروع.",
+    en: "The work confirmation was not found in this project.",
+    ur: "کام کی تصدیق اس پروجیکٹ میں نہیں ملی۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_NUMBER_EXISTS: {
+    ar: "في المشروع إثبات بهذا الرقم.",
+    en: "The project already has a confirmation with this number.",
+    ur: "پروجیکٹ میں اس نمبر کی تصدیق پہلے سے موجود ہے۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_OVER_BOQ: {
+    ar: "مجموع الكميات المُثبتة لهذا البند يتجاوز كميته في جدول الكميات.",
+    en: "The quantities confirmed for this item would exceed its BOQ quantity.",
+    ur: "اس آئٹم کی تصدیق شدہ مقدار اس کی BOQ مقدار سے زیادہ ہو جائے گی۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_OVER_COMPLETE: {
+    ar: "مجموع ما أُثبت لهذه الوحدة وهذا النشاط عبر كل المقاولين يتجاوز 100%.",
+    en: "Across all subcontractors, this unit and activity would be confirmed past 100%.",
+    ur: "تمام ٹھیکیداروں میں اس یونٹ اور سرگرمی کی تصدیق 100% سے زیادہ ہو جائے گی۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_PERIOD_INVALID: {
+    ar: "نهاية الفترة قبل بدايتها.",
+    en: "The period ends before it starts.",
+    ur: "مدت شروع ہونے سے پہلے ختم ہوتی ہے۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_REASON_REQUIRED: {
+    ar: "اكتب سبب الرفض ليصحح المُعِدّ إثباته.",
+    en: "Write the reason for the rejection so the preparer can correct it.",
+    ur: "مسترد کرنے کی وجہ لکھیں تاکہ تیار کرنے والا درست کر سکے۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_SELF_APPROVAL: {
+    ar: "لا يعتمد الإثبات من أعدّه. يعتمده شخص آخر يملك صلاحية الالتزامات (فصل المهام).",
+    en: "A confirmation is not approved by the person who prepared it. Someone else who manages commitments approves it (separation of duties).",
+    ur: "تصدیق وہ شخص منظور نہیں کرتا جس نے اسے تیار کیا۔ اسے کوئی اور شخص منظور کرے جس کے پاس وابستگیوں کا اختیار ہو (فرائض کی علیحدگی)۔",
+  },
+  PROJECT_OS_WORK_CONFIRMATION_TRANSITION_INVALID: {
+    ar: "لا يمكن نقل الإثبات إلى هذه الحالة من حالته الحالية. المسار: مسودة ← مُرسَل ← معتمد أو مرفوض، والإلغاء قبل الاعتماد فقط.",
+    en: "The confirmation cannot move to this status from its current one. The path is draft → submitted → approved or rejected, and it can be cancelled only before approval.",
+    ur: "تصدیق اپنی موجودہ حالت سے اس حالت میں نہیں جا سکتی۔ راستہ: مسودہ ← جمع شدہ ← منظور یا مسترد، اور منسوخی صرف منظوری سے پہلے۔",
   },
 } as const satisfies Record<string, BilingualMessage>;
 
