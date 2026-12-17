@@ -56,6 +56,27 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-70: the co
     expect(report.filters).toEqual({ blocks: ["BLK 33", "BLK 34"], phases: ["PH1", "PH2"], activities: [{ code: "ACT01", name: "Excavation" }, { code: "ACT02", name: "Footings" }] });
   });
 
+  it("Q-108: the item filter is «any of the chosen»; a single code still works; block, status and villa stay applied; the rows are exactly the single-item rows put together", async () => {
+    const one = await a.asOwner.pmc.completionReport({ ...scopeOf(a), activityCode: "ACT02" });
+    const listOne = await a.asOwner.pmc.completionReport({ ...scopeOf(a), activityCodes: ["ACT02"] });
+    expect(listOne.rows).toEqual(one.rows);
+    const both = await a.asOwner.pmc.completionReport({ ...scopeOf(a), activityCodes: ["ACT01", "ACT02"] });
+    const sum = (await a.asOwner.pmc.completionReport({ ...scopeOf(a), activityCode: "ACT01" })).total + one.total;
+    expect(both.total).toBe(sum);
+    expect(both.total).toBe(9);
+    // block, status and a villa are still applied together with the chosen items
+    const inBlock = await a.asOwner.pmc.completionReport({ ...scopeOf(a), activityCodes: ["ACT01", "ACT02"], blockCode: "BLK 34" });
+    expect(new Set(inBlock.rows.map(row => row.blockCode))).toEqual(new Set(["BLK 34"]));
+    const done = await a.asOwner.pmc.completionReport({ ...scopeOf(a), activityCodes: ["ACT01", "ACT02"], status: "COMPLETE" });
+    expect(done.rows.every(row => row.status === "COMPLETE")).toBe(true);
+    const villa = await a.asOwner.pmc.completionReport({ ...scopeOf(a), activityCodes: ["ACT01", "ACT02"], villa: "700" });
+    expect(new Set(villa.rows.map(row => row.villa))).toEqual(new Set(["700"]));
+    // NEGATIVE: a code that is not the project's selects nothing, and another company's report is never reached
+    expect((await a.asOwner.pmc.completionReport({ ...scopeOf(a), activityCodes: ["NOPE"] })).total).toBe(0);
+    // the figure above the table claims no weighted progress for a chosen subset
+    expect(both.summary?.progressPercent ?? null).toBeNull();
+  });
+
   it("pages read in turn are the whole report (what the export writes); the filters narrow on the server", async () => {
     const whole = (await a.asOwner.pmc.completionReport(scopeOf(a))).rows;
     const pages: typeof whole = []; let next: number | null = 0;

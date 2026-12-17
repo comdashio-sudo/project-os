@@ -5,6 +5,7 @@
 import { Select } from "@/components/ds";
 import { formatDate } from "@/components/ds/format";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { VillaBlockTable } from "@/components/VillaBlockTable";
 import { ChevronLeft, ChevronRight, Download, Maximize2, Printer, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
@@ -17,8 +18,8 @@ import { VillaBoq } from "@/components/VillaBoq";
 import { exportDrawingPng } from "@/components/MasterPlanColourPanel";
 import { SectionMessage } from "@/components/SectionResilience";
 import { PanZoomControls, usePanZoom } from "@/components/PanZoomMap";
-import { PlanFilterBar, VillaStatusBar } from "@/components/PlanFilterBar";
-import { EMPTY_FILTERS, activeCount, carriesItems, loadFilters, matchesCompletion, readFilters, saveFilters, unavailableReasons, type SiteFilters } from "@/lib/siteMapFilters";
+import { PlanFilterBar, VillaStatusBar, buildBadges, usePlanFilterText } from "@/components/PlanFilterBar";
+import { EMPTY_FILTERS, activeCount, carriesItems, itemsClass, loadFilters, readFilters, saveFilters, unavailableReasons, type SiteFilters } from "@/lib/siteMapFilters";
 
 /** The "all" choice of a filter list: the list component cannot hold an empty value. */
 const ALL_CHOICES = "__all";
@@ -36,7 +37,7 @@ const text = {
   },
   en: {
     title: "Progress map", hint: "Each villa in the colour of its progress, each block in its frame. Tap a villa for its details.", block: (code: string, count: number) => `${blockName("en", code)} · ${count} villas`,
-    villa: "Villa", model: "Model", progress: "Progress", noData: "No data", classes: { notStarted: "Not started", inProgress: "In progress", complete: "Complete", noData: "No data" } as Record<ProgressClass, string>, late: "Behind its plan", behind: (points: string) => `behind its plan by ${points} points`, noPlan: "No baseline yet: late villas are not known",
+    villa: "Villa", model: "Model", progress: "Progress", noData: "No data", classes: { notStarted: "Not Started", inProgress: "On Progress", complete: "Done", noData: "No data" } as Record<ProgressClass, string>, late: "Behind its plan", behind: (points: string) => `behind its plan by ${points} points`, noPlan: "No baseline yet: late villas are not known",
     total: (villas: number, overall: number | null, of?: number) => `${villas}${of && of > villas ? ` of ${of} villas on the map` : " villas"} · overall progress ${overall === null ? "—" : `${overall}%`}`, key: "Colour key", scale: "Progress scale",
     png: "Export PNG image", zoom: { zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Fit to screen", slider: "Zoom level" }, zoomHint: "Zoom in to see the villa numbers", badges: "Villa type on the map", clean: "View only", close: "Close the view", print: "Print", chosen: (number: string, block: string, model: string, percent: string) => `Villa ${number} · ${block} · model ${model} · progress ${percent}`, map: "Villa progress map",
   },
@@ -58,8 +59,10 @@ function blockName(language: Language, code: string) {
   return pickLanguage(language, { ar: `بلوك ${isolate(code)}`, en: `Block ${code}`, ur: `بلاک ${isolate(code)}` });
 }
 
-const fillOf = (villa: SiteVilla) => { const step = progressStep(villa.percent); return step === null || villa.state === "noData" ? NO_DATA_FILL : PROGRESS_FILL[step]; };
-const inkOf = (villa: SiteVilla) => { const step = progressStep(villa.percent); return step === null || villa.state === "noData" ? NO_DATA_TEXT : PROGRESS_TEXT[step]; };
+const SCOPE_STEP: Record<ProgressClass, number | null> = { notStarted: 0, inProgress: 4, complete: 8, noData: null };
+// the colour follows the filter's scope: the chosen items when there are any (three flat colours, the key's own), else the villa's weighted progress (nine steps)
+const fillOf = (villa: SiteVilla) => { if (villa.scope) { const at = SCOPE_STEP[villa.scope]; return at === null ? NO_DATA_FILL : PROGRESS_FILL[at]; } const step = progressStep(villa.percent); return step === null || villa.state === "noData" ? NO_DATA_FILL : PROGRESS_FILL[step]; };
+const inkOf = (villa: SiteVilla) => { if (villa.scope) { const at = SCOPE_STEP[villa.scope]; return at === null ? NO_DATA_TEXT : PROGRESS_TEXT[at]; } const step = progressStep(villa.percent); return step === null || villa.state === "noData" ? NO_DATA_TEXT : PROGRESS_TEXT[step]; };
 const CLASS_SWATCH: Record<ProgressClass, string> = { notStarted: PROGRESS_FILL[0], inProgress: PROGRESS_FILL[4], complete: PROGRESS_FILL[8], noData: NO_DATA_FILL };
 
 // owner's order 07-12: the map's lenses — the same villas coloured by what the person is asking: progress, the villa against its own plan, its type, its
@@ -80,15 +83,15 @@ const LENS_TEXT = {
   ar: { title: "عدسة الخريطة", progress: ["نسبة الإنجاز", "الإنجاز الموزون لكل فيلا"], variance: ["الفرق عن المخطط", "فعلي الفيلا مقابل مخططها اليوم"], type: ["نوع الفيلا", "النموذج المعماري"], phase: ["مرحلة التسليم", "المرحلة أو المنطقة"],
     noVillaPlan: "لا مخطط على مستوى الفيلا في هذا المشروع؛ الانحراف الإجمالي من مخطط المشروع في الشريط أعلاه.", noData: "لا بيانات", none: "غير محدد",
     card: { log: "السجل", state: "الحالة", percent: "الإنجاز", last: "آخر تحديث", current: "البند الجاري", plan: "مقابل مخططها", open: "فتح بطاقة الفيلا", close: "إغلاق", never: "لا تحديث بعد", update: "تحديث الإنجاز", back: "العودة إلى الخريطة", copy: "نسخ الرابط", previous: "الفيلا السابقة", next: "الفيلا التالية", villa: "إنجاز الفيلا", block: (n: number) => `إنجاز البلوك (${n} فيلا)`, position: (i: number, n: number, block: string) => `${i} من ${n} في ${block}`, items: "البنود", weight: "الوزن", earned: "المنجز", date: "آخر تغيير", loading: "جارٍ تحميل البنود…", failed: "تعذّر تحميل البنود.", total: "المجموع" },
-    states: { notStarted: "لم تبدأ", inProgress: "قيد التنفيذ", complete: "مكتملة", noData: "لا بيانات" } },
+    states: { notStarted: "لم يبدأ", inProgress: "قيد التنفيذ", complete: "مكتمل", noData: "لا بيانات" }, scopeOne: "حالة البند المختار", scopeMany: (n: number) => `الحالة المجمّعة لـ ${n} بنود مختارة` },
   en: { title: "Map lens", progress: ["Progress", "Weighted progress of each villa"], variance: ["Against plan", "Villa actual against its plan today"], type: ["Villa type", "Architectural model"], phase: ["Delivery phase", "Phase or zone"],
     noVillaPlan: "No villa-level plan in this project; the overall variance from the project plan is in the strip above.", noData: "No data", none: "Not set",
     card: { log: "Log", state: "Status", percent: "Progress", last: "Last update", current: "Current item", plan: "Against its plan", open: "Open the villa card", close: "Close", never: "No update yet", update: "Update progress", back: "Back to map", copy: "Copy link", previous: "Previous villa", next: "Next villa", villa: "Villa progress", block: (n: number) => `Block progress (${n} villas)`, position: (i: number, n: number, block: string) => `${i} of ${n} in ${block}`, items: "Items", weight: "Weight", earned: "Earned", date: "Last change", loading: "Loading the items…", failed: "The items could not be loaded.", total: "Total" },
-    states: { notStarted: "Not started", inProgress: "In progress", complete: "Complete", noData: "No data" } },
+    states: { notStarted: "Not Started", inProgress: "On Progress", complete: "Done", noData: "No data" }, scopeOne: "Status of the chosen item", scopeMany: (n: number) => `Combined status of ${n} chosen items` },
   ur: { title: "نقشے کا لینس", progress: ["پیش رفت", "ہر ولا کی وزنی پیش رفت"], variance: ["منصوبے سے فرق", "ولا کی اصل بمقابلہ آج کا منصوبہ"], type: ["ولا کی قسم", "تعمیراتی ماڈل"], phase: ["حوالگی کا مرحلہ", "مرحلہ یا زون"],
     noVillaPlan: "اس منصوبے میں ولا کی سطح کا منصوبہ نہیں؛ مجموعی فرق اوپر کی پٹی میں ہے۔", noData: "ڈیٹا نہیں", none: "متعین نہیں",
     card: { log: "ریکارڈ", state: "حالت", percent: "پیش رفت", last: "آخری تازہ کاری", current: "جاری آئٹم", plan: "اپنے منصوبے کے مقابلے میں", open: "ولا کارڈ کھولیں", close: "بند کریں", never: "ابھی کوئی تازہ کاری نہیں", update: "پیش رفت اپ ڈیٹ کریں", back: "نقشے پر واپس", copy: "لنک کاپی کریں", previous: "پچھلا ولا", next: "اگلا ولا", villa: "ولا کی پیش رفت", block: (n: number) => `بلاک کی پیش رفت (${n} ولاز)`, position: (i: number, n: number, block: string) => `${block} میں ${n} میں سے ${i}`, items: "آئٹمز", weight: "وزن", earned: "حاصل", date: "آخری تبدیلی", loading: "آئٹمز لوڈ ہو رہے ہیں…", failed: "آئٹمز لوڈ نہیں ہو سکے۔", total: "کل" },
-    states: { notStarted: "شروع نہیں", inProgress: "جاری", complete: "مکمل", noData: "ڈیٹا نہیں" } },
+    states: { notStarted: "شروع نہیں", inProgress: "جاری", complete: "مکمل", noData: "ڈیٹا نہیں" }, scopeOne: "منتخب آئٹم کی حالت", scopeMany: (n: number) => `${n} منتخب آئٹمز کی مجموعی حالت` },
 };
 
 /** The width of the map on screen, so a number is drawn only where it can be read. */
@@ -119,11 +122,12 @@ export function takeMapReturn(tenantId: string, projectId: string): MapReturn | 
 }
 
 /** The map itself, from villas already put together (siteVillas): exported for the page and for tests. */
-export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds, projectVillas, viewKey, cardHref, villaItems, initialLens, initialVilla, initialBlock, onUpdate, logHref, barExtra }: { villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string>; projectVillas?: number; viewKey?: string; cardHref?: (villaNumber: string) => string; /** the villa's items with their weights, drawn inside its panel (the page supplies the read) */ villaItems?: (villaNumber: string) => React.ReactNode; initialLens?: MapLens; initialVilla?: string; /** «update progress» for this villa, given only to a person who may update */ onUpdate?: (villaNumber: string, lens: MapLens) => void; /** the villa's entries in the progress log (the concept's «السجل») */ logHref?: (villaNumber: string) => string; /** a block to choose and zoom on when the map opens (?block= from the quick search) */ initialBlock?: string; /** owner's order 13-12: the villa-status bar, directly above the map beside the villa search */ barExtra?: React.ReactNode }) {
+export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, initialModelColors = true, matchingIds, projectVillas, viewKey, cardHref, villaItems, initialLens, initialVilla, initialBlock, onUpdate, logHref, barExtra, exportNote }: { /** the lines written under the exported picture: the matching count and every chosen filter (Q-108) */ exportNote?: readonly string[]; villas: SiteVilla[]; language: Language; fallbackWidth?: number; initialModelColors?: boolean; matchingIds?: ReadonlySet<string>; projectVillas?: number; viewKey?: string; cardHref?: (villaNumber: string) => string; /** the villa's items with their weights, drawn inside its panel (the page supplies the read) */ villaItems?: (villaNumber: string) => React.ReactNode; initialLens?: MapLens; initialVilla?: string; /** «update progress» for this villa, given only to a person who may update */ onUpdate?: (villaNumber: string, lens: MapLens) => void; /** the villa's entries in the progress log (the concept's «السجل») */ logHref?: (villaNumber: string) => string; /** a block to choose and zoom on when the map opens (?block= from the quick search) */ initialBlock?: string; /** owner's order 13-12: the villa-status bar, directly above the map beside the villa search */ barExtra?: React.ReactNode }) {
   const t = pickLanguage(language, text);
   const frames = useMemo(() => blockFrames(villas), [villas]);
   const bounds = useMemo(() => siteBounds(villas, frames), [villas, frames]);
   const totals = useMemo(() => siteTotals(villas), [villas]);
+  const scoped = villas[0]?.scopeItems?.length ?? 0;
   const size = useMemo(() => villaSize(villas), [villas]);
   const plotted = useMemo(() => villas.map(villa => {
           const centre = centreOf(villa);
@@ -175,6 +179,8 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
   const [chosen, setChosen] = useState<string | null>(() => (initialVilla ? villas.find(villa => villa.number === initialVilla)?.polygonId ?? null : null));
   // owner's order 07-12: the lens (Q-76's model badges are now the «villa type» lens) and the clean «view only» screen for looking and printing
   const [lens, setLens] = useState<MapLens>(initialLens ?? (initialModelColors ? "type" : "progress"));
+  // items chosen in the filter: the map turns to the status colours of those items (the person can still pick another lens after)
+  useEffect(() => { if (scoped > 0) setLens("progress"); }, [scoped]);
   const badges = lens === "type";
   const lt = pickLanguage(language, LENS_TEXT);
   const phaseColours = useMemo(() => categoryColours(phases), [phases]);
@@ -234,7 +240,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
         
       </div>
       <div className="flex shrink-0 flex-wrap gap-2" data-print-hide>
-        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => { if (svg.current) void exportDrawingPng(svg.current, `progress-map-${new Date().toISOString().slice(0, 10)}.png`); }} data-site-map-png>
+        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm md:min-h-9" onClick={() => { if (svg.current) void exportDrawingPng(svg.current, `progress-map-${new Date().toISOString().slice(0, 10)}.png`, exportNote); }} data-site-map-png>
           <Download className="h-4 w-4" aria-hidden /><span className="sr-only sm:not-sr-only">{t.png}</span>
         </button>
         {clean ? <>
@@ -308,11 +314,12 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
         <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
           <div className="rounded-lg border border-border px-3 py-2"><dt className="text-xs text-muted-foreground">{lt.card.villa}</dt><dd className="text-xl font-bold" data-villa-card-percent><bdi>{percentText(picked)}</bdi></dd></div>
           <div className="rounded-lg border border-border px-3 py-2"><dt className="text-xs text-muted-foreground">{lt.card.block(mates.length)}</dt><dd className="text-xl font-bold" data-villa-card-block-percent><bdi dir="ltr">{onePlace(blockOverall)}</bdi></dd></div>
-          <div><dt className="text-xs text-muted-foreground">{lt.card.state}</dt><dd className="font-semibold" data-villa-card-status>{lt.states[classOf(picked)]}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">{picked.scopeItems?.length ? (picked.scopeItems.length === 1 ? lt.scopeOne : lt.scopeMany(picked.scopeItems.length)) : lt.card.state}</dt><dd className="font-semibold" data-villa-card-status>{lt.states[classOf(picked)]}</dd></div>
           <div><dt className="text-xs text-muted-foreground">{lt.card.last}</dt><dd className="font-semibold" data-villa-card-last>{picked.lastUpdatedAt ? <bdi>{formatDate(picked.lastUpdatedAt, language)}</bdi> : lt.card.never}</dd></div>
           <div><dt className="text-xs text-muted-foreground">{lt.card.plan}</dt><dd className="font-semibold"><bdi dir="ltr">{typeof picked.againstPlan === "number" ? `${picked.againstPlan > 0 ? "+" : ""}${picked.againstPlan}` : "—"}</bdi></dd></div>
           {picked.current && <div><dt className="text-xs text-muted-foreground">{lt.card.current}</dt><dd><bdi>{picked.current}</bdi></dd></div>}
         </dl>
+        {picked.scopeItems && picked.scopeItems.length > 1 ? <ul className="mt-3 space-y-1 rounded-lg border border-border p-2 text-sm" data-villa-card-scope-items>{picked.scopeItems.map(item => <li key={item.code} className="flex items-center justify-between gap-2" data-scope-item={item.code} data-scope-status={item.status}><bdi dir="ltr">{item.code}</bdi><span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm border border-border" style={{ background: CLASS_SWATCH[item.status] }} aria-hidden />{lt.states[item.status]}</span></li>)}</ul> : null}
         {villaItems ? <div className="mt-3" data-villa-card-items>{villaItems(picked.number)}</div> : null}
       </div>
       {(cardHref || onUpdate || logHref) && <div className="flex flex-wrap gap-2 border-t border-border p-3">
@@ -330,6 +337,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           ...(phaseCounts.has("") ? [<li key="none" className="flex items-center gap-2"><span className="h-4 w-4 rounded-sm border" style={{background: NO_DATA_FILL}} />{lt.none}<bdi className="tabular-nums text-muted-foreground">{phaseCounts.get("")}</bdi></li>] : [])]}
         {lens === "variance" && [...VARIANCE_BANDS.map(band => <li key={band.id} className="flex items-center gap-2" data-key-variance={band.id}><span className="h-4 w-4 rounded-sm border" style={{background: band.fill}} /><bdi dir="ltr">{band.label}</bdi><bdi className="tabular-nums text-muted-foreground">{varianceCounts.get(band.id) ?? 0}</bdi></li>),
           <li key="none" className="flex items-center gap-2"><span className="h-4 w-4 rounded-sm border" style={{background: NO_DATA_FILL}} />{lt.noData}<bdi className="tabular-nums text-muted-foreground">{varianceCounts.get("") ?? 0}</bdi></li>]}
+        {lens === "progress" && scoped > 0 && <li className="basis-full text-xs font-semibold" data-key-scope={scoped === 1 ? "item" : "items"}>{scoped === 1 ? lt.scopeOne : lt.scopeMany(scoped)}</li>}
         {lens === "progress" && PROGRESS_CLASSES.map(name => <li key={name} className="flex items-center gap-2" data-key-class={name}>
           <span className="inline-block h-4 w-4 rounded-sm border border-border" style={{ background: CLASS_SWATCH[name] }} aria-hidden />
           <span>{t.classes[name]}</span><bdi className="tabular-nums text-muted-foreground">{totals.counts[name]}</bdi>
@@ -337,7 +345,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
         {lens === "variance" || totals.late === undefined ? null : totals.late === null ? <li className="text-xs text-muted-foreground" data-key-late="none">{t.noPlan}</li>
           : <li className="flex items-center gap-2" data-key-late={totals.late}><span className="inline-block h-4 w-4 rounded-sm border-[3px]" style={{ borderColor: "var(--map-late)", background: CLASS_SWATCH.inProgress }} aria-hidden /><span>{t.late}</span><bdi className="tabular-nums text-muted-foreground">{totals.late}</bdi></li>}
       </ul>
-      {lens === "progress" && <div className="flex items-center gap-2 text-xs text-muted-foreground" aria-label={t.scale} data-site-map-scale>
+      {lens === "progress" && scoped === 0 && <div className="flex items-center gap-2 text-xs text-muted-foreground" aria-label={t.scale} data-site-map-scale>
         <span>0%</span>
         <span className="flex h-3 w-40 overflow-hidden rounded-sm border border-border" dir="ltr">{PROGRESS_FILL.map(colour => <span key={colour} className="h-full flex-1" style={{ background: colour }} />)}</span>
         <span>100%</span>
@@ -374,11 +382,16 @@ export function VillaItems({ tenantId, projectId, villaNumber, language }: { ten
 
 /** The page's map: the newest plan version's saved drawing, its linked villas and their progress. Shows nothing while there is no linked villa. */
 export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = true }: { tenantId: string; projectId: string; initialModelColors?: boolean }) {
+  // owner's order 15-12: the villas as the map or as a table by block, kept for this tab and project
+  const modeKey = `site-map-mode:${tenantId}:${projectId}`;
+  const [mode, setModeState] = useState<"map" | "table">(() => { try { return window.sessionStorage.getItem(modeKey) === "table" ? "table" : "map"; } catch { return "map"; } });
+  const setMode = (next: "map" | "table") => { setModeState(next); try { window.sessionStorage.setItem(modeKey, next); } catch { /* no storage: the choice lasts until the page is left */ } };
   const { language } = useLanguage();
   // back from the progress update: the same villa, lens and filters (owner's order 07-12 13:47)
   const [restored] = useState(() => takeMapReturn(tenantId, projectId));
   // owner's order 13-12 14:31: every filter stands alone (an item no longer clears the others), the items are several and found by typing, and the choices
   // survive a visit to a villa's page (kept for this tab, per project)
+  const planText = usePlanFilterText();
   const [filters, setFiltersState] = useState<SiteFilters>(() => restored?.filters ? readFilters(restored.filters) : loadFilters(tenantId, projectId) ?? EMPTY_FILTERS);
   const setFilters = (next: Partial<SiteFilters> | ((current: SiteFilters) => SiteFilters)) => setFiltersState(current => typeof next === "function" ? next(current) : { ...current, ...next });
   useEffect(() => { saveFilters(tenantId, projectId, filters); }, [tenantId, projectId, filters]);
@@ -398,7 +411,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   // owner's order 06-12 20:27 (speed): the villas' progress and plan are asked with the drawing, not after it answers — one round trip less before the map
   // draws (on a phone ~0.5–1 s). They count only on a villas (PMC) plan: elsewhere their answer, or their refusal, is set aside
   const isPmc = units.data?.source === "pmc";
-  const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId, activityCode: oneItem || undefined }, { retry: false });
+  const progress = trpc.pmc.siteMap.useQuery({ tenantId, projectId, activityCode: oneItem || undefined, activityCodes: filters.items.length ? filters.items : undefined }, { retry: false });
   // Q-76 batch 3: each villa against its own plan today (the progress board's rule), for «late»
   const board = trpc.pmc.progressBoard.useQuery({ tenantId, projectId }, { retry: false });
   const villas = useMemo(() => siteVillas({ polygons: layout.data?.polygons ?? [], links: layout.data?.links ?? [], units: units.data?.units ?? [], progress: isPmc ? progress.data?.units ?? [] : [], plan: isPmc ? board.data?.units : undefined }), [layout.data, units.data, progress.data, board.data]);
@@ -418,26 +431,32 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const rows = new Map((progress.data?.units ?? []).map(row => [row.unitNumber, row]));
   const boardRows = new Map((board.data?.units ?? []).map(row => [row.unitNumber,row]));
   const modelItems = progress.data?.modelItems;
-  const visible = villas.filter(villa => {
-    const row = rows.get(unitNumberOf(villa.number) ?? -1);
+  // ONE status filter: about the chosen items when there are any, else about the villa as a whole
+  const itemClassOf = (villa: SiteVilla, code: string): ProgressClass => itemsClass([rows.get(unitNumberOf(villa.number) ?? -1)?.itemStatus?.[code]]);
+  const statusOf = (villa: SiteVilla): ProgressClass => filters.items.length ? itemsClass(filters.items.map(code => rows.get(unitNumberOf(villa.number) ?? -1)?.itemStatus?.[code])) : classOf(villa);
+  const passesOthers = (villa: SiteVilla) => {
     const record = boardRows.get(unitNumberOf(villa.number) ?? -1);
     const replies = record?.approvals;
     const approvalCount = filters.approval === "pending" ? replies?.pending : filters.approval === "rejected" ? replies?.rejected : replies?.approved;
     return (!filters.approval || (approvalCount ?? 0) > 0)
       && (!filters.ncr || (record && ((record.openNcrs.length > 0) === (filters.ncr === "open"))))
       && (!filters.workPackage || record?.package === filters.workPackage)
-      && (!filters.phase || record?.phase === filters.phase) && matchesCompletion(villa, filters.completion) && (!filters.model || villa.model === filters.model)
+      && (!filters.phase || record?.phase === filters.phase) && (!filters.model || villa.model === filters.model)
       && (!filters.block || villa.block === filters.block)
       && carriesItems(villa.model, filters.items, modelItems)
-      && (!filters.villaStatus || classOf(villa) === filters.villaStatus)
-      && (!oneItem || !filters.status || row?.status === filters.status)
       && (!filters.schedule || (filters.schedule === "late" ? isLate(villa) : filters.schedule === "unknown" ? villa.againstPlan == null : villa.againstPlan != null && !isLate(villa)));
-  });
+  };
+  const visible = villas.filter(villa => passesOthers(villa) && (!filters.villaStatus || statusOf(villa) === filters.villaStatus));
+  const visibleIds = new Set(visible.map(villa => villa.polygonId));
+  // the map's colours and key follow the same scope as the status filter: the chosen items, each villa keeping every chosen item's own status for its card
+  const scopedVillas = filters.items.length ? villas.map(villa => ({ ...villa, scope: statusOf(villa), scopeItems: filters.items.map(code => ({ code, status: itemClassOf(villa, code) })) })) : villas;
+  const statusCounts = (() => { const counts = Object.fromEntries(PROGRESS_CLASSES.map(name => [name, 0])) as Record<ProgressClass, number>; for (const villa of villas) if (passesOthers(villa)) counts[statusOf(villa)] += 1; return counts; })();
   const label = (ar: string, en: string, ur: string) => pickLanguage(language, { ar, en, ur });
   const options = (values: Array<string | null>) => Array.from(new Set(values.filter((v): v is string => !!v))).sort().map(v => [v,v]);
   const field = (key: Exclude<keyof SiteFilters, "items" | "villaStatus">, title: string, choices: string[][]) => <label className="grid min-w-0 gap-1.5 text-xs font-medium">{title}
     <Select aria-label={title} className="w-full min-w-0 text-sm" value={filters[key] || ALL_CHOICES} onValueChange={next => setFilters({ [key]: next === ALL_CHOICES ? "" : next } as Partial<SiteFilters>)} options={[{ value: ALL_CHOICES, label: label("الكل","All","تمام") }, ...choices.map(([value, name]) => ({ value, label: name }))]} /></label>;
   const summary = siteTotals(visible);
+  const statusTotal = PROGRESS_CLASSES.reduce((sum, key) => sum + statusCounts[key], 0);
   const metrics = [
     [label("الفلل المطابقة", "Matching villas", "مماثل ولاز"), `${visible.length} / ${villas.length}`],
     [summary.weighted ? label("إنجاز الفلل (موزون)", "Villa progress (weighted)", "ولاز کی پیش رفت (وزنی)") : label("متوسط إنجاز الفلل", "Mean villa progress", "اوسط پیش رفت"), summary.overall == null ? "—" : `${summary.overall}%`],
@@ -446,18 +465,20 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   ];
   const activeFilters = activeCount(filters);
   const quickViews = [
-    { title: label("كل الحالات","All statuses","تمام حالتیں"), schedule: "", completion: "" },
-    { title: label("متأخرة","Behind plan","تاخیر"), schedule: "late", completion: "" },
-    { title: label("الجاري فقط","In progress only","صرف جاری"), schedule: "", completion: "ongoing" },
-    { title: label("مكتملة","Completed","مکمل"), schedule: "", completion: "done" },
+    { title: label("كل الحالات","All statuses","تمام حالتیں"), schedule: "", villaStatus: "" as "" | ProgressClass },
+    { title: label("متأخرة","Behind plan","تاخیر"), schedule: "late", villaStatus: "" as "" | ProgressClass },
+    { title: label("الجاري فقط","In progress only","صرف جاری"), schedule: "", villaStatus: "inProgress" as "" | ProgressClass },
+    { title: label("مكتملة","Completed","مکمل"), schedule: "", villaStatus: "complete" as "" | ProgressClass },
   ];
+  const extraBadgeDefs: Array<{ key: keyof SiteFilters; title: string; show: (value: string) => string }> = [{ key: "workPackage", title: label("حزمة الأعمال","Work package","ورک پیکیج"), show: v => v }, { key: "approval", title: label("طلبات الفحص","Inspection requests","معائنہ درخواستیں"), show: v => v }, { key: "ncr", title: label("عدم المطابقة","Nonconformances","عدم مطابقت"), show: v => v }, { key: "status", title: label("حالة البند","Item status","سرگرمی کی حالت"), show: v => v }, { key: "completion", title: label("نسبة إنجاز الفيلا","Villa completion","ولا کی پیش رفت"), show: v => v }, { key: "schedule", title: label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), show: v => v }];
+  const exportNote = [`${metrics[0]![0]}: ${metrics[0]![1]}`, ...buildBadges(filters, progress.data?.activities ?? [], () => undefined, planText, extraBadgeDefs).map(badge => badge.label)];
   return <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm" data-site-map-panel>
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-6">
       <h3 className="text-lg font-bold tracking-tight">{label("متابعة تنفيذ الفلل","Villa delivery overview","ولاز کی پیش رفت")}</h3>
       <div className="flex flex-wrap gap-1 rounded-xl bg-muted p-1">{quickViews.map(view => {
-        const selected = filters.schedule === view.schedule && filters.completion === view.completion;
-        return <button type="button" key={view.title} aria-pressed={selected} onClick={() => setFilters({ schedule: view.schedule, completion: view.completion })}
-          className={`min-h-11 rounded-lg px-3 text-sm font-medium ${selected ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card"}`} data-quick-view={view.completion || view.schedule || "all"}>{view.title}</button>;
+        const selected = filters.schedule === view.schedule && filters.villaStatus === view.villaStatus;
+        return <button type="button" key={view.title} aria-pressed={selected} onClick={() => setFilters({ schedule: view.schedule, villaStatus: view.villaStatus })}
+          className={`min-h-11 rounded-lg px-3 text-sm font-medium ${selected ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card"}`} data-quick-view={view.villaStatus || view.schedule || "all"}>{view.title}</button>;
       })}</div>
     </header>
     {projectVillaCount > villas.length && <p className="border-b border-border bg-warning/10 px-4 py-2 text-sm sm:px-6" role="status" data-site-map-unlinked={projectVillaCount - villas.length}>
@@ -469,14 +490,25 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
         blocks={Array.from(new Set(villas.map(v => v.block).filter((v): v is string => !!v))).sort()} models={Array.from(new Set(villas.map(v => v.model).filter((v): v is string => !!v))).sort()}
         phases={Array.from(new Set((board.data?.units ?? []).map(row => row.phase).filter((v): v is string => !!v))).sort()}
         matching={visible.length} total={villas.length} reasons={unavailableReasons(filters, modelItems)} byItem={false} itemsFilterOnly={filters.items.length > 0}
-        extraBadges={[{ key: "workPackage", title: label("حزمة الأعمال","Work package","ورک پیکیج"), show: v => v }, { key: "approval", title: label("طلبات الفحص","Inspection requests","معائنہ درخواستیں"), show: v => v }, { key: "ncr", title: label("عدم المطابقة","Nonconformances","عدم مطابقت"), show: v => v }, { key: "status", title: label("حالة البند","Item status","سرگرمی کی حالت"), show: v => v }, { key: "completion", title: label("نسبة إنجاز الفيلا","Villa completion","ولا کی پیش رفت"), show: v => v }, { key: "schedule", title: label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), show: v => v }]} />
+        extraBadges={extraBadgeDefs} />
     </div>
-    <MasterPlanSiteMapView key={`blocks:${blockAsked ?? ""}`} initialBlock={blockAsked} barExtra={<VillaStatusBar value={filters.villaStatus} onChange={next => setFilters({ villaStatus: next })} counts={siteTotals(villas.filter(villa => carriesItems(villa.model, filters.items, modelItems) && (!filters.model || villa.model === filters.model) && (!filters.block || villa.block === filters.block))).counts} />} initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={villas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length}
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 sm:px-6" data-print-hide data-site-map-mode>
+      <h4 className="text-sm font-semibold">{label("عرض الفلل", "Show villas as", "ولاز کا منظر")}</h4>
+      <div className="flex gap-1 rounded-xl bg-muted p-1" role="group" aria-label={label("طريقة عرض الفلل", "How the villas are shown", "ولاز دکھانے کا طریقہ")}>
+        {([["map", label("خريطة", "Map", "نقشہ")], ["table", label("جدول بالبلوكات", "Table by block", "بلاک وار جدول")]] as const).map(([value, title]) =>
+          <button type="button" key={value} aria-pressed={mode === value} onClick={() => setMode(value)} data-site-map-mode-button={value}
+            className={`min-h-11 rounded-lg px-3 text-sm font-medium ${mode === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-card"}`}>{title}</button>)}
+      </div>
+    </div>
+    {mode === "table" ? <>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 sm:px-6" data-print-hide><VillaStatusBar value={filters.villaStatus} onChange={next => setFilters({ villaStatus: next })} counts={statusCounts} itemMode={filters.items.length > 0} /></div>
+      <VillaBlockTable villas={scopedVillas.filter(villa => visibleIds.has(villa.polygonId))} statusOf={statusOf} fillOf={fillOf} hrefFor={number => `/m/${tenantId}/${projectId}/unit/${encodeURIComponent(number)}`} language={language} />
+    </> :     <MasterPlanSiteMapView key={`blocks:${blockAsked ?? ""}`} initialBlock={blockAsked} barExtra={<VillaStatusBar value={filters.villaStatus} onChange={next => setFilters({ villaStatus: next })} counts={statusCounts} itemMode={filters.items.length > 0}/>} initialModelColors={initialModelColors || villas.every(villa => villa.percent === null)} villas={scopedVillas} matchingIds={new Set(visible.map(villa => villa.polygonId))} language={language} projectVillas={board.data?.units.length ?? progress.data?.units.length}
       viewKey={`site-map-view:${tenantId}:${projectId}`} cardHref={number => `/m/${tenantId}/${projectId}/unit/${encodeURIComponent(number)}`}
       logHref={isPmc ? number => `/projects/${tenantId}/${projectId}/progress-log?villa=${encodeURIComponent(number)}` : undefined}
       villaItems={number => <div className="space-y-3"><VillaBoq tenantId={tenantId} projectId={projectId} unitNumber={unitNumberOf(number)} language={language} /><VillaItems tenantId={tenantId} projectId={projectId} villaNumber={number} language={language} /></div>}
-      initialLens={restored?.lens} initialVilla={restored?.villa}
-      onUpdate={isPmc && mayUpdate ? (number, lens) => { keepMapReturn(tenantId, projectId, { villa: number, lens, filters }); navigate(`/m/${tenantId}/${projectId}/progress?villa=${encodeURIComponent(number)}&return=map`); } : undefined} />
+      initialLens={restored?.lens} initialVilla={restored?.villa} exportNote={exportNote}
+      onUpdate={isPmc && mayUpdate ? (number, lens) => { keepMapReturn(tenantId, projectId, { villa: number, lens, filters }); navigate(`/m/${tenantId}/${projectId}/progress?villa=${encodeURIComponent(number)}&return=map`); } : undefined} />}
     {/* the counts, the coverage and the filters: under the map, folded — the map is the board's main element (owner's order 07-12) */}
     <details className="border-t border-border" data-site-map-analysis>
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold sm:px-6">{label("الأرقام والتصفية","Figures and filters","اعداد و فلٹر")}{activeFilters > 0 && <bdi className="ms-2 rounded-full bg-primary px-2 text-primary-foreground">{activeFilters}</bdi>}</summary>
@@ -491,15 +523,14 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       </div>
       <div className="rounded-xl border border-border bg-card p-4">
         <h4 className="font-semibold">{label("توزيع حالة التنفيذ","Delivery status distribution","کام کی حالت")}</h4>
-        <div className="my-3 flex h-4 overflow-hidden rounded bg-muted">{PROGRESS_CLASSES.map(key => <span key={key} style={{width: (visible.length ? 100 * summary.counts[key] / visible.length : 0) + "%",background:CLASS_SWATCH[key]}} />)}</div>
+        <div className="my-3 flex h-4 overflow-hidden rounded bg-muted">{PROGRESS_CLASSES.map(key => <span key={key} style={{width: (statusTotal ? 100 * statusCounts[key] / statusTotal : 0) + "%",background:CLASS_SWATCH[key]}} />)}</div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{PROGRESS_CLASSES.map(key => {
-          const value = { notStarted: "zero", inProgress: "ongoing", complete: "done", noData: "unknown" }[key];
-          const selected = filters.completion === value;
+          const selected = filters.villaStatus === key;
           return <button type="button" key={key} aria-pressed={selected}
-            onClick={() => setFilters(current => ({...current, completion: current.completion === value ? "" : value}))}
+            onClick={() => setFilters(current => ({...current, villaStatus: current.villaStatus === key ? "" : key}))}
             className={`rounded-lg border p-2 text-start transition-colors hover:bg-muted ${selected ? "border-primary bg-muted" : "border-border"}`}>
             <span className="block text-xs text-muted-foreground">{pickLanguage(language,text).classes[key]}</span>
-            <bdi className="text-lg font-semibold">{summary.counts[key]}</bdi>
+            <bdi className="text-lg font-semibold">{statusCounts[key]}</bdi>
           </button>;
         })}</div>
       </div>
@@ -510,10 +541,6 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
       {field("workPackage",label("حزمة الأعمال","Work package","ورک پیکیج"),options((board.data?.units ?? []).map(row => row.package ?? null)))}
       {field("approval",label("طلبات الفحص","Inspection requests","معائنہ درخواستیں"),[["pending",label("بانتظار الرد","Pending","زیر التوا")],["rejected",label("مرفوضة","Rejected","مسترد")],["approved",label("معتمدة","Approved","منظور")]])}
       {field("ncr",label("عدم المطابقة","Nonconformances","عدم مطابقت"),[["open",label("لها NCR مفتوح","Has open NCR","کھلا NCR")],["none",label("بلا NCR مفتوح","No open NCR","کوئی کھلا NCR نہیں")]])}
-      {oneItem && field("status",label("حالة البند","Item status","سرگرمی کی حالت"),[
-        ["NOT_STARTED",label("لم يبدأ","Not started","شروع نہیں ہوا")],["IN_PROGRESS",label("قيد التنفيذ","In progress","جاری")],["UNDER_REVIEW",label("قيد المراجعة","Under review","زیر جائزہ")],["COMPLETE",label("مكتمل","Complete","مکمل")]])}
-      {field("completion", label("نسبة إنجاز الفيلا","Villa completion","ولا کی پیش رفت"), [
-        ["ongoing",label("قيد التنفيذ","In progress","جاری")],["zero","0%"],["early","0% < x < 50%"],["advanced","50% ≤ x < 100%"],["done","100%"],["unknown",label("بلا بيانات","No data","ڈیٹا دستیاب نہیں")]])}
       {field("schedule", label("الفيلا مقابل الخطة","Villa vs plan","منصوبے سے موازنہ"), [
         ["late",label("متأخرة","Behind","تاخیر")],["on",label("على الخطة أو متقدمة","On track or ahead","منصوبے کے مطابق یا آگے")],["unknown",label("بلا مقارنة","No comparison","موازنہ دستیاب نہیں")]])}
       <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setFiltersState(EMPTY_FILTERS)}>{label("مسح الفلاتر","Clear filters","فلٹر صاف کریں")}</button>

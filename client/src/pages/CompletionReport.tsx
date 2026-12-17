@@ -27,14 +27,14 @@ const text = {
     filters: "التصفية", extra: "فلاتر إضافية", block: "البلوك", phase: "المرحلة", activity: "البند", status: "الحالة", villa: "رقم الفيلا", all: "الكل", model: "النموذج", weight: "الوزن %",
     started: "بدأ", completed: "اكتمل", dateUnknown: "تاريخ التنفيذ غير متوفر", dateNote: "ملاحظة التاريخ", qc: "استلام QC", lastBy: "آخر من حرّكه", rows: "صفًا", previous: "السابق", next: "التالي", none: "لا صفوف بهذه التصفية.", loadingRows: "جارٍ قراءة الصفوف…",
     exportAll: (n: string) => `تصدير ${n} صف إلى Excel`, exporting: (done: string, all: string) => `جارٍ التصدير… ${done} من ${all}`, exportFailed: "تعذّر إنشاء ملف Excel. حاول مرة أخرى.", unknown: "—",
-    received: "مستلم", notReceived: "غير مستلم", noReceipt: "لا استلام جودة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل" },
+    received: "مستلم", notReceived: "غير مستلم", noReceipt: "لا استلام جودة", statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل" },
   },
   en: {
     title: "Completion report", intro: "One row per villa × activity of its model: the status now, the day it started and the day it was completed, the QC receipt, and who moved it last — computed from the site's records.",
     filters: "Filters", extra: "More filters", block: "Block", phase: "Phase", activity: "Activity", status: "Status", villa: "Villa number", all: "All", model: "Model", weight: "Weight %",
     started: "Started", completed: "Completed", dateUnknown: "Execution date not available", dateNote: "Date note", qc: "QC receipt", lastBy: "Last moved by", rows: "rows", previous: "Previous", next: "Next", none: "No rows with this filter.", loadingRows: "Reading the rows…",
     exportAll: (n: string) => `Export ${n} rows to Excel`, exporting: (done: string, all: string) => `Exporting… ${done} of ${all}`, exportFailed: "The Excel file could not be created. Try again.", unknown: "—",
-    received: "Received", notReceived: "Not received", noReceipt: "No quality receipt", statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete" },
+    received: "Received", notReceived: "Not received", noReceipt: "No quality receipt", statuses: { NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done" },
   },
   ur: {
     title: "تکمیل رپورٹ", intro: "ہر ولا × اس کے ماڈل کی سرگرمی کے لیے ایک قطار: موجودہ حالت، شروع اور تکمیل کا دن، کیو سی وصولی، اور آخری بار کس نے بدلا — سائٹ کے ریکارڈ سے۔",
@@ -132,7 +132,8 @@ export default function CompletionReport() {
   const [offset, setOffset] = useState(0);
   const [exporting, setExporting] = useState<{ done: number; all: number } | null>(null); const [exportFailed, setExportFailed] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(() => { try { return window.matchMedia("(min-width: 1024px)").matches; } catch { return false; } });
-  const filter = { tenantId, projectId, ...(block !== ALL ? { blockCode: block } : {}), ...(phase !== ALL ? { phase } : {}), ...(activity !== ALL ? { activityCode: activity } : {}), ...(status !== ALL ? { status: status as Status } : {}), ...(villa.trim() ? { villa: villa.trim() } : {}) };
+  const chosenItems = activity === ALL ? [] : activity.split(",").filter(Boolean);
+  const filter = { tenantId, projectId, ...(block !== ALL ? { blockCode: block } : {}), ...(phase !== ALL ? { phase } : {}), ...(chosenItems.length ? { activityCodes: chosenItems } : {}), ...(status !== ALL ? { status: status as Status } : {}), ...(villa.trim() ? { villa: villa.trim() } : {}) };
   const query = trpc.pmc.completionReport.useQuery({ ...filter, offset, limit: PAGE }, { enabled: Boolean(tenantId && projectId) });
   // the lists come with the first page; kept while paging so the filters do not empty
   const options = trpc.pmc.completionReport.useQuery({ tenantId, projectId, offset: 0, limit: 1 }, { enabled: Boolean(tenantId && projectId), staleTime: 60_000 });
@@ -186,11 +187,11 @@ export default function CompletionReport() {
   const total = query.data?.total ?? 0;
   const activeFilters = [block, phase, activity, status].filter(value => value !== ALL).length + (villa.trim() ? 1 : 0);
   // owner's order 13-12 14:31: the count and the chosen filters stay in view while the panel is folded; each comes off alone; the Excel header lists them
-  const activityLabel = (lists?.activities ?? []).find(item => item.code === activity);
+  const activityLabel = (code: string) => { const found = (lists?.activities ?? []).find(item => item.code === code); return found ? `${found.code} — ${found.name}` : code; };
   const badges: ReportBadge[] = [
     ...(villa.trim() ? [{ key: "villa", label: `${t.villa}: ${villa.trim()}`, onRemove: () => { setVilla(""); setOffset(0); } }] : []),
     ...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => change(setBlock)(ALL) }] : []),
-    ...(activity !== ALL ? [{ key: "activity", label: `${t.activity}: ${activityLabel ? `${activityLabel.code} — ${activityLabel.name}` : activity}`, onRemove: () => change(setActivity)(ALL) }] : []),
+    ...chosenItems.map(code => ({ key: `activity:${code}`, label: `${t.activity}: ${activityLabel(code)}`, onRemove: () => { const rest = chosenItems.filter(item => item !== code); change(setActivity)(rest.length ? rest.join(",") : ALL); } })),
     ...(phase !== ALL ? [{ key: "phase", label: `${t.phase}: ${phase}`, onRemove: () => change(setPhase)(ALL) }] : []),
     ...(status !== ALL ? [{ key: "status", label: `${t.status}: ${statusLabel(status)}`, onRemove: () => change(setStatus)(ALL) }] : []),
   ];
@@ -251,7 +252,7 @@ export default function CompletionReport() {
             <div className="grid gap-3 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-5">
               <Field label={t.villa}>{props => <TextInput {...props} dir="ltr" inputMode="numeric" value={villa} onChange={event => { setVilla(event.target.value); setOffset(0); }} />}</Field>
               <Field label={t.block}>{props => <Select id={props.id} options={[{ value: ALL, label: t.all }, ...(lists?.blocks ?? []).map(code => ({ value: code, label: code }))]} value={block} onValueChange={change(setBlock)} />}</Field>
-              <ItemMultiSelect single label={t.activity} items={lists?.activities ?? []} selected={activity === ALL ? [] : [activity]} onChange={next => change(setActivity)(next[0] ?? ALL)} />
+              <ItemMultiSelect label={t.activity} items={lists?.activities ?? []} selected={chosenItems} onChange={next => change(setActivity)(next.length ? next.join(",") : ALL)} />
               <details className="sm:col-span-2 lg:col-span-2" data-extra-filters open={phase !== ALL || status !== ALL}>
                 <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t.extra}</summary>
                 <div className="grid gap-3 pt-2 sm:grid-cols-2">

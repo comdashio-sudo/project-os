@@ -137,6 +137,21 @@ export const projectErrorMessages = {
     en: "The SVG file contains script or active links, so it is not accepted as a logo. Save it again as a plain image, or use PNG.",
     ur: "SVG فائل میں اسکرپٹ یا فعال روابط ہیں، اس لیے اسے لوگو کے طور پر قبول نہیں کیا جاتا۔ اسے سادہ تصویر کے طور پر دوبارہ محفوظ کریں یا PNG استعمال کریں۔",
   },
+  PROJECT_OS_OWNER_ROLE_CHANGE_FORBIDDEN: {
+    ar: "دور مالك الشركة لا يُغيَّر من هنا، ولا يُعطى بتغيير دور.",
+    en: "The company owner's role is not changed here, and it is not given by changing a role.",
+    ur: "کمپنی کے مالک کا کردار یہاں تبدیل نہیں ہوتا، اور کردار بدل کر دیا بھی نہیں جاتا۔",
+  },
+  PROJECT_OS_PROFILE_IMAGE_INVALID: {
+    ar: "الملف ليس صورة PNG أو JPEG أو WebP سليمة.",
+    en: "The file is not a valid PNG, JPEG or WebP picture.",
+    ur: "فائل درست PNG، JPEG یا WebP تصویر نہیں ہے۔",
+  },
+  PROJECT_OS_PROFILE_IMAGE_TOO_LARGE: {
+    ar: "الصورة أكبر من 150 كيلوبايت. اختر صورة أصغر.",
+    en: "The picture is larger than 150 KB. Choose a smaller one.",
+    ur: "تصویر 150 KB سے بڑی ہے۔ چھوٹی تصویر چنیں۔",
+  },
   PROJECT_OS_PROJECT_PROFILE_CONFLICT: {
     ar: "حفظ شخص آخر هذه البيانات في اللحظة نفسها. أعد تحميل الصفحة ثم احفظ من جديد.",
     en: "Someone else saved this at the same moment. Reload the page and save again.",
@@ -2864,6 +2879,11 @@ export const projectErrorMessages = {
     en: "The activity links were not saved: an activity is not in this project's schedule, an item is not in the weights file, a zone, block or villa does not exist, or a scope has no values.",
     ur: "سرگرمیوں کا ربط محفوظ نہیں ہوا: کوئی سرگرمی اس منصوبے کے شیڈول میں نہیں، کوئی آئٹم وزن کی فائل میں نہیں، کوئی زون، بلاک یا ولا موجود نہیں، یا کسی دائرے کی قدریں نہیں۔",
   },
+  PROJECT_OS_SCHEDULE_WORKS_CHANGED: {
+    ar: "تغيّرت الأعمال أو الجدول بعد المعاينة، فلم يُحدَّث أي نشاط. اعرض المعاينة من جديد ثم أكّد.",
+    en: "The works or the schedule changed after the preview, so no activity was updated. Show the preview again, then confirm.",
+    ur: "پیش نظارہ کے بعد کام یا شیڈول بدل گیا، اس لیے کوئی سرگرمی تازہ نہیں ہوئی۔ پیش نظارہ دوبارہ دیکھیں اور پھر تصدیق کریں۔",
+  },
   PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL: {
     ar: "النشاط ليس من نموذج هذه الوحدة.",
     en: "The activity is not part of this unit's model.",
@@ -2908,6 +2928,11 @@ export const projectErrorMessages = {
     ar: "رمز طلب الفحص مستعمل.",
     en: "The inspection request code is already used.",
     ur: "معائنے کی درخواست کا یہ کوڈ پہلے ہی استعمال ہو چکا ہے۔",
+  },
+  PROJECT_OS_PMC_INSPECTION_ACTIVE_DUPLICATE: {
+    ar: "يوجد طلب فحص نشط لنفس الفيلا والنشاط؛ انتظر الرد عليه أو أعده قبل تقديم طلب جديد.",
+    en: "An active inspection request already covers this villa and activity; wait for its reply or return it before filing a new one.",
+    ur: "اسی ولا اور سرگرمی کے لیے معائنے کی ایک فعال درخواست موجود ہے؛ نئی درخواست سے پہلے اس کے جواب کا انتظار کریں۔",
   },
   PROJECT_OS_PMC_INSPECTION_NOT_AT_RESULT_STEP: {
     ar: "طلب الفحص ليس في خطوة النتيجة.",

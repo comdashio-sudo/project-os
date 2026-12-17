@@ -38,6 +38,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     progressPicker: { useQuery: () => ({ data: PICKER, isLoading: false, error: null, refetch: vi.fn() }) },
     progressMapShapes: { useQuery: () => ({ data: (globalThis as { __q67Map?: unknown }).__q67Map ?? { shapes: [], yUp: false }, isError: false, error: null }) },
     siteMessageContext: { useQuery: () => ({ data: { projectName: "Synthetic", villas: [1, 2, 3], activities: [], requests: [] } }) },
+    recentProgressSaves: { useQuery: () => ({ data: [{ at: "2026-11-16T10:30:00Z", actor: "Site engineer (synthetic)", activity: "FOOT", activityName: "Footings", date: "2026-11-15", changed: 2, villas: 3 }], refetch: vi.fn() }) },
     progressHistory: { useQuery: () => ({ data: [{ at: "2026-11-11T09:00:00Z", from: null, to: "COMPLETE", by: "Site Engineer", unitNumber: 3, villaLabel: null, activityCode: "FOOT", activityName: "Footings" }], error: null, refetch: vi.fn() }) },
     undoProgressBatch: { useMutation: () => ({ mutate: h.undo, isPending: false, error: null }) },
     updateProgress: { useMutation: (options: { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }) => { h.options = options; return { mutate: h.mutate, isPending: false, data: h.result }; } },
@@ -140,6 +141,43 @@ describe("PmcProgressUpdate (Q-4)", () => {
     expect(screen.queryByRole("textbox", { name: /Block|Phase|Model/ })).toBeNull();
   });
 
+  it("filters activities by section, clears incompatible activity and keeps the selected block", () => {
+    render(<PmcProgressUpdate />);
+    activity("PAINT");
+    mode("Block");
+    many("block", ["BLK 1"]);
+    fireEvent.change(screen.getByRole("combobox", { name: "section" }), { target: { value: "Q03" } });
+    const activities = screen.getByRole("combobox", { name: "Activity" }) as HTMLSelectElement;
+    expect(activities.value).toBe("");
+    expect(screen.queryByRole("option", { name: /Painting/ })).toBeNull();
+    activity("FOOT");
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ activityCode: "FOOT", villas: ["1", "2", "3"] }));
+    fireEvent.change(screen.getByRole("combobox", { name: "section" }), { target: { value: "__all__" } });
+    expect(screen.getByRole("option", { name: /Painting/ })).toBeTruthy();
+  });
+
+  it("shows the author, activity and villa counts in the exportable save log", () => {
+    render(<PmcProgressUpdate />);
+    expect(screen.getByText(/Updated by/).textContent).toContain("Site engineer (synthetic)");
+    expect(screen.getByText(/Villas changed/).textContent).toContain("2");
+    expect(screen.getByText(/Villas selected/).textContent).toContain("3");
+    expect(screen.getAllByRole("button", { name: /Excel/i }).length).toBeGreaterThan(0);
+  });
+
+  it("shows block villas inline and preserves exclusions when switching to chosen villas", () => {
+    render(<PmcProgressUpdate />);
+    activity("PAINT");
+    mode("Block");
+    many("block", ["BLK 1"]);
+    fireEvent.click(screen.getByRole("button", { name: /✓ 1/ }));
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["2", "3"] }));
+    mode("Chosen villas");
+    save();
+    expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["2", "3"] }));
+  });
+
   it("Q-67 (2): a range is chosen between two existing villas; the list has a search, filters and «choose all in the filter»", () => {
     render(<PmcProgressUpdate />);
     activity("PAINT");
@@ -163,11 +201,11 @@ describe("PmcProgressUpdate (Q-4)", () => {
     activity("FOOT");
     mode("Block");
     many("block", ["BLK 1", "BLK 2"]);
-    fireEvent.click(screen.getByRole("radio", { name: "In progress" }));
+    fireEvent.click(screen.getByRole("radio", { name: "On Progress" }));
     const note = document.querySelector("[data-selection-summary]")!;
     expect(note.textContent).toContain("5 villas chosen · 3 will be updated");
     expect(note.querySelector("[data-summary-excluded]")!.textContent).toBe("2 left out because their model has no such item (D)");
-    expect(note.querySelector("[data-summary-moving-back]")!.textContent).toContain("2 (Complete)");
+    expect(note.querySelector("[data-summary-moving-back]")!.textContent).toContain("2 (Done)");
     save();
     expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ villas: ["1", "2", "3"], status: "IN_PROGRESS" }));
     // NEGATIVE: only villas the item does not apply to → nothing to save
@@ -256,7 +294,7 @@ describe("PmcProgressUpdate (Q-4)", () => {
     const result = document.querySelector("[data-progress-result]")!;
     expect(result.textContent).toContain("Project progress: 20.00%");
     expect(result.textContent).toContain("Villa 3: 40.00%");
-    expect(document.querySelector("[data-progress-history]")!.textContent).toMatch(/Villa 3 · Footings · — → Complete · 2026-11-11 · by Site Engineer/);
+    expect(document.querySelector("[data-progress-history]")!.textContent).toMatch(/Villa 3 · Footings · — → Done · 2026-11-11 · by Site Engineer/);
   });
   it("Q-44: after a save, «Undo this save» is offered and sends that save's batch", () => {
     render(<PmcProgressUpdate />);

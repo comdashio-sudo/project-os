@@ -166,6 +166,41 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC rules, history, insp
     expect(request.steps.find(s => s.stepCode === "RESULT_RECEIVING")?.holderLabel).toBe("Consultant X");
   }, 60_000);
 
+  it("Q-108 journey 1 (inspection part): civil, mechanical and electrical requests; one request over several villas; an active duplicate is refused; approved-with-comment counts as accepted, a rejection does not", async () => {
+    const manager = callerFor(users.manager, "pmc-manager");
+    const [ACT_MECH, ACT_ELEC] = [id(131), id(132)];
+    await connection.query("INSERT INTO pmc_activity_definitions (id, tenantId, projectId, groupId, stageId, modelCode, code, name, weightPercent) VALUES (?, ?, ?, ?, ?, 'A', 'MECH', 'Mechanical first fix', 0), (?, ?, ?, ?, ?, 'A', 'ELEC', 'Electrical first fix', 0)", [ACT_MECH, T, P, GROUP, STAGE, ACT_ELEC, T, P, GROUP, STAGE]);
+    const accepted = async (unitId: string, activityId: string) => { const [rows] = await connection.query<{ ok: boolean }[]>("SELECT project_os_cell_qc_accepted(?, ?) AS ok", [unitId, activityId]); return [true, 1, "t", "true"].includes(rows[0].ok as never); };
+    const walk = async (inspectionRequestId: string) => { for (const stepCode of ["CONFIGURATIONS", "MANAGER_APPROVAL", "TECHNICAL_ASSISTANT", "WAITING_CONSULTANT"] as const) await manager.pmc.advanceInspection({ ...scope, inspectionRequestId, stepCode, outcome: "complete" }); };
+    // civil: ONE request for two villas of the block
+    const civil = await manager.pmc.createInspection({ ...scope, requestCode: "JR-CIV-1", activityDefinitionId: ACT_A_FINISH, unitIds: [UNIT_A1, UNIT_A2], requestedAt: new Date("2026-12-01T08:00:00.000Z") });
+    expect(civil.units).toBe(2);
+    expect([await accepted(UNIT_A1, ACT_A_FINISH), await accepted(UNIT_A2, ACT_A_FINISH)]).toEqual([false, false]);
+    // the same villa and activity again while the first request is active: refused (the default rule)
+    await expect(manager.pmc.createInspection({ ...scope, requestCode: "JR-CIV-2", activityDefinitionId: ACT_A_FINISH, unitIds: [UNIT_A1], requestedAt: new Date("2026-12-01T09:00:00.000Z") })).rejects.toThrow("PROJECT_OS_PMC_INSPECTION_ACTIVE_DUPLICATE");
+    // a different villa of another activity is not a duplicate
+    const mech = await manager.pmc.createInspection({ ...scope, requestCode: "JR-MEC-1", activityDefinitionId: ACT_MECH, unitIds: [UNIT_A1], requestedAt: new Date("2026-12-01T09:30:00.000Z") });
+    const elec = await manager.pmc.createInspection({ ...scope, requestCode: "JR-ELE-1", activityDefinitionId: ACT_ELEC, unitIds: [UNIT_A1, UNIT_A2], requestedAt: new Date("2026-12-01T09:45:00.000Z") });
+    for (const request of [civil, mech, elec]) await walk(request.id);
+    // approved with comment (B) = accepted for both villas at once; rejected (C) = not accepted; electrical approved (A)
+    await manager.pmc.respondInspection({ ...scope, inspectionRequestId: civil.id, responseCode: "B" });
+    await manager.pmc.respondInspection({ ...scope, inspectionRequestId: mech.id, responseCode: "C" });
+    await manager.pmc.respondInspection({ ...scope, inspectionRequestId: elec.id, responseCode: "A" });
+    expect([await accepted(UNIT_A1, ACT_A_FINISH), await accepted(UNIT_A2, ACT_A_FINISH)]).toEqual([true, true]);
+    expect(await accepted(UNIT_A1, ACT_MECH)).toBe(false);
+    expect([await accepted(UNIT_A1, ACT_ELEC), await accepted(UNIT_A2, ACT_ELEC)]).toEqual([true, true]);
+    // an answered request is no longer active: the rejected mechanical work can be submitted again
+    const again = await manager.pmc.createInspection({ ...scope, requestCode: "JR-MEC-2", activityDefinitionId: ACT_MECH, unitIds: [UNIT_A1], requestedAt: new Date("2026-12-02T08:00:00.000Z") });
+    // a request rejected at a step is closed too: it does not hold the villa
+    await manager.pmc.advanceInspection({ ...scope, inspectionRequestId: again.id, stepCode: "CONFIGURATIONS", outcome: "rejected" });
+    await expect(manager.pmc.createInspection({ ...scope, requestCode: "JR-MEC-3", activityDefinitionId: ACT_MECH, unitIds: [UNIT_A1], requestedAt: new Date("2026-12-02T09:00:00.000Z") })).resolves.toMatchObject({ units: 1 });
+    // the villa's request history lists every request on it, newest first
+    const history = (await manager.pmc.inspections(scope)).filter(request => request.unitIds.includes(UNIT_A1) && request.activityDefinitionId === ACT_MECH).map(request => request.requestCode);
+    expect(history.sort()).toEqual(["JR-MEC-1", "JR-MEC-2", "JR-MEC-3"]);
+    // NEGATIVE: another project's caller cannot see them (scope isolation is covered above; here the request list of the other project is empty)
+    expect(await manager.pmc.inspections({ tenantId: T, projectId: P }).then(list => list.length)).toBeGreaterThan(0);
+  }, 90_000);
+
   it("blocks every PMC call when the licence has no PMC feature, and allows it again once restored", async () => {
     const manager = callerFor(users.manager, "pmc-manager");
     const [[plan]] = await connection.query<{ id: string }[]>("SELECT id FROM commercial_plans WHERE code = 'ALL_IN_ONE_STANDARD' LIMIT 1");

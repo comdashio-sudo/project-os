@@ -1,3 +1,4 @@
+import { chosenActivityCodes } from "./activityCodes";
 // Productivity of labour and equipment per activity, computed from the daily reports (owner's order 10-12 09:34). Nothing here is stored.
 //
 // The link is the ACTIVITY of one REPORT: a report's work lines give the quantity executed of an activity that day, and its labour and equipment lines
@@ -47,11 +48,12 @@ function figure(pairs: ProductivityPair[], hoursOf: (pair: ProductivityPair) => 
  * The report's rows: one per activity code, with its days. `blockCode` keeps only the reports whose work on that activity is all in that block — hours are
  * recorded per activity, not per block, so a report that worked the activity in several blocks cannot be split and is counted in `reportsOutsideBlock`.
  */
-export function productivityRows(pairs: ProductivityPair[], settings: ProductivitySetting[], filter: { blockCode?: string; activityCode?: string } = {}): ProductivityRow[] {
+export function productivityRows(pairs: ProductivityPair[], settings: ProductivitySetting[], filter: { blockCode?: string; activityCode?: string; activityCodes?: readonly string[] } = {}): ProductivityRow[] {
+  const wanted = chosenActivityCodes(filter);
   const settingOf = new Map(settings.map(setting => [setting.activityCode, setting]));
   const byCode = new Map<string, { kept: ProductivityPair[]; outside: number }>();
   for (const pair of pairs) {
-    if (filter.activityCode && pair.activityCode !== filter.activityCode) continue;
+    if (wanted.length && !wanted.includes(pair.activityCode)) continue;
     const entry = byCode.get(pair.activityCode) ?? { kept: [], outside: 0 };
     byCode.set(pair.activityCode, entry);
     if (filter.blockCode) {

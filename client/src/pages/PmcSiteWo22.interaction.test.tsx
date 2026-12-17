@@ -154,12 +154,12 @@ describe("site ↔ consultant comparison", () => {
 });
 
 describe("site ↔ consultant screen at a phone's width (design review of #215)", () => {
-  it("draws the four tabs and the zone/block switch as grids of 44px choices", () => {
+  it("draws the five tabs and the zone/block switch as grids of 44px choices", () => {
     render(<PmcSiteConsultant />);
     const tabs = screen.getByRole("radiogroup", { name: "Site ↔ consultant ↔ monthly report" });
     expect(tabs.className).toContain("grid-cols-2");
-    expect(tabs.className).toContain("sm:grid-cols-4");
-    expect(within(tabs).getAllByRole("radio")).toHaveLength(4);
+    expect(tabs.className).toContain("sm:grid-cols-3");
+    expect(within(tabs).getAllByRole("radio")).toHaveLength(5);
     for (const radio of within(tabs).getAllByRole("radio")) expect(radio.className).toContain("min-h-11");
     const levels = screen.getByRole("radiogroup", { name: "By zone" });
     expect(within(levels).getAllByRole("radio")).toHaveLength(2);

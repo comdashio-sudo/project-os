@@ -5,10 +5,11 @@ import { ProjectPercentages } from "@/components/pmc/ProjectPercentages";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ScreenStates";
-import { LevelDashboard, LevelSection, NotAvailable, SourceCount, formatIndex, formatMoney, formatPercent, sourceTotal, useSourceCopy } from "@/components/LevelDashboard";
+import { LevelDashboard, LevelSection, NotAvailable, SourceCount, SpiValue, formatIndex, formatMoney, formatPercent, sourceTotal, useSourceCopy } from "@/components/LevelDashboard";
 import { SourceNotice } from "@/components/SectionResilience";
 import { kpiReasons, kpiValues, levelHref, type ProjectKpi, type ScopeLevels } from "@/lib/levels";
 import { TableScroll } from "@/components/ds/TableScroll";
+import { useTableSort } from "@/components/ds/DataTable";
 
 // Level 1, the company and the board (view only): every project on one page, read from `scopes.company`. It composes the server's figures;
 // it computes no money of its own. A person without company scope is answered with the no-permission sentence, never a 403.
@@ -99,27 +100,28 @@ function profitLabel(totals: ScopeLevels["company"]["totals"], t: typeof text.ar
 export function Figure({ label, value, note, state }: { label: string; value: string; note?: string | null; state?: string }) {
   // Q-102: a «not available» figure reads as text, not as a large number; `note` says what the figure covers (its formula or its projects)
   const unavailable = state !== undefined && state !== "ok";
-  return <div className="rounded-xl bg-muted p-4 ring-1 ring-border" data-figure-state={state}><dt className="text-xs font-semibold text-muted-foreground">{label}</dt><dd className={`mt-1 ${unavailable ? "text-sm text-muted-foreground" : "text-xl"} font-semibold tabular-nums`}>{/* a figure such as "-2,356,758.44 SAR" keeps its own order inside a right-to-left page */}<bdi>{value}</bdi>{note ? <span className="mt-1 block text-xs font-normal text-muted-foreground" data-figure-note>{note}</span> : null}</dd></div>;
+  return <div className="rounded-xl bg-muted p-4 ring-1 ring-border" data-figure-state={state}><dt className="text-xs font-semibold text-muted-foreground">{label}</dt><dd className={`mt-1 ${unavailable ? "text-sm text-muted-foreground" : "text-lg text-foreground"} font-semibold tabular-nums`}>{/* a figure such as "-2,356,758 SAR" keeps its own order inside a right-to-left page, on one line (owner's order 15-12) */}<bdi dir={unavailable ? undefined : "ltr"} className={unavailable ? undefined : "whitespace-nowrap"}>{value}</bdi>{note ? <span className="mt-1 block text-xs font-normal text-muted-foreground" data-figure-note>{note}</span> : null}</dd></div>;
 }
 
 function ProjectTable({ rows, currency, isArabic, t, tenantId }: { rows: ProjectKpi[]; currency: string | null; isArabic: boolean; t: typeof text.ar; tenantId: string }) {
+  const comparison = useTableSort(rows, { project: row => `${row.code} ${row.name}`, profit: row => kpiValues(row).profit, deviation: row => kpiValues(row).vac, cpi: row => kpiValues(row).cpi, spi: row => kpiValues(row).spi, progress: row => kpiValues(row).progress, late: row => (row.sources.schedule === "ok" ? row.overdueActivities : null) });
   return <div>
     <TableScroll label={t.allProjects}>
     <table className="w-full min-w-[640px] text-sm">
       <thead className="text-start text-xs text-muted-foreground">
         <tr>
-          <th scope="col" className="py-2 text-start">{t.project}</th>
-          <th scope="col" className="py-2 text-start">{t.profit}</th>
-          <th scope="col" className="py-2 text-start">{t.deviation}</th>
-          <th scope="col" className="py-2 text-start">{t.cpi}</th>
-          <th scope="col" className="py-2 text-start">{t.spi}</th>
-          <th scope="col" className="py-2 text-start">{t.progress}</th>
-          <th scope="col" className="py-2 text-start">{t.lateActivities}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("project")} className="py-1 text-start">{comparison.header("project", t.project)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("profit")} className="py-1 text-start">{comparison.header("profit", t.profit)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("deviation")} className="py-1 text-start">{comparison.header("deviation", t.deviation)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("cpi")} className="py-1 text-start">{comparison.header("cpi", t.cpi)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("spi")} className="py-1 text-start">{comparison.header("spi", t.spi)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("progress")} className="py-1 text-start">{comparison.header("progress", t.progress)}</th>
+          <th scope="col" aria-sort={comparison.ariaSort("late")} className="py-1 text-start">{comparison.header("late", t.lateActivities)}</th>
           <th scope="col" className="py-2 text-start"><span className="sr-only">{t.open}</span></th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
-        {rows.map(row => {
+        {comparison.rows.map(row => {
           const value = kpiValues(row);
           const why = kpiReasons(row);
           return <tr key={row.projectId} data-project-row={row.projectId}>
@@ -127,7 +129,7 @@ function ProjectTable({ rows, currency, isArabic, t, tenantId }: { rows: Project
             <td className="py-3 pe-4" data-kpi="profit">{value.profit === null ? <NotAvailable isArabic={isArabic} reason={why.profit} inTable /> : <bdi>{formatMoney(value.profit, row.currency)}</bdi>}</td>
             <td className={`py-3 pe-4 ${value.vac !== null && value.vac < 0 ? "font-semibold text-danger-soft-foreground" : ""}`}>{value.vac === null ? <NotAvailable isArabic={isArabic} reason={why.vac} inTable /> : <bdi>{formatMoney(value.vac, row.currency)}</bdi>}</td>
             <td className="py-3 pe-4" data-kpi="cpi">{value.cpi === null ? <NotAvailable isArabic={isArabic} reason={why.cpi} inTable /> : <bdi>{formatIndex(value.cpi)}</bdi>}</td>
-            <td className="py-3 pe-4" data-kpi="spi">{value.spi === null ? <NotAvailable isArabic={isArabic} reason={why.spi} inTable /> : <bdi>{formatIndex(value.spi)}</bdi>}</td>
+            <td className="py-3 pe-4" data-kpi="spi">{value.spi === null ? <NotAvailable isArabic={isArabic} reason={why.spi} inTable /> : <SpiValue value={value.spi} source={value.spiSource} isArabic={isArabic} />}</td>
             <td className="py-3 pe-4" data-kpi="progress">{value.progress === null ? <NotAvailable isArabic={isArabic} reason={why.progress} inTable /> : formatPercent(value.progress)}</td>
             <td className="py-3 pe-4"><SourceCount source="schedule" state={row.sources.schedule} value={row.overdueActivities} isArabic={isArabic} /></td>
             <td className="py-3"><Link href={levelHref(tenantId, "project", row.projectId)} className="inline-flex min-h-[44px] items-center font-semibold text-primary">{t.open}</Link></td>

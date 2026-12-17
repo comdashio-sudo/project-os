@@ -68,7 +68,7 @@ describe("ActivityProductivity", () => {
     fireEvent.click(document.querySelector("[data-item-filter-toggle]")!);
     fireEvent.change(document.querySelector("[data-item-search]")!, { target: { value: "pls" } });
     fireEvent.click(document.querySelector('[data-item-option="PLS"] input')!);
-    expect(h.calls.at(-1)).toMatchObject({ blockCode: "B01", activityCode: "PLS" });
+    expect(h.calls.at(-1)).toMatchObject({ blockCode: "B01", activityCodes: ["PLS"] });
     const days = document.querySelectorAll("[data-productivity-days=labour] tbody tr");
     expect(days).toHaveLength(2); // the day and the total
     expect(days[1].textContent).toContain("مجموع الكميات ÷ مجموع الساعات");

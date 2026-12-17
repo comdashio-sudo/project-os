@@ -19,4 +19,23 @@ describe("membership invitation e-mail", () => {
     expect(mail.html).toContain("&lt;b&gt;Co&lt;/b&gt;");
     expect(mail.html).not.toContain("<b>Co</b>");
   });
+
+  it("the mail is a designed page: one accept button on the link, the details card, the three steps with the sign-in code, the personal-link note, and both languages", () => {
+    const mail = membershipInvitationEmail({ ...base, projectName: "VIL-7 · Example Villas" });
+    expect(mail.html.startsWith("<!DOCTYPE html>")).toBe(true);
+    expect(mail.html).toContain(`<a href="${base.link}"`);
+    expect(mail.html).toContain(">قبول الدعوة</a>");
+    expect(mail.html).toContain(">Accept the invitation</a>");
+    for (const word of ["الشركة", "المشروع", "الدور", "صالحة حتى", "Example Builders Co.", "VIL-7 · Example Villas", "Site engineer", "2026-11-19", "رمز دخول (OTP)", "sign-in code (OTP)", "لا تشاركه", "do not share it"]) expect(mail.html).toContain(word);
+    expect(mail.html).toContain('dir="rtl"');
+    expect(mail.html).toContain('dir="ltr"');
+    expect(mail.text).toContain("الخطوات:");
+    expect(mail.text).toContain(`قبول الدعوة: ${base.link}`);
+  });
+  it("a company-wide invitation shows no project row, and a link with markup characters is escaped in every attribute and text", () => {
+    const mail = membershipInvitationEmail({ ...base, projectName: null, link: 'https://app.example.test/invite/accept?token=a&b="x"<y>' });
+    expect(mail.html).not.toContain(">المشروع<");
+    expect(mail.html).not.toContain('"x"<y>');
+    expect(mail.html).toContain("token=a&amp;b=&quot;x&quot;&lt;y&gt;");
+  });
 });

@@ -139,6 +139,7 @@ export const REQUIRED_SCHEMA = [
   { migration: "0075_activity_productivity", kind: "table", table: "activity_productivity_settings" },
   { migration: "0076_cost_revenue_import", kind: "table", table: "cost_revenue_imports" },
   { migration: "0076_cost_revenue_import", kind: "table", table: "cost_revenue_lines" },
+  { migration: "0077_user_profile_details", kind: "table", table: "user_profile_details" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;

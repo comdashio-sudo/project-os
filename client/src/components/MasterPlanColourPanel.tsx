@@ -11,13 +11,13 @@ const text = {
     colourBy: "التلوين حسب", planStatus: "حالة الوحدة في الخطة", villaProgress: "إنجاز الفيلا الكلي", block: "البلوك", model: "النموذج", phase: "المرحلة", all: "الكل", exportPng: "تصدير PNG", exportPdf: "تصدير PDF للطباعة", exporting: "جارٍ تجهيز الملف…", exportWhole: "يُصدَّر المخطط كاملًا بكل الأرقام وإطارات البلوكات والمفتاح، أيًّا كان التكبير على الشاشة.", card: "بطاقة الفيلا",
     rule: "تُطابَق الوحدة مع الفيلا برقمها في الرمز (\u2066V-04\u2069 ← الفيلا 4).", noSource: "تعذّر تحميل حالات الموقع؛ التلوين بحالة الوحدة في الخطة.",
     source: "المصدر", site: "الموقع", qc: "استلام QC",
-    keys: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل", RECEIVED: "مستلم", NOT_RECEIVED: "غير مستلم", NOT_IN_MODEL: "ليس في نموذج الفيلا", NOT_MATCHED: "بلا فيلا مطابقة" },
+    keys: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل", RECEIVED: "مستلم", NOT_RECEIVED: "غير مستلم", NOT_IN_MODEL: "ليس في نموذج الفيلا", NOT_MATCHED: "بلا فيلا مطابقة" },
   },
   en: {
     colourBy: "Colour by", planStatus: "Unit status in the plan", villaProgress: "The villa's overall progress", block: "Block", model: "Model", phase: "Phase", all: "All", exportPng: "Export PNG", exportPdf: "Export PDF for print", exporting: "Preparing the file…", exportWhole: "The whole plan is exported with every number, the block frames and the key, whatever the zoom on screen.", card: "Villa card",
     rule: "A unit is matched to a villa by the number in its code (V-04 → villa 4).", noSource: "Site statuses could not be loaded; colouring by the plan's unit status.",
     source: "Source", site: "Site", qc: "QC receipt",
-    keys: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete", RECEIVED: "Received", NOT_RECEIVED: "Not received", NOT_IN_MODEL: "Not in the villa's model", NOT_MATCHED: "No matching villa" },
+    keys: { NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done", RECEIVED: "Received", NOT_RECEIVED: "Not received", NOT_IN_MODEL: "Not in the villa's model", NOT_MATCHED: "No matching villa" },
   },
   ur: {
     colourBy: "رنگ بلحاظ", planStatus: "منصوبے میں یونٹ کی حالت", villaProgress: "ولا کی مجموعی پیش رفت", block: "بلاک", model: "ماڈل", phase: "مرحلہ", all: "سب", exportPng: "PNG برآمد کریں", exportPdf: "پرنٹ کے لیے PDF برآمد کریں", exporting: "فائل تیار ہو رہی ہے…", exportWhole: "پورا نقشہ ہر نمبر، بلاک کے فریم اور کنجی کے ساتھ برآمد ہوتا ہے، اسکرین پر زوم جو بھی ہو۔", card: "ولا کارڈ",
@@ -77,7 +77,24 @@ export function MasterPlanColourPanel(props: {
 }
 
 /** The coloured drawing as a PNG: the SVG with its fills resolved to real colours (a canvas does not read CSS variables); a picture from another origin is left out. */
-export async function exportDrawingPng(svg: SVGSVGElement, fileName: string): Promise<void> {
+/** The drawing's canvas with a white band added under it that carries the lines (the filters applied), wrapped to the width, right-to-left when the text is Arabic. */
+export function withNoteBand(canvas: HTMLCanvasElement, note: readonly string[]): HTMLCanvasElement {
+  const fontSize = Math.max(22, Math.round(canvas.width / 70)); const pad = Math.round(fontSize * 0.8); const lineHeight = Math.round(fontSize * 1.5);
+  const probe = document.createElement("canvas").getContext("2d")!; probe.font = `${fontSize}px sans-serif`;
+  const text = note.join("  ·  "); const rtl = /[\u0600-\u06FF]/.test(text);
+  const lines: string[] = []; let current = "";
+  for (const word of text.split(/\s+/)) { const next = current ? `${current} ${word}` : word; if (current && probe.measureText(next).width > canvas.width - 2 * pad) { lines.push(current); current = word; } else current = next; }
+  if (current) lines.push(current);
+  const out = document.createElement("canvas"); out.width = canvas.width; out.height = canvas.height + lines.length * lineHeight + 2 * pad;
+  const context = out.getContext("2d")!;
+  context.fillStyle = "white"; context.fillRect(0, 0, out.width, out.height); context.drawImage(canvas, 0, 0);
+  context.fillStyle = "gainsboro"; context.fillRect(0, canvas.height, out.width, 2);
+  context.fillStyle = "black"; context.font = `${fontSize}px sans-serif`; context.textBaseline = "top"; context.direction = rtl ? "rtl" : "ltr"; context.textAlign = rtl ? "right" : "left";
+  lines.forEach((line, index) => context.fillText(line, rtl ? out.width - pad : pad, canvas.height + pad + index * lineHeight));
+  return out;
+}
+
+export async function exportDrawingPng(svg: SVGSVGElement, fileName: string, note: readonly string[] = []): Promise<void> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   const originals = Array.from(svg.querySelectorAll("polygon, polyline, line, circle, rect, text"));
   Array.from(clone.querySelectorAll("polygon, polyline, line, circle, rect, text")).forEach((node, index) => {
@@ -111,7 +128,9 @@ export async function exportDrawingPng(svg: SVGSVGElement, fileName: string): Pr
       }
     }
     context.drawImage(picture, 0, 0, canvas.width, canvas.height);
-    const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error("png"))), "image/png"));
+    // Q-108: the picture says what it shows — the matching count and every chosen filter are written on a band under it
+    const out = note.length ? withNoteBand(canvas, note) : canvas;
+    const png = await new Promise<Blob>((resolve, reject) => out.toBlob(blob => (blob ? resolve(blob) : reject(new Error("png"))), "image/png"));
     const link = document.createElement("a");
     link.href = URL.createObjectURL(png); link.download = fileName; document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);

@@ -70,7 +70,7 @@ describe("ProgressLog (Q-70 1)", () => {
     const rows = Array.from(document.querySelectorAll("[data-log-entry]"));
     expect(rows.map(row => row.getAttribute("data-log-entry"))).toEqual(["manual", "qc"]);
     expect(rows[0].textContent).toContain("700–703, 705");
-    expect(rows[0].textContent).toContain("— → Complete");
+    expect(rows[0].textContent).toContain("— → Done");
     expect(rows[1].textContent).toContain("QC receipt");
     expect(h.exported.rows).toHaveLength(2);
     const villas = h.exported.columns.find(column => column.header === "Villas")!;
@@ -100,12 +100,12 @@ describe("ProgressLog (Q-70 1)", () => {
     expect(screen.getByText("No entries with this filter.")).toBeTruthy();
   });
 
-  it("review of #574 (C, change 1, sibling): a change through review reads «Under review» in its language, never the raw status word", () => {
+  it("review of #574 (C, change 1, sibling): a change through review reads «Done · awaiting review» in its language, never the raw status word", () => {
     entries.push({ ...entries[0], key: "c", from: "UNDER_REVIEW", to: "COMPLETE" } as unknown as (typeof entries)[number]);
     try {
       render(<ProgressLog />);
-      const row = Array.from(document.querySelectorAll("[data-log-entry]")).find(item => item.textContent?.includes("Under review"))!;
-      expect(row.textContent).toContain("Under review → Complete");
+      const row = Array.from(document.querySelectorAll("[data-log-entry]")).find(item => item.textContent?.includes("Done · awaiting review"))!;
+      expect(row.textContent).toContain("Done · awaiting review → Done");
       expect(document.body.textContent).not.toContain("UNDER_REVIEW");
     } finally { entries.pop(); }
   });
@@ -125,8 +125,8 @@ describe("ProgressLog (Q-70 1)", () => {
       expect((document.querySelector('[data-line="701"]') as HTMLButtonElement).disabled).toBe(true);
       fireEvent.click(document.querySelector('[data-line="700"]')!);
       expect(screen.getByRole("dialog").textContent).toContain("Take back the update of villa 700");
-      expect(document.querySelector("[data-line-summary]")!.textContent).toContain("Complete");
-      expect(document.querySelector("[data-line-summary]")!.textContent).toContain("Not started");
+      expect(document.querySelector("[data-line-summary]")!.textContent).toContain("Done");
+      expect(document.querySelector("[data-line-summary]")!.textContent).toContain("Not Started");
       expect(document.querySelector("[data-line-impact]")!.textContent).toBe("The other villas of this save (1) do not change.");
       fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
       expect(h.rowUndos).toHaveLength(1);
@@ -143,9 +143,16 @@ describe("ProgressLog (Q-70 1)", () => {
     address.set("from=&villa=705&activity=ACT01");
     render(<ProgressLog />);
     const last = h.calls[h.calls.length - 1];
-    expect(last).toMatchObject({ villa: "705", activityCode: "ACT01" });
+    expect(last).toMatchObject({ villa: "705", activityCodes: ["ACT01"] });
     expect(last.from).toBeUndefined(); // an empty «from» is every date, not the last 30 days
     expect((document.querySelector("[data-villa-filter]") as HTMLInputElement).value).toBe("705");
+  });
+  it("Q-108: several items in the address are «any of the chosen»: the server gets the list, each item is a badge that comes off alone", () => {
+    address.set("from=&activity=ACT01,ACT02");
+    render(<ProgressLog />);
+    expect(h.calls.at(-1)).toMatchObject({ activityCodes: ["ACT01", "ACT02"] });
+    expect(h.calls.at(-1)).not.toHaveProperty("activityCode");
+    expect(document.querySelectorAll("[data-report-badge^='activity:']")).toHaveLength(2);
   });
   it("I4 (4 د): choosing a filter writes it into the address (replace, so «back» leaves the log with the filters as they were); NEGATIVE: «All» removes it", () => {
     render(<ProgressLog />);

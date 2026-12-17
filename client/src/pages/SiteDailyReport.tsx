@@ -198,7 +198,7 @@ export default function SiteDailyReport() {
   const activities = options.data?.activities ?? [];
   const places = Array.from(new Set(units.flatMap(unit => [unit.zone, unit.block]).filter((value): value is string => Boolean(value)))).sort();
   const unitOf = (number: string) => units.find(unit => String(unit.number) === number.trim());
-  const detail = trpc.siteReports.get.useQuery({ ...scope, reportId: reportId ?? "" }, { enabled: enabled && Boolean(reportId) });
+  const detail = trpc.siteReports.get.useQuery({ ...scope, reportId: reportId ?? "" }, { enabled: enabled && Boolean(reportId), refetchInterval: 15000 });
   const upload = useDirectUpload({ tenantId, projectId, purpose: "sitePhoto" });
 
   // Q-24 (P-120): a save that cannot reach the server is kept on this phone (with when it was kept) and sent when the connection returns; a report saved
@@ -233,12 +233,12 @@ export default function SiteDailyReport() {
       void utils.siteReports.list.invalidate();
     },
   });
-  const attach = trpc.siteReports.attachPhoto.useMutation({ onSuccess: () => { setPhotoMessage(t.photoAdded); void detail.refetch(); } });
+  const attach = trpc.siteReports.attachPhoto.useMutation();
 
   const problems = useMemo(() => lines.flatMap(line => {
     if (line.lineType === "work") return !unitOf(line.unitNumber) || !line.activityId ? [line.key] : [];
     return line.label.trim() === "" ? [line.key] : [];
-  }).concat(sectionProblems(sections), labourProblems(labourCells), equipmentProblems(dayEquipment), workHours.trim() !== "" && !(Number(workHours) >= 0 && Number(workHours) <= 24) ? ["workHours"] : []), [lines, units, sections, labourCells, dayEquipment, workHours]); // eslint-disable-line react-hooks/exhaustive-deps
+  }).concat(sectionProblems({ ...sections, hse: [], materials: [] }), labourProblems(labourCells), equipmentProblems(dayEquipment), workHours.trim() !== "" && !(Number(workHours) >= 0 && Number(workHours) <= 24) ? ["workHours"] : []), [lines, units, sections, labourCells, dayEquipment, workHours]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const body = () => ({
     // Q-58 (1): an opened report is named (several reports of one day are allowed); none is a new report
@@ -251,7 +251,9 @@ export default function SiteDailyReport() {
       pmcActivityDefinitionId: line.activityId || undefined, reportedStatus: line.lineType === "work" ? line.reportedStatus : undefined,
     })),
     // the server replaces the four lists whole on each save, so all four go every time, empty ones included
-    ...sectionsBody(sections),
+    ...sectionsBody({ ...sections, materials: [], hse: [] }),
+    materials: undefined,
+    hse: undefined,
     wind: wind || undefined, workHours: num(workHours),
     // a list goes only when what it is drawn from loaded: the server replaces a list that is sent, and a list left out stays as it is
     ...(companies.data && roles.data ? { labour: labourBody(labourCells) } : {}),
@@ -289,15 +291,42 @@ export default function SiteDailyReport() {
   const waiting = reports.filter(report => report.status === "submitted");
   const error = (save.error && !isNetworkError(save.error) ? save.error : null) ?? submit.error ?? attach.error ?? detail.error ?? copy.error; // a save kept offline is not an error
 
-  const addPhoto = async (file: File | undefined) => {
-    if (!file || !reportId) return;
+  const [photoBatchBusy, setPhotoBatchBusy] = useState(false);
+  const [photoFailures, setPhotoFailures] = useState<string[]>([]);
+  const photoCopy = pickLanguage(language, {
+    ar: { choose: "اختيار صور من الجهاز", added: "الصور التي أُضيفت", failed: "تعذّر رفع هذه الصور. يمكنك إعادة اختيارها", by: "آخر تحديث للقسم", via: "يُغذّى من إدخال الفريق المختص", reload: "تحديث البيانات" },
+    en: { choose: "Choose photos from device", added: "Photos added", failed: "These photos could not be added. Select them again", by: "Section last updated by", via: "Filled by the responsible team", reload: "Refresh data" },
+    ur: { choose: "ڈیوائس سے تصاویر منتخب کریں", added: "شامل کردہ تصاویر", failed: "یہ تصاویر شامل نہیں ہو سکیں۔ دوبارہ منتخب کریں", by: "سیکشن کی آخری ترمیم", via: "متعلقہ ٹیم اس حصے کو بھرتی ہے", reload: "ڈیٹا تازہ کریں" },
+  });
+  const contributions = detail.data?.contributors;
+  const linked = detail.data ? sectionsFrom(detail.data) : sections;
+  const authorLine = (key: "hse" | "qc") => {
+    const who = contributions?.[key];
+    return <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+      <p>{who?.name ? <>{photoCopy.by} <bdi>{who.name}</bdi> · <bdi>{formatDateTime(who.at, language)}</bdi></> : photoCopy.via}</p>
+      {reportId && !locked && <Button type="button" variant="outline" onClick={() => void detail.refetch()}>{photoCopy.reload}</Button>}
+    </div>;
+  };
+  const addPhotos = async (files: readonly File[]) => {
+    if (!files.length || !reportId || photoBatchBusy || locked) return;
+    setPhotoBatchBusy(true);
+    setPhotoFailures([]);
     setPhotoMessage(t.uploading);
+    const failed: string[] = [];
+    let count = 0;
     try {
-      // Q-73 (3): made smaller on the phone first (1600 px, WebP), or sent as taken when that would not help
-      const ready = await compressPhoto(file);
-      const key = await upload.upload(ready, ready.type || "image/jpeg");
-      await attach.mutateAsync({ ...scope, reportId, uploadKey: key, fileName: ready.name || "photo.jpg", zone: photoZone.trim() || undefined, pmcUnitId: photoUnit.trim() ? unitOf(photoUnit)?.id : undefined });
-    } catch { setPhotoMessage(null); }
+      for (const file of files) {
+        try {
+          const ready = await compressPhoto(file);
+          const key = await upload.upload(ready, ready.type || "image/jpeg");
+          await attach.mutateAsync({ ...scope, reportId, uploadKey: key, fileName: ready.name || "photo.jpg", zone: photoZone.trim() || undefined, pmcUnitId: photoUnit.trim() ? unitOf(photoUnit)?.id : undefined });
+          count += 1;
+        } catch { failed.push(file.name); }
+      }
+      setPhotoMessage(count ? count === 1 ? t.photoAdded : `${photoCopy.added} · ${count}` : null);
+      setPhotoFailures(failed);
+      if (count) void detail.refetch();
+    } finally { setPhotoBatchBusy(false); }
   };
 
   const section = (lineType: Line["lineType"]) => lines.filter(line => line.lineType === lineType);
@@ -315,9 +344,9 @@ export default function SiteDailyReport() {
     work: filledOr(section("work").length > 0),
     labour: filledOr(total("labour") + labourTotal(labourCells) > 0),
     equipment: filledOr(total("equipment") > 0 || Object.keys(dayEquipment).length > 0),
-    materials: filledOr(sections.materials.length > 0, "other"),
+    materials: filledOr(linked.materials.length > 0, "other"),
     inspections: filledOr(Boolean(reportId) && inspectionCount > 0, "other"),
-    hse: filledOr(sections.hse.length > 0, "other"),
+    hse: filledOr(linked.hse.length > 0, "other"),
     obstacles: filledOr(sections.obstacleItems.length > 0 || Boolean(obstacles.trim())),
     tomorrow: filledOr(sections.tomorrow.length > 0),
     photos: filledOr(Boolean(reportId) && (detail.data?.photos.length ?? 0) > 0),
@@ -374,6 +403,7 @@ export default function SiteDailyReport() {
           </>
         )}
         <label className="block text-sm font-medium">{t.notes}<input className={`${fieldInput} mt-1`} value={line.description} disabled={locked} onChange={event => update(line.key, { description: event.target.value })} /></label>
+        {line.lineType === "work" && <DictateButton disabled={locked} label={language === "ar" ? "إملاء وصف العمل" : language === "en" ? "Dictate work description" : "کام کی تفصیل بولیں"} onText={phrase => setLines(current => current.map(item => item.key === line.key ? { ...item, description: [item.description.trimEnd(), phrase].filter(Boolean).join(" ") } : item))} />}
         {!locked && <Button type="button" variant="outline" className={tap} onClick={() => setLines(current => current.filter(item => item.key !== line.key))}>{t.remove}</Button>}
       </li>
     );
@@ -412,7 +442,7 @@ export default function SiteDailyReport() {
       <WriteGate permission="project.field.manage" projectId={projectId} reason={{ ar: text.ar.noPermission, en: text.en.noPermission, ur: text.ur.noPermission }}>
         {/* specification §3: sections 0 to 10 in order; one column on a phone (the site engineer), two on a desk (the planning engineer) */}
         {/* room under the last section for the save bar, which is fixed to the bottom of a phone's screen (a sticky bar would be lost in an overflow ancestor) */}
-        <CheckedForm className="space-y-3" style={reportId ? ({ "--report-strip-top": "3.25rem" } as React.CSSProperties) : undefined} onSubmit={event => { event.preventDefault(); if (locked || problems.length > 0 || save.isPending) return; setMessage(null); autoSaving.current = false; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }); }}>
+        <CheckedForm className="space-y-3" serverError={error} style={reportId ? ({ "--report-strip-top": "3.25rem" } as React.CSSProperties) : undefined} onSubmit={event => { event.preventDefault(); if (locked || problems.length > 0 || save.isPending) return; setMessage(null); autoSaving.current = false; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }); }}>
           {!reportId && !locked && (
             <div className="space-y-1 rounded-xl border bg-card p-3" data-copy-yesterday>
               <Button type="button" variant="outline" className={tap} disabled={copy.isPending} onClick={() => { setMessage(null); copy.mutate({ ...scope, reportDate: date }); }}>{coreText.copy}</Button>
@@ -456,13 +486,14 @@ export default function SiteDailyReport() {
               <ClassTotals kind="labour" totals={labourByClass(labourCells, roles.data ?? [], lines)} />
             </ReportSection>
             <ReportSection defaultOpen={current === "equipment"} sectionKey="equipment" number={sectionNumber("equipment")} onPhone={current === "equipment"} footer={<StepButtons showApproval={showApproval} at="equipment" onGo={goTo} />} title={t.equipment} summary={t.units(total("equipment"))}>{group("equipment", t.equipment, t.addEquipment)}<EquipmentOfDay machines={machines.data ?? []} rows={dayEquipment} onChange={setDayEquipment} locked={locked} /><ClassTotals kind="equipment" totals={equipmentByClass(dayEquipment, machines.data ?? [], lines)} /></ReportSection>
-            <ReportSection defaultOpen={current === "materials"} sectionKey="materials" number={sectionNumber("materials")} onPhone={current === "materials"} footer={<StepButtons showApproval={showApproval} at="materials" onGo={goTo} />} title={t.materials} summary={t.lineCount(sections.materials.length)}>
+            <ReportSection defaultOpen={current === "materials"} sectionKey="materials" number={sectionNumber("materials")} onPhone={current === "materials"} footer={<StepButtons showApproval={showApproval} at="materials" onGo={goTo} />} title={t.materials} summary={t.lineCount(linked.materials.length)}>
               {/* a list of approvals that failed to load says so; the choice stays at «no approval» meanwhile */}
               <SourceNotice query={submittals} isArabic={isArabic} title={sectionText.approval} />
-              <MaterialsSection title={t.materials} rows={sections.materials} onChange={put("materials")} locked={locked} submittals={submittals.data ?? []} />
+              {authorLine("qc")}
+              <MaterialsSection title={t.materials} rows={linked.materials} onChange={put("materials")} locked submittals={submittals.data ?? []} />
             </ReportSection>
             <ReportSection sectionKey="inspections" number={sectionNumber("inspections")} onPhone={current === "inspections"} footer={<StepButtons showApproval={showApproval} at="inspections" onGo={goTo} />} title={t.inspections} summary={detail.data?.inspections ? `WIR ${detail.data.inspections.wir.submitted} · RFI ${detail.data.inspections.rfi.submitted}` : undefined} defaultOpen={false}><InspectionsSection inspections={reportId ? detail.data?.inspections : undefined} /></ReportSection>
-            <ReportSection defaultOpen={current === "hse"} sectionKey="hse" number={sectionNumber("hse")} onPhone={current === "hse"} footer={<StepButtons showApproval={showApproval} at="hse" onGo={goTo} />} title={t.hse} summary={hseSummary(sections.hse, sectionText) || t.lineCount(0)}><HseSection title={t.hse} rows={sections.hse} onChange={put("hse")} locked={locked} /></ReportSection>
+            <ReportSection defaultOpen={current === "hse"} sectionKey="hse" number={sectionNumber("hse")} onPhone={current === "hse"} footer={<StepButtons showApproval={showApproval} at="hse" onGo={goTo} />} title={t.hse} summary={hseSummary(linked.hse, sectionText) || t.lineCount(0)}>{authorLine("hse")}<HseSection title={t.hse} rows={linked.hse} onChange={put("hse")} locked /></ReportSection>
             <ReportSection defaultOpen={current === "obstacles"} sectionKey="obstacles" number={sectionNumber("obstacles")} onPhone={current === "obstacles"} footer={<StepButtons showApproval={showApproval} at="obstacles" onGo={goTo} />} title={t.obstacles} summary={t.lineCount(sections.obstacleItems.length)}>
               <ObstaclesSection title={t.obstacles} rows={sections.obstacleItems} onChange={put("obstacleItems")} locked={locked} />
               <label className="block text-sm font-medium">{sectionText.freeText}<textarea className="mt-1 min-h-[64px] w-full rounded-xl border bg-card p-3 text-base" value={obstacles} disabled={locked} onChange={event => setObstacles(event.target.value)} /></label>
@@ -471,7 +502,11 @@ export default function SiteDailyReport() {
             <ReportSection defaultOpen={current === "photos"} sectionKey="photos" number={sectionNumber("photos")} onPhone={current === "photos"} footer={<StepButtons showApproval={showApproval} at="photos" onGo={goTo} />} title={t.photos}>
             {!reportId && <p className="text-sm text-muted-foreground">{t.photoNeedsSave}</p>}
             {reportId && !locked && <PhotoPlace zone={photoZone} unitNumber={photoUnit} onZone={setPhotoZone} onUnit={setPhotoUnit} unitKnown={Boolean(unitOf(photoUnit))} />}
-            {reportId && !locked && <CameraCapture label={t.takePhoto} disabled={upload.busy || attach.isPending || (photoUnit.trim() !== "" && !unitOf(photoUnit))} onFile={file => { void addPhoto(file); }} />}
+            {reportId && !locked && <div className="grid gap-2 sm:grid-cols-2">
+              <CameraCapture label={t.takePhoto} disabled={photoBatchBusy || upload.busy || attach.isPending || (photoUnit.trim() !== "" && !unitOf(photoUnit))} onFile={file => { void addPhotos([file]); }} />
+              <CameraCapture label={photoCopy.choose} disabled={photoBatchBusy || upload.busy || attach.isPending || (photoUnit.trim() !== "" && !unitOf(photoUnit))} onFiles={files => { void addPhotos(files); }} />
+            </div>}
+            {photoFailures.length > 0 && <p role="alert" className="text-sm text-destructive">{photoCopy.failed} · {photoFailures.join("، ")}</p>}
             {photoMessage && <p role="status" className="text-sm text-success-soft-foreground">{photoMessage}</p>}
             {reportId && (detail.data?.photos.length ? <ul className="grid grid-cols-3 gap-2">{detail.data.photos.map(photo => { const place = photoPlaceText(language, photo.zone ?? null, photo.pmcUnitId ? String(units.find(unit => unit.id === photo.pmcUnitId)?.number ?? "") || null : null); return <li key={photo.id}>{photo.url ? <img src={photo.url} alt={photo.caption ?? photo.fileName} className="aspect-square w-full rounded-lg object-cover" /> : <span className="text-xs text-muted-foreground">{photo.fileName}</span>}{place ? <span className="block text-xs text-muted-foreground" data-photo-place>{place}</span> : null}</li>; })}</ul> : <p className="text-sm text-muted-foreground">{t.noPhotos}</p>)}
             </ReportSection>
@@ -481,7 +516,6 @@ export default function SiteDailyReport() {
               <ApprovalChain scope={scope} reportId={reportId} status={detail.data?.report.status ?? null} approval={detail.data?.approval} onChanged={() => { void detail.refetch(); void utils.siteReports.list.invalidate(); }} />
             </ReportSection>}
           </div>
-          {error && <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(error, isArabic)}</p>}
           {message && <p role="status" className="rounded-xl bg-success-soft p-3 text-sm font-semibold text-success-soft-foreground">{message}</p>}
           {/* Q-56 (4a): once sent, where the report goes — or that nobody on the project can approve it yet */}
           {reportId && locked && detail.data && <ReportCorrections scope={scope} reportId={reportId} corrections={detail.data.corrections ?? []} canAdd={canWrite} onAdded={() => { void detail.refetch(); }} />}

@@ -34,6 +34,7 @@ vi.mock("@/components/ds", async importOriginal => ({
 vi.mock("@/components/MfaGate", () => ({ MfaGate: ({ children }: { children: React.ReactNode }) => <>{children}</> })); // the second-step gate has its own test (MfaGate.test.tsx)
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    levelReads: { entry: { useQuery: () => ({ data: undefined }) } },
     accessSummary: { mine: { useQuery: () => ({ data: undefined }) } },
     tenant: { mine: { useQuery: () => ({ ...state.tenantQuery, refetch: state.refetch }) } },
     selfService: {

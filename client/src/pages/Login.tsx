@@ -1,5 +1,6 @@
 import { Button, Card, DirectionProvider, Field, Logo, Segmented, TextInput } from "@/components/ds";
 import { safeNext } from "@/const";
+import { FIELD_LANDING_KEY } from "@/lib/fieldLanding";
 import { useLanguage } from "@/contexts/LanguageContext";
 import React from "react";
 import { pickLanguage } from "@/lib/language";
@@ -30,7 +31,7 @@ const messages = {
     changeEmail: "تغيير البريد",
     resend: "إعادة إرسال الرمز",
     google: "المتابعة بحساب Google",
-    method: "طريقة الدخول", byCode: "رمز بالبريد", byPassword: "كلمة المرور", password: "كلمة المرور", passwordHelp: "أدخل بريدك وكلمة المرور التي عيّنتها.", signIn: "دخول", signingIn: "جارٍ الدخول…", forgot: "نسيت كلمة المرور؟", forgotTitle: "تعيين كلمة مرور جديدة", forgotHelp: "نرسل رمزًا إلى بريدك، ثم تكتب الرمز وكلمة المرور الجديدة معًا.", back: "العودة إلى الدخول", lockedFor: (m: number) => `محاولات خاطئة كثيرة. أعد المحاولة بعد ${m} دقيقة.`,
+    offerTitle: "هل تريد كلمة مرور؟", method: "طريقة الدخول", byCode: "رمز بالبريد", byPassword: "كلمة المرور", password: "كلمة المرور", passwordHelp: "أدخل بريدك وكلمة المرور التي عيّنتها.", signIn: "دخول", signingIn: "جارٍ الدخول…", forgot: "نسيت كلمة المرور؟", forgotTitle: "تعيين كلمة مرور جديدة", forgotHelp: "نرسل رمزًا إلى بريدك، ثم تكتب الرمز وكلمة المرور الجديدة معًا.", back: "العودة إلى الدخول", lockedFor: (m: number) => `محاولات خاطئة كثيرة. أعد المحاولة بعد ${m} دقيقة.`,
         loading: "جارٍ التحميل…",
     latestOnly: "الرمز الأحدث وحده يعمل: كل طلب رمز جديد يلغي السابق.",
     resendIn: (n: number) => `إعادة الإرسال بعد ${n} ثانية`,
@@ -51,7 +52,7 @@ const messages = {
     changeEmail: "Use another e-mail",
     resend: "Send a new code",
     google: "Continue with Google",
-    method: "How to sign in", byCode: "Code by e-mail", byPassword: "Password", password: "Password", passwordHelp: "Enter your e-mail and the password you set.", signIn: "Sign in", signingIn: "Signing in…", forgot: "Forgot the password?", forgotTitle: "Set a new password", forgotHelp: "We send a code to your e-mail; then you enter the code and the new password together.", back: "Back to sign-in", lockedFor: (m: number) => `Too many wrong attempts. Try again in ${m} min.`,
+    offerTitle: "Set a password?", method: "How to sign in", byCode: "Code by e-mail", byPassword: "Password", password: "Password", passwordHelp: "Enter your e-mail and the password you set.", signIn: "Sign in", signingIn: "Signing in…", forgot: "Forgot the password?", forgotTitle: "Set a new password", forgotHelp: "We send a code to your e-mail; then you enter the code and the new password together.", back: "Back to sign-in", lockedFor: (m: number) => `Too many wrong attempts. Try again in ${m} min.`,
         loading: "Loading…",
     latestOnly: "Only the newest code works: every new request cancels the previous one.",
     resendIn: (n: number) => `Send a new code in ${n} s`,
@@ -72,7 +73,7 @@ const messages = {
     changeEmail: "کوئی اور ای میل استعمال کریں",
     resend: "نیا کوڈ بھیجیں",
     google: "Google کے ساتھ جاری رکھیں",
-    method: "لاگ ان کا طریقہ", byCode: "ای میل پر کوڈ", byPassword: "پاس ورڈ", password: "پاس ورڈ", passwordHelp: "اپنا ای میل اور اپنا مقرر کردہ پاس ورڈ درج کریں۔", signIn: "لاگ ان", signingIn: "لاگ ان ہو رہا ہے…", forgot: "پاس ورڈ بھول گئے؟", forgotTitle: "نیا پاس ورڈ مقرر کریں", forgotHelp: "ہم آپ کے ای میل پر کوڈ بھیجتے ہیں، پھر آپ کوڈ اور نیا پاس ورڈ ایک ساتھ درج کرتے ہیں۔", back: "لاگ ان پر واپس", lockedFor: (m: number) => `بہت زیادہ غلط کوششیں۔ ${m} منٹ بعد دوبارہ کوشش کریں۔`,
+    offerTitle: "پاس ورڈ مقرر کریں؟", method: "لاگ ان کا طریقہ", byCode: "ای میل پر کوڈ", byPassword: "پاس ورڈ", password: "پاس ورڈ", passwordHelp: "اپنا ای میل اور اپنا مقرر کردہ پاس ورڈ درج کریں۔", signIn: "لاگ ان", signingIn: "لاگ ان ہو رہا ہے…", forgot: "پاس ورڈ بھول گئے؟", forgotTitle: "نیا پاس ورڈ مقرر کریں", forgotHelp: "ہم آپ کے ای میل پر کوڈ بھیجتے ہیں، پھر آپ کوڈ اور نیا پاس ورڈ ایک ساتھ درج کرتے ہیں۔", back: "لاگ ان پر واپس", lockedFor: (m: number) => `بہت زیادہ غلط کوششیں۔ ${m} منٹ بعد دوبارہ کوشش کریں۔`,
         loading: "لوڈ ہو رہا ہے…",
     latestOnly: "صرف تازہ ترین کوڈ کام کرتا ہے: ہر نئی درخواست پچھلے کوڈ کو منسوخ کر دیتی ہے۔",
     resendIn: (n: number) => `${n} سیکنڈ بعد نیا کوڈ بھیجیں`,
@@ -85,6 +86,9 @@ export const CODE_MAX_LENGTH = 8;
 const RESEND_SECONDS = 60;
 const EMAIL_KEY = "login.email";
 const remembered = () => { try { return window.sessionStorage.getItem(EMAIL_KEY) ?? ""; } catch { return ""; } };
+const OFFER_KEY = "login.password-offer-v2";
+const offerAnswered = (email: string) => { try { return window.localStorage.getItem(`${OFFER_KEY}:${email.trim().toLowerCase()}`) === "1"; } catch { return true; } };
+const answerOffer = (email: string) => { try { window.localStorage.setItem(`${OFFER_KEY}:${email.trim().toLowerCase()}`, "1"); } catch { /* private window: asked again next time */ } };
 const remember = (email: string) => { try { window.sessionStorage.setItem(EMAIL_KEY, email); } catch { /* private window: the code step still works in this tab */ } };
 
 export default function Login() {
@@ -107,6 +111,8 @@ export default function Login() {
   const [forgot, setForgot] = React.useState(false);
   // Q-79: the password just typed was a temporary one: the person must choose their own before any session opens
   const [choosing, setChoosing] = React.useState(false);
+  const [newPassword, setNewPassword] = React.useState("");
+  const [offering, setOffering] = React.useState(false);
   const [password, setPassword] = React.useState("");
   const [passwordProblem, setPasswordProblem] = React.useState<string | null>(null);
   const passwordForm = React.useRef<HTMLFormElement>(null);
@@ -115,6 +121,8 @@ export default function Login() {
 
   // The button stays disabled until the page is interactive, so a press can never go to a form nothing is listening to.
   React.useEffect(() => { setReady(true); }, []);
+  // a new sign-in is coming: the once-per-session landing starts again for whoever signs in
+  React.useEffect(() => { try { window.sessionStorage.removeItem(FIELD_LANDING_KEY); } catch { /* no storage: nothing to clear */ } }, []);
   React.useEffect(() => {
     if (cooldown <= 0) return;
     const timer = window.setTimeout(() => setCooldown(value => Math.max(0, value - 1)), 1000);
@@ -129,6 +137,8 @@ export default function Login() {
   }, []);
 
   const errorText = errorKey ? authErrorText(errorKey, language) : null;
+  // a refusal or a check that fails moves the focus to the first field that needs correcting (the message is beside it)
+  React.useEffect(() => { if (errorText || emailProblem || passwordProblem) document.querySelector<HTMLElement>('main [aria-invalid="true"]')?.focus(); }, [errorText, emailProblem, passwordProblem]);
   // the e-mail typed in one method stays when the visitor switches to the other, and so does the password
   const switchMethod = (value: string) => { setMethod(value as Method); setErrorKey(null); setEmailProblem(null); setPasswordProblem(null); };
 
@@ -178,8 +188,9 @@ export default function Login() {
     event.preventDefault();
     setBusy(true);
     setErrorKey(null);
-    const result = await authPost("/api/auth/email/verify", { email, code });
+    const result = offering ? await authPost("/api/auth/password/set", { email, code, password: newPassword }) : await authPost("/api/auth/email/verify", { email, code });
     if (result.ok) {
+      answerOffer(email);
       window.location.assign(next);
       return;
     }
@@ -226,7 +237,7 @@ export default function Login() {
               <Field label={t.email} required error={emailProblem ?? undefined}>
                 {props => <TextInput {...props} type="email" inputMode="email" autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} className="min-h-[52px] text-base" />}
               </Field>
-              <Field label={t.password} required error={passwordProblem ?? undefined}>
+              <Field label={t.password} required error={passwordProblem ?? (method === "password" && step === "email" ? errorText : null) ?? undefined}>
                 {props => <TextInput {...props} type="password" autoComplete="current-password" maxLength={PASSWORD_MAX} dir="ltr" value={password} onChange={event => setPassword(event.target.value)} className="min-h-[52px] text-base" />}
               </Field>
               <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!ready || busy}>{!ready ? t.loading : busy ? t.signingIn : t.signIn}</Button>
@@ -235,7 +246,7 @@ export default function Login() {
           ) : step === "email" ? (
             <form onSubmit={requestCode} method="post" className="mt-5 grid gap-4" noValidate>
               <p className="text-sm text-muted-foreground">{t.emailHelp}</p>
-              <Field label={t.email} required error={emailProblem ?? undefined}>
+              <Field label={t.email} required error={emailProblem ?? errorText ?? undefined}>
                 {props => <TextInput {...props} type="email" inputMode="email" autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} className="min-h-[52px] text-base" />}
               </Field>
               <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!ready || !email.trim()}>{!ready ? t.loading : busy ? t.sending : t.send}</Button>
@@ -247,15 +258,18 @@ export default function Login() {
               <Field label={t.code} required error={errorText ?? undefined}>
                 {props => <TextInput {...props} inputMode="numeric" autoComplete="one-time-code" maxLength={CODE_MAX_LENGTH} dir="ltr" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ""))} className="min-h-12 text-center text-2xl tracking-[0.4em]" />}
               </Field>
-              <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!ready || code.length < CODE_MIN_LENGTH}>{!ready ? t.loading : busy ? t.verifying : t.verify}</Button>
+              {!offerAnswered(email) || offering ? <div data-password-offer className="grid gap-2">
+                <label><input type="checkbox" checked={offering} disabled={busy} onChange={e => { setOffering(e.target.checked); setNewPassword(""); setErrorKey(null); }} /> {t.offerTitle}</label>
+                {offering && <Field label={t.password} required>{props => <TextInput {...props} type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} />}</Field>}
+              </div> : null}
+              <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!ready || (offering && !newPassword.trim()) || code.length < CODE_MIN_LENGTH}>{!ready ? t.loading : busy ? t.verifying : t.verify}</Button>
               <p className="text-xs text-muted-foreground">{t.latestOnly}</p>
               <div className="flex flex-wrap justify-between gap-2 text-sm">
-                <Button variant="ghost" className="-ms-4 min-h-11 text-primary" onClick={() => { setStep("email"); setErrorKey(null); }}>{t.changeEmail}</Button>
+                <Button variant="ghost" className="-ms-4 min-h-11 text-primary" onClick={() => { setOffering(false); setNewPassword(""); setStep("email"); setErrorKey(null); }}>{t.changeEmail}</Button>
                 <Button variant="ghost" className="-me-4 min-h-11 text-primary" disabled={!ready || busy || cooldown > 0} onClick={() => requestCode()}>{cooldown > 0 ? t.resendIn(cooldown) : t.resend}</Button>
               </div>
             </form>
           )}
-          {errorText && step === "email" ? <p role="alert" className="mt-4 rounded-[var(--radius)] bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground">{errorText}</p> : null}
           {googleEnabled && step === "email" ? (
             <a href={`/api/auth/google/start?next=${encodeURIComponent(next)}`} className="mt-5 flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-input px-4 text-sm font-medium hover:bg-muted">{t.google}</a>
           ) : null}

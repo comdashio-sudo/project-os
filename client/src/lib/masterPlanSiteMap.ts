@@ -10,6 +10,9 @@ export type SiteBox = { x: number; y: number; width: number; height: number };
 export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; number: string; block: string | null; model: string | null; percent: number | null;
   /** The status class the server worked out from the exact (unrounded) progress; a villa nobody has updated is «noData», never «not started». Absent: read from the percent. */
   state?: ProgressClass;
+  /** owner's order 14-12: when items are chosen in the filter the map speaks about THEM — the status of the one item, or the combined status of several —
+   *  and each chosen item's own status is kept for the villa's card. Absent: the villa as a whole. */
+  scope?: ProgressClass; scopeItems?: Array<{ code: string; status: ProgressClass }>;
   /** Q-76 batch 3: the villa against its own plan today, in percentage points (progress − plan; negative = behind); null without a baseline; undefined while the
    *  plan is not read yet (so «no baseline» is never said before the board has answered). */
   againstPlan?: number | null;
@@ -48,7 +51,7 @@ export type ProgressClass = "notStarted" | "inProgress" | "complete" | "noData";
 export const PROGRESS_CLASSES: ProgressClass[] = ["notStarted", "inProgress", "complete", "noData"];
 const STATE_CLASS: Record<string, ProgressClass> = { no_data: "noData", not_started: "notStarted", in_progress: "inProgress", complete: "complete" };
 /** The class of a villa: the server's exact class when it sent one, else read from the percent. */
-export const classOf = (villa: Pick<SiteVilla, "percent" | "state">): ProgressClass => villa.state ?? progressClass(villa.percent);
+export const classOf = (villa: Pick<SiteVilla, "percent" | "state" | "scope">): ProgressClass => villa.scope ?? villa.state ?? progressClass(villa.percent);
 export function progressClass(percent: number | null): ProgressClass {
   const step = progressStep(percent);
   return step === null ? "noData" : step === 0 ? "notStarted" : step === PROGRESS_STEPS - 1 ? "complete" : "inProgress";

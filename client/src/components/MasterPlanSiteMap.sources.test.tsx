@@ -47,7 +47,7 @@ describe("the map's lenses (owner's order 07-12)", () => {
 
   it("owner's order 07-12 22:54: «In progress only» beside all / behind / complete, a 44 px target, and it keeps a villa under way (40%)", () => {
     render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
-    const chip = document.querySelector('[data-quick-view="ongoing"]')!;
+    const chip = document.querySelector('[data-quick-view="inProgress"]')!;
     expect(chip.textContent).toBe("In progress only");
     expect(chip.className).toMatch(/\bmin-h-11\b/);
     fireEvent.click(chip);
@@ -55,7 +55,7 @@ describe("the map's lenses (owner's order 07-12)", () => {
     expect(document.querySelector('[data-quick-view="all"]')!.getAttribute("aria-pressed")).toBe("false");
     expect(document.querySelector("[data-site-map-chosen]")).toBeNull();
     expect(screen.getAllByText("1 / 1").length).toBeGreaterThan(0); // the one villa (40%) still matches
-    fireEvent.click(document.querySelector('[data-quick-view="done"]')!);
+    fireEvent.click(document.querySelector('[data-quick-view="complete"]')!);
     expect(screen.getAllByText("0 / 1").length).toBeGreaterThan(0); // NEGATIVE: it is not complete
   });
 
@@ -172,5 +172,14 @@ describe("MasterPlanSiteMap sources (Q-76 batch 1)", () => {
     expect(document.querySelector("[data-site-map]")).toBeNull();
     expect(document.querySelector("[data-site-map-unlinked='all']")!.textContent).toContain("none of 1 villas is linked");
     expect(document.querySelector("[data-site-map-unlinked='all'] a")!.getAttribute("href")).toBe("/projects/t-1/p-1/import/master-plan");
+  });
+
+  it("one status filter: the quick view, the bar and the distribution tiles are the same choice", () => {
+    render(<MasterPlanSiteMap tenantId="t-1" projectId="p-1" initialModelColors={false} />);
+    fireEvent.click(document.querySelector('[data-quick-view="complete"]')!);
+    expect(document.querySelector('[data-villa-status="complete"]')!.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("[data-villa-status-bar]")!.getAttribute("data-status-scope")).toBe("villa"); // no item chosen: about the villa as a whole
+    fireEvent.click(document.querySelector('[data-villa-status=""], [data-villa-status="all"]')!);
+    expect(document.querySelector('[data-quick-view="all"]')!.getAttribute("aria-pressed")).toBe("true");
   });
 });

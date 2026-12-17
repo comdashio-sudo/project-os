@@ -1,7 +1,7 @@
 import fixtureDb from "./testing/pgCompat";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
-import type { Mailer, OutgoingMail } from "./_core/auth/mailer";
+import { MailSendError, type Mailer, type OutgoingMail } from "./_core/auth/mailer";
 import { flushEmailOutbox, useMailerForTests } from "./emailNotifications";
 import { getDb } from "./db";
 import { appRouter } from "./routers";
@@ -19,8 +19,8 @@ type Key = (typeof KEYS)[number];
 const ids = {} as Record<Key, number>;
 const callers = {} as Record<Key, ReturnType<typeof callerFor>>;
 let connection: fixtureDb.Connection; let tenantId = ""; let otherTenantId = ""; let roleId = "";
-const sent: OutgoingMail[] = []; let failNext = false;
-const mailer: Mailer = { async send(mail) { if (failNext) { failNext = false; throw new Error("SMTP rejected the message (503)"); } sent.push(mail); } };
+const sent: OutgoingMail[] = []; let failNext = false; let failAuth = false;
+const mailer: Mailer = { async send(mail) { if (failAuth) { failAuth = false; throw new MailSendError("auth", "EAUTH", 535); } if (failNext) { failNext = false; throw new Error("SMTP rejected the message (503)"); } sent.push(mail); } };
 const ENV_KEYS = ["EMAIL_NOTIFICATIONS_ENABLED", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_FROM", "APP_BASE_URL", "EMAIL_DAILY_LIMIT", "EMAIL_BURST_PER_MINUTE"] as const;
 const saved = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
 const turnOn = () => Object.assign(process.env, { EMAIL_NOTIFICATIONS_ENABLED: "true", SMTP_HOST: "smtp.example.test", SMTP_PORT: "587", SMTP_USER: "mailer", SMTP_PASSWORD: "test-only", EMAIL_FROM: "noreply@example.test", APP_BASE_URL: "https://app.example.test", EMAIL_DAILY_LIMIT: "1000000", EMAIL_BURST_PER_MINUTE: "1000000" });
@@ -53,7 +53,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the invitation e-mail (Q
     await connection.query("INSERT INTO projects (id, tenantId, code, name, projectType, currency, status) VALUES (?, ?, 'VIL-7', 'Example Villas', 'villas', 'SAR', 'active')", [PROJECT, tenantId]);
     ({ id: roleId } = await callers.owner.tenant.createRole({ tenantId, code: "IM_SITE", name: "Site engineer", productCode: "PROJECT", permissionCodes: ["project.read", "project.field.manage"] }));
   });
-  beforeEach(() => { sent.length = 0; failNext = false; turnOn(); });
+  beforeEach(() => { sent.length = 0; failNext = false; failAuth = false; turnOn(); });
   afterAll(async () => { useMailerForTests(undefined); turnOff(); Object.assign(process.env, Object.fromEntries(Object.entries(saved).filter(([, value]) => value !== undefined))); if (connection) { await clear(); await connection.end(); } });
 
   it("POSITIVE: the invited address receives an Arabic mail naming the company, the project and the role, with the acceptance link; the record holds no link", async () => {
@@ -70,10 +70,20 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the invitation e-mail (Q
     expect(rows[0].bodyText + rows[0].bodyHtml).not.toContain(result.inviteToken);
   });
 
+  it("owner's report 15-12: the inviter is told the failure stage and the provider's codes, and nothing else", async () => {
+    failAuth = true;
+    const result = await callers.owner.tenant.createInvitation({ tenantId, email: "auth.fail@im.example.test", roleId, scopeType: "company" });
+    expect(result).toMatchObject({ emailed: false, emailOutcome: "failed", emailFailure: { stage: "auth", code: "EAUTH", responseCode: 535 } });
+    expect(Object.keys(result.emailFailure!).sort()).toEqual(["code", "responseCode", "stage"]);
+    const ok = await callers.owner.tenant.createInvitation({ tenantId, email: "auth.ok@im.example.test", roleId, scopeType: "company" });
+    expect(ok).toMatchObject({ emailed: true, emailOutcome: "sent", emailFailure: null });
+    for (const invitationId of [result.invitationId, ok.invitationId]) await callers.owner.tenant.revokeInvitation({ tenantId, invitationId });
+  });
+
   it("a failed send is recorded as failed, the invitation still stands, and the outbox never re-sends it", async () => {
     failNext = true;
     const result = await callers.owner.tenant.createInvitation({ tenantId, email: "second@im.example.test", roleId, scopeType: "company" });
-    expect(result).toMatchObject({ emailed: false, emailOutcome: "failed" });
+    expect(result).toMatchObject({ emailed: false, emailOutcome: "failed", emailFailure: { stage: "unknown", code: "EMAIL_SEND_FAILED", responseCode: null } });
     expect(await count("SELECT COUNT(*) AS n FROM membership_invitations WHERE tenant_id = ? AND email = ? AND status = 'pending'", [tenantId, "second@im.example.test"])).toBe(1);
     const summary = await flushEmailOutbox((await getDb())!, mailer);
     expect(sent).toHaveLength(0);

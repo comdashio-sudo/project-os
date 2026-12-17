@@ -27,7 +27,7 @@ const text = {
     when: "التاريخ والوقت", who: "المستخدم", villas: "الفلل", count: "عدد الفلل", change: "قبل ← بعد", entries: "إدخالًا", more: "أظهر المزيد",
     none: "لا إدخالات بهذه التصفية.", cut: "السجل أطول من الحد في هذه المدة: ضيّق التواريخ لترى الأقدم.", unknown: "—",
     sources: { manual: "تحديث الإنجاز", import: "استيراد", dailyReport: "تقرير يومي", undo: "تراجع", cell: "خلية واحدة", qc: "استلام QC" },
-    statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "جارٍ", UNDER_REVIEW: "قيد المراجعة", COMPLETE: "مكتمل", RECEIVED: "مستلم", NOT_RECEIVED: "غير مستلم" },
+    statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "مكتمل · بانتظار المراجعة", COMPLETE: "مكتمل", RECEIVED: "مستلم", NOT_RECEIVED: "غير مستلم" },
   },
   en: {
     title: "Progress log", intro: "Every progress entry in one row: when, who, the activity, the villas, what it was and what it became, and where it came from. The list exports to Excel as shown. It covers the weights-table progress and QC receipts; the site record's own updates have their history on the site ↔ consultant screen.",
@@ -35,7 +35,7 @@ const text = {
     when: "Date and time", who: "User", villas: "Villas", count: "Villas", change: "Before → after", entries: "entries", more: "Show more",
     none: "No entries with this filter.", cut: "The log is longer than the limit in these dates: narrow the dates to see older entries.", unknown: "—",
     sources: { manual: "Progress update", import: "Import", dailyReport: "Daily report", undo: "Undo", cell: "Single cell", qc: "QC receipt" },
-    statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Under review", COMPLETE: "Complete", RECEIVED: "Received", NOT_RECEIVED: "Not received" },
+    statuses: { NOT_STARTED: "Not Started", IN_PROGRESS: "On Progress", UNDER_REVIEW: "Done · awaiting review", COMPLETE: "Done", RECEIVED: "Received", NOT_RECEIVED: "Not received" },
   },
   ur: {
     title: "پیش رفت لاگ", intro: "ہر پیش رفت اندراج ایک قطار میں: کب، کس نے، سرگرمی، ولاز، پہلے کیا تھا اور کیا ہوا، اور کہاں سے آیا۔ فہرست جیسی دکھتی ہے ویسی Excel میں برآمد ہوتی ہے۔ یہ وزن کی جدول کی پیش رفت اور کیو سی وصولیوں کا احاطہ کرتا ہے؛ سائٹ ریکارڈ کی اپنی تبدیلیوں کی تاریخ سائٹ ↔ مشیر اسکرین پر ہے۔",
@@ -75,7 +75,7 @@ export default function ProgressLog() {
   const search = useSearch(); const [location, navigate] = useLocation();
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const from = params.has("from") ? params.get("from")! : daysBefore(today, 30); const to = params.has("to") ? params.get("to")! : today;
-  const person = params.get("person") || ALL; const block = params.get("block") || ALL; const activity = params.get("activity") || ALL; const source = params.get("source") || ALL; const villa = params.get("villa") ?? "";
+  const person = params.get("person") || ALL; const block = params.get("block") || ALL; const chosenItems = (params.get("activity") ?? "").split(",").map(code => code.trim()).filter(Boolean); const activity = chosenItems.length ? chosenItems.join(",") : ALL; const source = params.get("source") || ALL; const villa = params.get("villa") ?? "";
   const setParam = (key: string) => (value: string) => {
     const next = new URLSearchParams(search);
     if (value === ALL || (key === "villa" && !value)) next.delete(key); else next.set(key, value);
@@ -102,7 +102,7 @@ export default function ProgressLog() {
   });
   const query = trpc.pmc.progressLog.useQuery({
     tenantId, projectId, from: from || undefined, to: to || undefined,
-    ...(person !== ALL ? { byUserId: Number(person) } : {}), ...(block !== ALL ? { blockCode: block } : {}), ...(activity !== ALL ? { activityCode: activity } : {}), ...(source !== ALL ? { source: source as "manual" } : {}), ...(villa.trim() ? { villa: villa.trim() } : {}),
+    ...(person !== ALL ? { byUserId: Number(person) } : {}), ...(block !== ALL ? { blockCode: block } : {}), ...(chosenItems.length ? { activityCodes: chosenItems } : {}), ...(source !== ALL ? { source: source as "manual" } : {}), ...(villa.trim() ? { villa: villa.trim() } : {}),
   }, { enabled: Boolean(tenantId && projectId) });
   const entries = query.data?.entries ?? [];
   type Entry = (typeof entries)[number];
@@ -119,7 +119,7 @@ export default function ProgressLog() {
   const badges: ReportBadge[] = [
     ...(person !== ALL ? [{ key: "person", label: `${t.person}: ${labelOf(people, person)}`, onRemove: () => setPerson(ALL) }] : []),
     ...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => setBlock(ALL) }] : []),
-    ...(activity !== ALL ? [{ key: "activity", label: `${t.activity}: ${labelOf(activityOptions, activity)}`, onRemove: () => setActivity(ALL) }] : []),
+    ...chosenItems.map(code => ({ key: `activity:${code}`, label: `${t.activity}: ${labelOf(activityOptions, code)}`, onRemove: () => { const rest = chosenItems.filter(item => item !== code); setActivity(rest.length ? rest.join(",") : ALL); } })),
     ...(source !== ALL ? [{ key: "source", label: `${t.source}: ${sourceLabel(source)}`, onRemove: () => setSource(ALL) }] : []),
     ...(villa ? [{ key: "villa", label: `${t.villa}: ${villa}`, onRemove: () => setVilla("") }] : []),
   ];
@@ -198,7 +198,7 @@ export default function ProgressLog() {
               <Field label={t.from}>{props => <TextInput {...props} type="date" dir="ltr" max={to || today} value={from} onChange={event => setFrom(event.target.value)} />}</Field>
               <Field label={t.to}>{props => <TextInput {...props} type="date" dir="ltr" min={from || undefined} max={today} value={to} onChange={event => setTo(event.target.value)} />}</Field>
               <Field label={t.block}>{props => <Select id={props.id} options={blocks} value={block} onValueChange={setBlock} />}</Field>
-              <ItemMultiSelect single label={t.activity} items={query.data?.filters.activities ?? []} selected={activity === ALL ? [] : [activity]} onChange={next => setActivity(next[0] ?? ALL)} />
+              <ItemMultiSelect label={t.activity} items={query.data?.filters.activities ?? []} selected={chosenItems} onChange={next => setActivity(next.length ? next.join(",") : ALL)} />
               <details className="sm:col-span-2 lg:col-span-1" data-extra-filters open={Boolean(person !== ALL || source !== ALL || villa)}>
                 <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t.extra}</summary>
                 <div className="grid gap-3 pt-2">
