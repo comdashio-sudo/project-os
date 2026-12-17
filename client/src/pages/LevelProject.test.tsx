@@ -106,11 +106,24 @@ describe("LevelProject (level 3, one project)", () => {
     expect(progress.textContent).toContain("EV ÷ AC");
     expect(progress.textContent).toContain("EV ÷ PV");
     cleanup();
-    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, evm: { pv: 0, ev: 0, ac: 0, bac: 900000, cpi: null, spi: null, eac: 900000, vac: 0 } } });
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, evm: { pv: 0, ev: 0, ac: 0, bac: 900000, cpi: null, spi: null, eac: 900000, vac: 0, measured: true } } });
     const empty = render(<LevelProject />).container.querySelector("[data-section='project-progress']")!;
     expect(empty.textContent).toContain("غير متاح: لا تكلفة فعلية مسجّلة بعد");
     expect(empty.textContent).toContain("غير متاح: لا قيمة مخططة حتى اليوم");
     expect(empty.textContent).not.toContain("—");
+  });
+
+  it("owner's order 16-12: with no progress on any WBS item, EV, EAC and VAC say why instead of 0 SAR, and SPI is actual ÷ planned from the weights board", () => {
+    state.project = ok({ ...PROJECT_LEVEL, project: { ...PROJECT_A, evm: { pv: 235289880.05, ev: 0, ac: 0, bac: 266576165.79, cpi: null, spi: 0, eac: 266576165.79, vac: 0, measured: false }, schedule: { planned: 88.26, actual: 78.9872, spi: 0.895 } } });
+    const { container } = render(<LevelProject />);
+    const progress = container.querySelector("[data-section='project-progress']")!;
+    expect(progress.textContent).toContain("0.90");
+    expect(progress.textContent).toContain("جدول الأوزان");
+    expect(progress.textContent).not.toContain("EV ÷ PV");
+    expect(progress.textContent).toContain("غير متاح: لا إنجاز مسجّل على بنود WBS");
+    const evm = container.querySelector("[data-section='project-evm']")!;
+    expect(evm.textContent).toContain("235,289,880 SAR");
+    expect((evm.textContent!.match(/لا إنجاز مسجّل على بنود WBS/g) ?? []).length).toBe(3);
   });
 
   it("shows the no-permission sentence, not a 403, and no profitability panel, to a person without project scope", () => {
