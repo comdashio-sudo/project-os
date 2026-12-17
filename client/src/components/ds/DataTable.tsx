@@ -1,6 +1,7 @@
 import React from "react";
 import { ArrowDownUp, ArrowUp, ArrowDown } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useOptionalLanguage } from "@/contexts/optionalLanguage";
 import { cn } from "@/lib/utils";
 import { useDsText } from "./strings";
 
@@ -25,7 +26,7 @@ export function orderRows<Row>(rows: readonly Row[], read: (row: Row) => unknown
 export function nextSort(sort: TableSort | null, key: string): TableSort {
   return { key, direction: sort?.key === key && sort.direction === "ascending" ? "descending" : "ascending" };
 }
-export function SortHeader({ label, direction, onSort }: { label: string; direction?: Direction; onSort: () => void }) {
+export function SortHeader({ label, direction, onSort }: { label: React.ReactNode; direction?: Direction; onSort: () => void }) {
   const Icon = direction === "ascending" ? ArrowUp : direction === "descending" ? ArrowDown : ArrowDownUp;
   return <button type="button" onClick={onSort} className={cn("inline-flex min-h-11 items-center gap-2 rounded px-1 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary", direction && "text-primary")}>
     {label}<Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -69,4 +70,31 @@ export function DataTable<Row extends Record<string, unknown>>({ columns, rows, 
       </table>
     </div>
   );
+}
+
+/** Sorting for a hand-built table (one that is not a DataTable): the same header button, the same order rules (numbers as numbers, dates as dates,
+ *  names by the language's collation with digits read as numbers, empty values last in both directions) and the same aria-sort on the header.
+ *  `rows` comes back in the shown order — pass it to the Excel export too, so the file keeps the order on screen. Totals rows stay outside `rows`. */
+export function useTableSort<Row>(rows: readonly Row[], readers: Record<string, (row: Row) => unknown>, initial: TableSort | null = null) {
+  // read without requiring LanguageProvider (a component drawn stand-alone still sorts; names then collate as Arabic, digits as numbers)
+  const language = useOptionalLanguage() ?? "ar";
+  const [sort, setSort] = React.useState<TableSort | null>(initial);
+  const read = sort ? readers[sort.key] : undefined;
+  const sorted = React.useMemo(() => (sort && read ? orderRows(rows, read, sort.direction, language) : [...rows]), [rows, sort, read, language]);
+  const direction = (key: string) => (sort?.key === key ? sort.direction : undefined);
+  return {
+    rows: sorted,
+    sort,
+    setSort,
+    /** aria-sort for the <th> of that column */
+    ariaSort: direction,
+    /** the header button: press once ascending, again descending */
+    header: (key: string, label: React.ReactNode) => <SortHeader label={label} direction={direction(key)} onSort={() => setSort(current => nextSort(current, key))} />,
+  };
+}
+
+/** The same sorting as useTableSort for a table drawn after an early return (where a hook cannot be called): the table is the child function. */
+export function TableSortScope<Row>({ rows, readers, children }: { rows: readonly Row[]; readers: Record<string, (row: Row) => unknown>; children: (sort: ReturnType<typeof useTableSort<Row>>) => React.ReactNode }) {
+  const sort = useTableSort(rows, readers);
+  return <>{children(sort)}</>;
 }
