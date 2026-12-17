@@ -5,7 +5,7 @@ import { ProjectPercentages } from "@/components/pmc/ProjectPercentages";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ScreenStates";
-import { LevelDashboard, LevelSection, NotAvailable, SourceCount, formatIndex, formatMoney, formatPercent, sourceTotal, useSourceCopy } from "@/components/LevelDashboard";
+import { LevelDashboard, LevelSection, NotAvailable, SourceCount, SpiValue, formatIndex, formatMoney, formatPercent, sourceTotal, useSourceCopy } from "@/components/LevelDashboard";
 import { SourceNotice } from "@/components/SectionResilience";
 import { kpiReasons, kpiValues, levelHref, type ProjectKpi, type ScopeLevels } from "@/lib/levels";
 import { TableScroll } from "@/components/ds/TableScroll";
@@ -127,7 +127,7 @@ function ProjectTable({ rows, currency, isArabic, t, tenantId }: { rows: Project
             <td className="py-3 pe-4" data-kpi="profit">{value.profit === null ? <NotAvailable isArabic={isArabic} reason={why.profit} inTable /> : <bdi>{formatMoney(value.profit, row.currency)}</bdi>}</td>
             <td className={`py-3 pe-4 ${value.vac !== null && value.vac < 0 ? "font-semibold text-danger-soft-foreground" : ""}`}>{value.vac === null ? <NotAvailable isArabic={isArabic} reason={why.vac} inTable /> : <bdi>{formatMoney(value.vac, row.currency)}</bdi>}</td>
             <td className="py-3 pe-4" data-kpi="cpi">{value.cpi === null ? <NotAvailable isArabic={isArabic} reason={why.cpi} inTable /> : <bdi>{formatIndex(value.cpi)}</bdi>}</td>
-            <td className="py-3 pe-4" data-kpi="spi">{value.spi === null ? <NotAvailable isArabic={isArabic} reason={why.spi} inTable /> : <bdi>{formatIndex(value.spi)}</bdi>}</td>
+            <td className="py-3 pe-4" data-kpi="spi">{value.spi === null ? <NotAvailable isArabic={isArabic} reason={why.spi} inTable /> : <SpiValue value={value.spi} source={value.spiSource} isArabic={isArabic} />}</td>
             <td className="py-3 pe-4" data-kpi="progress">{value.progress === null ? <NotAvailable isArabic={isArabic} reason={why.progress} inTable /> : formatPercent(value.progress)}</td>
             <td className="py-3 pe-4"><SourceCount source="schedule" state={row.sources.schedule} value={row.overdueActivities} isArabic={isArabic} /></td>
             <td className="py-3"><Link href={levelHref(tenantId, "project", row.projectId)} className="inline-flex min-h-[44px] items-center font-semibold text-primary">{t.open}</Link></td>
