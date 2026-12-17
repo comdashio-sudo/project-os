@@ -8,6 +8,7 @@ import {
   activities,
   consultantSubmittals,
   ncrs,
+  pmcActivityDefinitions,
   pmcInspectionRequests,
   projectMaterialOverrides,
   materialMasters,
@@ -39,7 +40,9 @@ export type ProjectKpis = {
   /** `measured` (owner's order 16-12): false when no progress is recorded on any WBS item, so EV (and with it CPI, SPI, EAC, VAC) has nothing behind it and is not shown as 0. */
   evm: { pv: number; ev: number; ac: number; bac: number; cpi: number | null; spi: number | null; eac: number; vac: number; measured: boolean } | Unavailable;
   /** Owner's order 16-12: the schedule indicator from the weights board (pmc.progressBoard, the same figures as the PMO board): planned to date, actual, SPI = actual ÷ planned. */
-  schedule: { planned: number; actual: number; spi: number | null } | Unavailable;
+  schedule: { planned: number; actual: number; spi: number | null;
+    /** the one measurement instant both figures were read at (the request's «now») */ measuredAt: string;
+    /** how the weights reach EV: only weights activities linked to a WBS item feed EV (server/domain/pmcEvmBridge.ts); linked of total */ evLink: { linked: number; total: number } } | Unavailable;
   /** Weighted unit progress from the location/activity register (0–100). */
   progress: { percent: number } | Unavailable;
   /** Schedule activities past their planned finish and not completed. */
@@ -154,8 +157,10 @@ async function kpisFor(db: Db, tenantId: string, projectIds: string[], now: Date
       if (unitRows.length) progress = { percent: calculateProjectProgress(unitRows) };
       if (dataset.units.length) {
         const kpi = progressBoard(dataset).kpi;
+        const [link] = await db.select({ total: sql<number>`count(*)::int`, linked: sql<number>`count(${pmcActivityDefinitions.wbsItemId})::int` }).from(pmcActivityDefinitions)
+          .where(and(eq(pmcActivityDefinitions.tenantId, tenantId), eq(pmcActivityDefinitions.projectId, project.id)));
         schedule = kpi.plannedToday === null ? unavailable("NO_PLANNED_VALUE")
-          : { planned: kpi.plannedToday, actual: kpi.actual, spi: kpi.spi };
+          : { planned: kpi.plannedToday, actual: kpi.actual, spi: kpi.spi, measuredAt: now.toISOString(), evLink: { linked: Number(link?.linked ?? 0), total: Number(link?.total ?? 0) } };
       }
     } catch (error) { progress = unavailable("PROGRESS_UNAVAILABLE"); schedule = unavailable("PROGRESS_UNAVAILABLE"); logError("levels.project_progress_failed", error, { tenantId, projectId: project.id }); }
     // Q-39 review (#385): the levels opened with pmo.read or project.read carry no amounts for whoever may not see this project's money (205-1)
