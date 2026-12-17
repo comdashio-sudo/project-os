@@ -74,7 +74,7 @@ import { decideRoleTemplateRemovals, getRoleTemplateRemovals, getOwnerOptionsFor
 import { confirmTenantDeletion, previewTenantData, requestTenantDeletion } from "./tenantDataService";
 import { PMC_IMPORT_KINDS } from "./domain/pmcImport";
 import { withClientRequest } from "./clientRequests";
-import { exportPmcScreen, getPmcScreen } from "./pmcScreensService";
+import { exportPmcScreen, getPmcScreen, listRecentProgressSaves } from "./pmcScreensService";
 import { getPmcProgressBoard, getPmcSiteMap, getPmcUnitCard, savePmcUnitGeometries, uploadPmcSitePlan } from "./pmcPlanService";
 import { getPmcProgramme } from "./pmcProgrammeService";
 import { PMC_SCREEN_NAMES, type PmcScreenName } from "./domain/pmcScreenExport";
@@ -430,6 +430,7 @@ export const appRouter = router({
     inspections: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listPmcInspectionRequests({ userId: ctx.user.id, ...input })),
     createInspection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), requestCode: z.string().trim().min(1).max(80), activityDefinitionId: z.string().uuid(), unitIds: z.array(z.string().uuid()).min(1).max(500), contractorLabel: z.string().trim().max(255).optional(), consultantLabel: z.string().trim().max(255).optional(), requestedAt: z.date(), notes: z.string().trim().max(5000).optional() })).mutation(({ ctx, input }) => createPmcInspectionRequest({ userId: ctx.user.id, ...input })),
     advanceInspection: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), inspectionRequestId: z.string().uuid(), stepCode: z.enum(PMC_INSPECTION_STEPS), outcome: z.enum(["complete", "rejected"]), nextHolderLabel: z.string().trim().max(255).optional() })).mutation(({ ctx, input }) => advancePmcInspectionStep({ userId: ctx.user.id, ...input })),
+    recentProgressSaves: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), limit: z.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => listRecentProgressSaves({ userId: ctx.user.id, ...input })),
     latestUpdates: pmcScreen("latestUpdates"),
     approvals: pmcScreen("approvals"),
     inspectionFlow: pmcScreen("inspections"),

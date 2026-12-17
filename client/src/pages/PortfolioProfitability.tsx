@@ -10,6 +10,7 @@ import { Link } from "wouter";
 import { profitReasonText } from "@/lib/profitReasons";
 import { pickLanguage } from "@/lib/language";
 import { formatDate } from "@/components/ds/format";
+import { useTableSort } from "@/components/ds/DataTable";
 
 const text = {
   ar: { title: "ربحية المشاريع", note: "المشاريع الخاسرة أو المتجهة للخسارة أولًا. الحركة منذ آخر لقطة شهرية.", project: "المشروع", fpac: "الربح المتوقع (FPAC)", movement: "الحركة", total: "إجمالي الربح المتوقع", loading: "جارٍ احتساب الربحية…", empty: "لا مشاريع نشطة ضمن نطاقك.", mixed: "مشاريع بعملات مختلفة: لا يُعرض إجمالي واحد.", unavailable: "مشاريع تعذر احتسابها", none: "لا لقطة سابقة", open: "فتح", formula: "FPAC = قيمة العقد المعدّلة − التكلفة المتوقعة عند الإنجاز (EAC)", since: "منذ لقطة", stale: (days: number) => `قديمة: عمرها ${days} يومًا` },
@@ -28,6 +29,7 @@ export function PortfolioProfitability({ tenantId }: { tenantId: string }) {
   const projects = query.data?.projects ?? [];
   const now = new Date();
   // The "Open" link column is navigation, not data, so it is not exported.
+  const ranking = useTableSort(projects, { project: (row: (typeof projects)[number]) => `${row.code} ${row.name}`, fpac: (row: (typeof projects)[number]) => row.fpac, movement: (row: (typeof projects)[number]) => row.movement });
   const exportColumns: ExportColumn<(typeof projects)[number]>[] = [
     { header: t.project, value: project => `${project.code} · ${project.name}`, kind: "text" },
     // Money is exported in the company's base currency (the riyal, V1): the export header names it.
@@ -42,13 +44,13 @@ export function PortfolioProfitability({ tenantId }: { tenantId: string }) {
       {query.data && (
         <div className="mt-3">
           <div className="flex justify-end">
-            <ExportExcelButton fileName="portfolio-profitability" sheetName={t.title} title={t.title} rows={projects} columns={exportColumns} emptyHint={{ ar: "أضف مشروعًا بقيمة عقد وميزانية من «المشاريع» لتظهر ربحيته هنا", en: "Add a project with a contract value and a budget under “Projects” to see its profitability here", ur: "یہاں منافع دیکھنے کے لیے «پروجیکٹس» میں معاہدے کی قیمت اور بجٹ کے ساتھ پروجیکٹ شامل کریں" }} />
+            <ExportExcelButton fileName="portfolio-profitability" sheetName={t.title} title={t.title} rows={ranking.rows} columns={exportColumns} emptyHint={{ ar: "أضف مشروعًا بقيمة عقد وميزانية من «المشاريع» لتظهر ربحيته هنا", en: "Add a project with a contract value and a budget under “Projects” to see its profitability here", ur: "یہاں منافع دیکھنے کے لیے «پروجیکٹس» میں معاہدے کی قیمت اور بجٹ کے ساتھ پروجیکٹ شامل کریں" }} />
           </div>
           {query.data.projects.length === 0 && query.data.unavailable.length === 0 ? <p className="text-sm text-muted-foreground">{t.empty}</p> : (
             <table className="w-full text-sm">
-              <thead><tr className="text-xs text-muted-foreground"><th className="py-1 text-start">{t.project}</th><th className="text-start">{t.fpac}</th><th className="text-start">{t.movement}</th><th><span className="sr-only">{pickLanguage(language, { ar: "فتح", en: "Open", ur: "کھولیں" })}</span></th></tr></thead>
+              <thead><tr className="text-xs text-muted-foreground"><th aria-sort={ranking.ariaSort("project")} className="py-1 text-start">{ranking.header("project", t.project)}</th><th aria-sort={ranking.ariaSort("fpac")} className="text-start">{ranking.header("fpac", t.fpac)}</th><th aria-sort={ranking.ariaSort("movement")} className="text-start">{ranking.header("movement", t.movement)}</th><th><span className="sr-only">{pickLanguage(language, { ar: "فتح", en: "Open", ur: "کھولیں" })}</span></th></tr></thead>
               <tbody>
-                {query.data.projects.map(project => {
+                {ranking.rows.map(project => {
                   const tr = project.movement === null ? null : trend(project.movement);
                   return (
                     <tr key={project.projectId} className="border-t" data-testid="portfolio-row">

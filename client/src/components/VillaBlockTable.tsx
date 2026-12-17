@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { pickLanguage } from "@/lib/language";
 import type { ProgressClass, SiteVilla } from "@/lib/masterPlanSiteMap";
+import { TableSortScope } from "@/components/ds/DataTable";
 
 const text = {
   ar: { none: "لا فلل مطابقة للفلاتر", noBlock: "بلا بلوك", block: "بلوك", villas: (n: number) => `${n} فيلا`, mean: "متوسط الإنجاز", villa: "الفيلا", model: "النموذج", phase: "المرحلة", progress: "الإنجاز", status: "الحالة", plan: "عن الخطة", current: "البند الحالي", updated: "آخر تحديث", noData: "لا بيانات",
@@ -42,12 +43,12 @@ export function VillaBlockTable({ villas, statusOf, fillOf, hrefFor, language }:
           <p className="text-xs text-muted-foreground"><bdi>{t.villas(list.length)}</bdi> · {t.mean}: <bdi className="tabular-nums" dir="ltr">{percentText(mean)}</bdi></p>
         </header>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <TableSortScope rows={list} readers={{ villa: villa => villa.number, model: villa => villa.model, phase: villa => villa.phase, progress: villa => villa.percent, status: villa => t.classes[statusOf(villa)], plan: villa => villa.againstPlan, current: villa => villa.current }}>{sort => <table className="w-full min-w-[640px] text-sm">
             <thead><tr className="text-start text-xs text-muted-foreground">
-              {[t.villa, t.model, t.phase, t.progress, t.status, t.plan, t.current].map(title => <th key={title} scope="col" className="px-3 py-2 text-start font-medium">{title}</th>)}
+              {([["villa", t.villa], ["model", t.model], ["phase", t.phase], ["progress", t.progress], ["status", t.status], ["plan", t.plan], ["current", t.current]] as const).map(([key, title]) => <th key={key} scope="col" aria-sort={sort.ariaSort(key)} className="px-3 py-1 text-start font-medium">{sort.header(key, title)}</th>)}
             </tr></thead>
             <tbody>
-              {list.map(villa => {
+              {sort.rows.map(villa => {
                 const state = statusOf(villa);
                 return <tr key={villa.polygonId} className="border-t border-border" data-villa-row={villa.number} data-villa-state={state}>
                   <th scope="row" className="px-3 py-1.5 text-start font-semibold"><a className="underline-offset-2 hover:underline" href={hrefFor(villa.number)}><bdi dir="ltr">{villa.number}</bdi></a></th>
@@ -60,7 +61,7 @@ export function VillaBlockTable({ villas, statusOf, fillOf, hrefFor, language }:
                 </tr>;
               })}
             </tbody>
-          </table>
+          </table>}</TableSortScope>
         </div>
       </section>;
     })}

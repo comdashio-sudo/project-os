@@ -10,6 +10,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { useTableSort } from "@/components/ds/DataTable";
 
 const ALL = "__all";
 type RecordField = "workforceCount" | "shift" | "weather" | "summary";
@@ -59,6 +60,7 @@ export default function SiteRecordEntries({ tenantId, projectId, from, to, setFr
   const statuses = [{ value: ALL, label: t.all }, ...Object.keys(t.statuses).map(value => ({ value, label: statusLabel(value) }))];
   const display = (field: RecordField, value: string) => field === "shift" ? ((t.shifts as Record<string, string>)[value] ?? value) : value;
 
+  const recordSort = useTableSort(records, { date: (r: (typeof records)[number]) => new Date(r.reportedAt), number: (r: (typeof records)[number]) => r.reportNumber, type: (r: (typeof records)[number]) => (t.types as Record<string, string>)[r.reportType] ?? r.reportType, by: (r: (typeof records)[number]) => r.createdByName, status: (r: (typeof records)[number]) => statusLabel(r.status) });
   return (
     <div className="flex flex-col gap-4" data-site-record-entries>
       <p className="text-sm text-muted-foreground">{t.intro}</p>
@@ -77,12 +79,12 @@ export default function SiteRecordEntries({ tenantId, projectId, from, to, setFr
           <table className="w-full min-w-[60rem] border-collapse text-sm" data-site-record-table>
             <thead className="bg-muted/60">
               <tr>
-                <th className="p-2 text-start">{t.date}</th><th className="p-2 text-start">{t.number}</th><th className="p-2 text-start">{t.type}</th><th className="p-2 text-start">{t.by}</th><th className="p-2 text-start">{t.status}</th>
+                <th aria-sort={recordSort.ariaSort("date")} className="p-1 text-start">{recordSort.header("date", t.date)}</th><th aria-sort={recordSort.ariaSort("number")} className="p-1 text-start">{recordSort.header("number", t.number)}</th><th aria-sort={recordSort.ariaSort("type")} className="p-1 text-start">{recordSort.header("type", t.type)}</th><th aria-sort={recordSort.ariaSort("by")} className="p-1 text-start">{recordSort.header("by", t.by)}</th><th aria-sort={recordSort.ariaSort("status")} className="p-1 text-start">{recordSort.header("status", t.status)}</th>
                 {FIELDS.map(field => <th key={field} className="p-2 text-start">{t.fields[field]}</th>)}
               </tr>
             </thead>
             <tbody>
-              {records.map(record => (
+              {recordSort.rows.map(record => (
                 <tr key={record.id} className="border-t border-border align-top" data-site-record-row={record.canCorrect ? "open" : "locked"}>
                   <td className="whitespace-nowrap p-2"><Link href={`/projects/${tenantId}/${projectId}/field-records`} className="font-medium text-primary underline-offset-4 hover:underline"><bdi dir="ltr">{siteDay(record.reportedAt)}</bdi></Link></td>
                   <td className="p-2"><bdi dir="ltr">{record.reportNumber}</bdi></td>

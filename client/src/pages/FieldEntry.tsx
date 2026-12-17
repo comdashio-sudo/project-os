@@ -370,14 +370,26 @@ export default function FieldEntry() {
   const nothingAllowed = Boolean(data) && !can.progress && !can.issue && !can.receive && !can.team;
   const permissionsLoadingForWork = usePermissionsLoading();
   const canConfirmWork = useCan("project.subcontract.progress.record", projectId) && !permissionsLoadingForWork;
+  const actionCopy = pickLanguage(language, {
+    ar: { heading: "ماذا تريد أن تسجّل؟", progress: "حدّث إنجاز بند أو مجموعة فلل.", issue: "خصم كمية من المستودع وربطها بالعمل.", receive: "إضافة المواد الواردة إلى رصيد المستودع.", team: "تسجيل ساعات العمل للأفراد المعتمد حضورهم.", weighted: "اختر القسم والبند والفلل، ثم راجع التغيير قبل الحفظ.", open: "افتح تحديث إنجاز الفلل", unavailable: "غير متاح لدورك" },
+    en: { heading: "What are you recording?", progress: "Record progress for an activity or group of villas.", issue: "Deduct stock and link it to the work.", receive: "Add incoming material to warehouse stock.", team: "Record hours for people with approved attendance.", weighted: "Choose a section, activity and villas, then review before saving.", open: "Open villa progress entry", unavailable: "Unavailable for your role" },
+    ur: { heading: "آپ کیا درج کر رہے ہیں؟", progress: "سرگرمی یا ولاز کی پیش رفت درج کریں۔", issue: "گودام سے مواد کام پر جاری کریں۔", receive: "گودام میں آنے والا سامان درج کریں۔", team: "منظور شدہ حاضری کی بنیاد پر اوقات درج کریں۔", weighted: "سیکشن، سرگرمی اور ولاز منتخب کریں۔", open: "ولا کی پیش رفت کھولیں", unavailable: "آپ کے کردار کے لیے دستیاب نہیں" },
+  });
   return (
     // Q-36 (step 5): the field screens' one frame (FieldShell) — the language switch, the way back (drawn only for whoever can open the board), the title, the ways between the field screens
     <FieldShell title={t.title} backHref={`/projects/${tenantId}/${projectId}/controls`} backLabel={t.back} tenantId={tenantId} projectId={projectId} current="entry">
         <SourceNotice query={me} isArabic={isArabic} title={t.checkingIdentity} fallback={t.offlineOff} />
         <QueueBanner items={queue.items} online={queue.online} flushing={queue.flushing} onFlush={() => void queue.flush()} onDiscard={queue.discard} onRetry={queue.retry} t={t} isArabic={isArabic} language={language} />
-        <div role="tablist" className={`grid gap-2 ${tabs.length >= 4 ? "grid-cols-2" : tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
-          {tabs.map(key => <button key={key} role="tab" type="button" aria-selected={tab === key} disabled={!can[key]} className={`${tap} rounded-xl border text-base font-semibold disabled:opacity-40 ${tab === key ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`} onClick={() => setTab(key)}>{t[key]}</button>)}
-        </div>
+        {data && !nothingAllowed && <section aria-labelledby="field-actions-title" className="space-y-3">
+          <h2 id="field-actions-title" className="text-lg font-bold">{actionCopy.heading}</h2>
+          <div role="tablist" aria-labelledby="field-actions-title" className="grid gap-3 sm:grid-cols-2">
+            {tabs.map(key => <button key={key} role="tab" type="button" aria-label={t[key]} aria-selected={tab === key}
+              disabled={!can[key]} className={`${tap} rounded-xl border p-4 text-start transition-colors disabled:opacity-60 ${tab === key ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary" : "bg-card hover:border-primary"}`} onClick={() => setTab(key)}>
+              <span className="block text-base font-semibold">{t[key]}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{can[key] ? actionCopy[key] : actionCopy.unavailable}</span>
+            </button>)}
+          </div>
+        </section>}
         {can.issue && tab === "issue" && <Link href={`/m/${tenantId}/${projectId}/issue`} className={`${tap} inline-flex w-full items-center justify-center rounded-xl border border-primary text-base font-semibold text-primary`}>{t.issueToUnit}</Link>}
         {cachedContext && <p role="status" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.cachedNotice}</p>}
         {context.isLoading && !data && <p role="status" className="text-sm text-muted-foreground">{t.loading}</p>}
@@ -385,7 +397,11 @@ export default function FieldEntry() {
         {nothingAllowed && <p role="alert" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.notAllowed}</p>}
         {data && !nothingAllowed && (tab === "progress"
           ? weightedProgress
-            ? <Link href={`/m/${tenantId}/${projectId}/progress`} className={`${tap} inline-flex w-full items-center justify-center rounded-xl border border-primary text-base font-semibold text-primary`}>{pickLanguage(language, { ar: "سجّل التقدم من بنود الأوزان", en: "Record progress against weighted activities", ur: "وزنی سرگرمیوں کی پیش رفت درج کریں" })}</Link>
+            ? <section className="rounded-xl border bg-card p-4">
+              <h3 className="text-base font-semibold">{t.progress}</h3>
+              <p className="mb-3 mt-1 text-sm text-muted-foreground">{actionCopy.weighted}</p>
+              <Link href={`/m/${tenantId}/${projectId}/progress`} className={`${tap} inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 text-base font-semibold text-primary-foreground sm:w-auto`}>{actionCopy.open}</Link>
+            </section>
             : <ProgressEntry tenantId={tenantId} projectId={projectId} context={data} t={t} isArabic={isArabic} keepOffline={queue.keep} onSaved={() => context.refetch()} />
           : tab === "issue"
             ? <MaterialIssueEntry tenantId={tenantId} projectId={projectId} context={data} t={t} isArabic={isArabic} keepOffline={queue.keep} onSaved={() => context.refetch()} />
