@@ -211,7 +211,10 @@ export async function saveSiteDailyReportForTenant(input: Scope & ReportInput) {
     }
     if (input.labour?.length) await tx.insert(siteDailyReportLabour).values(labourRows(input, id, input.labour));
     if (input.equipment?.length) await tx.insert(siteDailyReportEquipment).values(equipmentRows(input, id, input.equipment));
-    await writeSections(tx, input, id, input, Boolean(existing));
+    // A section saved by its specialist stays independent of a draft save (including older/offline clients).
+    const owners = existing && (input.hse !== undefined || input.materials !== undefined) ? await sectionContributors(tx, input, id) : {};
+    const sections = { ...input, hse: owners.hse ? undefined : input.hse, materials: owners.qc ? undefined : input.materials };
+    await writeSections(tx, input, id, sections, Boolean(existing));
     if (input.lines.length) await tx.insert(siteDailyReportLines).values(input.lines.map((line, index) => ({
       id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, reportId: id, lineType: line.lineType, pmcActivityDefinitionId: line.pmcActivityDefinitionId ?? null, pmcUnitId: line.pmcUnitId ?? null,
       label: line.label?.trim() || null, quantity: line.quantity === undefined ? null : String(line.quantity), hours: line.hours === undefined ? null : String(line.hours), description: line.description?.trim() || null, reportedStatus: line.reportedStatus ?? null, sortOrder: index,
@@ -473,6 +476,7 @@ function hideSections<T extends Awaited<ReturnType<typeof readReport>>>(read: T,
     report: site ? read.report : { ...read.report, weather: null, temperatureC: null, wind: null, workHours: null, summary: null, obstacles: null },
     lines: site ? read.lines : [], labour: site ? read.labour : [], equipment: site ? read.equipment : [], obstacleItems: site ? read.obstacleItems : [], tomorrow: site ? read.tomorrow : [], photos: site ? read.photos : [],
     hse: hse ? read.hse : [],
+    contributors: { ...(hse && read.contributors.hse ? { hse: read.contributors.hse } : {}), ...(qc && read.contributors.qc ? { qc: read.contributors.qc } : {}) },
     // a correction names a part of the report: whoever may not see that part does not read what it says either
     corrections: read.corrections.filter(row => (row.section === "hse" ? hse : row.section === "materials" ? qc : site)),
     materials: qc ? read.materials : [],
@@ -485,6 +489,24 @@ function hideSections<T extends Awaited<ReturnType<typeof readReport>>>(read: T,
     },
     access,
   };
+}
+
+async function sectionContributors(db: Pick<Db, "select">, input: Scope, reportId: string) {
+  const events = await db.select({ metadata: auditLogs.metadata, at: auditLogs.createdAt, name: users.name, email: users.email })
+    .from(auditLogs).leftJoin(users, eq(users.id, auditLogs.actorUserId))
+    .where(and(eq(auditLogs.tenantId, input.tenantId), eq(auditLogs.entityType, "site_daily_report"), eq(auditLogs.entityId, reportId), eq(auditLogs.action, "site_report.section_updated")))
+    .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id));
+  const latest: Partial<Record<"hse" | "qc", { name: string; at: Date }>> = {};
+  for (const event of events) {
+    try {
+      const data = JSON.parse(event.metadata ?? "{}");
+      if (data.projectId !== input.projectId || (data.section !== "hse" && data.section !== "qc")) continue;
+      const key: "hse" | "qc" = data.section;
+      if (!latest[key]) latest[key] = { name: event.name || event.email || "", at: event.at };
+      if (latest.hse && latest.qc) break;
+    } catch { continue; }
+  }
+  return latest;
 }
 
 async function readReport(db: Db, input: Scope & { reportId: string }) {
@@ -517,7 +539,9 @@ async function readReport(db: Db, input: Scope & { reportId: string }) {
   const tally = (states: string[]) => ({ submitted: states.length, approved: states.filter(x => x === "approved").length, rejected: states.filter(x => x === "rejected").length, pending: states.filter(x => x === "pending").length });
   const sum = (rows: Array<{ headcount: number }>) => rows.reduce((total, row) => total + row.headcount, 0);
   const numeric = (value: string | null) => (value === null ? null : Number(value));
+  const contributors = await sectionContributors(db, input, report.id);
   return {
+    contributors,
     report: { ...report, workHours: numeric(report.workHours) },
     labour,
     equipment: equipment.map(row => ({ ...row, hours: numeric(row.hours) })),
