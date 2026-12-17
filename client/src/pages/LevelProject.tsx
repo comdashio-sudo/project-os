@@ -1,4 +1,4 @@
-import { formatDate } from "@/components/ds/format";
+import { formatDate, formatDateTime } from "@/components/ds/format";
 import React from "react";
 import { useParams } from "wouter";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -94,6 +94,7 @@ export default function LevelProject() {
         <Figure label={t.profit} value={values.profit === null ? missing(why.profit) : formatMoney(values.profit, currency)} state={values.profit === null ? "none" : "ok"} />
       </dl>
       {values.progress === null && <p className="mt-4 text-sm text-muted-foreground">{t.progressUnavailable}</p>}
+      <SpiInputs schedule={data.project.schedule} measured={"measured" in data.project.evm ? data.project.evm.measured : null} language={language} />
     </LevelSection>
     <LevelSection id="project-evm" title={t.evm}>
       {"vac" in evm
@@ -142,4 +143,25 @@ export default function LevelProject() {
           </table></TableScroll> : null}
     </LevelSection>
   </>);
+}
+
+/** Owner's order 17-12: the values the schedule indicator was computed from, at one measurement instant, where the actual comes from, and how the weights reach EV. */
+const spiInputsCopy = {
+  ar: { title: "قيم حساب مؤشر الجدول", actual: "الإنجاز الفعلي (جدول الأوزان)", planned: "المخطط حتى تاريخ القياس (خط أساس الأوزان)", at: "تاريخ القياس", formula: "SPI = الفعلي ÷ المخطط", evLink: (linked: number, total: number) => `تحويل الأوزان إلى EV: ${linked} من ${total} بند أوزان مرتبط ببند WBS. البند المرتبط يكتب إنجازه على بند WBS فيدخل EV = نسبة إنجاز البند × قيمته المخططة.`, evNone: "لا بند أوزان مرتبط ببند WBS، فلا يُحسب EV ولا CPI من جدول الأوزان. اربط بنود جدول الأوزان ببنود WBS.", unavailable: "تعذّر حساب مؤشر الجدول:" },
+  en: { title: "Schedule indicator inputs", actual: "Actual progress (weights table)", planned: "Planned to the measurement date (weights baseline)", at: "Measured at", formula: "SPI = actual ÷ planned", evLink: (linked: number, total: number) => `Weights to EV: ${linked} of ${total} weights activities are linked to a WBS item. A linked activity writes its progress to that WBS item, so EV = the item's progress × its planned value.`, evNone: "No weights activity is linked to a WBS item, so EV and CPI cannot come from the weights table. Link the weights activities to WBS items.", unavailable: "The schedule indicator could not be computed:" },
+  ur: { title: "شیڈول اشاریے کی اقدار", actual: "اصل پیش رفت (وزن کی جدول)", planned: "پیمائش کی تاریخ تک منصوبہ (وزن کی بنیاد)", at: "پیمائش کا وقت", formula: "SPI = اصل ÷ منصوبہ", evLink: (linked: number, total: number) => `وزن سے EV: ${total} میں سے ${linked} وزنی سرگرمیاں WBS سے منسلک ہیں۔ منسلک سرگرمی اپنی پیش رفت WBS آئٹم پر لکھتی ہے، اس لیے EV = آئٹم کی پیش رفت × اس کی منصوبہ بند قدر۔`, evNone: "کوئی وزنی سرگرمی WBS سے منسلک نہیں، اس لیے EV اور CPI وزن کی جدول سے نہیں نکلتے۔ سرگرمیوں کو WBS سے منسلک کریں۔", unavailable: "شیڈول اشاریہ حساب نہیں ہو سکا:" },
+};
+function SpiInputs({ schedule, measured, language }: { schedule: ScopeLevels["project"]["project"]["schedule"]; measured: boolean | null; language: "ar" | "en" | "ur" }) {
+  const t = pickLanguage(language, spiInputsCopy);
+  if (!("planned" in schedule)) return <p className="mt-4 text-sm text-muted-foreground" data-spi-inputs="unavailable">{t.unavailable} {profitReasonText(language, schedule.reason)}</p>;
+  return <div className="mt-4 rounded-lg border border-border p-3 text-sm" data-spi-inputs>
+    <p className="font-semibold">{t.title}</p>
+    <dl className="mt-2 grid gap-2 sm:grid-cols-3">
+      <div><dt className="text-xs text-muted-foreground">{t.actual}</dt><dd className="tabular-nums" data-spi-actual><bdi dir="ltr">{formatPercent(schedule.actual)}</bdi></dd></div>
+      <div><dt className="text-xs text-muted-foreground">{t.planned}</dt><dd className="tabular-nums" data-spi-planned><bdi dir="ltr">{formatPercent(schedule.planned)}</bdi></dd></div>
+      <div><dt className="text-xs text-muted-foreground">{t.at}</dt><dd data-spi-at><bdi>{formatDateTime(schedule.measuredAt, language)}</bdi></dd></div>
+    </dl>
+    <p className="mt-2 text-xs text-muted-foreground">{t.formula}{schedule.spi === null ? "" : <> = <bdi dir="ltr">{formatIndex(schedule.spi)}</bdi></>}</p>
+    {measured === false && <p className="mt-1 text-xs text-muted-foreground" data-spi-ev-link={`${schedule.evLink.linked}/${schedule.evLink.total}`}>{schedule.evLink.linked > 0 ? t.evLink(schedule.evLink.linked, schedule.evLink.total) : t.evNone}</p>}
+  </div>;
 }

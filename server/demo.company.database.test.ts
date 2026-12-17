@@ -328,7 +328,8 @@ describe.skipIf(!run)("the demonstration company", () => {
     // owner's order 16-12: the demo's WBS items carry progress (the bridge), so EV is measured; the schedule indicator is the weights board's own SPI
     expect((project.evm as { measured: boolean }).measured).toBe(true);
     const boardKpi = (await pm.pmc.progressBoard({ tenantId, projectId })).kpi;
-    expect(project.schedule).toEqual({ planned: boardKpi.plannedToday, actual: boardKpi.actual, spi: boardKpi.spi });
+    expect(project.schedule).toMatchObject({ planned: boardKpi.plannedToday, actual: boardKpi.actual, spi: boardKpi.spi });
+    if ("measuredAt" in project.schedule) { expect(Number.isNaN(Date.parse(project.schedule.measuredAt))).toBe(false); expect(project.schedule.evLink.total).toBeGreaterThan(0); expect(project.schedule.evLink.linked).toBeLessThanOrEqual(project.schedule.evLink.total); } else throw new Error("schedule unavailable");
     // the profit the board sees is the adjusted contract (450 M + the approved 9 M change) less the forecast at completion, to the cent
     const expected = Math.round((459_000_000 - evm.eac) * 100) / 100;
     expect((project.expectedProfit as { value: number }).value).toBeCloseTo(expected, 1);
