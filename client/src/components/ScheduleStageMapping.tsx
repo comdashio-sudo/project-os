@@ -83,7 +83,7 @@ export function ScheduleStageMapping({ tenantId, projectId }: { tenantId: string
                   <div className="text-xs text-muted-foreground">{t.weight}: <bdi dir="ltr">{group.weight}%</bdi></div>
                   {group.suggestion && !draft.stageCodes.length ? <div className="mt-1 flex items-center gap-2 text-xs" data-suggestion={group.suggestion.stageCode}>
                     <Badge tone="info">{t.suggestion}: <bdi dir="ltr">{group.suggestion.stageCode}</bdi></Badge>
-                    {canEdit ? <Button size="sm" variant="ghost" onClick={() => change(group.id, { stageCodes: [group.suggestion!.stageCode], anchor: "span", suggestedScore: group.suggestion!.score })}>{t.use}</Button> : null}
+                    {canEdit ? <Button size="sm" className="min-h-11" variant="ghost" onClick={() => change(group.id, { stageCodes: [group.suggestion!.stageCode], anchor: "span", suggestedScore: group.suggestion!.score })}>{t.use}</Button> : null}
                   </div> : null}
                 </div>
                 <div className="flex flex-1 flex-col gap-2">
@@ -92,7 +92,7 @@ export function ScheduleStageMapping({ tenantId, projectId }: { tenantId: string
                       {draft.stageCodes.map(code => <Badge key={code} tone="neutral"><bdi dir="ltr" className="font-medium">{code}</bdi> {stageName.get(code) ?? ""}</Badge>)}
                       <span className="text-xs text-muted-foreground">{t.anchors[draft.anchor]}</span>
                     </> : <span className="text-xs text-muted-foreground">{t.notLinked}</span>}
-                    {canEdit ? <Button size="sm" variant="ghost" aria-expanded={open === group.id} onClick={() => setOpen(open === group.id ? null : group.id)} data-edit-group={group.code}>{open === group.id ? t.close : t.edit}</Button> : null}
+                    {canEdit ? <Button size="sm" className="min-h-11" variant="ghost" aria-expanded={open === group.id} onClick={() => setOpen(open === group.id ? null : group.id)} data-edit-group={group.code}>{open === group.id ? t.close : t.edit}</Button> : null}
                   </div>
                   {canEdit && open === group.id ? <div className="flex flex-col gap-2 rounded bg-muted/30 p-2" data-group-editor>
                     <div className="lg:w-64"><Select aria-label={t.anchor} value={draft.anchor} onValueChange={value => change(group.id, { ...draft, anchor: value as Anchor, stageCodes: value === "span" ? draft.stageCodes : draft.stageCodes.slice(0, 1) })}
