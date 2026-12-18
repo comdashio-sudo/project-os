@@ -2884,6 +2884,46 @@ export const projectErrorMessages = {
     en: "The works or the schedule changed after the preview, so no activity was updated. Show the preview again, then confirm.",
     ur: "پیش نظارہ کے بعد کام یا شیڈول بدل گیا، اس لیے کوئی سرگرمی تازہ نہیں ہوئی۔ پیش نظارہ دوبارہ دیکھیں اور پھر تصدیق کریں۔",
   },
+  PROJECT_OS_SCHEDULE_WORKS_DATE_NOT_ALLOWED: {
+    ar: "لم يُحدَّث الجدول: تاريخ فعلي أُرسل لنشاط لا يطلبه (التاريخ موجود في الجدول فيبقى كما هو، أو النسبة لا تستدعيه)، أو التاريخ غير صالح.",
+    en: "The schedule was not updated: an actual date was sent for an activity that does not ask for one (the schedule already holds it and it is kept, or the percent does not call for it), or the date is not valid.",
+    ur: "شیڈول تازہ نہیں ہوا: ایسی سرگرمی کے لیے اصل تاریخ بھیجی گئی جسے اس کی ضرورت نہیں (تاریخ شیڈول میں پہلے سے ہے اور برقرار رہتی ہے، یا فیصد اس کا تقاضا نہیں کرتا)، یا تاریخ درست نہیں۔",
+  },
+  PROJECT_OS_SCHEDULE_WORKS_DATE_IN_FUTURE: {
+    ar: "لم يُحدَّث الجدول: التاريخ الفعلي لا يكون بعد اليوم.",
+    en: "The schedule was not updated: an actual date cannot be after today.",
+    ur: "شیڈول تازہ نہیں ہوا: اصل تاریخ آج کے بعد کی نہیں ہو سکتی۔",
+  },
+  PROJECT_OS_SCHEDULE_WORKS_DATE_BEFORE_PROJECT: {
+    ar: "لم يُحدَّث الجدول: التاريخ الفعلي أسبق من بداية المشروع المخططة بأكثر من 90 يومًا.",
+    en: "The schedule was not updated: the actual date is more than 90 days before the project's planned start.",
+    ur: "شیڈول تازہ نہیں ہوا: اصل تاریخ منصوبے کے طے شدہ آغاز سے 90 دن سے زیادہ پہلے ہے۔",
+  },
+  PROJECT_OS_SCHEDULE_WORKS_FINISH_BEFORE_START: {
+    ar: "لم يُحدَّث الجدول: النهاية الفعلية قبل البداية الفعلية، أو نهاية بلا بداية فعلية.",
+    en: "The schedule was not updated: the actual finish is before the actual start, or a finish was given with no actual start.",
+    ur: "شیڈول تازہ نہیں ہوا: اصل اختتام اصل آغاز سے پہلے ہے، یا اصل آغاز کے بغیر اختتام دیا گیا۔",
+  },
+  PROJECT_OS_SCHEDULE_WORKS_UPDATE_NOT_FOUND: {
+    ar: "لم يُعثر على هذا التحديث من الأعمال في هذا المشروع.",
+    en: "This update from the works was not found in this project.",
+    ur: "کام سے یہ تازہ کاری اس منصوبے میں نہیں ملی۔",
+  },
+  PROJECT_OS_SCHEDULE_WORKS_ALREADY_REVERTED: {
+    ar: "استُعيدت القيم السابقة لهذا التحديث من قبل؛ لا يُستعاد مرتين.",
+    en: "This update's previous values were restored already; an update is restored only once.",
+    ur: "اس تازہ کاری کی پچھلی قدریں پہلے ہی بحال ہو چکی ہیں؛ ایک تازہ کاری صرف ایک بار بحال ہوتی ہے۔",
+  },
+  PROJECT_OS_SCHEDULE_WORKS_REVERT_NOTHING: {
+    ar: "لا نشاط يمكن استعادته: كل أنشطة هذا التحديث تغيّرت بعده أو لم تعد في الجدول.",
+    en: "No activity can be restored: every activity of this update changed after it or is no longer in the schedule.",
+    ur: "کوئی سرگرمی بحال نہیں ہو سکتی: اس تازہ کاری کی ہر سرگرمی بعد میں بدل گئی یا اب شیڈول میں نہیں۔",
+  },
+  PROJECT_OS_SCHEDULE_WORKS_REVERT_CHANGED: {
+    ar: "تغيّر الجدول بعد معاينة الاستعادة، فلم يُستعد شيء. اعرض المعاينة من جديد ثم أكّد.",
+    en: "The schedule changed after the restore preview, so nothing was restored. Show the preview again, then confirm.",
+    ur: "بحالی کے پیش نظارہ کے بعد شیڈول بدل گیا، اس لیے کچھ بحال نہیں ہوا۔ پیش نظارہ دوبارہ دیکھیں اور پھر تصدیق کریں۔",
+  },
   PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL: {
     ar: "النشاط ليس من نموذج هذه الوحدة.",
     en: "The activity is not part of this unit's model.",
