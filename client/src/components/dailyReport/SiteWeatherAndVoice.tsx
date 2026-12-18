@@ -56,7 +56,7 @@ export function WeatherNote({ status, filled, fill, locked }: { status: string |
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" data-weather-status={status}>
       {line ? <span>{line}</span> : null}
-      {fill ? <Button type="button" size="sm" variant="secondary" onClick={fill} data-weather-fill>{t.fill}</Button> : null}
+      {fill ? <Button type="button" size="sm" className="min-h-11" variant="secondary" onClick={fill} data-weather-fill>{t.fill}</Button> : null}
     </div>
   );
 }
@@ -91,7 +91,7 @@ export function DictateButton({ onText, disabled, label }: { label?: string; onT
   };
   return (
     <span className="inline-flex items-center gap-2">
-      <Button type="button" size="sm" variant="secondary" disabled={disabled} aria-pressed={listening} onClick={toggle} data-dictate>{listening ? <MicOff className="h-4 w-4" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}{listening ? t.stop : label ?? t.dictate}</Button>
+      <Button type="button" size="sm" className="min-h-11" variant="secondary" disabled={disabled} aria-pressed={listening} onClick={toggle} data-dictate>{listening ? <MicOff className="h-4 w-4" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}{listening ? t.stop : label ?? t.dictate}</Button>
       {problem && <span role="alert">{problem}</span>}{listening ? <span role="status" className="text-xs text-muted-foreground">{t.listening}</span> : null}
     </span>
   );

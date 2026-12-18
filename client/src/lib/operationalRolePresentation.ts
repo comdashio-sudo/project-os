@@ -1,27 +1,7 @@
+import { roleDisplayNames } from "@shared/roleNames";
 import { resolveLanguage, type Language } from "./language";
-const operationalRoleNames = {
-  TENANT_OWNER: { ar: "مالك الشركة", en: "Tenant Owner", ur: "کمپنی کا مالک" },
-  WAREHOUSE_CUSTODIAN: { ar: "أمين المستودع", en: "Warehouse Custodian", ur: "گودام کا نگران" },
-  PROCUREMENT_OFFICER: { ar: "مسؤول المشتريات والتوريد", en: "Procurement Officer", ur: "خریداری افسر" },
-  FINANCE_MANAGER: { ar: "المدير المالي", en: "Finance Manager", ur: "فنانس مینیجر" },
-  ACCOUNTANT: { ar: "المحاسب", en: "Accountant", ur: "اکاؤنٹنٹ" },
-  HR_MANAGER: { ar: "مدير الموارد البشرية", en: "HR Manager", ur: "HR مینیجر" },
-  PLANNING_ENGINEER: { ar: "مهندس التخطيط", en: "Planning Engineer", ur: "منصوبہ بندی انجینئر" },
-  PROJECT_PLANNING_ENGINEER: { ar: "مهندس تخطيط المشروع", en: "Project Planning Engineer", ur: "پروجیکٹ منصوبہ بندی انجینئر" },
-  SITE_ENGINEER: { ar: "مهندس الموقع", en: "Site Engineer", ur: "سائٹ انجینئر" },
-  QA_QC_MANAGER: { ar: "مدير الجودة وضبط الجودة", en: "QA/QC Manager", ur: "QA/QC مینیجر" },
-  HSE_MANAGER: { ar: "مدير الصحة والسلامة والبيئة", en: "HSE Manager", ur: "HSE مینیجر" },
-  PROJECT_MANAGER: { ar: "مدير المشروع", en: "Project Manager", ur: "پروجیکٹ مینیجر" },
-  EXECUTIVE: { ar: "المستوى التنفيذي", en: "Executive", ur: "ایگزیکٹو" },
-  PMO_LEAD: { ar: "مسؤول مكتب إدارة المشاريع (PMO)", en: "PMO Lead", ur: "PMO لیڈ" },
-  MANAGEMENT_VIEWER: { ar: "مشاهد الإدارة", en: "Management Viewer", ur: "انتظامیہ ناظر" },
-  OPERATIONS_MANAGER: { ar: "مدير العمليات", en: "Operations Manager", ur: "آپریشنز مینیجر" },
-  COST_CONTROLLER: { ar: "مراقب التكلفة (كوست كنترول)", en: "Cost Controller", ur: "لاگت کنٹرولر" },
-  PROJECT_COORDINATOR: { ar: "منسق المشروع", en: "Project Coordinator", ur: "پروجیکٹ کوآرڈینیٹر" },
-  DESIGN_COORDINATOR_ARCHITECTURAL: { ar: "منسق التصميم المعماري", en: "Design Coordinator (Architectural)", ur: "ڈیزائن کوآرڈینیٹر (تعمیراتی)" },
-  DESIGN_COORDINATOR_TECHNICAL: { ar: "منسق التصميم الفني", en: "Design Coordinator (Technical)", ur: "ڈیزائن کوآرڈینیٹر (تکنیکی)" },
-  CONTRACTS_MANAGER: { ar: "مدير العقود", en: "Contracts Manager", ur: "معاہدوں کا مینیجر" },
-} as const;
+// The display names live in shared/roleNames.ts: the invitation mail on the server names the role with the same words the screens use.
+const operationalRoleNames = roleDisplayNames;
 
 export const operationalRoleProfiles = {
   PROJECT_MANAGER: {
