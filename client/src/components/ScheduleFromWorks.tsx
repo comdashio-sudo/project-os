@@ -4,7 +4,8 @@
 // without a decision) and confirms (schedule.applyWorksUpdate, audited; refused whole if the works changed since the preview). Below, the recent updates
 // (schedule.worksUpdates), each restorable once: «restore the previous values» previews what goes back (schedule.revertWorksUpdatePreview) and confirms
 // (schedule.revertWorksUpdate). The links themselves are Q-88's
-// (schedule.saveActivityLinks); «accept every suggestion» saves the platform's proposals for the activities not linked yet in one go. Hidden for someone
+// (schedule.saveActivityLinks); «accept every suggestion» (schedule.acceptActivitySuggestions) saves, on the server, the platform's proposals for the activities
+// not linked yet whose block scope was verified against the register; the others are listed with their reason for a person to review (owner's order 18-12). Hidden for someone
 // who cannot manage the schedule. Nothing is computed here that the server did not return; an activity not computed says why, never 0.
 import React, { useMemo, useState } from "react";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Checkbox, Segmented, TableScroll, TextInput } from "@/components/ds";
@@ -24,7 +25,7 @@ type RefuseReason = "ACTIVITY_GONE" | "CHANGED_SINCE" | "REMAINING_NOT_RECORDED"
 const text = {
   ar: {
     title: "تحديث الجدول من الأعمال", intro: "يحسب لكل نشاط مربوط ببنود الأوزان نسبة إنجازه من حالة البنود في كل فلل نطاقه (وزن الفيلا × وزن البند × معامل الحالة)، ثم يكتبها في الجدول بعد معاينتك وتأكيدك. الحالة: 0 لم يبدأ، 100 مكتمل، وغيرها جارٍ. التواريخ الفعلية الموجودة في الجدول تبقى كما هي؛ وحين يغيب تاريخ تعرض المعاينة دليله (أول أو آخر تغيير مؤرَّخ وعلى أي فيلا وبند، وعدد الخلايا وكم منها بلا تاريخ) وتقرر أنت: اعتماد المقترح، أو إدخال تاريخ آخر، أو تركه فارغًا. لا يُكتب تاريخ لم تقرره.",
-    linked: "أنشطة مربوطة", suggestions: "اقتراحات ربط لم تُعتمد", acceptAll: "اعتمد كل الاقتراحات", accepted: "اعتُمدت الاقتراحات.", preview: "معاينة التحديث", refresh: "أعد المعاينة", apply: "حدّث الجدول", applied: "حُدّث الجدول", activitiesWord: "نشاط",
+    linked: "أنشطة مربوطة", suggestions: "اقتراحات ربط لم تُعتمد", acceptAll: "اعتمد كل الاقتراحات", accepted: "اعتُمدت الاقتراحات", toReview: "اقتراحات تحتاج مراجعة (لا تدخل في «اعتمد كل الاقتراحات»)", reviewReasons: { BLOCK_NOT_IN_REGISTER: "بلوك غير موجود في سجل بلوكات المشروع", BLOCK_SCOPE_AMBIGUOUS: "نطاق البلوكات ملتبس" }, preview: "معاينة التحديث", refresh: "أعد المعاينة", apply: "حدّث الجدول", applied: "حُدّث الجدول", activitiesWord: "نشاط",
     activity: "النشاط", current: "الحالي", computed: "من الأعمال", change: "التغيير", status: "الحالة", dates: "التواريخ الفعلية", include: "يُحدَّث", start: "بداية", finish: "نهاية",
     toUpdate: "سيُحدَّث", completing: "يكتمل", starting: "يبدأ", lowered: "تنخفض نسبته", datesToDecide: "تواريخ تنتظر قرارك", none: "لا نشاط محسوب من الأعمال: اربط الأنشطة ببنود الأوزان أولًا.", nothing: "الجدول مطابق للأعمال: لا شيء يُحدَّث.", selectAll: "حدّد الكل",
     kept: "في الجدول، يبقى", suggested: "المقترح", noDated: "لا تغيير مؤرَّخ لبنود النطاق", villa: "فيلا", block: "بلوك", item: "بند", cells: "خلية", started: "بدأت", undatedCells: "بلا تاريخ",
@@ -40,7 +41,7 @@ const text = {
   },
   en: {
     title: "Update the schedule from the works", intro: "For each activity linked to weight items, its percent complete is computed from the items' status in every villa of its scope (villa weight × item weight × status factor), then written into the schedule after your preview and confirmation. Status: 0 not started, 100 completed, otherwise in progress. Actual dates the schedule holds are kept; where one is missing, the preview shows its evidence (the earliest or latest dated change, on which villa and item, the cells counted and how many have no date) and you decide: accept the suggestion, enter another date, or leave it empty. No date you did not decide is written.",
-    linked: "Linked activities", suggestions: "Link suggestions not accepted", acceptAll: "Accept every suggestion", accepted: "Suggestions accepted.", preview: "Preview the update", refresh: "Preview again", apply: "Update the schedule", applied: "Schedule updated", activitiesWord: "activities",
+    linked: "Linked activities", suggestions: "Link suggestions not accepted", acceptAll: "Accept every suggestion", accepted: "Suggestions accepted", toReview: "Suggestions to review (left out of «Accept every suggestion»)", reviewReasons: { BLOCK_NOT_IN_REGISTER: "A block not in the project's block register", BLOCK_SCOPE_AMBIGUOUS: "The block scope is ambiguous" }, preview: "Preview the update", refresh: "Preview again", apply: "Update the schedule", applied: "Schedule updated", activitiesWord: "activities",
     activity: "Activity", current: "Current", computed: "From the works", change: "Change", status: "Status", dates: "Actual dates", include: "Update", start: "Start", finish: "Finish",
     toUpdate: "To update", completing: "Completing", starting: "Starting", lowered: "Percent goes down", datesToDecide: "Dates awaiting your decision", none: "No activity is computed from the works: link the activities to weight items first.", nothing: "The schedule matches the works: nothing to update.", selectAll: "Select all",
     kept: "In the schedule, kept", suggested: "Suggested", noDated: "No dated change on the scope's items", villa: "villa", block: "block", item: "item", cells: "cells", started: "started", undatedCells: "without a date",
@@ -56,7 +57,7 @@ const text = {
   },
   ur: {
     title: "کام سے شیڈول کی تازہ کاری", intro: "وزن آئٹمز سے جڑی ہر سرگرمی کی تکمیل کا فیصد اس کے دائرے کی ہر ولا میں آئٹمز کی حالت سے نکالا جاتا ہے (ولا کا وزن × آئٹم کا وزن × حالت کا ضارب)، پھر آپ کے پیش نظارہ اور تصدیق کے بعد شیڈول میں لکھا جاتا ہے۔ حالت: 0 شروع نہیں ہوئی، 100 مکمل، ورنہ جاری۔ شیڈول میں موجود اصل تاریخیں برقرار رہتی ہیں؛ جہاں تاریخ نہ ہو وہاں پیش نظارہ اس کا ثبوت دکھاتا ہے (پہلی یا آخری تاریخ والی تبدیلی، کس ولا اور آئٹم پر، گنے گئے خانے اور ان میں کتنے بغیر تاریخ) اور فیصلہ آپ کرتے ہیں: تجویز منظور کریں، دوسری تاریخ درج کریں، یا خالی چھوڑیں۔ آپ کے فیصلے کے بغیر کوئی تاریخ نہیں لکھی جاتی۔",
-    linked: "جڑی ہوئی سرگرمیاں", suggestions: "ربط کی غیر منظور شدہ تجاویز", acceptAll: "تمام تجاویز منظور کریں", accepted: "تجاویز منظور ہو گئیں۔", preview: "تازہ کاری کا پیش نظارہ", refresh: "دوبارہ پیش نظارہ", apply: "شیڈول تازہ کریں", applied: "شیڈول تازہ ہو گیا", activitiesWord: "سرگرمیاں",
+    linked: "جڑی ہوئی سرگرمیاں", suggestions: "ربط کی غیر منظور شدہ تجاویز", acceptAll: "تمام تجاویز منظور کریں", accepted: "تجاویز منظور ہو گئیں", toReview: "جائزے کی منتظر تجاویز («تمام تجاویز منظور کریں» میں شامل نہیں)", reviewReasons: { BLOCK_NOT_IN_REGISTER: "ایسا بلاک جو منصوبے کے بلاک رجسٹر میں نہیں", BLOCK_SCOPE_AMBIGUOUS: "بلاکس کا دائرہ مبہم ہے" }, preview: "تازہ کاری کا پیش نظارہ", refresh: "دوبارہ پیش نظارہ", apply: "شیڈول تازہ کریں", applied: "شیڈول تازہ ہو گیا", activitiesWord: "سرگرمیاں",
     activity: "سرگرمی", current: "موجودہ", computed: "کام سے", change: "تبدیلی", status: "حالت", dates: "اصل تاریخیں", include: "تازہ کریں", start: "آغاز", finish: "اختتام",
     toUpdate: "تازہ ہوں گی", completing: "مکمل ہوں گی", starting: "شروع ہوں گی", lowered: "فیصد کم ہوگا", datesToDecide: "آپ کے فیصلے کی منتظر تاریخیں", none: "کام سے کوئی سرگرمی نہیں نکلی: پہلے سرگرمیوں کو وزن آئٹمز سے جوڑیں۔", nothing: "شیڈول کام کے مطابق ہے: تازہ کرنے کو کچھ نہیں۔", selectAll: "سب منتخب کریں",
     kept: "شیڈول میں، برقرار", suggested: "تجویز", noDated: "دائرے کے آئٹمز پر تاریخ والی کوئی تبدیلی نہیں", villa: "ولا", block: "بلاک", item: "آئٹم", cells: "خانے", started: "شروع", undatedCells: "بغیر تاریخ",
@@ -105,7 +106,7 @@ export function ScheduleFromWorks({ tenantId, projectId }: { tenantId: string; p
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [decisions, setDecisions] = useState<Record<string, Partial<Record<Field, Decision>>>>({});
   const [result, setResult] = useState<number | null>(null);
-  const [acceptedAll, setAcceptedAll] = useState(false);
+  const [acceptedAll, setAcceptedAll] = useState<number | null>(null);
   const [revertOf, setRevertOf] = useState<string | null>(null);
   const [revertResult, setRevertResult] = useState<{ restored: number; refused: number } | null>(null);
   const plan = trpc.schedule.activityPlan.useQuery({ tenantId, projectId }, { enabled: canWrite && canLink, retry: false });
@@ -116,9 +117,11 @@ export function ScheduleFromWorks({ tenantId, projectId }: { tenantId: string; p
     await Promise.all([utils.schedule.live.invalidate({ tenantId, projectId }), utils.schedule.computedProgress.invalidate({ tenantId, projectId }), utils.schedule.activityPlan.invalidate({ tenantId, projectId }), utils.schedule.worksUpdatePreview.invalidate({ tenantId, projectId }), utils.schedule.worksUpdates.invalidate({ tenantId, projectId })]);
   };
   const apply = trpc.schedule.applyWorksUpdate.useMutation({ onSuccess: async done => { setResult(done.updated); setExcluded(new Set()); setDecisions({}); await refreshAll(); } });
-  const accept = trpc.schedule.saveActivityLinks.useMutation({ onSuccess: async () => { setAcceptedAll(true); await refreshAll(); } });
+  const accept = trpc.schedule.acceptActivitySuggestions.useMutation({ onSuccess: async done => { setAcceptedAll(done.saved); await refreshAll(); } });
   const revert = trpc.schedule.revertWorksUpdate.useMutation({ onSuccess: async done => { setRevertResult({ restored: done.restored, refused: done.refused }); setRevertOf(null); await refreshAll(); } });
-  const suggestions = useMemo(() => (plan.data?.activities ?? []).filter(row => !row.link && row.suggestion).map(row => row.suggestion!), [plan.data]);
+  const pending = useMemo(() => (plan.data?.activities ?? []).filter(row => !row.link && row.suggestion), [plan.data]);
+  const suggestions = pending.filter(row => !row.suggestion!.review).map(row => row.suggestion!);
+  const toReview = pending.filter(row => row.suggestion!.review);
   const applicable = useMemo(() => (preview.data?.changes ?? []).filter(change => change.skip === null), [preview.data]);
   if (!canWrite) return null;
   const bounds = preview.data?.bounds;
@@ -164,11 +167,17 @@ export function ScheduleFromWorks({ tenantId, projectId }: { tenantId: string; p
         {canLink && suggestions.length ? <>
           <span data-suggestions-count><Badge tone="info">{t.suggestions}: <bdi dir="ltr">{suggestions.length}</bdi></Badge></span>
           <Button variant="secondary" className="min-h-11" disabled={accept.isPending} data-accept-suggestions
-            onClick={() => { setAcceptedAll(false); accept.mutate({ tenantId, projectId, links: suggestions.map(item => ({ activityId: item.activityId, itemCodes: item.itemCodes, scope: item.scope, scopeValues: item.scopeValues })) }); }}>{t.acceptAll}</Button>
+            onClick={() => { setAcceptedAll(null); accept.mutate({ tenantId, projectId }); }}>{t.acceptAll} (<bdi dir="ltr">{suggestions.length}</bdi>)</Button>
         </> : null}
-        {acceptedAll ? <span className="text-sm text-success" role="status">{t.accepted}</span> : null}
+        {acceptedAll !== null ? <span className="text-sm text-success" role="status">{t.accepted}: <bdi dir="ltr">{acceptedAll}</bdi></span> : null}
         <Button className="min-h-11" data-preview-works onClick={() => { setResult(null); if (requested) void preview.refetch(); else setRequested(true); }}>{requested ? t.refresh : t.preview}</Button>
       </div>
+      {canLink && toReview.length ? <div className="text-sm" data-suggestions-review>
+        <Badge tone="warning">{t.toReview}: <bdi dir="ltr">{toReview.length}</bdi></Badge>
+        <ul className="mt-1 list-inside list-disc text-xs text-muted-foreground">{toReview.map(row => <li key={row.id} data-review-activity={row.code}>
+          <bdi dir="ltr" className="font-medium">{row.code}</bdi> {row.name} — {t.reviewReasons[row.suggestion!.review!.reason as keyof typeof t.reviewReasons]}: <bdi dir="ltr">{row.suggestion!.review!.values.join(", ")}</bdi>
+        </li>)}</ul>
+      </div> : null}
       {preview.error ? <SourceNotice query={preview} isArabic={language === "ar"} title={t.title} /> : null}
       {plan.error ? <SourceNotice query={plan} isArabic={language === "ar"} title={t.title} /> : null}
       {result !== null ? <p className="text-sm text-success" role="status" data-works-applied>{t.applied}: <bdi dir="ltr">{result}</bdi> {t.activitiesWord}</p> : null}

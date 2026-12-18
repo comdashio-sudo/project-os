@@ -27,7 +27,7 @@ const text = {
     sections: "الأقسام", villas: "الفلل", activity: "النشاط", section: "القسم", planned: "المخطط", actual: "الفعلي", variance: "الانحراف", link: "الربط", villa: "الفيلا", count: "أنشطة",
     reasons: { NOT_LINKED: "غير مربوط", NO_DATES: "بلا تواريخ", NO_UNITS: "لا فلل في النطاق", NO_WEIGHT: "بنوده بلا وزن في نماذج فلله" },
     scopes: { all: "كل الفلل", zones: "مناطق", blocks: "بلوكات", units: "فلل محددة" }, items: "البنود", itemsHint: "رموز البنود مفصولة بفاصلة، أو اختر قسمًا كاملًا", unitsHint: "أرقام الفلل مفصولة بفاصلة",
-    edit: "تعديل", close: "إغلاق", remove: "إزالة الربط", suggestion: "اقتراح", use: "استخدم", save: "احفظ الربط", saved: "حُفظ الربط.", readOnly: "للقراءة: الحفظ يحتاج صلاحية إدارة ضبط المشروع (PMC).",
+    edit: "تعديل", close: "إغلاق", remove: "إزالة الربط", suggestion: "اقتراح", use: "استخدم", review: { BLOCK_NOT_IN_REGISTER: "راجِعه: بلوك غير موجود في سجل بلوكات المشروع", BLOCK_SCOPE_AMBIGUOUS: "راجِعه: نطاق البلوكات ملتبس" }, save: "احفظ الربط", saved: "حُفظ الربط.", readOnly: "للقراءة: الحفظ يحتاج صلاحية إدارة ضبط المشروع (PMC).",
     onlyUnlinked: "غير المربوطة فقط", findVilla: "ابحث عن فيلا", behind: "الأكثر تأخرًا", noSchedule: "لا جدول P6 مستورد لهذا المشروع بعد.", noRollup: "لا نشاط محسوب بعد: اربط الأنشطة أولًا.", itemsCount: "بند",
   },
   en: {
@@ -39,7 +39,7 @@ const text = {
     sections: "Sections", villas: "Villas", activity: "Activity", section: "Section", planned: "Planned", actual: "Actual", variance: "Variance", link: "Link", villa: "Villa", count: "Activities",
     reasons: { NOT_LINKED: "Not linked", NO_DATES: "No dates", NO_UNITS: "No villa in scope", NO_WEIGHT: "Its items weigh nothing in its villas' models" },
     scopes: { all: "All villas", zones: "Zones", blocks: "Blocks", units: "Named villas" }, items: "Items", itemsHint: "Item codes separated by commas, or pick a whole section", unitsHint: "Villa numbers separated by commas",
-    edit: "Edit", close: "Close", remove: "Remove link", suggestion: "Suggestion", use: "Use", save: "Save links", saved: "Links saved.", readOnly: "Read only: saving needs the PMC management permission.",
+    edit: "Edit", close: "Close", remove: "Remove link", suggestion: "Suggestion", use: "Use", review: { BLOCK_NOT_IN_REGISTER: "Review it: a block not in the project's block register", BLOCK_SCOPE_AMBIGUOUS: "Review it: the block scope is ambiguous" }, save: "Save links", saved: "Links saved.", readOnly: "Read only: saving needs the PMC management permission.",
     onlyUnlinked: "Unlinked only", findVilla: "Find a villa", behind: "Most behind", noSchedule: "No P6 schedule has been imported for this project yet.", noRollup: "Nothing computed yet: link the activities first.", itemsCount: "items",
   },
   ur: {
@@ -51,7 +51,7 @@ const text = {
     sections: "حصے", villas: "ولاز", activity: "سرگرمی", section: "حصہ", planned: "منصوبہ بند", actual: "اصل", variance: "انحراف", link: "ربط", villa: "ولا", count: "سرگرمیاں",
     reasons: { NOT_LINKED: "ربط نہیں", NO_DATES: "تاریخیں نہیں", NO_UNITS: "دائرے میں کوئی ولا نہیں", NO_WEIGHT: "اس کے آئٹمز کا اس کی ولاز کے ماڈلز میں وزن نہیں" },
     scopes: { all: "تمام ولاز", zones: "زونز", blocks: "بلاکس", units: "مخصوص ولاز" }, items: "آئٹمز", itemsHint: "آئٹم کوڈز کوما سے الگ، یا پورا حصہ منتخب کریں", unitsHint: "ولا نمبر کوما سے الگ",
-    edit: "ترمیم", close: "بند کریں", remove: "ربط ہٹائیں", suggestion: "تجویز", use: "استعمال کریں", save: "ربط محفوظ کریں", saved: "ربط محفوظ ہو گیا۔", readOnly: "صرف پڑھنے کے لیے: محفوظ کرنے کے لیے PMC کے انتظام کی اجازت درکار ہے۔",
+    edit: "ترمیم", close: "بند کریں", remove: "ربط ہٹائیں", suggestion: "تجویز", use: "استعمال کریں", review: { BLOCK_NOT_IN_REGISTER: "جائزہ لیں: ایسا بلاک جو منصوبے کے بلاک رجسٹر میں نہیں", BLOCK_SCOPE_AMBIGUOUS: "جائزہ لیں: بلاکس کا دائرہ مبہم ہے" }, save: "ربط محفوظ کریں", saved: "ربط محفوظ ہو گیا۔", readOnly: "صرف پڑھنے کے لیے: محفوظ کرنے کے لیے PMC کے انتظام کی اجازت درکار ہے۔",
     onlyUnlinked: "صرف غیر مربوط", findVilla: "ولا تلاش کریں", behind: "سب سے زیادہ پیچھے", noSchedule: "اس منصوبے کے لیے ابھی کوئی P6 شیڈول درآمد نہیں ہوا۔", noRollup: "ابھی کچھ حساب نہیں ہوا: پہلے سرگرمیاں جوڑیں۔", itemsCount: "آئٹمز",
   },
 };
@@ -170,6 +170,7 @@ export function ScheduleActivityPlan({ tenantId, projectId }: { tenantId: string
                 </div>
                 {row.suggestion && !draft.itemCodes.length ? <div className="flex items-center gap-2 text-xs" data-suggestion>
                   <Badge tone="info">{t.suggestion} ({row.suggestion.by === "code" ? t.byCode : t.byName}): <bdi dir="ltr">{row.suggestion.itemCodes.join(", ")}</bdi> · {t.scopes[row.suggestion.scope as Scope]} <bdi dir="ltr">{row.suggestion.scopeValues.join(", ")}</bdi></Badge>
+                  {row.suggestion.review ? <span data-suggestion-review={row.suggestion.review.reason}><Badge tone="warning">{t.review[row.suggestion.review.reason as keyof typeof t.review]}: <bdi dir="ltr">{row.suggestion.review.values.join(", ")}</bdi></Badge></span> : null}
                   {canEdit ? <Button size="sm" className="min-h-11" variant="ghost" onClick={() => change(row.id, { itemCodes: row.suggestion!.itemCodes, scope: row.suggestion!.scope as Scope, scopeValues: row.suggestion!.scopeValues })}>{t.use}</Button> : null}
                 </div> : null}
                 {editing ? <div className="flex flex-col gap-3 rounded bg-muted/30 p-2" data-activity-editor>
