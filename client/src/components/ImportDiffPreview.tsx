@@ -1,5 +1,7 @@
 import type { inferRouterOutputs } from "@trpc/server";
-import React from "react";
+import React, { useState } from "react";
+import { Button } from "@/components/ds";
+import { buildTableWorkbook, downloadWorkbook, exportFileName, type ExportColumn } from "@/lib/excelExport";
 import { useOptionalLanguage } from "@/contexts/optionalLanguage";
 import { pickLanguage, resolveLanguage } from "@/lib/language";
 import type { AppRouter } from "../../../server/routers";
@@ -8,8 +10,8 @@ import type { AppRouter } from "../../../server/routers";
 // and the operational one (costs, purchase orders, employees, hours). Rows absent from the file are listed and never deleted: an import does not delete.
 type DiffData = Extract<inferRouterOutputs<AppRouter>["dataImports"]["diff"], { supported: true }>;
 const dictionary = {
-  ar: { diffTitle: "معاينة الفروق قبل الحفظ", diffNew: "جديد", diffModified: "معدَّل", diffUnchanged: "بلا تغيير", diffConflict: "تعارض", diffMissing: "غائب عن الملف (لا يُحذف)", diffOld: "القديم", diffNewValue: "الجديد", diffMore: "تُعرض أول الصفوف فقط؛ العدد الكامل أعلاه.", diffConflictNote: "تعارض: تغيّر هذا الصف في المنصة بعد التصدير أو أُعيد ترميزه في الملف. لن يُكتب. صدِّر الملف من جديد.", diffNoChanges: "لا تغييرات: كل الصفوف مطابقة لما هو محفوظ.", diffApprove: "ما تراه أعلاه هو ما سيُكتب بالضبط عند التأكيد.", diffMissingNote: "صفوف موجودة في المنصة وغير موجودة في هذا الملف: لن تُحذف. الاستيراد لا يحذف أي سجل أبدًا؛ إن أردت حذف أحدها فاحذفه من داخل المنصة.", } as Record<string, string>,
-  en: { diffTitle: "Differences preview before saving", diffNew: "New", diffModified: "Modified", diffUnchanged: "Unchanged", diffConflict: "Conflict", diffMissing: "Absent from the file (never deleted)", diffOld: "Old", diffNewValue: "New", diffMore: "Only the first rows are shown; the full count is above.", diffConflictNote: "Conflict: this row changed in the platform after the export, or was re-keyed in the file. It will not be written. Export again.", diffNoChanges: "No changes: every row matches what is stored.", diffApprove: "What you see above is exactly what will be written when you confirm.", diffMissingNote: "Rows that exist in the platform but are not in this file will NOT be deleted. An import never deletes a record; to remove one, delete it inside the platform.", } as Record<string, string>, ur: { diffTitle: "محفوظ کرنے سے پہلے فرق کا پیش منظر", diffNew: "نیا", diffModified: "ترمیم شدہ", diffUnchanged: "بغیر تبدیلی", diffConflict: "تضاد", diffMissing: "فائل میں موجود نہیں (کبھی حذف نہیں ہوتا)", diffOld: "پرانا", diffNewValue: "نیا", diffMore: "صرف پہلی قطاریں دکھائی گئی ہیں؛ مکمل تعداد اوپر ہے۔", diffConflictNote: "تضاد: یہ قطار برآمد کے بعد پلیٹ فارم میں بدل گئی، یا فائل میں اس کی کلید دوبارہ لکھی گئی۔ یہ لکھی نہیں جائے گی۔ دوبارہ برآمد کریں۔", diffNoChanges: "کوئی تبدیلی نہیں: ہر قطار محفوظ ڈیٹا سے مطابقت رکھتی ہے۔", diffApprove: "اوپر جو آپ دیکھ رہے ہیں، تصدیق پر بالکل وہی لکھا جائے گا۔", diffMissingNote: "جو قطاریں پلیٹ فارم میں موجود ہیں لیکن اس فائل میں نہیں، وہ حذف نہیں ہوں گی۔ درآمد کبھی کوئی ریکارڈ حذف نہیں کرتی؛ کسی ریکارڈ کو ہٹانے کے لیے اسے پلیٹ فارم کے اندر حذف کریں۔", } as Record<string, string>,
+  ar: { diffTitle: "معاينة الفروق قبل الحفظ", diffNew: "جديد", diffModified: "معدَّل", diffUnchanged: "بلا تغيير", diffConflict: "تعارض", diffMissing: "غائب عن الملف (لا يُحذف)", diffOld: "القديم", diffNewValue: "الجديد", diffMore: "تُعرض أول الصفوف فقط؛ العدد الكامل أعلاه.", diffConflictNote: "تعارض: تغيّر هذا الصف في المنصة بعد التصدير أو أُعيد ترميزه في الملف. لن يُكتب. صدِّر الملف من جديد.", diffNoChanges: "لا تغييرات: كل الصفوف مطابقة لما هو محفوظ.", diffApprove: "ما تراه أعلاه هو ما سيُكتب بالضبط عند التأكيد.", diffDownload: "نزّل القائمة كاملة (Excel)", diffKept: "يبقى كما هو: لا يُحذف ولا يتغيّر", diffField: "الحقل", diffKey: "المفتاح", diffRow: "الصف", diffKind: "الحالة", diffSheet: "فروق الاستيراد", diffMissingNote: "صفوف موجودة في المنصة وغير موجودة في هذا الملف: لن تُحذف. الاستيراد لا يحذف أي سجل أبدًا؛ إن أردت حذف أحدها فاحذفه من داخل المنصة.", } as Record<string, string>,
+  en: { diffTitle: "Differences preview before saving", diffNew: "New", diffModified: "Modified", diffUnchanged: "Unchanged", diffConflict: "Conflict", diffMissing: "Absent from the file (never deleted)", diffOld: "Old", diffNewValue: "New", diffMore: "Only the first rows are shown; the full count is above.", diffConflictNote: "Conflict: this row changed in the platform after the export, or was re-keyed in the file. It will not be written. Export again.", diffNoChanges: "No changes: every row matches what is stored.", diffApprove: "What you see above is exactly what will be written when you confirm.", diffDownload: "Download the whole list (Excel)", diffKept: "Kept as it is: never deleted, never changed", diffField: "Field", diffKey: "Key", diffRow: "Row", diffKind: "Status", diffSheet: "Import differences", diffMissingNote: "Rows that exist in the platform but are not in this file will NOT be deleted. An import never deletes a record; to remove one, delete it inside the platform.", } as Record<string, string>, ur: { diffTitle: "محفوظ کرنے سے پہلے فرق کا پیش منظر", diffNew: "نیا", diffModified: "ترمیم شدہ", diffUnchanged: "بغیر تبدیلی", diffConflict: "تضاد", diffMissing: "فائل میں موجود نہیں (کبھی حذف نہیں ہوتا)", diffOld: "پرانا", diffNewValue: "نیا", diffMore: "صرف پہلی قطاریں دکھائی گئی ہیں؛ مکمل تعداد اوپر ہے۔", diffConflictNote: "تضاد: یہ قطار برآمد کے بعد پلیٹ فارم میں بدل گئی، یا فائل میں اس کی کلید دوبارہ لکھی گئی۔ یہ لکھی نہیں جائے گی۔ دوبارہ برآمد کریں۔", diffNoChanges: "کوئی تبدیلی نہیں: ہر قطار محفوظ ڈیٹا سے مطابقت رکھتی ہے۔", diffApprove: "اوپر جو آپ دیکھ رہے ہیں، تصدیق پر بالکل وہی لکھا جائے گا۔", diffDownload: "پوری فہرست ڈاؤن لوڈ کریں (Excel)", diffKept: "جوں کی توں: نہ حذف ہوگی نہ بدلے گی", diffField: "خانہ", diffKey: "کلید", diffRow: "قطار", diffKind: "حالت", diffSheet: "درآمد کے فرق", diffMissingNote: "جو قطاریں پلیٹ فارم میں موجود ہیں لیکن اس فائل میں نہیں، وہ حذف نہیں ہوں گی۔ درآمد کبھی کوئی ریکارڈ حذف نہیں کرتی؛ کسی ریکارڈ کو ہٹانے کے لیے اسے پلیٹ فارم کے اندر حذف کریں۔", } as Record<string, string>,
 };
 
 /** The reason a row cannot be written, in words. A code that has no sentence here is shown as it is. */
@@ -30,7 +32,17 @@ export const conflictReasons: Record<"ar" | "en" | "ur", Record<string, string>>
   },
 };
 
-export function ImportDiffPreview({ diff, isArabic, fieldLabel }: { diff: DiffData; isArabic: boolean; fieldLabel?: (field: string) => string | undefined }) {
+type DiffLine = { rowNumber: number | null; key: string; kind: string; field: string; oldValue: string; newValue: string };
+/** every changed field of every row, then each stored row the file no longer holds — the lines of the Excel download (owner's order 18-12) */
+export function diffLines(diff: Pick<DiffData, "entries" | "missing">): DiffLine[] {
+  return [
+    ...diff.entries.flatMap(entry => (entry.changes.length ? entry.changes : [{ field: "", oldValue: "", newValue: "" }]).map(change => ({ rowNumber: entry.rowNumber, key: entry.key, kind: entry.kind, field: change.field, oldValue: change.oldValue, newValue: change.newValue }))),
+    ...diff.missing.map(row => ({ rowNumber: null, key: row.key, kind: "missing", field: "", oldValue: "", newValue: "" })),
+  ];
+}
+
+/** `loadAll`: the whole list (dataImports.diff with `full`), for the download; without it the button is not shown. */
+export function ImportDiffPreview({ diff, isArabic, fieldLabel, loadAll }: { diff: DiffData; isArabic: boolean; fieldLabel?: (field: string) => string | undefined; loadAll?: () => Promise<DiffData> }) {
   const lang = useOptionalLanguage() ?? resolveLanguage(isArabic);
   const t = dictionary[lang];
   const reason = conflictReasons[lang];
@@ -38,11 +50,27 @@ export function ImportDiffPreview({ diff, isArabic, fieldLabel }: { diff: DiffDa
   const kindLabel = (kind: string) => (kind === "new" ? t.diffNew : kind === "modified" ? t.diffModified : t.diffConflict);
   const kindClass = (kind: string) => (kind === "new" ? "bg-success-soft text-success-soft-foreground" : kind === "modified" ? "bg-warning-soft text-warning-soft-foreground" : "bg-danger-soft text-danger-soft-foreground");
   const noChanges = diff.summary.new === 0 && diff.summary.modified === 0 && diff.summary.conflict === 0;
+  const [downloading, setDownloading] = useState(false);
+  const download = async () => {
+    if (!loadAll) return;
+    setDownloading(true);
+    try {
+      const all = await loadAll();
+      const kindText = (kind: string) => (kind === "missing" ? `${t.diffMissing} — ${t.diffKept}` : kind === "new" ? t.diffNew : kind === "modified" ? t.diffModified : kind === "conflict" ? t.diffConflict : t.diffUnchanged);
+      const columns: ExportColumn<DiffLine>[] = [
+        { header: t.diffRow, value: line => line.rowNumber, kind: "number" }, { header: t.diffKey, value: line => line.key }, { header: t.diffKind, value: line => kindText(line.kind) },
+        { header: t.diffField, value: line => (line.field ? label(line.field) : "") }, { header: t.diffOld, value: line => line.oldValue }, { header: t.diffNewValue, value: line => line.newValue },
+      ];
+      const at = new Date();
+      downloadWorkbook(exportFileName("import-differences", at), await buildTableWorkbook({ sheetName: t.diffSheet, columns, rows: diffLines(all), meta: { title: t.diffTitle, exportedAt: at, locale: lang } }));
+    } finally { setDownloading(false); }
+  };
   return (
     <div className="mt-3 rounded-[var(--radius-sm)] border border-border bg-background p-3" data-testid="import-diff">
       <p className="font-semibold">{t.diffTitle}</p>
       <p className="mt-1">{t.diffNew}: {diff.summary.new} · {t.diffModified}: {diff.summary.modified} · {t.diffUnchanged}: {diff.summary.unchanged} · {t.diffConflict}: {diff.summary.conflict} · {t.diffMissing}: {diff.summary.missing}</p>
       {noChanges && <p className="mt-1 text-muted-foreground">{t.diffNoChanges}</p>}
+      {loadAll && (!noChanges || diff.summary.missing > 0) ? <div className="mt-2"><Button variant="secondary" className="min-h-11" data-diff-download disabled={downloading} loading={downloading} onClick={() => void download()}>{t.diffDownload}</Button></div> : null}
       {diff.summary.conflict > 0 && <p role="alert" className="mt-1 text-danger-soft-foreground">{t.diffConflictNote}</p>}
       {diff.entries.some(entry => entry.kind === "conflict") && <ul className="mt-1 space-y-0.5 text-danger-soft-foreground">{diff.entries.filter(entry => entry.kind === "conflict").map(entry => <li key={`${entry.rowNumber}-reason`}>#{entry.rowNumber} · {entry.key} — {reason[entry.conflict ?? ""] ?? entry.conflict}</li>)}</ul>}
       {diff.entries.length > 0 && <div className="mt-2 overflow-x-auto"><table className="w-full text-start text-xs"><thead><tr className="text-muted-foreground"><th className="p-1 text-start">#</th><th className="p-1 text-start">{pickLanguage(lang, { ar: "المفتاح", en: "Key", ur: "کلید" })}</th><th className="p-1 text-start">{pickLanguage(lang, { ar: "الحالة", en: "Status", ur: "حیثیت" })}</th><th className="p-1 text-start">{pickLanguage(lang, { ar: "الحقل", en: "Field", ur: "فیلڈ" })}</th><th className="p-1 text-start">{t.diffOld}</th><th className="p-1 text-start">{t.diffNewValue}</th></tr></thead><tbody>

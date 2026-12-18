@@ -8,6 +8,7 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { SmartImportNotes } from "@/components/SmartImportNotes";
 import { P6ActivitiesTable } from "@/components/P6ActivitiesTable";
+import { P6ImportImpact, type ImpactRow } from "@/components/P6ImportImpact";
 import { MAX_IMPORT_UPLOAD_BYTES, MAX_IMPORT_UPLOAD_MB, putToStorage, UploadFailure } from "@/lib/uploadLimit";
 import { importModulePermissions } from "@shared/importPermissions";
 
@@ -23,7 +24,7 @@ const text = {
   ar: {
     title: "استيراد جدول Primavera (XER) كاملًا", help: "الهيكل والأنشطة والعلاقات والموارد والرموز والتقاويم، لا الأنشطة وحدها. يُحسب ما سيتغيّر ويُعرض قبل أي كتابة، وإعادة رفع نسخة أحدث تحدّث ولا تحذف.",
     choose: "ملف XER", analyze: "حلّل الملف", confirm: "أكّد الاستيراد", another: "ملف آخر", uploading: "جارٍ رفع الملف…", analyzing: "جارٍ تحليل الملف…", importing: "جارٍ الكتابة في الخلفية…",
-    preview: "ما سيحدث", create: "جديد", update: "يُحدَّث", unchanged: "كما هو", problems: "مشاكل تمنع التأكيد", warnings: "ملاحظات", done: "اكتمل الاستيراد", failed: "فشل الاستيراد",
+    preview: "ما سيحدث", create: "جديد", update: "يُحدَّث", unchanged: "كما هو", absent: "غير موجود في الملف (يبقى)", problems: "مشاكل تمنع التأكيد", warnings: "ملاحظات", done: "اكتمل الاستيراد", failed: "فشل الاستيراد",
     progressFailed: "تعذّرت قراءة تقدّم الاستيراد. ما زال يعمل في الخلفية: افتح الصفحة بعد قليل وراجع سجل الاستيراد.", uploadFailed: "تعذّر رفع الملف إلى التخزين. تحقق من الاتصال وأعد المحاولة.", tooBig: `الملف أكبر من ${MAX_IMPORT_UPLOAD_MB} م.ب.`, activities: "نشاط",
     entity: { wbs: "هيكل العمل (WBS)", activities: "الأنشطة", relationships: "العلاقات", calendars: "التقاويم", resources: "الموارد", assignments: "إسناد الموارد", codeTypes: "أنواع الرموز", codeValues: "قيم الرموز", codeAssignments: "إسناد الرموز" } as Record<Entity, string>,
     stage: { queued: "بانتظار البدء", downloading: "قراءة الملف من التخزين", writing: "الكتابة" } as Record<string, string>,
@@ -31,7 +32,7 @@ const text = {
   en: {
     title: "Import a Primavera schedule (XER) in full", help: "The structure, activities, relationships, resources, codes and calendars — not the activities alone. What will change is counted and shown before anything is written; uploading a newer version updates and never deletes.",
     choose: "XER file", analyze: "Analyze the file", confirm: "Confirm the import", another: "Another file", uploading: "Uploading the file…", analyzing: "Analyzing the file…", importing: "Writing in the background…",
-    preview: "What will happen", create: "New", update: "Updated", unchanged: "Unchanged", problems: "Problems that block the confirmation", warnings: "Notes", done: "The import is complete", failed: "The import failed",
+    preview: "What will happen", create: "New", update: "Updated", unchanged: "Unchanged", absent: "Not in the file (kept)", problems: "Problems that block the confirmation", warnings: "Notes", done: "The import is complete", failed: "The import failed",
     progressFailed: "The import's progress could not be read. It is still running in the background: open the page again in a moment and check the import log.", uploadFailed: "The file could not be uploaded to storage. Check your connection and try again.", tooBig: `The file is larger than ${MAX_IMPORT_UPLOAD_MB} MB.`, activities: "activities",
     entity: { wbs: "Work structure (WBS)", activities: "Activities", relationships: "Relationships", calendars: "Calendars", resources: "Resources", assignments: "Resource assignments", codeTypes: "Code types", codeValues: "Code values", codeAssignments: "Code assignments" } as Record<Entity, string>,
     stage: { queued: "Waiting to start", downloading: "Reading the file from storage", writing: "Writing" } as Record<string, string>,
@@ -39,14 +40,14 @@ const text = {
   ur: {
     title: "Primavera شیڈول (XER) مکمل درآمد کریں", help: "ڈھانچہ، سرگرمیاں، روابط، وسائل، کوڈ اور کیلنڈر — صرف سرگرمیاں نہیں۔ لکھنے سے پہلے دکھایا جاتا ہے کہ کیا بدلے گا؛ نیا ورژن دوبارہ اپ لوڈ کرنے سے اپ ڈیٹ ہوتا ہے، حذف نہیں۔",
     choose: "XER فائل", analyze: "فائل کا تجزیہ کریں", confirm: "درآمد کی تصدیق کریں", another: "دوسری فائل", uploading: "فائل اپ لوڈ ہو رہی ہے…", analyzing: "فائل کا تجزیہ ہو رہا ہے…", importing: "پس منظر میں لکھا جا رہا ہے…",
-    preview: "کیا ہوگا", create: "نئے", update: "اپ ڈیٹ", unchanged: "جوں کے توں", problems: "وہ مسائل جو تصدیق روکتے ہیں", warnings: "نوٹس", done: "درآمد مکمل ہو گئی", failed: "درآمد ناکام ہو گئی",
+    preview: "کیا ہوگا", create: "نئے", update: "اپ ڈیٹ", unchanged: "جوں کے توں", absent: "فائل میں نہیں (برقرار)", problems: "وہ مسائل جو تصدیق روکتے ہیں", warnings: "نوٹس", done: "درآمد مکمل ہو گئی", failed: "درآمد ناکام ہو گئی",
     progressFailed: "درآمد کی پیش رفت نہیں پڑھی جا سکی۔ یہ پس منظر میں چل رہی ہے: تھوڑی دیر بعد صفحہ کھولیں اور درآمد کا لاگ دیکھیں۔", uploadFailed: "فائل اسٹوریج پر اپ لوڈ نہیں ہو سکی۔ کنکشن جانچیں اور دوبارہ کوشش کریں۔", tooBig: `فائل ${MAX_IMPORT_UPLOAD_MB} MB سے بڑی ہے۔`, activities: "سرگرمیاں",
     entity: { wbs: "کام کا ڈھانچہ (WBS)", activities: "سرگرمیاں", relationships: "روابط", calendars: "کیلنڈر", resources: "وسائل", assignments: "وسائل کی تفویض", codeTypes: "کوڈ کی اقسام", codeValues: "کوڈ کی قدریں", codeAssignments: "کوڈ کی تفویض" } as Record<Entity, string>,
     stage: { queued: "شروع ہونے کا انتظار", downloading: "اسٹوریج سے فائل پڑھی جا رہی ہے", writing: "لکھا جا رہا ہے" } as Record<string, string>,
   },
 };
 
-type Plan = { fileHash: string; counts: Counts; issues: Array<{ code: string; detail?: string }>; warnings: string[]; canConfirm: boolean; summary: { activities: number } };
+type Plan = { fileHash: string; counts: Counts; impact?: ImpactRow[]; impactTotal?: number; issues: Array<{ code: string; detail?: string }>; warnings: string[]; canConfirm: boolean; summary: { activities: number } };
 type Step = "choose" | "uploading" | "analyzing" | "preview" | "importing" | "done" | "failed";
 
 export function P6ImportCard({ tenantId, projectId }: { tenantId: string; projectId: string }) {
@@ -130,10 +131,12 @@ export function P6ImportCard({ tenantId, projectId }: { tenantId: string; projec
     {step === "preview" && plan ? <div className="mt-4 flex flex-col gap-3" data-p6-preview>
       <h3 className="text-sm font-semibold">{t.preview} — <bdi dir="ltr">{formatNumber(plan.summary.activities)}</bdi> {t.activities}</h3>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t.preview}><table className="w-full min-w-[28rem] text-sm">
-        <thead><tr className="border-b text-xs text-muted-foreground"><th className="p-2 text-start" /><th className="p-2 text-start">{t.create}</th><th className="p-2 text-start">{t.update}</th><th className="p-2 text-start">{t.unchanged}</th></tr></thead>
+        <thead><tr className="border-b text-xs text-muted-foreground"><th className="p-2 text-start" /><th className="p-2 text-start">{t.create}</th><th className="p-2 text-start">{t.update}</th><th className="p-2 text-start">{t.unchanged}</th><th className="p-2 text-start">{t.absent}</th></tr></thead>
         <tbody>{ENTITIES.filter(entity => plan.counts[entity]).map(entity => <tr key={entity} className="border-b" data-entity={entity}><td className="p-2 font-medium">{t.entity[entity]}</td>
-          <td className="p-2"><bdi dir="ltr">{formatNumber(plan.counts[entity].create)}</bdi></td><td className="p-2"><bdi dir="ltr">{formatNumber(plan.counts[entity].update)}</bdi></td><td className="p-2"><bdi dir="ltr">{formatNumber(plan.counts[entity].unchanged)}</bdi></td></tr>)}</tbody>
+          <td className="p-2"><bdi dir="ltr">{formatNumber(plan.counts[entity].create)}</bdi></td><td className="p-2"><bdi dir="ltr">{formatNumber(plan.counts[entity].update)}</bdi></td><td className="p-2"><bdi dir="ltr">{formatNumber(plan.counts[entity].unchanged)}</bdi></td><td className="p-2"><bdi dir="ltr">{formatNumber(plan.counts[entity].absent)}</bdi></td></tr>)}</tbody>
       </table></div>
+      {/* owner's order 18-12: on a project that already holds a schedule, every row the confirm changes and every stored row the file no longer holds */}
+      <P6ImportImpact impact={plan.impact ?? []} total={plan.impactTotal ?? 0} language={language} />
       {plan.issues.length ? <div role="alert" data-p6-issues><p className="text-sm font-semibold text-danger-soft-foreground">{t.problems}</p><ul className="mt-1 list-disc ps-5 text-sm">{plan.issues.map((issue, index) => <li key={`${issue.code}${index}`}><bdi dir="ltr">{issue.code}{issue.detail ? ` — ${issue.detail}` : ""}</bdi></li>)}</ul></div> : null}
       <SmartImportNotes notes={plan.warnings} language={language} title={t.warnings} />
       {/* Q-66 (I68): the activities as read, before confirming (the same reading the confirmation writes) */}
