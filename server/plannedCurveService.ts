@@ -6,6 +6,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { activities as scheduleActivities, scheduleSnapshotActivities, scheduleSnapshots } from "../drizzle/schema";
 import { plannedCurves, unitWeightOf, type CurveActivity } from "./domain/plannedCurve";
+import { scheduleClockOf } from "./domain/plannedValue";
 import { stageMappingReadiness, stageOfActivity } from "./domain/scheduleStageMapping";
 import { villaOfEachActivity } from "./domain/scheduleVillas";
 import { pmcSourcePercentages } from "./pmcSiteService";
@@ -51,7 +52,7 @@ export async function getPlannedCurve(input: Scope & { now?: Date }) {
     activities.push({ villa, stage, start: row.start, finish: row.finish < row.start ? row.start : row.finish, calendar: calendarOf.get(row.activityId) ?? null });
   }
   const villas = schedule.villas.map(villa => ({ unitNumber: villa.unitNumber, modelCode: villa.modelCode, blockCode: villa.blockCode, unitWeight: unitWeightOf(villa.unitWeight) }));
-  const curves = plannedCurves({ villas, activities, groups: groups.map(group => ({ id: group.id, code: group.code, weightByModel: group.weightByModel })), links, at: now });
+  const curves = plannedCurves({ villas, activities, groups: groups.map(group => ({ id: group.id, code: group.code, weightByModel: group.weightByModel })), links, at: scheduleClockOf(now) }); // `now` is real UTC, the baseline's dates are on the schedule's clock
 
   // the actual percentage from the site's record (0..1 of a villa), only when the site's activities are set up: otherwise there is no actual to compare
   const sources = await pmcSourcePercentages(input);
