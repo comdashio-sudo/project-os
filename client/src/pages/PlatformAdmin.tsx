@@ -8,6 +8,7 @@ import { enumLabel } from "@/lib/labels";
 import { pickLanguage } from "@/lib/language";
 import { planLabel } from "@/lib/planNames";
 import { trpc } from "@/lib/trpc";
+import { TableSortScope } from "@/components/ds/DataTable";
 import { Building2, KeyRound, Layers3, ShieldCheck } from "lucide-react";
 import { Link } from "wouter";
 
@@ -35,10 +36,10 @@ export default function PlatformAdmin() {
       <section aria-label={t.companies} className="rounded-2xl border bg-white p-5 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><Building2 className="h-5 w-5 text-primary" />{t.companies} <span className="text-sm font-normal text-muted-foreground">({t.total}: {data.totalCompanies})</span></h2>
         {data.truncated ? <p role="status" className="mt-2 text-sm text-warning-soft-foreground">{t.truncated} {data.shownCompanies} {t.of} {data.totalCompanies}</p> : null}
-        {data.companies.length === 0 ? <p className="mt-3 text-muted-foreground">{t.none}</p> : <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-start text-muted-foreground"><th className="p-2 text-start">{t.companies}</th><th className="p-2 text-start">{t.plan}</th><th className="p-2 text-start">{t.status}</th><th className="p-2 text-start">{t.seats}</th><th className="p-2" /></tr></thead><tbody>
-          {data.companies.map(company => <tr key={company.id} className="border-t"><td className="p-2"><p className="font-semibold">{company.legalName}</p><p dir="ltr" className="text-xs text-muted-foreground">{company.slug}</p></td><td className="p-2">{company.license ? planLabel({ code: company.license.planCode, name: company.license.planName }, language) : t.noLicense}</td><td className="p-2">{enumLabel(company.license ? company.license.status : company.status, language)}</td><td className="p-2">{company.license?.seats ?? "—"}</td>
+        {data.companies.length === 0 ? <p className="mt-3 text-muted-foreground">{t.none}</p> : <TableSortScope rows={data.companies} readers={{ company: company => company.legalName, plan: company => company.license ? planLabel({ code: company.license.planCode, name: company.license.planName }, language) : null, status: company => enumLabel(company.license ? company.license.status : company.status, language), seats: company => company.license?.seats ?? null }}>{sorted => <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-start text-muted-foreground"><th aria-sort={sorted.ariaSort("company")} className="p-2 text-start">{sorted.header("company", t.companies)}</th><th aria-sort={sorted.ariaSort("plan")} className="p-2 text-start">{sorted.header("plan", t.plan)}</th><th aria-sort={sorted.ariaSort("status")} className="p-2 text-start">{sorted.header("status", t.status)}</th><th aria-sort={sorted.ariaSort("seats")} className="p-2 text-start">{sorted.header("seats", t.seats)}</th><th className="p-2" /></tr></thead><tbody>
+          {sorted.rows.map(company => <tr key={company.id} className="border-t"><td className="p-2"><p className="font-semibold">{company.legalName}</p><p dir="ltr" className="text-xs text-muted-foreground">{company.slug}</p></td><td className="p-2">{company.license ? planLabel({ code: company.license.planCode, name: company.license.planName }, language) : t.noLicense}</td><td className="p-2">{enumLabel(company.license ? company.license.status : company.status, language)}</td><td className="p-2">{company.license?.seats ?? "—"}</td>
             <td className="p-2"><div className="flex flex-wrap gap-2"><Link href={`/licensing/${company.id}`} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border px-3 font-semibold text-primary"><KeyRound className="h-4 w-4" />{t.openLicense}</Link><Link href={`/projects/${company.id}`} className="inline-flex min-h-[44px] items-center rounded-lg border px-3 font-semibold">{t.openCompany}</Link></div></td></tr>)}
-        </tbody></table></div>}
+        </tbody></table></div>}</TableSortScope>}
       </section>
       <section aria-label={t.plans} className="rounded-2xl border bg-white p-5 shadow-sm">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><Layers3 className="h-5 w-5 text-primary" />{t.plans} <span className="text-sm font-normal text-muted-foreground">({data.plans.length})</span></h2>

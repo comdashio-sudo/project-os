@@ -7,6 +7,7 @@ import { riyalLabel } from "@/lib/profitabilityView";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ds";
+import { TableSortScope } from "@/components/ds/DataTable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -138,10 +139,10 @@ export function ProjectTenders({ tenantId, projectId }: { tenantId: string; proj
             <Button type="submit" disabled={enterBid.isPending} className="min-h-[44px] md:col-span-5">{t.enter}</Button>
           </CheckedForm>)}</WriteGate> : null}
 
-        {sheet(t.comparisonTitle, <>
+        <TableSortScope rows={current.bids} readers={Object.fromEntries(bidColumns.map(column => [column.header, column.value]))}>{sorted => sheet(t.comparisonTitle, <>
           <p className="text-xs text-muted-foreground">{t.comparable}: {current.comparable} · {t.lowest}: {money(current.lowest)} · {t.medianLine}: {money(current.median)}</p>
-          <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm"><thead><tr className="text-start text-xs text-muted-foreground">{bidColumns.map(column => <th key={column.header} className="p-2 text-start">{column.header}</th>)}</tr></thead>
-            <tbody>{current.bids.map(item => <tr key={item.id} className="border-t align-top">
+          <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm"><thead><tr className="text-start text-xs text-muted-foreground">{bidColumns.map(column => <th key={column.header} aria-sort={sorted.ariaSort(column.header)} className="p-2 text-start">{sorted.header(column.header, column.header)}</th>)}</tr></thead>
+            <tbody>{sorted.rows.map(item => <tr key={item.id} className="border-t align-top">
               <td className="p-2">{item.rank ?? "—"}</td>
               <td className="p-2"><b>{item.supplierName}</b><div className="text-xs text-muted-foreground">{label(item.status)}{item.statusReason ? ` · ${item.statusReason}` : ""}</div>
                 {item.adjustmentLines.map(line => <div key={line.id} className="mt-1 flex items-center gap-2 text-xs"><span>{label(line.kind)}: {line.description} ({money(line.amount)})</span>{status === "closed" ? <WriteGate permission="project.tender.level" projectId={projectId}><button type="button" className="text-danger-soft-foreground underline" onClick={() => removeAdjustment.mutate({ ...scope, adjustmentId: line.id })}>{t.remove}</button></WriteGate> : null}</div>)}
@@ -160,7 +161,7 @@ export function ProjectTenders({ tenantId, projectId }: { tenantId: string; proj
               <div><Label htmlFor="ta-amount">{t.adjAmount}</Label><Input id="ta-amount" type="number" step="0.01" value={adjustment.amount} onChange={event => setAdjustment({ ...adjustment, amount: event.target.value })} required /></div>
               <Button type="submit" disabled={addAdjustment.isPending} className="min-h-[44px] md:col-span-5">{t.addAdj}</Button>
             </CheckedForm></WriteGate> : null}
-        </>, <ExportExcelButton fileName="tenders-bid-comparison" sheetName={t.comparisonTitle} title={`${t.title} · ${t.comparisonTitle}`} rows={current.bids} columns={bidColumns} />)}
+        </>, <ExportExcelButton fileName="tenders-bid-comparison" sheetName={t.comparisonTitle} title={`${t.title} · ${t.comparisonTitle}`} rows={sorted.rows} columns={bidColumns} />)}</TableSortScope>
 
         {status === "awarded" ? <p role="status" className="rounded-lg bg-white/80 p-3 text-sm font-semibold text-success-soft-foreground">{t.awarded} · {t.contract}: {current.package.awardedContractId?.slice(0, 8)} · {t.commitment}: {current.package.awardedCommitmentId?.slice(0, 8)}</p> : null}
         {status === "closed" && live.length ? <WriteGate permission="project.tender.award" projectId={projectId} reason={noWrite("ترسية المناقصات", "award tenders", "ٹینڈرز کا ٹھیکہ دینے")}>{sheet(t.awardTitle,

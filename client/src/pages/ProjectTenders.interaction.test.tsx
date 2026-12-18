@@ -133,6 +133,20 @@ describe("ProjectTenders Excel export", EXPORT_TEST, () => {
     expect(input.sheetName).toBe("مقارنة العروض وتسويتها");
   });
 
+  it("sorts the comparison by a column header, and the Excel file follows the order on screen", async () => {
+    await openPackage();
+    const table = screen.getByRole("table");
+    const levelled = within(table.querySelectorAll("thead th")[4] as HTMLElement).getByRole("button");
+    fireEvent.click(levelled); fireEvent.click(levelled); // descending
+    const names = () => Array.from(table.querySelectorAll("tbody tr"), row => row.querySelector("b")?.textContent);
+    expect(names()).toEqual(["Supplier A", "Supplier C", "Supplier E"]);
+    expect(table.querySelectorAll("thead th")[4]!.getAttribute("aria-sort")).toBe("descending");
+    fireEvent.click(within(table.closest("section") as HTMLElement).getByRole("button", { name: "تصدير إلى Excel" }));
+    await waitFor(() => expect(buildTableWorkbook).toHaveBeenCalledTimes(1), EXPORT_WAIT);
+    await waitFor(() => expect(anchorClick).toHaveBeenCalledTimes(1), EXPORT_WAIT);
+    expect(vi.mocked(buildTableWorkbook).mock.calls[0]![0].rows.map(row => (row as { supplierName: string }).supplierName)).toEqual(["Supplier A", "Supplier C", "Supplier E"]);
+  }, EXPORT_TEST);
+
   it("gives raw figures: money stays a number, a percentage is a fraction, a missing rank is empty", async () => {
     const { input: { columns, rows } } = await exportComparison();
     const value = (header: string, rowIndex: number) => columns.find(column => column.header === header)!.value(rows[rowIndex]!);
