@@ -8,6 +8,7 @@
 // What cannot be computed is named, never shown as zero: NOT_LINKED, NO_DATES, NO_UNITS (the scope matches no villa), NO_WEIGHT (none of its items in the
 // models of its villas). A villa × item counted by two activities is reported (`overlaps`, `coverage.overlapPairs`) and carries its weight ONCE in the section,
 // villa and linked-scope totals (each activity's share = weight ÷ n). `coverage` says how much of the project's weight the links reach. Pure: the caller loads rows.
+import { toLatinDigits } from "./blockMatch";
 import { nameScore } from "./pmcActivityMatch";
 import { plannedShareAt } from "./plannedValue";
 import type { WorkingCalendar } from "./workingCalendar";
@@ -144,13 +145,99 @@ export function computeActivityPlan(input: {
   };
 }
 
-export type LinkSuggestion = { activityId: string; itemCodes: string[]; scope: LinkScope; scopeValues: string[]; score: number; by: "code" | "name" };
+/** Why a suggestion must be reviewed before it is saved — never part of «accept every suggestion» (server/scheduleActivityPlan.ts acceptActivitySuggestions). */
+export type SuggestionReview = { reason: "BLOCK_NOT_IN_REGISTER" | "BLOCK_SCOPE_AMBIGUOUS"; values: string[] };
+export type LinkSuggestion = { activityId: string; itemCodes: string[]; scope: LinkScope; scopeValues: string[]; score: number; by: "code" | "name"; review: SuggestionReview | null };
 export const ACTIVITY_SUGGEST_THRESHOLD = 0.5;
+
+const escapeRe = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** a code is found when it stands alone in the text: «BLK 3» does not find «BLK 33», «Z1» does not find «Z12» */
+function codesIn(codes: string[], text: string) {
+  return codes.filter(code => {
+    const pattern = code.trim().split(/[\s\-_.]+/).filter(Boolean).map(escapeRe).join("[\\s\\-_.]*");
+    return pattern !== "" && new RegExp(`(?:^|[^A-Za-z0-9])${pattern}(?![0-9A-Za-z])`, "i").test(text);
+  });
+}
+
+/**
+ * The blocks a WBS text names, read against the project's own block register (the owner's order 18-12: «B10,B11& 12» is B10, B11 and B12).
+ * - A register code ending in a number («B10», «BLK 03», «ب 7») is a prefix and a number; the text's tokens are compared by prefix (case, spaces and
+ *   punctuation folded) and by number (Arabic-Indic digits as Latin, «03» = «3»).
+ * - After a token, a list goes on with «,» «،» «&» «+» «and» «و»; a bare number there takes the prefix of the token before it («B11& 12» → B12).
+ * - «B10-B12» / «B10-12» is a range, taken only when every block in it is in the register.
+ * - A code with no number is found as it stands (the earlier rule).
+ * What cannot be verified is named, never guessed: BLOCK_NOT_IN_REGISTER (a token with a register prefix whose number is not a block, or a range with
+ * a gap), BLOCK_SCOPE_AMBIGUOUS (a token matching two blocks, a token that is also a zone code, or a block outside the zones the same text names).
+ */
+export function resolveBlockScope(text: string, units: Array<Pick<PlanUnit, "blockCode" | "zoneCode">>): { blocks: string[]; zones: string[]; review: SuggestionReview | null } {
+  const source = toLatinDigits(text.normalize("NFKC"));
+  const blockCodes = Array.from(new Set(units.map(unit => unit.blockCode))); const zoneCodes = Array.from(new Set(units.map(unit => unit.zoneCode)));
+  const zonesOfBlock = new Map<string, Set<string>>();
+  for (const unit of units) (zonesOfBlock.get(unit.blockCode) ?? zonesOfBlock.set(unit.blockCode, new Set()).get(unit.blockCode)!).add(unit.zoneCode);
+  const fold = (value: string) => toLatinDigits(value.normalize("NFKC")).toUpperCase().replace(/[\s\-_.]+/g, "");
+  // the register by prefix and number
+  const numbered = new Map<string, string[]>(); const prefixes = new Set<string>(); const plain: string[] = [];
+  for (const code of blockCodes) {
+    const parts = toLatinDigits(code.normalize("NFKC")).trim().match(/^(.*?)[\s\-_.]*(\d+)$/);
+    if (!parts || !fold(parts[1])) { plain.push(code); continue; }
+    const key = `${fold(parts[1])}#${Number(parts[2])}`; prefixes.add(fold(parts[1]));
+    (numbered.get(key) ?? numbered.set(key, []).get(key)!).push(code);
+  }
+  const zoneKeys = new Set(zoneCodes.map(fold));
+  const found = new Set<string>(); const unknown: string[] = []; const ambiguous: string[] = [];
+  const take = (prefix: string, number: number, raw: string) => {
+    const codes = numbered.get(`${prefix}#${number}`) ?? [];
+    if (codes.length === 1 && !zoneKeys.has(fold(codes[0]))) found.add(codes[0]);
+    else if (codes.length > 1 || codes.length === 1) ambiguous.push(raw.trim());
+    else unknown.push(raw.trim());
+  };
+  if (prefixes.size) {
+    // a prefix is written letters with optional separators between them («BLK», «B L K» is not expected; «BLK-», «BLK » are)
+    const alternatives = Array.from(prefixes).sort((a, b) => b.length - a.length).map(prefix => Array.from(prefix).map(escapeRe).join("[\\s\\-_.]?")).join("|");
+    const END = "(?![\\p{N}]|(?!و)\\p{L})";
+    const head = new RegExp(`(?<![\\p{L}\\p{N}])(${alternatives})[\\s\\-_.]*(\\d+)${END}`, "giu");
+    const range = new RegExp(`^\\s*[-–]\\s*(?:(${alternatives})[\\s\\-_.]*)?(\\d+)${END}`, "iu");
+    const list = new RegExp(`^(?:\\s*(?:,|،|&|\\+|\\band\\b|و)\\s*)+(?:(${alternatives})[\\s\\-_.]*)?(\\d+)${END}`, "iu");
+    let consumed = 0;
+    for (const match of Array.from(source.matchAll(head))) {
+      if (match.index! < consumed) continue;
+      let prefix = fold(match[1]); let last = Number(match[2]);
+      take(prefix, last, match[0]);
+      let at = match.index! + match[0].length;
+      for (let guard = 0; guard < 200; guard += 1) {
+        const rest = source.slice(at);
+        const r = rest.match(range);
+        if (r && (!r[1] || fold(r[1]) === prefix)) {
+          const to = Number(r[2]);
+          if (to > last && to - last <= 200) { const missing = []; for (let n = last + 1; n <= to; n += 1) if ((numbered.get(`${prefix}#${n}`) ?? []).length !== 1) missing.push(n);
+            if (missing.length) unknown.push(`${match[1]}${last}-${to}`); else for (let n = last + 1; n <= to; n += 1) take(prefix, n, `${prefix}${n}`); }
+          else unknown.push(`${match[1]}${last}${r[0].trim()}`);
+          last = to; at += r[0].length; continue;
+        }
+        const l = rest.match(list);
+        if (l) { if (l[1]) prefix = fold(l[1]); last = Number(l[2]); take(prefix, last, l[0].replace(/^[\s,،&+و]*(?:and\s*)?/i, "") || l[2]); at += l[0].length; continue; }
+        break;
+      }
+      consumed = at;
+    }
+  }
+  for (const code of codesIn(plain, source)) found.add(code);
+  // in natural order, whatever order the villas were read in («B2» before «B10»)
+  const natural = (x: string, y: string) => x.localeCompare(y, "en", { numeric: true });
+  const blocks = blockCodes.filter(code => found.has(code)).sort(natural);
+  const zones = codesIn(zoneCodes, source).sort(natural);
+  // a block outside the zones the same text names: the text says two different things
+  if (zones.length && blocks.length) for (const block of blocks) if (Array.from(zonesOfBlock.get(block) ?? []).some(zone => !zones.includes(zone))) ambiguous.push(block);
+  const review: SuggestionReview | null = ambiguous.length ? { reason: "BLOCK_SCOPE_AMBIGUOUS", values: Array.from(new Set(ambiguous)) }
+    : unknown.length ? { reason: "BLOCK_NOT_IN_REGISTER", values: Array.from(new Set(unknown)) } : null;
+  return { blocks, zones, review };
+}
 
 /**
  * The platform's proposal for an activity not linked yet, for a person to review: the weight item whose name (Arabic or English) fits the activity's name
- * best, when the fit reaches the threshold; and the zones or blocks whose code appears in the activity's code, name or WBS path (else all villas).
- * Never saved by itself.
+ * best, when the fit reaches the threshold; and the blocks the activity's code, name or WBS path names (read against the block register:
+ * resolveBlockScope), else the zones it names, else all villas. A block reading that cannot be verified carries `review` (and is left out of «accept every
+ * suggestion»). Never saved by itself.
  */
 export function suggestActivityLinks(activities: PlanActivity[], definitions: PlanDefinition[], units: PlanUnit[], threshold = ACTIVITY_SUGGEST_THRESHOLD): LinkSuggestion[] {
   const items = new Map<string, { code: string; names: string[] }>();
@@ -159,23 +246,15 @@ export function suggestActivityLinks(activities: PlanActivity[], definitions: Pl
     const entry = items.get(key) ?? items.set(key, { code: definition.code, names: [] }).get(key)!;
     for (const name of [definition.name, definition.nameEn]) if (name && !entry.names.includes(name)) entry.names.push(name);
   }
-  const zoneCodes = Array.from(new Set(units.map(unit => unit.zoneCode))); const blockCodes = Array.from(new Set(units.map(unit => unit.blockCode)));
-  // a code is found when it stands alone in the text: «BLK 3» does not find «BLK 33», «Z1» does not find «Z12»
-  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const found = (codes: string[], text: string) => codes.filter(code => {
-    const pattern = code.trim().split(/[\s\-_.]+/).filter(Boolean).map(escape).join("[\\s\\-_.]*");
-    return pattern !== "" && new RegExp(`(?:^|[^A-Za-z0-9])${pattern}(?![0-9A-Za-z])`, "i").test(text);
-  });
+  const scopeOf = (activity: PlanActivity) => {
+    const { blocks, zones, review } = resolveBlockScope(`${activity.code} ${activity.name} ${activity.wbsPath}`, units);
+    return { scope: (blocks.length ? "blocks" : zones.length ? "zones" : "all") as LinkScope, scopeValues: blocks.length ? blocks : zones, review };
+  };
   const out: LinkSuggestion[] = [];
   for (const activity of activities) {
     // by code first: an item code written alone in the activity's code or name («A031», «IP-012») is the link, score 1
-    const byCode = Array.from(items.values()).filter(item => found([item.code], `${activity.code} ${activity.name}`).length).map(item => item.code);
-    if (byCode.length) {
-      const text = `${activity.code} ${activity.name} ${activity.wbsPath}`;
-      const blocks = found(blockCodes, text); const zones = blocks.length ? [] : found(zoneCodes, text);
-      out.push({ activityId: activity.id, itemCodes: byCode, scope: blocks.length ? "blocks" : zones.length ? "zones" : "all", scopeValues: blocks.length ? blocks : zones, score: 1, by: "code" });
-      continue;
-    }
+    const byCode = Array.from(items.values()).filter(item => codesIn([item.code], `${activity.code} ${activity.name}`).length).map(item => item.code);
+    if (byCode.length) { out.push({ activityId: activity.id, itemCodes: byCode, ...scopeOf(activity), score: 1, by: "code" }); continue; }
     let best: { code: string; score: number } | null = null;
     const label = activity.name.replace(/\b(?:z(?:one)?|blk|block)[\s\-_.]*\d{1,4}\b/gi, " ").trim();
     for (const item of Array.from(items.values())) for (const name of item.names) {
@@ -183,9 +262,7 @@ export function suggestActivityLinks(activities: PlanActivity[], definitions: Pl
       if (!best || score > best.score) best = { code: item.code, score };
     }
     if (!best || best.score < threshold) continue;
-    const text = `${activity.code} ${activity.name} ${activity.wbsPath}`;
-    const blocks = found(blockCodes, text); const zones = blocks.length ? [] : found(zoneCodes, text);
-    out.push({ activityId: activity.id, itemCodes: [best.code], scope: blocks.length ? "blocks" : zones.length ? "zones" : "all", scopeValues: blocks.length ? blocks : zones, score: round(Math.min(1, best.score)), by: "name" });
+    out.push({ activityId: activity.id, itemCodes: [best.code], ...scopeOf(activity), score: round(Math.min(1, best.score)), by: "name" });
   }
   return out;
 }

@@ -121,9 +121,31 @@ export async function getScheduleActivityPlan(input: Scope) {
 export async function saveScheduleActivityLinks(input: Scope & { links: Array<{ activityId: string; itemCodes: string[]; scope: LinkScope; scopeValues: string[] }> }) {
   const db = await pmcGate(input, "project.pmc.manage");
   const loaded = await loadPlanInputs(db, input);
+  return writeActivityLinks(db, input, loaded, input.links);
+}
+
+/**
+ * «Accept every suggestion» (owner's order 18-12): the server takes the suggestions itself, for the activities not linked yet, and saves only those
+ * whose block scope was verified against the register. A suggestion carrying a review reason (BLOCK_NOT_IN_REGISTER, BLOCK_SCOPE_AMBIGUOUS) is
+ * skipped and returned by name; a person may still save it one by one after review (saveScheduleActivityLinks).
+ */
+export async function acceptScheduleActivitySuggestions(input: Scope) {
+  const db = await pmcGate(input, "project.pmc.manage");
+  const loaded = await loadPlanInputs(db, input);
+  const linked = new Set((await savedActivityLinks(db, input)).map(link => link.activityId));
+  const suggestions = suggestActivityLinks(loaded.activities.filter(activity => !linked.has(activity.id)), loaded.definitions, loaded.units);
+  const codeOf = new Map(loaded.activities.map(activity => [activity.id, activity.code]));
+  const skipped = suggestions.filter(item => item.review).map(item => ({ activityId: item.activityId, code: codeOf.get(item.activityId) ?? "", reason: item.review!.reason, values: item.review!.values }));
+  const accepted = suggestions.filter(item => !item.review);
+  if (!accepted.length) return { saved: 0, removed: 0, skipped };
+  const result = await writeActivityLinks(db, input, loaded, accepted.map(item => ({ activityId: item.activityId, itemCodes: item.itemCodes, scope: item.scope, scopeValues: item.scopeValues })));
+  return { ...result, skipped };
+}
+
+async function writeActivityLinks(db: Db, input: Scope, loaded: Awaited<ReturnType<typeof loadPlanInputs>>, requested: Array<{ activityId: string; itemCodes: string[]; scope: LinkScope; scopeValues: string[] }>) {
   const clean = (list: string[]) => Array.from(new Set(list.map(value => value.trim()).filter(Boolean)));
   const offered = new Map(suggestActivityLinks(loaded.activities, loaded.definitions, loaded.units).map(item => [item.activityId, item]));
-  const links: ActivityLink[] = input.links.map(link => {
+  const links: ActivityLink[] = requested.map(link => {
     const itemCodes = clean(link.itemCodes); const scopeValues = link.scope === "all" ? [] : clean(link.scopeValues);
     const suggestion = offered.get(link.activityId);
     const same = (a: string[], b: string[]) => a.length === b.length && a.every((value, index) => value === b[index]);

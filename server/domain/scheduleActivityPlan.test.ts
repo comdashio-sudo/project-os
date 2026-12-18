@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseP6Calendar } from "./workingCalendar";
 import { SYNTHETIC_CALENDAR } from "./workingCalendarFixture";
-import { computeActivityPlan, plannedPercentAt, suggestActivityLinks, unitsInScope, validateActivityLinks, type PlanActivity, type PlanDefinition, type PlanUnit } from "./scheduleActivityPlan";
+import { computeActivityPlan, plannedPercentAt, resolveBlockScope, suggestActivityLinks, unitsInScope, validateActivityLinks, type PlanActivity, type PlanDefinition, type PlanUnit } from "./scheduleActivityPlan";
 
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const FACTORS = { NOT_STARTED: 0, IN_PROGRESS: 0.5, UNDER_REVIEW: 0.9, COMPLETE: 1 };
@@ -114,7 +114,9 @@ describe("Q-88: planned against actual for schedule activities linked to weight 
     expect(s.find(x => x.activityId === "1")).toMatchObject({ itemCodes: ["A010"], scope: "blocks", scopeValues: ["BLK 02"] });
     expect(s.find(x => x.activityId === "2")).toMatchObject({ itemCodes: ["A020"], scope: "zones", scopeValues: ["Z2"] });
     expect(s.find(x => x.activityId === "3")).toBeUndefined();
-    expect(s.find(x => x.activityId === "4")).toMatchObject({ itemCodes: ["A030"], scope: "all", scopeValues: [] });
+    // «BLK 033» is block 33, not in the register (BLK 01..03): never read as BLK 03 — and the suggestion says so, for review
+    expect(s.find(x => x.activityId === "4")).toMatchObject({ itemCodes: ["A030"], scope: "all", scopeValues: [], review: { reason: "BLOCK_NOT_IN_REGISTER", values: ["BLK 033"] } });
+    expect(s.find(x => x.activityId === "1")!.review).toBeNull();
   });
 
   it("refuses unknown activities, items and scope values, and a scope without values", () => {
@@ -166,5 +168,49 @@ describe("owner's order 14-12 (الأصالة): no weight counted twice, coverag
   it("NEGATIVE: with no link nothing is covered and no linked-scope figure is made", () => {
     const none = computeActivityPlan({ activities: acts, links: [], definitions, units, statusOf, factors: FACTORS, at });
     expect(none.coverage).toMatchObject({ coveredWeight: 0, percent: 0 }); expect(none.linkedScope).toBeNull();
+  });
+});
+
+describe("owner's order 18-12: the block scope read against the project's block register", () => {
+  // synthetic register: zone 1 = B10, B11, B12; zone 3 = B1, B2; zone 2 = B13
+  const register = [["B10", "Zone 1"], ["B11", "Zone 1"], ["B12", "Zone 1"], ["B1", "Zone 3"], ["B2", "Zone 3"], ["B13", "Zone 2"]].map(([blockCode, zoneCode]) => ({ blockCode, zoneCode }));
+  const read = (text: string, units = register) => resolveBlockScope(text, units);
+  it("«B10,B11& 12»: a bare number after a block list takes the prefix of the token before it", () => {
+    expect(read("Zone 1 ( 111UNIT ) / B10,B11& 12 ( 111 UNIT ) / Sub Structure")).toEqual({ blocks: ["B10", "B11", "B12"], zones: ["Zone 1"], review: null });
+    expect(read("Block [ B10,B11 and  12 ( 111 UNIT ) ]").blocks).toEqual(["B10", "B11", "B12"]);
+    // a number that is not after a list is not a block («111UNIT», «( 111 UNIT )»)
+    expect(read("Zone 1 ( 111UNIT )")).toEqual({ blocks: [], zones: ["Zone 1"], review: null });
+  });
+  it("Arabic separators and digits, case and spacing", () => {
+    expect(read("بلوكات B10، B11 و 12").blocks).toEqual(["B10", "B11", "B12"]);
+    expect(read("b١٠ & b 11").blocks).toEqual(["B10", "B11"]);
+    expect(read("B1,B2").blocks).toEqual(["B1", "B2"]); // «B1» never reads «B10»
+    expect(read("B12,B10", [...register].reverse()).blocks).toEqual(["B10", "B12"]);
+    expect(read("B1/B10 works").blocks).toEqual(["B1", "B10"]); // in natural order, whatever order the register was read in
+  });
+  it("a range only when every block in it is in the register", () => {
+    expect(read("B10-B12")).toEqual({ blocks: ["B10", "B11", "B12"], zones: [], review: null });
+    expect(read("B10 - 12").blocks).toEqual(["B10", "B11", "B12"]);
+    expect(read("B10-14")).toMatchObject({ blocks: ["B10"], review: { reason: "BLOCK_NOT_IN_REGISTER", values: ["B10-14"] } });
+  });
+  it("NEGATIVE: an unknown block is named; an ambiguous reading is named; neither is guessed", () => {
+    expect(read("B99 finishes")).toEqual({ blocks: [], zones: [], review: { reason: "BLOCK_NOT_IN_REGISTER", values: ["B99"] } });
+    expect(read("B10,B11& 19")).toMatchObject({ blocks: ["B10", "B11"], review: { reason: "BLOCK_NOT_IN_REGISTER", values: ["19"] } });
+    // a bare number matching two blocks of the register (B12 and B-012 fold to the same prefix and number)
+    const twice = [...register, { blockCode: "B-012", zoneCode: "Zone 1" }];
+    expect(read("B10,B11& 12", twice)).toMatchObject({ blocks: ["B10", "B11"], review: { reason: "BLOCK_SCOPE_AMBIGUOUS", values: ["12"] } });
+    // a block outside the zone the same text names
+    expect(read("Zone 3 / B10")).toMatchObject({ blocks: ["B10"], zones: ["Zone 3"], review: { reason: "BLOCK_SCOPE_AMBIGUOUS", values: ["B10"] } });
+    // a code that is a zone and a block at once
+    expect(read("Z5 works", [{ blockCode: "Z5", zoneCode: "Z5" }])).toMatchObject({ blocks: [], review: { reason: "BLOCK_SCOPE_AMBIGUOUS" } });
+    // nothing that looks like a block: no review
+    expect(read("Roof B2B slab")).toEqual({ blocks: [], zones: [], review: null });
+  });
+  it("the suggestion carries the reading: blocks verified, or the review reason", () => {
+    const units: PlanUnit[] = register.map((row, index) => ({ id: `u${index}`, unitNumber: index + 1, modelCode: "A", ...row }));
+    const defs: PlanDefinition[] = [{ id: "d", code: "A010", name: "أعمال البلوك", nameEn: "Raft work", groupId: "G", modelCode: "A", weightPercent: 100 }];
+    const [ok, flagged] = suggestActivityLinks([activity("ok", "Raft work", "2026-01-01", "2026-01-02", "Zone 1 / B10,B11& 12"), activity("no", "Raft work", "2026-01-01", "2026-01-02", "Zone 1 / B10,B11& 19")], defs, units);
+    expect(ok).toMatchObject({ scope: "blocks", scopeValues: ["B10", "B11", "B12"], review: null });
+    expect(flagged).toMatchObject({ scope: "blocks", scopeValues: ["B10", "B11"], review: { reason: "BLOCK_NOT_IN_REGISTER", values: ["19"] } });
   });
 });
