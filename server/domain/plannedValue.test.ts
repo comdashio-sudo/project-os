@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { instantOf, plannedShareAt, plannedValueAt, plannedValuesAt } from "./plannedValue";
+import { instantOf, plannedShareAt, plannedValueAt, plannedValuesAt, scheduleClockOf, SCHEDULE_UTC_OFFSET_MS } from "./plannedValue";
 import { parseP6Calendar } from "./workingCalendar";
 import { SYNTHETIC_CALENDAR } from "./workingCalendarFixture";
 
@@ -58,5 +58,22 @@ describe("planned value over the working time of the activity's calendar (owner'
     const at = t("2026-03-02T17:00:00");
     expect(plannedValueAt(spans, at)).toBeCloseTo(1600 * 0.75 + 900 * (33 / 216), 8);
     expect(plannedValuesAt(spans, [t("2026-02-01T00:00:00"), at, t("2026-04-01T00:00:00")])).toEqual([0, plannedValueAt(spans, at), 2500]);
+  });
+});
+
+describe("the schedule's clock: P6 dates are Riyadh wall-clock stored as UTC, «now» is real UTC", () => {
+  it("moves a real instant 3 hours ahead (UTC+3 all year, no daylight saving): summer and winter alike", () => {
+    expect(SCHEDULE_UTC_OFFSET_MS).toBe(3 * 3_600_000);
+    expect(scheduleClockOf(new Date("2026-01-15T05:00:00Z")).toISOString()).toBe("2026-01-15T08:00:00.000Z");
+    expect(scheduleClockOf(new Date("2026-07-15T21:30:00Z")).toISOString()).toBe("2026-07-16T00:30:00.000Z"); // past midnight in Riyadh: the next day
+  });
+
+  it("POSITIVE: at 05:00 UTC (08:00 Riyadh) a Sunday 08:00–17:00 activity has just started; at 14:00 UTC (17:00 Riyadh) it is done", () => {
+    const span = { start: t("2026-03-01T08:00:00"), finish: t("2026-03-01T17:00:00"), calendar };
+    expect(plannedShareAt(span, scheduleClockOf(new Date("2026-03-01T06:00:00Z")).getTime())).toBe(60 / 480);
+    expect(plannedShareAt(span, scheduleClockOf(new Date("2026-03-01T14:00:00Z")).getTime())).toBe(1);
+    // NEGATIVE (the old reading): the raw real instant said nothing planned at 09:00 Riyadh, and 6 of 8 hours at its end
+    expect(plannedShareAt(span, Date.parse("2026-03-01T06:00:00Z"))).toBe(0);
+    expect(plannedShareAt(span, Date.parse("2026-03-01T14:00:00Z"))).toBe(300 / 480);
   });
 });

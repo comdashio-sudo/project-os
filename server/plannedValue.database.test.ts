@@ -60,7 +60,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("planned valu
 
   it("the boards' PV spreads X over its calendar's working time, and Y (unreadable calendar) and Z (none) over calendar time", async () => {
     const db = (await getDb())!;
-    const live = await runWithDbContext(as([a.tenantId]), async () => liveEvm(await loadProfitabilityRows(db, { tenantId: a.tenantId, projectId: a.projectId }), new Date("2026-04-01T00:00:00Z"), DEFAULT_EAC_METHOD));
+    const live = await runWithDbContext(as([a.tenantId]), async () => liveEvm(await loadProfitabilityRows(db, { tenantId: a.tenantId, projectId: a.projectId }), new Date("2026-03-31T21:00:00Z"), DEFAULT_EAC_METHOD)) // midnight in Riyadh (UTC+3): the real instant the month end on the schedule's clock is);
     expect("error" in live).toBe(false);
     if ("error" in live) return;
     expect(live.pv).toBeCloseTo(expectedPv, 6);
