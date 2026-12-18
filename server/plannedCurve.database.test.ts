@@ -8,6 +8,8 @@ import { confirmP6Import } from "./p6Import";
 import { getPlannedCurve } from "./plannedCurveService";
 import { deleteTenantData } from "./tenantData";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
+import { parseP6Calendar, workingMinutesBetween } from "./domain/workingCalendar";
+import { SYNTHETIC_CALENDAR } from "./domain/workingCalendarFixture";
 
 // Q-61 (4) on a real database, shaped as the adviser asked: 40 villas (two blocks, the second a month later), each with its activities in three schedule
 // stages («Q Item» Q02, Q06, Q20) and one villa the project does not have, through the platform's own P6 importer (the first import is the baseline). Weights
@@ -128,6 +130,24 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-61 (4): th
     expect(result.behind.map(row => row.unitNumber)).not.toContain(601);
     expect(result.projectNow).toBe(10); // (20 × 20 + 0 × 20) / 40
     expect(result.projectActual).toBe(1.25); // 50 / 40
+  });
+
+  it("owner's order 16-12: a villa whose activities carry a P6 calendar is spread over its working minutes, as the boards' PV; its neighbours without one are not", async () => {
+    const calendarId = randomUUID();
+    await client.query("INSERT INTO schedule_calendars (id, tenant_id, project_id, external_id, name, definition) VALUES ($1,$2,$3,'C1','Sun–Thu 08–17 (synthetic)',$4)", [calendarId, a.tenantId, a.projectId, SYNTHETIC_CALENDAR]);
+    const updated = await client.query("UPDATE activities SET calendar_id = $1 WHERE tenant_id = $2 AND project_id = $3 AND code LIKE 'V601.%'", [calendarId, a.tenantId, a.projectId]);
+    expect(updated.rowCount).toBe(3);
+    const calendar = parseP6Calendar(SYNTHETIC_CALENDAR)!;
+    const result = await getPlannedCurve({ userId: a.owner.id, ...scope(), now: at(3) });
+    if (!result.ready) throw new Error("not ready");
+    // Q02 day 0 → day 40: 40 × working minutes to day 3 (Thursday 1 Jan worked, Friday and Saturday not) ÷ working minutes to day 40 (Fridays and Saturdays add nothing)
+    const share = workingMinutesBetween(calendar, at(0).getTime(), at(3).getTime()) / workingMinutesBetween(calendar, at(0).getTime(), at(40).getTime());
+    expect(result.villas.find(row => row.unitNumber === 601)!.plannedNow).toBe(Math.round(40 * share * 100) / 100);
+    expect(result.villas.find(row => row.unitNumber === 601)!.plannedNow).not.toBe(3);
+    expect(result.villas.find(row => row.unitNumber === 602)!.plannedNow).toBe(3); // no calendar: calendar time, unchanged
+    expect(result.villas.find(row => row.unitNumber === 601)!.curve.at(-1)!.planned).toBe(100);
+    // another company's calendar row is never read: the same activity under company B's scope is refused before any read
+    await expect(b.asOwner.schedule.plannedCurve(scope())).rejects.toThrow();
   });
 });
 

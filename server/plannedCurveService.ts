@@ -4,11 +4,12 @@
 // actual percentage from the site's own record (pmcSourcePercentages) when the site's activities are set up, and the villas behind plan today.
 // Read with project.pmc.read (pmcGate), every query by tenant and project.
 import { and, desc, eq } from "drizzle-orm";
-import { scheduleSnapshotActivities, scheduleSnapshots } from "../drizzle/schema";
+import { activities as scheduleActivities, scheduleSnapshotActivities, scheduleSnapshots } from "../drizzle/schema";
 import { plannedCurves, unitWeightOf, type CurveActivity } from "./domain/plannedCurve";
 import { stageMappingReadiness, stageOfActivity } from "./domain/scheduleStageMapping";
 import { villaOfEachActivity } from "./domain/scheduleVillas";
 import { pmcSourcePercentages } from "./pmcSiteService";
+import { loadWorkingCalendars } from "./scheduleCalendarLoad";
 import { savedLinks, scheduleStages, weightGroups } from "./scheduleStageMapping";
 import { loadScheduleAndVillas } from "./scheduleVillaLinks";
 import { pmcGate, type Scope } from "./wo22Shared";
@@ -30,6 +31,13 @@ export async function getPlannedCurve(input: Scope & { now?: Date }) {
   // the baseline's planned dates, for the activities it holds; villa and stage from the activity's WBS and codes
   const dates = await db.select({ activityId: scheduleSnapshotActivities.activityId, start: scheduleSnapshotActivities.plannedStartAt, finish: scheduleSnapshotActivities.plannedFinishAt })
     .from(scheduleSnapshotActivities).where(and(mine(scheduleSnapshotActivities, input), eq(scheduleSnapshotActivities.snapshotId, baseline.id)));
+  // owner's order 16-12: each activity spread over the working time of its own P6 calendar, as the boards' PV is (the calendar of the activity as imported:
+  // a snapshot keeps dates, not calendars); an activity with no calendar, or one that cannot be read, over calendar time
+  const [calendarRows, calendars] = await Promise.all([
+    db.select({ id: scheduleActivities.id, calendarId: scheduleActivities.calendarId }).from(scheduleActivities).where(mine(scheduleActivities, input)),
+    loadWorkingCalendars(db, input.tenantId, [input.projectId]),
+  ]);
+  const calendarOf = new Map(calendarRows.map(row => [row.id, row.calendarId ? calendars.get(row.calendarId) ?? null : null]));
   const byId = new Map(schedule.activities.map(activity => [activity.id, activity]));
   const villaOf = villaOfEachActivity(schedule.wbs, schedule.activities);
   const activities: CurveActivity[] = [];
@@ -40,7 +48,7 @@ export async function getPlannedCurve(input: Scope & { now?: Date }) {
     const stage = stageOfActivity(activity);
     if (!stage) continue;
     if (!row.start || !row.finish) { withoutDates += 1; continue; }
-    activities.push({ villa, stage, start: row.start, finish: row.finish < row.start ? row.start : row.finish });
+    activities.push({ villa, stage, start: row.start, finish: row.finish < row.start ? row.start : row.finish, calendar: calendarOf.get(row.activityId) ?? null });
   }
   const villas = schedule.villas.map(villa => ({ unitNumber: villa.unitNumber, modelCode: villa.modelCode, blockCode: villa.blockCode, unitWeight: unitWeightOf(villa.unitWeight) }));
   const curves = plannedCurves({ villas, activities, groups: groups.map(group => ({ id: group.id, code: group.code, weightByModel: group.weightByModel })), links, at: now });
