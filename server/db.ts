@@ -4497,10 +4497,39 @@ function cycleFileRows(moduleCode: CycleModuleCode, analysis: { rows: Record<str
 
 async function computeCycleDiff(db: Db, input: { tenantId: string; projectId: string; moduleCode: CycleModuleCode; analysis: { rows: Record<string, unknown>[]; validRows: Array<{ rowNumber: number; values: unknown }> } }) {
   const stored = await loadStoredForCycle(db, input);
-  return diffImportRows(input.moduleCode, cycleFileRows(input.moduleCode, input.analysis), stored);
+  const fileRows = cycleFileRows(input.moduleCode, input.analysis);
+  const diff = diffImportRows(input.moduleCode, fileRows, stored);
+  if (input.moduleCode === "wbs") addWbsParentChanges(diff, fileRows, await db.select({ id: wbsItems.id, code: wbsItems.code, parentId: wbsItems.parentId }).from(wbsItems).where(and(eq(wbsItems.tenantId, input.tenantId), eq(wbsItems.projectId, input.projectId))));
+  return diff;
 }
 
-export async function previewDataImportDiff(input: { userId: number; tenantId: string; projectId: string; importId: string; kind?: "new" | "modified" | "conflict" | "all"; offset?: number }) {
+/**
+ * Owner's order 18-12: the WBS confirm also writes each row's parent (planWbsParents: an explicit «Parent Code», else a stored parent kept, else derived from
+ * the code's «.» levels), so the preview shows the parent that would change — a row equal in name and value whose parent moves is «modified», not
+ * «unchanged». The same rule the confirm runs; a tree it would refuse (unknown parent, cycle) adds nothing here, the confirm refuses it by name.
+ */
+function addWbsParentChanges(diff: ReturnType<typeof diffImportRows>, fileRows: FileRow[], stored: Array<{ id: string; code: string; parentId: string | null }>) {
+  const codeOfId = new Map(stored.map(row => [row.id, row.code])); const idOfCode = new Map(stored.map(row => [row.code, row.id]));
+  const placeholder = (code: string) => `new:${code}`;
+  for (const row of fileRows) { const code = String(row.values.code ?? "").trim(); if (code && !idOfCode.has(code)) codeOfId.set(placeholder(code), code); }
+  const plan = planWbsParents({
+    rows: fileRows.map(row => ({ code: String(row.values.code ?? "").trim(), parentCode: String(row.values.parentCode ?? "").trim() || undefined })), stored,
+    idOf: code => idOfCode.get(code) ?? (fileRows.some(row => String(row.values.code ?? "").trim() === code) ? placeholder(code) : undefined),
+  });
+  if (!plan.ok) return;
+  const storedParent = new Map(stored.map(row => [row.code, row.parentId ? codeOfId.get(row.parentId) ?? "" : ""]));
+  for (const entry of diff.entries) {
+    if (entry.kind === "conflict" || !plan.parentIdByCode.has(entry.key)) continue;
+    const parentId = plan.parentIdByCode.get(entry.key) ?? null;
+    const after = parentId ? codeOfId.get(parentId) ?? "" : ""; const before = entry.kind === "new" ? "" : storedParent.get(entry.key) ?? "";
+    if (before === after) continue;
+    entry.changes.push({ field: "parentCode", oldValue: before, newValue: after });
+    if (entry.kind === "unchanged") entry.kind = "modified";
+  }
+}
+
+const DIFF_FULL_LIMIT = 20_000;
+export async function previewDataImportDiff(input: { userId: number; tenantId: string; projectId: string; importId: string; kind?: "new" | "modified" | "conflict" | "all"; offset?: number; full?: boolean }) {
   const db = await getDb(); if (!db) throw new Error("Database connection is not available");
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
@@ -4521,8 +4550,10 @@ export async function previewDataImportDiff(input: { userId: number; tenantId: s
   const diff = await computeCycleDiff(db, { tenantId: input.tenantId, projectId: input.projectId, moduleCode: record.moduleCode, analysis });
   const kind = input.kind ?? "all";
   const shown = diff.entries.filter(entry => (kind === "all" ? entry.kind !== "unchanged" : entry.kind === kind));
-  const offset = input.offset ?? 0;
-  return { supported: true as const, moduleCode: record.moduleCode, summary: summariseDiff(diff), diffHash: diffHash(diff), entries: shown.slice(offset, offset + DIFF_PAGE_SIZE), shownTotal: shown.length, offset, pageSize: DIFF_PAGE_SIZE, missing: diff.missing.slice(0, DIFF_PAGE_SIZE), missingTotal: diff.missing.length };
+  const offset = input.full ? 0 : input.offset ?? 0;
+  // `full` (owner's order 18-12): the whole list for the Excel download, up to DIFF_FULL_LIMIT rows
+  const size = input.full ? DIFF_FULL_LIMIT : DIFF_PAGE_SIZE;
+  return { supported: true as const, moduleCode: record.moduleCode, summary: summariseDiff(diff), diffHash: diffHash(diff), entries: shown.slice(offset, offset + size), shownTotal: shown.length, offset, pageSize: size, missing: diff.missing.slice(0, size), missingTotal: diff.missing.length };
 }
 
 export async function buildImportTemplateForUser(input: { moduleCode: ImportModuleCode | LedgerModule; locale: ExportLocale }) {

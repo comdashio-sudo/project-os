@@ -102,6 +102,8 @@ export function DirectImportRunner({ tenantId, projectId, moduleCode, context, i
   const previewable = withDiff && Boolean(view) && (view?.status === "uploaded" || view?.status === "validated");
   const diff = trpc.dataImports.diff.useQuery({ tenantId, projectId, importId: importId ?? "00000000-0000-0000-0000-000000000000" }, { enabled: previewable, retry: false });
   const diffReady = diff.data?.supported ? diff.data : undefined;
+  const diffUtils = trpc.useUtils();
+  const loadAllDiff = async () => { const all = await diffUtils.dataImports.diff.fetch({ tenantId, projectId, importId: importId!, full: true }); if (!all.supported) throw new Error("PROJECT_OS_IMPORT_DIFF_UNAVAILABLE"); return all; };
   const busy = uploadPercent !== null || createUpload.isPending || registerUpload.isPending;
 
   // a different module (the PMC kind, the master-plan version) is a different import: start clean
@@ -164,7 +166,7 @@ export function DirectImportRunner({ tenantId, projectId, moduleCode, context, i
         {showErrors && errors.length > 0 && <div role="alert" className="rounded-xl border border-destructive/30 bg-danger-soft p-3 text-sm text-danger-soft-foreground"><p className="font-semibold">{t.errors}: {view.analysis?.errorsTotal}</p><ul className="mt-1 space-y-1">{errors.map((error, index) => <li key={`${error.code}-${error.rowNumber}-${index}`}>{error.rowNumber ? `${t.row} ${error.rowNumber} · ` : ""}{errorLabel?.(error.code) ?? error.code}{error.field ? ` (${fieldLabel?.(error.field) ?? error.field})` : ""}</li>)}</ul>{(view.analysis?.errorsTotal ?? 0) > (view.analysis?.errorsListed ?? 0) && <p className="mt-1">{t.moreErrors}</p>}</div>}
         {templates && view.suggestedTemplate && <SuggestedTemplateCard key={`${view.id}:${view.suggestedTemplate.id}`} tenantId={tenantId} projectId={projectId} importId={view.id} template={view.suggestedTemplate} currentMapping={view.analysis?.mapping} language={lang} />}
         {renderReport?.(view)}
-        {withDiff && diffReady && <ImportDiffPreview diff={diffReady} isArabic={isArabic} fieldLabel={fieldLabel} />}
+        {withDiff && diffReady && <ImportDiffPreview diff={diffReady} isArabic={isArabic} fieldLabel={fieldLabel} loadAll={loadAllDiff} />}
         {withDiff && diff.error && <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(diff.error, lang)}</p>}
         {view.status === "validated" && view.external && !view.external.canConfirm && <p className="text-sm text-muted-foreground">{t.nothingToConfirm}</p>}
         {view.status === "validated" && view.external?.canConfirm && !autoConfirm && <Button type="button" className="min-h-[44px]" disabled={confirm.isPending || (withDiff && !diffReady)} onClick={() => confirm.mutate({ tenantId, projectId, importId: view.id, approvedDiffHash: withDiff ? diffReady?.diffHash : undefined })}>{typeof confirmLabel === "function" ? confirmLabel(view) : confirmLabel}</Button>}

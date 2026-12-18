@@ -513,7 +513,7 @@ export async function sweepImportJobs(now = Date.now()) {
  * The differences preview of any import. The general modules' (master data) is computed by `previewDataImportDiff`; an operational module's (costs, purchase orders,
  * employees, hours) is its own plan, and reading it passes that module's gate — for the HR modules the read is itself audited.
  */
-export async function previewImportDiff(input: { userId: number; tenantId: string; projectId: string; importId: string; kind?: "new" | "modified" | "conflict" | "all"; offset?: number }) {
+export async function previewImportDiff(input: { userId: number; tenantId: string; projectId: string; importId: string; kind?: "new" | "modified" | "conflict" | "all"; offset?: number; full?: boolean }) {
   const { db } = await importAccess(input);
   const record = await readRecord(db, input);
   if (!isExternalModule(record.moduleCode)) return previewDataImportDiff(input);
