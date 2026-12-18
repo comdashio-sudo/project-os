@@ -4,7 +4,7 @@
 //
 // Hard failures (console error, uncaught error, 5xx, blank page, horizontal scroll on phone, an Arabic-Indic or Persian digit on the screen) make the run exit 1.
 // Soft findings (touch targets, English text) are written to the report for the audit document and do not fail the run — except a touch target under
-// 44px on the pages in TOUCH_STRICT_ROUTES (D-76: the project controls, PMC with its tabs, the site update), which is hard.
+// 44px on the pages in TOUCH_STRICT_ROUTES (D-76: the project controls, PMC with its tabs, the site update; since 2026-12-17 the schedule and the reports), which is hard.
 //
 // Each page record also lists the API procedures the server refused with 403 (`refusals`) and whether the page says so in words
 // (`noPermissionText`). tests/ui/runRoleVisits.mjs runs this once per role and summarises the results.
@@ -213,8 +213,9 @@ try {
 const advisory = String(process.env.ADVISORY_ROUTES ?? "").split(",").map(item => item.trim()).filter(Boolean);
 for (const finding of findings) if (advisory.some(fragment => finding.route.includes(fragment)) && ["console-error", "uncaught-error", "server-failure", "blank-page", "horizontal-scroll", "offscreen-content", "navigation-failed"].includes(finding.kind)) finding.kind = `advisory-${finding.kind}`;
 // D-76: on the pages named here a control under 44px on a phone (measured where the finger lands) fails the run; elsewhere it stays a soft finding until
-// those pages are brought to 44px too. TOUCH_STRICT_ROUTES (comma-separated route fragments) replaces the list.
-const TOUCH_STRICT = String(process.env.TOUCH_STRICT_ROUTES ?? "/pmc,/controls,/site-update").split(",").map(item => item.trim()).filter(Boolean);
+// those pages are brought to 44px too. TOUCH_STRICT_ROUTES (comma-separated route fragments) replaces the list. 2026-12-17: the live schedule (/schedule) and the
+// daily report (/m/…/report; the fragment also takes in /reports and the weekly, monthly and completion reports, all at 0 small targets) joined the list.
+const TOUCH_STRICT = String(process.env.TOUCH_STRICT_ROUTES ?? "/pmc,/controls,/site-update,/schedule,/report").split(",").map(item => item.trim()).filter(Boolean);
 for (const finding of findings) if (finding.kind === "small-touch-target" && TOUCH_STRICT.some(fragment => finding.route.includes(fragment))) finding.kind = "small-touch-target-strict";
 const hard = findings.filter(f => ["console-error", "uncaught-error", "server-failure", "blank-page", "horizontal-scroll", "offscreen-content", "navigation-failed", "small-touch-target-strict", "eastern-digits", "wrong-language"].includes(f.kind));
 const soft = findings.filter(f => !hard.includes(f));

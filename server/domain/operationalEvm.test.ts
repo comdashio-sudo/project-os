@@ -1,3 +1,4 @@
+import { scheduleClockOf } from "./plannedValue";
 import { describe, expect, it } from "vitest";
 import { calculateOperationalEvm } from "./operationalEvm";
 import { SYNTHETIC_CALENDAR } from "./workingCalendarFixture";
@@ -48,5 +49,17 @@ describe("calculateOperationalEvm", () => {
     expect(calculateOperationalEvm({ ...base, periodAt: at, activities: [weekend] }).pv).toBeCloseTo(calendarTime, 8);
     expect(calculateOperationalEvm({ ...base, periodAt: at, activities: [{ ...weekend, calendarId: "cal-x" }], calendars: [{ id: "cal-1", definition: SYNTHETIC_CALENDAR }] }).pv).toBeCloseTo(calendarTime, 8);
     expect(calculateOperationalEvm({ ...base, periodAt: at, activities: [{ ...weekend, calendarId: "cal-1" }], calendars: [{ id: "cal-1", definition: "broken" }] }).pv).toBeCloseTo(calendarTime, 8);
+  });
+
+  it("the schedule's clock: a real instant (UTC) reads PV at the Riyadh wall clock the P6 dates are on; costs stay at the real instant", () => {
+    // Sunday 8 March 2026, 06:00 UTC = 09:00 in Riyadh: 8 Thursday hours + 1 Sunday hour of 16 → 900. Read at the raw instant (06:00 on the schedule's clock,
+    // before Sunday's 08:00) the plan said 800 — the 3-hour offset
+    const real = new Date("2026-03-08T06:00:00Z");
+    const activities = [{ ...weekend, calendarId: "cal-1" }]; const calendars = [{ id: "cal-1", definition: SYNTHETIC_CALENDAR }];
+    expect(calculateOperationalEvm({ ...base, periodAt: real, plannedAt: scheduleClockOf(real), activities, calendars }).pv).toBe(900);
+    expect(calculateOperationalEvm({ ...base, periodAt: real, activities, calendars }).pv).toBe(800); // NEGATIVE: a period date is used as given
+    // a cost incurred at 07:00 UTC (10:00 Riyadh) is after the real now and not counted, whatever the schedule's clock says
+    const costs = [{ amount: "50", status: "posted", entryType: "actual", incurredAt: new Date("2026-03-08T07:00:00Z") }];
+    expect(calculateOperationalEvm({ ...base, costs, periodAt: real, plannedAt: scheduleClockOf(real), activities, calendars }).ac).toBe(0);
   });
 });

@@ -11,7 +11,7 @@ import { adoptScheduleBaseline, compareScheduleSnapshots, getLiveSchedule } from
 import { getScheduleVillaLinks } from "./scheduleVillaLinks";
 import { getScheduleStageMapping, saveScheduleStageMapping } from "./scheduleStageMapping";
 import { getActivityComputedProgress } from "./activityComputedService";
-import { applyScheduleWorksUpdate, previewScheduleWorksUpdate } from "./scheduleFromWorks";
+import { applyScheduleWorksUpdate, listScheduleWorksUpdates, previewScheduleWorksRevert, previewScheduleWorksUpdate, revertScheduleWorksUpdate } from "./scheduleFromWorks";
 import { getScheduleActivityPlan, saveScheduleActivityLinks } from "./scheduleActivityPlan";
 import { getPlannedCurve } from "./plannedCurveService";
 import { getOperationsOverview } from "./operationsOverview";
@@ -255,6 +255,8 @@ const baselineColumnChoice = z.record(z.string().min(1).max(64), z.string().max(
 /** Q-73 (6): a route with every id-like part replaced by «:id» (the browser does it too; the server never trusts that it did). */
 const VITALS_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+|[A-Za-z0-9_-]{20,})$/i;
 export const vitalsRoute = (path: string) => (path.split(/[?#]/)[0] ?? "/").split("/").map(part => (part && VITALS_ID.test(part) ? ":id" : part)).join("/") || "/";
+
+const worksDateDecision = z.object({ decision: z.enum(["suggested", "entered"]), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 
 export const appRouter = router({
   system: systemRouter,
@@ -1371,8 +1373,14 @@ export const appRouter = router({
     worksUpdatePreview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => previewScheduleWorksUpdate({ userId: ctx.user.id, ...input })),
     applyWorksUpdate: protectedProcedure.input(z.object({
       tenantId: z.string().uuid(), projectId: z.string().uuid(),
-      expected: z.array(z.object({ activityId: z.string().uuid(), to: z.number().finite().min(0).max(100) })).min(1).max(5000),
+      // the actual dates: written only as the reviewer decided (accept the suggested date, or enter another); absent = left empty (owner's decision 18-12)
+      expected: z.array(z.object({ activityId: z.string().uuid(), to: z.number().finite().min(0).max(100), start: worksDateDecision.nullish(), finish: worksDateDecision.nullish() })).min(1).max(5000),
     })).mutation(({ ctx, input }) => applyScheduleWorksUpdate({ userId: ctx.user.id, ...input })),
+    // owner's decision 18-12: an applied update restored from its audit row — the list, the preview of what goes back, and the restore (once per update)
+    worksUpdates: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listScheduleWorksUpdates({ userId: ctx.user.id, ...input })),
+    revertWorksUpdatePreview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), auditId: z.string().uuid() })).query(({ ctx, input }) => previewScheduleWorksRevert({ userId: ctx.user.id, ...input })),
+    revertWorksUpdate: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), auditId: z.string().uuid(), expected: z.array(z.string().uuid()).min(1).max(5000) }))
+      .mutation(({ ctx, input }) => revertScheduleWorksUpdate({ userId: ctx.user.id, ...input })),
     // Q-23: what changed between two snapshots of the project (an earlier and a later), activity by activity
     compare: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), fromSnapshotId: z.string().uuid(), toSnapshotId: z.string().uuid() })).query(({ ctx, input }) => compareScheduleSnapshots({ userId: ctx.user.id, ...input })),
   }),

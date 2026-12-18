@@ -159,6 +159,7 @@ export const IMPORT_DETAIL_MAX_ROWS = 1_000;
 const bulkInsert = <T extends PgTable>(executor: unknown, table: T) => ({ values: (rows: readonly T["$inferInsert"][]) => insertChunked(executor, table, rows) });
 import { diffHash, diffImportRows, summariseDiff, DIFF_PAGE_SIZE, CYCLE_MODULES, EXPORT_ID_HEADER, EXPORT_VERSION_HEADER, type CycleModuleCode, type FileRow, type StoredRow } from "./domain/importCycle";
 import { isLedgerModule, type LedgerModule } from "@shared/ledgerImportColumns";
+import { planWbsParents } from "./domain/wbsHierarchy";
 import { analysisWarnings, analyzeImportFile, buildImportTemplateFile, buildLedgerTemplateFile, analyzeMasterPlanMappingFile, analyzeMasterPlanSpatialEntityFile, buildDataExportFile, type BudgetImportRow, type ContractImportRow, type ExportModuleCode, type ImportModuleCode, type MaterialImportRow, type OpeningBalanceImportRow, type ScheduleImportRow, type WbsImportRow } from "./domain/dataImport";
 import { buildTenantNavigation } from "./domain/navigation";
 import { defaultRoleFor } from "./_core/userRole";
@@ -4658,6 +4659,19 @@ async function confirmAndImportDataInner(input: { userId: number; tenantId: stri
   const created = operations.filter(operation => operation.action === "created");
   const updated = operations.filter(operation => operation.action === "updated");
   const skipped = operations.filter(operation => operation.action === "skipped");
+  // the WBS tree: an explicit «Parent Code», else a stored parent kept, else the longest «.» prefix that is a code of the file or the project
+  // (server/domain/wbsHierarchy.ts); written for the rows this import creates or updates, never for a skipped one, and refused whole on an unknown parent or a cycle
+  let wbsParentWrites: Array<{ id: string; values: [string | null] }> = []; let wbsParents = { derived: 0, explicit: 0 };
+  if (record.moduleCode === "wbs") {
+    const stored = await db.select({ id: wbsItems.id, code: wbsItems.code, parentId: wbsItems.parentId }).from(wbsItems).where(and(eq(wbsItems.tenantId, input.tenantId), eq(wbsItems.projectId, input.projectId)));
+    const idByCode = new Map(stored.map(row => [row.code, row.id]));
+    for (const operation of created) idByCode.set(operation.key, operation.entityId!);
+    const written = new Set([...created, ...updated].map(operation => operation.key));
+    const parents = planWbsParents({ rows: (records as WbsImportRow[]).filter(row => written.has(row.values.code)).map(row => ({ code: row.values.code, parentCode: row.values.parentCode })), stored, idOf: code => idByCode.get(code) });
+    if (!parents.ok) throw new TRPCError({ code: "BAD_REQUEST", message: parents.error === "WBS_PARENT_CYCLE" ? "PROJECT_OS_IMPORT_WBS_PARENT_CYCLE" : "PROJECT_OS_IMPORT_WBS_PARENT_UNRESOLVED" });
+    wbsParentWrites = Array.from(parents.parentIdByCode, ([code, parentId]) => ({ id: idByCode.get(code)!, values: [parentId] as [string | null] }));
+    wbsParents = { derived: parents.derived, explicit: parents.explicit };
+  }
 
   const now = new Date();
   await db.transaction(async tx => {
@@ -4670,6 +4684,7 @@ async function confirmAndImportDataInner(input: { userId: number; tenantId: stri
     // G-140 (D-32): the updated rows in statements of 500 (updateChunked), not one statement a row — same values, same tenant and project filter.
     const scope = [[wbsItems.tenantId, input.tenantId], [wbsItems.projectId, input.projectId]] as const;
     if (record.moduleCode === "wbs") await updateChunked(tx, wbsItems, scope, [wbsItems.name, wbsItems.plannedValue], updated.map(operation => { const row = operation.row as WbsImportRow; return { id: operation.entityId!, values: [row.values.name, String(row.values.plannedValue)] }; }));
+    if (record.moduleCode === "wbs") await updateChunked(tx, wbsItems, scope, [wbsItems.parentId], wbsParentWrites); // after the inserts: a parent may be a row of this file
     else if (record.moduleCode === "budget") await updateChunked(tx, budgetLines, [[budgetLines.tenantId, input.tenantId], [budgetLines.projectId, input.projectId]], [budgetLines.originalAmount, budgetLines.currentAmount], updated.map(operation => { const row = operation.row as BudgetImportRow; return { id: operation.entityId!, values: [String(row.values.originalAmount), String(row.values.currentAmount)] }; }));
     else if (record.moduleCode === "contracts") await updateChunked(tx, contracts, [[contracts.tenantId, input.tenantId], [contracts.projectId, input.projectId]], [contracts.title, contracts.counterparty, contracts.contractValue, contracts.currency], updated.map(operation => { const row = operation.row as ContractImportRow; return { id: operation.entityId!, values: [row.values.title, row.values.counterparty, String(row.values.contractValue), row.values.currency] }; }));
     else await updateChunked(tx, materialMasters, [[materialMasters.tenantId, input.tenantId]], [materialMasters.description, materialMasters.unitOfMeasure, materialMasters.category, materialMasters.referenceSpecification], updated.map(operation => { const row = operation.row as MaterialImportRow; return { id: operation.entityId!, values: [row.values.description, row.values.unitOfMeasure, row.values.category, row.values.referenceSpecification ?? null] }; }));
@@ -4678,7 +4693,7 @@ async function confirmAndImportDataInner(input: { userId: number; tenantId: stri
     await tx.delete(dataImportRowResults).where(eq(dataImportRowResults.importId, record.id));
     await bulkInsert(tx, dataImportRowResults).values(operations.map(operation => ({ id: crypto.randomUUID(), importId: record.id, rowNumber: operation.row.rowNumber, rowKey: operation.key, action: operation.action, entityId: operation.entityId })));
     await tx.update(dataImports).set({ status: "completed", createdRows: created.length, updatedRows: updated.length, skippedRows: skipped.length, startedAt: now, completedAt: now }).where(and(eq(dataImports.id, record.id), eq(dataImports.tenantId, input.tenantId), eq(dataImports.projectId, input.projectId), eq(dataImports.status, expectedStatus)));
-    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "data_import_completed", entityType: "data_import", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, moduleCode: record.moduleCode, duplicateMode: record.duplicateMode, createdRows: created.length, updatedRows: updated.length, skippedRows: skipped.length }) });
+    await tx.insert(auditLogs).values({ id: crypto.randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "data_import_completed", entityType: "data_import", entityId: record.id, metadata: JSON.stringify({ projectId: input.projectId, moduleCode: record.moduleCode, duplicateMode: record.duplicateMode, createdRows: created.length, updatedRows: updated.length, skippedRows: skipped.length, ...(record.moduleCode === "wbs" ? { wbsParentsDerived: wbsParents.derived, wbsParentsExplicit: wbsParents.explicit } : {}) }) });
   });
   return { id: record.id, status: "completed" as const, createdRows: created.length, updatedRows: updated.length, skippedRows: skipped.length };
 }

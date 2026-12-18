@@ -23,6 +23,7 @@ import {
 } from "../drizzle/schema";
 import type { getDb } from "./db";
 import { calculateOperationalEvm } from "./domain/operationalEvm";
+import { scheduleClockOf } from "./domain/plannedValue";
 import { wbsEacRows, type EacMethodUsed, type ProfitabilityReportInput } from "./domain/profitabilityReport";
 import { adjustedContractValue, fpac } from "./domain/profitability";
 
@@ -102,7 +103,8 @@ const laterOf = (a: Date | null, b: Date | null) => (a && b ? (a > b ? a : b) : 
 /** What the live EVM engine says, or why it could not run (never a thrown error into the screen). */
 export function liveEvm(rows: ProfitabilityRows, now: Date, method: EacMethodUsed) {
   try {
-    return calculateOperationalEvm({ periodAt: now, activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: method, calendars: rows.calendarRows });
+    // PV on the schedule's clock: `now` is a real instant, the P6 dates are Riyadh wall-clock (plannedValue.scheduleClockOf); costs and progress up to the real now
+    return calculateOperationalEvm({ periodAt: now, plannedAt: scheduleClockOf(now), activities: rows.activityRows, budgets: rows.budgetRows, costs: rows.costRows, progress: rows.progressRows, wbs: rows.wbsRows.map(w => ({ id: w.id, plannedValue: w.plannedValue })), eacMethod: method, calendars: rows.calendarRows });
   } catch (error) {
     return { error: error instanceof RangeError ? "EVM_INPUTS_INCONSISTENT" : "EVM_UNAVAILABLE" } as const;
   }
