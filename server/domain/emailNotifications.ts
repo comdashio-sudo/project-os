@@ -3,6 +3,8 @@
 // Three kinds: a support ticket was escalated, work is waiting for the recipient's approval, and a daily summary for a project manager.
 // Every message is Arabic first with the English under it, carries counts and codes rather than amounts or pay, and links to the app instead of quoting it.
 
+import { roleDisplayName } from "@shared/roleNames";
+
 export type EmailKind = "support_escalation" | "approvals_waiting" | "daily_digest";
 export const EMAIL_KINDS: readonly EmailKind[] = ["support_escalation", "approvals_waiting", "daily_digest"];
 
@@ -84,40 +86,68 @@ export function dailyMailWindow(now: Date) {
 }
 
 /** Q-12 (c): the invitation. Arabic first: who invites, to which company and (when the invitation is for a project) which project, as which role; until when; the link. */
-export function membershipInvitationEmail(input: { companyName: string; projectName: string | null; roleName: string; link: string; expiresOn: string }): BuiltEmail {
+/** Bidi (the invitation mail, 2026-12-17): Arabic with an embedded Latin name, code, date or address rendered out of order (a project «VIL-7 · Example Villas»
+ * came out as «Example Villas · VIL-7», the full stop jumped to the wrong end). Each value written into an Arabic sentence is isolated: in the html a
+ * span whose direction is that of its first strong letter (with `unicode-bidi:isolate`), in the plain text the Unicode isolates FSI…PDI. A Latin run
+ * inside fixed Arabic wording (OTP) gets the same span. A link stands on its own line in the text, never wrapped in invisible characters (that would
+ * break the mail client's link detection), and is an LTR block in the html. */
+const FSI = "\u2068";
+const PDI = "\u2069";
+const firstStrongDir = (value: string): "rtl" | "ltr" => { const match = value.match(/[A-Za-z\u00C0-\u024F]|[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/); return !match || /[A-Za-z\u00C0-\u024F]/.test(match[0]) ? "ltr" : "rtl"; }; // no letter at all (a date, a number, a code of digits): left to right
+/** A value in a sentence of the html: its own direction, isolated from the words around it. */
+const isolateHtml = (value: string) => `<span dir="${firstStrongDir(value)}" style="unicode-bidi:isolate">${escapeHtml(value)}</span>`;
+/** A value in a line of the plain text (and the subject): first-strong isolate … pop directional isolate. */
+const isolateText = (value: string) => `${FSI}${value}${PDI}`;
+/** Fixed Arabic wording with Latin runs in it (OTP): every run of Latin letters becomes an isolated LTR span; the rest is escaped text. */
+const LATIN_RUN = /[A-Za-z][A-Za-z0-9._/@:-]*(?:\s+[A-Za-z0-9][A-Za-z0-9._/@:-]*)*/g;
+const arabicHtml = (value: string) => { let out = ""; let at = 0; for (const match of Array.from(value.matchAll(LATIN_RUN))) { out += escapeHtml(value.slice(at, match.index)) + `<span dir="ltr" style="unicode-bidi:isolate">${escapeHtml(match[0])}</span>`; at = match.index! + match[0].length; } return out + escapeHtml(value.slice(at)); };
+
+/** Q-12 (c): the invitation mail, Arabic first with the English under it. The role is named in each part's language from the role's code
+ * (shared/roleNames.ts, the names the screens show); a company's own role keeps the name the company gave it, and a role with neither shows «—». */
+export function membershipInvitationEmail(input: { companyName: string; projectName: string | null; roleCode?: string | null; roleName: string; link: string; expiresOn: string }): BuiltEmail {
   const company = clip(input.companyName.trim() || "—", 120);
   const project = input.projectName ? clip(input.projectName.trim(), 120) : null;
-  const role = clip(input.roleName.trim() || "—", 80);
-  const subject = project ? `دعوة للانضمام إلى ${company} — مشروع ${project}` : `دعوة للانضمام إلى ${company}`;
-  const arLead = `دُعيت للانضمام إلى شركة «${company}»${project ? ` في مشروع «${project}»` : ""} بدور «${role}».`;
-  const enLead = `You are invited to join «${company}»${project ? ` on the project «${project}»` : ""} as «${role}».`;
+  const roleFor = (language: "ar" | "en") => clip(roleDisplayName({ code: input.roleCode, name: input.roleName }, language) || "—", 80);
+  const roleAr = roleFor("ar");
+  const roleEn = roleFor("en");
+  const t = isolateText;
+  const subject = project ? `دعوة للانضمام إلى ${t(company)} — مشروع ${t(project)}` : `دعوة للانضمام إلى ${t(company)}`;
+  // The Arabic sentence, once as text (isolates) and once as html (isolated spans): the same words in the same order.
+  const arLeadParts = (wrap: (value: string) => string, words: (value: string) => string) =>
+    `${words("دُعيت للانضمام إلى شركة «")}${wrap(company)}${words("»")}${project ? `${words(" في مشروع «")}${wrap(project)}${words("»")}` : ""}${words(" بدور «")}${wrap(roleAr)}${words("».")}`;
+  const arLead = arLeadParts(t, value => value);
+  const arLeadHtml = arLeadParts(isolateHtml, escapeHtml);
+  const enLead = `You are invited to join «${t(company)}»${project ? ` on the project «${t(project)}»` : ""} as «${t(roleEn)}».`;
   const arSteps = ["اضغط «قبول الدعوة».", "سجّل الدخول بهذا البريد نفسه: يصلك رمز دخول (OTP) إلى بريدك، أو ادخل بكلمة مرورك إن كانت لديك.", "ستعود إلى الصفحة نفسها، فاضغط «قبول الدعوة» لتبدأ العمل."];
   const enSteps = ["Press «Accept the invitation».", "Sign in with this same e-mail address: a sign-in code (OTP) is sent to your inbox, or use your password if you have one.", "You come back to the same page: press «Accept the invitation» and you are in."];
   const arNote = "هذا الرابط خاص بك، فلا تشاركه. وإن لم تكن تتوقع هذه الدعوة فتجاهل الرسالة.";
   const enNote = "This link is personal to you: do not share it. If you were not expecting this invitation, ignore the message.";
   const text = [
-    arLead, `الدعوة صالحة حتى ${input.expiresOn}.`, "", "الخطوات:", ...arSteps.map((step, index) => `${index + 1}. ${step}`), "", `قبول الدعوة: ${input.link}`, "", arNote,
+    arLead, `الدعوة صالحة حتى ${t(input.expiresOn)}.`, "", "الخطوات:", ...arSteps.map((step, index) => `${index + 1}. ${step.replace(LATIN_RUN, run => t(run))}`), "", "قبول الدعوة:", input.link, "", arNote,
     "", "—", "",
-    enLead, `The invitation is valid until ${input.expiresOn}.`, "", "Steps:", ...enSteps.map((step, index) => `${index + 1}. ${step}`), "", `Accept the invitation: ${input.link}`, "", enNote,
+    enLead, `The invitation is valid until ${input.expiresOn}.`, "", "Steps:", ...enSteps.map((step, index) => `${index + 1}. ${step}`), "", "Accept the invitation:", input.link, "", enNote,
   ].join("\n");
   const e = escapeHtml;
   const font = "font-family:Tahoma,Arial,'Segoe UI',sans-serif";
-  const row = (label: string, value: string, dir: "rtl" | "ltr", align: "right" | "left" = dir === "rtl" ? "right" : "left") => `<tr><td style="padding:8px 0;color:#64748b;font-size:13px;width:34%;vertical-align:top">${e(label)}</td><td dir="${dir}" style="padding:8px 0;color:#0f172a;font-size:14px;font-weight:600;vertical-align:top;text-align:${align}">${e(value)}</td></tr>`;
-  const details = (labels: { company: string; project: string; role: string; until: string }, dir: "rtl" | "ltr") =>
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px"><tr><td style="padding:10px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${row(labels.company, company, dir)}${project ? row(labels.project, project, dir) : ""}${row(labels.role, role, dir)}${row(labels.until, input.expiresOn, "ltr", dir === "rtl" ? "right" : "left")}</table></td></tr></table>`;
+  // A details row: the label in the part's language, the value isolated in its own direction and aligned to the part's side.
+  const row = (label: string, value: string, side: "right" | "left") => `<tr><td style="padding:8px 0;color:#64748b;font-size:13px;width:34%;vertical-align:top">${e(label)}</td><td style="padding:8px 0;color:#0f172a;font-size:14px;font-weight:600;vertical-align:top;text-align:${side}">${isolateHtml(value)}</td></tr>`;
+  const details = (labels: { company: string; project: string; role: string; until: string }, role: string, side: "right" | "left") =>
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px"><tr><td style="padding:10px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${row(labels.company, company, side)}${project ? row(labels.project, project, side) : ""}${row(labels.role, role, side)}${row(labels.until, input.expiresOn, side)}</table></td></tr></table>`;
   const button = (label: string) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px auto"><tr><td align="center" bgcolor="#4338ca" style="border-radius:10px"><a href="${e(input.link)}" style="display:inline-block;padding:14px 38px;${font};font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px">${e(label)}</a></td></tr></table>`;
-  const steps = (items: string[], dir: "rtl" | "ltr") => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map((item, index) => `<tr><td valign="top" style="padding:5px 0;width:30px"><span style="display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:#e0e7ff;color:#3730a3;font-size:12px;font-weight:700">${index + 1}</span></td><td dir="${dir}" style="padding:5px 0;color:#334155;font-size:14px;line-height:1.7">${e(item)}</td></tr>`).join("")}</table>`;
-  const fallback = (label: string, dir: "rtl" | "ltr") => `<p dir="${dir}" style="margin:16px 0 0;color:#64748b;font-size:12px;line-height:1.7">${e(label)}<br/><a href="${e(input.link)}" style="color:#4338ca;word-break:break-all">${e(input.link)}</a></p>`;
+  const steps = (items: string[], render: (item: string) => string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map((item, index) => `<tr><td valign="top" style="padding:5px 0;width:30px"><span style="display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:#e0e7ff;color:#3730a3;font-size:12px;font-weight:700">${index + 1}</span></td><td style="padding:5px 0;color:#334155;font-size:14px;line-height:1.7">${render(item)}</td></tr>`).join("")}</table>`;
+  // The link under the fallback words is a left-to-right block of its own in both parts, so an RTL paragraph never reorders its slashes and query.
+  const fallback = (label: string) => `<p style="margin:16px 0 0;color:#64748b;font-size:12px;line-height:1.7">${e(label)}</p><p dir="ltr" style="margin:2px 0 0;text-align:left;font-size:12px;line-height:1.7"><a href="${e(input.link)}" dir="ltr" style="color:#4338ca;word-break:break-all">${e(input.link)}</a></p>`;
+  const ltrWords = (value: string) => `<span dir="ltr" lang="en" style="unicode-bidi:isolate">${e(value)}</span>`;
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${e(subject)}</title></head>`
-    + `<body style="margin:0;padding:0;background:#f1f5f9;${font}">`
+    + `<body dir="rtl" style="margin:0;padding:0;background:#f1f5f9;${font}">`
     + `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${e(arLead)}</div>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9"><tr><td align="center" style="padding:24px 12px">`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden">`
-    + `<tr><td bgcolor="#312e81" align="center" style="padding:22px 24px"><span style="${font};font-size:24px;font-weight:700;color:#ffffff;letter-spacing:.5px">Dashio</span><br/><span style="${font};font-size:12px;color:#c7d2fe">منصة إدارة المشاريع والأداء | Project &amp; portfolio performance</span></td></tr>`
-    + `<tr><td dir="rtl" style="padding:28px 28px 8px;${font}"><h1 style="margin:0 0 10px;font-size:20px;color:#0f172a">دعوة للانضمام</h1><p style="margin:0;color:#334155;font-size:15px;line-height:1.8">${e(arLead)}</p>${details({ company: "الشركة", project: "المشروع", role: "الدور", until: "صالحة حتى" }, "rtl")}${button("قبول الدعوة")}<p style="margin:0 0 8px;color:#0f172a;font-size:14px;font-weight:700">كيف تبدأ؟</p>${steps(arSteps, "rtl")}${fallback("إن لم يعمل الزر، انسخ هذا الرابط في المتصفح:", "rtl")}<p style="margin:14px 0 0;color:#b45309;font-size:12px;line-height:1.7">${e(arNote)}</p></td></tr>`
+    + `<tr><td bgcolor="#312e81" align="center" style="padding:22px 24px"><span dir="ltr" style="${font};font-size:24px;font-weight:700;color:#ffffff;letter-spacing:.5px">Dashio</span><br/><span style="${font};font-size:12px;color:#c7d2fe"><span lang="ar">منصة إدارة المشاريع والأداء</span> | ${ltrWords("Project & portfolio performance")}</span></td></tr>`
+    + `<tr><td dir="rtl" lang="ar" data-mail-part="ar" style="padding:28px 28px 8px;text-align:right;${font}"><h1 style="margin:0 0 10px;font-size:20px;color:#0f172a">دعوة للانضمام</h1><p style="margin:0;color:#334155;font-size:15px;line-height:1.8">${arLeadHtml}</p>${details({ company: "الشركة", project: "المشروع", role: "الدور", until: "صالحة حتى" }, roleAr, "right")}${button("قبول الدعوة")}<p style="margin:0 0 8px;color:#0f172a;font-size:14px;font-weight:700">كيف تبدأ؟</p>${steps(arSteps, arabicHtml)}${fallback("إن لم يعمل الزر، انسخ هذا الرابط في المتصفح:")}<p style="margin:14px 0 0;color:#b45309;font-size:12px;line-height:1.7">${e(arNote)}</p></td></tr>`
     + `<tr><td style="padding:20px 28px 0"><hr style="margin:0;border:0;border-top:1px solid #e2e8f0"/></td></tr>`
-    + `<tr><td dir="ltr" style="padding:20px 28px 26px;${font}"><h2 style="margin:0 0 8px;font-size:16px;color:#0f172a">Invitation to join</h2><p style="margin:0;color:#334155;font-size:14px;line-height:1.7">${e(enLead)}</p>${details({ company: "Company", project: "Project", role: "Role", until: "Valid until" }, "ltr")}${button("Accept the invitation")}${steps(enSteps, "ltr")}${fallback("If the button does not work, copy this link into your browser:", "ltr")}<p style="margin:14px 0 0;color:#b45309;font-size:12px;line-height:1.7">${e(enNote)}</p></td></tr>`
-    + `<tr><td bgcolor="#f8fafc" align="center" style="padding:14px 24px;border-top:1px solid #e2e8f0;${font};font-size:11px;color:#94a3b8">Dashio · رسالة آلية، لا حاجة للرد | Automated message, no reply needed</td></tr>`
+    + `<tr><td dir="ltr" lang="en" data-mail-part="en" style="padding:20px 28px 26px;text-align:left;${font}"><h2 style="margin:0 0 8px;font-size:16px;color:#0f172a">Invitation to join</h2><p style="margin:0;color:#334155;font-size:14px;line-height:1.7">${e("You are invited to join «")}${isolateHtml(company)}${e("»")}${project ? `${e(" on the project «")}${isolateHtml(project)}${e("»")}` : ""}${e(" as «")}${isolateHtml(roleEn)}${e("».")}</p>${details({ company: "Company", project: "Project", role: "Role", until: "Valid until" }, roleEn, "left")}${button("Accept the invitation")}${steps(enSteps, e)}${fallback("If the button does not work, copy this link into your browser:")}<p style="margin:14px 0 0;color:#b45309;font-size:12px;line-height:1.7">${e(enNote)}</p></td></tr>`
+    + `<tr><td bgcolor="#f8fafc" align="center" style="padding:14px 24px;border-top:1px solid #e2e8f0;${font};font-size:11px;color:#94a3b8">${ltrWords("Dashio")} · <span lang="ar">رسالة آلية، لا حاجة للرد</span> | ${ltrWords("Automated message, no reply needed")}</td></tr>`
     + `</table></td></tr></table></body></html>`;
   return { subject, text, html };
 }
