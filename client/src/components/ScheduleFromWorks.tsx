@@ -217,6 +217,7 @@ export function ScheduleFromWorks({ tenantId, projectId }: { tenantId: string; p
         <h3 className="text-sm font-semibold">{t.history}</h3>
         {revertResult ? <p className="text-sm text-success" role="status" data-revert-done>{t.revertDone}: <bdi dir="ltr">{revertResult.restored}</bdi> {t.activitiesWord}{revertResult.refused ? <> · {t.refusedCount}: <bdi dir="ltr">{revertResult.refused}</bdi></> : null}</p> : null}
         {revertError ? <p className="text-sm text-destructive" role="alert" data-revert-error>{revertError}</p> : null}
+        {history.error ? <SourceNotice query={history} isArabic={language === "ar"} title={t.history} /> : null}
         {history.data && !history.data.updates.length ? <p className="text-sm text-muted-foreground" data-history-none>{t.historyNone}</p> : null}
         {(history.data?.updates ?? []).map(update => <div key={update.auditId} className="flex flex-wrap items-center gap-2 text-sm" data-works-update={update.auditId}>
           <span>{t.appliedAt} <bdi dir="ltr">{update.appliedAt.slice(0, 16).replace("T", " ")}</bdi> · <bdi dir="ltr">{update.activities}</bdi> {t.activitiesWord}</span>
