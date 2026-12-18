@@ -2269,6 +2269,16 @@ export const projectErrorMessages = {
     en: "The unit cost must be a number above zero.",
     ur: "اکائی کی لاگت صفر سے زیادہ عدد ہونی چاہیے۔",
   },
+  PROJECT_OS_IMPORT_WBS_PARENT_UNRESOLVED: {
+    ar: "رمز الأب في عمود «رمز الأب» ليس رمز WBS في الملف ولا في هذا المشروع. صحّحه أو اتركه فارغًا ليُستنتج الأب من الرمز.",
+    en: "A code in the «Parent Code» column is not a WBS code of the file or of this project. Correct it, or leave it empty to derive the parent from the code.",
+    ur: "«Parent Code» کالم کا ایک کوڈ نہ فائل میں WBS کوڈ ہے نہ اس پروجیکٹ میں۔ اسے درست کریں، یا خالی چھوڑیں تاکہ بالائی کوڈ خود کوڈ سے اخذ ہو۔",
+  },
+  PROJECT_OS_IMPORT_WBS_PARENT_CYCLE: {
+    ar: "الآباء في الملف تصنع حلقة (عنصر أبٌ لأحد آبائه). لم يُستورد شيء؛ صحّح عمود «رمز الأب».",
+    en: "The parents in the file make a loop (an item is the parent of one of its own parents). Nothing was imported; correct the «Parent Code» column.",
+    ur: "فائل میں بالائی کوڈ ایک دائرہ بناتے ہیں (ایک آئٹم اپنے ہی کسی بالائی کا بالائی ہے)۔ کچھ درآمد نہیں ہوا؛ «Parent Code» کالم درست کریں۔",
+  },
   PROJECT_OS_IMPORT_DUPLICATE_DETECTED: {
     ar: "هذا الملف نفسه مستورد سابقًا في هذا المشروع بنوع الاستيراد نفسه. الملف نفسه بنوع استيراد آخر أو في مشروع آخر مقبول.",
     en: "This same file was already imported into this project with this same kind of import. The same file with another kind of import, or into another project, is accepted.",

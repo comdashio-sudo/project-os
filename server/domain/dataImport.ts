@@ -13,7 +13,7 @@ export type ExportModuleCode = "wbs" | "budget" | "activities" | "contracts" | "
 export type ImportError = { rowNumber: number; code: string; field?: string; /** The offending value (a repeated code, say): shown with the error so a file of hundreds of rows can be fixed without opening each one. */ detail?: string };
 /** What an analysis ignored on purpose (a real XER's other tables): shown as a warning, never an error. */
 export const analysisWarnings = (analysis: object): ImportError[] => ("warnings" in analysis ? (analysis as { warnings: ImportError[] }).warnings : []);
-export type WbsImportRow = { rowNumber: number; values: { code: string; name: string; plannedValue: number } };
+export type WbsImportRow = { rowNumber: number; values: { code: string; name: string; plannedValue: number; /** The parent's code when the file gives one (optional column); otherwise derived from the code at import (server/domain/wbsHierarchy.ts). */ parentCode?: string } };
 export type BudgetImportRow = { rowNumber: number; values: { costCode: string; originalAmount: number; currentAmount: number; activityNo?: string } };
 export type ContractImportRow = { rowNumber: number; values: { code: string; title: string; counterparty: string; contractValue: number; currency: string } };
 export type MaterialImportRow = { rowNumber: number; values: { code: string; description: string; unitOfMeasure: string; category: string; referenceSpecification?: string } };
@@ -34,6 +34,8 @@ const templates: Record<ImportModuleCode, Field[]> = {
     { key: "code", required: true, aliases: ["code", "wbs code", "رمز wbs", "رمز هيكل العمل"] },
     { key: "name", required: true, aliases: ["name", "wbs name", "اسم wbs", "اسم هيكل العمل"] },
     { key: "plannedValue", required: false, aliases: ["planned value", "القيمة المخططة"] },
+    // optional: the parent's code as written; left empty, the parent is derived from the code's «.» levels (server/domain/wbsHierarchy.ts)
+    { key: "parentCode", required: false, aliases: ["parent code", "parent wbs code", "parent", "رمز الأب", "رمز wbs الأب"] },
   ],
   budget: [
     { key: "costCode", required: true, aliases: ["cost code", "رمز التكلفة"] },
@@ -301,7 +303,9 @@ export async function analyzeImportFile(input: { moduleCode: ImportModuleCode; f
         if (!name) errors.push({ rowNumber, code: "IMPORT_REQUIRED_VALUE_MISSING", field: "name" });
         if (plannedValue === undefined) errors.push({ rowNumber, code: "IMPORT_INVALID_NUMBER", field: "plannedValue" });
         if (code && fileKeys.has(code)) errors.push({ rowNumber, code: "IMPORT_DUPLICATE_FILE_KEY", field: "code" });
-        if (code && name && plannedValue !== undefined && !fileKeys.has(code)) { fileKeys.add(code); validRows.push({ rowNumber, values: { code, name, plannedValue } }); }
+        const parentCode = mapping.parentCode ? requiredText(row[mapping.parentCode]) || undefined : undefined;
+        if (code && parentCode === code) errors.push({ rowNumber, code: "IMPORT_WBS_PARENT_SELF", field: "parentCode", detail: code });
+        if (code && name && plannedValue !== undefined && parentCode !== code && !fileKeys.has(code)) { fileKeys.add(code); validRows.push({ rowNumber, values: { code, name, plannedValue, ...(parentCode ? { parentCode } : {}) } }); }
         return;
       }
 
@@ -391,7 +395,7 @@ export async function buildDataExportFile(input: { moduleCode: ExportModuleCode;
 export const importModuleFields = (moduleCode: ImportModuleCode) => templates[moduleCode].map(field => ({ key: field.key, required: Boolean(field.required), aliases: [...field.aliases] }));
 // X-1: the import template is generated from the SAME field table the importer reads (`templates`), so a column added to an import appears in its template with no second edit.
 const templateExamples: Record<ImportModuleCode, Record<"ar" | "en", string[][]>> = {
-  wbs: { ar: [["1.1", "الأعمال التمهيدية", "100000"]], en: [["1.1", "Preliminaries", "100000"]] },
+  wbs: { ar: [["1.1", "الأعمال التمهيدية", "100000", ""]], en: [["1.1", "Preliminaries", "100000", ""]] },
   budget: { ar: [["CIVIL", "500000", "525000", "A1010"]], en: [["CIVIL", "500000", "525000", "A1010"]] },
   contracts: { ar: [["CON-001", "عقد الأعمال المدنية", "المقاول الرئيسي", "2500000", "SAR"]], en: [["CON-001", "Civil works contract", "Main Contractor", "2500000", "SAR"]] },
   materials: { ar: [["MAT-CONC-40", "خرسانة إنشائية", "m3", "خرسانة", "ASTM C94"]], en: [["MAT-CONC-40", "Structural concrete", "m3", "Concrete", "ASTM C94"]] },
