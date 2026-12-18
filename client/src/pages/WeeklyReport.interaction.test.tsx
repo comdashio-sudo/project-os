@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WeeklyReport, { currentWeekStart } from "./WeeklyReport";
 import { suggestWeeklyTexts, type WeekFigures } from "@/lib/weeklySuggest";
@@ -86,6 +86,17 @@ describe("the weekly report editor (D-49 b)", () => {
     fireEvent.change(screen.getByLabelText("Week starting"), { target: { value: "2026-10-31" } });
     expect(h.asked).toContainEqual({ anchor: "2026-10-31" });
     expect(h.asked).toContainEqual({ weekStart: "2026-10-31" });
+  });
+
+  it("the activities sort by a figure; an activity with no plan stays last both ways", () => {
+    render(<WeeklyReport />);
+    const table = Array.from(document.querySelectorAll("table")).find(element => element.textContent?.includes("Blockwork"))!;
+    const codes = () => Array.from(table.querySelectorAll("tbody tr th"), cell => cell.querySelector("bdi")?.textContent);
+    const planned = within(table.querySelectorAll("thead th")[1] as HTMLElement).getByRole("button");
+    fireEvent.click(planned);
+    expect(codes()).toEqual(["PLS", "BLK", "PNT"]);
+    fireEvent.click(planned);
+    expect(codes()).toEqual(["BLK", "PLS", "PNT"]);
   });
 
   it("someone without the write permission reads the texts and cannot change, choose or save", () => {

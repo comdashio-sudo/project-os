@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import IntegrationSettings from "./IntegrationSettings";
 
@@ -29,7 +29,7 @@ vi.mock("@/lib/trpc", () => {
       scopes: { useQuery: () => (h.metaError ? { data: undefined, isLoading: false, error: h.metaError, refetch: vi.fn() } : ok({ scopes: ["read:projects", "write:progress"], events: ["inspection.replied", "webhook.test"] })) },
       listConnections: { useQuery: () => ok(connections) }, listKeys: { useQuery: () => ok([{ id: "k1", name: "ERP key", keyPrefix: "pos_abcd", scopes: "read:projects", rateLimitPerMinute: 120, lastUsedAt: null, revokedAt: null }]) },
       listWebhooks: { useQuery: () => ok([{ id: "w1", url: "https://hook.example.test/in", events: "inspection.replied", active: true, createdAt: new Date().toISOString(), deliveries: { delivered: 3, failed: 1 } }]) },
-      mappings: { useQuery: () => ok([{ type: "supplier", externalId: "ext-1", internalCode: "SUP-1" }]) },
+      mappings: { useQuery: () => ok([{ type: "supplier", externalId: "ext-1", internalCode: "SUP-1" }, { type: "supplier", externalId: "ext-10", internalCode: null }, { type: "supplier", externalId: "ext-2", internalCode: "SUP-2" }]) },
       syncRuns: { useQuery: () => ok([{ id: "r1", system: "odoo", direction: "in", entityType: "supplier", trigger: "manual", received: 5, accepted: 3, rejected: 2, status: "partial", startedAt: new Date().toISOString() }]) },
       syncItems: { useQuery: () => ok([{ id: "i1", entityType: "supplier", externalId: "ext-9", outcome: "rejected", reason: "UNKNOWN_PROJECT", detail: null }]) },
       createConnection: mutation("createConnection"), setConnectionActive: mutation("setActive"),
@@ -80,6 +80,18 @@ describe("IntegrationSettings", () => {
     fireEvent.click(Array.from(odoo.querySelectorAll("button")).find(b => b.textContent === "Run now")!);
     expect(h.runConnection).toHaveBeenCalledWith({ tenantId: "t", connectionId: "c1", direction: "in" });
     expect(odoo.querySelector("[data-result=run]")!.textContent).toContain("supplier: Received 5 · Accepted 3 · Refused 2");
+  });
+
+  it("the mappings sort by the external id with digits read as numbers; a record with no code of ours stays last", () => {
+    render(<IntegrationSettings />);
+    fireEvent.click(screen.getByRole("tab", { name: "Mappings" }));
+    const table = document.querySelector("table[data-mappings]") as HTMLTableElement;
+    const ids = () => Array.from(table.querySelectorAll("tbody tr"), row => row.querySelectorAll("td")[1]?.textContent);
+    fireEvent.click(within(table.querySelectorAll("thead th")[1] as HTMLElement).getByRole("button"));
+    expect(ids()).toEqual(["ext-1", "ext-2", "ext-10"]);
+    const ours = within(table.querySelectorAll("thead th")[2] as HTMLElement).getByRole("button");
+    fireEvent.click(ours); fireEvent.click(ours);
+    expect(ids()).toEqual(["ext-2", "ext-1", "ext-10"]);
   });
 
   it("does not create a connection from an insecure address or an empty secret", () => {

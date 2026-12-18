@@ -85,4 +85,28 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-66: the P6 card's revi
     await expect(outsider.smartImport.p6Grid({ tenantId: T2, projectId: P2, uploadKey: target.uploadKey })).rejects.toThrow("PROJECT_OS_IMPORT_UPLOAD_KEY_INVALID");
     await expect(planner.smartImport.p6Grid({ ...scope, uploadKey: `${target.uploadKey}/../../x` })).rejects.toThrow("PROJECT_OS_IMPORT_UPLOAD_KEY_INVALID");
   });
+
+  it("sorts on the server: the whole file (after the search) is ordered before a page is cut, ties keep the file's row order, an unknown key is refused", async () => {
+    const planner = callerFor(users.planner, "p6g-planner");
+    const file = buildP6Xer({});
+    const target = await planner.smartImport.createUpload({ ...scope, fileName: "sorted.xer" });
+    expect((await fetch(target.uploadUrl, { method: "PUT", headers: target.headers, body: Buffer.from(file.bytes) })).ok).toBe(true);
+    const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+    const expected = [...file.truth.activityCodes].sort((a, b) => collator.compare(b, a)); // codes are unique in the fixture
+    const first = await planner.smartImport.p6Grid({ ...scope, uploadKey: target.uploadKey, sort: { key: "code", direction: "desc" } });
+    expect(first.rows.map(row => row.code)).toEqual(expected.slice(0, 200));
+    const second = await planner.smartImport.p6Grid({ ...scope, uploadKey: target.uploadKey, offset: 200, sort: { key: "code", direction: "desc" } });
+    expect(second.rows.map(row => row.code)).toEqual(expected.slice(200, 400)); // the next page of the SAME sorted list
+    // ties (many activities share a status) keep the file's order: within one status the row numbers rise
+    const byStatus = await planner.smartImport.p6Grid({ ...scope, uploadKey: target.uploadKey, sort: { key: "status", direction: "asc" } });
+    const statuses = byStatus.rows.map(row => row.status);
+    expect([...statuses].sort(collator.compare)).toEqual(statuses);
+    for (let i = 1; i < byStatus.rows.length; i++) if (byStatus.rows[i]!.status === byStatus.rows[i - 1]!.status) expect(byStatus.rows[i]!.row).toBeGreaterThan(byStatus.rows[i - 1]!.row);
+    expect((await planner.smartImport.p6Grid({ ...scope, uploadKey: target.uploadKey, sort: { key: "status", direction: "asc" } })).rows).toEqual(byStatus.rows); // stable across requests
+    // NEGATIVE: a key outside the list, a direction outside asc/desc, or an extra field is refused before any read; the company check is unchanged
+    await expect(planner.smartImport.p6Grid({ ...scope, uploadKey: target.uploadKey, sort: { key: "tenantId", direction: "asc" } as never })).rejects.toThrow();
+    await expect(planner.smartImport.p6Grid({ ...scope, uploadKey: target.uploadKey, sort: { key: "code", direction: "sideways" } as never })).rejects.toThrow();
+    await expect(planner.smartImport.p6Grid({ ...scope, uploadKey: target.uploadKey, sort: { key: "code", direction: "asc", sql: "1" } as never })).rejects.toThrow();
+    await expect(callerFor(users.outsider, "p6g-outsider").smartImport.p6Grid({ tenantId: T2, projectId: P2, uploadKey: target.uploadKey, sort: { key: "code", direction: "asc" } })).rejects.toThrow("PROJECT_OS_IMPORT_UPLOAD_KEY_INVALID");
+  });
 });

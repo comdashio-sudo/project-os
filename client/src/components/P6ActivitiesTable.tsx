@@ -7,6 +7,11 @@ import { LoadingState } from "@/components/ScreenStates";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
+import { nextSort, SortHeader, type TableSort } from "@/components/ds/DataTable";
+
+// the columns the server can sort by (server/domain/smartImport/p6GridSort.ts): the whole file is ordered on the server, then a page is cut
+const SORT_KEYS = ["row", "code", "name", "wbsCode", "plannedStart", "plannedFinish", "percentComplete", "status"] as const;
+type SortKey = (typeof SORT_KEYS)[number];
 
 const text = {
   ar: {
@@ -39,7 +44,10 @@ export function P6ActivitiesTable({ tenantId, projectId, uploadKey, language }: 
   const t = pickLanguage(language, text);
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
-  const grid = trpc.smartImport.p6Grid.useQuery({ tenantId, projectId, uploadKey, offset, ...(search.trim() ? { search: search.trim() } : {}) }, { placeholderData: previous => previous });
+  const [sort, setSort] = useState<TableSort | null>(null);
+  const grid = trpc.smartImport.p6Grid.useQuery({ tenantId, projectId, uploadKey, offset, ...(search.trim() ? { search: search.trim() } : {}), ...(sort ? { sort: { key: sort.key as SortKey, direction: sort.direction === "descending" ? "desc" as const : "asc" as const } } : {}) }, { placeholderData: previous => previous });
+  const direction = (key: SortKey) => (sort?.key === key ? sort.direction : undefined);
+  const ariaSort = direction;
   const page = grid.data;
   return (
     <section className="flex flex-col gap-2" aria-label={t.title} data-p6-activities>
@@ -52,7 +60,7 @@ export function P6ActivitiesTable({ tenantId, projectId, uploadKey, language }: 
         {page.rows.length ? (
           <TableScroll label={t.title}>
             <table className="w-full min-w-[44rem] text-sm">
-              <thead className="text-xs text-muted-foreground"><tr>{[t.row, t.code, t.name, t.wbs, t.start, t.finish, t.percent, t.status].map(head => <th key={head} scope="col" className="p-2 text-start font-medium">{head}</th>)}</tr></thead>
+              <thead className="text-xs text-muted-foreground"><tr>{([t.row, t.code, t.name, t.wbs, t.start, t.finish, t.percent, t.status] as const).map((head, index) => { const key = SORT_KEYS[index]!; return <th key={key} scope="col" aria-sort={ariaSort(key)} className="p-2 text-start font-medium"><SortHeader label={head} direction={direction(key)} onSort={() => { setSort(current => nextSort(current, key)); setOffset(0); }} /></th>; })}</tr></thead>
               <tbody className="divide-y">
                 {page.rows.map(row => (
                   <tr key={row.row} data-p6-activity={row.code} data-missing-dates={row.missingDates || undefined}>

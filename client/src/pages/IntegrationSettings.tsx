@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ds";
+import { TableSortScope } from "@/components/ds/DataTable";
 import { FieldShell, fieldInput, showDate, tap } from "@/components/FieldShell";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -273,8 +274,8 @@ function Mappings({ tenantId, t, tt, isArabic, onMessage, utils }: Common & { tt
         <Button className={`${tap} sm:col-span-2 sm:w-auto`} disabled={!valid || save.isPending} onClick={() => save.mutate({ tenantId, system, type: form.type, records: [{ externalId: form.externalId.trim(), ref: form.ref.trim(), project: needsProject ? form.project.trim() : undefined }] })}>{t.saveMap}</Button>
       </div>
       {rows.length === 0 ? <p role="status" className="rounded-2xl border border-dashed p-6 text-center text-muted-foreground">{t.noMaps}</p> : (
-        <div className="overflow-x-auto rounded-xl border bg-white"><table className="w-full text-sm" data-mappings><thead><tr className="bg-muted"><th scope="col" className="p-2 text-start">{t.mapType}</th><th scope="col" className="p-2 text-start">{t.externalId}</th><th scope="col" className="p-2 text-start">{t.ours}</th></tr></thead>
-          <tbody>{rows.map(row => <tr key={`${row.type}-${row.externalId}`} className="border-t"><td className="p-2">{tt[row.type] ?? row.type}</td><td className="p-2" dir="ltr">{row.externalId}</td><td className="p-2" dir="ltr">{row.internalCode ?? "—"}</td></tr>)}</tbody></table></div>
+        <TableSortScope rows={rows} readers={{ type: row => tt[row.type] ?? row.type, externalId: row => row.externalId, ours: row => row.internalCode }}>{sorted => <div className="overflow-x-auto rounded-xl border bg-white"><table className="w-full text-sm" data-mappings><thead><tr className="bg-muted"><th scope="col" aria-sort={sorted.ariaSort("type")} className="p-2 text-start">{sorted.header("type", t.mapType)}</th><th scope="col" aria-sort={sorted.ariaSort("externalId")} className="p-2 text-start">{sorted.header("externalId", t.externalId)}</th><th scope="col" aria-sort={sorted.ariaSort("ours")} className="p-2 text-start">{sorted.header("ours", t.ours)}</th></tr></thead>
+          <tbody>{sorted.rows.map(row => <tr key={`${row.type}-${row.externalId}`} className="border-t"><td className="p-2">{tt[row.type] ?? row.type}</td><td className="p-2" dir="ltr">{row.externalId}</td><td className="p-2" dir="ltr">{row.internalCode ?? "—"}</td></tr>)}</tbody></table></div>}</TableSortScope>
       )}
     </section>
   );

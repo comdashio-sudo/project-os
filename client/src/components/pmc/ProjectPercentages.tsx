@@ -3,6 +3,7 @@
 import React from "react";
 import { Link } from "wouter";
 import { Badge, formatPercent } from "@/components/ds";
+import { TableSortScope } from "@/components/ds/DataTable";
 import { TableScroll } from "@/components/ds/TableScroll";
 import { LevelSection } from "@/components/LevelDashboard";
 import { SourceNotice } from "@/components/SectionResilience";
@@ -23,14 +24,14 @@ export function ProjectPercentages({ tenantId, id }: { tenantId: string; id: str
     <LevelSection id={id} title={t.percentagesTitle}>
       <SourceNotice query={query} isArabic={language === "ar"} title={t.percentagesTitle} />
       {query.data?.length ? (
-        <TableScroll label={t.percentagesTitle}>
+        <TableSortScope rows={query.data} readers={{ project: row => row.code, site: row => row.site, consultant: row => row.consultant, monthly: row => row.monthly, siteMinusConsultant: row => row.siteMinusConsultant, siteMinusMonthly: row => row.siteMinusMonthly }}>{sorted => <TableScroll label={t.percentagesTitle}>
           <table className="w-full min-w-[640px] text-sm" data-testid="project-percentages">
             <thead className="text-[13px] text-muted-foreground"><tr>
-              <th scope="col" className="py-2 text-start">{project}</th>
-              <th scope="col" className="py-2 text-start">{t.sources.site}</th><th scope="col" className="py-2 text-start">{t.sources.consultant}</th><th scope="col" className="py-2 text-start">{t.sources.monthly}</th>
-              <th scope="col" className="py-2 text-start">{t.siteMinusConsultant}</th><th scope="col" className="py-2 text-start">{t.siteMinusMonthly}</th>
+              <th scope="col" aria-sort={sorted.ariaSort("project")} className="py-2 text-start">{sorted.header("project", project)}</th>
+              <th scope="col" aria-sort={sorted.ariaSort("site")} className="py-2 text-start">{sorted.header("site", t.sources.site)}</th><th scope="col" aria-sort={sorted.ariaSort("consultant")} className="py-2 text-start">{sorted.header("consultant", t.sources.consultant)}</th><th scope="col" aria-sort={sorted.ariaSort("monthly")} className="py-2 text-start">{sorted.header("monthly", t.sources.monthly)}</th>
+              <th scope="col" aria-sort={sorted.ariaSort("siteMinusConsultant")} className="py-2 text-start">{sorted.header("siteMinusConsultant", t.siteMinusConsultant)}</th><th scope="col" aria-sort={sorted.ariaSort("siteMinusMonthly")} className="py-2 text-start">{sorted.header("siteMinusMonthly", t.siteMinusMonthly)}</th>
             </tr></thead>
-            <tbody className="divide-y divide-border">{query.data.map(row => (
+            <tbody className="divide-y divide-border">{sorted.rows.map(row => (
               <tr key={row.projectId}>
                 <th scope="row" className="py-3 text-start font-medium"><Link href={`/levels/${tenantId}/projects/${row.projectId}`} className="inline-flex min-h-11 items-center hover:underline">{row.code} · {row.name}</Link></th>
                 <td className="py-3">{formatPercent(row.site * 100)}</td><td className="py-3">{formatPercent(row.consultant * 100)}</td><td className="py-3">{formatPercent(row.monthly * 100)}</td>
@@ -39,7 +40,7 @@ export function ProjectPercentages({ tenantId, id }: { tenantId: string; id: str
               </tr>
             ))}</tbody>
           </table>
-        </TableScroll>
+        </TableScroll>}</TableSortScope>
       ) : null}
     </LevelSection>
   );

@@ -5,6 +5,7 @@ import { ActivityNameToggle, hasEnglishNames, useActivityLabel, useActivityNameL
 import { Link, useParams } from "wouter";
 import { Button, Card, CardBody, CardHeader, CardTitle, Field, TableScroll, TextArea, TextInput, formatDate, formatNumber, formatPercent } from "@/components/ds";
 import { PageMain, PageTitle } from "@/components/pageFrame";
+import { TableSortScope } from "@/components/ds/DataTable";
 import { ReportPeriodTabs } from "@/components/ReportPeriodTabs";
 import { SectionFailed } from "@/components/ScreenStates";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -114,13 +115,13 @@ export default function WeeklyReport() {
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-6">{([[t.reports, data.reports.length], [t.workingDays, data.period.workingDayCount], [t.missing, data.missingWorkingDays.length], [`${t.labour} · ${t.direct}`, data.labour.period.direct], [`${t.labour} · ${t.indirect}`, data.labour.period.indirect], [t.ncrOpen, data.quality.ncr.open]] as const).map(([label, value]) => (
               <div key={label} className="rounded-[var(--radius)] bg-muted p-2"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-lg font-semibold">{formatNumber(value)}</dd></div>))}</dl>
             {data.activities.length === 0 ? <p className="text-sm text-muted-foreground">{t.noActivities}</p> : (
-              <TableScroll label={t.figures}>
-                <table className="w-full text-sm"><thead className="text-xs text-muted-foreground"><tr>{[t.activity, t.planned, t.actual, t.variance, t.ofPlan, t.completed].map(head => <th key={head} scope="col" className="p-2 text-start">{head}</th>)}</tr></thead>
-                  <tbody className="divide-y">{data.activities.map(activity => (
+              <TableSortScope rows={data.activities} readers={{ activity: activity => activity.code, planned: activity => activity.period.planned, actual: activity => activity.period.actual, variance: activity => activity.period.variance, ofPlan: activity => activity.period.percentOfPlan, completed: activity => activity.period.completedUnits }}>{sorted => <TableScroll label={t.figures}>
+                <table className="w-full text-sm"><thead className="text-xs text-muted-foreground"><tr>{([["activity", t.activity], ["planned", t.planned], ["actual", t.actual], ["variance", t.variance], ["ofPlan", t.ofPlan], ["completed", t.completed]] as const).map(([key, head]) => <th key={key} scope="col" aria-sort={sorted.ariaSort(key)} className="p-2 text-start">{sorted.header(key, head)}</th>)}</tr></thead>
+                  <tbody className="divide-y">{sorted.rows.map(activity => (
                     <tr key={activity.activityId}><th scope="row" className="p-2 text-start font-normal"><bdi>{activity.code}</bdi> · {activityLabel(activity)}</th><td className="p-2">{figure(activity.period.planned, 2)}</td><td className="p-2">{figure(activity.period.actual, 2)}</td>
                       <td className="p-2">{figure(activity.period.variance, 2)}</td><td className="p-2">{activity.period.percentOfPlan === null ? "—" : formatPercent(activity.period.percentOfPlan, 1)}</td><td className="p-2">{formatNumber(activity.period.completedUnits)}</td></tr>
                   ))}</tbody></table>
-              </TableScroll>
+              </TableScroll>}</TableSortScope>
             )}
           </CardBody>
         </Card>

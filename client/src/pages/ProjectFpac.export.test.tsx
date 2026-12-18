@@ -107,6 +107,21 @@ describe("ProjectFpac export", EXPORT_TEST, () => {
     ]);
   });
 
+  it("sorts the drill-down by a column (the totals row stays first) and the export follows the order on screen", async () => {
+    show(report());
+    const [, drill] = Array.from(document.querySelectorAll("table")) as HTMLTableElement[];
+    const planned = drill.querySelectorAll("thead th")[1] as HTMLElement;
+    fireEvent.click(planned.querySelector("button")!); // ascending: Item 2 (400) before Item 1 (600)
+    expect(planned.getAttribute("aria-sort")).toBe("ascending");
+    const firstCells = Array.from(drill.querySelectorAll("tbody tr"), row => row.querySelector("td")?.textContent);
+    expect(firstCells[0]).not.toMatch(/Item/); // the totals row has not moved
+    expect(firstCells.slice(1)).toEqual(["2 · Item 2", "1 · Item 1"]);
+    fireEvent.click(exportButtons()[1]);
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1), EXPORT_WAIT);
+    const input = vi.mocked(buildTableWorkbook).mock.calls[0][0];
+    expect(input.rows.map(row => input.columns[0]!.value(row))).toEqual(["2 · Item 2", "1 · Item 1"]);
+  }, EXPORT_TEST);
+
   it("does not offer a headline export when the headline is unavailable, but keeps the drill-down one", () => {
     show(report({ headline: { status: "unavailable", reason: "EVM_INPUTS_INCONSISTENT" } }));
     expect(document.querySelectorAll("table").length).toBe(1);
