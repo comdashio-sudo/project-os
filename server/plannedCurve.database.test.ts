@@ -16,6 +16,8 @@ const VILLAS = Array.from({ length: 40 }, (_, i) => 601 + i);
 const STAGES: Array<[string, string, number, number]> = [["Q02", "Substructure works", 0, 40], ["Q06", "Roof installation", 40, 60], ["Q20", "Boundary fences", 60, 75]]; // code, name, start day, finish day
 const day0 = Date.UTC(2026, 0, 1);
 const at = (days: number) => new Date(day0 + days * 86_400_000);
+// a real instant (UTC) at 00:00 in Riyadh of day n: the schedule's clock reads it as day n's 00:00 (plannedValue.scheduleClockOf)
+const riyadhMidnight = (days: number) => new Date(at(days).getTime() - 3 * 3_600_000);
 const stamp = (date: Date) => `${date.toISOString().slice(0, 10)} 00:00`;
 const XER = (shiftDays = 0) => {
   const all = [...VILLAS, 999];
@@ -106,7 +108,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-61 (4): th
   });
 
   it("planned today against the site's actual: with no site activities set up there is no actual (null), never «everyone behind»", async () => {
-    const result = await getPlannedCurve({ userId: a.owner.id, ...scope(), now: at(20) });
+    const result = await getPlannedCurve({ userId: a.owner.id, ...scope(), now: riyadhMidnight(20) });
     if (!result.ready) throw new Error("not ready");
     expect(result.villas.find(row => row.unitNumber === 601)!.plannedNow).toBe(20); // 20 of 40 days × 40
     expect(result.projectActual).toBeNull();
@@ -119,7 +121,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-61 (4): th
     await client.query("INSERT INTO pmc_site_activities (id, tenant_id, project_id, code, csi_name, name, weight, sort_order) VALUES ($1,$3,$4,'SA1','03','Foundations (synthetic)',0.5,1), ($2,$3,$4,'SA2','09','Finishes (synthetic)',0.5,2)", [sa1, sa2, a.tenantId, a.projectId]);
     const { rows: [unit] } = await client.query("SELECT id FROM pmc_units WHERE tenant_id = $1 AND project_id = $2 AND unit_number = 601", [a.tenantId, a.projectId]);
     await client.query("INSERT INTO pmc_site_cells (id, tenant_id, project_id, unit_id, site_activity_id, status, status_on, done_on) VALUES ($1,$2,$3,$4,$5,'DONE','2026-01-20','2026-01-20')", [randomUUID(), a.tenantId, a.projectId, unit.id, sa1]);
-    const result = await getPlannedCurve({ userId: a.owner.id, ...scope(), now: at(20) });
+    const result = await getPlannedCurve({ userId: a.owner.id, ...scope(), now: riyadhMidnight(20) });
     if (!result.ready) throw new Error("not ready");
     expect(result.villas.find(row => row.unitNumber === 601)).toMatchObject({ plannedNow: 20, actual: 50, gap: 30 });
     expect(result.villas.find(row => row.unitNumber === 621)).toMatchObject({ plannedNow: 0, actual: 0, gap: 0 });
@@ -128,6 +130,16 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Q-61 (4): th
     expect(result.behind.map(row => row.unitNumber)).not.toContain(601);
     expect(result.projectNow).toBe(10); // (20 × 20 + 0 × 20) / 40
     expect(result.projectActual).toBe(1.25); // 50 / 40
+  });
+
+  it("the schedule's clock: «now» is real UTC; at 00:00 UTC of day 20 it is already 03:00 in Riyadh, 3 hours of the plan later than the raw instant", async () => {
+    const raw = await getPlannedCurve({ userId: a.owner.id, ...scope(), now: at(20) });
+    const local = await getPlannedCurve({ userId: a.owner.id, ...scope(), now: riyadhMidnight(20) });
+    if (!raw.ready || !local.ready) throw new Error("not ready");
+    expect(local.villas.find(row => row.unitNumber === 601)!.plannedNow).toBe(20);
+    expect(raw.villas.find(row => row.unitNumber === 601)!.plannedNow).toBe(20.13); // 40 × (20 days + 3 h) ÷ 40 days, rounded to 0.01
+    expect(raw.asOf).toEqual(at(20)); // the «as of» shown is the real instant, not moved
+    expect(raw.months).toEqual(local.months); // the baseline's dates, and the months shown, do not move
   });
 });
 
