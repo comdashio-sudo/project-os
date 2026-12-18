@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateProjectProgress, calculateUnitProgress } from "./pmc";
-import { computeLinkedProgress, planWorksUpdate, type WorksCell, type WorksDefinition, type WorksUnit } from "./scheduleFromWorks";
+import { ACTUAL_DATE_TOLERANCE_DAYS, computeLinkedProgress, earliestActualDate, planRevertActivity, planWorksUpdate, resolveDateDecisions, riyadhToday, type WorksCell, type WorksDefinition, type WorksUnit } from "./scheduleFromWorks";
 
 // The owner's order 17-12: an aggregate P6 activity («blockwork, every villa») computed from every villa of its scope, and the schedule updated from it.
 // Synthetic data only, worked by hand in the comments.
@@ -35,6 +35,9 @@ describe("computeLinkedProgress: an aggregate activity over every villa of its s
     // the dates come only from dated cells: earliest 03-05 (u2), latest 03-20 (u4); u3's has none
     expect(row.firstChange?.toISOString().slice(0, 10)).toBe("2026-03-05");
     expect(row.lastChange?.toISOString().slice(0, 10)).toBe("2026-03-20");
+    // and where those changes were: the villa, its block and zone, and the item
+    expect(row.firstAt).toEqual({ unitNumber: 2, blockCode: "B1", zoneCode: "Z1", itemCode: "BW" });
+    expect(row.lastAt).toEqual({ unitNumber: 4, blockCode: "B2", zoneCode: "Z2", itemCode: "BW" });
   });
 
   it("scope by block: blockwork in B2 only — (2×60×1 + 1×30×1) ÷ (120 + 30) = 100%", () => {
@@ -77,26 +80,31 @@ describe("computeLinkedProgress: an aggregate activity over every villa of its s
 describe("planWorksUpdate: what writing the works' percent into the schedule changes", () => {
   const activity = (id: string, over: Partial<Parameters<typeof planWorksUpdate>[0][number]> = {}) => ({ id, code: id.toUpperCase(), name: `Activity ${id}`, percentComplete: 0, status: "not_started", actualStart: null, actualFinish: null, ...over });
   const linked = (activityId: string, percent: number | null, first: string | null = "2026-03-05", last: string | null = "2026-04-15") =>
-    ({ activityId, percent, reason: percent === null ? "NOT_LINKED" as const : null, units: 4, cells: 4, startedCells: 1, undatedCells: 0, firstChange: first ? d(first) : null, lastChange: last ? d(last) : null });
+    ({ activityId, percent, reason: percent === null ? "NOT_LINKED" as const : null, units: 4, cells: 4, startedCells: 1, undatedCells: 0, firstChange: first ? d(first) : null, lastChange: last ? d(last) : null,
+      firstAt: first ? { unitNumber: 2, blockCode: "B1", zoneCode: "Z1", itemCode: "BW" } : null, lastAt: last ? { unitNumber: 4, blockCode: "B2", zoneCode: "Z2", itemCode: "PL" } : null });
 
-  it("status from the percent, actual dates only where empty and the works give one", () => {
+  it("status from the percent; a missing actual date is never written by the plan — it is offered with its evidence, an existing one is kept", () => {
     const { changes, summary } = planWorksUpdate(
       [activity("a"), activity("b", { percentComplete: 40, status: "in_progress", actualStart: d("2026-02-01") }), activity("c"), activity("e", { percentComplete: 10, status: "in_progress", actualStart: d("2026-02-01") })],
       [linked("a", 100), linked("b", 55.5), linked("c", 0), linked("e", 0)],
     );
     const of = (id: string) => changes.find(change => change.activityId === id)!;
     expect(of("a")).toMatchObject({ from: 0, to: 100, delta: 100, statusTo: "completed", skip: null });
-    expect(of("a").actualStartTo?.toISOString().slice(0, 10)).toBe("2026-03-05");
-    expect(of("a").actualFinishTo?.toISOString().slice(0, 10)).toBe("2026-04-15");
+    // owner's decision 18-12: the plan proposes; the start and the finish are evidence for the reviewer (suggested date, villa, item, cell counts)
+    expect(of("a").start).toMatchObject({ at: { unitNumber: 2, itemCode: "BW" }, cells: 4, startedCells: 1, undatedCells: 0 });
+    expect(of("a").start!.suggested?.toISOString().slice(0, 10)).toBe("2026-03-05");
+    expect(of("a").finish!.suggested?.toISOString().slice(0, 10)).toBe("2026-04-15");
+    expect(of("a").finish!.at).toMatchObject({ unitNumber: 4, itemCode: "PL" });
+    expect(of("a")).not.toHaveProperty("actualStartTo");
     // already started: its start is kept (not overwritten), it is not finished, so no finish date
     // written to two decimals (the schedule's column)
     expect(planWorksUpdate([activity("r")], [linked("r", 30.6818)]).changes[0]).toMatchObject({ to: 30.68 });
-    expect(of("b")).toMatchObject({ to: 55.5, delta: 15.5, statusTo: "in_progress", actualStartTo: null, actualFinishTo: null, skip: null });
+    expect(of("b")).toMatchObject({ to: 55.5, delta: 15.5, statusTo: "in_progress", start: null, finish: null, actualStart: d("2026-02-01"), skip: null });
     // 0 and nothing in the schedule: unchanged
     expect(of("c")).toMatchObject({ statusTo: "not_started", skip: "UNCHANGED" });
     // 0 on an activity the schedule says started: stays in progress, its percent goes down (shown as lowered)
     expect(of("e")).toMatchObject({ to: 0, delta: -10, statusTo: "in_progress", skip: null });
-    expect(summary).toMatchObject({ toUpdate: 3, completing: 1, starting: 1, lowered: 1, skipped: { UNCHANGED: 1, FINISHED_IN_SCHEDULE: 0 } });
+    expect(summary).toMatchObject({ toUpdate: 3, completing: 1, starting: 1, lowered: 1, datesToDecide: 1, skipped: { UNCHANGED: 1, FINISHED_IN_SCHEDULE: 0 } });
   });
 
   it("NEGATIVE: a finished activity is never reopened; no dated change leaves the date empty (and says so); not computed is counted by reason", () => {
@@ -104,10 +112,77 @@ describe("planWorksUpdate: what writing the works' percent into the schedule cha
       [activity("f", { percentComplete: 100, status: "completed", actualStart: d("2026-01-01"), actualFinish: d("2026-02-01") }), activity("g"), activity("h")],
       [linked("f", 80), linked("g", 100, null, null), linked("h", null)],
     );
-    expect(changes.find(change => change.activityId === "f")).toMatchObject({ skip: "FINISHED_IN_SCHEDULE" });
-    expect(changes.find(change => change.activityId === "g")).toMatchObject({ statusTo: "completed", actualStartTo: null, actualFinishTo: null, startUndated: true, finishUndated: true, skip: null });
+    expect(changes.find(change => change.activityId === "f")).toMatchObject({ skip: "FINISHED_IN_SCHEDULE", start: null, finish: null });
+    // no dated change: the dates are still asked for, with no suggestion (the reviewer enters one or leaves them empty)
+    expect(changes.find(change => change.activityId === "g")).toMatchObject({ statusTo: "completed", start: { suggested: null, at: null }, finish: { suggested: null, at: null }, skip: null });
     expect(changes.some(change => change.activityId === "h")).toBe(false);
     expect(summary.notComputed).toEqual({ NOT_LINKED: 1, NO_UNITS: 0, NO_WEIGHT: 0 });
     expect(summary.toUpdate).toBe(1);
+  });
+});
+
+describe("planWorksUpdate: an activity whose percent already matches but which misses a date", () => {
+  const activity = { id: "m", code: "M", name: "M", percentComplete: 100, status: "completed", actualStart: d("2026-02-01"), actualFinish: null };
+  const row = { activityId: "m", percent: 100, reason: null, units: 1, cells: 1, startedCells: 1, undatedCells: 0, firstChange: d("2026-02-03"), lastChange: d("2026-03-01"), firstAt: null, lastAt: null };
+  it("is offered for its dates only (not counted as an update), and is UNCHANGED once it holds them", () => {
+    const { changes, summary } = planWorksUpdate([activity], [row]);
+    expect(changes[0]).toMatchObject({ datesOnly: true, skip: null, start: null });
+    expect(changes[0].finish!.suggested).toEqual(d("2026-03-01"));
+    expect(summary).toMatchObject({ toUpdate: 0, datesToDecide: 1 });
+    expect(planWorksUpdate([{ ...activity, actualFinish: d("2026-03-02") }], [row]).changes[0]).toMatchObject({ skip: "UNCHANGED", datesOnly: false, finish: null });
+  });
+});
+
+describe("resolveDateDecisions: only the dates the reviewer decided, validated", () => {
+  const evidence = (suggested: string | null) => ({ suggested: suggested ? d(suggested) : null, at: null, cells: 2, startedCells: 2, undatedCells: 0 });
+  const change = { start: evidence("2026-03-05"), finish: evidence("2026-04-15"), actualStart: null };
+  const bounds = { today: "2026-05-01", earliest: "2025-10-03" };
+  it("accepting the suggestion, entering another date, or leaving it empty", () => {
+    expect(resolveDateDecisions(change, { start: { decision: "suggested", date: "2026-03-05" }, finish: { decision: "entered", date: "2026-04-20" } }, bounds)).toEqual({ ok: true, start: "2026-03-05", finish: "2026-04-20" });
+    expect(resolveDateDecisions(change, {}, bounds)).toEqual({ ok: true, start: null, finish: null });
+    // finish only, against the start the schedule already holds
+    expect(resolveDateDecisions({ ...change, start: null, actualStart: d("2026-03-01") }, { finish: { decision: "entered", date: "2026-03-01" } }, bounds)).toEqual({ ok: true, start: null, finish: "2026-03-01" });
+  });
+  it("NEGATIVE: every rule refuses by name", () => {
+    const one = (decided: Parameters<typeof resolveDateDecisions>[1], over: Partial<typeof change> = {}) => resolveDateDecisions({ ...change, ...over }, decided, bounds);
+    expect(one({ start: { decision: "entered", date: "2026-05-02" } })).toEqual({ ok: false, field: "start", problem: "IN_FUTURE" });
+    expect(one({ start: { decision: "entered", date: "2025-10-02" } })).toEqual({ ok: false, field: "start", problem: "BEFORE_PROJECT" });
+    expect(one({ start: { decision: "entered", date: "2025-10-03" } })).toMatchObject({ ok: true }); // the edge is allowed
+    expect(one({ start: { decision: "entered", date: "2026-03-10" }, finish: { decision: "entered", date: "2026-03-09" } })).toEqual({ ok: false, field: "finish", problem: "FINISH_BEFORE_START" });
+    expect(one({ finish: { decision: "entered", date: "2026-03-09" } })).toEqual({ ok: false, field: "finish", problem: "FINISH_BEFORE_START" }); // no start at all
+    expect(one({ start: { decision: "suggested", date: "2026-03-04" } })).toEqual({ ok: false, field: "start", problem: "SUGGESTION_CHANGED" });
+    expect(one({ start: { decision: "entered", date: "2026-02-30" } })).toEqual({ ok: false, field: "start", problem: "INVALID" });
+    // a date the schedule already holds (or the rule does not ask for) is never written
+    expect(one({ start: { decision: "entered", date: "2026-03-05" } }, { start: null, actualStart: d("2026-02-01") })).toEqual({ ok: false, field: "start", problem: "NOT_ALLOWED" });
+  });
+  it("the bounds: today in Riyadh (UTC+3) and the planned project start minus the tolerance", () => {
+    expect(riyadhToday(new Date("2026-05-01T20:59:00Z"))).toBe("2026-05-01");
+    expect(riyadhToday(new Date("2026-05-01T21:00:00Z"))).toBe("2026-05-02");
+    expect(ACTUAL_DATE_TOLERANCE_DAYS).toBe(90);
+    expect(earliestActualDate(new Date("2026-01-01T00:00:00Z"))).toBe("2025-10-03");
+    expect(earliestActualDate(null)).toBeNull();
+  });
+});
+
+describe("planRevertActivity: back to `before` only when the activity still holds `after`", () => {
+  const before = { percentComplete: 10, status: "in_progress", actualStart: "2026-02-01", actualFinish: null, actualStartAt: "2026-02-01T05:00:00.000Z", actualFinishAt: null, remainingHours: "80" };
+  const after = { percentComplete: 100, status: "completed", actualStart: "2026-02-01", actualFinish: "2026-04-15", actualStartAt: "2026-02-01T05:00:00.000Z", actualFinishAt: "2026-04-15T00:00:00.000Z", remainingHours: "0" };
+  const current = { percentComplete: 100, status: "completed", actualStartAt: new Date(after.actualStartAt), actualFinishAt: new Date(after.actualFinishAt), remainingHours: "0.00" };
+  it("restores percent, status, the dates and the remaining duration exactly", () => {
+    expect(planRevertActivity(current, before, after)).toEqual({ ok: true, values: { percentComplete: 10, status: "in_progress", actualStartAt: new Date(before.actualStartAt), actualFinishAt: null, remainingHours: "80" } });
+  });
+  it("NEGATIVE: changed since (fields named), gone, and an older row that did not record the remaining duration", () => {
+    expect(planRevertActivity({ ...current, percentComplete: 90, status: "in_progress" }, before, after)).toEqual({ ok: false, reason: "CHANGED_SINCE", fields: ["percentComplete", "status"] });
+    expect(planRevertActivity({ ...current, actualFinishAt: new Date("2026-04-16T00:00:00Z") }, before, after)).toEqual({ ok: false, reason: "CHANGED_SINCE", fields: ["actualFinish"] });
+    expect(planRevertActivity({ ...current, remainingHours: "4" }, before, after)).toEqual({ ok: false, reason: "CHANGED_SINCE", fields: ["remainingHours"] });
+    expect(planRevertActivity(null, before, after)).toEqual({ ok: false, reason: "ACTIVITY_GONE" });
+    const legacy = (value: typeof before) => ({ percentComplete: value.percentComplete, status: value.status, actualStart: value.actualStart, actualFinish: value.actualFinish });
+    expect(planRevertActivity(current, legacy(before), legacy(after))).toEqual({ ok: false, reason: "REMAINING_NOT_RECORDED" });
+  });
+  it("an older row (days only) that did not complete the activity: the date it wrote goes back to empty, the one it kept stays", () => {
+    const b = { percentComplete: 0, status: "not_started", actualStart: null, actualFinish: null };
+    const a = { percentComplete: 15, status: "in_progress", actualStart: "2026-03-20", actualFinish: null };
+    const now = { percentComplete: 15, status: "in_progress", actualStartAt: new Date("2026-03-20T08:00:00Z"), actualFinishAt: null, remainingHours: "40" };
+    expect(planRevertActivity(now, b, a)).toEqual({ ok: true, values: { percentComplete: 0, status: "not_started", actualStartAt: null, actualFinishAt: null, remainingHours: "40" } });
   });
 });

@@ -61,8 +61,8 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the invitation e-mail (Q
     expect(result).toMatchObject({ emailed: true, emailOutcome: "sent" });
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe("new.engineer@im.example.test");
-    expect(sent[0].subject).toBe("دعوة للانضمام إلى Example Builders Co. — مشروع VIL-7 · Example Villas");
-    expect(sent[0].text).toContain("بدور «Site engineer»");
+    expect(sent[0].subject).toBe("دعوة للانضمام إلى \u2068Example Builders Co.\u2069 — مشروع \u2068VIL-7 · Example Villas\u2069");
+    expect(sent[0].text).toContain("بدور «\u2068Site engineer\u2069»"); // a company's own role (IM_SITE) keeps the name the company gave it
     expect(sent[0].text).toContain(`https://app.example.test/invite/accept?token=${encodeURIComponent(result.inviteToken)}`);
     const rows = await outbox();
     expect(rows).toHaveLength(1);
