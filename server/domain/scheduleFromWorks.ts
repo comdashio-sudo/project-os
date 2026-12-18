@@ -13,20 +13,26 @@
 // 2. planWorksUpdate — what writing that percent into the schedule would change, activity by activity (the preview, and what the confirm writes):
 //      percent complete = the computed percent, to two decimals (the schedule's column);
 //      status           = 0 → not started (in progress if the schedule already has an actual start), 100 → completed, otherwise in progress;
-//      actual start     = written only when the schedule has none and the percent is above 0: the earliest dated change of a started cell in scope;
-//      actual finish    = written only when the schedule has none and the percent is 100: the latest dated change of a cell in scope;
-//      no dated change  → the date is left as it is (empty), never invented.
+//      actual start / finish — the owner's decision of 18-12: NEVER written by the platform on its own. An actual date the schedule already holds is kept as
+//      it is (never moved, never cleared). When the schedule has none and the rule asks for one (a start once the percent is above 0, a finish at 100), the
+//      preview carries the evidence — the suggested date (the earliest dated change of a started cell in scope for a start, the latest for a finish), the
+//      villa and item that change was on, the cells counted and how many of them carry no date — and the reviewer decides per activity: accept the
+//      suggestion, enter another date, or leave it empty (server/scheduleFromWorks.ts validates and writes only what was decided).
 //    Skipped and said why: FINISHED_IN_SCHEDULE (the schedule records an actual finish and the works are below 100 — an update never reopens a finished
-//    activity), UNCHANGED (nothing would change).
+//    activity), UNCHANGED (nothing would change and no date is missing). An activity whose percent and status already match but which misses a date the
+//    rule asks for is offered for its dates only (datesOnly).
 import { unitsInScope, type ActivityLink } from "./scheduleActivityPlan";
 
 export type WorksUnit = { id: string; unitNumber: number; modelCode: string; blockCode: string; zoneCode: string; unitWeight: number };
 export type WorksDefinition = { id: string; code: string; modelCode: string; weightPercent: number };
 export type WorksCell = { status: string; changedAt: Date | null };
 export type LinkedReason = "NOT_LINKED" | "NO_UNITS" | "NO_WEIGHT";
+/** where a dated cell change was: the villa (number, block, zone) and the weight item */
+export type CellPlace = { unitNumber: number; blockCode: string; zoneCode: string; itemCode: string };
 export type LinkedProgress = {
   activityId: string; percent: number | null; reason: LinkedReason | null;
   units: number; cells: number; startedCells: number; undatedCells: number; firstChange: Date | null; lastChange: Date | null;
+  firstAt: CellPlace | null; lastAt: CellPlace | null;
 };
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
@@ -43,13 +49,14 @@ export function computeLinkedProgress(input: {
   for (const definition of input.definitions) defOf.set(`${norm(definition.code)}\u0000${definition.modelCode}`, definition);
   const factor = (status: string) => { const value = input.factors[status]; return Number.isFinite(value) ? value : 0; };
   return input.activityIds.map(activityId => {
-    const base: LinkedProgress = { activityId, percent: null, reason: null, units: 0, cells: 0, startedCells: 0, undatedCells: 0, firstChange: null, lastChange: null };
+    const base: LinkedProgress = { activityId, percent: null, reason: null, units: 0, cells: 0, startedCells: 0, undatedCells: 0, firstChange: null, lastChange: null, firstAt: null, lastAt: null };
     const link = linkOf.get(activityId);
     if (!link || !link.itemCodes.length) return { ...base, reason: "NOT_LINKED" };
     const scoped = unitsInScope(link, input.units) as WorksUnit[];
     if (!scoped.length) return { ...base, reason: "NO_UNITS" };
     const codes = Array.from(new Set(link.itemCodes.map(norm)));
     let weight = 0; let earned = 0; let cells = 0; let started = 0; let undated = 0; let first: number | null = null; let last: number | null = null;
+    let firstAt: CellPlace | null = null; let lastAt: CellPlace | null = null;
     for (const unit of scoped) {
       const unitWeight = Number.isFinite(unit.unitWeight) && unit.unitWeight > 0 ? unit.unitWeight : 0;
       for (const code of codes) {
@@ -64,11 +71,12 @@ export function computeLinkedProgress(input: {
         started += 1;
         if (!cell?.changedAt) { undated += 1; continue; }
         const at = cell.changedAt.getTime();
-        if (first === null || at < first) first = at;
-        if (last === null || at > last) last = at;
+        const place = (): CellPlace => ({ unitNumber: unit.unitNumber, blockCode: unit.blockCode, zoneCode: unit.zoneCode, itemCode: definition.code });
+        if (first === null || at < first) { first = at; firstAt = place(); }
+        if (last === null || at > last) { last = at; lastAt = place(); }
       }
     }
-    const dates = { firstChange: first === null ? null : new Date(first), lastChange: last === null ? null : new Date(last) };
+    const dates = { firstChange: first === null ? null : new Date(first), lastChange: last === null ? null : new Date(last), firstAt, lastAt };
     if (!(weight > 0)) return { ...base, units: scoped.length, cells, reason: "NO_WEIGHT" };
     return { ...base, ...dates, units: scoped.length, cells, startedCells: started, undatedCells: undated, percent: Math.min(100, round4((earned / weight) * 100)) };
   });
@@ -76,14 +84,23 @@ export function computeLinkedProgress(input: {
 
 export type ScheduleActivityState = { id: string; code: string; name: string; percentComplete: number | null; status: string; actualStart: Date | null; actualFinish: Date | null };
 export type WorksSkip = "FINISHED_IN_SCHEDULE" | "UNCHANGED";
+/** an actual date the rule asks for and the schedule does not hold: the evidence the reviewer decides on (nothing is written without a decision) */
+export type DateEvidence = {
+  /** the earliest (start) / latest (finish) dated change of a started cell in scope; null when no started cell carries a date */
+  suggested: Date | null; at: CellPlace | null;
+  /** cells of the scope (villas × linked items with a weight), started ones, and started ones without an execution date */
+  cells: number; startedCells: number; undatedCells: number;
+};
 export type WorksChange = {
   activityId: string; code: string; name: string;
   from: number | null; to: number; delta: number | null;
   statusFrom: string; statusTo: "not_started" | "in_progress" | "completed";
-  /** a date written by this update (null: left as it is) */
-  actualStartTo: Date | null; actualFinishTo: Date | null;
-  /** the dates the works could not give although the rule asks for one (no dated cell change) */
-  startUndated: boolean; finishUndated: boolean;
+  /** the actual dates the schedule holds now: kept as they are */
+  actualStart: Date | null; actualFinish: Date | null;
+  /** a date the rule asks for and the schedule lacks (null: none needed, or the schedule already has one) */
+  start: DateEvidence | null; finish: DateEvidence | null;
+  /** percent and status already match: offered only for the missing dates */
+  datesOnly: boolean;
   skip: WorksSkip | null;
 };
 
@@ -96,19 +113,21 @@ export function planWorksUpdate(activities: ScheduleActivityState[], computed: L
     if (!row || row.percent === null) { notComputed[row?.reason ?? "NOT_LINKED"] += 1; continue; }
     const to = round2(row.percent);
     const statusTo = to >= 100 ? "completed" as const : to > 0 || activity.actualStart ? "in_progress" as const : "not_started" as const;
-    const wantsStart = to > 0 && !activity.actualStart; const wantsFinish = to >= 100 && !activity.actualFinish;
-    const actualStartTo = wantsStart ? row.firstChange : null; const actualFinishTo = wantsFinish ? row.lastChange : null;
+    const evidence = (suggested: Date | null, at: CellPlace | null): DateEvidence => ({ suggested, at, cells: row.cells, startedCells: row.startedCells, undatedCells: row.undatedCells });
+    const finishedInSchedule = Boolean(activity.actualFinish) && to < 100;
+    const start = !finishedInSchedule && to > 0 && !activity.actualStart ? evidence(row.firstChange, row.firstAt) : null;
+    const finish = !finishedInSchedule && to >= 100 && !activity.actualFinish ? evidence(row.lastChange, row.lastAt) : null;
     const from = activity.percentComplete;
-    const base = {
-      activityId: activity.id, code: activity.code, name: activity.name, from, to, delta: from === null ? null : round2(to - from), statusFrom: activity.status, statusTo,
-      actualStartTo, actualFinishTo, startUndated: wantsStart && !row.firstChange, finishUndated: wantsFinish && !row.lastChange,
-    };
+    const same = from !== null && Math.abs(from - to) < 0.005 && activity.status === statusTo;
     let skip: WorksSkip | null = null;
-    if (activity.actualFinish && to < 100) skip = "FINISHED_IN_SCHEDULE";
-    else if (from !== null && Math.abs(from - to) < 0.005 && activity.status === statusTo && !actualStartTo && !actualFinishTo) skip = "UNCHANGED";
-    changes.push({ ...base, skip });
+    if (finishedInSchedule) skip = "FINISHED_IN_SCHEDULE";
+    else if (same && !start && !finish) skip = "UNCHANGED";
+    changes.push({
+      activityId: activity.id, code: activity.code, name: activity.name, from, to, delta: from === null ? null : round2(to - from), statusFrom: activity.status, statusTo,
+      actualStart: activity.actualStart, actualFinish: activity.actualFinish, start, finish, datesOnly: skip === null && same, skip,
+    });
   }
-  const applied = changes.filter(change => change.skip === null);
+  const applied = changes.filter(change => change.skip === null && !change.datesOnly);
   return {
     changes,
     summary: {
@@ -116,8 +135,96 @@ export function planWorksUpdate(activities: ScheduleActivityState[], computed: L
       completing: applied.filter(change => change.statusTo === "completed" && change.statusFrom !== "completed").length,
       starting: applied.filter(change => change.statusTo !== "not_started" && change.statusFrom === "not_started").length,
       lowered: applied.filter(change => change.delta !== null && change.delta < 0).length,
+      /** activities for which the reviewer is asked to decide an actual start and/or finish */
+      datesToDecide: changes.filter(change => change.skip === null && (change.start || change.finish)).length,
       skipped: { FINISHED_IN_SCHEDULE: changes.filter(change => change.skip === "FINISHED_IN_SCHEDULE").length, UNCHANGED: changes.filter(change => change.skip === "UNCHANGED").length },
       notComputed,
+    },
+  };
+}
+
+// ---- the reviewer's date decisions (validated before anything is written) ----
+export type DateDecision = { decision: "suggested" | "entered"; date: string };
+export type DateProblem = "NOT_ALLOWED" | "SUGGESTION_CHANGED" | "IN_FUTURE" | "BEFORE_PROJECT" | "FINISH_BEFORE_START" | "INVALID";
+/** An actual date may be at most this many days before the project's planned start (an early start is possible; months before it is a typo). */
+export const ACTUAL_DATE_TOLERANCE_DAYS = 90;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 86_400_000;
+export const dayOf = (value: Date | null) => (value ? value.toISOString().slice(0, 10) : null);
+/** today in Riyadh (UTC+3, no daylight saving): an actual date after it is in the future */
+export const riyadhToday = (now: Date) => new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
+export function earliestActualDate(plannedProjectStart: Date | null) {
+  return plannedProjectStart ? new Date(Date.parse(`${dayOf(plannedProjectStart)}T00:00:00Z`) - ACTUAL_DATE_TOLERANCE_DAYS * DAY_MS).toISOString().slice(0, 10) : null;
+}
+const validDay = (value: string) => DATE_ONLY.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
+/**
+ * The dates one activity's decision would write, or the first problem found. A date is written only where the change asks for it (the schedule has none);
+ * an accepted suggestion must still be the suggestion; no date after today (Riyadh), none before the project's planned start minus the tolerance, and the
+ * finish never before the start (the start the schedule holds, or the one decided with it). A finish with no start at all is refused as well.
+ */
+export function resolveDateDecisions(change: Pick<WorksChange, "start" | "finish" | "actualStart">, decided: { start?: DateDecision | null; finish?: DateDecision | null }, bounds: { today: string; earliest: string | null }):
+  { ok: true; start: string | null; finish: string | null } | { ok: false; field: "start" | "finish"; problem: DateProblem } {
+  const out: { start: string | null; finish: string | null } = { start: null, finish: null };
+  for (const field of ["start", "finish"] as const) {
+    const decision = decided[field];
+    if (!decision) continue;
+    const evidence = change[field];
+    if (!evidence) return { ok: false, field, problem: "NOT_ALLOWED" };
+    if (!validDay(decision.date)) return { ok: false, field, problem: "INVALID" };
+    if (decision.decision === "suggested" && dayOf(evidence.suggested) !== decision.date) return { ok: false, field, problem: "SUGGESTION_CHANGED" };
+    if (decision.date > bounds.today) return { ok: false, field, problem: "IN_FUTURE" };
+    if (bounds.earliest && decision.date < bounds.earliest) return { ok: false, field, problem: "BEFORE_PROJECT" };
+    out[field] = decision.date;
+  }
+  if (out.finish) {
+    const start = out.start ?? dayOf(change.actualStart);
+    if (!start || out.finish < start) return { ok: false, field: "finish", problem: "FINISH_BEFORE_START" };
+  }
+  return { ok: true, ...out };
+}
+
+// ---- restoring an applied update from its audit row ----
+/** one activity's values as an applied update's audit row records them (version 2 rows: exact instants and remaining; earlier rows: days only) */
+export type RecordedValues = { percentComplete: number | null; status: string; actualStart: string | null; actualFinish: string | null; actualStartAt?: string | null; actualFinishAt?: string | null; remainingHours?: string | null };
+export type CurrentValues = { percentComplete: number | null; status: string; actualStartAt: Date | null; actualFinishAt: Date | null; remainingHours: string | null };
+export type RevertBlock = "ACTIVITY_GONE" | "CHANGED_SINCE" | "REMAINING_NOT_RECORDED";
+export type RevertField = "percentComplete" | "status" | "actualStart" | "actualFinish" | "remainingHours";
+
+const samePercent = (a: number | null, b: number | null) => (a === null || b === null ? a === b : Math.abs(a - b) < 0.005);
+const sameInstant = (current: Date | null, exact: string | null | undefined, day: string | null) =>
+  exact !== undefined ? (current === null ? exact === null : exact !== null && current.getTime() === Date.parse(exact)) : dayOf(current) === day;
+const sameHours = (a: string | null, b: string | null) => (a === null || b === null ? a === b : Math.abs(Number(a) - Number(b)) < 0.005);
+
+/**
+ * Whether one activity can be put back to what it was before an applied update: only when it still holds exactly what that update wrote (else the fields
+ * that moved since are named and nothing of it is touched). The values to write come from the row's `before`; a date the update did not write is left as
+ * the schedule holds it. A row written before version 2 did not record the remaining duration, so an activity it completed (remaining set to 0) is refused.
+ */
+export function planRevertActivity(current: CurrentValues | null, before: RecordedValues, after: RecordedValues):
+  { ok: true; values: CurrentValues } | { ok: false; reason: RevertBlock; fields?: RevertField[] } {
+  if (!current) return { ok: false, reason: "ACTIVITY_GONE" };
+  const moved: RevertField[] = [];
+  if (!samePercent(current.percentComplete, after.percentComplete)) moved.push("percentComplete");
+  if (current.status !== after.status) moved.push("status");
+  if (!sameInstant(current.actualStartAt, after.actualStartAt, after.actualStart)) moved.push("actualStart");
+  if (!sameInstant(current.actualFinishAt, after.actualFinishAt, after.actualFinish)) moved.push("actualFinish");
+  const recordsRemaining = after.remainingHours !== undefined && before.remainingHours !== undefined;
+  if (recordsRemaining && !sameHours(current.remainingHours, after.remainingHours ?? null)) moved.push("remainingHours");
+  if (moved.length) return { ok: false, reason: "CHANGED_SINCE", fields: moved };
+  if (!recordsRemaining && after.status === "completed" && before.status !== "completed") return { ok: false, reason: "REMAINING_NOT_RECORDED" };
+  const restoreDate = (now: Date | null, exact: string | null | undefined, beforeDay: string | null, afterDay: string | null) => {
+    if (exact !== undefined) return exact === null ? null : new Date(exact);
+    // an earlier row: the update wrote a date only where there was none, so a date that moved goes back to empty; one that did not is left
+    return beforeDay === afterDay ? now : beforeDay === null ? null : now;
+  };
+  return {
+    ok: true,
+    values: {
+      percentComplete: before.percentComplete, status: before.status,
+      actualStartAt: restoreDate(current.actualStartAt, before.actualStartAt, before.actualStart, after.actualStart),
+      actualFinishAt: restoreDate(current.actualFinishAt, before.actualFinishAt, before.actualFinish, after.actualFinish),
+      remainingHours: recordsRemaining ? before.remainingHours ?? null : current.remainingHours,
     },
   };
 }

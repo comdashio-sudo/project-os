@@ -16,6 +16,7 @@ import {
 import { effectiveStatusFactors, type PmcUnitActivityStatus } from "./domain/pmc";
 import { pmcGate, type Db, type Scope } from "./wo22Shared";
 import { loadWorkingCalendars } from "./scheduleCalendarLoad";
+import { scheduleClockOf } from "./domain/plannedValue";
 
 const mine = <T extends { tenantId: unknown; projectId: unknown }>(table: T, scope: Scope) => and(eq(table.tenantId as never, scope.tenantId), eq(table.projectId as never, scope.projectId));
 
@@ -65,7 +66,7 @@ export async function getScheduleActivityPlan(input: Scope) {
   const db = await pmcGate(input, "project.pmc.read");
   const loaded = await loadPlanInputs(db, input);
   const links = await savedActivityLinks(db, input);
-  const at = loaded.dataDate ?? new Date();
+  const at = loaded.dataDate ?? scheduleClockOf(new Date()); // a data date is on the schedule's clock; the real now is moved to it
   // only the cells of the linked items are read, in batches of 500 — not every cell of the project
   const linkedCodes = new Set(links.flatMap(link => link.itemCodes.map(code => code.trim().toUpperCase())));
   const neededIds = loaded.definitions.filter(definition => linkedCodes.has(definition.code.trim().toUpperCase())).map(definition => definition.id);

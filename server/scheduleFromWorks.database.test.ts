@@ -34,6 +34,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("The schedule
   const id: Record<string, string> = {};
   const scope = () => ({ tenantId: a.tenantId, projectId: a.projectId });
   const audits = async () => (await client.query("SELECT metadata FROM audit_logs WHERE tenant_id = $1 AND action = 'schedule.works_update_applied' ORDER BY created_at", [a.tenantId])).rows.map(row => JSON.parse(row.metadata));
+  const exactRows = async () => Object.fromEntries((await client.query("SELECT code, percent_complete::text AS pct, status::text AS status, actual_start_at AS s, actual_finish_at AS f, remaining_hours::text AS r FROM activities WHERE tenant_id = $1 AND project_id = $2", [a.tenantId, a.projectId])).rows.map(row => [row.code, row]));
+  const revertAudits = async () => (await client.query("SELECT metadata FROM audit_logs WHERE tenant_id = $1 AND action = 'schedule.works_update_reverted' ORDER BY created_at", [a.tenantId])).rows.map(row => JSON.parse(row.metadata));
+  let appliedAuditId = ""; let beforeApply: Record<string, unknown> = {};
   const activityRows = async () => Object.fromEntries((await client.query("SELECT code, percent_complete::float AS pct, status::text AS status, to_char(actual_start_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS s, to_char(actual_finish_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS f FROM activities WHERE tenant_id = $1 AND project_id = $2", [a.tenantId, a.projectId])).rows.map(row => [row.code, row]));
 
   beforeAll(async () => {
@@ -128,28 +131,72 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("The schedule
     const preview = await a.callerFor(a.people.planner).schedule.worksUpdatePreview(scope());
     expect(await activityRows()).toEqual(before); // dry run
     const change = (code: string) => preview.changes.find(row => row.code === code)!;
-    expect(change("W-Z01")).toMatchObject({ from: 0, to: 100, delta: 100, statusFrom: "not_started", statusTo: "completed", actualStartTo: "2026-02-10", actualFinishTo: "2026-03-15", skip: null });
-    // the undated cell (villa 15) gives no date: the earliest dated change is 03-20, not 01-05
-    expect(change("W-Z02")).toMatchObject({ to: 15, statusTo: "in_progress", actualStartTo: "2026-03-20", actualFinishTo: null, skip: null });
-    expect(change("F-ALL")).toMatchObject({ to: 0, skip: "UNCHANGED" });
-    expect(preview.summary).toMatchObject({ toUpdate: 3, completing: 1, starting: 3, notComputed: { NOT_LINKED: 1 } });
+    // owner's decision 18-12: no date is written on the platform's own; the preview carries the evidence (suggested date, villa, item, cells)
+    expect(change("W-Z01")).toMatchObject({ from: 0, to: 100, delta: 100, statusFrom: "not_started", statusTo: "completed", actualStart: null, skip: null,
+      start: { suggested: "2026-02-10", at: { zoneCode: "Z01", blockCode: "BLK 01" }, cells: 20, startedCells: 20, undatedCells: 0 }, finish: { suggested: "2026-03-15", cells: 20 } });
+    expect(change("W-Z01").start!.at!.unitNumber).toBeLessThanOrEqual(5); expect(["A001", "A002"]).toContain(change("W-Z01").start!.at!.itemCode);
+    expect(change("W-Z01").finish!.at!.unitNumber).toBeGreaterThanOrEqual(6);
+    // the undated cell (villa 15) gives no date: the earliest dated change is 03-20, not 01-05 — and it is counted as undated
+    expect(change("W-Z02")).toMatchObject({ to: 15, statusTo: "in_progress", start: { suggested: "2026-03-20", startedCells: 5, undatedCells: 1 }, finish: null, skip: null });
+    expect(change("F-ALL")).toMatchObject({ to: 0, skip: "UNCHANGED", start: null });
+    expect(preview.summary).toMatchObject({ toUpdate: 3, completing: 1, starting: 3, datesToDecide: 3, notComputed: { NOT_LINKED: 1 } });
+    // the bounds: the schedule's first planned start (2026-01-01) minus 90 days
+    expect(preview.bounds).toMatchObject({ earliest: "2025-10-03", plannedProjectStart: "2026-01-01", toleranceDays: 90 });
+    // the earlier of the project's planned start and the schedule's: a project record set later does not move the bound, an earlier one does
+    const original = (await client.query("SELECT planned_start_at FROM projects WHERE id = $1", [a.projectId])).rows[0].planned_start_at;
+    await client.query("UPDATE projects SET planned_start_at = '2026-06-01T00:00:00Z' WHERE id = $1", [a.projectId]);
+    expect((await a.callerFor(a.people.planner).schedule.worksUpdatePreview(scope())).bounds.earliest).toBe("2025-10-03");
+    await client.query("UPDATE projects SET planned_start_at = '2025-06-01T00:00:00Z' WHERE id = $1", [a.projectId]);
+    expect((await a.callerFor(a.people.planner).schedule.worksUpdatePreview(scope())).bounds.earliest).toBe("2025-03-03");
+    await client.query("UPDATE projects SET planned_start_at = $2 WHERE id = $1", [a.projectId, original]);
 
-    const expected = preview.changes.filter(row => row.skip === null).map(row => ({ activityId: row.activityId, to: row.to }));
-    expect(await a.callerFor(a.people.planner).schedule.applyWorksUpdate({ ...scope(), expected })).toEqual({ updated: 3 });
+    // NEGATIVE: dates that break a rule — refused by name, nothing written
+    const base = (over: Record<string, unknown>) => preview.changes.filter(row => row.skip === null).map(row => ({ activityId: row.activityId, to: row.to, ...(row.code === "W-Z02" ? over : {}) }));
+    const planner = a.callerFor(a.people.planner);
+    await expect(planner.schedule.applyWorksUpdate({ ...scope(), expected: base({ start: { decision: "entered", date: "2099-01-01" } }) })).rejects.toMatchObject({ code: "BAD_REQUEST", message: "PROJECT_OS_SCHEDULE_WORKS_DATE_IN_FUTURE" });
+    await expect(planner.schedule.applyWorksUpdate({ ...scope(), expected: base({ start: { decision: "entered", date: "2025-10-02" } }) })).rejects.toMatchObject({ message: "PROJECT_OS_SCHEDULE_WORKS_DATE_BEFORE_PROJECT" });
+    await expect(planner.schedule.applyWorksUpdate({ ...scope(), expected: base({ finish: { decision: "entered", date: "2026-03-21" } }) })).rejects.toMatchObject({ message: "PROJECT_OS_SCHEDULE_WORKS_DATE_NOT_ALLOWED" }); // 15%: no finish asked
+    await expect(planner.schedule.applyWorksUpdate({ ...scope(), expected: base({ start: { decision: "suggested", date: "2026-03-19" } }) })).rejects.toMatchObject({ code: "CONFLICT", message: "PROJECT_OS_SCHEDULE_WORKS_CHANGED" });
+    const w1 = preview.changes.find(row => row.code === "W-Z01")!;
+    await expect(planner.schedule.applyWorksUpdate({ ...scope(), expected: [{ activityId: w1.activityId, to: 100, start: { decision: "entered", date: "2026-03-01" }, finish: { decision: "entered", date: "2026-02-28" } }] })).rejects.toMatchObject({ message: "PROJECT_OS_SCHEDULE_WORKS_FINISH_BEFORE_START" });
+    await expect(planner.schedule.applyWorksUpdate({ ...scope(), expected: [{ activityId: w1.activityId, to: 100, finish: { decision: "suggested", date: "2026-03-15" } }] })).rejects.toMatchObject({ message: "PROJECT_OS_SCHEDULE_WORKS_FINISH_BEFORE_START" }); // a finish with no start
+    expect(await activityRows()).toEqual(before);
+    expect(await audits()).toEqual([]);
+
+    // the reviewer: W-Z01 accepts both suggestions, W-Z02 enters another start, P-ALL leaves its start empty
+    beforeApply = await exactRows();
+    const expected = preview.changes.filter(row => row.skip === null).map(row => ({
+      activityId: row.activityId, to: row.to,
+      ...(row.code === "W-Z01" ? { start: { decision: "suggested" as const, date: "2026-02-10" }, finish: { decision: "suggested" as const, date: "2026-03-15" } } : {}),
+      ...(row.code === "W-Z02" ? { start: { decision: "entered" as const, date: "2026-03-18" } } : {}),
+    }));
+    const done = await planner.schedule.applyWorksUpdate({ ...scope(), expected });
+    expect(done).toMatchObject({ updated: 3 }); appliedAuditId = done.auditId!;
     const after = await activityRows();
     expect(after["W-Z01"]).toMatchObject({ pct: 100, status: "completed", s: "2026-02-10", f: "2026-03-15" });
-    expect(after["W-Z02"]).toMatchObject({ pct: 15, status: "in_progress", s: "2026-03-20", f: null });
-    expect(after["P-ALL"]).toMatchObject({ pct: 30.68, status: "in_progress", s: "2026-02-10", f: null });
+    expect(after["W-Z02"]).toMatchObject({ pct: 15, status: "in_progress", s: "2026-03-18", f: null });
+    // left empty: percent and status written, no date invented
+    expect(after["P-ALL"]).toMatchObject({ pct: 30.68, status: "in_progress", s: null, f: null });
     expect(after["F-ALL"]).toEqual(before["F-ALL"]); expect(after["U-ALL"]).toEqual(before["U-ALL"]);
     const rows = await audits();
     expect(rows).toHaveLength(1);
-    expect(rows[0].updated).toBe(3);
-    expect(rows[0].changes.find((row: { code: string }) => row.code === "W-Z01")).toMatchObject({ before: { percentComplete: 0, status: "not_started", actualStart: null }, after: { percentComplete: 100, status: "completed", actualStart: "2026-02-10", actualFinish: "2026-03-15" } });
+    expect(rows[0]).toMatchObject({ version: 2, updated: 3 });
+    const audited = (code: string) => rows[0].changes.find((row: { code: string }) => row.code === code);
+    expect(audited("W-Z01")).toMatchObject({ before: { percentComplete: 0, status: "not_started", actualStart: null, actualStartAt: null }, after: { percentComplete: 100, status: "completed", actualStart: "2026-02-10", actualFinish: "2026-03-15", remainingHours: "0" },
+      dates: { start: { decision: "suggested", date: "2026-02-10", suggested: "2026-02-10", cells: 20 }, finish: { decision: "suggested", date: "2026-03-15" } } });
+    expect(audited("W-Z02").dates).toMatchObject({ start: { decision: "entered", date: "2026-03-18", suggested: "2026-03-20", undatedCells: 1 }, finish: null });
+    expect(audited("P-ALL").dates).toMatchObject({ start: { decision: "empty", date: null, suggested: "2026-02-10" } });
     // the live schedule reads what was written
     const live = await a.callerFor(a.people.planner).schedule.live(scope());
     expect(live.rows.find(row => row.code === "W-Z01")).toMatchObject({ status: "completed", percentComplete: 100 });
-    // a second preview: nothing left to update
-    expect((await a.callerFor(a.people.planner).schedule.worksUpdatePreview(scope())).summary.toUpdate).toBe(0);
+    // a second preview: nothing left to update; P-ALL is offered for its missing start only; the dates written are kept (no start offered again)
+    const second = await a.callerFor(a.people.planner).schedule.worksUpdatePreview(scope());
+    expect(second.summary).toMatchObject({ toUpdate: 0, datesToDecide: 1 });
+    expect(second.changes.find(row => row.code === "P-ALL")).toMatchObject({ datesOnly: true, skip: null, start: { suggested: "2026-02-10" } });
+    expect(second.changes.find(row => row.code === "W-Z01")).toMatchObject({ skip: "UNCHANGED", actualStart: "2026-02-10", actualFinish: "2026-03-15", start: null, finish: null });
+    // a dates-only row confirmed with no date decided writes nothing (no audit row)
+    expect(await a.callerFor(a.people.planner).schedule.applyWorksUpdate({ ...scope(), expected: [{ activityId: id["P-ALL"], to: 30.68 }] })).toEqual({ updated: 0, auditId: null });
+    expect(await audits()).toHaveLength(1);
   });
 
   it("NEGATIVE: the works moved since the preview → refused whole, nothing written; a finished activity is not reopened", async () => {
@@ -166,7 +213,68 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("The schedule
     const again = await a.callerFor(a.people.planner).schedule.worksUpdatePreview(scope());
     expect(again.changes.find(row => row.code === "W-Z01")).toMatchObject({ skip: "FINISHED_IN_SCHEDULE" });
     // F-ALL now computes 25 × 1 ÷ (20 villas' 50, villas 1,2 count twice: 22 × 50) → 25 ÷ 1100 = 2.27%
-    expect(again.changes.find(row => row.code === "F-ALL")).toMatchObject({ to: 2.27, statusTo: "in_progress", actualStartTo: "2026-03-25", skip: null });
+    expect(again.changes.find(row => row.code === "F-ALL")).toMatchObject({ to: 2.27, statusTo: "in_progress", start: { suggested: "2026-03-25", at: { unitNumber: 20, itemCode: "A003" } }, skip: null });
+    // W-Z02: the start entered by the reviewer is kept, never offered again
+    expect(again.changes.find(row => row.code === "W-Z02")).toMatchObject({ actualStart: "2026-03-18", start: null });
     await expect(a.callerFor(a.people.planner).schedule.applyWorksUpdate({ ...scope(), expected: [{ activityId: id["W-Z01"], to: 90 }] })).rejects.toMatchObject({ message: "PROJECT_OS_SCHEDULE_WORKS_CHANGED" });
+  });
+  it("restore: the update is listed; the preview names what goes back and refuses an activity changed since; the restore puts back `before` exactly, once", async () => {
+    const planner = a.callerFor(a.people.planner);
+    const list = await planner.schedule.worksUpdates(scope());
+    expect(list.updates).toHaveLength(1);
+    expect(list.updates[0]).toMatchObject({ auditId: appliedAuditId, activities: 3, version: 2, mine: true, revertedAt: null });
+    // someone edits P-ALL by hand after the update (its percent moves): it no longer holds what the update wrote
+    await client.query("UPDATE activities SET percent_complete = 35 WHERE id = $1", [id["P-ALL"]]);
+    const before = await exactRows();
+    const preview = await planner.schedule.revertWorksUpdatePreview({ ...scope(), auditId: appliedAuditId });
+    expect(await exactRows()).toEqual(before); // writes nothing
+    expect(preview).toMatchObject({ alreadyReverted: false, restorable: 2, refused: 1 });
+    const row = (code: string) => preview.activities.find(item => item.code === code)!;
+    expect(row("W-Z01")).toMatchObject({ current: { percentComplete: 100, status: "completed", actualStart: "2026-02-10", actualFinish: "2026-03-15" }, restoreTo: { percentComplete: 0, status: "not_started", actualStart: null, actualFinish: null }, refused: null });
+    expect(row("P-ALL")).toMatchObject({ restoreTo: null, refused: { reason: "CHANGED_SINCE", fields: ["percentComplete"] } });
+
+    // NEGATIVE: no permission, another company, another company's project naming this update
+    await expect(a.callerFor(a.people.site).schedule.worksUpdates(scope())).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(a.callerFor(a.people.site).schedule.revertWorksUpdatePreview({ ...scope(), auditId: appliedAuditId })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(a.callerFor(a.people.site).schedule.revertWorksUpdate({ ...scope(), auditId: appliedAuditId, expected: [id["W-Z01"], id["W-Z02"]] })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(b.callerFor(b.owner).schedule.revertWorksUpdate({ ...scope(), auditId: appliedAuditId, expected: [id["W-Z01"], id["W-Z02"]] })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const other = { tenantId: b.tenantId, projectId: b.projectId };
+    await expect(b.callerFor(b.owner).schedule.revertWorksUpdatePreview({ ...other, auditId: appliedAuditId })).rejects.toMatchObject({ code: "NOT_FOUND", message: "PROJECT_OS_SCHEDULE_WORKS_UPDATE_NOT_FOUND" });
+    await expect(b.callerFor(b.owner).schedule.revertWorksUpdate({ ...other, auditId: appliedAuditId, expected: [id["W-Z01"]] })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await b.callerFor(b.owner).schedule.worksUpdates(other)).updates).toEqual([]);
+    // NEGATIVE: the activities named are not the ones restorable (P-ALL changed since) → refused whole
+    await expect(planner.schedule.revertWorksUpdate({ ...scope(), auditId: appliedAuditId, expected: [id["W-Z01"], id["W-Z02"], id["P-ALL"]] })).rejects.toMatchObject({ code: "CONFLICT", message: "PROJECT_OS_SCHEDULE_WORKS_REVERT_CHANGED" });
+    expect(await exactRows()).toEqual(before);
+    expect(await revertAudits()).toEqual([]);
+
+    const done = await planner.schedule.revertWorksUpdate({ ...scope(), auditId: appliedAuditId, expected: [id["W-Z01"], id["W-Z02"]] });
+    expect(done).toMatchObject({ restored: 2, refused: 1 });
+    const now = await exactRows();
+    // apply → restore: the two activities equal what they were before the update, column by column (percent, status, exact dates, remaining)
+    expect(now["W-Z01"]).toEqual(beforeApply["W-Z01"]); expect(now["W-Z02"]).toEqual(beforeApply["W-Z02"]);
+    // the refused one is left as it is (the hand edit kept)
+    expect(now["P-ALL"]).toEqual(before["P-ALL"]);
+    const reverts = await revertAudits();
+    expect(reverts).toHaveLength(1);
+    expect(reverts[0]).toMatchObject({ revertOf: appliedAuditId, restored: 2, refused: [{ code: "P-ALL", reason: "CHANGED_SINCE", fields: ["percentComplete"] }] });
+    expect(reverts[0].changes.find((item: { code: string }) => item.code === "W-Z01")).toMatchObject({ from: { percentComplete: 100, status: "completed" }, to: { percentComplete: 0, status: "not_started", actualStart: null } });
+    // NEGATIVE: once only
+    await expect(planner.schedule.revertWorksUpdate({ ...scope(), auditId: appliedAuditId, expected: [id["W-Z01"], id["W-Z02"]] })).rejects.toMatchObject({ code: "CONFLICT", message: "PROJECT_OS_SCHEDULE_WORKS_ALREADY_REVERTED" });
+    expect((await planner.schedule.revertWorksUpdatePreview({ ...scope(), auditId: appliedAuditId })).alreadyReverted).toBe(true);
+    expect((await planner.schedule.worksUpdates(scope())).updates[0].revertedAt).not.toBeNull();
+    expect(await revertAudits()).toHaveLength(1);
+  });
+
+  it("NEGATIVE: nothing restorable (every activity changed since) → refused, nothing written", async () => {
+    const planner = a.callerFor(a.people.planner);
+    const preview = await planner.schedule.worksUpdatePreview(scope());
+    const f = preview.changes.find(row => row.code === "F-ALL")!;
+    const applied = await planner.schedule.applyWorksUpdate({ ...scope(), expected: [{ activityId: f.activityId, to: f.to }] });
+    expect(applied.updated).toBe(1);
+    await client.query("UPDATE activities SET status = 'blocked' WHERE id = $1", [id["F-ALL"]]);
+    const before = await exactRows();
+    expect(await planner.schedule.revertWorksUpdatePreview({ ...scope(), auditId: applied.auditId! })).toMatchObject({ restorable: 0, refused: 1, activities: [{ code: "F-ALL", refused: { reason: "CHANGED_SINCE", fields: ["status"] } }] });
+    await expect(planner.schedule.revertWorksUpdate({ ...scope(), auditId: applied.auditId!, expected: [id["F-ALL"]] })).rejects.toMatchObject({ code: "CONFLICT", message: "PROJECT_OS_SCHEDULE_WORKS_REVERT_NOTHING" });
+    expect(await exactRows()).toEqual(before);
   });
 });

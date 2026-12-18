@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { compareTotals, normalizeKey, reconcile, toHalalas } from "./costRevenueReconcile";
+import { compareTotals, normalizeKey, reconcile, sectionNamesParent, toHalalas } from "./costRevenueReconcile";
+import { reviewLines } from "./costRevenueImport";
 
 // Synthetic data only: invented codes and names, never the owner's files.
 const wbs = [
@@ -45,5 +46,38 @@ describe("reconcile", () => {
     expect(compareTotals(90, 100)).toMatchObject({ difference: 10, percentOfReference: 10 });
     expect(compareTotals(110, 100).difference).toBe(-10);
     expect(compareTotals(5, 0).percentOfReference).toBeNull();
+  });
+});
+
+// The «Walls» case: one cost line whose name matches several WBS items, settled by the line's section against the candidates' parents. Synthetic names only.
+describe("tie-break by section", () => {
+  const painting = { code: "S.09", name: "Painting" }; const masonry = { code: "S.04", name: "Masonry" };
+  const wbs = [
+    { code: "S.09", name: "Painting", amount: 0 }, { code: "S.04", name: "Masonry", amount: 0 },
+    { code: "S.09.1", name: "Walls", amount: 0, parent: painting }, { code: "S.04.1", name: "Walls", amount: 0, parent: masonry },
+  ];
+
+  it("the section names a parent by whole words, generic words aside", () => {
+    expect(sectionNamesParent("Painting Works", painting)).toBe(true);
+    expect(sectionNamesParent("أعمال الدهانات", { code: "D", name: "الدهانات" })).toBe(true);
+    expect(sectionNamesParent("Painting Works", masonry)).toBe(false);
+    expect(sectionNamesParent("Painting Works", { code: "P", name: "Paint" })).toBe(false); // a whole word, never a part
+    expect(sectionNamesParent("Works", painting)).toBe(false); // only generic words: names nothing
+    expect(sectionNamesParent("Painting Works", null)).toBe(false);
+  });
+
+  it("POSITIVE: «Walls» under «Painting Works» goes to the Walls under Painting, and the review asks a person to confirm (never ready)", () => {
+    const result = reconcile(wbs, [{ name: "Walls", cost: 10, section: "Painting Works" }]);
+    expect(result.lines[0]).toMatchObject({ kind: "unique", by: "name", tieBrokenBy: "section", candidates: [{ code: "S.09.1" }] });
+    const review = reviewLines([{ rowKey: "walls#1", kind: "non_precast", originalItem: "Walls", amountHalalas: 1000, matchStatus: "unique", repeatedInFile: false, proposedWbs: { id: "w9", name: "Walls" }, tieBrokenBy: "section" }], [{ id: "w9", parentId: "p9" }]);
+    expect(review.get("walls#1")).toMatchObject({ status: "needs_confirmation", reason: "SECTION_TIE_BREAK" });
+  });
+
+  it("NEGATIVE: no section, a section naming neither or both parents, keep it ambiguous; two lines that end on the same item are contested", () => {
+    expect(reconcile(wbs, [{ name: "Walls", cost: 10 }]).lines[0]).toMatchObject({ kind: "ambiguous", candidates: [{}, {}] });
+    expect(reconcile(wbs, [{ name: "Walls", cost: 10, section: "Electrical Works" }]).lines[0]!.kind).toBe("ambiguous");
+    expect(reconcile(wbs, [{ name: "Walls", cost: 10, section: "Painting and Masonry" }]).lines[0]!.kind).toBe("ambiguous"); // names both
+    const twice = reconcile(wbs, [{ name: "Walls", cost: 10, section: "Painting Works" }, { name: "Walls", cost: 5, section: "Painting" }]);
+    expect(twice.lines.map(line => line.contested)).toEqual([true, true]);
   });
 });

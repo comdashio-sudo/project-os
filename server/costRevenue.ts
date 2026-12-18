@@ -90,7 +90,9 @@ async function plan(db: Db, scope: Scope, input: CostRevenueInput) {
   const check: TotalsCheck = verifyTotals(parsed, { precastHalalas: input.approvedPrecastHalalas, nonPrecastHalalas: input.approvedNonPrecastHalalas, totalHalalas: input.approvedTotalHalalas }, { toleranceHalalas: input.toleranceHalalas, vatRateBp: input.vatRateBp });
   const wbs = await db.select({ id: wbsItems.id, code: wbsItems.code, name: wbsItems.name, parentId: wbsItems.parentId }).from(wbsItems).where(and(eq(wbsItems.tenantId, scope.tenantId), eq(wbsItems.projectId, scope.projectId)));
   const byRow = new Map(wbs.map(item => [`${item.code}\u0000${item.name}`, item] as const));
-  const matched = reconcile(wbs.map(item => ({ code: item.code, name: item.name, amount: 0 })), parsed.items.map(item => ({ name: item.name, cost: item.amountRaw })));
+  // the section of each line breaks a tie between WBS items of the same name, by their parent (costRevenueReconcile.sectionNamesParent)
+  const wbsById = new Map(wbs.map(item => [item.id, item]));
+  const matched = reconcile(wbs.map(item => { const parent = item.parentId ? wbsById.get(item.parentId) : undefined; return { code: item.code, name: item.name, amount: 0, parent: parent ? { code: parent.code, name: parent.name } : null }; }), parsed.items.map(item => ({ name: item.name, cost: item.amountRaw, section: item.section })));
   const current = await currentImport(db, scope);
   const saved = current ? await linesOf(db, scope, current.id) : [];
   const { changes, missing } = diffAgainstSaved(parsed.items, saved.map(line => ({ rowKey: line.rowKey, amountHalalas: line.amountHalalas, revenueHalalas: line.revenueHalalas, state: line.state as CostLineState })));
@@ -112,7 +114,8 @@ async function plan(db: Db, scope: Scope, input: CostRevenueInput) {
     lines.push({ rowKey: key, kind: "precast", sheet: file.sheetName, row: check.precastCell.row, section: "Precast", originalItem: "Precast (single total)", unit: null, quantity: null, amountHalalas: input.approvedPrecastHalalas, revenueHalalas: 0, matchStatus: "none", matchBy: null, wbsItemId: null, wbsCode: null, wbsName: null, candidates: [], state: "imported", reviewStatus: "pending", reviewReason: "PRECAST_MAPPING_OPEN", proposedWbs: null, overlapsWith: [], change: !was ? "new" : was.amountHalalas === input.approvedPrecastHalalas ? "duplicate" : "modified", repeatedInFile: false });
   }
   // Q-97: one status and reason per line; a line whose WBS item is the parent or a child of another line's is held back (no WBS item applied) so no money counts twice
-  const reviewed = reviewLines(lines.map(line => ({ rowKey: line.rowKey, kind: line.kind, originalItem: line.originalItem, amountHalalas: line.amountHalalas, matchStatus: line.matchStatus, repeatedInFile: line.repeatedInFile, proposedWbs: line.proposedWbs })), wbs);
+  const tieBroken = new Set(parsed.items.filter((_, index) => matched.lines[index]!.tieBrokenBy === "section").map(item => item.rowKey));
+  const reviewed = reviewLines(lines.map(line => ({ rowKey: line.rowKey, kind: line.kind, originalItem: line.originalItem, amountHalalas: line.amountHalalas, matchStatus: line.matchStatus, repeatedInFile: line.repeatedInFile, proposedWbs: line.proposedWbs, tieBrokenBy: tieBroken.has(line.rowKey) ? "section" as const : null })), wbs);
   for (const line of lines) {
     const review = reviewed.get(line.rowKey)!;
     line.reviewStatus = review.status; line.reviewReason = review.reason; line.overlapsWith = review.overlapsWith;

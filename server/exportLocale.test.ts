@@ -26,7 +26,7 @@ describe("export and template languages", () => {
 
   it("an import template in Urdu keeps the English header row the importer matches", () => {
     expect(templateHeadersIn("wbs", "ur")).toEqual(importTemplateHeaders.wbs.en);
-    expect(templateHeadersIn("wbs", "ur")).toEqual(["WBS Code", "WBS Name", "Planned Value"]);
+    expect(templateHeadersIn("wbs", "ur")).toEqual(["WBS Code", "WBS Name", "Planned Value", "Parent Code"]);
   });
 
   it("an import template in Arabic and English keeps its own header row", () => {

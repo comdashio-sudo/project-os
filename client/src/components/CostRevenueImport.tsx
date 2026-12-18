@@ -34,6 +34,7 @@ export const REVIEW_REASON: Record<string, Text> = {
   REPEATED_IN_FILE: T("البند نفسه مكرر في الملف — تأكد أنه ليس مكررًا خطأً", "The same item appears twice in the file — confirm it is not a duplicate", "یہی آئٹم فائل میں دو بار ہے — تصدیق کریں"),
   NO_WBS_ITEM: T("لا بند WBS بهذا الاسم", "No WBS item by this name", "اس نام کا کوئی WBS آئٹم نہیں"),
   MORE_THAN_ONE_WBS_ITEM: T("أكثر من بند WBS بهذا الاسم", "More than one WBS item by this name", "اس نام کے ایک سے زیادہ WBS آئٹم"),
+  SECTION_TIE_BREAK: T("أكثر من بند WBS بهذا الاسم، واختير الذي يقع تحت الأب الذي يسمّيه قسم السطر — تأكد أنه هو", "More than one WBS item by this name; the one under the parent the line's section names was chosen — confirm it is right", "اس نام کے ایک سے زیادہ WBS آئٹم؛ وہ چنا گیا جو اس بالائی کے نیچے ہے جسے لائن کا سیکشن نام دیتا ہے — تصدیق کریں کہ یہی درست ہے"),
   CONTESTED: T("بند WBS نفسه يدّعيه سطر آخر", "Another line claims the same WBS item", "دوسری لائن اسی WBS آئٹم کا دعویٰ کرتی ہے"),
   PARENT_CHILD: T("بند WBS المقترح أب أو ابن لبند سطر آخر: المبلغ سيُحسب مرتين — لم يُطبَّق", "The proposed WBS item is the parent or a child of another line's: the money would count twice — not applied", "تجویز کردہ WBS آئٹم دوسری لائن کا والد یا بچہ ہے: رقم دو بار شمار ہوگی — لاگو نہیں"),
   ZERO_AMOUNT: T("مبلغ السطر صفر", "The line's amount is zero", "لائن کی رقم صفر ہے"),

@@ -12,6 +12,8 @@ type WbsInput = { id: string; plannedValue: string | number };
 
 export type OperationalEvmInput = {
   periodAt: Date;
+  /** The instant PV is read at, on the schedule's clock (plannedValue.scheduleClockOf of a real «now»). Absent: periodAt, as given (a period date). */
+  plannedAt?: Date;
   activities: ActivityInput[];
   budgets: BudgetInput[];
   costs: CostInput[];
@@ -58,7 +60,7 @@ export function calculateOperationalEvm(input: OperationalEvmInput): EvmResult &
 
   const wbsById = new Map(input.wbs.map(item => [item.id, numeric(item.plannedValue)]));
   const calendars = new Map((input.calendars ?? []).map(item => [item.id, parseP6Calendar(item.definition)]));
-  const pv = scheduledActivities.reduce((total, activity) => total + plannedValueAt(activity, input.periodAt, calendars), 0);
+  const pv = scheduledActivities.reduce((total, activity) => total + plannedValueAt(activity, input.plannedAt ?? input.periodAt, calendars), 0);
   const ev = Array.from(latestProgressByWbs.entries()).reduce((total, [wbsItemId, progress]) => total + (wbsById.get(wbsItemId) ?? 0) * (numeric(progress.progressPercent) / 100), 0);
   const ac = postedCosts.reduce((total, entry) => total + numeric(entry.amount), 0);
   const bac = budgets.reduce((total, amount) => total + amount, 0);
