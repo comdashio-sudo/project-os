@@ -135,8 +135,8 @@ export function diffAgainstSaved(items: readonly CostItem[], saved: readonly Sav
 // A line whose WBS item is the parent or a child of another line's WBS item would count the same money twice in the WBS tree: BOTH lines are held back
 // (no WBS item is applied) and each names the other; the proposed WBS item stays visible.
 export type ReviewStatus = "ready" | "needs_confirmation" | "needs_allocation" | "zero_amount" | "pending";
-export type ReviewReason = "EXACT_NAME" | "NAME_FOLDED" | "REPEATED_IN_FILE" | "NO_WBS_ITEM" | "MORE_THAN_ONE_WBS_ITEM" | "CONTESTED" | "PARENT_CHILD" | "ZERO_AMOUNT" | "PRECAST_MAPPING_OPEN";
-export type ReviewInput = { rowKey: string; kind: CostLineKind; originalItem: string; amountHalalas: number; matchStatus: string; repeatedInFile: boolean; proposedWbs: { id: string; name: string } | null };
+export type ReviewReason = "EXACT_NAME" | "NAME_FOLDED" | "REPEATED_IN_FILE" | "NO_WBS_ITEM" | "MORE_THAN_ONE_WBS_ITEM" | "SECTION_TIE_BREAK" | "CONTESTED" | "PARENT_CHILD" | "ZERO_AMOUNT" | "PRECAST_MAPPING_OPEN";
+export type ReviewInput = { rowKey: string; kind: CostLineKind; originalItem: string; amountHalalas: number; matchStatus: string; repeatedInFile: boolean; proposedWbs: { id: string; name: string } | null; /** the name matched several WBS items and the section chose one (costRevenueReconcile.sectionNamesParent) */ tieBrokenBy?: "section" | null };
 export type ReviewedLine = { rowKey: string; status: ReviewStatus; reason: ReviewReason; overlapsWith: string[] };
 
 export function reviewLines(lines: readonly ReviewInput[], wbs: ReadonlyArray<{ id: string; parentId: string | null }>): Map<string, ReviewedLine> {
@@ -161,6 +161,7 @@ export function reviewLines(lines: readonly ReviewInput[], wbs: ReadonlyArray<{ 
     else if (line.matchStatus === "ambiguous") set("needs_allocation", "MORE_THAN_ONE_WBS_ITEM");
     else if (line.matchStatus === "contested") set("needs_allocation", "CONTESTED");
     else if (overlapsWith.length) set("needs_allocation", "PARENT_CHILD");
+    else if (line.tieBrokenBy === "section") set("needs_confirmation", "SECTION_TIE_BREAK"); // chosen by the section, never «ready» without a person
     else if (line.repeatedInFile) set("needs_confirmation", "REPEATED_IN_FILE");
     else if (line.proposedWbs && line.proposedWbs.name.replace(/\s+/g, " ").trim() !== line.originalItem.replace(/\s+/g, " ").trim()) set("needs_confirmation", "NAME_FOLDED");
     else set("ready", "EXACT_NAME");
