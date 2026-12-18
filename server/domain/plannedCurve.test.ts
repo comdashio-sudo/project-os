@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { elapsedShare, monthEnds, plannedCurves, unitWeightOf, type CurveActivity } from "./plannedCurve";
+import { plannedShareAt } from "./plannedValue";
+import { parseP6Calendar } from "./workingCalendar";
+import { SYNTHETIC_CALENDAR } from "./workingCalendarFixture";
 
 // Q-61 (4): planned curves worked by hand. Synthetic villas and dates only.
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -75,3 +78,48 @@ describe("Q-61 (4): the planned curve per villa and for the project", () => {
   });
 });
 
+
+// Owner's order 16-12 for the villa curve: a span follows the working minutes of each activity's P6 calendar, the same rule as the boards' PV
+// (server/domain/plannedValue.ts). The synthetic calendar of workingCalendarFixture.ts: Sunday–Thursday 08–12 and 13–17, Friday and Saturday off.
+describe("the villa curve on the P6 calendar (the platform's one planned-value rule)", () => {
+  const calendar = parseP6Calendar(SYNTHETIC_CALENDAR)!;
+  const at = (iso: string) => new Date(`${iso}Z`);
+  // Thursday 5 March 08:00 → Sunday 8 March 17:00: 8 working hours on Thursday, none on Friday and Saturday, 8 on Sunday
+  const withCalendar: CurveActivity = { villa: 1, stage: "Q02", start: at("2026-03-05T08:00:00"), finish: at("2026-03-08T17:00:00"), calendar };
+  const withoutCalendar: CurveActivity = { ...withCalendar, calendar: null };
+
+  it("POSITIVE: over the weekend nothing more is planned; the share equals plannedShareAt for the same activity and instant", () => {
+    expect(elapsedShare([withCalendar], "span", at("2026-03-05T17:00:00"))).toBe(0.5);
+    expect(elapsedShare([withCalendar], "span", at("2026-03-07T12:00:00"))).toBe(0.5); // Saturday: still half — the old spread said 52 of 81 hours
+    expect(elapsedShare([withCalendar], "span", at("2026-03-08T10:00:00"))).toBe(0.625); // 8 + 2 of 16 hours
+    for (const iso of ["2026-03-05T09:30:00", "2026-03-06T00:00:00", "2026-03-08T13:30:00"]) {
+      const span = { start: withCalendar.start.getTime(), finish: withCalendar.finish.getTime(), calendar };
+      expect(elapsedShare([withCalendar], "span", at(iso))).toBeCloseTo(plannedShareAt(span, at(iso).getTime()), 12);
+    }
+  });
+
+  it("NEGATIVE (unchanged): with no calendar the spread stays over calendar time, as plannedShareAt does without one", () => {
+    expect(elapsedShare([withoutCalendar], "span", at("2026-03-07T12:00:00"))).toBeCloseTo(52 / 81, 12);
+    // a calendar with no working minute inside the activity (Friday → Saturday) is not a 0: calendar time, as plannedShareAt
+    const weekendOnly: CurveActivity = { villa: 1, stage: "Q02", start: at("2026-03-06T00:00:00"), finish: at("2026-03-08T00:00:00"), calendar };
+    expect(elapsedShare([weekendOnly], "span", at("2026-03-07T00:00:00"))).toBe(0.5);
+  });
+
+  it("several activities weigh by their working minutes: 16 working hours on the calendar + 24 calendar hours without one", () => {
+    const noCal: CurveActivity = { villa: 1, stage: "Q02", start: at("2026-03-10T00:00:00"), finish: at("2026-03-11T00:00:00"), calendar: null };
+    // Saturday noon: 8 of 16 working hours of the first, nothing of the second → 480 / (960 + 1440)
+    expect(elapsedShare([withCalendar, noCal], "span", at("2026-03-07T12:00:00"))).toBeCloseTo(480 / 2400, 12);
+    expect(elapsedShare([withCalendar, noCal], "span", at("2026-03-10T12:00:00"))).toBeCloseTo((960 + 720) / 2400, 12);
+  });
+
+  it("a villa's curve and today's figure follow the calendar: weight 100 × the working share", () => {
+    const result = plannedCurves({
+      villas: [{ unitNumber: 1, modelCode: "D", blockCode: "B1", unitWeight: 1 }],
+      activities: [withCalendar], groups: [{ id: "g1", code: "W1", weightByModel: { D: 100 } }],
+      links: [{ groupId: "g1", stageCodes: ["Q02"], anchor: "span" }], at: at("2026-03-07T12:00:00"),
+    });
+    expect(result.villas[0]!.plannedNow).toBe(50);
+    expect(result.projectNow).toBe(50);
+    expect(result.project).toEqual([{ month: "2026-03", planned: 100 }]);
+  });
+});
