@@ -11,6 +11,7 @@ import { AlertTriangle, TrendingUp } from "lucide-react";
 import React, { useState } from "react";
 import { GuardedPanels } from "@/components/SectionResilience";
 import { TableScroll } from "@/components/ds";
+import { TableSortScope } from "@/components/ds/DataTable";
 import CashFlowMonthly from "./CashFlowMonthly";
 import LabourLoadingCard from "./LabourLoadingCard";
 import ProjectInvoicesPanel from "./ProjectInvoicesPanel";
@@ -127,6 +128,7 @@ export function ProjectFpac({ tenantId, projectId }: { tenantId: string; project
   ];
 
   return (
+    <TableSortScope rows={drillItems} readers={{ item: item => item.code, planned: item => item.planned, actual: item => item.actual, committed: item => item.committed, forecast: item => item.forecast, gap: item => item.variance }}>{sorted => (
     <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-border" aria-label={t.title}>
       <div className="flex items-center gap-3"><TrendingUp className="text-primary" /><div><h2 className="font-semibold">{t.title}</h2><p className="text-xs text-muted-foreground">{t.subtitle}</p></div></div>
 
@@ -215,18 +217,18 @@ export function ProjectFpac({ tenantId, projectId }: { tenantId: string; project
         {data.freshness.percentWbsUpdated !== null && <li className="rounded-xl bg-muted px-3 py-2">{t.percentWbs(data.freshness.percentWbsUpdated)}</li>}
       </ul>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{t.drill}</h3>{data.drill.status === "ok" && <ExportExcelButton fileName={`${data.project.code}-wbs-variance`} sheetName={t.drill} title={t.drill} project={projectTag} rows={drillItems} columns={drillColumns} emptyHint={{ ar: "أضف بنود WBS بميزانياتها في «تحديث التخطيط والتكلفة» لتظهر انحرافاتها هنا", en: "Add WBS items with their budgets in “Schedule & cost updates” to see their variance here", ur: "یہاں فرق دیکھنے کے لیے «شیڈول اور لاگت کی تازہ کاری» میں بجٹ کے ساتھ WBS آئٹمز شامل کریں" }} />}</div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{t.drill}</h3>{data.drill.status === "ok" && <ExportExcelButton fileName={`${data.project.code}-wbs-variance`} sheetName={t.drill} title={t.drill} project={projectTag} rows={sorted.rows} columns={drillColumns} emptyHint={{ ar: "أضف بنود WBS بميزانياتها في «تحديث التخطيط والتكلفة» لتظهر انحرافاتها هنا", en: "Add WBS items with their budgets in “Schedule & cost updates” to see their variance here", ur: "یہاں فرق دیکھنے کے لیے «شیڈول اور لاگت کی تازہ کاری» میں بجٹ کے ساتھ WBS آئٹمز شامل کریں" }} />}</div>
       {data.drill.status === "ok" ? (
         data.drill.data.items.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">{t.empty}</p> : (
           <TableScroll className="mt-2" label={t.drill}>
             <table className="w-full min-w-[34rem] text-sm">
-              <thead><tr className="text-xs text-muted-foreground"><th className="py-1 text-start">{t.item}</th><th className="text-start">{t.planned}</th><th className="text-start">{t.actual}</th><th className="text-start">{t.committed}</th><th className="text-start">{t.forecast}</th><th className="text-start">{t.gap}</th><th><span className="sr-only">{pickLanguage(language, { ar: "التفاصيل", en: "Details", ur: "تفصیلات" })}</span></th></tr></thead>
+              <thead><tr className="text-xs text-muted-foreground"><th aria-sort={sorted.ariaSort("item")} className="py-1 text-start">{sorted.header("item", t.item)}</th><th aria-sort={sorted.ariaSort("planned")} className="text-start">{sorted.header("planned", t.planned)}</th><th aria-sort={sorted.ariaSort("actual")} className="text-start">{sorted.header("actual", t.actual)}</th><th aria-sort={sorted.ariaSort("committed")} className="text-start">{sorted.header("committed", t.committed)}</th><th aria-sort={sorted.ariaSort("forecast")} className="text-start">{sorted.header("forecast", t.forecast)}</th><th aria-sort={sorted.ariaSort("gap")} className="text-start">{sorted.header("gap", t.gap)}</th><th><span className="sr-only">{pickLanguage(language, { ar: "التفاصيل", en: "Details", ur: "تفصیلات" })}</span></th></tr></thead>
               <tbody>
                 <tr className="border-t bg-muted font-semibold" data-testid="drill-totals">
                   <td className="py-1.5 pe-3">{t.whole}</td><td className="whitespace-nowrap pe-3">{money(data.drill.data.totals.planned)}</td><td className="whitespace-nowrap pe-3">{money(data.drill.data.totals.actual)}</td><td className="whitespace-nowrap pe-3">{money(data.drill.data.totals.committed)}</td><td className="whitespace-nowrap pe-3">{money(data.drill.data.totals.forecast)}</td>
                   <td className={`whitespace-nowrap pe-3 ${toneClass[trend(data.drill.data.totals.variance).tone]}`}>{money(data.drill.data.totals.variance)}</td><td />
                 </tr>
-                {data.drill.data.items.map(item => (
+                {sorted.rows.map(item => (
                   <React.Fragment key={item.wbsItemId}>
                     <tr className="border-t">
                       <td className="py-1.5 pe-3">{item.code} · {item.name}</td><td className="whitespace-nowrap pe-3">{money(item.planned)}</td><td className="whitespace-nowrap pe-3">{money(item.actual)}</td><td className="whitespace-nowrap pe-3">{money(item.committed)}</td><td className="whitespace-nowrap pe-3">{money(item.forecast)}</td>
@@ -262,5 +264,6 @@ export function ProjectFpac({ tenantId, projectId }: { tenantId: string; project
       </GuardedPanels>
       {canCostA || canCostB ? <div className="mt-6" data-profitability-cost-revenue><CostRevenueFigures tenantId={tenantId} projectId={projectId} /></div> : null}
     </section>
+    )}</TableSortScope>
   );
 }

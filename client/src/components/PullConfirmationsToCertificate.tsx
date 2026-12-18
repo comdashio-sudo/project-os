@@ -5,6 +5,7 @@ import { pickLanguage } from "@/lib/language";
 import { useCan } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { TableSortScope } from "@/components/ds/DataTable";
 import { FileInput } from "lucide-react";
 import React, { useState } from "react";
 
@@ -133,10 +134,10 @@ export function BillingEligibilityTable({ data }: { data: EligibilityData | unde
       <summary className={`cursor-pointer font-medium ${tap} flex items-center`}>{t.title}</summary>
       <p className="text-xs text-muted-foreground">{t.formula}</p>
       {rows.length === 0 ? <p className="text-muted-foreground">{t.none}</p> : (
-        <div className="mt-2 overflow-x-auto">
+        <TableSortScope rows={rows} readers={{ villa: row => (row.villa === "—" ? null : row.villa), item: row => row.item, approved: row => row.approved, billed: row => row.billed, remaining: row => row.remaining, pending: row => row.pending || null }}>{sorted => <div className="mt-2 overflow-x-auto">
           <table className="w-full text-xs">
-            <thead><tr className="text-muted-foreground"><th className="p-1 text-start">{t.villa}</th><th className="p-1 text-start">{t.item}</th><th className="p-1 text-end">{t.approved}</th><th className="p-1 text-end">{t.billed}</th><th className="p-1 text-end">{t.remaining}</th><th className="p-1 text-end">{t.pending}</th></tr></thead>
-            <tbody>{rows.map(row => (
+            <thead><tr className="text-muted-foreground"><th aria-sort={sorted.ariaSort("villa")} className="p-1 text-start">{sorted.header("villa", t.villa)}</th><th aria-sort={sorted.ariaSort("item")} className="p-1 text-start">{sorted.header("item", t.item)}</th><th aria-sort={sorted.ariaSort("approved")} className="p-1 text-end">{sorted.header("approved", t.approved)}</th><th aria-sort={sorted.ariaSort("billed")} className="p-1 text-end">{sorted.header("billed", t.billed)}</th><th aria-sort={sorted.ariaSort("remaining")} className="p-1 text-end">{sorted.header("remaining", t.remaining)}</th><th aria-sort={sorted.ariaSort("pending")} className="p-1 text-end">{sorted.header("pending", t.pending)}</th></tr></thead>
+            <tbody>{sorted.rows.map(row => (
               <tr key={row.key} className="border-t" data-eligibility-row={row.key} data-repeat={row.repeat ? "" : undefined}>
                 <td className="p-1"><bdi>{row.villa}</bdi></td><td className="p-1"><bdi>{row.item}</bdi></td>
                 <td className="p-1 text-end tabular-nums"><bdi>{row.approved}{row.unit === "%" ? "%" : ` ${row.unit}`}</bdi></td>
@@ -146,7 +147,7 @@ export function BillingEligibilityTable({ data }: { data: EligibilityData | unde
               </tr>
             ))}</tbody>
           </table>
-        </div>
+        </div>}</TableSortScope>
       )}
     </details>
   );

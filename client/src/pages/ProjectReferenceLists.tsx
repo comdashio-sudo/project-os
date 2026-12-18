@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ListChecks } from "lucide-react";
 import { Badge, Button, EmptyState, Field, formatNumber, Segmented, Select, SkeletonRows, TableScroll, TextInput } from "@/components/ds";
+import { TableSortScope } from "@/components/ds/DataTable";
 import { CheckedForm } from "@/components/CheckedForm";
 import { SectionFailed } from "@/components/ScreenStates";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -150,8 +151,9 @@ function Equipment({ scope, t, canEdit }: { scope: Scope; t: T; canEdit: boolean
       <Refusal error={save.error ?? setActive.error ?? companies.error} />
       {list.data.length === 0 ? <EmptyState title={t.noEquipment} line={t.noEquipmentLine} /> : (
         <TableScroll label={t.equipment}>
-          <table className="w-full text-sm"><thead><tr className="text-start text-muted-foreground"><th className="p-2 text-start">{t.type}</th><th className="p-2 text-start">{t.model}</th><th className="p-2 text-start">{t.plate}</th><th className="p-2 text-start">{t.owner}</th><th className="p-2 text-start">{t.equipmentClass}</th><th className="p-2 text-start">{t.status}</th>{canEdit ? <th className="p-2 text-start">{t.actions}</th> : null}</tr></thead>
-            <tbody>{list.data.map(machine => (
+<TableSortScope rows={list.data} readers={{ type: machine => machine.equipmentType, model: machine => machine.model, plate: machine => machine.plateOrSize, owner: machine => machine.ownerName, equipmentClass: machine => machine.category ? t.classes[machine.category as MachineClass] : null, status: machine => (machine.active ? 0 : 1) }}>{sorted => (
+          <table className="w-full text-sm"><thead><tr className="text-start text-muted-foreground"><th aria-sort={sorted.ariaSort("type")} className="p-2 text-start">{sorted.header("type", t.type)}</th><th aria-sort={sorted.ariaSort("model")} className="p-2 text-start">{sorted.header("model", t.model)}</th><th aria-sort={sorted.ariaSort("plate")} className="p-2 text-start">{sorted.header("plate", t.plate)}</th><th aria-sort={sorted.ariaSort("owner")} className="p-2 text-start">{sorted.header("owner", t.owner)}</th><th aria-sort={sorted.ariaSort("equipmentClass")} className="p-2 text-start">{sorted.header("equipmentClass", t.equipmentClass)}</th><th aria-sort={sorted.ariaSort("status")} className="p-2 text-start">{sorted.header("status", t.status)}</th>{canEdit ? <th className="p-2 text-start">{t.actions}</th> : null}</tr></thead>
+            <tbody>{sorted.rows.map(machine => (
               <tr key={machine.id} className="border-t" data-machine={machine.id}>
                 <td className="p-2">{machine.equipmentType}</td><td className="p-2">{machine.model ?? "—"}</td><td className="p-2" dir="auto">{machine.plateOrSize ?? "—"}</td><td className="p-2">{machine.ownerName ?? "—"}</td><td className="p-2" data-machine-class={machine.category ?? ""}>{machine.category ? t.classes[machine.category as MachineClass] : "—"}</td>
                 <td className="p-2">{machine.active ? "✓" : <Badge>{t.stopped}</Badge>}</td>
@@ -161,6 +163,7 @@ function Equipment({ scope, t, canEdit }: { scope: Scope; t: T; canEdit: boolean
                 </span></td> : null}
               </tr>
             ))}</tbody></table>
+          )}</TableSortScope>
         </TableScroll>
       )}
       {canEdit ? (

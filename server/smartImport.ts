@@ -4,6 +4,7 @@
 //   confirmSmartImport writes what was understood in the columns the existing importer reads, and hands it to registerImportUpload: the importer's validation,
 //                      its own confirmation step, its progress screen and its audit trail are all still in force. This module adds no way around any of them.
 // Profiles: after a correction, the column map is saved under the source's name and applied to the next file with the same headers.
+import { sortP6GridRows, type P6GridSort } from "./domain/smartImport/p6GridSort";
 import { createHash, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
@@ -164,7 +165,7 @@ export const P6_GRID_PAGE_SIZE = 200;
  * writes), one page of activities at a time, with a search by code, name or WBS. Reads only, behind the same gate as the analysis (the schedule import's
  * permission) and the same key check (an upload of this company and project only).
  */
-export async function p6ImportGrid(input: Identity & { uploadKey: string; search?: string; offset?: number }) {
+export async function p6ImportGrid(input: Identity & { uploadKey: string; search?: string; offset?: number; sort?: P6GridSort }) {
   await authorizeNewImport({ userId: input.userId, tenantId: input.tenantId, projectId: input.projectId, moduleCode: "schedule" });
   const model = readP6(parseXerFile(await takeSmartUpload(input)));
   const wbsCode = new Map(model.wbs.map(node => [node.externalId, node.code]));
@@ -176,7 +177,7 @@ export async function p6ImportGrid(input: Identity & { uploadKey: string; search
     missingDates: !activity.plannedStart || !activity.plannedFinish,
   }));
   const query = input.search?.trim().toLowerCase();
-  const shown = query ? all.filter(row => row.code.toLowerCase().includes(query) || row.name.toLowerCase().includes(query) || row.wbsCode.toLowerCase().includes(query)) : all;
+  const shown = sortP6GridRows(query ? all.filter(row => row.code.toLowerCase().includes(query) || row.name.toLowerCase().includes(query) || row.wbsCode.toLowerCase().includes(query)) : all, input.sort);
   const offset = Math.max(0, input.offset ?? 0);
   return { total: all.length, wbs: model.wbs.length, missingDates: all.filter(row => row.missingDates).length, shownTotal: shown.length, offset, pageSize: P6_GRID_PAGE_SIZE, rows: shown.slice(offset, offset + P6_GRID_PAGE_SIZE), issues: model.issues };
 }

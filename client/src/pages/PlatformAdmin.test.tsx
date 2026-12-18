@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PlatformAdmin from "./PlatformAdmin";
 
@@ -41,6 +41,18 @@ describe("platform administration page", () => {
     expect(screen.getByText("Project Standard")).toBeTruthy();
     expect(screen.getByText("Switched off")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Create the company" })).toBeTruthy(); // the platform owner creates companies
+  });
+
+  it("sorts the companies by seats; a company with no licence (no seats) stays last in both directions", () => {
+    state.overview = { ...state.overview, data: { ...overview, companies: [...overview.companies, { ...overview.companies[0], id: "33333333-3333-4333-8333-333333333333", legalName: "Gamma Co", slug: "gamma-co", license: { ...overview.companies[0].license!, seats: 2 } }] } };
+    render(<PlatformAdmin />);
+    const table = screen.getByRole("table");
+    const names = () => Array.from(table.querySelectorAll("tbody tr"), row => row.querySelector("p")?.textContent);
+    const seats = within(table.querySelectorAll("thead th")[3] as HTMLElement).getByRole("button");
+    fireEvent.click(seats);
+    expect(names()).toEqual(["Gamma Co", "Alpha Co", "Beta Co"]);
+    fireEvent.click(seats);
+    expect(names()).toEqual(["Alpha Co", "Gamma Co", "Beta Co"]);
   });
 
   it("says plainly when the list is cut, with the true total", () => {

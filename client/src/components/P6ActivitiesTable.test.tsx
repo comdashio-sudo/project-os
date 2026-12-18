@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-66 (I68): the P6 card's activities as read, before confirming — a page from the server, a search that asks the server again, the next page, and a
@@ -32,6 +32,19 @@ describe("P6ActivitiesTable (Q-66)", () => {
     expect(h.inputs.at(-1)).toEqual({ tenantId: "t", projectId: "p", uploadKey: "k", offset: 200 });
     fireEvent.change(screen.getByLabelText("Search the activities"), { target: { value: "A1150" } });
     expect(h.inputs.at(-1)).toEqual({ tenantId: "t", projectId: "p", uploadKey: "k", offset: 0, search: "A1150" });
+  });
+
+  it("a column header asks the SERVER to sort the whole file (not this page), from the first page; pressed again, descending", () => {
+    render(<P6ActivitiesTable tenantId="t" projectId="p" uploadKey="k" language="en" />);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const header = screen.getByRole("columnheader", { name: /Activity code/ });
+    fireEvent.click(within(header).getByRole("button"));
+    expect(h.inputs.at(-1)).toEqual({ tenantId: "t", projectId: "p", uploadKey: "k", offset: 0, sort: { key: "code", direction: "asc" } });
+    expect(header.getAttribute("aria-sort")).toBe("ascending");
+    fireEvent.click(within(header).getByRole("button"));
+    expect(h.inputs.at(-1)).toMatchObject({ offset: 0, sort: { key: "code", direction: "desc" } });
+    // the rows are drawn as the server sent them: the page is not re-sorted in the browser
+    expect(Array.from(document.querySelectorAll("[data-p6-activity]")).slice(0, 2).map(row => row.getAttribute("data-p6-activity"))).toEqual(["A1000", "A1001"]);
   });
 
   it("NEGATIVE: nothing matching says so, in Arabic", () => {

@@ -81,9 +81,21 @@ describe("labour roles", () => {
     expect(screen.queryByText("Copy the default list")).toBeNull();
     expect(screen.queryByLabelText(/^Name/)).toBeNull();
     tab("Equipment");
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryAllByRole("button").filter(button => !button.closest("th"))).toHaveLength(0); // only the column headers' sort buttons
     expect(h.companiesEnabled.every(enabled => !enabled)).toBe(true); // review of #250: no owners list fetched for a reader
     expect(document.querySelectorAll("input, select")).toHaveLength(0);
+  });
+
+  it("the equipment list sorts by a column header (names by the language's collation); unsorted it keeps the server's order", () => {
+    h.machines = [{ ...h.machines[0]!, id: "m1", equipmentType: "Mixer" }, { ...h.machines[0]!, id: "m2", equipmentType: "Crane" }, { ...h.machines[0]!, id: "m3", equipmentType: "Loader" }];
+    render(<ProjectReferenceLists tenantId="t" projectId="p" />);
+    tab("Equipment");
+    const order = () => Array.from(document.querySelectorAll("tbody tr[data-machine]"), row => row.getAttribute("data-machine"));
+    expect(order()).toEqual(["m1", "m2", "m3"]);
+    const header = document.querySelectorAll("thead th")[0] as HTMLElement;
+    fireEvent.click(within(header).getByRole("button"));
+    expect(order()).toEqual(["m2", "m3", "m1"]);
+    expect(header.getAttribute("aria-sort")).toBe("ascending");
   });
 
   it("a refusal from the server is said in the page's language and the form stays", () => {

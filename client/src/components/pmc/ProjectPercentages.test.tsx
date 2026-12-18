@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // D-6: the three percentages per project on the company and portfolio levels. Fabricated names only.
@@ -23,6 +23,18 @@ describe("ProjectPercentages", () => {
     expect(table.textContent).toContain("+4");
     expect(screen.getByRole("link", { name: "PX-1 · Demo villas" }).getAttribute("href")).toBe("/levels/t1/projects/p1");
   });
+  it("sorts the projects by the site's percentage", () => {
+    h.query = { isSuccess: true, data: [row, { ...row, projectId: "p2", code: "PX-2", site: 0.1 }, { ...row, projectId: "p3", code: "PX-10", site: 0.9 }] };
+    render(<ProjectPercentages tenantId="t1" id="company-percentages" />);
+    const table = screen.getByTestId("project-percentages");
+    const codes = () => Array.from(table.querySelectorAll("tbody tr th a"), link => link.textContent?.split(" · ")[0]);
+    const site = (table.querySelectorAll("thead th")[1] as HTMLElement).querySelector("button")!;
+    fireEvent.click(site);
+    expect(codes()).toEqual(["PX-2", "PX-1", "PX-10"]);
+    fireEvent.click((table.querySelectorAll("thead th")[0] as HTMLElement).querySelector("button")!); // the code, digits as numbers
+    expect(codes()).toEqual(["PX-1", "PX-2", "PX-10"]);
+  });
+
   it("nothing to show (no project with villas the person may read): the section is left out", () => {
     h.query = { isSuccess: true, data: [] };
     const { container } = render(<ProjectPercentages tenantId="t1" id="company-percentages" />);

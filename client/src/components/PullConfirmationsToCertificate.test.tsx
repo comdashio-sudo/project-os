@@ -83,6 +83,24 @@ describe("PullConfirmationsToCertificate (Q-43 batch 5b)", () => {
     expect(container.querySelector("[data-billing-eligibility]")!.textContent).toContain("Remaining = approved − billed");
   });
 
+  it("the eligibility table sorts by what remains; the quantity line (no villa) stays last when sorted by villa", () => {
+    h.eligibility = {
+      villas: [
+        { unitNumber: 10, activityCode: "PLASTER", activityName: "Plaster", approved: 100, billed: 60, remaining: 40, pending: 0, billedIn: [], awaiting: [], repeat: false },
+        { unitNumber: 2, activityCode: "PLASTER", activityName: "Plaster", approved: 100, billed: 0, remaining: 100, pending: 0, billedIn: [], awaiting: [], repeat: false },
+      ],
+      items: [{ boqCode: "TILE-1", unitOfMeasure: "m2", approved: 50, billed: 30, remaining: 20, pending: 0, repeat: false }],
+    };
+    const { container } = render(<PullConfirmationsToCertificate tenantId="t" projectId="p" subcontractId="sc" />);
+    const table = container.querySelector("[data-billing-eligibility] table") as HTMLTableElement;
+    const remaining = () => Array.from(container.querySelectorAll("[data-remaining]"), cell => cell.getAttribute("data-remaining"));
+    const headerButton = (index: number) => (table.querySelectorAll("thead th")[index] as HTMLElement).querySelector("button")!;
+    fireEvent.click(headerButton(4));
+    expect(remaining()).toEqual(["20", "40", "100"]);
+    fireEvent.click(headerButton(0)); fireEvent.click(headerButton(0)); // villa, descending: 10, 2, then the quantity line
+    expect(remaining()).toEqual(["40", "100", "20"]);
+  });
+
   it("NEGATIVE (Q-92): no eligibility yet shows no table and no warning; the table carries no money", () => {
     const { container } = render(<PullConfirmationsToCertificate tenantId="t" projectId="p" subcontractId="sc" />);
     fireEvent.click(screen.getByLabelText("WC-5"));
