@@ -165,12 +165,12 @@ export function ScheduleActivityPlan({ tenantId, projectId }: { tenantId: string
                     {row.reason ? <span data-reason={row.reason}><Badge tone={row.reason === "NOT_LINKED" ? "neutral" : "warning"}>{t.reasons[row.reason as Reason]}</Badge></span> : <>
                       <span>{t.planned} <bdi dir="ltr">{pct(row.planned)}</bdi></span><span>{t.actual} <bdi dir="ltr">{pct(row.actual)}</bdi></span><Variance value={row.variance} />
                     </>}
-                    {canEdit ? <Button size="sm" variant="ghost" aria-expanded={editing} onClick={() => setOpen(editing ? null : row.id)} data-edit-activity={row.code}>{editing ? t.close : t.edit}</Button> : null}
+                    {canEdit ? <Button size="sm" className="min-h-11" variant="ghost" aria-expanded={editing} onClick={() => setOpen(editing ? null : row.id)} data-edit-activity={row.code}>{editing ? t.close : t.edit}</Button> : null}
                   </div>
                 </div>
                 {row.suggestion && !draft.itemCodes.length ? <div className="flex items-center gap-2 text-xs" data-suggestion>
                   <Badge tone="info">{t.suggestion} ({row.suggestion.by === "code" ? t.byCode : t.byName}): <bdi dir="ltr">{row.suggestion.itemCodes.join(", ")}</bdi> · {t.scopes[row.suggestion.scope as Scope]} <bdi dir="ltr">{row.suggestion.scopeValues.join(", ")}</bdi></Badge>
-                  {canEdit ? <Button size="sm" variant="ghost" onClick={() => change(row.id, { itemCodes: row.suggestion!.itemCodes, scope: row.suggestion!.scope as Scope, scopeValues: row.suggestion!.scopeValues })}>{t.use}</Button> : null}
+                  {canEdit ? <Button size="sm" className="min-h-11" variant="ghost" onClick={() => change(row.id, { itemCodes: row.suggestion!.itemCodes, scope: row.suggestion!.scope as Scope, scopeValues: row.suggestion!.scopeValues })}>{t.use}</Button> : null}
                 </div> : null}
                 {editing ? <div className="flex flex-col gap-3 rounded bg-muted/30 p-2" data-activity-editor>
                   <label className="flex flex-col gap-1 text-sm">{t.items}
@@ -178,14 +178,14 @@ export function ScheduleActivityPlan({ tenantId, projectId }: { tenantId: string
                     <span id={`items-${row.id}`} className="text-xs text-muted-foreground">{t.itemsHint}</span>
                   </label>
                   <div className="flex flex-wrap gap-2" aria-label={t.sections}>
-                    {Array.from(sectionItems.entries()).map(([code, codes]) => <Button key={code} size="sm" variant={codes.every(item => draft.itemCodes.includes(item)) ? "secondary" : "ghost"} onClick={() => change(row.id, { ...draft, itemCodes: Array.from(new Set([...draft.itemCodes, ...codes])) })}><bdi dir="ltr">{code}</bdi></Button>)}
+                    {Array.from(sectionItems.entries()).map(([code, codes]) => <Button key={code} size="sm" className="min-h-11" variant={codes.every(item => draft.itemCodes.includes(item)) ? "secondary" : "ghost"} onClick={() => change(row.id, { ...draft, itemCodes: Array.from(new Set([...draft.itemCodes, ...codes])) })}><bdi dir="ltr">{code}</bdi></Button>)}
                   </div>
                   <div className="lg:w-64"><Select aria-label={t.link} value={draft.scope} onValueChange={value => change(row.id, { ...draft, scope: value as Scope, scopeValues: [] })} options={(["all", "zones", "blocks", "units"] as const).map(value => ({ value, label: t.scopes[value] }))} /></div>
                   {draft.scope === "zones" || draft.scope === "blocks" ? <div className="grid gap-x-3 sm:grid-cols-3 xl:grid-cols-6" aria-label={t.scopes[draft.scope]}>
                     {(draft.scope === "zones" ? data.zones : data.blocks).map(code => <Checkbox key={code} checked={draft.scopeValues.includes(code)} onCheckedChange={on => change(row.id, { ...draft, scopeValues: on ? [...draft.scopeValues, code] : draft.scopeValues.filter(value => value !== code) })} className="justify-start text-sm"><bdi dir="ltr">{code}</bdi></Checkbox>)}
                   </div> : null}
                   {draft.scope === "units" ? <label className="flex flex-col gap-1 text-sm">{t.unitsHint}<TextInput dir="ltr" inputMode="numeric" value={draft.scopeValues.join(", ")} onChange={event => change(row.id, { ...draft, scopeValues: split(event.target.value) })} /></label> : null}
-                  {saved[row.id] ? <div><Button size="sm" variant="ghost" onClick={() => change(row.id, { itemCodes: [], scope: "all", scopeValues: [] })}>{t.remove}</Button></div> : null}
+                  {saved[row.id] ? <div><Button size="sm" className="min-h-11" variant="ghost" onClick={() => change(row.id, { itemCodes: [], scope: "all", scopeValues: [] })}>{t.remove}</Button></div> : null}
                 </div> : null}
               </div>;
             })}
