@@ -16,7 +16,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     activityPlan: { useQuery: (_: unknown, options: { enabled: boolean }) => ({ data: options.enabled ? h.plan : undefined, error: null }) },
     worksUpdatePreview: { useQuery: (_: unknown, options: { enabled: boolean }) => { h.previewEnabled = options.enabled; return { data: options.enabled ? h.preview : undefined, error: null, refetch: vi.fn() }; } },
     applyWorksUpdate: { useMutation: () => ({ mutate: h.apply, isPending: false, error: h.applyError }) },
-    saveActivityLinks: { useMutation: () => ({ mutate: h.accept, isPending: false, error: null }) },
+    acceptActivitySuggestions: { useMutation: () => ({ mutate: h.accept, isPending: false, error: null }) },
     worksUpdates: { useQuery: (_: unknown, options: { enabled: boolean }) => ({ data: options.enabled ? h.history : undefined, error: null }) },
     revertWorksUpdatePreview: { useQuery: (input: unknown, options: { enabled: boolean }) => { if (options.enabled) h.revertInput = input; return { data: options.enabled ? h.revertPreview : undefined, error: null }; } },
     revertWorksUpdate: { useMutation: () => ({ mutate: h.revert, isPending: false, error: h.revertError }) },
@@ -185,16 +185,21 @@ describe("ScheduleFromWorks (owner's order 17-12)", () => {
     expect(document.querySelector("[data-apply-works]")).toBeNull();
   });
 
-  it("with the PMC management permission, every pending suggestion is accepted in one save", () => {
+  it("with the PMC management permission, «accept every suggestion» asks the server; a suggestion to review is listed with its reason and not counted", () => {
     h.preview = preview; h.can = new Set(["project.schedule.manage", "project.pmc.manage"]);
     h.plan = { activities: [
-      { id: "a1", link: null, suggestion: { activityId: "a1", itemCodes: ["A001"], scope: "blocks", scopeValues: ["BLK 01"], score: 0.8, by: "name" } },
-      { id: "a2", link: { activityId: "a2", itemCodes: ["A002"], scope: "all", scopeValues: [] }, suggestion: null },
-      { id: "a3", link: null, suggestion: null },
+      { id: "a1", code: "R-1", name: "Raft Z1", link: null, suggestion: { activityId: "a1", itemCodes: ["A001"], scope: "blocks", scopeValues: ["B10", "B11", "B12"], score: 0.8, by: "name", review: null } },
+      { id: "a2", code: "R-2", name: "Raft Z2", link: { activityId: "a2", itemCodes: ["A002"], scope: "all", scopeValues: [] }, suggestion: null },
+      { id: "a3", code: "R-3", name: "Raft Z3", link: null, suggestion: null },
+      { id: "a4", code: "R-4", name: "Raft Z4", link: null, suggestion: { activityId: "a4", itemCodes: ["A001"], scope: "blocks", scopeValues: ["B10"], score: 0.8, by: "name", review: { reason: "BLOCK_NOT_IN_REGISTER", values: ["19"] } } },
     ] };
     render(<ScheduleFromWorks tenantId="t" projectId="p" />);
     expect(document.querySelector("[data-suggestions-count]")!.textContent).toContain("1");
+    expect(document.querySelector("[data-accept-suggestions]")!.textContent).toContain("(1)");
+    const review = document.querySelector('[data-review-activity="R-4"]')!.textContent!;
+    expect(review).toContain("not in the project's block register"); expect(review).toContain("19");
     fireEvent.click(document.querySelector("[data-accept-suggestions]")!);
-    expect(h.accept).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", links: [{ activityId: "a1", itemCodes: ["A001"], scope: "blocks", scopeValues: ["BLK 01"] }] });
+    // the server picks the suggestions (and skips the flagged ones): the screen sends no list of its own
+    expect(h.accept).toHaveBeenCalledWith({ tenantId: "t", projectId: "p" });
   });
 });

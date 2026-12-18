@@ -13,7 +13,7 @@ import { getScheduleVillaLinks } from "./scheduleVillaLinks";
 import { getScheduleStageMapping, saveScheduleStageMapping } from "./scheduleStageMapping";
 import { getActivityComputedProgress } from "./activityComputedService";
 import { applyScheduleWorksUpdate, listScheduleWorksUpdates, previewScheduleWorksRevert, previewScheduleWorksUpdate, revertScheduleWorksUpdate } from "./scheduleFromWorks";
-import { getScheduleActivityPlan, saveScheduleActivityLinks } from "./scheduleActivityPlan";
+import { getScheduleActivityPlan, saveScheduleActivityLinks, acceptScheduleActivitySuggestions } from "./scheduleActivityPlan";
 import { getPlannedCurve } from "./plannedCurveService";
 import { getOperationsOverview } from "./operationsOverview";
 import { completeMyActionForTenant, getMyWorkForTenant } from "./myWork";
@@ -1369,6 +1369,9 @@ export const appRouter = router({
       tenantId: z.string().uuid(), projectId: z.string().uuid(),
       links: z.array(z.object({ activityId: z.string().uuid(), itemCodes: z.array(z.string().trim().min(1).max(80)).max(50), scope: z.enum(["all", "zones", "blocks", "units"]), scopeValues: z.array(z.string().trim().min(1).max(80)).max(2000) })).min(1).max(500),
     })).mutation(({ ctx, input }) => saveScheduleActivityLinks({ userId: ctx.user.id, ...input })),
+    // owner's order 18-12: «accept every suggestion» on the server — only the suggestions whose block scope is verified against the register; the
+    // others are returned by name for review (server/scheduleActivityPlan.ts acceptScheduleActivitySuggestions)
+    acceptActivitySuggestions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).mutation(({ ctx, input }) => acceptScheduleActivitySuggestions({ userId: ctx.user.id, ...input })),
     // owner's order 17-12: «update the schedule from the works» — each linked activity's percent from the villas' cells, previewed (nothing written), then
     // confirmed for the activities previewed (server/scheduleFromWorks.ts; project.schedule.manage / project.manage under the PMC feature; audited)
     worksUpdatePreview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => previewScheduleWorksUpdate({ userId: ctx.user.id, ...input })),

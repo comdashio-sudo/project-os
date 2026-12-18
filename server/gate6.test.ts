@@ -36,6 +36,7 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   exportPmcCatalog: "Q-49: a read-only export of the project's own catalogue (both names); PMC reads are not audited (the same gap as exportPmcScreen)",
   claimSupportTicket: "delegates to transitionSupportTicket, which writes the audit row",
   createImportUpload: "mints a signed upload URL and records nothing; the import is recorded by registerImportUpload, whose job writes data_import_uploaded (or data_import_failed)",
+  saveScheduleActivityLinks: "writes through writeActivityLinks (server/scheduleActivityPlan.ts), shared with acceptScheduleActivitySuggestions, which writes pmc.schedule_activity_links_saved in the same transaction",
   requestImportConfirmation: "a small import is written by confirmAndImportData, which writes data_import_completed; a large one by runImportConfirmation, which calls the same function and writes data_import_failed when it cannot",
   requestImportReanalysis: "a small import is re-analysed by reanalyzeDataImport; a large one by runImportAnalysis, whose job writes data_import_uploaded (or data_import_failed)",
   requestImportCorrection: "the corrections are kept on the import and analysed by runImportAnalysis, whose job writes data_import_cells_corrected with every correction (row, column, the file's value, the new one) and data_import_uploaded in the verdict's transaction (or data_import_failed)",
