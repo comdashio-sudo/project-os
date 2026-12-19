@@ -52,7 +52,7 @@ describe("daily backup: the workflow", () => {
     expect(workflow).toContain("scripts/backup/backup.mjs");
   });
   it("stops before touching anything when a secret is missing, and names each one", () => {
-    for (const name of ["SUPABASE_ACCESS_TOKEN", "SUPABASE_DB_PASSWORD", "STORAGE_S3_ACCESS_KEY_ID", "STORAGE_S3_SECRET_ACCESS_KEY", "BACKUP_ENCRYPTION_PASSPHRASE"]) {
+    for (const name of ["SUPABASE_DB_PASSWORD", "STORAGE_S3_ACCESS_KEY_ID", "STORAGE_S3_SECRET_ACCESS_KEY", "BACKUP_ENCRYPTION_PASSPHRASE"]) {
       expect(workflow, name).toContain(`secrets.${name}`);
       expect(workflow, `${name} in the refusal loop`).toMatch(new RegExp(`for name in [^\\n]*${name}`));
     }
@@ -66,8 +66,10 @@ describe("daily backup: the workflow", () => {
     expect(upload).toContain("retention-days: 90");
     expect(workflow.slice(workflow.indexOf("Keep the encrypted files"), workflow.indexOf("upload-artifact"))).toContain("if: ${{ always() }}");
   });
-  it("takes the database connection from the guarded step that refuses any other project", () => {
-    expect(workflow).toContain("scripts/bootstrap/run.ts database");
+  it("takes the database connection from the password-only step (the project is fixed in the code); it reads no Supabase access token (D-104: its pooler endpoint answered 403)", () => {
+    expect(workflow).toContain("scripts/bootstrap/run.ts direct");
+    expect(workflow).not.toContain("run.ts database");
+    expect(workflow).not.toContain("SUPABASE_ACCESS_TOKEN: ${{");
     expect(workflow).not.toMatch(/DATABASE_URL:\s*\$\{\{/);
   });
 });

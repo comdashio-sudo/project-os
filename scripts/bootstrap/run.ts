@@ -108,6 +108,7 @@ async function directPhase() {
   const urls = connectionUrls({ ref: SUPABASE_PROJECT_REF, poolerHost: host, databasePassword, appRolePassword });
   mask(urls.adminSession);
   exportEnv("DATABASE_URL", urls.adminSession); exportEnv("DATABASE_SSL_CA", ca); exportEnv("PROJECT_OS_APP_DB_PASSWORD", appRolePassword);
+  exportEnv("STORAGE_S3_ENDPOINT", storageEndpoint(SUPABASE_PROJECT_REF)); exportEnv("STORAGE_S3_REGION", optional("STORAGE_S3_REGION") || "ap-southeast-1"); // public information of the project: the daily backup reads the buckets with it (the access keys stay secrets)
   mask(urls.appTransaction); exportEnv("RELEASE_GATE_DATABASE_URL", urls.appTransaction); // the release gate runs the new build as the restricted application role, the way production does
   step(`اتصال القاعدة بكلمة المرور وحدها (مضيف المجمّع: ${host})`, "ok", pinned ? "مثبّت بمتغير المستودع" : "اكتُشف بالتجربة؛ ثبّته بمتغير SUPABASE_POOLER_HOST لتوفير المحاولة");
 }

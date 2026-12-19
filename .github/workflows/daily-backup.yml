@@ -6,7 +6,7 @@ name: Daily backup
 #   and the restore PROVEN in the same run: the dump is decrypted again, restored into a scratch PostgreSQL 17 that lives only inside this job, and the exact
 #   row count of every table is compared with the count taken in the dump's snapshot. A restore that does not reproduce the data turns the run red AFTER the
 #   encrypted files are uploaded, so the evidence is kept.
-# Secrets (Settings <- Secrets and variables <- Actions): SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, STORAGE_S3_ACCESS_KEY_ID, STORAGE_S3_SECRET_ACCESS_KEY (the ones the
+# Secrets (Settings <- Secrets and variables <- Actions): SUPABASE_DB_PASSWORD (the connection is `run.ts direct`: no Supabase access token is read, D-104), STORAGE_S3_ACCESS_KEY_ID, STORAGE_S3_SECRET_ACCESS_KEY (the ones the
 # launch button already uses) and ONE new one: BACKUP_ENCRYPTION_PASSPHRASE (docs/OWNER_ACTIONS.md says how to make it; without it the run stops before touching anything).
 # How to read a backup back: docs/BACKUP_RESTORE.md.
 on:
@@ -39,9 +39,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_ORGANIZATION_SLUG: ${{ vars.SUPABASE_ORGANIZATION_SLUG }}
       STORAGE_S3_ACCESS_KEY_ID: ${{ secrets.STORAGE_S3_ACCESS_KEY_ID }}
       STORAGE_S3_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_S3_SECRET_ACCESS_KEY }}
       BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
@@ -50,7 +48,7 @@ jobs:
       - name: Refuse to run without the secrets
         run: |
           missing=""
-          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD STORAGE_S3_ACCESS_KEY_ID STORAGE_S3_SECRET_ACCESS_KEY BACKUP_ENCRYPTION_PASSPHRASE; do
+          for name in SUPABASE_DB_PASSWORD STORAGE_S3_ACCESS_KEY_ID STORAGE_S3_SECRET_ACCESS_KEY BACKUP_ENCRYPTION_PASSPHRASE; do
             if [ -z "${!name}" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
@@ -75,8 +73,8 @@ jobs:
           sudo apt-get install -y postgresql-client-17
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
           /usr/lib/postgresql/17/bin/pg_dump --version
-      - name: The one project's connection (refuses any other project)
-        run: node --import tsx scripts/bootstrap/run.ts database
+      - name: The one project's connection (the project is fixed in the code; the password alone opens only its pooler, as in the release)
+        run: node --import tsx scripts/bootstrap/run.ts direct
       - name: Back up, encrypt, restore, compare
         env:
           BACKUP_OUT: ${{ runner.temp }}/backup-out
