@@ -19,6 +19,7 @@ import { SourceNotice } from "@/components/SectionResilience";
 import { enumLabel, permissionLabel, productLabel } from "@/lib/labels";
 import { pickLanguage } from "@/lib/language";
 import { planLabel } from "@/lib/planNames";
+import { CHOSEN_PRODUCT_KEY, productByCode } from "@shared/productCatalog";
 
 function GuestLanding() {
   const { isArabic, language } = useLanguage();
@@ -75,6 +76,14 @@ export default function Home() {
   const [legalName, setLegalName] = useState("");
   const [slug, setSlug] = useState("");
   const [planCode, setPlanCode] = useState("");
+  // GPT-D95: a product chosen on /products preselects its standalone plan, once, if that plan is offered; the person can still pick another.
+  useEffect(() => {
+    if (planCode || !plans.data?.length) return;
+    let chosen: string | null = null;
+    try { chosen = sessionStorage.getItem(CHOSEN_PRODUCT_KEY); } catch { /* no storage: nothing to preselect */ }
+    const product = chosen ? productByCode(chosen) : undefined;
+    if (product && plans.data.some(plan => plan.code === product.standalonePlan)) setPlanCode(product.standalonePlan);
+  }, [plans.data, planCode]);
   const [seats, setSeats] = useState("1");
   // The short name follows the legal name until the person types in it; after that it is theirs, and the suggestion stops.
   const [slugEdited, setSlugEdited] = useState(false);
