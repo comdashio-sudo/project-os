@@ -1556,6 +1556,42 @@ export const projectErrorMessages = {
     en: "The chosen engineer is not an active member of the company.",
     ur: "منتخب انجینئر کمپنی کا فعال رکن نہیں ہے۔",
   },
+  // owner's order 2026-12-20: the manpower sheet import into a daily report (server/manpowerImport.ts)
+  PROJECT_OS_MANPOWER_FILE_INVALID: {
+    ar: "تعذّر قراءة ملف القوى العاملة: لم يُعثر على جدول العمالة المباشرة أو غير المباشرة، أو فيه خلايا غير صالحة. راجع المعاينة.",
+    en: "The manpower file could not be read: no direct or indirect manpower table was found, or it has invalid cells. Check the preview.",
+    ur: "افرادی قوت کی فائل نہیں پڑھی جا سکی: براہِ راست یا بالواسطہ افرادی قوت کا جدول نہیں ملا، یا اس میں غلط خانے ہیں۔ پیش منظر دیکھیں۔",
+  },
+  PROJECT_OS_MANPOWER_FILE_TOO_LARGE: {
+    ar: "ملف القوى العاملة أكبر من 3 ميجابايت.",
+    en: "The manpower file is larger than 3 MB.",
+    ur: "افرادی قوت کی فائل 3 MB سے بڑی ہے۔",
+  },
+  PROJECT_OS_MANPOWER_UNMATCHED: {
+    ar: "في الملف مهن أو شركات لا تطابق قوائم المشروع. اختر لكل منها: ربطها بموجود، أو إضافتها، أو تخطيها.",
+    en: "The file has roles or companies that do not match the project's lists. For each, map it to an existing one, add it, or skip it.",
+    ur: "فائل میں ایسے پیشے یا کمپنیاں ہیں جو منصوبے کی فہرستوں سے نہیں ملتیں۔ ہر ایک کے لیے: موجودہ سے جوڑیں، شامل کریں، یا چھوڑ دیں۔",
+  },
+  PROJECT_OS_MANPOWER_CHOICE_INVALID: {
+    ar: "أحد الاختيارات يشير إلى مهنة أو شركة ليست في هذا المشروع أو ليست من الفئة نفسها.",
+    en: "A choice names a role or company that is not on this project, or not of the same category.",
+    ur: "ایک انتخاب ایسے پیشے یا کمپنی کا ہے جو اس منصوبے میں نہیں، یا اسی زمرے کا نہیں۔",
+  },
+  PROJECT_OS_MANPOWER_ADD_NOT_ALLOWED: {
+    ar: "إضافة مهنة أو شركة إلى قوائم المشروع تتطلب صلاحية إدارة المشروع. اربطها بموجود أو تخطَّها.",
+    en: "Adding a role or a company to the project's lists needs the project-management permission. Map it to an existing one or skip it.",
+    ur: "منصوبے کی فہرستوں میں پیشہ یا کمپنی شامل کرنے کے لیے پروجیکٹ مینجمنٹ کی اجازت درکار ہے۔ موجودہ سے جوڑیں یا چھوڑ دیں۔",
+  },
+  PROJECT_OS_MANPOWER_ROLE_NAME_TAKEN: {
+    ar: "اسم المهنة مستعمل في المشروع (في الفئة الأخرى أو لمهنة معطّلة)، فلا تُضاف مرة ثانية. اربطها بمهنة موجودة أو تخطَّها.",
+    en: "The role's name is already used on the project (in the other category, or by an inactive role), so it cannot be added again. Map it or skip it.",
+    ur: "اس پیشے کا نام منصوبے میں پہلے سے استعمال ہے (دوسرے زمرے میں یا غیر فعال پیشے کے لیے)، اس لیے دوبارہ شامل نہیں ہو سکتا۔ جوڑیں یا چھوڑ دیں۔",
+  },
+  PROJECT_OS_MANPOWER_DATE_MISMATCH: {
+    ar: "تاريخ الملف لا يطابق تاريخ التقرير. اختر صراحةً الاستيراد إلى يوم التقرير المفتوح.",
+    en: "The file's date does not match the report's date. Choose explicitly to import into the open report's day.",
+    ur: "فائل کی تاریخ رپورٹ کی تاریخ سے نہیں ملتی۔ واضح طور پر کھلی رپورٹ کے دن میں درآمد کا انتخاب کریں۔",
+  },
   PROJECT_OS_SITE_REPORT_LOCKED: {
     ar: "التقرير أُرسل أو اعتُمد ولا يُعدَّل.",
     en: "The report has been sent or approved and cannot be changed.",

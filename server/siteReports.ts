@@ -50,7 +50,7 @@ export async function authorize(input: Scope, permission: string | readonly stri
   return db;
 }
 /** Q-12: the sections of the daily report this person sees and edits on this project (server/domain/dailyReportSections.ts). Called after authorize. */
-async function sectionsOf(input: Scope): Promise<ReportSectionAccess> {
+export async function sectionsOf(input: Scope): Promise<ReportSectionAccess> {
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw refuse("FORBIDDEN", "PROJECT_OS_TENANT_ACCESS_DENIED");
   return reportSectionAccess(code => holdsPermission(snapshot, code, { type: "project", id: input.projectId }));

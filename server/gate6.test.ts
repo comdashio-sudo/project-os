@@ -48,6 +48,7 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   previewProjectBoq: "reads the uploaded file and returns the check report; writes nothing (the save, saveProjectBoq, is audited)",
   runDevPlanner: "a calculation: reads nothing of the company and stores nothing",
   exportDevPlanner: "a calculation turned into a workbook: stores nothing",
+  previewManpowerImportForTenant: "owner's order 2026-12-20: reads the uploaded manpower sheet and returns the matching and the cells that would change; writes nothing (the import, confirmManpowerImportForTenant, writes site_report.manpower_imported in its transaction)",
   previewProjectLabour: "reads the uploaded file and returns the check report; writes nothing (the save, saveProjectLabour, is audited)",
   previewProjectCashFlow: "reads the uploaded file and returns the check report; writes nothing (the save, saveProjectCashFlow, is audited)",
   exportProjectData: "a read-only export: it delegates to createDataExport or exportLedgerData, each of which writes the data_export_generated audit row",

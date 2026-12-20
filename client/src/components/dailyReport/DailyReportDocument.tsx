@@ -97,16 +97,16 @@ export function downloadWord(element: HTMLElement, fileBase: string, stamp: Date
 }
 
 const BAR = {
-  ar: { title: "تصدير التقرير", pdf: "تنزيل PDF", word: "تنزيل Word", excel: "ورقة العمالة Excel", busy: "جارٍ التجهيز…", done: (name: string) => `نُزِّل: ${name}`, failed: "تعذّر التصدير. حاول مجددًا." },
-  en: { title: "Export the report", pdf: "Download PDF", word: "Download Word", excel: "Labour sheet (Excel)", busy: "Preparing…", done: (name: string) => `Downloaded: ${name}`, failed: "The export failed. Try again." },
-  ur: { title: "رپورٹ برآمد کریں", pdf: "PDF ڈاؤن لوڈ", word: "Word ڈاؤن لوڈ", excel: "لیبر شیٹ (Excel)", busy: "تیار ہو رہا ہے…", done: (name: string) => `ڈاؤن لوڈ ہوا: ${name}`, failed: "برآمد نہیں ہو سکی۔ دوبارہ کوشش کریں۔" },
+  ar: { title: "تصدير التقرير", pdf: "تنزيل PDF", word: "تنزيل Word", excel: "ورقة العمالة Excel", manpower: "Excel بنفس الشكل (القوى العاملة)", busy: "جارٍ التجهيز…", done: (name: string) => `نُزِّل: ${name}`, failed: "تعذّر التصدير. حاول مجددًا." },
+  en: { title: "Export the report", pdf: "Download PDF", word: "Download Word", excel: "Labour sheet (Excel)", manpower: "Excel in the same layout (manpower)", busy: "Preparing…", done: (name: string) => `Downloaded: ${name}`, failed: "The export failed. Try again." },
+  ur: { title: "رپورٹ برآمد کریں", pdf: "PDF ڈاؤن لوڈ", word: "Word ڈاؤن لوڈ", excel: "لیبر شیٹ (Excel)", manpower: "اسی شکل میں Excel (افرادی قوت)", busy: "تیار ہو رہا ہے…", done: (name: string) => `ڈاؤن لوڈ ہوا: ${name}`, failed: "برآمد نہیں ہو سکی۔ دوبارہ کوشش کریں۔" },
 };
 
 type ServerFile = { url: string; fileName: string };
 /** The three exports of a saved report. The labour sheet is written by the server (siteReports.export). Q-29: with onServerExport (the whole report's readers, whom the
  * server lets export), the PDF is a text PDF and the Word a real .docx written by the server with the photos embedded; without it (a section-only reader) both are drawn
  * from the document above in the browser. */
-export function ReportExports(props: { language: Lang; fileBase: string; documentRef: React.RefObject<HTMLElement | null>; onExcel: () => Promise<ServerFile>; onServerExport?: (format: "docx" | "pdf") => Promise<ServerFile>; buttonClass: string }) {
+export function ReportExports(props: { language: Lang; fileBase: string; documentRef: React.RefObject<HTMLElement | null>; onExcel: () => Promise<ServerFile>; onServerExport?: (format: "docx" | "pdf") => Promise<ServerFile>; onManpower?: () => Promise<ServerFile>; buttonClass: string }) {
   const t = BAR[props.language];
   const [state, setState] = React.useState<{ kind: "busy" | "done" | "failed"; name?: string } | null>(null);
   const run = async (task: () => Promise<string>) => {
@@ -132,14 +132,16 @@ export function ReportExports(props: { language: Lang; fileBase: string; documen
     return downloadWord(element, props.fileBase);
   });
   const excel = () => run(async () => fetchFile(await props.onExcel()));
+  const manpower = () => run(async () => fetchFile(await props.onManpower!()));
   const busy = state?.kind === "busy";
   return (
     <section aria-label={t.title} className="space-y-2 rounded-xl border bg-card p-3" data-report-exports>
       <h2 className="text-base font-semibold">{t.title}</h2>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className={`grid grid-cols-1 gap-2 ${props.onManpower ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
         <button type="button" className={props.buttonClass} disabled={busy} onClick={() => { void pdf(); }}>{t.pdf}</button>
         <button type="button" className={props.buttonClass} disabled={busy} onClick={() => { void word(); }}>{t.word}</button>
         <button type="button" className={props.buttonClass} disabled={busy} onClick={() => { void excel(); }}>{t.excel}</button>
+        {props.onManpower && <button type="button" className={props.buttonClass} disabled={busy} onClick={() => { void manpower(); }} data-export-manpower>{t.manpower}</button>}
       </div>
       {state?.kind === "busy" && <p role="status" className="text-sm text-muted-foreground">{t.busy}</p>}
       {state?.kind === "done" && <p role="status" className="text-sm text-success-soft-foreground">{t.done(state.name ?? "")}</p>}
