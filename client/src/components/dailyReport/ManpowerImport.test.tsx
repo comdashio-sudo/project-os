@@ -44,6 +44,19 @@ const pick = async () => {
 };
 
 describe("the manpower import dialog", () => {
+  it("a new report not saved yet: the draft is saved first and the file goes into it; a draft that cannot be saved says so and sends nothing", async () => {
+    const ensure = vi.fn(async () => "new-1");
+    render(<ManpowerImport scope={scope} reportId={null} ensureReport={ensure} companies={companies} roles={roles} onImported={() => undefined} />);
+    await pick();
+    expect(ensure).toHaveBeenCalledTimes(1);
+    expect(h.previewMutate).toHaveBeenCalledWith(expect.objectContaining({ reportId: "new-1" }));
+    cleanup(); h.previewMutate.mockClear();
+    render(<ManpowerImport scope={scope} reportId={null} ensureReport={async () => null} companies={companies} roles={roles} onImported={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Import a manpower report" }));
+    fireEvent.change(screen.getByLabelText("Choose the file"), { target: { files: [new File([new Uint8Array([80, 75, 3, 4])], "m.xlsx")] } });
+    expect(await screen.findByText(/could not be saved before the import/)).toBeTruthy();
+    expect(h.previewMutate).not.toHaveBeenCalled();
+  });
   it("sends the file for a preview, then shows the date, the matches, what needs a choice, the totals and the changes; import waits until ready", async () => {
     const view = render(<ManpowerImport scope={scope} reportId="r1" companies={companies} roles={roles} onImported={() => undefined} />);
     await pick();

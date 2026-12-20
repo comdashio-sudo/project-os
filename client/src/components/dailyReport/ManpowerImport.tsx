@@ -15,7 +15,7 @@ type Option = { id: string; name: string; active: boolean; category?: string };
 
 const text = {
   ar: {
-    open: "استيراد تقرير القوى العاملة", title: "استيراد تقرير القوى العاملة (Excel)", hint: "ملف القوى العاملة اليومي (ورقة MANPOWER) حتى 3 ميجابايت. يحلّ محل قسم العمالة في هذا التقرير وحده بعد المعاينة.",
+    needDraft: "تعذّر حفظ مسودة التقرير قبل الاستيراد. أكمل الحقول المطلوبة في الرأس ثم أعد المحاولة.", savingDraft: "جارٍ حفظ مسودة التقرير…", open: "استيراد تقرير القوى العاملة", title: "استيراد تقرير القوى العاملة (Excel)", hint: "ملف القوى العاملة اليومي (ورقة MANPOWER) حتى 3 ميجابايت. يحلّ محل قسم العمالة في هذا التقرير وحده بعد المعاينة.",
     choose: "اختيار الملف", reading: "جارٍ قراءة الملف…", tooLarge: "الملف أكبر من 3 ميجابايت.", close: "إغلاق",
     fileDate: "تاريخ الملف", reportDate: "تاريخ التقرير", noDate: "لم يُعثر على تاريخ في الملف", dateDiffers: "التاريخ مختلف عن تاريخ التقرير.", acceptDate: (day: string) => `استورد إلى يوم التقرير المفتوح (${day})`,
     errors: "أخطاء تمنع الاستيراد", warnings: "تنبيهات", companies: "الشركات في الملف", roles: "المهن غير المطابقة", rolesMatched: (n: number, all: number) => `طابقت ${n} من ${all} مهنة قوائم المشروع.`,
@@ -28,7 +28,7 @@ const text = {
     problems: { NOT_XLSX: "الملف ليس Excel (xlsx).", NO_BLOCK: "لم يُعثر على جدول «INDIRECT MANPOWER» أو «DIRECT MANPOWER» (أو «العمالة غير المباشرة» / «المباشرة»).", BAD_HEADCOUNT: "عدد غير صالح (يلزم عدد صحيح من صفر)", HEADCOUNT_TOO_LARGE: "عدد أكبر من المعقول", DUPLICATE_ROLE: "المهنة مكررة في الجدول نفسه", CELL_WITHOUT_COMPANY: "عدد تحت عمود بلا اسم شركة", NUMBERS_WITHOUT_ROLE: "أعداد في صف بلا اسم مهنة", FORMULA_WITHOUT_VALUE: "خلية معادلة بلا قيمة محسوبة", FORMULA_CELL: "خلية معادلة: أُخذت قيمتها المحسوبة", NO_DATE: "لا تاريخ في الملف", NO_TOTAL_ROW: "لا صف «Total» تحت الجدول", TOTAL_MISMATCH: "إجمالي الملف يخالف مجموع الخلايا", SUMMARY_MISMATCH: "ملخص الملف يخالف مجموع الخلايا", MERGED_CELLS: "صفّان رُبطا بالمهنة نفسها فجُمعت أعدادهما", CHOICE_INVALID: "اختيار غير صالح", ADD_NOT_ALLOWED: "الإضافة تتطلب صلاحية إدارة المشروع", NAME_TAKEN: "الاسم مستعمل في المشروع (فئة أخرى أو مهنة معطّلة)" } as Record<string, string>,
   },
   en: {
-    open: "Import a manpower report", title: "Import a manpower report (Excel)", hint: "The daily manpower file (the MANPOWER sheet), up to 3 MB. After the preview it replaces this report's labour section only.",
+    needDraft: "The report draft could not be saved before the import. Complete the header's required fields and try again.", savingDraft: "Saving the report draft…", open: "Import a manpower report", title: "Import a manpower report (Excel)", hint: "The daily manpower file (the MANPOWER sheet), up to 3 MB. After the preview it replaces this report's labour section only.",
     choose: "Choose the file", reading: "Reading the file…", tooLarge: "The file is larger than 3 MB.", close: "Close",
     fileDate: "File date", reportDate: "Report date", noDate: "No date found in the file", dateDiffers: "The date differs from the report's date.", acceptDate: (day: string) => `Import into the open report's day (${day})`,
     errors: "Errors that stop the import", warnings: "Warnings", companies: "Companies in the file", roles: "Roles that do not match", rolesMatched: (n: number, all: number) => `${n} of ${all} roles match the project's lists.`,
@@ -41,7 +41,7 @@ const text = {
     problems: { NOT_XLSX: "The file is not an Excel workbook (xlsx).", NO_BLOCK: "No “INDIRECT MANPOWER” or “DIRECT MANPOWER” table was found.", BAD_HEADCOUNT: "Invalid count (a whole number from zero is needed)", HEADCOUNT_TOO_LARGE: "Count larger than plausible", DUPLICATE_ROLE: "The role appears twice in the same table", CELL_WITHOUT_COMPANY: "A count under a column with no company", NUMBERS_WITHOUT_ROLE: "Counts in a row with no role name", FORMULA_WITHOUT_VALUE: "A formula cell with no computed value", FORMULA_CELL: "A formula cell: its computed value was taken", NO_DATE: "No date in the file", NO_TOTAL_ROW: "No “Total” row under the table", TOTAL_MISMATCH: "The file's total differs from the sum of the cells", SUMMARY_MISMATCH: "The file's summary differs from the sum of the cells", MERGED_CELLS: "Two rows were mapped to the same role; their counts were added", CHOICE_INVALID: "Invalid choice", ADD_NOT_ALLOWED: "Adding needs the project-management permission", NAME_TAKEN: "The name is used on the project (another category or an inactive role)" } as Record<string, string>,
   },
   ur: {
-    open: "افرادی قوت کی رپورٹ درآمد کریں", title: "افرادی قوت کی رپورٹ درآمد کریں (Excel)", hint: "روزانہ افرادی قوت کی فائل (MANPOWER شیٹ)، 3 MB تک۔ پیش منظر کے بعد یہ صرف اس رپورٹ کے لیبر حصے کی جگہ لیتی ہے۔",
+    needDraft: "درآمد سے پہلے رپورٹ کا مسودہ محفوظ نہ ہو سکا۔ ہیڈر کے لازمی خانے مکمل کر کے دوبارہ کوشش کریں۔", savingDraft: "رپورٹ کا مسودہ محفوظ ہو رہا ہے…", open: "افرادی قوت کی رپورٹ درآمد کریں", title: "افرادی قوت کی رپورٹ درآمد کریں (Excel)", hint: "روزانہ افرادی قوت کی فائل (MANPOWER شیٹ)، 3 MB تک۔ پیش منظر کے بعد یہ صرف اس رپورٹ کے لیبر حصے کی جگہ لیتی ہے۔",
     choose: "فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", tooLarge: "فائل 3 MB سے بڑی ہے۔", close: "بند کریں",
     fileDate: "فائل کی تاریخ", reportDate: "رپورٹ کی تاریخ", noDate: "فائل میں کوئی تاریخ نہیں ملی", dateDiffers: "تاریخ رپورٹ کی تاریخ سے مختلف ہے۔", acceptDate: (day: string) => `کھلی رپورٹ کے دن (${day}) میں درآمد کریں`,
     errors: "درآمد روکنے والی غلطیاں", warnings: "تنبیہات", companies: "فائل میں کمپنیاں", roles: "نہ ملنے والے پیشے", rolesMatched: (n: number, all: number) => `${all} میں سے ${n} پیشے منصوبے کی فہرستوں سے ملتے ہیں۔`,
@@ -59,16 +59,19 @@ const toBase64 = (file: File) => new Promise<string>((resolve, reject) => { cons
 const encode = (decision: Decision) => (decision.action === "map" ? `map:${decision.id}` : decision.action);
 const decode = (value: string): Decision | null => (value.startsWith("map:") ? { action: "map", id: value.slice(4) } : value === "add" ? { action: "add" } : value === "skip" ? { action: "skip" } : null);
 
-export function ManpowerImport({ scope, reportId, companies, roles, onImported }: { scope: { tenantId: string; projectId: string }; reportId: string; companies: Option[]; roles: Option[]; onImported: (labour: Array<{ companyId: string; labourRoleId: string; shift: string; headcount: number }>) => void }) {
+export function ManpowerImport({ scope, reportId, ensureReport, startOpen = false, companies, roles, onImported }: { scope: { tenantId: string; projectId: string }; reportId: string | null; ensureReport?: () => Promise<string | null>; startOpen?: boolean; companies: Option[]; roles: Option[]; onImported: (labour: Array<{ companyId: string; labourRoleId: string; shift: string; headcount: number }>) => void }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
+  const [id, setId] = useState<string | null>(reportId);
+  React.useEffect(() => { setId(reportId); }, [reportId]);
   const [file, setFile] = useState<{ name: string; base64: string } | null>(null);
   const [companyChoices, setCompanyChoices] = useState<Record<string, Decision>>({});
   const [roleChoices, setRoleChoices] = useState<Record<string, Decision>>({});
   const [acceptDate, setAcceptDate] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const preview = trpc.siteReports.manpowerPreview.useMutation();
   const confirm = trpc.siteReports.manpowerImport.useMutation({
     onSuccess: result => {
@@ -77,15 +80,20 @@ export function ManpowerImport({ scope, reportId, companies, roles, onImported }
       setNotice(t.done(result.cells.length)); setFile(null); preview.reset();
     },
   });
-  const body = (next?: { companyChoices?: Record<string, Decision>; roleChoices?: Record<string, Decision>; acceptDate?: boolean }, picked = file) => picked ? ({ ...scope, reportId, fileName: picked.name, fileBase64: picked.base64, companyChoices: next?.companyChoices ?? companyChoices, roleChoices: next?.roleChoices ?? roleChoices, acceptDate: next?.acceptDate ?? acceptDate }) : null;
-  const ask = (next?: Parameters<typeof body>[0], picked = file) => { const input = body(next, picked); if (input) preview.mutate(input); };
+  const body = (next?: { companyChoices?: Record<string, Decision>; roleChoices?: Record<string, Decision>; acceptDate?: boolean }, picked = file, target = id) => picked && target ? ({ ...scope, reportId: target, fileName: picked.name, fileBase64: picked.base64, companyChoices: next?.companyChoices ?? companyChoices, roleChoices: next?.roleChoices ?? roleChoices, acceptDate: next?.acceptDate ?? acceptDate }) : null;
+  const ask = (next?: Parameters<typeof body>[0], picked = file, target = id) => { const input = body(next, picked, target); if (input) preview.mutate(input); };
   const choose = async (picked: File | null) => {
     setNotice(null); setLocalError(null); confirm.reset();
     if (!picked) return;
     if (picked.size > MAX_BYTES) { setLocalError(t.tooLarge); return; }
     const next = { name: picked.name, base64: await toBase64(picked) };
+    // a new report not saved yet: its draft is saved first, so the file has a report to go into (the same save as «save the draft»)
+    let target = id;
+    if (!target && ensureReport) { setSaving(true); try { target = await ensureReport(); } catch { target = null; } finally { setSaving(false); } }
+    if (!target) { setLocalError(t.needDraft); return; }
+    setId(target);
     setFile(next); setCompanyChoices({}); setRoleChoices({}); setAcceptDate(false);
-    ask({ companyChoices: {}, roleChoices: {}, acceptDate: false }, next);
+    ask({ companyChoices: {}, roleChoices: {}, acceptDate: false }, next, target);
   };
   const data = preview.data;
   const problem = (item: { code: string; address?: string; detail?: string }) => [t.problems[item.code] ?? item.code, item.address, item.detail].filter(Boolean).join(" · ");
@@ -103,6 +111,7 @@ export function ManpowerImport({ scope, reportId, companies, roles, onImported }
       </div>
       <FileButton label={t.choose} accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onFile={picked => { void choose(picked); }} />
       {localError && <p role="alert" className="text-sm text-danger-soft-foreground">{localError}</p>}
+      {saving && <p role="status" className="text-sm text-muted-foreground">{t.savingDraft}</p>}
       {preview.isPending && <p role="status" className="text-sm text-muted-foreground">{t.reading}</p>}
       {preview.error && <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(preview.error, language)}</p>}
       {data && (
