@@ -44,3 +44,21 @@ describe("product catalogue", () => {
     expect(text).not.toMatch(/price|سعر/i);
   });
 });
+
+describe("product pages (V4.0 §02)", () => {
+  it("every product has its page words in three languages, a labelled sample with matching widths and no money, and a slug that round-trips", async () => {
+    const { PRODUCTS: list, PRODUCT_PAGES, productPath, productCodeFromSlug } = await import("./productCatalog");
+    for (const product of list) {
+      const page = PRODUCT_PAGES[product.code];
+      for (const lang of ["ar", "en", "ur"] as const) {
+        expect(page.solution[lang].length).toBeGreaterThan(20);
+        expect(page.steps[lang].length).toBeGreaterThanOrEqual(3);
+        expect(page.sample.columns[lang].length).toBe(page.sample.rows[0].length);
+      }
+      expect(page.steps.ar.length).toBe(page.steps.en.length);
+      for (const cell of page.sample.rows.flat()) expect(cell).not.toMatch(/(ر\.?\s?س|SAR|ريال|\$)/);
+      expect(productCodeFromSlug(productPath(product.code).split("/").pop())).toBe(product.code);
+    }
+    expect(productCodeFromSlug("tenants")).toBeNull();
+  });
+});

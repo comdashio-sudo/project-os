@@ -4,7 +4,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { CHOSEN_PRODUCT_KEY, PRODUCTS, modulesOf, type CatalogLanguage, type CatalogProductCode } from "@shared/productCatalog";
+import { CHOSEN_PRODUCT_KEY, PRODUCTS, modulesOf, productPath, type CatalogLanguage, type CatalogProductCode } from "@shared/productCatalog";
 import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 
@@ -36,7 +36,7 @@ export default function Products() {
           <section className="grid gap-4 lg:grid-cols-3" aria-label={t.title}>
             {shown.map(product => (
               <Card as="article" key={product.code} className="flex flex-col gap-4 p-5" data-product={product.code}>
-                <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-semibold">{product.name[lang]}</h2><Badge tone="success">{t.standalone}</Badge></div>
+                <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-semibold"><Link href={productPath(product.code)} className="hover:underline">{product.name[lang]}</Link></h2><Badge tone="success">{t.standalone}</Badge></div>
                 <div><p className="text-xs font-semibold text-muted-foreground">{t.buyer}</p><p className="mt-1 text-sm">{product.buyer[lang]}</p></div>
                 <div><p className="text-xs font-semibold text-muted-foreground">{t.problem}</p><p className="mt-1 text-sm leading-6">{product.problem[lang]}</p></div>
                 <div><p className="text-xs font-semibold text-muted-foreground">{t.inside}</p><ul className="mt-2 flex flex-wrap gap-2">{modulesOf(product.code).map(module => <li key={module.id}><Badge tone="neutral">{module.name[lang]}</Badge></li>)}</ul></div>

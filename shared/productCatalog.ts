@@ -91,3 +91,63 @@ export const modulesOf = (code: CatalogProductCode) => MODULES.filter(module => 
 /** The product a visitor chose on /products, carried to the sign-in and the workspace through the session (never a server decision). */
 export const CHOSEN_PRODUCT_KEY = "dashio.chosenProduct";
 export const isCatalogProductCode = (value: unknown): value is CatalogProductCode => value === "EXECUTIVE" || value === "PMO" || value === "PROJECT";
+
+// V4.0 §02 (owner's directive 2026-12-20): the words of each product's own page. The sample is ILLUSTRATIVE, made up for the page and labelled so on
+// it; it holds no customer data and no amount of money. A short video is listed only when one exists (none yet, so none is shown).
+export type CatalogProductPage = {
+  solution: Record<CatalogLanguage, string>;
+  steps: Record<CatalogLanguage, readonly string[]>;
+  sample: { title: Record<CatalogLanguage, string>; columns: Record<CatalogLanguage, readonly string[]>; rows: readonly (readonly string[])[] };
+  videoUrl: string | null;
+};
+
+export const PRODUCT_PAGES: Record<CatalogProductCode, CatalogProductPage> = {
+  PROJECT: {
+    solution: { ar: "سجل واحد للموقع: التقرير اليومي والتقدم والجودة والتوريد والعقود تُدخل مرة واحدة وتُقرأ منها التقارير الأسبوعية والشهرية.", en: "One site record: the daily report, progress, quality, supply and contracts are entered once, and the weekly and monthly reports are read from them.", ur: "سائٹ کا ایک ریکارڈ: روزانہ رپورٹ، پیش رفت، کوالٹی، سپلائی اور معاہدے ایک بار درج ہوتے ہیں اور ہفتہ وار و ماہانہ رپورٹیں انہی سے بنتی ہیں۔" },
+    steps: {
+      ar: ["أنشئ المشروع واستورد خط الأساس والوحدات من ملفاتك.", "يسجّل فريق الموقع التقرير اليومي والتقدم والاستلامات من الهاتف.", "يقرأ مدير المشروع التقدم والمتوقف والتقارير الدورية من المصدر نفسه."],
+      en: ["Create the project and import the baseline and units from your files.", "The site team records the daily report, progress and receipts from a phone.", "The project manager reads progress, stalled units and periodic reports from the same source."],
+      ur: ["پروجیکٹ بنائیں اور اپنی فائلوں سے بیس لائن اور یونٹس درآمد کریں۔", "سائٹ ٹیم فون سے روزانہ رپورٹ، پیش رفت اور وصولیاں درج کرتی ہے۔", "پروجیکٹ مینیجر اسی ذریعے سے پیش رفت، رکی ہوئی یونٹس اور دوری رپورٹیں پڑھتا ہے۔"],
+    },
+    sample: {
+      title: { ar: "ملخص أسبوع الموقع", en: "Site week summary", ur: "سائٹ کے ہفتے کا خلاصہ" },
+      columns: { ar: ["البند", "المخطط", "الفعلي"], en: ["Item", "Planned", "Actual"], ur: ["مد", "منصوبہ", "اصل"] },
+      rows: [["A-01", "42%", "39%"], ["A-02", "55%", "57%"], ["B-01", "30%", "24%"]],
+    },
+    videoUrl: null,
+  },
+  PMO: {
+    solution: { ar: "لوحة محفظة واحدة تجمع التأخر والمخاطر والإنتاجية من مشاريعك، بسجل مخاطر لكل مشروع.", en: "One portfolio board that gathers delay, risk and productivity from your projects, with a risk register for each project.", ur: "ایک پورٹ فولیو بورڈ جو آپ کے پروجیکٹس سے تاخیر، خطرہ اور پیداواری صلاحیت جمع کرتا ہے، ہر پروجیکٹ کے لیے خطرات کے رجسٹر کے ساتھ۔" },
+    steps: {
+      ar: ["اربط مشاريع الشركة بالمحفظة.", "يسجّل كل مشروع مخاطره ومالك كل خطر.", "يقرأ مكتب المشاريع الانحراف والمخاطر عبر المحفظة في لوحة واحدة."],
+      en: ["Link the company's projects to the portfolio.", "Each project records its risks and the owner of each risk.", "The PMO reads deviation and risk across the portfolio on one board."],
+      ur: ["کمپنی کے پروجیکٹس کو پورٹ فولیو سے جوڑیں۔", "ہر پروجیکٹ اپنے خطرات اور ہر خطرے کا مالک درج کرتا ہے۔", "پی ایم او ایک بورڈ پر پورے پورٹ فولیو کا انحراف اور خطرہ پڑھتا ہے۔"],
+    },
+    sample: {
+      title: { ar: "انحراف المحفظة", en: "Portfolio deviation", ur: "پورٹ فولیو کا انحراف" },
+      columns: { ar: ["المشروع", "الانحراف", "مخاطر مفتوحة"], en: ["Project", "Deviation", "Open risks"], ur: ["پروجیکٹ", "انحراف", "کھلے خطرات"] },
+      rows: [["P-1", "-3%", "4"], ["P-2", "+1%", "1"], ["P-3", "-8%", "7"]],
+    },
+    videoUrl: null,
+  },
+  EXECUTIVE: {
+    solution: { ar: "لوحة تنفيذية للاستثناءات وحدها، وسجل افتراضات استراتيجية تُراجع، وإدارة الشركة والأعضاء في مكان واحد.", en: "An executive board of exceptions only, a register of strategic assumptions to review, and company and member administration in one place.", ur: "صرف استثنا کا ایک ایگزیکٹو بورڈ، قابلِ جائزہ حکمت عملی کے مفروضات کا رجسٹر، اور کمپنی و اراکین کا انتظام ایک جگہ۔" },
+    steps: {
+      ar: ["أضف أعضاء الشركة وأدوارهم.", "سجّل الافتراضات الاستراتيجية ومواعيد مراجعتها.", "تقرأ الإدارة العليا الاستثناءات التي تحتاج قراراً فقط."],
+      en: ["Add the company's members and their roles.", "Record the strategic assumptions and when each is reviewed.", "Senior management reads only the exceptions that need a decision."],
+      ur: ["کمپنی کے اراکین اور ان کے کردار شامل کریں۔", "حکمت عملی کے مفروضات اور ہر ایک کے جائزے کا وقت درج کریں۔", "اعلیٰ انتظامیہ صرف وہ استثنا پڑھتی ہے جن پر فیصلہ درکار ہو۔"],
+    },
+    sample: {
+      title: { ar: "استثناءات الأسبوع", en: "This week's exceptions", ur: "اس ہفتے کے استثنا" },
+      columns: { ar: ["الاستثناء", "المشروع", "أيام مفتوحاً"], en: ["Exception", "Project", "Days open"], ur: ["استثنا", "پروجیکٹ", "کھلے دن"] },
+      rows: [["E-1", "P-3", "5"], ["E-2", "P-1", "2"]],
+    },
+    videoUrl: null,
+  },
+};
+
+export const productPath = (code: CatalogProductCode) => `/products/${code.toLowerCase()}`;
+export const productCodeFromSlug = (slug: string | undefined): CatalogProductCode | null => {
+  const code = (slug ?? "").toUpperCase();
+  return isCatalogProductCode(code) ? code : null;
+};
