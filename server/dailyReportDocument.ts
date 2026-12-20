@@ -47,7 +47,7 @@ export type ParsedDailyReportDocument = {
 export const isBlank = (value: string | null | undefined) => !value || /^[\s\-–—_.·•:/\\]*$/.test(value) || /^(n\/?a|nil|null)$/i.test(value.trim());
 const clean = (value: string | null | undefined) => { const text = (value ?? "").replace(/\s+/g, " ").trim(); return isBlank(text) ? null : text; };
 const digits = (value: string) => value.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06f0)).replace(/[٫]/g, ".").replace(/[٬،]/g, ",");
-/** A number written in a cell: «48», «1,234», «12.5», «48 (Lm)» (the number and what follows it); null when the cell holds no number first. */
+/** A number written in a cell: «48», «1,234», «12.5», «36 (Lm)» (the number and what follows it); null when the cell holds no number first. */
 export function quantityOf(value: string | null | undefined): { value: number; unit: string | null } | null {
   const text = clean(value);
   if (!text) return null;
@@ -236,7 +236,31 @@ async function readDocx(bytes: Buffer): Promise<{ blocks: Block[]; image: (id: s
 type Item = { text: string; x: number; right: number; y: number; size: number; page: number };
 type Line = { items: Item[]; y: number; size: number; page: number; text: string };
 /** The PDF's lines (text runs with their positions, top to bottom, page after page); the page's footer «Page 1 / 4» is dropped. */
+/**
+ * pdf.js builds a few matrices when its module loads (DOMMatrix). In the test run the optional canvas package provides one; in the bundled server function it is
+ * not there, so a plain 2-D matrix stands in. Only text is read here (no rendering), which never needs more than this.
+ */
+class PlainMatrix {
+  a = 1; b = 0; c = 0; d = 1; e = 0; f = 0;
+  constructor(init?: ArrayLike<number>) { if (init && init.length >= 6) [this.a, this.b, this.c, this.d, this.e, this.f] = Array.from(init).slice(0, 6); }
+  get is2D() { return true; }
+  get isIdentity() { return this.a === 1 && this.b === 0 && this.c === 0 && this.d === 1 && this.e === 0 && this.f === 0; }
+  private set6(a: number, b: number, c: number, d: number, e: number, f: number) { this.a = a; this.b = b; this.c = c; this.d = d; this.e = e; this.f = f; return this; }
+  multiplySelf(m: Partial<PlainMatrix> = {}) { const o = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, ...m }; return this.set6(this.a * o.a + this.c * o.b, this.b * o.a + this.d * o.b, this.a * o.c + this.c * o.d, this.b * o.c + this.d * o.d, this.a * o.e + this.c * o.f + this.e, this.b * o.e + this.d * o.f + this.f); }
+  preMultiplySelf(m: Partial<PlainMatrix> = {}) { const o = new PlainMatrix([m.a ?? 1, m.b ?? 0, m.c ?? 0, m.d ?? 1, m.e ?? 0, m.f ?? 0]); o.multiplySelf(this); return this.set6(o.a, o.b, o.c, o.d, o.e, o.f); }
+  multiply(m?: Partial<PlainMatrix>) { return new PlainMatrix([this.a, this.b, this.c, this.d, this.e, this.f]).multiplySelf(m); }
+  translateSelf(x = 0, y = 0) { return this.multiplySelf({ a: 1, b: 0, c: 0, d: 1, e: x, f: y }); }
+  translate(x = 0, y = 0) { return this.multiply({ a: 1, b: 0, c: 0, d: 1, e: x, f: y }); }
+  scaleSelf(x = 1, y = x) { return this.multiplySelf({ a: x, b: 0, c: 0, d: y, e: 0, f: 0 }); }
+  scale(x = 1, y = x) { return this.multiply({ a: x, b: 0, c: 0, d: y, e: 0, f: 0 }); }
+  invertSelf() { const det = this.a * this.d - this.b * this.c; if (!det) return this.set6(NaN, NaN, NaN, NaN, NaN, NaN); return this.set6(this.d / det, -this.b / det, -this.c / det, this.a / det, (this.c * this.f - this.d * this.e) / det, (this.b * this.e - this.a * this.f) / det); }
+  inverse() { return new PlainMatrix([this.a, this.b, this.c, this.d, this.e, this.f]).invertSelf(); }
+  transformPoint(p: { x?: number; y?: number } = {}) { const x = p.x ?? 0; const y = p.y ?? 0; return { x: this.a * x + this.c * y + this.e, y: this.b * x + this.d * y + this.f, z: 0, w: 1 }; }
+}
+
 export async function readPdfLines(bytes: Buffer): Promise<Line[]> {
+  const host = globalThis as unknown as { DOMMatrix?: unknown };
+  if (typeof host.DOMMatrix === "undefined") host.DOMMatrix = PlainMatrix;
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   // the worker's code in this process (no worker thread): pdf.js uses globalThis.pdfjsWorker when it is there, which also holds once the server is bundled
   const g = globalThis as unknown as { pdfjsWorker?: unknown };

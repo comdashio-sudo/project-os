@@ -8,7 +8,7 @@ import { deflateSync } from "node:zlib";
 /** A small valid PNG of one colour (written here: no image file in the repository). */
 export function fixturePng(width: number, height: number, rgb: [number, number, number]) {
   const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-  const crc = (bytes: Buffer) => { let c = 0xffffffff; for (const b of bytes) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const crc = (bytes: Buffer) => { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
   const chunk = (type: string, data: Buffer) => { const length = Buffer.alloc(4); length.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type, "latin1"), data]); const sum = Buffer.alloc(4); sum.writeUInt32BE(crc(body)); return Buffer.concat([length, body, sum]); };
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
   const raw = Buffer.concat(Array.from({ length: height }, () => Buffer.from([0, ...Array.from({ length: width }, () => rgb).flat()])));
@@ -25,7 +25,7 @@ export type FixtureOptions = {
 };
 const EN = {
   title: "Daily Progress Report No.12", item: "Item", details: "Details",
-  header: (date: string): Row[] => [["Project Name", "Example Villas Project (synthetic)"], ["Report No.", "12"], ["Date", date], ["Day", "Wednesday"], ["Weather", "Cold"], ["Temperature (°C)", "14 - 20 °C"], ["Wind Speed", "Moderate - 8 km/h"], ["Working Hours", "7:00 AM to 4:00 PM"]],
+  header: (date: string): Row[] => [["Project Name", "Example Villas Project (synthetic)"], ["Report No.", "12"], ["Date", date], ["Day", "Wednesday"], ["Weather", "Foggy"], ["Temperature (°C)", "12 - 19 °C"], ["Wind Speed", "Moderate - 11 km/h"], ["Working Hours", "6:30 AM to 4:30 PM"]],
   manpower: "1. Manpower", manpowerHead: ["Company", "Direct Manpower", "Indirect Manpower", "Total"], total: "Total",
   equipment: "2. Equipment Used", equipmentHead: ["Equipment", "Capacity / Size", "Quantity"],
   work: "3. Daily Work Progress", workHead: ["Area / Villa", "Activity", "Unit", "Planned", "Actually (Today)", "Variance", "Cumulative to Date", "Remarks"],
@@ -61,15 +61,15 @@ export function fixtureContent(options: FixtureOptions = {}) {
   const equipmentRows: Row[] = [...equipment.map(([name, size, q]) => [name, size, String(q)]), ["", t.total, String(equipment.reduce((s, row) => s + row[2], 0) + (options.badTotal ? 1 : 0))]];
   const work: Row[] = [
     ["Villa 7", "Blockwork (example)", "m2", "40", "35", "-5", "300", "Slow delivery"],
-    ["Boundary wall", "Install concrete barriers (example)", "LM", "48", "48", "0", "3224", "---"],
+    ["Boundary wall", "Install concrete barriers (example)", "LM", "36", "36", "0", "1750", "---"],
     ["Boundary wall", "Soil sampling (example)", "-", "", "", "", "", ""],
     ...(options.extraRow ? [["Design office", "Shop drawings for villas (example)", "", "", "", "", "", "ongoing"]] : []),
   ];
   const inspections: Row[] = [["Work Inspection Requests", "2", "1", "---", "1", "2", "WIR-EX-1, WIR-EX-2"], ["Requests for Information", "---", "---", "---", "---", "---", "---"], ["Other Inspections", "---", "---", "---", "---", "---", "---"]];
-  const materials: Row[] = [["Concrete barriers (example)", "48 (Lm)", "Supplier Delta (example)", "MAR-EX-7 / approved", "---"], ["Plywood sheets (example)", "60 (Lm)", "---", "---", "---"], ["Sealant (example)", "---", "---", "---", "awaiting"]];
+  const materials: Row[] = [["Concrete barriers (example)", "36 (Lm)", "Supplier Delta (example)", "MAR-EX-7 / approved", "---"], ["Plywood sheets (example)", "44 (Lm)", "---", "---", "---"], ["Sealant (example)", "---", "---", "---", "awaiting"]];
   const hse: Row[] = [["Pre-work safety meetings (topic / attendance)", "Working at height / 25"], ["Incidents / Near misses", "---"], ["Recorded violations", "1 — missing harness (example)"], ["Corrective actions", "---"]];
   const constraints: Row[] = [["Late steel delivery (example)", "Slab works held", "Procurement", "Expedite by 2026-12-20"], ["No constraints", "---", "---", "---"]];
-  const tomorrow: Row[] = [["Boundary wall", "Install concrete barriers (example)", "48", "6 workers / crane"], ["Villa 7", "Blockwork (example)", "40 m2", "---"]];
+  const tomorrow: Row[] = [["Boundary wall", "Install concrete barriers (example)", "36", "6 workers / crane"], ["Villa 7", "Blockwork (example)", "40 m2", "---"]];
   const approval: Row[] = [["(Prepared by)", "Engineer Alpha (example)", ""], ["(Reviewed by)", "Engineer Beta (example)", ""], ["(Approved by)", "Engineer Gamma (example)", ""]];
   const captions = ["Blockwork at villa 7 (example)", "Barriers along the boundary (example)"];
   const sections: Array<{ key: string; heading: string; head?: Row; rows?: Row[] }> = [

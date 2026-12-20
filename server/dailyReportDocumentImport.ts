@@ -9,7 +9,7 @@
 // What goes where (each rule is stated in the preview):
 //   - header: the date must be the report's day, or the person says so explicitly; the weather goes into the field when its word is one of the field's
 //     options (clear, cloudy, rain, dust, hot, windy), the wind likewise (calm, light, moderate, strong — or from a speed in km/h); the temperature field takes
-//     the day's MAXIMUM of a range («14 - 20 °C» → 20); the working hours take the length of «7:00 AM to 4:00 PM» (9). What a field cannot hold (the weather's
+//     the day's MAXIMUM of a range («12 - 19 °C» → 20); the working hours take the length of «6:30 AM to 4:30 PM» (9). What a field cannot hold (the weather's
 //     own word, the range, the speed, the hours as written, the file's report number) is written as a block of notes at the end of the summary; a later import
 //     replaces that block, never the person's own text above it.
 //   - manpower: the file gives per company a direct and an indirect count. A company matches by its normalised name; the file's FIRST company is the project's
@@ -62,7 +62,7 @@ const GENERIC_DIRECT = ["general labourer", "general laborer", "labourer", "labo
 const GENERIC_INDIRECT = ["indirect staff", "indirect manpower", "indirect labour", "staff", "عماله غير مباشره", "موظفون", "الطاقم"];
 const GENERIC_NAMES: Record<DocumentLocale, { direct: string; indirect: string }> = { ar: { direct: "عمالة مباشرة", indirect: "عمالة غير مباشرة" }, en: { direct: "Direct manpower", indirect: "Indirect manpower" }, ur: { direct: "براہِ راست افرادی قوت", indirect: "بالواسطہ افرادی قوت" } };
 
-/** The word of a list the text says first («Moderate - 8 km/h» → moderate), or null. */
+/** The word of a list the text says first («Moderate - 11 km/h» → moderate), or null. */
 const wordOf = (table: Array<[string, string[]]>, text: string | null) => {
   if (!text) return null;
   const key = normalizeName(text);
@@ -76,7 +76,7 @@ export function temperatureOf(text: string | null) {
   const values = numbersIn(text.replace(/(\d)\s*[-–—]\s*(\d)/g, "$1 $2"));
   return values.length ? Math.max(...values) : null;
 }
-/** The working hours as a length: «7:00 AM to 4:00 PM» → 9, «07:00 - 16:30» → 9.5, «10 hours» → 10. */
+/** The working hours as a length: «6:30 AM to 4:30 PM» → 9, «07:00 - 16:30» → 9.5, «10 hours» → 10. */
 export function workHoursOf(text: string | null) {
   if (!text) return null;
   const times = Array.from(text.matchAll(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|ص|م)?/gi)).map(m => ({ h: Number(m[1]), m: Number(m[2] ?? 0), half: (m[3] ?? "").toLowerCase().replace(/\./g, ""), hasMinutes: m[2] !== undefined }));
