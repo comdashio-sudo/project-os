@@ -17,7 +17,9 @@ import { CheckedForm } from "@/components/CheckedForm";
 import { SourceNotice } from "@/components/SectionResilience";
 import { ReportSection } from "@/components/dailyReport/ReportSection";
 import { ReportsHeader, SectionStrip, StepButtons, sectionNumber, useLayoutText, type SectionKey, type SectionState } from "@/components/dailyReport/ReportLayout";
-import { EquipmentOfDay, HeaderExtras, LabourMatrix, equipmentBody, equipmentFrom, equipmentProblems, labourBody, labourFrom, labourProblems, labourTotal, useCoreText, type EquipmentRows, type LabourCells } from "@/components/dailyReport/CoreSections";
+import { LabourSection } from "@/components/dailyReport/ManpowerSheet";
+import { ManpowerImport } from "@/components/dailyReport/ManpowerImport";
+import { EquipmentOfDay, HeaderExtras, equipmentBody, equipmentFrom, equipmentProblems, labourBody, labourFrom, labourProblems, labourTotal, useCoreText, type EquipmentRows, type LabourCells } from "@/components/dailyReport/CoreSections";
 import { ClassTotals, equipmentByClass, labourByClass } from "@/components/dailyReport/categoryTotals";
 import { DictateButton, unitsIn, useSiteWeather, WeatherNote, ZoneBlockPicker } from "@/components/dailyReport/SiteWeatherAndVoice";
 import { DailyReportDocument, ReportExports } from "@/components/dailyReport/DailyReportDocument";
@@ -482,7 +484,9 @@ export default function SiteDailyReport() {
             <ReportSection defaultOpen={current === "labour"} sectionKey="labour" number={sectionNumber("labour")} onPhone={current === "labour"} footer={<StepButtons showApproval={showApproval} at="labour" onGo={goTo} />} title={t.labour} summary={t.workers(total("labour") + labourTotal(labourCells))}>
               {group("labour", t.labour, t.addLabour)}
               <SourceNotice query={companies} isArabic={isArabic} title={coreText.matrix} />
-              <LabourMatrix companies={companies.data ?? []} roles={roles.data ?? []} cells={labourCells} onChange={setLabourCells} locked={locked} />
+              <LabourSection companies={companies.data ?? []} roles={roles.data ?? []} cells={labourCells} onChange={setLabourCells} locked={locked} />
+              {/* owner's order 2026-12-20: the site's MANPOWER workbook into this report's labour section (a saved draft or a returned report; the save's permission) */}
+              {reportId && !locked && canWrite && <ManpowerImport scope={scope} reportId={reportId} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => setLabourCells(labourFrom(labour))} />}
               <ClassTotals kind="labour" totals={labourByClass(labourCells, roles.data ?? [], lines)} />
             </ReportSection>
             <ReportSection defaultOpen={current === "equipment"} sectionKey="equipment" number={sectionNumber("equipment")} onPhone={current === "equipment"} footer={<StepButtons showApproval={showApproval} at="equipment" onGo={goTo} />} title={t.equipment} summary={t.units(total("equipment"))}>{group("equipment", t.equipment, t.addEquipment)}<EquipmentOfDay machines={machines.data ?? []} rows={dayEquipment} onChange={setDayEquipment} locked={locked} /><ClassTotals kind="equipment" totals={equipmentByClass(dayEquipment, machines.data ?? [], lines)} /></ReportSection>
@@ -535,7 +539,8 @@ export default function SiteDailyReport() {
         <>
           <ReportExports language={language} fileBase={`daily-report-${detail.data.report.reportNumber ?? date}`} documentRef={documentRef} buttonClass={`${tap} rounded-xl border bg-card px-3 text-sm font-medium disabled:opacity-50`}
             onExcel={() => exportSheet.mutateAsync({ ...scope, reportId, format: "xlsx", locale: language })}
-            onServerExport={format => exportSheet.mutateAsync({ ...scope, reportId, format, locale: language })} />
+            onServerExport={format => exportSheet.mutateAsync({ ...scope, reportId, format, locale: language })}
+            onManpower={() => exportSheet.mutateAsync({ ...scope, reportId, format: "manpower", locale: language })} />
           {/* drawn off screen: the PDF is a picture of this element, and Word takes its HTML */}
           <div aria-hidden="true" style={{ position: "fixed", insetInlineStart: -20000, top: 0 }}>
             <DailyReportDocument ref={documentRef} data={detail.data} language={language}

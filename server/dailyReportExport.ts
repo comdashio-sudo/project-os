@@ -8,11 +8,12 @@ import { TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { and, eq } from "drizzle-orm";
-import { auditLogs, projectCompanies } from "../drizzle/schema";
+import { auditLogs, projectCompanies, projectLabourRoles } from "../drizzle/schema";
 import { getDb } from "./db";
 import { getSiteDailyReportForTenant } from "./siteReports";
 import { storageDelete, storageGetSignedUrl, storagePut } from "./storage";
 import type { ExportLocale } from "../shared/exportLocale";
+import { buildManpowerWorkbook } from "./manpowerSheet";
 import { buildDailyReportDocument } from "./reportExport/dailyReportModel";
 import { renderDailyReportDocx } from "./reportExport/dailyReportDocx";
 import { renderDailyReportPdf } from "./reportExport/dailyReportPdf";
@@ -94,8 +95,9 @@ export async function buildLabourWorkbook(input: { reportNumber: string | null; 
 }
 
 /** siteReports.export: the report read through the same gate as reading it, the file written to storage, a signed link back, an audit row. */
-export const EXPORT_FORMATS = ["xlsx", "docx", "pdf"] as const;
-const CONTENT_TYPE = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pdf: "application/pdf" } as const;
+// «manpower» (owner's order 2026-12-20): the day's labour matrix in the site's own MANPOWER layout (server/manpowerSheet.ts), an .xlsx like «xlsx»
+export const EXPORT_FORMATS = ["xlsx", "docx", "pdf", "manpower"] as const;
+const CONTENT_TYPE = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", manpower: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pdf: "application/pdf" } as const;
 export async function exportSiteDailyReport(input: Scope & { reportId: string; format: (typeof EXPORT_FORMATS)[number]; locale: ExportLocale }) {
   const read = await getSiteDailyReportForTenant(input); // tenant, project and read permission are checked here
   // Q-12: the export is the site's labour sheet — for whoever sees the site section (the site engineer, the planning engineer, the project manager)
@@ -105,13 +107,26 @@ export async function exportSiteDailyReport(input: Scope & { reportId: string; f
   const companies = (await db.select({ id: projectCompanies.id, name: projectCompanies.name, role: projectCompanies.role }).from(projectCompanies)
     .where(and(eq(projectCompanies.tenantId, input.tenantId), eq(projectCompanies.projectId, input.projectId)))) as Company[];
   companies.sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === "main" ? -1 : 1));
-  const bytes = input.format === "xlsx"
+  const bytes = input.format === "manpower" ? await manpowerBytes(db, input, read)
+    : input.format === "xlsx"
     ? await buildLabourWorkbook({ reportNumber: read.report.reportNumber, reportDate: read.report.reportDate, locale: input.locale, companies, labour: read.labour as LabourRow[] })
     : await (async () => { const model = await buildDailyReportDocument(db, input, read, input.locale); return input.format === "pdf" ? renderDailyReportPdf(model) : renderDailyReportDocx(model); })();
-  const name = `${(read.report.reportNumber ?? read.report.reportDate).replace(/[^A-Za-z0-9-]/g, "_")}${input.format === "xlsx" ? "-labour" : ""}.${input.format}`;
+  const name = `${(read.report.reportNumber ?? read.report.reportDate).replace(/[^A-Za-z0-9-]/g, "_")}${input.format === "xlsx" ? "-labour" : input.format === "manpower" ? "-manpower" : ""}.${input.format === "manpower" ? "xlsx" : input.format}`;
   const stored = await storagePut(`tenants/${input.tenantId}/projects/${input.projectId}/exports/daily/${read.report.id}/${randomUUID()}-${name}`, bytes, CONTENT_TYPE[input.format]);
   // no file without its audit row: if the row cannot be written the stored file is removed and the export fails
   try { await db.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "site_report.exported", entityType: "site_daily_report", entityId: read.report.id, metadata: JSON.stringify({ projectId: input.projectId, format: input.format, locale: input.locale, bytes: bytes.length }) }); }
   catch (error) { await storageDelete(stored.key).catch(() => undefined); throw error; }
   return { fileName: name, url: await storageGetSignedUrl(stored.key), bytes: bytes.length };
+}
+
+/** The «manpower» export: the project's companies and roles (inactive ones too, the sheet shows them only where the day's cells name them) and the report's cells. */
+async function manpowerBytes(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, input: Scope & { locale: ExportLocale }, read: Awaited<ReturnType<typeof getSiteDailyReportForTenant>>) {
+  const where = <T extends { tenantId: unknown; projectId: unknown }>(table: T) => and(eq(table.tenantId as never, input.tenantId), eq(table.projectId as never, input.projectId));
+  const [companies, roles] = await Promise.all([
+    db.select({ id: projectCompanies.id, name: projectCompanies.name, role: projectCompanies.role, active: projectCompanies.active, createdAt: projectCompanies.createdAt }).from(projectCompanies).where(where(projectCompanies)),
+    db.select({ id: projectLabourRoles.id, name: projectLabourRoles.name, category: projectLabourRoles.category, active: projectLabourRoles.active, sortOrder: projectLabourRoles.sortOrder }).from(projectLabourRoles).where(where(projectLabourRoles)),
+  ]);
+  const cells: Record<string, number> = {};
+  for (const row of read.labour as Array<{ companyId: string; labourRoleId: string; shift: string; headcount: number }>) cells[`${row.companyId}|${row.labourRoleId}|${row.shift}`] = (cells[`${row.companyId}|${row.labourRoleId}|${row.shift}`] ?? 0) + row.headcount;
+  return buildManpowerWorkbook({ reportDate: read.report.reportDate, locale: input.locale, companies: companies as Array<{ id: string; name: string; role: "main" | "sub"; active: boolean; createdAt: Date }>, roles: roles as Array<{ id: string; name: string; category: "direct" | "indirect"; active: boolean; sortOrder: number }>, cells });
 }
