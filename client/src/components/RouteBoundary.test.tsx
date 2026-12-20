@@ -67,7 +67,7 @@ describe("every signed-in page goes through the boundary", () => {
   });
   it("routes every page except the public ones through withAuth", () => {
     const routed = Array.from(app.matchAll(/<Route path="[^"]*" component=\{(\w+)\}/g)).map(match => match[1]);
-    const publicPages = new Set(["Home", "Login", "NotFound", "AcceptInvitation"]);
+    const publicPages = new Set(["Home", "Login", "NotFound", "AcceptInvitation", "Products", "ProductDetail"]); // Products and ProductDetail: the public catalogue (GPT-D95, V4.0 §02), catalogue data only, no tenant read
     expect(routed.length).toBeGreaterThan(15);
     const unprotected = routed.filter(name => !publicPages.has(name) && !new RegExp(`const ${name} = withAuth\\(`).test(app));
     expect(unprotected).toEqual([]);

@@ -153,6 +153,20 @@ describe("Home self-service", TYPING_TEST, () => {
     expect(screen.getByText("The trial workspace was created. You can now open its project registry.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open project registry" }).getAttribute("href")).toBe("/projects/00000000-0000-4000-8000-000000000123");
   });
+  it("GPT-D95: a product chosen on /products preselects its standalone plan when the catalogue offers it", () => {
+    sessionStorage.setItem("dashio.chosenProduct", "PROJECT");
+    try {
+      render(<Home />);
+      expect((screen.getByLabelText(/^Plan/) as HTMLSelectElement).value).toBe("PROJECT_STANDARD");
+    } finally { sessionStorage.clear(); }
+  });
+  it("GPT-D95: a chosen product whose plan is not offered preselects nothing", () => {
+    sessionStorage.setItem("dashio.chosenProduct", "EXECUTIVE");
+    try {
+      render(<Home />);
+      expect((screen.getByLabelText(/^Plan/) as HTMLSelectElement).value).toBe("");
+    } finally { sessionStorage.clear(); }
+  });
 });
 
 void React;
