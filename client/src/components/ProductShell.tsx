@@ -85,6 +85,11 @@ const SOURCE_TITLES = {
 
 export { isFramedPath } from "@/components/framedPath";
 
+/** The name of a module of navigation.get in the person's language (the side menu here and the phone screens' menu use the same names). */
+export function navItemLabel(item: { id: string; labelKey: string }, language: "ar" | "en" | "ur"): string {
+  return MODULE_LABELS[item.labelKey] ? pickLanguage(language, MODULE_LABELS[item.labelKey]) : item.labelKey.startsWith("page.") && item.labelKey.slice(5) in PAGE_NAMES ? pickLanguage(language, PAGE_NAMES[item.labelKey.slice(5) as keyof typeof PAGE_NAMES]) : item.id;
+}
+
 // Choosing another project keeps the person on the same screen of the other project when the current address names a project
 // (/projects/t/p/quality → /projects/t/q/quality, /levels/t/projects/p → /levels/t/projects/q); otherwise it opens that project's controls page.
 // There is no /projects/:tenantId/:projectId route, so the address must never stop at the project (code review of #156, item 1).
@@ -116,7 +121,7 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
   const projectTitle = (() => { const named = projectId ? (projects.data ?? []).find(item => item.id === projectId) : undefined; const word = pickLanguage(language, GROUP_TITLES.project); return named ? `${word}: ${named.code} · ${named.name}` : word; })();
   const nav: NavItem[] = (navigation.data ?? []).map(item => ({
     id: item.id,
-    label: MODULE_LABELS[item.labelKey] ? pickLanguage(language, MODULE_LABELS[item.labelKey]) : item.labelKey.startsWith("page.") && item.labelKey.slice(5) in PAGE_NAMES ? pickLanguage(language, PAGE_NAMES[item.labelKey.slice(5) as keyof typeof PAGE_NAMES]) : item.id,
+    label: navItemLabel(item, language),
     icon: MODULE_ICONS[item.id] ?? MORE_ICONS[item.id] ?? LayoutPanelTop,
     section: "section" in item && typeof item.section === "string" && SECTION_TITLES[item.section] ? { key: item.section, title: pickLanguage(language, SECTION_TITLES[item.section]) } : undefined,
     href: item.href,

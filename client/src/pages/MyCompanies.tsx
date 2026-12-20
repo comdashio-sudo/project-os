@@ -14,6 +14,7 @@ import { SkeletonBar } from "@/components/ShellSkeleton";
 import { putToStorage } from "@/lib/uploadLimit";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
+import { FieldMenu } from "@/components/FieldMenu";
 
 // Q-12 part 1 — «My companies»: every company the person belongs to, a way into each (the same switch as the top bar), a new company of their own
 // (self-service sign-up: the server checks the verified email, the plan and the daily limit), and the details of the open company for its managers.
@@ -37,6 +38,7 @@ export default function MyCompanies() {
 
   return (
     <main className="mx-auto w-full max-w-3xl p-4 md:p-6">
+      <FieldMenu className="mb-2" />
       <h1 className="text-2xl font-semibold">{t.title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t.intro}</p>
       <SourceNotice query={tenants} isArabic={isArabic} title={t.title} className="mt-3" />

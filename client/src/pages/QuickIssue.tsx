@@ -123,7 +123,7 @@ export default function QuickIssue() {
 
   return (
     // Q-36 (step 5): the field screens' one frame (FieldShell); the way back is to the field entry. No tabs here: this screen has its own unit box
-    <FieldShell title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}>
+    <FieldShell tenantId={tenantId} projectId={projectId} title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}>
         {issueDenied && <NoPermission isArabic={isArabic} scope="section" />}
         {options.isLoading && <p role="status" className="text-sm text-muted-foreground">{t.loading}</p>}
         {options.error && <div><p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(options.error, isArabic)}</p><Button className={tap} variant="outline" onClick={() => options.refetch()}>{t.retry}</Button></div>}
