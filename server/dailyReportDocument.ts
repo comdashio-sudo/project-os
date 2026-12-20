@@ -418,8 +418,10 @@ function pdfTable(section: DocumentSection | "header", lines: Line[]): Cell[][] 
   return [header, ...merged.map(row => row.parts.map(part => ({ text: part.join(" "), images: [], lines: part })))];
 }
 
-async function readPdf(bytes: Buffer): Promise<{ blocks: Block[]; arabic: boolean }> {
+async function readPdf(bytes: Buffer): Promise<{ blocks: Block[]; arabic: boolean; scanned: boolean }> {
   const lines = await readPdfLines(bytes);
+  // no text at all: a page scanned or photographed into a PDF, which only OCR could read
+  if (!lines.length) return { blocks: [], arabic: false, scanned: true };
   // the sections by their heading lines; what comes before the first is the title and the header table
   const blocks: Block[] = [];
   const starts = lines.map((line, index) => ({ index, section: line.items.length <= 2 ? sectionOfHeading(line.text) : null })).filter(entry => entry.section && numbered(lines[entry.index].text));
@@ -447,7 +449,7 @@ async function readPdf(bytes: Buffer): Promise<{ blocks: Block[]; arabic: boolea
     } else if (table) blocks.push({ kind: "table", rows: table });
     else for (const line of region.lines) blocks.push({ kind: "p", text: line.text, images: [] });
   }
-  return { blocks, arabic: lines.some(line => line.rtl) };
+  return { blocks, arabic: lines.some(line => line.rtl), scanned: false };
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------ from blocks to the report
@@ -517,8 +519,9 @@ export async function parseDailyReportDocument(bytes: Buffer | Uint8Array, fileN
   let blocks: Block[] = []; let image: ((id: string) => Promise<{ bytes: Buffer; name: string; mime: string | null } | null>) | null = null;
   try {
     if (isPdf) {
-      let arabic = false;
-      ({ blocks, arabic } = await readPdf(buffer));
+      let arabic = false; let scanned = false;
+      ({ blocks, arabic, scanned } = await readPdf(buffer));
+      if (scanned) { result.errors.push({ code: "PDF_SCANNED" }); result.missing = [...DOCUMENT_SECTIONS]; return result; }
       // the letters of an Arabic name taken from a PDF may come out of order (see looseKey): the figures are right, the names are worth a look
       if (arabic) result.warnings.push({ code: "PDF_ARABIC_TEXT", section: "header" });
     }
