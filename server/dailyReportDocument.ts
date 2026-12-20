@@ -91,17 +91,17 @@ export function sectionOfHeading(text: string): DocumentSection | null {
 type Column = string;
 // the columns of each table, by what their header says (checked in this order, so «indirect» is not taken for «direct», «cumulative to date» not for «today»)
 const COLUMNS: Record<DocumentSection | "header", Array<[Column, string[]]>> = {
-  header: [["item", ["item", "field", "البند", "الحقل"]], ["details", ["details", "detail", "value", "التفاصيل", "القيمه", "البيان"]]],
-  manpower: [["company", ["company", "contractor", "subcontractor", "الشركه", "المقاول"]], ["indirect", ["indirect", "غير مباشر", "غير المباشره", "غير مباشره"]], ["direct", ["direct", "مباشر", "المباشره", "مباشره"]], ["total", ["total", "الاجمالي", "المجموع"]]],
-  equipment: [["capacity", ["capacity", "size", "السعه", "الحجم"]], ["name", ["equipment", "machine", "plant", "المعده", "المعدات", "الاليه"]], ["quantity", ["quantity", "qty", "count", "no", "number", "العدد", "الكميه"]]],
-  work: [["area", ["area", "villa", "location", "zone", "المنطقه", "الموقع", "الفيلا", "المكان"]], ["activity", ["activity", "description", "work", "النشاط", "البند", "العمل"]], ["unit", ["unit", "uom", "الوحده"]], ["cumulative", ["cumulative", "to date", "التراكمي", "حتي تاريخه"]], ["planned", ["planned", "plan", "المخطط"]], ["actual", ["actually", "actual", "today", "done", "executed", "الفعلي", "المنفذ"]], ["variance", ["variance", "difference", "الفرق", "الانحراف"]], ["remarks", ["remarks", "notes", "comments", "ملاحظات", "الملاحظات"]]],
+  header: [["item", ["item", "field", "البند", "الحقل"]], ["details", ["details", "detail", "value", "التفاصيل", "القيمة", "البيان"]]],
+  manpower: [["company", ["company", "contractor", "subcontractor", "الشركة", "المقاول"]], ["indirect", ["indirect", "غير مباشر", "غير المباشرة", "غير مباشرة"]], ["direct", ["direct", "مباشر", "المباشرة", "مباشرة"]], ["total", ["total", "الاجمالي", "المجموع"]]],
+  equipment: [["capacity", ["capacity", "size", "السعة", "الحجم"]], ["name", ["equipment", "machine", "plant", "المعدة", "المعدات", "الآلية"]], ["quantity", ["quantity", "qty", "count", "no", "number", "العدد", "الكمية"]]],
+  work: [["area", ["area", "villa", "location", "zone", "المنطقة", "الموقع", "الفيلا", "المكان"]], ["activity", ["activity", "description", "work", "النشاط", "البند", "العمل"]], ["unit", ["unit", "uom", "الوحدة"]], ["cumulative", ["cumulative", "to date", "التراكمي", "حتى تاريخه"]], ["planned", ["planned", "plan", "المخطط"]], ["actual", ["actually", "actual", "today", "done", "executed", "الفعلي", "المنفذ"]], ["variance", ["variance", "difference", "الفرق", "الانحراف"]], ["remarks", ["remarks", "notes", "comments", "ملاحظات", "الملاحظات"]]],
   inspections: [["type", ["type", "النوع"]], ["submitted", ["submitted", "المقدم", "المقدمه"]], ["approved", ["approved", "المعتمد", "المعتمده"]], ["rejected", ["rejected", "المرفوض", "المرفوضه"]], ["pending", ["pending", "open", "المعلق", "المعلقه", "قيد"]], ["total", ["total", "الاجمالي", "المجموع"]], ["remarks", ["reference", "remarks", "المراجع", "ملاحظات"]]],
-  materials: [["approval", ["approval", "request", "status", "الاعتماد", "طلب"]], ["material", ["material", "item", "الماده", "المواد"]], ["quantity", ["quantity", "qty", "الكميه"]], ["supplier", ["supplier", "vendor", "المورد"]], ["remarks", ["remarks", "notes", "ملاحظات"]]],
+  materials: [["approval", ["approval", "request", "status", "الاعتماد", "طلب"]], ["material", ["material", "item", "المادة", "المواد"]], ["quantity", ["quantity", "qty", "الكمية"]], ["supplier", ["supplier", "vendor", "المورد"]], ["remarks", ["remarks", "notes", "ملاحظات"]]],
   hse: [["item", ["item", "البند"]], ["details", ["count", "details", "العدد", "التفاصيل"]]],
   constraints: [["issue", ["issue", "constraint", "obstacle", "المعوق", "المشكله", "العائق"]], ["impact", ["impact", "التاثير", "الاثر"]], ["responsible", ["responsible", "by", "المسؤول", "الجهه"]], ["action", ["action", "target", "date", "الاجراء", "التاريخ"]]],
-  tomorrow: [["area", ["area", "villa", "location", "المنطقه", "الموقع", "الفيلا"]], ["activity", ["activity", "description", "النشاط", "العمل"]], ["resources", ["resources", "manpower", "equipment", "الموارد"]], ["quantity", ["quantity", "qty", "planned", "الكميه"]]],
+  tomorrow: [["area", ["area", "villa", "location", "المنطقة", "الموقع", "الفيلا"]], ["activity", ["activity", "description", "النشاط", "العمل"]], ["resources", ["resources", "manpower", "equipment", "الموارد"]], ["quantity", ["quantity", "qty", "planned", "الكمية"]]],
   photos: [],
-  approval: [["role", ["role", "position", "الصفه", "الدور"]], ["name", ["name", "الاسم"]], ["signature", ["signature", "التوقيع"]]],
+  approval: [["role", ["role", "position", "الصفة", "الدور"]], ["name", ["name", "الاسم"]], ["signature", ["signature", "التوقيع"]]],
 };
 const columnOf = (section: DocumentSection | "header", title: string): Column | null => {
   const key = normalizeName(digits(title).replace(/[()]/g, " "));
