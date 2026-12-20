@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { documentDate, parseDailyReportDocument, quantityOf, sectionOfHeading } from "./dailyReportDocument";
@@ -57,6 +58,22 @@ describe("reading a daily report document", () => {
     expect(parsed.warnings).toEqual([{ code: "PDF_PHOTOS_NOT_READ", section: "photos" }]);
   }, 30_000);
 
+  it("an Arabic PDF (a right-to-left report saved as PDF by LibreOffice): headings, columns and figures in reading order; 12 + 8 = 20 against the file's 22", async () => {
+    // order GPT-D113's synthetic report: labour 12 direct + 8 indirect, its total row says 22. In this PDF the text comes left to right («.1 القوى العاملة»,
+    // «4-» for −4) and some letter pairs swapped («اإلجمالي», «غري مباشر»); every name and figure is made up
+    const parsed = await parseDailyReportDocument(readFileSync(new URL("./testing/fixtures/daily-report-ar-libreoffice.pdf", import.meta.url)), "تقرير.pdf");
+    expect(parsed.format).toBe("pdf");
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.found).toEqual(["manpower", "equipment", "work"]);
+    expect(parsed.header).toMatchObject({ reportNo: "045", date: "2026-12-20" });
+    expect(parsed.manpower).toEqual([{ company: expect.any(String), direct: 12, indirect: 8, total: 20 }]);
+    expect(parsed.checks.manpower).toEqual({ computed: { direct: 12, indirect: 8, total: 20 }, stated: { direct: 12, indirect: 8, total: 22 } });
+    expect(parsed.equipment.map(row => row.quantity)).toEqual([2, 1]);
+    expect(parsed.checks.equipment).toEqual({ computed: 3, stated: 3 });
+    expect(parsed.work.map(row => [row.unit, row.planned, row.actual, row.variance])).toEqual([["م3", 40, 36, -4], ["م2", 120, 125, 5], [expect.any(String), 300, 280, -20]]);
+    expect(parsed.warnings).toEqual([{ code: "PDF_ARABIC_TEXT", section: "header" }, { code: "TOTAL_MISMATCH", section: "manpower", detail: "total: 20 ≠ 22" }]);
+  });
+
   it("refuses what is not a daily report: another file, a corrupt Word file, a Word file without the sections", async () => {
     expect((await parseDailyReportDocument(Buffer.from("just some text"))).errors).toEqual([{ code: "NOT_A_DOCUMENT" }]);
     expect((await parseDailyReportDocument(Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3]))).errors).toEqual([{ code: "UNREADABLE" }]);
@@ -83,5 +100,10 @@ describe("reading a daily report document", () => {
     expect(workHoursOf("6:30 AM to 4:30 PM")).toBe(10);
     expect(workHoursOf("07:00 - 16:30")).toBe(9.5);
     expect(workHoursOf("10 hours")).toBe(10);
+    // a heading read from an Arabic PDF: the number's dot first, a ligature's letters swapped
+    expect(sectionOfHeading(".1 القوى العاملة")).toBe("manpower");
+    expect(sectionOfHeading(".3 اإلنجاز اليومي")).toBe("work");
+    expect(sectionOfHeading("اإلنجاز اليومي")).toBe("work");
+    expect(sectionOfHeading("المجاز اليومي")).toBeNull();
   });
 });

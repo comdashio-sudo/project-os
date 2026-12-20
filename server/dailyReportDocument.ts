@@ -58,8 +58,15 @@ export function quantityOf(value: string | null | undefined): { value: number; u
 }
 const numberOf = (value: string | null | undefined) => { const q = quantityOf(value); return q && q.unit === null ? q.value : q?.value ?? null; };
 /** The key a heading or a column title is compared by (shared/manpowerSheet normalisation, the section's number and any «(…)» dropped). */
-const keyOf = (value: string) => normalizeName(digits(value).replace(/\([^)]*\)/g, " ").replace(/^\s*(?:section\s*)?[\d]+\s*[-.)–:]?\s*/i, "").replace(/&/g, " and "));
-const numbered = (value: string) => /^\s*(?:section\s*)?[\d\u0660-\u0669]+\s*[-.)–:]?\s*\S/i.test(value);
+// a section's number may also read «.1» or «-2»: an Arabic heading taken from a PDF in reading order puts the number's dot before it
+const keyOf = (value: string) => normalizeName(digits(value).replace(/\([^)]*\)/g, " ").replace(/^\s*(?:section\s*)?(?:[-.)–:]\s*)?[\d]+\s*[-.)–:]?\s*/i, "").replace(/&/g, " and "));
+const numbered = (value: string) => /^\s*(?:section\s*)?(?:[-.)–:]\s*)?[\d\u0660-\u0669]+\s*[-.)–:]?\s*\S/i.test(value);
+/**
+ * Arabic text taken from some PDFs comes back with letter pairs swapped: a ligature drawn as one glyph («لا», «لإ», «ير») is put back the wrong way round when
+ * the line is turned into reading order («اإلجمالي» for «الإجمالي», «غري مباشر» for «غير مباشر»). For matching a heading or a column title only, each word is
+ * compared by its letters in sorted order, which those swaps do not change; it is tried after the exact comparison fails, never for names or figures.
+ */
+const looseKey = (key: string) => key.split(" ").map(word => Array.from(word).sort().join("")).join(" ");
 
 const SECTION_ALIASES: Record<DocumentSection, string[]> = {
   manpower: ["manpower", "man power", "labour", "labor", "workforce", "manpower on site", "القوى العامله", "العماله", "القوي العامله"],
@@ -85,6 +92,12 @@ export function sectionOfHeading(text: string): DocumentSection | null {
     const hit = key === alias || (isNumbered && (key.startsWith(`${alias} `) || key.startsWith(alias) && alias.length >= 6 && key.length <= alias.length + 30));
     if (hit && (!best || alias.length > best.length)) best = { section, length: alias.length };
   }
+  if (best) return best.section;
+  const loose = looseKey(key);
+  for (const section of DOCUMENT_SECTIONS) for (const alias of ALIAS_KEYS[section]) {
+    const a = looseKey(alias);
+    if ((loose === a || (isNumbered && loose.startsWith(`${a} `))) && (!best || alias.length > best.length)) best = { section, length: alias.length };
+  }
   return best?.section ?? null;
 }
 
@@ -103,16 +116,19 @@ const COLUMNS: Record<DocumentSection | "header", Array<[Column, string[]]>> = {
   photos: [],
   approval: [["role", ["role", "position", "الصفة", "الدور"]], ["name", ["name", "الاسم"]], ["signature", ["signature", "التوقيع"]]],
 };
+/** The column that names a row, which a table starts with (on the right in an Arabic table). */
+const KEY_COLUMN: Record<DocumentSection | "header", Column | null> = { header: "item", manpower: "company", equipment: "name", work: "area", inspections: "type", materials: "material", hse: "item", constraints: "issue", tomorrow: "area", photos: null, approval: "role" };
 const columnOf = (section: DocumentSection | "header", title: string): Column | null => {
   const key = normalizeName(digits(title).replace(/[()]/g, " "));
   if (!key) return null;
-  for (const [column, aliases] of COLUMNS[section]) for (const alias of aliases) {
-    const a = normalizeName(alias);
-    if (key === a || key.startsWith(`${a} `) || key.endsWith(` ${a}`) || key.includes(` ${a} `)) return column;
-  }
+  const fits = (k: string, a: string) => k === a || k.startsWith(`${a} `) || k.endsWith(` ${a}`) || k.includes(` ${a} `);
+  const loose = looseKey(key);
+  // in the columns' order, so «غري مباشر» (a swapped «غير مباشر») is still «indirect» and not «direct» by its last word
+  for (const [column, aliases] of COLUMNS[section]) for (const alias of aliases) if (fits(key, normalizeName(alias)) || fits(loose, looseKey(normalizeName(alias)))) return column;
   return null;
 };
-const isTotalLabel = (value: string | null) => Boolean(value) && /^(grand )?total$|^الاجمالي$|^المجموع$|^الاجمالي الكلي$/.test(normalizeName(value!));
+const TOTAL_LABELS = ["total", "grand total", "الاجمالي", "المجموع", "الاجمالي الكلي"].map(label => looseKey(normalizeName(label)));
+const isTotalLabel = (value: string | null) => Boolean(value) && (/^(grand )?total$|^الاجمالي$|^المجموع$|^الاجمالي الكلي$/.test(normalizeName(value!)) || TOTAL_LABELS.includes(looseKey(normalizeName(value!))));
 
 // ------------------------------------------------------------------------------------------------------------------------------ the common shape both readers produce
 
@@ -234,7 +250,31 @@ async function readDocx(bytes: Buffer): Promise<{ blocks: Block[]; image: (id: s
 // ------------------------------------------------------------------------------------------------------------------------------ the PDF reader
 
 type Item = { text: string; x: number; right: number; y: number; size: number; page: number };
-type Line = { items: Item[]; y: number; size: number; page: number; text: string };
+/** rtl: a line written right to left (more Arabic letters than Latin ones): its items are in reading order, the rightmost first. */
+type Line = { items: Item[]; y: number; size: number; page: number; text: string; rtl?: boolean };
+const ARABIC_LETTER = "\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF";
+const ARABIC_ALL = new RegExp(`[${ARABIC_LETTER}]`, "g");
+const HAS_ARABIC = new RegExp(`[${ARABIC_LETTER}]`);
+const isRtlText = (text: string) => (text.match(ARABIC_ALL)?.length ?? 0) > (text.match(/[A-Za-z]/g)?.length ?? 0);
+/**
+ * The order a line's runs are read in. Left to right, unless the line is Arabic: then right to left (by the run's right edge), except that a run of numbers
+ * («20», «-», «12», «-», «2026») keeps its own left-to-right order, as numbers do inside Arabic text.
+ */
+function readingOrder(items: Item[], rtl: boolean): Item[] {
+  const ltr = [...items].sort((a, b) => a.x - b.x);
+  if (!rtl) return ltr;
+  const byRight = [...items].sort((a, b) => b.right - a.right || b.x - a.x);
+  const isNumberPart = (text: string) => !HAS_ARABIC.test(text) && /^[\d\u0660-\u0669\s.,٫٬%°+\-–/]+$/.test(text);
+  const out: Item[] = [];
+  for (let i = 0; i < byRight.length;) {
+    if (!isNumberPart(byRight[i].text)) { out.push(byRight[i]); i += 1; continue; }
+    // only runs that sit next to each other («20», «-», «12»): figures in separate table columns stay apart
+    let j = i + 1; while (j < byRight.length && isNumberPart(byRight[j].text) && byRight[j - 1].x - byRight[j].right < Math.max(byRight[j - 1].size, byRight[j].size)) j += 1;
+    out.push(...byRight.slice(i, j).reverse());
+    i = j;
+  }
+  return out;
+}
 /** The PDF's lines (text runs with their positions, top to bottom, page after page); the page's footer «Page 1 / 4» is dropped. */
 /**
  * pdf.js builds a few matrices when its module loads (DOMMatrix). In the test run the optional canvas package provides one; in the bundled server function it is
@@ -276,7 +316,7 @@ export async function readPdfLines(bytes: Buffer): Promise<Line[]> {
       for (const raw of content.items as Array<{ str?: string; transform?: number[]; width?: number; height?: number }>) {
         if (!raw.str || !raw.str.trim() || !raw.transform) continue;
         const size = Math.abs(raw.transform[3]) || raw.height || 10;
-        items.push({ text: raw.str.normalize("NFKC"), x: raw.transform[4], right: raw.transform[4] + (raw.width ?? 0), y: raw.transform[5], size, page: p });
+        items.push({ text: raw.str.normalize("NFKC").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ""), x: raw.transform[4], right: raw.transform[4] + (raw.width ?? 0), y: raw.transform[5], size, page: p });
       }
       items.sort((a, b) => b.y - a.y || a.x - b.x);
       const pageLines: Line[] = [];
@@ -285,15 +325,18 @@ export async function readPdfLines(bytes: Buffer): Promise<Line[]> {
         if (line) line.items.push(item); else pageLines.push({ items: [item], y: item.y, size: item.size, page: p, text: "" });
       }
       for (const line of pageLines) {
-        line.items.sort((a, b) => a.x - b.x);
-        // runs that touch are one word group («Daily», «Progress» drawn as separate runs)
+        line.rtl = isRtlText(line.items.map(item => item.text).join(" "));
+        line.items = readingOrder(line.items, line.rtl);
+        // runs that touch are one word group («Daily», «Progress» drawn as separate runs); in an Arabic line the next run in reading order sits to the left
         const merged: Item[] = [];
         for (const item of line.items) {
           const prev = merged[merged.length - 1];
-          if (prev && item.x - prev.right < 0.6 * Math.min(prev.size, item.size)) { prev.text += (item.x - prev.right > 0.15 * item.size && !prev.text.endsWith(" ") ? " " : "") + item.text; prev.right = Math.max(prev.right, item.right); }
+          const space = prev ? Math.max(item.x - prev.right, prev.x - item.right) : Infinity;
+          if (prev && space < 0.6 * Math.min(prev.size, item.size)) { prev.text += (space > 0.15 * item.size && !prev.text.endsWith(" ") ? " " : "") + item.text; prev.x = Math.min(prev.x, item.x); prev.right = Math.max(prev.right, item.right); }
           else merged.push({ ...item });
         }
-        line.items = merged.map(item => ({ ...item, text: item.text.replace(/\s+/g, " ").trim() })).filter(item => item.text);
+        // in an Arabic line a negative figure reads «4-»: it is −4
+        line.items = merged.map(item => ({ ...item, text: item.text.replace(/\s+/g, " ").trim() })).map(item => (line.rtl && /^[\d\u0660-\u0669][\d\u0660-\u0669.,٫٬]*\s*-$/.test(item.text) ? { ...item, text: `-${item.text.slice(0, -1).trim()}` } : item)).filter(item => item.text);
         line.text = line.items.map(item => item.text).join(" ");
       }
       lines.push(...pageLines.filter(line => line.text && !/^(page|صفحه|صفحة)\s*\d+\s*(\/|of|من)\s*\d+$/i.test(line.text.trim())));
@@ -327,9 +370,15 @@ function pdfTable(section: DocumentSection | "header", lines: Line[]): Cell[][] 
     if (overlapping) { overlapping.left = Math.min(overlapping.left, item.x); overlapping.right = Math.max(overlapping.right, item.right); overlapping.title += ` ${item.text}`; }
     else columns.push({ left: item.x, right: item.right, title: item.text });
   }
+  // a table drawn right to left (an Arabic report's) has its first column on the right: known by where its name column is (the company, the machine, the
+  // item…), or, when that title is not there, by the direction of the lines under the header
   columns.sort((a, b) => a.left - b.left);
-  // a first column with no title (the approval's «(Prepared by)» rows): the text that ends left of the first titled column
-  const before = lines.slice(headerEnd + 1).flatMap(line => line.items).filter(item => columns.length && item.right < columns[0].left - 2);
+  const keyColumn = columns.findIndex(column => columnOf(section, column.title) === KEY_COLUMN[section]);
+  const body = lines.slice(headerEnd + 1);
+  const rtl = keyColumn >= 0 ? columns.length > 1 && keyColumn === columns.length - 1 : body.filter(line => line.rtl).length > body.length / 2;
+  if (rtl) columns.reverse();
+  // a first column with no title (the approval's «(Prepared by)» rows): the text that ends before the first titled column (left of it, or right of it in Arabic)
+  const before = lines.slice(headerEnd + 1).flatMap(line => line.items).filter(item => columns.length && (rtl ? item.x > columns[0].right + 2 : item.right < columns[0].left - 2));
   if (before.length) columns.unshift({ left: Math.min(...before.map(item => item.x)), right: Math.max(...before.map(item => item.right)), title: "" });
   const centres = columns.map(column => (column.left + column.right) / 2);
   const columnFor = (item: Item) => {
@@ -339,7 +388,6 @@ function pdfTable(section: DocumentSection | "header", lines: Line[]): Cell[][] 
     let best = 0; for (let i = 1; i < centres.length; i++) if (Math.abs(centres[i] - middle) < Math.abs(centres[best] - middle)) best = i;
     return best;
   };
-  const body = lines.slice(headerEnd + 1);
   const rows: Array<{ parts: string[][]; lines: Line[] }> = [];
   for (let i = 0; i < body.length; i++) {
     const line = body[i];
@@ -370,7 +418,7 @@ function pdfTable(section: DocumentSection | "header", lines: Line[]): Cell[][] 
   return [header, ...merged.map(row => row.parts.map(part => ({ text: part.join(" "), images: [], lines: part })))];
 }
 
-async function readPdf(bytes: Buffer): Promise<{ blocks: Block[] }> {
+async function readPdf(bytes: Buffer): Promise<{ blocks: Block[]; arabic: boolean }> {
   const lines = await readPdfLines(bytes);
   // the sections by their heading lines; what comes before the first is the title and the header table
   const blocks: Block[] = [];
@@ -386,11 +434,20 @@ async function readPdf(bytes: Buffer): Promise<{ blocks: Block[] }> {
       const firstTable = region.lines.findIndex(line => new Set(line.items.map(item => columnOf("header", item.text)).filter(Boolean)).size >= 2);
       for (const line of region.lines.slice(0, firstTable < 0 ? region.lines.length : firstTable)) blocks.push({ kind: "p", text: line.text, images: [] });
       if (table) blocks.push({ kind: "table", rows: table });
-      else blocks.push({ kind: "table", rows: region.lines.map(line => [{ text: line.items[0]?.text ?? "", images: [], lines: [] }, { text: line.items.slice(1).map(item => item.text).join(" "), images: [], lines: [] }]) });
+      else blocks.push({ kind: "table", rows: region.lines.map(line => {
+        // «Date: 13/12/2026» in one line, or its label and value as separate runs; a colon run of its own is not part of the value
+        const m = /^([^:：]{2,40})\s*[:：]\s*(.+)$/.exec(line.text);
+        // an Arabic line can come as one run with its colon pushed to the end («المشروع مجمع … :()»): the label is the header name it starts with
+        const glued = !m && line.items.length === 1 ? HEADER_KEYS.flatMap(([, aliases]) => aliases).filter(alias => line.text.startsWith(`${alias} `)).sort((a, b) => b.length - a.length)[0] : undefined;
+        const [label, value] = m ? [m[1].trim(), m[2].trim()]
+          : glued ? [glued, line.text.slice(glued.length).replace(/[\s:：()]+$/, "").trim()]
+          : [line.items[0]?.text ?? "", line.items.slice(1).map(item => item.text).join(" ").replace(/^[:：]\s*/, "")];
+        return [{ text: label, images: [], lines: [] }, { text: value, images: [], lines: [] }];
+      }) });
     } else if (table) blocks.push({ kind: "table", rows: table });
     else for (const line of region.lines) blocks.push({ kind: "p", text: line.text, images: [] });
   }
-  return { blocks };
+  return { blocks, arabic: lines.some(line => line.rtl) };
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------ from blocks to the report
@@ -408,6 +465,7 @@ const HEADER_KEYS: Array<[keyof ParsedDailyReportDocument["header"], string[]]> 
 const headerKeyOf = (label: string) => {
   const key = normalizeName(digits(label).replace(/\([^)]*\)/g, " ").replace(/[°]/g, " "));
   for (const [field, aliases] of HEADER_KEYS) if (aliases.some(alias => key === normalizeName(alias))) return field;
+  for (const [field, aliases] of HEADER_KEYS) if (aliases.some(alias => looseKey(key) === looseKey(normalizeName(alias)))) return field;
   return null;
 };
 /** A date as the report writes it: 13/Dec/2026, 13-12-2026, 2026-12-13, «13 December 2026». */
@@ -458,7 +516,12 @@ export async function parseDailyReportDocument(bytes: Buffer | Uint8Array, fileN
   if (!isZip && !isPdf) { result.errors.push({ code: "NOT_A_DOCUMENT", detail: fileName.slice(-60) || undefined }); result.missing = [...DOCUMENT_SECTIONS]; return result; }
   let blocks: Block[] = []; let image: ((id: string) => Promise<{ bytes: Buffer; name: string; mime: string | null } | null>) | null = null;
   try {
-    if (isPdf) ({ blocks } = await readPdf(buffer));
+    if (isPdf) {
+      let arabic = false;
+      ({ blocks, arabic } = await readPdf(buffer));
+      // the letters of an Arabic name taken from a PDF may come out of order (see looseKey): the figures are right, the names are worth a look
+      if (arabic) result.warnings.push({ code: "PDF_ARABIC_TEXT", section: "header" });
+    }
     else ({ blocks, image } = await readDocx(buffer));
   } catch { result.errors.push({ code: "UNREADABLE" }); result.missing = [...DOCUMENT_SECTIONS]; return result; }
 
