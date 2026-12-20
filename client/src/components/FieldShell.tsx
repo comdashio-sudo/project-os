@@ -1,6 +1,7 @@
 import { formatShortDate } from "@/components/ds/format";
 import React from "react";
-import { PageMain } from "@/components/pageFrame";
+import { PageMain, useInShell } from "@/components/pageFrame";
+import { FieldMenu } from "@/components/FieldMenu";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Link } from "wouter";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -69,10 +70,12 @@ const DAILY_WIDTH = "max-w-md md:max-w-7xl 2xl:max-w-screen-2xl";
 /** The frame the field screens share: the language switch, a way back, the title, the ways between the field screens. Right to left for Arabic and Urdu, left to right for English. */
 export function FieldShell({ title, backHref, backLabel, wide, tenantId, projectId, current, header, children }: { title: string; backHref: string; backLabel: string; wide?: boolean; tenantId?: string; projectId?: string; current?: string; header?: React.ReactNode; children: React.ReactNode }) {
   const { isRtl, language } = useLanguage();
+  const inShell = useInShell();
   // the Urdu face (Nastaliq) needs far more room between lines than the tight default: without it the label of one field sits on the value of the one above
   return (
     <PageMain className={`min-h-screen bg-background px-4 py-4 text-foreground ${language === "ur" ? "[&_*]:!leading-[2.1]" : ""}`} dir={isRtl ? "rtl" : "ltr"}>
-      <div className="mb-2 flex justify-end"><LanguageToggle /></div>
+      {/* owner's order 20-12: a way home and the menu on every phone screen (the shell's own side menu covers the framed pages) */}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">{inShell ? <span /> : <FieldMenu tenantId={tenantId} projectId={projectId} />}<LanguageToggle /></div>
       <div data-field-frame={DAILY_SCREENS.has(current ?? "") ? "daily" : wide ? "wide" : "narrow"} className={`mx-auto space-y-4 ${DAILY_SCREENS.has(current ?? "") ? DAILY_WIDTH : wide ? "max-w-5xl" : "max-w-md"}`}>
         {/* Q-19 (4): the dark band of the reference's phone screens (way back, title, and what a screen adds, such as its steps) */}
         <div data-field-header className="rounded-[18px] bg-hero px-4 pb-4 pt-1 text-hero-foreground">

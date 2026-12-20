@@ -124,7 +124,7 @@ export default function WorkConfirmation() {
   const ready = Boolean(subcontractId) && number.trim().length > 0 && lines.length > 0 && periodStart <= periodEnd;
   const error = create.error ?? transition.error;
   return (
-    <FieldShell title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}>
+    <FieldShell tenantId={tenantId} projectId={projectId} title={t.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={t.back}>
       {!canRecord && !permissionsLoading && <NoPermission isArabic={isArabic} scope="section" />}
       {canRecord && <p className="text-xs text-muted-foreground">{t.noPrices}</p>}
       {options.isLoading && canRecord && <p role="status" className="text-sm text-muted-foreground">{t.loading}</p>}

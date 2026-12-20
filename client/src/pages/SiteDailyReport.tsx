@@ -17,7 +17,10 @@ import { CheckedForm } from "@/components/CheckedForm";
 import { SourceNotice } from "@/components/SectionResilience";
 import { ReportSection } from "@/components/dailyReport/ReportSection";
 import { ReportsHeader, SectionStrip, StepButtons, sectionNumber, useLayoutText, type SectionKey, type SectionState } from "@/components/dailyReport/ReportLayout";
-import { EquipmentOfDay, HeaderExtras, LabourMatrix, equipmentBody, equipmentFrom, equipmentProblems, labourBody, labourFrom, labourProblems, labourTotal, useCoreText, type EquipmentRows, type LabourCells } from "@/components/dailyReport/CoreSections";
+import { LabourSection } from "@/components/dailyReport/ManpowerSheet";
+import { ManpowerImport } from "@/components/dailyReport/ManpowerImport";
+import { DocumentImport } from "@/components/dailyReport/DocumentImport";
+import { EquipmentOfDay, HeaderExtras, equipmentBody, equipmentFrom, equipmentProblems, labourBody, labourFrom, labourProblems, labourTotal, useCoreText, type EquipmentRows, type LabourCells } from "@/components/dailyReport/CoreSections";
 import { ClassTotals, equipmentByClass, labourByClass } from "@/components/dailyReport/categoryTotals";
 import { DictateButton, unitsIn, useSiteWeather, WeatherNote, ZoneBlockPicker } from "@/components/dailyReport/SiteWeatherAndVoice";
 import { DailyReportDocument, ReportExports } from "@/components/dailyReport/DailyReportDocument";
@@ -236,7 +239,8 @@ export default function SiteDailyReport() {
   const attach = trpc.siteReports.attachPhoto.useMutation();
 
   const problems = useMemo(() => lines.flatMap(line => {
-    if (line.lineType === "work") return !unitOf(line.unitNumber) || !line.activityId ? [line.key] : [];
+    // a work line names a villa's activity, or (a line read from an imported report) says what was done in words only
+    if (line.lineType === "work") return line.unitNumber.trim() || line.activityId ? (!unitOf(line.unitNumber) || !line.activityId ? [line.key] : []) : !line.description.trim() ? [line.key] : [];
     return line.label.trim() === "" ? [line.key] : [];
   }).concat(sectionProblems({ ...sections, hse: [], materials: [] }), labourProblems(labourCells), equipmentProblems(dayEquipment), workHours.trim() !== "" && !(Number(workHours) >= 0 && Number(workHours) <= 24) ? ["workHours"] : []), [lines, units, sections, labourCells, dayEquipment, workHours]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -248,7 +252,7 @@ export default function SiteDailyReport() {
       // productivity: the quantity executed of the activity that day (and the planned one it was saved with, so a save does not drop it)
       actualQuantity: line.lineType === "work" ? num(line.actualQuantity) : undefined, plannedQuantity: line.lineType === "work" ? num(line.plannedQuantity) : undefined,
       description: line.description.trim() || undefined, pmcUnitId: line.lineType === "work" ? unitOf(line.unitNumber)?.id : undefined,
-      pmcActivityDefinitionId: line.activityId || undefined, reportedStatus: line.lineType === "work" ? line.reportedStatus : undefined,
+      pmcActivityDefinitionId: line.activityId || undefined, reportedStatus: line.lineType === "work" && unitOf(line.unitNumber) && line.activityId ? line.reportedStatus : undefined,
     })),
     // the server replaces the four lists whole on each save, so all four go every time, empty ones included
     ...sectionsBody({ ...sections, materials: [], hse: [] }),
@@ -260,6 +264,14 @@ export default function SiteDailyReport() {
     ...(machines.data ? { equipment: equipmentBody(dayEquipment) } : {}),
   });
 
+  // the import needs a saved report: a new one is saved as a draft first, with what the form holds (the same body as «save the draft»)
+  const ensureReport = async (): Promise<string | null> => {
+    if (reportId) return reportId;
+    if (locked || problems.length > 0) return null;
+    autoSaving.current = false; sending.current = signature;
+    const result = await save.mutateAsync({ ...body(), clientRequestId: crypto.randomUUID() });
+    return result.id;
+  };
   const startNew = () => { setBaselinePending(true); setAutoSavedAt(null); setCurrent("header"); setReportId(null); setNewReportId(crypto.randomUUID()); setLabel(""); setCopyChoices(null); setLocked(false); setRejectedNote(null); setDate(today()); setWeather(""); setTemperature(""); setSummary(""); setObstacles(""); setLines([]); setSections(emptySections()); setWind(""); setWorkHours(""); setLabourCells({}); setDayEquipment({}); setMessage(null); setPhotoMessage(null); };
   // Q-75 (owner, 29-11): back from an open report to the list without losing a draft — the last change is saved first (as the autosave would), a change that
   // cannot be saved (missing fields) is dropped only after the person confirms; then the form is the empty new report and the list is in view
@@ -455,6 +467,12 @@ export default function SiteDailyReport() {
               )}
             </div>
           )}
+          {/* owner 2026-12-20 «اين الاستيراد؟»: the import is at the top of the report, not only inside the folded labour section; a new report's draft is saved first */}
+          {!locked && canWrite && <div className="flex flex-wrap items-start gap-2 rounded-xl border bg-card p-3" data-manpower-import-top data-report-imports-top>
+            <ManpowerImport scope={scope} reportId={reportId} ensureReport={ensureReport} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => { setLabourCells(labourFrom(labour)); setCurrent("labour"); }} />
+            {/* owner's order 2026-12-20: the site's whole daily report (Word / PDF) into this report, every section; then the report is read again from the server */}
+            <DocumentImport scope={scope} reportId={reportId} ensureReport={ensureReport} onImported={id => { void utils.siteReports.get.invalidate({ ...scope, reportId: id }); void utils.projects.companies.list.invalidate(scope); void utils.projects.labourRoles.list.invalidate(scope); void utils.projects.equipment.list.invalidate(scope); void openReport(id); }} />
+          </div>}
           {rejectedNote && <p role="note" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground"><b>{t.rejectedNote}:</b> {rejectedNote}</p>}
           {locked && <p role="note" className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">{t.locked}</p>}
           {/* Q-58 (2): every section with its state; a tap goes there (on a phone it becomes the one on screen) */}
@@ -482,7 +500,9 @@ export default function SiteDailyReport() {
             <ReportSection defaultOpen={current === "labour"} sectionKey="labour" number={sectionNumber("labour")} onPhone={current === "labour"} footer={<StepButtons showApproval={showApproval} at="labour" onGo={goTo} />} title={t.labour} summary={t.workers(total("labour") + labourTotal(labourCells))}>
               {group("labour", t.labour, t.addLabour)}
               <SourceNotice query={companies} isArabic={isArabic} title={coreText.matrix} />
-              <LabourMatrix companies={companies.data ?? []} roles={roles.data ?? []} cells={labourCells} onChange={setLabourCells} locked={locked} />
+              <LabourSection companies={companies.data ?? []} roles={roles.data ?? []} cells={labourCells} onChange={setLabourCells} locked={locked} />
+              {/* owner's order 2026-12-20: the site's MANPOWER workbook into this report's labour section (a saved draft or a returned report; the save's permission) */}
+              {!locked && canWrite && <ManpowerImport scope={scope} reportId={reportId} ensureReport={ensureReport} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => setLabourCells(labourFrom(labour))} />}
               <ClassTotals kind="labour" totals={labourByClass(labourCells, roles.data ?? [], lines)} />
             </ReportSection>
             <ReportSection defaultOpen={current === "equipment"} sectionKey="equipment" number={sectionNumber("equipment")} onPhone={current === "equipment"} footer={<StepButtons showApproval={showApproval} at="equipment" onGo={goTo} />} title={t.equipment} summary={t.units(total("equipment"))}>{group("equipment", t.equipment, t.addEquipment)}<EquipmentOfDay machines={machines.data ?? []} rows={dayEquipment} onChange={setDayEquipment} locked={locked} /><ClassTotals kind="equipment" totals={equipmentByClass(dayEquipment, machines.data ?? [], lines)} /></ReportSection>
@@ -535,7 +555,8 @@ export default function SiteDailyReport() {
         <>
           <ReportExports language={language} fileBase={`daily-report-${detail.data.report.reportNumber ?? date}`} documentRef={documentRef} buttonClass={`${tap} rounded-xl border bg-card px-3 text-sm font-medium disabled:opacity-50`}
             onExcel={() => exportSheet.mutateAsync({ ...scope, reportId, format: "xlsx", locale: language })}
-            onServerExport={format => exportSheet.mutateAsync({ ...scope, reportId, format, locale: language })} />
+            onServerExport={format => exportSheet.mutateAsync({ ...scope, reportId, format, locale: language })}
+            onManpower={() => exportSheet.mutateAsync({ ...scope, reportId, format: "manpower", locale: language })} />
           {/* drawn off screen: the PDF is a picture of this element, and Word takes its HTML */}
           <div aria-hidden="true" style={{ position: "fixed", insetInlineStart: -20000, top: 0 }}>
             <DailyReportDocument ref={documentRef} data={detail.data} language={language}

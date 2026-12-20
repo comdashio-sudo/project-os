@@ -1556,6 +1556,83 @@ export const projectErrorMessages = {
     en: "The chosen engineer is not an active member of the company.",
     ur: "منتخب انجینئر کمپنی کا فعال رکن نہیں ہے۔",
   },
+  // owner's order 2026-12-20: the manpower sheet import into a daily report (server/manpowerImport.ts)
+  PROJECT_OS_MANPOWER_FILE_INVALID: {
+    ar: "تعذّر قراءة ملف القوى العاملة: لم يُعثر على جدول العمالة المباشرة أو غير المباشرة، أو فيه خلايا غير صالحة. راجع المعاينة.",
+    en: "The manpower file could not be read: no direct or indirect manpower table was found, or it has invalid cells. Check the preview.",
+    ur: "افرادی قوت کی فائل نہیں پڑھی جا سکی: براہِ راست یا بالواسطہ افرادی قوت کا جدول نہیں ملا، یا اس میں غلط خانے ہیں۔ پیش منظر دیکھیں۔",
+  },
+  PROJECT_OS_MANPOWER_FILE_TOO_LARGE: {
+    ar: "ملف القوى العاملة أكبر من 3 ميجابايت.",
+    en: "The manpower file is larger than 3 MB.",
+    ur: "افرادی قوت کی فائل 3 MB سے بڑی ہے۔",
+  },
+  PROJECT_OS_MANPOWER_UNMATCHED: {
+    ar: "في الملف مهن أو شركات لا تطابق قوائم المشروع. اختر لكل منها: ربطها بموجود، أو إضافتها، أو تخطيها.",
+    en: "The file has roles or companies that do not match the project's lists. For each, map it to an existing one, add it, or skip it.",
+    ur: "فائل میں ایسے پیشے یا کمپنیاں ہیں جو منصوبے کی فہرستوں سے نہیں ملتیں۔ ہر ایک کے لیے: موجودہ سے جوڑیں، شامل کریں، یا چھوڑ دیں۔",
+  },
+  PROJECT_OS_MANPOWER_CHOICE_INVALID: {
+    ar: "أحد الاختيارات يشير إلى مهنة أو شركة ليست في هذا المشروع أو ليست من الفئة نفسها.",
+    en: "A choice names a role or company that is not on this project, or not of the same category.",
+    ur: "ایک انتخاب ایسے پیشے یا کمپنی کا ہے جو اس منصوبے میں نہیں، یا اسی زمرے کا نہیں۔",
+  },
+  PROJECT_OS_MANPOWER_ADD_NOT_ALLOWED: {
+    ar: "إضافة مهنة أو شركة إلى قوائم المشروع تتطلب صلاحية إدارة المشروع. اربطها بموجود أو تخطَّها.",
+    en: "Adding a role or a company to the project's lists needs the project-management permission. Map it to an existing one or skip it.",
+    ur: "منصوبے کی فہرستوں میں پیشہ یا کمپنی شامل کرنے کے لیے پروجیکٹ مینجمنٹ کی اجازت درکار ہے۔ موجودہ سے جوڑیں یا چھوڑ دیں۔",
+  },
+  PROJECT_OS_MANPOWER_ROLE_NAME_TAKEN: {
+    ar: "اسم المهنة مستعمل في المشروع (في الفئة الأخرى أو لمهنة معطّلة)، فلا تُضاف مرة ثانية. اربطها بمهنة موجودة أو تخطَّها.",
+    en: "The role's name is already used on the project (in the other category, or by an inactive role), so it cannot be added again. Map it or skip it.",
+    ur: "اس پیشے کا نام منصوبے میں پہلے سے استعمال ہے (دوسرے زمرے میں یا غیر فعال پیشے کے لیے)، اس لیے دوبارہ شامل نہیں ہو سکتا۔ جوڑیں یا چھوڑ دیں۔",
+  },
+  PROJECT_OS_MANPOWER_DATE_MISMATCH: {
+    ar: "تاريخ الملف لا يطابق تاريخ التقرير. اختر صراحةً الاستيراد إلى يوم التقرير المفتوح.",
+    en: "The file's date does not match the report's date. Choose explicitly to import into the open report's day.",
+    ur: "فائل کی تاریخ رپورٹ کی تاریخ سے نہیں ملتی۔ واضح طور پر کھلی رپورٹ کے دن میں درآمد کا انتخاب کریں۔",
+  },
+  // owner's order 2026-12-20: the daily report document (Word / PDF) import into a daily report (server/dailyReportDocumentImport.ts)
+  PROJECT_OS_DAILY_DOC_FILE_INVALID: {
+    ar: "تعذّر قراءة الملف تقريرًا يوميًا: ليس Word (docx) ولا PDF، أو لم يُعثر فيه على أقسام التقرير، أو فيه قيم غير صالحة. راجع المعاينة.",
+    en: "The file could not be read as a daily report: it is not Word (docx) or PDF, no report sections were found, or it holds invalid values. Check the preview.",
+    ur: "فائل روزانہ رپورٹ کے طور پر نہیں پڑھی جا سکی: یہ Word (docx) یا PDF نہیں، رپورٹ کے حصے نہیں ملے، یا اس میں غلط قدریں ہیں۔ پیش منظر دیکھیں۔",
+  },
+  PROJECT_OS_DAILY_DOC_FILE_TOO_LARGE: {
+    ar: "ملف التقرير أكبر من المسموح (20 ميجابايت).",
+    en: "The report file is larger than allowed (20 MB).",
+    ur: "رپورٹ کی فائل اجازت سے بڑی ہے (20 MB)۔",
+  },
+  PROJECT_OS_DAILY_DOC_FILE_MISSING: {
+    ar: "لم يُرسل ملف التقرير.",
+    en: "No report file was sent.",
+    ur: "رپورٹ کی فائل نہیں بھیجی گئی۔",
+  },
+  PROJECT_OS_DAILY_DOC_UNMATCHED: {
+    ar: "في الملف شركات أو معدات أو فئات عمالة تنتظر اختيارًا، أو قسم عمالة يخالف الملف دون أن تختار الاستبدال أو الإبقاء. أكمل الاختيارات في المعاينة.",
+    en: "The file has companies, machines or labour categories waiting for a choice, or a labour section that differs from the file with no choice to replace or keep it. Complete the choices in the preview.",
+    ur: "فائل میں کمپنیاں، مشینیں یا لیبر کے زمرے انتخاب کے منتظر ہیں، یا لیبر کا حصہ فائل سے مختلف ہے اور بدلنے یا رکھنے کا انتخاب نہیں ہوا۔ پیش منظر میں انتخاب مکمل کریں۔",
+  },
+  PROJECT_OS_DAILY_DOC_CHOICE_INVALID: {
+    ar: "أحد الاختيارات يشير إلى شركة أو معدة أو مهنة ليست في هذا المشروع أو ليست من الفئة نفسها.",
+    en: "A choice names a company, machine or role that is not on this project, or not of the same category.",
+    ur: "ایک انتخاب ایسی کمپنی، مشین یا پیشے کا ہے جو اس منصوبے میں نہیں، یا اسی زمرے کا نہیں۔",
+  },
+  PROJECT_OS_DAILY_DOC_ADD_NOT_ALLOWED: {
+    ar: "إضافة شركة أو معدة أو مهنة إلى قوائم المشروع تتطلب صلاحية إدارة المشروع. اربطها بموجود أو تخطَّها.",
+    en: "Adding a company, a machine or a role to the project's lists needs the project-management permission. Map it to an existing one or skip it.",
+    ur: "منصوبے کی فہرستوں میں کمپنی، مشین یا پیشہ شامل کرنے کے لیے پروجیکٹ مینجمنٹ کی اجازت درکار ہے۔ موجودہ سے جوڑیں یا چھوڑ دیں۔",
+  },
+  PROJECT_OS_DAILY_DOC_ROLE_NAME_TAKEN: {
+    ar: "اسم المهنة العامة مستعمل في المشروع (في الفئة الأخرى أو لمهنة معطّلة). اربط الفئة بمهنة موجودة.",
+    en: "The generic role's name is already used on the project (in the other category, or by an inactive role). Map the category to an existing role.",
+    ur: "عام پیشے کا نام منصوبے میں پہلے سے استعمال ہے (دوسرے زمرے میں یا غیر فعال پیشے کے لیے)۔ زمرے کو موجودہ پیشے سے جوڑیں۔",
+  },
+  PROJECT_OS_DAILY_DOC_DATE_MISMATCH: {
+    ar: "تاريخ التقرير في الملف لا يطابق تاريخ التقرير المفتوح. اختر صراحةً الاستيراد إلى يوم التقرير المفتوح.",
+    en: "The report date in the file does not match the open report's date. Choose explicitly to import into the open report's day.",
+    ur: "فائل میں رپورٹ کی تاریخ کھلی رپورٹ کی تاریخ سے نہیں ملتی۔ واضح طور پر کھلی رپورٹ کے دن میں درآمد کا انتخاب کریں۔",
+  },
   PROJECT_OS_SITE_REPORT_LOCKED: {
     ar: "التقرير أُرسل أو اعتُمد ولا يُعدَّل.",
     en: "The report has been sent or approved and cannot be changed.",

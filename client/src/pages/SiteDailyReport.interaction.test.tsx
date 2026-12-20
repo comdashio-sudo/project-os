@@ -64,6 +64,10 @@ vi.mock("@/lib/trpc", () => {
       get: { useQuery: (_input: unknown, config: { enabled: boolean }) => ({ data: config.enabled ? { ...h.detail, photos: h.detail.photos } : undefined, error: null, refetch: vi.fn() }) },
       save: mutation("save"), submit: mutation("submit"), review: mutation("review"), attachPhoto: mutation("attachPhoto"),
       export: { useMutation: () => ({ mutateAsync: vi.fn(async () => ({ url: "https://files.example.test/x.xlsx", fileName: "x.xlsx" })), isPending: false, error: null }) },
+      manpowerPreview: { useMutation: () => ({ mutate: vi.fn(), data: undefined, isPending: false, error: null, reset: vi.fn() }) },
+      manpowerImport: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, reset: vi.fn() }) },
+      documentPreview: { useMutation: () => ({ mutate: vi.fn(), data: undefined, isPending: false, error: null, reset: vi.fn() }) },
+      documentImport: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, reset: vi.fn() }) },
       addCorrection: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }) },
       copyFromYesterday: { useMutation: (config: { onSuccess?: (result: unknown, variables: unknown) => void; onError?: (error: unknown, variables: unknown) => void }) => ({ mutate: (input: unknown) => { h.copy(input); if (h.copyError && !(input as { sourceReportId?: string }).sourceReportId) { config.onError?.(h.copyError, input); return; } config.onSuccess?.({ id: "r-copy" }, input); }, isPending: false, error: null }) },
       check: { useMutation: (config: { onSuccess?: (result: unknown, variables: unknown) => void }) => ({ mutate: (input: unknown) => { h.check(input); config.onSuccess?.({}, input); }, isPending: false, error: null }) },
@@ -582,6 +586,51 @@ describe("SiteDailyReport — exports (Q-9 c)", () => {
     await waitFor(() => expect(document.querySelector("[data-report-exports]")).toBeTruthy());
     expect(document.querySelector("[data-report-document]")).toBeTruthy();
     expect(screen.getByText("Download PDF")).toBeTruthy();
+    // owner's order 2026-12-20: the manpower sheet in the site's layout is one more export
+    expect(screen.getByText("Excel in the same layout (manpower)")).toBeTruthy();
+  });
+
+  it("owner's order 2026-12-20 («اين الاستيراد؟»): the import is at the top of a new report and in its labour section; a report sent back offers it too; a locked one does not", async () => {
+    render(<SiteDailyReport />);
+    expect(document.querySelector('[data-manpower-import-top] [data-manpower-import-open]')).toBeTruthy();
+    expect(document.querySelector('[data-report-section="labour"] [data-manpower-import-open]')).toBeTruthy();
+    // owner's order 2026-12-20: the whole daily report (Word / PDF) is imported from the same place, beside the manpower import
+    expect(document.querySelector('[data-report-imports-top] [data-document-import-open]')?.textContent).toBe("Import the daily report (Word / PDF)");
+    cleanup();
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "rejected", weather: "clear" }];
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getAllByText("Open")[0]!);
+    expect((await screen.findAllByText("Import a manpower report")).length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-report-section="labour"] [data-manpower-import-open]')).toBeTruthy();
+    // an approved report is locked: no import
+    cleanup();
+    const kept = h.detail;
+    h.detail = { ...kept, report: { ...kept.report, status: "approved" } };
+    try {
+      render(<SiteDailyReport />);
+      fireEvent.click(screen.getAllByText("Open")[0]!);
+      await waitFor(() => expect(document.querySelector("[data-report-exports]")).toBeTruthy());
+      expect(screen.queryByText("Import a manpower report")).toBeNull();
+      expect(document.querySelector("[data-document-import-open]")).toBeNull();
+    } finally { h.detail = kept; }
+  });
+});
+
+describe("SiteDailyReport — a work line read from an imported daily report (owner's order 2026-12-20)", () => {
+  it("a line with words only (no villa, no activity) is a valid work line and goes without a status; a line with neither stays refused", async () => {
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "rejected", weather: "clear" }];
+    const kept = h.detail;
+    h.detail = { ...kept, lines: [{ id: "l1", lineType: "work", label: null, quantity: null, hours: null, actualQuantity: 48, plannedQuantity: 48, description: "Boundary wall · Install barriers (example) · Unit: LM", pmcUnitId: null, pmcActivityDefinitionId: null, reportedStatus: null }] };
+    try {
+      h.save.mockClear();
+      render(<SiteDailyReport />);
+      fireEvent.click(screen.getAllByText("Open")[0]!);
+      const save = await waitFor(() => { const button = screen.getByText("Save draft").closest("button") as HTMLButtonElement; expect(button.disabled).toBe(false); return button; });
+      fireEvent.click(save);
+      expect(h.save.mock.calls[0]![0].lines).toEqual([expect.objectContaining({ lineType: "work", description: "Boundary wall · Install barriers (example) · Unit: LM", plannedQuantity: 48, actualQuantity: 48, pmcUnitId: undefined, reportedStatus: undefined })]);
+      fireEvent.change(screen.getAllByLabelText("Notes")[0]!, { target: { value: "" } });
+      expect((screen.getByText("Save draft").closest("button") as HTMLButtonElement).disabled).toBe(true);
+    } finally { h.detail = kept; }
   });
 });
 
