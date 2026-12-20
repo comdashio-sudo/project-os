@@ -19,6 +19,7 @@ import { ReportSection } from "@/components/dailyReport/ReportSection";
 import { ReportsHeader, SectionStrip, StepButtons, sectionNumber, useLayoutText, type SectionKey, type SectionState } from "@/components/dailyReport/ReportLayout";
 import { LabourSection } from "@/components/dailyReport/ManpowerSheet";
 import { ManpowerImport } from "@/components/dailyReport/ManpowerImport";
+import { DocumentImport } from "@/components/dailyReport/DocumentImport";
 import { EquipmentOfDay, HeaderExtras, equipmentBody, equipmentFrom, equipmentProblems, labourBody, labourFrom, labourProblems, labourTotal, useCoreText, type EquipmentRows, type LabourCells } from "@/components/dailyReport/CoreSections";
 import { ClassTotals, equipmentByClass, labourByClass } from "@/components/dailyReport/categoryTotals";
 import { DictateButton, unitsIn, useSiteWeather, WeatherNote, ZoneBlockPicker } from "@/components/dailyReport/SiteWeatherAndVoice";
@@ -238,7 +239,8 @@ export default function SiteDailyReport() {
   const attach = trpc.siteReports.attachPhoto.useMutation();
 
   const problems = useMemo(() => lines.flatMap(line => {
-    if (line.lineType === "work") return !unitOf(line.unitNumber) || !line.activityId ? [line.key] : [];
+    // a work line names a villa's activity, or (a line read from an imported report) says what was done in words only
+    if (line.lineType === "work") return line.unitNumber.trim() || line.activityId ? (!unitOf(line.unitNumber) || !line.activityId ? [line.key] : []) : !line.description.trim() ? [line.key] : [];
     return line.label.trim() === "" ? [line.key] : [];
   }).concat(sectionProblems({ ...sections, hse: [], materials: [] }), labourProblems(labourCells), equipmentProblems(dayEquipment), workHours.trim() !== "" && !(Number(workHours) >= 0 && Number(workHours) <= 24) ? ["workHours"] : []), [lines, units, sections, labourCells, dayEquipment, workHours]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -250,7 +252,7 @@ export default function SiteDailyReport() {
       // productivity: the quantity executed of the activity that day (and the planned one it was saved with, so a save does not drop it)
       actualQuantity: line.lineType === "work" ? num(line.actualQuantity) : undefined, plannedQuantity: line.lineType === "work" ? num(line.plannedQuantity) : undefined,
       description: line.description.trim() || undefined, pmcUnitId: line.lineType === "work" ? unitOf(line.unitNumber)?.id : undefined,
-      pmcActivityDefinitionId: line.activityId || undefined, reportedStatus: line.lineType === "work" ? line.reportedStatus : undefined,
+      pmcActivityDefinitionId: line.activityId || undefined, reportedStatus: line.lineType === "work" && unitOf(line.unitNumber) && line.activityId ? line.reportedStatus : undefined,
     })),
     // the server replaces the four lists whole on each save, so all four go every time, empty ones included
     ...sectionsBody({ ...sections, materials: [], hse: [] }),
@@ -466,7 +468,11 @@ export default function SiteDailyReport() {
             </div>
           )}
           {/* owner 2026-12-20 «اين الاستيراد؟»: the import is at the top of the report, not only inside the folded labour section; a new report's draft is saved first */}
-          {!locked && canWrite && <div className="rounded-xl border bg-card p-3" data-manpower-import-top><ManpowerImport scope={scope} reportId={reportId} ensureReport={ensureReport} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => { setLabourCells(labourFrom(labour)); setCurrent("labour"); }} /></div>}
+          {!locked && canWrite && <div className="flex flex-wrap items-start gap-2 rounded-xl border bg-card p-3" data-manpower-import-top data-report-imports-top>
+            <ManpowerImport scope={scope} reportId={reportId} ensureReport={ensureReport} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => { setLabourCells(labourFrom(labour)); setCurrent("labour"); }} />
+            {/* owner's order 2026-12-20: the site's whole daily report (Word / PDF) into this report, every section; then the report is read again from the server */}
+            <DocumentImport scope={scope} reportId={reportId} ensureReport={ensureReport} onImported={id => { void utils.siteReports.get.invalidate({ ...scope, reportId: id }); void utils.projects.companies.list.invalidate(scope); void utils.projects.labourRoles.list.invalidate(scope); void utils.projects.equipment.list.invalidate(scope); void openReport(id); }} />
+          </div>}
           {rejectedNote && <p role="note" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground"><b>{t.rejectedNote}:</b> {rejectedNote}</p>}
           {locked && <p role="note" className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">{t.locked}</p>}
           {/* Q-58 (2): every section with its state; a tap goes there (on a phone it becomes the one on screen) */}

@@ -24,8 +24,8 @@ import { DAILY_REPORT_READERS } from "../shared/pageAccess";
 type Scope = { userId: number; tenantId: string; projectId: string };
 const refuse = (code: "BAD_REQUEST" | "NOT_FOUND" | "CONFLICT" | "FORBIDDEN", message: string) => new TRPCError({ code, message });
 const RANK: Record<PmcUnitActivityStatus, number> = { NOT_STARTED: 0, IN_PROGRESS: 1, UNDER_REVIEW: 2, COMPLETE: 3 };
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-const MAX_PHOTOS_PER_REPORT = 30;
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const MAX_PHOTOS_PER_REPORT = 30;
 
 export type ReportLineInput = { lineType: "labour" | "equipment" | "work"; label?: string; quantity?: number; hours?: number; description?: string; pmcUnitId?: string; pmcActivityDefinitionId?: string; reportedStatus?: PmcUnitActivityStatus; plannedQuantity?: number; actualQuantity?: number };
 /** D-45 (a): one cell of the labour matrix (a company on the project × a labour role × a shift → headcount) and one machine of the project's equipment list. */
@@ -130,7 +130,7 @@ async function validateSections(db: Db, input: Scope, sections: Sections) {
 const text = (value: string | undefined) => value?.trim() || null;
 const amount = (value: number | undefined) => (value === undefined ? null : String(value));
 /** Replaces the four section lists of a report inside the save's transaction. */
-async function writeSections(tx: Tx, input: Scope, reportId: string, sections: Sections, replace: boolean) {
+export async function writeSections(tx: Tx, input: Scope, reportId: string, sections: Sections, replace: boolean) {
   const base = (index: number) => ({ id: crypto.randomUUID(), tenantId: input.tenantId, projectId: input.projectId, reportId, sortOrder: index });
   // a section the save does not send is left as it is; an empty list clears it (review of #240: the merged screen saves the header alone)
   const sent = [[siteDailyReportMaterials, sections.materials], [siteDailyReportHse, sections.hse], [siteDailyReportObstacles, sections.obstacleItems], [siteDailyReportTomorrow, sections.tomorrow]] as const;
@@ -412,7 +412,7 @@ export async function listSiteReportApproversForTenant(input: Scope) {
 
 // ------------------------------------------------------------------------------------------------------------------------------ photos
 
-const imageKind = (bytes: Uint8Array) => {
+export const imageKind = (bytes: Uint8Array) => {
   if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { type: "image/jpeg", extension: "jpg" };
   if (bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return { type: "image/png", extension: "png" };
   if (bytes.length > 12 && Buffer.from(bytes.subarray(0, 4)).toString("latin1") === "RIFF" && Buffer.from(bytes.subarray(8, 12)).toString("latin1") === "WEBP") return { type: "image/webp", extension: "webp" };
