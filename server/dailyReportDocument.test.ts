@@ -74,6 +74,15 @@ describe("reading a daily report document", () => {
     expect(parsed.warnings).toEqual([{ code: "PDF_ARABIC_TEXT", section: "header" }, { code: "TOTAL_MISMATCH", section: "manpower", detail: "total: 20 ≠ 22" }]);
   });
 
+  it("a scanned PDF (the same synthetic report as a page image, no text): refused as PDF_SCANNED, nothing read", async () => {
+    // the Arabic fixture above rendered to a 60 dpi grey image and saved as a one-page image PDF: no text layer, as from a scanner or a phone
+    const parsed = await parseDailyReportDocument(readFileSync(new URL("./testing/fixtures/daily-report-scanned.pdf", import.meta.url)), "scan.pdf");
+    expect(parsed.format).toBe("pdf");
+    expect(parsed.errors).toEqual([{ code: "PDF_SCANNED" }]);
+    expect(parsed.found).toEqual([]);
+    expect(parsed.manpower).toEqual([]);
+  });
+
   it("refuses what is not a daily report: another file, a corrupt Word file, a Word file without the sections", async () => {
     expect((await parseDailyReportDocument(Buffer.from("just some text"))).errors).toEqual([{ code: "NOT_A_DOCUMENT" }]);
     expect((await parseDailyReportDocument(Buffer.from([0x50, 0x4b, 3, 4, 1, 2, 3]))).errors).toEqual([{ code: "UNREADABLE" }]);
