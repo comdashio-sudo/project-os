@@ -50,6 +50,7 @@ import { EQUIPMENT_CATEGORIES, MEASURE_UNITS, listEquipment, listLabourRoles, li
 import { closeConsultantSubmittalForTenant, createConsultantSubmittalForTenant, listConsultantSubmittalsForTenant, listSubmittalReplyCodesForTenant, replyConsultantSubmittalForTenant, saveSubmittalReplyCodesForManager, sendConsultantSubmittalForTenant, SUBMITTAL_TYPES } from "./consultantSubmittals";
 import { getEffectivePolicyForProject, getTenantPolicyForManager, setTenantPolicyForManager } from "./qualityGate";
 import { confirmManpowerImportForTenant, previewManpowerImportForTenant } from "./manpowerImport";
+import { confirmDailyReportDocumentForTenant, previewDailyReportDocumentForTenant } from "./dailyReportDocumentImport";
 import { addSiteDailyReportCorrectionForTenant, CORRECTION_SECTIONS, attachSiteReportPhotoForTenant, getSiteDailyReportForTenant, listFieldOptionsForTenant, listSiteDailyReportsForTenant, reviewSiteDailyReportForTenant, listSiteReportApproversForTenant, checkSiteDailyReportForTenant, copySiteDailyReportFromYesterday, HSE_KINDS, saveSiteDailyReportForTenant, saveSiteDailyReportSectionForTenant, submitSiteDailyReportForTenant } from "./siteReports";
 import { approveCostRevenueLines, getCostRevenueSummary, previewCostRevenue, saveCostRevenue, undoCostRevenue } from "./costRevenue";
 import { getMaterialReservationBoard, getMaterialReservationOptions, releaseMaterialReservation, reserveMaterialForUnit, saveMaterialBoqLink } from "./materialReservations";
@@ -155,6 +156,14 @@ import { deferralEnds, MFA_DEFERRAL_COOKIE, MFA_DEFERRAL_COOKIE_MAX_AGE_MS, sign
 const manpowerChoice = z.discriminatedUnion("action", [z.object({ action: z.literal("map"), id: z.string().uuid() }), z.object({ action: z.literal("add") }), z.object({ action: z.literal("skip") })]);
 const manpowerImportInput = z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), fileName: z.string().trim().min(1).max(255), fileBase64: z.string().min(1).max(4_200_000),
   companyChoices: z.record(z.string().max(300), manpowerChoice).optional(), roleChoices: z.record(z.string().max(320), manpowerChoice).optional(), acceptDate: z.boolean().optional() });
+// owner's order 2026-12-20: the site's daily report document (Word / PDF) into one daily report (server/dailyReportDocumentImport.ts); the file rides in the
+// request (≤ 3 MB as base64) or, larger, is uploaded first (directUploads purpose «dailyReportDocument», ≤ 20 MB) and named by its key
+const documentRoleChoice = z.discriminatedUnion("action", [z.object({ action: z.literal("map"), id: z.string().uuid() }), z.object({ action: z.literal("add") })]);
+const documentImportInput = z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), fileName: z.string().trim().min(1).max(255),
+  fileBase64: z.string().min(1).max(4_200_000).optional(), uploadKey: z.string().min(10).max(600).optional(), locale: z.enum(["ar", "en", "ur"]).optional(), acceptDate: z.boolean().optional(),
+  companyChoices: z.record(z.string().max(300), manpowerChoice).optional(), equipmentChoices: z.record(z.string().max(320), manpowerChoice).optional(),
+  roleChoices: z.object({ direct: documentRoleChoice.optional(), indirect: documentRoleChoice.optional() }).optional(), labourMode: z.enum(["replace", "keep"]).optional() })
+  .refine(value => Boolean(value.fileBase64) !== Boolean(value.uploadKey), { message: "PROJECT_OS_DAILY_DOC_FILE_MISSING" });
 
 const scopeSchema = z.object({
   type: z.enum(["company", "portfolio", "program", "project"]),
@@ -832,6 +841,10 @@ export const appRouter = router({
     // replaces the labour section only, adds what was chosen to the project's lists and writes one audit row, in one transaction. The file rides in the request (≤ 3 MB).
     manpowerPreview: protectedProcedure.input(manpowerImportInput).mutation(({ ctx, input }) => previewManpowerImportForTenant({ userId: ctx.user.id, ...input })),
     manpowerImport: protectedProcedure.input(manpowerImportInput).mutation(({ ctx, input }) => confirmManpowerImportForTenant({ userId: ctx.user.id, ...input })),
+    // owner's order 2026-12-20: the daily report document (Word / PDF), every section, into this report — the preview writes nothing; the import writes the
+    // sections, the photos and one audit row in one transaction (server/dailyReportDocumentImport.ts)
+    documentPreview: protectedProcedure.input(documentImportInput).mutation(({ ctx, input }) => previewDailyReportDocumentForTenant({ userId: ctx.user.id, ...input })),
+    documentImport: protectedProcedure.input(documentImportInput).mutation(({ ctx, input }) => confirmDailyReportDocumentForTenant({ userId: ctx.user.id, ...input })),
     // D-45 (c): the review step of the chain (prepare → review → approve)
     check: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid(), decision: z.enum(["pass", "return"]), note: z.string().trim().max(500).optional() })).mutation(({ ctx, input }) => checkSiteDailyReportForTenant({ userId: ctx.user.id, ...input })),
   }),

@@ -21,6 +21,8 @@ const ALLOWED_TYPES: Record<DirectUploadPurpose, RegExp> = {
   masterPlanDrawing: /^(application\/(pdf|dxf|octet-stream)|image\/(png|jpeg)|image\/vnd\.dxf|text\/plain)$/,
   // a party's logo on the project profile (D-42 a): PNG, JPEG or SVG; the server reads the bytes (and refuses an SVG carrying script) in projectProfile.ts
   logo: /^image\/(png|jpeg|svg\+xml)$/,
+  // the site's daily report as Word or PDF (owner's order 2026-12-20), read into one report by server/dailyReportDocumentImport.ts, which checks the content itself
+  dailyReportDocument: /^application\/(pdf|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|octet-stream)$/,
 };
 /** The permission the module's own procedure requires, so a person can upload exactly when they could have attached the file before. */
 async function authorizeDirectUpload(input: { userId: number; tenantId: string; projectId: string; purpose: DirectUploadPurpose }) {
@@ -34,7 +36,7 @@ async function authorizeDirectUpload(input: { userId: number; tenantId: string; 
   }
   const snapshot = await getTenantAccessSnapshot({ userId: input.userId, tenantId: input.tenantId });
   if (!snapshot) throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TENANT_ACCESS_DENIED" });
-  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: input.purpose === "sitePhoto" ? "project.field.manage" : input.purpose === "logo" ? ["project.manage", "project.create"] /* Q-12 (d): the planner adds the logos while setting the project up */ : "project.write", scope: { type: "project", id: input.projectId } });
+  assertTenantAccess(snapshot, { tenantId: input.tenantId, product: "PROJECT", permission: input.purpose === "sitePhoto" || input.purpose === "dailyReportDocument" ? "project.field.manage" : input.purpose === "logo" ? ["project.manage", "project.create"] /* Q-12 (d): the planner adds the logos while setting the project up */ : "project.write", scope: { type: "project", id: input.projectId } });
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
 }
 
