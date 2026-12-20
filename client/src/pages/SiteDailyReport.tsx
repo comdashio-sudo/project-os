@@ -262,6 +262,14 @@ export default function SiteDailyReport() {
     ...(machines.data ? { equipment: equipmentBody(dayEquipment) } : {}),
   });
 
+  // the import needs a saved report: a new one is saved as a draft first, with what the form holds (the same body as «save the draft»)
+  const ensureReport = async (): Promise<string | null> => {
+    if (reportId) return reportId;
+    if (locked || problems.length > 0) return null;
+    autoSaving.current = false; sending.current = signature;
+    const result = await save.mutateAsync({ ...body(), clientRequestId: crypto.randomUUID() });
+    return result.id;
+  };
   const startNew = () => { setBaselinePending(true); setAutoSavedAt(null); setCurrent("header"); setReportId(null); setNewReportId(crypto.randomUUID()); setLabel(""); setCopyChoices(null); setLocked(false); setRejectedNote(null); setDate(today()); setWeather(""); setTemperature(""); setSummary(""); setObstacles(""); setLines([]); setSections(emptySections()); setWind(""); setWorkHours(""); setLabourCells({}); setDayEquipment({}); setMessage(null); setPhotoMessage(null); };
   // Q-75 (owner, 29-11): back from an open report to the list without losing a draft — the last change is saved first (as the autosave would), a change that
   // cannot be saved (missing fields) is dropped only after the person confirms; then the form is the empty new report and the list is in view
@@ -457,6 +465,8 @@ export default function SiteDailyReport() {
               )}
             </div>
           )}
+          {/* owner 2026-12-20 «اين الاستيراد؟»: the import is at the top of the report, not only inside the folded labour section; a new report's draft is saved first */}
+          {!locked && canWrite && <div className="rounded-xl border bg-card p-3" data-manpower-import-top><ManpowerImport scope={scope} reportId={reportId} ensureReport={ensureReport} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => { setLabourCells(labourFrom(labour)); setCurrent("labour"); }} /></div>}
           {rejectedNote && <p role="note" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground"><b>{t.rejectedNote}:</b> {rejectedNote}</p>}
           {locked && <p role="note" className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">{t.locked}</p>}
           {/* Q-58 (2): every section with its state; a tap goes there (on a phone it becomes the one on screen) */}
@@ -486,7 +496,7 @@ export default function SiteDailyReport() {
               <SourceNotice query={companies} isArabic={isArabic} title={coreText.matrix} />
               <LabourSection companies={companies.data ?? []} roles={roles.data ?? []} cells={labourCells} onChange={setLabourCells} locked={locked} />
               {/* owner's order 2026-12-20: the site's MANPOWER workbook into this report's labour section (a saved draft or a returned report; the save's permission) */}
-              {reportId && !locked && canWrite && <ManpowerImport scope={scope} reportId={reportId} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => setLabourCells(labourFrom(labour))} />}
+              {!locked && canWrite && <ManpowerImport scope={scope} reportId={reportId} ensureReport={ensureReport} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => setLabourCells(labourFrom(labour))} />}
               <ClassTotals kind="labour" totals={labourByClass(labourCells, roles.data ?? [], lines)} />
             </ReportSection>
             <ReportSection defaultOpen={current === "equipment"} sectionKey="equipment" number={sectionNumber("equipment")} onPhone={current === "equipment"} footer={<StepButtons showApproval={showApproval} at="equipment" onGo={goTo} />} title={t.equipment} summary={t.units(total("equipment"))}>{group("equipment", t.equipment, t.addEquipment)}<EquipmentOfDay machines={machines.data ?? []} rows={dayEquipment} onChange={setDayEquipment} locked={locked} /><ClassTotals kind="equipment" totals={equipmentByClass(dayEquipment, machines.data ?? [], lines)} /></ReportSection>

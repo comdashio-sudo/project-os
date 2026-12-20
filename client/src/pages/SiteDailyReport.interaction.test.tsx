@@ -588,14 +588,15 @@ describe("SiteDailyReport — exports (Q-9 c)", () => {
     expect(screen.getByText("Excel in the same layout (manpower)")).toBeTruthy();
   });
 
-  it("owner's order 2026-12-20: a report sent back offers «Import a manpower report» in its labour section; a new, unsaved report does not", async () => {
+  it("owner's order 2026-12-20 («اين الاستيراد؟»): the import is at the top of a new report and in its labour section; a report sent back offers it too; a locked one does not", async () => {
     render(<SiteDailyReport />);
-    expect(screen.queryByText("Import a manpower report")).toBeNull();
+    expect(document.querySelector('[data-manpower-import-top] [data-manpower-import-open]')).toBeTruthy();
+    expect(document.querySelector('[data-report-section="labour"] [data-manpower-import-open]')).toBeTruthy();
     cleanup();
     h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "rejected", weather: "clear" }];
     render(<SiteDailyReport />);
     fireEvent.click(screen.getAllByText("Open")[0]!);
-    expect(await screen.findByText("Import a manpower report")).toBeTruthy();
+    expect((await screen.findAllByText("Import a manpower report")).length).toBeGreaterThan(0);
     expect(document.querySelector('[data-report-section="labour"] [data-manpower-import-open]')).toBeTruthy();
     // an approved report is locked: no import
     cleanup();
