@@ -42,7 +42,7 @@ const text = {
   },
 };
 
-type Access = { state: "none" | "trial_running" | "trial_ended" | "paid"; trialEndsAt: string | null; exportAllowed: boolean };
+type Access = { state: "unavailable" | "none" | "trial_running" | "trial_ended" | "paid"; trialEndsAt: string | null; exportAllowed: boolean };
 const cell = "border-b border-border px-3 py-2 text-start align-top";
 
 type Column<T> = { label: string; value: (row: T) => React.ReactNode; text?: boolean };
@@ -55,7 +55,7 @@ function Rows<T>({ label, columns, rows }: { label: string; columns: Array<Colum
         <tbody>{rows.map((row, i) => <tr key={i}>{columns.map(column => <td key={column.label} className={cell} dir={column.text ? "auto" : undefined}>{column.value(row)}</td>)}</tr>)}</tbody></table></TableScroll></div>
       <ul className="space-y-2 md:hidden" aria-label={label}>{rows.map((row, i) => (
         <li key={i} className="rounded-[var(--radius)] border border-border p-3">
-          <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-3 gap-y-1 text-sm">{columns.map(column => <React.Fragment key={column.label}><dt className="text-muted-foreground">{column.label}</dt><dd className="min-w-0 break-words" dir={column.text ? "auto" : undefined}>{column.value(row) ?? ""}</dd></React.Fragment>)}</dl>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">{columns.map(column => <React.Fragment key={column.label}><dt className="text-muted-foreground">{column.label}</dt><dd className="min-w-0 break-words" dir={column.text ? "auto" : undefined}>{column.value(row) ?? ""}</dd></React.Fragment>)}</dl>
         </li>))}</ul>
     </div>
   );
@@ -96,7 +96,7 @@ export default function ZeroDataEntryTry() {
   };
 
   const view = !ended ? preview.data?.preview : undefined;
-  const status = !access ? null : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
+  const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
   const problem = (code: string, detail?: string) => `${t.errors[code] ?? code}${detail ? ` (${detail})` : ""}`;
 
   return (
@@ -106,7 +106,7 @@ export default function ZeroDataEntryTry() {
         <p className="text-sm text-muted-foreground">{t.privacy}</p>
       </header>
       <section className="flex flex-col items-stretch gap-3 rounded-[var(--radius)] border border-border p-4 sm:flex-row sm:flex-wrap sm:items-center">
-        <FileButton label={t.choose} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={ended || preview.isPending} onFile={picked => { void choose(picked); }} />
+        <FileButton label={t.choose} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={ended || access?.state === "unavailable" || preview.isPending} onFile={picked => { void choose(picked); }} />
         {preview.isPending ? <span className="text-sm">{t.reading}</span> : null}
         {status ? <span className="text-sm font-medium" role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</span> : null}
       </section>

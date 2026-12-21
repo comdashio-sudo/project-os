@@ -72,6 +72,8 @@ export async function previewZeroDataEntry(input: { userId: number; fileName: st
 
 /** zeroDataEntry.access: the person's state, for the screen's timer and its locked buttons. */
 export async function zeroDataEntryAccess(input: { userId: number; now?: Date }) {
+  // the screen asks first: while no product layer is plugged in it hears «unavailable» as an answer, not as a refused request
+  if (!provider) return { state: "unavailable" as const, trialEndsAt: null, exportAllowed: false };
   return accessOut(await accessOf(input.userId, input.now ?? new Date(Date.now())));
 }
 
