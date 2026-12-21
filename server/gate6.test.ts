@@ -52,6 +52,7 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   previewProjectBoq: "reads the uploaded file and returns the check report; writes nothing (the save, saveProjectBoq, is audited)",
   runDevPlanner: "a calculation: reads nothing of the company and stores nothing",
   exportDevPlanner: "a calculation turned into a workbook: stores nothing",
+  previewAutopilotForUser: "D126: the in-product Autopilot preview runs the built Code.gs in memory on the person's own file and returns the rows it would write; it writes nothing to the database, storage or Google (the trial layer records the trial's start in its own audited write)",
   previewManpowerImportForTenant: "owner's order 2026-12-20: reads the uploaded manpower sheet and returns the matching and the cells that would change; writes nothing (the import, confirmManpowerImportForTenant, writes site_report.manpower_imported in its transaction)",
   previewDailyReportDocumentForTenant: "owner's order 2026-12-20: reads the uploaded daily report document (Word / PDF) and returns what each section would write; writes nothing (the import, confirmDailyReportDocumentForTenant, writes site_report.document_imported in its transaction)",
   previewProjectLabour: "reads the uploaded file and returns the check report; writes nothing (the save, saveProjectLabour, is audited)",
