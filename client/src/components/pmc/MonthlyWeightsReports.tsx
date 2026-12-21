@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { Button, Field, TableScroll, TextInput, formatDate, formatNumber } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -16,18 +16,21 @@ export const WEIGHTS_REPORT_TEXT = {
     month: "الشهر", asOf: "حتى تاريخ", export: "تصدير Excel", store: "حفظ تقرير الشهر", stored: "التقارير المحفوظة", none: "لا تقارير محفوظة بعد. يُحفظ أول تقرير بعد نهاية الشهر.", download: "تنزيل",
     columns: { month: "الشهر", asOf: "حتى تاريخ", units: "الوحدات", items: "البنود", progress: "الإنجاز الموزون", by: "أُنشئ" }, automatic: "تلقائيًا", manual: "يدويًا", loading: "جارٍ التحميل…",
     exported: (units: number, items: number, progress: string) => `صُدِّر التقرير: ${units} وحدة × ${items} بند، الإنجاز الموزون ${progress}%.`,
+    noWeights: "لا جدول أوزان لهذا المشروع. يظهر التقرير بعد استيراد جدول الأوزان والوحدات في PMC.", noAccess: "تقرير الأوزان لمن يقرأ PMC في هذا المشروع.", headerExport: "تقرير الأوزان (Excel)",
   },
   en: {
     title: "Monthly reports — project items weights report", intro: "Every unit's progress in every item, with its weights and divisions, in the approved Excel layout, up to the end of the chosen day in Riyadh. Each month's report is stored automatically after its last day.",
     month: "Month", asOf: "As of", export: "Export Excel", store: "Store the month's report", stored: "Stored reports", none: "No stored reports yet. The first is stored after the month ends.", download: "Download",
     columns: { month: "Month", asOf: "As of", units: "Units", items: "Items", progress: "Weighted progress", by: "Created" }, automatic: "automatically", manual: "by hand", loading: "Loading…",
     exported: (units: number, items: number, progress: string) => `Report exported: ${units} units × ${items} items, weighted progress ${progress}%.`,
+    noWeights: "No weights table for this project. The report appears once the weights table and the units are imported in PMC.", noAccess: "The weights report is for those who read the PMC of this project.", headerExport: "Weights report (Excel)",
   },
   ur: {
     title: "ماہانہ رپورٹیں — منصوبے کی اشیاء کے اوزان کی رپورٹ", intro: "ہر یونٹ کی ہر شے میں پیش رفت، اس کے اوزان اور شعبوں کے ساتھ، منظور شدہ Excel شکل میں، ریاض کے وقت کے مطابق منتخب دن کے اختتام تک۔ ہر مہینے کی رپورٹ اس کے آخری دن کے بعد خود بخود محفوظ ہوتی ہے۔",
     month: "مہینہ", asOf: "تاریخ تک", export: "Excel برآمد کریں", store: "مہینے کی رپورٹ محفوظ کریں", stored: "محفوظ رپورٹیں", none: "ابھی کوئی محفوظ رپورٹ نہیں۔ پہلی رپورٹ مہینہ ختم ہونے کے بعد محفوظ ہوگی۔", download: "ڈاؤن لوڈ",
     columns: { month: "مہینہ", asOf: "تاریخ تک", units: "یونٹس", items: "اشیاء", progress: "وزنی پیش رفت", by: "بنائی گئی" }, automatic: "خود بخود", manual: "دستی طور پر", loading: "لوڈ ہو رہا ہے…",
     exported: (units: number, items: number, progress: string) => `رپورٹ برآمد ہو گئی: ${units} یونٹس × ${items} اشیاء، وزنی پیش رفت ${progress}%۔`,
+    noWeights: "اس منصوبے کے لیے اوزان کی کوئی جدول نہیں۔ PMC میں اوزان کی جدول اور یونٹس درآمد ہونے کے بعد رپورٹ ظاہر ہوگی۔", noAccess: "اوزان کی رپورٹ اس منصوبے کی PMC پڑھنے والوں کے لیے ہے۔", headerExport: "اوزان کی رپورٹ (Excel)",
   },
 };
 
@@ -42,7 +45,26 @@ function saveBase64(fileName: string, base64: string) {
   const link = document.createElement("a"); link.href = url; link.download = fileName; link.click(); URL.revokeObjectURL(url);
 }
 
-export function MonthlyWeightsReports({ tenantId, projectId }: { tenantId: string; projectId: string }) {
+/** The project has no PMC weights to report on: the PMC licence is missing (the server refuses the read for it), or no weights table was imported. */
+export const weightsMissing = (list: { data?: { hasWeights?: boolean }; error?: { message?: string } | null }) =>
+  list.data?.hasWeights === false || list.error?.message === "PROJECT_OS_LICENSE_FEATURE_NOT_AVAILABLE";
+
+/** «Weights report (Excel)» for a page's header: the report as of the last day of the page's month, the same export as the section's own button. */
+export function WeightsReportExportButton({ tenantId, projectId, month }: { tenantId: string; projectId: string; month: string }) {
+  const { language } = useLanguage();
+  const t = pickLanguage(language, WEIGHTS_REPORT_TEXT);
+  const list = trpc.pmc.weightsReports.useQuery({ tenantId, projectId }, { enabled: Boolean(tenantId && projectId) });
+  const exportReport = trpc.pmc.exportWeightsReport.useMutation({ onSuccess: file => saveBase64(file.fileName, file.base64) });
+  if (!MONTH.test(month) || !list.data || weightsMissing(list)) return null;
+  return (
+    <Button type="button" variant="secondary" className="min-h-11" icon={<FileSpreadsheet className="h-4 w-4" />} loading={exportReport.isPending} data-weights-header-export=""
+      aria-describedby={exportReport.error ? "weights-header-export-error" : undefined} onClick={() => exportReport.mutate({ tenantId, projectId, asOf: lastDayOf(month), locale: language })}>
+      {t.headerExport}{exportReport.error ? <span id="weights-header-export-error" role="alert" className="sr-only">{getLocalizedProjectError(exportReport.error, language)}</span> : null}
+    </Button>
+  );
+}
+
+export function MonthlyWeightsReports({ tenantId, projectId, month: pageMonth }: { tenantId: string; projectId: string; /** the month chosen on the page around it (the monthly report), chosen here too */ month?: string }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, WEIGHTS_REPORT_TEXT);
   const scope = { tenantId, projectId };
@@ -51,7 +73,9 @@ export function MonthlyWeightsReports({ tenantId, projectId }: { tenantId: strin
   const fallback = (() => { const now = new Date(); return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7); })();
   const [month, setMonth] = useState<string | null>(null);
   const [asOf, setAsOf] = useState<string | null>(null);
-  const chosenMonth = month ?? list.data?.monthDue ?? fallback;
+  // a new month on the page around it is chosen here again
+  useEffect(() => { setMonth(null); setAsOf(null); }, [pageMonth]);
+  const chosenMonth = month ?? (pageMonth && MONTH.test(pageMonth) ? pageMonth : null) ?? list.data?.monthDue ?? fallback;
   const chosenDay = asOf ?? lastDayOf(chosenMonth);
   const [notice, setNotice] = useState<string | null>(null);
   const utils = trpc.useUtils();
@@ -60,6 +84,12 @@ export function MonthlyWeightsReports({ tenantId, projectId }: { tenantId: strin
   const store = trpc.pmc.storeWeightsReportMonth.useMutation({ onSuccess: () => utils.pmc.weightsReports.invalidate(scope) });
   const failure = exportReport.error ?? download.error ?? store.error;
   const reports = list.data?.reports ?? [];
+  if (weightsMissing(list)) return (
+    <section className="space-y-2 rounded-xl border border-border p-4" data-weights-reports="" data-weights-missing="">
+      <h3 className="text-lg font-semibold">{t.title}</h3>
+      <p role="note" className="text-sm text-muted-foreground">{t.noWeights}</p>
+    </section>
+  );
   return (
     <section className="space-y-3 rounded-xl border border-border p-4" data-weights-reports="">
       <h3 className="text-lg font-semibold">{t.title}</h3>

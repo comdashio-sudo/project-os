@@ -137,6 +137,16 @@ describe("Q-36 (step 2 c): «التقارير»", () => {
     for (const code of ["project.read", "project.pmc.read", "project.hse.manage"]) expect(nav([code]).map(item => item.id)).toContain("project-reports");
     expect(nav(["project.pmc.read"]).find(item => item.id === "project-reports")).toMatchObject({ group: "project", href: "/projects/t/p/reports" });
   });
+  it("owner's note 2026-12-21: a reader of the monthly report and the PMC gets «تقرير أوزان بنود المشروع» right after the monthly report, opening its section", () => {
+    const ids = nav(["project.read", "project.pmc.read"]).map(item => item.id);
+    expect(ids.slice(ids.indexOf("project-monthly-report"), ids.indexOf("project-monthly-report") + 2)).toEqual(["project-monthly-report", "project-weights-report"]);
+    expect(nav(["project.read", "project.pmc.read"]).find(item => item.id === "project-weights-report")).toMatchObject({ section: "reports", labelKey: "page.weightsReport", href: "/projects/t/p/monthly-report?section=weights" });
+  });
+  it("NEGATIVE (weights report): without the PMC read, or without the monthly report, or on ANOTHER project, there is no weights entry", () => {
+    expect(nav(["project.read"]).map(item => item.id)).not.toContain("project-weights-report");
+    expect(nav(["project.pmc.read"]).map(item => item.id)).not.toContain("project-weights-report");
+    expect(nav(["project.read", "project.pmc.read"], "other").map(item => item.id)).not.toContain("project-weights-report");
+  });
   it("NEGATIVE: a warehouse keeper, or a reader of ANOTHER project, does not get it", () => {
     expect(nav(["project.inventory.manage"]).map(item => item.id)).not.toContain("project-reports");
     expect(nav(["project.read", "project.pmc.read"], "other").map(item => item.id)).not.toContain("project-reports");

@@ -175,6 +175,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the monthly weights repo
     const list = await reader.pmc.weightsReports(scope);
     expect(list.reports.map(report => report.month)).toEqual(["2026-11", "2026-10"]);
     expect(list.reports[0]).toMatchObject({ automatic: true, units: UNITS, items: 136 });
+    // owner's note 2026-12-21: the monthly report page asks whether there is a weights table; a project without one says so
+    expect(list.hasWeights).toBe(true);
+    expect((await callerFor(users.other, "wr-other").pmc.weightsReports({ tenantId: T_OTHER, projectId: P_OTHER })).hasWeights).toBe(false);
     const link = await reader.pmc.downloadWeightsReport({ ...scope, reportId: stored[1].id });
     expect(Buffer.from(await (await fetch(link.url)).arrayBuffer()).equals(object.body)).toBe(true);
     expect((await one<{ metadata: string }>("SELECT metadata FROM audit_logs WHERE tenantId = ? AND action = 'data_export_generated'", [T])).map(row => JSON.parse(row.metadata).export)).toContain("pmc_weights_report_stored");

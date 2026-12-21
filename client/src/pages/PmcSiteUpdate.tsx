@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { Button, Card, CardBody, CardFooter, CardHeader, CardTitle, Field, Segmented, SkeletonRows, TextInput, notify } from "@/components/ds";
 import { SearchCombobox, type ComboOption } from "@/components/SearchCombobox";
-import { SelectionSummaryNote, VillaPicker, emptyChoice } from "@/components/VillaPicker";
+import { SelectionSummaryNote, emptyChoice } from "@/components/VillaPicker";
+import { StableVillaPicker } from "@/components/StableVillaPicker";
 import { summarizeSelection, villasOf, type VillaChoice } from "@/lib/villaPicker";
 import { FieldShell } from "@/components/FieldShell";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -61,8 +62,9 @@ export default function PmcSiteUpdate() {
   // Q-67 (5): one searchable list of the site activities (by name, sub-name or CSI section, or part of a word), grouped by CSI section
   const options = useMemo<ComboOption[]>(() => (activities.data ?? []).map(item => ({ value: item.id, label: item.name, group: item.csiName ?? undefined, description: item.subName ?? undefined, keywords: `${item.subName ?? ""} ${item.csiName ?? ""}` })), [activities.data]);
   const allSections = pickLanguage(language, { ar: "كل الأقسام", en: "All sections", ur: "تمام سیکشن" });
-  const sections = [{ value: "__all__", label: allSections }, ...Array.from(new Set(options.flatMap(option => option.group ? [option.group] : []))).map(group => ({ value: group, label: group }))];
-  const visibleActivities = activitySection === "__all__" ? options : options.filter(option => option.group === activitySection);
+  // owner's note 2026-12-21: a section only filters the list already built (no read is sent); the villas side is not drawn again for it
+  const sections = useMemo(() => [{ value: "__all__", label: allSections }, ...Array.from(new Set(options.flatMap(option => option.group ? [option.group] : []))).map(group => ({ value: group, label: group }))], [allSections, options]);
+  const visibleActivities = useMemo(() => activitySection === "__all__" ? options : options.filter(option => option.group === activitySection), [options, activitySection]);
 
   const update = trpc.pmcSite.update.useMutation({
     onSuccess: (result, input) => {
@@ -108,7 +110,7 @@ export default function PmcSiteUpdate() {
                 <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={visibleActivities} value={activityId} onChange={setActivityId} placeholder={t.update.activity} disabled={activities.data?.length === 0} />}</Field>
               </>
             )}
-            {usePicker ? <><VillaPicker data={picker.data!} choice={choice} onChoice={setChoice} /><SelectionSummaryNote summary={summary} /></> : (
+            {usePicker ? <><StableVillaPicker data={picker.data!} choice={choice} onChoice={setChoice} /><SelectionSummaryNote summary={summary} /></> : (
               <>
             <Segmented label={t.update.villasMode} value={mode} onValueChange={value => setMode(value as Mode)} options={[{ value: "list", label: t.update.modeList }, { value: "range", label: t.update.modeRange }, { value: "block", label: t.update.modeBlock }]} />
             {mode === "list" && <Field label={t.update.villas} hint={t.update.villasHint} required>{props => <TextInput {...props} inputMode="numeric" dir="ltr" value={villas} onChange={event => setVillas(event.target.value)} />}</Field>}

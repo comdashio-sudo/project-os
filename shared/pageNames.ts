@@ -24,6 +24,7 @@ export const PAGE_NAMES = {
   guide: { ar: "دليل الاستخدام", en: "User guide", ur: "استعمال کی رہنمائی" },
   weeklyReport: { ar: "التقرير الأسبوعي", en: "Weekly report", ur: "ہفتہ وار رپورٹ" },
   monthlyReport: { ar: "التقرير الشهري", en: "Monthly report", ur: "ماہانہ رپورٹ" },
+  weightsReport: { ar: "تقرير أوزان بنود المشروع", en: "Project items weights report", ur: "منصوبے کی اشیاء کے اوزان کی رپورٹ" },
   myPerformance: { ar: "مؤشراتي", en: "My indicators", ur: "میرے اشاریے" },
   meetings: { ar: "اجتماعات المشروع", en: "Project meetings", ur: "پروجیکٹ میٹنگز" },
   risks: { ar: "مخاطر المشروع", en: "Project risks", ur: "پروجیکٹ کے خطرات" },

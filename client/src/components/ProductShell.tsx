@@ -6,7 +6,7 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { useCan } from "@/lib/permissions";
 import { PAGE_NAMES, PROJECT_SUBPAGE_NAMES } from "@shared/pageNames";
-import { Activity, AlertTriangle, BookOpen, Briefcase, CalendarClock, CalendarRange, CheckCircle2, ClipboardCheck, ClipboardList, Compass, FileBarChart, FileInput, FileSignature, FileText, FolderInput, FolderKanban, Gauge, GitCompare, HardHat, Handshake, Layers, LayoutGrid, LayoutPanelTop, PauseCircle, PieChart, Settings, ShieldAlert, ShieldCheck, SlidersHorizontal, Target, TrendingUp, Users, UsersRound, Wallet, Warehouse, type LucideIcon } from "lucide-react";
+import { Activity, AlertTriangle, BookOpen, Briefcase, CalendarClock, CalendarRange, CheckCircle2, ClipboardCheck, ClipboardList, Compass, FileBarChart, FileInput, FileSignature, FileSpreadsheet, FileText, FolderInput, FolderKanban, Gauge, GitCompare, HardHat, Handshake, Layers, LayoutGrid, LayoutPanelTop, PauseCircle, PieChart, Settings, ShieldAlert, ShieldCheck, SlidersHorizontal, Target, TrendingUp, Users, UsersRound, Wallet, Warehouse, type LucideIcon } from "lucide-react";
 import { InShellProvider } from "@/components/pageFrame";
 import { QuickSearch } from "@/components/QuickSearch";
 import { PageActions, PrintHeader } from "@/components/PageActions";
@@ -57,7 +57,7 @@ const MORE_ICONS: Record<string, LucideIcon> = {
   "project-daily-report": FileText, "project-field-records": ClipboardList, "project-contracts": Handshake, "project-progress": TrendingUp, "project-qc": CheckCircle2, "project-stalled": PauseCircle,
   "project-quality": ClipboardCheck, "project-submittals": FileSignature, "project-safety": ShieldCheck,
   "project-schedule": CalendarClock, "project-pmc": LayoutGrid, "project-risks": AlertTriangle, "project-meetings": CalendarRange,
-  "project-weekly-report": Activity, "project-monthly-report": PieChart, "project-site-consultant": GitCompare,
+  "project-weekly-report": Activity, "project-monthly-report": PieChart, "project-weights-report": FileSpreadsheet, "project-site-consultant": GitCompare,
   "project-profitability": TrendingUp, "project-baseline": FolderInput, "project-import": FileInput, "project-guide": BookOpen,
   "operations": ShieldAlert, "strategy": Compass,
 };
