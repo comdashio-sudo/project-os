@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({ slug: "zero-data-entry", access: { state: "ide
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({ slug: state.slug }) }));
+// the checkout card has its own test (CheckoutPanel.test.tsx); here it only has to appear while a trial is open
+vi.mock("@/components/store/CheckoutPanel", () => ({ CheckoutPanel: ({ sku }: { sku: string }) => <section data-checkout={sku} /> }));
 vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: {
   access: { useQuery: () => ({ data: state.access, refetch: state.refetch, isLoading: false, isError: false, error: null, status: "success" }) },
   registerIdentity: { useMutation: () => ({ mutate: (input: unknown) => state.register(input), isPending: false, error: null }) },

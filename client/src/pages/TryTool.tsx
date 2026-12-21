@@ -6,7 +6,8 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { CheckedForm } from "@/components/CheckedForm";
 import { SourceNotice } from "@/components/SectionResilience";
-import { toolFromSlug, type StoreItem } from "@shared/storeCatalog";
+import { TOOL_SKU, toolFromSlug, type StoreItem } from "@shared/storeCatalog";
+import { CheckoutPanel } from "@/components/store/CheckoutPanel";
 import React, { useEffect, useState } from "react";
 import "./Products.store.css";
 import { Link, useParams } from "wouter";
@@ -61,6 +62,7 @@ export default function TryTool() {
                   </ul>
                 </Card>
               ) : null}
+              {state && state !== "paid" && state !== "identity_required" && state !== "identity_pending" && state !== "identity_rejected" ? <CheckoutPanel sku={TOOL_SKU[product]} onBought={() => { void access.refetch(); }} /> : null}
               {item.status === "preparing" ? <p className="text-sm text-muted-foreground">{t.preparing}</p> : null}
             </>
           )}

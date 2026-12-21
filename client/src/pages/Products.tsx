@@ -9,6 +9,7 @@ import { DASHIO_PACKAGES, DASHIO_TOOLS, STORE_TASKS, TASLEEM_PRODUCTS, toolSlug,
 import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
+import { StorePrices } from "@/components/store/StorePrices";
 import "./Products.store.css";
 
 // Owner's orders D121 / D125 / D126: one store for DASHIO and TASLEEM, without merging their accounts. It reads shared/storeCatalog.ts and nothing else. A
@@ -92,6 +93,7 @@ export default function Products() {
             <Segmented layout="grid" columns={4} label={t.tasks} value={task} onValueChange={value => setTask(value as "ALL" | StoreTask)} options={[{ value: "ALL", label: t.allTasks }, ...STORE_TASKS.map(value => ({ value, label: taskLabel(value) }))]} />
           </div>
           {section("tools", t.tools, t.toolsLine, tools)}
+          {platform !== "TASLEEM" ? <StorePrices /> : null}
           {section("packages", t.packages, t.packagesLine, packages)}
           {section("tasleem", t.tasleem, t.tasleemLine, tasleem, <img src="/brand/partner/tasleem-mark.svg" alt={t.tasleemLogo} width={28} height={28} className="mt-1 shrink-0 rounded-md bg-white p-0.5" />)}
           {tools.length + packages.length + tasleem.length === 0 ? <p className="text-sm" role="status">{t.empty}</p> : null}

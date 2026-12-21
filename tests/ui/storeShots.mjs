@@ -30,7 +30,8 @@ for (const lang of ["ar", "en"]) for (const who of token ? ["visitor", "signed-i
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
-    await page.goto(`${BASE_URL}/products`, { waitUntil: "networkidle" });
+    // Signed in, the account's saved language wins over the device (LanguageAccountSync); ?lang= is the app's own per-visit choice, so the shot asks for it.
+    await page.goto(`${BASE_URL}/products?lang=${lang}`, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
     const facts = await page.evaluate(({ touch, foreign }) => {
