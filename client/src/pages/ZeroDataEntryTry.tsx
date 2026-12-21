@@ -89,9 +89,9 @@ function Rows<T>({ label, columns, rows, flagged, mark }: { label: string; colum
     <div className="space-y-2">
       <h2 className="text-lg font-semibold">{label}</h2>
       <div className="hidden md:block"><TableScroll label={label}><table className="w-full text-sm"><thead><tr>{columns.map(column => <th key={column.label} scope="col" className={`${cell} font-medium text-muted-foreground`}>{column.label}</th>)}</tr></thead>
-        <tbody>{rows.map((row, i) => <tr key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "bg-muted" : undefined}>{columns.map((column, c) => <td key={column.label} className={cell} dir={column.text ? "auto" : undefined}>{c === 0 && flagged?.(i) ? <span className="me-2 rounded-[var(--radius)] border border-destructive px-1.5 text-xs font-medium text-destructive">{mark}</span> : null}{column.value(row)}</td>)}</tr>)}</tbody></table></TableScroll></div>
+        <tbody>{rows.map((row, i) => <tr key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "bg-warning-soft" : undefined}>{columns.map((column, c) => <td key={column.label} className={cell} dir={column.text ? "auto" : undefined}>{c === 0 && flagged?.(i) ? <span className="me-2 rounded-[var(--radius)] border border-warning px-1.5 text-xs font-medium text-warning-soft-foreground">{mark}</span> : null}{column.value(row)}</td>)}</tr>)}</tbody></table></TableScroll></div>
       <ul className="space-y-2 md:hidden" aria-label={label}>{rows.map((row, i) => (
-        <li key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "rounded-[var(--radius)] border border-destructive bg-muted p-3" : "rounded-[var(--radius)] border border-border p-3"}>{flagged?.(i) ? <p className="mb-1 text-xs font-medium text-destructive">{mark}</p> : null}
+        <li key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "rounded-[var(--radius)] border border-warning bg-warning-soft p-3" : "rounded-[var(--radius)] border border-border bg-card p-3"}>{flagged?.(i) ? <p className="mb-1 text-xs font-medium text-warning-soft-foreground">{mark}</p> : null}
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">{columns.map(column => <React.Fragment key={column.label}><dt className="text-muted-foreground">{column.label}</dt><dd className="min-w-0 break-words" dir={column.text ? "auto" : undefined}>{column.value(row) ?? ""}</dd></React.Fragment>)}</dl>
         </li>))}</ul>
     </div>
@@ -147,10 +147,10 @@ export default function ZeroDataEntryTry() {
         <PageIntro title={t.title} summary={t.lede} />
         <p className="text-sm text-muted-foreground">{t.privacy}</p>
       </header>
-      <section className="flex flex-col items-stretch gap-3 rounded-[var(--radius)] border border-border p-4 sm:flex-row sm:flex-wrap sm:items-center">
+      <section className="flex flex-col items-stretch gap-3 rounded-[var(--radius-card)] border border-secondary bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center">
         <FileButton label={t.choose} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={ended || access?.state === "unavailable" || preview.isPending} onFile={picked => { void choose(picked); }} />
         {preview.isPending ? <span className="text-sm">{t.reading}</span> : null}
-        {status ? <span className="text-sm font-medium" role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</span> : null}
+        {status ? <span className="rounded-[var(--radius)] bg-accent px-3 py-1 text-sm font-medium text-accent-foreground" role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</span> : null}
       </section>
       {message ? <p className="text-sm text-destructive" role="alert">{message}</p> : null}
       {accessQuery.error && !access ? <p className="text-sm text-destructive" role="alert">{errorText(accessQuery.error)}</p> : null}
