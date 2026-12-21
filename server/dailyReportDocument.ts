@@ -720,3 +720,17 @@ export async function parseDailyReportDocument(bytes: Buffer | Uint8Array, fileN
   if (result.found.length < 2 && !(result.header.dateText && result.found.length >= 1)) result.errors.push({ code: anything ? "NOT_A_DAILY_REPORT" : "NOT_A_DAILY_REPORT", detail: result.found.join(",") || undefined });
   return result;
 }
+
+/** D126-ZERO: the text of any Word or PDF document as rows of cells, for recognising what kind of document it is (server/constructionDocument.ts).
+ * A Word paragraph is a row of one cell and a table row a row of its cells; a PDF line is a row of its text runs in reading order. Pictures are not read. */
+export async function documentRows(bytes: Buffer | Uint8Array): Promise<{ format: "docx" | "pdf"; rows: string[][] }> {
+  const buffer = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
+  if (buffer.subarray(0, 1024).toString("latin1").includes("%PDF-")) return { format: "pdf", rows: (await readPdfLines(buffer)).map(line => line.items.map(item => item.text)) };
+  const { blocks } = await readDocx(buffer);
+  const rows: string[][] = [];
+  for (const block of blocks) {
+    if (block.kind === "p") { if (block.text.trim()) rows.push([block.text.trim()]); }
+    else for (const row of block.rows) { const cells = row.map(cell => cell.text.replace(/\s+/g, " ").trim()); if (cells.some(Boolean)) rows.push(cells); }
+  }
+  return { format: "docx", rows };
+}

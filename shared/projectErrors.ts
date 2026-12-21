@@ -1603,6 +1603,92 @@ export const projectErrorMessages = {
     en: "The report file is larger than allowed (20 MB).",
     ur: "رپورٹ کی فائل اجازت سے بڑی ہے (20 MB)۔",
   },
+  PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE: {
+    ar: "تجربة وكيل التحصيل غير متاحة الآن.",
+    en: "The Collections Agent trial isn't available right now.",
+    ur: "کلیکشنز ایجنٹ کی آزمائش ابھی دستیاب نہیں۔",
+  },
+  PROJECT_OS_COLLECTIONS_TRIAL_ENDED: {
+    ar: "انتهت تجربتك. لم يُخصم أي مبلغ.",
+    en: "Your trial has ended. Nothing was charged.",
+    ur: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔",
+  },
+  PROJECT_OS_COLLECTIONS_EXPORT_NEEDS_PAYMENT: {
+    ar: "التصدير يحتاج تأكيد الدفع.",
+    en: "Export needs a confirmed payment.",
+    ur: "ایکسپورٹ کے لیے ادائیگی کی تصدیق درکار ہے۔",
+  },
+  PROJECT_OS_COLLECTIONS_FILE_TOO_LARGE: {
+    ar: "الملفات أكبر من 3 ميجابايت مجتمعة.",
+    en: "The files are larger than 3 MB together.",
+    ur: "فائلیں مل کر 3 MB سے بڑی ہیں۔",
+  },
+  PROJECT_OS_COLLECTIONS_FILE_EMPTY: {
+    ar: "الملف فارغ.",
+    en: "The file is empty.",
+    ur: "فائل خالی ہے۔",
+  },
+  PROJECT_OS_COLLECTIONS_NOTHING_TO_READ: {
+    ar: "اختر ملف Excel أو CSV، أو الصق الجدول، أو أضف فاتورة.",
+    en: "Choose an Excel or CSV file, paste the sheet, or add an invoice.",
+    ur: "Excel یا CSV فائل منتخب کریں، شیٹ چسپاں کریں، یا انوائس شامل کریں۔",
+  },
+  PROJECT_OS_COLLECTIONS_SHEET_UNREADABLE: {
+    ar: "تعذّرت قراءة ملف Excel. احفظه بصيغة xlsx أو CSV وأعد المحاولة.",
+    en: "The Excel file couldn't be read. Save it as xlsx or CSV and try again.",
+    ur: "Excel فائل نہیں پڑھی جا سکی۔ اسے xlsx یا CSV میں محفوظ کر کے دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_COLLECTIONS_NOTHING_IMPORTED: {
+    ar: "لم تُستورد أي فاتورة من الملف.",
+    en: "No invoice was imported from the file.",
+    ur: "فائل سے کوئی انوائس درآمد نہیں ہوئی۔",
+  },
+  PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: {
+    ar: "التجربة غير متاحة الآن.",
+    en: "The trial isn't available right now.",
+    ur: "آزمائش ابھی دستیاب نہیں۔",
+  },
+  // D126 (#867): the document engine's answers to the Autopilot (POST /api/engine/documents/read)
+  PROJECT_OS_ENGINE_READ: {
+    ar: "قُرئ المستند.",
+    en: "The document was read.",
+    ur: "دستاویز پڑھ لی گئی۔",
+  },
+  PROJECT_OS_ENGINE_UNAUTHORIZED: {
+    ar: "رُفض الطلب: مفتاح محرك المستندات غير صحيح أو غير مضبوط.",
+    en: "Refused: the document engine key is wrong or not set.",
+    ur: "مسترد: دستاویز انجن کی کلید غلط ہے یا سیٹ نہیں۔",
+  },
+  PROJECT_OS_ENGINE_BAD_REQUEST: {
+    ar: "الطلب ناقص: يلزم اسم الملف ومحتواه.",
+    en: "The request is incomplete: the file name and its content are required.",
+    ur: "درخواست نامکمل ہے: فائل کا نام اور مواد ضروری ہیں۔",
+  },
+  PROJECT_OS_ENGINE_FAILED: {
+    ar: "تعذّرت قراءة المستند الآن. جرّب مرة أخرى بعد قليل.",
+    en: "The document could not be read just now. Try again shortly.",
+    ur: "دستاویز ابھی نہیں پڑھی جا سکی۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_ZDE_TRIAL_ENDED: {
+    ar: "انتهت تجربتك. لم يُخصم أي مبلغ.",
+    en: "Your trial has ended. Nothing was charged.",
+    ur: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔",
+  },
+  PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: {
+    ar: "التصدير يحتاج تأكيد الدفع.",
+    en: "Export needs a confirmed payment.",
+    ur: "ایکسپورٹ کے لیے ادائیگی کی تصدیق درکار ہے۔",
+  },
+  PROJECT_OS_ZDE_FILE_TOO_LARGE: {
+    ar: "الملف أكبر من 3 ميجابايت.",
+    en: "The file is larger than 3 MB.",
+    ur: "فائل 3 MB سے بڑی ہے۔",
+  },
+  PROJECT_OS_ZDE_FILE_EMPTY: {
+    ar: "الملف فارغ.",
+    en: "The file is empty.",
+    ur: "فائل خالی ہے۔",
+  },
   PROJECT_OS_DAILY_DOC_FILE_MISSING: {
     ar: "لم يُرسل ملف التقرير.",
     en: "No report file was sent.",
@@ -3901,6 +3987,22 @@ export const projectErrorMessages = {
     ar: "لا يمكن نقل الإثبات إلى هذه الحالة من حالته الحالية. المسار: مسودة ← مُرسَل ← معتمد أو مرفوض، والإلغاء قبل الاعتماد فقط.",
     en: "The confirmation cannot move to this status from its current one. The path is draft → submitted → approved or rejected, and it can be cancelled only before approval.",
     ur: "تصدیق اپنی موجودہ حالت سے اس حالت میں نہیں جا سکتی۔ راستہ: مسودہ ← جمع شدہ ← منظور یا مسترد، اور منسوخی صرف منظوری سے پہلے۔",
+  },
+  // owner's order D126 (2026-12-21): the in-product DASHIO Autopilot preview (server/autopilotPreview.ts)
+  PROJECT_OS_AUTOPILOT_FILE_MISSING: {
+    ar: "لم يُرسل ملف للمعاينة.",
+    en: "No file was sent for the preview.",
+    ur: "پیش منظر کے لیے کوئی فائل نہیں بھیجی گئی۔",
+  },
+  PROJECT_OS_AUTOPILOT_FILE_TOO_LARGE: {
+    ar: "الملف أكبر من حد المعاينة (3 ميجابايت).",
+    en: "The file is larger than the preview limit (3 MB).",
+    ur: "فائل پیش منظر کی حد (3 MB) سے بڑی ہے۔",
+  },
+  PROJECT_OS_AUTOPILOT_PREVIEW_FAILED: {
+    ar: "تعذّرت معاينة الملف. لم يُحفظ شيء. جرّب ملفاً آخر بصيغة Word أو Excel أو CSV.",
+    en: "The file could not be previewed. Nothing was saved. Try another Word, Excel or CSV file.",
+    ur: "فائل کا پیش منظر نہیں بن سکا۔ کچھ محفوظ نہیں ہوا۔ کوئی اور Word، Excel یا CSV فائل آزمائیں۔",
   },
 } as const satisfies Record<string, BilingualMessage>;
 

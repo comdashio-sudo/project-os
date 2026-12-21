@@ -1,10 +1,10 @@
-# DASHIO Autopilot for Google Workspace (v0.1)
+# DASHIO Autopilot for Google Workspace (v0.2)
 
 الموظف الرقمي داخل حساب Google الخاص بالعميل: كل رسالة تحمل تصنيف **DASHIO Autopilot** في Gmail تُعالَج تلقائياً كل 5 دقائق:
 
 1. **Drive:** نسخة من كل مرفق في مجلد Autopilot (الأصل محفوظ، لا يُعدَّل).
 2. **الاستخراج والتحقق:** محرك Zero Data Entry نفسه (`src/engine.js`): تقرير الموقع اليومي (العمالة، المعدات، الإنجاز) وفواتير الموردين، بالعربية والإنجليزية، من Word وExcel وCSV.
-3. **Sheets:** سبعة تبويبات: الوارد (وهو سجل منع التكرار)، التقارير اليومية، العمالة، المعدات، الإنجاز، الفواتير، التنبيهات.
+3. **Sheets:** ثمانية تبويبات: الوارد (وهو سجل منع التكرار)، التقارير اليومية، العمالة، المعدات، الإنجاز، الفواتير، التنبيهات، التشغيلات (كل دورة عملت أو فشلت، وسطر كل ساعة لدورة خاملة).
 4. **المتابعة:** مسودة رد في الرسالة نفسها تشرح الأخطاء والنواقص بالأرقام. **لا تُرسل أبداً تلقائياً.**
 
 منع التكرار: الرسالة نفسها والملف نفسه (SHA-256) لا يُكتبان مرتين؛ والملف نفسه إذا وصل في رسالة أخرى يُسجَّل «مكرر» ولا تُكتب بياناته مرة ثانية.
@@ -19,7 +19,10 @@ PDF والصور والصيغ القديمة: تُحفظ في Drive وتُعلَ
 
 **نطاق القراءة:** الكود يقرأ فقط سلاسل الرسائل التي تحمل التصنيف، ويكتب فقط في المجلد والجدول المحددين. شاشة الأذونات من Google أوسع من ذلك لأن خدمة GmailApp لا تُتيح إذناً أضيق.
 
-## الحدود المعروفة (v0.1)
+## المعاينة داخل DASHIO
+`src/preview.mjs` يشغّل Code.gs نفسه على ملف واحد في الذاكرة ويعيد ما كان سيُكتب، دون بريد ولا Google ولا تخزين. يستعمله `server/autopilotPreview.ts` (الصفحة `/autopilot/preview`). `dist/code.mjs` يحمل Code.gs نصاً ليدخل حزمة الخادم.
+
+## الحدود المعروفة (v0.2)
 - حصص Apps Script: 6 دقائق للتشغيل الواحد، 90 دقيقة يومياً للمشغّلات في حساب Gmail الشخصي (6 ساعات في Workspace)، 20 ملفاً في الدورة الواحدة افتراضياً (`AP_MAX_THREADS`).
 - التوزيع لعملاء كثيرين كإضافة واحدة يحتاج تحقق Google (نطاقات Gmail المقيّدة وتقييم CASA). النسخة التي يلصقها العميل في حسابه لا تحتاجه. التفاصيل: `docs/AUTOPILOT_CONNECTORS.md`.
 - إذا توقف تشغيل بعد كتابة البيانات وقبل سطر «الوارد»، يُعاد معالجة الملف في الدورة التالية (البيانات أولاً ثم السجل، فلا يضيع ملف).
@@ -31,3 +34,24 @@ node --test autopilot/google-workspace/test/autopilot.test.mjs
 ```
 `test/fake-gas.mjs` بديل في الذاكرة لخدمات Apps Script التي يستعملها الملف (بالأسماء والأشكال نفسها)، ويشغّل `dist/Code.gs` المبني داخل `node:vm` بلا TextDecoder ولا DecompressionStream ولا crypto، كما في Apps Script.
 `tools/bridge.mjs` يشغّل Code.gs نفسه على رسالة جلبها موصل (وضع «يشغّله Claude»)، ويطبع الكتابات المطلوبة دون أن يكتب شيئاً.
+
+## Look of the sheet
+
+The header row of every tab is DASHIO indigo (#4338CA) with white bold text, in IBM Plex Sans Arabic. Tabs are indigo; the «Today» board carries the one accent, the logo's aqua (#2ED3C6); the alerts tab is amber (#F59E0B). `apSetup()` applies this to tabs made by an earlier version too; a run never re-styles.
+
+## Language (0.3.0)
+
+Arabic by default. `apSetLanguage("en")` switches everything a person reads to English: the tab names and headings, statuses, alerts, the reply draft and the message after each step; then run `apSetup` to create the English tabs (tabs that already exist stay as they are). `apSetLanguage("ar")` switches back. A copy can also be built in English: `node build.mjs --lang en`. The in-product preview follows the screen's language.
+
+## «Today» board (0.3.0)
+
+The first tab answers at a glance: files received today, how many were read clean, with errors or warnings, copies of earlier files, reply drafts ready (not sent), all files since the start, and what needs you now. It is rebuilt from the inbox tab after every run, so it is always true.
+
+## No labelling by hand, and filing (0.4.0)
+
+`apSetIntake("site@contractor.com, qs@consultant.com", "daily report, تقرير يومي")` makes Autopilot also take documents, without a label, from those senders or from messages with those words in the subject (attachments only, last 14 days). Each one gets the label once it has been processed, so you can see in Gmail what was taken. `apSetIntake("", "")` turns it off. Every copy is filed under the Autopilot folder by project (from the daily report; «General» otherwise), then type (daily reports, invoices, other files), then month, for example `DASHIO Autopilot / Villa 12 / Daily reports / 2026-12`.
+
+## One engine and the registers (0.5.0)
+
+`apSetEngine("https://<DASHIO address>/api/engine/documents/read", "<DOCUMENT_ENGINE_SECRET>")` connects Autopilot to DASHIO's one document engine (docs/DOCUMENT_ENGINE.md). A Word file the local reader does not know and every PDF go to it; daily reports and invoice sheets keep the local reader (the v1 path). Tax invoices, inspection requests and payment claims fill «سجل الفواتير / Invoice register», «سجل طلبات الفحص / Inspection requests» and «سجل المستخلصات / Payment claims», with the fields to review and the engine's checks as alerts. The register is sent with each file so the engine flags a duplicate number, a gap or a changed contract value. The file is read in memory at DASHIO and not kept; the secret stays in the project's properties, never in the code or the log. If the engine does not answer, the file is still filed and logged with a warning.
+

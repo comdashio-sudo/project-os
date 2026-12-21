@@ -28,6 +28,10 @@ const mutations = Array.from(routers.matchAll(/(\w+): protectedProcedure[\s\S]*?
 const calledNames = new Set(Array.from(routers.matchAll(/\b([a-zA-Z]+)\(\{/g)).map(match => match[1]));
 
 const NO_AUDIT_BY_DESIGN: Record<string, string> = {
+  previewZeroDataEntry: "D126-ZERO: a trial preview only — the file rides in the request and is read in memory; nothing is written (no report, no row, no audit, no object; server/zeroDataEntry.database.test.ts counts every table). Starting the trial is the shared product layer's own write",
+  exportZeroDataEntry: "D126-ZERO: the same file read again and returned as Excel to the person who paid; nothing is written (server/zeroDataEntry.database.test.ts counts every table)",
+  previewCollections: "D127-COLLECT: the Collections Agent's plan only — the sheet or documents ride in the request and are read in memory, the person's own events come back from their device; nothing is written (server/collectionsAgent.database.test.ts counts every table) and nothing is sent. Starting the trial is the shared product layer's own write",
+  exportCollections: "D127-COLLECT: the same sources planned again and returned as Excel to the person who paid; nothing is written (server/collectionsAgent.database.test.ts counts every table)",
   setPmcUnitActivityStatus: "delegates to applyCellStatus (pmcService.ts), which writes the pmc.unit_activity_changed audit row in the same transaction",
   issueMaterialToCellForTenant: "delegates to createMaterialIssueForTenant, which writes the warehouse.material_issued_to_work audit row in the same transaction",
   previewNahedhWeightsReport: "owner's order 2026-12-21: a preview only — it reads the uploaded Nahedh file and the platform's report input and writes nothing (no row, no audit, no object; server/pmcNahedhWeights.database.test.ts counts them); its Excel (exportNahedhWeightsReport) and storing the month (confirmNahedhWeightsReport) are audited",
@@ -50,6 +54,7 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   previewProjectBoq: "reads the uploaded file and returns the check report; writes nothing (the save, saveProjectBoq, is audited)",
   runDevPlanner: "a calculation: reads nothing of the company and stores nothing",
   exportDevPlanner: "a calculation turned into a workbook: stores nothing",
+  previewAutopilotForUser: "D126: the in-product Autopilot preview runs the built Code.gs in memory on the person's own file and returns the rows it would write; it writes nothing to the database, storage or Google (the trial layer records the trial's start in its own audited write)",
   previewManpowerImportForTenant: "owner's order 2026-12-20: reads the uploaded manpower sheet and returns the matching and the cells that would change; writes nothing (the import, confirmManpowerImportForTenant, writes site_report.manpower_imported in its transaction)",
   previewDailyReportDocumentForTenant: "owner's order 2026-12-20: reads the uploaded daily report document (Word / PDF) and returns what each section would write; writes nothing (the import, confirmDailyReportDocumentForTenant, writes site_report.document_imported in its transaction)",
   previewProjectLabour: "reads the uploaded file and returns the check report; writes nothing (the save, saveProjectLabour, is audited)",

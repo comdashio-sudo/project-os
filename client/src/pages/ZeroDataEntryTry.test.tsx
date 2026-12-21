@@ -1,0 +1,146 @@
+/** @vitest-environment jsdom */
+import React from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import ZeroDataEntryTry from "./ZeroDataEntryTry";
+
+// D126-ZERO: the trial screen with the server mocked. Before a file: the trial has not started and export is locked. After the D113 file (12 + 8 = 20,
+// the file says 22): the tables, the mismatch line, the timer, export still locked. When the server's end time passes: the screen locks and says nothing
+// was charged. Paid: export opens. Every name and figure is made up.
+const h = vi.hoisted(() => ({ access: null as unknown, previewData: undefined as unknown, previewMutate: vi.fn(), exportMutate: vi.fn(), language: "en" as "ar" | "en" | "ur", invalidate: vi.fn(), pending: false }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: h.language, isArabic: h.language === "ar", isRtl: h.language !== "en" }) }));
+vi.mock("@/lib/trpc", () => ({ trpc: {
+  useUtils: () => ({ zeroDataEntry: { access: { invalidate: h.invalidate } } }),
+  zeroDataEntry: {
+    access: { useQuery: () => ({ data: h.access, error: null }) },
+    preview: { useMutation: () => ({ mutate: h.previewMutate, data: h.previewData, isPending: h.pending, reset: vi.fn() }) },
+    export: { useMutation: () => ({ mutate: h.exportMutate, isPending: false }) },
+  },
+} }));
+afterEach(() => { cleanup(); vi.useRealTimers(); h.previewMutate.mockReset(); h.exportMutate.mockReset(); h.previewData = undefined; h.access = null; h.language = "en"; h.pending = false; });
+
+const NOW = Date.UTC(2026, 11, 22, 7, 0, 0);
+const view = {
+  format: "pdf", title: "Daily report", header: {}, found: ["manpower", "equipment", "work"], missing: [], photoCount: 0,
+  manpower: [{ company: "Example Contracting", direct: 12, indirect: 8, total: 20 }], equipment: [{ name: "Excavator", capacity: null, quantity: 2 }],
+  work: [{ area: null, activity: "Concrete", unit: "m3", planned: 40, actual: 36, variance: -4, cumulative: null, remarks: null }],
+  inspections: [], materials: [], constraints: [], tomorrow: [], hse: [],
+  checks: { manpower: { computed: { direct: 12, indirect: 8, total: 20 }, stated: { direct: 12, indirect: 8, total: 22 } }, equipment: { computed: 2, stated: null } },
+  errors: [], warnings: [{ code: "TOTAL_MISMATCH", section: "manpower", detail: "total: 20 ≠ 22" }, { code: "VARIANCE_MISMATCH", section: "work", row: 1, detail: "36 − 40 ≠ -5" }],
+  review: [{ section: "work", row: 0, code: "VARIANCE_MISMATCH" }], namesNeedReview: false,
+};
+const running = { state: "trial_running", trialEndsAt: new Date(NOW + 30 * 60_000).toISOString(), exportAllowed: false };
+
+describe("Zero Data Entry trial screen", () => {
+  it("before a file: the trial waits for the first result and export is locked", () => {
+    h.access = { state: "none", trialEndsAt: null, exportAllowed: false };
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("status").textContent).toMatch(/starts at your file's first successful result/);
+    expect((screen.getByRole("button", { name: "Export Excel" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/not saved in DASHIO/)).toBeTruthy();
+  });
+
+  it("after the file: its rows, the file's wrong total, the time left; export still locked", () => {
+    vi.useFakeTimers({ now: NOW });
+    h.access = running; h.previewData = { access: running, kind: "dailyReport", document: null, preview: view };
+    render(<ZeroDataEntryTry />);
+    expect(screen.getAllByText("Example Contracting")).toHaveLength(2); // the wide-screen table and the phone card
+    expect(screen.getByText("The file says 22, and its rows add up to 20.")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Trial running: 30:00 left");
+    act(() => { vi.advanceTimersByTime(61_000); });
+    expect(screen.getByRole("status").textContent).toBe("Trial running: 28:59 left");
+    expect((screen.getByRole("button", { name: "Export Excel" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("a daily report row a problem names is marked for review, in the table and on the phone card", () => {
+    h.access = running; h.previewData = { access: running, kind: "dailyReport", document: null, preview: view };
+    render(<ZeroDataEntryTry />);
+    expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Site daily report, 3 sections found, 1 to check. The result is below.");
+    const marked = document.querySelectorAll("[data-review=yes]");
+    expect(marked).toHaveLength(2); // the work row as a table row and as a card
+    expect(marked[0].textContent).toMatch(/^Check.*Concrete/);
+  });
+
+  it("an invoice: its fields with a confidence each, the one to check marked with its reason, and the arithmetic", () => {
+    h.access = running;
+    h.previewData = { access: running, kind: "invoice", preview: null, document: { kind: "invoice", needsReview: 1,
+      fields: [{ key: "invoiceNo", value: "INV-1", number: null, confidence: "high", review: [], required: true }, { key: "total", value: "11,600.00", number: 11600, confidence: "medium", review: ["CHECK_FAILED"], required: true }],
+      checks: [{ code: "INVOICE_TOTAL", ok: false, detail: "10000 + 1500 = 11500 / 11600", fields: ["subtotal", "vat", "total"] }] } };
+    render(<ZeroDataEntryTry />);
+    expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Tax invoice, 2 fields read, 1 to check. The result is below.");
+    expect(screen.getByText("1 field needs a look; it is marked in the table.")).toBeTruthy();
+    expect(screen.getAllByText("Doesn't match the arithmetic")).toHaveLength(2);
+    expect(screen.getByText("Differs: Before VAT + VAT = total (10000 + 1500 = 11500 / 11600)")).toBeTruthy();
+    expect(document.querySelectorAll("[data-review=yes]")).toHaveLength(2);
+  });
+
+  it("when the server's end time passes the screen locks, hides the results and says nothing was charged", () => {
+    vi.useFakeTimers({ now: NOW });
+    h.access = running; h.previewData = { access: running, kind: "dailyReport", document: null, preview: view };
+    render(<ZeroDataEntryTry />);
+    act(() => { vi.advanceTimersByTime(30 * 60_000 + 1000); });
+    expect(screen.getByRole("status").textContent).toMatch(/Your trial has ended\. Nothing was charged\./);
+    expect(screen.queryAllByText("Example Contracting")).toHaveLength(0);
+    expect(h.invalidate).toHaveBeenCalled();
+  });
+
+  it("paid: export opens and sends the same file again", async () => {
+    h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
+    render(<ZeroDataEntryTry />);
+    const input = screen.getByLabelText("Choose the report file") as HTMLInputElement;
+    expect(screen.getByText("Step 1: choose the report file from your device.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Read the file and show the result" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { fireEvent.change(input, { target: { files: [new File(["x"], "report.docx")] } }); await new Promise(r => setTimeout(r, 20)); });
+    // the file is received and named, nothing is read until the person presses the one next step
+    expect(screen.getByText("File received: report.docx (1 KB)")).toBeTruthy();
+    expect(h.previewMutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Read the file and show the result" }));
+    expect(h.previewMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==" }, expect.anything());
+    fireEvent.click(screen.getByRole("button", { name: "Export Excel" }));
+    expect(h.exportMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==", language: "en" }, expect.anything());
+  });
+
+  it("while the trial is not available: says so, and the file button and export are off", () => {
+    h.access = { state: "unavailable", trialEndsAt: null, exportAllowed: false };
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("status").textContent).toBe("The trial isn't available right now.");
+    expect((screen.getByLabelText("Choose the report file") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("while reading, the button says so and is busy; a file that is not read says why in one line", () => {
+    h.access = running; h.pending = true;
+    const { unmount } = render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("button", { name: /Reading the file/ }).getAttribute("aria-busy")).toBe("true");
+    unmount(); h.pending = false;
+    h.previewData = { access: { state: "none", trialEndsAt: null, exportAllowed: false }, kind: "unknown", document: null, preview: { ...view, manpower: [], equipment: [], work: [], warnings: [], review: [], errors: [{ code: "PDF_SCANNED" }] } };
+    render(<ZeroDataEntryTry />);
+    expect(document.querySelector("[data-result=failed]")!.textContent).toBe("The file wasn't read: A PDF with no readable text (a scanned page). Upload the Word file or a PDF saved from the program.");
+  });
+
+  it("a person the shared trial cannot serve yet: its reason in their language, the way to the mobile number step, and nothing to upload", () => {
+    h.access = { state: "blocked", reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED", messages: { ar: "أضف رقم جوالك أولاً لتبدأ التجربة.", en: "Add your mobile number first to start the trial.", ur: "x" }, trialEndsAt: null, exportAllowed: false };
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("status").textContent).toBe("Add your mobile number first to start the trial.");
+    expect(screen.getByRole("link", { name: "Complete the mobile number step" }).getAttribute("href")).toBe("/try/zero-data-entry");
+    expect((screen.getByLabelText("Choose the report file") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("in Arabic", () => {
+    h.language = "ar"; h.access = { state: "trial_ended", trialEndsAt: null, exportAllowed: false };
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("status").textContent).toBe("انتهت تجربتك. لم يُخصم أي مبلغ. التصدير يُفتح بعد تأكيد الدفع.");
+  });
+});
+
+describe("Zero Data Entry approved price", () => {
+  it("shows the approved monthly price until the product is paid, in English and Arabic", () => {
+    h.access = { state: "trial_running", trialEndsAt: new Date(Date.now() + 600_000).toISOString(), exportAllowed: false };
+    const first = render(<ZeroDataEntryTry />);
+    expect(first.container.querySelector("[data-price]")!.textContent).toContain("SAR 99 per company per month before 15% VAT");
+    cleanup(); h.language = "ar";
+    const arabic = render(<ZeroDataEntryTry />);
+    expect(arabic.container.querySelector("[data-price]")!.textContent).toContain("99 ريالًا للشركة شهريًا");
+    cleanup(); h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
+    expect(render(<ZeroDataEntryTry />).container.querySelector("[data-price]")).toBeNull();
+  });
+});
