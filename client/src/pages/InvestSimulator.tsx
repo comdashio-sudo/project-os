@@ -9,6 +9,7 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { saveBase64File } from "./ProjectBaselineCashFlow";
 import { InvestOptionsCompare } from "./InvestOptionsCompare";
+import { InvestSensitivity } from "./InvestSensitivity";
 import { CASHFLOW_ERROR_TEXT, dealVerdict, defaultCashflowOptions, validateCashflowOptions, type CashflowOptionField, type CashflowOptions } from "@shared/investCashflow";
 import { INVEST_ERROR_TEXT, isSampleInvestInput, safetyMargins, parseTypedNumber, sampleInvestInput, validateInvestInput, type InvestField, type InvestInput } from "@shared/investFeasibility";
 
@@ -155,6 +156,7 @@ export default function InvestSimulator() {
                   </CardBody>
                 </Card>
               ) : null}
+              {preview.analysis && preview.cashflow ? <InvestSensitivity analysis={preview.analysis} baseNpv={preview.cashflow.base.equityNpv} requiredReturn={(computedFor?.cashflow ?? defaultCashflowOptions()).discountRatePercent} /> : null}
               <Card>
                 <CardHeader><CardTitle>{t.compare}</CardTitle></CardHeader>
                 <CardBody className="overflow-x-auto">

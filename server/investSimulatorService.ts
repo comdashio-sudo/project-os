@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { isSampleInvestInput, simulateInvestment, validateInvestInput, type InvestInput, type InvestResult } from "../shared/investFeasibility";
+import { analyse } from "../shared/investSensitivity";
 import { applyOption, compareOptions, MAX_OPTIONS, OPTION_FIELDS, type Comparison, type InvestOption } from "../shared/investOptions";
 import { buildCashflow, cashflowByYear, defaultCashflowOptions, stressedInput, validateCashflowOptions, type CashflowOptions, type CashflowResult } from "../shared/investCashflow";
 
@@ -51,13 +52,13 @@ const stateOut = (access: ProductAccess): AccessState => ({
   endsAt: access.trialEndsAt ? access.trialEndsAt.toISOString() : null,
 });
 
-type Computed = { result: InvestResult; cashflow: { base: CashflowResult; stress: CashflowResult } };
+type Computed = { result: InvestResult; cashflow: { base: CashflowResult; stress: CashflowResult }; analysis: ReturnType<typeof analyse> };
 function computeOrRefuse(input: InvestInput, options: CashflowOptions = defaultCashflowOptions()): Computed {
   const inputErrors = validateInvestInput(input);
   // the months only make sense against a valid period
   const errors = [...inputErrors, ...(inputErrors.some(e => e.field === "durationMonths") ? [] : validateCashflowOptions(options, input.durationMonths))];
   if (errors.length) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_INVEST_INPUT_INVALID", cause: { errors } });
-  return { result: simulateInvestment(input), cashflow: { base: buildCashflow(input, options), stress: buildCashflow(stressedInput(input), options) } };
+  return { result: simulateInvestment(input), cashflow: { base: buildCashflow(input, options), stress: buildCashflow(stressedInput(input), options) }, analysis: analyse(input, options) };
 }
 
 /** The bank's reading of a monthly cash flow, without the months themselves (the year table carries them). */
@@ -67,7 +68,7 @@ const cashflowSummary = (c: CashflowResult) => ({
 });
 
 /** What the screen receives: the figures it draws and nothing more (no series, no workbook). */
-export function previewOf(result: InvestResult, cashflow?: Computed["cashflow"]) {
+export function previewOf(result: InvestResult, cashflow?: Computed["cashflow"], analysis?: Computed["analysis"]) {
   const pick = (s: InvestResult["base"]) => ({
     revenue: s.revenue, developmentCost: s.developmentCost, landPrice: s.landPrice, constructionCost: s.constructionCost, softCost: s.softCost,
     operatingProfit: s.operatingProfit, financingCost: s.financingCost, netProfit: s.netProfit, netMarginOnRevenue: s.netMarginOnRevenue,
@@ -78,6 +79,7 @@ export function previewOf(result: InvestResult, cashflow?: Computed["cashflow"])
   return {
     base: pick(result.base), stress: pick(result.stress), change: result.change, sensitivity: result.sensitivity, stressMakesLoss: result.stressMakesLoss,
     cashflow: cashflow ? { base: cashflowSummary(cashflow.base), stress: cashflowSummary(cashflow.stress), years: cashflowByYear(cashflow.base) } : null,
+    analysis: analysis ?? null, // step 4: what moves the return (tornado, NPV limits, price × cost grid)
   };
 }
 
@@ -112,11 +114,11 @@ export async function compareForUser(input: { userId: number; data: InvestInput;
 }
 
 export async function simulateForUser(input: { userId: number; data: InvestInput; cashflow?: CashflowOptions; now?: Date }): Promise<SimulateAnswer> {
-  const { result, cashflow } = computeOrRefuse(input.data, input.cashflow); // an impossible input is refused before any trial is touched
-  if (isSampleInvestInput(input.data)) return { kind: "sample", preview: previewOf(result, cashflow) };
+  const { result, cashflow, analysis } = computeOrRefuse(input.data, input.cashflow); // an impossible input is refused before any trial is touched
+  if (isSampleInvestInput(input.data)) return { kind: "sample", preview: previewOf(result, cashflow, analysis) };
   // the first successful result on the person's own figures starts their one trial; an ended or paid one comes back unchanged
   const opened = await gate(input.userId, input.now ?? new Date(Date.now()));
-  return opened.open ? { kind: "result", access: opened.access, preview: previewOf(result, cashflow) } : { kind: "locked", access: opened.access }; // ended, or no trial could start: no figures leave the server
+  return opened.open ? { kind: "result", access: opened.access, preview: previewOf(result, cashflow, analysis) } : { kind: "locked", access: opened.access }; // ended, or no trial could start: no figures leave the server
 }
 
 export async function exportForUser(input: { userId: number; data: InvestInput; cashflow?: CashflowOptions; now?: Date }) {

@@ -63,6 +63,8 @@ describe("DASHIO Invest on the server", () => {
     expect(cf.base.paybackMonth).toBe(30);
     expect(cf.years).toHaveLength(3);
     expect(Object.keys(cf.base)).not.toContain("months"); // the months stay on the server; the screen gets the year table
+    expect(sample.preview.analysis!.tornado).toHaveLength(6); // step 4: what moves the return comes with it
+    expect(sample.preview.analysis!.limits.priceDropPercent!).toBeGreaterThan(0);
     expect(await code(simulateForUser({ userId: 7, data: own, cashflow: { preConstructionMonths: 40, offPlanPercent: 0, salesStartMonth: 0, discountRatePercent: 10 }, now: T0 }))).toBe("PROJECT_OS_INVEST_INPUT_INVALID");
     expect(calls).toEqual([]); // refused before the trial layer is asked
   });
