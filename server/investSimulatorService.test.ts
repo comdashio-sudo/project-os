@@ -84,7 +84,7 @@ describe("DASHIO Invest on the server", () => {
   it("an impossible input is refused before any trial is touched", async () => {
     const { layer, calls } = fakeLayer();
     useInvestAccessProvider(layer);
-    expect(await code(simulateForUser({ userId: 7, data: { ...own, sellableArea: 0 }, now: T0 }))).toBe("INVEST_INPUT_INVALID");
+    expect(await code(simulateForUser({ userId: 7, data: { ...own, sellableArea: 0 }, now: T0 }))).toBe("PROJECT_OS_INVEST_INPUT_INVALID");
     expect(calls).toEqual([]);
   });
 
@@ -92,10 +92,10 @@ describe("DASHIO Invest on the server", () => {
     const { layer } = fakeLayer([9]);
     useInvestAccessProvider(layer);
     await simulateForUser({ userId: 7, data: own, now: T0 });
-    expect(await code(exportForUser({ userId: 7, data: own, now: minutes(5) }))).toBe("INVEST_EXPORT_LOCKED");
-    expect(await code(exportForUser({ userId: 7, data: own, now: minutes(40) }))).toBe("INVEST_EXPORT_LOCKED");
+    expect(await code(exportForUser({ userId: 7, data: own, now: minutes(5) }))).toBe("PROJECT_OS_INVEST_EXPORT_LOCKED");
+    expect(await code(exportForUser({ userId: 7, data: own, now: minutes(40) }))).toBe("PROJECT_OS_INVEST_EXPORT_LOCKED");
     useInvestAccessProvider(null);
-    expect(await code(exportForUser({ userId: 9, data: own }))).toBe("INVEST_EXPORT_LOCKED");
+    expect(await code(exportForUser({ userId: 9, data: own }))).toBe("PROJECT_OS_INVEST_EXPORT_LOCKED");
     useInvestAccessProvider(layer);
     const file = await exportForUser({ userId: 9, data: own, now: T0 });
     const csv = Buffer.from(file.base64, "base64").toString("utf8");

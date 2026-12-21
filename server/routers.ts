@@ -1,4 +1,7 @@
 import { exportZeroDataEntry, previewZeroDataEntry, zeroDataEntryAccess } from "./zeroDataEntry";
+import { registerProductAccessProviders } from "./productAccessProviders";
+// D126-STORE: Zero Data Entry reads its trial and purchase state from the shared layer (server/productTrials.ts)
+registerProductAccessProviders();
 import { getMemberProjectPermissions, resetMemberProjectPermissions, saveMemberProjectPermissions } from "./memberPermissionOverrides";
 import { P6_GRID_SORT_KEYS } from "./domain/smartImport/p6GridSort";
 import { listRemovedProjects, previewProjectRemoval, removeProject, restoreProject } from "./projectRemoval";
@@ -69,6 +72,7 @@ import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
+import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
 import { LEDGER_MODULES } from "@shared/ledgerImportColumns";
@@ -294,6 +298,14 @@ export const appRouter = router({
       avatar: z.string().max(220_000).nullable().optional(),
       signature: z.string().max(220_000).nullable().optional(),
     }).strict()).mutation(({ ctx, input }) => saveProfileDetails(ctx.user.id, input)),
+  }),
+  // Owner's order D126 / M79: the one trial and purchase layer of the standalone tools (server/productTrials.ts). The caller's own record only; no input carries a user id.
+  productTrials: router({
+    access: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).query(({ ctx, input }) => getToolAccess(ctx.user.id, input.product)),
+    registerIdentity: protectedProcedure.input(z.object({ phone: z.string().trim().min(6).max(24) }).strict()).mutation(({ ctx, input }) => registerTrialIdentity(ctx.user.id, input.phone)),
+    testPurchase: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).mutation(({ ctx, input }) => recordTestPurchase(ctx.user.id, input.product)),
+    pendingIdentities: protectedProcedure.query(({ ctx }) => listPendingTrialIdentities(ctx.user.id)),
+    reviewIdentity: protectedProcedure.input(z.object({ identityId: z.string().uuid(), approve: z.boolean() }).strict()).mutation(({ ctx, input }) => reviewTrialIdentity(ctx.user.id, input)),
   }),
   // Q-56 (7): a page that failed to render in the browser, by its short code — one log line so a person's report finds it. Signed-in only; every
   // field is closed and bounded (no error message ever leaves the browser), and the path goes through the log's own scrubber. Writes nothing.

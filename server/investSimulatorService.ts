@@ -12,7 +12,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { isSampleInvestInput, simulateInvestment, validateInvestInput, type InvestInput, type InvestResult } from "../shared/investFeasibility";
 
-export const INVEST_PRODUCT = "dashio-invest";
+export const INVEST_PRODUCT = "INVEST"; // the store layer's tool code (server/productTrials.ts TOOL_CODES)
 
 const finite = z.number().finite();
 export const investInputSchema = z.object({
@@ -43,7 +43,7 @@ const stateOut = (access: ProductAccess): AccessState => ({
 
 function computeOrRefuse(input: InvestInput): InvestResult {
   const errors = validateInvestInput(input);
-  if (errors.length) throw new TRPCError({ code: "BAD_REQUEST", message: "INVEST_INPUT_INVALID", cause: { errors } });
+  if (errors.length) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_INVEST_INPUT_INVALID", cause: { errors } });
   return simulateInvestment(input);
 }
 
@@ -68,7 +68,7 @@ export async function simulateForUser(input: { userId: number; data: InvestInput
   const result = computeOrRefuse(input.data); // an impossible input is refused before any trial is touched
   if (isSampleInvestInput(input.data)) return { kind: "sample", preview: previewOf(result) };
   if (!provider) return { kind: "locked", access: { state: "not_connected", endsAt: null } };
-  const now = input.now ?? new Date();
+  const now = input.now ?? new Date(Date.now());
   const ask = { userId: input.userId, product: INVEST_PRODUCT, now };
   let access = normalise(await provider.get(ask), now);
   // the first successful result on the person's own figures starts their one trial; an ended or paid one comes back unchanged
@@ -78,9 +78,9 @@ export async function simulateForUser(input: { userId: number; data: InvestInput
 }
 
 export async function exportForUser(input: { userId: number; data: InvestInput; now?: Date }) {
-  const now = input.now ?? new Date();
+  const now = input.now ?? new Date(Date.now());
   const access = provider ? normalise(await provider.get({ userId: input.userId, product: INVEST_PRODUCT, now }), now) : null;
-  if (access?.state !== "paid") throw new TRPCError({ code: "FORBIDDEN", message: "INVEST_EXPORT_LOCKED" }); // only a payment the server verified opens export
+  if (access?.state !== "paid") throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_INVEST_EXPORT_LOCKED" }); // only a payment the server verified opens export
   const result = computeOrRefuse(input.data);
   const rows: [string, number | null, number | null][] = [
     ["revenue", result.base.revenue, result.stress.revenue],

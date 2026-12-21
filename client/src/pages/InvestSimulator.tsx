@@ -4,6 +4,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, DirectionProvider, Field, Logo, MetricCard, PageIntro, TextInput, formatAmount, formatDateTime, formatNumber, formatPercent } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
+import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { saveBase64File } from "./ProjectBaselineCashFlow";
 import { INVEST_ERROR_TEXT, isSampleInvestInput, parseTypedNumber, sampleInvestInput, validateInvestInput, type InvestField, type InvestInput } from "@shared/investFeasibility";
@@ -67,11 +68,16 @@ export default function InvestSimulator() {
               <Button type="submit" loading={simulate.isPending} disabled={errors.length > 0}>{t.run}</Button>
               <Button variant="secondary" onClick={() => { setInput(sampleInvestInput()); setRaw({}); }}>{t.resetSample}</Button>
               <Button variant="secondary" loading={exporter.isPending} disabled={!preview || answer?.kind === "sample" || stale} onClick={() => exporter.mutate({ data: input })}>{t.export}</Button>
-              {exporter.error ? <p role="alert" className="text-sm text-destructive">{t.exportLocked}</p> : null}
+              {exporter.error ? <p role="alert" className="text-sm text-destructive">{getLocalizedProjectError(exporter.error, language) || t.exportLocked}</p> : null}
             </div>
           </form>
 
-          {simulate.error ? <p role="alert" className="text-sm text-destructive">{t.failed}</p> : null}
+          {simulate.error ? (
+            <Card><CardBody className="flex flex-col gap-3">
+              <p role="alert" className="text-sm text-destructive">{getLocalizedProjectError(simulate.error, language) || t.failed}</p>
+              {/IDENTITY|ALREADY_USED/.test(simulate.error.message) ? <Link href="/try/invest" className="inline-flex min-h-11 w-fit items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">{t.trialPage}</Link> : null}
+            </CardBody></Card>
+          ) : null}
           {answer?.kind === "locked" ? <Card><CardBody><p className="text-sm">{answer.access.state === "ended" ? t.trialEnded : t.trialNotConnected}</p></CardBody></Card> : null}
           {showingSample ? <Badge tone="info">{t.sampleBadge}</Badge> : null}
           {stale ? <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.stale}</p> : null}
@@ -121,8 +127,8 @@ const AR = {
   fields: { landArea: "مساحة الأرض", builtArea: "مسطح البناء", sellableArea: "المساحة القابلة للبيع", salePricePerM2: "سعر البيع", constructionCostPerM2: "تكلفة البناء", softCostPercent: "التكاليف غير المباشرة", landPrice: "ثمن الأرض", durationMonths: "مدة التطوير", debtPercent: "نسبة التمويل البنكي", annualRatePercent: "معدل التمويل السنوي", financingFeePercent: "رسوم التمويل", targetMarginPercent: "الهامش الصافي المستهدف", "stress.priceDropPercent": "انخفاض السعر في الضغط", "stress.costRisePercent": "ارتفاع التكلفة في الضغط", "stress.delayMonths": "التأخير في الضغط" } as Record<InvestField, string>,
   units: { m2: "م²", sar: "ريال", sarm2: "ريال/م²", pct: "%", months: "شهر" },
   run: "احسب النتائج", resetSample: "العودة إلى المثال", export: "تصدير النتائج", exportLocked: "التصدير يُفتح بعد تأكيد الدفع من الخادم.", failed: "تعذر الحساب. راجع القيم وحاول مرة أخرى.",
-  trialEnded: "انتهت مدة التجربة. النتائج مقفلة حتى يتأكد الدفع، ولا يُخصم أي مبلغ تلقائياً.", trialNotConnected: "التجربة على أرقامك لم تُفعَّل بعد في هذه النسخة. المثال التوضيحي يعمل.",
-  sampleBadge: "مثال توضيحي بأرقام مختلقة، لا يبدأ التجربة.", trialEnds: (when: string) => `تنتهي التجربة ${when} بحسب ساعة الخادم`, stale: "غيّرت أرقاماً بعد الحساب. اضغط «احسب النتائج» لتحديثها.", home: "الصفحة الرئيسية",
+  trialEnded: "انتهت مدة التجربة. النتائج مقفلة حتى يتأكد الدفع، ولا يُخصم أي مبلغ تلقائياً.", trialNotConnected: "التجربة على أرقامك غير متاحة في هذه النسخة. المثال التوضيحي يعمل.",
+  sampleBadge: "مثال توضيحي بأرقام مختلقة، لا يبدأ التجربة.", trialEnds: (when: string) => `تنتهي التجربة ${when} بحسب ساعة الخادم`, stale: "غيّرت أرقاماً بعد الحساب. اضغط «احسب النتائج» لتحديثها.", home: "الصفحة الرئيسية", trialPage: "صفحة التجربة: رقم الجوال وحالة التجربة",
   results: "النتائج", netProfit: "الربح الصافي (الأساسي)", loss: "خسارة", profit: "ربح", margin: "الهامش الصافي من الإيراد", breakEvenPrice: "سعر التعادل", yourPrice: "سعرك",
   maxLand: (m: number) => `أقصى ثمن للأرض لهامش ${formatNumber(m)}%`, targetUnreachable: "الهامش غير ممكن حتى بأرض مجانية", stressNet: "الربح الصافي (الضغط)", change: "الفرق",
   howNet: "الإيراد − (الأرض + البناء + غير المباشرة) − (الفائدة + الرسوم). قبل الزكاة والضريبة.", howBreakEven: "(تكلفة التطوير + التمويل) ÷ المساحة القابلة للبيع. التمويل لا يتغير بسعر البيع.",
@@ -141,7 +147,7 @@ const EN: typeof AR = {
   units: { m2: "m²", sar: "SAR", sarm2: "SAR/m²", pct: "%", months: "months" },
   run: "Calculate", resetSample: "Back to the sample", export: "Export results", exportLocked: "Export opens once the server confirms payment.", failed: "Could not calculate. Check the values and try again.",
   trialEnded: "The trial has ended. Results stay locked until payment is confirmed; nothing is charged automatically.", trialNotConnected: "The trial on your own figures is not switched on in this version yet. The sample works.",
-  sampleBadge: "Illustrative sample with made-up figures; it does not start the trial.", trialEnds: (when: string) => `The trial ends ${when} by the server clock`, stale: "You changed figures after calculating. Press Calculate to update.", home: "Home",
+  sampleBadge: "Illustrative sample with made-up figures; it does not start the trial.", trialEnds: (when: string) => `The trial ends ${when} by the server clock`, stale: "You changed figures after calculating. Press Calculate to update.", home: "Home", trialPage: "Trial page: mobile number and trial status",
   results: "Results", netProfit: "Net profit (base)", loss: "Loss", profit: "Profit", margin: "Net margin on revenue", breakEvenPrice: "Break-even price", yourPrice: "Your price",
   maxLand: (m: number) => `Max land price for a ${formatNumber(m)}% margin`, targetUnreachable: "Not reachable even with free land", stressNet: "Net profit (stress)", change: "Change",
   howNet: "Revenue − (land + construction + soft) − (interest + fees). Before zakat and tax.", howBreakEven: "(Development cost + financing) ÷ sellable area. Financing does not depend on the sale price.",
@@ -157,7 +163,7 @@ const UR: typeof AR = {
   title: "Dashio Invest — فزیبلٹی سمیلیٹر", summary: "اپنے منصوبے کے اعداد درج کریں: آپریٹنگ منافع، فنانسنگ، خالص منافع، بریک ایون قیمت، زمین کی زیادہ سے زیادہ قیمت اور دباؤ کا منظرنامہ۔",
   noProbability: "منظرنامے آپ کے مفروضات ہیں، پیش گوئی نہیں؛ کوئی امکان نہیں دکھایا جاتا کیونکہ کوئی کیلیبریٹڈ نہیں۔",
   run: "حساب کریں", resetSample: "مثال پر واپس", export: "نتائج برآمد کریں", exportLocked: "ادائیگی کی سرور تصدیق کے بعد برآمد کھلتی ہے۔",
-  stale: "حساب کے بعد آپ نے اعداد بدلے۔ تازہ کرنے کے لیے حساب کریں دبائیں۔", home: "ہوم",
+  stale: "حساب کے بعد آپ نے اعداد بدلے۔ تازہ کرنے کے لیے حساب کریں دبائیں۔", home: "ہوم", trialPage: "ٹرائل صفحہ: موبائل نمبر اور ٹرائل کی حالت",
   sampleBadge: "فرضی اعداد کے ساتھ وضاحتی مثال؛ یہ ٹرائل شروع نہیں کرتی۔", previewOnly: "صرف پروڈکٹ کے اندر پیش نظارہ؛ برآمد، ڈاؤن لوڈ اور شیئر ادائیگی کی تصدیق کے بعد۔",
 };
 const TEXT = { ar: AR, en: EN, ur: UR };

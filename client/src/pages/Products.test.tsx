@@ -15,26 +15,53 @@ vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; c
 
 afterEach(() => { cleanup(); sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.navigate.mockClear(); state.startLogin.mockClear(); });
 
-describe("public product catalogue (GPT-D95)", () => {
-  it("shows the three standalone products in Arabic, each with its buyer, problem and modules, and no amount of money", () => {
+describe("the DASHIO and TASLEEM store (GPT-D95, D121, D126)", () => {
+  it("shows the tools apart from the three packages and TASLEEM's products, with no amount of money", () => {
     const { container } = render(<Products />);
-    expect(screen.getByRole("heading", { name: "منتجات داشيو" })).toBeTruthy();
-    const cards = container.querySelectorAll("article[data-product]");
-    expect(Array.from(cards).map(card => card.getAttribute("data-product"))).toEqual(["PROJECT", "PMO", "EXECUTIVE"]);
-    expect(within(cards[0] as HTMLElement).getByText("التقرير اليومي للموقع")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "متجر داشيو وتسليم" })).toBeTruthy();
+    const kinds = (section: string) => Array.from(container.querySelectorAll(`[data-section="${section}"] article[data-product]`)).map(card => card.getAttribute("data-product"));
+    expect(kinds("tools")).toEqual(["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST"]);
+    expect(kinds("packages")).toEqual(["PROJECT", "PMO", "EXECUTIVE"]);
+    expect(kinds("tasleem")).toContain("TSL-DAILY");
     expect(container.textContent).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/);
+    expect(container.querySelector('img[src="/brand/partner/tasleem-mark.svg"]')).toBeTruthy();
   });
 
-  it("filters by product and reads in English", async () => {
+  it("filters by platform and by task, in English", async () => {
     state.language = "en";
     const user = userEvent.setup();
     const { container } = render(<Products />);
-    await user.click(screen.getByRole("radio", { name: "PMO" }));
-    expect(Array.from(container.querySelectorAll("article[data-product]")).map(card => card.getAttribute("data-product"))).toEqual(["PMO"]);
-    expect(screen.getByText("Risk register")).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: "TASLEEM" }));
+    expect(container.querySelectorAll('article[data-platform="DASHIO"]').length).toBe(0);
+    expect(container.querySelectorAll('article[data-platform="TASLEEM"]').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("radio", { name: "All" }));
+    await user.click(screen.getByRole("radio", { name: "Investment" }));
+    expect(Array.from(container.querySelectorAll("article[data-product]")).map(card => card.getAttribute("data-product"))).toEqual(["INVEST"]);
   });
 
-  it("a visitor who chooses a product is sent to sign in with the choice kept for the sign-up form", async () => {
+  it("opens a TASLEEM product on TASLEEM's own site in the visitor's language, and never carries a secret", () => {
+    state.language = "en";
+    const { container } = render(<Products />);
+    const link = container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="open-tasleem"]') as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("https://app.tasleemsa.com/en/products/tsl-daily");
+    cleanup(); state.language = "ar";
+    const ar = render(<Products />).container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="open-tasleem"]') as HTMLAnchorElement;
+    expect(ar.getAttribute("href")).toBe("https://app.tasleemsa.com/products/tsl-daily");
+    expect(ar.getAttribute("href")).not.toMatch(/token|key|secret|session/i);
+  });
+
+  it("the Zero Data Entry example finds 12 + 8 against 22, in the browser only", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Products />);
+    const verdict = () => container.querySelector('[data-example="zero-data-entry"] [role="status"]') as HTMLElement;
+    expect(verdict().getAttribute("data-verdict")).toBe("mismatch");
+    expect(verdict().textContent).toContain("20");
+    const stated = within(container.querySelector('[data-example="zero-data-entry"]') as HTMLElement).getByLabelText("المجموع المكتوب في التقرير");
+    await user.clear(stated); await user.type(stated, "20");
+    expect(verdict().getAttribute("data-verdict")).toBe("ok");
+  });
+
+  it("a visitor who chooses a package is sent to sign in with the choice kept for the sign-up form", async () => {
     const user = userEvent.setup();
     const { container } = render(<Products />);
     await user.click(within(container.querySelector('article[data-product="EXECUTIVE"]') as HTMLElement).getByRole("button", { name: "ابدأ بهذا المنتج" }));
@@ -43,12 +70,11 @@ describe("public product catalogue (GPT-D95)", () => {
     expect(state.navigate).not.toHaveBeenCalled();
   });
 
-  it("a signed-in person who chooses a product goes to the workspace instead of the sign-in", async () => {
+  it("a signed-in person who picks a tool goes to its trial screen", async () => {
     state.authenticated = true;
     const user = userEvent.setup();
     const { container } = render(<Products />);
-    await user.click(within(container.querySelector('article[data-product="PROJECT"]') as HTMLElement).getByRole("button", { name: "ابدأ بهذا المنتج" }));
-    expect(state.navigate).toHaveBeenCalledWith("/");
-    expect(state.startLogin).not.toHaveBeenCalled();
+    await user.click(within(container.querySelector('article[data-product="ZERO_DATA_ENTRY"]') as HTMLElement).getByRole("button"));
+    expect(state.navigate).toHaveBeenCalledWith("/try/zero-data-entry");
   });
 });
