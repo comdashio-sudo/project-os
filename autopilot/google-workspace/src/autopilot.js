@@ -3,7 +3,7 @@
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.3.0";
+var AP_VERSION = "0.4.0";
 
 // Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
 // build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.
@@ -52,6 +52,7 @@ var AP_I18N = {
       reportRef: function (no, date) { return "تقرير الموقع" + (no ? " رقم " + no : "") + (date ? " بتاريخ " + date : ""); },
       hello: "السلام عليكم،", introReport: function (refs) { return "استلمنا " + refs + "، وقبل اعتماده نرجو مراجعة الملاحظات التالية:"; },
       introGeneric: "استلمنا رسالتكم، وقبل اعتماد البيانات نرجو مراجعة الملاحظات التالية:", closing: "نرجو إرسال النسخة المصححة أو تأكيد الأرقام، وشكراً لكم.",
+      folderDaily: "تقارير يومية", folderInvoices: "فواتير", folderOther: "ملفات أخرى", folderNoProject: "عام",
       board: ["آخر تحديث", "ملفات وصلت اليوم", "منها مقروءة سليمة", "منها فيها أخطاء أو تحذيرات", "منها نسخ مكررة (لم تُكتب بياناتها)", "مسودات رد جاهزة اليوم (لم تُرسل)", "كل الملفات منذ البدء", "ما يحتاجك الآن"],
       needsYou: function (n) { return n ? n + " ملف فيه أخطاء: راجع «التنبيهات» والمسودات في Gmail" : "لا شيء: كل ملفات اليوم سليمة"; },
     },
@@ -88,6 +89,7 @@ var AP_I18N = {
       reportRef: function (no, date) { return "site report" + (no ? " no. " + no : "") + (date ? " dated " + date : ""); },
       hello: "Hello,", introReport: function (refs) { return "We received " + refs + ". Before we approve it, please review the following:"; },
       introGeneric: "We received your message. Before we approve the data, please review the following:", closing: "Please send a corrected copy or confirm the figures. Thank you.",
+      folderDaily: "Daily reports", folderInvoices: "Invoices", folderOther: "Other files", folderNoProject: "General",
       board: ["Last updated", "Files received today", "Read clean", "With errors or warnings", "Copies of earlier files (data not written)", "Reply drafts ready today (not sent)", "All files since the start", "What needs you now"],
       needsYou: function (n) { return n ? n + " file(s) with errors: check \"Alerts\" and the drafts in Gmail" : "Nothing: all of today's files are clean"; },
     },
@@ -111,6 +113,13 @@ function apBoardRows_(inboxRows, nowStamp, today) {
     if (String(r[13] || "")) drafts++;
   }
   return [[t.board[0], nowStamp], [t.board[1], day], [t.board[2], clean], [t.board[3], flagged], [t.board[4], copies], [t.board[5], drafts], [t.board[6], files], [t.board[7], t.needsYou(flagged)]];
+}
+/** Where a file goes under the Autopilot folder: [project or «General», type, month]. A file that could not be read goes to «Other files». */
+function apFilePath_(analyzed, month) {
+  var r = analyzed && analyzed.status === "READ" ? analyzed.result : null, t = AP_T;
+  var type = r && r.template === "dailyReport" ? t.folderDaily : r && r.template === "invoices" ? t.folderInvoices : t.folderOther;
+  var project = r && r.template === "dailyReport" && r.header && r.header.project ? String(r.header.project).replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 80) : "";
+  return [project || t.folderNoProject, type, month];
 }
 function apIso_(d) { var p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
 
@@ -224,9 +233,11 @@ function apRun(env, cfg) {
       var a = atts[ai], bytes = a.bytes(), sha = env.sha256(bytes);
       if (ledger.byMessage[m.id + "|" + sha]) { summary.skipped++; continue; }
       summary.files++;
-      var saved = env.saveFile(env.stamp(m.date, "yyyy-MM-dd") + " — " + a.name, bytes, a.contentType, "DASHIO Autopilot: " + m.subject + " — " + m.from);
       var sameFile = !!ledger.byFile[sha];
-      var an = sameFile ? { status: "SAME_FILE", template: null, issues: [{ severity: "warn", code: "SAME_FILE_EARLIER", section: "file", line: null, detail: null }] } : apAnalyze_(a.name, bytes);
+      // read first, so the copy is filed where a person would look for it: project, then type, then month (step 2 of the document employee)
+      var analyzed = apAnalyze_(a.name, bytes);
+      var an = sameFile ? { status: "SAME_FILE", template: analyzed.template, issues: [{ severity: "warn", code: "SAME_FILE_EARLIER", section: "file", line: null, detail: null }] } : analyzed;
+      var saved = env.saveFile(env.stamp(m.date, "yyyy-MM-dd") + " — " + a.name, bytes, a.contentType, "DASHIO Autopilot: " + m.subject + " — " + m.from, apFilePath_(analyzed, env.stamp(m.date, "yyyy-MM")));
       var errCount = an.issues.filter(function (i) { return i.severity === "error"; }).length;
       var warnCount = an.issues.length - errCount;
       var status = an.status === "READ" ? (errCount ? AP_T.readErrors : warnCount ? AP_T.readWarnings : AP_T.readClean) : an.status === "SAME_FILE" ? AP_T.duplicate : apIssueText_(an.issues[0]);
@@ -265,6 +276,8 @@ function apRun(env, cfg) {
     if (issues.length) env.appendRows("issues", issues);
     env.appendRows("inbox", inbox);
     summary.written += inbox.length;
+    // a document picked up by the sender or word rules gets the label too, so the person sees in Gmail what Autopilot took
+    if (env.markTaken) { try { env.markTaken(m); } catch (e) { summary.errors.push("label: " + (e && e.message || e)); } }
   }
   return summary;
 }

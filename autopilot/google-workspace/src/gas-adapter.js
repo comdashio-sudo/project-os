@@ -7,6 +7,7 @@
 //   apRunNow()         one pass now (the trigger calls apTrigger_)
 //   apSendSelfTest()   mails this account a synthetic site report (Word) and labels it, so the next pass picks it up
 //   apStop()           removes the trigger
+//   apSetIntake("a@x.com, b@y.com", "daily report, تقرير")   also pick up documents from these senders or with these words in the subject, no label needed
 //   apSetLanguage("en") or apSetLanguage("ar")   the language of the sheet, the alerts, the drafts and these messages (Arabic by default)
 
 var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل / Log", everyMinutes: 5, maxThreads: 20, lang: "ar" };
@@ -21,9 +22,16 @@ function apConfig_() {
     drafts: p.getProperty("AP_DRAFTS") !== "off",
     maxThreads: Number(p.getProperty("AP_MAX_THREADS") || AP_DEFAULTS.maxThreads),
     lang: apUseLanguage_(p.getProperty("AP_LANG") || AP_DEFAULTS.lang),
+    senders: apList_(p.getProperty("AP_SENDERS")), words: apList_(p.getProperty("AP_WORDS")),
   };
 }
 
+function apList_(text) { return String(text || "").split(/[,،\n]/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 30); }
+/** The Gmail search for documents that need no label (step 2): any of the senders, or any of the words in the subject, with an attachment, from the last 14 days. */
+function apIntakeQuery_(cfg) {
+  var terms = cfg.senders.map(function (x) { return "from:" + x.replace(/[\s{}()"]/g, ""); }).concat(cfg.words.map(function (w) { return 'subject:"' + w.replace(/"/g, "") + '"'; }));
+  return terms.length ? "has:attachment newer_than:14d {" + terms.join(" ") + "}" : null;
+}
 function apToSigned_(bytes) { var out = new Array(bytes.length); for (var i = 0; i < bytes.length; i++) out[i] = bytes[i] > 127 ? bytes[i] - 256 : bytes[i]; return out; }
 function apToUnsigned_(bytes) { var out = new Uint8Array(bytes.length); for (var i = 0; i < bytes.length; i++) out[i] = bytes[i] & 255; return out; }
 function apSha256_(bytes) {
@@ -61,16 +69,18 @@ function apGasEnv_(cfg) {
   var ss = SpreadsheetApp.openById(cfg.sheetId), folder = DriveApp.getFolderById(cfg.folderId), tz = Session.getScriptTimeZone();
   return {
     listMessages: function () {
-      var label = GmailApp.getUserLabelByName(cfg.label);
-      if (!label) return [];
-      var out = [], threads = label.getThreads(0, cfg.maxThreads);
+      var label = GmailApp.getUserLabelByName(cfg.label), query = apIntakeQuery_(cfg);
+      var threads = label ? label.getThreads(0, cfg.maxThreads) : [], seen = {};
+      threads.forEach(function (t) { seen[t.getId()] = true; });
+      if (query) GmailApp.search(query, 0, cfg.maxThreads).forEach(function (t) { if (!seen[t.getId()]) { seen[t.getId()] = true; threads.push(t); } });
+      var out = [];
       for (var t = 0; t < threads.length; t++) {
         var link = threads[t].getPermalink(), msgs = threads[t].getMessages();
         for (var i = 0; i < msgs.length; i++) {
           var m = msgs[i];
           if (m.isDraft() || m.isInTrash()) continue;
           out.push({
-            id: m.getId(), threadId: threads[t].getId(), from: m.getFrom(), subject: m.getSubject(), date: m.getDate(), link: link, gas: m,
+            id: m.getId(), threadId: threads[t].getId(), thread: threads[t], from: m.getFrom(), subject: m.getSubject(), date: m.getDate(), link: link, gas: m,
             attachments: m.getAttachments({ includeInlineImages: false }).map(function (a) {
               return { name: a.getName(), contentType: a.getContentType(), bytes: function () { return apToUnsigned_(a.getBytes()); } };
             }),
@@ -90,8 +100,12 @@ function apGasEnv_(cfg) {
       var padded = rows.map(function (r) { var x = r.slice(0, w); while (x.length < w) x.push(""); return x; });
       sh.getRange(sh.getLastRow() + 1, 1, padded.length, w).setValues(padded);
     },
-    saveFile: function (name, bytes, contentType, description) {
-      var f = folder.createFile(Utilities.newBlob(apToSigned_(bytes), contentType || "application/octet-stream", name));
+    markTaken: function (message) { var l = GmailApp.getUserLabelByName(cfg.label) || GmailApp.createLabel(cfg.label); if (message.thread) message.thread.addLabel(l); },
+    saveFile: function (name, bytes, contentType, description, path) {
+      var target = folder;
+      // project / type / month under the Autopilot folder, made on first use
+      (path || []).forEach(function (part) { var it = target.getFoldersByName(part); target = it.hasNext() ? it.next() : target.createFolder(part); });
+      var f = target.createFile(Utilities.newBlob(apToSigned_(bytes), contentType || "application/octet-stream", name));
       f.setDescription(description);
       return { id: f.getId(), url: f.getUrl() };
     },
@@ -123,6 +137,8 @@ var AP_SAY = {
     testSent: function (me, label, minutes) { return "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") ووُضع عليه التصنيف «" + label + "».\nالخطوة التالية: انتظر حتى " + minutes + " دقائق أو شغّل apRunNow، ثم افتح تبويب «" + AP_I18N.ar.tabs.inbox.name + "» في الجدول: ستجد صف التقرير وتنبيه «20 ≠ 22» ومسودة رد غير مرسلة."; },
     testNotFound: function (me, label) { return "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") لكنه لم يظهر في البريد بعد.\nالخطوة التالية: شغّل apSendSelfTest مرة أخرى بعد دقيقة، أو ضع التصنيف «" + label + "» على الرسالة بيدك."; },
     language: "صارت لغة Autopilot العربية: الرسائل والتنبيهات والمسودات وأسماء التبويبات الجديدة.\nالخطوة التالية: شغّل apSetup لتُنشأ تبويبات بالعربية (التبويبات الحالية تبقى كما هي).",
+    intakeOn: function (senders, words, label) { return "سيلتقط Autopilot أيضاً المرفقات من " + (senders.length ? "المرسلين: " + senders.join("، ") : "") + (senders.length && words.length ? "، و" : "") + (words.length ? "الرسائل التي في عنوانها: " + words.join("، ") : "") + "، بلا تصنيف يدوي، ويضع عليها التصنيف «" + label + "» بعد معالجتها.\nالخطوة التالية: شغّل apRunNow أو انتظر الفحص المجدول، ثم راجع «لوحة اليوم»."; },
+    intakeOff: function (label) { return "يلتقط Autopilot الآن الرسائل التي عليها التصنيف «" + label + "» فقط.\nلإضافة مرسلين أو كلمات: شغّل apSetIntake."; },
     testSubject: "اختبار آلي", testBody: "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.",
   },
   en: {
@@ -137,6 +153,8 @@ var AP_SAY = {
     testSent: function (me, label, minutes) { return "A synthetic report was sent to your mailbox (" + me + ") and labelled \"" + label + "\".\nNext step: wait up to " + minutes + " minutes or run apRunNow, then open the \"" + AP_I18N.en.tabs.inbox.name + "\" tab: you will find the report row, the \"20 ≠ 22\" alert and an unsent reply draft."; },
     testNotFound: function (me, label) { return "A synthetic report was sent to your mailbox (" + me + ") but it has not appeared yet.\nNext step: run apSendSelfTest again in a minute, or put the label \"" + label + "\" on the message by hand."; },
     language: "Autopilot now works in English: messages, alerts, drafts and the names of new tabs.\nNext step: run apSetup to create the English tabs (existing tabs stay as they are).",
+    intakeOn: function (senders, words, label) { return "Autopilot will also pick up attachments from " + (senders.length ? "senders: " + senders.join(", ") : "") + (senders.length && words.length ? ", and " : "") + (words.length ? "messages with these words in the subject: " + words.join(", ") : "") + ", with no label needed, and labels them \"" + label + "\" once processed.\nNext step: run apRunNow or wait for the scheduled check, then look at the \"Today\" tab."; },
+    intakeOff: function (label) { return "Autopilot now picks up only messages labelled \"" + label + "\".\nTo add senders or words: run apSetIntake."; },
     testSubject: "automatic test", testBody: "A synthetic site daily report for testing DASHIO Autopilot. All data is invented.",
   },
 };
@@ -146,6 +164,14 @@ function apRunMessage_(summary, cfg, sheetUrl) {
   if (summary.errors.length) return say.failed(summary.errors.join(" | "));
   if (!summary.messages) return say.nothing(cfg.label);
   return say.done(summary, sheetUrl);
+}
+
+/** Step 2: documents from these senders, or with these words in the subject, are picked up without a label (comma-separated; empty turns it off). */
+function apSetIntake(senders, words) {
+  var p = apProps_();
+  p.setProperty("AP_SENDERS", apList_(senders).join(", ")); p.setProperty("AP_WORDS", apList_(words).join(", "));
+  var cfg = apConfig_();
+  return apSay_(cfg.senders.length || cfg.words.length ? apSays_().intakeOn(cfg.senders, cfg.words, cfg.label) : apSays_().intakeOff(cfg.label), cfg.sheetId);
 }
 
 /** Picks the language of everything Autopilot writes and says: "ar" (Arabic, the default) or "en" (English). */
