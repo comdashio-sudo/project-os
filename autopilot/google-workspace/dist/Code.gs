@@ -103,18 +103,26 @@ function apSetup() {
   return { label: cfg.label, folderId: cfg.folderId, sheetUrl: ss.getUrl() };
 }
 
-function apRunNow() {
+function apRunNow(how) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log("Another run is in progress."); return null; }
   try {
     var cfg = apConfig_();
     if (!cfg.sheetId || !cfg.folderId) throw new Error("Run apSetup() first.");
-    var summary = apRun(apGasEnv_(cfg), cfg);
+    var env = apGasEnv_(cfg), summary;
+    try { summary = apRun(env, cfg); }
+    catch (e) { summary = { messages: 0, files: 0, written: 0, skipped: 0, sameFile: 0, drafts: 0, issues: 0, errors: [String(e && e.message || e)] }; }
+    var p = apProps_(), now = env.now(), last = Number(p.getProperty("AP_LAST_RUN_LOGGED") || 0);
+    if (apShouldLogRun_(summary, last, now.getTime())) {
+      env.appendRows("runs", [apRunRow_(summary, how === "trigger" ? "trigger" : "manual", env.stamp(now, "yyyy-MM-dd HH:mm:ss"))]);
+      p.setProperty("AP_LAST_RUN_LOGGED", String(now.getTime()));
+    }
     Logger.log(JSON.stringify(summary));
     return summary;
   } finally { lock.releaseLock(); }
 }
-function apTrigger_() { return apRunNow(); }
+/** Called by the time-driven trigger that apSetup installs. */
+function apTrigger_() { return apRunNow("trigger"); }
 
 function apStop() {
   var n = 0;
@@ -126,7 +134,7 @@ function apStop() {
 /** Mails this account a synthetic Arabic site report (labour 12 + 8 = 20, file says 22) and labels it. Only to the account itself. */
 function apSendSelfTest() {
   var cfg = apConfig_(), me = Session.getEffectiveUser().getEmail();
-  var subject = "DASHIO Autopilot — اختبار آلي " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
+  var subject = "DASHIO Autopilot — اختبار آلي " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss") + " #" + Utilities.getUuid().slice(0, 8);
   var docx = Utilities.newBlob(apToSigned_(ZDE.sampleDailyReport("ar")), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "daily-report-045-synthetic.docx");
   GmailApp.sendEmail(me, subject, "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.", { attachments: [docx], name: "DASHIO Autopilot test" });
   var label = GmailApp.getUserLabelByName(cfg.label) || GmailApp.createLabel(cfg.label);
@@ -141,7 +149,7 @@ function apSendSelfTest() {
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.1.0";
+var AP_VERSION = "0.2.0";
 
 /** The spreadsheet tabs and their headings. The inbox tab is also the ledger that stops a file from being processed twice. */
 var AP_TABS = {
@@ -152,7 +160,16 @@ var AP_TABS = {
   work: { name: "الإنجاز", headers: ["التاريخ", "رقم التقرير", "الموقع", "النشاط", "الوحدة", "المخطط", "الفعلي", "الفرق", "الملف في Drive"] },
   invoices: { name: "الفواتير", headers: ["رقم الفاتورة", "التاريخ", "المورد", "الوصف", "الكمية", "سعر الوحدة", "المبلغ", "الضريبة", "الإجمالي", "الملف في Drive", "معرّف الرسالة"] },
   issues: { name: "التنبيهات", headers: ["وقت المعالجة", "معرّف الرسالة", "الملف", "الخطورة", "القسم", "السطر", "التنبيه", "التفاصيل"] },
+  runs: { name: "التشغيلات", headers: ["وقت التشغيل", "طريقة التشغيل", "رسائل عولجت", "ملفات جديدة", "سبق معالجتها (لم تُكرر)", "مسودات", "تنبيهات", "أخطاء التشغيل", "إصدار Autopilot"] },
 };
+/** A run is written to «التشغيلات» when it did something, failed, or when an hour passed since the last line (so a scheduled trigger leaves a trace). */
+var AP_HEARTBEAT_MINUTES = 60;
+function apRunRow_(summary, how, when) {
+  return [when, how === "trigger" ? "مجدول (كل 5 دقائق)" : "يدوي", summary.messages, summary.files, summary.skipped, summary.drafts, summary.issues, summary.errors.join(" | "), AP_VERSION];
+}
+function apShouldLogRun_(summary, lastLoggedMs, nowMs) {
+  return summary.messages > 0 || summary.files > 0 || summary.errors.length > 0 || !lastLoggedMs || nowMs - lastLoggedMs >= AP_HEARTBEAT_MINUTES * 60000;
+}
 
 var AP_SECTION_AR = { header: "رأس التقرير", manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي", lines: "بنود الفواتير", file: "الملف", message: "الرسالة" };
 var AP_FIELD_AR = { invoiceNo: "رقم الفاتورة", date: "التاريخ", supplier: "المورد", amount: "المبلغ" };
