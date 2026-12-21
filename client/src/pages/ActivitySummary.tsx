@@ -2,6 +2,7 @@
 // block and per phase (villas, weighted progress, completed cells). Read from pmc.activitySummary with the project's own PMC rules, so it agrees with the
 // PMC page. A block or a phase narrows everything on the server. Each table exports to Excel exactly as shown. Q-69 layout: the activities first and wide,
 // blocks and phases under them, each at the full width (four columns that must stay readable).
+import { activityItemLabel } from "@shared/activityCodes";
 import React, { useState } from "react";
 import { useParams } from "wouter";
 import { Badge, DataTable, Field, Select, TextInput, sortTableData, type TableSort, type Column } from "@/components/ds";
@@ -80,7 +81,7 @@ export default function ActivitySummary() {
   const groupDelta = (rows: Array<{ key: string; deltaPercent: number | null }>, key: string) => rows.find(row => row.key === key)?.deltaPercent ?? null;
   const percent = (value: number | null) => (value === null ? t.unknown : formatPercent(value, 2));
   const activityColumns: Column<ActivityRow>[] = [
-    { key: "activity", sortValue: row => row.name, header: t.activity, render: row => <span className="whitespace-nowrap">{row.code} — {row.name}</span> },
+    { key: "activity", sortValue: row => row.name, header: t.activity, render: row => <span className="whitespace-normal">{activityItemLabel(row.code, row.name)}</span> },
     { key: "villas", header: t.villas, numeric: true, render: row => formatNumber(row.villas) },
     { key: "complete", header: t.complete, numeric: true, render: row => formatNumber(row.complete) },
     { key: "underReview", header: t.underReview, numeric: true, render: row => formatNumber(row.underReview) },
@@ -103,7 +104,7 @@ export default function ActivitySummary() {
     ...(period ? [{ key: "delta", header: t.delta, numeric: true, sortValue: (row: GroupRow) => groupDelta(label === t.block ? period.blocks : period.phases, row.key), render: (row: GroupRow) => signed(groupDelta(label === t.block ? period.blocks : period.phases, row.key)) }] : []),
   ];
   const activityExport = [
-    { header: t.activity, value: (row: ActivityRow) => `${row.code} — ${row.name}` },
+    { header: t.activity, value: (row: ActivityRow) => activityItemLabel(row.code, row.name) },
     { header: t.villas, kind: "number" as const, value: (row: ActivityRow) => row.villas },
     { header: t.complete, kind: "number" as const, value: (row: ActivityRow) => row.complete },
     { header: t.underReview, kind: "number" as const, value: (row: ActivityRow) => row.underReview },

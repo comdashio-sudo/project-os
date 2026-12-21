@@ -3,6 +3,7 @@
 import { formatDateTime, formatNumber } from "../components/ds/format";
 import type { ExportColumn } from "./excelExport";
 import type { Language } from "./language";
+import { activityItemLabel } from "@shared/activityCodes";
 
 export const COMPLETION_STATUS_ORDER = ["COMPLETE", "UNDER_REVIEW", "IN_PROGRESS", "NOT_STARTED"] as const;
 type Status = (typeof COMPLETION_STATUS_ORDER)[number];
@@ -41,7 +42,7 @@ export function completionExportColumns<Row extends CompletionExportRow>(t: Comp
     { header: t.block, value: row => row.blockCode },
     { header: t.phase, value: row => row.phase ?? "" },
     { header: t.model, value: row => row.modelCode },
-    { header: t.activity, value: row => `${row.activityCode} — ${row.activityName}` },
+    { header: t.activity, value: row => activityItemLabel(row.activityCode, row.activityName) },
     { header: t.weight, kind: "number", value: row => row.weightPercent },
     { header: t.status, value: row => completionStatusLabel(t, row.status) },
     { header: t.started, kind: "date", value: row => (row.startedOn ? new Date(`${row.startedOn}T12:00:00Z`) : null) },

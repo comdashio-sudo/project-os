@@ -29,6 +29,7 @@
 //   - approval: the names are shown in the preview only; the platform's own approval chain is not touched and no name is stored.
 // Confirm writes everything in one transaction (the photos are stored first and their keys referenced; on any failure they are removed and nothing of the
 // report changes) with one audit row `site_report.document_imported`. The same file imported again into the same report writes nothing and says so.
+import { activityItemLabel } from "../shared/activityCodes";
 import { createHash, randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
@@ -288,7 +289,7 @@ async function planImport(input: DocumentImportInput) {
     const description = [[row.area, row.activity].filter(Boolean).join(" · "), ...details].join(" · ").slice(0, 2000);
     return {
       area: row.area, activity: row.activity, unit: row.unit, planned: row.planned, actual: row.actual, cumulative: row.cumulative, remarks: row.remarks, description,
-      match: unit && definition ? { unitId: unit.id, unitNumber: unit.number, activityDefinitionId: definition.id, activity: `${definition.code} — ${definition.name}` } : null,
+      match: unit && definition ? { unitId: unit.id, unitNumber: unit.number, activityDefinitionId: definition.id, activity: activityItemLabel(definition.code, definition.name) } : null,
     };
   });
   const workWrite = parsed.found.includes("work");

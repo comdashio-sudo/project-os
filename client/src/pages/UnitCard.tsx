@@ -12,6 +12,7 @@ import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { isPmcImportNote } from "@shared/importAttempts";
+import { activityItemLabel } from "@shared/activityCodes";
 
 // The card of a unit — or of one of its activities — with ONE timeline (work order 14, item 1): what the site reported, what was sent to the consultant, the inspections and
 // their answers, the NCRs, the material issued into it and every change of its status, newest first. It shows no money: a material line says what and how much. The card does
@@ -119,7 +120,7 @@ export default function UnitCard() {
   // owner order 04-12 15:45 (5) د: a COMPLETE item with no QC receipt (e.g. from a historical import) shows both states — «complete» and «no quality receipt»
   const qcText = (row: { status: string; qcReceived: boolean | null }) => (row.qcReceived === null ? (row.status === "COMPLETE" ? t.qcNoReceipt : "—") : row.qcReceived ? t.RECEIVED : t.NOT_RECEIVED);
   const itemColumns: Column<Item>[] = [
-    { key: "item", header: t.item, render: row => <span className="whitespace-nowrap">{row.code} — {row.name}</span> },
+    { key: "item", header: t.item, render: row => <span className="whitespace-normal">{activityItemLabel(row.code, row.name)}</span> },
     { key: "weight", header: t.weight, numeric: true, render: row => formatNumber(row.weightPercent, 2) },
     { key: "status", header: t.status, render: row => <span className="whitespace-nowrap">{name(row.status)}</span> },
     // Q-63 (3): what the item was planned to have done by today (its baseline; «—» without one) against what it has earned; «behind» when it is below its plan
@@ -129,7 +130,7 @@ export default function UnitCard() {
     { key: "qc", header: t.qcReceipt, render: row => <span className="whitespace-nowrap">{qcText(row)}</span> },
   ];
   const itemExport = [
-    { header: t.item, value: (row: Item) => `${row.code} — ${row.name}` },
+    { header: t.item, value: (row: Item) => activityItemLabel(row.code, row.name) },
     { header: t.weight, kind: "number" as const, value: (row: Item) => row.weightPercent },
     { header: t.planned, kind: "number" as const, value: (row: Item) => row.plannedPercent },
     { header: t.actual, kind: "number" as const, value: (row: Item) => row.actualPercent },
@@ -156,7 +157,7 @@ export default function UnitCard() {
         <p data-unit-phase><span className="block text-xs text-muted-foreground">{t.phase} / {t.package}</span><b><bdi dir="ltr">{data.unit.phase ?? "—"}</bdi> / <bdi dir="ltr">{data.unit.package ?? "—"}</bdi></b></p>
         <p><span className="block text-xs text-muted-foreground">{t.openNcrs}</span><b className={data.openNcrs > 0 ? "text-danger-soft-foreground" : ""}>{data.openNcrs}</b>{data.openNcrNumbers?.length ? <span className="mt-0.5 block text-xs text-danger-soft-foreground" data-open-ncr-numbers=""><bdi dir="ltr">{data.openNcrNumbers.join(" · ")}</bdi></span> : null}</p>
         <label className="block text-sm font-medium sm:col-span-4">{t.activity}
-          <Select className="mt-1" aria-label={t.allActivities} value={activity?.code ?? ALL_ACTIVITIES} onValueChange={value => { setShownCount(PAGE); navigate(`${back}/unit/${encodeURIComponent(unitNumber)}${value !== ALL_ACTIVITIES ? `?activity=${encodeURIComponent(value)}` : ""}`); }} options={[{ value: ALL_ACTIVITIES, label: t.allActivities }, ...activities.map(item => ({ value: item.code, label: `${item.code} — ${item.name}` }))]} /></label>
+          <Select className="mt-1" aria-label={t.allActivities} value={activity?.code ?? ALL_ACTIVITIES} onValueChange={value => { setShownCount(PAGE); navigate(`${back}/unit/${encodeURIComponent(unitNumber)}${value !== ALL_ACTIVITIES ? `?activity=${encodeURIComponent(value)}` : ""}`); }} options={[{ value: ALL_ACTIVITIES, label: t.allActivities }, ...activities.map(item => ({ value: item.code, label: activityItemLabel(item.code, item.name) }))]} /></label>
         {/* asala video path (04-12): «تحديث الإنجاز» from the card keeps this villa and the item shown, and the progress screen leads back here */}
         <Link href={`${back}/progress?villa=${encodeURIComponent(unitNumber)}${activity ? `&activity=${encodeURIComponent(activity.code)}` : ""}`} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium text-primary sm:col-span-4" data-update-this-villa>{t.updateThis}</Link>
         {data.activity && (

@@ -8,6 +8,7 @@ import { WriteGate, useCan } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { projectErrorCode } from "@/lib/errorCode";
+import { activityItemLabel } from "@shared/activityCodes";
 
 // D-74 (work order 21, on the D-80 contract of #244), the PMC table editors: units created in bulk for a block and a model; a model's activity weights edited together with a
 // counter that must reach exactly 100% before they can be saved (rule 4); and a units-by-activities grid where a click moves a cell to its next
@@ -170,8 +171,8 @@ function Weights({ tenantId, projectId, models, onDone }: { tenantId: string; pr
           <table className="w-full text-sm" aria-label={t.weights}>
             <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="py-2 text-start">{t.section}</th><th scope="col" className="py-2 text-start">{t.activity}</th><th scope="col" className="py-2 text-start">{t.weight}</th><th scope="col" className="py-2 ps-3 text-start">{t.englishName}</th></tr></thead>
             <tbody className="divide-y divide-border">{(model?.activities ?? []).map(activity => (
-              <tr key={activity.id}><td className="py-2 pe-3 align-top text-xs text-muted-foreground">{activity.section ?? ""}{activity.sub && activity.sub !== activity.section ? <><br />{activity.sub}</> : null}</td><th scope="row" className="py-2 text-start font-normal"><bdi>{activity.code}</bdi> · {activity.name}</th>
-                <td className="py-1"><input aria-label={`${t.weight}: ${activity.code}`} className={field} dir="ltr" inputMode="decimal" value={draft[activity.id] ?? ""} onChange={event => setDraft(current => ({ ...current, [activity.id]: event.target.value }))} /></td>
+              <tr key={activity.id}><td className="py-2 pe-3 align-top text-xs text-muted-foreground">{activity.section ?? ""}{activity.sub && activity.sub !== activity.section ? <><br />{activity.sub}</> : null}</td><th scope="row" className="py-2 text-start font-normal">{activityItemLabel(activity.code, activity.name, " · ")}</th>
+                <td className="py-1"><input aria-label={`${t.weight}: ${activityItemLabel(activity.code, activity.name)}`} className={field} dir="ltr" inputMode="decimal" value={draft[activity.id] ?? ""} onChange={event => setDraft(current => ({ ...current, [activity.id]: event.target.value }))} /></td>
                 <td className="py-1 ps-3"><EnglishName tenantId={tenantId} projectId={projectId} code={activity.code} stored={activity.nameEn ?? ""} /></td></tr>
             ))}</tbody>
           </table>

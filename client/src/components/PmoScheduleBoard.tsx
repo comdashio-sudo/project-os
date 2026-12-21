@@ -5,6 +5,7 @@ import { Select } from "@/components/ds";
 import { formatAmount, formatDate, formatNumber } from "@/components/ds/format";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import type { ExportColumn } from "@/lib/excelExport";
+import { activityItemLabel } from "@shared/activityCodes";
 
 type When = Date | string | null;
 type RatioReason = "no_evm_snapshot" | "bac_zero" | "pv_zero" | "ac_zero";
@@ -139,7 +140,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs, product
   const periodText = (from: string, to: string) => t.range(formatDate(`${from}T00:00:00Z`, language), formatDate(`${to}T00:00:00Z`, language));
   const prodOf = useMemo(() => new Map((productivity?.projects ?? []).map(project => [project.projectId, project])), [productivity?.projects]);
   const unitText = (unit: Unit | null) => (unit ? t.units[unit] : t.noUnit);
-  const worstText = (worst: Worst, per: string) => (worst ? `${worst.activityCode} · ${language === "en" ? worst.nameEn ?? worst.name : worst.name}: ${formatAmount(worst.actual, 3)} ${unitText(worst.measureUnit)}/${per} ${t.vs} ${formatAmount(worst.target, 3)} (${formatNumber(worst.variancePercent, 1)}%)` : "—");
+  const worstText = (worst: Worst, per: string) => (worst ? `${activityItemLabel(worst.activityCode, language === "en" ? worst.nameEn ?? worst.name : worst.name, " · ")}: ${formatAmount(worst.actual, 3)} ${unitText(worst.measureUnit)}/${per} ${t.vs} ${formatAmount(worst.target, 3)} (${formatNumber(worst.variancePercent, 1)}%)` : "—");
   /** Why a project has no productivity figures in this period, in words; null when it has them. */
   const prodReason = (row: PmoScheduleRowView): string | null => {
     if (!productivity || productivity.state !== "ready") return t.prodUnavailable;
@@ -169,7 +170,7 @@ export function PmoScheduleBoard({ rows, projects, portfolios, programs, product
     const why = prodReason(row);
     return why === null ? render(prodOf.get(row.projectId)!.summary!) : na(why);
   };
-  const worstCell = (worst: Worst, per: string) => (worst ? <span><span className="font-medium">{worst.activityCode} · {language === "en" ? worst.nameEn ?? worst.name : worst.name}</span>
+  const worstCell = (worst: Worst, per: string) => (worst ? <span><span className="font-medium">{activityItemLabel(worst.activityCode, language === "en" ? worst.nameEn ?? worst.name : worst.name, " · ")}</span>
     <span className="block text-[11px]"><bdi className="font-semibold text-destructive">{formatAmount(worst.actual, 3)}</bdi> {unitText(worst.measureUnit)}/{per} {t.vs} <bdi>{formatAmount(worst.target, 3)}</bdi> (<bdi>{formatNumber(worst.variancePercent, 1)}%</bdi>)</span></span> : "—");
 
   return <section data-pmo-schedule aria-labelledby="pmo-schedule-title" className="mt-6 grid gap-4 rounded-[var(--radius-lg)] border border-border bg-card p-5 shadow-sm">

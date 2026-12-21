@@ -11,6 +11,7 @@ import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { useTableSort } from "@/components/ds/DataTable";
+import { activityItemLabel } from "@shared/activityCodes";
 
 const text = {
   ar: {
@@ -105,11 +106,11 @@ export default function QcEntries({ tenantId, projectId, from, to, setFrom, setT
             <tbody>
               {qcSort.rows.map(entry => (
                 <tr key={entry.id} className="border-t border-border" data-qc-row={entry.canChange ? "open" : "locked"}>
-                  <td className="p-2"><Checkbox aria-label={`${t.pick} ${entry.villa} ${entry.activityCode} ${mark(entry.to)}`} checked={chosen.has(entry.id)} disabled={!entry.canChange} onCheckedChange={() => toggle(entry.id)} /></td>
+                  <td className="p-2"><Checkbox aria-label={`${t.pick} ${entry.villa} ${activityItemLabel(entry.activityCode, entry.activityName)} ${mark(entry.to)}`} checked={chosen.has(entry.id)} disabled={!entry.canChange} onCheckedChange={() => toggle(entry.id)} /></td>
                   <td className="whitespace-nowrap p-2"><bdi>{formatDateTime(entry.at, language)}</bdi></td>
                   <td className="p-2">{entry.byName ?? t.none}</td>
                   <td className="p-2"><bdi dir="ltr">{entry.villa}</bdi></td>
-                  <td className="p-2">{entry.activityCode} — {entry.activityName}</td>
+                  <td className="p-2">{activityItemLabel(entry.activityCode, entry.activityName)}</td>
                   <td className="p-2">{mark(entry.from)}</td>
                   <td className="p-2" data-qc-cell onDoubleClick={() => entry.canChange && editing?.id !== entry.id && setEditing({ id: entry.id, received: entry.to, date: entry.on })}>
                     {editing?.id === entry.id ? (

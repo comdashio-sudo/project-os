@@ -38,6 +38,7 @@ import { SourcePercentages } from "@/components/pmc/SourcePercentages";
 import { nextSort, orderRows, SortHeader, type TableSort } from "@/components/ds/DataTable";
 import { TableScroll } from "@/components/ds/TableScroll";
 import { PMC_GUIDE_LABELS, PMC_NOT_IN_PLATFORM, PMC_TAB_GUIDE } from "@/lib/pmcTabGuide";
+import { activityItemLabel } from "@shared/activityCodes";
 
 export const PMC_TEXT = {
   ar: {
@@ -256,7 +257,7 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
       ]} />
       <DataTable heading={t.heldBy} exportAs={exp("held-by", t.heldBy)} rows={d.heldBy} columns={h => [h.text(t.heldBy, h => h.holder), h.number(t.count, h => h.count)]} />
       <DataTable heading={t.stalled} exportAs={exp("stalled", t.stalled)} rows={d.stalledActivities} columns={h => [
-        h.text(t.activity, a => `${a.activityCode} · ${a.activityName}`), h.number(t.open, a => a.open), h.number(t.oldestDays, a => a.oldestDays),
+        h.text(t.activity, a => activityItemLabel(a.activityCode, a.activityName, " · ")), h.number(t.open, a => a.open), h.number(t.oldestDays, a => a.oldestDays),
       ]} />
     </>)}</Frame>;
   }
@@ -266,7 +267,7 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
       // Group rows are subtotals: they stay on screen, the file gets one row per activity with its group name filled in.
       const matrixRows: MatrixRow[] = d.groups.flatMap(g => [
         { groupName: g.groupName, label: null, cells: g.cells },
-        ...g.activities.map(a => ({ groupName: g.groupName, label: `${a.code} · ${a.name}`, cells: a.cells })),
+        ...g.activities.map(a => ({ groupName: g.groupName, label: activityItemLabel(a.code, a.name, " · "), cells: a.cells })),
       ]);
       const matrixColumns: Col<MatrixRow>[] = [
         textCol<MatrixRow>(t.group, r => r.groupName, r => (r.label === null ? <b>{r.groupName}</b> : "")),
@@ -308,7 +309,7 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
     return <Frame {...common} query={q} isEmpty={d => d.total === 0}>{d => (<>
       <p className="flex flex-wrap gap-2 text-sm"><b>{t.buckets}:</b>{d.buckets.map(b => <span key={b.label} className="rounded-full bg-muted px-2 py-0.5">{b.label}: {b.count}</span>)}</p>
       <DataTable exportAs={exp("rows", t.unit)} rows={d.rows} columns={h => [
-        h.number(t.unit, r => r.unitNumber), h.text(t.activity, r => `${r.activityCode} · ${r.activityName}`), h.text(t.verification, r => r.verificationStatus),
+        h.number(t.unit, r => r.unitNumber), h.text(t.activity, r => activityItemLabel(r.activityCode, r.activityName, " · ")), h.text(t.verification, r => r.verificationStatus),
         h.text(t.engineer, r => r.engineer, r => r.engineer ?? t.unassigned), h.date(t.since, r => r.since), h.number(t.age, r => r.ageDays),
       ]} />
     </>)}</Frame>;
@@ -320,7 +321,7 @@ function ScreenBody({ tab, tenantId, projectId, filters, t, isArabic, onData, na
         <DataTable heading={<>{s.stageName} <span className="text-xs font-normal text-muted-foreground">({s.total})</span></>} exportAs={exp(`stage-${s.stageCode}`, s.stageName)} rows={s.byStatus} columns={h => [
           h.text(t.status, b => t.statuses[b.status]), h.number(t.count, b => b.count), h.number(t.weight, b => b.weightPoints), h.percent(t.percent, b => b.percent, true),
         ]} />
-        <p className="mt-1 text-sm">{t.late}: {s.lateActivities.length === 0 ? t.noLate : s.lateActivities.map(a => `${a.activityCode} (${t.actual} ${a.actualPercent}% / ${t.planned} ${a.plannedPercent}%)`).join(" · ")}</p>
+        <p className="mt-1 text-sm">{t.late}: {s.lateActivities.length === 0 ? t.noLate : s.lateActivities.map(a => `${activityItemLabel(a.activityCode, a.activityName, " · ")} (${t.actual} ${a.actualPercent}% / ${t.planned} ${a.plannedPercent}%)`).join(" · ")}</p>
       </div>))}</div>
   )}</Frame>;
 }

@@ -24,11 +24,11 @@
 import { unitsInScope, type ActivityLink } from "./scheduleActivityPlan";
 
 export type WorksUnit = { id: string; unitNumber: number; modelCode: string; blockCode: string; zoneCode: string; unitWeight: number };
-export type WorksDefinition = { id: string; code: string; modelCode: string; weightPercent: number };
+export type WorksDefinition = { id: string; code: string; name?: string | null; modelCode: string; weightPercent: number };
 export type WorksCell = { status: string; changedAt: Date | null };
 export type LinkedReason = "NOT_LINKED" | "NO_UNITS" | "NO_WEIGHT";
 /** where a dated cell change was: the villa (number, block, zone) and the weight item */
-export type CellPlace = { unitNumber: number; blockCode: string; zoneCode: string; itemCode: string };
+export type CellPlace = { unitNumber: number; blockCode: string; zoneCode: string; itemCode: string; itemName?: string | null };
 export type LinkedProgress = {
   activityId: string; percent: number | null; reason: LinkedReason | null;
   units: number; cells: number; startedCells: number; undatedCells: number; firstChange: Date | null; lastChange: Date | null;
@@ -71,7 +71,7 @@ export function computeLinkedProgress(input: {
         started += 1;
         if (!cell?.changedAt) { undated += 1; continue; }
         const at = cell.changedAt.getTime();
-        const place = (): CellPlace => ({ unitNumber: unit.unitNumber, blockCode: unit.blockCode, zoneCode: unit.zoneCode, itemCode: definition.code });
+        const place = (): CellPlace => ({ unitNumber: unit.unitNumber, blockCode: unit.blockCode, zoneCode: unit.zoneCode, itemCode: definition.code, ...(definition.name ? { itemName: definition.name } : {}) });
         if (first === null || at < first) { first = at; firstAt = place(); }
         if (last === null || at > last) { last = at; lastAt = place(); }
       }

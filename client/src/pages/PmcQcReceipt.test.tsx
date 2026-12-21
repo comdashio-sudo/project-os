@@ -33,7 +33,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
   auth: { me: { useQuery: () => ({ data: { id: 7 }, isLoading: false, error: null }) } },
   useUtils: () => ({ client: { pmc: { updateQcReceipts: { mutate: vi.fn() } } } }),
   pmc: {
-    progressActivities: { useQuery: () => ({ data: [{ code: "FOOT", name: "Footings", sectionCode: "Q03", section: "03 Concrete", minWeight: 40, maxWeight: 40, models: ["C"] }], isLoading: false, error: null }) },
+    progressActivities: { useQuery: () => ({ data: (globalThis as { __qcActivities?: unknown[] }).__qcActivities ?? [{ code: "FOOT", name: "Footings", sectionCode: "Q03", section: "03 Concrete", minWeight: 40, maxWeight: 40, models: ["C"] }], isLoading: false, error: null }) },
     progressPicker: { useQuery: () => ({ data: PICKER, isLoading: false, error: null, refetch: vi.fn() }) },
     progressMapShapes: { useQuery: () => ({ data: (globalThis as { __q67Map?: unknown }).__q67Map ?? { shapes: [], yUp: false }, isError: false, error: null }) },
     qcHistory: { useQuery: () => ({ data: [{ at: "2026-11-11T09:00:00Z", on: "2026-11-11", from: null, to: true, by: "QC Engineer", unitNumber: 3, villaLabel: null, activityCode: "FOOT", activityName: "Footings" }], error: null, refetch: vi.fn() }) },
@@ -61,7 +61,7 @@ describe("PmcQcReceipt (Q-5)", () => {
 
   it("Q-67 (5): the same pickers as the progress update — the item from the searchable list, the blocks from the project's list with their counts; the villas the item does not apply to are named and not sent", () => {
     render(<PmcQcReceipt />);
-    expect(screen.getByRole("combobox", { name: "Activity" }).textContent).toContain("Footings | Q03 — 03 Concrete | Weight 40.00%");
+    expect(screen.getByRole("combobox", { name: "Activity" }).textContent).toContain("Footings | 03 Concrete | Weight 40.00%");
     fireEvent.change(screen.getByRole("combobox", { name: "Activity" }), { target: { value: "FOOT" } });
     fireEvent.click(screen.getByRole("radio", { name: "Block" }));
     const list = screen.getByRole("listbox", { name: "block" }) as HTMLSelectElement;
@@ -111,5 +111,22 @@ describe("PmcQcReceipt (Q-5)", () => {
     expect(spacers).toHaveLength(1);
     const bar = document.querySelector("[data-sticky-action-bar]")!;
     expect(bar.previousElementSibling?.hasAttribute("data-action-bar-spacer") ?? false).toBe(false);
+  });
+});
+
+// Owner's note 2026-12-20: the generated item key («ACT-…») is never shown on the QC receipt either; the section once, by its name. Synthetic names only.
+describe("PmcQcReceipt: no generated ACT- key and one name per section (owner's note 2026-12-20)", () => {
+  it("POSITIVE/NEGATIVE: the items by name, the sections by name, no ACT- key in the text or the visible attributes", () => {
+    (globalThis as { __qcActivities?: unknown[] }).__qcActivities = [
+      { code: "ACT-001C19D0", name: "Putty for the annex walls", nameEn: null, sectionCode: "أعمال الأبواب و النوافذ Doors and Windows", section: "أعمال الأبواب و النوافذ Doors and Windows", sectionEn: null, minWeight: 2, maxWeight: 2, models: ["C"] },
+    ];
+    try {
+      render(<PmcQcReceipt />);
+      const text = [document.body.textContent ?? "", ...Array.from(document.querySelectorAll("[aria-label]")).map(node => node.getAttribute("aria-label") ?? "")].join("\n");
+      expect(text).not.toMatch(/\bACT-[0-9A-F]{8}\b/);
+      expect(text).toContain("Putty for the annex walls");
+      // the interface is English: «Doors and Windows», split from the stored bilingual name — once in the section list and once as the item's group
+      expect(text.match(/Doors and Windows/g)?.length).toBe(2);
+    } finally { (globalThis as { __qcActivities?: unknown[] }).__qcActivities = undefined; }
   });
 });

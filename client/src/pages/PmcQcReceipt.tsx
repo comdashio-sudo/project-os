@@ -6,6 +6,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "wouter";
 import { Button, Card, CardBody, CardHeader, CardTitle, Field, Segmented, SkeletonRows, TextInput, formatPercent, notify } from "@/components/ds";
 import { SearchCombobox, type ComboOption } from "@/components/SearchCombobox";
+import { itemOptions, sectionOptions } from "@/lib/pmcItemOptions";
+import { activityItemLabel } from "@shared/activityCodes";
 import { SelectionSummaryNote, VillaPicker, emptyChoice } from "@/components/VillaPicker";
 import { readRecentActivities, rememberActivity, summarizeSelection, villasOf, type VillaChoice } from "@/lib/villaPicker";
 import { ActionBarSpacer, StickyActionBar } from "@/components/layout/pageLayout";
@@ -62,11 +64,16 @@ export default function PmcQcReceipt() {
 
   const weightOf = (item: { minWeight: number; maxWeight: number }) => item.minWeight === item.maxWeight ? formatPercent(item.minWeight, 2) : `${formatPercent(item.minWeight, 2)}–${formatPercent(item.maxWeight, 2)}`;
   // Q-67 (5): the same searchable list of items as the progress update (by code, either name or part of a word; grouped by section; last used first)
-  const options = useMemo<Array<ComboOption & { sectionCode: string }>>(() => (activities.data ?? [])
-    .map(item => ({ value: item.code, sectionCode: item.sectionCode, code: item.code, label: activityLabel(item), group: `${item.sectionCode} — ${activityLabel({ name: item.section, nameEn: item.sectionEn }, false)}`, description: `${c.weight} ${weightOf(item)}`, keywords: `${item.name} ${item.nameEn ?? ""} ${item.section} ${item.sectionEn ?? ""}` })),
-  [activities.data, c.weight, activityLabel]);
+  // owner's note 2026-12-20: the section once, by its name in the reader's language (no code); the item by its weights-table name (no generated «ACT-» key)
   const allSections = pickLanguage(language, { ar: "كل الأقسام", en: "All sections", ur: "تمام سیکشن" });
-  const sections = [{ value: "__all__", label: allSections }, ...Array.from(new Map(options.map(option => [option.sectionCode, option.group ?? option.sectionCode])), ([value, label]) => ({ value, label }))];
+  const sectionList = useMemo(() => sectionOptions(activities.data ?? [], nameLanguage), [activities.data, nameLanguage]);
+  const options = useMemo<Array<ComboOption & { sectionCode: string }>>(() => {
+    const items = activities.data ?? [];
+    const sectionLabel = new Map(sectionList.map(option => [option.value, option.label]));
+    return itemOptions(items, item => activityLabel(item), nameLanguage, item => ({ group: sectionLabel.get(item.sectionCode), description: `${c.weight} ${weightOf(item)}`, keywords: [item.name, item.nameEn, item.section, item.sectionEn, item.wirCode].filter(Boolean).join(" ") }))
+      .map((option, index) => ({ ...option, sectionCode: items[index].sectionCode }));
+  }, [activities.data, c.weight, activityLabel, nameLanguage, sectionList]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sections = [{ value: "__all__", label: allSections }, ...sectionList];
   const visibleActivities = activitySection === "__all__" ? options : options.filter(option => option.sectionCode === activitySection);
   const activityModels = useMemo(() => (activities.data ?? []).find(item => item.code === activityCode)?.models ?? null, [activities.data, activityCode]);
   // a receipt moves no site status back: the summary names the chosen villas and those the item does not apply to
@@ -87,7 +94,7 @@ export default function PmcQcReceipt() {
     onSuccess: result => { setIssues([]); setLastSave({ batchId: result.batchId, at: Date.now(), undone: false }); notify.success(t.update.saved(result.changed, result.unchanged)); setChoice(emptyChoice(choice.mode)); void history.refetch(); void counters.refetch(); },
     onError: (error, variables) => {
       if (isNetworkError(error) && variables.clientRequestId) {
-        const kept = queue.keep({ id: variables.clientRequestId, kind: "qcReceipt", payload: { ...variables, queuedAt: new Date().toISOString() }, summary: `${variables.activityCode} · ${variables.received ? "✓" : "✗"} · ${describeVillas(variables.villas ?? [])}` });
+        const kept = queue.keep({ id: variables.clientRequestId, kind: "qcReceipt", payload: { ...variables, queuedAt: new Date().toISOString() }, summary: `${activityItemLabel(variables.activityCode, (activities.data ?? []).find(item => item.code === variables.activityCode)?.name)} · ${variables.received ? "✓" : "✗"} · ${describeVillas(variables.villas ?? [])}` });
         if (kept) { setIssues([]); notify.success(c.keptOffline); setChoice(emptyChoice(choice.mode)); } else notify.error(c.notKept);
         return;
       }

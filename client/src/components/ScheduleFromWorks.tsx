@@ -7,6 +7,7 @@
 // (schedule.saveActivityLinks); «accept every suggestion» (schedule.acceptActivitySuggestions) saves, on the server, the platform's proposals for the activities
 // not linked yet whose block scope was verified against the register; the others are listed with their reason for a person to review (owner's order 18-12). Hidden for someone
 // who cannot manage the schedule. Nothing is computed here that the server did not return; an activity not computed says why, never 0.
+import { visibleActivityCode } from "@shared/activityCodes";
 import React, { useMemo, useState } from "react";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Checkbox, Segmented, TableScroll, TextInput } from "@/components/ds";
 import { formatPercent } from "@/components/ds/format";
@@ -76,7 +77,7 @@ const text = {
 const pct = (value: number | null) => (value === null ? "—" : formatPercent(value));
 type Field = "start" | "finish";
 type Decision = { mode: Mode; date: string };
-type Evidence = { suggested: string | null; at: { unitNumber: number; blockCode: string; zoneCode: string; itemCode: string } | null; cells: number; startedCells: number; undatedCells: number };
+type Evidence = { suggested: string | null; at: { unitNumber: number; blockCode: string; zoneCode: string; itemCode: string; itemName?: string | null } | null; cells: number; startedCells: number; undatedCells: number };
 type Bounds = { today: string; earliest: string | null };
 type DateIssue = "dateMissing" | "dateFuture" | "dateEarly" | "finishBeforeStart";
 
@@ -140,7 +141,7 @@ export function ScheduleFromWorks({ tenantId, projectId }: { tenantId: string; p
   const revertError = errorOf(revert.error) ?? errorOf(revertPreview.error);
   const data = preview.data;
   const statusLabel = (status: string) => t.statuses[status as Status] ?? status;
-  const place = (evidence: Evidence) => evidence.at ? <> — {t.villa} <bdi dir="ltr">{evidence.at.unitNumber}</bdi> ({t.block} <bdi dir="ltr">{evidence.at.blockCode}</bdi>), {t.item} <bdi dir="ltr">{evidence.at.itemCode}</bdi></> : null;
+  const place = (evidence: Evidence) => evidence.at ? <> — {t.villa} <bdi dir="ltr">{evidence.at.unitNumber}</bdi> ({t.block} <bdi dir="ltr">{evidence.at.blockCode}</bdi>), {t.item} <bdi>{evidence.at.itemName ?? visibleActivityCode(evidence.at.itemCode) ?? "—"}</bdi></> : null;
   const counts = (evidence: Evidence) => <span className="text-muted-foreground"> · <bdi dir="ltr">{evidence.cells}</bdi> {t.cells}, <bdi dir="ltr">{evidence.startedCells}</bdi> {t.started}, <bdi dir="ltr">{evidence.undatedCells}</bdi> {t.undatedCells}</span>;
   const dateCell = (change: (typeof applicable)[number] | NonNullable<typeof data>["changes"][number], field: Field, issue: DateIssue | undefined) => {
     const evidence = change[field] as Evidence | null; const held = field === "start" ? change.actualStart : change.actualFinish;

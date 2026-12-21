@@ -3,6 +3,8 @@
 // platform's suggestion by name (never by code: the two files' Q codes mean different things), whether the planned curve can be computed, and Q-61 (2)'s
 // differences between the schedule and the villas. A person with project.pmc.manage edits and saves (schedule.saveStageMapping, audited); others read.
 // Hidden for someone without project.pmc.read.
+import { shownCode } from "@/components/SearchCombobox";
+import { nameInLanguage } from "@shared/bilingualName";
 import React, { useMemo, useState } from "react";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Checkbox, Select } from "@/components/ds";
 import { SourceNotice } from "@/components/SectionResilience";
@@ -79,7 +81,8 @@ export function ScheduleStageMapping({ tenantId, projectId }: { tenantId: string
               const draft = current(group.id);
               return <div key={group.id} className="flex flex-col gap-2 p-3 lg:flex-row lg:items-start lg:gap-4" data-group={group.code}>
                 <div className="lg:w-56 lg:shrink-0">
-                  <div className="font-medium"><bdi dir="ltr">{group.code}</bdi> · {language === "ar" ? group.name : group.nameEn ?? group.name}</div>
+                  {/* the section once, in the reader's language; its code only when it is not the section's own (bilingual) name */}
+                  <div className="font-medium">{(() => { const name = nameInLanguage(group.name, group.nameEn, language === "en" ? "en" : "ar"); const code = shownCode({ code: group.code, label: name }) && shownCode({ code: group.code, label: group.name }); return <>{code ? <><bdi dir="ltr">{code}</bdi> · </> : null}{name}</>; })()}</div>
                   <div className="text-xs text-muted-foreground">{t.weight}: <bdi dir="ltr">{group.weight}%</bdi></div>
                   {group.suggestion && !draft.stageCodes.length ? <div className="mt-1 flex items-center gap-2 text-xs" data-suggestion={group.suggestion.stageCode}>
                     <Badge tone="info">{t.suggestion}: <bdi dir="ltr">{group.suggestion.stageCode}</bdi></Badge>

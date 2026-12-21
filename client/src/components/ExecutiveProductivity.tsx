@@ -13,6 +13,7 @@ import { pickLanguage } from "@/lib/language";
 import { periodFor, siteToday } from "@/lib/periodRange";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { activityItemLabel } from "@shared/activityCodes";
 
 type Unit = "m2" | "m3" | "lm" | "piece" | "ton" | "kg";
 type Worst = { activityCode: string; name: string; nameEn: string | null; measureUnit: Unit | null; actual: number; target: number; variancePercent: number } | null;
@@ -72,7 +73,7 @@ export function ExecutiveProductivity({ tenantId }: { tenantId: string }) {
   const projects = query.data.projects as ExecutiveProductivityProject[];
   const roll = rollupProductivity(projects);
   const worstText = (worst: Worst, per: string) => worst
-    ? <span><span className="font-medium">{worst.activityCode} · {language === "en" ? worst.nameEn ?? worst.name : worst.name}</span>{" "}
+    ? <span><span className="font-medium">{activityItemLabel(worst.activityCode, language === "en" ? worst.nameEn ?? worst.name : worst.name, " · ")}</span>{" "}
       <bdi className="font-semibold text-danger-soft-foreground">{formatAmount(worst.actual, 3)}</bdi> {worst.measureUnit ? t.units[worst.measureUnit] : t.noUnit}/{per} {t.vs} <bdi>{formatAmount(worst.target, 3)}</bdi> (<bdi>{formatNumber(worst.variancePercent, 1)}%</bdi>)</span>
     : t.none;
   // no target on any activity: say so, never «0 below target of 0»

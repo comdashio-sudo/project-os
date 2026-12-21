@@ -1,3 +1,4 @@
+import { visibleActivityCode } from "@shared/activityCodes";
 import React, { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ export function SiteMessageDraftCard({ tenantId, projectId, language }: { tenant
         <p className="font-semibold">{t.draft}</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt className="text-muted-foreground">{t.villas}</dt><dd data-draft-villas className="tabular-nums">{draft.villas.length ? draft.villas.join("، ") : t.none}</dd>
-          <dt className="text-muted-foreground">{t.activity}</dt><dd data-draft-activity>{draft.activity ? `${draft.activity.name} (${draft.activity.code})` : t.none}</dd>
+          <dt className="text-muted-foreground">{t.activity}</dt><dd data-draft-activity>{draft.activity ? (visibleActivityCode(draft.activity.code) ? `${draft.activity.name} (${visibleActivityCode(draft.activity.code)})` : draft.activity.name) : t.none}</dd>
           <dt className="text-muted-foreground">{t.status}</dt><dd data-draft-status>{draft.status ? t.statuses[draft.status] : t.none}</dd>
           <dt className="text-muted-foreground">{t.request}</dt><dd data-draft-request>{draft.requestCode ?? t.none}</dd>
         </dl>

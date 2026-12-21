@@ -3,6 +3,7 @@
 //   2. the monthly report in the very shape that is sent to the consultant (the report date in V1, the weights in row 2 with their total, the three-level header,
 //      the WIR row, one row per villa) — built from the SITE's record or from the last imported report, and readable again by the platform's own importer.
 // Numbers are written as numbers (Western digits by Excel's own display); no personal e-mail or name of a person is written.
+import { visibleActivityCode } from "../shared/activityCodes";
 import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { and, eq } from "drizzle-orm";
@@ -76,7 +77,7 @@ export async function exportDeliveryWorkbook(input: Scope & DeliveryFilter & { c
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(language === "en" ? "Delivery" : language === "ur" ? "حوالگی" : "التسليم", { views: [{ rightToLeft: language !== "en" }] });
   ws.addRow(DELIVERY_HEAD[language]); ws.getRow(1).font = { bold: true };
-  for (const row of rows) ws.addRow([row.villa, row.block, row.modelCode, row.itemCode, row.itemName, EXECUTION_LABEL[language][row.execution], row.required, row.delivered, row.remaining, DELIVERY_LABEL[language][row.delivery], row.deliveredOn ?? "", row.proof ?? "", row.conflict ? DELIVERY_CONFLICT[language] : "", row.sincePrevious ? SINCE_PREVIOUS_LABEL[language][row.sincePrevious] : ""]);
+  for (const row of rows) ws.addRow([row.villa, row.block, row.modelCode, visibleActivityCode(row.itemCode) ?? "", row.itemName, EXECUTION_LABEL[language][row.execution], row.required, row.delivered, row.remaining, DELIVERY_LABEL[language][row.delivery], row.deliveredOn ?? "", row.proof ?? "", row.conflict ? DELIVERY_CONFLICT[language] : "", row.sincePrevious ? SINCE_PREVIOUS_LABEL[language][row.sincePrevious] : ""]);
   ws.columns.forEach(column => { column.width = 16; });
   const db = await pmcGate(input, "project.pmc.read");
   await db.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "data_export_generated", entityType: "project", entityId: input.projectId, metadata: JSON.stringify({ export: "pmc_delivery_comparison", rows: rows.length }) });
@@ -140,7 +141,7 @@ export async function exportMonthlyReportWorkbook(input: Scope & { source?: "sit
     if (end > start) ws.mergeCells(4, FIRST + start, 4, FIRST + end);
     start = end + 1;
   }
-  columns.forEach((column, k) => { ws.getCell(5, FIRST + k).value = column.name; ws.getCell(6, FIRST + k).value = column.wirCode ?? column.code; });
+  columns.forEach((column, k) => { ws.getCell(5, FIRST + k).value = column.name; ws.getCell(6, FIRST + k).value = visibleActivityCode(column.code, column.wirCode) ?? ""; });
   ws.getCell(5, TOTAL).value = "الإجمالي"; ws.getCell(5, VILLA).value = "نسبة الفيلا";
   const ordered = [...units].sort((a, b) => a.unitNumber - b.unitNumber);
   ordered.forEach((unit, u) => {

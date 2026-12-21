@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { controlClass } from "@/components/ds/Field";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
+import { isGeneratedActivityCode } from "@shared/activityCodes";
 
 export type ComboOption = { value: string; label: string; /** shown before the label, left-to-right (a code) */ code?: string; description?: string; group?: string; /** extra words the search also finds */ keywords?: string };
 const LIMIT = 200;
@@ -23,6 +24,19 @@ export function matchOptions(options: ComboOption[], query: string): ComboOption
   const words = fold(query.trim()).split(/\s+/).filter(Boolean);
   if (!words.length) return options;
   return options.filter(option => { const hay = fold(`${option.code ?? ""} ${option.label} ${option.description ?? ""} ${option.group ?? ""} ${option.keywords ?? ""}`); return words.every(word => hay.includes(word)); });
+}
+
+/**
+ * Owner's note 2026-12-20 (the section filter of «تحديث الإنجاز» showed each section twice, a grey monospace copy squeezing the name into one word a line,
+ * with a sideways scrollbar): the secondary code is shown only when it adds something — never the platform's generated item key («ACT-…»), never a code
+ * that only repeats the name (a section whose code is its own bilingual name) — and it sits under the name in the normal font, wrapping like the name.
+ */
+export function shownCode(option: Pick<ComboOption, "code" | "label">): string | null {
+  const code = option.code?.trim();
+  if (!code || isGeneratedActivityCode(code)) return null;
+  const a = fold(code).replace(/\s+/g, " "); const b = fold(option.label).replace(/\s+/g, " ").trim();
+  if (a === b || (b.length >= 3 && a.includes(b))) return null;
+  return code;
 }
 
 export function SearchCombobox({ id, options, value, values, onChange, onChangeMany, multiple, recent = [], placeholder, disabled, invalid, "aria-label": ariaLabel, "aria-describedby": describedBy, "data-combobox": dataName }: {
@@ -69,14 +83,14 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
   const selected = options.find(option => option.value === value);
   const chosenLabels = multiple ? options.filter(option => chosen.has(option.value)).map(option => option.label) : [];
   // up to three chosen are named; more are counted
-  const label = multiple ? (chosenLabels.length && chosenLabels.length <= 3 ? chosenLabels.join(language === "en" ? ", " : "، ") : chosen.size ? t.chosen(chosen.size) : undefined) : selected ? `${selected.code ? `${selected.code} — ` : ""}${selected.label}` : undefined;
+  const label = multiple ? (chosenLabels.length && chosenLabels.length <= 3 ? chosenLabels.join(language === "en" ? ", " : "، ") : chosen.size ? t.chosen(chosen.size) : undefined) : selected ? `${shownCode(selected) ? `${shownCode(selected)} — ` : ""}${selected.label}` : undefined;
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       {inlineSearch ? <>
         {selected && <div className="mb-2 flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
           <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="min-w-0 break-words font-medium">{selected.label}{selected.code && <bdi dir="ltr" className="ms-2 text-xs font-normal text-muted-foreground">{selected.code}</bdi>}</span>
+          <span className="min-w-0 break-words font-medium">{selected.label}{shownCode(selected) && <bdi dir="ltr" className="ms-2 text-xs font-normal text-muted-foreground">{shownCode(selected)}</bdi>}</span>
         </div>}
         <Popover.Anchor asChild>
           <div className={cn(controlClass(invalid), "flex min-h-12 w-full items-center gap-3 ps-3 pe-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20", disabled && "opacity-60")}>
@@ -115,7 +129,7 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
             <input value={query} onChange={event => setQuery(event.target.value)} onKeyDown={onKeyDown} placeholder={dataName === "activity" ? placeholder : t.search} aria-label={placeholder ?? t.search} aria-controls={listId}
               aria-activedescendant={visible[active] ? `${listId}-${active}` : undefined} className="min-h-11 w-full bg-transparent text-sm outline-none" />
           </div>}
-          <ul id={listId} role="listbox" aria-multiselectable={multiple || undefined} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
+          <ul id={listId} role="listbox" aria-multiselectable={multiple || undefined} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-1.5">
             {!visible.length && <li className="px-3 py-2 text-sm text-muted-foreground">{t.none}</li>}
             {visible.map((option, index) => {
               const showGroup = option.group && option.group !== visible[index - 1]?.group;
@@ -126,9 +140,10 @@ export function SearchCombobox({ id, options, value, values, onChange, onChangeM
                   <li id={`${listId}-${index}`} role="option" aria-selected={isChosen} data-value={option.value} onMouseEnter={() => setActive(index)} onMouseDown={event => { if (inlineSearch) event.preventDefault(); }} onClick={() => pick(option)}
                     className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-[calc(var(--radius)-2px)] px-2 py-1.5 text-sm md:min-h-10", index === active && "bg-accent text-accent-foreground")}>
                     <Check className={cn("h-4 w-4 shrink-0", isChosen ? "opacity-100" : "opacity-0")} aria-hidden="true" />
-                    <span className="flex min-w-0 flex-col">
-                      <span className={cn("flex min-w-0 gap-1", inlineSearch ? "flex-col" : "items-baseline")}>{inlineSearch && <span className="break-words font-medium">{option.label}</span>}{option.code ? <bdi dir="ltr" className="shrink-0 font-mono text-xs text-muted-foreground">{option.code}</bdi> : null}{!inlineSearch && <span className="whitespace-normal break-words text-start">{option.label}</span>}</span>
-                      {option.description ? <span className="truncate text-xs text-muted-foreground">{option.description}</span> : null}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5" data-option-text>
+                      <span className={cn("min-w-0 whitespace-normal break-words text-start", inlineSearch && "font-medium")} data-option-label>{option.label}</span>
+                      {shownCode(option) ? <bdi dir="ltr" className="min-w-0 whitespace-normal break-words text-start text-xs text-muted-foreground" data-option-code>{shownCode(option)}</bdi> : null}
+                      {option.description ? <span className="min-w-0 whitespace-normal break-words text-xs text-muted-foreground">{option.description}</span> : null}
                     </span>
                   </li>
                 </React.Fragment>

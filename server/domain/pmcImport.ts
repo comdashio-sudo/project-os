@@ -6,6 +6,7 @@
 import { executionStatusOfWord } from "../../shared/executionStatus";
 import { customValueProblem } from "@shared/customFields";
 import { applyOutline } from "./importEngine/outline";
+import { splitMixedName } from "../../shared/bilingualName";
 import { columnHints, type ColumnSuggestion, type FieldSource } from "./importEngine/hints";
 import type ExcelJS from "exceljs";
 import { cellText, emptyVerticalMergeCover, readSpreadsheetSafely, worksheetToRows } from "./excelWorkbook";
@@ -56,25 +57,8 @@ export function effectCounts(effects: readonly PmcRowEffect[]): Record<PmcRowEff
 type Field = { key: string; required: boolean; aliases: string[] };
 const ENGLISH_NAME_ALIASES = ["activity title", "english name", "name en", "name (en)", "activity name en", "activity name (en)", "activity english name", "الاسم بالإنجليزية", "الاسم بالانجليزية", "الاسم الإنجليزي", "اسم النشاط بالإنجليزية"];
 
-/**
- * Q-49: a name cell that holds both languages («أعمال التشطيبات Finishes», «Finishes - أعمال التشطيبات») is split into its Arabic and English parts — only
- * when the cell is exactly one Arabic run and one English run, side by side. Anything else (a code with Arabic, «03 30 00 خرسانة», or the two languages
- * interleaved) stays whole with no English part. Used for group and stage names that come without an English column.
- */
-const ARABIC_LETTER = /[\u0600-\u06FF]/;
-const LATIN_LETTER = /[A-Za-z]/;
-export function splitMixedName(value: string): { ar: string; en: string | null } {
-  const whole = value.trim();
-  if (!ARABIC_LETTER.test(whole) || !LATIN_LETTER.test(whole)) return { ar: whole, en: null };
-  const cut = (ar: string, en: string) => {
-    const arabic = ar.replace(/[\s\-–—/|(]+$/, "").replace(/^[\s\-–—/|)]+/, "").trim();
-    const english = en.replace(/^[\s\-–—/|(]+/, "").replace(/[\s\-–—/|)]+$/, "").trim();
-    return arabic && english && !LATIN_LETTER.test(arabic) && !ARABIC_LETTER.test(english) ? { ar: arabic, en: english } : null;
-  };
-  const englishLast = /^([^A-Za-z]*[\u0600-\u06FF][^A-Za-z]*?)([A-Za-z][^\u0600-\u06FF]*)$/.exec(whole);
-  const englishFirst = /^([A-Za-z][^\u0600-\u06FF]*?)([^A-Za-z]*[\u0600-\u06FF][^A-Za-z]*)$/.exec(whole);
-  return (englishLast && cut(englishLast[1], englishLast[2])) || (englishFirst && cut(englishFirst[2], englishFirst[1])) || { ar: whole, en: null };
-}
+// Q-49: the split of a name cell holding both languages lives in shared/bilingualName.ts (the screens use it too)
+export { splitMixedName };
 /** Q-81 (4): every name the PMC importer reads for a kind's columns (each field's key and its aliases) — a company's own column may not take one. */
 export const pmcTemplateNames = (kind: PmcImportKind): string[] => FIELDS[kind].flatMap(field => [field.key, ...field.aliases]);
 /** Q-81 (4): a company's own column of its units, read by the locations import beside the template's columns (each value checked by its type). */

@@ -108,7 +108,7 @@ describe("PMC screens, checked against the hand calculations", () => {
     const result = stagesView(ds);
     const internal = result.stages.find(s => s.stageCode === "INT")!;
     expect(internal.byStatus.filter(s => s.count).map(s => [s.status, s.count, s.weightPoints, s.percent])).toEqual([["NOT_STARTED", 1, 60, 25], ["COMPLETE", 3, 180, 75]]);
-    expect(internal.lateActivities).toEqual([{ activityCode: "WALLS", actualPercent: 75, plannedPercent: 80 }]);
+    expect(internal.lateActivities).toEqual([{ activityCode: "WALLS", activityName: "Walls", actualPercent: 75, plannedPercent: 80 }]);
     const external = result.stages.find(s => s.stageCode === "EXT")!;
     expect(external.byStatus.filter(s => s.count).map(s => [s.status, s.count, s.percent])).toEqual([["NOT_STARTED", 2, 50], ["COMPLETE", 2, 50]]);
     expect(external.lateActivities).toEqual([]); // actual 50 against planned 50: on time

@@ -12,6 +12,7 @@ import { pickLanguage } from "@/lib/language";
 import { useCan } from "@/lib/permissions";
 import { trpc } from "@/lib/trpc";
 import { projectErrorMessages } from "@shared/projectErrors";
+import { activityItemLabel } from "@shared/activityCodes";
 
 type Scope = "all" | "zones" | "blocks" | "units";
 type Draft = { itemCodes: string[]; scope: Scope; scopeValues: string[] };
@@ -95,8 +96,11 @@ export function ScheduleActivityPlan({ tenantId, projectId }: { tenantId: string
   const rows = data.activities.filter(row => !onlyUnlinked || !row.link);
   const r = data.readiness;
   const villaRows = villaQuery.trim() ? data.villas.filter(row => row.key === villaQuery.trim()) : [...data.villas].sort((a, b) => (a.variance ?? 0) - (b.variance ?? 0)).slice(0, 10);
+  // the linked weight items by their names in the weights table (the generated «ACT-…» key is never shown; the codes stay the link's key)
+  const itemName = new Map(data.items.map(item => [item.code, activityItemLabel(item.code, item.name)]));
+  const namesOf = (codes: string[]) => codes.map(code => itemName.get(code) ?? activityItemLabel(code, null)).join(language === "en" ? ", " : "، ");
   const linkLabel = (draft: Draft) => draft.itemCodes.length
-    ? <><bdi dir="ltr">{draft.itemCodes.length <= 3 ? draft.itemCodes.join(", ") : `${draft.itemCodes.length}`}</bdi>{draft.itemCodes.length > 3 ? ` ${t.itemsCount}` : ""} · {t.scopes[draft.scope]}{draft.scopeValues.length ? <> <bdi dir="ltr">{draft.scopeValues.slice(0, 4).join(", ")}{draft.scopeValues.length > 4 ? ` (+${draft.scopeValues.length - 4})` : ""}</bdi></> : null}</>
+    ? <><bdi>{draft.itemCodes.length <= 3 ? namesOf(draft.itemCodes) : `${draft.itemCodes.length}`}</bdi>{draft.itemCodes.length > 3 ? ` ${t.itemsCount}` : ""} · {t.scopes[draft.scope]}{draft.scopeValues.length ? <> <bdi dir="ltr">{draft.scopeValues.slice(0, 4).join(", ")}{draft.scopeValues.length > 4 ? ` (+${draft.scopeValues.length - 4})` : ""}</bdi></> : null}</>
     : <span className="text-muted-foreground">{t.reasons.NOT_LINKED}</span>;
 
   return <Card data-activity-plan>
@@ -169,7 +173,7 @@ export function ScheduleActivityPlan({ tenantId, projectId }: { tenantId: string
                   </div>
                 </div>
                 {row.suggestion && !draft.itemCodes.length ? <div className="flex items-center gap-2 text-xs" data-suggestion>
-                  <Badge tone="info">{t.suggestion} ({row.suggestion.by === "code" ? t.byCode : t.byName}): <bdi dir="ltr">{row.suggestion.itemCodes.join(", ")}</bdi> · {t.scopes[row.suggestion.scope as Scope]} <bdi dir="ltr">{row.suggestion.scopeValues.join(", ")}</bdi></Badge>
+                  <Badge tone="info">{t.suggestion} ({row.suggestion.by === "code" ? t.byCode : t.byName}): <bdi>{namesOf(row.suggestion.itemCodes)}</bdi> · {t.scopes[row.suggestion.scope as Scope]} <bdi dir="ltr">{row.suggestion.scopeValues.join(", ")}</bdi></Badge>
                   {row.suggestion.review ? <span data-suggestion-review={row.suggestion.review.reason}><Badge tone="warning">{t.review[row.suggestion.review.reason as keyof typeof t.review]}: <bdi dir="ltr">{row.suggestion.review.values.join(", ")}</bdi></Badge></span> : null}
                   {canEdit ? <Button size="sm" className="min-h-11" variant="ghost" onClick={() => change(row.id, { itemCodes: row.suggestion!.itemCodes, scope: row.suggestion!.scope as Scope, scopeValues: row.suggestion!.scopeValues })}>{t.use}</Button> : null}
                 </div> : null}

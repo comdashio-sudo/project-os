@@ -2,6 +2,7 @@
 // and photos (reportPeriods.weekly, D-49) and the project profile into slides of boxes. The same slides are written to PowerPoint (weeklyDeckPptx.ts, native charts)
 // and drawn for the PDF (WeeklyDeckSlides.tsx), so both files carry the same sections, order, number and period. Every slide has the three logos on top and the
 // footer «number · period · page» at the bottom; long text continues on a next slide instead of running over its box (deckProblems checks both).
+import { activityItemLabel, visibleActivityCode } from "@shared/activityCodes";
 import { formatNumber } from "@/components/ds/format";
 
 export const SLIDE = { w: 13.333, h: 7.5 };
@@ -94,7 +95,7 @@ export function buildWeeklyDeck(input: DeckInput): Slide[] {
   const tiles: Array<[string, string]> = [[w.reports, n(f.reports.length)], [w.workingDays, n(f.period.workingDayCount)], [w.missing, n(f.missingWorkingDays.length)], [w.direct, n(f.labour.period.direct)], [w.indirect, n(f.labour.period.indirect)], [w.ncrOpen, n(f.quality.ncr.open)]];
   const tileItems: Item[] = tiles.map(([label, value], index) => ({ kind: "text", role: "body", box: { x: BODY.x + index * 2.09, y: BODY.y, w: 1.95, h: 0.9 }, text: `${value}\n${label}`, size: 14, bold: true }));
   const head = [w.activity, w.planned, w.actual, w.variance, w.ofPlan, w.completed];
-  const rows = f.activities.map(a => [`${a.code} · ${a.name}`, n(a.period.planned, 2), n(a.period.actual, 2), n(a.period.variance, 2), a.period.percentOfPlan === null ? "—" : `${formatNumber(a.period.percentOfPlan, 1)}%`, n(a.period.completedUnits)]);
+  const rows = f.activities.map(a => [activityItemLabel(a.code, a.name, " · "), n(a.period.planned, 2), n(a.period.actual, 2), n(a.period.variance, 2), a.period.percentOfPlan === null ? "—" : `${formatNumber(a.period.percentOfPlan, 1)}%`, n(a.period.completedUnits)]);
   const chunks = rows.length ? Array.from({ length: Math.ceil(rows.length / 10) }, (_, i) => rows.slice(i * 10, i * 10 + 10)) : [[[w.none, "", "", "", "", ""]]];
   chunks.forEach((chunk, index) => bodies.push({ heading: index ? `${input.monthly ? w.monthFigures : w.figures} (${w.cont})` : input.monthly ? w.monthFigures : w.figures, items: [...(index ? [] : tileItems), { kind: "table", box: { x: BODY.x, y: BODY.y + (index ? 0 : 1.1), w: BODY.w, h: 0.38 * (chunk.length + 1) }, rows: [head, ...chunk], size: 12 }] }));
 
@@ -127,10 +128,10 @@ export function buildWeeklyDeck(input: DeckInput): Slide[] {
       const before = (a.cumulative.planned ?? 0) - (a.period.planned ?? 0);
       const doneBefore = (a.cumulative.actual ?? 0) - (a.period.actual ?? 0);
       let plan = before; let done = doneBefore;
-      return { name: a.code, values: days.map(date => { plan += valueOn(a, date, "planned"); done += valueOn(a, date, "actual"); return plan > 0 ? Math.round((done / plan) * 1000) / 10 : 0; }) };
+      return { name: visibleActivityCode(a.code) ?? a.name, values: days.map(date => { plan += valueOn(a, date, "planned"); done += valueOn(a, date, "actual"); return plan > 0 ? Math.round((done / plan) * 1000) / 10 : 0; }) };
     });
-    bodies.push({ heading: `${w.daily} · ${main.code}`, items: [
-      { kind: "chart", box: { x: BODY.x, y: BODY.y, ...half }, title: `${main.code} · ${main.name}`, chart: { type: "bar", labels: days.map(day), series: [{ name: w.planned, values: days.map(d => valueOn(main, d, "planned")) }, { name: w.actual, values: days.map(d => valueOn(main, d, "actual")) }] } },
+    bodies.push({ heading: `${w.daily} · ${visibleActivityCode(main.code) ?? main.name}`, items: [
+      { kind: "chart", box: { x: BODY.x, y: BODY.y, ...half }, title: activityItemLabel(main.code, main.name, " · "), chart: { type: "bar", labels: days.map(day), series: [{ name: w.planned, values: days.map(d => valueOn(main, d, "planned")) }, { name: w.actual, values: days.map(d => valueOn(main, d, "actual")) }] } },
       { kind: "chart", box: { x: BODY.x + half.w + 0.3, y: BODY.y, ...half }, title: w.sCurve, chart: { type: "line", labels: days.map(day), series: curve } },
     ] });
   }
