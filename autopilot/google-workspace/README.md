@@ -34,3 +34,7 @@ node --test autopilot/google-workspace/test/autopilot.test.mjs
 ```
 `test/fake-gas.mjs` بديل في الذاكرة لخدمات Apps Script التي يستعملها الملف (بالأسماء والأشكال نفسها)، ويشغّل `dist/Code.gs` المبني داخل `node:vm` بلا TextDecoder ولا DecompressionStream ولا crypto، كما في Apps Script.
 `tools/bridge.mjs` يشغّل Code.gs نفسه على رسالة جلبها موصل (وضع «يشغّله Claude»)، ويطبع الكتابات المطلوبة دون أن يكتب شيئاً.
+
+## Look of the sheet
+
+The header row of every tab is DASHIO indigo (#4338CA) with white bold text, in IBM Plex Sans Arabic. Tabs are indigo; the inbox tab carries the one accent, the logo's aqua (#2ED3C6); the alerts tab is amber (#F59E0B). `apSetup()` applies this to tabs made by an earlier version too; a run never re-styles.
