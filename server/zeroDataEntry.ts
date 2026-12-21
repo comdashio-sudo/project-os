@@ -8,7 +8,7 @@ import ExcelJS from "exceljs";
 import { TRPCError } from "@trpc/server";
 import { getProjectError } from "../shared/projectErrors";
 import { documentRows, parseDailyReportDocument, type ParsedDailyReportDocument } from "./dailyReportDocument";
-import { readConstructionDocument, recogniseKind, type DocumentKind } from "./constructionDocument";
+import { checkAgainstHistory, readConstructionDocument, recogniseKind, type DocumentKind, type EarlierDocument } from "./constructionDocument";
 
 export const ZERO_DATA_ENTRY_PRODUCT = "zero-data-entry";
 /** The file in the request, base64: the same 3 MB as the daily report import. */
@@ -92,6 +92,20 @@ const shown = (reading: Reading) => "document" in reading
   ? { kind: reading.kind, document: reading.document, preview: null }
   : { kind: reading.kind, document: null, preview: previewView(reading.parsed) };
 
+/**
+ * The document employee's reading, for the Autopilot agent (intake → filing → registers): one file read in memory, with no trial gate and nothing
+ * written. `history` is what the caller already filed for the same project; the result names what this file repeats or contradicts. Field keys are
+ * those of constructionDocument FIELDS (a daily report adds `date`).
+ */
+export async function readConstructionFile(bytes: Buffer, fileName: string, history: EarlierDocument[] = []) {
+  const reading = await readFile(bytes, fileName);
+  const out = shown(reading);
+  const fields: Record<string, string | number | null> = "document" in reading
+    ? Object.fromEntries(reading.document.fields.map(field => [field.key, field.number ?? field.value]))
+    : { date: reading.parsed.header.date };
+  return { ...out, read: succeeded(reading), fields, history: succeeded(reading) && reading.kind !== "unknown" ? checkAgainstHistory(reading.kind, fields, history) : [] };
+}
+
 /** zeroDataEntry.preview: the file read in memory and shown; writes nothing in DASHIO. The first successful result starts the person's trial. */
 export async function previewZeroDataEntry(input: { userId: number; fileName: string; fileBase64: string; now?: Date }) {
   const now = input.now ?? new Date(Date.now());
@@ -119,23 +133,37 @@ export async function zeroDataEntryAccess(input: { userId: number; now?: Date })
 }
 
 /** zeroDataEntry.export: the same file again, as Excel, once the product is paid (verified by the shared layer on the server). Nothing is kept. */
-export async function exportZeroDataEntry(input: { userId: number; fileName: string; fileBase64: string; now?: Date }) {
+// The workbook in the person's language (Arabic sheets read right to left); Urdu readers get the English workbook, whose terms they use on site.
+const BOOK = {
+  en: { rtl: false, Header: "Header", Manpower: "Manpower", Equipment: "Equipment", Work: "Work", Checks: "Checks", Fields: "Fields",
+    field: "field", value: "value", company: "company", direct: "direct", indirect: "indirect", total: "total", name: "name", capacity: "capacity", quantity: "quantity",
+    area: "area", activity: "activity", unit: "unit", planned: "planned", actual: "actual", variance: "variance", cumulative: "cumulative", remarks: "remarks",
+    section: "section", code: "code", detail: "detail", document: "document", number: "number", confidence: "confidence", review: "review", result: "result", ok: "ok", differs: "differs",
+    levels: { high: "high", medium: "medium", low: "low" } as Record<string, string> },
+  ar: { rtl: true, Header: "الترويسة", Manpower: "العمالة", Equipment: "المعدات", Work: "الأعمال", Checks: "الفحوص", Fields: "الحقول",
+    field: "الحقل", value: "القيمة", company: "الشركة", direct: "مباشر", indirect: "غير مباشر", total: "الإجمالي", name: "الاسم", capacity: "السعة", quantity: "العدد",
+    area: "المنطقة", activity: "النشاط", unit: "الوحدة", planned: "المخطط", actual: "الفعلي", variance: "الفرق", cumulative: "التراكمي", remarks: "ملاحظات",
+    section: "القسم", code: "الرمز", detail: "التفصيل", document: "المستند", number: "الرقم", confidence: "الثقة", review: "للمراجعة", result: "النتيجة", ok: "مطابق", differs: "مختلف",
+    levels: { high: "عالية", medium: "متوسطة", low: "منخفضة" } as Record<string, string> },
+};
+export async function exportZeroDataEntry(input: { userId: number; fileName: string; fileBase64: string; language?: "ar" | "en" | "ur"; now?: Date }) {
   const access = await accessOf(input.userId, input.now ?? new Date(Date.now()));
   if (access.state !== "paid") throw refuse("FORBIDDEN", "PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
   const reading = await readFile(bytesOf(input.fileBase64), input.fileName);
   if (!succeeded(reading)) throw refuse("BAD_REQUEST", `PROJECT_OS_ZDE_FILE_NOT_READ:${"parsed" in reading ? reading.parsed.errors[0]?.code ?? "NOT_RECOGNISED" : "NOT_RECOGNISED"}`);
+  const w = input.language === "ar" ? BOOK.ar : BOOK.en;
   const book = new ExcelJS.Workbook();
-  const sheet = (name: string, columns: string[], rows: unknown[][]) => { const ws = book.addWorksheet(name); ws.addRow(columns); for (const row of rows) ws.addRow(row); };
+  const sheet = (name: string, columns: string[], rows: unknown[][]) => { const ws = book.addWorksheet(name, { views: [{ rightToLeft: w.rtl }] }); ws.addRow(columns).font = { bold: true }; for (const row of rows) ws.addRow(row); };
   if ("parsed" in reading) {
     const parsed = reading.parsed;
-    sheet("Header", ["field", "value"], Object.entries(previewView(parsed).header).map(([key, value]) => [key, value]));
-    sheet("Manpower", ["company", "direct", "indirect", "total"], parsed.manpower.map(row => [row.company, row.direct, row.indirect, row.total]));
-    sheet("Equipment", ["name", "capacity", "quantity"], parsed.equipment.map(row => [row.name, row.capacity, row.quantity]));
-    sheet("Work", ["area", "activity", "unit", "planned", "actual", "variance", "cumulative", "remarks"], parsed.work.map(row => [row.area, row.activity, row.unit, row.planned, row.actual, row.variance, row.cumulative, row.remarks]));
-    sheet("Checks", ["section", "code", "detail"], [...parsed.errors, ...parsed.warnings].map(problem => [problem.section ?? "", problem.code, problem.detail ?? ""]));
+    sheet(w.Header, [w.field, w.value], Object.entries(previewView(parsed).header).map(([key, value]) => [key, value]));
+    sheet(w.Manpower, [w.company, w.direct, w.indirect, w.total], parsed.manpower.map(row => [row.company, row.direct, row.indirect, row.total]));
+    sheet(w.Equipment, [w.name, w.capacity, w.quantity], parsed.equipment.map(row => [row.name, row.capacity, row.quantity]));
+    sheet(w.Work, [w.area, w.activity, w.unit, w.planned, w.actual, w.variance, w.cumulative, w.remarks], parsed.work.map(row => [row.area, row.activity, row.unit, row.planned, row.actual, row.variance, row.cumulative, row.remarks]));
+    sheet(w.Checks, [w.section, w.code, w.detail], [...parsed.errors, ...parsed.warnings].map(problem => [problem.section ?? "", problem.code, problem.detail ?? ""]));
   } else {
-    sheet("Fields", ["document", "field", "value", "number", "confidence", "review"], reading.document.fields.map(field => [reading.kind, field.key, field.value, field.number, field.confidence, field.review.join(" ")]));
-    sheet("Checks", ["code", "ok", "detail"], reading.document.checks.map(check => [check.code, check.ok ? "ok" : "differs", check.detail]));
+    sheet(w.Fields, [w.document, w.field, w.value, w.number, w.confidence, w.review], reading.document.fields.map(field => [reading.kind, field.key, field.value, field.number, w.levels[field.confidence] ?? field.confidence, field.review.join(" ")]));
+    sheet(w.Checks, [w.code, w.result, w.detail], reading.document.checks.map(check => [check.code, check.ok ? w.ok : w.differs, check.detail]));
   }
   const buffer = Buffer.from(await book.xlsx.writeBuffer());
   return { fileName: `${input.fileName.replace(/\.[^.]+$/, "") || "report"}.xlsx`, fileBase64: buffer.toString("base64") };

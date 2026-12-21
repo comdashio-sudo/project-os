@@ -97,7 +97,7 @@ describe("Zero Data Entry trial screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Read the file and show the result" }));
     expect(h.previewMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==" }, expect.anything());
     fireEvent.click(screen.getByRole("button", { name: "Export Excel" }));
-    expect(h.exportMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==" }, expect.anything());
+    expect(h.exportMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==", language: "en" }, expect.anything());
   });
 
   it("while the trial is not available: says so, and the file button and export are off", () => {

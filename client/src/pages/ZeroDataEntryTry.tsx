@@ -4,6 +4,7 @@
 // server's clock; when it ends the screen locks. Export (Excel) opens only once the product is paid, as the server checks; there is no automatic charge.
 import React, { useEffect, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { LanguageToggle } from "@/components/LanguageToggle";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { Button, FileButton, PageIntro, TableScroll } from "@/components/ds";
@@ -129,7 +130,7 @@ export default function ZeroDataEntryTry() {
   const read = () => { if (file) { setMessage(null); preview.mutate({ fileName: file.name, fileBase64: file.base64 }, { onError: error => setMessage(errorText(error)) }); } };
   const download = () => {
     if (!file) return;
-    exporter.mutate({ fileName: file.name, fileBase64: file.base64 }, {
+    exporter.mutate({ fileName: file.name, fileBase64: file.base64, language }, {
       onError: error => setMessage(errorText(error)),
       onSuccess: out => { const bytes = Uint8Array.from(atob(out.fileBase64), ch => ch.charCodeAt(0)); const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); const a = document.createElement("a"); a.href = url; a.download = out.fileName; a.click(); URL.revokeObjectURL(url); },
     });
@@ -158,7 +159,7 @@ export default function ZeroDataEntryTry() {
   return (
     <main className="mx-auto w-full max-w-screen-2xl space-y-5 px-4 py-6 md:px-8" data-page="zero-data-entry-try">
       <header className="space-y-2">
-        <PageIntro title={t.title} summary={t.lede} />
+        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><PageIntro title={t.title} summary={t.lede} /></div><LanguageToggle /></div>
         <p className="text-sm text-muted-foreground">{t.privacy}</p>
       </header>
       <section className="space-y-3 rounded-[var(--radius-card)] border border-secondary bg-card p-4" data-import>

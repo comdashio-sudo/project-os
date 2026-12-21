@@ -137,6 +137,11 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
     paid.add(990_003);
     const book = new ExcelJS.Workbook(); await book.xlsx.load(Buffer.from((await omar.zeroDataEntry.export({ fileName: "فاتورة.pdf", fileBase64: fixture("invoice-ar-libreoffice.pdf") })).fileBase64, "base64"));
     expect(book.getWorksheet("Fields")!.getSheetValues().flat()).toEqual(expect.arrayContaining(["invoice", "vatNumber", "310123456700003"]));
+    // the same workbook in Arabic: Arabic sheet names and headings, sheets read right to left
+    const arabic = new ExcelJS.Workbook(); await arabic.xlsx.load(Buffer.from((await omar.zeroDataEntry.export({ fileName: "فاتورة.pdf", fileBase64: fixture("invoice-ar-libreoffice.pdf"), language: "ar" })).fileBase64, "base64"));
+    expect(arabic.worksheets.map(ws => ws.name)).toEqual(["الحقول", "الفحوص"]);
+    expect(arabic.getWorksheet("الحقول")!.getRow(1).values).toEqual([undefined, "المستند", "الحقل", "القيمة", "الرقم", "الثقة", "للمراجعة"]);
+    expect(arabic.getWorksheet("الحقول")!.views[0]).toMatchObject({ rightToLeft: true });
     expect(await snapshot()).toEqual(before);
   });
 
