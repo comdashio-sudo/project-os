@@ -1603,6 +1603,46 @@ export const projectErrorMessages = {
     en: "The report file is larger than allowed (20 MB).",
     ur: "رپورٹ کی فائل اجازت سے بڑی ہے (20 MB)۔",
   },
+  PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE: {
+    ar: "تجربة وكيل التحصيل غير متاحة الآن.",
+    en: "The Collections Agent trial isn't available right now.",
+    ur: "کلیکشنز ایجنٹ کی آزمائش ابھی دستیاب نہیں۔",
+  },
+  PROJECT_OS_COLLECTIONS_TRIAL_ENDED: {
+    ar: "انتهت تجربتك. لم يُخصم أي مبلغ.",
+    en: "Your trial has ended. Nothing was charged.",
+    ur: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔",
+  },
+  PROJECT_OS_COLLECTIONS_EXPORT_NEEDS_PAYMENT: {
+    ar: "التصدير يحتاج تأكيد الدفع.",
+    en: "Export needs a confirmed payment.",
+    ur: "ایکسپورٹ کے لیے ادائیگی کی تصدیق درکار ہے۔",
+  },
+  PROJECT_OS_COLLECTIONS_FILE_TOO_LARGE: {
+    ar: "الملفات أكبر من 3 ميجابايت مجتمعة.",
+    en: "The files are larger than 3 MB together.",
+    ur: "فائلیں مل کر 3 MB سے بڑی ہیں۔",
+  },
+  PROJECT_OS_COLLECTIONS_FILE_EMPTY: {
+    ar: "الملف فارغ.",
+    en: "The file is empty.",
+    ur: "فائل خالی ہے۔",
+  },
+  PROJECT_OS_COLLECTIONS_NOTHING_TO_READ: {
+    ar: "اختر ملف Excel أو CSV، أو الصق الجدول، أو أضف فاتورة.",
+    en: "Choose an Excel or CSV file, paste the sheet, or add an invoice.",
+    ur: "Excel یا CSV فائل منتخب کریں، شیٹ چسپاں کریں، یا انوائس شامل کریں۔",
+  },
+  PROJECT_OS_COLLECTIONS_SHEET_UNREADABLE: {
+    ar: "تعذّرت قراءة ملف Excel. احفظه بصيغة xlsx أو CSV وأعد المحاولة.",
+    en: "The Excel file couldn't be read. Save it as xlsx or CSV and try again.",
+    ur: "Excel فائل نہیں پڑھی جا سکی۔ اسے xlsx یا CSV میں محفوظ کر کے دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_COLLECTIONS_NOTHING_IMPORTED: {
+    ar: "لم تُستورد أي فاتورة من الملف.",
+    en: "No invoice was imported from the file.",
+    ur: "فائل سے کوئی انوائس درآمد نہیں ہوئی۔",
+  },
   PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: {
     ar: "التجربة غير متاحة الآن.",
     en: "The trial isn't available right now.",
