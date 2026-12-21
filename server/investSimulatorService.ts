@@ -12,6 +12,8 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { isSampleInvestInput, simulateInvestment, validateInvestInput, type InvestInput, type InvestResult } from "../shared/investFeasibility";
 import { analyse } from "../shared/investSensitivity";
+import { buildInvestReportModel, type ReportLanguage } from "./investReport";
+import { renderInvestReportPdf } from "./reportExport/investReportPdf";
 import { applyOption, compareOptions, MAX_OPTIONS, OPTION_FIELDS, type Comparison, type InvestOption } from "../shared/investOptions";
 import { buildCashflow, cashflowByYear, defaultCashflowOptions, stressedInput, validateCashflowOptions, type CashflowOptions, type CashflowResult } from "../shared/investCashflow";
 
@@ -121,11 +123,17 @@ export async function simulateForUser(input: { userId: number; data: InvestInput
   return opened.open ? { kind: "result", access: opened.access, preview: previewOf(result, cashflow, analysis) } : { kind: "locked", access: opened.access }; // ended, or no trial could start: no figures leave the server
 }
 
-export async function exportForUser(input: { userId: number; data: InvestInput; cashflow?: CashflowOptions; now?: Date }) {
+export async function exportForUser(input: { userId: number; data: InvestInput; cashflow?: CashflowOptions; format?: "csv" | "pdf"; language?: ReportLanguage; now?: Date }) {
   const now = input.now ?? new Date(Date.now());
   const access = provider ? normalise(await provider.get({ userId: input.userId, product: INVEST_PRODUCT, now }), now) : null;
   if (access?.state !== "paid") throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_INVEST_EXPORT_LOCKED" }); // only a payment the server verified opens export
   const { result, cashflow } = computeOrRefuse(input.data, input.cashflow);
+  if (input.format === "pdf") {
+    // step 5: the study for a bank or an investor, in the language asked for (Arabic by default)
+    const language = input.language ?? "ar";
+    const bytes = await renderInvestReportPdf(buildInvestReportModel(input.data, input.cashflow ?? defaultCashflowOptions(), language, now));
+    return { fileName: language === "en" ? "dashio-invest-feasibility-study.pdf" : "dashio-invest-dirasat-jadwa.pdf", mimeType: "application/pdf", base64: bytes.toString("base64") };
+  }
   // Arabic labels first, the English beside them, figures in riyals rounded to the riyal (margins in %); a byte-order mark so Excel reads the Arabic.
   const sar = (v: number | null) => (v === null ? "" : String(Math.round(v)));
   const pct = (v: number | null) => (v === null ? "" : (Math.round(v * 10_000) / 100).toString());

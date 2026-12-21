@@ -20,7 +20,7 @@ vi.mock("./InvestOptionsCompare", () => ({ InvestOptionsCompare: () => null }));
 vi.mock("@/lib/trpc", () => ({
   trpc: { investSimulator: {
     simulate: { useMutation: () => ({ mutate: state.mutate, data: state.data, variables: state.variables, isPending: false, error: null }) },
-    export: { useMutation: () => ({ mutate: state.exportMutate, isPending: false, error: null }) },
+    export: { useMutation: () => ({ mutate: state.exportMutate, isPending: false, variables: undefined, error: null }) },
     compare: { useMutation: () => ({ mutate: vi.fn(), data: undefined, variables: undefined, isPending: false, isSuccess: false, error: null }) },
   } },
 }));
@@ -64,8 +64,10 @@ describe("DASHIO Invest page (D126-INVEST)", () => {
     expect(screen.getByText("تكلفة التمويل")).toBeTruthy();
     expect(screen.getAllByText("الربح الصافي").length).toBeGreaterThan(0);
     expect(screen.getByText(/تنتهي التجربة/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "تصدير النتائج" }));
-    expect(state.exportMutate).toHaveBeenCalledWith({ data, cashflow: defaultCashflowOptions() });
+    fireEvent.click(screen.getByRole("button", { name: "تصدير الأرقام CSV" }));
+    expect(state.exportMutate).toHaveBeenCalledWith({ data, cashflow: defaultCashflowOptions(), format: "csv" });
+    fireEvent.click(screen.getByRole("button", { name: "تقرير PDF للبنك" }));
+    expect(state.exportMutate).toHaveBeenLastCalledWith({ data, cashflow: defaultCashflowOptions(), format: "pdf", language: "ar" });
   });
 
   it("says when the figures shown are older than the inputs, and closes export until recalculated", () => {
@@ -76,7 +78,7 @@ describe("DASHIO Invest page (D126-INVEST)", () => {
     expect(screen.getByText("غيّرت أرقاماً بعد الحساب. اضغط «حدّث النتائج» لترى الأرقام الجديدة.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "حدّث النتائج" })).toBeTruthy(); // the one next step names what it does
     expect(screen.queryByText(/^تم الحساب/)).toBeNull(); // no "done" over figures that are out of date
-    expect((screen.getByRole("button", { name: "تصدير النتائج" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "تصدير الأرقام CSV" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("after calculating says it was done on whose figures, above the results (owner's bar: the person sees it worked)", () => {
@@ -132,6 +134,6 @@ describe("DASHIO Invest page (D126-INVEST)", () => {
     render(<InvestSimulator />);
     expect(screen.getByText(/لا يُخصم أي مبلغ تلقائياً/)).toBeTruthy();
     expect(screen.queryByText("الربح التشغيلي")).toBeNull();
-    expect((screen.getByRole("button", { name: "تصدير النتائج" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "تصدير الأرقام CSV" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -139,6 +139,13 @@ describe("DASHIO Invest on the server", () => {
     expect(lines.find(line => line.startsWith("معدل العائد الداخلي لرأس المال"))).toMatch(/^[^,]+,\d+(\.\d+)?,/);
     expect(lines.at(-1)).toMatch(/^السنة 3 \/ Year 3,/);
     expect(csv.includes("الربح التشغيلي / Operating profit (SAR),")).toBe(true);
+    // step 5: the bank report as PDF, in Arabic by default and in English on request; the same lock (the trial user above gets nothing)
+    expect(await code(exportForUser({ userId: 7, data: own, format: "pdf", now: minutes(5) }))).toBe("PROJECT_OS_INVEST_EXPORT_LOCKED");
+    const ar = await exportForUser({ userId: 9, data: own, format: "pdf", now: T0 });
+    expect(ar.mimeType).toBe("application/pdf");
+    expect(Buffer.from(ar.base64, "base64").subarray(0, 5).toString()).toBe("%PDF-");
+    const en = await exportForUser({ userId: 9, data: own, format: "pdf", language: "en", now: T0 });
+    expect(en.fileName).toBe("dashio-invest-feasibility-study.pdf");
     // a paid person's results are not a trial
     const paid = await simulateForUser({ userId: 9, data: own, now: T0 });
     expect(paid.kind === "result" && paid.access.state).toBe("paid");
