@@ -71,6 +71,22 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-72 (5): a sent daily r
   const mixer = () => [{ equipmentId: machineId, count: 1, hours: 8 }];
   const crew = (headcount: number) => [{ companyId, labourRoleId: roleId, shift: "day" as const, headcount }];
 
+  it("owner 2026-12-21 («رسالة الخطأ»): «the report is empty» only when NO section holds anything — one section alone (labour, machines, a line in words, tomorrow, obstacles in words) is enough", async () => {
+    const save = (n: number, body: Record<string, unknown>) => callers.engineer.siteReports.save({ ...scope(), newReportId: crypto.randomUUID(), reportDate: daysAgo(n), label: `empty-check-${n}`, lines: [], ...body } as never);
+    const code = (promise: Promise<unknown>) => promise.then(() => "sent", (error: { message?: string }) => error.message ?? "error");
+    // NEGATIVE: nothing in any section — refused, and the report stays a draft
+    const empty = await save(3, {});
+    expect(await code(callers.engineer.siteReports.submit({ ...scope(), reportId: empty.id }))).toBe("PROJECT_OS_SITE_REPORT_EMPTY");
+    expect((await callers.engineer.siteReports.get({ ...scope(), reportId: empty.id })).report.status).toBe("draft");
+    // the old check counted the lines and the summary only: each of these used to be called empty
+    for (const [n, body] of [[4, { labour: crew(6) }], [5, { equipment: mixer() }], [6, { lines: [{ lineType: "work", label: "Fence posts (synthetic)" }] }], [7, { tomorrow: [{ activity: "Pour slab (synthetic)" }] }], [8, { obstacles: "Late delivery (synthetic)" }],
+      // a villa's activity with no status given (an imported line): a valid line, and nothing in the villa's progress is asked to move
+      [9, { lines: [{ lineType: "work", pmcUnitId: U1, pmcActivityDefinitionId: WALLS }] }]] as const) {
+      const report = await save(n, body);
+      expect(await code(callers.engineer.siteReports.submit({ ...scope(), reportId: report.id })), JSON.stringify(body)).toBe("sent");
+    }
+  });
+
   it("a correction goes only on a report that was sent: the sent figures stay as sent, the correction is its own row (who, when, which part), audited; a draft, an empty note and a stranger are refused", async () => {
     const day = daysAgo(3);
     const draft = await callers.engineer.siteReports.save({ ...scope(), newReportId: crypto.randomUUID(), reportDate: day, summary: "Zone A", lines: [], labour: crew(10), equipment: mixer() });

@@ -111,4 +111,17 @@ describe("the manpower import dialog", () => {
     view.rerender(<ManpowerImport scope={scope} reportId="r1" companies={companies} roles={roles} onImported={() => undefined} />);
     expect(screen.getAllByRole("alert").map(item => item.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("Invalid count (a whole number from zero is needed) · C7 · 2.5")]));
   });
+
+  it("owner 2026-12-21: a company or role not on the lists reads «add» by default with a note; mapping or skipping it instead still goes back", async () => {
+    h.previewData = preview({ canAddToLists: true, ready: true, unresolved: 0,
+      companies: [preview().companies[0], { ...preview().companies[1], decision: "add", auto: true }],
+      roles: [preview().roles[0], { ...preview().roles[1], decision: "add", auto: true }] });
+    render(<ManpowerImport scope={scope} reportId="r1" companies={companies} roles={roles} onImported={() => undefined} />);
+    await pick();
+    expect(document.querySelectorAll("[data-auto-add]")).toHaveLength(2);
+    expect((screen.getByLabelText("Choice: Sub Gamma (example)") as HTMLSelectElement).value).toBe("add");
+    expect((screen.getByLabelText("Choice: Scaffolder") as HTMLSelectElement).value).toBe("add");
+    fireEvent.change(screen.getByLabelText("Choice: Scaffolder"), { target: { value: "map:wd" } });
+    expect(h.previewMutate).toHaveBeenLastCalledWith(expect.objectContaining({ roleChoices: { "direct:scaffolder": { action: "map", id: "wd" } } }));
+  });
 });
