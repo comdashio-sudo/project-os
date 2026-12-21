@@ -10,6 +10,7 @@ import { tenantExportHandler } from "../tenantExportRoute";
 import { registerDatabaseStorageRoutes } from "../dbStorage";
 import { partialS3Setup } from "../storage";
 import { scheduledDailyHandler } from "../scheduledDaily";
+import { scheduledWeightsReportsHandler } from "../scheduledWeightsReports";
 import { scheduledImportJobsHandler } from "../scheduledImportJobs";
 import { scheduledLicenseExpiryHandler } from "../scheduledLicenseExpiry";
 import { scheduledProfitabilitySnapshotsHandler } from "../scheduledProfitabilitySnapshots";
@@ -101,6 +102,7 @@ export function createApp(options: AppOptions) {
     ["/api/scheduled/emailNotifications", "e-mail notification job", scheduledEmailNotificationsHandler],
     ["/api/scheduled/importJobs", "import job sweep", scheduledImportJobsHandler],
     ["/api/scheduled/daily", "daily jobs (free plan)", scheduledDailyHandler],
+    ["/api/scheduled/weightsReports", "monthly weights report job", scheduledWeightsReportsHandler],
   ] as const) {
     app.get(path, asSystem(reason), handler);
     app.post(path, asSystem(reason), handler);

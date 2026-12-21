@@ -5,7 +5,7 @@
 //
 // The cron schedule lives here, in one place. Vercel Cron calls each path with GET and `Authorization: Bearer $CRON_SECRET`; the handlers refuse any
 // other caller. The free plan (Hobby) allows a cron to run once a day, so by default ONE daily cron runs all the jobs (/api/scheduled/daily). On a Pro
-// plan set the build variable CRON_PLAN=pro to get the four separate jobs (hourly e-mail, import sweep every 5 minutes).
+// plan set the build variable CRON_PLAN=pro to get the five separate jobs (hourly e-mail, import sweep every 5 minutes, the monthly weights report after midnight Riyadh).
 //
 // Region: the functions run in Singapore (sin1) to sit next to the Supabase project (vercel.json "regions" and the function's own config).
 import { build } from "esbuild";
@@ -78,8 +78,10 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
       { path: "/api/scheduled/profitabilitySnapshots", schedule: "10 2 * * *" },
       { path: "/api/scheduled/emailNotifications", schedule: "0 * * * *" },
       { path: "/api/scheduled/importJobs", schedule: "*/5 * * * *" },
+      // 21:30 UTC = 00:30 Riyadh: the month that has just ended (every day; a stored month is skipped)
+      { path: "/api/scheduled/weightsReports", schedule: "30 21 * * *" },
     ]
     : [{ path: "/api/scheduled/daily", schedule: "0 4 * * *" }] // 04:00 UTC = 07:00 Riyadh: the hour the morning mails (DAILY_MAIL_HOUR_UTC) are made,
 }, null, 2));
 
-console.log(JSON.stringify({ output: ".vercel/output", function: "api", maxDurationSeconds: MAX_DURATION_SECONDS, uploadLimitBytes: Number(UPLOAD_LIMIT_BYTES), crons: PRO_CRONS ? 4 : 1, region: REGION }));
+console.log(JSON.stringify({ output: ".vercel/output", function: "api", maxDurationSeconds: MAX_DURATION_SECONDS, uploadLimitBytes: Number(UPLOAD_LIMIT_BYTES), crons: PRO_CRONS ? 5 : 1, region: REGION }));

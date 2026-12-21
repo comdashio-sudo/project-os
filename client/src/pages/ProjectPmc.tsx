@@ -22,6 +22,7 @@ import { PmcImportKindList, PmcImportTemplateGuide } from "@/components/PmcImpor
 import { PMC_GUIDE_KINDS, type PmcGuideKind } from "@/lib/pmcImportGuide";
 import { ArrowLeft, Download, FileUp, Printer } from "lucide-react";
 import { ProgressBoard } from "@/components/pmc/ProgressBoard";
+import { MonthlyWeightsReports } from "@/components/pmc/MonthlyWeightsReports";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { exportElementToPdf } from "@/lib/pdfExport";
 import { Link, useParams } from "wouter";
@@ -504,7 +505,7 @@ export function ProjectPmcWorkspace({ embedded = false }: { embedded?: boolean }
         <section ref={bodyRef} className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border">
           {/* A screen that fails to render shows its own message and the tabs stay usable; moving to another tab starts it clean. */}
           <SectionErrorBoundary key={tab} title={pickLanguage(language, { ar: "هذه الشاشة", en: "This screen", ur: "یہ اسکرین" })} isArabic={isArabic}>
-            {tab === "board" ? <ProgressBoard tenantId={tenantId} projectId={projectId} /> : tab === "import" ? <ImportPanel tenantId={tenantId} projectId={projectId} t={t} isArabic={isArabic} onOpenActivities={() => setTab("activities")} /> : tab === "sitePlan" ? <PmcSitePlan tenantId={tenantId} projectId={projectId} /> : tab === "programme" ? <PmcProgramme tenantId={tenantId} projectId={projectId} /> : tab === "editors" ? <PmcEditors tenantId={tenantId} projectId={projectId} /> : <ScreenBody tab={tab} tenantId={tenantId} projectId={projectId} filters={effective} t={t} isArabic={isArabic} onData={setOptions} names={names} />}
+            {tab === "board" ? <ProgressBoard tenantId={tenantId} projectId={projectId} /> : tab === "import" ? <ImportPanel tenantId={tenantId} projectId={projectId} t={t} isArabic={isArabic} onOpenActivities={() => setTab("activities")} /> : tab === "sitePlan" ? <PmcSitePlan tenantId={tenantId} projectId={projectId} /> : tab === "programme" ? <PmcProgramme tenantId={tenantId} projectId={projectId} /> : tab === "editors" ? <PmcEditors tenantId={tenantId} projectId={projectId} /> : <>{tab === "monthly" && <div className="mb-4 print:hidden"><MonthlyWeightsReports tenantId={tenantId} projectId={projectId} /></div>}<ScreenBody tab={tab} tenantId={tenantId} projectId={projectId} filters={effective} t={t} isArabic={isArabic} onData={setOptions} names={names} /></>}
           </SectionErrorBoundary>
         </section>
       </div>

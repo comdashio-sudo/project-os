@@ -33,6 +33,7 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   analyzePmcImport: "analysis only: nothing is written until the approved file is confirmed, and confirmation is audited",
   previewImportRollback: "Q-81: a dry run — the undo runs in a transaction that is rolled back at its end, so nothing is written and no audit row is kept; the real undo (rollbackImport) is audited",
   exportPmcScreen: "a read-only export; PMC reads are not audited (listed as a gap in docs/GATE6_RECORDS.md)",
+  storePmcWeightsReportMonth: "owner's order 2026-12-20: delegates to storeWeightsReportMonth (server/pmcWeightsReport.ts), shared with the month-end cron, which writes pmc.weights_report_stored in the same transaction as the stored row (a month already stored returns it and writes nothing)",
   exportPmcCatalog: "Q-49: a read-only export of the project's own catalogue (both names); PMC reads are not audited (the same gap as exportPmcScreen)",
   claimSupportTicket: "delegates to transitionSupportTicket, which writes the audit row",
   createImportUpload: "mints a signed upload URL and records nothing; the import is recorded by registerImportUpload, whose job writes data_import_uploaded (or data_import_failed)",

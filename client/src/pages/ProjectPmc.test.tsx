@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
 // D-59: the site workbook import on the same tab has its own tests (SiteWorkbookImport.interaction.test.tsx); here it stands as a marker
 vi.mock("@/components/SiteWorkbookImport", () => ({ SiteWorkbookImport: () => <p data-site-workbook-import>site workbook import</p> }));
 vi.mock("@/components/ProjectMonthlyPlanImport", () => ({ ProjectMonthlyPlanImport: () => null }));
+// the monthly weights report on the monthly tab has its own tests (client/src/components/pmc/MonthlyWeightsReports.test.tsx)
+vi.mock("@/components/pmc/MonthlyWeightsReports", () => ({ MonthlyWeightsReports: () => <p data-weights-reports-marker>weights reports</p> }));
 vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }) }));
 vi.mock("@/components/ds", async importOriginal => ({ ...(await importOriginal<typeof import("@/components/ds")>()), Select: (await import("../test/dsSelectStandIn")).NativeSelect }));
 vi.mock("@/lib/pdfExport", () => ({ exportElementToPdf: vi.fn(async () => "x.pdf") }));

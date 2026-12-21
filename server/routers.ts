@@ -139,6 +139,7 @@ import { COMPLETION_STATUSES, getPmcCompletionReport } from "./pmcCompletionRepo
 import { listScopeEngineerCandidates, setPmcScopeEngineer } from "./pmcScopeEngineers";
 import { createCustomField, deleteCustomField, listCustomFields } from "./customFields";
 import { exportPmcUnits } from "./pmcUnitsExport";
+import { downloadPmcWeightsReport, exportPmcWeightsReport, listPmcWeightsReports, storePmcWeightsReportMonth } from "./pmcWeightsReport";
 import { CUSTOM_FIELD_TYPES } from "@shared/customFields";
 import { getPmcActivitySummary } from "./pmcActivitySummary";
 import { getActivityProductivityReport, saveActivityProductivitySetting } from "./activityProductivity";
@@ -436,6 +437,12 @@ export const appRouter = router({
     exportCatalog: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportPmcCatalog({ userId: ctx.user.id, ...input })),
     // Q-81 (4), batch 5: the units with the company's own unit columns, in a sheet the locations import reads back (the PMC importer's permission)
     exportUnits: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportPmcUnits({ userId: ctx.user.id, ...input })),
+    // Owner's order 2026-12-20: «تقرير أوزان بنود المشروع» — the weighted progress matrix in the owner's Excel layout as of a day (server/pmcWeightsReport.ts);
+    // the stored month-end files, a signed link to one, and storing a past month now (project.pmc.manage). Exports and downloads are audited.
+    exportWeightsReport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "PROJECT_OS_WEIGHTS_REPORT_DATE_INVALID" }), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportPmcWeightsReport({ userId: ctx.user.id, ...input })),
+    weightsReports: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => listPmcWeightsReports({ userId: ctx.user.id, ...input })),
+    downloadWeightsReport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), reportId: z.string().uuid() })).mutation(({ ctx, input }) => downloadPmcWeightsReport({ userId: ctx.user.id, ...input })),
+    storeWeightsReportMonth: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, { message: "PROJECT_OS_WEIGHTS_REPORT_MONTH_INVALID" }) })).mutation(({ ctx, input }) => storePmcWeightsReportMonth({ userId: ctx.user.id, ...input })),
     // Q-49: an activity's optional English name (every model's definition of the code); project.pmc.manage, audited
     saveActivityEnglishName: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().min(1).max(80), nameEn: z.string().trim().max(255).nullable() })).mutation(({ ctx, input }) => savePmcActivityEnglishName({ userId: ctx.user.id, ...input })),
     saveActivityWeights: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), modelCode: z.string().trim().min(1).max(80), weights: z.array(z.object({ activityDefinitionId: z.string().uuid(), weightPercent: z.number().min(0).max(100) })).min(1).max(500) })).mutation(({ ctx, input }) => savePmcActivityWeights({ userId: ctx.user.id, ...input })),
