@@ -1,3 +1,4 @@
+import { exportZeroDataEntry, previewZeroDataEntry, zeroDataEntryAccess } from "./zeroDataEntry";
 import { getMemberProjectPermissions, resetMemberProjectPermissions, saveMemberProjectPermissions } from "./memberPermissionOverrides";
 import { P6_GRID_SORT_KEYS } from "./domain/smartImport/p6GridSort";
 import { listRemovedProjects, previewProjectRemoval, removeProject, restoreProject } from "./projectRemoval";
@@ -166,6 +167,8 @@ const documentImportInput = z.object({ tenantId: z.string().uuid(), projectId: z
   companyChoices: z.record(z.string().max(300), manpowerChoice).optional(), equipmentChoices: z.record(z.string().max(320), manpowerChoice).optional(),
   roleChoices: z.object({ direct: documentRoleChoice.optional(), indirect: documentRoleChoice.optional() }).optional(), labourMode: z.enum(["replace", "keep"]).optional() })
   .refine(value => Boolean(value.fileBase64) !== Boolean(value.uploadKey), { message: "PROJECT_OS_DAILY_DOC_FILE_MISSING" });
+
+const zeroDataEntryFileInput = z.object({ fileName: z.string().trim().min(1).max(255), fileBase64: z.string().min(1).max(4_200_000) }).strict();
 
 const scopeSchema = z.object({
   type: z.enum(["company", "portfolio", "program", "project"]),
@@ -600,6 +603,12 @@ export const appRouter = router({
   }),
   platform: router({
     overview: protectedProcedure.query(({ ctx }) => getPlatformOverview({ userId: ctx.user.id })),
+  }),
+  // D126-ZERO: the Zero Data Entry trial (server/zeroDataEntry.ts): a daily report file read in memory and shown, nothing written; export only once paid
+  zeroDataEntry: router({
+    access: protectedProcedure.query(({ ctx }) => zeroDataEntryAccess({ userId: ctx.user.id })),
+    preview: protectedProcedure.input(zeroDataEntryFileInput).mutation(({ ctx, input }) => previewZeroDataEntry({ userId: ctx.user.id, ...input })),
+    export: protectedProcedure.input(zeroDataEntryFileInput).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
   }),
   selfService: router({
     plans: protectedProcedure.query(() => getPublicCommercialPlans()),
