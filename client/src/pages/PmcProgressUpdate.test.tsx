@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Q-4: the site engineer's progress update on the weights table. Synthetic data only.
-const h = vi.hoisted(() => ({ navigate: vi.fn(), send: vi.fn(), mutate: vi.fn(), result: undefined as unknown, error: null as unknown, options: {} as { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }, undo: vi.fn() }));
+const h = vi.hoisted(() => ({ navigate: vi.fn(), send: vi.fn(), mutate: vi.fn(), result: undefined as unknown, error: null as unknown, options: {} as { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }, undo: vi.fn(), pickerRefetch: vi.fn() }));
 vi.mock("@/components/UnitJump", () => ({ UnitJump: ({ fallback }: { fallback: React.ReactNode }) => <>{fallback}</> }));
 vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }), useLocation: () => ["/", h.navigate], useSearch: () => (globalThis as { __search?: string }).__search ?? "" }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: false, language: "en", isRtl: false, setLanguage: vi.fn() }) }));
@@ -35,7 +35,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ client: { pmc: { updateProgress: { mutate: h.send } } } }),
   pmc: {
     progressActivities: { useQuery: () => ({ data: (globalThis as { __q49Activities?: unknown[] }).__q49Activities ?? [{ code: "FOOT", name: "Footings", sectionCode: "Q03", section: "03 Concrete", minWeight: 40, maxWeight: 40, models: ["C"] }, { code: "PAINT", name: "Painting", sectionCode: "Q09", section: "09 Finishes", minWeight: 5, maxWeight: 5, models: ["C", "D"] }], isLoading: false, error: null }) },
-    progressPicker: { useQuery: () => ({ data: PICKER, isLoading: false, error: null, refetch: vi.fn() }) },
+    progressPicker: { useQuery: (input: { activityCode?: string }) => ({ data: input.activityCode ? PICKER : { ...PICKER, villas: PICKER.villas.map(villa => ({ ...villa, status: null })) }, isLoading: false, error: null, refetch: h.pickerRefetch }) },
     progressMapShapes: { useQuery: () => ({ data: (globalThis as { __q67Map?: unknown }).__q67Map ?? { shapes: [], yUp: false }, isError: false, error: null }) },
     siteMessageContext: { useQuery: () => ({ data: { projectName: "Synthetic", villas: [1, 2, 3], activities: [], requests: [] } }) },
     recentProgressSaves: { useQuery: () => ({ data: (globalThis as { __saves?: unknown[] }).__saves ?? [{ at: "2026-11-16T10:30:00Z", actor: "Site engineer (synthetic)", activity: "FOOT", activityName: "Footings", date: "2026-11-15", changed: 2, villas: 3 }], refetch: vi.fn() }) },
@@ -56,6 +56,46 @@ const mode = (name: string) => fireEvent.click(screen.getByRole("radio", { name 
 const many = (name: string, values: string[]) => { const list = screen.getByRole("listbox", { name }) as HTMLSelectElement; for (const option of Array.from(list.options)) option.selected = values.includes(option.value); fireEvent.change(list); };
 const tick = (...villas: string[]) => { mode("Chosen villas"); for (const villa of villas) fireEvent.click(screen.getByRole("checkbox", { name: `Villa ${villa}` })); };
 const save = () => fireEvent.click(screen.getByRole("button", { name: /Save/ }));
+
+describe("PmcProgressUpdate: the units already updated for the chosen item (owner's request 2026-12-20)", () => {
+  const tile = (villa: string) => Array.from(document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")).find(button => button.textContent?.includes(villa) && button.closest("section"))!;
+  it("POSITIVE: after choosing the item, the blocks grid marks each villa by its status for it (green ✓, amber ◐, neutral), names it, shows the legend; a save reads the statuses again", () => {
+    h.pickerRefetch.mockClear();
+    render(<PmcProgressUpdate />);
+    activity("PAINT");
+    mode("Block");
+    many("block", ["BLK 1"]);
+    expect(tile("2").getAttribute("data-unit-mark")).toBe("COMPLETE");
+    expect(tile("2").className).toContain("bg-success-soft");
+    expect(tile("2").getAttribute("title")).toBe("Villa 2 · Complete (updated)");
+    expect(screen.getByRole("button", { name: /2.*Complete \(updated\)/ })).toBe(tile("2"));
+    expect(tile("2").querySelector("[aria-hidden=true]")!.textContent).toBe("✓");
+    expect(tile("3").getAttribute("data-unit-mark")).toBe("IN_PROGRESS");
+    expect(tile("3").className).toContain("bg-warning-soft");
+    expect(tile("1").getAttribute("data-unit-mark")).toBe("NOT_UPDATED");
+    expect(tile("1").className).toContain("bg-card");
+    expect(tile("1").querySelector("[aria-hidden=true]")).toBeNull();
+    // the choice is still the pressed state (a ring, not the colour), so a chosen and an updated villa read apart
+    expect(tile("2").getAttribute("aria-pressed")).toBe("true");
+    expect(tile("2").className).toContain("aria-pressed:ring-2");
+    expect(screen.getByRole("list", { name: "Unit status for this item" })).toBeTruthy();
+    expect(document.querySelector("[data-unit-updated-count]")!.textContent).toBe("2 of 3 updated for this item");
+    // the list marks them too
+    mode("Chosen villas");
+    expect(document.querySelector("[data-villa-list] [data-unit-mark=COMPLETE]")!.getAttribute("title")).toBe("Complete (updated)");
+    h.options.onSuccess?.({ batchId: "b9", changed: 1, unchanged: 0 });
+    expect(h.pickerRefetch).toHaveBeenCalled();
+  });
+
+  it("NEGATIVE: with no item chosen, the grid marks nothing and shows no legend", () => {
+    render(<PmcProgressUpdate />);
+    mode("Block");
+    many("block", ["BLK 1"]);
+    expect(tile("2").hasAttribute("data-unit-mark")).toBe(false);
+    expect(tile("2").className).toContain("aria-pressed:bg-primary");
+    expect(document.querySelector("[data-unit-legend]")).toBeNull();
+  });
+});
 
 describe("PmcProgressUpdate opened from a villa's card (asala video path, 04-12)", () => {
   it("owner's order 07-12 13:47: opened from the board's map, it has «back to the map», and a save returns to the map; opened elsewhere a save stays", () => {
