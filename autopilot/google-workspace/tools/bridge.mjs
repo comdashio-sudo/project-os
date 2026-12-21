@@ -6,7 +6,7 @@
 //   ledger.json: rows of the «الوارد» tab below its heading, as Sheets returns them
 import { readFileSync } from "node:fs";
 import { build } from "../build.mjs";
-import { makeGas } from "../test/fake-gas.mjs";
+import { makeGas } from "../src/memory-gas.mjs";
 
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
 const msg = JSON.parse(readFileSync(arg("--message"), "utf8"));

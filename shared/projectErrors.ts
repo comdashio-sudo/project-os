@@ -3927,6 +3927,32 @@ export const projectErrorMessages = {
     en: "The confirmation cannot move to this status from its current one. The path is draft → submitted → approved or rejected, and it can be cancelled only before approval.",
     ur: "تصدیق اپنی موجودہ حالت سے اس حالت میں نہیں جا سکتی۔ راستہ: مسودہ ← جمع شدہ ← منظور یا مسترد، اور منسوخی صرف منظوری سے پہلے۔",
   },
+  // owner's order D126 (2026-12-21): the in-product DASHIO Autopilot preview (server/autopilotPreview.ts)
+  PROJECT_OS_AUTOPILOT_FILE_MISSING: {
+    ar: "لم يُرسل ملف للمعاينة.",
+    en: "No file was sent for the preview.",
+    ur: "پیش منظر کے لیے کوئی فائل نہیں بھیجی گئی۔",
+  },
+  PROJECT_OS_AUTOPILOT_FILE_TOO_LARGE: {
+    ar: "الملف أكبر من حد المعاينة (3 ميجابايت).",
+    en: "The file is larger than the preview limit (3 MB).",
+    ur: "فائل پیش منظر کی حد (3 MB) سے بڑی ہے۔",
+  },
+  PROJECT_OS_AUTOPILOT_PREVIEW_FAILED: {
+    ar: "تعذّرت معاينة الملف. لم يُحفظ شيء. جرّب ملفاً آخر بصيغة Word أو Excel أو CSV.",
+    en: "The file could not be previewed. Nothing was saved. Try another Word, Excel or CSV file.",
+    ur: "فائل کا پیش منظر نہیں بن سکا۔ کچھ محفوظ نہیں ہوا۔ کوئی اور Word، Excel یا CSV فائل آزمائیں۔",
+  },
+  PROJECT_OS_TRIAL_ENDED: {
+    ar: "انتهت مدة تجربتك لهذا المنتج (30 دقيقة). تُفتح النتائج والتصدير بعد تأكيد الدفع، ولا يُخصم أي مبلغ تلقائياً.",
+    en: "Your trial of this product has ended (30 minutes). Results and export open once payment is confirmed; nothing is charged automatically.",
+    ur: "اس پروڈکٹ کا آپ کا ٹرائل ختم ہو گیا ہے (30 منٹ)۔ ادائیگی کی تصدیق کے بعد نتائج اور برآمد کھلتے ہیں؛ خود بخود کوئی رقم نہیں کٹتی۔",
+  },
+  PROJECT_OS_TRIAL_UNAVAILABLE: {
+    ar: "تجربة هذا المنتج غير متاحة الآن.",
+    en: "A trial of this product is not available right now.",
+    ur: "اس پروڈکٹ کا ٹرائل ابھی دستیاب نہیں۔",
+  },
 } as const satisfies Record<string, BilingualMessage>;
 
 export type ProjectErrorCode = keyof typeof projectErrorMessages;

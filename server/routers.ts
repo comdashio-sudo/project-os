@@ -1,5 +1,6 @@
 import { exportZeroDataEntry, previewZeroDataEntry, zeroDataEntryAccess } from "./zeroDataEntry";
 import { getMemberProjectPermissions, resetMemberProjectPermissions, saveMemberProjectPermissions } from "./memberPermissionOverrides";
+import { previewAutopilotForUser } from "./autopilotPreview";
 import { P6_GRID_SORT_KEYS } from "./domain/smartImport/p6GridSort";
 import { listRemovedProjects, previewProjectRemoval, removeProject, restoreProject } from "./projectRemoval";
 import { isCalendarDay } from "../shared/siteReportRange";
@@ -1253,6 +1254,11 @@ export const appRouter = router({
       .mutation(({ ctx, input }) => setActivityBoqLinks({ userId: ctx.user.id, ...input })),
   }),
   // Q-21 (a), batch 1: the strategy centre's register of assumptions, company-wide (server/strategyAssumptions.ts).
+  // D126 (owner's order 2026-12-21): the in-product DASHIO Autopilot preview — the person's own file (≤ 3 MB inside the request) through the built Code.gs
+  // in memory; writes nothing anywhere and has no export. The trial gate is the shared layer's (server/autopilotTrialGate.ts).
+  autopilot: router({
+    preview: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(255).regex(/\.(docx|xlsx|csv)$/i), fileBase64: z.string().min(1).max(4_100_000) }).strict()).mutation(({ ctx, input }) => previewAutopilotForUser({ userId: ctx.user.id, ...input })),
+  }),
   strategy: router({
     assumptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), module: z.enum(["general", "market"]).optional() })).query(({ ctx, input }) => listStrategyAssumptions({ userId: ctx.user.id, ...input })),
     // Q-21 (a), batch 5: the assumption-risk board (read-only)

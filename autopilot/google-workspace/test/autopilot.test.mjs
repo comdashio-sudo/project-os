@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "../build.mjs";
-import { makeGas } from "./fake-gas.mjs";
+import { makeGas } from "../src/memory-gas.mjs";
 import * as E from "../src/engine.js";
 
 const code = build();
@@ -167,4 +167,84 @@ test("a build for one account carries its folder and sheet ids, and setup then u
 test("dist/Code.gs in the repository is the current build (rebuild with node autopilot/google-workspace/build.mjs)", async () => {
   const { readFileSync } = await import("node:fs");
   assert.equal(readFileSync(new URL("../dist/Code.gs", import.meta.url), "utf8"), build());
+});
+
+test("two scheduled cycles: each new mail is processed once by the trigger, nothing twice, and every cycle that did work is in «التشغيلات»", () => {
+  const { g, ctx } = ready();
+  ctx.apSendSelfTest();
+  const [c1] = plain(g.fireTriggers());
+  assert.equal(c1.files, 1); assert.equal(c1.skipped, 0);
+  ctx.apSendSelfTest();
+  const [c2] = plain(g.fireTriggers());
+  assert.equal(c2.files, 1, "cycle 2 takes only the new mail"); assert.equal(c2.skipped, 1, "and skips the first one");
+  const [c3] = plain(g.fireTriggers());
+  assert.equal(c3.files, 0); assert.equal(c3.skipped, 2);
+  assert.equal(body(g, "الوارد").length, 2);
+  // the two self-tests carry the same synthetic file: the second is logged as a repeat and its data is not written again
+  assert.equal(body(g, "التقارير اليومية").length, 1);
+  assert.equal(body(g, "الوارد")[1][8], "مكرر — لم تُكتب بياناته");
+  const runs = body(g, "التشغيلات");
+  assert.equal(runs.length, 2, "cycle 3 did nothing and the last line is under an hour old, so it is not written");
+  assert.deepEqual(runs.map(r => [r[1], r[3], r[4]]), [["مجدول (كل 5 دقائق)", 1, 0], ["مجدول (كل 5 دقائق)", 1, 1]]);
+  // an hour later an idle cycle still leaves one line, so a running trigger is visible in the sheet
+  g.state.props.AP_LAST_RUN_LOGGED = String(Date.now() - 61 * 60000);
+  g.fireTriggers();
+  assert.equal(body(g, "التشغيلات").length, 3);
+  assert.equal(body(g, "التشغيلات")[2][2], 0);
+});
+
+test("a run that fails is recorded in «التشغيلات» with its error instead of vanishing", () => {
+  const { g, ctx } = ready();
+  ctx.apSendSelfTest();
+  const ss = Object.values(g.state.sheets)[0];
+  ss.getSheetByName("الوارد").getRange = () => { throw new Error("Service Spreadsheets timed out"); };
+  const s = plain(ctx.apRunNow());
+  assert.match(s.errors[0], /timed out/);
+  assert.equal(body(g, "التشغيلات").length, 1);
+  assert.match(body(g, "التشغيلات")[0][7], /timed out/);
+});
+
+test("in-product preview: the customer's own Word file → the tabs, the 20 ≠ 22 alert and the draft, with no ids, links or hashes", async () => {
+  const { previewAutopilotFile } = await import("../src/preview.mjs");
+  const p = previewAutopilotFile({ fileName: "تقرير.docx", bytes: E.sampleDailyReport("ar"), contentType: DOCX });
+  assert.equal(p.ok, true); assert.equal(p.statusLabel, "مقروء — فيه أخطاء"); assert.equal(p.template, "تقرير موقع يومي"); assert.equal(p.errors, 1);
+  const names = p.tabs.map(t => t.name);
+  assert.deepEqual(names, ["الوارد", "التقارير اليومية", "العمالة", "المعدات", "الإنجاز", "التنبيهات"]);
+  for (const t of p.tabs) for (const h of t.headers) assert.doesNotMatch(h, /معرّف|بصمة|Drive|Gmail|مسودة|وقت المعالجة/);
+  assert.deepEqual(p.tabs.find(t => t.key === "reports").rows[0].slice(0, 5), ["2026-12-20", "045", "مجمع النخيل السكني (بيانات تجريبية)", 20, 22]);
+  assert.equal(p.tabs.find(t => t.key === "issues").rows[0].join(" ").includes("total: 20 ≠ 22"), true);
+  assert.match(p.draft, /المكتوب 22 ومجموع الأسطر 20/);
+  assert.doesNotMatch(JSON.stringify(p), /drive\.google|mail\.google|example\.test|[0-9a-f]{64}/, "nothing that points outside the preview");
+});
+
+test("in-product preview: an unreadable or unsupported file is a clear status, not a crash; empty and oversized files are refused", async () => {
+  const { previewAutopilotFile, PREVIEW_MAX_BYTES } = await import("../src/preview.mjs");
+  assert.equal(previewAutopilotFile({ fileName: "scan.pdf", bytes: new Uint8Array([37, 80, 68, 70]) }).ok, false);
+  assert.equal(previewAutopilotFile({ fileName: "bad.docx", bytes: new Uint8Array([1, 2, 3]) }).statusLabel, "تعذّرت قراءة الملف");
+  assert.throws(() => previewAutopilotFile({ fileName: "a.docx", bytes: new Uint8Array() }), /EMPTY/);
+  assert.throws(() => previewAutopilotFile({ fileName: "a.docx", bytes: new Uint8Array(PREVIEW_MAX_BYTES + 1) }), /TOO_LARGE/);
+});
+
+test("dist/code.mjs carries the current Code.gs", async () => {
+  const { CODE_GS } = await import("../dist/code.mjs");
+  assert.equal(CODE_GS, build());
+});
+
+test("in-product preview: a zip bomb (a tiny .docx that inflates to 100 MB) is refused as unreadable, not inflated", async () => {
+  const { previewAutopilotFile } = await import("../src/preview.mjs");
+  const { deflateRawSync } = await import("node:zlib");
+  // a valid zip with one entry word/document.xml whose content is 100 MB of spaces, stored deflated (a few hundred kB)
+  const content = deflateRawSync(Buffer.alloc(100 * 1024 * 1024, 32), { level: 9 });
+  const name = Buffer.from("word/document.xml");
+  const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(8, 8); local.writeUInt32LE(content.length, 18); local.writeUInt32LE(100 * 1024 * 1024, 22); local.writeUInt16LE(name.length, 26);
+  const central = Buffer.alloc(46); central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 6); central.writeUInt16LE(8, 10); central.writeUInt32LE(content.length, 20); central.writeUInt32LE(100 * 1024 * 1024, 24); central.writeUInt16LE(name.length, 28); central.writeUInt32LE(0, 42);
+  const cdOffset = 30 + name.length + content.length, cdSize = 46 + name.length;
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10); end.writeUInt32LE(cdSize, 12); end.writeUInt32LE(cdOffset, 16);
+  const bomb = new Uint8Array(Buffer.concat([local, name, content, central, name, end]));
+  assert.ok(bomb.length < 3_000_000);
+  const started = Date.now();
+  const p = previewAutopilotFile({ fileName: "bomb.docx", bytes: bomb });
+  assert.equal(p.ok, false);
+  assert.equal(p.statusLabel, "تعذّرت قراءة الملف");
+  assert.ok(Date.now() - started < 5000);
 });
