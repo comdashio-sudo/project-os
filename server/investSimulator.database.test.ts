@@ -34,4 +34,12 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("DASHIO Invest simulator 
     expect(await code(anonymous.investSimulator.simulate({ data: sampleInvestInput() }))).not.toBe("no error");
     expect(await code(anonymous.investSimulator.export({ data: own }))).not.toBe("no error");
   });
+
+  it("options: the untouched sample compares for anyone signed in; a changed figure stays locked with no store layer; a fourth option and anonymous callers are refused", async () => {
+    const free = await signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "A", changes: {} }] });
+    expect(free.kind).toBe("sample");
+    expect(await signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "B", changes: { landPrice: 18_000_000 } }] })).toEqual({ kind: "locked", access: { state: "not_connected", endsAt: null } });
+    expect(await code(signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [1, 2, 3, 4].map(i => ({ name: String(i), changes: {} })) }))).not.toBe("no error");
+    expect(await code(anonymous.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "A", changes: {} }] }))).not.toBe("no error");
+  });
 });
