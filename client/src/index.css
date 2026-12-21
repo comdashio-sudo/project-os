@@ -548,33 +548,3 @@ body { font-variant-numeric: lining-nums tabular-nums; }
    In dark mode such a surface takes the card colour instead. Pictures (a QR code, a saved signature, a logo) and drawing areas keep white on purpose, as does anything
    marked data-keep-white. Unlayered, so it wins over the utility layer without !important. */
 .dark .bg-white:not(img):not(canvas):not([data-keep-white]) { background-color: var(--card); }
-
-/* Owner's order 21-12 (direction C, DASHIO brand): the store stands on the logo's own colours — indigo ground, white text, the aqua as its only accent;
-   tints and shades of those two only, plus red and amber for warnings. TASLEEM's navy and sky never appear here (each brand stays whole on its own platform).
-   Contrast: white 7.6:1 on #4338CA and 8.9:1 on #3730A3; #E0E7FF ≥ 6.3:1 on both; #1E1B4B on the aqua 9.6:1; the control line #A5B4FC ≥ 3:1 on both. */
-.store-c {
-  --background: #4338CA;
-  --foreground: #FFFFFF;
-  --card: #3730A3;
-  --card-foreground: #FFFFFF;
-  --popover: #3730A3;
-  --popover-foreground: #FFFFFF;
-  --primary: #2ED3C6;
-  --primary-foreground: #1E1B4B;
-  --secondary: #312E81;
-  --secondary-foreground: #FFFFFF;
-  --muted: #312E81;
-  --muted-foreground: #E0E7FF;
-  --accent: #312E81;
-  --accent-foreground: #FFFFFF;
-  --border: #5B52D9;
-  --input: #A5B4FC;
-  --ring: #2ED3C6;
-  --destructive: #F87171;
-  --destructive-foreground: #1E1B4B;
-  --success-soft: #1E1B4B; --success-soft-foreground: #A7F3EC;
-  --info-soft: #312E81; --info-soft-foreground: #E0E7FF;
-  --warning-soft: #3B2A12; --warning-soft-foreground: #FCD34D;
-  --danger-soft: #7F1D4B; --danger-soft-foreground: #FECACA;
-  --hero: #312E81; --hero-foreground: #FFFFFF;
-}

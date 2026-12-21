@@ -9,6 +9,7 @@ import { DASHIO_PACKAGES, DASHIO_TOOLS, STORE_TASKS, TASLEEM_PRODUCTS, toolSlug,
 import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
+import "./Products.store.css";
 
 // Owner's orders D121 / D125 / D126: one store for DASHIO and TASLEEM, without merging their accounts. It reads shared/storeCatalog.ts and nothing else. A
 // DASHIO item opens here; a TASLEEM item opens TASLEEM's own page on its own site in the visitor's language. Tools are kept apart from the three packages.
@@ -68,23 +69,23 @@ export default function Products() {
   return (
     <DirectionProvider direction="a">
       <main className="store-c min-h-screen bg-background text-foreground">
-        <header className="sticky top-0 z-10 border-b border-border bg-background/95"><div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 md:px-8">
-          <Link href="/" aria-label={t.home} className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} className="rounded-[10px] ring-1 ring-white/40" /><span dir="ltr" className="text-xl font-bold">Dashio</span></Link>
+        <header className="sticky top-0 z-10 border-b border-border bg-background/95"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-8">
+          <Link href="/" aria-label={t.home} className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-xl font-bold">Dashio</span></Link>
           <div className="flex items-center gap-2"><LanguageToggle />{isAuthenticated ? null : <Button variant="secondary" size="sm" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
         </div></header>
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-4 py-8 md:px-8 md:py-12">
-          <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" data-section="hero">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 md:px-8 md:py-8">
+          <section className="grid items-start gap-6 lg:grid-cols-2" data-section="hero">
             <div className="flex flex-col gap-4">
               <h1 className="text-3xl font-bold leading-tight md:text-5xl">{t.title}</h1>
-              <p className="max-w-[46ch] text-lg leading-8 text-muted-foreground">{t.lede}</p>
-              <p className="max-w-[60ch] text-sm leading-6 text-muted-foreground">{t.summary}</p>
+              <p className="max-w-xl text-lg leading-8 text-muted-foreground">{t.lede}</p>
+              <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t.summary}</p>
               <div><a href="#store-tools" className="inline-flex min-h-11 items-center rounded-[var(--radius)] bg-primary px-6 text-base font-bold text-primary-foreground" data-cta="hero-trial">{t.startTrial}</a></div>
             </div>
             {showZero ? <ZeroDataEntryExample /> : null}
           </section>
           <ul className="grid gap-3 border-y border-border py-5 text-sm sm:grid-cols-2 xl:grid-cols-4" aria-label={t.toolsLine} data-section="trust">
             {[t.trust1, t.trust2, t.trust3, t.trust4].map(line => (
-              <li key={line} className="flex items-start gap-2"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" className="mt-0.5 flex-none"><path d="M3 9.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-primary" /></svg><span>{line}</span></li>
+              <li key={line} className="flex items-start gap-2"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" className="mt-0.5 shrink-0"><path d="M3 9.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-primary" /></svg><span>{line}</span></li>
             ))}
           </ul>
           <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
@@ -93,7 +94,7 @@ export default function Products() {
           </div>
           {section("tools", t.tools, t.toolsLine, tools)}
           {section("packages", t.packages, t.packagesLine, packages)}
-          {section("tasleem", t.tasleem, t.tasleemLine, tasleem, <img src="/brand/partner/tasleem-mark.svg" alt={t.tasleemLogo} width={28} height={28} className="mt-1 flex-none rounded-md bg-white p-0.5" />)}
+          {section("tasleem", t.tasleem, t.tasleemLine, tasleem, <img src="/brand/partner/tasleem-mark.svg" alt={t.tasleemLogo} width={28} height={28} className="mt-1 shrink-0 rounded-md bg-white p-0.5" />)}
           {tools.length + packages.length + tasleem.length === 0 ? <p className="text-sm" role="status">{t.empty}</p> : null}
         </div>
       </main>
