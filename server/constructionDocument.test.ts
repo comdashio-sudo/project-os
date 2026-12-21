@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { documentRows } from "./dailyReportDocument";
-import { readConstructionDocument, recogniseKind } from "./constructionDocument";
+import { checkAgainstHistory, readConstructionDocument, recogniseKind } from "./constructionDocument";
 import { buildReportDocx } from "./testing/dailyReportDocumentFixture";
 import { buildLabelledDocx, CLAIM_AR, CLAIM_EN, INVOICE_AR, INVOICE_EN, WIR_AR, WIR_EN, type FixtureRow } from "./testing/constructionDocumentFixture";
 
@@ -87,5 +87,43 @@ describe("reading the fields with a confidence for each", () => {
   it("a label an Arabic PDF scrambled («اإلجمالي») is still found, at medium confidence", async () => {
     const result = readConstructionDocument([["اإلجمالي شامل الضريبة", "11,500.00"]], "invoice");
     expect(field(result, "total")).toMatchObject({ number: 11500, confidence: "medium", review: ["LABEL_LOOSE"] });
+  });
+});
+
+describe("checking a document against the project's earlier documents", () => {
+  const fieldsOf = (result: ReturnType<typeof readConstructionDocument>) => Object.fromEntries(result.fields.map(f => [f.key, f.number ?? f.value]));
+  it("an invoice already received from the same seller is a duplicate; a new number is not", async () => {
+    const invoice = fieldsOf(readConstructionDocument(await rowsOf("Tax Invoice", INVOICE_EN), "invoice"));
+    const history = [{ kind: "invoice" as const, ref: "INV-2026-0417 (received 18 Dec)", fields: { invoiceNo: "INV-2026-0417", seller: "Example Ready Mix Co." } }];
+    expect(checkAgainstHistory("invoice", invoice, history)).toEqual([{ code: "DUPLICATE_INVOICE", detail: "INV-2026-0417", earlier: "INV-2026-0417 (received 18 Dec)", fields: ["invoiceNo", "seller"] }]);
+    expect(checkAgainstHistory("invoice", { ...invoice, invoiceNo: "INV-2026-0499" }, history)).toEqual([]);
+  });
+
+  it("claim 8 must start from claim 7's total to date; a gap in numbers and a changed contract value are named", async () => {
+    const claim8 = fieldsOf(readConstructionDocument(await rowsOf("مستخلص جاري", CLAIM_AR, true), "paymentClaim"));
+    const seven = { kind: "paymentClaim" as const, ref: "IPC 07", fields: { claimNo: "07", toDate: 1_850_000, contractValue: 5_000_000 } };
+    expect(checkAgainstHistory("paymentClaim", claim8, [seven])).toEqual([]);
+    const wrongStart = { ...seven, fields: { ...seven.fields, toDate: 1_800_000 } };
+    expect(checkAgainstHistory("paymentClaim", claim8, [wrongStart]).map(f => [f.code, f.detail])).toEqual([["CLAIM_PREVIOUS_DIFFERS", "1850000 / 1800000"]]);
+    const six = { kind: "paymentClaim" as const, ref: "IPC 06", fields: { claimNo: "06", toDate: 1_850_000, contractValue: 4_800_000 } };
+    expect(checkAgainstHistory("paymentClaim", claim8, [six]).map(f => f.code)).toEqual(["CLAIM_NUMBER_GAP", "CLAIM_CONTRACT_VALUE_CHANGED"]);
+  });
+
+  it("an inspection request number used before, and a second daily report for the same day", () => {
+    expect(checkAgainstHistory("inspectionRequest", { requestNo: "WIR-ST-0231" }, [{ kind: "inspectionRequest", ref: "WIR-ST-0231", fields: { requestNo: "wir-st-0231" } }]).map(f => f.code)).toEqual(["DUPLICATE_REQUEST_NO"]);
+    expect(checkAgainstHistory("dailyReport", { date: "2026-12-20" }, [{ kind: "dailyReport", fields: { date: "2026-12-20" } }, { kind: "invoice", fields: { date: "2026-12-20" } }]).map(f => f.code)).toEqual(["DUPLICATE_REPORT_DATE"]);
+  });
+});
+
+describe("the reading the Autopilot files from (no trial, nothing written)", () => {
+  it("gives the kind, the fields by key and what the file repeats from the register", async () => {
+    const { readConstructionFile } = await import("./zeroDataEntry");
+    const bytes = Buffer.from(await buildLabelledDocx("Tax Invoice", INVOICE_EN));
+    const first = await readConstructionFile(bytes, "invoice.docx");
+    expect([first.kind, first.read, first.fields.invoiceNo, first.history]).toEqual(["invoice", true, "INV-2026-0417", []]);
+    const again = await readConstructionFile(bytes, "invoice.docx", [{ kind: "invoice", ref: "register row 3", fields: first.fields }]);
+    expect(again.history.map(f => [f.code, f.earlier])).toEqual([["DUPLICATE_INVOICE", "register row 3"]]);
+    const daily = await readConstructionFile(Buffer.from(await buildReportDocx()), "daily.docx", [{ kind: "dailyReport", fields: { date: "x" } }]);
+    expect([daily.kind, daily.read, typeof daily.fields.date]).toEqual(["dailyReport", true, "string"]);
   });
 });

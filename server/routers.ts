@@ -609,7 +609,7 @@ export const appRouter = router({
   zeroDataEntry: router({
     access: protectedProcedure.query(({ ctx }) => zeroDataEntryAccess({ userId: ctx.user.id })),
     preview: protectedProcedure.input(zeroDataEntryFileInput).mutation(({ ctx, input }) => previewZeroDataEntry({ userId: ctx.user.id, ...input })),
-    export: protectedProcedure.input(zeroDataEntryFileInput).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
+    export: protectedProcedure.input(zeroDataEntryFileInput.extend({ language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
   }),
   selfService: router({
     plans: protectedProcedure.query(() => getPublicCommercialPlans()),
