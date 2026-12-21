@@ -1,0 +1,93 @@
+// D126-ZERO (owner's order 2026-12-21, GPT-D126 / M79): the Zero Data Entry trial. A signed-in person uploads a site daily report (Word or PDF) and sees
+// what it holds and what does not add up, before any payment. Nothing is written: no daily report, no ensureReport, no project, no file kept, no audit row.
+// The file rides in the request and is read in memory only, so there is nothing to delete afterwards; the browser keeps the person's own copy.
+// Trial and payment are not decided here. They belong to the shared product layer (the store agent, D126-STORE): one trial per person per product, 30
+// minutes of server time from the first successful result, export only once a payment is verified on the server, never an automatic charge. That layer
+// plugs in through `useProductAccessProvider`; until it does, every call is refused (PROJECT_OS_ZDE_TRIAL_UNAVAILABLE), so no trial opens by mistake.
+import ExcelJS from "exceljs";
+import { TRPCError } from "@trpc/server";
+import { parseDailyReportDocument, type ParsedDailyReportDocument } from "./dailyReportDocument";
+
+export const ZERO_DATA_ENTRY_PRODUCT = "zero-data-entry";
+/** The file in the request, base64: the same 3 MB as the daily report import. */
+export const ZERO_DATA_ENTRY_MAX_BYTES = 3 * 1024 * 1024;
+
+export type ProductAccessState = "none" | "trial_running" | "trial_ended" | "paid";
+export type ProductAccess = { state: ProductAccessState; trialEndsAt?: Date | null };
+export type ProductAccessInput = { userId: number; product: string; now: Date };
+/** The shared product layer's answer for one person and one product, read on the server each time. */
+export type ProductAccessProvider = {
+  get(input: ProductAccessInput): Promise<ProductAccess>;
+  /** Starts the person's one trial (idempotent: an ended or running trial, or a paid product, comes back unchanged). */
+  startTrial(input: ProductAccessInput): Promise<ProductAccess>;
+};
+
+let provider: ProductAccessProvider | null = null;
+/** Called once by the shared product layer at start-up (and by tests). Null takes it out again. */
+export function useProductAccessProvider(next: ProductAccessProvider | null) { provider = next; }
+
+const refuse = (code: "BAD_REQUEST" | "FORBIDDEN", message: string) => new TRPCError({ code, message });
+
+async function accessOf(userId: number, now: Date) {
+  if (!provider) throw refuse("FORBIDDEN", "PROJECT_OS_ZDE_TRIAL_UNAVAILABLE");
+  const access = await provider.get({ userId, product: ZERO_DATA_ENTRY_PRODUCT, now });
+  // a running trial past its end is an ended one, whatever the layer said
+  if (access.state === "trial_running" && (!access.trialEndsAt || access.trialEndsAt.getTime() <= now.getTime())) return { state: "trial_ended" as const, trialEndsAt: access.trialEndsAt ?? null };
+  return access;
+}
+
+function bytesOf(fileBase64: string) {
+  const bytes = Buffer.from(fileBase64, "base64");
+  if (!bytes.length) throw refuse("BAD_REQUEST", "PROJECT_OS_ZDE_FILE_EMPTY");
+  if (bytes.length > ZERO_DATA_ENTRY_MAX_BYTES) throw refuse("BAD_REQUEST", "PROJECT_OS_ZDE_FILE_TOO_LARGE");
+  return bytes;
+}
+
+/** What the screen shows and nothing more: no photos (only how many), no names from the approval block, no file. */
+export function previewView(parsed: ParsedDailyReportDocument) {
+  return {
+    format: parsed.format, title: parsed.title,
+    header: { projectName: parsed.header.projectName, reportNo: parsed.header.reportNo, date: parsed.header.date, dateText: parsed.header.dateText, day: parsed.header.day, weather: parsed.header.weather },
+    found: parsed.found, missing: parsed.missing,
+    manpower: parsed.manpower, equipment: parsed.equipment, work: parsed.work,
+    inspections: parsed.inspections, materials: parsed.materials, constraints: parsed.constraints, tomorrow: parsed.tomorrow, hse: parsed.hse,
+    photoCount: parsed.photos.length,
+    checks: parsed.checks, errors: parsed.errors, warnings: parsed.warnings,
+  };
+}
+export type ZeroDataEntryPreview = ReturnType<typeof previewView>;
+
+const accessOut = (access: ProductAccess) => ({ state: access.state, trialEndsAt: access.trialEndsAt ? access.trialEndsAt.toISOString() : null, exportAllowed: access.state === "paid" });
+
+/** zeroDataEntry.preview: the file read in memory and shown; writes nothing in DASHIO. The first preview without errors starts the person's trial. */
+export async function previewZeroDataEntry(input: { userId: number; fileName: string; fileBase64: string; now?: Date }) {
+  const now = input.now ?? new Date(Date.now());
+  let access = await accessOf(input.userId, now);
+  if (access.state === "trial_ended") throw refuse("FORBIDDEN", "PROJECT_OS_ZDE_TRIAL_ENDED");
+  const parsed = await parseDailyReportDocument(bytesOf(input.fileBase64), input.fileName);
+  // the timer starts at the person's first successful result, not at sign-up and not on a refused file
+  if (access.state === "none" && parsed.errors.length === 0) access = await provider!.startTrial({ userId: input.userId, product: ZERO_DATA_ENTRY_PRODUCT, now });
+  return { access: accessOut(access), preview: previewView(parsed) };
+}
+
+/** zeroDataEntry.access: the person's state, for the screen's timer and its locked buttons. */
+export async function zeroDataEntryAccess(input: { userId: number; now?: Date }) {
+  return accessOut(await accessOf(input.userId, input.now ?? new Date(Date.now())));
+}
+
+/** zeroDataEntry.export: the same file again, as Excel, once the product is paid (verified by the shared layer on the server). Nothing is kept. */
+export async function exportZeroDataEntry(input: { userId: number; fileName: string; fileBase64: string; now?: Date }) {
+  const access = await accessOf(input.userId, input.now ?? new Date(Date.now()));
+  if (access.state !== "paid") throw refuse("FORBIDDEN", "PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
+  const parsed = await parseDailyReportDocument(bytesOf(input.fileBase64), input.fileName);
+  if (parsed.errors.length) throw refuse("BAD_REQUEST", `PROJECT_OS_ZDE_FILE_NOT_READ:${parsed.errors[0].code}`);
+  const book = new ExcelJS.Workbook();
+  const sheet = (name: string, columns: string[], rows: unknown[][]) => { const ws = book.addWorksheet(name); ws.addRow(columns); for (const row of rows) ws.addRow(row); };
+  sheet("Header", ["field", "value"], Object.entries(previewView(parsed).header).map(([key, value]) => [key, value]));
+  sheet("Manpower", ["company", "direct", "indirect", "total"], parsed.manpower.map(row => [row.company, row.direct, row.indirect, row.total]));
+  sheet("Equipment", ["name", "capacity", "quantity"], parsed.equipment.map(row => [row.name, row.capacity, row.quantity]));
+  sheet("Work", ["area", "activity", "unit", "planned", "actual", "variance", "cumulative", "remarks"], parsed.work.map(row => [row.area, row.activity, row.unit, row.planned, row.actual, row.variance, row.cumulative, row.remarks]));
+  sheet("Checks", ["section", "code", "detail"], [...parsed.errors, ...parsed.warnings].map(problem => [problem.section ?? "", problem.code, problem.detail ?? ""]));
+  const buffer = Buffer.from(await book.xlsx.writeBuffer());
+  return { fileName: `${input.fileName.replace(/\.[^.]+$/, "") || "report"}.xlsx`, fileBase64: buffer.toString("base64") };
+}
