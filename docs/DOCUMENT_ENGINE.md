@@ -17,13 +17,13 @@ One engine reads every construction document, whether a person uploads it on `/z
 ```json
 { "code": "PROJECT_OS_ENGINE_READ", "engine": "1.0.0", "kind": "invoice", "read": true,
   "fields": { "invoiceNo": "INV-2026-0417", "total": 11500 },
-  "document": { "fields": [ { "key": "total", "label": "…", "value": "11,500.00", "number": 11500, "confidence": "high", "review": [], "required": true } ],
-                "checks": [ { "code": "INVOICE_TOTAL", "ok": true, "detail": "…" } ], "needsReview": false },
+  "document": { "fields": [ { "key": "total", "value": "11,500.00", "number": 11500, "confidence": "high", "review": [], "required": true } ],
+                "checks": [ { "code": "INVOICE_TOTAL", "ok": true, "detail": "…" } ], "needsReview": 0 },
   "preview": null,
   "history": [ { "code": "DUPLICATE_INVOICE", "detail": "INV-2026-0417", "earlier": "register row 12", "fields": ["invoiceNo", "seller"] } ] }
 ```
 
-For a daily site report `document` is null and `preview` holds the report (header, manpower, equipment, work, checks); `fields` holds `date`.
+`needsReview` counts the fields to review. For a daily site report `document` is null and `preview` holds the report (header, manpower, equipment, work, checks); `fields` holds `date`.
 
 Refusals: 403 `PROJECT_OS_ENGINE_UNAUTHORIZED`, 400 `PROJECT_OS_ENGINE_BAD_REQUEST` / `PROJECT_OS_ZDE_FILE_EMPTY`, 413 `PROJECT_OS_ZDE_FILE_TOO_LARGE`, 500 `PROJECT_OS_ENGINE_FAILED`.
 
