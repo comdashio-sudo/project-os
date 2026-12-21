@@ -1,5 +1,5 @@
 // D126 (owner, 2026-12-21: «every screen fits the device it opens on», and direction C in DASHIO's own colours): the store /products photographed
-// in Arabic at 390, 768, 1440 and 1920 px wide against the production build, signed out (the store is public) and signed in as the demo administrator.
+// in Arabic and English (owner, 21-12: every product in both languages) at 390, 768, 1440 and 1920 px wide against the production build, signed out (the store is public) and signed in as the demo administrator.
 // Hard failures (exit 1): a page that scrolls sideways, content cut off at a side edge, a page that is not right to left, a control under 44px on a
 // phone (40px on a tablet), a page error, or any of TASLEEM's own colours (navy #0F172A, sky #38BDF8) on the page: each brand stays whole on its platform.
 // Writes OUT_DIR/store/store-<width>-<who>.png and report.json.
@@ -22,10 +22,10 @@ const FOREIGN = ["rgb(15, 23, 42)", "rgb(56, 189, 248)"]; // TASLEEM navy and sk
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
 const report = [];
 let hard = 0;
-for (const who of token ? ["visitor", "signed-in"] : ["visitor"]) {
+for (const lang of ["ar", "en"]) for (const who of token ? ["visitor", "signed-in"] : ["visitor"]) {
   for (const vp of VIEWPORTS) {
-    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, locale: "ar-SA", hasTouch: vp.touch > 0, isMobile: vp.width < 500, deviceScaleFactor: 1 });
-    await context.addInitScript(() => { try { window.localStorage.setItem("project-os-language", "ar"); } catch { /* storage blocked */ } });
+    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, locale: lang === "ar" ? "ar-SA" : "en-GB", hasTouch: vp.touch > 0, isMobile: vp.width < 500, deviceScaleFactor: 1 });
+    await context.addInitScript(language => { try { window.localStorage.setItem("project-os-language", language); } catch { /* storage blocked */ } }, lang);
     if (who === "signed-in") await context.addCookies([{ name: "app_session_id", value: token, url: BASE_URL }]);
     const page = await context.newPage();
     const errors = [];
@@ -46,10 +46,10 @@ for (const who of token ? ["visitor", "signed-in"] : ["visitor"]) {
         .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 24)}»`);
       return { dir: document.documentElement.dir || getComputedStyle(document.body).direction, sideScroll: document.documentElement.scrollWidth - vw, offscreen, small, foreignColour, ground: getComputedStyle(document.querySelector("main")).backgroundColor, viewport: vw };
     }, { touch: vp.touch, foreign: FOREIGN });
-    const file = path.join(OUT_DIR, `store-${vp.width}-${who}.png`);
+    const file = path.join(OUT_DIR, `store-${lang}-${vp.width}-${who}.png`);
     await page.screenshot({ path: file, fullPage: true });
     const failures = [];
-    if (facts.dir !== "rtl") failures.push(`direction ${facts.dir}`);
+    if (facts.dir !== (lang === "ar" ? "rtl" : "ltr")) failures.push(`direction ${facts.dir} for ${lang}`);
     if (facts.sideScroll > 1) failures.push(`page scrolls sideways by ${facts.sideScroll}px`);
     if (facts.offscreen.length) failures.push(`cut off at a side edge: ${facts.offscreen.join("; ")}`);
     if (facts.small.length) failures.push(`controls under ${vp.touch}px: ${facts.small.join("; ")}`);
@@ -57,8 +57,8 @@ for (const who of token ? ["visitor", "signed-in"] : ["visitor"]) {
     if (facts.ground !== "rgb(67, 56, 202)") failures.push(`ground is ${facts.ground}, not DASHIO indigo #4338CA`);
     if (errors.length) failures.push(`page errors: ${errors.join("; ")}`);
     hard += failures.length;
-    report.push({ width: vp.width, who, file: path.basename(file), ...facts, failures });
-    console.log(`${failures.length ? "FAIL" : "ok  "} ${vp.width}px ${who}${failures.length ? " | " + failures.join(" | ") : ""}`);
+    report.push({ lang, width: vp.width, who, file: path.basename(file), ...facts, failures });
+    console.log(`${failures.length ? "FAIL" : "ok  "} ${lang} ${vp.width}px ${who}${failures.length ? " | " + failures.join(" | ") : ""}`);
     await context.close();
   }
 }

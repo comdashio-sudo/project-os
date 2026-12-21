@@ -106,7 +106,14 @@ export async function previewZeroDataEntry(input: { userId: number; fileName: st
 export async function zeroDataEntryAccess(input: { userId: number; now?: Date }) {
   // the screen asks first: while no product layer is plugged in it hears «unavailable» as an answer, not as a refused request
   if (!provider) return { state: "unavailable" as const, trialEndsAt: null, exportAllowed: false };
-  return accessOut(await accessOf(input.userId, input.now ?? new Date(Date.now())));
+  // D126-STORE: a person the shared layer cannot start yet (no approved mobile number, or the trial used from another account) hears why, as an
+  // answer the screen can act on (it sends them to the store's trial page), not as a refused request. The preview and the export still refuse.
+  try { return accessOut(await accessOf(input.userId, input.now ?? new Date(Date.now()))); }
+  catch (error) {
+    const reason = error instanceof TRPCError ? error.message : "";
+    if (/^PROJECT_OS_TRIAL_(IDENTITY_REQUIRED|IDENTITY_PENDING|IDENTITY_REJECTED|ALREADY_USED)$/.test(reason)) return { state: "unavailable" as const, trialEndsAt: null, exportAllowed: false, reason };
+    throw error;
+  }
 }
 
 /** zeroDataEntry.export: the same file again, as Excel, once the product is paid (verified by the shared layer on the server). Nothing is kept. */
