@@ -81,6 +81,7 @@ describe("project error map", () => {
 const NOT_SHOWN_TO_USERS = new Set([
   "PROJECT_OS_LICENSE_LIFECYCLE_EVALUATED", "PROJECT_OS_PROFITABILITY_SNAPSHOTS_CAPTURED", "PROJECT_OS_EMAIL_NOTIFICATIONS_CYCLE", "PROJECT_OS_IMPORT_JOBS_SWEPT", "PROJECT_OS_DAILY_JOBS_DONE", "PROJECT_OS_WEIGHTS_REPORTS_DONE", // success markers returned by cron endpoints
   "PROJECT_OS_SCHEDULED_EXECUTION_FAILED", "PROJECT_OS_SCHEDULED_UNAUTHORIZED", // cron endpoints answer a scheduler, not a person
+  "PROJECT_OS_ENGINE_READ", "PROJECT_OS_ENGINE_UNAUTHORIZED", "PROJECT_OS_ENGINE_BAD_REQUEST", "PROJECT_OS_ENGINE_FAILED", // the document engine answers the Autopilot's script, not a person
 ]);
 function serverSources(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {

@@ -20,6 +20,7 @@
 | `APP_BASE_URL` | `env.ts`، `emailNotifications.ts` | الروابط في البريد |
 | `SMTP_HOST`، `SMTP_PORT`، `SMTP_USER`، `SMTP_PASSWORD`، `EMAIL_FROM`، `EMAIL_REPLY_TO` | `auth/mailer.ts`، `emailNotifications.ts` | البريد (Q-16: ينتظر المالك) |
 | `EMAIL_NOTIFICATIONS_ENABLED`، `EMAIL_DAILY_LIMIT`، `EMAIL_BURST_PER_MINUTE`، `EMAIL_LOGIN_RESERVE`، `EMAIL_BLOCK_RESERVED_DOMAINS` | `emailNotifications.ts`، `emailGate.ts` | |
+| `DOCUMENT_ENGINE_SECRET` | `documentEngine.ts` | سر Autopilot لمحرك المستندات |
 | `CRON_SECRET`، `PROJECT_OS_DAILY_JOBS_DONE` | `scheduledDaily.ts`، `scheduledEmailNotifications.ts` | |
 | `INTEGRATION_SECRET_KEY`، `INTEGRATION_ALLOW_PRIVATE_WEBHOOKS` | `integrations/secretBox.ts`، `integrations/webhooks.ts` | |
 | `API_RATE_LIMIT_PER_MINUTE` | `apiRateLimit.ts` | |

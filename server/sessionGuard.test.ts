@@ -35,6 +35,7 @@ const OPEN_ROUTES: Record<string, string> = {
 };
 const SESSION_ROUTES = ["/api/tenant-export/:tenantId"]; // authenticate with the session cookie themselves (and the second-step gate)
 const SECRET_ROUTES = ["/api/scheduled/licenseExpiry", "/api/scheduled/profitabilitySnapshots", "/api/scheduled/emailNotifications", "/api/scheduled/importJobs", "/api/scheduled/daily"]; // Bearer CRON_SECRET
+const ENGINE_ROUTES = ["/api/engine/documents/read"]; // Bearer DOCUMENT_ENGINE_SECRET (the Autopilot; closed when the secret is unset or shorter than 16)
 const KEY_ROUTES_PREFIX = "/api/v1"; // company API keys (its own authentication)
 
 describe("the session guard: every door that is open without a session is on the list", () => {
@@ -59,7 +60,7 @@ describe("the session guard: every door that is open without a session is on the
   });
 
   it("every Express route under the public paths is listed, with the reason it is open or how it authenticates", () => {
-    const known = new Set([...Object.keys(OPEN_ROUTES), ...SESSION_ROUTES, ...SECRET_ROUTES]);
+    const known = new Set([...Object.keys(OPEN_ROUTES), ...SESSION_ROUTES, ...SECRET_ROUTES, ...ENGINE_ROUTES]);
     const unlisted: string[] = [];
     for (const { file, text } of files) {
       if (file.startsWith(join("_core", "vite"))) continue; // the single-page app's own files
