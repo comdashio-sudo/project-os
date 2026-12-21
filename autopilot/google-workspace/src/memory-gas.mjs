@@ -67,7 +67,15 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) 
   const GmailApp = {
     getUserLabelByName(n) { return state.labels[n] ?? null; },
     createLabel(n) { return (state.labels[n] = label(n)); },
-    search(q) { const m = /subject:"([^"]+)"/.exec(q); return state.threads.filter(t => !m || t._msgs.some(x => x._subject === m[1])); },
+    // the two searches Code.gs makes: the self-test's exact subject, and the intake rule «has:attachment newer_than:14d {from:a subject:"w" …}»
+    search(q, start = 0, max = 500) {
+      const brace = /\{([^}]*)\}/.exec(q);
+      if (brace) {
+        const froms = [...brace[1].matchAll(/from:(\S+)/g)].map(x => x[1].toLowerCase()), words = [...brace[1].matchAll(/subject:"([^"]+)"/g)].map(x => x[1].toLowerCase());
+        return state.threads.filter(t => t._msgs.some(x => !x._draft && x._atts.length && (froms.some(f => String(x._from).toLowerCase().includes(f)) || words.some(w => String(x._subject).toLowerCase().includes(w))))).slice(start, start + max);
+      }
+      const m = /subject:"([^"]+)"/.exec(q); return state.threads.filter(t => !m || t._msgs.some(x => x._subject === m[1]));
+    },
     sendEmail(to, subject, body, opts = {}) {
       if (to !== me) throw new Error("fake: Code.gs sent mail to someone other than the account itself: " + to);
       const t = makeThread(); t._msgs.push(makeMessage(t, { from: me, to, subject, body, attachments: (opts.attachments ?? []).map(a => a.copyBlob()) })); state.sent.push({ to, subject }); return GmailApp;
@@ -82,10 +90,12 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) 
   };
 
   const makeFile = (name, blob, folderId) => { const f = { _id: id("1f"), _name: name, _blob: blob, _folder: folderId, _desc: "", getId() { return this._id; }, getUrl() { return "https://drive.google.com/file/d/" + this._id + "/view"; }, getName() { return this._name; }, setDescription(d) { this._desc = d; return this; }, moveTo(folder) { this._folder = folder.getId(); return this; } }; state.files[f._id] = f; return f; };
-  const makeFolder = name => { const f = { _id: id("1d"), _name: name, getId() { return this._id; }, getUrl() { return "https://drive.google.com/drive/folders/" + this._id; }, createFile(blob) { return makeFile(blob.getName(), blob, this._id); } }; state.folders[f._id] = f; return f; };
+  const makeFolder = (name, parent = null) => { const f = { _id: id("1d"), _name: name, _parent: parent, getId() { return this._id; }, getName() { return this._name; }, getUrl() { return "https://drive.google.com/drive/folders/" + this._id; }, createFile(blob) { return makeFile(blob.getName(), blob, this._id); },
+    createFolder(n) { return makeFolder(n, this._id); },
+    getFoldersByName(n) { const list = Object.values(state.folders).filter(x => x._parent === this._id && x._name === n); let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; } }; state.folders[f._id] = f; return f; };
   const DriveApp = {
     getFolderById(i) { const f = state.folders[i]; if (!f) throw new Error("No item with the given ID could be found."); return f; },
-    createFolder: makeFolder,
+    createFolder: n => makeFolder(n),
     getFileById(i) { const f = state.files[i] ?? state.sheets[i]?._file; if (!f) throw new Error("No item with the given ID could be found."); return f; },
   };
 
