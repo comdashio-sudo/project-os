@@ -11,6 +11,7 @@
 //   apSendSelfTest()   mails this account a synthetic site report (Word) and labels it, so the next pass picks it up
 //   apStop()           removes the trigger
 //   apSetIntake("a@x.com, b@y.com", "daily report, تقرير")   also pick up documents from these senders or with these words in the subject, no label needed
+//   apSetEngine("https://<DASHIO address>/api/engine/documents/read", "<secret>")   reads invoices, inspection requests, payment claims and PDFs with DASHIO's engine
 //   apSetLanguage("en") or apSetLanguage("ar")   the language of the sheet, the alerts, the drafts and these messages (Arabic by default)
 
 var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل / Log", everyMinutes: 5, maxThreads: 20, lang: "ar" };
@@ -26,6 +27,7 @@ function apConfig_() {
     maxThreads: Number(p.getProperty("AP_MAX_THREADS") || AP_DEFAULTS.maxThreads),
     lang: apUseLanguage_(p.getProperty("AP_LANG") || AP_DEFAULTS.lang),
     senders: apList_(p.getProperty("AP_SENDERS")), words: apList_(p.getProperty("AP_WORDS")),
+    engineUrl: p.getProperty("AP_ENGINE_URL") || "", engineSecret: p.getProperty("AP_ENGINE_SECRET") || "",
   };
 }
 
@@ -103,6 +105,16 @@ function apGasEnv_(cfg) {
       var padded = rows.map(function (r) { var x = r.slice(0, w); while (x.length < w) x.push(""); return x; });
       sh.getRange(sh.getLastRow() + 1, 1, padded.length, w).setValues(padded);
     },
+    /** Step 3: one file to the DASHIO document engine (read in memory there, nothing kept). Null when it is not set up; {error} when it did not answer. */
+    engineRead: cfg.engineUrl && cfg.engineSecret ? function (name, bytes, history) {
+      try {
+        var res = UrlFetchApp.fetch(cfg.engineUrl, { method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { Authorization: "Bearer " + cfg.engineSecret },
+          payload: JSON.stringify({ fileName: name, fileBase64: Utilities.base64Encode(apToSigned_(bytes)), history: history() }) });
+        var code = res.getResponseCode(), json = {};
+        try { json = JSON.parse(res.getContentText()); } catch (e) { /* not JSON */ }
+        return code === 200 ? { answer: json } : { error: String(code) + (json.code ? " " + json.code : "") };
+      } catch (e) { return { error: String(e && e.message || e).slice(0, 120) }; }
+    } : null,
     markTaken: function (message) { var l = GmailApp.getUserLabelByName(cfg.label) || GmailApp.createLabel(cfg.label); if (message.thread) message.thread.addLabel(l); },
     saveFile: function (name, bytes, contentType, description, path) {
       var target = folder;
@@ -142,6 +154,9 @@ var AP_SAY = {
     language: "صارت لغة Autopilot العربية: الرسائل والتنبيهات والمسودات وأسماء التبويبات الجديدة.\nالخطوة التالية: شغّل apSetup لتُنشأ تبويبات بالعربية (التبويبات الحالية تبقى كما هي).",
     intakeOn: function (senders, words, label) { return "سيلتقط Autopilot أيضاً المرفقات من " + (senders.length ? "المرسلين: " + senders.join("، ") : "") + (senders.length && words.length ? "، و" : "") + (words.length ? "الرسائل التي في عنوانها: " + words.join("، ") : "") + "، بلا تصنيف يدوي، ويضع عليها التصنيف «" + label + "» بعد معالجتها.\nالخطوة التالية: شغّل apRunNow أو انتظر الفحص المجدول، ثم راجع «لوحة اليوم»."; },
     intakeOff: function (label) { return "يلتقط Autopilot الآن الرسائل التي عليها التصنيف «" + label + "» فقط.\nلإضافة مرسلين أو كلمات: شغّل apSetIntake."; },
+    engineOn: "صار Autopilot يقرأ الفواتير الضريبية وطلبات الفحص والمستخلصات وملفات PDF بمحرك DASHIO، ويكتبها في «سجل الفواتير» و«سجل طلبات الفحص» و«سجل المستخلصات» مع ما يحتاج مراجعة. الملف يُقرأ في الذاكرة ولا يُحفظ عند DASHIO.\nالخطوة التالية: شغّل apRunNow أو انتظر الفحص المجدول.",
+    engineOff: "أُوقف محرك DASHIO: يقرأ Autopilot التقارير اليومية وجداول الفواتير بالقارئ المحلي فقط.\nلتشغيله: شغّل apSetEngine بالعنوان والمفتاح.",
+    engineBadUrl: "العنوان يجب أن يبدأ بـ https://، فلم يُحفظ شيء.\nالخطوة التالية: شغّل apSetEngine بالعنوان الصحيح والمفتاح.",
     testSubject: "اختبار آلي", testBody: "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.",
   },
   en: {
@@ -158,6 +173,9 @@ var AP_SAY = {
     language: "Autopilot now works in English: messages, alerts, drafts and the names of new tabs.\nNext step: run apSetup to create the English tabs (existing tabs stay as they are).",
     intakeOn: function (senders, words, label) { return "Autopilot will also pick up attachments from " + (senders.length ? "senders: " + senders.join(", ") : "") + (senders.length && words.length ? ", and " : "") + (words.length ? "messages with these words in the subject: " + words.join(", ") : "") + ", with no label needed, and labels them \"" + label + "\" once processed.\nNext step: run apRunNow or wait for the scheduled check, then look at the \"Today\" tab."; },
     intakeOff: function (label) { return "Autopilot now picks up only messages labelled \"" + label + "\".\nTo add senders or words: run apSetIntake."; },
+    engineOn: "Autopilot now reads tax invoices, inspection requests, payment claims and PDFs with the DASHIO engine, and writes them to \"Invoice register\", \"Inspection requests\" and \"Payment claims\" with what needs review. The file is read in memory and not kept at DASHIO.\nNext step: run apRunNow or wait for the scheduled check.",
+    engineOff: "The DASHIO engine is off: Autopilot reads daily reports and invoice sheets with the local reader only.\nTo turn it on: run apSetEngine with the address and the key.",
+    engineBadUrl: "The address must start with https://, so nothing was saved.\nNext step: run apSetEngine with the right address and the key.",
     testSubject: "automatic test", testBody: "A synthetic site daily report for testing DASHIO Autopilot. All data is invented.",
   },
 };
@@ -175,6 +193,15 @@ function apSetIntake(senders, words) {
   p.setProperty("AP_SENDERS", apList_(senders).join(", ")); p.setProperty("AP_WORDS", apList_(words).join(", "));
   var cfg = apConfig_();
   return apSay_(cfg.senders.length || cfg.words.length ? apSays_().intakeOn(cfg.senders, cfg.words, cfg.label) : apSays_().intakeOff(cfg.label), cfg.sheetId);
+}
+
+/** Step 3: the address of DASHIO's document engine and its secret (kept in this project's properties, never in the code or the log). Empty turns it off. */
+function apSetEngine(url, secret) {
+  var p = apProps_(), u = String(url || "").trim(), k = String(secret || "").trim();
+  if (u && !/^https:\/\//.test(u)) { apConfig_(); return apSay_(apSays_().engineBadUrl); }
+  p.setProperty("AP_ENGINE_URL", u); p.setProperty("AP_ENGINE_SECRET", k);
+  var cfg = apConfig_();
+  return apSay_(u && k ? apSays_().engineOn : apSays_().engineOff, cfg.sheetId);
 }
 
 /** Picks the language of everything Autopilot writes and says: "ar" (Arabic, the default) or "en" (English). */
@@ -254,7 +281,7 @@ function apSendSelfTest() {
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.4.0";
+var AP_VERSION = "0.5.0";
 
 // Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
 // build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.
@@ -269,7 +296,14 @@ var AP_COLS = {
   invoices: ["invoiceNo", "date", "supplier", "description", "qty", "unitPrice", "amount", "vat", "total", "driveLink", "messageId"],
   issues: ["processedAt", "messageId", "file", "severity", "section", "line", "alert", "detail"],
   runs: ["runAt", "how", "messages", "files", "skipped", "drafts", "alerts", "runErrors", "version"],
+  // step 3: the registers the document engine fills (field keys as in docs/DOCUMENT_ENGINE.md)
+  regInvoices: ["invoiceNo", "date", "seller", "vatNumber", "subtotal", "vat", "total", "needsReview", "alerts", "driveLink", "messageId", "engine"],
+  regWir: ["requestNo", "date", "project", "contractor", "location", "activity", "inspectionDate", "result", "needsReview", "alerts", "driveLink", "messageId", "engine"],
+  regClaims: ["claimNo", "period", "contractValue", "toDate", "previous", "thisPeriod", "retentionPct", "retention", "net", "needsReview", "alerts", "driveLink", "messageId", "engine"],
 };
+/** Which register each engine kind fills, and the field keys of that register (the first columns, in order). */
+var AP_REGISTERS = { invoice: "regInvoices", inspectionRequest: "regWir", paymentClaim: "regClaims" };
+function apRegisterFields_(tab) { return AP_COLS[tab].slice(0, AP_COLS[tab].indexOf("needsReview")); }
 var AP_I18N = {
   ar: {
     tabs: {
@@ -282,6 +316,9 @@ var AP_I18N = {
       invoices: { name: "الفواتير", headers: ["رقم الفاتورة", "التاريخ", "المورد", "الوصف", "الكمية", "سعر الوحدة", "المبلغ", "الضريبة", "الإجمالي", "الملف في Drive", "معرّف الرسالة"] },
       issues: { name: "التنبيهات", headers: ["وقت المعالجة", "معرّف الرسالة", "الملف", "الخطورة", "القسم", "السطر", "التنبيه", "التفاصيل"] },
       runs: { name: "التشغيلات", headers: ["وقت التشغيل", "طريقة التشغيل", "رسائل عولجت", "ملفات جديدة", "سبق معالجتها (لم تُكرر)", "مسودات", "تنبيهات", "أخطاء التشغيل", "إصدار Autopilot"] },
+      regInvoices: { name: "سجل الفواتير", headers: ["رقم الفاتورة", "التاريخ", "البائع", "الرقم الضريبي", "قبل الضريبة", "الضريبة", "الإجمالي", "حقول للمراجعة", "التنبيهات", "الملف في Drive", "معرّف الرسالة", "إصدار المحرك"] },
+      regWir: { name: "سجل طلبات الفحص", headers: ["رقم الطلب", "التاريخ", "المشروع", "المقاول", "الموقع", "النشاط", "تاريخ الفحص", "النتيجة", "حقول للمراجعة", "التنبيهات", "الملف في Drive", "معرّف الرسالة", "إصدار المحرك"] },
+      regClaims: { name: "سجل المستخلصات", headers: ["رقم المستخلص", "الفترة", "قيمة العقد", "حتى تاريخه", "السابق", "هذه الفترة", "نسبة المحتجزات", "المحتجزات", "الصافي", "حقول للمراجعة", "التنبيهات", "الملف في Drive", "معرّف الرسالة", "إصدار المحرك"] },
     },
     section: { header: "رأس التقرير", manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي", lines: "بنود الفواتير", file: "الملف", message: "الرسالة" },
     field: { invoiceNo: "رقم الفاتورة", date: "التاريخ", supplier: "المورد", amount: "المبلغ" },
@@ -293,6 +330,11 @@ var AP_I18N = {
       VAT_NOT_15: "الضريبة ليست 15% من المبلغ", TOTAL_MATH: "المبلغ + الضريبة لا يساوي الإجمالي", NO_ATTACHMENT: "الرسالة بلا مرفق",
       PDF_NEXT: "ملف PDF: قراءته الآلية في المرحلة التالية", OLD_FORMAT: "صيغة قديمة (doc أو xls)", UNSUPPORTED: "نوع ملف غير مدعوم", UNREADABLE: "تعذّرت قراءة الملف",
       TOO_LARGE: "الملف أكبر من الحد المسموح", SAME_FILE_EARLIER: "الملف نفسه وصل سابقاً في رسالة أخرى، فلم تُكتب بياناته مرة ثانية",
+      INVOICE_TOTAL: "قبل الضريبة + الضريبة لا يساوي الإجمالي", VAT_15: "الضريبة ليست 15%", CLAIM_THIS_PERIOD: "هذه الفترة لا تساوي حتى تاريخه ناقص السابق",
+      CLAIM_RETENTION: "المحتجزات لا تطابق نسبتها", CLAIM_NET: "الصافي لا يطابق هذه الفترة ناقص المحتجزات", CLAIM_OVER_CONTRACT: "حتى تاريخه يتجاوز قيمة العقد",
+      DUPLICATE_INVOICE: "فاتورة بالرقم والبائع نفسيهما موجودة في السجل", DUPLICATE_REQUEST_NO: "رقم طلب الفحص موجود في السجل", DUPLICATE_REPORT_DATE: "تقرير لليوم نفسه موجود",
+      CLAIM_PREVIOUS_DIFFERS: "«السابق» لا يساوي «حتى تاريخه» في المستخلص الذي قبله", CLAIM_NUMBER_GAP: "رقم المستخلص يقفز عن الذي قبله", CLAIM_CONTRACT_VALUE_CHANGED: "قيمة العقد تختلف عن المستخلص السابق",
+      FIELD_REVIEW: "حقل يحتاج مراجعة", ENGINE_UNAVAILABLE: "محرك DASHIO لم يُجب، فقُرئ الملف بالقارئ المحلي", NOT_A_KNOWN_DOCUMENT: "لم يُتعرّف على نوع المستند",
     },
     w: {
       noAttachment: "بلا مرفق", message: "الرسالة", warn: "تحذير", error: "خطأ",
@@ -303,6 +345,7 @@ var AP_I18N = {
       reportRef: function (no, date) { return "تقرير الموقع" + (no ? " رقم " + no : "") + (date ? " بتاريخ " + date : ""); },
       hello: "السلام عليكم،", introReport: function (refs) { return "استلمنا " + refs + "، وقبل اعتماده نرجو مراجعة الملاحظات التالية:"; },
       introGeneric: "استلمنا رسالتكم، وقبل اعتماد البيانات نرجو مراجعة الملاحظات التالية:", closing: "نرجو إرسال النسخة المصححة أو تأكيد الأرقام، وشكراً لكم.",
+      folderWir: "طلبات فحص", folderClaims: "مستخلصات", tplInvoice: "فاتورة ضريبية", tplWir: "طلب فحص", tplClaim: "مستخلص",
       folderDaily: "تقارير يومية", folderInvoices: "فواتير", folderOther: "ملفات أخرى", folderNoProject: "عام",
       board: ["آخر تحديث", "ملفات وصلت اليوم", "منها مقروءة سليمة", "منها فيها أخطاء أو تحذيرات", "منها نسخ مكررة (لم تُكتب بياناتها)", "مسودات رد جاهزة اليوم (لم تُرسل)", "كل الملفات منذ البدء", "ما يحتاجك الآن"],
       needsYou: function (n) { return n ? n + " ملف فيه أخطاء: راجع «التنبيهات» والمسودات في Gmail" : "لا شيء: كل ملفات اليوم سليمة"; },
@@ -319,6 +362,9 @@ var AP_I18N = {
       invoices: { name: "Invoices", headers: ["Invoice no.", "Date", "Supplier", "Description", "Quantity", "Unit price", "Amount", "VAT", "Total", "File in Drive", "Message ID"] },
       issues: { name: "Alerts", headers: ["Processed at", "Message ID", "File", "Severity", "Section", "Line", "Alert", "Details"] },
       runs: { name: "Runs", headers: ["Run at", "How it ran", "Messages processed", "New files", "Already processed (not repeated)", "Drafts", "Alerts", "Run errors", "Autopilot version"] },
+      regInvoices: { name: "Invoice register", headers: ["Invoice no.", "Date", "Seller", "VAT number", "Subtotal", "VAT", "Total", "Fields to review", "Alerts", "File in Drive", "Message ID", "Engine version"] },
+      regWir: { name: "Inspection requests", headers: ["Request no.", "Date", "Project", "Contractor", "Location", "Activity", "Inspection date", "Result", "Fields to review", "Alerts", "File in Drive", "Message ID", "Engine version"] },
+      regClaims: { name: "Payment claims", headers: ["Claim no.", "Period", "Contract value", "To date", "Previous", "This period", "Retention %", "Retention", "Net", "Fields to review", "Alerts", "File in Drive", "Message ID", "Engine version"] },
     },
     section: { header: "Report header", manpower: "Manpower", equipment: "Equipment", work: "Daily progress", lines: "Invoice lines", file: "File", message: "Message" },
     field: { invoiceNo: "Invoice no.", date: "Date", supplier: "Supplier", amount: "Amount" },
@@ -330,6 +376,11 @@ var AP_I18N = {
       VAT_NOT_15: "VAT is not 15% of the amount", TOTAL_MATH: "Amount + VAT does not equal the total", NO_ATTACHMENT: "The message has no attachment",
       PDF_NEXT: "PDF file: automatic reading comes in the next stage", OLD_FORMAT: "Old format (doc or xls)", UNSUPPORTED: "File type not supported", UNREADABLE: "The file could not be read",
       TOO_LARGE: "The file is larger than the limit", SAME_FILE_EARLIER: "The same file arrived earlier in another message, so its data was not written again",
+      INVOICE_TOTAL: "Subtotal + VAT does not equal the total", VAT_15: "VAT is not 15%", CLAIM_THIS_PERIOD: "This period does not equal to-date minus previous",
+      CLAIM_RETENTION: "Retention does not match its percentage", CLAIM_NET: "Net does not match this period minus retention", CLAIM_OVER_CONTRACT: "To-date exceeds the contract value",
+      DUPLICATE_INVOICE: "An invoice with the same number and seller is already in the register", DUPLICATE_REQUEST_NO: "This inspection request number is already in the register", DUPLICATE_REPORT_DATE: "A report for the same day already exists",
+      CLAIM_PREVIOUS_DIFFERS: "\"Previous\" does not equal \"to date\" of the claim before", CLAIM_NUMBER_GAP: "The claim number skips from the one before", CLAIM_CONTRACT_VALUE_CHANGED: "The contract value differs from the previous claim",
+      FIELD_REVIEW: "A field needs review", ENGINE_UNAVAILABLE: "The DASHIO engine did not answer, so the file was read by the local reader", NOT_A_KNOWN_DOCUMENT: "The document type was not recognised",
     },
     w: {
       noAttachment: "No attachment", message: "Message", warn: "Warning", error: "Error",
@@ -340,6 +391,7 @@ var AP_I18N = {
       reportRef: function (no, date) { return "site report" + (no ? " no. " + no : "") + (date ? " dated " + date : ""); },
       hello: "Hello,", introReport: function (refs) { return "We received " + refs + ". Before we approve it, please review the following:"; },
       introGeneric: "We received your message. Before we approve the data, please review the following:", closing: "Please send a corrected copy or confirm the figures. Thank you.",
+      folderWir: "Inspection requests", folderClaims: "Payment claims", tplInvoice: "Tax invoice", tplWir: "Inspection request", tplClaim: "Payment claim",
       folderDaily: "Daily reports", folderInvoices: "Invoices", folderOther: "Other files", folderNoProject: "General",
       board: ["Last updated", "Files received today", "Read clean", "With errors or warnings", "Copies of earlier files (data not written)", "Reply drafts ready today (not sent)", "All files since the start", "What needs you now"],
       needsYou: function (n) { return n ? n + " file(s) with errors: check \"Alerts\" and the drafts in Gmail" : "Nothing: all of today's files are clean"; },
@@ -365,10 +417,34 @@ function apBoardRows_(inboxRows, nowStamp, today) {
   }
   return [[t.board[0], nowStamp], [t.board[1], day], [t.board[2], clean], [t.board[3], flagged], [t.board[4], copies], [t.board[5], drafts], [t.board[6], files], [t.board[7], t.needsYou(flagged)]];
 }
+/** Step 3: what the DASHIO document engine answered, as Autopilot's own issues (the engine's checks, its look at earlier documents, fields to review). */
+function apEngineIssues_(answer) {
+  var out = [], doc = answer.document || {};
+  (doc.checks || []).forEach(function (c) { if (c.ok === false) out.push({ severity: "error", code: c.code, section: "file", line: null, detail: c.detail || null }); });
+  (answer.history || []).forEach(function (h) { out.push({ severity: /^DUPLICATE_/.test(h.code) ? "error" : "warn", code: h.code, section: "file", line: null, detail: [h.detail, h.earlier].filter(Boolean).join(" — ") || null }); });
+  (doc.fields || []).forEach(function (f) { if (f.review && f.review.length) out.push({ severity: "warn", code: "FIELD_REVIEW", section: "file", line: null, detail: f.key + " (" + f.review.join(", ") + ")" }); });
+  return out;
+}
+/** What the register already holds for this kind, sent with the file so the engine can see duplicates and gaps (the last 200 rows). */
+function apHistory_(kind, rows) {
+  var tab = AP_REGISTERS[kind], keys = apRegisterFields_(tab), start = Math.max(0, rows.length - 200), out = [];
+  for (var i = start; i < rows.length; i++) {
+    var fields = {};
+    keys.forEach(function (k, j) { var v = rows[i][j]; fields[k] = v === "" || v == null ? null : typeof v === "number" ? v : String(v).replace(/^'/, ""); });
+    out.push({ kind: kind, ref: AP_TABS[tab].name + " " + (i + 2), fields: fields });
+  }
+  return out;
+}
+function apUsesEngine_(name, analyzed) {
+  if (!/\.(docx|pdf)$/i.test(name)) return false;
+  return !(analyzed.status === "READ" && (analyzed.template === "dailyReport" || analyzed.template === "invoices"));
+}
+
 /** Where a file goes under the Autopilot folder: [project or «General», type, month]. A file that could not be read goes to «Other files». */
-function apFilePath_(analyzed, month) {
+function apFilePath_(analyzed, month, engineKind) {
   var r = analyzed && analyzed.status === "READ" ? analyzed.result : null, t = AP_T;
-  var type = r && r.template === "dailyReport" ? t.folderDaily : r && r.template === "invoices" ? t.folderInvoices : t.folderOther;
+  var type = engineKind === "invoice" ? t.folderInvoices : engineKind === "inspectionRequest" ? t.folderWir : engineKind === "paymentClaim" ? t.folderClaims
+    : r && r.template === "dailyReport" ? t.folderDaily : r && r.template === "invoices" ? t.folderInvoices : t.folderOther;
   var project = r && r.template === "dailyReport" && r.header && r.header.project ? String(r.header.project).replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 80) : "";
   return [project || t.folderNoProject, type, month];
 }
@@ -421,6 +497,7 @@ function apAnalyze_(name, bytes) {
 
 function apIssueText_(i) {
   var pack = AP_I18N[AP_LANG], t = pack.issue[i.code] || i.code;
+  if (i.code === "FIELD_REVIEW" && i.detail) return t + ": " + i.detail;
   if (i.code === "SECTION_MISSING") t += ": " + (pack.section[i.section] || i.section);
   if ((i.code === "COLUMN_MISSING" || i.code === "REQUIRED_EMPTY") && i.detail) t += ": " + (pack.field[i.detail] || i.detail);
   return t;
@@ -487,18 +564,34 @@ function apRun(env, cfg) {
       var sameFile = !!ledger.byFile[sha];
       // read first, so the copy is filed where a person would look for it: project, then type, then month (step 2 of the document employee)
       var analyzed = apAnalyze_(a.name, bytes);
+      // step 3: a Word file the local reader does not know, or a PDF, goes to the one DASHIO engine (when it is set up); its kinds fill the registers
+      var engine = null, engineKind = null;
+      if (!sameFile && env.engineRead && apUsesEngine_(a.name, analyzed)) {
+        var tried = env.engineRead(a.name, bytes, function () { var h = []; for (var kind in AP_REGISTERS) h = h.concat(apHistory_(kind, env.readTab(AP_REGISTERS[kind]))); return h.slice(-500); });
+        if (tried && tried.answer && tried.answer.read && AP_REGISTERS[tried.answer.kind]) { engine = tried.answer; engineKind = engine.kind; }
+        else if (tried && tried.error) analyzed.issues = analyzed.issues.concat([{ severity: "warn", code: "ENGINE_UNAVAILABLE", section: "file", line: null, detail: tried.error }]);
+      }
+      if (engine) analyzed = { status: "ENGINE", template: engineKind, issues: apEngineIssues_(engine) };
       var an = sameFile ? { status: "SAME_FILE", template: analyzed.template, issues: [{ severity: "warn", code: "SAME_FILE_EARLIER", section: "file", line: null, detail: null }] } : analyzed;
-      var saved = env.saveFile(env.stamp(m.date, "yyyy-MM-dd") + " — " + a.name, bytes, a.contentType, "DASHIO Autopilot: " + m.subject + " — " + m.from, apFilePath_(analyzed, env.stamp(m.date, "yyyy-MM")));
+      var saved = env.saveFile(env.stamp(m.date, "yyyy-MM-dd") + " — " + a.name, bytes, a.contentType, "DASHIO Autopilot: " + m.subject + " — " + m.from, apFilePath_(analyzed, env.stamp(m.date, "yyyy-MM"), engineKind));
       var errCount = an.issues.filter(function (i) { return i.severity === "error"; }).length;
       var warnCount = an.issues.length - errCount;
-      var status = an.status === "READ" ? (errCount ? AP_T.readErrors : warnCount ? AP_T.readWarnings : AP_T.readClean) : an.status === "SAME_FILE" ? AP_T.duplicate : apIssueText_(an.issues[0]);
-      inbox.push([now, apKeep_(m.id), m.from, m.subject, when, a.name, apKeep_(sha), an.template === "dailyReport" ? AP_T.tplDaily : an.template === "invoices" ? AP_T.tplInvoices : "", status, errCount, warnCount, saved.url, m.link || "", ""]);
+      var status = an.status === "READ" || an.status === "ENGINE" ? (errCount ? AP_T.readErrors : warnCount ? AP_T.readWarnings : AP_T.readClean) : an.status === "SAME_FILE" ? AP_T.duplicate : apIssueText_(an.issues[0]);
+      var tplName = { dailyReport: AP_T.tplDaily, invoices: AP_T.tplInvoices, invoice: AP_T.tplInvoice, inspectionRequest: AP_T.tplWir, paymentClaim: AP_T.tplClaim }[an.template] || "";
+      inbox.push([now, apKeep_(m.id), m.from, m.subject, when, a.name, apKeep_(sha), tplName, status, errCount, warnCount, saved.url, m.link || "", ""]);
       for (var ii = 0; ii < an.issues.length; ii++) {
         var is = an.issues[ii];
         issues.push([now, apKeep_(m.id), a.name, is.severity === "error" ? AP_T.error : AP_T.warn, apSection_(is.section) || is.section || "", is.line || "", apIssueText_(is), is.detail || ""]);
       }
       summary.issues += an.issues.length;
       if (sameFile) summary.sameFile++;
+      if (engine) {
+        var regTab = AP_REGISTERS[engineKind];
+        if (!data[regTab]) data[regTab] = [];
+        var regRow = apRegisterFields_(regTab).map(function (k) { var v = engine.fields ? engine.fields[k] : null; return v == null ? "" : typeof v === "number" ? v : apKeep_(v); });
+        data[regTab].push(regRow.concat([(engine.document && engine.document.needsReview) || 0, an.issues.map(apIssueText_).join(" | "), saved.url, apKeep_(m.id), engine.engine || ""]));
+        ledger.byFile[sha] = true;
+      }
       if (an.status === "READ") {
         var r = an.result, rec = an.records;
         if (r.template === "dailyReport") {

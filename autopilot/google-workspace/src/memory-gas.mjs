@@ -42,9 +42,9 @@ function unzipBytes(b) {
   return out;
 }
 
-export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) {
+export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh", engine = null } = {}) {
   let seq = 0; const id = p => `${p}${(++seq).toString(16).padStart(6, "0")}`;
-  const state = { labels: {}, threads: [], files: {}, folders: {}, sheets: {}, props: {}, triggers: [], drafts: [], sent: [], log: [], toasts: [] };
+  const state = { labels: {}, threads: [], files: {}, folders: {}, sheets: {}, props: {}, triggers: [], drafts: [], sent: [], log: [], toasts: [], fetches: [] };
 
   const makeMessage = (thread, { from, to, subject, body, attachments = [], draft = false, messageId, date }) => {
     const m = {
@@ -124,10 +124,21 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) 
   const Utilities = {
     DigestAlgorithm: { SHA_256: "SHA_256" },
     getUuid() { return randomUUID(); },
+    base64Encode(data) { return Buffer.from(unsigned(data)).toString("base64"); },
     newBlob(data, type, name) { return typeof data === "string" ? new Blob(new Uint8Array(Buffer.from(data, "utf8")), type, name) : new Blob(unsigned(data), type, name); },
     unzip(blob) { return unzipBytes(blob.b); },
     computeDigest(alg, value) { if (alg !== "SHA_256") throw new Error("alg"); return signed(new Uint8Array(createHash("sha256").update(Buffer.from(unsigned(value))).digest())); },
     formatDate(d, zone, fmt) { const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(d).map(x => [x.type, x.value])); return fmt.replace("yyyy", p.year).replace("MM", p.month).replace("dd", p.day).replace("HH", p.hour).replace("mm", p.minute).replace("ss", p.second); },
+  };
+  // the DASHIO document engine, answered by the test (engine(request) → { status, body }); no network here
+  const UrlFetchApp = {
+    fetch(url, opts = {}) {
+      const req = { url, method: opts.method, headers: opts.headers ?? {}, body: opts.payload ? JSON.parse(opts.payload) : null };
+      state.fetches.push({ url, authorization: req.headers.Authorization ?? null, fileName: req.body?.fileName ?? null, history: req.body?.history?.length ?? 0 });
+      if (!engine) throw new Error("Address unavailable: " + url);
+      const res = engine(req);
+      return { getResponseCode: () => res.status, getContentText: () => JSON.stringify(res.body) };
+    },
   };
   const props = { getProperty(k) { return state.props[k] ?? null; }, setProperty(k, v) { state.props[k] = String(v); return props; } };
   const trigger = (fn, every) => ({ _fn: fn, _every: every, getHandlerFunction() { return fn; } });
@@ -141,7 +152,7 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) 
   const Session = { getEffectiveUser() { return { getEmail() { return me; } }; }, getScriptTimeZone() { return tz; } };
   const Logger = { log(x) { state.log.push(String(x)); } };
 
-  const context = vm.createContext({ GmailApp, DriveApp, SpreadsheetApp, Utilities, PropertiesService: { getScriptProperties: () => props }, ScriptApp, LockService, Session, Logger, console });
+  const context = vm.createContext({ GmailApp, DriveApp, SpreadsheetApp, Utilities, UrlFetchApp, PropertiesService: { getScriptProperties: () => props }, ScriptApp, LockService, Session, Logger, console });
   // the browser APIs the engine uses must NOT be there, as in Apps Script
   for (const k of ["TextDecoder", "TextEncoder", "DecompressionStream", "crypto", "Blob"]) if (k in context) delete context[k];
   // what Apps Script's scheduler does when a time-driven trigger is due: call its handler with an event object
