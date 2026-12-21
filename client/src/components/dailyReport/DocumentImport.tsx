@@ -26,7 +26,7 @@ const text = {
     header: "الرأس", weather: "الطقس", temperature: "الحرارة", wind: "الرياح", workHours: "ساعات العمل", inFile: "في الملف", toField: "في الحقل", rule: { option: "يطابق أحد خيارات الحقل", notes: "لا يطابق خيارًا: يُكتب في ملاحظات الملخص", max: "مدى: تُؤخذ القيمة العليا، والمدى في الملاحظات", value: "القيمة كما هي", length: "طول الدوام بالساعات، والنص في الملاحظات", empty: "فارغ" } as Record<string, string>,
     notes: "يُضاف في آخر ملخص اليوم (ويحل محل ملاحظات استيراد سابق)",
     manpower: "القوى العاملة", direct: "مباشرة", indirect: "غير مباشرة", main: "المقاول الرئيسي في المشروع", matched: (name: string) => `يطابق: ${name}`,
-    choice: "الاختيار", pick: "اختر…", mapTo: (name: string) => `ربط بـ «${name}»`, add: "إضافة إلى قوائم المشروع", addRole: (name: string) => `إضافة مهنة عامة «${name}»`, skip: "تخطٍّ",
+    choice: "الاختيار", pick: "اختر…", mapTo: (name: string) => `ربط بـ «${name}»`, add: "إضافة إلى قوائم المشروع", autoAdd: "غير مدرج في قوائم المشروع: يُضاف إليها عند الاستيراد (يمكنك ربطه أو تخطيه).", addRole: (name: string) => `إضافة مهنة عامة «${name}»`, skip: "تخطٍّ",
     roleFor: (category: string) => `المهنة التي تُسجَّل تحتها العمالة ${category}`, labour: { empty: "قسم العمالة فارغ: يُكتب من الملف (وردية نهارية).", matches: "قسم العمالة الحالي يطابق مجاميع الملف لكل شركة: يُبقى تفصيله كما هو.", differs: "قسم العمالة الحالي يخالف الملف.", none: "لا قسم قوى عاملة في الملف." } as Record<string, string>,
     replace: "استبدله بالملف", keep: "أبقِه كما هو", totals: (computed: number, file: number | null) => `المجموع المحسوب ${computed}${file === null ? "" : ` · في الملف ${file}`}`,
     equipment: "المعدات", work: "الإنجاز اليومي", workReplaces: (n: number) => `يحل محل ${n} سطر إنجاز في التقرير.`, cell: (unit: number, activity: string) => `مرتبط بالفيلا ${unit} · ${activity} (بلا حالة: لا يتحرك تقدّم الفيلا)`, free: "سطر نصي",
@@ -46,7 +46,7 @@ const text = {
     header: "Header", weather: "Weather", temperature: "Temperature", wind: "Wind", workHours: "Working hours", inFile: "In the file", toField: "In the field", rule: { option: "Matches one of the field's options", notes: "Matches no option: written in the summary's notes", max: "A range: the highest value is taken, the range goes to the notes", value: "The value as written", length: "The day's length in hours; the text goes to the notes", empty: "Empty" } as Record<string, string>,
     notes: "Added at the end of the day's summary (replacing an earlier import's notes)",
     manpower: "Manpower", direct: "direct", indirect: "indirect", main: "The project's main contractor", matched: (name: string) => `Matches: ${name}`,
-    choice: "Choice", pick: "Choose…", mapTo: (name: string) => `Map to “${name}”`, add: "Add to the project's lists", addRole: (name: string) => `Add a generic role “${name}”`, skip: "Skip",
+    choice: "Choice", pick: "Choose…", mapTo: (name: string) => `Map to “${name}”`, add: "Add to the project's lists", autoAdd: "Not on the project's lists: it is added to them by the import (you may map or skip it instead).", addRole: (name: string) => `Add a generic role “${name}”`, skip: "Skip",
     roleFor: (category: string) => `The role the ${category} manpower is recorded under`, labour: { empty: "The labour section is empty: it is written from the file (day shift).", matches: "The labour section already matches the file's totals per company: its breakdown is kept.", differs: "The labour section differs from the file.", none: "No manpower section in the file." } as Record<string, string>,
     replace: "Replace it with the file", keep: "Keep it as it is", totals: (computed: number, file: number | null) => `Computed total ${computed}${file === null ? "" : ` · in the file ${file}`}`,
     equipment: "Equipment", work: "Daily work progress", workReplaces: (n: number) => `Replaces the report's ${n} work line(s).`, cell: (unit: number, activity: string) => `Tied to villa ${unit} · ${activity} (no status: the villa's progress does not move)`, free: "Free-text line",
@@ -66,7 +66,7 @@ const text = {
     header: "ہیڈر", weather: "موسم", temperature: "درجۂ حرارت", wind: "ہوا", workHours: "کام کے گھنٹے", inFile: "فائل میں", toField: "خانے میں", rule: { option: "خانے کے کسی انتخاب سے ملتا ہے", notes: "کسی انتخاب سے نہیں ملتا: خلاصے کے نوٹس میں لکھا جاتا ہے", max: "حد: سب سے زیادہ قدر لی جاتی ہے، حد نوٹس میں", value: "قدر جیسی لکھی گئی", length: "دن کی لمبائی گھنٹوں میں؛ متن نوٹس میں", empty: "خالی" } as Record<string, string>,
     notes: "دن کے خلاصے کے آخر میں شامل (پچھلی درآمد کے نوٹس کی جگہ)",
     manpower: "افرادی قوت", direct: "براہِ راست", indirect: "بالواسطہ", main: "منصوبے کا مرکزی ٹھیکیدار", matched: (name: string) => `ملتا ہے: ${name}`,
-    choice: "انتخاب", pick: "منتخب کریں…", mapTo: (name: string) => `«${name}» سے جوڑیں`, add: "منصوبے کی فہرستوں میں شامل کریں", addRole: (name: string) => `عام پیشہ «${name}» شامل کریں`, skip: "چھوڑ دیں",
+    choice: "انتخاب", pick: "منتخب کریں…", mapTo: (name: string) => `«${name}» سے جوڑیں`, add: "منصوبے کی فہرستوں میں شامل کریں", autoAdd: "منصوبے کی فہرستوں میں نہیں: درآمد اسے ان میں شامل کر دے گی (آپ اسے جوڑ یا چھوڑ بھی سکتے ہیں)۔", addRole: (name: string) => `عام پیشہ «${name}» شامل کریں`, skip: "چھوڑ دیں",
     roleFor: (category: string) => `وہ پیشہ جس کے تحت ${category} افرادی قوت درج ہو`, labour: { empty: "لیبر کا حصہ خالی ہے: فائل سے لکھا جاتا ہے (دن کی شفٹ)۔", matches: "لیبر کا موجودہ حصہ ہر کمپنی کے مجموعوں میں فائل سے ملتا ہے: اس کی تفصیل برقرار رہتی ہے۔", differs: "لیبر کا موجودہ حصہ فائل سے مختلف ہے۔", none: "فائل میں افرادی قوت کا حصہ نہیں۔" } as Record<string, string>,
     replace: "فائل سے بدل دیں", keep: "جیسا ہے رکھیں", totals: (computed: number, file: number | null) => `حساب شدہ مجموعہ ${computed}${file === null ? "" : ` · فائل میں ${file}`}`,
     equipment: "سامان", work: "روزانہ کام کی پیش رفت", workReplaces: (n: number) => `رپورٹ کی ${n} کام کی سطروں کی جگہ لیتا ہے۔`, cell: (unit: number, activity: string) => `ولا ${unit} سے منسلک · ${activity} (کوئی حالت نہیں: ولا کی پیش رفت نہیں بدلتی)`, free: "متنی سطر",
@@ -85,11 +85,11 @@ const encode = (decision: Decision | RoleDecision) => (decision.action === "map"
 const decode = (value: string): Decision | null => (value.startsWith("map:") ? { action: "map", id: value.slice(4) } : value === "add" ? { action: "add" } : value === "skip" ? { action: "skip" } : null);
 const typeOf = (file: File) => file.type || (/\.pdf$/i.test(file.name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 
-export function DocumentImport({ scope, reportId, ensureReport, onImported }: { scope: { tenantId: string; projectId: string }; reportId: string | null; ensureReport?: () => Promise<string | null>; onImported: (reportId: string) => void }) {
+export function DocumentImport({ scope, reportId, ensureReport, onImported, startOpen = false, onClose }: { scope: { tenantId: string; projectId: string }; reportId: string | null; ensureReport?: () => Promise<string | null>; onImported: (reportId: string) => void; startOpen?: boolean; onClose?: () => void }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
   const locale = language === "en" || language === "ur" ? language : "ar";
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [id, setId] = useState<string | null>(reportId);
   React.useEffect(() => { setId(reportId); }, [reportId]);
   const [file, setFile] = useState<Picked | null>(null);
@@ -138,7 +138,7 @@ export function DocumentImport({ scope, reportId, ensureReport, onImported }: { 
     <section className="space-y-3 rounded-xl border bg-card p-3" aria-label={t.title} data-document-import>
       <div className="flex items-start justify-between gap-2">
         <div><h3 className="text-base font-semibold">{t.title}</h3><p className="text-sm text-muted-foreground">{t.hint}</p></div>
-        <Button type="button" variant="ghost" className="min-h-11" onClick={() => { setOpen(false); setFile(null); preview.reset(); setNotice(null); }}>{t.close}</Button>
+        <Button type="button" variant="ghost" className="min-h-11" onClick={() => { setOpen(false); setFile(null); preview.reset(); setNotice(null); onClose?.(); }}>{t.close}</Button>
       </div>
       <FileButton label={t.choose} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onFile={picked => { void choose(picked); }} />
       {localError && <p role="alert" className="text-sm text-danger-soft-foreground">{localError}</p>}
@@ -179,14 +179,16 @@ export function DocumentImport({ scope, reportId, ensureReport, onImported }: { 
                 <p><bdi className="font-medium">{company.name}</bdi> · {t.direct} {company.direct} · {t.indirect} {company.indirect}</p>
                 {company.match && company.matchedBy !== "choice" ? <p className="text-muted-foreground">{company.matchedBy === "main" ? `${t.main}: ${company.match.name}` : t.matched(company.match.name)}</p> : null}
                 {company.problem && <p role="alert" className="text-danger-soft-foreground">{t.problems[company.problem] ?? company.problem}</p>}
-                {(!company.match || company.matchedBy === "choice") && <label className="block text-xs">{t.choice}{choiceSelect(`${t.choice}: ${company.name}`, companyChoices[company.key], [], [...(data.canAddToLists ? [{ value: "add", label: t.add }] : []), { value: "skip", label: t.skip }], decision => { const next = { ...companyChoices, [company.key]: decision }; setCompanyChoices(next); ask({ companyChoices: next }); })}</label>}
+                {company.auto && !companyChoices[company.key] ? <p className="text-success-soft-foreground" data-auto-add>{t.autoAdd}</p> : null}
+                {(!company.match || company.matchedBy === "choice") && <label className="block text-xs">{t.choice}{choiceSelect(`${t.choice}: ${company.name}`, companyChoices[company.key] ?? (company.decision === "add" ? { action: "add" } : undefined), [], [...(data.canAddToLists ? [{ value: "add", label: t.add }] : []), { value: "skip", label: t.skip }], decision => { const next = { ...companyChoices, [company.key]: decision }; setCompanyChoices(next); ask({ companyChoices: next }); })}</label>}
               </div>
             ))}
             {data.manpower.roles.filter(role => role.needed).map(role => (
               <div key={role.category} className="rounded border p-2" data-import-role={role.category}>
                 <p>{t.roleFor(role.category === "direct" ? t.direct : t.indirect)}{role.match && role.decision === "matched" ? `: ${role.match.name}` : ""}</p>
                 {role.problem && <p role="alert" className="text-danger-soft-foreground">{t.problems[role.problem] ?? role.problem}</p>}
-                {role.decision !== "matched" && <label className="block text-xs">{t.choice}{choiceSelect(t.roleFor(role.category === "direct" ? t.direct : t.indirect), roleChoices[role.category], role.options, data.canAddToLists ? [{ value: "add", label: t.addRole(role.addName) }] : [], decision => { if (decision.action === "skip") return; const next = { ...roleChoices, [role.category]: decision }; setRoleChoices(next); ask({ roleChoices: next }); })}</label>}
+                {role.auto && !roleChoices[role.category] ? <p className="text-success-soft-foreground" data-auto-add>{t.autoAdd}</p> : null}
+                {role.decision !== "matched" && <label className="block text-xs">{t.choice}{choiceSelect(t.roleFor(role.category === "direct" ? t.direct : t.indirect), roleChoices[role.category] ?? (role.decision === "add" ? { action: "add" } : undefined), role.options, data.canAddToLists ? [{ value: "add", label: t.addRole(role.addName) }] : [], decision => { if (decision.action === "skip") return; const next = { ...roleChoices, [role.category]: decision }; setRoleChoices(next); ask({ roleChoices: next }); })}</label>}
               </div>
             ))}
             <p className="text-muted-foreground" data-import-totals>{t.totals(data.manpower.totals.computed.total, data.manpower.totals.file?.total ?? null)}</p>
@@ -200,7 +202,8 @@ export function DocumentImport({ scope, reportId, ensureReport, onImported }: { 
                 <p><bdi className="font-medium">{row.name}</bdi>{row.capacity ? ` · ${row.capacity}` : ""} · {row.quantity}</p>
                 {row.match && row.decision === "matched" && <p className="text-muted-foreground">{t.matched(row.match.name)}</p>}
                 {row.problem && <p role="alert" className="text-danger-soft-foreground">{t.problems[row.problem] ?? row.problem}</p>}
-                {row.decision !== "matched" && <label className="block text-xs">{t.choice}{choiceSelect(`${t.choice}: ${row.name}`, equipmentChoices[row.key], row.candidates, [...(data.canAddToLists ? [{ value: "add", label: t.add }] : []), { value: "skip", label: t.skip }], decision => { const next = { ...equipmentChoices, [row.key]: decision }; setEquipmentChoices(next); ask({ equipmentChoices: next }); })}</label>}
+                {row.auto && !equipmentChoices[row.key] ? <p className="text-success-soft-foreground" data-auto-add>{t.autoAdd}</p> : null}
+                {row.decision !== "matched" && <label className="block text-xs">{t.choice}{choiceSelect(`${t.choice}: ${row.name}`, equipmentChoices[row.key] ?? (row.decision === "add" ? { action: "add" } : undefined), row.candidates, [...(data.canAddToLists ? [{ value: "add", label: t.add }] : []), { value: "skip", label: t.skip }], decision => { const next = { ...equipmentChoices, [row.key]: decision }; setEquipmentChoices(next); ask({ equipmentChoices: next }); })}</label>}
               </div>
             ))}
             <p className="text-muted-foreground">{t.totals(data.equipment.totals.computed, data.equipment.totals.file)}</p>
@@ -209,7 +212,7 @@ export function DocumentImport({ scope, reportId, ensureReport, onImported }: { 
           <div className={box} data-preview-section="work">
             <p className="font-semibold">{t.work}</p>
             {data.work.replaces > 0 && <p className="text-muted-foreground">{t.workReplaces(data.work.replaces)}</p>}
-            <ul className="space-y-1">{data.work.lines.map((line, index) => <li key={index} className="rounded border p-2"><bdi>{line.description}</bdi>{line.planned !== null || line.actual !== null ? ` · ${t.planned} ${line.planned ?? "—"} · ${t.actual} ${line.actual ?? "—"}` : ""}<span className="block text-xs text-muted-foreground">{line.match ? t.cell(line.match.unitNumber, line.match.activity) : t.free}</span></li>)}</ul>
+            <ul className="space-y-1">{data.work.lines.map((line, index) => <li key={index} className="rounded border p-2">{line.text ? <bdi className="block font-medium">{line.text}</bdi> : null}{line.description ? <bdi className="block">{line.description}</bdi> : null}{line.planned !== null || line.actual !== null ? ` · ${t.planned} ${line.planned ?? "—"} · ${t.actual} ${line.actual ?? "—"}` : ""}<span className="block text-xs text-muted-foreground">{line.match ? t.cell(line.match.unitNumber, line.match.activity) : t.free}</span></li>)}</ul>
           </div>
 
           <div className={box} data-preview-section="inspections">

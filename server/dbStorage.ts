@@ -16,7 +16,7 @@ import { storedFiles } from "../drizzle/schema";
 import { getDb, withSystemContext } from "./_core/database";
 import { ENV } from "./_core/env";
 import { logError } from "./_core/logger";
-import { appendHashSuffix, normalizeKey, SIGNED_URL_TTL_SECONDS, type StorageBody } from "./storage";
+import { appendHashSuffix, attachmentDisposition, normalizeKey, SIGNED_URL_TTL_SECONDS, type StorageBody } from "./storage";
 
 export const DB_STORAGE_MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const DB_STORAGE_MAX_TENANT_BYTES = 100 * 1024 * 1024;
@@ -38,7 +38,7 @@ const secret = () => {
   if ((ENV.cookieSecret ?? "").length < MIN_STORAGE_SECRET_LENGTH) throw new Error("JWT_SECRET is missing or shorter than 16 characters: storage links cannot be signed");
   return new TextEncoder().encode(`project-os-db-storage|${ENV.cookieSecret}`);
 };
-type Grant = { key: string; op: "get" | "put"; contentType?: string };
+type Grant = { key: string; op: "get" | "put"; contentType?: string; download?: string };
 
 export async function signStorageToken(grant: Grant, now = Date.now()): Promise<string> {
   return new SignJWT(grant).setProtectedHeader({ alg: "HS256" }).setExpirationTime(Math.floor(now / 1000) + SIGNED_URL_TTL_SECONDS).sign(secret());
@@ -53,7 +53,7 @@ export async function readStorageToken(token: string, op: Grant["op"]): Promise<
 }
 
 async function database() { const db = await getDb(); if (!db) throw new Error("Database connection is not available"); return db; }
-const urlFor = async (key: string) => `/api/storage/file/${await signStorageToken({ key, op: "get" })}`;
+const urlFor = async (key: string, download?: string) => `/api/storage/file/${await signStorageToken({ key, op: "get", ...(download ? { download } : {}) })}`;
 
 /** Writes one object (replacing the same key), within the file and company limits. Runs in whatever database context the caller is in, so RLS applies. */
 async function write(key: string, bytes: Buffer, contentType: string): Promise<void> {
@@ -82,7 +82,7 @@ export function createDatabaseStorage() {
       return { key, url: await urlFor(key) };
     },
     async storageGet(relKey: string): Promise<{ key: string; url: string }> { const key = normalizeKey(relKey); return { key, url: await urlFor(key) }; },
-    async storageGetSignedUrl(relKey: string): Promise<string> { return urlFor(normalizeKey(relKey)); },
+    async storageGetSignedUrl(relKey: string, options: { download?: string } = {}): Promise<string> { return urlFor(normalizeKey(relKey), options.download); },
     async storageCreateUploadUrl(relKey: string, contentType = "application/octet-stream"): Promise<{ key: string; url: string; headers: Record<string, string>; expiresInSeconds: number }> {
       const key = normalizeKey(relKey); tenantOfKey(key);
       return { key, url: `/api/storage/upload/${await signStorageToken({ key, op: "put", contentType })}`, headers: { "Content-Type": contentType }, expiresInSeconds: SIGNED_URL_TTL_SECONDS };
@@ -116,7 +116,7 @@ export function registerDatabaseStorageRoutes(app: Express) {
       const row = await withSystemContext("stored file: a signed link minted after the caller's own checks", () => rowOf(grant.key));
       if (!row) return res.status(404).json({ code: "PROJECT_OS_STORAGE_NOT_FOUND" });
       // served as data, never as a page: no sniffing, no script, no frame (an uploaded SVG cannot run anything here)
-      res.set({ "Content-Type": row.contentType, "Content-Length": String(row.size), "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox", "Cache-Control": "private, max-age=300" });
+      res.set({ "Content-Type": row.contentType, "Content-Length": String(row.size), "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox", "Cache-Control": "private, max-age=300", ...(typeof grant.download === "string" && grant.download ? { "Content-Disposition": attachmentDisposition(grant.download) } : {}) });
       return res.status(200).end(Buffer.from(row.data));
     } catch (error) { logError("storage.db_read_failed", error); return res.status(500).json({ code: "PROJECT_OS_SERVER_ERROR" }); }
   });

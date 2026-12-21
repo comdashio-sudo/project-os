@@ -2,14 +2,17 @@
 // and the tables are only marked right-to-left. The three logos head the document; «report no. | project | date | page x of y» is the footer of every page.
 import { AlignmentType, Document, Footer, ImageRun, Packer, PageNumber, Paragraph, Table, TableCell, TableRow, TextRun, WidthType, ShadingType } from "docx";
 import type { DailyReportDocument } from "./dailyReportModel";
+import { directionRuns } from "./rtlText";
 
 const A4 = { width: 11906, height: 16838 }; // twips
 const FONT = "Arial";
 
 export async function renderDailyReportDocx(model: DailyReportDocument): Promise<Buffer> {
   const rtl = model.rtl;
-  const run = (text: string, size = 20, bold = false) => new TextRun({ text, size, bold, font: { ascii: FONT, cs: FONT }, rightToLeft: rtl, sizeComplexScript: size, boldComplexScript: bold });
-  const para = (text: string, size = 20, bold = false) => new Paragraph({ bidirectional: rtl, alignment: rtl ? AlignmentType.RIGHT : AlignmentType.LEFT, children: [run(text, size, bold)] });
+  const run = (text: string, size = 20, bold = false, ltr = false) => new TextRun({ text, size, bold, font: { ascii: FONT, cs: FONT }, rightToLeft: rtl && !ltr, sizeComplexScript: size, boldComplexScript: bold });
+  // owner 2026-12-21: a Latin phrase in an Arabic paragraph is its own left-to-right run — a run marked right-to-left whole put its words in reverse («truck Boom»)
+  const runs = (text: string, size = 20, bold = false) => (rtl ? directionRuns(text).map(part => run(part.text, size, bold, part.ltr)) : [run(text, size, bold)]);
+  const para = (text: string, size = 20, bold = false) => new Paragraph({ bidirectional: rtl, alignment: rtl ? AlignmentType.RIGHT : AlignmentType.LEFT, children: runs(text, size, bold) });
   const table = (columns: string[], rows: string[][], total?: string[]) => new Table({
     width: { size: 100, type: WidthType.PERCENTAGE }, visuallyRightToLeft: rtl,
     rows: [columns, ...rows, ...(total ? [total] : [])].map((cells, r) => new TableRow({ tableHeader: r === 0, children: cells.map(text => new TableCell({

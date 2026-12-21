@@ -8,6 +8,8 @@ import { VillaMap } from "@/components/VillaMap";
 import type { VillaShape } from "@/lib/villaMap";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
+import { UnitStatusLegend } from "@/components/UnitStatusLegend";
+import { UNIT_MARK_ICON, UNIT_MARK_SWATCH, UNIT_MARK_TILE, isUpdatedMark, unitMarkOf, unitMarkText } from "@/lib/unitStatusMarks";
 import { filterVillas, summarizeSelection, villasOf, type PickerVilla, type SelectionSummary, type VillaChoice } from "@/lib/villaPicker";
 
 type Group = { code: string; villas: number };
@@ -57,6 +59,7 @@ export const emptyChoice = (mode: PickerMode): VillaChoice =>
 export function VillaPicker({ data, choice, onChoice, map, models = null }: { data: PickerData; choice: VillaChoice; onChoice: (choice: VillaChoice) => void; map?: { shapes: VillaShape[]; yUp: boolean } | null; models?: string[] | null }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
+  const marksText = pickLanguage(language, unitMarkText);
   const [onMap, setOnMap] = React.useState(false);
   const hasMap = Boolean(map?.shapes.length);
   const groupOptions = (groups: Group[]): ComboOption[] => groups.map(group => ({ value: group.code, label: group.code, description: t.villas(group.villas) }));
@@ -80,6 +83,8 @@ export function VillaPicker({ data, choice, onChoice, map, models = null }: { da
       {choice.mode === "block" && <Field label={t.block} required>{props => <SearchCombobox id={props.id} data-combobox="block" multiple options={groupOptions(data.blocks)} values={choice.blocks} onChangeMany={blocks => onChoice({ mode: "block", blocks, excluded: choice.excluded?.filter(id => data.villas.some(v => v.villa === id && blocks.includes(v.block))) })} placeholder={t.chooseBlock} />}</Field>}
       {choice.mode === "block" && choice.blocks.length > 0 && <section className="space-y-2 rounded-xl border p-3">
         <p className="text-sm font-semibold">{t.blockHint}</p>
+        {/* owner's request 2026-12-20: with an item chosen, each villa shows whether it is already updated for it (colour, icon and its name) */}
+        {data.villas.some(villa => villa.status !== null) && <UnitStatusLegend statuses={data.villas.filter(villa => choice.blocks.includes(villa.block) && (!models || models.includes(villa.model))).map(villa => villa.status)} />}
         {choice.blocks.map(block => {
           const rows = data.villas.filter(v => v.block === block);
           const ids = rows.map(v => v.villa);
@@ -91,7 +96,12 @@ export function VillaPicker({ data, choice, onChoice, map, models = null }: { da
           const count = rows.filter(v => !excluded.has(v.villa)).length;
           return <div key={block}><div className="flex items-center justify-between"><strong>{t.block} {block} · {count}/{ids.length}</strong>
             <button type="button" className="min-h-11 text-primary" onClick={() => change(ids, count > 0)}>{count ? t.blockClear : t.blockSelect}</button></div>
-            <div className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(74px,1fr))] gap-2 overflow-auto">{rows.map(v => <button type="button" key={v.villa} aria-pressed={!excluded.has(v.villa)} onClick={() => change([v.villa], !excluded.has(v.villa))} className="min-h-12 rounded-lg border p-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground">{!excluded.has(v.villa) && "✓ "}{v.villa}<small className="block">{v.model}</small></button>)}</div></div>;
+            <div className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(74px,1fr))] gap-2 overflow-auto">{rows.map(v => { const mark = unitMarkOf(v.status); const on = !excluded.has(v.villa); const state = mark ? marksText.marks[mark] : null; return <button type="button" key={v.villa} aria-pressed={on} data-unit-mark={mark ?? undefined} title={state ? `${t.villa} ${v.villa} · ${state}` : undefined} onClick={() => change([v.villa], on)}
+              className={mark ? `relative min-h-12 rounded-lg border-2 p-1 ${UNIT_MARK_TILE[mark]} aria-pressed:font-bold aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-1 aria-pressed:ring-offset-card` : "min-h-12 rounded-lg border p-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground"}>
+              {on && "✓ "}{v.villa}<small className="block">{v.model}</small>
+              {mark && isUpdatedMark(mark) && <span aria-hidden="true" className={`absolute -top-1.5 -end-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-xs leading-none text-card ${UNIT_MARK_SWATCH[mark]}`}>{UNIT_MARK_ICON[mark]}</span>}
+              {state && <span className="sr-only"> · {state}</span>}
+            </button>; })}</div></div>;
         })}
       </section>}
       {choice.mode === "model" && <Field label={t.model} required>{props => <SearchCombobox id={props.id} data-combobox="model" multiple options={groupOptions(data.models)} values={choice.models} onChangeMany={models => onChoice({ mode: "model", models })} placeholder={t.chooseModel} />}</Field>}
@@ -109,6 +119,7 @@ export function VillaPicker({ data, choice, onChoice, map, models = null }: { da
 function VillaList({ data, chosen, onChosen }: { data: PickerData; chosen: string[]; onChosen: (villas: string[]) => void }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
+  const marks = pickLanguage(language, unitMarkText);
   const [search, setSearch] = React.useState("");
   const [phase, setPhase] = React.useState(ALL); const [block, setBlock] = React.useState(ALL); const [model, setModel] = React.useState(ALL);
   const filtered = React.useMemo(() => filterVillas(data.villas, { search, phase: phase === ALL ? undefined : phase, block: block === ALL ? undefined : block, model: model === ALL ? undefined : model }), [data.villas, search, phase, block, model]);
@@ -132,7 +143,7 @@ function VillaList({ data, chosen, onChosen }: { data: PickerData; chosen: strin
       </div>
       <ul className="grid max-h-80 grid-cols-3 gap-1 overflow-y-auto rounded-md border border-border p-1 sm:grid-cols-4" aria-label={t.modes.list}>
         {filtered.slice(0, LIST_LIMIT).map(villa => (
-          <li key={villa.villa}><Checkbox checked={set.has(villa.villa)} onCheckedChange={on => toggle(villa.villa, on)} className="w-full justify-start px-2" aria-label={`${t.villa} ${villa.villa}`}><bdi dir="ltr" className="text-sm">{villa.villa}</bdi></Checkbox></li>
+          <li key={villa.villa}><Checkbox checked={set.has(villa.villa)} onCheckedChange={on => toggle(villa.villa, on)} className="w-full justify-start px-2" aria-label={`${t.villa} ${villa.villa}`}><bdi dir="ltr" className="text-sm">{villa.villa}</bdi>{isUpdatedMark(unitMarkOf(villa.status)) && <span data-unit-mark={villa.status ?? undefined} title={marks.marks[unitMarkOf(villa.status)!]} className={`ms-1 inline-flex h-4 w-4 items-center justify-center rounded-full text-[0.65rem] leading-none text-card ${UNIT_MARK_SWATCH[unitMarkOf(villa.status)!]}`}><span aria-hidden="true">{UNIT_MARK_ICON[unitMarkOf(villa.status)!]}</span></span>}</Checkbox></li>
         ))}
       </ul>
       {filtered.length > LIST_LIMIT && <p className="text-xs text-muted-foreground">{t.more(filtered.length - LIST_LIMIT)}</p>}

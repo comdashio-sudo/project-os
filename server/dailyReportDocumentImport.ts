@@ -3,7 +3,9 @@
 // server/manpowerImport.ts (the Excel manpower import), and reuse its normalised name matching (shared/manpowerSheet.ts).
 //
 // Who and when: the report's own preparer with the save's permission (project.field.manage and the site section), on a draft or a report sent back; a sent or
-// approved report is refused. Adding to the project's lists (a company, a labour role, a machine) needs the reference-lists permission (project.manage).
+// approved report is refused. Owner 2026-12-21: what the project's lists lack (a company, the generic labour role, a machine) is ADDED by default under that same
+// permission — no blocking choice; the preview says so and the person may map or skip it — and the audit row names every addition (and whether the person
+// holds the reference-lists permission, project.manage). What matches goes under the existing entry (two of one name: the first).
 // The file travels inside the request (at most 3 MB) or, larger, through the direct upload (purpose «dailyReportDocument», at most 20 MB).
 //
 // What goes where (each rule is stated in the preview):
@@ -17,10 +19,10 @@
 //     category, chosen in the preview (a generic «general labourer» / «indirect staff» role when the project has one, or a generic role added by whoever may).
 //     A labour section already filled (the Excel import's per-role breakdown) is kept when its company totals equal the file's («matches»); when they differ the
 //     person chooses: replace it or keep it.
-//   - equipment: a machine matches the project's register by its normalised type (or type and model, or plate); unmatched: map, add, or skip.
+//   - equipment: a machine matches the project's register by its normalised type (or type and model, or plate); unmatched: added by default (or map, or skip).
 //   - work: a row becomes a work line; it is tied to a villa's activity only when its area names one of the project's units AND its activity names one of that
-//     unit's model's activities — with no reported status, so nothing in the platform's progress moves by the import. Otherwise a free-text line: area,
-//     activity, unit, cumulative and remarks in its description, the planned and today's quantities in their fields. The report's earlier work lines are replaced.
+//     unit's model's activities — with no reported status, so nothing in the platform's progress moves by the import. Otherwise a free-text line: the activity
+//     is the line's own text (its label), the area, unit, cumulative and remarks labelled parts of its notes, the planned and today's quantities in their fields. The report's earlier work lines are replaced.
 //   - inspections: the report counts its WIRs and RFIs itself; the file's counts are shown beside the platform's, never written.
 //   - materials, HSE, constraints, the next day: into the report's own lists (each replaced). A list a specialist already wrote (the QA/QC or HSE engineer's
 //     section) is kept and the file's rows go into the notes instead; a material without a quantity likewise.
@@ -124,7 +126,9 @@ async function gate(input: Scope) {
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const access = await sectionsOf(input);
   if (!access.edit.includes("site")) throw refuse("FORBIDDEN", "PROJECT_OS_SITE_REPORT_SECTION_NOT_YOURS");
-  return { db, canAddToLists: holdsPermission(snapshot, "project.manage", { type: "project", id: input.projectId }) };
+  // owner 2026-12-21 («أي شيء غير مدرج أضفه فورًا»): the import adds what the project's lists lack under the save's own permission, so a site engineer's import
+  // works without the reference-lists permission; every addition is named in the import's audit row (and whether the person held that permission)
+  return { db, canAddToLists: true, holdsListsPermission: holdsPermission(snapshot, "project.manage", { type: "project", id: input.projectId }) };
 }
 
 async function fileBytes(input: DocumentImportInput) {
@@ -144,7 +148,7 @@ type Plan = Awaited<ReturnType<typeof planImport>>;
 
 /** Everything the preview shows and the confirm writes, computed the same way for both. Writes nothing. */
 async function planImport(input: DocumentImportInput) {
-  const { db, canAddToLists } = await gate(input);
+  const { db, canAddToLists, holdsListsPermission } = await gate(input);
   const [report] = await db.select({ id: siteDailyReports.id, reportDate: siteDailyReports.reportDate, status: siteDailyReports.status }).from(siteDailyReports)
     .where(and(mine(siteDailyReports, input), eq(siteDailyReports.id, input.reportId), eq(siteDailyReports.preparedByUserId, input.userId), sql`${siteDailyReports.contractorId} IS NULL`)).limit(1);
   if (!report) throw refuse("NOT_FOUND", "PROJECT_OS_SITE_REPORT_NOT_FOUND");
@@ -205,7 +209,10 @@ async function planImport(input: DocumentImportInput) {
       return { ...base, match: null as Match, matchedBy: null, decision: choice.action };
     }
     if (auto) return { ...base, match: auto.match, matchedBy: auto.by, decision: "matched" as const };
-    return { ...base, match: null as Match, matchedBy: null, decision: base.total > 0 ? ("undecided" as const) : ("skip" as const) };
+    // two of the project's companies by the same name: the first one (the import goes under an existing entry, never a second copy)
+    if (byName.length > 1) return { ...base, match: { id: byName[0].id, name: byName[0].name } as Match, matchedBy: "name" as const, decision: "matched" as const };
+    // not on the project's list: added to it by default (the preview says so and the person may map or skip it instead)
+    return { ...base, match: null as Match, matchedBy: null, decision: base.total > 0 ? ("add" as const) : ("skip" as const), auto: base.total > 0 };
   });
   for (const row of parsed.manpower) if (row.direct === null && row.indirect === null && row.total !== null) warnings.push({ code: "ONLY_TOTAL", section: "manpower", detail: row.company });
   const needs = { direct: companyPlans.some(plan => plan.decision !== "skip" && plan.direct > 0), indirect: companyPlans.some(plan => plan.decision !== "skip" && plan.indirect > 0) };
@@ -225,6 +232,8 @@ async function planImport(input: DocumentImportInput) {
       return { ...base, match: null as Match, decision: "add" as const };
     }
     if (auto) return { ...base, match: { id: auto.id, name: auto.name } as Match, decision: "matched" as const };
+    // no generic role of this category: the generic one is added by default, unless its name is already used (another category, or an inactive role)
+    if (needs[category] && !taken) return { ...base, match: null as Match, decision: "add" as const, auto: true };
     return { ...base, match: null as Match, decision: needs[category] ? ("undecided" as const) : ("none" as const) };
   });
   const roleId = (category: "direct" | "indirect") => { const plan = rolePlans.find(item => item.category === category)!; return plan.match?.id ?? (plan.decision === "add" ? `new:role:${category}` : null); };
@@ -266,8 +275,10 @@ async function planImport(input: DocumentImportInput) {
       if (choice.action === "map") { const target = activeMachines.find(machine => machine.id === choice.id)!; return { ...base, match: { id: target.id, name: machineName(target) } as Match, decision: "map" as const }; }
       return { ...base, match: null as Match, decision: choice.action };
     }
-    if (hits.length === 1) return { ...base, match: { id: hits[0].id, name: machineName(hits[0]) } as Match, decision: "matched" as const };
-    return { ...base, match: null as Match, decision: base.quantity > 0 ? ("undecided" as const) : ("skip" as const) };
+    // one machine of that name, or several (the first one in the register): it goes under the existing entry
+    if (hits.length >= 1) return { ...base, match: { id: hits[0].id, name: machineName(hits[0]) } as Match, decision: "matched" as const };
+    // not in the project's register: added to it by default (the preview may map or skip it instead)
+    return { ...base, match: null as Match, decision: base.quantity > 0 ? ("add" as const) : ("skip" as const), auto: base.quantity > 0 };
   });
   const equipmentTarget = new Map<string, number>();
   for (const plan of equipmentPlans) {
@@ -285,10 +296,14 @@ async function planImport(input: DocumentImportInput) {
     const unit = unitNumberOf(row.area) === null ? undefined : unitByNumber.get(unitNumberOf(row.area)!);
     const want = normalizeName(row.activity);
     const definition = unit ? definitions.find(item => item.modelCode === unit.modelCode && [item.name, item.nameEn ?? "", item.code].some(name => name && normalizeName(name) === want)) : undefined;
-    const details = [row.unit ? `${label.unit}: ${row.unit}` : null, row.cumulative !== null ? `${label.cumulative}: ${row.cumulative}` : null, row.remarks ? `${label.remarks}: ${row.remarks}` : null].filter(Boolean);
-    const description = [[row.area, row.activity].filter(Boolean).join(" · "), ...details].join(" · ").slice(0, 2000);
+    // owner 2026-12-21: a line read in words keeps the activity as its text (the line's own field) and the rest as labelled parts — the area, the unit of
+    // measure, the cumulative, the remarks — instead of one run of text in the notes
+    const matched = Boolean(unit && definition);
+    const text = matched ? null : (row.activity || row.area || "").replace(/\s+/g, " ").trim().slice(0, 160) || null;
+    const details = [!matched && row.area && row.activity ? `${label.area}: ${row.area}` : null, row.unit ? `${label.unit}: ${row.unit}` : null, row.cumulative !== null ? `${label.cumulative}: ${row.cumulative}` : null, row.remarks ? `${label.remarks}: ${row.remarks}` : null].filter(Boolean);
+    const description = details.join(" · ").slice(0, 2000);
     return {
-      area: row.area, activity: row.activity, unit: row.unit, planned: row.planned, actual: row.actual, cumulative: row.cumulative, remarks: row.remarks, description,
+      area: row.area, activity: row.activity, unit: row.unit, planned: row.planned, actual: row.actual, cumulative: row.cumulative, remarks: row.remarks, text, description,
       match: unit && definition ? { unitId: unit.id, unitNumber: unit.number, activityDefinitionId: definition.id, activity: activityItemLabel(definition.code, definition.name) } : null,
     };
   });
@@ -340,12 +355,13 @@ async function planImport(input: DocumentImportInput) {
   const summary = [own, block].filter(Boolean).join("\n\n").slice(0, 5000);
 
   // ---------------------------------------------------------------- what stops the import
-  const unresolved = companyPlans.filter(plan => plan.decision === "undecided").length + equipmentPlans.filter(plan => plan.decision === "undecided").length + (labourWrite || labourUndecided ? rolePlans.filter(plan => plan.needed && plan.decision === "undecided").length : 0) + (labourUndecided ? 1 : 0);
+  // companies and machines are never undecided now (matched, added by default, or skipped); a role whose generic name is taken, and a differing labour section, still are
+  const unresolved = (labourWrite || labourUndecided ? rolePlans.filter(plan => plan.needed && plan.decision === "undecided").length : 0) + (labourUndecided ? 1 : 0);
   const choiceProblems = [...companyPlans, ...equipmentPlans, ...rolePlans.filter(plan => plan.needed)].filter(plan => plan.problem).length;
   const hardErrors = parsed.errors.length + warnings.filter(item => ["HEADCOUNT_TOO_LARGE", "EQUIPMENT_TOO_MANY"].includes(item.code)).length;
   const sameFile = earlier[0]?.sha256 === sha256;
   return {
-    db, report, parsed, sha256, file, locale, canAddToLists, warnings, notes, header, dateMatches, summary, summaryChanged: summary !== (current.report.summary ?? ""),
+    db, report, parsed, sha256, file, locale, canAddToLists, holdsListsPermission, warnings, notes, header, dateMatches, summary, summaryChanged: summary !== (current.report.summary ?? ""),
     companyPlans, rolePlans, labourTarget, labourState, labourWrite, labourUndecided, currentLabour: current.labour, currentEquipment: current.equipment,
     equipmentPlans, equipmentTarget, equipmentWrite, workLines, workWrite, replacedWorkLines: current.lines.filter(line => line.lineType === "work").length,
     materials, qcKept, hse, hseKept, obstacleItems, tomorrow, photos,
@@ -366,13 +382,13 @@ function view(plan: Plan, input: DocumentImportInput) {
     header: plan.header, notes: plan.notes, summaryChanged: plan.summaryChanged,
     manpower: {
       state: plan.labourState, write: plan.labourWrite, undecided: plan.labourUndecided,
-      companies: plan.companyPlans.map(({ key, name, direct, indirect, total, isFirst, match, matchedBy, decision, problem }) => ({ key, name, direct, indirect, total, isFirst, match, matchedBy, decision, problem })),
-      roles: plan.rolePlans.map(({ category, needed, addName, problem, options, match, decision }) => ({ category, needed, addName, problem, options, match, decision })),
+      companies: plan.companyPlans.map(item => ({ key: item.key, name: item.name, direct: item.direct, indirect: item.indirect, total: item.total, isFirst: item.isFirst, match: item.match, matchedBy: item.matchedBy, decision: item.decision, problem: item.problem, auto: "auto" in item && item.auto === true })),
+      roles: plan.rolePlans.map(item => ({ category: item.category, needed: item.needed, addName: item.addName, problem: item.problem, options: item.options, match: item.match, decision: item.decision, auto: "auto" in item && item.auto === true })),
       cells: Array.from(plan.labourTarget.values()),
       totals: { file: p.checks.manpower.stated, computed: p.checks.manpower.computed, report: { direct: plan.currentLabour.filter(row => row.category === "direct").reduce((s, r) => s + r.headcount, 0), indirect: plan.currentLabour.filter(row => row.category === "indirect").reduce((s, r) => s + r.headcount, 0) } },
     },
-    equipment: { write: plan.equipmentWrite, rows: plan.equipmentPlans.map(({ key, name, capacity, quantity, match, decision, problem, candidates }) => ({ key, name, capacity, quantity, match, decision, problem, candidates })), totals: { file: p.checks.equipment.stated, computed: p.checks.equipment.computed }, current: plan.currentEquipment.length },
-    work: { write: plan.workWrite, replaces: plan.replacedWorkLines, lines: plan.workLines.map(({ area, activity, unit, planned, actual, cumulative, remarks, description, match }) => ({ area, activity, unit, planned, actual, cumulative, remarks, description, match })) },
+    equipment: { write: plan.equipmentWrite, rows: plan.equipmentPlans.map(item => ({ key: item.key, name: item.name, capacity: item.capacity, quantity: item.quantity, match: item.match, decision: item.decision, problem: item.problem, candidates: item.candidates, auto: "auto" in item && item.auto === true })), totals: { file: p.checks.equipment.stated, computed: p.checks.equipment.computed }, current: plan.currentEquipment.length },
+    work: { write: plan.workWrite, replaces: plan.replacedWorkLines, lines: plan.workLines.map(({ area, activity, unit, planned, actual, cumulative, remarks, text, description, match }) => ({ area, activity, unit, planned, actual, cumulative, remarks, text, description, match })) },
     inspections: plan.inspections,
     materials: { write: !plan.qcKept && plan.parsed.found.includes("materials"), keptBySpecialist: plan.qcKept, rows: plan.materials, file: p.materials.length },
     hse: { write: !plan.hseKept && plan.parsed.found.includes("hse"), keptBySpecialist: plan.hseKept, rows: plan.hse, file: p.hse.length },
@@ -463,7 +479,7 @@ export async function confirmDailyReportDocumentForTenant(input: DocumentImportI
         const [{ top }] = await tx.select({ top: sql<number>`coalesce(max(${siteDailyReportLines.sortOrder}), -1)` }).from(siteDailyReportLines).where(eq(siteDailyReportLines.reportId, plan.report.id));
         const rows = plan.workLines.slice(0, 300).map((line, index) => ({
           id: randomUUID(), tenantId: input.tenantId, projectId: input.projectId, reportId: plan.report.id, lineType: "work" as const, sortOrder: Number(top) + 1 + index,
-          pmcUnitId: line.match?.unitId ?? null, pmcActivityDefinitionId: line.match?.activityDefinitionId ?? null, reportedStatus: null, description: line.description,
+          pmcUnitId: line.match?.unitId ?? null, pmcActivityDefinitionId: line.match?.activityDefinitionId ?? null, reportedStatus: null, label: line.text, description: line.description || null,
           plannedQuantity: line.planned !== null && line.planned >= 0 ? String(line.planned) : null, actualQuantity: line.actual !== null && line.actual >= 0 ? String(line.actual) : null,
         }));
         if (rows.length) await tx.insert(siteDailyReportLines).values(rows);
@@ -490,6 +506,13 @@ export async function confirmDailyReportDocumentForTenant(input: DocumentImportI
           work: plan.workLines.filter(line => line.match).length,
         },
         photoHashes: stored.map(item => item.photo.hash),
+        // owner 2026-12-21: what the import added to the project's lists, by name and id, and whether the person holds the reference-lists permission
+        added: {
+          companies: plan.companyPlans.filter(item => item.decision === "add").map(item => ({ id: real(`new:company:${item.key}`), name: item.name.replace(/\s+/g, " ").trim().slice(0, 160) })),
+          roles: plan.labourWrite ? plan.rolePlans.filter(item => item.decision === "add" && item.needed).map(item => ({ id: real(`new:role:${item.category}`), name: item.addName, category: item.category })) : [],
+          equipment: plan.equipmentPlans.filter(item => item.decision === "add").map(item => ({ id: real(`new:machine:${item.key}`), name: item.name.slice(0, 120) })),
+        },
+        listsPermission: plan.holdsListsPermission,
       }) });
     });
   } catch (error) { for (const item of stored) await storageDelete(item.key).catch(() => undefined); throw error; }

@@ -37,6 +37,16 @@ describe("the daily report document (Q-9 c, D-47 b)", () => {
     expect(Array.from(container.querySelectorAll('span[dir="ltr"]')).map(node => node.textContent)).toContain("2026-10-21");
   });
 
+  it("owner 2026-12-21: the weather, the wind and a line's status are written in the report's words, never as their stored keys", () => {
+    const arabic = doc("ar").container.textContent ?? "";
+    for (const word of ["صافٍ", "خفيفة", "قيد التنفيذ"]) expect(arabic).toContain(word);
+    for (const key of ["clear", "light", "IN_PROGRESS"]) expect(arabic).not.toContain(key);
+    cleanup();
+    const english = doc("en").container.textContent ?? "";
+    for (const word of ["Clear", "Light", "In progress"]) expect(english).toContain(word);
+    expect(english).not.toContain("IN_PROGRESS");
+  });
+
   it("Arabic is right-to-left with Arabic headings; Urdu takes the English words, right-to-left", () => {
     const { container } = doc("ar");
     expect(container.querySelector("article")!.getAttribute("dir")).toBe("rtl");

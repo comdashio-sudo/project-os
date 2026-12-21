@@ -96,17 +96,20 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("importing the manpower s
     .map(row => `${row.companyId}|${row.labourRoleId}|${row.shift}=${row.headcount}`).sort();
   const audits = (id: string) => count("SELECT COUNT(*) AS n FROM audit_logs WHERE tenantId = ? AND entityId = ? AND action = 'site_report.manpower_imported'", [tenantId, id]);
 
-  it("the preview matches by label and normalised name, lists what does not match, and writes nothing", async () => {
+  it("the preview matches by label and normalised name, adds what is not on the lists by default (owner 2026-12-21), and writes nothing", async () => {
     const before = { labour: await labourOf(reportId), audit: await count("SELECT COUNT(*) AS n FROM audit_logs WHERE tenantId = ?", [tenantId]), roles: await count("SELECT COUNT(*) AS n FROM project_labour_roles WHERE tenantId = ?", [tenantId]) };
     const preview = await callers.engineer.siteReports.manpowerPreview({ ...at(), reportId, fileName: "manpower-example.xlsx", fileBase64: await file("2026-12-10") });
     expect(preview.errors).toEqual([]);
     expect(preview.dateMatches).toBe(true);
-    expect(preview.canAddToLists).toBe(false);
+    // owner 2026-12-21: the import adds to the lists under the save's own permission (the engineer holds no project.manage)
+    expect(preview.canAddToLists).toBe(true);
     // the B-column company is the project's main contractor, whatever it is called; «SUB ALPHA (EXAMPLE)» matches «1- Sub Alpha (example)»
-    expect(preview.companies.map(item => [item.name, item.decision, item.match?.id ?? null])).toEqual([["MAIN-CO (EXAMPLE)", "matched", company.main], ["Sub Alpha (example)", "matched", company.alpha], ["Sub Gamma (example)", "undecided", null]]);
+    expect(preview.companies.map(item => [item.name, item.decision, item.match?.id ?? null])).toEqual([["MAIN-CO (EXAMPLE)", "matched", company.main], ["Sub Alpha (example)", "matched", company.alpha], ["Sub Gamma (example)", "add", null]]);
+    expect(preview.companies[2]).toMatchObject({ auto: true });
     expect(preview.companies[0]).toMatchObject({ isMain: true, matchedBy: "main", nameDiffers: true });
-    expect(preview.roles.map(item => [item.name, item.category, item.decision])).toEqual([["PROJECT MANAGER (EXAMPLE)", "indirect", "matched"], ["Driver (example).", "indirect", "matched"], ["Helper (example)", "direct", "matched"], ["Scaffolder (example)", "direct", "undecided"]]);
-    expect(preview).toMatchObject({ unresolved: 2, ready: false, totals: { indirectMain: 3, directMain: 4, indirectSubs: 1, directSubs: 14, overall: 22 } });
+    expect(preview.roles.map(item => [item.name, item.category, item.decision])).toEqual([["PROJECT MANAGER (EXAMPLE)", "indirect", "matched"], ["Driver (example).", "indirect", "matched"], ["Helper (example)", "direct", "matched"], ["Scaffolder (example)", "direct", "add"]]);
+    expect(preview.roles[3]).toMatchObject({ auto: true });
+    expect(preview).toMatchObject({ unresolved: 0, ready: true, totals: { indirectMain: 3, directMain: 4, indirectSubs: 1, directSubs: 14, overall: 22 } });
     // the change list: what the draft holds against what the file brings (the 9 project managers become 1; the welders the file does not name become 0)
     expect(preview.changes).toEqual(expect.arrayContaining([{ company: "Main Contractor (example)", role: "Project manager (example)", shift: "day", from: 9, to: 1 }, { company: "SUB ALPHA (EXAMPLE)", role: "Welder (example)", shift: "night", from: 2, to: 0 }]));
     expect(await labourOf(reportId)).toEqual(before.labour);
@@ -114,16 +117,12 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("importing the manpower s
     expect(await count("SELECT COUNT(*) AS n FROM project_labour_roles WHERE tenantId = ?", [tenantId])).toBe(before.roles);
   });
 
-  it("refuses the import while a role or company with a headcount is undecided, and refuses «add» without the reference-lists permission", async () => {
+  it("NEGATIVE: a «map» to a role of the other category is refused, and nothing is written", async () => {
     const fileBase64 = await file("2026-12-10");
     const before = await labourOf(reportId);
-    expect(await code(callers.engineer.siteReports.manpowerImport({ ...at(), reportId, fileName: "m.xlsx", fileBase64 }))).toBe("PROJECT_OS_MANPOWER_UNMATCHED");
-    const added = { ...at(), reportId, fileName: "m.xlsx", fileBase64, roleChoices: { "direct:scaffolderexample": { action: "add" as const } }, companyChoices: { subgammaexample: { action: "skip" as const } } };
-    const preview = await callers.engineer.siteReports.manpowerPreview(added);
-    expect(preview.roles.find(item => item.name === "Scaffolder (example)")).toMatchObject({ problem: "ADD_NOT_ALLOWED" });
-    expect(await code(callers.engineer.siteReports.manpowerImport(added))).toBe("PROJECT_OS_MANPOWER_ADD_NOT_ALLOWED");
-    // a «map» to a role of the other category is not a choice
-    expect(await code(callers.engineer.siteReports.manpowerImport({ ...added, roleChoices: { "direct:scaffolderexample": { action: "map", id: role.pm } } }))).toBe("PROJECT_OS_MANPOWER_CHOICE_INVALID");
+    const added = { ...at(), reportId, fileName: "m.xlsx", fileBase64, roleChoices: { "direct:scaffolderexample": { action: "map" as const, id: role.pm } }, companyChoices: { subgammaexample: { action: "skip" as const } } };
+    expect((await callers.engineer.siteReports.manpowerPreview(added)).roles.find(item => item.name === "Scaffolder (example)")).toMatchObject({ problem: "CHOICE_INVALID" });
+    expect(await code(callers.engineer.siteReports.manpowerImport(added))).toBe("PROJECT_OS_MANPOWER_CHOICE_INVALID");
     expect(await labourOf(reportId)).toEqual(before);
     expect(await audits(reportId)).toBe(0);
   });
@@ -200,5 +199,32 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("importing the manpower s
     expect(await code(callers.engineer.siteReports.manpowerImport(notSheet))).toBe("PROJECT_OS_MANPOWER_FILE_INVALID");
     expect(await labourOf(reportId)).toEqual(before);
     expect(await audits(lockedReport)).toBe(0);
+  });
+
+  it("owner 2026-12-21: with no choice made, the site engineer's import (no project.manage) adds the company and role the lists lack, names them in its audit row; a taken name still asks", async () => {
+    const day = (await callers.engineer.siteReports.save({ ...at(), reportDate: "2026-12-12", summary: "Auto-add day", lines: [] })).id;
+    const companies = [...fileCompanies, { id: "f-delta", name: "Sub Delta (example)", role: "sub" as const, active: true, createdAt: new Date("2026-01-04") }];
+    const roles = [...fileRoles, { id: "f-rg", name: "Rigger (example)", category: "direct" as const, active: true, sortOrder: 3 }];
+    const fileBase64 = (await buildManpowerWorkbook({ reportDate: "2026-12-12", locale: "en", companies, roles, cells: { "f-main|f-hl|day": 2, "f-delta|f-rg|day": 4 } })).toString("base64");
+    const before = { companies: await count("SELECT COUNT(*) AS n FROM project_companies WHERE tenantId = ?", [tenantId]), roles: await count("SELECT COUNT(*) AS n FROM project_labour_roles WHERE tenantId = ?", [tenantId]) };
+    const result = await callers.engineer.siteReports.manpowerImport({ ...at(), reportId: day, fileName: "auto.xlsx", fileBase64 });
+    expect(result).toMatchObject({ imported: true });
+    const [[delta]] = await connection.query<{ id: string; role: string }[]>("SELECT id, role FROM project_companies WHERE tenantId = ? AND projectId = ? AND name = 'Sub Delta (example)'", [tenantId, A]);
+    const [[rigger]] = await connection.query<{ id: string; category: string }[]>("SELECT id, category FROM project_labour_roles WHERE tenantId = ? AND projectId = ? AND name = 'Rigger (example)'", [tenantId, A]);
+    expect({ company: delta.role, role: rigger.category }).toEqual({ company: "sub", role: "direct" });
+    expect(await count("SELECT COUNT(*) AS n FROM project_companies WHERE tenantId = ?", [tenantId])).toBe(before.companies + 1);
+    expect(await count("SELECT COUNT(*) AS n FROM project_labour_roles WHERE tenantId = ?", [tenantId])).toBe(before.roles + 1);
+    expect(await labourOf(day)).toEqual([`${company.main}|${role.helper}|day=2`, `${delta.id}|${rigger.id}|day=4`].sort());
+    // the audit row names every addition and says the person did not hold the reference-lists permission
+    const [[audit]] = await connection.query<{ metadata: string; actorUserId: number }[]>("SELECT metadata, actorUserId FROM audit_logs WHERE tenantId = ? AND entityId = ? AND action = 'site_report.manpower_imported'", [tenantId, day]);
+    expect(audit.actorUserId).toBe(ids.engineer);
+    expect(JSON.parse(audit.metadata)).toMatchObject({ addedCompanies: 1, addedRoles: 1, listsPermission: false, added: { companies: [{ id: delta.id, name: "Sub Delta (example)" }], roles: [{ id: rigger.id, name: "Rigger (example)", category: "direct" }] } });
+    // NEGATIVE: a name the project already uses in the other category cannot be added again — that row still asks, and the import waits for the choice
+    await callers.manager.projects.labourRoles.save({ ...at(), name: "Pump operator (example)", category: "indirect" });
+    const taken = (await buildManpowerWorkbook({ reportDate: "2026-12-12", locale: "en", companies, roles: [...roles, { id: "f-pump", name: "Pump operator (example)", category: "direct" as const, active: true, sortOrder: 4 }], cells: { "f-main|f-pump|day": 1 } })).toString("base64");
+    const preview = await callers.engineer.siteReports.manpowerPreview({ ...at(), reportId: day, fileName: "taken.xlsx", fileBase64: taken });
+    expect(preview.roles.find(item => item.name === "Pump operator (example)")).toMatchObject({ decision: "undecided", taken: expect.objectContaining({ name: "Pump operator (example)" }) });
+    expect(await code(callers.engineer.siteReports.manpowerImport({ ...at(), reportId: day, fileName: "taken.xlsx", fileBase64: taken }))).toBe("PROJECT_OS_MANPOWER_UNMATCHED");
+    expect(await audits(day)).toBe(1);
   });
 });

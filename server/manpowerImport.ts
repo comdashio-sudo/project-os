@@ -5,8 +5,9 @@
 // Matching: a role by its normalised name (letter case, spaces, punctuation, trailing dots folded) against the project's ACTIVE roles of the SAME category; a company
 // by its normalised name without the slot number («1- ») against the project's active companies; the file's first pair (column B) is the project's main contractor
 // (project_companies.role = 'main'), whatever it is called. What does not match is listed with its choices: map it to one of the project's entries, add it to the
-// project's lists (only for whoever holds the reference-lists permission, project.manage), or skip it (its cells are not imported). A row or a company that carries
-// a headcount must be decided; one without any is skipped unless the person adds it.
+// project's lists, or skip it (its cells are not imported). Owner 2026-12-21: a row or a company that carries a headcount and matches nothing is ADDED by default,
+// under the save's own permission (no blocking choice; the audit row names each addition); one whose name is already used elsewhere still asks. One without a headcount
+// is skipped unless the person adds it.
 // Preview writes nothing. Confirm replaces the report's labour matrix — only that section — creates what was chosen to be added, and writes one audit row (file name,
 // sha256, counts, the mapping used), all in one transaction. The same file imported again into the same report changes nothing and says so.
 import { createHash, randomUUID } from "node:crypto";
@@ -28,8 +29,8 @@ const mine = <T extends { tenantId: unknown; projectId: unknown }>(table: T, inp
 const AUDIT_ACTION = "site_report.manpower_imported";
 
 type Match = { id: string; name: string } | null;
-type CompanyPlan = { key: string; name: string; isMain: boolean; cells: number; total: number; match: Match; matchedBy: "main" | "name" | "choice" | null; decision: "matched" | "map" | "add" | "skip" | "undecided"; nameDiffers: boolean; problem: string | null };
-type RolePlan = { choiceKey: string; category: ManpowerCategory; key: string; name: string; cells: number; total: number; match: Match; matchedBy: "name" | "choice" | null; decision: "matched" | "map" | "add" | "skip" | "undecided"; taken: Match; problem: string | null };
+type CompanyPlan = { key: string; name: string; isMain: boolean; cells: number; total: number; match: Match; matchedBy: "main" | "name" | "choice" | null; decision: "matched" | "map" | "add" | "skip" | "undecided"; nameDiffers: boolean; problem: string | null; auto?: boolean };
+type RolePlan = { choiceKey: string; category: ManpowerCategory; key: string; name: string; cells: number; total: number; match: Match; matchedBy: "name" | "choice" | null; decision: "matched" | "map" | "add" | "skip" | "undecided"; taken: Match; problem: string | null; auto?: boolean };
 
 /** The gate of the import: the save's own (tenant, project, permission, licence), and the reference-lists permission for adding to the lists. */
 async function gate(input: Scope) {
@@ -41,12 +42,14 @@ async function gate(input: Scope) {
   await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
   const access = await sectionsOf(input);
   if (!access.edit.includes("site")) throw refuse("FORBIDDEN", "PROJECT_OS_SITE_REPORT_SECTION_NOT_YOURS");
-  return { db, canAddToLists: holdsPermission(snapshot, "project.manage", { type: "project", id: input.projectId }) };
+  // owner 2026-12-21 («أي شيء غير مدرج أضفه فورًا»): the import adds the companies and roles the project's lists lack under the save's own permission, so a site
+  // engineer's import works without the reference-lists permission; every addition is named in the import's audit row (and whether the person held that permission)
+  return { db, canAddToLists: true, holdsListsPermission: holdsPermission(snapshot, "project.manage", { type: "project", id: input.projectId }) };
 }
 
 /** Everything the preview shows and the confirm writes, computed the same way for both. */
 async function planImport(input: ManpowerImportInput) {
-  const { db, canAddToLists } = await gate(input);
+  const { db, canAddToLists, holdsListsPermission } = await gate(input);
   const [report] = await db.select({ id: siteDailyReports.id, reportDate: siteDailyReports.reportDate, status: siteDailyReports.status }).from(siteDailyReports)
     .where(and(mine(siteDailyReports, input), eq(siteDailyReports.id, input.reportId), eq(siteDailyReports.preparedByUserId, input.userId), sql`${siteDailyReports.contractorId} IS NULL`)).limit(1);
   if (!report) throw refuse("NOT_FOUND", "PROJECT_OS_SITE_REPORT_NOT_FOUND");
@@ -82,7 +85,10 @@ async function planImport(input: ManpowerImportInput) {
       return { ...base, match: null, matchedBy: null, decision: choice.action };
     }
     if (auto) return { ...base, match: auto, matchedBy: company.isMain ? "main" : "name", decision: "matched", nameDiffers: company.isMain && normalizeCompanyName(auto.name) !== normalizeCompanyName(company.name) };
-    return { ...base, match: null, matchedBy: null, decision: own.length ? "undecided" : "skip" };
+    // two of the project's companies by the same name: the first one (the import goes under an existing entry, never a second copy)
+    if (!company.isMain && byName.length > 1) return { ...base, match: { id: byName[0].id, name: byName[0].name }, matchedBy: "name", decision: "matched" };
+    // not on the project's list: added to it by default (the preview says so and the person may map or skip it instead)
+    return { ...base, match: null, matchedBy: null, decision: own.length ? "add" : "skip", auto: own.length > 0 };
   });
 
   // the role rows of the file, per block
@@ -99,6 +105,8 @@ async function planImport(input: ManpowerImportInput) {
       return { ...base, match: null, matchedBy: null, decision: choice.action };
     }
     if (byName.length >= 1) return { ...base, match: { id: byName[0].id, name: byName[0].name }, matchedBy: "name" as const, decision: "matched" as const };
+    // not on the project's list: added to it by default, unless its name is already used (another category, or an inactive role) — then the person chooses
+    if (role.cells.length && !takenRow) return { ...base, match: null, matchedBy: null, decision: "add" as const, auto: true };
     return { ...base, match: null, matchedBy: null, decision: role.cells.length ? ("undecided" as const) : ("skip" as const) };
   }));
 
@@ -129,7 +137,7 @@ async function planImport(input: ManpowerImportInput) {
   const lastSha = (() => { try { return (JSON.parse(String(last[0]?.metadata ?? "{}")) as { sha256?: string }).sha256 ?? null; } catch { return null; } })();
   const additions = companyPlans.some(plan => plan.decision === "add") || rolePlans.some(plan => plan.decision === "add");
   return {
-    db, report, parsed, sha256, canAddToLists, companyPlans, rolePlans, target, changes, skippedCells, warnings, unresolved, choiceProblems, dateMatches, additions,
+    db, report, parsed, sha256, canAddToLists, holdsListsPermission, companyPlans, rolePlans, target, changes, skippedCells, warnings, unresolved, choiceProblems, dateMatches, additions,
     sameFileAsLast: lastSha === sha256,
     ready: parsed.errors.length === 0 && unresolved === 0 && choiceProblems === 0 && (dateMatches || input.acceptDate === true),
   };
@@ -203,6 +211,9 @@ export async function confirmManpowerImportForTenant(input: ManpowerImportInput)
       projectId: input.projectId, reportDate: plan.report.reportDate, fileName: input.fileName.slice(0, 255), sha256: plan.sha256, fileDate: plan.parsed.date, dateAccepted: !plan.dateMatches,
       cells: rows.length, headcount: rows.reduce((sum, row) => sum + row.headcount, 0), changed: plan.changes.length, skippedCells: plan.skippedCells,
       addedCompanies: toAdd.length, addedRoles: rolesToAdd.length, mapping,
+      // owner 2026-12-21: what the import added to the project's lists, by name and id, and whether the person holds the reference-lists permission
+      added: { companies: toAdd.map(item => ({ id: real(`new:${item.key}`), name: item.name })), roles: rolesToAdd.map(item => ({ id: real(`new:${item.choiceKey}`), name: cleanRoleName(item.name), category: item.category })) },
+      listsPermission: plan.holdsListsPermission,
     }) });
     return { rows, ids };
   });

@@ -31,6 +31,12 @@ export function normalizeKey(relKey: string): string {
   return key;
 }
 
+/** `attachment; filename="…"` for a download name: an ASCII fallback and the RFC 5987 UTF-8 form. */
+export function attachmentDisposition(name: string): string {
+  const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_").slice(0, 150) || "download";
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name.slice(0, 150))}`;
+}
+
 export function appendHashSuffix(relKey: string, hash = randomUUID().replace(/-/g, "").slice(0, 8)): string {
   const lastSlash = relKey.lastIndexOf("/");
   const lastDot = relKey.lastIndexOf(".");
@@ -39,8 +45,9 @@ export function appendHashSuffix(relKey: string, hash = randomUUID().replace(/-/
 }
 
 export function createStorage(dependencies: StorageDependencies) {
-  const signedGetUrl = (key: string) =>
-    dependencies.presign(new GetObjectCommand({ Bucket: dependencies.bucket, Key: key }), { expiresIn: SIGNED_URL_TTL_SECONDS });
+  // a download name makes the link a file download (Content-Disposition: attachment), never a viewer tab (owner 2026-12-21, the daily report's exports)
+  const signedGetUrl = (key: string, download?: string) =>
+    dependencies.presign(new GetObjectCommand({ Bucket: dependencies.bucket, Key: key, ...(download ? { ResponseContentDisposition: attachmentDisposition(download) } : {}) }), { expiresIn: SIGNED_URL_TTL_SECONDS });
 
   return {
     async storagePut(relKey: string, data: StorageBody, contentType = "application/octet-stream"): Promise<{ key: string; url: string }> {
@@ -61,8 +68,8 @@ export function createStorage(dependencies: StorageDependencies) {
       return { key, url: await signedGetUrl(key) };
     },
 
-    async storageGetSignedUrl(relKey: string): Promise<string> {
-      return signedGetUrl(normalizeKey(relKey));
+    async storageGetSignedUrl(relKey: string, options: { download?: string } = {}): Promise<string> {
+      return signedGetUrl(normalizeKey(relKey), options.download);
     },
 
     /** A short-lived URL the browser PUTs the file to. The key is chosen by the server; the caller only holds the URL for this one object. */
@@ -185,7 +192,7 @@ const storage = () => {
 
 export const storagePut = (relKey: string, data: StorageBody, contentType?: string) => storage().storagePut(relKey, data, contentType);
 export const storageGet = (relKey: string) => storage().storageGet(relKey);
-export const storageGetSignedUrl = (relKey: string) => storage().storageGetSignedUrl(relKey);
+export const storageGetSignedUrl = (relKey: string, options?: { download?: string }) => storage().storageGetSignedUrl(relKey, options);
 export const storageDelete = (relKey: string) => storage().storageDelete(relKey);
 export const storageCreateUploadUrl = (relKey: string, contentType?: string) => storage().storageCreateUploadUrl(relKey, contentType);
 export const storageList = (prefix: string) => storage().storageList(prefix);

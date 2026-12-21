@@ -9,10 +9,24 @@ import bidiFactory from "bidi-js";
 import reshaper from "arabic-persian-reshaper";
 
 const bidi = bidiFactory();
+/** A left-to-right run inside a line: letters, digits, the spaces between them and the punctuation that sits inside such a phrase (see layoutLine). */
+const LATIN_RUN = /-?[0-9A-Za-z](?:[0-9A-Za-z./:_,&+'·-]| (?=[ ·]*[0-9A-Za-z]))*[0-9A-Za-z]|-?[0-9]/g;
+/** A line cut into its left-to-right runs and the rest, in logical order (the Word writer marks only the rest right-to-left). */
+export function directionRuns(text: string): Array<{ text: string; ltr: boolean }> {
+  const runs: Array<{ text: string; ltr: boolean }> = []; let at = 0;
+  for (const match of Array.from(text.matchAll(LATIN_RUN))) {
+    if (match.index! > at) runs.push({ text: text.slice(at, match.index), ltr: false });
+    runs.push({ text: match[0], ltr: true }); at = match.index! + match[0].length;
+  }
+  if (at < text.length) runs.push({ text: text.slice(at), ltr: false });
+  return runs;
+}
 export type Token = { text: string; x: number };
 
 export function layoutLine(text: string, measure: (value: string) => number, direction: "rtl" | "ltr" = "rtl"): { width: number; tokens: Token[] } {
-  const isolated = text.replace(/[ً-ْ]/g, "").replace(/-?[0-9A-Za-z][0-9A-Za-z./:_-]*[0-9A-Za-z]|-?[0-9]/g, match => `⁦${match}⁩`);
+  // owner 2026-12-21: a Latin phrase of several words («Boom truck», «Taraf 1») is ONE left-to-right run — isolating each word alone let the right-to-left
+  // line put them in reverse («truck Boom», «1 Taraf»). The run spans letters, digits, spaces and the punctuation that sits inside such a phrase.
+  const isolated = text.replace(/[ً-ْ]/g, "").replace(LATIN_RUN, match => `⁦${match}⁩`);
   // the reshaper draws a final alef maksura with the Farsi yeh forms; the Arabic forms keep the letter (U+0649) for a reader that extracts the text
   const shaped: string = reshaper.ArabicShaper.convertArabic(isolated).replace(/\uFBFC/g, "\uFEEF").replace(/\uFBFD/g, "\uFEF0");
   const embedding = bidi.getEmbeddingLevels(shaped, direction);

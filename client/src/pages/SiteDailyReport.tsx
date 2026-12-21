@@ -21,6 +21,7 @@ import { ReportsHeader, SectionStrip, StepButtons, sectionNumber, useLayoutText,
 import { LabourSection } from "@/components/dailyReport/ManpowerSheet";
 import { ManpowerImport } from "@/components/dailyReport/ManpowerImport";
 import { DocumentImport } from "@/components/dailyReport/DocumentImport";
+import { ReportImports } from "@/components/dailyReport/ReportImports";
 import { EquipmentOfDay, HeaderExtras, equipmentBody, equipmentFrom, equipmentProblems, labourBody, labourFrom, labourProblems, labourTotal, useCoreText, type EquipmentRows, type LabourCells } from "@/components/dailyReport/CoreSections";
 import { ClassTotals, equipmentByClass, labourByClass } from "@/components/dailyReport/categoryTotals";
 import { DictateButton, unitsIn, useSiteWeather, WeatherNote, ZoneBlockPicker } from "@/components/dailyReport/SiteWeatherAndVoice";
@@ -61,14 +62,14 @@ const text = {
     labour: "العمالة", equipment: "المعدات", work: "الأعمال المنفذة", addLabour: "إضافة عمالة", addEquipment: "إضافة معدة", addWork: "إضافة عمل",
     trade: "المهنة", machine: "المعدة", count: "العدد", hours: "الساعات", unit: "رقم الوحدة", activity: "النشاط", pickActivity: "اختر النشاط", status: "الحالة بعد العمل", notes: "ملاحظات", remove: "حذف",
     unitUnknown: "لا وحدة بهذا الرقم في المشروع", forActivity: "لهذا النشاط (اختياري)", doneQuantity: "الكمية المنفذة (اختياري)", machineHours: "ساعات التشغيل", none: "بلا نشاط",
-    inProgress: "قيد التنفيذ", underReview: "قيد المراجعة", complete: "مكتمل",
+    inProgress: "قيد التنفيذ", underReview: "قيد المراجعة", complete: "مكتمل", pickStatus: "اختر الحالة (اختياري)", workText: "وصف العمل", workTextHint: "نص العمل كما كُتب، أو اختر فيلا ونشاطها أدناه.", details: "تفاصيل وملاحظات",
     save: "حفظ المسودة", saving: "جارٍ الحفظ…", saved: "حُفظت المسودة", submit: "إرسال للاعتماد", submitting: "جارٍ الإرسال…", submitted: "أُرسل التقرير للاعتماد", send: "إرسال التقرير", sentFinal: "أُرسل التقرير وأصبح نهائيًا: دخل الأسبوعي والشهري.", sentApplied: "خلايا تقدم حُدِّثت:", sentHeld: "خلايا لم تُحدَّث لأن فحصها لم يُقبل:",
     photos: "الصور", takePhoto: "التقاط صورة", photoNeedsSave: "احفظ المسودة أولًا ثم أضف الصور.", photoAdded: "أُضيفت الصورة", noPhotos: "لا صور بعد.", uploading: "جارٍ الرفع…",
     recent: "تقارير حديثة", noReports: "لا تقارير بعد.", open: "فتح", edit: "تعديل", view: "عرض", draft: "مسودة", pending: "بانتظار الاعتماد", approved: "معتمد", rejected: "أُعيد للتعديل",
     rejectedNote: "سبب الإعادة", locked: "هذا التقرير مُرسَل أو معتمد ولا يُعدَّل.", newReport: "تقرير جديد",
     review: "اعتماد التقارير", reviewHint: "تقارير بانتظار اعتمادك.", nothingToReview: "لا تقارير بانتظار الاعتماد.", preview: "ماذا سيتحرك؟", approve: "اعتماد", reject: "إعادة للتعديل", reason: "السبب (إلزامي)",
     willMove: "ستتحرك هذه الخلايا", willSkip: "لن تتحرك (الخلية متقدمة أصلًا)", blocked: "تنبيه الجودة: لا فحص مقبول لهذه الخلايا", qcHeld: "لا استلام QC لهذه الفلل والأنشطة، فلا تُكمَّل:", leaveNotAccepted: "اعتماد التقرير دون تحريك هذه الفلل", noMoves: "لا خلايا ستتحرك.", approvedDone: "اعتُمد التقرير وتحرك التقدم", rejectedDone: "أُعيد التقرير لكاتبه",
-    noPermission: "دورك لا يتيح كتابة التقرير اليومي.", noReview: "اعتماد التقارير لمدير المشروع.", otherReports: "تقارير الآخرين",
+    emptyHint: "التقرير فارغ بعد: أضف بندًا في أي قسم (عمل، عمالة، معدات، مواد، صور، ملخص…) ثم أرسله.", noPermission: "دورك لا يتيح كتابة التقرير اليومي.", noReview: "اعتماد التقارير لمدير المشروع.", otherReports: "تقارير الآخرين",
   },
   en: {
     keptOffline: "The report is kept on this phone and will be sent when the connection returns.", notKept: "Could not keep the report on this phone (storage full or blocked). Save again when online.",
@@ -79,14 +80,14 @@ const text = {
     labour: "Labour", equipment: "Equipment", work: "Work done", addLabour: "Add labour", addEquipment: "Add equipment", addWork: "Add work",
     trade: "Trade", machine: "Equipment", count: "Count", hours: "Hours", unit: "Unit number", activity: "Activity", pickActivity: "Pick the activity", status: "Status after the work", notes: "Notes", remove: "Remove",
     unitUnknown: "No unit with that number in this project", forActivity: "For this activity (optional)", doneQuantity: "Executed quantity (optional)", machineHours: "Operating hours", none: "No activity",
-    inProgress: "In progress", underReview: "Under review", complete: "Complete",
+    inProgress: "In progress", underReview: "Under review", complete: "Complete", pickStatus: "Pick the status (optional)", workText: "Work description", workTextHint: "The work in words, or choose a villa and its activity below.", details: "Notes",
     save: "Save draft", saving: "Saving…", saved: "Draft saved", submit: "Send for approval", submitting: "Sending…", submitted: "The report was sent for approval", send: "Send the report", sentFinal: "The report was sent and is final: it counts in the week and month.", sentApplied: "Progress cells updated:", sentHeld: "Cells not updated because their inspection is not accepted:",
     photos: "Photos", takePhoto: "Take a photo", photoNeedsSave: "Save the draft first, then add photos.", photoAdded: "Photo added", noPhotos: "No photos yet.", uploading: "Uploading…",
     recent: "Recent reports", noReports: "No reports yet.", open: "Open", edit: "Edit", view: "View", draft: "Draft", pending: "Awaiting approval", approved: "Approved", rejected: "Sent back",
     rejectedNote: "Why it was sent back", locked: "This report is sent or approved and cannot be edited.", newReport: "New report",
     review: "Approve reports", reviewHint: "Reports waiting for your approval.", nothingToReview: "No report is waiting for approval.", preview: "What will move?", approve: "Approve", reject: "Send back", reason: "Reason (required)",
     willMove: "These cells will move", willSkip: "These will not move (already further on)", blocked: "Quality warning: no accepted inspection for these cells", qcHeld: "No QC receipt for these villas and activities, so they are not completed:", leaveNotAccepted: "Approve the report without moving these villas", noMoves: "No cell will move.", approvedDone: "Report approved and progress moved", rejectedDone: "Report sent back to its writer",
-    noPermission: "Your role does not allow writing the daily report.", noReview: "Approving reports belongs to the project manager.", otherReports: "Other people's reports",
+    emptyHint: "The report is still empty: add something to any section (work, labour, equipment, materials, photos, summary…) and send it.", noPermission: "Your role does not allow writing the daily report.", noReview: "Approving reports belongs to the project manager.", otherReports: "Other people's reports",
   },
   ur: {
     keptOffline: "رپورٹ اس فون پر محفوظ ہو گئی، کنکشن واپس آنے پر بھیجی جائے گی۔", notKept: "رپورٹ فون پر محفوظ نہ ہو سکی (اسٹوریج بھرا یا بند)۔ کنکشن پر دوبارہ محفوظ کریں۔",
@@ -97,23 +98,24 @@ const text = {
     labour: "مزدور", equipment: "سازوسامان", work: "مکمل کیا گیا کام", addLabour: "مزدور شامل کریں", addEquipment: "سازوسامان شامل کریں", addWork: "کام شامل کریں",
     trade: "ہنر", machine: "سازوسامان", count: "تعداد", hours: "گھنٹے", unit: "یونٹ نمبر", activity: "سرگرمی", pickActivity: "سرگرمی منتخب کریں", status: "کام کے بعد کی حالت", notes: "نوٹس", remove: "حذف کریں",
     unitUnknown: "اس پروجیکٹ میں اس نمبر کا کوئی یونٹ نہیں", forActivity: "اس سرگرمی کے لیے (اختیاری)", doneQuantity: "انجام شدہ مقدار (اختیاری)", machineHours: "چلنے کے گھنٹے", none: "کوئی سرگرمی نہیں",
-    inProgress: "جاری", underReview: "زیرِ جائزہ", complete: "مکمل",
+    inProgress: "جاری", underReview: "زیرِ جائزہ", complete: "مکمل", pickStatus: "حالت منتخب کریں (اختیاری)", workText: "کام کی تفصیل", workTextHint: "کام الفاظ میں، یا نیچے ولا اور اس کی سرگرمی منتخب کریں۔", details: "تفصیلات اور نوٹس",
     save: "مسودہ محفوظ کریں", saving: "محفوظ کیا جا رہا ہے…", saved: "مسودہ محفوظ ہو گیا", submit: "منظوری کے لیے بھیجیں", submitting: "بھیجا جا رہا ہے…", submitted: "رپورٹ منظوری کے لیے بھیج دی گئی", send: "رپورٹ بھیجیں", sentFinal: "رپورٹ بھیج دی گئی اور حتمی ہے: ہفتہ وار و ماہانہ میں شامل ہوئی۔", sentApplied: "پیش رفت کے خانے اپ ڈیٹ ہوئے:", sentHeld: "خانے جو اپ ڈیٹ نہیں ہوئے کیونکہ ان کا معائنہ قبول نہیں ہوا:",
     photos: "تصاویر", takePhoto: "تصویر لیں", photoNeedsSave: "پہلے مسودہ محفوظ کریں، پھر تصاویر شامل کریں۔", photoAdded: "تصویر شامل ہو گئی", noPhotos: "ابھی کوئی تصویر نہیں۔", uploading: "اپ لوڈ ہو رہا ہے…",
     recent: "حالیہ رپورٹس", noReports: "ابھی کوئی رپورٹ نہیں۔", open: "کھولیں", edit: "ترمیم", view: "دیکھیں", draft: "مسودہ", pending: "منظوری کے انتظار میں", approved: "منظور شدہ", rejected: "واپس بھیجی گئی",
     rejectedNote: "واپس بھیجنے کی وجہ", locked: "یہ رپورٹ بھیجی جا چکی ہے یا منظور ہے، اس میں ترمیم نہیں ہو سکتی۔", newReport: "نئی رپورٹ",
     review: "رپورٹس کی منظوری", reviewHint: "آپ کی منظوری کی منتظر رپورٹس۔", nothingToReview: "منظوری کی منتظر کوئی رپورٹ نہیں۔", preview: "کیا آگے بڑھے گا؟", approve: "منظور کریں", reject: "واپس بھیجیں", reason: "وجہ (لازمی)",
     willMove: "یہ خانے آگے بڑھیں گے", willSkip: "یہ آگے نہیں بڑھیں گے (پہلے ہی آگے ہیں)", blocked: "معیار کی تنبیہ: ان خانوں کا کوئی قبول شدہ معائنہ نہیں", qcHeld: "ان ولاز اور سرگرمیوں کی QC وصولی نہیں، اس لیے مکمل نہیں ہوں گی:", leaveNotAccepted: "ان ولاز کو آگے بڑھائے بغیر رپورٹ منظور کریں", noMoves: "کوئی خانہ آگے نہیں بڑھے گا۔", approvedDone: "رپورٹ منظور ہو گئی اور پیش رفت آگے بڑھی", rejectedDone: "رپورٹ لکھنے والے کو واپس بھیج دی گئی",
-    noPermission: "آپ کا کردار روزانہ رپورٹ لکھنے کی اجازت نہیں دیتا۔", noReview: "رپورٹس کی منظوری پروجیکٹ مینیجر کا کام ہے۔", otherReports: "دوسروں کی رپورٹس",
+    emptyHint: "رپورٹ ابھی خالی ہے: کسی بھی حصے میں کچھ شامل کریں (کام، مزدور، سامان، مواد، تصاویر، خلاصہ…) پھر بھیجیں۔", noPermission: "آپ کا کردار روزانہ رپورٹ لکھنے کی اجازت نہیں دیتا۔", noReview: "رپورٹس کی منظوری پروجیکٹ مینیجر کا کام ہے۔", otherReports: "دوسروں کی رپورٹس",
   },
 };
 
 type Status = "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE";
 // zone and block narrow a work line's villa numbers (Q-89); they are the chosen villa's own, never saved on their own
-type Line = { key: string; lineType: "labour" | "equipment" | "work"; label: string; quantity: string; hours: string; actualQuantity: string; plannedQuantity: string; description: string; unitNumber: string; activityId: string; reportedStatus: Status; zone?: string; block?: string };
+// reportedStatus "" = no status given (owner 2026-12-21: an imported line, or a line in words, carries none; nothing is defaulted for the person)
+type Line = { key: string; lineType: "labour" | "equipment" | "work"; label: string; quantity: string; hours: string; actualQuantity: string; plannedQuantity: string; description: string; unitNumber: string; activityId: string; reportedStatus: Status | ""; zone?: string; block?: string };
 const WEATHER = ["clear", "cloudy", "rain", "dust", "hot", "windy"] as const;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const blank = (lineType: Line["lineType"]): Line => ({ key: crypto.randomUUID(), lineType, label: "", quantity: "", hours: "", actualQuantity: "", plannedQuantity: "", description: "", unitNumber: "", activityId: "", reportedStatus: "IN_PROGRESS" });
+const blank = (lineType: Line["lineType"]): Line => ({ key: crypto.randomUUID(), lineType, label: "", quantity: "", hours: "", actualQuantity: "", plannedQuantity: "", description: "", unitNumber: "", activityId: "", reportedStatus: "" });
 const num = (value: string) => (value.trim() === "" || Number.isNaN(Number(value)) ? undefined : Number(value));
 
 export default function SiteDailyReport() {
@@ -241,7 +243,7 @@ export default function SiteDailyReport() {
 
   const problems = useMemo(() => lines.flatMap(line => {
     // a work line names a villa's activity, or (a line read from an imported report) says what was done in words only
-    if (line.lineType === "work") return line.unitNumber.trim() || line.activityId ? (!unitOf(line.unitNumber) || !line.activityId ? [line.key] : []) : !line.description.trim() ? [line.key] : [];
+    if (line.lineType === "work") return line.unitNumber.trim() || line.activityId ? (!unitOf(line.unitNumber) || !line.activityId ? [line.key] : []) : !line.description.trim() && !line.label.trim() ? [line.key] : [];
     return line.label.trim() === "" ? [line.key] : [];
   }).concat(sectionProblems({ ...sections, hse: [], materials: [] }), labourProblems(labourCells), equipmentProblems(dayEquipment), workHours.trim() !== "" && !(Number(workHours) >= 0 && Number(workHours) <= 24) ? ["workHours"] : []), [lines, units, sections, labourCells, dayEquipment, workHours]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -249,11 +251,12 @@ export default function SiteDailyReport() {
     // Q-58 (1): an opened report is named (several reports of one day are allowed); none is a new report
     ...scope, reportDate: date, ...(reportId ? { reportId } : { newReportId }), ...(label.trim() ? { label: label.trim() } : {}), weather: weather || undefined, temperatureC: num(temperature), summary: summary.trim() || undefined, obstacles: obstacles.trim() || undefined,
     lines: lines.map(line => ({
-      lineType: line.lineType, label: line.lineType === "work" ? undefined : line.label.trim(), quantity: line.lineType === "work" ? undefined : num(line.quantity), hours: line.lineType === "work" ? undefined : num(line.hours),
+      // a work line's own text (a line in words, e.g. read from an imported report) goes in its label, its details in the notes
+      lineType: line.lineType, label: line.lineType === "work" ? line.label.trim() || undefined : line.label.trim(), quantity: line.lineType === "work" ? undefined : num(line.quantity), hours: line.lineType === "work" ? undefined : num(line.hours),
       // productivity: the quantity executed of the activity that day (and the planned one it was saved with, so a save does not drop it)
       actualQuantity: line.lineType === "work" ? num(line.actualQuantity) : undefined, plannedQuantity: line.lineType === "work" ? num(line.plannedQuantity) : undefined,
       description: line.description.trim() || undefined, pmcUnitId: line.lineType === "work" ? unitOf(line.unitNumber)?.id : undefined,
-      pmcActivityDefinitionId: line.activityId || undefined, reportedStatus: line.lineType === "work" && unitOf(line.unitNumber) && line.activityId ? line.reportedStatus : undefined,
+      pmcActivityDefinitionId: line.activityId || undefined, reportedStatus: line.lineType === "work" && unitOf(line.unitNumber) && line.activityId && line.reportedStatus ? line.reportedStatus : undefined,
     })),
     // the server replaces the four lists whole on each save, so all four go every time, empty ones included
     ...sectionsBody({ ...sections, materials: [], hse: [] }),
@@ -273,7 +276,7 @@ export default function SiteDailyReport() {
     const result = await save.mutateAsync({ ...body(), clientRequestId: crypto.randomUUID() });
     return result.id;
   };
-  const startNew = () => { setBaselinePending(true); setAutoSavedAt(null); setCurrent("header"); setReportId(null); setNewReportId(crypto.randomUUID()); setLabel(""); setCopyChoices(null); setLocked(false); setRejectedNote(null); setDate(today()); setWeather(""); setTemperature(""); setSummary(""); setObstacles(""); setLines([]); setSections(emptySections()); setWind(""); setWorkHours(""); setLabourCells({}); setDayEquipment({}); setMessage(null); setPhotoMessage(null); };
+  const startNew = () => { submit.reset(); setBaselinePending(true); setAutoSavedAt(null); setCurrent("header"); setReportId(null); setNewReportId(crypto.randomUUID()); setLabel(""); setCopyChoices(null); setLocked(false); setRejectedNote(null); setDate(today()); setWeather(""); setTemperature(""); setSummary(""); setObstacles(""); setLines([]); setSections(emptySections()); setWind(""); setWorkHours(""); setLabourCells({}); setDayEquipment({}); setMessage(null); setPhotoMessage(null); };
   // Q-75 (owner, 29-11): back from an open report to the list without losing a draft — the last change is saved first (as the autosave would), a change that
   // cannot be saved (missing fields) is dropped only after the person confirms; then the form is the empty new report and the list is in view
   const listRef = useRef<HTMLDivElement>(null);
@@ -287,11 +290,11 @@ export default function SiteDailyReport() {
   const openReport = async (id: string) => {
     const full = await utils.siteReports.get.fetch({ ...scope, reportId: id });
     const unitNumber = (unitId: string | null) => String(units.find(unit => unit.id === unitId)?.number ?? "");
-    setBaselinePending(true); setAutoSavedAt(null); setCurrent("header"); setReportId(id); setLabel((full.report as { label?: string | null }).label ?? ""); setDate(full.report.reportDate); setWeather(full.report.weather ?? ""); setTemperature(full.report.temperatureC === null || full.report.temperatureC === undefined ? "" : String(full.report.temperatureC));
+    submit.reset(); setBaselinePending(true); setAutoSavedAt(null); setCurrent("header"); setReportId(id); setLabel((full.report as { label?: string | null }).label ?? ""); setDate(full.report.reportDate); setWeather(full.report.weather ?? ""); setTemperature(full.report.temperatureC === null || full.report.temperatureC === undefined ? "" : String(full.report.temperatureC));
     setSummary(full.report.summary ?? ""); setObstacles(full.report.obstacles ?? ""); setSections(sectionsFrom(full));
     setWind(full.report.wind ?? ""); setWorkHours(full.report.workHours === null || full.report.workHours === undefined ? "" : String(full.report.workHours));
     setLabourCells(labourFrom(full.labour ?? [])); setDayEquipment(equipmentFrom(full.equipment ?? []));
-    setLines(full.lines.map(line => ({ key: line.id, lineType: line.lineType, label: line.label ?? "", quantity: line.quantity === null ? "" : String(line.quantity), hours: line.hours === null ? "" : String(line.hours), actualQuantity: line.actualQuantity === null ? "" : String(line.actualQuantity), plannedQuantity: line.plannedQuantity === null ? "" : String(line.plannedQuantity), description: line.description ?? "", unitNumber: unitNumber(line.pmcUnitId), activityId: line.pmcActivityDefinitionId ?? "", reportedStatus: (line.reportedStatus ?? "IN_PROGRESS") as Status })));
+    setLines(full.lines.map(line => ({ key: line.id, lineType: line.lineType, label: line.label ?? "", quantity: line.quantity === null ? "" : String(line.quantity), hours: line.hours === null ? "" : String(line.hours), actualQuantity: line.actualQuantity === null ? "" : String(line.actualQuantity), plannedQuantity: line.plannedQuantity === null ? "" : String(line.plannedQuantity), description: line.description ?? "", unitNumber: unitNumber(line.pmcUnitId), activityId: line.pmcActivityDefinitionId ?? "", reportedStatus: (line.reportedStatus ?? "") as Status | "" })));
     setLocked(full.report.status === "submitted" || full.report.status === "approved");
     setRejectedNote(full.report.status === "rejected" ? (full.report.reviewNote ?? null) : null);
     setMessage(null); setPhotoMessage(null);
@@ -365,6 +368,11 @@ export default function SiteDailyReport() {
     photos: filledOr(Boolean(reportId) && (detail.data?.photos.length ?? 0) > 0),
     review: filledOr(locked),
   };
+  // owner 2026-12-21 («رسالة الخطأ»): the report holds something when ANY section does — the same rule as the server's (siteReports.ts reportHoldsSomething):
+  // its lines (in words too), the labour matrix, the day's machines, materials, HSE, obstacles, tomorrow's plan, photos or the summary
+  const holdsSomething = lines.length > 0 || labourTotal(labourCells) > 0 || Object.values(dayEquipment).some(row => Number(row.count) > 0)
+    || linked.materials.length > 0 || linked.hse.length > 0 || sections.obstacleItems.length > 0 || Boolean(obstacles.trim()) || sections.tomorrow.length > 0
+    || (detail.data?.photos.length ?? 0) > 0 || Boolean(summary.trim());
   // what the form holds, without the report's id: the autosave compares it with what was last saved (or opened), so opening a report — or one sent back,
   // whose reason a save would clear — never saves anything by itself
   const signature = JSON.stringify(body(), (key, value) => (key === "reportId" || key === "newReportId" ? undefined : value));
@@ -402,6 +410,9 @@ export default function SiteDailyReport() {
           </>
         ) : (
           <>
+            {/* owner 2026-12-21: what was done, in words — the line's own text (an imported line's activity), above its villa and activity */}
+            {/* drawn for a line in words (or one that has its own text); a line tied to a villa's activity names it below instead */}
+            {(line.label.trim() || !(line.unitNumber.trim() || line.activityId)) ? <label className="block text-sm font-medium">{t.workText}<input className={`${fieldInput} mt-1`} value={line.label} maxLength={160} disabled={locked} data-work-text onChange={event => update(line.key, { label: event.target.value })} /><span className="mt-1 block text-xs font-normal text-muted-foreground">{t.workTextHint}</span></label> : null}
             <ZoneBlockPicker units={units} zone={line.zone ?? unit?.zone ?? ""} block={line.block ?? unit?.block ?? ""} disabled={locked} onChange={place => update(line.key, { ...place, ...(unit && ((place.zone && unit.zone !== place.zone) || (place.block && unit.block !== place.block)) ? { unitNumber: "", activityId: "" } : {}) })} />
             <label className="block text-sm font-medium">{t.unit}<input className={`${fieldInput} mt-1`} type="text" inputMode="numeric" list={`daily-report-units-${line.key}`} value={line.unitNumber} disabled={locked} onChange={event => update(line.key, { unitNumber: event.target.value, activityId: "" })} /></label>
             <datalist id={`daily-report-units-${line.key}`}>{unitsIn(units, line.zone ?? "", line.block ?? "").map(item => <option key={item.id} value={String(item.number)} />)}</datalist>
@@ -409,13 +420,14 @@ export default function SiteDailyReport() {
             <label className="block text-sm font-medium">{t.activity}
               <Select className="mt-1" value={line.activityId || undefined} placeholder={t.pickActivity} disabled={locked || !unit} onValueChange={value => update(line.key, { activityId: value })}
                 options={choices.map(activity => ({ value: activity.id, label: activityItemLabel(activity.code, activity.name) }))} /></label>
-            <label className="block text-sm font-medium">{t.status}
-              <Select className="mt-1" value={line.reportedStatus} disabled={locked} onValueChange={value => update(line.key, { reportedStatus: value as Status })}
-                options={[{ value: "IN_PROGRESS", label: t.inProgress }, { value: "UNDER_REVIEW", label: t.underReview }, { value: "COMPLETE", label: t.complete }]} /></label>
+            {/* a status belongs to a villa's activity: drawn once both are chosen, and never chosen for the person */}
+            {unit && line.activityId ? <label className="block text-sm font-medium">{t.status}
+              <Select className="mt-1" value={line.reportedStatus || undefined} placeholder={t.pickStatus} disabled={locked} onValueChange={value => update(line.key, { reportedStatus: value as Status })}
+                options={[{ value: "IN_PROGRESS", label: t.inProgress }, { value: "UNDER_REVIEW", label: t.underReview }, { value: "COMPLETE", label: t.complete }]} /></label> : null}
             <label className="block text-sm font-medium">{t.doneQuantity}<input className={`${fieldInput} mt-1`} type="number" inputMode="decimal" min="0" step="any" data-done-quantity value={line.actualQuantity} disabled={locked} onChange={event => update(line.key, { actualQuantity: event.target.value })} /></label>
           </>
         )}
-        <label className="block text-sm font-medium">{t.notes}<input className={`${fieldInput} mt-1`} value={line.description} disabled={locked} onChange={event => update(line.key, { description: event.target.value })} /></label>
+        <label className="block text-sm font-medium">{line.lineType === "work" ? t.details : t.notes}<input className={`${fieldInput} mt-1`} value={line.description} disabled={locked} onChange={event => update(line.key, { description: event.target.value })} /></label>
         {line.lineType === "work" && <DictateButton disabled={locked} label={language === "ar" ? "إملاء وصف العمل" : language === "en" ? "Dictate work description" : "کام کی تفصیل بولیں"} onText={phrase => setLines(current => current.map(item => item.key === line.key ? { ...item, description: [item.description.trimEnd(), phrase].filter(Boolean).join(" ") } : item))} />}
         {!locked && <Button type="button" variant="outline" className={tap} onClick={() => setLines(current => current.filter(item => item.key !== line.key))}>{t.remove}</Button>}
       </li>
@@ -469,10 +481,12 @@ export default function SiteDailyReport() {
             </div>
           )}
           {/* owner 2026-12-20 «اين الاستيراد؟»: the import is at the top of the report, not only inside the folded labour section; a new report's draft is saved first */}
-          {!locked && canWrite && <div className="flex flex-wrap items-start gap-2 rounded-xl border bg-card p-3" data-manpower-import-top data-report-imports-top>
-            <ManpowerImport scope={scope} reportId={reportId} ensureReport={ensureReport} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => { setLabourCells(labourFrom(labour)); setCurrent("labour"); }} />
-            {/* owner's order 2026-12-20: the site's whole daily report (Word / PDF) into this report, every section; then the report is read again from the server */}
-            <DocumentImport scope={scope} reportId={reportId} ensureReport={ensureReport} onImported={id => { void utils.siteReports.get.invalidate({ ...scope, reportId: id }); void utils.projects.companies.list.invalidate(scope); void utils.projects.labourRoles.list.invalidate(scope); void utils.projects.equipment.list.invalidate(scope); void openReport(id); }} />
+          {/* owner 2026-12-21: both imports behind one «Import» menu — the manpower workbook and the whole daily report (Word / PDF); a new report's draft is saved first */}
+          {!locked && canWrite && <div className="rounded-xl border bg-card p-3" data-manpower-import-top data-report-imports-top>
+            <ReportImports render={(kind, close) => kind === "manpower"
+              ? <ManpowerImport startOpen onClose={close} scope={scope} reportId={reportId} ensureReport={ensureReport} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => { setLabourCells(labourFrom(labour)); void utils.projects.companies.list.invalidate(scope); void utils.projects.labourRoles.list.invalidate(scope); setCurrent("labour"); }} />
+              // the site's whole daily report into this report, every section; then the report is read again from the server (and the lists the import added to)
+              : <DocumentImport startOpen onClose={close} scope={scope} reportId={reportId} ensureReport={ensureReport} onImported={id => { submit.reset(); void utils.siteReports.get.invalidate({ ...scope, reportId: id }); void utils.projects.companies.list.invalidate(scope); void utils.projects.labourRoles.list.invalidate(scope); void utils.projects.equipment.list.invalidate(scope); void openReport(id); }} />} />
           </div>}
           {rejectedNote && <p role="note" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground"><b>{t.rejectedNote}:</b> {rejectedNote}</p>}
           {locked && <p role="note" className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">{t.locked}</p>}
@@ -480,8 +494,11 @@ export default function SiteDailyReport() {
           <datalist id="daily-report-units">{units.map(unit => <option key={unit.id} value={String(unit.number)} />)}</datalist>
           <datalist id="daily-report-places">{places.map(place => <option key={place} value={place} />)}</datalist>
           <SectionStrip showApproval={showApproval} titles={sectionTitles} states={sectionStates} current={current} onPick={goTo} />
-          {/* two independent columns on a desk (the sections flow down the first, then the second), so a long section never leaves a hole beside a short one */}
-          <div className="space-y-3 lg:columns-2 lg:gap-3 lg:space-y-0 [&>*]:break-inside-avoid lg:[&>*]:mb-3">
+          {/* owner 2026-12-21 («يذهب وينزل ويطلع»): two INDEPENDENT columns on a desk, each section fixed in its column — 1 to 5 in the first, 6 to the approval in the
+              second — so opening or closing one never moves a section to the other column (CSS columns reflowed them all on every height change). A phone stacks
+              the two in order and draws only the section in hand. */}
+          <div className="grid items-start gap-3 lg:grid-cols-2" data-report-columns>
+          <div className="min-w-0 space-y-3" data-report-column="1">
 <ReportSection sectionKey="header" number={sectionNumber("header")} onPhone={current === "header"} footer={<StepButtons showApproval={showApproval} at="header" onGo={goTo} />} required={layout.required} title={t.header} summary={showDate(date, language)}>
               <label className="block text-sm font-medium">{t.day}<input className={`${fieldInput} mt-1`} type="date" value={date} max={today()} disabled={locked || Boolean(reportId)} onChange={event => setDate(event.target.value)} /></label>
               <p className="text-sm"><span className="text-muted-foreground">{t.weekday}: </span>{formatWeekday(date, language)}</p>
@@ -513,6 +530,8 @@ export default function SiteDailyReport() {
               {authorLine("qc")}
               <MaterialsSection title={t.materials} rows={linked.materials} onChange={put("materials")} locked submittals={submittals.data ?? []} />
             </ReportSection>
+          </div>
+          <div className="min-w-0 space-y-3" data-report-column="2">
             <ReportSection sectionKey="inspections" number={sectionNumber("inspections")} onPhone={current === "inspections"} footer={<StepButtons showApproval={showApproval} at="inspections" onGo={goTo} />} title={t.inspections} summary={detail.data?.inspections ? `WIR ${detail.data.inspections.wir.submitted} · RFI ${detail.data.inspections.rfi.submitted}` : undefined} defaultOpen={false}><InspectionsSection inspections={reportId ? detail.data?.inspections : undefined} /></ReportSection>
             <ReportSection defaultOpen={current === "hse"} sectionKey="hse" number={sectionNumber("hse")} onPhone={current === "hse"} footer={<StepButtons showApproval={showApproval} at="hse" onGo={goTo} />} title={t.hse} summary={hseSummary(linked.hse, sectionText) || t.lineCount(0)}>{authorLine("hse")}<HseSection title={t.hse} rows={linked.hse} onChange={put("hse")} locked /></ReportSection>
             <ReportSection defaultOpen={current === "obstacles"} sectionKey="obstacles" number={sectionNumber("obstacles")} onPhone={current === "obstacles"} footer={<StepButtons showApproval={showApproval} at="obstacles" onGo={goTo} />} title={t.obstacles} summary={t.lineCount(sections.obstacleItems.length)}>
@@ -537,6 +556,7 @@ export default function SiteDailyReport() {
               <ApprovalChain scope={scope} reportId={reportId} status={detail.data?.report.status ?? null} approval={detail.data?.approval} onChanged={() => { void detail.refetch(); void utils.siteReports.list.invalidate(); }} />
             </ReportSection>}
           </div>
+          </div>
           {message && <p role="status" className="rounded-xl bg-success-soft p-3 text-sm font-semibold text-success-soft-foreground">{message}</p>}
           {/* Q-56 (4a): once sent, where the report goes — or that nobody on the project can approve it yet */}
           {reportId && locked && detail.data && <ReportCorrections scope={scope} reportId={reportId} corrections={detail.data.corrections ?? []} canAdd={canWrite} onAdded={() => { void detail.refetch(); }} />}
@@ -544,9 +564,11 @@ export default function SiteDailyReport() {
           {!locked && (
             // the save bar stays in reach of the thumb while the site engineer scrolls the sections
             // Q-58 (2): one bar for the whole report, fixed to a phone's screen and held at the bottom of a desk's view while the sections scroll
-            <StickyActionBar label={t.save} summary={<span role="status" data-autosaved={autoSavedAt ? "" : undefined}>{autoSavedAt ? layout.autosaved(formatDateTime(autoSavedAt, language)) : layout.autosaveHint}</span>}><div data-save-bar className="grid w-full grid-cols-2 gap-2 sm:w-96">
+            <StickyActionBar label={t.save} spacer={false} summary={<span role="status" data-autosaved={autoSavedAt ? "" : undefined}>{reportId && !holdsSomething ? <span data-report-empty-hint>{t.emptyHint}</span> : autoSavedAt ? layout.autosaved(formatDateTime(autoSavedAt, language)) : layout.autosaveHint}</span>}><div data-save-bar className="grid w-full grid-cols-2 gap-2 sm:w-96">
               <Button type="submit" variant="outline" className={`${tap} text-base`} disabled={problems.length > 0 || save.isPending}>{save.isPending ? t.saving : t.save}</Button>
-              <Button type="button" className={`${tap} text-base`} disabled={!reportId || problems.length > 0 || submit.isPending} onClick={() => { setMessage(null); if (reportId) submit.mutate({ ...scope, reportId }); }}>{submit.isPending ? t.submitting : approvalOn ? t.submit : t.send}</Button>
+              {/* a change not saved yet is saved first, so what is sent is what is on screen (the server checks the saved report) */}
+              <Button type="button" className={`${tap} text-base`} disabled={!reportId || problems.length > 0 || submit.isPending || save.isPending || !holdsSomething} data-send-report
+                onClick={() => { setMessage(null); if (!reportId) return; const send = () => submit.mutate({ ...scope, reportId }); if (signature !== savedSignature) { autoSaving.current = true; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }, { onSuccess: send }); } else send(); }}>{submit.isPending ? t.submitting : approvalOn ? t.submit : t.send}</Button>
             </div></StickyActionBar>
           )}
         </CheckedForm>
@@ -570,6 +592,8 @@ export default function SiteDailyReport() {
       {list.data && <DailyRangeExport tenantId={tenantId} projectId={projectId} />}
 
       {canReview && <ReviewPanel scope={scope} waiting={waiting} me={me.data?.id ?? null} t={t} language={language} isArabic={isArabic} onDone={() => { void utils.siteReports.list.invalidate(); }} />}
+      {/* room at the page's END for the fixed save bar (two rows on a phone), so the bar never covers the last section or the review panel */}
+      {!locked && canWrite && <div aria-hidden="true" data-action-bar-spacer="" className="h-36 sm:h-24 print:hidden" />}
     </FieldShell>
   );
 }

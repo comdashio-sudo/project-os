@@ -133,7 +133,7 @@ export default function PmcProgressUpdate() {
       const found = issuesOf(error); const ask = found.find(issue => issue.code === "SITE_CONFIRM_COUNT"); if (ask) { setIssues([]); setConfirmCount(Number(ask.detail)); return; } setIssues(found); if (!found.length) notify.error(getLocalizedProjectError(error, language));
     },
   });
-  const undo = trpc.pmc.undoProgressBatch.useMutation({ onSuccess: () => { setLastSave(current => current ? { ...current, undone: true } : current); void history.refetch(); } });
+  const undo = trpc.pmc.undoProgressBatch.useMutation({ onSuccess: () => { setLastSave(current => current ? { ...current, undone: true } : current); void history.refetch(); void picker.refetch(); } });
   // the save carries the villas the item applies to; the server checks each of them again (unknown villa, model without the item) and refuses the whole entry
   const submit = (confirmed?: number) => update.mutate({ ...scope, clientRequestId: crypto.randomUUID(), activityCode, status, date, ...(confirmed ? { confirmCount: confirmed } : {}), villas: summary.applicable });
   const villasGiven = summary.applicable.length > 0;
