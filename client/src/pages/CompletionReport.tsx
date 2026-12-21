@@ -17,6 +17,7 @@ import { pickLanguage } from "@/lib/language";
 import { useCan } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { activityItemLabel, visibleActivityCode } from "@shared/activityCodes";
 
 const ALL = "__all";
 const PAGE = 200;
@@ -177,7 +178,7 @@ export default function CompletionReport() {
     { key: "phase", header: t.phase, render: row => <span className="whitespace-nowrap">{row.phase ?? t.unknown}</span> },
     { key: "model", header: t.model, render: row => <span className="whitespace-nowrap">{row.modelCode}</span> },
     // #646: a long activity name wraps inside its column (13–24 rem) instead of stretching every row of the table; the code stays whole and in its own direction
-    { key: "activity", header: t.activity, render: row => <span className="block min-w-52 max-w-96 whitespace-normal leading-6" data-activity-cell><bdi className="whitespace-nowrap">{row.activityCode}</bdi> — {row.activityName}</span> },
+    { key: "activity", header: t.activity, render: row => <span className="block min-w-52 max-w-96 whitespace-normal leading-6" data-activity-cell>{visibleActivityCode(row.activityCode) ? <><bdi className="whitespace-nowrap">{visibleActivityCode(row.activityCode)}</bdi> — </> : null}{row.activityName}</span> },
     { key: "weight", header: t.weight, numeric: true, render: row => <span className="whitespace-nowrap">{formatNumber(row.weightPercent, 2)}</span> },
     { key: "status", header: t.status, render: row => <span className="whitespace-nowrap">{<Badge tone={row.status === "COMPLETE" ? "success" : row.status === "UNDER_REVIEW" ? "warning" : row.status === "IN_PROGRESS" ? "info" : "neutral"}>{statusLabel(row.status)}</Badge>}</span> },
     { key: "started", header: t.started, render: row => <span className="whitespace-nowrap">{<bdi dir="ltr">{row.startedOn ?? t.unknown}</bdi>}</span> },
@@ -188,7 +189,7 @@ export default function CompletionReport() {
   const total = query.data?.total ?? 0;
   const activeFilters = [block, phase, activity, status].filter(value => value !== ALL).length + (villa.trim() ? 1 : 0);
   // owner's order 13-12 14:31: the count and the chosen filters stay in view while the panel is folded; each comes off alone; the Excel header lists them
-  const activityLabel = (code: string) => { const found = (lists?.activities ?? []).find(item => item.code === code); return found ? `${found.code} — ${found.name}` : code; };
+  const activityLabel = (code: string) => { const found = (lists?.activities ?? []).find(item => item.code === code); return found ? activityItemLabel(found.code, found.name) : activityItemLabel(code, null); };
   const badges: ReportBadge[] = [
     ...(villa.trim() ? [{ key: "villa", label: `${t.villa}: ${villa.trim()}`, onRemove: () => { setVilla(""); setOffset(0); } }] : []),
     ...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => change(setBlock)(ALL) }] : []),
@@ -266,7 +267,7 @@ export default function CompletionReport() {
         </aside>
       </div>
       {acting ? (
-        <Modal open onOpenChange={value => { if (!value) setActing(null); }} title={a.title(acting.row.villa)} line={`${acting.row.activityCode} — ${acting.row.activityName}`}
+        <Modal open onOpenChange={value => { if (!value) setActing(null); }} title={a.title(acting.row.villa)} line={activityItemLabel(acting.row.activityCode, acting.row.activityName)}
           confirmLabel={a.confirm} danger={acting.mode !== "edit"} loading={pending}
           onConfirm={acting.mode === "edit" ? (acting.next !== acting.row.status ? confirmAction : undefined) : (acting.row.manualUpdate && mine(acting.row) && canCorrect ? confirmAction : undefined)}>
           <div className="flex flex-col gap-3" data-row-action-dialog>

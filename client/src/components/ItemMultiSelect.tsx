@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { searchItems, toggleCode, type PickerItem } from "@/lib/itemSearch";
+import { visibleActivityCode } from "@shared/activityCodes";
 
 const text = {
   ar: { label: "بنود الأعمال", search: "ابحث باسم البند أو رمزه", none: "لا بند يطابق البحث", chosen: (n: number) => `${n} بند مختار`, all: "كل البنود", clear: "إلغاء اختيار البنود", clearSearch: "مسح البحث", shown: (shown: number, total: number) => `${shown} من ${total}`, section: "القسم" },
@@ -37,7 +38,7 @@ export function ItemMultiSelect({ items, selected, onChange, label, disabled, si
             <label className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${on ? "bg-muted" : ""}`} data-item-option={item.code}>
               <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={on} onChange={() => onChange(single ? (on ? [] : [item.code]) : toggleCode(selected, item.code))} />
               <span className="min-w-0"><span className="block font-medium">{item.name}</span>
-                <span className="block text-xs text-muted-foreground"><bdi>{item.code}</bdi>{item.groupName ? <> · {t.section}: {item.groupName}</> : null}</span></span>
+                {visibleActivityCode(item.code) || item.groupName ? <span className="block text-xs text-muted-foreground">{visibleActivityCode(item.code) ? <bdi>{visibleActivityCode(item.code)}</bdi> : null}{visibleActivityCode(item.code) && item.groupName ? " · " : null}{item.groupName ? <>{t.section}: {item.groupName}</> : null}</span> : null}</span>
             </label>
           </li>;
         })}

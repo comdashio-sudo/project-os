@@ -38,7 +38,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     progressPicker: { useQuery: () => ({ data: PICKER, isLoading: false, error: null, refetch: vi.fn() }) },
     progressMapShapes: { useQuery: () => ({ data: (globalThis as { __q67Map?: unknown }).__q67Map ?? { shapes: [], yUp: false }, isError: false, error: null }) },
     siteMessageContext: { useQuery: () => ({ data: { projectName: "Synthetic", villas: [1, 2, 3], activities: [], requests: [] } }) },
-    recentProgressSaves: { useQuery: () => ({ data: [{ at: "2026-11-16T10:30:00Z", actor: "Site engineer (synthetic)", activity: "FOOT", activityName: "Footings", date: "2026-11-15", changed: 2, villas: 3 }], refetch: vi.fn() }) },
+    recentProgressSaves: { useQuery: () => ({ data: (globalThis as { __saves?: unknown[] }).__saves ?? [{ at: "2026-11-16T10:30:00Z", actor: "Site engineer (synthetic)", activity: "FOOT", activityName: "Footings", date: "2026-11-15", changed: 2, villas: 3 }], refetch: vi.fn() }) },
     progressHistory: { useQuery: () => ({ data: [{ at: "2026-11-11T09:00:00Z", from: null, to: "COMPLETE", by: "Site Engineer", unitNumber: 3, villaLabel: null, activityCode: "FOOT", activityName: "Footings" }], error: null, refetch: vi.fn() }) },
     undoProgressBatch: { useMutation: () => ({ mutate: h.undo, isPending: false, error: null }) },
     updateProgress: { useMutation: (options: { onError?: (error: unknown) => void; onSuccess?: (result: unknown) => void }) => { h.options = options; return { mutate: h.mutate, isPending: false, data: h.result }; } },
@@ -99,7 +99,7 @@ describe("PmcProgressUpdate opened from a villa's card (asala video path, 04-12)
 describe("PmcProgressUpdate (Q-4)", () => {
   it("the activity comes from the weights table with its section and weight; one save sends the activity, the villas, the status and the date", () => {
     render(<PmcProgressUpdate />);
-    expect(screen.getByRole("combobox", { name: "Activity" }).textContent).toContain("Footings | Q03 — 03 Concrete | Weight 40.00%");
+    expect(screen.getByRole("combobox", { name: "Activity" }).textContent).toContain("Footings | 03 Concrete | Weight 40.00%");
     activity("FOOT");
     tick("1", "3");
     save();
@@ -266,7 +266,7 @@ describe("PmcProgressUpdate (Q-4)", () => {
     h.send.mockRejectedValueOnce(Object.assign(new Error("PROJECT_OS_SITE_UPDATE_CONFIRM_COUNT"), { data: { code: "BAD_REQUEST", issues: [{ code: "SITE_CONFIRM_COUNT", detail: "300" }] } }));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Send now" })); });
     const refused = document.querySelector("[data-offline-refused]")!;
-    expect(refused.textContent).toMatch(/FOOT · [^·]+ · 1, 2/);
+    expect(refused.textContent).toMatch(/FOOT — Footings · [^·]+ · 1, 2/);
     fireEvent.click(screen.getByRole("button", { name: "Discard from the phone" }));
   });
 
@@ -347,9 +347,9 @@ describe("PmcProgressUpdate (Q-4)", () => {
     render(<PmcProgressUpdate />);
     expect(document.querySelector("[data-activity-name-toggle]")).not.toBeNull();
     const options = () => Array.from(screen.getByRole("combobox", { name: "Activity" }).querySelectorAll("option")).map(option => option.textContent).filter(Boolean);
-    expect(options()).toEqual(["Footings | Q03 — Concrete | Weight 60.00%", "صب السقف · in Arabic | Q03 — Concrete | Weight 40.00%"]);
+    expect(options()).toEqual(["Footings | Concrete | Weight 60.00%", "صب السقف · in Arabic | Concrete | Weight 40.00%"]);
     fireEvent.click(screen.getByRole("radio", { name: "العربية" }));
-    expect(options()).toEqual(["صب القواعد | Q03 — خرسانة | Weight 60.00%", "صب السقف | Q03 — خرسانة | Weight 40.00%"]);
+    expect(options()).toEqual(["صب القواعد | خرسانة | Weight 60.00%", "صب السقف | خرسانة | Weight 40.00%"]);
     expect(localStorage.getItem("project-os-activity-names:7")).toBe("ar");
     activity("FOOT");
     tick("1");
@@ -368,5 +368,38 @@ describe("PmcProgressUpdate (Q-4)", () => {
     expect(spacers).toHaveLength(1);
     const bar = document.querySelector("[data-sticky-action-bar]")!;
     expect(bar.previousElementSibling?.hasAttribute("data-action-bar-spacer") ?? false).toBe(false);
+  });
+});
+
+// Owner's note 2026-12-20 («ACT-001C19D0 هذا ايش؟»): the generated item key never reaches the screen — not in the lists, the chosen item, the saves log,
+// the history, the offline queue or a visible attribute. Synthetic names only.
+describe("PmcProgressUpdate: no generated ACT- key on the screen (owner's note 2026-12-20)", () => {
+  const GENERATED = /\bACT-[0-9A-F]{8}\b/;
+  const visible = () => [document.body.textContent ?? "", ...Array.from(document.querySelectorAll("[aria-label],[title],[placeholder]")).flatMap(node => ["aria-label", "title", "placeholder"].map(name => node.getAttribute(name) ?? ""))].join("\n");
+  it("POSITIVE: items without their own code are named by the weights table only; a WIR reference is shown; NEGATIVE: the key is nowhere, even after choosing and keeping a save offline", async () => {
+    (globalThis as { __q49Activities?: unknown[] }).__q49Activities = [
+      { code: "ACT-001C19D0", name: "Putty for the annex walls", nameEn: null, sectionCode: "Finishes أعمال التشطيبات", section: "أعمال التشطيبات", sectionEn: "Finishes", minWeight: 2, maxWeight: 2, models: ["C"] },
+      { code: "ACT-00AB12CD", wirCode: "WIR-031", name: "Paint", nameEn: null, sectionCode: "Finishes أعمال التشطيبات", section: "أعمال التشطيبات", sectionEn: "Finishes", minWeight: 3, maxWeight: 3, models: ["C"] },
+    ];
+    (globalThis as { __saves?: unknown[] }).__saves = [{ at: "2026-11-16T10:30:00Z", actor: "Site engineer (synthetic)", activity: "ACT-001C19D0", activityName: "Putty for the annex walls", date: "2026-11-15", changed: 2, villas: 3 }];
+    try {
+      render(<PmcProgressUpdate />);
+      const options = Array.from(screen.getByRole("combobox", { name: "Activity" }).querySelectorAll("option")).map(option => option.textContent).filter(Boolean);
+      expect(options).toEqual(["Putty for the annex walls | Finishes | Weight 2.00%", "Paint | Finishes | Weight 3.00%"]);
+      const sections = Array.from(screen.getByRole("combobox", { name: "section" }).querySelectorAll("option")).map(option => option.textContent).filter(Boolean);
+      expect(sections).toEqual(["All sections", "Finishes"]);
+      expect(visible()).not.toMatch(GENERATED);
+      activity("ACT-001C19D0");
+      many("phase", ["PH1"]);
+      save();
+      expect(h.mutate).toHaveBeenLastCalledWith(expect.objectContaining({ activityCode: "ACT-001C19D0" }));
+      // kept offline: the queue names the save by the item's name
+      act(() => { (h.options.onError as unknown as (error: unknown, variables: unknown) => void)(new TypeError("Failed to fetch"), h.mutate.mock.calls.at(-1)![0]); });
+      h.send.mockRejectedValueOnce(Object.assign(new Error("PROJECT_OS_SITE_UPDATE_CONFIRM_COUNT"), { data: { code: "BAD_REQUEST", issues: [{ code: "SITE_CONFIRM_COUNT", detail: "300" }] } }));
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Send now" })); });
+      expect(document.querySelector("[data-offline-refused]")!.textContent).toMatch(/Putty for the annex walls · [^·]+ · 1, 2/);
+      expect(visible()).not.toMatch(GENERATED);
+      fireEvent.click(screen.getByRole("button", { name: "Discard from the phone" }));
+    } finally { (globalThis as { __saves?: unknown[] }).__saves = undefined; }
   });
 });

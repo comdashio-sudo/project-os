@@ -1,3 +1,4 @@
+import { activityItemLabel } from "@shared/activityCodes";
 import { ErrorState, LoadingState } from "@/components/ScreenStates";
 import { compressPhoto } from "@/lib/compressPhoto";
 import { DailyRangeExport } from "@/components/dailyReport/DailyRangeExport";
@@ -397,7 +398,7 @@ export default function SiteDailyReport() {
             </div>
             <label className="block text-sm font-medium">{t.forActivity}
               <Select className="mt-1" value={line.activityId || NONE} disabled={locked} onValueChange={value => update(line.key, { activityId: value === NONE ? "" : value })}
-                options={[{ value: NONE, label: t.none }, ...activities.map(activity => ({ value: activity.id, label: `${activity.code} — ${activity.name}${activities.some(other => other.id !== activity.id && other.code === activity.code) ? ` (${activity.modelCode})` : ""}` }))]} /></label>
+                options={[{ value: NONE, label: t.none }, ...activities.map(activity => ({ value: activity.id, label: `${activityItemLabel(activity.code, activity.name)}${activities.some(other => other.id !== activity.id && (other.code === activity.code || other.name === activity.name)) ? ` (${activity.modelCode})` : ""}` }))]} /></label>
           </>
         ) : (
           <>
@@ -407,7 +408,7 @@ export default function SiteDailyReport() {
             {line.unitNumber.trim() && !unit && <p role="alert" className="text-sm text-danger-soft-foreground">{t.unitUnknown}</p>}
             <label className="block text-sm font-medium">{t.activity}
               <Select className="mt-1" value={line.activityId || undefined} placeholder={t.pickActivity} disabled={locked || !unit} onValueChange={value => update(line.key, { activityId: value })}
-                options={choices.map(activity => ({ value: activity.id, label: `${activity.code} — ${activity.name}` }))} /></label>
+                options={choices.map(activity => ({ value: activity.id, label: activityItemLabel(activity.code, activity.name) }))} /></label>
             <label className="block text-sm font-medium">{t.status}
               <Select className="mt-1" value={line.reportedStatus} disabled={locked} onValueChange={value => update(line.key, { reportedStatus: value as Status })}
                 options={[{ value: "IN_PROGRESS", label: t.inProgress }, { value: "UNDER_REVIEW", label: t.underReview }, { value: "COMPLETE", label: t.complete }]} /></label>
@@ -592,7 +593,7 @@ function ReviewPanel({ scope, waiting, me, t, language, isArabic, onDone }: { sc
   });
   const cellName = (cell: Cell) => {
     const unit = options.data?.units.find(item => item.id === cell.unitId); const activity = options.data?.activities.find(item => item.id === cell.activityDefinitionId);
-    return `${unit?.number ?? "?"} · ${activity ? `${activity.code} — ${activity.name}` : "?"}`;
+    return `${unit?.number ?? "?"} · ${activity ? activityItemLabel(activity.code, activity.name) : "?"}`;
   };
   return (
     <section className="space-y-2" aria-label={t.review}>

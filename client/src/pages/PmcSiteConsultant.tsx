@@ -16,6 +16,7 @@ import { WriteGate, useCan } from "@/lib/permissions";
 import { trpc } from "@/lib/trpc";
 import { wo22Text, type Wo22Text } from "@/lib/wo22Text";
 import { siteTodayInBrowser } from "./PmcSiteUpdate";
+import { activityItemLabel } from "@shared/activityCodes";
 
 type Scope = { tenantId: string; projectId: string };
 type Kind = "site_done_not_received" | "received_not_done";
@@ -188,7 +189,7 @@ function Matching({ scope, t }: { scope: Scope; t: Wo22Text }) {
           <DataTable caption={t.matchingSite} rowKey={row => String(row.id)} rows={(site.data ?? []).map(row => ({ ...row }))} columns={[
             { key: "name", header: t.siteActivity, render: row => <div><div className="font-medium">{row.name}</div><div className="text-xs text-muted-foreground">{[row.csiName, row.subName].filter(Boolean).join(" · ")}</div></div> },
             { key: "weight", header: t.weight, numeric: true, render: row => formatPercent(row.weight * 100, 2) },
-            { key: "links", header: t.catalogActivities, render: row => row.links.length ? row.links.map(item => nameOf.get(item.activityCode) ?? item.activityCode).join(" + ") : <span className="text-muted-foreground">{t.none}</span> },
+            { key: "links", header: t.catalogActivities, render: row => row.links.length ? row.links.map(item => nameOf.get(item.activityCode) ?? activityItemLabel(item.activityCode, null)).join(" + ") : <span className="text-muted-foreground">{t.none}</span> },
             { key: "score", header: t.score, numeric: true, render: row => row.links[0]?.score === null || row.links[0]?.score === undefined ? "" : formatPercent(row.links[0].score * 100, 1) },
             { key: "state", header: "", render: row => row.links.length ? <Badge tone={row.links.every(item => item.confirmed) ? "success" : "info"}>{row.links.every(item => item.confirmed) ? t.confirmed : t.suggested}</Badge> : null },
           ]} />

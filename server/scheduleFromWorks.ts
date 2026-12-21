@@ -48,7 +48,7 @@ export async function linkedProgressFor(db: Reader, scope: Scope, activityIds: s
       .innerJoin(pmcBlocks, and(eq(pmcBlocks.id, pmcUnits.blockId), eq(pmcBlocks.tenantId, pmcUnits.tenantId)))
       .innerJoin(pmcZones, and(eq(pmcZones.id, pmcBlocks.zoneId), eq(pmcZones.tenantId, pmcBlocks.tenantId)))
       .where(mine(pmcUnits, scope)),
-    db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, modelCode: pmcActivityDefinitions.modelCode, weightPercent: pmcActivityDefinitions.weightPercent, groupId: pmcActivityDefinitions.groupId })
+    db.select({ id: pmcActivityDefinitions.id, code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, modelCode: pmcActivityDefinitions.modelCode, weightPercent: pmcActivityDefinitions.weightPercent, groupId: pmcActivityDefinitions.groupId })
       .from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, scope)),
     db.select({ status: pmcStatusFactors.status, factor: pmcStatusFactors.factor }).from(pmcStatusFactors).where(mine(pmcStatusFactors, scope)),
   ]);

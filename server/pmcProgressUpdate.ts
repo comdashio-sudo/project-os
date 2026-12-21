@@ -24,14 +24,14 @@ const refuse = (issues: ProgressIssue[]) => new TRPCError({ code: "BAD_REQUEST",
  * range is given), and the models that have it (Q-67: the screen names the chosen villas whose model has no such activity before the save). */
 export async function listProgressActivities(input: Scope) {
   const db = await authorize(input, "project.pmc.read");
-  const rows = await db.select({ code: pmcActivityDefinitions.code, name: pmcActivityDefinitions.name, nameEn: pmcActivityDefinitions.nameEn, weightPercent: pmcActivityDefinitions.weightPercent, modelCode: pmcActivityDefinitions.modelCode, sectionCode: pmcActivityGroups.code, section: pmcActivityGroups.name, sectionEn: pmcActivityGroups.nameEn })
+  const rows = await db.select({ code: pmcActivityDefinitions.code, wirCode: pmcActivityDefinitions.wirCode, name: pmcActivityDefinitions.name, nameEn: pmcActivityDefinitions.nameEn, weightPercent: pmcActivityDefinitions.weightPercent, modelCode: pmcActivityDefinitions.modelCode, sectionCode: pmcActivityGroups.code, section: pmcActivityGroups.name, sectionEn: pmcActivityGroups.nameEn })
     .from(pmcActivityDefinitions).innerJoin(pmcActivityGroups, eq(pmcActivityGroups.id, pmcActivityDefinitions.groupId)).where(and(mine(pmcActivityDefinitions, input), eq(pmcActivityGroups.tenantId, input.tenantId), eq(pmcActivityGroups.projectId, input.projectId)));
   // Q-49: with the optional English names (null when there is none), for the screens' name switch
-  const byCode = new Map<string, { code: string; name: string; nameEn: string | null; sectionCode: string; section: string; sectionEn: string | null; minWeight: number; maxWeight: number; models: string[] }>();
+  const byCode = new Map<string, { code: string; wirCode: string | null; name: string; nameEn: string | null; sectionCode: string; section: string; sectionEn: string | null; minWeight: number; maxWeight: number; models: string[] }>();
   for (const row of rows) {
     const weight = Number(row.weightPercent); const known = byCode.get(row.code);
-    if (!known) byCode.set(row.code, { code: row.code, name: row.name, nameEn: row.nameEn, sectionCode: row.sectionCode, section: row.section, sectionEn: row.sectionEn, minWeight: weight, maxWeight: weight, models: [row.modelCode] });
-    else { known.minWeight = Math.min(known.minWeight, weight); known.maxWeight = Math.max(known.maxWeight, weight); if (!known.models.includes(row.modelCode)) known.models.push(row.modelCode); }
+    if (!known) byCode.set(row.code, { code: row.code, wirCode: row.wirCode ?? null, name: row.name, nameEn: row.nameEn, sectionCode: row.sectionCode, section: row.section, sectionEn: row.sectionEn, minWeight: weight, maxWeight: weight, models: [row.modelCode] });
+    else { if (!known.wirCode && row.wirCode) known.wirCode = row.wirCode; known.minWeight = Math.min(known.minWeight, weight); known.maxWeight = Math.max(known.maxWeight, weight); if (!known.models.includes(row.modelCode)) known.models.push(row.modelCode); }
   }
   return Array.from(byCode.values()).map(item => ({ ...item, models: item.models.sort() })).sort((a, b) => a.section.localeCompare(b.section) || a.name.localeCompare(b.name));
 }

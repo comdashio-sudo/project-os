@@ -207,7 +207,7 @@ export function periodReport(ds: PmcDataset, period: "week" | "month") {
   const totalUnitWeight = ds.units.reduce((sum, u) => sum + u.weight, 0) || 1;
   const unitById = new Map(ds.units.map(u => [u.id, u]));
   const defById = new Map(ds.definitions.map(d => [d.id, d]));
-  const periods = new Map<string, { updates: number; added: number; byGroup: Map<string, number>; byStatus: Map<Status, number>; rows: Map<string, { engineer: string; activityCode: string; updates: number; units: number }> }>();
+  const periods = new Map<string, { updates: number; added: number; byGroup: Map<string, number>; byStatus: Map<Status, number>; rows: Map<string, { engineer: string; activityCode: string; activityName: string; updates: number; units: number }> }>();
   for (const h of ds.history) {
     const key = (period === "week" ? weekStart(h.at) : monthStartOf(h.at)).toISOString().slice(0, 10);
     const unit = unitById.get(h.unitId)!;
@@ -219,7 +219,7 @@ export function periodReport(ds: PmcDataset, period: "week" | "month") {
     p.byGroup.set(def.groupCode, (p.byGroup.get(def.groupCode) ?? 0) + points);
     p.byStatus.set(h.to, (p.byStatus.get(h.to) ?? 0) + 1);
     const rowKey = `${h.userId}\u0000${def.code}`;
-    const row = p.rows.get(rowKey) ?? { engineer: personName(ds, h.userId)!, activityCode: def.code, updates: 0, units: 0 };
+    const row = p.rows.get(rowKey) ?? { engineer: personName(ds, h.userId)!, activityCode: def.code, activityName: def.name, updates: 0, units: 0 };
     p.rows.set(rowKey, { ...row, updates: row.updates + 1, units: row.units + 1 });
     periods.set(key, p);
   }
@@ -255,11 +255,11 @@ export function stagesView(ds: PmcDataset) {
   }
   // An activity is late when fewer of its units are complete than the baseline planned by now.
   const plannedByNow = (definitionId: string) => { const points = (ds.baselines.get(definitionId) ?? []).filter(p => p.at <= ds.now).sort((a, b) => a.at.getTime() - b.at.getTime()); return points.length ? points[points.length - 1].percent : null; };
-  const late = new Map<string, Array<{ activityCode: string; actualPercent: number; plannedPercent: number }>>();
+  const late = new Map<string, Array<{ activityCode: string; activityName: string; actualPercent: number; plannedPercent: number }>>();
   perActivity.forEach(a => {
     const planned = plannedByNow(a.definition.id);
     const actual = a.included === 0 ? 0 : r2((a.complete / a.included) * 100);
-    if (planned !== null && actual < planned - 0.0001) late.set(a.definition.stageCode, [...(late.get(a.definition.stageCode) ?? []), { activityCode: a.definition.code, actualPercent: actual, plannedPercent: planned }]);
+    if (planned !== null && actual < planned - 0.0001) late.set(a.definition.stageCode, [...(late.get(a.definition.stageCode) ?? []), { activityCode: a.definition.code, activityName: a.definition.name, actualPercent: actual, plannedPercent: planned }]);
   });
   return { stages: Array.from(stages, ([stageCode, s]) => { const total = SCREEN_STATUSES.reduce((sum, st) => sum + s.counts[st], 0); const totalWeight = SCREEN_STATUSES.reduce((sum, st) => sum + s.weight[st], 0); return { stageCode, stageName: s.stageName, total, byStatus: SCREEN_STATUSES.map(status => ({ status, count: s.counts[status], weightPoints: r2(s.weight[status]), percent: total ? r2((s.counts[status] / total) * 100) : 0, weightSharePercent: totalWeight ? r2((s.weight[status] / totalWeight) * 100) : 0 })), lateActivities: (late.get(stageCode) ?? []).sort((a, b) => a.activityCode.localeCompare(b.activityCode, undefined, { numeric: true })) }; }).sort((a, b) => a.stageCode.localeCompare(b.stageCode, undefined, { numeric: true })) };
 }

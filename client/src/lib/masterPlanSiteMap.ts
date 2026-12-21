@@ -12,7 +12,7 @@ export type SiteVilla = { polygonId: string; points: SitePoint[]; box: SiteBox; 
   state?: ProgressClass;
   /** owner's order 14-12: when items are chosen in the filter the map speaks about THEM — the status of the one item, or the combined status of several —
    *  and each chosen item's own status is kept for the villa's card. Absent: the villa as a whole. */
-  scope?: ProgressClass; scopeItems?: Array<{ code: string; status: ProgressClass }>;
+  scope?: ProgressClass; scopeItems?: Array<{ code: string; name?: string; status: ProgressClass }>;
   /** Q-76 batch 3: the villa against its own plan today, in percentage points (progress − plan; negative = behind); null without a baseline; undefined while the
    *  plan is not read yet (so «no baseline» is never said before the board has answered). */
   againstPlan?: number | null;

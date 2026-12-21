@@ -7,6 +7,7 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { ClipboardCheck } from "lucide-react";
 import React, { useState } from "react";
+import { activityItemLabel } from "@shared/activityCodes";
 
 // Q-43 batch 4c (docs/proposals/subcontractor-progress.md §6): the approver's list of subcontractor work confirmations. Each sent confirmation shows its lines
 // with what the subcontract already has approved for the same cell and the server's warnings (site cell not COMPLETE, QC not received — a warning, never a
@@ -52,7 +53,7 @@ export function WorkConfirmationApprovals({ tenantId, projectId }: { tenantId: s
   const rows = (list.data ?? []) as Confirmation[];
   const pending = rows.filter(row => row.status === "submitted");
   const decided = rows.filter(row => row.status === "approved" || row.status === "rejected").slice(0, 10);
-  const lineLabel = (line: Confirmation["lines"][number]) => (line.kind === "unit" ? `${t.villa} ${line.unitNumber} · ${line.activityCode} — ${line.activityName}` : `${line.boqCode}`);
+  const lineLabel = (line: Confirmation["lines"][number]) => (line.kind === "unit" ? `${t.villa} ${line.unitNumber} · ${activityItemLabel(line.activityCode, line.activityName)}` : `${line.boqCode}`);
   const valueOf = (line: Confirmation["lines"][number], value: number | null) => (line.kind === "unit" ? `${value ?? 0}%` : `${value ?? 0} ${line.unitOfMeasure ?? ""}`.trim());
   const reject = (id: string) => {
     if (reason.trim().length < 3) { setReasonShort(true); return; }

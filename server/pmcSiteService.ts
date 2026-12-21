@@ -5,6 +5,7 @@
 //   - pmcComparison: site ↔ consultant per cell (villa × catalogue activity), the two kinds of difference with their age, the site's note, and a summary by section;
 //   - actOnDifferences: «create an inspection request» or «update the site status» for one or many differences at once;
 //   - earned value in riyals (net area × unit price × weight) only with the financial permission; the S-curve (planned months against the site's dated statuses).
+import { visibleActivityCode } from "../shared/activityCodes";
 import { deliveryByItem, deliveryRows, filterDeliveryRows, type DeliveryFilter, type DeliveryInput } from "../shared/deliveryComparison";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -389,8 +390,10 @@ export async function actOnDifferences(input: Scope & { action: "create_inspecti
     const existingCodes = new Set((await tx.select({ code: pmcInspectionRequests.requestCode }).from(pmcInspectionRequests).where(mine(pmcInspectionRequests, input))).map(row => row.code));
     const requests: Array<{ requestCode: string; units: number }> = []; let updated = 0; const requestedAt = new Date(`${input.date ?? today}T00:00:00Z`);
     for (const { def, unitIds } of Array.from(groups.values())) {
-      let n = 1; let code = `${def.wirCode ?? def.code}-${def.modelCode}-${(input.date ?? today).replace(/-/g, "")}`;
-      while (existingCodes.has(code)) { n += 1; code = `${def.wirCode ?? def.code}-${def.modelCode}-${(input.date ?? today).replace(/-/g, "")}-${n}`; }
+      // the request is named by the item's WIR reference or its own code — never by the generated «ACT-…» key, which people do not know (then «WIR»)
+      const prefix = visibleActivityCode(def.code, def.wirCode) ?? "WIR";
+      let n = 1; let code = `${prefix}-${def.modelCode}-${(input.date ?? today).replace(/-/g, "")}`;
+      while (existingCodes.has(code)) { n += 1; code = `${prefix}-${def.modelCode}-${(input.date ?? today).replace(/-/g, "")}-${n}`; }
       existingCodes.add(code);
       const id = randomUUID(); const units = Array.from(new Set(unitIds));
       await tx.insert(pmcInspectionRequests).values({ id, tenantId: input.tenantId, projectId: input.projectId, requestCode: code.slice(0, 80), activityDefinitionId: def.id, requestedAt, notes: "Created from the site ↔ consultant comparison" });

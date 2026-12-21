@@ -75,7 +75,7 @@ describe("PullConfirmationsToCertificate (Q-43 batch 5b)", () => {
     expect(container.querySelector("[data-repeat-warning]")).toBeNull();
     fireEvent.click(screen.getByLabelText("WC-5"));
     const warning = container.querySelector("[data-repeat-warning]")!;
-    expect(warning.textContent).toContain("Villa 1 · PLASTER: 60% billed in SC-1, 40% remaining");
+    expect(warning.textContent).toContain("Villa 1 · PLASTER — Plaster: 60% billed in SC-1, 40% remaining");
     expect(warning.textContent).not.toContain("Villa 2");
     expect(screen.getByRole("button", { name: "Create a certificate from 2 confirmations" })).toBeTruthy();
     const remaining = Array.from(container.querySelectorAll("[data-remaining]")).map(cell => cell.getAttribute("data-remaining"));

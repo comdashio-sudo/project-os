@@ -1,3 +1,4 @@
+import { activityItemLabel } from "@shared/activityCodes";
 import { Select } from "@/components/ds";
 import { FieldShell } from "@/components/FieldShell";
 import { NoPermission } from "@/components/ScreenStates";
@@ -96,7 +97,7 @@ export default function WorkConfirmation() {
       if (!activity) { setLineError(t.pickActivity); return; }
       if (!villas.length) { setLineError(t.pickVillas); return; }
       if (!(value >= 0.01 && value <= 100)) { setLineError(t.percentRange); return; }
-      const added = villas.map(id => { const unit = units.find(item => item.id === id)!; return { key: `${id}:${activity.id}`, kind: "unit" as const, pmcUnitId: id, pmcActivityDefinitionId: activity.id, percent: value, label: `${t.villa} ${unit.unitNumber} · ${activity.code} — ${activityName(activity)} · ${value}%` }; });
+      const added = villas.map(id => { const unit = units.find(item => item.id === id)!; return { key: `${id}:${activity.id}`, kind: "unit" as const, pmcUnitId: id, pmcActivityDefinitionId: activity.id, percent: value, label: `${t.villa} ${unit.unitNumber} · ${activityItemLabel(activity.code, activityName(activity))} · ${value}%` }; });
       setLines(current => [...current.filter(line => !added.some(item => item.key === line.key)), ...added]);
       setVillas([]);
     } else {
@@ -149,7 +150,7 @@ export default function WorkConfirmation() {
         </div>
         {kind === "unit" ? <div className="space-y-3 rounded-xl border p-3">
           <label className="block text-sm font-medium">{t.activity}
-            <Select className="mt-1 min-h-12 text-base md:min-h-12" value={activityId || undefined} placeholder={t.pickActivity} onValueChange={value => { setActivityId(value); setVillas([]); setOpenBlock(null); }} options={data.activities.map(item => ({ value: item.id, label: `${item.modelCode} · ${item.code} — ${activityName(item)}` }))} />
+            <Select className="mt-1 min-h-12 text-base md:min-h-12" value={activityId || undefined} placeholder={t.pickActivity} onValueChange={value => { setActivityId(value); setVillas([]); setOpenBlock(null); }} options={data.activities.map(item => ({ value: item.id, label: `${item.modelCode} · ${activityItemLabel(item.code, activityName(item))}` }))} />
           </label>
           {activity && <fieldset className="space-y-2"><legend className="text-sm font-medium">{t.villas}</legend>
             {blocks.map(block => { const inBlock = units.filter(unit => (unit.blockCode ?? "—") === block); const all = inBlock.every(unit => villas.includes(unit.id)); const picked = inBlock.filter(unit => villas.includes(unit.id)).length; const open = openBlock === block; return (

@@ -49,7 +49,7 @@ describe("EntriesTable (Q-82)", () => {
     expect(rows[0].textContent).toContain("Done");
     expect(rows[1].textContent).toContain("Not the latest");
     expect(rows[2].textContent).toContain("Daily report");
-    expect((screen.getByRole("checkbox", { name: "Select 701 FOOT Done", hidden: true }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("checkbox", { name: "Select 701 FOOT — Footings Done", hidden: true }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getAllByRole("checkbox").filter(box => (box as HTMLButtonElement).disabled)).toHaveLength(1);
   });
 

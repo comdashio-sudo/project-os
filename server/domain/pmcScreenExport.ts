@@ -1,3 +1,4 @@
+import { activityItemLabel } from "@shared/activityCodes";
 import { type ExportLocale } from "@shared/exportLocale";
 // Flat tables for the Excel export of each PMC screen: the same numbers the screen
 // shows, with Arabic or English headers.
@@ -45,7 +46,7 @@ function build(name: PmcScreenName, data: never, locale: Locale): ScreenTable {
     }
     case "approvals": {
       const d = data as ScreenData["approvals"];
-      return { sheetName: "approvals", headers: pick(locale, ["الطلب", "النشاط", "التاريخ", "المقاول", "الاستشاري", "الرد", "الوحدات"], ["Request", "Activity", "Date", "Contractor", "Consultant", "Reply", "Units"]), rows: d.requests.map(r => [r.code, r.activityCode, iso(r.requestedAt), r.contractor ?? "", r.consultant ?? "", r.response ?? "", r.units]) };
+      return { sheetName: "approvals", headers: pick(locale, ["الطلب", "النشاط", "التاريخ", "المقاول", "الاستشاري", "الرد", "الوحدات"], ["Request", "Activity", "Date", "Contractor", "Consultant", "Reply", "Units"]), rows: d.requests.map(r => [r.code, activityItemLabel(r.activityCode, r.activityName), iso(r.requestedAt), r.contractor ?? "", r.consultant ?? "", r.response ?? "", r.units]) };
     }
     case "inspections": {
       const d = data as ScreenData["inspections"];
@@ -54,7 +55,7 @@ function build(name: PmcScreenName, data: never, locale: Locale): ScreenTable {
     case "activities": {
       const d = data as ScreenData["activities"];
       const labels = d.columns.map(c => c.label);
-      return { sheetName: "activities", headers: [...pick(locale, ["المجموعة", "النشاط"], ["Group", "Activity"]), ...labels.flatMap(label => [`${label} (${locale === "ar" ? "العدد" : locale === "ur" ? URDU_WORD.count : "count"})`, `${label} (${locale === "ar" ? "الوزن" : locale === "ur" ? URDU_WORD.weight : "weight"})`])], rows: d.groups.flatMap(g => g.activities.map(a => [g.groupCode, a.code, ...a.cells.flatMap(c => [c.count, c.weightPoints])])) };
+      return { sheetName: "activities", headers: [...pick(locale, ["المجموعة", "النشاط"], ["Group", "Activity"]), ...labels.flatMap(label => [`${label} (${locale === "ar" ? "العدد" : locale === "ur" ? URDU_WORD.count : "count"})`, `${label} (${locale === "ar" ? "الوزن" : locale === "ur" ? URDU_WORD.weight : "weight"})`])], rows: d.groups.flatMap(g => g.activities.map(a => [g.groupName || g.groupCode, activityItemLabel(a.code, a.name), ...a.cells.flatMap(c => [c.count, c.weightPoints])])) };
     }
     case "zones": {
       const d = data as ScreenData["zones"];
@@ -63,11 +64,11 @@ function build(name: PmcScreenName, data: never, locale: Locale): ScreenTable {
     case "weekly":
     case "monthly": {
       const d = data as ScreenData["weekly"];
-      return { sheetName: name, headers: pick(locale, ["الفترة من", "المهندس", "النشاط", "التحديثات"], ["Period from", "Engineer", "Activity", "Updates"]), rows: d.periods.flatMap(p => p.rows.map(r => [p.from, r.engineer, r.activityCode, r.updates])) };
+      return { sheetName: name, headers: pick(locale, ["الفترة من", "المهندس", "النشاط", "التحديثات"], ["Period from", "Engineer", "Activity", "Updates"]), rows: d.periods.flatMap(p => p.rows.map(r => [p.from, r.engineer, activityItemLabel(r.activityCode, r.activityName), r.updates])) };
     }
     case "pending": {
       const d = data as ScreenData["pending"];
-      return { sheetName: "pending", headers: pick(locale, ["الوحدة", "النشاط", "حالة التحقق", "المهندس", "منذ", "العمر بالأيام"], ["Unit", "Activity", "Verification status", "Engineer", "Since", "Age (days)"]), rows: d.rows.map(r => [r.unitNumber, r.activityCode, r.verificationStatus, r.engineer ?? "", iso(r.since), r.ageDays]) };
+      return { sheetName: "pending", headers: pick(locale, ["الوحدة", "النشاط", "حالة التحقق", "المهندس", "منذ", "العمر بالأيام"], ["Unit", "Activity", "Verification status", "Engineer", "Since", "Age (days)"]), rows: d.rows.map(r => [r.unitNumber, activityItemLabel(r.activityCode, r.activityName), r.verificationStatus, r.engineer ?? "", iso(r.since), r.ageDays]) };
     }
     case "stages": {
       const d = data as ScreenData["stages"];

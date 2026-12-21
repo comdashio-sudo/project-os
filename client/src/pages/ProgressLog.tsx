@@ -17,6 +17,7 @@ import { pickLanguage } from "@/lib/language";
 import { useCan } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { activityItemLabel } from "@shared/activityCodes";
 
 const ALL = "__all";
 const PAGE = 100;
@@ -109,7 +110,7 @@ export default function ProgressLog() {
   const statusLabel = (status: string | null) => (status ? (t.statuses as Record<string, string>)[status] ?? status : t.unknown);
   const sourceLabel = (value: string) => (t.sources as Record<string, string>)[value] ?? value;
   const shown = entries;
-  const activityOptions = [{ value: ALL, label: t.all }, ...(query.data?.filters.activities ?? []).map(item => ({ value: item.code, label: `${item.code} — ${item.name}` }))];
+  const activityOptions = [{ value: ALL, label: t.all }, ...(query.data?.filters.activities ?? []).map(item => ({ value: item.code, label: activityItemLabel(item.code, item.name) }))];
   const people = [{ value: ALL, label: t.all }, ...(query.data?.filters.people ?? []).map(entry => ({ value: String(entry.id), label: entry.name ?? String(entry.id) }))];
   const blocks = [{ value: ALL, label: t.all }, ...(query.data?.filters.blocks ?? []).map(code => ({ value: code, label: code }))];
   const sources = [{ value: ALL, label: t.all }, ...Object.keys(t.sources).map(value => ({ value, label: sourceLabel(value) }))];
@@ -128,7 +129,7 @@ export default function ProgressLog() {
   const exportColumns = [
     { header: t.when, kind: "date" as const, value: (row: Entry) => new Date(row.at) },
     { header: t.who, value: (row: Entry) => row.byName ?? t.unknown },
-    { header: t.activity, value: (row: Entry) => `${row.activityCode} — ${row.activityName}` },
+    { header: t.activity, value: (row: Entry) => activityItemLabel(row.activityCode, row.activityName) },
     { header: t.villas, value: (row: Entry) => villaRanges(row.villas) },
     { header: t.count, kind: "number" as const, value: (row: Entry) => row.villaCount },
     { header: t.block, value: (row: Entry) => row.blocks.join(", ") },
@@ -161,7 +162,7 @@ export default function ProgressLog() {
             {shown.slice(0, shownCount).map(entry => (
               <li key={entry.key} className="rounded-[var(--radius)] border border-border bg-card p-3" data-log-entry={entry.source}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">{entry.activityCode} — {entry.activityName}</span>
+                  <span className="font-medium">{activityItemLabel(entry.activityCode, entry.activityName)}</span>
                   <Badge tone={entry.source === "undo" ? "warning" : entry.source === "qc" ? "info" : "neutral"}>{sourceLabel(entry.source)}</Badge>
                 </div>
                 <p className="mt-1 text-sm">{statusLabel(entry.from)} {arrow} <strong>{statusLabel(entry.to)}</strong> · {t.villas} (<bdi dir="ltr">{entry.villaCount}</bdi>): <bdi dir="ltr">{villaRanges(entry.villas)}</bdi></p>
@@ -172,7 +173,7 @@ export default function ProgressLog() {
                     <div className="flex flex-wrap gap-2 pt-1">
                       {entry.lines.map(line => (
                         <Button key={line.id} variant="secondary" className="min-h-9" disabled={line.undone || rowCorrection.isPending} data-line={line.villa}
-                          onClick={() => { rowCorrection.reset(); setLineUndo({ id: line.id, villa: line.villa, activity: `${entry.activityCode} — ${entry.activityName}`, now: statusLabel(entry.to), after: entry.from ? statusLabel(entry.from) : statusLabel("NOT_STARTED"), others: (entry.lines?.length ?? 1) - 1, requestId: crypto.randomUUID() }); }}>
+                          onClick={() => { rowCorrection.reset(); setLineUndo({ id: line.id, villa: line.villa, activity: activityItemLabel(entry.activityCode, entry.activityName), now: statusLabel(entry.to), after: entry.from ? statusLabel(entry.from) : statusLabel("NOT_STARTED"), others: (entry.lines?.length ?? 1) - 1, requestId: crypto.randomUUID() }); }}>
                           <bdi dir="ltr">{line.villa}</bdi>{line.undone ? <> · {lineText.done}</> : null}
                         </Button>
                       ))}
