@@ -24,7 +24,7 @@ test("the built file has no module syntax and exposes only the Autopilot entry p
   assert.doesNotMatch(code, /^\s*(import|export)\s/m);
   assert.doesNotMatch(code, /\bawait\b|\basync\b|DecompressionStream|crypto\.subtle/);
   const { ctx } = ready();
-  for (const f of ["apSetup", "apRunNow", "apSendSelfTest", "apStop", "apTrigger_", "apRun"]) assert.equal(typeof ctx[f], "function", f);
+  for (const f of ["apSetup", "apRunNow", "apSendSelfTest", "apStop", "apTrigger_", "apRun", "apMorning", "apMorningTrigger_", "apSetMorning"]) assert.equal(typeof ctx[f], "function", f);
   assert.equal(typeof ctx.ZDE.extract, "function");
   assert.equal(typeof ctx.extract, "undefined", "engine functions stay inside ZDE");
 });
@@ -35,8 +35,9 @@ test("setup creates label, folder, spreadsheet with its right-to-left tabs and o
   const ss = Object.values(g.state.sheets)[0];
   for (const t of Object.values(ctx.AP_TABS)) { const sh = ss.getSheetByName(t.name); assert.ok(sh, t.name); assert.equal(sh._rtl, true); assert.deepEqual(plain(sh._rows[0]), plain(t.headers)); }
   ctx.apSetup();
-  assert.equal(g.state.triggers.length, 1);
-  assert.equal(g.state.triggers[0]._every, 5);
+  assert.equal(g.state.triggers.length, 2, "the 5-minute check and the morning summary, once each");
+  assert.equal(g.state.triggers.find(t => t._fn === "apTrigger_")._every, 5);
+  assert.deepEqual([g.state.triggers.find(t => t._fn === "apMorningTrigger_")._hour, g.state.triggers.find(t => t._fn === "apMorningTrigger_")._days], [7, 1]);
   assert.equal(Object.keys(g.state.sheets).length, 1);
   assert.equal(Object.keys(g.state.folders).length, 1);
 });
@@ -76,7 +77,7 @@ test("every step the person runs ends with what happened and what to do next (lo
   const run = ctx.apRunNow();
   // the same synthetic file in a second message: logged, its data not written again, so no second draft
   assert.match(run.message, /^اكتمل التشغيل: رسائل جديدة 1، ملفات جديدة 1 \(منها 1 نسخة من ملف سبق استلامه، لم تُكتب بياناتها مرة ثانية\)، مسودات رد 0 \(لم تُرسل\)، تنبيهات 1\.[\s\S]*«التنبيهات»/);
-  assert.match(ctx.apStop() === 1 ? g.state.log.at(-1) : "", /^أُوقف الفحص المجدول[\s\S]*شغّل apSetup/);
+  assert.match(ctx.apStop() === 2 ? g.state.log.at(-1) : "", /^أُوقف الفحص المجدول وملخص الصباح\.[\s\S]*شغّل apSetup/);
 });
 
 test("D118: self-test Word report → Drive copy, one report row, 20 ≠ 22 alert, unsent draft; second run writes nothing", () => {
@@ -187,7 +188,7 @@ test("drafts can be switched off (AP_DRAFTS=off), and apStop removes the trigger
   g.deliver({ from: "site@example.test", subject: "r", attachments: [["r.docx", E.sampleDailyReport("ar"), DOCX]], labelName: "DASHIO Autopilot" });
   assert.equal(ctx.apRunNow().drafts, 0);
   assert.equal(g.state.drafts.length, 0);
-  assert.equal(ctx.apStop(), 1);
+  assert.equal(ctx.apStop(), 2);
   assert.equal(g.state.triggers.length, 0);
 });
 
@@ -470,3 +471,70 @@ test("step 3: when the engine does not answer, the file is still filed and logge
   assert.equal(body(g3, "التقارير اليومية").length, 1);
 });
 
+
+test("step 4: the morning summary goes to the account itself only, says what needs the person, lists the registers and a stopped check, in DASHIO's colours", () => {
+  const calls = []; const g = makeGas({ engine: fakeEngine(calls) }); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  // nothing yet: no mail, and the person is told why
+  assert.deepEqual(plain(ctx.apMorning()), { sent: false });
+  assert.equal(g.state.sent.length, 0);
+  assert.match(g.state.log.at(-1), /^لا جديد خلال آخر 24 ساعة، فلم يُرسل ملخص\./);
+  g.deliver({ from: "site@example.test", subject: "r", attachments: [["r.docx", E.sampleDailyReport("ar"), DOCX]], labelName: "DASHIO Autopilot" });
+  g.deliver({ from: "ap@example.test", subject: "invoice <b>x</b>", attachments: [["inv-0417.pdf", new Uint8Array([37, 80, 68, 70]), PDF]], labelName: "DASHIO Autopilot" });
+  g.deliver({ from: "x@example.test", subject: "no file", labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  const out = plain(ctx.apMorning());
+  assert.equal(out.sent, true); assert.equal(out.to, g.me);
+  assert.deepEqual([out.files, out.need], [2, 2]);
+  const mail = g.state.sent.at(-1);
+  assert.equal(mail.to, g.me, "only the account itself");
+  assert.equal(mail.subject, "DASHIO Autopilot — ملخص الصباح: ملفان، يحتاجك منها 2");
+  const lines = mail.body.split("\n");
+  assert.equal(lines[0], "وصل خلال آخر 24 ساعة ملفان، وكلها تحتاج مراجعتك.", "the point first");
+  assert.equal(lines[1], "", "an empty line under the point");
+  assert.match(mail.body, /- r\.docx \(site@example\.test\): \S/);
+  assert.match(mail.body, /inv-0417\.pdf \(ap@example\.test\): قبل الضريبة \+ الضريبة لا يساوي الإجمالي/);
+  assert.match(mail.body, /سجل الفواتير: أُضيف 1 \(INV-0417\)/);
+  assert.match(mail.body, /1 رسالة وصلت بلا مرفق\./);
+  assert.match(mail.body, /الخطوة التالية: راجع الملفات أعلاه في «التنبيهات»، ثم أرسل مسودات الرد من Gmail أو احذفها\./);
+  assert.doesNotMatch(mail.body, /test-engine-secret-123/);
+  // the page: right to left, indigo heading with the aqua edge, amber for each file that needs the person, sender text escaped
+  assert.match(mail.html, /^<div dir="rtl"/);
+  assert.match(mail.html, /background:#4338CA;color:#FFFFFF.*border-bottom:4px solid #2ED3C6/);
+  assert.equal((mail.html.match(/border-right:4px solid #F59E0B/g) || []).length, 2);
+  assert.doesNotMatch(mail.html, /<b>x<\/b>/);
+  assert.equal(mail.name, "DASHIO Autopilot");
+  // the daily trigger sends it by itself; apSetMorning moves or stops it
+  g.fireTriggers("daily");
+  assert.equal(g.state.sent.filter(m => /ملخص الصباح/.test(m.subject)).length, 2);
+  assert.match(ctx.apSetMorning(25), /^الساعة يجب أن تكون من 0 إلى 23/);
+  assert.match(ctx.apSetMorning(8), /الساعة 8:00/);
+  assert.deepEqual(g.state.triggers.filter(t => t._fn === "apMorningTrigger_").map(t => t._hour), [8]);
+  assert.match(ctx.apSetMorning("off"), /^ملخص الصباح موقوف\./);
+  assert.equal(g.state.triggers.filter(t => t._fn === "apMorningTrigger_").length, 0);
+  assert.equal(g.state.triggers.filter(t => t._fn === "apTrigger_").length, 1, "the 5-minute check stays");
+});
+
+test("step 4: a scheduled check that stops mails the account once that day, and the morning summary reports it; English works the same way", () => {
+  const g = makeGas(); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetLanguage("en"); ctx.apSetup();
+  g.deliver({ from: "site@example.test", subject: "r", attachments: [["r.docx", E.sampleDailyReport("en"), DOCX]], labelName: "DASHIO Autopilot" });
+  // the drafts step breaks: the run records the error, and the person hears about it once a day
+  const original = ctx.apGasEnv_;
+  ctx.apGasEnv_ = cfg => { const env = original(cfg); env.createDraftReply = () => { throw new Error("Gmail is busy"); }; env.markTaken = () => { throw new Error("Gmail is busy"); }; return env; };
+  g.fireTriggers(); g.deliver({ from: "site@example.test", subject: "r2", attachments: [["r2.docx", E.sampleDailyReport("en"), DOCX]], labelName: "DASHIO Autopilot" }); g.fireTriggers();
+  ctx.apGasEnv_ = original;
+  const alerts = g.state.sent.filter(m => /stopped with an error/.test(m.subject));
+  assert.equal(alerts.length, 1, "one alert a day at most");
+  assert.equal(alerts[0].to, g.me);
+  assert.match(alerts[0].body, /^Autopilot's scheduled check stopped with an error: draft: Gmail is busy \| label: Gmail is busy\nThe files in Gmail are not lost/);
+  ctx.apMorning();
+  const mail = g.state.sent.at(-1);
+  // the second message carried the same file: a copy, not a second file to review
+  assert.match(mail.subject, /^DASHIO Autopilot — Morning summary: 2 files, 1 need you, scheduled check stopped 2 times$/);
+  assert.match(mail.body, /copies not written: 1/);
+  assert.match(mail.body, /The scheduled check stopped 2 times\. Last error: label: Gmail is busy/);
+  assert.match(mail.body, /Next step: run apRunNow to see the error, then review the files above in "Alerts"\./);
+  assert.match(mail.html, /^<div dir="ltr"/);
+  assert.match(mail.html, /border-left:4px solid #F59E0B/);
+});
