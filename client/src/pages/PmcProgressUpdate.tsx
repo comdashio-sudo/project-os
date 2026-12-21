@@ -6,6 +6,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { Button, Card, CardBody, CardHeader, CardTitle, Field, Segmented, SkeletonRows, TextInput, formatPercent, notify } from "@/components/ds";
 import { SearchCombobox, type ComboOption } from "@/components/SearchCombobox";
+import { itemOptions, sectionOptions } from "@/lib/pmcItemOptions";
+import { activityItemLabel, visibleActivityCode } from "@shared/activityCodes";
 import { SelectionSummaryNote, VillaPicker, emptyChoice } from "@/components/VillaPicker";
 import { readRecentActivities, rememberActivity, summarizeSelection, villasOf, type VillaChoice } from "@/lib/villaPicker";
 import { ActionBarSpacer, StickyActionBar } from "@/components/layout/pageLayout";
@@ -76,40 +78,27 @@ export default function PmcProgressUpdate() {
   const [issues, setIssues] = useState<Issue[]>([]);
 
   const weightOf = (item: { minWeight: number; maxWeight: number }) => item.minWeight === item.maxWeight ? formatPercent(item.minWeight, 2) : `${formatPercent(item.minWeight, 2)}–${formatPercent(item.maxWeight, 2)}`;
-  // Q-67 (1): one searchable list — by the code, either name (Q-49) or part of a word — grouped by its section (Q01…), its code and weight shown, last used first
+  // Q-67 (1): one searchable list — by either name (Q-49), the item's own code or part of a word — grouped by its section, its weight shown, last used first
   const catalog = activities.data ?? [];
   const selectedActivity = catalog.find(item => item.code === activityCode);
   const activeSection = sectionCode ?? (opened.activity ? selectedActivity?.sectionCode : "") ?? "";
   const sectionLabel = pickLanguage(language, { ar: "القسم", en: "Section", ur: "سیکشن" });
   const allSections = pickLanguage(language, { ar: "كل الأقسام", en: "All sections", ur: "تمام سیکشن" });
-  const sectionByCode = new Map<string, ComboOption>();
-  for (const item of catalog) {
-    if (sectionByCode.has(item.sectionCode)) continue;
-    sectionByCode.set(item.sectionCode, {
-      value: item.sectionCode,
-      code: item.sectionCode,
-      label: activityLabel({ name: item.section, nameEn: item.sectionEn }, false),
-      keywords: [item.section, item.sectionEn].filter(Boolean).join(" "),
-    });
-  }
-  const sectionOptions = [{ value: "__all__", label: allSections }, ...Array.from(sectionByCode.values())];
+  // owner's note 2026-12-20: the section once, by its name in the reader's language (no code); the item by its weights-table name (no generated «ACT-» key)
+  const sectionList = sectionOptions(catalog, nameLanguage);
+  const sectionByCode = new Map(sectionList.map(option => [option.value, option]));
+  const sectionOptionsShown = [{ value: "__all__", label: allSections }, ...sectionList];
   const chooseSection = (code: string) => {
     setSectionCode(code);
     setConfirmCount(null);
     setIssues([]);
     if (code && selectedActivity?.sectionCode !== code) setActivityCode("");
   };
-  const options: ComboOption[] = catalog
-    .filter(item => !activeSection || item.sectionCode === activeSection)
-    .map(item => {
-      const section = sectionByCode.get(item.sectionCode);
-      return {
-        value: item.code, code: item.code, label: activityLabel(item),
-        group: activeSection || !section ? undefined : `${item.sectionCode} — ${section.label}`,
-        description: `${c.weight} ${weightOf(item)}`,
-        keywords: [item.name, item.nameEn, item.section, item.sectionEn, item.sectionCode].filter(Boolean).join(" "),
-      };
-    });
+  const options: ComboOption[] = itemOptions(catalog.filter(item => !activeSection || item.sectionCode === activeSection), item => activityLabel(item), nameLanguage, item => ({
+    group: activeSection ? undefined : sectionByCode.get(item.sectionCode)?.label,
+    description: `${c.weight} ${weightOf(item)}`,
+    keywords: [item.name, item.nameEn, item.section, item.sectionEn, item.wirCode].filter(Boolean).join(" "),
+  }));
   const activityModels = useMemo(() => (activities.data ?? []).find(item => item.code === activityCode)?.models ?? null, [activities.data, activityCode]);
   // Q-67 (3): before the save — how many villas, which the item does not apply to (their model), which would move back
   const summary = useMemo(() => summarizeSelection(villasOf(picker.data?.villas ?? [], choice), activityCode ? activityModels : null, status), [picker.data?.villas, choice, activityCode, activityModels, status]);
@@ -133,7 +122,7 @@ export default function PmcProgressUpdate() {
     onSuccess: result => { if (opened.fromMap) navigate(mapHref); setIssues([]); setConfirmCount(null); setLastSave({ batchId: result.batchId, at: Date.now(), undone: false }); notify.success(t.update.saved(result.changed, result.unchanged)); setChoice(emptyChoice(choice.mode)); void saves.refetch(); void history.refetch(); void picker.refetch(); },
     onError: (error, variables) => {
       if (isNetworkError(error) && variables.clientRequestId) {
-        const kept = queue.keep({ id: variables.clientRequestId, kind: "pmcProgress", payload: { ...variables, queuedAt: new Date().toISOString() }, summary: `${variables.activityCode} · ${c.statuses[variables.status] ?? variables.status} · ${describeVillas(variables.villas ?? [])}` });
+        const kept = queue.keep({ id: variables.clientRequestId, kind: "pmcProgress", payload: { ...variables, queuedAt: new Date().toISOString() }, summary: `${activityItemLabel(variables.activityCode, catalog.find(item => item.code === variables.activityCode)?.name)} · ${c.statuses[variables.status] ?? variables.status} · ${describeVillas(variables.villas ?? [])}` });
         if (kept) { setIssues([]); notify.success(c.keptOffline); setChoice(emptyChoice(choice.mode)); } else notify.error(c.notKept);
         return;
       }
@@ -173,11 +162,11 @@ export default function PmcProgressUpdate() {
               <>
                 {withEnglish && <ActivityNameToggle value={nameLanguage} onChange={setNameLanguage} />}
                 {sectionByCode.size > 0 && <Field label={sectionLabel}>{props => (
-                  <SearchCombobox id={props.id} data-combobox="section" options={sectionOptions}
+                  <SearchCombobox id={props.id} data-combobox="section" options={sectionOptionsShown}
                     value={activeSection || "__all__"} onChange={value => chooseSection(value === "__all__" ? "" : value)}
                     placeholder={allSections} />
                 )}</Field>}
-                <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={options} value={activityCode} onChange={chooseActivity} recent={recent} placeholder={language === "ar" ? "ابحث باسم البند أو الكود أو القسم" : t.update.activity} disabled={!options.length} />}</Field>
+                <Field label={t.update.activity} required hint={activities.data && activities.data.length === 0 ? t.noActivities : undefined}>{props => <SearchCombobox id={props.id} data-combobox="activity" aria-describedby={props["aria-describedby"]} options={options} value={activityCode} onChange={chooseActivity} recent={recent} placeholder={pickLanguage(language, { ar: "ابحث باسم البند أو القسم", en: "Search by item name or section", ur: "آئٹم کے نام یا سیکشن سے تلاش کریں" })} disabled={!options.length} />}</Field>
               </>
             )}
             </div><div className="grid min-w-0 gap-3 border-t border-border pt-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-s lg:border-t-0 lg:ps-5 lg:pt-0 [&_svg[viewBox]]:lg:max-h-[72vh]">{ask(1)}
@@ -226,7 +215,7 @@ export default function PmcProgressUpdate() {
             <ExportExcelButton fileName="progress-save-log" sheetName={saveCopy.title} title={saveCopy.title} rows={saves.data} columns={progressSaveColumns(saveCopy, language)} />
             <ul className="max-h-96 space-y-2 overflow-auto">{saves.data.map((row, index) => (
               <li key={index} className="space-y-1 rounded-lg border p-3 text-sm">
-                <p className="font-semibold">{row.activityName} <bdi className="text-xs text-muted-foreground" dir="ltr">{row.activity}</bdi></p>
+                <p className="font-semibold">{row.activityName}{visibleActivityCode(row.activity) ? <bdi className="ms-1 text-xs text-muted-foreground" dir="ltr">{visibleActivityCode(row.activity)}</bdi> : null}</p>
                 <p>{saveCopy.actor} <bdi>{row.actor}</bdi> · <bdi>{formatDateTime(row.at, language)}</bdi></p>
                 <p className="text-muted-foreground">{saveCopy.date} <bdi>{row.date}</bdi> · {saveCopy.changed} <bdi>{formatNumber(row.changed)}</bdi> · {saveCopy.villas} <bdi>{formatNumber(row.villas)}</bdi></p>
               </li>

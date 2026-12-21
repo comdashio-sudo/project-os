@@ -18,6 +18,7 @@ import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { useTableSort } from "@/components/ds/DataTable";
+import { activityItemLabel } from "@shared/activityCodes";
 
 const ALL = "__all";
 const text = {
@@ -160,11 +161,11 @@ export default function EntriesTable() {
             <tbody>
               {entrySort.rows.map(entry => (
                 <tr key={entry.id} className="border-t border-border" data-entry-row={entry.canChange ? "open" : "locked"}>
-                  <td className="p-2"><Checkbox aria-label={`${t.pick} ${entry.villa} ${entry.activityCode} ${statusLabel(entry.to)}`} checked={chosen.has(entry.id)} disabled={!entry.canChange} onCheckedChange={() => toggle(entry.id)} /></td>
+                  <td className="p-2"><Checkbox aria-label={`${t.pick} ${entry.villa} ${activityItemLabel(entry.activityCode, entry.activityName)} ${statusLabel(entry.to)}`} checked={chosen.has(entry.id)} disabled={!entry.canChange} onCheckedChange={() => toggle(entry.id)} /></td>
                   <td className="whitespace-nowrap p-2"><bdi>{formatDateTime(entry.at, language)}</bdi></td>
                   <td className="p-2">{entry.byName ?? t.unknown}</td>
                   <td className="p-2"><bdi dir="ltr">{entry.villa}</bdi>{entry.blockCode ? <span className="text-xs text-muted-foreground"> · {entry.blockCode}</span> : null}</td>
-                  <td className="p-2">{entry.activityCode} — {entry.activityName}</td>
+                  <td className="p-2">{activityItemLabel(entry.activityCode, entry.activityName)}</td>
                   <td className="p-2">{statusLabel(entry.from)}</td>
                   <td className="p-2" onDoubleClick={() => entry.canChange && setEditing({ id: entry.id, status: entry.to as Status })} title={entry.canChange ? t.save : undefined}>
                     {editing?.id === entry.id ? (

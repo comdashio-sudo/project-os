@@ -8,6 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { TableSortScope } from "@/components/ds/DataTable";
 import { FileInput } from "lucide-react";
 import React, { useState } from "react";
+import { activityItemLabel } from "@shared/activityCodes";
 
 // Q-43 batch 5b (docs/proposals/subcontractor-progress.md §6 «في المستخلص: زر إضافة من الإثباتات المعتمدة»): the approved work confirmations of the chosen
 // subcontract that no certificate holds yet, picked and turned into a certificate. Only for whoever may manage commitments (the server checks it again and
@@ -35,14 +36,14 @@ const text = {
   },
 };
 
-type Line = { kind: string; quantity: number | null; boqCode: string | null; unitOfMeasure: string | null; historical: boolean; percent?: number | null; unitNumber?: number | string | null; activityCode?: string | null };
+type Line = { kind: string; quantity: number | null; boqCode: string | null; unitOfMeasure: string | null; historical: boolean; percent?: number | null; unitNumber?: number | string | null; activityCode?: string | null; activityName?: string | null };
 type Confirmation = { id: string; number: string; periodStart: string; periodEnd: string; status: string; certificateId?: string | null; lines: Line[] };
 
 /** Why a confirmation cannot be pulled, or null when it can. Only historical work is held back here; a villa line is priced on the server through the
  *  contract's activity → BOQ link (Q-43 batch 6) and refused there, by name, when its activity has none (Q-92: it was held back here, so no villa could be
  *  billed from this screen). */
 export const blockedBy = (row: Confirmation): "historical" | null => (row.lines.some(line => line.historical) ? "historical" : null);
-type Eligible = { unitNumber: number | string | null; activityCode: string | null; billed: number; remaining: number; billedIn: string[]; awaiting: string[]; repeat: boolean };
+type Eligible = { unitNumber: number | string | null; activityCode: string | null; activityName?: string | null; billed: number; remaining: number; billedIn: string[]; awaiting: string[]; repeat: boolean };
 
 export function PullConfirmationsToCertificate({ tenantId, projectId, subcontractId }: { tenantId: string; projectId: string; subcontractId: string }) {
   const { language } = useLanguage();
@@ -87,7 +88,7 @@ export function PullConfirmationsToCertificate({ tenantId, projectId, subcontrac
                   <span className="font-medium"><bdi>{row.number}</bdi></span> <span className="text-xs text-muted-foreground"><bdi>{row.periodStart}</bdi> – <bdi>{row.periodEnd}</bdi></span>
                   <span className="block text-xs text-muted-foreground">{row.lines.map((line, index) => line.kind === "quantity"
                     ? <bdi key={index} className="me-2">{line.boqCode}: {line.quantity} {line.unitOfMeasure ?? ""}</bdi>
-                    : <bdi key={index} className="me-2" data-villa-line>{t.villa} {line.unitNumber} · {line.activityCode}: {line.percent}%</bdi>)}</span>
+                    : <bdi key={index} className="me-2" data-villa-line>{t.villa} {line.unitNumber} · {activityItemLabel(line.activityCode, line.activityName)}: {line.percent}%</bdi>)}</span>
                   {row.lines.some(line => line.kind === "unit") && <span className="block text-xs text-muted-foreground" data-units-note>{t.units}</span>}
                   {blocked && <span className="block text-xs text-warning-soft-foreground" data-blocked={blocked}>{t.historical}</span>}
                 </span>
@@ -98,7 +99,7 @@ export function PullConfirmationsToCertificate({ tenantId, projectId, subcontrac
       </ul>}
       {repeats.length > 0 && <div role="status" className="rounded-xl bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground" data-repeat-warning>
         <p className="font-medium">{t.repeat}</p>
-        <ul>{repeats.map(cell => <li key={`${cell.unitNumber}|${cell.activityCode}`}><bdi>{t.villa} {cell.unitNumber} · {cell.activityCode}</bdi>: {t.billedBefore(String(cell.billed), cell.billedIn.join("، "), String(cell.remaining))}</li>)}</ul>
+        <ul>{repeats.map(cell => <li key={`${cell.unitNumber}|${cell.activityCode}`}><bdi>{t.villa} {cell.unitNumber} · {activityItemLabel(cell.activityCode, cell.activityName)}</bdi>: {t.billedBefore(String(cell.billed), cell.billedIn.join("، "), String(cell.remaining))}</li>)}</ul>
       </div>}
       {chosen.length > 0 && <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="block flex-1"><span className="text-xs font-medium">{t.number}</span><Input className={`mt-1 ${tap}`} value={number} maxLength={80} onChange={event => setNumber(event.target.value)} /></label>
@@ -126,7 +127,7 @@ export function BillingEligibilityTable({ data }: { data: EligibilityData | unde
   const t = pickLanguage(language, eligibilityText);
   if (!data) return null;
   const rows = [
-    ...data.villas.map(cell => ({ key: `v|${cell.unitNumber}|${cell.activityCode}`, villa: String(cell.unitNumber ?? "—"), item: cell.activityCode ?? "—", unit: "%", ...cell })),
+    ...data.villas.map(cell => ({ key: `v|${cell.unitNumber}|${cell.activityCode}`, villa: String(cell.unitNumber ?? "—"), item: activityItemLabel(cell.activityCode, cell.activityName), unit: "%", ...cell })),
     ...data.items.map(cell => ({ key: `q|${cell.boqCode}`, villa: "—", item: cell.boqCode ?? "—", unit: cell.unitOfMeasure ?? "", ...cell })),
   ];
   return (

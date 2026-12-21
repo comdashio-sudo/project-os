@@ -1,6 +1,7 @@
 // Interactive master-plan drawing: read a DXF in the browser, match its shapes to the plan's units,
 // let a person confirm each link, colour the map by unit status, and export the confirmed links.
 // The file never leaves the browser, and nothing is saved on the server (G-189).
+import { activityItemLabel, visibleActivityCode } from "@shared/activityCodes";
 import { FileButton, Select } from "@/components/ds";
 
 /** Radix lists carry no empty value: "no unit chosen" is this sentinel, never a unit id. */
@@ -596,7 +597,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     const proposedCount = items.filter(item => item.state === "proposed").length; const unlinkedCount = items.filter(item => item.state === "unlinked").length;
     if (proposedCount) key.push({ colour: PROPOSED_COLOUR, label: linkText.proposed, count: proposedCount });
     if (unlinkedCount) key.push({ colour: "none", label: linkText.unlinked, count: unlinkedCount, dashed: true });
-    const mode = activityCode ? `${activityCode} · ${colourSource === "qc" ? colourText.qc : colourText.site}` : progressMode ? t.exportModeProgress : t.exportModeStatus;
+    const mode = activityCode ? `${activityItemLabel(activityCode, (siteMap.data?.activities ?? []).find(item => item.code === activityCode)?.name, " · ")} · ${colourSource === "qc" ? colourText.qc : colourText.site}` : progressMode ? t.exportModeProgress : t.exportModeStatus;
     return { villas: villasOut, title: t.exportTitle, subtitle: t.exportSubtitle(new Date().toISOString().slice(0, 10), mode, mappedVillas.length), key, dir: language === "en" ? "ltr" : "rtl", background: background ? { href: background.href, width: background.width, height: background.height } : null };
   }
   async function runExport(format: "png" | "pdf") {
@@ -604,7 +605,7 @@ export function MasterPlanDrawing({ tenantId, projectId }: { tenantId: string; p
     if (!spec) return;
     setExporting(true); setExportNote(null);
     try {
-      const facts = await exportDrawingFile(format, spec, `master-plan-${activityCode ? `${activityCode}-${colourSource}` : progressMode ? "progress" : "status"}-${new Date().toISOString().slice(0, 10)}.${format}`);
+      const facts = await exportDrawingFile(format, spec, `master-plan-${activityCode ? `${visibleActivityCode(activityCode) ?? "item"}-${colourSource}` : progressMode ? "progress" : "status"}-${new Date().toISOString().slice(0, 10)}.${format}`);
       setExportNote(t.exported(facts.width, facts.height, facts.labelled, spec.villas.filter(villa => villa.code).length, facts.names, blockFrameData?.frames.length ?? 0));
     } catch {
       setExportNote(t.exportFailed);

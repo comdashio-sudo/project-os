@@ -1,3 +1,4 @@
+import { activityItemLabel } from "@shared/activityCodes";
 import { formatNumber, formatPercent } from "@/components/ds/format";
 import type { Language } from "@/lib/language";
 
@@ -38,7 +39,7 @@ export function suggestWeeklyTexts(figures: WeekFigures, language: Language): { 
   const summary = w.summary(figures.reports.length, figures.period.workingDayCount, figures.labour.period.direct + figures.labour.period.indirect, completed);
   // an activity is behind or ahead only where a plan was entered: a plan nobody gave is not read as zero (D-48)
   const compared = figures.activities.filter(activity => activity.period.percentOfPlan !== null);
-  const line = (activity: WeekFigures["activities"][number], verdict: string) => `${activity.code} · ${activity.name}: ${formatPercent(activity.period.percentOfPlan!, 1)} (${verdict})`;
+  const line = (activity: WeekFigures["activities"][number], verdict: string) => `${activityItemLabel(activity.code, activity.name, " · ")}: ${formatPercent(activity.period.percentOfPlan!, 1)} (${verdict})`;
   const analysis = compared.length === 0 ? w.noPlan : [
     ...compared.filter(activity => activity.period.percentOfPlan! < 100).map(activity => line(activity, w.behind)),
     ...compared.filter(activity => activity.period.percentOfPlan === 100).map(activity => line(activity, w.onPlan)),

@@ -21,6 +21,7 @@ import { projectErrorCode } from "@/lib/errorCode";
 import { projectErrorMessages } from "@shared/projectErrors";
 import { periodFor, siteToday } from "@/lib/periodRange";
 import { MEASURE_UNITS, type MeasureUnit, type ResourceFigure } from "@shared/activityProductivity";
+import { activityItemLabel } from "@shared/activityCodes";
 
 const ALL = "__all";
 type Kind = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "custom";
@@ -107,7 +108,7 @@ export default function ActivityProductivity() {
   const columns = (resource: Resource): Column<Row>[] => [
     { key: "activity", header: t.activity, render: row => {
       const figure = row[resource]; const aside = figure.reportsWithoutHours + figure.reportsWithoutQuantity;
-      return <span className="inline-flex flex-col gap-0.5"><span className="whitespace-nowrap font-medium">{row.activityCode} — {activityName(row)}</span>
+      return <span className="inline-flex flex-col gap-0.5"><span className="whitespace-normal font-medium">{activityItemLabel(row.activityCode, activityName(row))}</span>
         {aside > 0 && figure.actual !== null ? <span data-set-aside className="text-xs text-muted-foreground">{t.setAside(figure.reportsWithoutHours, figure.reportsWithoutQuantity)}</span> : null}
         {row.reportsOutsideBlock > 0 ? <span data-outside-block className="text-xs text-muted-foreground">{t.outsideBlock(row.reportsOutsideBlock)}</span> : null}</span>;
     } },
@@ -119,7 +120,7 @@ export default function ActivityProductivity() {
   const dayColumns = (resource: Resource): Column<Day>[] => [{ key: "date", header: t.day, render: row => <span className={`whitespace-nowrap ${row.date === t.total ? "font-semibold" : ""}`}><bdi>{row.date}</bdi></span> }, ...figureColumns<Day>(resource, row => ({ figure: row[resource], unit: single?.measureUnit ?? null, key: row.date }))];
   const exportValue = (figure: ResourceFigure, pick: "actual" | "target" | "variance") => figure[pick];
   const exportColumns = [
-    { header: t.activity, value: (row: Row) => `${row.activityCode} — ${activityName(row)}` }, { header: t.unit, value: (row: Row) => unitLabel(row.measureUnit) },
+    { header: t.activity, value: (row: Row) => activityItemLabel(row.activityCode, activityName(row)) }, { header: t.unit, value: (row: Row) => unitLabel(row.measureUnit) },
     { header: `${t.labour} · ${t.quantity}`, kind: "number" as const, value: (row: Row) => (row.labour.actual === null ? null : row.labour.quantity) },
     { header: t.labourHours, kind: "number" as const, value: (row: Row) => (row.labour.actual === null ? null : row.labour.hours) },
     { header: `${t.labour} · ${t.actual}`, kind: "number" as const, value: (row: Row) => exportValue(row.labour, "actual") }, { header: `${t.labour} · ${t.target}`, kind: "number" as const, value: (row: Row) => exportValue(row.labour, "target") }, { header: `${t.labour} · ${t.variance}`, kind: "number" as const, value: (row: Row) => exportValue(row.labour, "variance") },
@@ -127,7 +128,9 @@ export default function ActivityProductivity() {
     { header: t.equipmentHours, kind: "number" as const, value: (row: Row) => (row.equipment.actual === null ? null : row.equipment.hours) },
     { header: `${t.equipment} · ${t.actual}`, kind: "number" as const, value: (row: Row) => exportValue(row.equipment, "actual") }, { header: `${t.equipment} · ${t.target}`, kind: "number" as const, value: (row: Row) => exportValue(row.equipment, "target") }, { header: `${t.equipment} · ${t.variance}`, kind: "number" as const, value: (row: Row) => exportValue(row.equipment, "variance") },
   ];
-  const filtersText = [range ? `${t.period}: ${range.from} → ${range.to}` : null, block !== ALL ? `${t.block}: ${block}` : null, chosenItems.length ? `${t.activity}: ${chosenItems.join("، ")}` : null].filter(Boolean).join(" · ") || undefined;
+  // a chosen item is named by its weights-table name (its own code beside it when it has one), never by the generated key
+  const itemName = (code: string) => { const found = (data?.activities ?? []).find(item => item.code === code); return activityItemLabel(code, found ? (language === "en" && found.nameEn ? found.nameEn : found.name) : null); };
+  const filtersText = [range ? `${t.period}: ${range.from} → ${range.to}` : null, block !== ALL ? `${t.block}: ${block}` : null, chosenItems.length ? `${t.activity}: ${chosenItems.map(itemName).join("، ")}` : null].filter(Boolean).join(" · ") || undefined;
   const pickSetting = (code: string) => { const current = data?.settings.find(setting => setting.activityCode === code); setForm({ activityCode: code, measureUnit: current?.measureUnit ?? "m2", labourTarget: current?.labourTarget == null ? "" : String(current.labourTarget), equipmentTarget: current?.equipmentTarget == null ? "" : String(current.equipmentTarget) }); };
   const target = (value: string) => (value.trim() === "" ? null : Number(value));
   const formValid = Boolean(form.activityCode) && [form.labourTarget, form.equipmentTarget].every(value => value.trim() === "" || Number(value) > 0);
@@ -147,13 +150,13 @@ export default function ActivityProductivity() {
       </div>
       {/* owner's order 13-12 14:31: what the report shows, in view: the count, the period and the chosen filters, each of which comes off alone */}
       <ReportFilterSummary count={data?.rows.length ?? 0} countLabel={t.activity} loaded={Boolean(data)} period={range ? `${range.from} → ${range.to}` : null}
-        badges={[...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => setBlock(ALL) }] : []), ...chosenItems.map(code => ({ key: `activity:${code}`, label: `${t.activity}: ${code}`, onRemove: () => setChosenItems(chosenItems.filter(item => item !== code)) }))] as ReportBadge[]}
+        badges={[...(block !== ALL ? [{ key: "block", label: `${t.block}: ${block}`, onRemove: () => setBlock(ALL) }] : []), ...chosenItems.map(code => ({ key: `activity:${code}`, label: `${t.activity}: ${itemName(code)}`, onRemove: () => setChosenItems(chosenItems.filter(item => item !== code)) }))] as ReportBadge[]}
         onClear={() => { setBlock(ALL); setChosenItems([]); }} />
       {(["labour", "equipment"] as const).map(resource => (
         <section key={resource} className="flex min-w-0 flex-col gap-2" data-productivity={resource}>
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{t[resource]}</h2>{resource === "labour" ? <ExportExcelButton filters={filtersText} fileName="activity-productivity" sheetName={t.title} title={t.title} rows={data?.rows ?? []} columns={exportColumns} /> : null}</div>
           <DataTable caption={t[resource]} columns={columns(resource)} rows={data?.rows ?? []} rowKey={row => row.activityCode} empty={data ? t.none : undefined} />
-          {single ? <div data-productivity-days={resource} className="flex min-w-0 flex-col gap-2"><h3 className="text-base font-semibold">{t.byDay}: {single.activityCode} — {activityName(single)}</h3>
+          {single ? <div data-productivity-days={resource} className="flex min-w-0 flex-col gap-2"><h3 className="text-base font-semibold">{t.byDay}: {activityItemLabel(single.activityCode, activityName(single))}</h3>
             <DataTable caption={`${t.byDay} · ${t[resource]}`} columns={dayColumns(resource)} rows={dayRows} rowKey={row => row.date} /></div> : null}
         </section>
       ))}
@@ -163,7 +166,7 @@ export default function ActivityProductivity() {
           <p className="text-sm text-muted-foreground">{t.settingsHint}</p>
           <p className="text-sm"><a data-import-targets className="font-medium text-primary underline underline-offset-4" href={`/projects/${tenantId}/${projectId}/pmc?tab=import&kind=productivityTargets`}>{t.importTargets}</a> <span className="text-muted-foreground">— {t.importHint}</span></p>
           <CheckedForm className="grid gap-3 md:grid-cols-5" onSubmit={event => { event.preventDefault(); if (formValid) save.mutate({ tenantId, projectId, activityCode: form.activityCode, measureUnit: form.measureUnit, labourTarget: target(form.labourTarget), equipmentTarget: target(form.equipmentTarget) }); }}>
-            <Field label={t.activity}>{props => <Select id={props.id} placeholder={t.pickActivity} options={(data?.activities ?? []).map(item => ({ value: item.code, label: `${item.code} — ${item.name}` }))} value={form.activityCode || undefined} onValueChange={pickSetting} />}</Field>
+            <Field label={t.activity}>{props => <Select id={props.id} placeholder={t.pickActivity} options={(data?.activities ?? []).map(item => ({ value: item.code, label: activityItemLabel(item.code, item.name) }))} value={form.activityCode || undefined} onValueChange={pickSetting} />}</Field>
             <Field label={t.unit}>{props => <Select id={props.id} options={MEASURE_UNITS.map(unit => ({ value: unit, label: t.units[unit] }))} value={form.measureUnit} onValueChange={value => setForm(current => ({ ...current, measureUnit: value as MeasureUnit }))} />}</Field>
             <Field label={t.labourTarget}>{props => <TextInput id={props.id} type="number" inputMode="decimal" min="0" step="any" value={form.labourTarget} onChange={event => setForm(current => ({ ...current, labourTarget: event.target.value }))} />}</Field>
             <Field label={t.equipmentTarget}>{props => <TextInput id={props.id} type="number" inputMode="decimal" min="0" step="any" value={form.equipmentTarget} onChange={event => setForm(current => ({ ...current, equipmentTarget: event.target.value }))} />}</Field>

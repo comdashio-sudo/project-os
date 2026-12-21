@@ -2,6 +2,7 @@
 // frame with «Block N · X villas» under it, each villa's number drawn inside it when it fits, its colour a nine-step green of its progress («no data» a
 // separate grey), the exact figure on hover and on tap, and a colour key under the map with the total. The map fills the width of the screen. Read only:
 // it draws the saved drawing's linked shapes and the villas the page already loads; the linking itself (Q-74) is untouched.
+import { activityItemLabel, visibleActivityCode } from "@shared/activityCodes";
 import { Select } from "@/components/ds";
 import { formatDate } from "@/components/ds/format";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -319,7 +320,7 @@ export function MasterPlanSiteMapView({ villas, language, fallbackWidth = 1000, 
           <div><dt className="text-xs text-muted-foreground">{lt.card.plan}</dt><dd className="font-semibold"><bdi dir="ltr">{typeof picked.againstPlan === "number" ? `${picked.againstPlan > 0 ? "+" : ""}${picked.againstPlan}` : "—"}</bdi></dd></div>
           {picked.current && <div><dt className="text-xs text-muted-foreground">{lt.card.current}</dt><dd><bdi>{picked.current}</bdi></dd></div>}
         </dl>
-        {picked.scopeItems && picked.scopeItems.length > 1 ? <ul className="mt-3 space-y-1 rounded-lg border border-border p-2 text-sm" data-villa-card-scope-items>{picked.scopeItems.map(item => <li key={item.code} className="flex items-center justify-between gap-2" data-scope-item={item.code} data-scope-status={item.status}><bdi dir="ltr">{item.code}</bdi><span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm border border-border" style={{ background: CLASS_SWATCH[item.status] }} aria-hidden />{lt.states[item.status]}</span></li>)}</ul> : null}
+        {picked.scopeItems && picked.scopeItems.length > 1 ? <ul className="mt-3 space-y-1 rounded-lg border border-border p-2 text-sm" data-villa-card-scope-items>{picked.scopeItems.map(item => <li key={item.code} className="flex items-center justify-between gap-2" data-scope-item={item.code} data-scope-status={item.status}><bdi>{activityItemLabel(item.code, item.name)}</bdi><span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm border border-border" style={{ background: CLASS_SWATCH[item.status] }} aria-hidden />{lt.states[item.status]}</span></li>)}</ul> : null}
         {villaItems ? <div className="mt-3" data-villa-card-items>{villaItems(picked.number)}</div> : null}
       </div>
       {(cardHref || onUpdate || logHref) && <div className="flex flex-wrap gap-2 border-t border-border p-3">
@@ -371,7 +372,7 @@ export function VillaItems({ tenantId, projectId, villaNumber, language }: { ten
     <caption className="pb-1 text-start text-xs font-semibold text-muted-foreground">{lt.card.items} · <bdi>{rows.length}</bdi></caption>
     <thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="py-1 text-start font-medium">{lt.card.items}</th><th className="px-1 text-end font-medium">{lt.card.weight}</th><th className="px-1 text-end font-medium">{lt.card.date}</th><th className="text-end font-medium">{lt.card.earned}</th></tr></thead>
     <tbody>{rows.map(row => <tr key={row.definitionId} className="border-b border-border/60 align-top" data-villa-item={row.code} data-item-status={row.status}>
-      <td className="py-1.5"><bdi>{row.name}</bdi><span className="block text-xs text-muted-foreground"><bdi>{row.code}</bdi></span></td>
+      <td className="py-1.5"><bdi>{row.name}</bdi>{visibleActivityCode(row.code) ? <span className="block text-xs text-muted-foreground"><bdi>{visibleActivityCode(row.code)}</bdi></span> : null}</td>
       <td className="px-1 py-1.5 text-end tabular-nums" dir="ltr">{share(row.weight)}</td>
       <td className="px-1 py-1.5 text-end text-xs text-muted-foreground">{row.lastChangedAt ? <bdi>{formatDate(new Date(row.lastChangedAt).toISOString(), language)}</bdi> : "—"}</td>
       <td className={`py-1.5 text-end font-semibold tabular-nums ${row.earned ? "" : "text-muted-foreground"}`} dir="ltr">{share(row.earned)}</td>
@@ -449,7 +450,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   const visible = villas.filter(villa => passesOthers(villa) && (!filters.villaStatus || statusOf(villa) === filters.villaStatus));
   const visibleIds = new Set(visible.map(villa => villa.polygonId));
   // the map's colours and key follow the same scope as the status filter: the chosen items, each villa keeping every chosen item's own status for its card
-  const scopedVillas = filters.items.length ? villas.map(villa => ({ ...villa, scope: statusOf(villa), scopeItems: filters.items.map(code => ({ code, status: itemClassOf(villa, code) })) })) : villas;
+  const scopedVillas = filters.items.length ? villas.map(villa => ({ ...villa, scope: statusOf(villa), scopeItems: filters.items.map(code => ({ code, name: (progress.data?.activities ?? []).find(item => item.code === code)?.name, status: itemClassOf(villa, code) })) })) : villas;
   const statusCounts = (() => { const counts = Object.fromEntries(PROGRESS_CLASSES.map(name => [name, 0])) as Record<ProgressClass, number>; for (const villa of villas) if (passesOthers(villa)) counts[statusOf(villa)] += 1; return counts; })();
   const label = (ar: string, en: string, ur: string) => pickLanguage(language, { ar, en, ur });
   const options = (values: Array<string | null>) => Array.from(new Set(values.filter((v): v is string => !!v))).sort().map(v => [v,v]);

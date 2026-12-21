@@ -1,6 +1,7 @@
 // One timeline for a unit (and, when asked, one of its activities): what happened to it on site, with the consultant, in quality and in the warehouse, in time order
 // (work order 12, item 7). The daily reports that named it, the submittals sent for it, the inspection requests and their answers, the NCRs raised in it, the material
 // issued into it, and every change of its status. Money is not shown here: a material line says what and how much, not what it cost.
+import { activityItemLabel } from "../shared/activityCodes";
 import { TRPCError } from "@trpc/server";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import {
@@ -89,7 +90,7 @@ export async function getCellCardForTenant(input: Scope & ({ unitId: string; uni
   const baselineRows = definitions.length && !activity ? await db.select({ definitionId: pmcBaselines.activityDefinitionId, at: pmcBaselines.periodAt, percent: pmcBaselines.plannedPercent }).from(pmcBaselines).where(and(mine(pmcBaselines), inArray(pmcBaselines.activityDefinitionId, definitions.map(definition => definition.id)))) : [];
   const factors = effectiveStatusFactors(factorRows);
   const now = new Date();
-  const activityLabel = (id: string | null) => { const definition = id ? definitionById.get(id) : undefined; return definition ? `${definition.code} — ${definition.name}` : null; };
+  const activityLabel = (id: string | null) => { const definition = id ? definitionById.get(id) : undefined; return definition ? activityItemLabel(definition.code, definition.name) : null; };
   const events: TimelineEvent[] = [
     ...reportLines.map(line => ({ kind: "daily_report" as const, at: `${line.reportDate}T00:00:00.000Z`, ref: line.reportId, title: line.lineType, detail: { reportStatus: line.reportStatus, label: line.label, quantity: line.quantity === null ? null : Number(line.quantity), hours: line.hours === null ? null : Number(line.hours), description: line.description, reportedStatus: line.reportedStatus } })),
     ...submittals.map(row => ({ kind: "submittal" as const, at: (row.sentAt ?? row.createdAt).toISOString(), ref: row.id, title: `${row.submittalNumber} r${row.revision}`, detail: { submittalType: row.submittalType, status: row.status, replyCode: row.replyCode, repliedAt: row.repliedAt?.toISOString() ?? null } })),

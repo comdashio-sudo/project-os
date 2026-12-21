@@ -82,3 +82,36 @@ describe("SearchCombobox (Q-67)", () => {
     expect(screen.getByRole("combobox", { name: "Activity" })).toBeTruthy();
   });
 });
+
+// Owner's note 2026-12-20: the section filter of «تحديث الإنجاز» showed each section twice — a grey monospace copy of its bilingual name squeezing the
+// name into one word a line, with a sideways scrollbar. Synthetic names only.
+describe("SearchCombobox option text (owner's note 2026-12-20)", () => {
+  const sections = [
+    { value: "أعمال الأبواب و النوافذ Doors and Windows", code: "أعمال الأبواب و النوافذ Doors and Windows", label: "أعمال الأبواب و النوافذ" },
+    { value: "Finishes أعمال التشطيبات", code: "Finishes أعمال التشطيبات", label: "Finishes" },
+    { value: "W-12", code: "W-12", label: "Plaster" },
+    { value: "ACT-001C19D0", code: "ACT-001C19D0", label: "Putty for the annex walls" },
+  ];
+  it("POSITIVE: one label per option; a code that only repeats the name, or the generated ACT- key, is not shown; a real code is shown once, small, in the normal font", () => {
+    render(<SearchCombobox data-combobox="section" options={sections} placeholder="Section" />);
+    fireEvent.click(screen.getByRole("combobox"));
+    const items = screen.getAllByRole("option");
+    expect(items.map(item => item.querySelectorAll("[data-option-label]").length)).toEqual([1, 1, 1, 1]);
+    expect(items.map(item => item.querySelector("[data-option-code]")?.textContent ?? null)).toEqual([null, null, "W-12", null]);
+    expect(items[0].textContent).toBe("أعمال الأبواب و النوافذ");
+    for (const item of items) {
+      expect(item.querySelector(".font-mono")).toBeNull();
+      expect(item.textContent).not.toMatch(/\bACT-[0-9A-F]{8}\b/);
+    }
+    // the list wraps long names at full width and never scrolls sideways
+    expect(screen.getByRole("listbox").className).toContain("overflow-x-hidden");
+    expect(items[0].querySelector("[data-option-label]")!.className).toContain("whitespace-normal");
+  });
+  it("NEGATIVE: the chosen option's button shows its name, without the repeated bilingual code or the generated key", () => {
+    const { unmount } = render(<SearchCombobox data-combobox="section" options={sections} value={sections[0].value} placeholder="Section" />);
+    expect(screen.getByRole("combobox").textContent).toBe("أعمال الأبواب و النوافذ");
+    unmount();
+    render(<SearchCombobox data-combobox="section" options={sections} value="ACT-001C19D0" placeholder="Section" />);
+    expect(screen.getByRole("combobox").textContent).toBe("Putty for the annex walls");
+  });
+});

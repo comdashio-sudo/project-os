@@ -54,10 +54,10 @@ describe("PmcEditors", () => {
     render(<PmcEditors tenantId="t" projectId="p" />);
     const save = screen.getByRole("button", { name: "Save the weights" }) as HTMLButtonElement;
     expect(save.disabled).toBe(false);
-    fireEvent.change(screen.getByLabelText("Weight %: WALLS"), { target: { value: "70" } });
+    fireEvent.change(screen.getByLabelText("Weight %: WALLS — Walls"), { target: { value: "70" } });
     expect(document.querySelector("[data-weight-total]")!.textContent).toContain("110.00%");
     expect(save.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Weight %: FINISH"), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("Weight %: FINISH — Finish"), { target: { value: "30" } });
     expect(save.disabled).toBe(false);
     fireEvent.click(save);
     expect(h.saveWeights).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", modelCode: "A", weights: [{ activityDefinitionId: "d1", weightPercent: 70 }, { activityDefinitionId: "d2", weightPercent: 30 }] });
@@ -67,12 +67,12 @@ describe("PmcEditors", () => {
   it("Q-3: off 100% the difference is shown, and «distribute proportionally» scales every weight to total exactly 100%", () => {
     render(<PmcEditors tenantId="t" projectId="p" />);
     expect(screen.queryByRole("button", { name: "Distribute proportionally to 100%" })).toBeNull();
-    fireEvent.change(screen.getByLabelText("Weight %: WALLS"), { target: { value: "30" } });
-    fireEvent.change(screen.getByLabelText("Weight %: FINISH"), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText("Weight %: WALLS — Walls"), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("Weight %: FINISH — Finish"), { target: { value: "20" } });
     expect(document.querySelector("[data-weight-difference]")!.textContent).toContain("50.00%");
     fireEvent.click(screen.getByRole("button", { name: "Distribute proportionally to 100%" }));
-    expect((screen.getByLabelText("Weight %: WALLS") as HTMLInputElement).value).toBe("60");
-    expect((screen.getByLabelText("Weight %: FINISH") as HTMLInputElement).value).toBe("40");
+    expect((screen.getByLabelText("Weight %: WALLS — Walls") as HTMLInputElement).value).toBe("60");
+    expect((screen.getByLabelText("Weight %: FINISH — Finish") as HTMLInputElement).value).toBe("40");
     expect((screen.getByRole("button", { name: "Save the weights" }) as HTMLButtonElement).disabled).toBe(false);
     expect(document.querySelector("[data-weight-difference]")).toBeNull();
   });

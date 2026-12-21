@@ -125,7 +125,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("PMC screens read from a 
     const stages = (await screen("stages")).data.stages;
     const internal = stages.find(s => s.stageCode === "INT")!;
     expect(internal.byStatus.filter(s => s.count).map(s => [s.status, s.count, s.percent])).toEqual([["NOT_STARTED", 1, 25], ["COMPLETE", 3, 75]]);
-    expect(internal.lateActivities).toEqual([{ activityCode: "WALLS", actualPercent: 75, plannedPercent: 80 }]);
+    expect(internal.lateActivities).toEqual([{ activityCode: "WALLS", activityName: "Walls", actualPercent: 75, plannedPercent: 80 }]);
     expect(stages.find(s => s.stageCode === "EXT")!.lateActivities).toEqual([]);
   }, 60_000);
 

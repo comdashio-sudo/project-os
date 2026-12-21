@@ -11,6 +11,7 @@ import { useDirectUpload } from "@/lib/useDirectUpload";
 import React, { useState } from "react";
 import { WriteGate, useCan } from "@/lib/permissions";
 import { pickLanguage } from "@/lib/language";
+import { activityItemLabel } from "@shared/activityCodes";
 
 const text = {
   ar: {
@@ -68,7 +69,7 @@ export function PmcSitePlan({ tenantId, projectId }: { tenantId: string; project
     <div className="space-y-4" data-testid="site-plan">
       <div className="flex flex-wrap items-end gap-3">
         {map.data?.hasEnglishNames && <ActivityNameToggle value={nameLanguage} onChange={setNameLanguage} />}
-        <label className="text-sm">{t.activity}<Select aria-label={t.activity} className="mt-1 min-w-48" value={activityCode || OVERALL} onValueChange={value => { setActivityCode(value === OVERALL ? "" : value); setSelected(null); }} options={[{ value: OVERALL, label: t.overall }, ...activities.map(a => ({ value: a.code, label: `${a.code} · ${a.name}` }))]} /></label>
+        <label className="text-sm">{t.activity}<Select aria-label={t.activity} className="mt-1 min-w-48" value={activityCode || OVERALL} onValueChange={value => { setActivityCode(value === OVERALL ? "" : value); setSelected(null); }} options={[{ value: OVERALL, label: t.overall }, ...activities.map(a => ({ value: a.code, label: activityItemLabel(a.code, a.name, " · ") }))]} /></label>
         <WriteGate permission={"project.pmc.manage"} projectId={projectId}><FileButton label={t.uploadPlan} accept="image/png,image/jpeg" onFile={async file => { if (!file) return; try { upload.mutate({ tenantId, projectId, fileName: file.name, uploadKey: await direct.upload(file, file.type) }); } catch (caught) { setMessage(getLocalizedProjectError(caught, isArabic)); } }} /></WriteGate>
         <WriteGate permission={"project.pmc.manage"} projectId={projectId}><FileButton label={t.uploadGeo} accept=".geojson,.json,application/geo+json,application/json" onFile={async file => { if (file) geometries.mutate({ tenantId, projectId, geojson: await file.text() }); }} /></WriteGate>
       </div>
@@ -109,7 +110,7 @@ export function PmcSitePlan({ tenantId, projectId }: { tenantId: string; project
                 {card.data && (<>
                   <p className="text-muted-foreground">{t.model}: {card.data.modelCode} · {t.zone}: {card.data.zoneCode} · {t.block}: {card.data.blockCode}</p>
                   <p className="mt-1">{t.progress}: <b>{card.data.progressPercent === null ? "—" : `${card.data.progressPercent}%`}</b></p>
-                  <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">{card.data.activities.map(a => <li key={a.code} className="flex flex-wrap justify-between gap-2 border-t pt-1"><span>{a.code} · {a.name}{a.historical && <span className="ms-1 rounded bg-muted px-1 text-xs text-muted-foreground" title={t.historicalHint} data-testid="cell-historical">{t.historical}</span>}</span><span className="whitespace-nowrap"><span className="me-1 inline-block h-3 w-3 rounded" style={{ backgroundColor: COLORS[a.status] }} />{a.verificationStatus ? `${a.verificationStatus} · ` : ""}<Select aria-label={`${t.changeStatus}: ${a.code}`} className="inline-flex w-auto" value={a.status} disabled={change.isPending || !canUpdateStatus} onValueChange={value => change.mutate({ tenantId, projectId, unitId: card.data!.unitId, activityDefinitionId: a.definitionId, status: value as "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE" })} options={Object.keys(COLORS).map(status => ({ value: status, label: t.statuses[status] }))} /></span></li>)}</ul>
+                  <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">{card.data.activities.map(a => <li key={a.code} className="flex flex-wrap justify-between gap-2 border-t pt-1"><span>{activityItemLabel(a.code, a.name, " · ")}{a.historical && <span className="ms-1 rounded bg-muted px-1 text-xs text-muted-foreground" title={t.historicalHint} data-testid="cell-historical">{t.historical}</span>}</span><span className="whitespace-nowrap"><span className="me-1 inline-block h-3 w-3 rounded" style={{ backgroundColor: COLORS[a.status] }} />{a.verificationStatus ? `${a.verificationStatus} · ` : ""}<Select aria-label={`${t.changeStatus}: ${a.code}`} className="inline-flex w-auto" value={a.status} disabled={change.isPending || !canUpdateStatus} onValueChange={value => change.mutate({ tenantId, projectId, unitId: card.data!.unitId, activityDefinitionId: a.definitionId, status: value as "NOT_STARTED" | "IN_PROGRESS" | "UNDER_REVIEW" | "COMPLETE" })} options={Object.keys(COLORS).map(status => ({ value: status, label: t.statuses[status] }))} /></span></li>)}</ul>
                   {evm && <p role="status" className="mt-2 rounded-lg bg-success-soft p-2 text-success-soft-foreground" data-testid="evm-effect">{evm.moved ? <>{t.earned}: <bdi dir="ltr">{formatMoney(evm.evBefore, map.data.currency, isArabic)} → {formatMoney(evm.evAfter, map.data.currency, isArabic)}</bdi> · {t.linkedMoved(evm.moved)}</> : t.evNone}</p>}
                 </>)}
               </section>

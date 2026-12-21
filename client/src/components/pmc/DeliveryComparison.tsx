@@ -1,6 +1,7 @@
 // Owner's order 14-12 («ناهض»): for every villa × item, what has to be delivered, what is CONFIRMED delivered (the consultant's export) and what remains — beside the
 // execution status and kept apart from it. «Not delivered» is never mixed with «no proof or link». Search by villa, block and item, «remaining only», and an Excel file
 // that is exactly the rows on screen.
+import { visibleActivityCode } from "@shared/activityCodes";
 import React, { useState } from "react";
 import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Checkbox, DataTable, EmptyState, Select, SkeletonRows, TextInput, formatNumber, notify } from "@/components/ds";
 import { SourceNotice } from "@/components/SectionResilience";
@@ -60,7 +61,7 @@ export function DeliveryComparison({ scope }: { scope: Scope }) {
             { key: "villa", header: t.villa, render: row => <span dir="ltr">{row.villa}</span> },
             { key: "block", header: t.block },
             { key: "modelCode", header: t.model },
-            { key: "itemCode", header: t.item, render: row => <span dir="ltr">{row.itemCode}</span> },
+            { key: "itemCode", header: t.item, render: row => <span dir="ltr">{visibleActivityCode(row.itemCode) ?? ""}</span> },
             { key: "itemName", header: t.itemName },
             { key: "execution", header: t.execution, render: row => EXECUTION_LABEL[lang][row.execution] },
             { key: "required", header: t.required, numeric: true, render: row => formatNumber(row.required) },
@@ -77,7 +78,7 @@ export function DeliveryComparison({ scope }: { scope: Scope }) {
       {data && data.byItem.length > 0 && <Card>
         <CardHeader><CardTitle>{t.byItem}</CardTitle></CardHeader>
         <DataTable caption={t.byItem} rowKey={row => row.itemCode} rows={data.byItem.map(row => ({ ...row }))} columns={[
-          { key: "itemCode", header: t.item, render: row => <span dir="ltr">{row.itemCode}</span> },
+          { key: "itemCode", header: t.item, render: row => <span dir="ltr">{visibleActivityCode(row.itemCode) ?? ""}</span> },
           { key: "itemName", header: t.itemName },
           { key: "required", header: t.required, numeric: true, render: row => formatNumber(row.required) },
           { key: "delivered", header: t.delivered, numeric: true, render: row => formatNumber(row.delivered) },
