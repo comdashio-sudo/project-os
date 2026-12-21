@@ -11,7 +11,7 @@ import InvestSimulator from "./InvestSimulator";
 // here: the page opens on the labelled sample, refuses impossible values beside the field without asking the server, reads Arabic-Indic digits,
 // draws operating profit, financing and net profit apart, says when the figures on screen are older than the inputs, and keeps export closed
 // for the sample and for a locked trial. Synthetic figures only.
-const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", data: undefined as unknown, variables: undefined as unknown, mutate: vi.fn(), exportMutate: vi.fn() }));
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", data: undefined as unknown, variables: undefined as unknown, mutate: vi.fn(), exportMutate: vi.fn(), extractData: undefined as unknown }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
@@ -22,10 +22,11 @@ vi.mock("@/lib/trpc", () => ({
     simulate: { useMutation: () => ({ mutate: state.mutate, data: state.data, variables: state.variables, isPending: false, error: null }) },
     export: { useMutation: () => ({ mutate: state.exportMutate, isPending: false, variables: undefined, error: null }) },
     compare: { useMutation: () => ({ mutate: vi.fn(), data: undefined, variables: undefined, isPending: false, isSuccess: false, error: null }) },
+    extract: { useMutation: () => ({ mutate: vi.fn(), reset: vi.fn(), data: state.extractData, isPending: false, error: null }) },
   } },
 }));
 
-afterEach(() => { cleanup(); state.data = undefined; state.variables = undefined; state.language = "ar"; state.mutate.mockClear(); state.exportMutate.mockClear(); });
+afterEach(() => { cleanup(); state.extractData = undefined; state.data = undefined; state.variables = undefined; state.language = "ar"; state.mutate.mockClear(); state.exportMutate.mockClear(); });
 const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
 
 describe("DASHIO Invest page (D126-INVEST)", () => {
@@ -135,5 +136,15 @@ describe("DASHIO Invest page (D126-INVEST)", () => {
     expect(screen.getByText(/لا يُخصم أي مبلغ تلقائياً/)).toBeTruthy();
     expect(screen.queryByText("الربح التشغيلي")).toBeNull();
     expect((screen.getByRole("button", { name: "تصدير الأرقام CSV" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it("figures read from a study go into the form on one button, show as typed, and are what calculate sends (step 6)", () => {
+    state.extractData = { proposals: [{ field: "landPrice", value: 18_500_000, label: "Land price", source: "B8", check: "ok" }, { field: "debtPercent", value: 60, label: "Debt", source: "B10", check: "converted" }], missing: [], rowsRead: 9 };
+    render(<InvestSimulator />);
+    expect(screen.getByText("18,500,000 ريال")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "ضع الأرقام في النموذج" }));
+    expect(field(/^ثمن الأرض/).value).toBe("18500000");
+    expect(field(/^نسبة التمويل البنكي/).value).toBe("60");
+    fireEvent.click(screen.getByRole("button", { name: "احسب النتائج" }));
+    expect(state.mutate).toHaveBeenCalledWith({ data: { ...sampleInvestInput(), landPrice: 18_500_000, debtPercent: 60 }, cashflow: defaultCashflowOptions() });
   });
 });

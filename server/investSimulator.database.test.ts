@@ -42,4 +42,11 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("DASHIO Invest simulator 
     expect(await code(signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [1, 2, 3, 4].map(i => ({ name: String(i), changes: {} })) }))).not.toBe("no error");
     expect(await code(anonymous.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "A", changes: {} }] }))).not.toBe("no error");
   });
+  it("reading a study: a signed-in visitor gets the figures proposed from a CSV, nothing is computed or stored; an unknown file and anonymous callers are refused", async () => {
+    const csv = Buffer.from("Item,Value\nLand area (sq m),\"10,000\"\nLand price,\"22,000,000\"\nBank debt share,50%\n").toString("base64");
+    const out = await signedIn.investSimulator.extract({ fileName: "study.csv", fileBase64: csv });
+    expect(Object.fromEntries(out.proposals.map(p => [p.field, p.value]))).toEqual({ landArea: 10_000, landPrice: 22_000_000, debtPercent: 50 });
+    expect(await code(signedIn.investSimulator.extract({ fileName: "study.docx", fileBase64: csv }))).toBe("PROJECT_OS_INVEST_FILE_UNSUPPORTED");
+    expect(await code(anonymous.investSimulator.extract({ fileName: "study.csv", fileBase64: csv }))).not.toBe("no error");
+  });
 });

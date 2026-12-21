@@ -9,6 +9,8 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { saveBase64File } from "./ProjectBaselineCashFlow";
 import { InvestOptionsCompare } from "./InvestOptionsCompare";
+import { InvestStudyImport } from "./InvestStudyImport";
+import { SectionErrorBoundary } from "@/components/SectionResilience";
 import { InvestSensitivity } from "./InvestSensitivity";
 import { CASHFLOW_ERROR_TEXT, dealVerdict, defaultCashflowOptions, validateCashflowOptions, type CashflowOptionField, type CashflowOptions } from "@shared/investCashflow";
 import { INVEST_ERROR_TEXT, isSampleInvestInput, safetyMargins, parseTypedNumber, sampleInvestInput, validateInvestInput, type InvestField, type InvestInput } from "@shared/investFeasibility";
@@ -26,6 +28,8 @@ const GROUPS: { key: "areas" | "money" | "time" | "finance" | "target"; fields: 
   { key: "finance", fields: [{ field: "debtPercent", unit: "pct" }, { field: "annualRatePercent", unit: "pct" }, { field: "financingFeePercent", unit: "pct" }] },
   { key: "target", fields: [{ field: "targetMarginPercent", unit: "pct" }, { field: "stress.priceDropPercent", unit: "pct" }, { field: "stress.costRisePercent", unit: "pct" }, { field: "stress.delayMonths", unit: "months" }] },
 ];
+
+const UNIT_OF = Object.fromEntries(GROUPS.flatMap(group => group.fields.map(f => [f.field, f.unit]))) as Record<InvestField, FieldDef["unit"]>;
 
 const CASH_FIELDS: { field: CashflowOptionField; unit: "months" | "pct" | "monthNo" }[] = [
   { field: "preConstructionMonths", unit: "months" }, { field: "offPlanPercent", unit: "pct" }, { field: "salesStartMonth", unit: "monthNo" }, { field: "discountRatePercent", unit: "pct" },
@@ -71,6 +75,8 @@ export default function InvestSimulator() {
         <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home}><Logo size={28} /></Link><LanguageToggle /></div></header>
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:px-8 md:py-8">
           <PageIntro title={t.title} summary={t.summary} details={<p className="max-w-2xl text-sm text-muted-foreground">{t.noProbability}</p>} />
+          <SectionErrorBoundary title={t.panelStudy} isArabic={language === "ar"}><InvestStudyImport labels={t.fields} show={(field, value) => `${UNIT_OF[field] === "pct" ? formatNumber(value, value % 1 ? 1 : 0) : formatAmount(value, 2)} ${t.units[UNIT_OF[field]]}`}
+            onApply={values => { const entries = Object.entries(values) as [InvestField, number][]; setInput(i => entries.reduce((next, [field, value]) => write(next, field, value), i)); setRaw(r => ({ ...r, ...Object.fromEntries(entries.map(([field, value]) => [field, String(value)])) })); }} /></SectionErrorBoundary>
           <form noValidate className="grid gap-4 lg:grid-cols-2" onSubmit={event => { event.preventDefault(); if (!errors.length) simulate.mutate({ data: input, cashflow: cash }); }}>
             {GROUPS.map(group => (
               <Card key={group.key}>
@@ -181,7 +187,7 @@ export default function InvestSimulator() {
               <p className="text-xs text-muted-foreground">{t.previewOnly} {t.beforeTax} {formatNumber(preview.base.durationMonths)} {t.units.months}.</p>
             </section>
           ) : null}
-          <InvestOptionsCompare input={input} cash={cash} disabled={errors.length > 0} />
+          <SectionErrorBoundary title={t.panelCompare} isArabic={language === "ar"}><InvestOptionsCompare input={input} cash={cash} disabled={errors.length > 0} /></SectionErrorBoundary>
         </div>
       </main>
     </DirectionProvider>
@@ -208,7 +214,7 @@ const AR = {
   howNpv: "تدفقات الملاك الشهرية مخصومة إلى شهر شراء الأرض بالعائد المطلوب. موجب = المشروع يتجاوز العائد المطلوب.", howPayback: "أول شهر يعود فيه ما دفعه الملاك كاملاً.", howPeak: "أكبر مبلغ يكون الملاك قد وضعوه في وقت واحد، أي ما يجب تدبيره قبل أي تحصيل.",
   fields: { landArea: "مساحة الأرض", builtArea: "مسطح البناء", sellableArea: "المساحة القابلة للبيع", salePricePerM2: "سعر البيع", constructionCostPerM2: "تكلفة البناء", softCostPercent: "التكاليف غير المباشرة", landPrice: "ثمن الأرض", durationMonths: "مدة التطوير", debtPercent: "نسبة التمويل البنكي", annualRatePercent: "معدل التمويل السنوي", financingFeePercent: "رسوم التمويل", targetMarginPercent: "الهامش الصافي المستهدف", "stress.priceDropPercent": "انخفاض السعر في الضغط", "stress.costRisePercent": "ارتفاع التكلفة في الضغط", "stress.delayMonths": "التأخير في الضغط" } as Record<InvestField, string>,
   units: { m2: "م²", sar: "ريال", sarm2: "ريال/م²", pct: "%", months: "شهر", monthNo: "رقم الشهر" },
-  report: "تقرير PDF للبنك", run: "احسب النتائج", update: "حدّث النتائج", calculating: "جارٍ الحساب…", doneOwn: "تم الحساب على أرقامك. النتائج أدناه.", doneSample: "تم الحساب على المثال. النتائج أدناه.", readAs: (v: string) => `سيُحسب: ${v}`, fixFirst: (n: number) => (n === 1 ? "صحّح الحقل المعلَّم بالأحمر قبل الحساب." : `صحّح ${formatNumber(n)} حقول معلَّمة بالأحمر قبل الحساب.`), resetSample: "العودة إلى المثال", export: "تصدير الأرقام CSV", exportLocked: "التصدير يُفتح بعد تأكيد الدفع من الخادم.", failed: "تعذر الحساب. راجع القيم وحاول مرة أخرى.",
+  panelStudy: "قراءة دراسة موجودة", panelCompare: "مقارنة الخيارات", report: "تقرير PDF للبنك", run: "احسب النتائج", update: "حدّث النتائج", calculating: "جارٍ الحساب…", doneOwn: "تم الحساب على أرقامك. النتائج أدناه.", doneSample: "تم الحساب على المثال. النتائج أدناه.", readAs: (v: string) => `سيُحسب: ${v}`, fixFirst: (n: number) => (n === 1 ? "صحّح الحقل المعلَّم بالأحمر قبل الحساب." : `صحّح ${formatNumber(n)} حقول معلَّمة بالأحمر قبل الحساب.`), resetSample: "العودة إلى المثال", export: "تصدير الأرقام CSV", exportLocked: "التصدير يُفتح بعد تأكيد الدفع من الخادم.", failed: "تعذر الحساب. راجع القيم وحاول مرة أخرى.",
   trialEnded: "انتهت مدة التجربة. النتائج مقفلة حتى يتأكد الدفع، ولا يُخصم أي مبلغ تلقائياً.", trialNotConnected: "التجربة على أرقامك غير متاحة في هذه النسخة. المثال التوضيحي يعمل.",
   sampleBadge: "مثال توضيحي بأرقام مختلقة، لا يبدأ التجربة.", trialEnds: (when: string) => `تنتهي التجربة ${when} بحسب ساعة الخادم`, stale: "غيّرت أرقاماً بعد الحساب. اضغط «حدّث النتائج» لترى الأرقام الجديدة.", home: "الصفحة الرئيسية", trialPage: "صفحة التجربة: رقم الجوال وحالة التجربة",
   results: "النتائج", netProfit: "الربح الصافي (الأساسي)", loss: "خسارة", profit: "ربح", margin: "الهامش الصافي من الإيراد", breakEvenPrice: "سعر التعادل", yourPrice: "سعرك",
@@ -241,7 +247,7 @@ const EN: typeof AR = {
   howNpv: "The owners' monthly flows discounted to the land month at the required return. Positive means the project beats it.", howPayback: "The first month the owners have all their money back.", howPeak: "The most the owners have in at once: what must be found before any sale comes in.",
   fields: { landArea: "Land area", builtArea: "Built-up area", sellableArea: "Sellable area", salePricePerM2: "Sale price", constructionCostPerM2: "Construction cost", softCostPercent: "Soft costs", landPrice: "Land price", durationMonths: "Development period", debtPercent: "Debt share", annualRatePercent: "Annual financing rate", financingFeePercent: "Financing fees", targetMarginPercent: "Target net margin", "stress.priceDropPercent": "Stress price drop", "stress.costRisePercent": "Stress cost rise", "stress.delayMonths": "Stress delay" },
   units: { m2: "m²", sar: "SAR", sarm2: "SAR/m²", pct: "%", months: "months", monthNo: "month no." },
-  report: "PDF report for the bank", run: "Calculate", update: "Update results", calculating: "Calculating…", doneOwn: "Calculated on your figures. Results below.", doneSample: "Calculated on the sample. Results below.", readAs: (v: string) => `Will be read as ${v}`, fixFirst: (n: number) => (n === 1 ? "Fix the field marked in red before calculating." : `Fix ${formatNumber(n)} fields marked in red before calculating.`), resetSample: "Back to the sample", export: "Export figures (CSV)", exportLocked: "Export opens once the server confirms payment.", failed: "Could not calculate. Check the values and try again.",
+  panelStudy: "Reading an existing study", panelCompare: "Comparing options", report: "PDF report for the bank", run: "Calculate", update: "Update results", calculating: "Calculating…", doneOwn: "Calculated on your figures. Results below.", doneSample: "Calculated on the sample. Results below.", readAs: (v: string) => `Will be read as ${v}`, fixFirst: (n: number) => (n === 1 ? "Fix the field marked in red before calculating." : `Fix ${formatNumber(n)} fields marked in red before calculating.`), resetSample: "Back to the sample", export: "Export figures (CSV)", exportLocked: "Export opens once the server confirms payment.", failed: "Could not calculate. Check the values and try again.",
   trialEnded: "The trial has ended. Results stay locked until payment is confirmed; nothing is charged automatically.", trialNotConnected: "The trial on your own figures is not switched on in this version yet. The sample works.",
   sampleBadge: "Illustrative sample with made-up figures; it does not start the trial.", trialEnds: (when: string) => `The trial ends ${when} by the server clock`, stale: "You changed figures after calculating. Press Update results to see the new figures.", home: "Home", trialPage: "Trial page: mobile number and trial status",
   results: "Results", netProfit: "Net profit (base)", loss: "Loss", profit: "Profit", margin: "Net margin on revenue", breakEvenPrice: "Break-even price", yourPrice: "Your price",
@@ -258,7 +264,7 @@ const UR: typeof AR = {
   ...EN,
   title: "Dashio Invest — فزیبلٹی سمیلیٹر", summary: "اپنے منصوبے کے اعداد درج کریں: آپریٹنگ منافع، فنانسنگ، خالص منافع، بریک ایون قیمت، زمین کی زیادہ سے زیادہ قیمت اور دباؤ کا منظرنامہ۔",
   noProbability: "منظرنامے آپ کے مفروضات ہیں، پیش گوئی نہیں؛ کوئی امکان نہیں دکھایا جاتا کیونکہ کوئی کیلیبریٹڈ نہیں۔",
-  report: "بینک کے لیے PDF رپورٹ", run: "حساب کریں", update: "نتائج تازہ کریں", calculating: "حساب ہو رہا ہے…", doneOwn: "آپ کے اعداد پر حساب ہو گیا۔ نتائج نیچے ہیں۔", doneSample: "مثال پر حساب ہو گیا۔ نتائج نیچے ہیں۔", resetSample: "مثال پر واپس", export: "نتائج برآمد کریں", exportLocked: "ادائیگی کی سرور تصدیق کے بعد برآمد کھلتی ہے۔",
+  panelStudy: "موجودہ مطالعہ پڑھنا", panelCompare: "اختیارات کا موازنہ", report: "بینک کے لیے PDF رپورٹ", run: "حساب کریں", update: "نتائج تازہ کریں", calculating: "حساب ہو رہا ہے…", doneOwn: "آپ کے اعداد پر حساب ہو گیا۔ نتائج نیچے ہیں۔", doneSample: "مثال پر حساب ہو گیا۔ نتائج نیچے ہیں۔", resetSample: "مثال پر واپس", export: "نتائج برآمد کریں", exportLocked: "ادائیگی کی سرور تصدیق کے بعد برآمد کھلتی ہے۔",
   stale: "حساب کے بعد آپ نے اعداد بدلے۔ نئے اعداد کے لیے «نتائج تازہ کریں» دبائیں۔", home: "ہوم", trialPage: "ٹرائل صفحہ: موبائل نمبر اور ٹرائل کی حالت",
   sampleBadge: "فرضی اعداد کے ساتھ وضاحتی مثال؛ یہ ٹرائل شروع نہیں کرتی۔", previewOnly: "صرف پروڈکٹ کے اندر پیش نظارہ؛ برآمد، ڈاؤن لوڈ اور شیئر ادائیگی کی تصدیق کے بعد۔",
 };

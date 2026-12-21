@@ -49,6 +49,7 @@ import { getCellCardForTenant } from "./cellCard";
 import { boqTemplate, cashFlowTemplate, getBaselineStatus, labourTemplate, previewProjectLabour, saveProjectLabour, previewProjectBoq, previewProjectCashFlow, saveProjectBoq, saveProjectCashFlow, saveProjectContract } from "./projectBaseline";
 import { deactivateProjectCompany, getProjectProfile, listProjectCompanies, saveProjectCompany, saveProjectProfile } from "./projectProfile";
 import { applyPlannerToProject, exportDevPlanner, listPlannerProjects, plannerInputSchema, runDevPlanner } from "./devPlannerService";
+import { extractStudy } from "./investExtract";
 import { cashflowOptionsSchema, compareForUser as compareInvestmentOptions, exportForUser as exportInvestment, investInputSchema, investOptionsSchema, simulateForUser as simulateInvestmentForUser } from "./investSimulatorService";
 import { APPROVAL_STEPS, getReportApprovers, changeProjectMemberRole, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
 import { getSiteWeather, setSiteLocation } from "./siteWeather";
@@ -998,6 +999,8 @@ export const appRouter = router({
   investSimulator: router({
     simulate: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => simulateInvestmentForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow })),
     export: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), format: z.enum(["csv", "pdf"]).optional(), language: z.enum(["ar", "en"]).optional() })).mutation(({ ctx, input }) => exportInvestment({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, format: input.format, language: input.language })),
+    // step 6: a study the buyer already has, read in memory for the form; nothing stored, no figures computed, so no trial is touched
+    extract: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(200), fileBase64: z.string().min(1).max(Math.ceil((3 * 1024 * 1024 * 4) / 3) + 8) })).mutation(({ input }) => extractStudy(input)),
     compare: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), options: investOptionsSchema })).mutation(({ ctx, input }) => compareInvestmentOptions({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, options: input.options })),
   }),
   projects: router({
