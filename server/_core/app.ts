@@ -13,6 +13,7 @@ import { scheduledDailyHandler } from "../scheduledDaily";
 import { scheduledWeightsReportsHandler } from "../scheduledWeightsReports";
 import { scheduledImportJobsHandler } from "../scheduledImportJobs";
 import { scheduledLicenseExpiryHandler } from "../scheduledLicenseExpiry";
+import { documentEngineHandler } from "../documentEngine";
 import { scheduledProfitabilitySnapshotsHandler } from "../scheduledProfitabilitySnapshots";
 import { apiRateLimit, apiRateLimitFromEnvironment } from "./apiRateLimit";
 import { registerDefaultAuthRoutes } from "./auth";
@@ -107,6 +108,8 @@ export function createApp(options: AppOptions) {
     app.get(path, asSystem(reason), handler);
     app.post(path, asSystem(reason), handler);
   }
+  // The document employee's engine: the Autopilot posts a file with `Authorization: Bearer $DOCUMENT_ENGINE_SECRET`; read in memory, nothing kept.
+  app.post("/api/engine/documents/read", documentEngineHandler);
   // The documented integration API (company API keys): its own authentication and limits, not the signed-in user's session.
   app.use("/api/v1", integrationApiRouter());
   options.extraRoutes?.(app);

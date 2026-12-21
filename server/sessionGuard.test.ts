@@ -36,7 +36,7 @@ const OPEN_ROUTES: Record<string, string> = {
   "/openapi.json": "the integration API's public description, under /api/v1",
 };
 const SESSION_ROUTES = ["/api/tenant-export/:tenantId"]; // authenticate with the session cookie themselves (and the second-step gate)
-const SECRET_ROUTES = ["/api/scheduled/licenseExpiry", "/api/scheduled/profitabilitySnapshots", "/api/scheduled/emailNotifications", "/api/scheduled/importJobs", "/api/scheduled/daily"]; // Bearer CRON_SECRET
+const SECRET_ROUTES = ["/api/engine/documents/read", "/api/scheduled/licenseExpiry", "/api/scheduled/profitabilitySnapshots", "/api/scheduled/emailNotifications", "/api/scheduled/importJobs", "/api/scheduled/daily"]; // Bearer CRON_SECRET
 const KEY_ROUTES_PREFIX = "/api/v1"; // company API keys (its own authentication)
 
 describe("the session guard: every door that is open without a session is on the list", () => {

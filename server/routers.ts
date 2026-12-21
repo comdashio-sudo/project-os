@@ -1,4 +1,5 @@
 import { exportZeroDataEntry, previewZeroDataEntry, zeroDataEntryAccess } from "./zeroDataEntry";
+import { collectionsAccess, exportCollections, previewCollections } from "./collectionsAgent";
 import { registerProductAccessProviders } from "./productAccessProviders";
 // D126-STORE: Zero Data Entry reads its trial and purchase state from the shared layer (server/productTrials.ts)
 registerProductAccessProviders();
@@ -176,6 +177,24 @@ const documentImportInput = z.object({ tenantId: z.string().uuid(), projectId: z
   .refine(value => Boolean(value.fileBase64) !== Boolean(value.uploadKey), { message: "PROJECT_OS_DAILY_DOC_FILE_MISSING" });
 
 const zeroDataEntryFileInput = z.object({ fileName: z.string().trim().min(1).max(255), fileBase64: z.string().min(1).max(4_200_000) }).strict();
+// D127-COLLECT: the Collections Agent (server/collectionsAgent.ts). Sources ride in the request (3 MB in all, checked again on the server); the person's
+// own events come back from their device. Dates are calendar days (YYYY-MM-DD).
+const collectionsDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const collectionsFile = z.object({ fileName: z.string().trim().min(1).max(255), fileBase64: z.string().min(1).max(4_200_000) }).strict();
+const collectionsEvent = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("promise"), itemId: z.string().min(1).max(300), date: collectionsDay, amount: z.number().positive().max(1e12).nullable().optional(), at: z.string().min(1).max(40) }).strict(),
+  z.object({ type: z.literal("paid"), itemId: z.string().min(1).max(300), amount: z.number().positive().max(1e12), date: collectionsDay }).strict(),
+  z.object({ type: z.literal("dispute"), itemId: z.string().min(1).max(300), date: collectionsDay, resolved: z.boolean().optional() }).strict(),
+  z.object({ type: z.literal("reminded"), debtor: z.string().min(1).max(300), stage: z.enum(["polite", "firm", "final"]), channel: z.enum(["email", "whatsapp"]), date: collectionsDay }).strict(),
+]);
+const collectionsInput = z.object({
+  sheet: collectionsFile.nullable().optional(),
+  pasted: z.string().max(1_000_000).nullable().optional(),
+  documents: z.array(collectionsFile.extend({ debtor: z.string().trim().max(300), dueDate: collectionsDay.nullable().optional(), email: z.string().max(320).nullable().optional(), phone: z.string().max(40).nullable().optional() }).strict()).max(10).optional(),
+  events: z.array(collectionsEvent).max(5000).optional(),
+  sender: z.string().trim().max(120).optional(),
+  defaultTermsDays: z.number().int().min(0).max(365).optional(),
+}).strict();
 
 const scopeSchema = z.object({
   type: z.enum(["company", "portfolio", "program", "project"]),
@@ -649,7 +668,13 @@ export const appRouter = router({
   zeroDataEntry: router({
     access: protectedProcedure.query(({ ctx }) => zeroDataEntryAccess({ userId: ctx.user.id })),
     preview: protectedProcedure.input(zeroDataEntryFileInput).mutation(({ ctx, input }) => previewZeroDataEntry({ userId: ctx.user.id, ...input })),
-    export: protectedProcedure.input(zeroDataEntryFileInput).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
+    export: protectedProcedure.input(zeroDataEntryFileInput.extend({ language: z.enum(["ar", "en", "ur"]).optional(), template: z.literal("money").optional() })).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
+  }),
+  // D127-COLLECT: the Collections Agent: invoices and claims read in memory and planned, nothing written, nothing sent; export only once paid
+  collections: router({
+    access: protectedProcedure.query(({ ctx }) => collectionsAccess({ userId: ctx.user.id })),
+    preview: protectedProcedure.input(collectionsInput).mutation(({ ctx, input }) => previewCollections({ userId: ctx.user.id, ...input })),
+    export: protectedProcedure.input(collectionsInput.extend({ language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportCollections({ userId: ctx.user.id, ...input })),
   }),
   selfService: router({
     plans: protectedProcedure.query(() => getPublicCommercialPlans()),
@@ -1297,7 +1322,7 @@ export const appRouter = router({
   // D126 (owner's order 2026-12-21): the in-product DASHIO Autopilot preview — the person's own file (≤ 3 MB inside the request) through the built Code.gs
   // in memory; writes nothing anywhere and has no export. The trial is Zero Data Entry's (one product, two entry points), through the shared seam in server/zeroDataEntry.ts.
   autopilot: router({
-    preview: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(255).regex(/\.(docx|xlsx|csv)$/i), fileBase64: z.string().min(1).max(4_100_000) }).strict()).mutation(({ ctx, input }) => previewAutopilotForUser({ userId: ctx.user.id, ...input })),
+    preview: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(255).regex(/\.(docx|xlsx|csv)$/i), fileBase64: z.string().min(1).max(4_100_000), language: z.enum(["ar", "en"]).optional() }).strict()).mutation(({ ctx, input }) => previewAutopilotForUser({ userId: ctx.user.id, ...input })),
   }),
   strategy: router({
     assumptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), module: z.enum(["general", "market"]).optional() })).query(({ ctx, input }) => listStrategyAssumptions({ userId: ctx.user.id, ...input })),

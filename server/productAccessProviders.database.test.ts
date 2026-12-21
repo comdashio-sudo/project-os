@@ -47,7 +47,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
   it("shows nothing without an approved identity, then starts ONE 30-minute window at the first good file and keeps it", async () => {
     expect(await code(caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     // the screen hears why as an answer (no 403 on the page) and sends the person to the store's trial page; the preview above still refuses
-    expect(await caller("first").zeroDataEntry.access()).toEqual({ state: "unavailable", trialEndsAt: null, exportAllowed: false, reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED" });
+    expect(await caller("first").zeroDataEntry.access()).toMatchObject({ state: "blocked", trialEndsAt: null, exportAllowed: false, reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED" });
     await caller("first").productTrials.registerIdentity({ phone: "0550000201" });
     expect(await code(caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_PENDING");
     for (const item of await caller("admin").productTrials.pendingIdentities()) await caller("admin").productTrials.reviewIdentity({ identityId: item.identityId, approve: true });

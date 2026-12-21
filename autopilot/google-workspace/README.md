@@ -34,3 +34,28 @@ node --test autopilot/google-workspace/test/autopilot.test.mjs
 ```
 `test/fake-gas.mjs` بديل في الذاكرة لخدمات Apps Script التي يستعملها الملف (بالأسماء والأشكال نفسها)، ويشغّل `dist/Code.gs` المبني داخل `node:vm` بلا TextDecoder ولا DecompressionStream ولا crypto، كما في Apps Script.
 `tools/bridge.mjs` يشغّل Code.gs نفسه على رسالة جلبها موصل (وضع «يشغّله Claude»)، ويطبع الكتابات المطلوبة دون أن يكتب شيئاً.
+
+## Look of the sheet
+
+The header row of every tab is DASHIO indigo (#4338CA) with white bold text, in IBM Plex Sans Arabic. Tabs are indigo; the «Today» board carries the one accent, the logo's aqua (#2ED3C6); the alerts tab is amber (#F59E0B). `apSetup()` applies this to tabs made by an earlier version too; a run never re-styles.
+
+## Language (0.3.0)
+
+Arabic by default. `apSetLanguage("en")` switches everything a person reads to English: the tab names and headings, statuses, alerts, the reply draft and the message after each step; then run `apSetup` to create the English tabs (tabs that already exist stay as they are). `apSetLanguage("ar")` switches back. A copy can also be built in English: `node build.mjs --lang en`. The in-product preview follows the screen's language.
+
+## «Today» board (0.3.0)
+
+The first tab answers at a glance: files received today, how many were read clean, with errors or warnings, copies of earlier files, reply drafts ready (not sent), all files since the start, and what needs you now. It is rebuilt from the inbox tab after every run, so it is always true.
+
+## No labelling by hand, and filing (0.4.0)
+
+`apSetIntake("site@contractor.com, qs@consultant.com", "daily report, تقرير يومي")` makes Autopilot also take documents, without a label, from those senders or from messages with those words in the subject (attachments only, last 14 days). Each one gets the label once it has been processed, so you can see in Gmail what was taken. `apSetIntake("", "")` turns it off. Every copy is filed under the Autopilot folder by project (from the daily report; «General» otherwise), then type (daily reports, invoices, other files), then month, for example `DASHIO Autopilot / Villa 12 / Daily reports / 2026-12`.
+
+## One engine and the registers (0.5.0)
+
+`apSetEngine("https://<DASHIO address>/api/engine/documents/read", "<DOCUMENT_ENGINE_SECRET>")` connects Autopilot to DASHIO's one document engine (docs/DOCUMENT_ENGINE.md). A Word file the local reader does not know and every PDF go to it; daily reports and invoice sheets keep the local reader (the v1 path). Tax invoices, inspection requests and payment claims fill «سجل الفواتير / Invoice register», «سجل طلبات الفحص / Inspection requests» and «سجل المستخلصات / Payment claims», with the fields to review and the engine's checks as alerts. The register is sent with each file so the engine flags a duplicate number, a gap or a changed contract value. The file is read in memory at DASHIO and not kept; the secret stays in the project's properties, never in the code or the log. If the engine does not answer, the file is still filed and logged with a warning.
+
+
+## Morning summary and the stopped-check alert (0.6.0)
+
+`apSetup` now also schedules a morning summary every day at 7 (the script's time zone). It is mailed to the account itself only, in the sheet's language, and is not sent on a day with nothing new. It opens with what came in during the last 24 hours and how many files need the person, then lists each of those files with its first alert and its Drive copy, what the registers gained, messages with no attachment, and any scheduled check that stopped. It ends with the next step and the sheet. The mail is also a page in DASHIO's colours: indigo heading with the aqua edge, amber for each file to review, red for a stopped check, right to left in Arabic. `apMorning()` sends it now; `apSetMorning(8)` moves it and `apSetMorning("off")` stops it. A scheduled check that stops with an error mails the account once that day (the summary repeats it the next morning). `apStop` removes both triggers.
