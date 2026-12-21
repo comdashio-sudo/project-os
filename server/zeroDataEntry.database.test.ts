@@ -124,6 +124,22 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
     expect(await snapshot()).toEqual(before);
   });
 
+  it("an Arabic invoice PDF is recognised as an invoice, its fields come with a confidence, it starts the trial, and still nothing is written", async () => {
+    const before = await snapshot();
+    const omar = callerFor(990_003);
+    const out = await omar.zeroDataEntry.preview({ fileName: "فاتورة.pdf", fileBase64: fixture("invoice-ar-libreoffice.pdf") });
+    expect(out.kind).toBe("invoice");
+    expect(out.preview).toBeNull();
+    expect(out.document!.fields.find(f => f.key === "total")).toMatchObject({ number: 11500, confidence: expect.stringMatching(/high|medium/) });
+    expect(out.document!.checks.every(c => c.ok)).toBe(true);
+    expect(out.access.state).toBe("trial_running");
+    expect((await omar.zeroDataEntry.preview({ fileName: "report.pdf", fileBase64: pdf })).kind).toBe("dailyReport");
+    paid.add(990_003);
+    const book = new ExcelJS.Workbook(); await book.xlsx.load(Buffer.from((await omar.zeroDataEntry.export({ fileName: "فاتورة.pdf", fileBase64: fixture("invoice-ar-libreoffice.pdf") })).fileBase64, "base64"));
+    expect(book.getWorksheet("Fields")!.getSheetValues().flat()).toEqual(expect.arrayContaining(["invoice", "vatNumber", "310123456700003"]));
+    expect(await snapshot()).toEqual(before);
+  });
+
   it("refuses an empty file, a file over 3 MB and fields it does not know", async () => {
     expect(await code(sara.zeroDataEntry.preview({ fileName: "x.pdf", fileBase64: "" }))).toMatch(/too_small|String must contain/i);
     expect(await code(sara.zeroDataEntry.preview({ fileName: "x.pdf", fileBase64: Buffer.alloc(3 * 1024 * 1024 + 1).toString("base64") }))).toMatch(/PROJECT_OS_ZDE_FILE_TOO_LARGE|too_big/);

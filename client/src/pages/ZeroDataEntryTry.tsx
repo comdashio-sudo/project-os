@@ -42,19 +42,56 @@ const text = {
   },
 };
 
+// D126-ZERO: the four construction documents, their fields and how sure each reading is (server/constructionDocument.ts)
+const DOC = {
+  ar: {
+    kinds: { dailyReport: "تقرير موقع يومي", inspectionRequest: "طلب فحص أعمال (WIR)", invoice: "فاتورة ضريبية", paymentClaim: "مستخلص", unknown: "نوع غير معروف" } as Record<string, string>,
+    kindLine: (kind: string) => `نوع الوثيقة: ${kind}`, notRecognised: "لم نتعرّف على نوع الوثيقة. المدعوم الآن: التقرير اليومي وطلب الفحص والفاتورة والمستخلص.",
+    fieldsTitle: "الحقول المستخرجة", field: "الحقل", value: "القيمة", confidence: "الثقة", why: "سبب المراجعة", checksTitle: "فحص الحساب", ok: "يطابق", differs: "لا يطابق",
+    needsReview: (n: number) => (n === 1 ? "حقل واحد يحتاج مراجعة، وهو مميّز في الجدول." : n ? `${n} حقول تحتاج مراجعة، وهي مميّزة في الجدول.` : "كل الحقول مقروءة بثقة عالية."), reviewMark: "راجِع",
+    levels: { high: "عالية", medium: "متوسطة", low: "منخفضة" } as Record<string, string>,
+    reasons: { MISSING: "غير موجود في الملف", LABEL_LOOSE: "العنوان مقروء بحروف مبعثرة", NOT_A_NUMBER: "ليس رقمًا", NOT_A_DATE: "ليس تاريخًا", BAD_VAT_NUMBER: "الرقم الضريبي ليس 15 رقمًا يبدأ وينتهي بـ3", CHECK_FAILED: "لا يطابق الحساب" } as Record<string, string>,
+    checks: { INVOICE_TOTAL: "المبلغ قبل الضريبة + الضريبة = الإجمالي", VAT_15: "الضريبة 15%", CLAIM_THIS_PERIOD: "حتى تاريخه − السابق = الحالي", CLAIM_RETENTION: "المحتجزات = النسبة × الحالي", CLAIM_NET: "الحالي − المحتجزات = الصافي", CLAIM_OVER_CONTRACT: "المنفذ حتى تاريخه أكبر من قيمة العقد" } as Record<string, string>,
+    fields: { requestNo: "رقم الطلب", date: "التاريخ", project: "المشروع", contractor: "المقاول", location: "الموقع", activity: "الأعمال", inspectionDate: "موعد الفحص", result: "النتيجة", invoiceNo: "رقم الفاتورة", seller: "المورد", vatNumber: "الرقم الضريبي", subtotal: "قبل الضريبة", vat: "الضريبة", total: "الإجمالي", claimNo: "رقم المستخلص", period: "الفترة", contractValue: "قيمة العقد", toDate: "المنفذ حتى تاريخه", previous: "السابق", thisPeriod: "الحالي", retentionPct: "نسبة المحتجزات", retention: "المحتجزات", net: "الصافي" } as Record<string, string>,
+    namesLine: "ملف PDF عربي: الأرقام مقروءة، وقد تأتي بعض حروف الأسماء بترتيب خاطئ، فالأسماء مميّزة للمراجعة.",
+  },
+  en: {
+    kinds: { dailyReport: "Site daily report", inspectionRequest: "Work inspection request (WIR)", invoice: "Tax invoice", paymentClaim: "Payment claim", unknown: "Unknown type" } as Record<string, string>,
+    kindLine: (kind: string) => `Document type: ${kind}`, notRecognised: "We couldn't tell what kind of document this is. Supported now: daily report, inspection request, invoice and payment claim.",
+    fieldsTitle: "Fields read", field: "Field", value: "Value", confidence: "Confidence", why: "Why to check", checksTitle: "Arithmetic checks", ok: "Matches", differs: "Differs",
+    needsReview: (n: number) => (n === 1 ? "1 field needs a look; it is marked in the table." : n ? `${n} fields need a look; they are marked in the table.` : "Every field was read with high confidence."), reviewMark: "Check",
+    levels: { high: "High", medium: "Medium", low: "Low" } as Record<string, string>,
+    reasons: { MISSING: "Not in the file", LABEL_LOOSE: "Its label came out with scrambled letters", NOT_A_NUMBER: "Not a number", NOT_A_DATE: "Not a date", BAD_VAT_NUMBER: "The VAT number is not 15 digits starting and ending with 3", CHECK_FAILED: "Doesn't match the arithmetic" } as Record<string, string>,
+    checks: { INVOICE_TOTAL: "Before VAT + VAT = total", VAT_15: "VAT is 15%", CLAIM_THIS_PERIOD: "To date − previous = this period", CLAIM_RETENTION: "Retention = rate × this period", CLAIM_NET: "This period − retention = net", CLAIM_OVER_CONTRACT: "Work to date is above the contract value" } as Record<string, string>,
+    fields: { requestNo: "Request no.", date: "Date", project: "Project", contractor: "Contractor", location: "Location", activity: "Work", inspectionDate: "Inspection date", result: "Result", invoiceNo: "Invoice no.", seller: "Seller", vatNumber: "VAT number", subtotal: "Before VAT", vat: "VAT", total: "Total", claimNo: "Claim no.", period: "Period", contractValue: "Contract value", toDate: "Work to date", previous: "Previous", thisPeriod: "This period", retentionPct: "Retention rate", retention: "Retention", net: "Net" } as Record<string, string>,
+    namesLine: "An Arabic PDF: the figures are read, but some letters of names may come out of order, so the names are marked for a look.",
+  },
+  ur: {
+    kinds: { dailyReport: "سائٹ کی روزانہ رپورٹ", inspectionRequest: "کام کے معائنے کی درخواست (WIR)", invoice: "ٹیکس انوائس", paymentClaim: "ادائیگی کا کلیم", unknown: "نامعلوم قسم" } as Record<string, string>,
+    kindLine: (kind: string) => `دستاویز کی قسم: ${kind}`, notRecognised: "ہم دستاویز کی قسم نہیں پہچان سکے۔ ابھی معاون: روزانہ رپورٹ، معائنے کی درخواست، انوائس اور ادائیگی کا کلیم۔",
+    fieldsTitle: "پڑھے گئے خانے", field: "خانہ", value: "قدر", confidence: "اعتماد", why: "دیکھنے کی وجہ", checksTitle: "حساب کی جانچ", ok: "میل کھاتا ہے", differs: "مختلف",
+    needsReview: (n: number) => (n ? `${n} خانوں کو دیکھنا ہے؛ وہ جدول میں نشان زد ہیں۔` : "ہر خانہ زیادہ اعتماد سے پڑھا گیا۔"), reviewMark: "دیکھیں",
+    levels: { high: "زیادہ", medium: "درمیانہ", low: "کم" } as Record<string, string>,
+    reasons: { MISSING: "فائل میں نہیں", LABEL_LOOSE: "عنوان کے حروف بے ترتیب آئے", NOT_A_NUMBER: "عدد نہیں", NOT_A_DATE: "تاریخ نہیں", BAD_VAT_NUMBER: "VAT نمبر 15 ہندسوں کا نہیں جو 3 سے شروع اور ختم ہو", CHECK_FAILED: "حساب سے میل نہیں کھاتا" } as Record<string, string>,
+    checks: { INVOICE_TOTAL: "VAT سے پہلے + VAT = کل", VAT_15: "VAT 15%", CLAIM_THIS_PERIOD: "اب تک − پچھلا = موجودہ", CLAIM_RETENTION: "روکی گئی رقم = شرح × موجودہ", CLAIM_NET: "موجودہ − روکی گئی رقم = خالص", CLAIM_OVER_CONTRACT: "اب تک کا کام معاہدے کی قدر سے زیادہ" } as Record<string, string>,
+    fields: { requestNo: "درخواست نمبر", date: "تاریخ", project: "منصوبہ", contractor: "ٹھیکیدار", location: "مقام", activity: "کام", inspectionDate: "معائنے کی تاریخ", result: "نتیجہ", invoiceNo: "انوائس نمبر", seller: "فروخت کنندہ", vatNumber: "VAT نمبر", subtotal: "VAT سے پہلے", vat: "ویلیو ایڈڈ ٹیکس", total: "کل", claimNo: "کلیم نمبر", period: "مدت", contractValue: "معاہدے کی قدر", toDate: "اب تک کا کام", previous: "پچھلا", thisPeriod: "موجودہ", retentionPct: "روکنے کی شرح", retention: "روکی گئی رقم", net: "خالص" } as Record<string, string>,
+    namesLine: "عربی PDF: اعداد پڑھے جاتے ہیں، مگر ناموں کے کچھ حروف غلط ترتیب میں آ سکتے ہیں، اس لیے نام نشان زد ہیں۔",
+  },
+};
+
 type Access = { state: "unavailable" | "none" | "trial_running" | "trial_ended" | "paid"; trialEndsAt: string | null; exportAllowed: boolean };
 const cell = "border-b border-border px-3 py-2 text-start align-top";
 
 type Column<T> = { label: string; value: (row: T) => React.ReactNode; text?: boolean };
 /** One section's rows: a table on a wide screen, and on a phone one card per row (label beside value) so nothing is cut or scrolls sideways. */
-function Rows<T>({ label, columns, rows }: { label: string; columns: Array<Column<T>>; rows: T[] }) {
+function Rows<T>({ label, columns, rows, flagged, mark }: { label: string; columns: Array<Column<T>>; rows: T[]; flagged?: (index: number) => boolean; mark?: string }) {
   return (
     <div className="space-y-2">
       <h2 className="text-lg font-semibold">{label}</h2>
       <div className="hidden md:block"><TableScroll label={label}><table className="w-full text-sm"><thead><tr>{columns.map(column => <th key={column.label} scope="col" className={`${cell} font-medium text-muted-foreground`}>{column.label}</th>)}</tr></thead>
-        <tbody>{rows.map((row, i) => <tr key={i}>{columns.map(column => <td key={column.label} className={cell} dir={column.text ? "auto" : undefined}>{column.value(row)}</td>)}</tr>)}</tbody></table></TableScroll></div>
+        <tbody>{rows.map((row, i) => <tr key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "bg-muted" : undefined}>{columns.map((column, c) => <td key={column.label} className={cell} dir={column.text ? "auto" : undefined}>{c === 0 && flagged?.(i) ? <span className="me-2 rounded-[var(--radius)] border border-destructive px-1.5 text-xs font-medium text-destructive">{mark}</span> : null}{column.value(row)}</td>)}</tr>)}</tbody></table></TableScroll></div>
       <ul className="space-y-2 md:hidden" aria-label={label}>{rows.map((row, i) => (
-        <li key={i} className="rounded-[var(--radius)] border border-border p-3">
+        <li key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "rounded-[var(--radius)] border border-destructive bg-muted p-3" : "rounded-[var(--radius)] border border-border p-3"}>{flagged?.(i) ? <p className="mb-1 text-xs font-medium text-destructive">{mark}</p> : null}
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">{columns.map(column => <React.Fragment key={column.label}><dt className="text-muted-foreground">{column.label}</dt><dd className="min-w-0 break-words" dir={column.text ? "auto" : undefined}>{column.value(row) ?? ""}</dd></React.Fragment>)}</dl>
         </li>))}</ul>
     </div>
@@ -64,6 +101,7 @@ function Rows<T>({ label, columns, rows }: { label: string; columns: Array<Colum
 export default function ZeroDataEntryTry() {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
+  const d = pickLanguage(language, DOC);
   const utils = trpc.useUtils();
   const accessQuery = trpc.zeroDataEntry.access.useQuery(undefined, { retry: false });
   const preview = trpc.zeroDataEntry.preview.useMutation();
@@ -95,7 +133,11 @@ export default function ZeroDataEntryTry() {
     });
   };
 
-  const view = !ended ? preview.data?.preview : undefined;
+  const view = !ended ? preview.data?.preview ?? undefined : undefined;
+  const fieldsRead = !ended ? preview.data?.document ?? undefined : undefined;
+  const kind = !ended ? preview.data?.kind : undefined;
+  // a row a problem names is marked; so is every name when an Arabic PDF may have scrambled its letters
+  const flaggedIn = (section: string) => (index: number) => Boolean(view?.namesNeedReview || view?.review.some(item => item.section === section && item.row === index));
   const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
   const problem = (code: string, detail?: string) => `${t.errors[code] ?? code}${detail ? ` (${detail})` : ""}`;
 
@@ -113,16 +155,30 @@ export default function ZeroDataEntryTry() {
       {message ? <p className="text-sm text-destructive" role="alert">{message}</p> : null}
       {accessQuery.error && !access ? <p className="text-sm text-destructive" role="alert">{errorText(accessQuery.error)}</p> : null}
 
+      {kind ? <p className="text-sm font-medium" data-kind={kind}>{kind === "unknown" ? d.notRecognised : d.kindLine(d.kinds[kind])}</p> : null}
+      {fieldsRead ? (
+        <section className="space-y-5" data-document>
+          <p className="text-sm">{d.needsReview(fieldsRead.needsReview)}</p>
+          <Rows label={d.fieldsTitle} mark={d.reviewMark} rows={fieldsRead.fields} flagged={index => fieldsRead.fields[index].review.length > 0}
+            columns={[{ label: d.field, value: row => d.fields[row.key] ?? row.key }, { label: d.value, value: row => row.value ?? "", text: true }, { label: d.confidence, value: row => d.levels[row.confidence] }, { label: d.why, value: row => row.review.map(reason => d.reasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />
+          {fieldsRead.checks.length ? (
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold">{d.checksTitle}</h2>
+              <ul className="space-y-1 text-sm">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? undefined : "font-medium text-destructive"}>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} (${check.detail})`}</li>)}</ul>
+            </div>) : null}
+        </section>
+      ) : null}
       {view ? (
         <section className="space-y-5" data-preview>
+          {view.namesNeedReview ? <p className="text-sm text-muted-foreground">{d.namesLine}</p> : null}
           {view.errors.length ? <ul className="space-y-1 text-sm text-destructive">{view.errors.map((e, i) => <li key={i}>{problem(e.code, e.detail)}</li>)}</ul> : null}
           {view.manpower.length ? (
             <div className="space-y-2">
               {view.checks.manpower.stated?.total != null && view.checks.manpower.stated.total !== view.checks.manpower.computed.total ? <p className="rounded-[var(--radius)] border border-destructive p-3 text-sm font-medium text-destructive" role="note">{t.fileSays(view.checks.manpower.stated.total, view.checks.manpower.computed.total)}</p> : null}
-              <Rows label={t.sections.manpower} rows={view.manpower} columns={[{ label: t.company, value: row => row.company, text: true }, { label: t.direct, value: row => row.direct ?? "" }, { label: t.indirect, value: row => row.indirect ?? "" }, { label: t.total, value: row => row.total ?? "" }]} />
+              <Rows label={t.sections.manpower} mark={d.reviewMark} flagged={flaggedIn("manpower")} rows={view.manpower} columns={[{ label: t.company, value: row => row.company, text: true }, { label: t.direct, value: row => row.direct ?? "" }, { label: t.indirect, value: row => row.indirect ?? "" }, { label: t.total, value: row => row.total ?? "" }]} />
             </div>) : null}
-          {view.equipment.length ? <Rows label={t.sections.equipment} rows={view.equipment} columns={[{ label: t.name, value: row => row.name, text: true }, { label: t.quantity, value: row => row.quantity ?? "" }]} /> : null}
-          {view.work.length ? <Rows label={t.sections.work} rows={view.work} columns={[{ label: t.activity, value: row => row.activity, text: true }, { label: t.unit, value: row => row.unit ?? "", text: true }, { label: t.planned, value: row => row.planned ?? "" }, { label: t.actual, value: row => row.actual ?? "" }, { label: t.variance, value: row => row.variance ?? "" }]} /> : null}
+          {view.equipment.length ? <Rows label={t.sections.equipment} mark={d.reviewMark} flagged={flaggedIn("equipment")} rows={view.equipment} columns={[{ label: t.name, value: row => row.name, text: true }, { label: t.quantity, value: row => row.quantity ?? "" }]} /> : null}
+          {view.work.length ? <Rows label={t.sections.work} mark={d.reviewMark} flagged={flaggedIn("work")} rows={view.work} columns={[{ label: t.activity, value: row => row.activity, text: true }, { label: t.unit, value: row => row.unit ?? "", text: true }, { label: t.planned, value: row => row.planned ?? "" }, { label: t.actual, value: row => row.actual ?? "" }, { label: t.variance, value: row => row.variance ?? "" }]} /> : null}
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">{t.problems}</h2>
             {view.warnings.length ? <ul className="list-disc space-y-1 ps-5 text-sm">{view.warnings.map((w, i) => <li key={i}>{problem(w.code, w.detail)}</li>)}</ul> : <p className="text-sm text-muted-foreground">{t.none}</p>}

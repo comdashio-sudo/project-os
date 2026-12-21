@@ -26,7 +26,8 @@ const view = {
   work: [{ area: null, activity: "Concrete", unit: "m3", planned: 40, actual: 36, variance: -4, cumulative: null, remarks: null }],
   inspections: [], materials: [], constraints: [], tomorrow: [], hse: [],
   checks: { manpower: { computed: { direct: 12, indirect: 8, total: 20 }, stated: { direct: 12, indirect: 8, total: 22 } }, equipment: { computed: 2, stated: null } },
-  errors: [], warnings: [{ code: "TOTAL_MISMATCH", section: "manpower", detail: "total: 20 ≠ 22" }],
+  errors: [], warnings: [{ code: "TOTAL_MISMATCH", section: "manpower", detail: "total: 20 ≠ 22" }, { code: "VARIANCE_MISMATCH", section: "work", row: 1, detail: "36 − 40 ≠ -5" }],
+  review: [{ section: "work", row: 0, code: "VARIANCE_MISMATCH" }], namesNeedReview: false,
 };
 const running = { state: "trial_running", trialEndsAt: new Date(NOW + 30 * 60_000).toISOString(), exportAllowed: false };
 
@@ -41,7 +42,7 @@ describe("Zero Data Entry trial screen", () => {
 
   it("after the file: its rows, the file's wrong total, the time left; export still locked", () => {
     vi.useFakeTimers({ now: NOW });
-    h.access = running; h.previewData = { access: running, preview: view };
+    h.access = running; h.previewData = { access: running, kind: "dailyReport", document: null, preview: view };
     render(<ZeroDataEntryTry />);
     expect(screen.getAllByText("Example Contracting")).toHaveLength(2); // the wide-screen table and the phone card
     expect(screen.getByText("The file says 22, and its rows add up to 20.")).toBeTruthy();
@@ -51,9 +52,31 @@ describe("Zero Data Entry trial screen", () => {
     expect((screen.getByRole("button", { name: "Export Excel" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("a daily report row a problem names is marked for review, in the table and on the phone card", () => {
+    h.access = running; h.previewData = { access: running, kind: "dailyReport", document: null, preview: view };
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByText("Document type: Site daily report")).toBeTruthy();
+    const marked = document.querySelectorAll("[data-review=yes]");
+    expect(marked).toHaveLength(2); // the work row as a table row and as a card
+    expect(marked[0].textContent).toMatch(/^Check.*Concrete/);
+  });
+
+  it("an invoice: its fields with a confidence each, the one to check marked with its reason, and the arithmetic", () => {
+    h.access = running;
+    h.previewData = { access: running, kind: "invoice", preview: null, document: { kind: "invoice", needsReview: 1,
+      fields: [{ key: "invoiceNo", value: "INV-1", number: null, confidence: "high", review: [], required: true }, { key: "total", value: "11,600.00", number: 11600, confidence: "medium", review: ["CHECK_FAILED"], required: true }],
+      checks: [{ code: "INVOICE_TOTAL", ok: false, detail: "10000 + 1500 = 11500 / 11600", fields: ["subtotal", "vat", "total"] }] } };
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByText("Document type: Tax invoice")).toBeTruthy();
+    expect(screen.getByText("1 field needs a look; it is marked in the table.")).toBeTruthy();
+    expect(screen.getAllByText("Doesn't match the arithmetic")).toHaveLength(2);
+    expect(screen.getByText("Differs: Before VAT + VAT = total (10000 + 1500 = 11500 / 11600)")).toBeTruthy();
+    expect(document.querySelectorAll("[data-review=yes]")).toHaveLength(2);
+  });
+
   it("when the server's end time passes the screen locks, hides the results and says nothing was charged", () => {
     vi.useFakeTimers({ now: NOW });
-    h.access = running; h.previewData = { access: running, preview: view };
+    h.access = running; h.previewData = { access: running, kind: "dailyReport", document: null, preview: view };
     render(<ZeroDataEntryTry />);
     act(() => { vi.advanceTimersByTime(30 * 60_000 + 1000); });
     expect(screen.getByRole("status").textContent).toMatch(/Your trial has ended\. Nothing was charged\./);
