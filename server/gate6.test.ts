@@ -30,6 +30,7 @@ const calledNames = new Set(Array.from(routers.matchAll(/\b([a-zA-Z]+)\(\{/g)).m
 const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   setPmcUnitActivityStatus: "delegates to applyCellStatus (pmcService.ts), which writes the pmc.unit_activity_changed audit row in the same transaction",
   issueMaterialToCellForTenant: "delegates to createMaterialIssueForTenant, which writes the warehouse.material_issued_to_work audit row in the same transaction",
+  previewNahedhWeightsReport: "owner's order 2026-12-21: a preview only — it reads the uploaded Nahedh file and the platform's report input and writes nothing (no row, no audit, no object; server/pmcNahedhWeights.database.test.ts counts them); its Excel (exportNahedhWeightsReport) and storing the month (confirmNahedhWeightsReport) are audited",
   analyzePmcImport: "analysis only: nothing is written until the approved file is confirmed, and confirmation is audited",
   previewImportRollback: "Q-81: a dry run — the undo runs in a transaction that is rolled back at its end, so nothing is written and no audit row is kept; the real undo (rollbackImport) is audited",
   exportPmcScreen: "a read-only export; PMC reads are not audited (listed as a gap in docs/GATE6_RECORDS.md)",

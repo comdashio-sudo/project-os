@@ -74,6 +74,13 @@ describe("MonthlyWeightsReports", () => {
     expect(screen.getByRole("heading", { level: 3 }).textContent).toBe(WEIGHTS_REPORT_TEXT.ar.title);
   });
 
+  it("the «استيراد ملف ناهض» button is in the section; the stored list says each report's source", () => {
+    h.list = { isLoading: false, error: null, data: { reports: [{ ...report("2026-11", false), source: "nahedh" }, { ...report("2026-11", true), id: "p", source: "platform" }], monthDue: "2026-11" } };
+    render(<MonthlyWeightsReports tenantId="t1" projectId="p1" />);
+    expect(screen.getByRole("button", { name: "Import a Nahedh file" }).className).toContain("min-h-11");
+    expect(Array.from(document.querySelectorAll("[data-weights-source]")).map(cell => cell.textContent)).toEqual(["Nahedh (consultant)", "Platform"]);
+  });
+
   it("the three languages carry the same keys", () => {
     const keys = (value: object) => Object.keys(value).sort();
     expect(keys(WEIGHTS_REPORT_TEXT.ur)).toEqual(keys(WEIGHTS_REPORT_TEXT.en));

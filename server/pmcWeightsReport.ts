@@ -104,7 +104,7 @@ async function build(db: Db, scope: ProjectScope, asOf: string, language: Weight
   return { bytes, summary, fileName: weightsReportFileName(input.projectName, asOf, language) };
 }
 
-const auditRow = (scope: ProjectScope, actorUserId: number | null, action: string, metadata: Record<string, unknown>) => ({ id: randomUUID(), tenantId: scope.tenantId, actorUserId, action, entityType: "project", entityId: scope.projectId, metadata: JSON.stringify(metadata) });
+export const auditRow = (scope: ProjectScope, actorUserId: number | null, action: string, metadata: Record<string, unknown>) => ({ id: randomUUID(), tenantId: scope.tenantId, actorUserId, action, entityType: "project", entityId: scope.projectId, metadata: JSON.stringify(metadata) });
 
 /** The report as of a day (the last day of a month by default, chosen on the screen), as a file to download. project.pmc.read; audited. */
 export async function exportPmcWeightsReport(input: Scope & { asOf: string; locale: WeightsReportLanguage }) {
@@ -118,8 +118,8 @@ export async function exportPmcWeightsReport(input: Scope & { asOf: string; loca
 /** The stored monthly files of the project, newest first. project.pmc.read. */
 export async function listPmcWeightsReports(input: Scope) {
   const db = await authorize(input, "project.pmc.read");
-  const rows = await db.select({ id: pmcWeightsReports.id, month: pmcWeightsReports.month, asOf: pmcWeightsReports.asOf, fileName: pmcWeightsReports.fileName, size: pmcWeightsReports.size, sha256: pmcWeightsReports.sha256, units: pmcWeightsReports.units, items: pmcWeightsReports.items, progressPercent: pmcWeightsReports.progressPercent, byUser: pmcWeightsReports.createdByUserId, createdAt: pmcWeightsReports.createdAt })
-    .from(pmcWeightsReports).where(mine(pmcWeightsReports, input)).orderBy(desc(pmcWeightsReports.month)).limit(120);
+  const rows = await db.select({ id: pmcWeightsReports.id, month: pmcWeightsReports.month, asOf: pmcWeightsReports.asOf, source: pmcWeightsReports.source, sourceFileName: pmcWeightsReports.sourceFileName, fileName: pmcWeightsReports.fileName, size: pmcWeightsReports.size, sha256: pmcWeightsReports.sha256, units: pmcWeightsReports.units, items: pmcWeightsReports.items, progressPercent: pmcWeightsReports.progressPercent, byUser: pmcWeightsReports.createdByUserId, createdAt: pmcWeightsReports.createdAt })
+    .from(pmcWeightsReports).where(mine(pmcWeightsReports, input)).orderBy(desc(pmcWeightsReports.month), asc(pmcWeightsReports.source)).limit(240);
   // owner's note 2026-12-21: the monthly report page says «no weights table for this project» rather than showing an export that would come out empty
   const [definition] = await db.select({ id: pmcActivityDefinitions.id }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, input)).limit(1);
   return { reports: rows.map(row => ({ ...row, progressPercent: Number(row.progressPercent), automatic: row.byUser === null })), monthDue: monthDue(new Date()), hasWeights: Boolean(definition) };
@@ -141,7 +141,8 @@ export async function downloadPmcWeightsReport(input: Scope & { reportId: string
  */
 export async function storeWeightsReportMonth(db: Db, scope: ProjectScope, month: string, actorUserId: number | null): Promise<{ created: boolean; id: string; month: string }> {
   if (!isMonth(month)) throw refuse("BAD_REQUEST", "PROJECT_OS_WEIGHTS_REPORT_MONTH_INVALID");
-  const existing = async () => (await db.select({ id: pmcWeightsReports.id }).from(pmcWeightsReports).where(and(mine(pmcWeightsReports, scope), eq(pmcWeightsReports.month, month))).limit(1))[0];
+  // the platform's own report of the month (a consultant's report of the same month, source «nahedh», is another row: server/pmcNahedhWeights.ts)
+  const existing = async () => (await db.select({ id: pmcWeightsReports.id }).from(pmcWeightsReports).where(and(mine(pmcWeightsReports, scope), eq(pmcWeightsReports.month, month), eq(pmcWeightsReports.source, "platform"))).limit(1))[0];
   const found = await existing();
   if (found) return { created: false, id: found.id, month };
   const asOf = lastDayOfMonth(month);
