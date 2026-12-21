@@ -18,7 +18,10 @@ export type WeightsReportUnit = {
   /** per item: the weight of the item in THIS unit's model (a fraction), or null */
   weights: Array<number | null>;
 };
-export type WeightsReportInput = { projectName: string; projectCode: string; asOf: string; language: WeightsReportLanguage; items: WeightsReportItem[]; divisions: string[]; units: WeightsReportUnit[]; factors: Record<PmcUnitActivityStatus, number> };
+export type WeightsReportInput = { projectName: string; projectCode: string; asOf: string; language: WeightsReportLanguage; items: WeightsReportItem[]; divisions: string[]; units: WeightsReportUnit[]; factors: Record<PmcUnitActivityStatus, number>;
+  /** whose statuses fill the cells: the platform's progress (default), or the consultant's approvals from a «ناهض» export (server/domain/nahedhWeights.ts) */
+  source?: WeightsReportSource };
+export type WeightsReportSource = "platform" | "nahedh";
 
 export const FIRST_UNIT_ROW = 7;
 export const FIXED_COLUMNS = 10; // A..J
@@ -32,6 +35,9 @@ const TEXT = {
     ruleText: (factors: string) => `كل خلية = نسبة حالة البند في آخر حركة مسجّلة حتى نهاية يوم التقرير بتوقيت الرياض (${factors})؛ الوحدة بلا حركة = 0. إنجاز الفيلا = مجموع (وزن البند × الخلية). المشروع = متوسط الفلل الموزون بوزن الوحدة.`,
     statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "بانتظار المراجعة", COMPLETE: "مكتمل" },
     file: (project: string, date: string) => `تقرير أوزان بنود المشروع ${project} ${date}.xlsx`,
+    nahedhTitle: (project: string) => `تقرير أوزان بنود المشروع حسب اعتماد الاستشاري (ناهض) — ${project}`,
+    nahedhRule: (date: string) => `كل خلية = حالة البند في ملف ناهض (${date}): «Ok» = 100% (اعتمده الاستشاري)، و«-» أو الفارغ أو أي قيمة أخرى = 0؛ الوحدة أو البند غير الموجود في الملف = 0. الأوزان أوزان المنصة. إنجاز الفيلا = مجموع (وزن البند × الخلية). المشروع = متوسط الفلل الموزون بوزن الوحدة. لا يغيّر هذا التقرير إنجاز المنصة.`,
+    nahedhFile: (project: string, date: string) => `تقرير الأوزان من ناهض ${project} ${date}.xlsx`,
   },
   en: {
     sheet: "Detailed progress", summary: "Summary", title: (project: string) => `Project items weights report — ${project}`, reportDate: "Report date:", weightLabel: "Item weight", wir: "Inspection request (WIR)",
@@ -41,14 +47,17 @@ const TEXT = {
     ruleText: (factors: string) => `Each cell is the credit of the item's status at its last recorded change up to the end of the report day, Riyadh time (${factors}); a cell with no change is 0. Villa progress = sum of (item weight × cell). Project = the villas' average weighted by unit weight.`,
     statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Awaiting review", COMPLETE: "Complete" },
     file: (project: string, date: string) => `Project items weights report ${project} ${date}.xlsx`,
+    nahedhTitle: (project: string) => `Project items weights report by the consultant's approvals (Nahedh) — ${project}`,
+    nahedhRule: (date: string) => `Each cell is the item's status in the Nahedh export (${date}): «Ok» = 100% (approved by the consultant); «-», empty or any other value = 0; a unit or item not in the file = 0. The weights are the platform's. Villa progress = sum of (item weight × cell). Project = the villas' average weighted by unit weight. This report does not change the platform's progress.`,
+    nahedhFile: (project: string, date: string) => `Weights report from Nahedh ${project} ${date}.xlsx`,
   },
 } as const;
 const textFor = (language: WeightsReportLanguage) => (language === "en" ? TEXT.en : TEXT.ar);
 
 /** The file name the owner asked for: «تقرير أوزان بنود المشروع <project> <YYYY-MM-DD>.xlsx» (characters a file system refuses are replaced). */
-export function weightsReportFileName(projectName: string, asOf: string, language: WeightsReportLanguage = "ar"): string {
+export function weightsReportFileName(projectName: string, asOf: string, language: WeightsReportLanguage = "ar", source: WeightsReportSource = "platform"): string {
   const safe = projectName.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 120) || "project";
-  return textFor(language).file(safe, asOf);
+  return source === "nahedh" ? textFor(language).nahedhFile(safe, asOf) : textFor(language).file(safe, asOf);
 }
 
 /** Excel's letters for a 1-based column number. */
@@ -109,8 +118,8 @@ const THIN = { style: "thin" as const, color: { argb: "FFBFBFBF" } };
 const BORDER = { top: THIN, left: THIN, bottom: THIN, right: THIN };
 const HEADER_FILL = { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FFE7EEF7" } };
 
-/** The workbook: the matrix sheet in the owner's layout, then a summary sheet. */
-export async function buildWeightsReportWorkbook(input: WeightsReportInput): Promise<{ bytes: Uint8Array; summary: WeightsReportSummary }> {
+/** The workbook: the matrix sheet in the owner's layout, then a summary sheet (and whatever sheets `extend` adds after them). */
+export async function buildWeightsReportWorkbook(input: WeightsReportInput, options: { extend?: (book: ExcelJS.Workbook) => void } = {}): Promise<{ bytes: Uint8Array; summary: WeightsReportSummary }> {
   const t = textFor(input.language);
   const rtl = input.language !== "en";
   const book = new ExcelJS.Workbook();
@@ -131,7 +140,7 @@ export async function buildWeightsReportWorkbook(input: WeightsReportInput): Pro
   const totalsRow = lastUnitRow + 1;
 
   // row 1: the title, and the report date where the owner keeps it (the third and fourth item columns)
-  sheet.getCell(1, 1).value = t.title(input.projectName);
+  sheet.getCell(1, 1).value = input.source === "nahedh" ? t.nahedhTitle(input.projectName) : t.title(input.projectName);
   sheet.getCell(1, 1).font = { bold: true, size: 14 };
   const dateLabelColumn = input.items.length >= 4 ? firstItem + 2 : firstDivision;
   sheet.getCell(1, dateLabelColumn).value = t.reportDate;
@@ -212,7 +221,7 @@ export async function buildWeightsReportWorkbook(input: WeightsReportInput): Pro
   const s = book.addWorksheet(t.summary, { views: [{ rightToLeft: rtl }] });
   const factorsText = (Object.keys(input.factors) as PmcUnitActivityStatus[]).map(status => `${t.statuses[status]} = ${Math.round(input.factors[status] * 100)}%`).join("، ");
   const lines: Array<[string, string | number | Date, string?]> = [
-    [t.project, input.projectName], [t.asOf, new Date(`${input.asOf}T00:00:00.000Z`), "yyyy-mm-dd"], [t.units, summary.units], [t.items, summary.items], [t.progress, summary.progress, PERCENT2], [t.rule, t.ruleText(factorsText)],
+    [t.project, input.projectName], [t.asOf, new Date(`${input.asOf}T00:00:00.000Z`), "yyyy-mm-dd"], [t.units, summary.units], [t.items, summary.items], [t.progress, summary.progress, PERCENT2], [t.rule, input.source === "nahedh" ? t.nahedhRule(input.asOf) : t.ruleText(factorsText)],
   ];
   lines.forEach(([label, value, format], index) => { const row = s.getRow(index + 1); row.getCell(1).value = label; row.getCell(1).font = { bold: true }; row.getCell(2).value = value; if (format) row.getCell(2).numFmt = format; });
   let at = lines.length + 2;
@@ -227,6 +236,7 @@ export async function buildWeightsReportWorkbook(input: WeightsReportInput): Pro
   table([t.zone, t.block, t.units, t.average], summary.blocks.map(b => [asNumberWhenNumeric(b.zone), asNumberWhenNumeric(b.block), b.units, b.progress]), [undefined, undefined, undefined, PERCENT2]);
   s.getColumn(1).width = 34; s.getColumn(2).width = 22; s.getColumn(3).width = 22; s.getColumn(4).width = 22;
   s.getCell(lines.length, 2).alignment = { wrapText: true, vertical: "top" };
+  options.extend?.(book);
 
   const bytes = new Uint8Array(await book.xlsx.writeBuffer());
   return { bytes, summary };

@@ -23,14 +23,16 @@ const ALLOWED_TYPES: Record<DirectUploadPurpose, RegExp> = {
   logo: /^image\/(png|jpeg|svg\+xml)$/,
   // the site's daily report as Word or PDF (owner's order 2026-12-20), read into one report by server/dailyReportDocumentImport.ts, which checks the content itself
   dailyReportDocument: /^application\/(pdf|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|octet-stream)$/,
+  // the consultant's «ناهض» export (Excel), turned into the month's weights report by server/pmcNahedhWeights.ts, which reads the workbook itself
+  consultantExport: /^application\/(vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|vnd\.ms-excel|octet-stream)$/,
 };
 /** The permission the module's own procedure requires, so a person can upload exactly when they could have attached the file before. */
 async function authorizeDirectUpload(input: { userId: number; tenantId: string; projectId: string; purpose: DirectUploadPurpose }) {
-  if (input.purpose === "sitePlan") {
+  if (input.purpose === "sitePlan" || input.purpose === "consultantExport") {
     const db = await getDb();
     if (!db) throw new Error("Database connection is not available");
     await ensureDefaultCommercialCatalog(db);
-    await assertTenantFeatureAccess({ userId: input.userId, tenantId: input.tenantId, product: "PROJECT", permission: "project.pmc.manage", featureCode: "PMC", scope: { type: "project", id: input.projectId } });
+    await assertTenantFeatureAccess({ userId: input.userId, tenantId: input.tenantId, product: "PROJECT", permission: input.purpose === "consultantExport" ? "project.pmc.read" /* the preview and its download are the PMC reader's; storing the month is checked again (project.pmc.manage) */ : "project.pmc.manage", featureCode: "PMC", scope: { type: "project", id: input.projectId } });
     await assertProjectWithinTenant({ tenantId: input.tenantId, projectId: input.projectId });
     return;
   }

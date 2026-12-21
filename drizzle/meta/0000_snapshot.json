@@ -1,5 +1,5 @@
 {
-  "id": "f8e06c83-8383-4f9a-a474-482640cbe570",
+  "id": "cc4671ae-ebcc-41ae-a146-495dfde62d5b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -21956,11 +21956,36 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "source": {
+          "name": "source",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'platform'"
+        },
+        "source_file_name": {
+          "name": "source_file_name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_file_sha256": {
+          "name": "source_file_sha256",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_file_key": {
+          "name": "source_file_key",
+          "type": "varchar(1024)",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
-        "pmc_weights_reports_project_month_unique": {
-          "name": "pmc_weights_reports_project_month_unique",
+        "pmc_weights_reports_project_month_source_unique": {
+          "name": "pmc_weights_reports_project_month_source_unique",
           "columns": [
             {
               "expression": "tenant_id",
@@ -21976,6 +22001,12 @@
             },
             {
               "expression": "month",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -22062,6 +22093,10 @@
         "pmc_weights_reports_month_check": {
           "name": "pmc_weights_reports_month_check",
           "value": "\"pmc_weights_reports\".\"month\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' AND \"pmc_weights_reports\".\"size\" >= 0 AND \"pmc_weights_reports\".\"units\" >= 0 AND \"pmc_weights_reports\".\"items\" >= 0"
+        },
+        "pmc_weights_reports_source_check": {
+          "name": "pmc_weights_reports_source_check",
+          "value": "\"pmc_weights_reports\".\"source\" IN ('platform', 'nahedh')"
         }
       },
       "isRLSEnabled": false

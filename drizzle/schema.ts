@@ -4771,10 +4771,16 @@ export const pmcWeightsReports = pgTable(
     progressPercent: numeric("progress_percent", { precision: 7, scale: 4 }).notNull(),
     createdByUserId: integer("created_by_user_id").references(() => users.id),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    // 0079: whose statuses fill the cells — the platform's progress, or the consultant's approvals from a «ناهض» export — and that export's file
+    source: varchar("source", { length: 16 }).default("platform").notNull(),
+    sourceFileName: varchar("source_file_name", { length: 255 }),
+    sourceFileSha256: varchar("source_file_sha256", { length: 64 }),
+    sourceFileKey: varchar("source_file_key", { length: 1024 }),
   },
   table => [
-    uniqueIndex("pmc_weights_reports_project_month_unique").on(table.tenantId, table.projectId, table.month),
+    uniqueIndex("pmc_weights_reports_project_month_source_unique").on(table.tenantId, table.projectId, table.month, table.source),
     index("pmc_weights_reports_tenant_project_idx").on(table.tenantId, table.projectId, table.month),
     check("pmc_weights_reports_month_check", sql`${table.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' AND ${table.size} >= 0 AND ${table.units} >= 0 AND ${table.items} >= 0`),
+    check("pmc_weights_reports_source_check", sql`${table.source} IN ('platform', 'nahedh')`),
   ],
 );
