@@ -14,7 +14,7 @@ export type DownloadFormat = (typeof DOWNLOAD_FORMATS)[number];
 const text = {
   ar: { open: "تنزيل", label: (name: string) => `تنزيل التقرير ${name}`, pdf: "PDF", docx: "Word", xlsx: "ورقة العمالة (Excel)", manpower: "القوى العاملة بنفس الشكل (Excel)", busy: "جارٍ التجهيز…", done: (name: string) => `نُزِّل: ${name}`, failed: "تعذّر التنزيل. حاول مجددًا." },
   en: { open: "Download", label: (name: string) => `Download report ${name}`, pdf: "PDF", docx: "Word", xlsx: "Labour sheet (Excel)", manpower: "Manpower, same layout (Excel)", busy: "Preparing…", done: (name: string) => `Downloaded: ${name}`, failed: "The download failed. Try again." },
-  ur: { open: "ڈاؤن لوڈ", label: (name: string) => `رپورٹ ${name} ڈاؤن لوڈ کریں`, pdf: "PDF", docx: "Word", xlsx: "لیبر شیٹ (Excel)", manpower: "افرادی قوت، اسی شکل میں (Excel)", busy: "تیار ہو رہا ہے…", done: (name: string) => `ڈاؤن لوڈ ہوا: ${name}`, failed: "ڈاؤن لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔" },
+  ur: { open: "ڈاؤن لوڈ", label: (name: string) => `رپورٹ ${name} ڈاؤن لوڈ کریں`, pdf: "PDF", docx: "ورڈ (Word)", xlsx: "لیبر شیٹ (Excel)", manpower: "افرادی قوت، اسی شکل میں (Excel)", busy: "تیار ہو رہا ہے…", done: (name: string) => `ڈاؤن لوڈ ہوا: ${name}`, failed: "ڈاؤن لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔" },
 };
 
 /** One report's download menu in the reports list. */
