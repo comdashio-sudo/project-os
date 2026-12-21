@@ -59,8 +59,9 @@ export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
   benefit: PRODUCT_PAGES[product.code].solution, status: "ready" as const, trial: "company_trial" as const, pagePath: () => productPath(product.code),
 }));
 
-const tasleem = (sku: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"] = "ready"): StoreItem =>
-  ({ id: sku, platform: "TASLEEM", kind: "product", tasks, name, benefit, status, trial: "platform", pagePath: language => tasleemUrl(`/products/${sku.toLowerCase()}`, language) });
+/** appPath: a TASLEEM screen inside the account (one language, behind TASLEEM's own sign-in) instead of a public product page. */
+const tasleem = (sku: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"] = "ready", appPath?: string): StoreItem =>
+  ({ id: sku, platform: "TASLEEM", kind: "product", tasks, name, benefit, status, trial: "platform", pagePath: language => appPath ? `${TASLEEM_ORIGIN}${appPath}` : tasleemUrl(`/products/${sku.toLowerCase()}`, language) });
 
 /** TASLEEM's products that are shown ready on TASLEEM's own catalogue (its isReady), as TASLEEM writes them. */
 export const TASLEEM_PRODUCTS: readonly StoreItem[] = [
@@ -77,7 +78,7 @@ export const TASLEEM_PRODUCTS: readonly StoreItem[] = [
   tasleem("TSL-CLOSEOUT", ["quality"], { ar: "التسليم النهائي وقائمة الملاحظات", en: "Closeout and snag list", ur: "حتمی حوالگی اور نوٹس" },
     { ar: "الملاحظات المفتوحة وعدم المطابقة مجمّعة قبل التسليم للمالك.", en: "Open snags and non-conformances gathered before handover to the owner.", ur: "حوالگی سے پہلے کھلے نوٹس جمع۔" }),
   tasleem("TSL-MONEY", ["money"], { ar: "TASLEEM Money — مراجعة المستخلصات", en: "TASLEEM Money — valuation review", ur: "TASLEEM Money — بل کا جائزہ" },
-    { ar: "يكشف الأعمال غير المفوترة والتكرار وفروق الكميات والأسعار قبل الاعتماد.", en: "Finds unbilled work, duplicates and quantity or rate differences before approval.", ur: "غیر بل شدہ کام، تکرار اور فرق منظوری سے پہلے۔" }, "preparing"),
+    { ar: "يكشف الأعمال غير المفوترة والتكرار وفروق الكميات والأسعار قبل الاعتماد.", en: "Finds unbilled work, duplicates and quantity or rate differences before approval.", ur: "غیر بل شدہ کام، تکرار اور فرق منظوری سے پہلے۔" }, "ready", "/money"),
 ];
 
 export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PACKAGES, ...TASLEEM_PRODUCTS];

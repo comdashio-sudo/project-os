@@ -100,18 +100,26 @@ function apSetup() {
   return { label: cfg.label, folderId: cfg.folderId, sheetUrl: ss.getUrl() };
 }
 
-function apRunNow() {
+function apRunNow(how) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { Logger.log("Another run is in progress."); return null; }
   try {
     var cfg = apConfig_();
     if (!cfg.sheetId || !cfg.folderId) throw new Error("Run apSetup() first.");
-    var summary = apRun(apGasEnv_(cfg), cfg);
+    var env = apGasEnv_(cfg), summary;
+    try { summary = apRun(env, cfg); }
+    catch (e) { summary = { messages: 0, files: 0, written: 0, skipped: 0, sameFile: 0, drafts: 0, issues: 0, errors: [String(e && e.message || e)] }; }
+    var p = apProps_(), now = env.now(), last = Number(p.getProperty("AP_LAST_RUN_LOGGED") || 0);
+    if (apShouldLogRun_(summary, last, now.getTime())) {
+      env.appendRows("runs", [apRunRow_(summary, how === "trigger" ? "trigger" : "manual", env.stamp(now, "yyyy-MM-dd HH:mm:ss"))]);
+      p.setProperty("AP_LAST_RUN_LOGGED", String(now.getTime()));
+    }
     Logger.log(JSON.stringify(summary));
     return summary;
   } finally { lock.releaseLock(); }
 }
-function apTrigger_() { return apRunNow(); }
+/** Called by the time-driven trigger that apSetup installs. */
+function apTrigger_() { return apRunNow("trigger"); }
 
 function apStop() {
   var n = 0;
@@ -123,7 +131,7 @@ function apStop() {
 /** Mails this account a synthetic Arabic site report (labour 12 + 8 = 20, file says 22) and labels it. Only to the account itself. */
 function apSendSelfTest() {
   var cfg = apConfig_(), me = Session.getEffectiveUser().getEmail();
-  var subject = "DASHIO Autopilot — اختبار آلي " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss");
+  var subject = "DASHIO Autopilot — اختبار آلي " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss") + " #" + Utilities.getUuid().slice(0, 8);
   var docx = Utilities.newBlob(apToSigned_(ZDE.sampleDailyReport("ar")), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "daily-report-045-synthetic.docx");
   GmailApp.sendEmail(me, subject, "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.", { attachments: [docx], name: "DASHIO Autopilot test" });
   var label = GmailApp.getUserLabelByName(cfg.label) || GmailApp.createLabel(cfg.label);

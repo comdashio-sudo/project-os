@@ -1,9 +1,9 @@
-// An in-memory stand-in for the Apps Script services Code.gs uses (only the methods it calls, with the same names and return shapes as
+// An in-memory Apps Script runtime: a stand-in for the services Code.gs uses (only the methods it calls, with the same names and return shapes as
 // the Apps Script reference). It runs the built dist/Code.gs in a node:vm context, without the browser globals the engine would
 // otherwise find (no TextDecoder, TextEncoder, DecompressionStream or crypto), so the Apps Script fallbacks are what the tests exercise.
 import vm from "node:vm";
 import { inflateRawSync } from "node:zlib";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const signed = u => Array.from(u, b => (b > 127 ? b - 256 : b));
 const unsigned = a => Uint8Array.from(a, b => b & 255);
@@ -20,19 +20,24 @@ class Blob {
   copyBlob() { return new Blob(this.b.slice(), this.t, this.n); }
 }
 
+// A zip that inflates far beyond its size (a "zip bomb") must not take the process down: each entry and the whole archive are capped.
+export const UNZIP_MAX_ENTRY_BYTES = 40 * 1024 * 1024;
+export const UNZIP_MAX_TOTAL_BYTES = 80 * 1024 * 1024;
 function unzipBytes(b) {
   const u16 = o => b[o] | (b[o + 1] << 8), u32 = o => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
   let eocd = -1;
   for (let i = b.length - 22; i >= 0; i--) if (u32(i) === 0x06054b50) { eocd = i; break; }
   if (eocd < 0) throw new Error("Invalid argument: blob");
-  const out = []; let p = u32(eocd + 16);
+  const out = []; let p = u32(eocd + 16), total = 0;
   for (let n = 0; n < u16(eocd + 10); n++) {
     const method = u16(p + 10), csize = u32(p + 20), nlen = u16(p + 28), local = u32(p + 42);
     const name = Buffer.from(b.subarray(p + 46, p + 46 + nlen)).toString("utf8");
     p += 46 + nlen + u16(p + 30) + u16(p + 32);
     if (name.endsWith("/")) continue;
     const start = local + 30 + u16(local + 26) + u16(local + 28), data = b.subarray(start, start + csize);
-    out.push(new Blob(method === 8 ? new Uint8Array(inflateRawSync(data)) : data.slice(), null, name));
+    const bytes = method === 8 ? new Uint8Array(inflateRawSync(data, { maxOutputLength: UNZIP_MAX_ENTRY_BYTES })) : data.slice();
+    if ((total += bytes.length) > UNZIP_MAX_TOTAL_BYTES) throw new Error("Invalid argument: blob (too large once unzipped)");
+    out.push(new Blob(bytes, null, name));
   }
   return out;
 }
@@ -104,6 +109,7 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) 
 
   const Utilities = {
     DigestAlgorithm: { SHA_256: "SHA_256" },
+    getUuid() { return randomUUID(); },
     newBlob(data, type, name) { return typeof data === "string" ? new Blob(new Uint8Array(Buffer.from(data, "utf8")), type, name) : new Blob(unsigned(data), type, name); },
     unzip(blob) { return unzipBytes(blob.b); },
     computeDigest(alg, value) { if (alg !== "SHA_256") throw new Error("alg"); return signed(new Uint8Array(createHash("sha256").update(Buffer.from(unsigned(value))).digest())); },
@@ -124,5 +130,7 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) 
   const context = vm.createContext({ GmailApp, DriveApp, SpreadsheetApp, Utilities, PropertiesService: { getScriptProperties: () => props }, ScriptApp, LockService, Session, Logger, console });
   // the browser APIs the engine uses must NOT be there, as in Apps Script
   for (const k of ["TextDecoder", "TextEncoder", "DecompressionStream", "crypto", "Blob"]) if (k in context) delete context[k];
-  return { context, state, deliver, me, load(code) { vm.runInContext(code, context, { filename: "Code.gs" }); return context; } };
+  // what Apps Script's scheduler does when a time-driven trigger is due: call its handler with an event object
+  const fireTriggers = () => state.triggers.map(t => context[t._fn]({ authMode: "FULL", triggerUid: String(state.triggers.indexOf(t)) }));
+  return { context, state, deliver, me, fireTriggers, load(code) { vm.runInContext(code, context, { filename: "Code.gs" }); return context; } };
 }

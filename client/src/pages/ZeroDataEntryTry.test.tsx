@@ -71,6 +71,13 @@ describe("Zero Data Entry trial screen", () => {
     expect(h.exportMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==" }, expect.anything());
   });
 
+  it("while the trial is not available: says so, and the file button and export are off", () => {
+    h.access = { state: "unavailable", trialEndsAt: null, exportAllowed: false };
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("status").textContent).toBe("The trial isn't available right now.");
+    expect((screen.getByLabelText("Choose the report file") as HTMLInputElement).disabled).toBe(true);
+  });
+
   it("in Arabic", () => {
     h.language = "ar"; h.access = { state: "trial_ended", trialEndsAt: null, exportAllowed: false };
     render(<ZeroDataEntryTry />);

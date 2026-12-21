@@ -3,7 +3,7 @@
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.1.0";
+var AP_VERSION = "0.2.0";
 
 /** The spreadsheet tabs and their headings. The inbox tab is also the ledger that stops a file from being processed twice. */
 var AP_TABS = {
@@ -14,7 +14,16 @@ var AP_TABS = {
   work: { name: "الإنجاز", headers: ["التاريخ", "رقم التقرير", "الموقع", "النشاط", "الوحدة", "المخطط", "الفعلي", "الفرق", "الملف في Drive"] },
   invoices: { name: "الفواتير", headers: ["رقم الفاتورة", "التاريخ", "المورد", "الوصف", "الكمية", "سعر الوحدة", "المبلغ", "الضريبة", "الإجمالي", "الملف في Drive", "معرّف الرسالة"] },
   issues: { name: "التنبيهات", headers: ["وقت المعالجة", "معرّف الرسالة", "الملف", "الخطورة", "القسم", "السطر", "التنبيه", "التفاصيل"] },
+  runs: { name: "التشغيلات", headers: ["وقت التشغيل", "طريقة التشغيل", "رسائل عولجت", "ملفات جديدة", "سبق معالجتها (لم تُكرر)", "مسودات", "تنبيهات", "أخطاء التشغيل", "إصدار Autopilot"] },
 };
+/** A run is written to «التشغيلات» when it did something, failed, or when an hour passed since the last line (so a scheduled trigger leaves a trace). */
+var AP_HEARTBEAT_MINUTES = 60;
+function apRunRow_(summary, how, when) {
+  return [when, how === "trigger" ? "مجدول (كل 5 دقائق)" : "يدوي", summary.messages, summary.files, summary.skipped, summary.drafts, summary.issues, summary.errors.join(" | "), AP_VERSION];
+}
+function apShouldLogRun_(summary, lastLoggedMs, nowMs) {
+  return summary.messages > 0 || summary.files > 0 || summary.errors.length > 0 || !lastLoggedMs || nowMs - lastLoggedMs >= AP_HEARTBEAT_MINUTES * 60000;
+}
 
 var AP_SECTION_AR = { header: "رأس التقرير", manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي", lines: "بنود الفواتير", file: "الملف", message: "الرسالة" };
 var AP_FIELD_AR = { invoiceNo: "رقم الفاتورة", date: "التاريخ", supplier: "المورد", amount: "المبلغ" };
