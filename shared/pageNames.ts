@@ -16,6 +16,7 @@ export const PAGE_NAMES = {
   team: { ar: "فريق المشروع", en: "Project team", ur: "پروجیکٹ ٹیم" },
   stalled: { ar: "الوحدات المتوقفة", en: "Stalled units", ur: "رکے ہوئے یونٹس" },
   progressLog: { ar: "سجل الإنجاز", en: "Progress log", ur: "پیش رفت لاگ" },
+  entries: { ar: "سجل الإدخالات", en: "Entries", ur: "اندراجات" },
   completionReport: { ar: "تقرير الإنجاز", en: "Completion report", ur: "تکمیل رپورٹ" },
   activitySummary: { ar: "ملخص البنود", en: "Activity summary", ur: "سرگرمیوں کا خلاصہ" },
   productivity: { ar: "تقرير الإنتاجية", en: "Productivity report", ur: "پیداواری رپورٹ" },
@@ -39,6 +40,10 @@ export const PAGE_NAMES = {
   dailyReport: { ar: "التقرير اليومي", en: "Daily report", ur: "روزانہ رپورٹ" },
   progress: { ar: "تحديث الإنجاز", en: "Progress update", ur: "پیش رفت کی تازہ کاری" },
   qcReceipt: { ar: "استلام QC", en: "QC receipt", ur: "کیو سی وصولی" },
+  // owner's note 2026-12-21: the field screens that had no entry of their own in the menu or the field-entry page (shared/projectStructure.ts ENTRY_CARDS)
+  siteUpdate: { ar: "حالة موقع الاستشاري", en: "Consultant site status", ur: "مشیر کی سائٹ کی حالت" },
+  quickIssue: { ar: "صرف سريع إلى وحدة", en: "Quick issue to a unit", ur: "فوری اجرا: یونٹ کو" },
+  workConfirmation: { ar: "إثبات أعمال مقاول", en: "Subcontractor work confirmation", ur: "ذیلی ٹھیکیدار کے کام کی تصدیق" },
   liveSchedule: { ar: "الجدول الزمني الحي", en: "Live schedule", ur: "لائیو شیڈول" },
   operations: { ar: "التشغيل", en: "Operations", ur: "آپریشنز" },
   strategy: { ar: "مركز التخطيط الاستراتيجي", en: "Strategy centre", ur: "حکمتِ عملی کا مرکز" },
@@ -47,7 +52,7 @@ export type PageNameKey = keyof typeof PAGE_NAMES;
 
 /** The project sub-pages by the last part of their address (/projects/:t/:p/<part>), for the breadcrumb: workspace › project › page. */
 export const PROJECT_SUBPAGE_NAMES: Record<string, PageNameKey> = {
-  controls: "board", baseline: "baseline", team: "team", pmc: "pmc", stalled: "stalled", "progress-log": "progressLog", "completion-report": "completionReport", "activity-summary": "activitySummary", productivity: "productivity", profitability: "profitability", commercial: "commercial",
+  controls: "board", baseline: "baseline", team: "team", pmc: "pmc", stalled: "stalled", "progress-log": "progressLog", entries: "entries", "completion-report": "completionReport", "activity-summary": "activitySummary", productivity: "productivity", profitability: "profitability", commercial: "commercial",
   quality: "quality", submittals: "submittals", "site-consultant": "siteConsultant", guide: "guide", "weekly-report": "weeklyReport",
   "monthly-report": "monthlyReport", "my-performance": "myPerformance", meetings: "meetings", risks: "risks", safety: "safety", schedule: "liveSchedule", site: "site", reports: "reports", import: "imports",
   planning: "planning", supply: "supply", "field-records": "fieldRecords", contracts: "contractsRecords",

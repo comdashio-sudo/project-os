@@ -1,13 +1,13 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { tap } from "@/components/FieldShell";
-import { navItemLabel } from "@/components/ProductShell";
+import { SECTION_ICONS, SECTION_TITLES, navItemLabel } from "@/components/ProductShell";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { Home, LogOut, Menu } from "lucide-react";
 import React, { useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 
 const menuText = {
   ar: { home: "الصفحة الرئيسية", menu: "القائمة", title: "التنقل", project: "المشروع", company: "الشركة", signOut: "تسجيل الخروج", loading: "جارٍ تحميل القائمة…", failed: "تعذّر تحميل القائمة. الصفحة الرئيسية متاحة دائمًا." },
@@ -47,24 +47,31 @@ function MenuList({ tenantId, projectId, close }: { tenantId: string; projectId?
   const t = pickLanguage(language, menuText);
   const { logout } = useAuth();
   const navigation = trpc.navigation.get.useQuery(projectId ? { tenantId, projectId } : { tenantId });
+  const [location] = useLocation();
+  const isCurrent = (href: string) => href.split("?")[0] === location;
   const items = (navigation.data ?? []).filter(item => item.href);
+  // owner's note 2026-12-21: the same groups as the side menu — the project's items above its sections (the board, my indicators), then each section
+  // with its title and icon, then the company's
+  const project = items.filter(item => "group" in item && item.group === "project");
+  const sectionOf = (item: (typeof items)[number]) => ("section" in item && typeof item.section === "string" ? item.section : "overview");
+  const sections = Array.from(new Set(project.map(sectionOf)));
   const groups = [
-    { key: "project", title: t.project, items: items.filter(item => "group" in item && item.group === "project") },
-    { key: "company", title: t.company, items: items.filter(item => !("group" in item && item.group === "project")) },
+    ...sections.map(key => ({ key, title: key === "overview" ? t.project : (SECTION_TITLES[key] ? pickLanguage(language, SECTION_TITLES[key]) : key), icon: SECTION_ICONS[key], items: project.filter(item => sectionOf(item) === key) })),
+    { key: "company", title: t.company, icon: SECTION_ICONS.company, items: items.filter(item => !("group" in item && item.group === "project")) },
   ].filter(group => group.items.length);
   return (
     <nav aria-label={t.title} className="mt-4 space-y-4" data-field-menu-list>
       <Link href="/" onClick={close} className={`${tap} flex items-center gap-2 rounded-lg px-2 text-sm font-semibold text-primary hover:bg-muted`}><Home aria-hidden className="h-4 w-4" />{t.home}</Link>
       {navigation.isLoading ? <p role="status" className="text-sm text-muted-foreground">{t.loading}</p> : null}
       {navigation.error ? <p role="alert" className="text-sm text-muted-foreground" data-field-menu-failed>{t.failed}</p> : null}
-      {groups.map(group => (
-        <div key={group.key}>
-          <p className="mb-1 text-xs font-semibold text-muted-foreground">{group.title}</p>
+      {groups.map(group => { const Icon = group.icon; return (
+        <div key={group.key} data-field-menu-group={group.key}>
+          <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-muted-foreground">{Icon ? <Icon aria-hidden className="h-3.5 w-3.5" /> : null}{group.title}</p>
           <ul className="space-y-1">
-            {group.items.map(item => <li key={item.id}><Link href={item.href!} onClick={close} className={`${tap} flex items-center rounded-lg px-2 text-sm text-foreground hover:bg-muted`}>{navItemLabel(item, language)}</Link></li>)}
+            {group.items.map(item => <li key={item.id}><Link href={item.href!} onClick={close} aria-current={isCurrent(item.href!) ? "page" : undefined} className={`${tap} flex items-center rounded-lg px-2 text-sm hover:bg-muted ${isCurrent(item.href!) ? "bg-muted font-semibold text-primary" : "text-foreground"}`}>{navItemLabel(item, language)}</Link></li>)}
           </ul>
         </div>
-      ))}
+      ); })}
       <button type="button" data-field-sign-out onClick={() => { close(); void logout().catch(() => undefined); }} className={`${tap} flex w-full items-center gap-2 rounded-lg px-2 text-sm font-semibold text-danger-soft-foreground hover:bg-muted`}><LogOut aria-hidden className="h-4 w-4" />{t.signOut}</button>
     </nav>
   );

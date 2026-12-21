@@ -1,6 +1,8 @@
 // Q-33 (P0-04): what each project page needs to be read, written once for both sides. A page is shown (its link drawn, its address opened) only when
 // EVERY group holds — a group is one server read the page makes on first render, and any one code of the group satisfies it, exactly as that read's
 // server check does. server/pageAccess.database.test.ts calls the real reads for each role and fails if a page's gate and its server disagree.
+import { ENTRY_CARDS, REPORT_CARDS } from "./projectStructure";
+
 export type PageAccess = readonly (readonly string[])[];
 
 /** Who reads the day's site report (server/siteReports.ts READ_PERMISSIONS reads this list): any one of them. */
@@ -62,14 +64,18 @@ export type PageKey = keyof typeof PAGE_ACCESS;
 export const pageAllowed = (page: PageKey, holds: (codes: readonly string[]) => boolean) => PAGE_ACCESS[page].every(group => holds(group));
 
 /**
- * Q-36 (step 2 b, adviser's decision §6.2): «الموقع والتنفيذ» is an entry page that gathers four site pages, each as a card with its count. The entry opens
- * for whoever may open at least one of them, and each card shows only for whoever may open its own page. The side menu's item reads SITE_HUB_READERS.
+ * Q-36 (step 2 b), owner's note 2026-12-21: «الإدخال الميداني» is the page that gathers every screen the site staff ENTER data on (shared/projectStructure.ts
+ * ENTRY_CARDS) — the reports it used to hold moved to the reports centre. It opens for whoever may open at least one of its cards; each card shows only for
+ * whoever may open its own page. The side menu's item reads SITE_HUB_READERS.
  */
-export const SITE_HUB_PAGES = ["dailyReport", "progress", "qc", "stalled", "progressLog", "completionReport", "activitySummary"] as const satisfies readonly PageKey[];
-export const SITE_HUB_READERS: readonly string[] = Array.from(new Set(SITE_HUB_PAGES.flatMap(page => PAGE_ACCESS[page].length === 1 ? PAGE_ACCESS[page][0] : [])));
+export const SITE_HUB_PAGES = Array.from(new Set(ENTRY_CARDS.flatMap(card => "page" in card.access ? [card.access.page] : []))) as readonly PageKey[];
+/** the codes of the field screens with no gate of their own (quick issue, work confirmation): their server's own permission */
+export const SITE_HUB_EXTRA_READERS: readonly string[] = ENTRY_CARDS.flatMap(card => "any" in card.access ? [...card.access.any] : []);
+export const SITE_HUB_READERS: readonly string[] = Array.from(new Set([...SITE_HUB_PAGES.flatMap(page => PAGE_ACCESS[page].length === 1 ? PAGE_ACCESS[page][0] : []), ...SITE_HUB_EXTRA_READERS]));
 
-/** Q-36 (step 2 c): «التقارير» — the weekly report, the monthly report and the site ↔ consultant comparison, gathered the same way as the site's page. */
-export const REPORTS_HUB_PAGES = ["weeklyReport", "monthlyReport", "siteConsultant", "productivity"] as const satisfies readonly PageKey[];
+/** Q-36 (step 2 c), owner's note 2026-12-21: «التقارير» — the ONE reports centre, every report of the project (shared/projectStructure.ts REPORT_CARDS). A
+ *  page whose gate has several groups (quality, the weights report) adds no reader of its own: each of its groups holds a code a single-group page has. */
+export const REPORTS_HUB_PAGES = Array.from(new Set(REPORT_CARDS.flatMap(card => "page" in card.access ? [card.access.page] : []))) as readonly PageKey[];
 export const REPORTS_HUB_READERS: readonly string[] = Array.from(new Set(REPORTS_HUB_PAGES.flatMap(page => PAGE_ACCESS[page].length === 1 ? PAGE_ACCESS[page][0] : [])));
 
 /** Q-36 (step 3 c): ONE entry for every import — it names each kind of file and sends it where it is imported (the project board's data group, the PMC
