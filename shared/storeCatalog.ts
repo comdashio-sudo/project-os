@@ -46,7 +46,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
   tool("AUTOPILOT", ["data_entry", "reports"],
     { ar: "Autopilot — الموظف الرقمي", en: "Autopilot — the digital assistant", ur: "Autopilot — ڈیجیٹل معاون" },
     { ar: "يلتقط المرفقات من بريدك ويحفظها في Drive ويرتّب بياناتها في Google Sheets تلقائياً.", en: "Picks up attachments from your mail, keeps them in Drive and lays their data out in Google Sheets by itself.", ur: "آپ کی میل سے منسلکات لے کر Drive میں رکھتا اور Google Sheets میں ترتیب دیتا ہے۔" },
-    "preparing"),
+    "ready", "/autopilot/preview"),
   tool("INVEST", ["investment", "money"],
     { ar: "Dashio Invest — محاكي الجدوى", en: "Dashio Invest — feasibility simulator", ur: "Dashio Invest — فزیبلٹی سمیولیٹر" },
     { ar: "حوّل دراسة Excel إلى محاكٍ: سعر التعادل وأقصى ثمن للأرض لهامش تختاره.", en: "Turn an Excel study into a simulator: the break-even price and the most you can pay for the land for the margin you choose.", ur: "Excel اسٹڈی کو سمیولیٹر بنائیں: بریک ایون قیمت اور زمین کی زیادہ سے زیادہ قیمت۔" },
