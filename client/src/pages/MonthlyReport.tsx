@@ -11,6 +11,9 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { monthlyReportNumber, type DeckFigures, type DeckMonthly } from "@/lib/weeklyDeck";
+import { MonthlyWeightsReports, WEIGHTS_REPORT_TEXT, WeightsReportExportButton } from "@/components/pmc/MonthlyWeightsReports";
+import { useCanPage } from "@/lib/permissions";
+import { PAGE_NAMES } from "@shared/pageNames";
 
 // D-53 (b): the monthly report — the month's figures, its S-curve (P6 plan against the daily reports) and milestones, read from reportPeriods.monthly (D-53 a),
 // and its export to PowerPoint and PDF with the same slides as the weekly report (D-50). Nothing here is typed: every figure is the server's.
@@ -40,16 +43,26 @@ export default function MonthlyReport() {
   const report = trpc.reportPeriods.monthly.useQuery({ ...scope, month }, { enabled: Boolean(tenantId && projectId && valid) });
   const profile = trpc.projects.profile.get.useQuery(scope, { enabled: Boolean(tenantId && projectId) });
   const data = report.data;
+  // owner's note 2026-12-21 («where is the monthly weights report?»): its own section here, on the page's month, and its export in the header — for the
+  // monthly report's readers who read the PMC; the others see one line saying who it is for. Opened as ?section=weights (side menu, reports page).
+  const weightsAllowed = useCanPage("weightsReport", projectId);
+  const weightsName = pickLanguage(language, PAGE_NAMES.weightsReport);
+  useEffect(() => {
+    if (typeof window === "undefined" || new URLSearchParams(window.location.search).get("section") !== "weights") return;
+    const timer = window.setTimeout(() => document.getElementById("month-weights")?.scrollIntoView?.({ block: "start" }), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <PageMain className="mx-auto flex max-w-6xl flex-col gap-5 p-4 md:p-6">
       {/* Q-59 (4): the template's head — the period tabs, the title, the period's controls in the filter bar */}
-      <PageTitle eyebrow={<ReportPeriodTabs tenantId={tenantId} projectId={projectId} current="monthly" />} title={t.title} filters={<>
+      <PageTitle eyebrow={<ReportPeriodTabs tenantId={tenantId} projectId={projectId} current="monthly" />} title={t.title}
+        actions={weightsAllowed && valid ? <WeightsReportExportButton tenantId={tenantId} projectId={projectId} month={month} /> : undefined} filters={<>
           <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))}>{t.previous}</Button>
           <Field label={t.month}>{props => <TextInput {...props} type="month" value={month} onChange={event => setMonth(event.target.value)} />}</Field>
           <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, 1))}>{t.next}</Button>
       </>} />
       {/* Q-69: the shared section row — the figures, the S-curve and the exports, kept under the header */}
-      <SectionNav label={pickLanguage(language, SECTIONS_LABEL)} sections={[{ id: "month-figures", label: t.figures }, { id: "month-curve", label: t.curve }, { id: "month-exports", label: t.exports }]} />
+      <SectionNav label={pickLanguage(language, SECTIONS_LABEL)} sections={[{ id: "month-figures", label: t.figures }, { id: "month-curve", label: t.curve }, { id: "month-weights", label: weightsName }, { id: "month-exports", label: t.exports }]} />
       {report.error ? <SectionFailed title={t.figures} error={report.error} isArabic={language === "ar"} onRetry={() => report.refetch()} /> : data ? (
         <>
         {/* Q-56 (4a): the figures count approved reports only — say how many of the period's reports still wait for an approver */}
@@ -70,6 +83,14 @@ export default function MonthlyReport() {
         </Card>
         </>
       ) : null}
+      <div id="month-weights" className="scroll-mt-28" data-month-weights="">
+        {weightsAllowed ? <MonthlyWeightsReports tenantId={tenantId} projectId={projectId} month={valid ? month : undefined} /> : (
+          <section className="space-y-2 rounded-xl border border-border p-4" data-weights-no-access="">
+            <h3 className="text-lg font-semibold">{weightsName}</h3>
+            <p role="note" className="text-sm text-muted-foreground">{pickLanguage(language, WEIGHTS_REPORT_TEXT).noAccess}</p>
+          </section>
+        )}
+      </div>
       {profile.error ? <p role="note" className="text-sm text-muted-foreground">{t.noProfile}</p> : null}
       <div id="month-exports" className="scroll-mt-28" />
       <WeeklyExports title={t.exports} fileBase={`monthly-report-${month}`} deck={data && (profile.data !== undefined || profile.error) ? {

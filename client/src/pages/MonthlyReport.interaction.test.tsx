@@ -9,6 +9,8 @@ const h = vi.hoisted(() => ({
   language: "en" as "ar" | "en" | "ur", asked: [] as string[], error: null as unknown, profileError: null as unknown,
   profile: { reportPrefix: "DEMO", logos: { client: null, consultant: null, contractor: null }, clientName: null, consultantName: null, contractorName: null } as unknown,
   data: null as null | Record<string, unknown>,
+  // the weights report section (owner's note 2026-12-21)
+  allowed: new Set<string>(["weightsReport"]), weights: {} as Record<string, unknown>, exported: vi.fn(),
 }));
 const monthly = (plannedSource: "p6" | null) => ({
   period: { start: "2026-11-01", end: "2026-11-30", workingDayCount: 25 }, reports: [{ id: "r1" }, { id: "r2" }], missingWorkingDays: ["2026-11-03"],
@@ -18,12 +20,20 @@ const monthly = (plannedSource: "p6" | null) => ({
 });
 vi.mock("wouter", () => ({ Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language !== "en" }) }));
+vi.mock("@/lib/permissions", () => ({ useCanPage: (page: string) => h.allowed.has(page), WriteGate: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
+  useUtils: () => ({ pmc: { weightsReports: { invalidate: vi.fn() } } }),
+  pmc: {
+    weightsReports: { useQuery: () => h.weights },
+    exportWeightsReport: { useMutation: () => ({ mutate: h.exported, isPending: false, error: null }) },
+    downloadWeightsReport: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, variables: undefined }) },
+    storeWeightsReportMonth: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }) },
+  },
   projects: { profile: { get: { useQuery: () => ({ data: h.profileError ? undefined : h.profile, error: h.profileError }) } } },
   reportPeriods: { monthly: { useQuery: (input: { month: string }) => { h.asked.push(input.month); return { data: h.error ? undefined : h.data, error: h.error, refetch: vi.fn() }; } } },
 } }));
 
-beforeEach(() => { h.language = "en"; h.asked = []; h.error = null; h.profileError = null; h.data = monthly("p6"); });
+beforeEach(() => { h.language = "en"; h.asked = []; h.error = null; h.profileError = null; h.data = monthly("p6"); h.allowed = new Set(["weightsReport"]); h.weights = { isLoading: false, error: null, data: { reports: [], monthDue: "2026-11", hasWeights: true } }; h.exported.mockReset(); });
 afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
 const exportButtons = () => Array.from(document.querySelector("[data-weekly-exports]")!.querySelectorAll("button")).filter(button => /PowerPoint|PDF/.test(button.textContent ?? "")) as HTMLButtonElement[];
 
@@ -87,5 +97,45 @@ describe("the monthly report page (D-53 b)", () => {
     render(<MonthlyReport />);
     const nav = screen.getByRole("navigation", { name: "Report sections" });
     for (const id of ["month-figures", "month-curve", "month-exports"]) { expect(nav.querySelector(`a[href="#${id}"]`)).not.toBeNull(); expect(document.getElementById(id)).not.toBeNull(); }
+  });
+});
+
+describe("the monthly report page — «تقرير أوزان بنود المشروع» (owner's note 2026-12-21: «where is it?»)", () => {
+  it("POSITIVE: the section is on the page, in its section row, on the page's month; the header exports it for the page's month", () => {
+    window.history.replaceState(null, "", "/projects/t/p/monthly-report?month=2026-10");
+    render(<MonthlyReport />);
+    const section = document.querySelector("[data-month-weights]")!;
+    expect(section.querySelector("[data-weights-reports]")).toBeTruthy();
+    expect(section.textContent).toContain("project items weights report");
+    expect((section.querySelector('input[type="month"]') as HTMLInputElement).value).toBe("2026-10");
+    expect((section.querySelector('input[type="date"]') as HTMLInputElement).value).toBe("2026-10-31");
+    expect(Array.from(document.querySelectorAll("a, button")).some(node => node.textContent === "Project items weights report")).toBe(true);
+    fireEvent.click(document.querySelector("[data-weights-header-export]")!);
+    expect(h.exported).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", asOf: "2026-10-31", locale: "en" });
+    // a new month on the page is the section's month too
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    expect((document.querySelector('[data-month-weights] input[type="month"]') as HTMLInputElement).value).toBe("2026-11");
+  });
+
+  it("NEGATIVE: no weights table, or no PMC licence — the section says «no weights table for this project» and the header has no weights export", () => {
+    h.weights = { isLoading: false, error: null, data: { reports: [], monthDue: "2026-11", hasWeights: false } };
+    const { unmount } = render(<MonthlyReport />);
+    expect(document.querySelector("[data-weights-missing]")!.textContent).toContain("No weights table for this project");
+    expect(document.querySelector("[data-weights-header-export]")).toBeNull();
+    unmount();
+    h.weights = { isLoading: false, error: { message: "PROJECT_OS_LICENSE_FEATURE_NOT_AVAILABLE" }, data: undefined };
+    h.language = "ar";
+    render(<MonthlyReport />);
+    expect(document.querySelector("[data-weights-missing]")!.textContent).toContain("لا جدول أوزان لهذا المشروع");
+    expect(document.querySelector("[data-weights-header-export]")).toBeNull();
+  });
+
+  it("NEGATIVE: without the PMC read the section is one line saying who it is for, nothing is read or exported", () => {
+    h.allowed = new Set();
+    h.language = "ur";
+    render(<MonthlyReport />);
+    expect(document.querySelector("[data-weights-reports]")).toBeNull();
+    expect(document.querySelector("[data-weights-no-access]")!.textContent).toContain("منصوبے کی اشیاء کے اوزان کی رپورٹ");
+    expect(document.querySelector("[data-weights-header-export]")).toBeNull();
   });
 });

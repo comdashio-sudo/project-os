@@ -8,7 +8,8 @@ import { Button, Card, CardBody, CardHeader, CardTitle, Field, Segmented, Skelet
 import { SearchCombobox, type ComboOption } from "@/components/SearchCombobox";
 import { itemOptions, sectionOptions } from "@/lib/pmcItemOptions";
 import { activityItemLabel } from "@shared/activityCodes";
-import { SelectionSummaryNote, VillaPicker, emptyChoice } from "@/components/VillaPicker";
+import { SelectionSummaryNote, emptyChoice } from "@/components/VillaPicker";
+import { StableVillaPicker } from "@/components/StableVillaPicker";
 import { readRecentActivities, rememberActivity, summarizeSelection, villasOf, type VillaChoice } from "@/lib/villaPicker";
 import { ActionBarSpacer, StickyActionBar } from "@/components/layout/pageLayout";
 import { FieldShell } from "@/components/FieldShell";
@@ -73,8 +74,9 @@ export default function PmcQcReceipt() {
     return itemOptions(items, item => activityLabel(item), nameLanguage, item => ({ group: sectionLabel.get(item.sectionCode), description: `${c.weight} ${weightOf(item)}`, keywords: [item.name, item.nameEn, item.section, item.sectionEn, item.wirCode].filter(Boolean).join(" ") }))
       .map((option, index) => ({ ...option, sectionCode: items[index].sectionCode }));
   }, [activities.data, c.weight, activityLabel, nameLanguage, sectionList]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sections = [{ value: "__all__", label: allSections }, ...sectionList];
-  const visibleActivities = activitySection === "__all__" ? options : options.filter(option => option.sectionCode === activitySection);
+  // owner's note 2026-12-21: a section only filters the list already built (no read is sent); the villas side is not drawn again for it
+  const sections = useMemo(() => [{ value: "__all__", label: allSections }, ...sectionList], [allSections, sectionList]);
+  const visibleActivities = useMemo(() => activitySection === "__all__" ? options : options.filter(option => option.sectionCode === activitySection), [options, activitySection]);
   const activityModels = useMemo(() => (activities.data ?? []).find(item => item.code === activityCode)?.models ?? null, [activities.data, activityCode]);
   // a receipt moves no site status back: the summary names the chosen villas and those the item does not apply to
   const summary = useMemo(() => summarizeSelection(villasOf(picker.data?.villas ?? [], choice), activityCode ? activityModels : null, "COMPLETE"), [picker.data?.villas, choice, activityCode, activityModels]);
@@ -128,7 +130,7 @@ export default function PmcQcReceipt() {
               </>
             )}
             <SourceNotice query={picker} isArabic={language === "ar"} title={t.update.villas} />
-            {picker.isLoading ? <SkeletonRows rows={2} /> : picker.data ? <VillaPicker data={picker.data} choice={choice} onChoice={setChoice} models={activityCode ? activityModels : null} map={mapShapes.isError ? null : mapShapes.data ?? null} /> : null}
+            {picker.isLoading ? <SkeletonRows rows={2} /> : picker.data ? <StableVillaPicker data={picker.data} choice={choice} onChoice={setChoice} models={activityCode ? activityModels : null} map={mapShapes.isError ? null : mapShapes.data ?? null} /> : null}
             <Segmented label={c.answer} value={answer} onValueChange={value => setAnswer(value as Answer)} options={ANSWERS.map(value => ({ value, label: c.answers[value] }))} />
             <Field label={t.update.date} required>{props => <TextInput {...props} type="date" dir="ltr" max={siteTodayInBrowser()} value={date} onChange={event => setDate(event.target.value)} />}</Field>
             <SelectionSummaryNote summary={summary} />

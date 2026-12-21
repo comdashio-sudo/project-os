@@ -41,6 +41,7 @@ const READS: Record<PageKey, Array<(c: ReturnType<typeof callerFor>) => Promise<
   dailyReport: [c => c.siteReports.list({ tenantId, projectId: P })],
   weeklyReport: [c => c.reportPeriods.weekly({ tenantId, projectId: P, weekStart: "2026-11-15" })],
   monthlyReport: [c => c.reportPeriods.monthly({ tenantId, projectId: P, month: "2026-11" })],
+  weightsReport: [c => c.reportPeriods.monthly({ tenantId, projectId: P, month: "2026-11" }), c => c.pmc.weightsReports({ tenantId, projectId: P })],
   siteConsultant: [c => c.pmcSite.percentages({ tenantId, projectId: P })],
   siteUpdate: [c => c.pmcSite.activities({ tenantId, projectId: P })],
   schedule: [c => c.schedule.live({ tenantId, projectId: P })],

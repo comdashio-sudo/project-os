@@ -39,3 +39,16 @@ describe("ProjectReports (Q-36 2 c)", () => {
     expect(document.querySelector("h1")!.textContent).toBe("رپورٹس");
   });
 });
+
+describe("ProjectReports — the weights report card (owner's note 2026-12-21)", () => {
+  it("POSITIVE: a reader of the monthly report and the PMC has a card opening the monthly report on the weights section; NEGATIVE: without it, none", () => {
+    h.allowed = new Set(["monthlyReport", "weightsReport"]);
+    render(<ProjectReports />);
+    expect(hrefs()).toEqual(["/projects/t/p/monthly-report", "/projects/t/p/monthly-report?section=weights"]);
+    expect(document.querySelector('[data-report-card="weights"]')!.textContent).toContain("Project items weights report");
+    cleanup(); h.allowed = new Set(["monthlyReport"]);
+    render(<ProjectReports />);
+    expect(document.querySelector('[data-report-card="weights"]')).toBeNull();
+  });
+});
+
