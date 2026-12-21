@@ -81,6 +81,7 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
 
         <section aria-labelledby="invest-saved" className="flex flex-col gap-2">
           <h3 id="invest-saved" className="text-sm font-semibold">{t.saved}</h3>
+          {studies.isError ? <p role="alert" className="text-sm text-destructive">{getLocalizedProjectError(studies.error, language) || t.listFailed}</p> : null}
           {studies.data && studies.data.length === 0 ? <p className="text-sm text-muted-foreground">{t.noneSaved}</p> : null}
           {studies.data && studies.data.length > 0 ? (
             <ul className="divide-y divide-border rounded-[var(--radius)] border border-border">
@@ -181,7 +182,7 @@ const TONE = { go: "success", review: "warning", no: "danger" } as const;
 const AR = {
   title: "متابعة المشروع بعد البدء",
   intro: "أدخل ما حدث فعلاً (الشهر، المصروف، المبيع وقيمته، تكلفة البناء الآن، التأخير المتوقع) فتُقرأ دراستك عليه بجانب الخطة. احفظ الدراسة لتسجّل متابعة كل شهر وتعود إليها.",
-  saved: "دراساتي المحفوظة", noneSaved: "لا دراسات محفوظة بعد.", opened: "مفتوحة", noCheck: "بلا متابعة بعد",
+  saved: "دراساتي المحفوظة", listFailed: "تعذر جلب دراساتك المحفوظة. حدّث الصفحة.", noneSaved: "لا دراسات محفوظة بعد.", opened: "مفتوحة", noCheck: "بلا متابعة بعد",
   lastCheck: (month: string, when: string) => `آخر متابعة: الشهر ${month}، ${when}`, warnCount: (n: number) => (n === 1 ? "تنبيه واحد" : n === 2 ? "تنبيهان" : `${formatNumber(n)} تنبيهات`),
   open: "افتح", delete: "احذف", studyName: "اسم الدراسة", save: "احفظ الدراسة", saveChanges: "احفظ التعديل على الدراسة",
   saveLocked: "الحفظ والمتابعة الدورية يفتحان بعد تأكيد الشراء من الخادم. لم يُخصم أي مبلغ.", savedDone: "حُفظت الدراسة. سجّل متابعتها من الأسفل بعد القراءة على الواقع.",
@@ -207,7 +208,7 @@ const AR = {
 const EN: typeof AR = {
   title: "Following the project once it starts",
   intro: "Enter what has actually happened (month, spending, sales and their value, today's construction cost, expected delay) and your study is re-read on it beside the plan. Save the study to record a follow-up each month and come back to it.",
-  saved: "My saved studies", noneSaved: "No saved studies yet.", opened: "Open", noCheck: "No follow-up yet",
+  saved: "My saved studies", listFailed: "Your saved studies could not be loaded. Refresh the page.", noneSaved: "No saved studies yet.", opened: "Open", noCheck: "No follow-up yet",
   lastCheck: (month, when) => `Last follow-up: month ${month}, ${when}`, warnCount: n => (n === 1 ? "1 warning" : `${formatNumber(n)} warnings`),
   open: "Open", delete: "Delete", studyName: "Study name", save: "Save the study", saveChanges: "Save the changes to the study",
   saveLocked: "Saving and regular follow-ups open once the server confirms the purchase. Nothing was charged.", savedDone: "The study is saved. Record its follow-up below after reading it on the facts.",
@@ -233,7 +234,7 @@ const EN: typeof AR = {
 const UR: typeof AR = {
   title: "منصوبہ شروع ہونے کے بعد پیروی",
   intro: "جو واقعی ہوا وہ درج کریں (مہینہ، خرچ، فروخت اور اس کی قیمت، آج کی تعمیراتی لاگت، متوقع تاخیر) تو آپ کا مطالعہ منصوبے کے ساتھ اس پر دوبارہ پڑھا جائے گا۔ ہر ماہ جائزہ درج کرنے اور واپس آنے کے لیے مطالعہ محفوظ کریں۔",
-  saved: "میرے محفوظ مطالعے", noneSaved: "ابھی کوئی محفوظ مطالعہ نہیں۔", opened: "کھلا ہوا", noCheck: "ابھی کوئی جائزہ نہیں",
+  saved: "میرے محفوظ مطالعے", listFailed: "آپ کے محفوظ مطالعے لوڈ نہیں ہو سکے۔ صفحہ تازہ کریں۔", noneSaved: "ابھی کوئی محفوظ مطالعہ نہیں۔", opened: "کھلا ہوا", noCheck: "ابھی کوئی جائزہ نہیں",
   lastCheck: (month, when) => `آخری جائزہ: مہینہ ${month}، ${when}`, warnCount: n => `${formatNumber(n)} انتباہ`,
   open: "کھولیں", delete: "حذف کریں", studyName: "مطالعے کا نام", save: "مطالعہ محفوظ کریں", saveChanges: "مطالعے میں تبدیلیاں محفوظ کریں",
   saveLocked: "محفوظ کرنا اور باقاعدہ جائزے سرور پر خریداری کی تصدیق کے بعد کھلتے ہیں۔ کچھ وصول نہیں ہوا۔", savedDone: "مطالعہ محفوظ ہو گیا۔ حقائق پر پڑھنے کے بعد نیچے اس کا جائزہ درج کریں۔",

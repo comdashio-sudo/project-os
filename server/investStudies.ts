@@ -120,7 +120,8 @@ export async function saveStudyForUser(input: { userId: number; studyId?: string
   if (locked) return { kind: "locked", access: locked };
   const db = await database();
   if (input.studyId) {
-    await db.update(investStudies).set({ name: input.name, input: input.data, cashflow: cash }).where(and(eq(investStudies.id, input.studyId), eq(investStudies.userId, input.userId)));
+    const changed = await db.update(investStudies).set({ name: input.name, input: input.data, cashflow: cash }).where(and(eq(investStudies.id, input.studyId), eq(investStudies.userId, input.userId))).returning({ id: investStudies.id });
+    if (changed.length !== 1) throw new TRPCError({ code: "NOT_FOUND", message: "PROJECT_OS_INVEST_STUDY_NOT_FOUND" }); // deleted in between: say so, never a silent zero
     return { kind: "saved", id: input.studyId };
   }
   const [{ total }] = await db.select({ total: count() }).from(investStudies).where(eq(investStudies.userId, input.userId));
@@ -144,7 +145,7 @@ export async function addStudyCheckForUser(input: { userId: number; studyId: str
   if (total >= MAX_CHECKS) refuse("PROJECT_OS_INVEST_CHECK_LIMIT");
   const id = randomUUID();
   await db.insert(investStudyChecks).values({ id, studyId: study.id, userId: input.userId, actuals: input.actuals, note: input.note?.trim() || null });
-  await db.update(investStudies).set({ updatedAt: new Date() }).where(eq(investStudies.id, study.id));
+  await db.update(investStudies).set({ updatedAt: new Date() }).where(and(eq(investStudies.id, study.id), eq(investStudies.userId, input.userId))).returning({ id: investStudies.id }); // the check row above is the record; this only reorders the list
   return { kind: "saved", id, monitor };
 }
 

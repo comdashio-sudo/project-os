@@ -27,7 +27,7 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: s
 vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ investSimulator: { listStudies: { invalidate: state.invalidate }, getStudy: { fetch: state.fetchStudy } } }),
   investSimulator: {
-    listStudies: { useQuery: () => ({ data: state.list }) },
+    listStudies: { useQuery: () => ({ data: state.list, isError: false, error: null }) },
     monitor: { useMutation: () => ({ ...state.monitor, isPending: false, error: null }) },
     saveStudy: { useMutation: () => ({ ...state.save, isPending: false, error: null }) },
     addStudyCheck: { useMutation: () => ({ ...state.record, isPending: false, error: null }) },
