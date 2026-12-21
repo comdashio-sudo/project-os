@@ -22,6 +22,7 @@ describe("AutopilotPreview (D126)", () => {
     const { container } = render(<AutopilotPreview />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([new Uint8Array([80, 75, 3, 4])], "r.docx")] } });
+    expect(screen.getByTestId("step-line").textContent).toBe("استلمنا الملف. اضغط «اعرض المعاينة» لتبدأ.");
     fireEvent.click(screen.getByRole("button", { name: "اعرض المعاينة" }));
     await waitFor(() => expect(h.mutate).toHaveBeenCalledWith({ fileName: "r.docx", fileBase64: "UEsDBA==" }));
   });

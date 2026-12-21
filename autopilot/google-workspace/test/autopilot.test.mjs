@@ -41,6 +41,44 @@ test("setup creates label, folder, spreadsheet with 7 right-to-left tabs and one
   assert.equal(Object.keys(g.state.folders).length, 1);
 });
 
+test("the sheet carries DASHIO's logo colours: indigo header with white bold text, aqua on the inbox tab only, amber on alerts, IBM Plex Sans Arabic", () => {
+  const { g, ctx } = ready();
+  const ss = Object.values(g.state.sheets)[0];
+  for (const [key, t] of Object.entries(ctx.AP_TABS)) {
+    const sh = ss.getSheetByName(t.name);
+    assert.deepEqual(plain(sh._header), { background: "#4338CA", color: "#FFFFFF", weight: "bold" }, t.name);
+    assert.equal(sh._font, "IBM Plex Sans Arabic", t.name);
+    assert.equal(sh._tabColor, key === "inbox" ? "#2ED3C6" : key === "issues" ? "#F59E0B" : "#4338CA", t.name);
+  }
+  // a tab that an earlier version made without the identity gets it at the next setup
+  const inbox = ss.getSheetByName(ctx.AP_TABS.inbox.name); inbox._header = {}; inbox._tabColor = null;
+  ctx.apSetup();
+  assert.equal(inbox._header.background, "#4338CA");
+  assert.equal(inbox._tabColor, "#2ED3C6");
+});
+
+test("every step the person runs ends with what happened and what to do next (log and sheet note); the scheduled cycle stays quiet", () => {
+  const g = makeGas(); const ctx = g.load(code);
+  assert.equal(ctx.apRunNow(), null);
+  assert.match(g.state.log.at(-1), /لم يُعدّ Autopilot بعد[\s\S]*الخطوة التالية: شغّل apSetup/);
+  const setup = ctx.apSetup();
+  assert.match(setup.message, /^تم الإعداد[\s\S]*كل 5 دقائق[\s\S]*الخطوة التالية: شغّل apSendSelfTest/);
+  assert.equal(g.state.toasts.at(-1), setup.message);
+  assert.match(ctx.apRunNow().message, /^لا جديد[\s\S]*apSendSelfTest/);
+  assert.match(ctx.apSendSelfTest().message, /ووُضع عليه التصنيف «DASHIO Autopilot»[\s\S]*الخطوة التالية: انتظر/);
+  const toasts = g.state.toasts.length;
+  const scheduled = ctx.apTrigger_();
+  assert.equal(scheduled.message, undefined);
+  assert.equal(g.state.toasts.length, toasts);
+  // the scheduled cycle took the first test and wrote its line in «التشغيلات» (after the first, idle, manual line)
+  assert.deepEqual(body(g, "التشغيلات").map(r => [r[1], r[2]]), [["يدوي", 0], ["مجدول (كل 5 دقائق)", 1]]);
+  ctx.apSendSelfTest();
+  const run = ctx.apRunNow();
+  // the same synthetic file in a second message: logged, its data not written again, so no second draft
+  assert.match(run.message, /^اكتمل التشغيل: رسائل جديدة 1، ملفات جديدة 1 \(منها 1 نسخة من ملف سبق استلامه، لم تُكتب بياناتها مرة ثانية\)، مسودات رد 0 \(لم تُرسل\)، تنبيهات 1\.[\s\S]*«التنبيهات»/);
+  assert.match(ctx.apStop() === 1 ? g.state.log.at(-1) : "", /^أُوقف الفحص المجدول[\s\S]*شغّل apSetup/);
+});
+
 test("D118: self-test Word report → Drive copy, one report row, 20 ≠ 22 alert, unsent draft; second run writes nothing", () => {
   const { g, ctx } = ready();
   const sent = ctx.apSendSelfTest();

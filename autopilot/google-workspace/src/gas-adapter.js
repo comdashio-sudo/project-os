@@ -29,6 +29,17 @@ function apSha256_(bytes) {
   return d.map(function (b) { return ((b & 255) + 256).toString(16).slice(1); }).join("");
 }
 
+// DASHIO's identity in the customer's sheet (owner, 2026-12-21: the logo's colours and nothing else): the header row in the logo's indigo with white
+// bold text, the one accent (the logo's aqua) on the inbox tab only, amber on the alerts tab (warnings are the one place for a warning colour), and
+// the platform's Arabic font, IBM Plex Sans Arabic (a Google font, so Sheets has it).
+var AP_BRAND = { indigo: "#4338CA", aqua: "#2ED3C6", white: "#FFFFFF", amber: "#F59E0B", font: "IBM Plex Sans Arabic" };
+function apBrandTab_(sh, key) {
+  var spec = AP_TABS[key];
+  sh.getRange(1, 1, Math.max(1, sh.getMaxRows()), spec.headers.length).setFontFamily(AP_BRAND.font);
+  sh.getRange(1, 1, 1, spec.headers.length).setBackground(AP_BRAND.indigo).setFontColor(AP_BRAND.white).setFontWeight("bold");
+  sh.setTabColor(key === "inbox" ? AP_BRAND.aqua : key === "issues" ? AP_BRAND.amber : AP_BRAND.indigo);
+}
+
 function apTab_(ss, key) {
   var spec = AP_TABS[key], sh = ss.getSheetByName(spec.name);
   if (!sh) {
@@ -36,8 +47,9 @@ function apTab_(ss, key) {
     sh.setRightToLeft(true);
   }
   if (sh.getLastRow() === 0) {
-    sh.getRange(1, 1, 1, spec.headers.length).setValues([spec.headers]).setFontWeight("bold");
+    sh.getRange(1, 1, 1, spec.headers.length).setValues([spec.headers]);
     sh.setFrozenRows(1);
+    apBrandTab_(sh, key);
   }
   return sh;
 }
@@ -82,6 +94,21 @@ function apGasEnv_(cfg) {
   };
 }
 
+// Owner, 2026-12-21: every step a person runs ends with one clear message, saying what happened and what to do next. It goes to the execution log
+// (the panel under the editor) and, when the sheet is open in the browser, as a note in its corner too.
+function apSay_(text, sheetId) {
+  Logger.log(text);
+  try { if (sheetId) SpreadsheetApp.openById(sheetId).toast(text, "DASHIO Autopilot", 15); } catch (e) { /* the note is a courtesy; the log has the message */ }
+  return text;
+}
+function apRunMessage_(summary, cfg, sheetUrl) {
+  if (summary.errors.length) return "توقّف التشغيل بخطأ: " + summary.errors.join(" | ") + "\nالخطوة التالية: شغّل apRunNow مرة أخرى. إن تكرر الخطأ فأرسل هذا السطر إلى الدعم.";
+  if (!summary.messages) return "لا جديد: لا توجد رسالة جديدة عليها التصنيف «" + cfg.label + "».\nالخطوة التالية: ضع التصنيف على رسالة فيها ملف Word أو Excel أو CSV، أو شغّل apSendSelfTest لتجربة بتقرير اصطناعي.";
+  return "اكتمل التشغيل: رسائل جديدة " + summary.messages + "، ملفات جديدة " + summary.files +
+    (summary.sameFile ? " (منها " + summary.sameFile + " نسخة من ملف سبق استلامه، لم تُكتب بياناتها مرة ثانية)" : "") +
+    "، مسودات رد " + summary.drafts + " (لم تُرسل)، تنبيهات " + summary.issues + ".\nالخطوة التالية: افتح الجدول وراجع تبويب «الوارد» ثم «التنبيهات»، والمسودات في Gmail: " + sheetUrl;
+}
+
 function apSetup() {
   var p = apProps_(), cfg = apConfig_();
   if (!GmailApp.getUserLabelByName(cfg.label)) GmailApp.createLabel(cfg.label);
@@ -93,19 +120,21 @@ function apSetup() {
   }
   p.setProperty("AP_LABEL", cfg.label); p.setProperty("AP_FOLDER_ID", cfg.folderId); p.setProperty("AP_SHEET_ID", cfg.sheetId);
   var ss = SpreadsheetApp.openById(cfg.sheetId);
-  for (var key in AP_TABS) apTab_(ss, key);
+  // a tab made by an earlier version gets the identity too (setup only; a run never re-styles)
+  for (var key in AP_TABS) apBrandTab_(apTab_(ss, key), key);
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("apTrigger_").timeBased().everyMinutes(AP_DEFAULTS.everyMinutes).create();
-  Logger.log("DASHIO Autopilot " + AP_VERSION + " ready. Label: " + cfg.label + " | Sheet: " + ss.getUrl());
-  return { label: cfg.label, folderId: cfg.folderId, sheetUrl: ss.getUrl() };
+  var message = apSay_("تم الإعداد (DASHIO Autopilot " + AP_VERSION + "). سيفحص Autopilot الرسائل التي عليها التصنيف «" + cfg.label + "» كل " + AP_DEFAULTS.everyMinutes + " دقائق، وجدولك: " + ss.getUrl() +
+    "\nالخطوة التالية: شغّل apSendSelfTest لترسل لنفسك تقريراً اصطناعياً، ثم انتظر حتى " + AP_DEFAULTS.everyMinutes + " دقائق أو شغّل apRunNow.", cfg.sheetId);
+  return { label: cfg.label, folderId: cfg.folderId, sheetUrl: ss.getUrl(), message: message };
 }
 
 function apRunNow(how) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { Logger.log("Another run is in progress."); return null; }
+  if (!lock.tryLock(30000)) { apSay_("تشغيل آخر جارٍ الآن.\nالخطوة التالية: انتظر دقيقة ثم شغّل apRunNow مرة أخرى."); return null; }
   try {
     var cfg = apConfig_();
-    if (!cfg.sheetId || !cfg.folderId) throw new Error("Run apSetup() first.");
+    if (!cfg.sheetId || !cfg.folderId) { apSay_("لم يُعدّ Autopilot بعد.\nالخطوة التالية: شغّل apSetup أولاً ووافق على أذونات Google."); return null; }
     var env = apGasEnv_(cfg), summary;
     try { summary = apRun(env, cfg); }
     catch (e) { summary = { messages: 0, files: 0, written: 0, skipped: 0, sameFile: 0, drafts: 0, issues: 0, errors: [String(e && e.message || e)] }; }
@@ -115,6 +144,8 @@ function apRunNow(how) {
       p.setProperty("AP_LAST_RUN_LOGGED", String(now.getTime()));
     }
     Logger.log(JSON.stringify(summary));
+    // the scheduled cycle writes its line in «التشغيلات» and stays quiet; a run the person starts answers them
+    if (how !== "trigger") summary.message = apSay_(apRunMessage_(summary, cfg, SpreadsheetApp.openById(cfg.sheetId).getUrl()), cfg.sheetId);
     return summary;
   } finally { lock.releaseLock(); }
 }
@@ -124,7 +155,7 @@ function apTrigger_() { return apRunNow("trigger"); }
 function apStop() {
   var n = 0;
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") { ScriptApp.deleteTrigger(t); n++; } });
-  Logger.log("Triggers removed: " + n);
+  apSay_(n ? "أُوقف الفحص المجدول. بياناتك في الجدول وDrive باقية كما هي.\nللتشغيل مرة أخرى: شغّل apSetup." : "لم يكن هناك فحص مجدول يعمل.\nللتشغيل: شغّل apSetup.", apConfig_().sheetId);
   return n;
 }
 
@@ -137,6 +168,8 @@ function apSendSelfTest() {
   var label = GmailApp.getUserLabelByName(cfg.label) || GmailApp.createLabel(cfg.label);
   var found = GmailApp.search('subject:"' + subject + '"', 0, 1);
   if (found.length) found[0].addLabel(label);
-  Logger.log("Self-test sent to " + me + (found.length ? " and labelled." : " (not found yet: run apSendSelfTest again in a minute or label it by hand)."));
-  return { to: me, subject: subject, labelled: found.length > 0 };
+  var message = apSay_(found.length
+    ? "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") ووُضع عليه التصنيف «" + cfg.label + "».\nالخطوة التالية: انتظر حتى " + AP_DEFAULTS.everyMinutes + " دقائق أو شغّل apRunNow، ثم افتح تبويب «الوارد» في الجدول: ستجد صف التقرير وتنبيه «20 ≠ 22» ومسودة رد غير مرسلة."
+    : "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") لكنه لم يظهر في البريد بعد.\nالخطوة التالية: شغّل apSendSelfTest مرة أخرى بعد دقيقة، أو ضع التصنيف «" + cfg.label + "» على الرسالة بيدك.", cfg.sheetId);
+  return { to: me, subject: subject, labelled: found.length > 0, message: message };
 }

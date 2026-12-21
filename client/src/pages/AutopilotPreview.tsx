@@ -18,9 +18,9 @@ const WIDE_TAB = 6;
 const toBase64 = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",")[1] ?? ""); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); });
 
 const TEXT = {
-  ar: { title: "معاينة DASHIO Autopilot", summary: "جرّب ملفك أنت: نعرض ما سيكتبه Autopilot في جدولك، والتنبيهات، ومسودة الرد على المرسل.", privacy: "يقرأ تقرير الموقع اليومي وفواتير الموردين. المعاينة لا تربط بريدك ولا تكتب في Google ولا تحفظ ملفك: يُقرأ في الذاكرة ويُحذف فور انتهاء المعاينة.", pick: "اختر ملفاً (Word أو Excel أو CSV، حتى 3 ميجابايت)", run: "اعرض المعاينة", running: "جارٍ القراءة…", tooBig: "الملف أكبر من 3 ميجابايت.", status: "حالة الملف", errors: "أخطاء", warnings: "تحذيرات", draft: "مسودة الرد على المرسل (لا تُرسل تلقائياً)", noDraft: "لا ملاحظات تحتاج رداً على المرسل.", more: "يظهر أول 20 سطراً من", of: "سطراً", trialActive: "تجربتك تنتهي بعد", minutes: "دقيقة", trialPaid: "اشتراكك مفعّل.", trialNone: "تبدأ تجربتك (30 دقيقة) عند أول معاينة ناجحة لملفك.", locked: "التصدير والحفظ في Google يُفتحان بعد تأكيد الدفع. لا يُخصم أي مبلغ تلقائياً.", products: "كل المنتجات", home: "الصفحة الرئيسية" },
-  en: { title: "DASHIO Autopilot preview", summary: "Try your own file: see what Autopilot would write to your sheet, the alerts and the reply draft.", privacy: "It reads site daily reports and supplier invoices. The preview links no mailbox, writes nothing to Google and keeps no file: it is read in memory and discarded when the preview ends.", pick: "Choose a file (Word, Excel or CSV, up to 3 MB)", run: "Show the preview", running: "Reading…", tooBig: "The file is larger than 3 MB.", status: "File status", errors: "Errors", warnings: "Warnings", draft: "Reply draft to the sender (never sent automatically)", noDraft: "Nothing needs a reply to the sender.", more: "Showing the first 20 rows of", of: "rows", trialActive: "Your trial ends in", minutes: "min", trialPaid: "Your subscription is active.", trialNone: "Your 30-minute trial starts with the first successful preview of your file.", locked: "Export and saving to Google open once payment is confirmed. Nothing is charged automatically.", products: "All products", home: "Home" },
-  ur: { title: "DASHIO Autopilot پیش منظر", summary: "اپنی فائل آزمائیں: دیکھیں Autopilot آپ کی شیٹ میں کیا لکھے گا، الرٹس اور جواب کا مسودہ۔", privacy: "یہ سائٹ کی روزانہ رپورٹ اور سپلائرز کی انوائسز پڑھتا ہے۔ پیش منظر کوئی میل باکس نہیں جوڑتا، Google میں کچھ نہیں لکھتا اور فائل نہیں رکھتا: یہ میموری میں پڑھی جاتی ہے اور پیش منظر ختم ہوتے ہی ہٹا دی جاتی ہے۔", pick: "فائل منتخب کریں (Word، Excel یا CSV، 3 MB تک)", run: "پیش منظر دکھائیں", running: "پڑھا جا رہا ہے…", tooBig: "فائل 3 MB سے بڑی ہے۔", status: "فائل کی حالت", errors: "غلطیاں", warnings: "انتباہات", draft: "بھیجنے والے کو جواب کا مسودہ (خود بخود نہیں بھیجا جاتا)", noDraft: "بھیجنے والے کو جواب کی ضرورت نہیں۔", more: "پہلی 20 قطاریں دکھائی جا رہی ہیں، کل", of: "قطاریں", trialActive: "آپ کا ٹرائل ختم ہوگا", minutes: "منٹ میں", trialPaid: "آپ کی سبسکرپشن فعال ہے۔", trialNone: "آپ کا 30 منٹ کا ٹرائل آپ کی فائل کے پہلے کامیاب پیش منظر سے شروع ہوتا ہے۔", locked: "ادائیگی کی تصدیق کے بعد برآمد اور Google میں محفوظ کرنا کھلتا ہے۔ خود بخود کوئی رقم نہیں کٹتی۔", products: "تمام مصنوعات", home: "ہوم" },
+  ar: { title: "معاينة DASHIO Autopilot", summary: "جرّب ملفك أنت: نعرض ما سيكتبه Autopilot في جدولك، والتنبيهات، ومسودة الرد على المرسل.", privacy: "يقرأ تقرير الموقع اليومي وفواتير الموردين. المعاينة لا تربط بريدك ولا تكتب في Google ولا تحفظ ملفك: يُقرأ في الذاكرة ويُحذف فور انتهاء المعاينة.", pick: "اختر ملفاً (Word أو Excel أو CSV، حتى 3 ميجابايت)", run: "اعرض المعاينة", running: "جارٍ القراءة…", tooBig: "الملف أكبر من 3 ميجابايت.", status: "حالة الملف", errors: "أخطاء", warnings: "تحذيرات", draft: "مسودة الرد على المرسل (لا تُرسل تلقائياً)", noDraft: "لا ملاحظات تحتاج رداً على المرسل.", more: "يظهر أول 20 سطراً من", of: "سطراً", trialActive: "تجربتك تنتهي بعد", minutes: "دقيقة", trialPaid: "اشتراكك مفعّل.", trialNone: "تبدأ تجربتك (30 دقيقة) عند أول معاينة ناجحة لملفك.", ready: "استلمنا الملف. اضغط «اعرض المعاينة» لتبدأ.", reading: "نقرأ ملفك الآن…", done: "اكتملت المعاينة، والنتيجة تحت هذا القسم.", locked: "التصدير والحفظ في Google يُفتحان بعد تأكيد الدفع. لا يُخصم أي مبلغ تلقائياً.", products: "كل المنتجات", home: "الصفحة الرئيسية" },
+  en: { title: "DASHIO Autopilot preview", summary: "Try your own file: see what Autopilot would write to your sheet, the alerts and the reply draft.", privacy: "It reads site daily reports and supplier invoices. The preview links no mailbox, writes nothing to Google and keeps no file: it is read in memory and discarded when the preview ends.", pick: "Choose a file (Word, Excel or CSV, up to 3 MB)", run: "Show the preview", running: "Reading…", tooBig: "The file is larger than 3 MB.", status: "File status", errors: "Errors", warnings: "Warnings", draft: "Reply draft to the sender (never sent automatically)", noDraft: "Nothing needs a reply to the sender.", more: "Showing the first 20 rows of", of: "rows", trialActive: "Your trial ends in", minutes: "min", trialPaid: "Your subscription is active.", trialNone: "Your 30-minute trial starts with the first successful preview of your file.", ready: "File received. Press «Show the preview» to start.", reading: "Reading your file…", done: "The preview is ready below.", locked: "Export and saving to Google open once payment is confirmed. Nothing is charged automatically.", products: "All products", home: "Home" },
+  ur: { title: "DASHIO Autopilot پیش منظر", summary: "اپنی فائل آزمائیں: دیکھیں Autopilot آپ کی شیٹ میں کیا لکھے گا، الرٹس اور جواب کا مسودہ۔", privacy: "یہ سائٹ کی روزانہ رپورٹ اور سپلائرز کی انوائسز پڑھتا ہے۔ پیش منظر کوئی میل باکس نہیں جوڑتا، Google میں کچھ نہیں لکھتا اور فائل نہیں رکھتا: یہ میموری میں پڑھی جاتی ہے اور پیش منظر ختم ہوتے ہی ہٹا دی جاتی ہے۔", pick: "فائل منتخب کریں (Word، Excel یا CSV، 3 MB تک)", run: "پیش منظر دکھائیں", running: "پڑھا جا رہا ہے…", tooBig: "فائل 3 MB سے بڑی ہے۔", status: "فائل کی حالت", errors: "غلطیاں", warnings: "انتباہات", draft: "بھیجنے والے کو جواب کا مسودہ (خود بخود نہیں بھیجا جاتا)", noDraft: "بھیجنے والے کو جواب کی ضرورت نہیں۔", more: "پہلی 20 قطاریں دکھائی جا رہی ہیں، کل", of: "قطاریں", trialActive: "آپ کا ٹرائل ختم ہوگا", minutes: "منٹ میں", trialPaid: "آپ کی سبسکرپشن فعال ہے۔", trialNone: "آپ کا 30 منٹ کا ٹرائل آپ کی فائل کے پہلے کامیاب پیش منظر سے شروع ہوتا ہے۔", ready: "فائل مل گئی۔ شروع کرنے کے لیے «پیش منظر دکھائیں» دبائیں۔", reading: "آپ کی فائل پڑھی جا رہی ہے…", done: "پیش منظر نیچے تیار ہے۔", locked: "ادائیگی کی تصدیق کے بعد برآمد اور Google میں محفوظ کرنا کھلتا ہے۔ خود بخود کوئی رقم نہیں کٹتی۔", products: "تمام مصنوعات", home: "ہوم" },
 };
 
 function useMinutesLeft(endsAt: string | null) {
@@ -36,6 +36,9 @@ export default function AutopilotPreview() {
   const [problem, setProblem] = useState<string | null>(null);
   const preview = trpc.autopilot.preview.useMutation();
   const answer = preview.data;
+  const resultRef = React.useRef<HTMLDivElement>(null);
+  // the result opens where the eye is: on a phone it is below the fold, so the page moves to it once it arrives
+  useEffect(() => { if (answer) resultRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [answer]);
   const minutesLeft = useMinutesLeft(answer?.trial.state === "active" ? answer.trial.endsAt : null);
 
   const run = async () => {
@@ -46,6 +49,8 @@ export default function AutopilotPreview() {
   };
   const trialLine = !answer ? t.trialNone : answer.trial.state === "paid" ? t.trialPaid : answer.trial.state === "active" && minutesLeft != null ? `${t.trialActive} ${minutesLeft} ${t.minutes}` : t.trialNone;
 
+  // DASHIO's logo colours (owner, 2026-12-21), as on the Zero Data Entry screen: the file panel with the teal edge, the trial an indigo-tint pill, a
+  // file read cleanly in indigo tint; amber and red only for warnings and errors. The table headers are the sheet's own: DASHIO indigo with white text, as Code.gs writes them in the customer's sheet (AP_BRAND).
   // Layout (owner, 2026-12-21: every screen fits the device it opens on): one column on a phone; from 1024px the explanation and the file picker
   // sit side by side; from 1280px narrow tabs sit two to a row; the page grows to 1536px on very wide screens. A table wider than its card scrolls
   // inside its own frame (TableScroll), never the page.
@@ -60,23 +65,25 @@ export default function AutopilotPreview() {
               <PageIntro title={t.title} summary={t.summary} />
               <p className="max-w-prose text-sm leading-7 text-muted-foreground">{t.privacy}</p>
             </div>
-            <Card as="section" className="flex min-w-0 flex-col gap-3 p-5" aria-label={t.pick}>
+            <Card as="section" className="flex min-w-0 flex-col gap-3 border border-secondary p-5" aria-label={t.pick}>
               <p className="text-sm font-semibold">{t.pick}</p>
               <FileDropzone accept={ACCEPT} maxBytes={MAX_BYTES} disabled={preview.isPending}
-                items={file ? [{ id: "file", name: file.name, size: file.size, status: preview.isPending ? "uploading" : "queued" }] : []}
+                items={file ? [{ id: "file", name: file.name, size: file.size, status: preview.isPending ? "uploading" : answer?.preview.ok ? "done" : "queued" }] : []}
                 onFiles={files => { setFile(files[0] ?? null); setProblem(null); preview.reset(); }}
                 onRemove={() => { setFile(null); preview.reset(); }} />
               <div><Button className="w-full sm:w-auto" onClick={run} disabled={!file || preview.isPending}>{preview.isPending ? t.running : t.run}</Button></div>
-              <p className="text-xs leading-5 text-muted-foreground" data-testid="trial-line">{trialLine}</p>
+              {file ? <p role="status" className="text-sm font-medium" data-testid="step-line">{preview.isPending ? t.reading : answer ? t.done : t.ready}</p> : null}
+              <p className="self-start rounded-[var(--radius)] bg-accent px-3 py-1 text-sm font-medium text-accent-foreground" data-testid="trial-line">{trialLine}</p>
               {problem ? <p role="alert" className="text-sm text-danger-soft-foreground">{problem}</p> : null}
               {preview.error ? <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(preview.error, language)}</p> : null}
             </Card>
           </div>
           {answer ? (
             <>
+              <div ref={resultRef} aria-hidden="true" />
               <Card as="section" className="flex flex-wrap items-center gap-2 p-5" aria-label={t.status}>
                 <span className="text-sm font-semibold">{t.status}:</span>
-                <Badge tone={!answer.preview.ok ? "warning" : answer.preview.errors ? "danger" : answer.preview.warnings ? "warning" : "success"}>{answer.preview.statusLabel}</Badge>
+                <Badge tone={!answer.preview.ok ? "warning" : answer.preview.errors ? "danger" : answer.preview.warnings ? "warning" : "primary"}>{answer.preview.statusLabel}</Badge>
                 {answer.preview.template ? <Badge tone="neutral">{answer.preview.template}</Badge> : null}
                 <span className="text-sm">{t.errors}: {answer.preview.errors} · {t.warnings}: {answer.preview.warnings}</span>
               </Card>
@@ -85,7 +92,7 @@ export default function AutopilotPreview() {
                   <Card as="section" key={tab.key} className={`flex min-w-0 flex-col gap-2 p-5${tab.headers.length > WIDE_TAB ? " xl:col-span-2" : ""}`} aria-label={tab.name}>
                     <h2 className="text-base font-semibold">{tab.name}</h2>
                     <TableScroll label={tab.name}>
-                      <table className="w-full text-sm"><thead><tr>{tab.headers.map(h => <th key={h} scope="col" className="whitespace-nowrap px-3 py-2 text-start font-medium text-muted-foreground">{h}</th>)}</tr></thead>
+                      <table className="w-full text-sm"><thead><tr>{tab.headers.map(h => <th key={h} scope="col" className="whitespace-nowrap bg-primary px-3 py-2 text-start font-medium text-primary-foreground">{h}</th>)}</tr></thead>
                         <tbody>{tab.rows.map((row, i) => <tr key={i} className="border-t border-border">{row.map((value, j) => <td key={j} className="px-3 py-2 align-top leading-6" dir="auto">{String(value)}</td>)}</tr>)}</tbody></table>
                     </TableScroll>
                     {tab.totalRows > tab.rows.length ? <p className="text-xs text-muted-foreground">{t.more} {tab.totalRows} {t.of}</p> : null}

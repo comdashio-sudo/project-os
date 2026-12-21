@@ -44,7 +44,7 @@ function unzipBytes(b) {
 
 export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) {
   let seq = 0; const id = p => `${p}${(++seq).toString(16).padStart(6, "0")}`;
-  const state = { labels: {}, threads: [], files: {}, folders: {}, sheets: {}, props: {}, triggers: [], drafts: [], sent: [], log: [] };
+  const state = { labels: {}, threads: [], files: {}, folders: {}, sheets: {}, props: {}, triggers: [], drafts: [], sent: [], log: [], toasts: [] };
 
   const makeMessage = (thread, { from, to, subject, body, attachments = [], draft = false, messageId, date }) => {
     const m = {
@@ -90,8 +90,8 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) 
   };
 
   const makeSheet = name => {
-    const s = { _name: name, _rows: [], _rtl: false, _frozen: 0,
-      getName() { return this._name; }, setName(n) { this._name = n; return this; }, setRightToLeft(v) { this._rtl = v; return this; }, setFrozenRows(n) { this._frozen = n; },
+    const s = { _name: name, _rows: [], _rtl: false, _frozen: 0, _header: {}, _font: null, _tabColor: null,
+      getName() { return this._name; }, setName(n) { this._name = n; return this; }, setRightToLeft(v) { this._rtl = v; return this; }, setFrozenRows(n) { this._frozen = n; }, setTabColor(c) { this._tabColor = c; return this; }, getMaxRows() { return Math.max(1000, this._rows.length); },
       getLastRow() { return this._rows.length; },
       getRange(r, c, nr = 1, nc = 1) {
         const sh = this;
@@ -99,12 +99,16 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) 
         return {
           setValues(v) { if (v.length !== nr || v.some(x => x.length !== nc)) throw new Error(`The number of rows/columns in the data does not match the range (${v.length}x${v[0]?.length} vs ${nr}x${nc}).`); v.forEach((row, i) => { const target = (sh._rows[r - 1 + i] ??= []); row.forEach((val, j) => { target[c - 1 + j] = val; }); }); for (let i = 0; i < sh._rows.length; i++) sh._rows[i] ??= []; return this; },
           getValues() { return Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => sh._rows[r - 1 + i]?.[c - 1 + j] ?? "")); },
-          setFontWeight() { return this; },
+          setFontWeight(w) { if (r === 1) sh._header.weight = w; return this; },
+          // the header's look (row 1) and the font of the columns, kept so a test can read what the customer will see
+          setBackground(c) { if (r === 1 && nr === 1) sh._header.background = c; return this; },
+          setFontColor(c) { if (r === 1 && nr === 1) sh._header.color = c; return this; },
+          setFontFamily(f) { sh._font = f; return this; },
         };
       } };
     return s;
   };
-  const makeSpreadsheet = name => { const ss = { _id: id("1s"), _name: name, _tabs: [makeSheet("Sheet1")], getId() { return this._id; }, getUrl() { return "https://docs.google.com/spreadsheets/d/" + this._id + "/edit"; }, getSheetByName(n) { return this._tabs.find(t => t._name === n) ?? null; }, insertSheet(n) { if (this.getSheetByName(n)) throw new Error("A sheet with the name already exists"); const t = makeSheet(n); this._tabs.push(t); return t; }, getSheets() { return this._tabs.slice(); } }; ss._file = makeFile(name, null, null); ss._file._id = ss._id; state.sheets[ss._id] = ss; return ss; };
+  const makeSpreadsheet = name => { const ss = { _id: id("1s"), _name: name, _tabs: [makeSheet("Sheet1")], getId() { return this._id; }, getUrl() { return "https://docs.google.com/spreadsheets/d/" + this._id + "/edit"; }, getSheetByName(n) { return this._tabs.find(t => t._name === n) ?? null; }, insertSheet(n) { if (this.getSheetByName(n)) throw new Error("A sheet with the name already exists"); const t = makeSheet(n); this._tabs.push(t); return t; }, getSheets() { return this._tabs.slice(); }, toast(text, title) { state.toasts.push(String(text)); } }; ss._file = makeFile(name, null, null); ss._file._id = ss._id; state.sheets[ss._id] = ss; return ss; };
   const SpreadsheetApp = { create: makeSpreadsheet, openById(i) { const s = state.sheets[i]; if (!s) throw new Error("Unexpected error while getting the method or property openById"); return s; } };
 
   const Utilities = {
