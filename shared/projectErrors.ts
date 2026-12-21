@@ -3131,6 +3131,27 @@ export const projectErrorMessages = {
     en: "The activities of this code changed while saving; nothing was saved. Try again.",
     ur: "محفوظ کرتے وقت اس کوڈ کی سرگرمیاں بدل گئیں؛ کچھ محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔",
   },
+  // owner's order 2026-12-20: the monthly weights report (server/pmcWeightsReport.ts)
+  PROJECT_OS_WEIGHTS_REPORT_DATE_INVALID: {
+    ar: "تاريخ التقرير غير صحيح. اختر يومًا بالصيغة سنة-شهر-يوم.",
+    en: "The report date is not valid. Choose a day as year-month-day.",
+    ur: "رپورٹ کی تاریخ درست نہیں۔ سال-مہینہ-دن کی شکل میں دن منتخب کریں۔",
+  },
+  PROJECT_OS_WEIGHTS_REPORT_MONTH_INVALID: {
+    ar: "الشهر غير صحيح. اختر شهرًا بالصيغة سنة-شهر.",
+    en: "The month is not valid. Choose a month as year-month.",
+    ur: "مہینہ درست نہیں۔ سال-مہینہ کی شکل میں مہینہ منتخب کریں۔",
+  },
+  PROJECT_OS_WEIGHTS_REPORT_MONTH_NOT_ENDED: {
+    ar: "لم ينتهِ هذا الشهر بعد بتوقيت الرياض؛ يُحفظ تقريره بعد آخر يوم فيه. صدّر تقرير اليوم بزر «تصدير Excel».",
+    en: "This month has not ended yet in Riyadh; its report is kept after its last day. Export today's report with «Export Excel».",
+    ur: "یہ مہینہ ریاض کے وقت کے مطابق ابھی ختم نہیں ہوا؛ اس کی رپورٹ آخری دن کے بعد محفوظ ہوتی ہے۔ آج کی رپورٹ «Excel برآمد» سے برآمد کریں۔",
+  },
+  PROJECT_OS_WEIGHTS_REPORT_NOT_FOUND: {
+    ar: "تقرير هذا الشهر غير موجود في هذا المشروع.",
+    en: "This month's report is not in this project.",
+    ur: "اس مہینے کی رپورٹ اس پروجیکٹ میں موجود نہیں۔",
+  },
   PROJECT_OS_PMC_UNITS_EXIST: {
     ar: "بعض أرقام هذا النطاق موجودة في المشروع؛ لم تُنشأ أي وحدة. اختر نطاقًا لا يتداخل معها.",
     en: "Some numbers in this range already exist in the project; no unit was created. Choose a range that does not overlap them.",

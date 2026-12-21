@@ -69,7 +69,8 @@ export function detectMatrix(grid: SheetGrid): MatrixDetection {
   const h1 = weightsRow + 1; const h2 = weightsRow + 2; const h3 = weightsRow + 3;
   const activityColumns = rows[weightsRow].flatMap((cell, c) => (isWeight(cell) && c !== totalColumn ? [c] : []));
   // the row of inspection request (WIR) numbers right under the header, when the report has one: most activity cells read like «WIR-0105»
-  const wirLike = (cell: Cell | undefined) => /^\s*(wir|ir|rfi)?[\s#-]*[a-z]{0,4}[\s#-]*\d{1,6}\b/i.test(text(cell)) && !/^[01]$/.test(text(cell));
+  // «WIR-0105», «WIR 105», and the dotted numbering a monthly report may use («WIR.7.3.105»: section.item.number)
+  const wirLike = (cell: Cell | undefined) => /^\s*(wir|ir|rfi)?[\s#.\-]*[a-z]{0,4}[\s#.\-]*\d{1,6}\b/i.test(text(cell)) && !/^[01]$/.test(text(cell));
   const wirCandidate = rows[h3 + 1] ?? [];
   const hasWirRow = activityColumns.filter(c => wirLike(wirCandidate[c])).length >= activityColumns.length * 0.8;
   const first = hasWirRow ? weightsRow + 5 : weightsRow + 4;
@@ -295,7 +296,13 @@ export function toPmcRows(model: MatrixModel, reportDate: string | null) {
   const locations: PmcRow[] = model.units.map(unit => ({ rowNumber: unit.row, cells: { zoneCode: unit.zone, zoneName: unit.zone, blockCode: matrixBlockCode(unit), blockName: unit.block, unitNumber: unit.serial, modelCode: unit.modelCode } }));
   const models = Array.from(new Set(model.units.map(unit => unit.modelCode)));
   const catalog: PmcRow[] = []; let n = 0;
-  for (const modelCode of models) model.activities.forEach((activity, i) => { n += 1; catalog.push({ rowNumber: n, cells: { modelCode, groupCode: activity.groupCode, groupName: activity.groupName, stageCode: activity.divisionCode, stageName: activity.divisionName, activityCode: activity.code, activityName: activity.name, weightPercent: percents[i] } }); });
+  // A stage belongs to ONE group in the catalogue (PMC_STAGE_GROUP_CONFLICT). A report whose division runs under several phases (a real monthly report,
+  // 2026-12-20) keeps the division's code where it sits under one phase, and gets one stage per
+  // phase where it does not («D01-G03»: the division under the third phase), each named after the division. A report that imported before reads the same.
+  const groupsOf = new Map<string, Set<string>>();
+  for (const activity of model.activities) groupsOf.set(activity.divisionCode, (groupsOf.get(activity.divisionCode) ?? new Set()).add(activity.groupCode));
+  const stageCodeOf = (activity: MatrixActivity) => ((groupsOf.get(activity.divisionCode)?.size ?? 1) > 1 ? `${activity.divisionCode}-${activity.groupCode}` : activity.divisionCode);
+  for (const modelCode of models) model.activities.forEach((activity, i) => { n += 1; catalog.push({ rowNumber: n, cells: { modelCode, groupCode: activity.groupCode, groupName: activity.groupName, stageCode: stageCodeOf(activity), stageName: activity.divisionName, activityCode: activity.code, activityName: activity.name, weightPercent: percents[i] } }); });
   const status: PmcRow[] = [];
   for (const unit of model.units) unit.complete.forEach((done, i) => { if (done) status.push({ rowNumber: unit.row, cells: { unitNumber: unit.serial, activityCode: model.activities[i].code, status: "Complete", changedAt: reportDate ?? undefined } }); });
   return { locations, catalog, status, models };

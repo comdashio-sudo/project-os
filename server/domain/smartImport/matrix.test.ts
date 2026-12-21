@@ -95,3 +95,23 @@ describe("unit-completion matrix: what it refuses and what it shows", () => {
     }
   }, 60_000);
 });
+
+// Owner's order 2026-12-20: a real monthly report had a division (site work) under several phases; the catalogue keeps a stage in ONE group, so every row of that
+// division was refused (PMC_STAGE_GROUP_CONFLICT) and the report could not be imported. Synthetic activities only.
+describe("a division under several phases becomes one stage per phase", () => {
+  const activity = (index: number, groupCode: string, divisionCode: string) => ({ index, column: 19 + index, code: `${divisionCode}-${index}`, name: `Item ${index}`, groupCode, groupName: `Phase ${groupCode}`, divisionCode, divisionName: `Division ${divisionCode}`, weight: 0.25, wir: null });
+  const shape = (activities: ReturnType<typeof activity>[]) => ({ activities, units: [{ row: 7, serial: 1, oracleCode: null, plot: null, project: null, stage: null, zone: "Z1", block: "B1", modelCode: "A", villaCode: null, villaLabel: null, reportedPercent: null, complete: activities.map(() => false), reportedDivisionPercent: {}, reportedBlockPercent: null, reportedZonePercent: null }] }) as unknown as MatrixModel;
+  it("POSITIVE: the division that runs under two phases gets «D01-G01» and «D01-G02», named after the division; a division under one phase keeps its code", async () => {
+    const rows = toPmcRows(shape([activity(0, "G01", "D01"), activity(1, "G02", "D01"), activity(2, "G02", "D02"), activity(3, "G01", "D01")]), null);
+    expect(rows.catalog.map(row => [row.cells.groupCode, row.cells.stageCode, row.cells.stageName])).toEqual([["G01", "D01-G01", "Division D01"], ["G02", "D01-G02", "Division D01"], ["G02", "D02", "Division D02"], ["G01", "D01-G01", "Division D01"]]);
+    const { planCatalog } = await import("../pmcImport");
+    const plan = planCatalog(rows.catalog, { groups: new Map(), stages: new Map(), definitions: new Map(), activityCodesByModel: new Map(), wbsItems: new Map() });
+    expect(plan.errors).toEqual([]);
+  });
+  it("NEGATIVE: the old codes (the division's code under both phases) are what the catalogue refuses", async () => {
+    const rows = toPmcRows(shape([activity(0, "G01", "D01"), activity(1, "G02", "D01"), activity(2, "G02", "D02"), activity(3, "G01", "D01")]), null);
+    const old = rows.catalog.map(row => ({ ...row, cells: { ...row.cells, stageCode: String(row.cells.stageCode).slice(0, 3) } }));
+    const { planCatalog } = await import("../pmcImport");
+    expect(planCatalog(old, { groups: new Map(), stages: new Map(), definitions: new Map(), activityCodesByModel: new Map(), wbsItems: new Map() }).errors.map(error => error.code)).toContain("PMC_STAGE_GROUP_CONFLICT");
+  });
+});

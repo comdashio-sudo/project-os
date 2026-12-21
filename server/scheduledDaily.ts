@@ -6,10 +6,11 @@ import { sweepImportJobs } from "./importJobs";
 import { enqueueStalledUnitDigests } from "./stalledUnitsDigest";
 import { enqueueDeadlineDigests } from "./deadlineAlerts";
 import { runIntegrationDailyWork } from "./integrations/daily";
+import { runMonthlyWeightsReports } from "./pmcWeightsReport";
 import { isAuthorizedScheduledRequest } from "./scheduledLicenseExpiry";
 
 // The ONE cron of the free Vercel plan (Hobby: a cron may run once a day). It runs, in order, what the paid plan schedules separately: the licence
-// check, the profit snapshots, the stalled-units digest (Q-14 b) and the deadlines digest (Q-26), both queued before the e-mail cycle so they go out in the same run, the e-mail cycle, the import-job sweep and the integration work (due webhooks, daily pulls). A step that fails does not stop the others; the response names each outcome
+// check, the profit snapshots, the stalled-units digest (Q-14 b) and the deadlines digest (Q-26), both queued before the e-mail cycle so they go out in the same run, the e-mail cycle, the import-job sweep, the integration work (due webhooks, daily pulls) and the monthly weights report of the month just ended. A step that fails does not stop the others; the response names each outcome
 // and is 500 when any failed, so the cron log shows it. Its daily database call also keeps a free Supabase project from being paused for inactivity.
 type Step = [name: string, run: () => Promise<unknown>];
 type Dependencies = { cronSecret: () => string | undefined; steps: () => Step[] };
@@ -36,5 +37,7 @@ export const scheduledDailyHandler = createScheduledDailyHandler({
     ["emailNotifications", async () => { const db = await getDb(); if (!db) throw new Error("Database connection is not available"); return runEmailNotificationCycle({ db }); }],
     ["importJobs", () => sweepImportJobs()],
     ["integrations", () => runIntegrationDailyWork()],
+    // owner's order 2026-12-20: the month that has just ended in Riyadh, stored once per project (a day that finds it stored does nothing)
+    ["monthlyWeightsReports", () => runMonthlyWeightsReports()],
   ],
 });

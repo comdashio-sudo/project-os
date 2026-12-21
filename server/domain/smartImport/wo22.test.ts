@@ -46,6 +46,19 @@ describe("the monthly report with its WIR row", () => {
     expect(monthly.units.map(unit => unit.villaLabel)).toEqual(truth.villas.map(villa => villa.label));
     expect(monthly.units.reduce((sum, unit) => sum + unit.complete.filter(Boolean).length, 0)).toBe(truth.monthly.flat().filter(Boolean).length);
   });
+  it("the WIR row written with dots («WIR.7.3.105 », section.item.number, a trailing space) is read as the WIR row too, so the villas still start on row 7", async () => {
+    // owner's order 2026-12-20: a real monthly report numbered its requests this way and was not recognised (the WIR row was taken for the first villa: TOO_FEW_UNITS)
+    const dotted = { ...truth, catalog: truth.catalog.map((activity, k) => ({ ...activity, wir: `WIR.${(k % 16) + 1}.${(k % 7) + 1}.${100 + k} ` })) };
+    const sheet = (await grid(await buildWo22MonthlyReport(dotted)))[0];
+    const detected = detectMatrix(sheet);
+    if (!detected.ok) throw new Error(detected.reason);
+    expect(detected.model.wirRow).toBe(6);
+    expect(detected.model.units[0].row).toBe(7);
+    expect(detected.model.units).toHaveLength(WO22_VILLAS);
+    expect(detected.model.activities[0].wir).toBe("WIR.1.1.100");
+    // NEGATIVE: a row of 0/1 cells under the header is never taken for a WIR row
+    expect(monthly.units[0].complete.length).toBe(WO22_CATALOG);
+  }, 120_000);
   it("the villa number is the digits of the villa code, else the plot", () => {
     expect(villaLabelOf("V-0268", "")).toBe("268"); expect(villaLabelOf("فيلا 270", "")).toBe("270"); expect(villaLabelOf("", "272")).toBe("272"); expect(villaLabelOf("", "")).toBeNull();
   });

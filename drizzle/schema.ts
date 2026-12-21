@@ -2482,6 +2482,9 @@ export const pmcActivityDefinitions = pgTable(
     weightPercent: numeric("weight_percent", { precision: 7, scale: 4 }).notNull(),
     // Work order 22: the inspection request (WIR) number the monthly report writes above the activity; the key shared with the consultant's export.
     wirCode: varchar("wir_code", { length: 40 }),
+    // 0078: the item's place in the weights table as it was imported (the file's row order), so the monthly weights report lists the items in the
+    // owner's order; NULL for an item written before 0078 (listed after the ordered ones, by code)
+    sortOrder: integer("sort_order"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -4743,5 +4746,35 @@ export const activityProductivitySettings = pgTable(
     index("activity_productivity_settings_tenant_project_idx").on(table.tenantId, table.projectId),
     check("activity_productivity_settings_unit_check", sql`${table.measureUnit} IN ('m2', 'm3', 'lm', 'piece', 'ton', 'kg')`),
     check("activity_productivity_settings_targets_check", sql`(${table.labourTarget} IS NULL OR ${table.labourTarget} > 0) AND (${table.equipmentTarget} IS NULL OR ${table.equipmentTarget} > 0)`),
+  ],
+);
+
+// 0078 (owner's order 2026-12-20): «تقرير أوزان بنود المشروع» — the weighted progress matrix of a project as of the last day of a month, built at month end by
+// the daily cron (server/pmcWeightsReport.ts) or on demand, its workbook kept in Storage. One row per project and month (the unique index makes the month-end
+// run idempotent); the file's key, its SHA-256 and size. created_by_user_id is NULL when the cron made it.
+export const pmcWeightsReports = pgTable(
+  "pmc_weights_reports",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    tenantId: varchar("tenant_id", { length: 36 }).notNull().references(() => companies.id),
+    projectId: varchar("project_id", { length: 36 }).notNull().references(() => projects.id),
+    // «YYYY-MM»
+    month: varchar("month", { length: 7 }).notNull(),
+    asOf: date("as_of", { mode: "string" }).notNull(),
+    fileKey: varchar("file_key", { length: 1024 }).notNull(),
+    fileName: varchar("file_name", { length: 255 }).notNull(),
+    sha256: varchar("sha256", { length: 64 }).notNull(),
+    size: integer("size").notNull(),
+    units: integer("units").notNull(),
+    items: integer("items").notNull(),
+    // the project's weighted progress on that day, in percent (four decimals)
+    progressPercent: numeric("progress_percent", { precision: 7, scale: 4 }).notNull(),
+    createdByUserId: integer("created_by_user_id").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  table => [
+    uniqueIndex("pmc_weights_reports_project_month_unique").on(table.tenantId, table.projectId, table.month),
+    index("pmc_weights_reports_tenant_project_idx").on(table.tenantId, table.projectId, table.month),
+    check("pmc_weights_reports_month_check", sql`${table.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' AND ${table.size} >= 0 AND ${table.units} >= 0 AND ${table.items} >= 0`),
   ],
 );

@@ -1580,6 +1580,7 @@ CREATE TABLE "pmc_activity_definitions" (
 	"name_en" varchar(255),
 	"weight_percent" numeric(7, 4) NOT NULL,
 	"wir_code" varchar(40),
+	"sort_order" integer,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -1964,6 +1965,24 @@ CREATE TABLE "pmc_verification_statuses" (
 	"active" boolean DEFAULT true NOT NULL,
 	"pending" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "pmc_weights_reports" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"tenant_id" varchar(36) NOT NULL,
+	"project_id" varchar(36) NOT NULL,
+	"month" varchar(7) NOT NULL,
+	"as_of" date NOT NULL,
+	"file_key" varchar(1024) NOT NULL,
+	"file_name" varchar(255) NOT NULL,
+	"sha256" varchar(64) NOT NULL,
+	"size" integer NOT NULL,
+	"units" integer NOT NULL,
+	"items" integer NOT NULL,
+	"progress_percent" numeric(7, 4) NOT NULL,
+	"created_by_user_id" integer,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "pmc_weights_reports_month_check" CHECK ("pmc_weights_reports"."month" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' AND "pmc_weights_reports"."size" >= 0 AND "pmc_weights_reports"."units" >= 0 AND "pmc_weights_reports"."items" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "pmc_zones" (
@@ -3810,6 +3829,9 @@ ALTER TABLE "pmc_units" ADD CONSTRAINT "pmc_units_project_id_projects_id_fk" FOR
 ALTER TABLE "pmc_units" ADD CONSTRAINT "pmc_units_block_id_pmc_blocks_id_fk" FOREIGN KEY ("block_id") REFERENCES "public"."pmc_blocks"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pmc_verification_statuses" ADD CONSTRAINT "pmc_verification_statuses_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pmc_verification_statuses" ADD CONSTRAINT "pmc_verification_statuses_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pmc_weights_reports" ADD CONSTRAINT "pmc_weights_reports_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pmc_weights_reports" ADD CONSTRAINT "pmc_weights_reports_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pmc_weights_reports" ADD CONSTRAINT "pmc_weights_reports_created_by_user_id_users_id_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pmc_zones" ADD CONSTRAINT "pmc_zones_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pmc_zones" ADD CONSTRAINT "pmc_zones_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "portfolios" ADD CONSTRAINT "portfolios_tenant_id_companies_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."companies"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -4356,6 +4378,8 @@ CREATE INDEX "pmc_units_tenant_project_block_idx" ON "pmc_units" USING btree ("t
 CREATE INDEX "pmc_units_tenant_project_phase_idx" ON "pmc_units" USING btree ("tenant_id","project_id","phase");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_verification_status_project_code_unique" ON "pmc_verification_statuses" USING btree ("project_id","code");--> statement-breakpoint
 CREATE INDEX "pmc_verification_status_tenant_project_idx" ON "pmc_verification_statuses" USING btree ("tenant_id","project_id","active");--> statement-breakpoint
+CREATE UNIQUE INDEX "pmc_weights_reports_project_month_unique" ON "pmc_weights_reports" USING btree ("tenant_id","project_id","month");--> statement-breakpoint
+CREATE INDEX "pmc_weights_reports_tenant_project_idx" ON "pmc_weights_reports" USING btree ("tenant_id","project_id","month");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_zones_project_code_unique" ON "pmc_zones" USING btree ("project_id","code");--> statement-breakpoint
 CREATE INDEX "pmc_zones_tenant_project_idx" ON "pmc_zones" USING btree ("tenant_id","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "portfolios_tenant_code_unique" ON "portfolios" USING btree ("tenant_id","code");--> statement-breakpoint
