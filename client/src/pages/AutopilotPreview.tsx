@@ -5,14 +5,16 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Badge, Button, Card, DirectionProvider, FileButton, Logo, PageIntro, TableScroll } from "@/components/ds";
+import { Badge, Button, Card, DirectionProvider, FileDropzone, Logo, PageIntro, TableScroll } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 
 const MAX_BYTES = 3_000_000;
-const ACCEPT = ".docx,.xlsx,.csv";
+const ACCEPT = [".docx", ".xlsx", ".csv"];
+/** A tab this wide (columns) takes the whole row on a wide screen; narrower tabs sit two to a row from 1280px. */
+const WIDE_TAB = 6;
 const toBase64 = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",")[1] ?? ""); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); });
 
 const TEXT = {
@@ -44,21 +46,32 @@ export default function AutopilotPreview() {
   };
   const trialLine = !answer ? t.trialNone : answer.trial.state === "paid" ? t.trialPaid : answer.trial.state === "active" && minutesLeft != null ? `${t.trialActive} ${minutesLeft} ${t.minutes}` : t.trialNone;
 
+  // Layout (owner, 2026-12-21: every screen fits the device it opens on): one column on a phone; from 1024px the explanation and the file picker
+  // sit side by side; from 1280px narrow tabs sit two to a row; the page grows to 1536px on very wide screens. A table wider than its card scrolls
+  // inside its own frame (TableScroll), never the page.
   return (
     <DirectionProvider direction="a">
       <main className="min-h-screen bg-background text-foreground">
-        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home}><Logo size={28} /></Link><LanguageToggle /></div></header>
-        <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6 md:px-8 md:py-8">
-          <Link href="/products" className="text-sm text-primary underline">{t.products}</Link>
-          <PageIntro title={t.title} summary={t.summary} />
-          <Card as="section" className="flex flex-col gap-3 p-5" aria-label={t.pick}>
-            <p className="text-sm leading-6">{t.privacy}</p>
-            <FileButton label={t.pick} accept={ACCEPT} onFile={next => { setFile(next); preview.reset(); }} disabled={preview.isPending} />
-            <div><Button onClick={run} disabled={!file || preview.isPending}>{preview.isPending ? t.running : t.run}</Button></div>
-            <p className="text-xs text-muted-foreground" data-testid="trial-line">{trialLine}</p>
-            {problem ? <p role="alert" className="text-sm text-danger-soft-foreground">{problem}</p> : null}
-            {preview.error ? <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(preview.error, language)}</p> : null}
-          </Card>
+        <header className="border-b border-border bg-card"><div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-8 2xl:max-w-screen-2xl"><Link href="/" aria-label={t.home} className="inline-flex min-h-11 items-center"><Logo size={28} /></Link><LanguageToggle /></div></header>
+        <div data-page-content className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 md:px-8 md:py-8 2xl:max-w-screen-2xl">
+          <Link href="/products" className="inline-flex min-h-11 items-center self-start text-sm text-primary underline">{t.products}</Link>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start">
+            <div className="flex min-w-0 flex-col gap-3">
+              <PageIntro title={t.title} summary={t.summary} />
+              <p className="max-w-prose text-sm leading-7 text-muted-foreground">{t.privacy}</p>
+            </div>
+            <Card as="section" className="flex min-w-0 flex-col gap-3 p-5" aria-label={t.pick}>
+              <p className="text-sm font-semibold">{t.pick}</p>
+              <FileDropzone accept={ACCEPT} maxBytes={MAX_BYTES} disabled={preview.isPending}
+                items={file ? [{ id: "file", name: file.name, size: file.size, status: preview.isPending ? "uploading" : "queued" }] : []}
+                onFiles={files => { setFile(files[0] ?? null); setProblem(null); preview.reset(); }}
+                onRemove={() => { setFile(null); preview.reset(); }} />
+              <Button className="w-full sm:w-auto sm:self-start" onClick={run} disabled={!file || preview.isPending}>{preview.isPending ? t.running : t.run}</Button>
+              <p className="text-xs leading-5 text-muted-foreground" data-testid="trial-line">{trialLine}</p>
+              {problem ? <p role="alert" className="text-sm text-danger-soft-foreground">{problem}</p> : null}
+              {preview.error ? <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(preview.error, language)}</p> : null}
+            </Card>
+          </div>
           {answer ? (
             <>
               <Card as="section" className="flex flex-wrap items-center gap-2 p-5" aria-label={t.status}>
@@ -67,19 +80,21 @@ export default function AutopilotPreview() {
                 {answer.preview.template ? <Badge tone="neutral">{answer.preview.template}</Badge> : null}
                 <span className="text-sm">{t.errors}: {answer.preview.errors} · {t.warnings}: {answer.preview.warnings}</span>
               </Card>
-              {answer.preview.tabs.map(tab => (
-                <Card as="section" key={tab.key} className="flex flex-col gap-2 p-5" aria-label={tab.name}>
-                  <h2 className="text-base font-semibold">{tab.name}</h2>
-                  <TableScroll label={tab.name}>
-                    <table className="w-full text-sm"><thead><tr>{tab.headers.map(h => <th key={h} scope="col" className="px-2 py-1 text-start font-medium">{h}</th>)}</tr></thead>
-                      <tbody>{tab.rows.map((row, i) => <tr key={i} className="border-t border-border">{row.map((value, j) => <td key={j} className="px-2 py-1 align-top">{String(value)}</td>)}</tr>)}</tbody></table>
-                  </TableScroll>
-                  {tab.totalRows > tab.rows.length ? <p className="text-xs text-muted-foreground">{t.more} {tab.totalRows} {t.of}</p> : null}
-                </Card>
-              ))}
+              <div className="grid gap-5 xl:grid-cols-2">
+                {answer.preview.tabs.map(tab => (
+                  <Card as="section" key={tab.key} className={`flex min-w-0 flex-col gap-2 p-5${tab.headers.length > WIDE_TAB ? " xl:col-span-2" : ""}`} aria-label={tab.name}>
+                    <h2 className="text-base font-semibold">{tab.name}</h2>
+                    <TableScroll label={tab.name}>
+                      <table className="w-full text-sm"><thead><tr>{tab.headers.map(h => <th key={h} scope="col" className="whitespace-nowrap px-3 py-2 text-start font-medium text-muted-foreground">{h}</th>)}</tr></thead>
+                        <tbody>{tab.rows.map((row, i) => <tr key={i} className="border-t border-border">{row.map((value, j) => <td key={j} className="min-w-24 px-3 py-2 align-top leading-6" dir="auto">{String(value)}</td>)}</tr>)}</tbody></table>
+                    </TableScroll>
+                    {tab.totalRows > tab.rows.length ? <p className="text-xs text-muted-foreground">{t.more} {tab.totalRows} {t.of}</p> : null}
+                  </Card>
+                ))}
+              </div>
               <Card as="section" className="flex flex-col gap-2 p-5" aria-label={t.draft}>
                 <h2 className="text-base font-semibold">{t.draft}</h2>
-                {answer.preview.draft ? <p className="whitespace-pre-line text-sm leading-6">{answer.preview.draft}</p> : <p className="text-sm">{t.noDraft}</p>}
+                {answer.preview.draft ? <p className="max-w-prose whitespace-pre-line text-sm leading-7">{answer.preview.draft}</p> : <p className="text-sm">{t.noDraft}</p>}
               </Card>
               <p className="text-sm">{t.locked}</p>
             </>
