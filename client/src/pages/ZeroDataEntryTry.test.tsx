@@ -131,3 +131,16 @@ describe("Zero Data Entry trial screen", () => {
     expect(screen.getByRole("status").textContent).toBe("انتهت تجربتك. لم يُخصم أي مبلغ. التصدير يُفتح بعد تأكيد الدفع.");
   });
 });
+
+describe("Zero Data Entry approved price", () => {
+  it("shows the approved monthly price until the product is paid, in English and Arabic", () => {
+    h.access = { state: "trial_running", trialEndsAt: new Date(Date.now() + 600_000).toISOString(), exportAllowed: false };
+    const first = render(<ZeroDataEntryTry />);
+    expect(first.container.querySelector("[data-price]")!.textContent).toContain("SAR 99 per company per month before 15% VAT");
+    cleanup(); h.language = "ar";
+    const arabic = render(<ZeroDataEntryTry />);
+    expect(arabic.container.querySelector("[data-price]")!.textContent).toContain("99 ريالًا للشركة شهريًا");
+    cleanup(); h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
+    expect(render(<ZeroDataEntryTry />).container.querySelector("[data-price]")).toBeNull();
+  });
+});
