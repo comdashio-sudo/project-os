@@ -6,6 +6,7 @@
 // plugs in through `useProductAccessProvider`; until it does, every call is refused (PROJECT_OS_ZDE_TRIAL_UNAVAILABLE), so no trial opens by mistake.
 import ExcelJS from "exceljs";
 import { TRPCError } from "@trpc/server";
+import { getProjectError } from "../shared/projectErrors";
 import { documentRows, parseDailyReportDocument, type ParsedDailyReportDocument } from "./dailyReportDocument";
 import { readConstructionDocument, recogniseKind, type DocumentKind } from "./constructionDocument";
 
@@ -106,7 +107,15 @@ export async function previewZeroDataEntry(input: { userId: number; fileName: st
 export async function zeroDataEntryAccess(input: { userId: number; now?: Date }) {
   // the screen asks first: while no product layer is plugged in it hears «unavailable» as an answer, not as a refused request
   if (!provider) return { state: "unavailable" as const, trialEndsAt: null, exportAllowed: false };
-  return accessOut(await accessOf(input.userId, input.now ?? new Date(Date.now())));
+  try {
+    return accessOut(await accessOf(input.userId, input.now ?? new Date(Date.now())));
+  } catch (error) {
+    // the shared layer refuses a person it cannot give a trial to yet (no approved identity, or the trial used from another account): the screen
+    // hears the reason in the person's language as an answer, so the page loads without a refused request and says what to do next
+    const code = error instanceof TRPCError ? error.message : "";
+    if (/^PROJECT_OS_TRIAL_/.test(code)) return { state: "blocked" as const, reason: code, messages: getProjectError(code).messages, trialEndsAt: null, exportAllowed: false };
+    throw error;
+  }
 }
 
 /** zeroDataEntry.export: the same file again, as Excel, once the product is paid (verified by the shared layer on the server). Nothing is kept. */
