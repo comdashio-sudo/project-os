@@ -55,7 +55,7 @@ export default function AutopilotPreview() {
         <header className="border-b border-border bg-card"><div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-8 2xl:max-w-screen-2xl"><Link href="/" aria-label={t.home} className="inline-flex min-h-11 items-center"><Logo size={28} /></Link><LanguageToggle /></div></header>
         <div data-page-content className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 md:px-8 md:py-8 2xl:max-w-screen-2xl">
           <Link href="/products" className="inline-flex min-h-11 items-center self-start text-sm text-primary underline">{t.products}</Link>
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-start">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)] lg:items-start">
             <div className="flex min-w-0 flex-col gap-3">
               <PageIntro title={t.title} summary={t.summary} />
               <p className="max-w-prose text-sm leading-7 text-muted-foreground">{t.privacy}</p>
@@ -66,7 +66,7 @@ export default function AutopilotPreview() {
                 items={file ? [{ id: "file", name: file.name, size: file.size, status: preview.isPending ? "uploading" : "queued" }] : []}
                 onFiles={files => { setFile(files[0] ?? null); setProblem(null); preview.reset(); }}
                 onRemove={() => { setFile(null); preview.reset(); }} />
-              <Button className="w-full sm:w-auto sm:self-start" onClick={run} disabled={!file || preview.isPending}>{preview.isPending ? t.running : t.run}</Button>
+              <div><Button className="w-full sm:w-auto" onClick={run} disabled={!file || preview.isPending}>{preview.isPending ? t.running : t.run}</Button></div>
               <p className="text-xs leading-5 text-muted-foreground" data-testid="trial-line">{trialLine}</p>
               {problem ? <p role="alert" className="text-sm text-danger-soft-foreground">{problem}</p> : null}
               {preview.error ? <p role="alert" className="text-sm text-danger-soft-foreground">{getLocalizedProjectError(preview.error, language)}</p> : null}
@@ -86,7 +86,7 @@ export default function AutopilotPreview() {
                     <h2 className="text-base font-semibold">{tab.name}</h2>
                     <TableScroll label={tab.name}>
                       <table className="w-full text-sm"><thead><tr>{tab.headers.map(h => <th key={h} scope="col" className="whitespace-nowrap px-3 py-2 text-start font-medium text-muted-foreground">{h}</th>)}</tr></thead>
-                        <tbody>{tab.rows.map((row, i) => <tr key={i} className="border-t border-border">{row.map((value, j) => <td key={j} className="min-w-24 px-3 py-2 align-top leading-6" dir="auto">{String(value)}</td>)}</tr>)}</tbody></table>
+                        <tbody>{tab.rows.map((row, i) => <tr key={i} className="border-t border-border">{row.map((value, j) => <td key={j} className="px-3 py-2 align-top leading-6" dir="auto">{String(value)}</td>)}</tr>)}</tbody></table>
                     </TableScroll>
                     {tab.totalRows > tab.rows.length ? <p className="text-xs text-muted-foreground">{t.more} {tab.totalRows} {t.of}</p> : null}
                   </Card>

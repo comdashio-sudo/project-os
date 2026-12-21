@@ -16,45 +16,82 @@ const text = {
   ar: {
     title: "إدخال بلا كتابة: جرّب بملفك", lede: "ارفع تقرير الموقع اليومي كما هو (وورد أو PDF) وشاهد ما لا يتطابق.",
     privacy: "لا يُحفظ ملفك ولا بياناته في DASHIO. يُقرأ الملف للعرض فقط، ويبقى عندك.", choose: "اختيار ملف التقرير", reading: "جارٍ قراءة الملف…", tooLarge: "الملف أكبر من 3 ميجابايت.",
-    trialNone: "تبدأ التجربة (30 دقيقة) عند أول نتيجة ناجحة لملفك.", trialRunning: (left: string) => `التجربة جارية: بقي ${left}`, trialEnded: "انتهت تجربتك. لم يُخصم أي مبلغ. التصدير يُفتح بعد تأكيد الدفع.", paid: "الخطة مفعّلة: التصدير متاح.",
+    trialPage: "افتح صفحة التجربة", trialNone: "تبدأ التجربة (30 دقيقة) عند أول نتيجة ناجحة لملفك.", trialRunning: (left: string) => `التجربة جارية: بقي ${left}`, trialEnded: "انتهت تجربتك. لم يُخصم أي مبلغ. التصدير يُفتح بعد تأكيد الدفع.", paid: "الخطة مفعّلة: التصدير متاح.",
     exportBtn: "تصدير Excel", exportLocked: "التصدير مقفل حتى تأكيد الدفع.", sections: { manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي" },
     company: "الشركة", direct: "مباشرة", indirect: "غير مباشرة", total: "الإجمالي", name: "المعدة", quantity: "العدد", activity: "البند", unit: "الوحدة", planned: "المخطط", actual: "المنفذ", variance: "الفرق",
     fileSays: (stated: number, computed: number) => `الملف يقول ${stated}، والصفوف مجموعها ${computed}.`, problems: "ملاحظات الفحص", none: "لا ملاحظات.", photos: (n: number) => `صور في الملف: ${n} (لا تُعرض في التجربة).`,
-    errors: { PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: "التجربة غير متاحة الآن.", PROJECT_OS_ZDE_TRIAL_ENDED: "انتهت تجربتك. لم يُخصم أي مبلغ.", PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: "التصدير يحتاج تأكيد الدفع.", PROJECT_OS_ZDE_FILE_TOO_LARGE: "الملف أكبر من 3 ميجابايت.", PROJECT_OS_ZDE_FILE_EMPTY: "الملف فارغ.", PDF_SCANNED: "ملف PDF بلا نص مقروء (صفحة ممسوحة). ارفع ملف وورد أو PDF محفوظًا من البرنامج.", NOT_A_DAILY_REPORT: "لم يُعثر على أقسام تقرير يومي.", NOT_A_DOCUMENT: "الملف ليس وورد ولا PDF.", UNREADABLE: "تعذّرت قراءة الملف.", TOTAL_MISMATCH: "إجمالي الملف يخالف مجموع صفوفه", ROW_TOTAL_MISMATCH: "إجمالي صف يخالف مجموعه", VARIANCE_MISMATCH: "الفرق المكتوب يخالف المنفذ ناقص المخطط", PDF_ARABIC_TEXT: "PDF عربي: راجع الأسماء", other: "تعذّر إكمال الطلب." } as Record<string, string>,
+    errors: { PROJECT_OS_TRIAL_IDENTITY_REQUIRED: "قبل التجربة: سجّل رقم جوالك مرة واحدة في صفحة التجربة.", PROJECT_OS_TRIAL_IDENTITY_PENDING: "رقم جوالك قيد المراجعة، وتبدأ تجربتك بعد اعتماده.", PROJECT_OS_TRIAL_IDENTITY_REJECTED: "تعذّر قبول هذا الرقم للتجربة. تواصل مع فريق داشيو من الدعم.", PROJECT_OS_TRIAL_ALREADY_USED: "استُعملت تجربة هذه الأداة من حساب آخر للشخص نفسه.", PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: "التجربة غير متاحة الآن.", PROJECT_OS_ZDE_TRIAL_ENDED: "انتهت تجربتك. لم يُخصم أي مبلغ.", PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: "التصدير يحتاج تأكيد الدفع.", PROJECT_OS_ZDE_FILE_TOO_LARGE: "الملف أكبر من 3 ميجابايت.", PROJECT_OS_ZDE_FILE_EMPTY: "الملف فارغ.", PDF_SCANNED: "ملف PDF بلا نص مقروء (صفحة ممسوحة). ارفع ملف وورد أو PDF محفوظًا من البرنامج.", NOT_A_DAILY_REPORT: "لم يُعثر على أقسام تقرير يومي.", NOT_A_DOCUMENT: "الملف ليس وورد ولا PDF.", UNREADABLE: "تعذّرت قراءة الملف.", TOTAL_MISMATCH: "إجمالي الملف يخالف مجموع صفوفه", ROW_TOTAL_MISMATCH: "إجمالي صف يخالف مجموعه", VARIANCE_MISMATCH: "الفرق المكتوب يخالف المنفذ ناقص المخطط", PDF_ARABIC_TEXT: "PDF عربي: راجع الأسماء", other: "تعذّر إكمال الطلب." } as Record<string, string>,
   },
   en: {
     title: "Zero Data Entry: try it with your file", lede: "Upload the site daily report as it is (Word or PDF) and see what doesn't add up.",
     privacy: "Your file and its data are not saved in DASHIO. The file is read for display only and stays with you.", choose: "Choose the report file", reading: "Reading the file…", tooLarge: "The file is larger than 3 MB.",
-    trialNone: "The 30-minute trial starts at your file's first successful result.", trialRunning: (left: string) => `Trial running: ${left} left`, trialEnded: "Your trial has ended. Nothing was charged. Export opens once payment is confirmed.", paid: "Plan active: export is open.",
+    trialPage: "Open the trial page", trialNone: "The 30-minute trial starts at your file's first successful result.", trialRunning: (left: string) => `Trial running: ${left} left`, trialEnded: "Your trial has ended. Nothing was charged. Export opens once payment is confirmed.", paid: "Plan active: export is open.",
     exportBtn: "Export Excel", exportLocked: "Export is locked until payment is confirmed.", sections: { manpower: "Manpower", equipment: "Equipment", work: "Daily progress" },
     company: "Company", direct: "Direct", indirect: "Indirect", total: "Total", name: "Machine", quantity: "Qty", activity: "Activity", unit: "Unit", planned: "Planned", actual: "Done", variance: "Variance",
     fileSays: (stated: number, computed: number) => `The file says ${stated}, and its rows add up to ${computed}.`, problems: "Check results", none: "No findings.", photos: (n: number) => `Photos in the file: ${n} (not shown in the trial).`,
-    errors: { PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: "The trial isn't available right now.", PROJECT_OS_ZDE_TRIAL_ENDED: "Your trial has ended. Nothing was charged.", PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: "Export needs a confirmed payment.", PROJECT_OS_ZDE_FILE_TOO_LARGE: "The file is larger than 3 MB.", PROJECT_OS_ZDE_FILE_EMPTY: "The file is empty.", PDF_SCANNED: "A PDF with no readable text (a scanned page). Upload the Word file or a PDF saved from the program.", NOT_A_DAILY_REPORT: "No daily report sections were found.", NOT_A_DOCUMENT: "The file is neither Word nor PDF.", UNREADABLE: "The file could not be read.", TOTAL_MISMATCH: "The file's total differs from its rows", ROW_TOTAL_MISMATCH: "A row's total differs from its sum", VARIANCE_MISMATCH: "The variance differs from done minus planned", PDF_ARABIC_TEXT: "Arabic PDF: check the names", other: "The request could not be completed." } as Record<string, string>,
+    errors: { PROJECT_OS_TRIAL_IDENTITY_REQUIRED: "Before the trial: register your mobile number once on the trial page.", PROJECT_OS_TRIAL_IDENTITY_PENDING: "Your mobile number is being reviewed. Your trial starts after approval.", PROJECT_OS_TRIAL_IDENTITY_REJECTED: "This number could not be accepted for a trial. Contact the DASHIO team from Support.", PROJECT_OS_TRIAL_ALREADY_USED: "This tool's trial was used from another account of the same person.", PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: "The trial isn't available right now.", PROJECT_OS_ZDE_TRIAL_ENDED: "Your trial has ended. Nothing was charged.", PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: "Export needs a confirmed payment.", PROJECT_OS_ZDE_FILE_TOO_LARGE: "The file is larger than 3 MB.", PROJECT_OS_ZDE_FILE_EMPTY: "The file is empty.", PDF_SCANNED: "A PDF with no readable text (a scanned page). Upload the Word file or a PDF saved from the program.", NOT_A_DAILY_REPORT: "No daily report sections were found.", NOT_A_DOCUMENT: "The file is neither Word nor PDF.", UNREADABLE: "The file could not be read.", TOTAL_MISMATCH: "The file's total differs from its rows", ROW_TOTAL_MISMATCH: "A row's total differs from its sum", VARIANCE_MISMATCH: "The variance differs from done minus planned", PDF_ARABIC_TEXT: "Arabic PDF: check the names", other: "The request could not be completed." } as Record<string, string>,
   },
   ur: {
     title: "Zero Data Entry: اپنی فائل سے آزمائیں", lede: "سائٹ کی روزانہ رپورٹ جیسی ہے اپ لوڈ کریں (Word یا PDF) اور دیکھیں کیا میل نہیں کھاتا۔",
     privacy: "آپ کی فائل اور اس کا ڈیٹا DASHIO میں محفوظ نہیں ہوتا۔ فائل صرف دکھانے کے لیے پڑھی جاتی ہے اور آپ کے پاس رہتی ہے۔", choose: "رپورٹ فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", tooLarge: "فائل 3 MB سے بڑی ہے۔",
-    trialNone: "30 منٹ کی آزمائش آپ کی فائل کے پہلے کامیاب نتیجے پر شروع ہوتی ہے۔", trialRunning: (left: string) => `آزمائش جاری: ${left} باقی`, trialEnded: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔ ادائیگی کی تصدیق کے بعد ایکسپورٹ کھلتا ہے۔", paid: "پلان فعال: ایکسپورٹ کھلا ہے۔",
+    trialPage: "آزمائش کا صفحہ کھولیں", trialNone: "30 منٹ کی آزمائش آپ کی فائل کے پہلے کامیاب نتیجے پر شروع ہوتی ہے۔", trialRunning: (left: string) => `آزمائش جاری: ${left} باقی`, trialEnded: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔ ادائیگی کی تصدیق کے بعد ایکسپورٹ کھلتا ہے۔", paid: "پلان فعال: ایکسپورٹ کھلا ہے۔",
     exportBtn: "Excel ایکسپورٹ", exportLocked: "ادائیگی کی تصدیق تک ایکسپورٹ بند ہے۔", sections: { manpower: "افرادی قوت", equipment: "مشینیں", work: "روزانہ پیش رفت" },
     company: "کمپنی", direct: "براہِ راست", indirect: "بالواسطہ", total: "کل", name: "مشین", quantity: "تعداد", activity: "سرگرمی", unit: "اکائی", planned: "منصوبہ", actual: "مکمل", variance: "فرق",
     fileSays: (stated: number, computed: number) => `فائل ${stated} کہتی ہے، اور قطاروں کا جوڑ ${computed} ہے۔`, problems: "جانچ کے نتائج", none: "کوئی نتیجہ نہیں۔", photos: (n: number) => `فائل میں تصاویر: ${n} (آزمائش میں نہیں دکھائی جاتیں)۔`,
-    errors: { PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: "آزمائش ابھی دستیاب نہیں۔", PROJECT_OS_ZDE_TRIAL_ENDED: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔", PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: "ایکسپورٹ کے لیے ادائیگی کی تصدیق درکار ہے۔", PROJECT_OS_ZDE_FILE_TOO_LARGE: "فائل 3 MB سے بڑی ہے۔", PROJECT_OS_ZDE_FILE_EMPTY: "فائل خالی ہے۔", PDF_SCANNED: "ایسی PDF جس میں پڑھنے کے قابل متن نہیں (اسکین شدہ صفحہ)۔ Word فائل یا پروگرام سے محفوظ PDF اپ لوڈ کریں۔", NOT_A_DAILY_REPORT: "روزانہ رپورٹ کے حصے نہیں ملے۔", NOT_A_DOCUMENT: "فائل نہ Word ہے نہ PDF۔", UNREADABLE: "فائل نہیں پڑھی جا سکی۔", TOTAL_MISMATCH: "فائل کا مجموعہ قطاروں سے مختلف", ROW_TOTAL_MISMATCH: "قطار کا مجموعہ اس کے جوڑ سے مختلف", VARIANCE_MISMATCH: "فرق مکمل منفی منصوبہ سے مختلف", PDF_ARABIC_TEXT: "عربی PDF: نام دیکھ لیں", other: "درخواست مکمل نہیں ہو سکی۔" } as Record<string, string>,
+    errors: { PROJECT_OS_TRIAL_IDENTITY_REQUIRED: "آزمائش سے پہلے: آزمائش کے صفحے پر ایک بار اپنا موبائل نمبر درج کریں۔", PROJECT_OS_TRIAL_IDENTITY_PENDING: "آپ کے نمبر کا جائزہ ہو رہا ہے۔ منظوری کے بعد آزمائش شروع ہوگی۔", PROJECT_OS_TRIAL_IDENTITY_REJECTED: "یہ نمبر آزمائش کے لیے قبول نہیں ہو سکا۔ سپورٹ سے داشیو ٹیم سے رابطہ کریں۔", PROJECT_OS_TRIAL_ALREADY_USED: "اس ٹول کی آزمائش اسی شخص کے دوسرے اکاؤنٹ سے استعمال ہو چکی ہے۔", PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: "آزمائش ابھی دستیاب نہیں۔", PROJECT_OS_ZDE_TRIAL_ENDED: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔", PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: "ایکسپورٹ کے لیے ادائیگی کی تصدیق درکار ہے۔", PROJECT_OS_ZDE_FILE_TOO_LARGE: "فائل 3 MB سے بڑی ہے۔", PROJECT_OS_ZDE_FILE_EMPTY: "فائل خالی ہے۔", PDF_SCANNED: "ایسی PDF جس میں پڑھنے کے قابل متن نہیں (اسکین شدہ صفحہ)۔ Word فائل یا پروگرام سے محفوظ PDF اپ لوڈ کریں۔", NOT_A_DAILY_REPORT: "روزانہ رپورٹ کے حصے نہیں ملے۔", NOT_A_DOCUMENT: "فائل نہ Word ہے نہ PDF۔", UNREADABLE: "فائل نہیں پڑھی جا سکی۔", TOTAL_MISMATCH: "فائل کا مجموعہ قطاروں سے مختلف", ROW_TOTAL_MISMATCH: "قطار کا مجموعہ اس کے جوڑ سے مختلف", VARIANCE_MISMATCH: "فرق مکمل منفی منصوبہ سے مختلف", PDF_ARABIC_TEXT: "عربی PDF: نام دیکھ لیں", other: "درخواست مکمل نہیں ہو سکی۔" } as Record<string, string>,
   },
 };
 
-type Access = { state: "unavailable" | "none" | "trial_running" | "trial_ended" | "paid"; trialEndsAt: string | null; exportAllowed: boolean };
+// D126-ZERO: the four construction documents, their fields and how sure each reading is (server/constructionDocument.ts)
+const DOC = {
+  ar: {
+    kinds: { dailyReport: "تقرير موقع يومي", inspectionRequest: "طلب فحص أعمال (WIR)", invoice: "فاتورة ضريبية", paymentClaim: "مستخلص", unknown: "نوع غير معروف" } as Record<string, string>,
+    kindLine: (kind: string) => `نوع الوثيقة: ${kind}`, notRecognised: "لم نتعرّف على نوع الوثيقة. المدعوم الآن: التقرير اليومي وطلب الفحص والفاتورة والمستخلص.",
+    fieldsTitle: "الحقول المستخرجة", field: "الحقل", value: "القيمة", confidence: "الثقة", why: "سبب المراجعة", checksTitle: "فحص الحساب", ok: "يطابق", differs: "لا يطابق",
+    needsReview: (n: number) => (n === 1 ? "حقل واحد يحتاج مراجعة، وهو مميّز في الجدول." : n ? `${n} حقول تحتاج مراجعة، وهي مميّزة في الجدول.` : "كل الحقول مقروءة بثقة عالية."), reviewMark: "راجِع",
+    levels: { high: "عالية", medium: "متوسطة", low: "منخفضة" } as Record<string, string>,
+    reasons: { MISSING: "غير موجود في الملف", LABEL_LOOSE: "العنوان مقروء بحروف مبعثرة", NOT_A_NUMBER: "ليس رقمًا", NOT_A_DATE: "ليس تاريخًا", BAD_VAT_NUMBER: "الرقم الضريبي ليس 15 رقمًا يبدأ وينتهي بـ3", CHECK_FAILED: "لا يطابق الحساب" } as Record<string, string>,
+    checks: { INVOICE_TOTAL: "المبلغ قبل الضريبة + الضريبة = الإجمالي", VAT_15: "الضريبة 15%", CLAIM_THIS_PERIOD: "حتى تاريخه − السابق = الحالي", CLAIM_RETENTION: "المحتجزات = النسبة × الحالي", CLAIM_NET: "الحالي − المحتجزات = الصافي", CLAIM_OVER_CONTRACT: "المنفذ حتى تاريخه أكبر من قيمة العقد" } as Record<string, string>,
+    fields: { requestNo: "رقم الطلب", date: "التاريخ", project: "المشروع", contractor: "المقاول", location: "الموقع", activity: "الأعمال", inspectionDate: "موعد الفحص", result: "النتيجة", invoiceNo: "رقم الفاتورة", seller: "المورد", vatNumber: "الرقم الضريبي", subtotal: "قبل الضريبة", vat: "الضريبة", total: "الإجمالي", claimNo: "رقم المستخلص", period: "الفترة", contractValue: "قيمة العقد", toDate: "المنفذ حتى تاريخه", previous: "السابق", thisPeriod: "الحالي", retentionPct: "نسبة المحتجزات", retention: "المحتجزات", net: "الصافي" } as Record<string, string>,
+    namesLine: "ملف PDF عربي: الأرقام مقروءة، وقد تأتي بعض حروف الأسماء بترتيب خاطئ، فالأسماء مميّزة للمراجعة.",
+  },
+  en: {
+    kinds: { dailyReport: "Site daily report", inspectionRequest: "Work inspection request (WIR)", invoice: "Tax invoice", paymentClaim: "Payment claim", unknown: "Unknown type" } as Record<string, string>,
+    kindLine: (kind: string) => `Document type: ${kind}`, notRecognised: "We couldn't tell what kind of document this is. Supported now: daily report, inspection request, invoice and payment claim.",
+    fieldsTitle: "Fields read", field: "Field", value: "Value", confidence: "Confidence", why: "Why to check", checksTitle: "Arithmetic checks", ok: "Matches", differs: "Differs",
+    needsReview: (n: number) => (n === 1 ? "1 field needs a look; it is marked in the table." : n ? `${n} fields need a look; they are marked in the table.` : "Every field was read with high confidence."), reviewMark: "Check",
+    levels: { high: "High", medium: "Medium", low: "Low" } as Record<string, string>,
+    reasons: { MISSING: "Not in the file", LABEL_LOOSE: "Its label came out with scrambled letters", NOT_A_NUMBER: "Not a number", NOT_A_DATE: "Not a date", BAD_VAT_NUMBER: "The VAT number is not 15 digits starting and ending with 3", CHECK_FAILED: "Doesn't match the arithmetic" } as Record<string, string>,
+    checks: { INVOICE_TOTAL: "Before VAT + VAT = total", VAT_15: "VAT is 15%", CLAIM_THIS_PERIOD: "To date − previous = this period", CLAIM_RETENTION: "Retention = rate × this period", CLAIM_NET: "This period − retention = net", CLAIM_OVER_CONTRACT: "Work to date is above the contract value" } as Record<string, string>,
+    fields: { requestNo: "Request no.", date: "Date", project: "Project", contractor: "Contractor", location: "Location", activity: "Work", inspectionDate: "Inspection date", result: "Result", invoiceNo: "Invoice no.", seller: "Seller", vatNumber: "VAT number", subtotal: "Before VAT", vat: "VAT", total: "Total", claimNo: "Claim no.", period: "Period", contractValue: "Contract value", toDate: "Work to date", previous: "Previous", thisPeriod: "This period", retentionPct: "Retention rate", retention: "Retention", net: "Net" } as Record<string, string>,
+    namesLine: "An Arabic PDF: the figures are read, but some letters of names may come out of order, so the names are marked for a look.",
+  },
+  ur: {
+    kinds: { dailyReport: "سائٹ کی روزانہ رپورٹ", inspectionRequest: "کام کے معائنے کی درخواست (WIR)", invoice: "ٹیکس انوائس", paymentClaim: "ادائیگی کا کلیم", unknown: "نامعلوم قسم" } as Record<string, string>,
+    kindLine: (kind: string) => `دستاویز کی قسم: ${kind}`, notRecognised: "ہم دستاویز کی قسم نہیں پہچان سکے۔ ابھی معاون: روزانہ رپورٹ، معائنے کی درخواست، انوائس اور ادائیگی کا کلیم۔",
+    fieldsTitle: "پڑھے گئے خانے", field: "خانہ", value: "قدر", confidence: "اعتماد", why: "دیکھنے کی وجہ", checksTitle: "حساب کی جانچ", ok: "میل کھاتا ہے", differs: "مختلف",
+    needsReview: (n: number) => (n ? `${n} خانوں کو دیکھنا ہے؛ وہ جدول میں نشان زد ہیں۔` : "ہر خانہ زیادہ اعتماد سے پڑھا گیا۔"), reviewMark: "دیکھیں",
+    levels: { high: "زیادہ", medium: "درمیانہ", low: "کم" } as Record<string, string>,
+    reasons: { MISSING: "فائل میں نہیں", LABEL_LOOSE: "عنوان کے حروف بے ترتیب آئے", NOT_A_NUMBER: "عدد نہیں", NOT_A_DATE: "تاریخ نہیں", BAD_VAT_NUMBER: "VAT نمبر 15 ہندسوں کا نہیں جو 3 سے شروع اور ختم ہو", CHECK_FAILED: "حساب سے میل نہیں کھاتا" } as Record<string, string>,
+    checks: { INVOICE_TOTAL: "VAT سے پہلے + VAT = کل", VAT_15: "VAT 15%", CLAIM_THIS_PERIOD: "اب تک − پچھلا = موجودہ", CLAIM_RETENTION: "روکی گئی رقم = شرح × موجودہ", CLAIM_NET: "موجودہ − روکی گئی رقم = خالص", CLAIM_OVER_CONTRACT: "اب تک کا کام معاہدے کی قدر سے زیادہ" } as Record<string, string>,
+    fields: { requestNo: "درخواست نمبر", date: "تاریخ", project: "منصوبہ", contractor: "ٹھیکیدار", location: "مقام", activity: "کام", inspectionDate: "معائنے کی تاریخ", result: "نتیجہ", invoiceNo: "انوائس نمبر", seller: "فروخت کنندہ", vatNumber: "VAT نمبر", subtotal: "VAT سے پہلے", vat: "ویلیو ایڈڈ ٹیکس", total: "کل", claimNo: "کلیم نمبر", period: "مدت", contractValue: "معاہدے کی قدر", toDate: "اب تک کا کام", previous: "پچھلا", thisPeriod: "موجودہ", retentionPct: "روکنے کی شرح", retention: "روکی گئی رقم", net: "خالص" } as Record<string, string>,
+    namesLine: "عربی PDF: اعداد پڑھے جاتے ہیں، مگر ناموں کے کچھ حروف غلط ترتیب میں آ سکتے ہیں، اس لیے نام نشان زد ہیں۔",
+  },
+};
+
+type Access = { state: "unavailable" | "none" | "trial_running" | "trial_ended" | "paid"; trialEndsAt: string | null; exportAllowed: boolean; reason?: string };
 const cell = "border-b border-border px-3 py-2 text-start align-top";
 
 type Column<T> = { label: string; value: (row: T) => React.ReactNode; text?: boolean };
 /** One section's rows: a table on a wide screen, and on a phone one card per row (label beside value) so nothing is cut or scrolls sideways. */
-function Rows<T>({ label, columns, rows }: { label: string; columns: Array<Column<T>>; rows: T[] }) {
+function Rows<T>({ label, columns, rows, flagged, mark }: { label: string; columns: Array<Column<T>>; rows: T[]; flagged?: (index: number) => boolean; mark?: string }) {
   return (
     <div className="space-y-2">
       <h2 className="text-lg font-semibold">{label}</h2>
       <div className="hidden md:block"><TableScroll label={label}><table className="w-full text-sm"><thead><tr>{columns.map(column => <th key={column.label} scope="col" className={`${cell} font-medium text-muted-foreground`}>{column.label}</th>)}</tr></thead>
-        <tbody>{rows.map((row, i) => <tr key={i}>{columns.map(column => <td key={column.label} className={cell} dir={column.text ? "auto" : undefined}>{column.value(row)}</td>)}</tr>)}</tbody></table></TableScroll></div>
+        <tbody>{rows.map((row, i) => <tr key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "bg-muted" : undefined}>{columns.map((column, c) => <td key={column.label} className={cell} dir={column.text ? "auto" : undefined}>{c === 0 && flagged?.(i) ? <span className="me-2 rounded-[var(--radius)] border border-destructive px-1.5 text-xs font-medium text-destructive">{mark}</span> : null}{column.value(row)}</td>)}</tr>)}</tbody></table></TableScroll></div>
       <ul className="space-y-2 md:hidden" aria-label={label}>{rows.map((row, i) => (
-        <li key={i} className="rounded-[var(--radius)] border border-border p-3">
+        <li key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "rounded-[var(--radius)] border border-destructive bg-muted p-3" : "rounded-[var(--radius)] border border-border p-3"}>{flagged?.(i) ? <p className="mb-1 text-xs font-medium text-destructive">{mark}</p> : null}
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">{columns.map(column => <React.Fragment key={column.label}><dt className="text-muted-foreground">{column.label}</dt><dd className="min-w-0 break-words" dir={column.text ? "auto" : undefined}>{column.value(row) ?? ""}</dd></React.Fragment>)}</dl>
         </li>))}</ul>
     </div>
@@ -64,6 +101,7 @@ function Rows<T>({ label, columns, rows }: { label: string; columns: Array<Colum
 export default function ZeroDataEntryTry() {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
+  const d = pickLanguage(language, DOC);
   const utils = trpc.useUtils();
   const accessQuery = trpc.zeroDataEntry.access.useQuery(undefined, { retry: false });
   const preview = trpc.zeroDataEntry.preview.useMutation();
@@ -95,8 +133,12 @@ export default function ZeroDataEntryTry() {
     });
   };
 
-  const view = !ended ? preview.data?.preview : undefined;
-  const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
+  const view = !ended ? preview.data?.preview ?? undefined : undefined;
+  const fieldsRead = !ended ? preview.data?.document ?? undefined : undefined;
+  const kind = !ended ? preview.data?.kind : undefined;
+  // a row a problem names is marked; so is every name when an Arabic PDF may have scrambled its letters
+  const flaggedIn = (section: string) => (index: number) => Boolean(view?.namesNeedReview || view?.review.some(item => item.section === section && item.row === index));
+  const status = !access ? null : access.state === "unavailable" ? (access.reason && t.errors[access.reason]) || t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
   const problem = (code: string, detail?: string) => `${t.errors[code] ?? code}${detail ? ` (${detail})` : ""}`;
 
   return (
@@ -109,20 +151,35 @@ export default function ZeroDataEntryTry() {
         <FileButton label={t.choose} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={ended || access?.state === "unavailable" || preview.isPending} onFile={picked => { void choose(picked); }} />
         {preview.isPending ? <span className="text-sm">{t.reading}</span> : null}
         {status ? <span className="text-sm font-medium" role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</span> : null}
+        {access?.reason ? <a href="/try/zero-data-entry" data-cta="trial-page" className="inline-flex min-h-11 items-center rounded-[var(--radius)] bg-primary px-4 text-sm font-semibold text-primary-foreground">{t.trialPage}</a> : null}
       </section>
       {message ? <p className="text-sm text-destructive" role="alert">{message}</p> : null}
       {accessQuery.error && !access ? <p className="text-sm text-destructive" role="alert">{errorText(accessQuery.error)}</p> : null}
 
+      {kind ? <p className="text-sm font-medium" data-kind={kind}>{kind === "unknown" ? d.notRecognised : d.kindLine(d.kinds[kind])}</p> : null}
+      {fieldsRead ? (
+        <section className="space-y-5" data-document>
+          <p className="text-sm">{d.needsReview(fieldsRead.needsReview)}</p>
+          <Rows label={d.fieldsTitle} mark={d.reviewMark} rows={fieldsRead.fields} flagged={index => fieldsRead.fields[index].review.length > 0}
+            columns={[{ label: d.field, value: row => d.fields[row.key] ?? row.key }, { label: d.value, value: row => row.value ?? "", text: true }, { label: d.confidence, value: row => d.levels[row.confidence] }, { label: d.why, value: row => row.review.map(reason => d.reasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />
+          {fieldsRead.checks.length ? (
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold">{d.checksTitle}</h2>
+              <ul className="space-y-1 text-sm">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? undefined : "font-medium text-destructive"}>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} (${check.detail})`}</li>)}</ul>
+            </div>) : null}
+        </section>
+      ) : null}
       {view ? (
         <section className="space-y-5" data-preview>
+          {view.namesNeedReview ? <p className="text-sm text-muted-foreground">{d.namesLine}</p> : null}
           {view.errors.length ? <ul className="space-y-1 text-sm text-destructive">{view.errors.map((e, i) => <li key={i}>{problem(e.code, e.detail)}</li>)}</ul> : null}
           {view.manpower.length ? (
             <div className="space-y-2">
               {view.checks.manpower.stated?.total != null && view.checks.manpower.stated.total !== view.checks.manpower.computed.total ? <p className="rounded-[var(--radius)] border border-destructive p-3 text-sm font-medium text-destructive" role="note">{t.fileSays(view.checks.manpower.stated.total, view.checks.manpower.computed.total)}</p> : null}
-              <Rows label={t.sections.manpower} rows={view.manpower} columns={[{ label: t.company, value: row => row.company, text: true }, { label: t.direct, value: row => row.direct ?? "" }, { label: t.indirect, value: row => row.indirect ?? "" }, { label: t.total, value: row => row.total ?? "" }]} />
+              <Rows label={t.sections.manpower} mark={d.reviewMark} flagged={flaggedIn("manpower")} rows={view.manpower} columns={[{ label: t.company, value: row => row.company, text: true }, { label: t.direct, value: row => row.direct ?? "" }, { label: t.indirect, value: row => row.indirect ?? "" }, { label: t.total, value: row => row.total ?? "" }]} />
             </div>) : null}
-          {view.equipment.length ? <Rows label={t.sections.equipment} rows={view.equipment} columns={[{ label: t.name, value: row => row.name, text: true }, { label: t.quantity, value: row => row.quantity ?? "" }]} /> : null}
-          {view.work.length ? <Rows label={t.sections.work} rows={view.work} columns={[{ label: t.activity, value: row => row.activity, text: true }, { label: t.unit, value: row => row.unit ?? "", text: true }, { label: t.planned, value: row => row.planned ?? "" }, { label: t.actual, value: row => row.actual ?? "" }, { label: t.variance, value: row => row.variance ?? "" }]} /> : null}
+          {view.equipment.length ? <Rows label={t.sections.equipment} mark={d.reviewMark} flagged={flaggedIn("equipment")} rows={view.equipment} columns={[{ label: t.name, value: row => row.name, text: true }, { label: t.quantity, value: row => row.quantity ?? "" }]} /> : null}
+          {view.work.length ? <Rows label={t.sections.work} mark={d.reviewMark} flagged={flaggedIn("work")} rows={view.work} columns={[{ label: t.activity, value: row => row.activity, text: true }, { label: t.unit, value: row => row.unit ?? "", text: true }, { label: t.planned, value: row => row.planned ?? "" }, { label: t.actual, value: row => row.actual ?? "" }, { label: t.variance, value: row => row.variance ?? "" }]} /> : null}
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">{t.problems}</h2>
             {view.warnings.length ? <ul className="list-disc space-y-1 ps-5 text-sm">{view.warnings.map((w, i) => <li key={i}>{problem(w.code, w.detail)}</li>)}</ul> : <p className="text-sm text-muted-foreground">{t.none}</p>}
