@@ -405,3 +405,68 @@ test("step 2: each copy is filed under project, type and month; an unreadable fi
   assert.ok(Object.keys(g.state.folders).length - before <= 3);
 });
 
+const PDF = "application/pdf";
+/** A stand-in for DASHIO's document engine (docs/DOCUMENT_ENGINE.md): reads «inv-*.pdf» as a tax invoice, flags a number it has seen in the history. */
+function fakeEngine(calls) {
+  return req => {
+    calls.push(req);
+    if (req.headers.Authorization !== "Bearer test-engine-secret-123") return { status: 403, body: { code: "PROJECT_OS_ENGINE_UNAUTHORIZED" } };
+    const no = /inv-(\w+)\.pdf$/.exec(req.body.fileName)?.[1];
+    if (!no) return { status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "unknown", read: false, fields: {}, document: null, preview: null, history: [] } };
+    const seen = req.body.history.find(h => h.kind === "invoice" && h.fields.invoiceNo === "INV-" + no);
+    return { status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "invoice", read: true,
+      fields: { invoiceNo: "INV-" + no, date: "2026-12-20", seller: "Supplier A", vatNumber: "300000000000003", subtotal: 10000, vat: 1500, total: 11600 },
+      document: { fields: [{ key: "total", value: "11,600.00", number: 11600, confidence: "medium", review: ["CHECK_FAILED"], required: true }], checks: [{ code: "INVOICE_TOTAL", ok: false, detail: "10000 + 1500 ≠ 11600" }, { code: "VAT_15", ok: true }], needsReview: 1 },
+      preview: null, history: seen ? [{ code: "DUPLICATE_INVOICE", detail: "INV-" + no, earlier: seen.ref, fields: ["invoiceNo", "seller"] }] : [] } };
+  };
+}
+
+test("step 3: a PDF invoice goes to DASHIO's engine and fills «سجل الفواتير»; the same invoice number again is flagged as a duplicate from the register", () => {
+  const calls = []; const g = makeGas({ engine: fakeEngine(calls) }); const ctx = g.load(code); ctx.apSetup();
+  assert.equal(ctx.apSetEngine("http://not-secure.example", "x").startsWith("العنوان يجب أن يبدأ بـ https://"), true);
+  assert.match(ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123"), /^صار Autopilot يقرأ الفواتير الضريبية/);
+  g.deliver({ from: "ap@example.test", subject: "invoice", date: new Date(Date.UTC(2026, 11, 20, 9)), attachments: [["inv-0417.pdf", new Uint8Array([37, 80, 68, 70]), PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  const reg = body(g, "سجل الفواتير");
+  assert.equal(reg.length, 1);
+  assert.deepEqual(reg[0].slice(0, 7), ["'INV-0417", "'2026-12-20", "'Supplier A", "'300000000000003", 10000, 1500, 11600]);
+  assert.equal(reg[0][7], 1, "one field to review");
+  assert.match(reg[0][8], /قبل الضريبة \+ الضريبة لا يساوي الإجمالي/);
+  assert.equal(reg[0][11], "1.0.0");
+  const inbox = body(g, "الوارد")[0];
+  assert.deepEqual([inbox[7], inbox[8]], ["فاتورة ضريبية", "مقروء — فيه أخطاء"]);
+  assert.equal(calls[0].headers.Authorization, "Bearer test-engine-secret-123");
+  assert.deepEqual(folderPath(g, Object.values(g.state.files).find(f => /inv-0417\.pdf$/.test(f._name))), ["DASHIO Autopilot", "عام", "فواتير", "2026-12"]);
+  assert.match(g.state.drafts[0].body, /inv-0417\.pdf: قبل الضريبة \+ الضريبة لا يساوي الإجمالي/);
+  // a different file with the same invoice number: the register is sent as history and the engine's duplicate becomes an error alert
+  g.deliver({ from: "ap@example.test", subject: "invoice again", attachments: [["inv-0417.pdf", new Uint8Array([37, 80, 68, 70, 1]), PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  assert.equal(calls[1].body.history.length, 1);
+  assert.equal(calls[1].body.history[0].fields.invoiceNo, "INV-0417");
+  assert.ok(body(g, "التنبيهات").some(r => r[3] === "خطأ" && /فاتورة بالرقم والبائع نفسيهما موجودة في السجل/.test(r[6])));
+  // the secret never reaches the log, the notes or the sheet
+  const everything = JSON.stringify([g.state.log, g.state.toasts, Object.values(g.state.sheets).map(x => x._tabs.map(t => t._rows))]);
+  assert.doesNotMatch(everything, /test-engine-secret-123/);
+});
+
+test("step 3: when the engine does not answer, the file is still filed and logged with a warning, and nothing goes to a register; without the engine nothing is sent anywhere", () => {
+  const calls = []; const g = makeGas({ engine: req => { calls.push(req); return { status: 500, body: { code: "PROJECT_OS_ENGINE_FAILED" } }; } }); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  g.deliver({ from: "ap@example.test", subject: "pdf", attachments: [["inv-1.pdf", new Uint8Array([37, 80, 68, 70]), PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  assert.equal(body(g, "سجل الفواتير").length, 0);
+  assert.ok(body(g, "التنبيهات").some(r => /محرك DASHIO لم يُجب/.test(r[6]) && /500 PROJECT_OS_ENGINE_FAILED/.test(r[7])));
+  assert.equal(body(g, "الوارد").length, 1);
+  const g2 = makeGas(); const ctx2 = g2.load(code); ctx2.apSetup();
+  g2.deliver({ from: "ap@example.test", subject: "pdf", attachments: [["inv-1.pdf", new Uint8Array([37, 80, 68, 70]), PDF]], labelName: "DASHIO Autopilot" });
+  ctx2.apRunNow();
+  assert.equal(g2.state.fetches.length, 0);
+  // the daily report keeps the v1 path: read locally, never sent to the engine
+  const calls3 = []; const g3 = makeGas({ engine: fakeEngine(calls3) }); const ctx3 = g3.load(code); ctx3.apSetup();
+  ctx3.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  g3.deliver({ from: "site@example.test", subject: "r", attachments: [["r.docx", E.sampleDailyReport("ar"), DOCX]], labelName: "DASHIO Autopilot" });
+  ctx3.apRunNow();
+  assert.equal(calls3.length, 0);
+  assert.equal(body(g3, "التقارير اليومية").length, 1);
+});
+

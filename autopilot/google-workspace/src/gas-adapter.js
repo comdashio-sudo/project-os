@@ -8,6 +8,7 @@
 //   apSendSelfTest()   mails this account a synthetic site report (Word) and labels it, so the next pass picks it up
 //   apStop()           removes the trigger
 //   apSetIntake("a@x.com, b@y.com", "daily report, تقرير")   also pick up documents from these senders or with these words in the subject, no label needed
+//   apSetEngine("https://<DASHIO address>/api/engine/documents/read", "<secret>")   reads invoices, inspection requests, payment claims and PDFs with DASHIO's engine
 //   apSetLanguage("en") or apSetLanguage("ar")   the language of the sheet, the alerts, the drafts and these messages (Arabic by default)
 
 var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل / Log", everyMinutes: 5, maxThreads: 20, lang: "ar" };
@@ -23,6 +24,7 @@ function apConfig_() {
     maxThreads: Number(p.getProperty("AP_MAX_THREADS") || AP_DEFAULTS.maxThreads),
     lang: apUseLanguage_(p.getProperty("AP_LANG") || AP_DEFAULTS.lang),
     senders: apList_(p.getProperty("AP_SENDERS")), words: apList_(p.getProperty("AP_WORDS")),
+    engineUrl: p.getProperty("AP_ENGINE_URL") || "", engineSecret: p.getProperty("AP_ENGINE_SECRET") || "",
   };
 }
 
@@ -100,6 +102,16 @@ function apGasEnv_(cfg) {
       var padded = rows.map(function (r) { var x = r.slice(0, w); while (x.length < w) x.push(""); return x; });
       sh.getRange(sh.getLastRow() + 1, 1, padded.length, w).setValues(padded);
     },
+    /** Step 3: one file to the DASHIO document engine (read in memory there, nothing kept). Null when it is not set up; {error} when it did not answer. */
+    engineRead: cfg.engineUrl && cfg.engineSecret ? function (name, bytes, history) {
+      try {
+        var res = UrlFetchApp.fetch(cfg.engineUrl, { method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { Authorization: "Bearer " + cfg.engineSecret },
+          payload: JSON.stringify({ fileName: name, fileBase64: Utilities.base64Encode(apToSigned_(bytes)), history: history() }) });
+        var code = res.getResponseCode(), json = {};
+        try { json = JSON.parse(res.getContentText()); } catch (e) { /* not JSON */ }
+        return code === 200 ? { answer: json } : { error: String(code) + (json.code ? " " + json.code : "") };
+      } catch (e) { return { error: String(e && e.message || e).slice(0, 120) }; }
+    } : null,
     markTaken: function (message) { var l = GmailApp.getUserLabelByName(cfg.label) || GmailApp.createLabel(cfg.label); if (message.thread) message.thread.addLabel(l); },
     saveFile: function (name, bytes, contentType, description, path) {
       var target = folder;
@@ -139,6 +151,9 @@ var AP_SAY = {
     language: "صارت لغة Autopilot العربية: الرسائل والتنبيهات والمسودات وأسماء التبويبات الجديدة.\nالخطوة التالية: شغّل apSetup لتُنشأ تبويبات بالعربية (التبويبات الحالية تبقى كما هي).",
     intakeOn: function (senders, words, label) { return "سيلتقط Autopilot أيضاً المرفقات من " + (senders.length ? "المرسلين: " + senders.join("، ") : "") + (senders.length && words.length ? "، و" : "") + (words.length ? "الرسائل التي في عنوانها: " + words.join("، ") : "") + "، بلا تصنيف يدوي، ويضع عليها التصنيف «" + label + "» بعد معالجتها.\nالخطوة التالية: شغّل apRunNow أو انتظر الفحص المجدول، ثم راجع «لوحة اليوم»."; },
     intakeOff: function (label) { return "يلتقط Autopilot الآن الرسائل التي عليها التصنيف «" + label + "» فقط.\nلإضافة مرسلين أو كلمات: شغّل apSetIntake."; },
+    engineOn: "صار Autopilot يقرأ الفواتير الضريبية وطلبات الفحص والمستخلصات وملفات PDF بمحرك DASHIO، ويكتبها في «سجل الفواتير» و«سجل طلبات الفحص» و«سجل المستخلصات» مع ما يحتاج مراجعة. الملف يُقرأ في الذاكرة ولا يُحفظ عند DASHIO.\nالخطوة التالية: شغّل apRunNow أو انتظر الفحص المجدول.",
+    engineOff: "أُوقف محرك DASHIO: يقرأ Autopilot التقارير اليومية وجداول الفواتير بالقارئ المحلي فقط.\nلتشغيله: شغّل apSetEngine بالعنوان والمفتاح.",
+    engineBadUrl: "العنوان يجب أن يبدأ بـ https://، فلم يُحفظ شيء.\nالخطوة التالية: شغّل apSetEngine بالعنوان الصحيح والمفتاح.",
     testSubject: "اختبار آلي", testBody: "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.",
   },
   en: {
@@ -155,6 +170,9 @@ var AP_SAY = {
     language: "Autopilot now works in English: messages, alerts, drafts and the names of new tabs.\nNext step: run apSetup to create the English tabs (existing tabs stay as they are).",
     intakeOn: function (senders, words, label) { return "Autopilot will also pick up attachments from " + (senders.length ? "senders: " + senders.join(", ") : "") + (senders.length && words.length ? ", and " : "") + (words.length ? "messages with these words in the subject: " + words.join(", ") : "") + ", with no label needed, and labels them \"" + label + "\" once processed.\nNext step: run apRunNow or wait for the scheduled check, then look at the \"Today\" tab."; },
     intakeOff: function (label) { return "Autopilot now picks up only messages labelled \"" + label + "\".\nTo add senders or words: run apSetIntake."; },
+    engineOn: "Autopilot now reads tax invoices, inspection requests, payment claims and PDFs with the DASHIO engine, and writes them to \"Invoice register\", \"Inspection requests\" and \"Payment claims\" with what needs review. The file is read in memory and not kept at DASHIO.\nNext step: run apRunNow or wait for the scheduled check.",
+    engineOff: "The DASHIO engine is off: Autopilot reads daily reports and invoice sheets with the local reader only.\nTo turn it on: run apSetEngine with the address and the key.",
+    engineBadUrl: "The address must start with https://, so nothing was saved.\nNext step: run apSetEngine with the right address and the key.",
     testSubject: "automatic test", testBody: "A synthetic site daily report for testing DASHIO Autopilot. All data is invented.",
   },
 };
@@ -172,6 +190,15 @@ function apSetIntake(senders, words) {
   p.setProperty("AP_SENDERS", apList_(senders).join(", ")); p.setProperty("AP_WORDS", apList_(words).join(", "));
   var cfg = apConfig_();
   return apSay_(cfg.senders.length || cfg.words.length ? apSays_().intakeOn(cfg.senders, cfg.words, cfg.label) : apSays_().intakeOff(cfg.label), cfg.sheetId);
+}
+
+/** Step 3: the address of DASHIO's document engine and its secret (kept in this project's properties, never in the code or the log). Empty turns it off. */
+function apSetEngine(url, secret) {
+  var p = apProps_(), u = String(url || "").trim(), k = String(secret || "").trim();
+  if (u && !/^https:\/\//.test(u)) { apConfig_(); return apSay_(apSays_().engineBadUrl); }
+  p.setProperty("AP_ENGINE_URL", u); p.setProperty("AP_ENGINE_SECRET", k);
+  var cfg = apConfig_();
+  return apSay_(u && k ? apSays_().engineOn : apSays_().engineOff, cfg.sheetId);
 }
 
 /** Picks the language of everything Autopilot writes and says: "ar" (Arabic, the default) or "en" (English). */
