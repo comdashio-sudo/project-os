@@ -628,7 +628,7 @@ export const appRouter = router({
   zeroDataEntry: router({
     access: protectedProcedure.query(({ ctx }) => zeroDataEntryAccess({ userId: ctx.user.id })),
     preview: protectedProcedure.input(zeroDataEntryFileInput).mutation(({ ctx, input }) => previewZeroDataEntry({ userId: ctx.user.id, ...input })),
-    export: protectedProcedure.input(zeroDataEntryFileInput.extend({ language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
+    export: protectedProcedure.input(zeroDataEntryFileInput.extend({ language: z.enum(["ar", "en", "ur"]).optional(), template: z.literal("money").optional() })).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
   }),
   // D127-COLLECT: the Collections Agent: invoices and claims read in memory and planned, nothing written, nothing sent; export only once paid
   collections: router({

@@ -55,9 +55,12 @@ const DOC = {
     needsReview: (n: number) => (n === 1 ? "حقل واحد يحتاج مراجعة، وهو مميّز في الجدول." : n ? `${n} حقول تحتاج مراجعة، وهي مميّزة في الجدول.` : "كل الحقول مقروءة بثقة عالية."), reviewMark: "راجِع",
     levels: { high: "عالية", medium: "متوسطة", low: "منخفضة" } as Record<string, string>,
     reasons: { MISSING: "غير موجود في الملف", LABEL_LOOSE: "العنوان مقروء بحروف مبعثرة", NOT_A_NUMBER: "ليس رقمًا", NOT_A_DATE: "ليس تاريخًا", BAD_VAT_NUMBER: "الرقم الضريبي ليس 15 رقمًا يبدأ وينتهي بـ3", CHECK_FAILED: "لا يطابق الحساب" } as Record<string, string>,
-    checks: { INVOICE_TOTAL: "المبلغ قبل الضريبة + الضريبة = الإجمالي", VAT_15: "الضريبة 15%", CLAIM_THIS_PERIOD: "حتى تاريخه − السابق = الحالي", CLAIM_RETENTION: "المحتجزات = النسبة × الحالي", CLAIM_NET: "الحالي − المحتجزات = الصافي", CLAIM_OVER_CONTRACT: "المنفذ حتى تاريخه أكبر من قيمة العقد" } as Record<string, string>,
+    checks: { INVOICE_TOTAL: "المبلغ قبل الضريبة + الضريبة = الإجمالي", VAT_15: "الضريبة 15%", CLAIM_THIS_PERIOD: "حتى تاريخه − السابق = الحالي", CLAIM_RETENTION: "المحتجزات = النسبة × الحالي", CLAIM_NET: "الحالي − المحتجزات = الصافي", CLAIM_OVER_CONTRACT: "المنفذ حتى تاريخه أكبر من قيمة العقد", ARITHMETIC_VARIANCE: "إجمالي الغلاف = مجموع الأسطر" } as Record<string, string>,
     fields: { requestNo: "رقم الطلب", date: "التاريخ", project: "المشروع", contractor: "المقاول", location: "الموقع", activity: "الأعمال", inspectionDate: "موعد الفحص", result: "النتيجة", invoiceNo: "رقم الفاتورة", seller: "المورد", vatNumber: "الرقم الضريبي", subtotal: "قبل الضريبة", vat: "الضريبة", total: "الإجمالي", claimNo: "رقم المستخلص", period: "الفترة", contractValue: "قيمة العقد", toDate: "المنفذ حتى تاريخه", previous: "السابق", thisPeriod: "الحالي", retentionPct: "نسبة المحتجزات", retention: "المحتجزات", net: "الصافي" } as Record<string, string>,
     namesLine: "ملف PDF عربي: الأرقام مقروءة، وقد تأتي بعض حروف الأسماء بترتيب خاطئ، فالأسماء مميّزة للمراجعة.",
+    linesTitle: "أسطر البنود", item: "البند", description: "الوصف", unit: "الوحدة", place: "الموقع", qty: "الكمية الحالية", rate: "سعر الوحدة", amount: "المبلغ",
+    lineReasons: { LINE_AMOUNT: "الكمية × السعر لا تساوي المبلغ", LINE_TO_DATE: "السابق + الحالي لا يساوي حتى تاريخه", NO_QUANTITY: "لا كمية", NO_RATE: "لا سعر" } as Record<string, string>,
+    moneyBtn: "Excel لـ TASLEEM Money", moneyNote: "ملف بقالب TASLEEM Money نفسه، لمراجعة المستخلص مقابل جدول الكميات والاعتمادات.",
   },
   en: {
     kinds: { dailyReport: "Site daily report", inspectionRequest: "Work inspection request (WIR)", invoice: "Tax invoice", paymentClaim: "Payment claim", unknown: "Unknown type" } as Record<string, string>,
@@ -66,9 +69,12 @@ const DOC = {
     needsReview: (n: number) => (n === 1 ? "1 field needs a look; it is marked in the table." : n ? `${n} fields need a look; they are marked in the table.` : "Every field was read with high confidence."), reviewMark: "Check",
     levels: { high: "High", medium: "Medium", low: "Low" } as Record<string, string>,
     reasons: { MISSING: "Not in the file", LABEL_LOOSE: "Its label came out with scrambled letters", NOT_A_NUMBER: "Not a number", NOT_A_DATE: "Not a date", BAD_VAT_NUMBER: "The VAT number is not 15 digits starting and ending with 3", CHECK_FAILED: "Doesn't match the arithmetic" } as Record<string, string>,
-    checks: { INVOICE_TOTAL: "Before VAT + VAT = total", VAT_15: "VAT is 15%", CLAIM_THIS_PERIOD: "To date − previous = this period", CLAIM_RETENTION: "Retention = rate × this period", CLAIM_NET: "This period − retention = net", CLAIM_OVER_CONTRACT: "Work to date is above the contract value" } as Record<string, string>,
+    checks: { INVOICE_TOTAL: "Before VAT + VAT = total", VAT_15: "VAT is 15%", CLAIM_THIS_PERIOD: "To date − previous = this period", CLAIM_RETENTION: "Retention = rate × this period", CLAIM_NET: "This period − retention = net", CLAIM_OVER_CONTRACT: "Work to date is above the contract value", ARITHMETIC_VARIANCE: "Cover gross = sum of the lines" } as Record<string, string>,
     fields: { requestNo: "Request no.", date: "Date", project: "Project", contractor: "Contractor", location: "Location", activity: "Work", inspectionDate: "Inspection date", result: "Result", invoiceNo: "Invoice no.", seller: "Seller", vatNumber: "VAT number", subtotal: "Before VAT", vat: "VAT", total: "Total", claimNo: "Claim no.", period: "Period", contractValue: "Contract value", toDate: "Work to date", previous: "Previous", thisPeriod: "This period", retentionPct: "Retention rate", retention: "Retention", net: "Net" } as Record<string, string>,
     namesLine: "An Arabic PDF: the figures are read, but some letters of names may come out of order, so the names are marked for a look.",
+    linesTitle: "Item lines", item: "Item", description: "Description", unit: "Unit", place: "Location", qty: "Qty this period", rate: "Rate", amount: "Amount",
+    lineReasons: { LINE_AMOUNT: "Quantity × rate is not the amount", LINE_TO_DATE: "Previous + this period is not the to-date quantity", NO_QUANTITY: "No quantity", NO_RATE: "No rate" } as Record<string, string>,
+    moneyBtn: "Excel for TASLEEM Money", moneyNote: "A file in TASLEEM Money's own template, to review the claim against the bill of quantities and the approvals.",
   },
   ur: {
     kinds: { dailyReport: "سائٹ کی روزانہ رپورٹ", inspectionRequest: "کام کے معائنے کی درخواست (WIR)", invoice: "ٹیکس انوائس", paymentClaim: "ادائیگی کا کلیم", unknown: "نامعلوم قسم" } as Record<string, string>,
@@ -77,9 +83,12 @@ const DOC = {
     needsReview: (n: number) => (n ? `${n} خانوں کو دیکھنا ہے؛ وہ جدول میں نشان زد ہیں۔` : "ہر خانہ زیادہ اعتماد سے پڑھا گیا۔"), reviewMark: "دیکھیں",
     levels: { high: "زیادہ", medium: "درمیانہ", low: "کم" } as Record<string, string>,
     reasons: { MISSING: "فائل میں نہیں", LABEL_LOOSE: "عنوان کے حروف بے ترتیب آئے", NOT_A_NUMBER: "عدد نہیں", NOT_A_DATE: "تاریخ نہیں", BAD_VAT_NUMBER: "VAT نمبر 15 ہندسوں کا نہیں جو 3 سے شروع اور ختم ہو", CHECK_FAILED: "حساب سے میل نہیں کھاتا" } as Record<string, string>,
-    checks: { INVOICE_TOTAL: "VAT سے پہلے + VAT = کل", VAT_15: "VAT 15%", CLAIM_THIS_PERIOD: "اب تک − پچھلا = موجودہ", CLAIM_RETENTION: "روکی گئی رقم = شرح × موجودہ", CLAIM_NET: "موجودہ − روکی گئی رقم = خالص", CLAIM_OVER_CONTRACT: "اب تک کا کام معاہدے کی قدر سے زیادہ" } as Record<string, string>,
+    checks: { INVOICE_TOTAL: "VAT سے پہلے + VAT = کل", VAT_15: "VAT 15%", CLAIM_THIS_PERIOD: "اب تک − پچھلا = موجودہ", CLAIM_RETENTION: "روکی گئی رقم = شرح × موجودہ", CLAIM_NET: "موجودہ − روکی گئی رقم = خالص", CLAIM_OVER_CONTRACT: "اب تک کا کام معاہدے کی قدر سے زیادہ", ARITHMETIC_VARIANCE: "کور کی کل رقم = سطروں کا مجموعہ" } as Record<string, string>,
     fields: { requestNo: "درخواست نمبر", date: "تاریخ", project: "منصوبہ", contractor: "ٹھیکیدار", location: "مقام", activity: "کام", inspectionDate: "معائنے کی تاریخ", result: "نتیجہ", invoiceNo: "انوائس نمبر", seller: "فروخت کنندہ", vatNumber: "VAT نمبر", subtotal: "VAT سے پہلے", vat: "ویلیو ایڈڈ ٹیکس", total: "کل", claimNo: "کلیم نمبر", period: "مدت", contractValue: "معاہدے کی قدر", toDate: "اب تک کا کام", previous: "پچھلا", thisPeriod: "موجودہ", retentionPct: "روکنے کی شرح", retention: "روکی گئی رقم", net: "خالص" } as Record<string, string>,
     namesLine: "عربی PDF: اعداد پڑھے جاتے ہیں، مگر ناموں کے کچھ حروف غلط ترتیب میں آ سکتے ہیں، اس لیے نام نشان زد ہیں۔",
+    linesTitle: "آئٹم کی سطریں", item: "آئٹم", description: "تفصیل", unit: "اکائی", place: "مقام", qty: "اس مدت کی مقدار", rate: "فی اکائی قیمت", amount: "رقم",
+    lineReasons: { LINE_AMOUNT: "مقدار × قیمت رقم کے برابر نہیں", LINE_TO_DATE: "سابقہ + موجودہ مقدار آج تک کی مقدار کے برابر نہیں", NO_QUANTITY: "مقدار نہیں", NO_RATE: "قیمت نہیں" } as Record<string, string>,
+    moneyBtn: "TASLEEM Money کے لیے Excel", moneyNote: "TASLEEM Money کے اپنے سانچے میں فائل، تاکہ بل کو مقداروں کی فہرست اور منظوریوں سے ملایا جائے۔",
   },
 };
 
@@ -131,9 +140,9 @@ export default function ZeroDataEntryTry() {
     setFile({ name: picked.name, base64: await toBase64(picked), size: picked.size });
   };
   const read = () => { if (file) { setMessage(null); preview.mutate({ fileName: file.name, fileBase64: file.base64 }, { onError: error => setMessage(errorText(error)) }); } };
-  const download = () => {
+  const download = (template?: "money") => {
     if (!file) return;
-    exporter.mutate({ fileName: file.name, fileBase64: file.base64, language }, {
+    exporter.mutate({ fileName: file.name, fileBase64: file.base64, language, ...(template ? { template } : {}) }, {
       onError: error => setMessage(errorText(error)),
       onSuccess: out => { const bytes = Uint8Array.from(atob(out.fileBase64), ch => ch.charCodeAt(0)); const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); const a = document.createElement("a"); a.href = url; a.download = out.fileName; a.click(); URL.revokeObjectURL(url); },
     });
@@ -188,6 +197,9 @@ export default function ZeroDataEntryTry() {
               <h2 className="text-lg font-semibold">{d.checksTitle}</h2>
               <ul className="space-y-1 text-sm">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? undefined : "font-medium text-destructive"}>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} (${check.detail})`}</li>)}</ul>
             </div>) : null}
+          {fieldsRead.lines.length ? (
+            <Rows label={d.linesTitle} mark={d.reviewMark} flagged={i => fieldsRead.lines[i].review.length > 0} rows={fieldsRead.lines}
+              columns={[{ label: d.item, value: row => row.code, text: true }, { label: d.description, value: row => row.description ?? "", text: true }, { label: d.unit, value: row => row.unit ?? "", text: true }, { label: d.place, value: row => row.location ?? "", text: true }, { label: d.qty, value: row => row.qty ?? "" }, { label: d.rate, value: row => row.rate ?? "" }, { label: d.amount, value: row => row.amount ?? "" }, { label: d.why, value: row => row.review.map(reason => d.lineReasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />) : null}
         </section>
       ) : null}
       {view ? (
@@ -210,7 +222,8 @@ export default function ZeroDataEntryTry() {
       ) : null}
 
       <section className="flex flex-wrap items-center gap-3">
-        <Button onClick={download} disabled={!access?.exportAllowed || !file || exporter.isPending}>{t.exportBtn}</Button>
+        <Button onClick={() => download()} disabled={!access?.exportAllowed || !file || exporter.isPending}>{t.exportBtn}</Button>
+        {fieldsRead?.lines.length ? <Button variant="secondary" onClick={() => download("money")} disabled={!access?.exportAllowed || !file || exporter.isPending} title={d.moneyNote}>{d.moneyBtn}</Button> : null}
         {!access?.exportAllowed ? <span className="text-sm text-muted-foreground">{t.exportLocked}</span> : null}
         {access?.state !== "paid" ? <p className="w-full text-sm font-medium" data-price>{t.price(ZDE_MONTHLY_SAR)}</p> : null}
       </section>
