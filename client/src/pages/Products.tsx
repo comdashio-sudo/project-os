@@ -78,7 +78,7 @@ export default function Products() {
               <h1 className="text-3xl font-bold leading-tight md:text-5xl">{t.title}</h1>
               <p className="max-w-[46ch] text-lg leading-8 text-muted-foreground">{t.lede}</p>
               <p className="max-w-[60ch] text-sm leading-6 text-muted-foreground">{t.summary}</p>
-              <div><a href="#store-tools" className="inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-base font-bold text-primary-foreground" data-cta="hero-trial">{t.startTrial}</a></div>
+              <div><a href="#store-tools" className="inline-flex min-h-11 items-center rounded-[var(--radius)] bg-primary px-6 text-base font-bold text-primary-foreground" data-cta="hero-trial">{t.startTrial}</a></div>
             </div>
             {showZero ? <ZeroDataEntryExample /> : null}
           </section>
