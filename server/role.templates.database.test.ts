@@ -158,7 +158,8 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the ready-made role temp
       // Q-59 (1): every page is now an item for whoever its own gate lets in. The executive holds strategy.read, so the strategy centre is listed; the PMO lead
       // holds pmo.read and pmo.write, which open the project's risks (pmo.projectRisks: pmo.read) and meetings (pmo.write) pages — reads it already had by URL.
       // The probes below still prove that no project action is open to either.
-      expect(navigation.map(item => item.id), key).toEqual(key === "EXECUTIVE" ? ["executive-dashboard", "strategy", "levels"] : ["project-risks", "project-meetings", "pmo-dashboard", "levels"]);
+      // #854: the reports centre lists the meetings and risks reports the PMO lead may read; it opens reading, not a project action
+      expect(navigation.map(item => item.id), key).toEqual(key === "EXECUTIVE" ? ["executive-dashboard", "strategy", "levels"] : ["project-reports", "project-risks", "project-meetings", "pmo-dashboard", "levels"]);
       for (const probe of PROBES) expect(await outcome(() => probe.run(callers[key])), `${key} x ${probe.name}`).toBe("denied");
     }
   });
