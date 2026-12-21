@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import React from "react";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ storefront: null as unknown, quote: null as unknown, mutate: vi.fn(), language: "ar" as "ar" | "en" }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: {
+  storefront: { useQuery: () => ({ data: state.storefront, isLoading: false }) },
+  quote: { useQuery: () => ({ data: state.quote, refetch: vi.fn() }) },
+  testCheckout: { useMutation: () => ({ mutate: state.mutate, isPending: false, data: undefined, error: null }) },
+} } }));
+import { StorePrices } from "./StorePrices";
+import { CheckoutPanel } from "./CheckoutPanel";
+
+afterEach(() => { cleanup(); state.mutate.mockClear(); state.language = "ar"; });
+
+describe("the store's prices and checkout (D126-STORE)", () => {
+  it("shows the server's price before VAT with its VAT, and an offer with the original price struck through and the seats left", () => {
+    state.storefront = { vatPercent: 15, items: [
+      { sku: "DOCS_EMPLOYEE", name: { ar: "موظف المستندات", en: "The documents employee" }, unit: "month", amountHalalas: 9900, vatHalalas: 1485, tools: [], offer: null },
+      { sku: "INVEST", name: { ar: "محلل الجدوى", en: "The feasibility analyst" }, unit: "month", amountHalalas: 9900, vatHalalas: 1485, tools: [],
+        offer: { id: "o1", title: { ar: "عرض الإطلاق", en: "Launch offer" }, kind: "percent", value: 20, endsAt: "2026-12-31T20:00:00.000Z", netHalalas: 7920, netVatHalalas: 1188, seatsLeft: 3 } },
+      { sku: "P6_MEDIUM", name: { ar: "جدول P6 متوسط", en: "Medium P6" }, unit: "service", amountHalalas: null, vatHalalas: null, tools: [], offer: null },
+    ] };
+    const { container } = render(<StorePrices />);
+    const docs = container.querySelector('[data-price="DOCS_EMPLOYEE"]') as HTMLElement;
+    expect(docs.textContent).toContain("99");
+    expect(docs.textContent).toContain("14.85");
+    const invest = container.querySelector('[data-price="INVEST"]') as HTMLElement;
+    expect(invest.querySelector("[data-net]")?.textContent).toContain("79.20");
+    expect(invest.querySelector("s[data-was]")?.textContent).toContain("99");
+    expect(invest.querySelector("[data-seats]")?.textContent).toBe("بقي 3 مقاعد");
+    expect((container.querySelector('[data-price="P6_MEDIUM"]') as HTMLElement).textContent).toContain("عرض سعر");
+  });
+
+  it("charges only what the server quotes; the consent box starts unticked and is sent as the buyer leaves it", async () => {
+    state.language = "en";
+    state.quote = { sku: "INVEST", unit: "month", listHalalas: 9900, discountHalalas: 1980, netHalalas: 7920, vatHalalas: 1188, totalHalalas: 9108, offer: { id: "o1", title: { ar: "عرض", en: "Launch" } }, needsIdentityForOffers: false, codeRejected: false };
+    const user = userEvent.setup();
+    const { container } = render(<CheckoutPanel sku="INVEST" onBought={() => undefined} />);
+    expect(container.querySelector("[data-quote]")?.textContent).toContain("91.08");
+    const box = screen.getByRole("checkbox", { name: "I'd like to receive offers about your other products" });
+    expect(box.getAttribute("aria-checked") ?? String((box as HTMLInputElement).checked)).toMatch(/false/);
+    await user.click(screen.getByRole("button", { name: "Pay (test payment)" }));
+    expect(state.mutate).toHaveBeenCalledWith({ sku: "INVEST", code: null, consent: false });
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Pay (test payment)" }));
+    expect(state.mutate).toHaveBeenLastCalledWith({ sku: "INVEST", code: null, consent: true });
+  });
+});

@@ -1,13 +1,15 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Badge, Button, Card, DirectionProvider, Field, Logo, PageIntro, TextInput } from "@/components/ds";
+import { Badge, Button, Card, DirectionProvider, Field, PageIntro, TextInput } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { CheckedForm } from "@/components/CheckedForm";
 import { SourceNotice } from "@/components/SectionResilience";
-import { toolFromSlug, type StoreItem } from "@shared/storeCatalog";
+import { TOOL_SKU, toolFromSlug, type StoreItem } from "@shared/storeCatalog";
+import { CheckoutPanel } from "@/components/store/CheckoutPanel";
 import React, { useEffect, useState } from "react";
+import "./Products.store.css";
 import { Link, useParams } from "wouter";
 
 // Owner's order D126 / M79: the one trial screen of every DASHIO tool. It shows what the SERVER decided (server/productTrials.ts): who the person is, whether
@@ -35,8 +37,8 @@ export default function TryTool() {
   const clockText = `${Math.floor(leftMs / 60000)}:${String(Math.floor((leftMs % 60000) / 1000)).padStart(2, "0")}`;
   return (
     <DirectionProvider direction="a">
-      <main className="min-h-screen bg-background text-foreground">
-        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3"><Logo size={28} /><LanguageToggle /></div></header>
+      <main className="store-c min-h-screen bg-background text-foreground">
+        <header className="border-b border-border bg-background"><div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3"><Link href="/products" className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={32} height={32} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-lg font-bold">Dashio</span></Link><LanguageToggle /></div></header>
         <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
           <Link href="/products" className="text-sm text-primary underline">{t.back}</Link>
           {!item ? <p role="alert" className="text-sm">{t.missing}</p> : (
@@ -60,6 +62,7 @@ export default function TryTool() {
                   </ul>
                 </Card>
               ) : null}
+              {state && state !== "paid" && state !== "identity_required" && state !== "identity_pending" && state !== "identity_rejected" ? <CheckoutPanel sku={TOOL_SKU[product]} onBought={() => { void access.refetch(); }} /> : null}
               {item.status === "preparing" ? <p className="text-sm text-muted-foreground">{t.preparing}</p> : null}
             </>
           )}
