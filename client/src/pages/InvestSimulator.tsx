@@ -43,7 +43,7 @@ export default function InvestSimulator() {
       <main className="min-h-screen bg-background text-foreground">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:px-8 md:py-8">
           <PageIntro title={t.title} summary={t.summary} details={<p className="max-w-2xl text-sm text-muted-foreground">{t.noProbability}</p>} />
-          <form className="grid gap-4 lg:grid-cols-2" onSubmit={event => { event.preventDefault(); if (!errors.length) simulate.mutate({ data: input }); }}>
+          <form noValidate className="grid gap-4 lg:grid-cols-2" onSubmit={event => { event.preventDefault(); if (!errors.length) simulate.mutate({ data: input }); }}>
             {GROUPS.map(group => (
               <Card key={group.key}>
                 <CardHeader><CardTitle>{t.groups[group.key]}</CardTitle></CardHeader>
