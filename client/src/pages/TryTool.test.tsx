@@ -35,12 +35,14 @@ describe("the trial screen of a tool (D126)", () => {
     expect(container.querySelector("[data-countdown]")?.textContent).toMatch(/2[45]:\d\d/);
     expect(screen.getByText("التصدير: مقفل")).toBeTruthy();
     expect(screen.getByText("المعاينة: مفتوح")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "افتح الأداة وارفع ملفك" }).getAttribute("href")).toBe("/zero-data-entry/try");
   });
 
   it("says plainly when the trial is over and that nothing was charged", () => {
     state.access = { state: "trial_expired", trialEndsAt: new Date(Date.now() - 1000).toISOString(), allowed: locked };
     render(<TryTool />);
     expect(screen.getByRole("status").textContent).toContain("لم يُخصم شيء");
+    expect(screen.queryByRole("link", { name: "افتح الأداة وارفع ملفك" })).toBeNull();
   });
 
   it("an unknown tool says so", () => {

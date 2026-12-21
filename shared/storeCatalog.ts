@@ -23,6 +23,8 @@ export type StoreItem = {
   trial: "thirty_minutes" | "company_trial" | "platform";
   /** A DASHIO path (starts with /) or a TASLEEM page (built by tasleemUrl). */
   pagePath: (language: CatalogLanguage) => string;
+  /** A DASHIO tool's own working screen, opened from /try once the person's identity is approved. */
+  screenPath?: string;
 };
 
 /** TASLEEM's public site. A link out, nothing more. */
@@ -33,14 +35,14 @@ export const tasleemUrl = (path: string, language: CatalogLanguage) => `${TASLEE
 /** A tool's page slug: ZERO_DATA_ENTRY → zero-data-entry. */
 export const toolSlug = (id: string) => id.toLowerCase().replace(/_/g, "-");
 
-const tool = (id: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"]): StoreItem =>
-  ({ id, platform: "DASHIO", kind: "tool", tasks, name, benefit, status, trial: "thirty_minutes", pagePath: () => `/products/${toolSlug(id)}` });
+const tool = (id: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"], screenPath?: string): StoreItem =>
+  ({ id, platform: "DASHIO", kind: "tool", tasks, name, benefit, status, trial: "thirty_minutes", pagePath: () => `/products/${toolSlug(id)}`, screenPath });
 
 export const DASHIO_TOOLS: readonly StoreItem[] = [
   tool("ZERO_DATA_ENTRY", ["data_entry", "reports"],
     { ar: "Zero Data Entry — بلا إدخال يدوي", en: "Zero Data Entry", ur: "Zero Data Entry — بغیر دستی اندراج" },
     { ar: "ارفع تقرير الموقع كما هو (Word أو PDF) فتُستخرج بنوده وتُراجع مجاميعه قبل أن تُكتب.", en: "Upload the site report as it is (Word or PDF): its lines are read and its totals checked before anything is typed.", ur: "سائٹ رپورٹ جیسی ہے اپ لوڈ کریں (Word یا PDF): اس کی سطریں پڑھی جاتی ہیں اور مجموعے جانچے جاتے ہیں۔" },
-    "preparing"),
+    "ready", "/zero-data-entry/try"),
   tool("AUTOPILOT", ["data_entry", "reports"],
     { ar: "Autopilot — الموظف الرقمي", en: "Autopilot — the digital assistant", ur: "Autopilot — ڈیجیٹل معاون" },
     { ar: "يلتقط المرفقات من بريدك ويحفظها في Drive ويرتّب بياناتها في Google Sheets تلقائياً.", en: "Picks up attachments from your mail, keeps them in Drive and lays their data out in Google Sheets by itself.", ur: "آپ کی میل سے منسلکات لے کر Drive میں رکھتا اور Google Sheets میں ترتیب دیتا ہے۔" },

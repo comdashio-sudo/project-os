@@ -1614,6 +1614,31 @@ export const projectErrorMessages = {
     en: "The report file is larger than allowed (20 MB).",
     ur: "رپورٹ کی فائل اجازت سے بڑی ہے (20 MB)۔",
   },
+  PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: {
+    ar: "التجربة غير متاحة الآن.",
+    en: "The trial isn't available right now.",
+    ur: "آزمائش ابھی دستیاب نہیں۔",
+  },
+  PROJECT_OS_ZDE_TRIAL_ENDED: {
+    ar: "انتهت تجربتك. لم يُخصم أي مبلغ.",
+    en: "Your trial has ended. Nothing was charged.",
+    ur: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔",
+  },
+  PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: {
+    ar: "التصدير يحتاج تأكيد الدفع.",
+    en: "Export needs a confirmed payment.",
+    ur: "ایکسپورٹ کے لیے ادائیگی کی تصدیق درکار ہے۔",
+  },
+  PROJECT_OS_ZDE_FILE_TOO_LARGE: {
+    ar: "الملف أكبر من 3 ميجابايت.",
+    en: "The file is larger than 3 MB.",
+    ur: "فائل 3 MB سے بڑی ہے۔",
+  },
+  PROJECT_OS_ZDE_FILE_EMPTY: {
+    ar: "الملف فارغ.",
+    en: "The file is empty.",
+    ur: "فائل خالی ہے۔",
+  },
   PROJECT_OS_DAILY_DOC_FILE_MISSING: {
     ar: "لم يُرسل ملف التقرير.",
     en: "No report file was sent.",
