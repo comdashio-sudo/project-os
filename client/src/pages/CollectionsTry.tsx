@@ -72,7 +72,7 @@ export default function CollectionsTry() {
     events, sender,
   });
   const ready = (source === "sheet" && sheet) || (source === "pasted" && pasted.trim()) || (source === "documents" && documents.length > 0 && documents.every(d => d.debtor.trim()));
-  const run = () => { if (!ready || blocked) return; setMessage(null); started.current = true; preview.mutate(request(), { onError: error => setMessage(errorText(error)) }); };
+  const run = () => { if (!ready || blocked) return; setMessage(null); setBatchChecked(false); started.current = true; preview.mutate(request(), { onError: error => setMessage(errorText(error)) }); };
   // the person's own records change the plan: once it has started, it is planned again with them (nothing is kept on the server)
   useEffect(() => { if (started.current && ready && !blocked && !preview.isPending) preview.mutate(request(), { onError: error => setMessage(errorText(error)) }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [events]);
 
@@ -108,7 +108,7 @@ export default function CollectionsTry() {
 
   const batch = useMemo(() => (plan ? plan.board.remind.map(r => ({ ...r, draft: plan.drafts.find(d => d.key === r.key && d.language === draftLanguage) ?? null })) : []), [plan, draftLanguage]);
   const included = batch.filter(b => !excluded.has(b.key) && b.channels.length);
-  useEffect(() => { setBatchChecked(false); }, [plan?.today, batch.length]);
+  const openedToday = events.filter((e): e is Extract<CollectionEvent, { type: "reminded" }> => e.type === "reminded" && e.date === today);
   const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE : access.state === "blocked" ? access.messages?.[language] ?? t.errors.PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
   const skippedCount = result?.import.skipped.length ?? 0;
   const forecastMax = plan ? Math.max(1, ...plan.forecast.weeks.map(w => w.expected)) : 1;
@@ -223,6 +223,12 @@ export default function CollectionsTry() {
                   <p className="mt-1 text-xs text-accent-foreground">{t.board.confirmNote}</p>
                 </div>
               </div>) : <p className="text-sm text-muted-foreground">{t.board.nothingToday}</p>}
+            {openedToday.length ? (
+              <div className="space-y-1" data-opened-today>
+                <h3 className="text-base font-semibold">{`${t.board.openedToday} (${openedToday.length})`}</h3>
+                <ul className="space-y-1">{openedToday.map((e, i) => <li key={i} className="flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-border px-3 py-2 text-sm"><span className="min-w-0 flex-1 break-words" dir="auto">{e.debtor}</span><Badge tone="success">{t.channels[e.channel]}</Badge><Badge tone={STAGE_TONE[e.stage]}>{t.stages[e.stage]}</Badge></li>)}</ul>
+                <p className="text-xs text-muted-foreground">{t.board.openedNote}</p>
+              </div>) : null}
 
             <BoardList title={t.board.promisesToday} rows={plan.board.promisesToday.map(p => ({ key: p.itemId, label: `${p.debtor} · ${p.number}`, value: money(p.amount, p.currency), actions: <Button variant="secondary" onClick={() => record({ type: "paid", itemId: p.itemId, amount: p.amount, date: today })}>{t.actions.paidNow}</Button> }))} />
             <BoardList title={t.board.broken} tone="danger" rows={plan.board.brokenPromises.map(p => ({ key: p.itemId, label: `${p.debtor} · ${p.number}`, value: `${money(p.amount, p.currency)} · ${t.board.promisedOn(day(p.promised))}` }))} />

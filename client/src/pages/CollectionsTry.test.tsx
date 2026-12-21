@@ -26,7 +26,7 @@ const items: CollectionItem[] = [
   { id: "a", kind: "invoice", number: "INV-1", debtor: "Example Trading", email: "ap@client.example.test", phone: "966500000001", issueDate: null, dueDate: "2026-11-01", amount: 12000, paid: 2000, currency: "SAR", government: false, submittedDate: null, row: 2 },
   { id: "b", kind: "claim", number: "C-4", debtor: "Example Ministry", email: null, phone: null, issueDate: null, dueDate: "2026-12-01", amount: 50000, paid: 0, currency: "SAR", government: true, submittedDate: "2026-11-01", row: 3 },
 ];
-function previewData(access = running) {
+function previewData(access: { state: string; trialEndsAt: string | null; exportAllowed: boolean } = running) {
   const plan = collectionsPlan(items, [], { today: "2026-12-21", sender: "Example Co" });
   return { access, import: { imported: 2, skipped: [{ source: "ar.xlsx", row: 4, reason: "ALREADY_PAID", number: "INV-9" }], files: [{ name: "ar.xlsx", kind: "sheet", imported: 2, skipped: 1, columns: { amount: "Amount", debtor: "Customer" } }] },
     plan: { ...plan, drafts: plan.drafts.map(d => ({ ...d, links: messageLinks(d) })), art132: ART_132, assumptions: FORECAST_ASSUMPTIONS } };
@@ -71,6 +71,9 @@ describe("Collections Agent screen", () => {
     expect(screen.getAllByText("No email or WhatsApp for this customer. Add them in the file.")).toHaveLength(1);
     act(() => { email.click(); });
     expect(JSON.parse(window.localStorage.getItem("dashio.collections.v1.events")!)).toEqual([{ type: "reminded", debtor: "Example Trading", stage: "firm", channel: "email", date: "2026-12-21" }]);
+    // the plan is asked for again with that record, and the screen says what was opened today
+    expect(h.previewMutate).toHaveBeenCalledTimes(0); // no source in this mocked screen: nothing to plan again
+    expect(document.querySelector("[data-opened-today]")!.textContent).toContain("Example Trading");
   });
 
   it("records a promise to pay with its date on this device", () => {
@@ -106,7 +109,7 @@ describe("Collections Agent screen", () => {
 
   it("paid: export opens", () => {
     const paid = { state: "paid", trialEndsAt: null, exportAllowed: true };
-    h.access = paid; h.previewData = previewData(paid as typeof running);
+    h.access = paid; h.previewData = previewData(paid);
     render(<CollectionsTry />);
     const button = screen.getByRole("button", { name: "Export Excel" }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
