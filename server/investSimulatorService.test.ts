@@ -99,8 +99,10 @@ describe("DASHIO Invest on the server", () => {
     useInvestAccessProvider(layer);
     const file = await exportForUser({ userId: 9, data: own, now: T0 });
     const csv = Buffer.from(file.base64, "base64").toString("utf8");
-    expect(csv.split("\n")[0]).toBe("figure,base,stress");
-    expect(csv.includes("netProfit,")).toBe(true);
+    expect(csv.charCodeAt(0)).toBe(0xfeff); // Excel reads the Arabic
+    expect(csv.slice(1).split("\r\n")[0]).toBe("البند / Figure,الأساسي / Base,الضغط / Stress");
+    expect(csv.split("\r\n")).toHaveLength(14);
+    expect(csv.includes("الربح التشغيلي / Operating profit (SAR),")).toBe(true);
     // a paid person's results are not a trial
     const paid = await simulateForUser({ userId: 9, data: own, now: T0 });
     expect(paid.kind === "result" && paid.access.state).toBe("paid");

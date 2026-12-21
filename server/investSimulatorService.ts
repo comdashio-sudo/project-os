@@ -82,17 +82,25 @@ export async function exportForUser(input: { userId: number; data: InvestInput; 
   const access = provider ? normalise(await provider.get({ userId: input.userId, product: INVEST_PRODUCT, now }), now) : null;
   if (access?.state !== "paid") throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_INVEST_EXPORT_LOCKED" }); // only a payment the server verified opens export
   const result = computeOrRefuse(input.data);
-  const rows: [string, number | null, number | null][] = [
-    ["revenue", result.base.revenue, result.stress.revenue],
-    ["developmentCost", result.base.developmentCost, result.stress.developmentCost],
-    ["operatingProfit", result.base.operatingProfit, result.stress.operatingProfit],
-    ["financingCost", result.base.financingCost, result.stress.financingCost],
-    ["netProfit", result.base.netProfit, result.stress.netProfit],
-    ["netMarginOnRevenue", result.base.netMarginOnRevenue, result.stress.netMarginOnRevenue],
-    ["breakEvenSalePricePerM2", result.base.breakEvenSalePricePerM2, result.stress.breakEvenSalePricePerM2],
-    ["breakEvenConstructionCostPerM2", result.base.breakEvenConstructionCostPerM2, result.stress.breakEvenConstructionCostPerM2],
-    ["maxLandPriceForTarget", result.base.maxLandPriceForTarget, result.stress.maxLandPriceForTarget],
+  // Arabic labels first, the English beside them, figures in riyals rounded to the riyal (margins in %); a byte-order mark so Excel reads the Arabic.
+  const sar = (v: number | null) => (v === null ? "" : String(Math.round(v)));
+  const pct = (v: number | null) => (v === null ? "" : (Math.round(v * 10_000) / 100).toString());
+  const rows: [string, string, string][] = [
+    ["الإيراد / Revenue (SAR)", sar(result.base.revenue), sar(result.stress.revenue)],
+    ["ثمن الأرض / Land (SAR)", sar(result.base.landPrice), sar(result.stress.landPrice)],
+    ["تكلفة البناء / Construction (SAR)", sar(result.base.constructionCost), sar(result.stress.constructionCost)],
+    ["التكاليف غير المباشرة / Soft costs (SAR)", sar(result.base.softCost), sar(result.stress.softCost)],
+    ["تكلفة التطوير / Development cost (SAR)", sar(result.base.developmentCost), sar(result.stress.developmentCost)],
+    ["الربح التشغيلي / Operating profit (SAR)", sar(result.base.operatingProfit), sar(result.stress.operatingProfit)],
+    ["تكلفة التمويل / Financing cost (SAR)", sar(result.base.financingCost), sar(result.stress.financingCost)],
+    ["الربح الصافي قبل الزكاة والضريبة / Net profit before zakat and tax (SAR)", sar(result.base.netProfit), sar(result.stress.netProfit)],
+    ["الهامش الصافي من الإيراد / Net margin on revenue (%)", pct(result.base.netMarginOnRevenue), pct(result.stress.netMarginOnRevenue)],
+    ["العائد على رأس المال لكامل المدة / Return on equity, whole period (%)", pct(result.base.returnOnEquity), pct(result.stress.returnOnEquity)],
+    ["سعر التعادل / Break-even sale price (SAR/m²)", sar(result.base.breakEvenSalePricePerM2), sar(result.stress.breakEvenSalePricePerM2)],
+    ["تكلفة البناء عند التعادل / Break-even construction cost (SAR/m²)", sar(result.base.breakEvenConstructionCostPerM2), sar(result.stress.breakEvenConstructionCostPerM2)],
+    ["أقصى ثمن للأرض للهامش المستهدف / Max land price for the target margin (SAR)", sar(result.base.maxLandPriceForTarget), sar(result.stress.maxLandPriceForTarget)],
   ];
-  const csv = ["figure,base,stress", ...rows.map(([k, a, b]) => `${k},${a ?? ""},${b ?? ""}`)].join("\n");
+  const cell = (text: string) => (/[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+  const csv = "\uFEFF" + ["البند / Figure,الأساسي / Base,الضغط / Stress", ...rows.map(row => row.map(cell).join(","))].join("\r\n");
   return { fileName: "dashio-invest.csv", mimeType: "text/csv", base64: Buffer.from(csv, "utf8").toString("base64") };
 }

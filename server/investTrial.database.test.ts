@@ -87,7 +87,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     expect(await code(caller("first").investSimulator.export({ data: own }))).toBe("PROJECT_OS_INVEST_EXPORT_LOCKED");
     await caller("first").productTrials.testPurchase({ product: "INVEST" });
     const file = await caller("first").investSimulator.export({ data: own });
-    expect(Buffer.from(file.base64, "base64").toString("utf8").startsWith("figure,base,stress")).toBe(true);
+    expect(Buffer.from(file.base64, "base64").toString("utf8").includes("الربح الصافي")).toBe(true);
     expect((await caller("first").investSimulator.simulate({ data: own })).kind).toBe("result");
   });
 });
