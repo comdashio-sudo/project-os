@@ -1667,10 +1667,71 @@ export const projectErrorMessages = {
     en: "Exporting the results opens once the server confirms payment; nothing was charged.",
     ur: "نتائج کی برآمد سرور پر ادائیگی کی تصدیق کے بعد کھلتی ہے؛ کچھ وصول نہیں ہوا۔",
   },
+  PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE: {
+    ar: "تجربة وكيل التحصيل غير متاحة الآن.",
+    en: "The Collections Agent trial isn't available right now.",
+    ur: "کلیکشنز ایجنٹ کی آزمائش ابھی دستیاب نہیں۔",
+  },
+  PROJECT_OS_COLLECTIONS_TRIAL_ENDED: {
+    ar: "انتهت تجربتك. لم يُخصم أي مبلغ.",
+    en: "Your trial has ended. Nothing was charged.",
+    ur: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔",
+  },
+  PROJECT_OS_COLLECTIONS_EXPORT_NEEDS_PAYMENT: {
+    ar: "التصدير يحتاج تأكيد الدفع.",
+    en: "Export needs a confirmed payment.",
+    ur: "ایکسپورٹ کے لیے ادائیگی کی تصدیق درکار ہے۔",
+  },
+  PROJECT_OS_COLLECTIONS_FILE_TOO_LARGE: {
+    ar: "الملفات أكبر من 3 ميجابايت مجتمعة.",
+    en: "The files are larger than 3 MB together.",
+    ur: "فائلیں مل کر 3 MB سے بڑی ہیں۔",
+  },
+  PROJECT_OS_COLLECTIONS_FILE_EMPTY: {
+    ar: "الملف فارغ.",
+    en: "The file is empty.",
+    ur: "فائل خالی ہے۔",
+  },
+  PROJECT_OS_COLLECTIONS_NOTHING_TO_READ: {
+    ar: "اختر ملف Excel أو CSV، أو الصق الجدول، أو أضف فاتورة.",
+    en: "Choose an Excel or CSV file, paste the sheet, or add an invoice.",
+    ur: "Excel یا CSV فائل منتخب کریں، شیٹ چسپاں کریں، یا انوائس شامل کریں۔",
+  },
+  PROJECT_OS_COLLECTIONS_SHEET_UNREADABLE: {
+    ar: "تعذّرت قراءة ملف Excel. احفظه بصيغة xlsx أو CSV وأعد المحاولة.",
+    en: "The Excel file couldn't be read. Save it as xlsx or CSV and try again.",
+    ur: "Excel فائل نہیں پڑھی جا سکی۔ اسے xlsx یا CSV میں محفوظ کر کے دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_COLLECTIONS_NOTHING_IMPORTED: {
+    ar: "لم تُستورد أي فاتورة من الملف.",
+    en: "No invoice was imported from the file.",
+    ur: "فائل سے کوئی انوائس درآمد نہیں ہوئی۔",
+  },
   PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: {
     ar: "التجربة غير متاحة الآن.",
     en: "The trial isn't available right now.",
     ur: "آزمائش ابھی دستیاب نہیں۔",
+  },
+  // D126 (#867): the document engine's answers to the Autopilot (POST /api/engine/documents/read)
+  PROJECT_OS_ENGINE_READ: {
+    ar: "قُرئ المستند.",
+    en: "The document was read.",
+    ur: "دستاویز پڑھ لی گئی۔",
+  },
+  PROJECT_OS_ENGINE_UNAUTHORIZED: {
+    ar: "رُفض الطلب: مفتاح محرك المستندات غير صحيح أو غير مضبوط.",
+    en: "Refused: the document engine key is wrong or not set.",
+    ur: "مسترد: دستاویز انجن کی کلید غلط ہے یا سیٹ نہیں۔",
+  },
+  PROJECT_OS_ENGINE_BAD_REQUEST: {
+    ar: "الطلب ناقص: يلزم اسم الملف ومحتواه.",
+    en: "The request is incomplete: the file name and its content are required.",
+    ur: "درخواست نامکمل ہے: فائل کا نام اور مواد ضروری ہیں۔",
+  },
+  PROJECT_OS_ENGINE_FAILED: {
+    ar: "تعذّرت قراءة المستند الآن. جرّب مرة أخرى بعد قليل.",
+    en: "The document could not be read just now. Try again shortly.",
+    ur: "دستاویز ابھی نہیں پڑھی جا سکی۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
   },
   PROJECT_OS_ZDE_TRIAL_ENDED: {
     ar: "انتهت تجربتك. لم يُخصم أي مبلغ.",
@@ -1691,6 +1752,11 @@ export const projectErrorMessages = {
     ar: "الملف فارغ.",
     en: "The file is empty.",
     ur: "فائل خالی ہے۔",
+  },
+  PROJECT_OS_ZDE_NO_CLAIM_LINES: {
+    ar: "لم تُقرأ أسطر بنود في هذا المستخلص، فلا يُجهَّز ملف TASLEEM Money.",
+    en: "No item lines were read in this payment claim, so the TASLEEM Money file can't be prepared.",
+    ur: "اس بل میں آئٹم کی سطریں نہیں پڑھی گئیں، اس لیے TASLEEM Money کی فائل تیار نہیں ہو سکتی۔",
   },
   PROJECT_OS_DAILY_DOC_FILE_MISSING: {
     ar: "لم يُرسل ملف التقرير.",

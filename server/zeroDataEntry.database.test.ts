@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 import { buildReportDocx } from "./testing/dailyReportDocumentFixture";
+import { buildClaimWithLinesDocx, CLAIM_AR, CLAIM_LINES_AR, CLAIM_LINES_AR_HEADER } from "./testing/constructionDocumentFixture";
 import { useProductAccessProvider, ZERO_DATA_ENTRY_PRODUCT, type ProductAccess, type ProductAccessProvider } from "./zeroDataEntry";
 
 // D126-ZERO (owner's order 2026-12-21): the Zero Data Entry trial through the real router, on a real database, to prove that a preview writes nothing at
@@ -137,7 +138,42 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
     paid.add(990_003);
     const book = new ExcelJS.Workbook(); await book.xlsx.load(Buffer.from((await omar.zeroDataEntry.export({ fileName: "فاتورة.pdf", fileBase64: fixture("invoice-ar-libreoffice.pdf") })).fileBase64, "base64"));
     expect(book.getWorksheet("Fields")!.getSheetValues().flat()).toEqual(expect.arrayContaining(["invoice", "vatNumber", "310123456700003"]));
+    // the same workbook in Arabic: Arabic sheet names and headings, sheets read right to left
+    const arabic = new ExcelJS.Workbook(); await arabic.xlsx.load(Buffer.from((await omar.zeroDataEntry.export({ fileName: "فاتورة.pdf", fileBase64: fixture("invoice-ar-libreoffice.pdf"), language: "ar" })).fileBase64, "base64"));
+    expect(arabic.worksheets.map(ws => ws.name)).toEqual(["الحقول", "الفحوص"]);
+    expect(arabic.getWorksheet("الحقول")!.getRow(1).values).toEqual([undefined, "المستند", "الحقل", "القيمة", "الرقم", "الثقة", "للمراجعة"]);
+    expect(arabic.getWorksheet("الحقول")!.views[0]).toMatchObject({ rightToLeft: true });
     expect(await snapshot()).toEqual(before);
+  });
+
+  it("a payment claim with its item lines: the lines are read and checked, and once paid it comes out in TASLEEM Money's own template; nothing is written", async () => {
+    const before = await snapshot();
+    const salma = callerFor(990_006);
+    const fileBase64 = Buffer.from(await buildClaimWithLinesDocx("مستخلص جاري", CLAIM_AR, CLAIM_LINES_AR_HEADER, CLAIM_LINES_AR, { rtl: true })).toString("base64");
+    const out = await salma.zeroDataEntry.preview({ fileName: "مستخلص-08.docx", fileBase64 });
+    expect(out.kind).toBe("paymentClaim");
+    expect(out.document!.lines.map(line => [line.code, line.qty, line.rate, line.amount])).toEqual([["A100", 250, 1000, 250000], ["B200", 100, 1500, 150000]]);
+    expect(out.document!.checks.find(check => check.code === "ARITHMETIC_VARIANCE")).toMatchObject({ ok: true });
+    await expect(salma.zeroDataEntry.export({ fileName: "مستخلص-08.docx", fileBase64, template: "money" })).rejects.toThrow("PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
+    paid.add(990_006);
+    const money = new ExcelJS.Workbook(); await money.xlsx.load(Buffer.from((await salma.zeroDataEntry.export({ fileName: "مستخلص-08.docx", fileBase64, template: "money" })).fileBase64, "base64"));
+    expect(money.worksheets.map(ws => ws.name)).toEqual(["العقد", "البنود", "المستخلصات", "أسطر المستخلصات"]);
+    expect(money.getWorksheet("أسطر المستخلصات")!.rowCount).toBe(3);
+    const plain = new ExcelJS.Workbook(); await plain.xlsx.load(Buffer.from((await salma.zeroDataEntry.export({ fileName: "مستخلص-08.docx", fileBase64, language: "ar" })).fileBase64, "base64"));
+    expect(plain.worksheets.map(ws => ws.name)).toEqual(["الحقول", "الفحوص", "الأسطر"]);
+    // a claim without an item table has no TASLEEM Money file
+    const bare = Buffer.from(await buildClaimWithLinesDocx("مستخلص جاري", CLAIM_AR, ["ملاحظات"], [["لا شيء"]], { rtl: true })).toString("base64");
+    await expect(salma.zeroDataEntry.export({ fileName: "x.docx", fileBase64: bare, template: "money" })).rejects.toThrow("PROJECT_OS_ZDE_NO_CLAIM_LINES");
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("a person the shared layer refuses (no approved identity yet): the screen's access read answers with the reason, the preview stays refused", async () => {
+    const { TRPCError } = await import("@trpc/server");
+    const refusing: ProductAccessProvider = { get: async () => { throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED" }); }, startTrial: async () => { throw new Error("not reached"); } };
+    useProductAccessProvider(refusing);
+    expect(await sara.zeroDataEntry.access()).toMatchObject({ state: "blocked", reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED", exportAllowed: false, messages: { ar: expect.any(String), en: expect.any(String), ur: expect.any(String) } });
+    expect(await code(sara.zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
+    useProductAccessProvider(layer);
   });
 
   it("refuses an empty file, a file over 3 MB and fields it does not know", async () => {

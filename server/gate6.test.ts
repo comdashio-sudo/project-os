@@ -31,6 +31,8 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   extractStudy: "DASHIO Invest step 6: reads an uploaded study in memory and returns proposed figures to the person who sent it; nothing is written (no row, no audit, no object) and no trial starts",
   previewZeroDataEntry: "D126-ZERO: a trial preview only — the file rides in the request and is read in memory; nothing is written (no report, no row, no audit, no object; server/zeroDataEntry.database.test.ts counts every table). Starting the trial is the shared product layer's own write",
   exportZeroDataEntry: "D126-ZERO: the same file read again and returned as Excel to the person who paid; nothing is written (server/zeroDataEntry.database.test.ts counts every table)",
+  previewCollections: "D127-COLLECT: the Collections Agent's plan only — the sheet or documents ride in the request and are read in memory, the person's own events come back from their device; nothing is written (server/collectionsAgent.database.test.ts counts every table) and nothing is sent. Starting the trial is the shared product layer's own write",
+  exportCollections: "D127-COLLECT: the same sources planned again and returned as Excel to the person who paid; nothing is written (server/collectionsAgent.database.test.ts counts every table)",
   setPmcUnitActivityStatus: "delegates to applyCellStatus (pmcService.ts), which writes the pmc.unit_activity_changed audit row in the same transaction",
   issueMaterialToCellForTenant: "delegates to createMaterialIssueForTenant, which writes the warehouse.material_issued_to_work audit row in the same transaction",
   previewNahedhWeightsReport: "owner's order 2026-12-21: a preview only — it reads the uploaded Nahedh file and the platform's report input and writes nothing (no row, no audit, no object; server/pmcNahedhWeights.database.test.ts counts them); its Excel (exportNahedhWeightsReport) and storing the month (confirmNahedhWeightsReport) are audited",
@@ -72,6 +74,12 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   reviewTrialIdentity: "D126: a platform administrator's review of one trial identity; the row itself keeps who reviewed it and when (reviewed_by_user_id, reviewed_at), and there is no company to attach an audit row to",
   recordTestPurchase: "D126: a TEST-provider purchase of a tool, refused in production by testPaymentAllowed(); a per-person record with its provider reference, no company and no money",
   previewThroughTrial: "D126: starts a person's 30-minute tool trial (product_trials, fixed by a trigger): person-level, no company to attach an audit row to",
+  testCheckout: "D126-STORE: a TEST-provider purchase, refused in production by testPaymentAllowed(); per-person rows (product_tool_purchases, store_offer_redemptions) with the server-computed amount and VAT, no company to attach an audit row to",
+  setMarketingConsent: "D126-STORE: a person's own opt-in or withdrawal for store invitations; the row keeps when it was given and withdrawn (consented_at, withdrawn_at), and there is no company",
+  setStorePrice: "D126-STORE: the platform owner's price change; recorded with who, when, before and after in store_admin_log, which a trigger keeps append-only (audit_logs needs a company and the platform has none)",
+  createStoreOffer: "D126-STORE: as setStorePrice: every offer change is written to the append-only store_admin_log with before and after",
+  updateStoreOffer: "D126-STORE: as setStorePrice: the change, including on and off, is written to the append-only store_admin_log with before and after",
+  sendStoreCampaign: "D126-STORE: an invitation the platform owner sends; store_campaigns and one store_campaign_recipients row per address record it, and store_admin_log keeps who sent it, when and to how many",
 };
 const PROJECT_GUARD = /assertProjectWithinTenant|pmcGate\(|resolveScopedAccess|authorizeInventory|authorizeNewImport|assertImportAccess|authorizeUpload|importAccess|authorizeExternalImport|authorizeDirectUpload|assertDesignAccess|assertTenderAccess|assertAttendanceAccess|assertPerformance|assertWbsItemWithinProject|where\(and\(eq\(projects\.id, input\.projectId\), eq\(projects\.tenantId, input\.tenantId\)\)\)|getProjectControlsForTenant/;
 
