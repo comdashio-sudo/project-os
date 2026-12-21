@@ -65,6 +65,11 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(names.map(name => ({ result: { data: { json: name === "zeroDataEntry.preview" ? RESULTS[current] : ACCESS } } }))) });
   });
   await page.goto(`${BASE_URL}/zero-data-entry/try`, { waitUntil: "networkidle" });
+  // the signed-in account keeps its own language and wins over this browser's: choose the language on the page's own switch, as a person would
+  if ((await page.evaluate(() => document.documentElement.lang)) !== language) {
+    await page.locator(`main button[lang=${language}]`).first().click();
+    await page.waitForFunction(l => document.documentElement.lang === l, language, { timeout: 10_000 }).catch(() => undefined);
+  }
   await page.evaluate(() => document.fonts.ready);
   for (const state of ["empty", "received", "claim", "daily"]) {
     const importFailures = [];
@@ -77,7 +82,7 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
       if (!line.includes(file.name)) importFailures.push(`no «file received» line naming the file (saw «${line.slice(0, 60)}»)`);
     }
     if (state === "claim" || state === "daily") {
-      await page.getByRole("button", { name: READ[language] }).click();
+      await page.getByRole("button", { name: READ[language] }).click({ timeout: 10_000 }).catch(() => importFailures.push(`no «${READ[language]}» button`));
       const done = page.locator("[data-result=done]");
       await done.waitFor({ timeout: 15_000 }).catch(() => importFailures.push("no done line after reading"));
     }
