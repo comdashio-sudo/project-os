@@ -45,7 +45,8 @@ export default function AutopilotPreview() {
     if (!file) return;
     if (file.size > MAX_BYTES) { setProblem(t.tooBig); return; }
     setProblem(null);
-    preview.mutate({ fileName: file.name, fileBase64: await toBase64(file) });
+    // the sheet, the alerts and the draft come back in the screen's language: English for English (and Urdu, which has no Autopilot pack yet), Arabic otherwise
+    preview.mutate({ fileName: file.name, fileBase64: await toBase64(file), language: language === "ar" ? "ar" : "en" });
   };
   const trialLine = !answer ? t.trialNone : answer.trial.state === "paid" ? t.trialPaid : answer.trial.state === "active" && minutesLeft != null ? `${t.trialActive} ${minutesLeft} ${t.minutes}` : t.trialNone;
 

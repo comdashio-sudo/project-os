@@ -65,6 +65,15 @@ describe("autopilot.preview (D126)", () => {
     expect((await previewAutopilotForUser({ userId: 2, fileName: "r.docx", fileBase64: docx(), now: at(31) })).trial.state).toBe("active");
   });
 
+  it("in English the sheet, the alert and the draft come back in English", async () => {
+    memoryLayer();
+    const en = Buffer.from(E.sampleDailyReport("en") as Uint8Array).toString("base64");
+    const a = await previewAutopilotForUser({ userId: 6, fileName: "report.docx", fileBase64: en, language: "en", now: at(0) });
+    expect(a.preview.statusLabel).toBe("Read — has errors");
+    expect(a.preview.tabs.map(x => x.name)).toContain("Alerts");
+    expect(a.preview.draft).toMatch(/^Hello,/);
+  });
+
   it("a file that cannot be read starts no trial; empty and oversized files are refused", async () => {
     const m = memoryLayer();
     const bad = await previewAutopilotForUser({ userId: 3, fileName: "bad.docx", fileBase64: Buffer.from([1, 2, 3]).toString("base64"), now: at(0) });

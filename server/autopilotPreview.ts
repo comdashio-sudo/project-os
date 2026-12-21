@@ -9,7 +9,8 @@ import { TRPCError } from "@trpc/server";
 import { previewAutopilotFile, PREVIEW_MAX_BYTES, type AutopilotPreview } from "../autopilot/google-workspace/src/preview.mjs";
 import { readProductAccess, startProductTrial, ZERO_DATA_ENTRY_PRODUCT, type ProductAccess } from "./zeroDataEntry";
 
-export type AutopilotPreviewInput = { userId: number; fileName: string; fileBase64: string };
+/** language: the language the person reads the screen in; the sheet, the alerts and the draft come out in it (Arabic unless "en"). */
+export type AutopilotPreviewInput = { userId: number; fileName: string; fileBase64: string; language?: "ar" | "en" };
 export type AutopilotPreviewAnswer = { preview: AutopilotPreview; trial: { state: "none" | "active" | "paid"; endsAt: string | null } };
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -31,7 +32,7 @@ export async function previewAutopilotForUser(input: AutopilotPreviewInput & { n
   if (bytes.length > PREVIEW_MAX_BYTES) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_AUTOPILOT_FILE_TOO_LARGE" });
   const ext = (/\.([a-z0-9]+)$/i.exec(input.fileName)?.[1] ?? "").toLowerCase();
   let preview: AutopilotPreview;
-  try { preview = previewAutopilotFile({ fileName: input.fileName, bytes, contentType: CONTENT_TYPES[ext] }); }
+  try { preview = previewAutopilotFile({ fileName: input.fileName, bytes, contentType: CONTENT_TYPES[ext], lang: input.language === "en" ? "en" : "ar" }); }
   catch { throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_AUTOPILOT_PREVIEW_FAILED" }); }
   // the 30 minutes start at the first result that read the person's own file; a file that could not be read starts nothing
   const after = preview.ok && before.state === "none" ? await startProductTrial(input.userId, ZERO_DATA_ENTRY_PRODUCT, now) : before;

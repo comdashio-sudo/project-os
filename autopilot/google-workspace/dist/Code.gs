@@ -10,8 +10,9 @@
 //   apRunNow()         one pass now (the trigger calls apTrigger_)
 //   apSendSelfTest()   mails this account a synthetic site report (Word) and labels it, so the next pass picks it up
 //   apStop()           removes the trigger
+//   apSetLanguage("en") or apSetLanguage("ar")   the language of the sheet, the alerts, the drafts and these messages (Arabic by default)
 
-var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل", everyMinutes: 5, maxThreads: 20 };
+var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل / Log", everyMinutes: 5, maxThreads: 20, lang: "ar" };
 
 function apProps_() { return PropertiesService.getScriptProperties(); }
 function apConfig_() {
@@ -22,6 +23,7 @@ function apConfig_() {
     sheetId: p.getProperty("AP_SHEET_ID") || AP_DEFAULTS.sheetId,
     drafts: p.getProperty("AP_DRAFTS") !== "off",
     maxThreads: Number(p.getProperty("AP_MAX_THREADS") || AP_DEFAULTS.maxThreads),
+    lang: apUseLanguage_(p.getProperty("AP_LANG") || AP_DEFAULTS.lang),
   };
 }
 
@@ -33,20 +35,21 @@ function apSha256_(bytes) {
 }
 
 // DASHIO's identity in the customer's sheet (owner, 2026-12-21: the logo's colours and nothing else): the header row in the logo's indigo with white
-// bold text, the one accent (the logo's aqua) on the inbox tab only, amber on the alerts tab (warnings are the one place for a warning colour), and
+// bold text, the one accent (the logo's aqua) on the «Today» board only, amber on the alerts tab (warnings are the one place for a warning colour), and
 // the platform's Arabic font, IBM Plex Sans Arabic (a Google font, so Sheets has it).
 var AP_BRAND = { indigo: "#4338CA", aqua: "#2ED3C6", white: "#FFFFFF", amber: "#F59E0B", font: "IBM Plex Sans Arabic" };
 function apBrandTab_(sh, key) {
   var spec = AP_TABS[key];
   sh.getRange(1, 1, Math.max(1, sh.getMaxRows()), spec.headers.length).setFontFamily(AP_BRAND.font);
   sh.getRange(1, 1, 1, spec.headers.length).setBackground(AP_BRAND.indigo).setFontColor(AP_BRAND.white).setFontWeight("bold");
-  sh.setTabColor(key === "inbox" ? AP_BRAND.aqua : key === "issues" ? AP_BRAND.amber : AP_BRAND.indigo);
+  sh.setTabColor(key === "summary" ? AP_BRAND.aqua : key === "issues" ? AP_BRAND.amber : AP_BRAND.indigo);
 }
 
 function apTab_(ss, key) {
   var spec = AP_TABS[key], sh = ss.getSheetByName(spec.name);
   if (!sh) {
-    sh = ss.insertSheet(spec.name);
+    // «Today» is the first tab the person sees; the others follow in order
+    sh = key === "summary" ? ss.insertSheet(spec.name, 0) : ss.insertSheet(spec.name);
     sh.setRightToLeft(true);
   }
   if (sh.getLastRow() === 0) {
@@ -79,6 +82,11 @@ function apGasEnv_(cfg) {
       }
       return out;
     },
+    /** Rewrites the «Today» board from the inbox tab (values, not formulas, so the figures are the ones the tests check). */
+    writeBoard: function (nowDate) {
+      var rows = apBoardRows_(this.readTab("inbox"), this.stamp(nowDate, "yyyy-MM-dd HH:mm"), this.stamp(nowDate, "yyyy-MM-dd"));
+      apTab_(ss, "summary").getRange(2, 1, rows.length, 2).setValues(rows);
+    },
     readTab: function (key) { var sh = apTab_(ss, key), n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, AP_TABS[key].headers.length).getValues(); },
     appendRows: function (key, rows) {
       var sh = apTab_(ss, key), w = AP_TABS[key].headers.length;
@@ -104,12 +112,51 @@ function apSay_(text, sheetId) {
   try { if (sheetId) SpreadsheetApp.openById(sheetId).toast(text, "DASHIO Autopilot", 15); } catch (e) { /* the note is a courtesy; the log has the message */ }
   return text;
 }
+// What a person reads after each step, in both languages (AP_LANG picks one). Each says what happened, then the next step.
+var AP_SAY = {
+  ar: {
+    failed: function (e) { return "توقّف التشغيل بخطأ: " + e + "\nالخطوة التالية: شغّل apRunNow مرة أخرى. إن تكرر الخطأ فأرسل هذا السطر إلى الدعم."; },
+    nothing: function (label) { return "لا جديد: لا توجد رسالة جديدة عليها التصنيف «" + label + "».\nالخطوة التالية: ضع التصنيف على رسالة فيها ملف Word أو Excel أو CSV، أو شغّل apSendSelfTest لتجربة بتقرير اصطناعي."; },
+    done: function (s, url) { return "اكتمل التشغيل: رسائل جديدة " + s.messages + "، ملفات جديدة " + s.files + (s.sameFile ? " (منها " + s.sameFile + " نسخة من ملف سبق استلامه، لم تُكتب بياناتها مرة ثانية)" : "") + "، مسودات رد " + s.drafts + " (لم تُرسل)، تنبيهات " + s.issues + ".\nالخطوة التالية: افتح الجدول وراجع تبويب «" + AP_I18N.ar.tabs.inbox.name + "» ثم «" + AP_I18N.ar.tabs.issues.name + "»، والمسودات في Gmail: " + url; },
+    setup: function (label, minutes, url) { return "تم الإعداد (DASHIO Autopilot " + AP_VERSION + "). سيفحص Autopilot الرسائل التي عليها التصنيف «" + label + "» كل " + minutes + " دقائق، وجدولك: " + url + "\nالخطوة التالية: شغّل apSendSelfTest لترسل لنفسك تقريراً اصطناعياً، ثم انتظر حتى " + minutes + " دقائق أو شغّل apRunNow."; },
+    busy: "تشغيل آخر جارٍ الآن.\nالخطوة التالية: انتظر دقيقة ثم شغّل apRunNow مرة أخرى.",
+    notSetUp: "لم يُعدّ Autopilot بعد.\nالخطوة التالية: شغّل apSetup أولاً ووافق على أذونات Google.",
+    stopped: "أُوقف الفحص المجدول. بياناتك في الجدول وDrive باقية كما هي.\nللتشغيل مرة أخرى: شغّل apSetup.",
+    notRunning: "لم يكن هناك فحص مجدول يعمل.\nللتشغيل: شغّل apSetup.",
+    testSent: function (me, label, minutes) { return "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") ووُضع عليه التصنيف «" + label + "».\nالخطوة التالية: انتظر حتى " + minutes + " دقائق أو شغّل apRunNow، ثم افتح تبويب «" + AP_I18N.ar.tabs.inbox.name + "» في الجدول: ستجد صف التقرير وتنبيه «20 ≠ 22» ومسودة رد غير مرسلة."; },
+    testNotFound: function (me, label) { return "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") لكنه لم يظهر في البريد بعد.\nالخطوة التالية: شغّل apSendSelfTest مرة أخرى بعد دقيقة، أو ضع التصنيف «" + label + "» على الرسالة بيدك."; },
+    language: "صارت لغة Autopilot العربية: الرسائل والتنبيهات والمسودات وأسماء التبويبات الجديدة.\nالخطوة التالية: شغّل apSetup لتُنشأ تبويبات بالعربية (التبويبات الحالية تبقى كما هي).",
+    testSubject: "اختبار آلي", testBody: "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.",
+  },
+  en: {
+    failed: function (e) { return "The run stopped with an error: " + e + "\nNext step: run apRunNow again. If the error repeats, send this line to support."; },
+    nothing: function (label) { return "Nothing new: no new message carries the label \"" + label + "\".\nNext step: put the label on a message with a Word, Excel or CSV file, or run apSendSelfTest to try a synthetic report."; },
+    done: function (s, url) { return "Run complete: " + s.messages + " new message(s), " + s.files + " new file(s)" + (s.sameFile ? " (" + s.sameFile + " a copy of a file received earlier, data not written twice)" : "") + ", " + s.drafts + " reply draft(s) (not sent), " + s.issues + " alert(s).\nNext step: open the sheet and check the \"" + AP_I18N.en.tabs.inbox.name + "\" tab, then \"" + AP_I18N.en.tabs.issues.name + "\", and the drafts in Gmail: " + url; },
+    setup: function (label, minutes, url) { return "Setup complete (DASHIO Autopilot " + AP_VERSION + "). Autopilot checks messages labelled \"" + label + "\" every " + minutes + " minutes. Your sheet: " + url + "\nNext step: run apSendSelfTest to send yourself a synthetic report, then wait up to " + minutes + " minutes or run apRunNow."; },
+    busy: "Another run is in progress.\nNext step: wait a minute, then run apRunNow again.",
+    notSetUp: "Autopilot is not set up yet.\nNext step: run apSetup first and approve Google's permissions.",
+    stopped: "Scheduled checks are stopped. Your data in the sheet and in Drive stays as it is.\nTo start again: run apSetup.",
+    notRunning: "No scheduled check was running.\nTo start: run apSetup.",
+    testSent: function (me, label, minutes) { return "A synthetic report was sent to your mailbox (" + me + ") and labelled \"" + label + "\".\nNext step: wait up to " + minutes + " minutes or run apRunNow, then open the \"" + AP_I18N.en.tabs.inbox.name + "\" tab: you will find the report row, the \"20 ≠ 22\" alert and an unsent reply draft."; },
+    testNotFound: function (me, label) { return "A synthetic report was sent to your mailbox (" + me + ") but it has not appeared yet.\nNext step: run apSendSelfTest again in a minute, or put the label \"" + label + "\" on the message by hand."; },
+    language: "Autopilot now works in English: messages, alerts, drafts and the names of new tabs.\nNext step: run apSetup to create the English tabs (existing tabs stay as they are).",
+    testSubject: "automatic test", testBody: "A synthetic site daily report for testing DASHIO Autopilot. All data is invented.",
+  },
+};
+function apSays_() { return AP_SAY[AP_LANG] || AP_SAY.ar; }
 function apRunMessage_(summary, cfg, sheetUrl) {
-  if (summary.errors.length) return "توقّف التشغيل بخطأ: " + summary.errors.join(" | ") + "\nالخطوة التالية: شغّل apRunNow مرة أخرى. إن تكرر الخطأ فأرسل هذا السطر إلى الدعم.";
-  if (!summary.messages) return "لا جديد: لا توجد رسالة جديدة عليها التصنيف «" + cfg.label + "».\nالخطوة التالية: ضع التصنيف على رسالة فيها ملف Word أو Excel أو CSV، أو شغّل apSendSelfTest لتجربة بتقرير اصطناعي.";
-  return "اكتمل التشغيل: رسائل جديدة " + summary.messages + "، ملفات جديدة " + summary.files +
-    (summary.sameFile ? " (منها " + summary.sameFile + " نسخة من ملف سبق استلامه، لم تُكتب بياناتها مرة ثانية)" : "") +
-    "، مسودات رد " + summary.drafts + " (لم تُرسل)، تنبيهات " + summary.issues + ".\nالخطوة التالية: افتح الجدول وراجع تبويب «الوارد» ثم «التنبيهات»، والمسودات في Gmail: " + sheetUrl;
+  var say = apSays_();
+  if (summary.errors.length) return say.failed(summary.errors.join(" | "));
+  if (!summary.messages) return say.nothing(cfg.label);
+  return say.done(summary, sheetUrl);
+}
+
+/** Picks the language of everything Autopilot writes and says: "ar" (Arabic, the default) or "en" (English). */
+function apSetLanguage(lang) {
+  var next = lang === "en" ? "en" : "ar";
+  apProps_().setProperty("AP_LANG", next);
+  apUseLanguage_(next);
+  return apSay_(apSays_().language, apConfig_().sheetId);
 }
 
 function apSetup() {
@@ -125,19 +172,19 @@ function apSetup() {
   var ss = SpreadsheetApp.openById(cfg.sheetId);
   // a tab made by an earlier version gets the identity too (setup only; a run never re-styles)
   for (var key in AP_TABS) apBrandTab_(apTab_(ss, key), key);
+  apGasEnv_(cfg).writeBoard(new Date());
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("apTrigger_").timeBased().everyMinutes(AP_DEFAULTS.everyMinutes).create();
-  var message = apSay_("تم الإعداد (DASHIO Autopilot " + AP_VERSION + "). سيفحص Autopilot الرسائل التي عليها التصنيف «" + cfg.label + "» كل " + AP_DEFAULTS.everyMinutes + " دقائق، وجدولك: " + ss.getUrl() +
-    "\nالخطوة التالية: شغّل apSendSelfTest لترسل لنفسك تقريراً اصطناعياً، ثم انتظر حتى " + AP_DEFAULTS.everyMinutes + " دقائق أو شغّل apRunNow.", cfg.sheetId);
+  var message = apSay_(apSays_().setup(cfg.label, AP_DEFAULTS.everyMinutes, ss.getUrl()), cfg.sheetId);
   return { label: cfg.label, folderId: cfg.folderId, sheetUrl: ss.getUrl(), message: message };
 }
 
 function apRunNow(how) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { apSay_("تشغيل آخر جارٍ الآن.\nالخطوة التالية: انتظر دقيقة ثم شغّل apRunNow مرة أخرى."); return null; }
+  if (!lock.tryLock(30000)) { apConfig_(); apSay_(apSays_().busy); return null; }
   try {
     var cfg = apConfig_();
-    if (!cfg.sheetId || !cfg.folderId) { apSay_("لم يُعدّ Autopilot بعد.\nالخطوة التالية: شغّل apSetup أولاً ووافق على أذونات Google."); return null; }
+    if (!cfg.sheetId || !cfg.folderId) { apSay_(apSays_().notSetUp); return null; }
     var env = apGasEnv_(cfg), summary;
     try { summary = apRun(env, cfg); }
     catch (e) { summary = { messages: 0, files: 0, written: 0, skipped: 0, sameFile: 0, drafts: 0, issues: 0, errors: [String(e && e.message || e)] }; }
@@ -146,6 +193,7 @@ function apRunNow(how) {
       env.appendRows("runs", [apRunRow_(summary, how === "trigger" ? "trigger" : "manual", env.stamp(now, "yyyy-MM-dd HH:mm:ss"))]);
       p.setProperty("AP_LAST_RUN_LOGGED", String(now.getTime()));
     }
+    try { env.writeBoard(now); } catch (e) { summary.errors.push("board: " + (e && e.message || e)); }
     Logger.log(JSON.stringify(summary));
     // the scheduled cycle writes its line in «التشغيلات» and stays quiet; a run the person starts answers them
     if (how !== "trigger") summary.message = apSay_(apRunMessage_(summary, cfg, SpreadsheetApp.openById(cfg.sheetId).getUrl()), cfg.sheetId);
@@ -156,24 +204,22 @@ function apRunNow(how) {
 function apTrigger_() { return apRunNow("trigger"); }
 
 function apStop() {
-  var n = 0;
+  var n = 0, cfg = apConfig_();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") { ScriptApp.deleteTrigger(t); n++; } });
-  apSay_(n ? "أُوقف الفحص المجدول. بياناتك في الجدول وDrive باقية كما هي.\nللتشغيل مرة أخرى: شغّل apSetup." : "لم يكن هناك فحص مجدول يعمل.\nللتشغيل: شغّل apSetup.", apConfig_().sheetId);
+  apSay_(n ? apSays_().stopped : apSays_().notRunning, cfg.sheetId);
   return n;
 }
 
 /** Mails this account a synthetic Arabic site report (labour 12 + 8 = 20, file says 22) and labels it. Only to the account itself. */
 function apSendSelfTest() {
   var cfg = apConfig_(), me = Session.getEffectiveUser().getEmail();
-  var subject = "DASHIO Autopilot — اختبار آلي " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss") + " #" + Utilities.getUuid().slice(0, 8);
-  var docx = Utilities.newBlob(apToSigned_(ZDE.sampleDailyReport("ar")), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "daily-report-045-synthetic.docx");
-  GmailApp.sendEmail(me, subject, "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.", { attachments: [docx], name: "DASHIO Autopilot test" });
+  var subject = "DASHIO Autopilot — " + apSays_().testSubject + " " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss") + " #" + Utilities.getUuid().slice(0, 8);
+  var docx = Utilities.newBlob(apToSigned_(ZDE.sampleDailyReport(AP_LANG)), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "daily-report-045-synthetic.docx");
+  GmailApp.sendEmail(me, subject, apSays_().testBody, { attachments: [docx], name: "DASHIO Autopilot test" });
   var label = GmailApp.getUserLabelByName(cfg.label) || GmailApp.createLabel(cfg.label);
   var found = GmailApp.search('subject:"' + subject + '"', 0, 1);
   if (found.length) found[0].addLabel(label);
-  var message = apSay_(found.length
-    ? "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") ووُضع عليه التصنيف «" + cfg.label + "».\nالخطوة التالية: انتظر حتى " + AP_DEFAULTS.everyMinutes + " دقائق أو شغّل apRunNow، ثم افتح تبويب «الوارد» في الجدول: ستجد صف التقرير وتنبيه «20 ≠ 22» ومسودة رد غير مرسلة."
-    : "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") لكنه لم يظهر في البريد بعد.\nالخطوة التالية: شغّل apSendSelfTest مرة أخرى بعد دقيقة، أو ضع التصنيف «" + cfg.label + "» على الرسالة بيدك.", cfg.sheetId);
+  var message = apSay_(found.length ? apSays_().testSent(me, cfg.label, AP_DEFAULTS.everyMinutes) : apSays_().testNotFound(me, cfg.label), cfg.sheetId);
   return { to: me, subject: subject, labelled: found.length > 0, message: message };
 }
 
@@ -182,56 +228,129 @@ function apSendSelfTest() {
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.2.0";
+var AP_VERSION = "0.3.0";
 
-/** The spreadsheet tabs and their headings. The inbox tab is also the ledger that stops a file from being processed twice. */
-var AP_TABS = {
-  inbox: { name: "الوارد", headers: ["وقت المعالجة", "معرّف الرسالة", "المرسل", "الموضوع", "تاريخ الرسالة", "الملف", "بصمة الملف SHA-256", "القالب", "الحالة", "أخطاء", "تحذيرات", "الملف في Drive", "الرسالة في Gmail", "مسودة المتابعة"] },
-  reports: { name: "التقارير اليومية", headers: ["التاريخ", "رقم التقرير", "المشروع", "العمالة المحسوبة", "العمالة المكتوبة في الملف", "المعدات المحسوبة", "المعدات المكتوبة في الملف", "الحالة", "الملف في Drive", "معرّف الرسالة"] },
-  manpower: { name: "العمالة", headers: ["التاريخ", "رقم التقرير", "الشركة", "مباشر", "غير مباشر", "الإجمالي", "الملف في Drive"] },
-  equipment: { name: "المعدات", headers: ["التاريخ", "رقم التقرير", "المعدة", "العدد", "الملف في Drive"] },
-  work: { name: "الإنجاز", headers: ["التاريخ", "رقم التقرير", "الموقع", "النشاط", "الوحدة", "المخطط", "الفعلي", "الفرق", "الملف في Drive"] },
-  invoices: { name: "الفواتير", headers: ["رقم الفاتورة", "التاريخ", "المورد", "الوصف", "الكمية", "سعر الوحدة", "المبلغ", "الضريبة", "الإجمالي", "الملف في Drive", "معرّف الرسالة"] },
-  issues: { name: "التنبيهات", headers: ["وقت المعالجة", "معرّف الرسالة", "الملف", "الخطورة", "القسم", "السطر", "التنبيه", "التفاصيل"] },
-  runs: { name: "التشغيلات", headers: ["وقت التشغيل", "طريقة التشغيل", "رسائل عولجت", "ملفات جديدة", "سبق معالجتها (لم تُكرر)", "مسودات", "تنبيهات", "أخطاء التشغيل", "إصدار Autopilot"] },
+// Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
+// build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.
+/** Each tab's columns by key, in order (the same in both languages): the preview hides the ones that only mean something for real mail. */
+var AP_COLS = {
+  summary: ["item", "value"],
+  inbox: ["processedAt", "messageId", "from", "subject", "messageDate", "file", "sha", "template", "status", "errors", "warnings", "driveLink", "gmailLink", "draft"],
+  reports: ["date", "reportNo", "project", "labourCounted", "labourInFile", "equipmentCounted", "equipmentInFile", "status", "driveLink", "messageId"],
+  manpower: ["date", "reportNo", "company", "direct", "indirect", "total", "driveLink"],
+  equipment: ["date", "reportNo", "equipment", "count", "driveLink"],
+  work: ["date", "reportNo", "area", "activity", "unit", "planned", "actual", "variance", "driveLink"],
+  invoices: ["invoiceNo", "date", "supplier", "description", "qty", "unitPrice", "amount", "vat", "total", "driveLink", "messageId"],
+  issues: ["processedAt", "messageId", "file", "severity", "section", "line", "alert", "detail"],
+  runs: ["runAt", "how", "messages", "files", "skipped", "drafts", "alerts", "runErrors", "version"],
 };
-/** A run is written to «التشغيلات» when it did something, failed, or when an hour passed since the last line (so a scheduled trigger leaves a trace). */
+var AP_I18N = {
+  ar: {
+    tabs: {
+      summary: { name: "لوحة اليوم", headers: ["البند", "القيمة"] },
+      inbox: { name: "الوارد", headers: ["وقت المعالجة", "معرّف الرسالة", "المرسل", "الموضوع", "تاريخ الرسالة", "الملف", "بصمة الملف SHA-256", "القالب", "الحالة", "أخطاء", "تحذيرات", "الملف في Drive", "الرسالة في Gmail", "مسودة المتابعة"] },
+      reports: { name: "التقارير اليومية", headers: ["التاريخ", "رقم التقرير", "المشروع", "العمالة المحسوبة", "العمالة المكتوبة في الملف", "المعدات المحسوبة", "المعدات المكتوبة في الملف", "الحالة", "الملف في Drive", "معرّف الرسالة"] },
+      manpower: { name: "العمالة", headers: ["التاريخ", "رقم التقرير", "الشركة", "مباشر", "غير مباشر", "الإجمالي", "الملف في Drive"] },
+      equipment: { name: "المعدات", headers: ["التاريخ", "رقم التقرير", "المعدة", "العدد", "الملف في Drive"] },
+      work: { name: "الإنجاز", headers: ["التاريخ", "رقم التقرير", "الموقع", "النشاط", "الوحدة", "المخطط", "الفعلي", "الفرق", "الملف في Drive"] },
+      invoices: { name: "الفواتير", headers: ["رقم الفاتورة", "التاريخ", "المورد", "الوصف", "الكمية", "سعر الوحدة", "المبلغ", "الضريبة", "الإجمالي", "الملف في Drive", "معرّف الرسالة"] },
+      issues: { name: "التنبيهات", headers: ["وقت المعالجة", "معرّف الرسالة", "الملف", "الخطورة", "القسم", "السطر", "التنبيه", "التفاصيل"] },
+      runs: { name: "التشغيلات", headers: ["وقت التشغيل", "طريقة التشغيل", "رسائل عولجت", "ملفات جديدة", "سبق معالجتها (لم تُكرر)", "مسودات", "تنبيهات", "أخطاء التشغيل", "إصدار Autopilot"] },
+    },
+    section: { header: "رأس التقرير", manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي", lines: "بنود الفواتير", file: "الملف", message: "الرسالة" },
+    field: { invoiceNo: "رقم الفاتورة", date: "التاريخ", supplier: "المورد", amount: "المبلغ" },
+    issue: {
+      TOTAL_MISMATCH: "الإجمالي المكتوب في الملف لا يساوي مجموع الأسطر", ROW_TOTAL_MISMATCH: "إجمالي السطر لا يساوي مجموع خانتيه", DUPLICATE_ROW: "سطر مكرر",
+      NO_NAME: "سطر فيه أرقام بلا اسم", BAD_COUNT: "عدد غير صحيح", NOT_A_NUMBER: "قيمة ليست رقماً", VARIANCE_MISMATCH: "الفرق لا يساوي الفعلي ناقص المخطط",
+      NO_UNIT: "الوحدة غير مكتوبة", NO_DATE: "تاريخ التقرير غير مكتوب", DATE_UNREADABLE: "تاريخ لا يمكن قراءته", NO_PROJECT: "اسم المشروع غير مكتوب",
+      SECTION_MISSING: "قسم ناقص في التقرير", COLUMN_MISSING: "عمود أساسي غير موجود", REQUIRED_EMPTY: "خانة أساسية فارغة", LINE_MATH: "الكمية × سعر الوحدة لا تساوي المبلغ",
+      VAT_NOT_15: "الضريبة ليست 15% من المبلغ", TOTAL_MATH: "المبلغ + الضريبة لا يساوي الإجمالي", NO_ATTACHMENT: "الرسالة بلا مرفق",
+      PDF_NEXT: "ملف PDF: قراءته الآلية في المرحلة التالية", OLD_FORMAT: "صيغة قديمة (doc أو xls)", UNSUPPORTED: "نوع ملف غير مدعوم", UNREADABLE: "تعذّرت قراءة الملف",
+      TOO_LARGE: "الملف أكبر من الحد المسموح", SAME_FILE_EARLIER: "الملف نفسه وصل سابقاً في رسالة أخرى، فلم تُكتب بياناته مرة ثانية",
+    },
+    w: {
+      noAttachment: "بلا مرفق", message: "الرسالة", warn: "تحذير", error: "خطأ",
+      readErrors: "مقروء — فيه أخطاء", readWarnings: "مقروء — فيه تحذيرات", readClean: "مقروء — سليم", duplicate: "مكرر — لم تُكتب بياناته",
+      tplDaily: "تقرير موقع يومي", tplInvoices: "فواتير موردين", draftReady: "جاهزة (لم تُرسل)", draftFailed: "تعذّر إنشاؤها",
+      howTrigger: "مجدول (كل 5 دقائق)", howManual: "يدوي", line: "السطر ", sep: "، ", and: " و",
+      fileSays: function (written, counted) { return "، المكتوب " + written + " ومجموع الأسطر " + counted; },
+      reportRef: function (no, date) { return "تقرير الموقع" + (no ? " رقم " + no : "") + (date ? " بتاريخ " + date : ""); },
+      hello: "السلام عليكم،", introReport: function (refs) { return "استلمنا " + refs + "، وقبل اعتماده نرجو مراجعة الملاحظات التالية:"; },
+      introGeneric: "استلمنا رسالتكم، وقبل اعتماد البيانات نرجو مراجعة الملاحظات التالية:", closing: "نرجو إرسال النسخة المصححة أو تأكيد الأرقام، وشكراً لكم.",
+      board: ["آخر تحديث", "ملفات وصلت اليوم", "منها مقروءة سليمة", "منها فيها أخطاء أو تحذيرات", "منها نسخ مكررة (لم تُكتب بياناتها)", "مسودات رد جاهزة اليوم (لم تُرسل)", "كل الملفات منذ البدء", "ما يحتاجك الآن"],
+      needsYou: function (n) { return n ? n + " ملف فيه أخطاء: راجع «التنبيهات» والمسودات في Gmail" : "لا شيء: كل ملفات اليوم سليمة"; },
+    },
+  },
+  en: {
+    tabs: {
+      summary: { name: "Today", headers: ["Item", "Value"] },
+      inbox: { name: "Inbox", headers: ["Processed at", "Message ID", "From", "Subject", "Message date", "File", "File fingerprint SHA-256", "Template", "Status", "Errors", "Warnings", "File in Drive", "Message in Gmail", "Follow-up draft"] },
+      reports: { name: "Daily reports", headers: ["Date", "Report no.", "Project", "Labour counted", "Labour written in the file", "Equipment counted", "Equipment written in the file", "Status", "File in Drive", "Message ID"] },
+      manpower: { name: "Manpower", headers: ["Date", "Report no.", "Company", "Direct", "Indirect", "Total", "File in Drive"] },
+      equipment: { name: "Equipment", headers: ["Date", "Report no.", "Equipment", "Count", "File in Drive"] },
+      work: { name: "Progress", headers: ["Date", "Report no.", "Area", "Activity", "Unit", "Planned", "Actual", "Variance", "File in Drive"] },
+      invoices: { name: "Invoices", headers: ["Invoice no.", "Date", "Supplier", "Description", "Quantity", "Unit price", "Amount", "VAT", "Total", "File in Drive", "Message ID"] },
+      issues: { name: "Alerts", headers: ["Processed at", "Message ID", "File", "Severity", "Section", "Line", "Alert", "Details"] },
+      runs: { name: "Runs", headers: ["Run at", "How it ran", "Messages processed", "New files", "Already processed (not repeated)", "Drafts", "Alerts", "Run errors", "Autopilot version"] },
+    },
+    section: { header: "Report header", manpower: "Manpower", equipment: "Equipment", work: "Daily progress", lines: "Invoice lines", file: "File", message: "Message" },
+    field: { invoiceNo: "Invoice no.", date: "Date", supplier: "Supplier", amount: "Amount" },
+    issue: {
+      TOTAL_MISMATCH: "The total written in the file does not equal the sum of the rows", ROW_TOTAL_MISMATCH: "The row total does not equal the sum of its two cells", DUPLICATE_ROW: "Duplicate row",
+      NO_NAME: "A row with numbers but no name", BAD_COUNT: "Invalid count", NOT_A_NUMBER: "Value is not a number", VARIANCE_MISMATCH: "The variance does not equal actual minus planned",
+      NO_UNIT: "The unit is missing", NO_DATE: "The report date is missing", DATE_UNREADABLE: "A date that cannot be read", NO_PROJECT: "The project name is missing",
+      SECTION_MISSING: "A section of the report is missing", COLUMN_MISSING: "A required column is missing", REQUIRED_EMPTY: "A required cell is empty", LINE_MATH: "Quantity × unit price does not equal the amount",
+      VAT_NOT_15: "VAT is not 15% of the amount", TOTAL_MATH: "Amount + VAT does not equal the total", NO_ATTACHMENT: "The message has no attachment",
+      PDF_NEXT: "PDF file: automatic reading comes in the next stage", OLD_FORMAT: "Old format (doc or xls)", UNSUPPORTED: "File type not supported", UNREADABLE: "The file could not be read",
+      TOO_LARGE: "The file is larger than the limit", SAME_FILE_EARLIER: "The same file arrived earlier in another message, so its data was not written again",
+    },
+    w: {
+      noAttachment: "No attachment", message: "Message", warn: "Warning", error: "Error",
+      readErrors: "Read — has errors", readWarnings: "Read — has warnings", readClean: "Read — clean", duplicate: "Duplicate — data not written",
+      tplDaily: "Site daily report", tplInvoices: "Supplier invoices", draftReady: "Ready (not sent)", draftFailed: "Could not be created",
+      howTrigger: "Scheduled (every 5 minutes)", howManual: "Manual", line: "line ", sep: ", ", and: " and ",
+      fileSays: function (written, counted) { return ", the file says " + written + " and the rows add up to " + counted; },
+      reportRef: function (no, date) { return "site report" + (no ? " no. " + no : "") + (date ? " dated " + date : ""); },
+      hello: "Hello,", introReport: function (refs) { return "We received " + refs + ". Before we approve it, please review the following:"; },
+      introGeneric: "We received your message. Before we approve the data, please review the following:", closing: "Please send a corrected copy or confirm the figures. Thank you.",
+      board: ["Last updated", "Files received today", "Read clean", "With errors or warnings", "Copies of earlier files (data not written)", "Reply drafts ready today (not sent)", "All files since the start", "What needs you now"],
+      needsYou: function (n) { return n ? n + " file(s) with errors: check \"Alerts\" and the drafts in Gmail" : "Nothing: all of today's files are clean"; },
+    },
+  },
+};
+var AP_LANG = "ar", AP_TABS = AP_I18N.ar.tabs, AP_T = AP_I18N.ar.w;
+/** «Today» (owner: a premium touch, 2026-12-21): the first tab of the sheet answers at a glance what came in today and what needs the person.
+ *  Rebuilt from the inbox tab after every run, so it is always true. inboxRows are the inbox tab's data rows; today is "yyyy-MM-dd". */
+function apBoardRows_(inboxRows, nowStamp, today) {
+  var t = AP_T, day = 0, clean = 0, flagged = 0, copies = 0, drafts = 0, files = 0;
+  for (var i = 0; i < inboxRows.length; i++) {
+    var r = inboxRows[i], sha = String(r[6] || "").replace(/^'/, ""), at = r[0] instanceof Date ? apIso_(r[0]) : String(r[0] || "");
+    if (sha && sha !== "-") files++;
+    if (at.slice(0, 10) !== today) continue;
+    if (!sha || sha === "-") continue;
+    day++;
+    var status = String(r[8] || "");
+    if (status === AP_I18N.ar.w.readClean || status === AP_I18N.en.w.readClean) clean++;
+    else if (status === AP_I18N.ar.w.duplicate || status === AP_I18N.en.w.duplicate) copies++;
+    else flagged++;
+    if (String(r[13] || "")) drafts++;
+  }
+  return [[t.board[0], nowStamp], [t.board[1], day], [t.board[2], clean], [t.board[3], flagged], [t.board[4], copies], [t.board[5], drafts], [t.board[6], files], [t.board[7], t.needsYou(flagged)]];
+}
+function apIso_(d) { var p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+
+/** Switches every text to one language (unknown values fall back to Arabic). */
+function apUseLanguage_(lang) { AP_LANG = AP_I18N[lang] ? lang : "ar"; AP_TABS = AP_I18N[AP_LANG].tabs; AP_T = AP_I18N[AP_LANG].w; return AP_LANG; }
+function apSection_(key) { return AP_I18N[AP_LANG].section[key]; }
+
+/** A run is written to the runs tab when it did something, failed, or when an hour passed since the last line (so a scheduled trigger leaves a trace). */
 var AP_HEARTBEAT_MINUTES = 60;
 function apRunRow_(summary, how, when) {
-  return [when, how === "trigger" ? "مجدول (كل 5 دقائق)" : "يدوي", summary.messages, summary.files, summary.skipped, summary.drafts, summary.issues, summary.errors.join(" | "), AP_VERSION];
+  return [when, how === "trigger" ? AP_T.howTrigger : AP_T.howManual, summary.messages, summary.files, summary.skipped, summary.drafts, summary.issues, summary.errors.join(" | "), AP_VERSION];
 }
 function apShouldLogRun_(summary, lastLoggedMs, nowMs) {
   return summary.messages > 0 || summary.files > 0 || summary.errors.length > 0 || !lastLoggedMs || nowMs - lastLoggedMs >= AP_HEARTBEAT_MINUTES * 60000;
 }
-
-var AP_SECTION_AR = { header: "رأس التقرير", manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي", lines: "بنود الفواتير", file: "الملف", message: "الرسالة" };
-var AP_FIELD_AR = { invoiceNo: "رقم الفاتورة", date: "التاريخ", supplier: "المورد", amount: "المبلغ" };
-var AP_ISSUE_AR = {
-  TOTAL_MISMATCH: "الإجمالي المكتوب في الملف لا يساوي مجموع الأسطر",
-  ROW_TOTAL_MISMATCH: "إجمالي السطر لا يساوي مجموع خانتيه",
-  DUPLICATE_ROW: "سطر مكرر",
-  NO_NAME: "سطر فيه أرقام بلا اسم",
-  BAD_COUNT: "عدد غير صحيح",
-  NOT_A_NUMBER: "قيمة ليست رقماً",
-  VARIANCE_MISMATCH: "الفرق لا يساوي الفعلي ناقص المخطط",
-  NO_UNIT: "الوحدة غير مكتوبة",
-  NO_DATE: "تاريخ التقرير غير مكتوب",
-  DATE_UNREADABLE: "تاريخ لا يمكن قراءته",
-  NO_PROJECT: "اسم المشروع غير مكتوب",
-  SECTION_MISSING: "قسم ناقص في التقرير",
-  COLUMN_MISSING: "عمود أساسي غير موجود",
-  REQUIRED_EMPTY: "خانة أساسية فارغة",
-  LINE_MATH: "الكمية × سعر الوحدة لا تساوي المبلغ",
-  VAT_NOT_15: "الضريبة ليست 15% من المبلغ",
-  TOTAL_MATH: "المبلغ + الضريبة لا يساوي الإجمالي",
-  NO_ATTACHMENT: "الرسالة بلا مرفق",
-  PDF_NEXT: "ملف PDF: قراءته الآلية في المرحلة التالية",
-  OLD_FORMAT: "صيغة قديمة (doc أو xls)",
-  UNSUPPORTED: "نوع ملف غير مدعوم",
-  UNREADABLE: "تعذّرت قراءة الملف",
-  TOO_LARGE: "الملف أكبر من الحد المسموح",
-  SAME_FILE_EARLIER: "الملف نفسه وصل سابقاً في رسالة أخرى، فلم تُكتب بياناته مرة ثانية",
-};
 
 var AP_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -266,23 +385,23 @@ function apAnalyze_(name, bytes) {
 }
 
 function apIssueText_(i) {
-  var t = AP_ISSUE_AR[i.code] || i.code;
-  if (i.code === "SECTION_MISSING") t += ": " + (AP_SECTION_AR[i.section] || i.section);
-  if ((i.code === "COLUMN_MISSING" || i.code === "REQUIRED_EMPTY") && i.detail) t += ": " + (AP_FIELD_AR[i.detail] || i.detail);
+  var pack = AP_I18N[AP_LANG], t = pack.issue[i.code] || i.code;
+  if (i.code === "SECTION_MISSING") t += ": " + (pack.section[i.section] || i.section);
+  if ((i.code === "COLUMN_MISSING" || i.code === "REQUIRED_EMPTY") && i.detail) t += ": " + (pack.field[i.detail] || i.detail);
   return t;
 }
 
 /** One line of the follow-up draft for an issue, in plain words, with the numbers. */
 function apIssueLine_(i, fileName) {
   var where = [];
-  if (i.section && AP_SECTION_AR[i.section] && i.code !== "SECTION_MISSING") where.push(AP_SECTION_AR[i.section]);
-  if (i.line) where.push("السطر " + i.line);
+  if (i.section && apSection_(i.section) && i.code !== "SECTION_MISSING") where.push(apSection_(i.section));
+  if (i.line) where.push(AP_T.line + i.line);
   var detail = "";
   if (i.code === "TOTAL_MISMATCH" && i.detail) {
     var m = /^(?:(\w+): )?(-?[\d.]+) ≠ (-?[\d.]+)$/.exec(i.detail);
-    if (m) detail = "، المكتوب " + m[3] + " ومجموع الأسطر " + m[2];
+    if (m) detail = AP_T.fileSays(m[3], m[2]);
   } else if (i.detail && i.code !== "COLUMN_MISSING" && i.code !== "REQUIRED_EMPTY" && i.code !== "UNREADABLE") detail = " (" + i.detail + ")";
-  return "- " + fileName + ": " + apIssueText_(i) + (where.length ? " — " + where.join("، ") : "") + detail + ".";
+  return "- " + fileName + ": " + apIssueText_(i) + (where.length ? " — " + where.join(AP_T.sep) : "") + detail + ".";
 }
 
 /** The follow-up draft for one message, or null when nothing needs the sender. Written to be read and edited by a person before sending. */
@@ -292,14 +411,14 @@ function apDraftBody_(perFile) {
     var x = perFile[f];
     if (x.analysis && x.analysis.result && x.analysis.result.template === "dailyReport") {
       var h = x.analysis.result.header;
-      reportRefs.push("تقرير الموقع" + (h.reportNo ? " رقم " + h.reportNo : "") + (h.date ? " بتاريخ " + h.date : ""));
+      reportRefs.push(AP_T.reportRef(h.reportNo, h.date));
     }
     var errs = (x.issues || []).filter(function (i) { return i.severity === "error" || /^(SECTION_MISSING|NO_DATE|NO_PROJECT|PDF_NEXT|OLD_FORMAT|UNSUPPORTED|NO_ATTACHMENT)$/.test(i.code); });
     for (var k = 0; k < errs.length; k++) lines.push(apIssueLine_(errs[k], x.name));
   }
   if (!lines.length) return null;
-  var intro = reportRefs.length ? "استلمنا " + reportRefs.join(" و") + "، وقبل اعتماده نرجو مراجعة الملاحظات التالية:" : "استلمنا رسالتكم، وقبل اعتماد البيانات نرجو مراجعة الملاحظات التالية:";
-  return ["السلام عليكم،", "", intro, ""].concat(lines).concat(["", "نرجو إرسال النسخة المصححة أو تأكيد الأرقام، وشكراً لكم."]).join("\n");
+  var intro = reportRefs.length ? AP_T.introReport(reportRefs.join(AP_T.and)) : AP_T.introGeneric;
+  return [AP_T.hello, "", intro, ""].concat(lines).concat(["", AP_T.closing]).join("\n");
 }
 
 /**
@@ -308,6 +427,7 @@ function apDraftBody_(perFile) {
  */
 function apRun(env, cfg) {
   cfg = cfg || {};
+  apUseLanguage_(cfg.lang);
   var ledger = apLedger_(env.readTab("inbox"));
   var summary = { messages: 0, files: 0, written: 0, skipped: 0, sameFile: 0, drafts: 0, issues: 0, errors: [] };
   var messages = env.listMessages();
@@ -319,9 +439,9 @@ function apRun(env, cfg) {
     if (!atts.length) {
       if (!ledger.byMessage[m.id + "|-"]) {
         var noAtt = { severity: "warn", code: "NO_ATTACHMENT", section: "message", line: null, detail: null };
-        inbox.push([now, apKeep_(m.id), m.from, m.subject, when, "", "-", "", "بلا مرفق", 0, 1, "", m.link || "", ""]);
-        issues.push([now, apKeep_(m.id), "", "تحذير", AP_SECTION_AR.message, "", apIssueText_(noAtt), ""]);
-        perFile.push({ name: "الرسالة", issues: [noAtt] });
+        inbox.push([now, apKeep_(m.id), m.from, m.subject, when, "", "-", "", AP_T.noAttachment, 0, 1, "", m.link || "", ""]);
+        issues.push([now, apKeep_(m.id), "", AP_T.warn, apSection_("message"), "", apIssueText_(noAtt), ""]);
+        perFile.push({ name: AP_T.message, issues: [noAtt] });
         ledger.byMessage[m.id + "|-"] = true;
       } else summary.skipped++;
     }
@@ -334,11 +454,11 @@ function apRun(env, cfg) {
       var an = sameFile ? { status: "SAME_FILE", template: null, issues: [{ severity: "warn", code: "SAME_FILE_EARLIER", section: "file", line: null, detail: null }] } : apAnalyze_(a.name, bytes);
       var errCount = an.issues.filter(function (i) { return i.severity === "error"; }).length;
       var warnCount = an.issues.length - errCount;
-      var status = an.status === "READ" ? (errCount ? "مقروء — فيه أخطاء" : warnCount ? "مقروء — فيه تحذيرات" : "مقروء — سليم") : an.status === "SAME_FILE" ? "مكرر — لم تُكتب بياناته" : apIssueText_(an.issues[0]);
-      inbox.push([now, apKeep_(m.id), m.from, m.subject, when, a.name, apKeep_(sha), an.template === "dailyReport" ? "تقرير موقع يومي" : an.template === "invoices" ? "فواتير موردين" : "", status, errCount, warnCount, saved.url, m.link || "", ""]);
+      var status = an.status === "READ" ? (errCount ? AP_T.readErrors : warnCount ? AP_T.readWarnings : AP_T.readClean) : an.status === "SAME_FILE" ? AP_T.duplicate : apIssueText_(an.issues[0]);
+      inbox.push([now, apKeep_(m.id), m.from, m.subject, when, a.name, apKeep_(sha), an.template === "dailyReport" ? AP_T.tplDaily : an.template === "invoices" ? AP_T.tplInvoices : "", status, errCount, warnCount, saved.url, m.link || "", ""]);
       for (var ii = 0; ii < an.issues.length; ii++) {
         var is = an.issues[ii];
-        issues.push([now, apKeep_(m.id), a.name, is.severity === "error" ? "خطأ" : "تحذير", AP_SECTION_AR[is.section] || is.section || "", is.line || "", apIssueText_(is), is.detail || ""]);
+        issues.push([now, apKeep_(m.id), a.name, is.severity === "error" ? AP_T.error : AP_T.warn, apSection_(is.section) || is.section || "", is.line || "", apIssueText_(is), is.detail || ""]);
       }
       summary.issues += an.issues.length;
       if (sameFile) summary.sameFile++;
@@ -362,8 +482,8 @@ function apRun(env, cfg) {
     summary.messages++;
     var body = cfg.drafts === false ? null : apDraftBody_(perFile);
     if (body) {
-      try { var d = env.createDraftReply(m, body); inbox[inbox.length - 1][13] = d && d.id ? "جاهزة (لم تُرسل) " + d.id : "جاهزة (لم تُرسل)"; summary.drafts++; }
-      catch (e) { inbox[inbox.length - 1][13] = "تعذّر إنشاؤها"; summary.errors.push("draft: " + (e && e.message || e)); }
+      try { var d = env.createDraftReply(m, body); inbox[inbox.length - 1][13] = d && d.id ? AP_T.draftReady + " " + d.id : AP_T.draftReady; summary.drafts++; }
+      catch (e) { inbox[inbox.length - 1][13] = AP_T.draftFailed; summary.errors.push("draft: " + (e && e.message || e)); }
     }
     // data first, the ledger row last: if a run stops half way the file is processed again rather than lost
     for (var key in data) if (data[key].length) env.appendRows(key, data[key]);

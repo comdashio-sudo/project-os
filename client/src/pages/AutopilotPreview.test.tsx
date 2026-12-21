@@ -24,7 +24,7 @@ describe("AutopilotPreview (D126)", () => {
     fireEvent.change(input, { target: { files: [new File([new Uint8Array([80, 75, 3, 4])], "r.docx")] } });
     expect(screen.getByTestId("step-line").textContent).toBe("استلمنا الملف. اضغط «اعرض المعاينة» لتبدأ.");
     fireEvent.click(screen.getByRole("button", { name: "اعرض المعاينة" }));
-    await waitFor(() => expect(h.mutate).toHaveBeenCalledWith({ fileName: "r.docx", fileBase64: "UEsDBA==" }));
+    await waitFor(() => expect(h.mutate).toHaveBeenCalledWith({ fileName: "r.docx", fileBase64: "UEsDBA==", language: "ar" }));
   });
 
   it("shows the alert, the draft and the minutes left, and has no export, download or save control", () => {
