@@ -257,7 +257,18 @@ export function sampleInvestInput(): InvestInput {
   };
 }
 
-export const isSampleInvestInput = (input: InvestInput) => JSON.stringify(input) === JSON.stringify(sampleInvestInput());
+/** Field by field, so the order of the keys (a parsed request, a form) cannot make the sample look like the customer's own figures, or the reverse. */
+export function isSampleInvestInput(input: InvestInput): boolean {
+  const sample = sampleInvestInput();
+  return (Object.keys(BOUNDS) as InvestField[]).every(field => readField(input, field) === readField(sample, field));
+}
+
+/** A typed figure as a number: Arabic-Indic and Persian digits become 0-9, grouping commas and spaces go, the Arabic decimal mark becomes a dot. Empty is NaN. */
+export function parseTypedNumber(text: string): number {
+  const western = text.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06f0));
+  const clean = western.replace(/[\s,\u066C]/g, "").replace(/\u066B/g, ".");
+  return clean === "" ? Number.NaN : Number(clean);
+}
 
 export const INVEST_ERROR_TEXT: Record<"ar" | "en", Record<InvestErrorCode, string>> = {
   ar: {

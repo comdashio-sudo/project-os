@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOUNDS, InvestInputError, isSampleInvestInput, sampleInvestInput, simulateInvestment, validateInvestInput, type InvestField, type InvestInput } from "./investFeasibility";
+import { BOUNDS, InvestInputError, isSampleInvestInput, parseTypedNumber, sampleInvestInput, simulateInvestment, validateInvestInput, type InvestField, type InvestInput } from "./investFeasibility";
 
 // D126-INVEST: the feasibility engine of DASHIO Invest. Synthetic figures only (sampleInvestInput and variations of it); no customer or employer data.
 // The sample is worked by hand in the comments so a reader can check the engine without running it.
@@ -163,5 +163,19 @@ describe("DASHIO Invest feasibility engine", () => {
   it("recognises the illustrative sample, so it never counts as the customer's own input", () => {
     expect(isSampleInvestInput(sampleInvestInput())).toBe(true);
     expect(isSampleInvestInput({ ...sample, landPrice: sample.landPrice + 1 })).toBe(false);
+    expect(isSampleInvestInput({ ...sample, stress: { ...sample.stress, delayMonths: 7 } })).toBe(false);
+    // the same figures in another key order are still the sample
+    const reordered = Object.fromEntries(Object.entries(sampleInvestInput()).reverse()) as InvestInput;
+    expect(isSampleInvestInput(reordered)).toBe(true);
+  });
+
+  it("reads typed figures in Arabic-Indic digits, with grouping marks, and refuses text", () => {
+    expect(parseTypedNumber("22,000,000")).toBe(22_000_000);
+    expect(parseTypedNumber("\u0665\u0662\u0660\u0660")).toBe(5200);
+    expect(parseTypedNumber("\u06F1\u06F2")).toBe(12);
+    expect(parseTypedNumber("7\u066B5")).toBe(7.5);
+    expect(parseTypedNumber(" 1 500 ")).toBe(1500);
+    expect(Number.isNaN(parseTypedNumber(""))).toBe(true);
+    expect(Number.isNaN(parseTypedNumber("abc"))).toBe(true);
   });
 });

@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { Badge, Button, Card, CardBody, CardHeader, CardTitle, DirectionProvider, Field, MetricCard, PageIntro, TextInput, formatAmount, formatNumber, formatPercent } from "@/components/ds";
+import { Link } from "wouter";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { Badge, Button, Card, CardBody, CardHeader, CardTitle, DirectionProvider, Field, Logo, MetricCard, PageIntro, TextInput, formatAmount, formatDateTime, formatNumber, formatPercent } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { saveBase64File } from "./ProjectBaselineCashFlow";
-import { INVEST_ERROR_TEXT, sampleInvestInput, validateInvestInput, type InvestField, type InvestInput } from "@shared/investFeasibility";
+import { INVEST_ERROR_TEXT, isSampleInvestInput, parseTypedNumber, sampleInvestInput, validateInvestInput, type InvestField, type InvestInput } from "@shared/investFeasibility";
 
 // D126-INVEST: DASHIO Invest — the buyer's feasibility study as results they can move. The inputs are typed here; the figures come from the server
 // (server/investSimulatorService.ts → shared/investFeasibility.ts), which also decides the trial and the payment (shared store layer, D126-STORE).
@@ -34,6 +36,9 @@ export default function InvestSimulator() {
   const simulate = trpc.investSimulator.simulate.useMutation();
   const exporter = trpc.investSimulator.export.useMutation({ onSuccess: saveBase64File });
   const answer = simulate.data;
+  const computedFor = simulate.variables?.data;
+  const stale = Boolean(answer && computedFor && JSON.stringify(computedFor) !== JSON.stringify(input));
+  const showingSample = isSampleInvestInput(input);
   const preview = answer && answer.kind !== "locked" ? answer.preview : null;
   const sar = (v: number | null) => (v === null ? t.none : `${formatAmount(Math.round(v), 0)} ${t.sar}`);
   const pct = (v: number | null) => (v === null ? t.none : formatPercent(v * 100, 1));
@@ -41,6 +46,7 @@ export default function InvestSimulator() {
   return (
     <DirectionProvider direction="a">
       <main className="min-h-screen bg-background text-foreground">
+        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home}><Logo size={28} /></Link><LanguageToggle /></div></header>
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:px-8 md:py-8">
           <PageIntro title={t.title} summary={t.summary} details={<p className="max-w-2xl text-sm text-muted-foreground">{t.noProbability}</p>} />
           <form noValidate className="grid gap-4 lg:grid-cols-2" onSubmit={event => { event.preventDefault(); if (!errors.length) simulate.mutate({ data: input }); }}>
@@ -51,7 +57,7 @@ export default function InvestSimulator() {
                   {group.fields.map(({ field, unit }) => (
                     <Field key={field} label={`${t.fields[field]} (${t.units[unit]})`} error={errorOf(field)}>
                       {props => <TextInput {...props} inputMode="decimal" dir="ltr" value={raw[field] ?? String(read(input, field))} invalid={Boolean(errorOf(field))}
-                        onChange={event => { const text = event.target.value; setRaw(r => ({ ...r, [field]: text })); setInput(i => write(i, field, text.trim() === "" ? Number.NaN : Number(text))); }} />}
+                        onChange={event => { const text = event.target.value; setRaw(r => ({ ...r, [field]: text })); setInput(i => write(i, field, parseTypedNumber(text))); }} />}
                     </Field>
                   ))}
                 </CardBody>
@@ -60,15 +66,16 @@ export default function InvestSimulator() {
             <div className="flex flex-wrap items-center gap-3 lg:col-span-2">
               <Button type="submit" loading={simulate.isPending} disabled={errors.length > 0}>{t.run}</Button>
               <Button variant="secondary" onClick={() => { setInput(sampleInvestInput()); setRaw({}); }}>{t.resetSample}</Button>
-              <Button variant="secondary" loading={exporter.isPending} disabled={!preview} onClick={() => exporter.mutate({ data: input })}>{t.export}</Button>
+              <Button variant="secondary" loading={exporter.isPending} disabled={!preview || answer?.kind === "sample" || stale} onClick={() => exporter.mutate({ data: input })}>{t.export}</Button>
               {exporter.error ? <p role="alert" className="text-sm text-destructive">{t.exportLocked}</p> : null}
             </div>
           </form>
 
           {simulate.error ? <p role="alert" className="text-sm text-destructive">{t.failed}</p> : null}
           {answer?.kind === "locked" ? <Card><CardBody><p className="text-sm">{answer.access.state === "ended" ? t.trialEnded : t.trialNotConnected}</p></CardBody></Card> : null}
-          {answer?.kind === "sample" ? <Badge tone="info">{t.sampleBadge}</Badge> : null}
-          {answer?.kind === "result" && answer.access.endsAt ? <Badge tone="warning">{t.trialEnds(answer.access.endsAt)}</Badge> : null}
+          {showingSample ? <Badge tone="info">{t.sampleBadge}</Badge> : null}
+          {stale ? <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.stale}</p> : null}
+          {answer?.kind === "result" && answer.access.endsAt ? <Badge tone="warning">{t.trialEnds(formatDateTime(answer.access.endsAt, language))}</Badge> : null}
 
           {preview ? (
             <section className="flex flex-col gap-4" aria-label={t.results}>
@@ -81,8 +88,8 @@ export default function InvestSimulator() {
               <Card>
                 <CardHeader><CardTitle>{t.compare}</CardTitle></CardHeader>
                 <CardBody className="overflow-x-auto">
-                  <table className="w-full min-w-[32rem] text-sm">
-                    <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th><th className="py-2 text-end font-medium">{t.base}</th><th className="py-2 text-end font-medium">{t.stress}</th></tr></thead>
+                  <table className="w-full table-fixed text-xs sm:text-sm">
+                    <thead><tr className="text-muted-foreground"><th className="w-[38%] py-2 text-start font-medium">{t.figure}</th><th className="py-2 text-end font-medium">{t.base}</th><th className="py-2 text-end font-medium">{t.stress}</th></tr></thead>
                     <tbody className="tabular-nums">
                       {([["revenue", "revenue"], ["developmentCost", "developmentCost"], ["operatingProfit", "operatingProfit"], ["financingCost", "financingCost"], ["netProfit", "netProfit"]] as const).map(([key, label]) => (
                         <tr key={key} className="border-t border-border"><td className="py-2">{t.rows[label]}</td><td className="py-2 text-end">{sar(preview.base[key])}</td><td className="py-2 text-end">{sar(preview.stress[key])}</td></tr>
@@ -115,14 +122,14 @@ const AR = {
   units: { m2: "م²", sar: "ريال", sarm2: "ريال/م²", pct: "%", months: "شهر" },
   run: "احسب النتائج", resetSample: "العودة إلى المثال", export: "تصدير النتائج", exportLocked: "التصدير يُفتح بعد تأكيد الدفع من الخادم.", failed: "تعذر الحساب. راجع القيم وحاول مرة أخرى.",
   trialEnded: "انتهت مدة التجربة. النتائج مقفلة حتى يتأكد الدفع، ولا يُخصم أي مبلغ تلقائياً.", trialNotConnected: "التجربة على أرقامك لم تُفعَّل بعد في هذه النسخة. المثال التوضيحي يعمل.",
-  sampleBadge: "مثال توضيحي بأرقام مختلقة، لا يبدأ التجربة.", trialEnds: (iso: string) => `التجربة تنتهي ${iso.slice(11, 16)} بتوقيت الخادم (UTC)`,
+  sampleBadge: "مثال توضيحي بأرقام مختلقة، لا يبدأ التجربة.", trialEnds: (when: string) => `تنتهي التجربة ${when} بحسب ساعة الخادم`, stale: "غيّرت أرقاماً بعد الحساب. اضغط «احسب النتائج» لتحديثها.", home: "الصفحة الرئيسية",
   results: "النتائج", netProfit: "الربح الصافي (الأساسي)", loss: "خسارة", profit: "ربح", margin: "الهامش الصافي من الإيراد", breakEvenPrice: "سعر التعادل", yourPrice: "سعرك",
   maxLand: (m: number) => `أقصى ثمن للأرض لهامش ${formatNumber(m)}%`, targetUnreachable: "الهامش غير ممكن حتى بأرض مجانية", stressNet: "الربح الصافي (الضغط)", change: "الفرق",
   howNet: "الإيراد − (الأرض + البناء + غير المباشرة) − (الفائدة + الرسوم). قبل الزكاة والضريبة.", howBreakEven: "(تكلفة التطوير + التمويل) ÷ المساحة القابلة للبيع. التمويل لا يتغير بسعر البيع.",
   howMaxLand: "يُحل مباشرة: الأرض التي تجعل الصافي ÷ الإيراد = الهامش المستهدف، مع تمويل الأرض طوال المدة.", howStress: "سعرك ناقص الانخفاض، والتكلفة زائد الارتفاع، والمدة زائد التأخير.",
   compare: "الأساسي مقابل الضغط", figure: "البند", base: "الأساسي", stress: "الضغط",
   rows: { revenue: "الإيراد", developmentCost: "تكلفة التطوير", operatingProfit: "الربح التشغيلي", financingCost: "تكلفة التمويل", netProfit: "الربح الصافي" },
-  roe: "العائد على رأس المال", breakEvenCost: "تكلفة البناء عند التعادل (ريال/م²)", none: "—", sar: "ريال",
+  roe: "العائد على رأس المال (لكامل المدة)", breakEvenCost: "تكلفة البناء عند التعادل (ريال/م²)", none: "—", sar: "ريال",
   sensitivity: "أثر تغيير عامل واحد على الصافي", drivers: { salePrice: "سعر البيع", constructionCost: "تكلفة البناء", duration: "المدة", landPrice: "ثمن الأرض" },
   previewOnly: "معاينة داخل المنتج فقط؛ التصدير والتنزيل والمشاركة بعد تأكيد الدفع.", beforeTax: "الأرقام قبل الزكاة والضريبة. مدة الأساس",
 };
@@ -134,14 +141,14 @@ const EN: typeof AR = {
   units: { m2: "m²", sar: "SAR", sarm2: "SAR/m²", pct: "%", months: "months" },
   run: "Calculate", resetSample: "Back to the sample", export: "Export results", exportLocked: "Export opens once the server confirms payment.", failed: "Could not calculate. Check the values and try again.",
   trialEnded: "The trial has ended. Results stay locked until payment is confirmed; nothing is charged automatically.", trialNotConnected: "The trial on your own figures is not switched on in this version yet. The sample works.",
-  sampleBadge: "Illustrative sample with made-up figures; it does not start the trial.", trialEnds: (iso: string) => `Trial ends ${iso.slice(11, 16)} server time (UTC)`,
+  sampleBadge: "Illustrative sample with made-up figures; it does not start the trial.", trialEnds: (when: string) => `The trial ends ${when} by the server clock`, stale: "You changed figures after calculating. Press Calculate to update.", home: "Home",
   results: "Results", netProfit: "Net profit (base)", loss: "Loss", profit: "Profit", margin: "Net margin on revenue", breakEvenPrice: "Break-even price", yourPrice: "Your price",
   maxLand: (m: number) => `Max land price for a ${formatNumber(m)}% margin`, targetUnreachable: "Not reachable even with free land", stressNet: "Net profit (stress)", change: "Change",
   howNet: "Revenue − (land + construction + soft) − (interest + fees). Before zakat and tax.", howBreakEven: "(Development cost + financing) ÷ sellable area. Financing does not depend on the sale price.",
   howMaxLand: "Solved directly: the land price at which net ÷ revenue equals the target, with land financed for the whole period.", howStress: "Your price less the drop, cost plus the rise, duration plus the delay.",
   compare: "Base vs stress", figure: "Figure", base: "Base", stress: "Stress",
   rows: { revenue: "Revenue", developmentCost: "Development cost", operatingProfit: "Operating profit", financingCost: "Financing cost", netProfit: "Net profit" },
-  roe: "Return on equity", breakEvenCost: "Break-even construction cost (SAR/m²)", none: "—", sar: "SAR",
+  roe: "Return on equity (whole period)", breakEvenCost: "Break-even construction cost (SAR/m²)", none: "—", sar: "SAR",
   sensitivity: "Net profit when one driver moves", drivers: { salePrice: "Sale price", constructionCost: "Construction cost", duration: "Duration", landPrice: "Land price" },
   previewOnly: "Preview inside the product only; export, download and sharing after payment is confirmed.", beforeTax: "Figures before zakat and tax. Base period",
 };
@@ -150,6 +157,7 @@ const UR: typeof AR = {
   title: "Dashio Invest — فزیبلٹی سمیلیٹر", summary: "اپنے منصوبے کے اعداد درج کریں: آپریٹنگ منافع، فنانسنگ، خالص منافع، بریک ایون قیمت، زمین کی زیادہ سے زیادہ قیمت اور دباؤ کا منظرنامہ۔",
   noProbability: "منظرنامے آپ کے مفروضات ہیں، پیش گوئی نہیں؛ کوئی امکان نہیں دکھایا جاتا کیونکہ کوئی کیلیبریٹڈ نہیں۔",
   run: "حساب کریں", resetSample: "مثال پر واپس", export: "نتائج برآمد کریں", exportLocked: "ادائیگی کی سرور تصدیق کے بعد برآمد کھلتی ہے۔",
+  stale: "حساب کے بعد آپ نے اعداد بدلے۔ تازہ کرنے کے لیے حساب کریں دبائیں۔", home: "ہوم",
   sampleBadge: "فرضی اعداد کے ساتھ وضاحتی مثال؛ یہ ٹرائل شروع نہیں کرتی۔", previewOnly: "صرف پروڈکٹ کے اندر پیش نظارہ؛ برآمد، ڈاؤن لوڈ اور شیئر ادائیگی کی تصدیق کے بعد۔",
 };
 const TEXT = { ar: AR, en: EN, ur: UR };
