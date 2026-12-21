@@ -1,5 +1,5 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Badge, Button, Card, DirectionProvider, Segmented } from "@/components/ds";
+import { Badge, Button, Card, DirectionProvider, PageIntro, Segmented } from "@/components/ds";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -48,12 +48,12 @@ export default function Products() {
       <p className="text-sm leading-6 text-muted-foreground">{item.benefit[lang]}</p>
       <div className="mt-auto flex flex-wrap gap-2">
         {item.kind === "product" ? (
-          <a className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold text-primary" href={item.pagePath(lang)} data-cta="open-tasleem" rel="noopener">{t.openTasleem}</a>
+          <a className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-border px-4 text-sm font-semibold md:min-h-10 text-primary" href={item.pagePath(lang)} data-cta="open-tasleem" rel="noopener">{t.openTasleem}</a>
         ) : (
-          <Link href={item.pagePath(lang)} className="inline-flex min-h-10 items-center rounded-md border border-border px-3 text-sm font-semibold" data-cta="details">{t.details}</Link>
+          <Link href={item.pagePath(lang)} className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-border px-4 text-sm font-semibold md:min-h-10" data-cta="details">{t.details}</Link>
         )}
-        {item.kind === "tool" ? <Button size="sm" data-cta="try-tool" onClick={() => tryTool(item)}>{item.status === "ready" ? t.tryTool : t.notify}</Button> : null}
-        {item.kind === "package" && isCatalogProductCode(item.id) ? <Button size="sm" data-cta="choose-product" onClick={() => choose(item.id as CatalogProductCode)}>{t.start}</Button> : null}
+        {item.kind === "tool" ? <Button data-cta="try-tool" onClick={() => tryTool(item)}>{item.status === "ready" ? t.tryTool : t.notify}</Button> : null}
+        {item.kind === "package" && isCatalogProductCode(item.id) ? <Button data-cta="choose-product" onClick={() => choose(item.id as CatalogProductCode)}>{t.start}</Button> : null}
       </div>
     </Card>
   );
@@ -71,14 +71,13 @@ export default function Products() {
       <main className="store-c min-h-screen bg-background text-foreground">
         <header className="sticky top-0 z-10 border-b border-border bg-background/95"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-8">
           <Link href="/" aria-label={t.home} className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-xl font-bold">Dashio</span></Link>
-          <div className="flex items-center gap-2"><LanguageToggle />{isAuthenticated ? null : <Button variant="secondary" size="sm" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
+          <div className="flex items-center gap-2"><LanguageToggle />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
         </div></header>
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 md:px-8 md:py-8">
           <section className="grid items-start gap-6 lg:grid-cols-2" data-section="hero">
             <div className="flex flex-col gap-4">
-              <h1 className="text-3xl font-bold leading-tight md:text-5xl">{t.title}</h1>
-              <p className="max-w-xl text-lg leading-8 text-muted-foreground">{t.lede}</p>
-              <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{t.summary}</p>
+              <PageIntro title={t.title} summary={t.summary} />
+              <p className="max-w-xl text-2xl font-bold leading-tight md:text-3xl">{t.lede}</p>
               <div><a href="#store-tools" className="inline-flex min-h-11 items-center rounded-[var(--radius)] bg-primary px-6 text-base font-bold text-primary-foreground" data-cta="hero-trial">{t.startTrial}</a></div>
             </div>
             {showZero ? <ZeroDataEntryExample /> : null}
@@ -90,7 +89,7 @@ export default function Products() {
           </ul>
           <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
             <Segmented label={t.platform} value={platform} onValueChange={value => setPlatform(value as "ALL" | StorePlatform)} options={[{ value: "ALL", label: t.all }, { value: "DASHIO", label: "DASHIO" }, { value: "TASLEEM", label: t.tasleemLogo }]} />
-            <Segmented label={t.tasks} value={task} onValueChange={value => setTask(value as "ALL" | StoreTask)} options={[{ value: "ALL", label: t.allTasks }, ...STORE_TASKS.map(value => ({ value, label: taskLabel(value) }))]} />
+            <Segmented layout="grid" columns={4} label={t.tasks} value={task} onValueChange={value => setTask(value as "ALL" | StoreTask)} options={[{ value: "ALL", label: t.allTasks }, ...STORE_TASKS.map(value => ({ value, label: taskLabel(value) }))]} />
           </div>
           {section("tools", t.tools, t.toolsLine, tools)}
           {section("packages", t.packages, t.packagesLine, packages)}
