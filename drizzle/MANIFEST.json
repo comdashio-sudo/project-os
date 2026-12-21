@@ -78,6 +78,7 @@
     "0075_activity_productivity.sql": "f920dc36612b7b3877fdb62e85a0bfff45327b1cab09bb007b9b8dc59cfa5ef1",
     "0076_cost_revenue_import.sql": "1e82073791ac909d734a61bc0813e57f509b67f62ad38df82df2869221335a01",
     "0077_user_profile_details.sql": "2afa01c0ccd5281823e2bdf6a6f264a8ca361bf9e167f1f1ca38c58846f2c729",
-    "0078_monthly_weights_report.sql": "57beeb8039b3aa00a6751ddaa55a29324f62af24ad68c03953d413d1692b905b"
+    "0078_monthly_weights_report.sql": "57beeb8039b3aa00a6751ddaa55a29324f62af24ad68c03953d413d1692b905b",
+    "0079_weights_report_source.sql": "abf7b165125bcce1bcefb5c8cc3703be80b570ba640ac647ce07a3678c11c2f0"
   }
 }

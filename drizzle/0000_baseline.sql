@@ -1982,7 +1982,12 @@ CREATE TABLE "pmc_weights_reports" (
 	"progress_percent" numeric(7, 4) NOT NULL,
 	"created_by_user_id" integer,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "pmc_weights_reports_month_check" CHECK ("pmc_weights_reports"."month" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' AND "pmc_weights_reports"."size" >= 0 AND "pmc_weights_reports"."units" >= 0 AND "pmc_weights_reports"."items" >= 0)
+	"source" varchar(16) DEFAULT 'platform' NOT NULL,
+	"source_file_name" varchar(255),
+	"source_file_sha256" varchar(64),
+	"source_file_key" varchar(1024),
+	CONSTRAINT "pmc_weights_reports_month_check" CHECK ("pmc_weights_reports"."month" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' AND "pmc_weights_reports"."size" >= 0 AND "pmc_weights_reports"."units" >= 0 AND "pmc_weights_reports"."items" >= 0),
+	CONSTRAINT "pmc_weights_reports_source_check" CHECK ("pmc_weights_reports"."source" IN ('platform', 'nahedh'))
 );
 --> statement-breakpoint
 CREATE TABLE "pmc_zones" (
@@ -4378,7 +4383,7 @@ CREATE INDEX "pmc_units_tenant_project_block_idx" ON "pmc_units" USING btree ("t
 CREATE INDEX "pmc_units_tenant_project_phase_idx" ON "pmc_units" USING btree ("tenant_id","project_id","phase");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_verification_status_project_code_unique" ON "pmc_verification_statuses" USING btree ("project_id","code");--> statement-breakpoint
 CREATE INDEX "pmc_verification_status_tenant_project_idx" ON "pmc_verification_statuses" USING btree ("tenant_id","project_id","active");--> statement-breakpoint
-CREATE UNIQUE INDEX "pmc_weights_reports_project_month_unique" ON "pmc_weights_reports" USING btree ("tenant_id","project_id","month");--> statement-breakpoint
+CREATE UNIQUE INDEX "pmc_weights_reports_project_month_source_unique" ON "pmc_weights_reports" USING btree ("tenant_id","project_id","month","source");--> statement-breakpoint
 CREATE INDEX "pmc_weights_reports_tenant_project_idx" ON "pmc_weights_reports" USING btree ("tenant_id","project_id","month");--> statement-breakpoint
 CREATE UNIQUE INDEX "pmc_zones_project_code_unique" ON "pmc_zones" USING btree ("project_id","code");--> statement-breakpoint
 CREATE INDEX "pmc_zones_tenant_project_idx" ON "pmc_zones" USING btree ("tenant_id","project_id");--> statement-breakpoint

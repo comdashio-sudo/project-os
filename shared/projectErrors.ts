@@ -3147,6 +3147,31 @@ export const projectErrorMessages = {
     en: "This month has not ended yet in Riyadh; its report is kept after its last day. Export today's report with «Export Excel».",
     ur: "یہ مہینہ ریاض کے وقت کے مطابق ابھی ختم نہیں ہوا؛ اس کی رپورٹ آخری دن کے بعد محفوظ ہوتی ہے۔ آج کی رپورٹ «Excel برآمد» سے برآمد کریں۔",
   },
+  PROJECT_OS_NAHEDH_DATE_REQUIRED: {
+    ar: "لم نجد تاريخ ملف ناهض (لا في اسم الورقة ولا في رأسها). اختر تاريخ التقرير ثم أعد المعاينة.",
+    en: "The Nahedh file's date was not found (neither in the sheet's name nor in its header). Choose the report date and preview again.",
+    ur: "ناہض فائل کی تاریخ نہیں ملی (نہ شیٹ کے نام میں نہ اس کے سرخی میں)۔ رپورٹ کی تاریخ منتخب کریں اور دوبارہ پیش نظارہ کریں۔",
+  },
+  PROJECT_OS_NAHEDH_DATE_IN_FUTURE: {
+    ar: "تاريخ التقرير بعد اليوم بتوقيت الرياض. اختر تاريخ الملف أو تاريخًا قبله.",
+    en: "The report date is after today in Riyadh. Choose the file's date or an earlier one.",
+    ur: "رپورٹ کی تاریخ ریاض کے وقت کے مطابق آج کے بعد ہے۔ فائل کی تاریخ یا اس سے پہلے کی تاریخ منتخب کریں۔",
+  },
+  PROJECT_OS_NAHEDH_NO_WEIGHTS: {
+    ar: "لا جدول أوزان ولا وحدات لهذا المشروع في PMC. استورد جدول الأوزان والوحدات أولًا ثم ملف ناهض.",
+    en: "This project has no weights table or units in PMC. Import the weights table and the units first, then the Nahedh file.",
+    ur: "اس منصوبے کی PMC میں اوزان کی جدول یا یونٹس نہیں۔ پہلے اوزان کی جدول اور یونٹس درآمد کریں، پھر ناہض فائل۔",
+  },
+  PROJECT_OS_NAHEDH_NOTHING_MATCHED: {
+    ar: "لم تطابق أي وحدة أو أي عمود في ملف ناهض وحدات المشروع وبنوده، فلا يُحفظ التقرير. راجع قائمة غير المطابق في المعاينة.",
+    en: "No unit or no column of the Nahedh file matched the project's units and items, so the report is not stored. Check the not-matched list in the preview.",
+    ur: "ناہض فائل کی کوئی یونٹ یا کوئی کالم منصوبے کی یونٹس اور اشیاء سے نہیں ملا، اس لیے رپورٹ محفوظ نہیں ہوئی۔ پیش نظارہ میں غیر مطابق فہرست دیکھیں۔",
+  },
+  PROJECT_OS_NAHEDH_MONTH_STORED: {
+    ar: "حُفظ لهذا الشهر تقرير من ملف ناهض آخر. التقرير الشهري واحد لكل مصدر؛ نزّل المحفوظ من «التقارير المحفوظة».",
+    en: "A report from another Nahedh file is already stored for this month. There is one monthly report per source; download the stored one from «Stored reports».",
+    ur: "اس مہینے کے لیے ایک اور ناہض فائل سے رپورٹ پہلے سے محفوظ ہے۔ ہر ماخذ کی ایک ماہانہ رپورٹ ہوتی ہے؛ محفوظ رپورٹ «محفوظ رپورٹیں» سے ڈاؤن لوڈ کریں۔",
+  },
   PROJECT_OS_WEIGHTS_REPORT_NOT_FOUND: {
     ar: "تقرير هذا الشهر غير موجود في هذا المشروع.",
     en: "This month's report is not in this project.",
