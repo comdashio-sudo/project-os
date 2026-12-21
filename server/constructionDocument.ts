@@ -153,3 +153,46 @@ export function readConstructionDocument(rows: string[][], kind: "inspectionRequ
   const required = new Set(FIELDS[kind].filter(def => def.required).map(def => def.key));
   return { kind, fields: fields.map(field => ({ ...field, required: required.has(field.key) })), checks, needsReview: fields.filter(field => field.review.length).length };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------- against earlier documents
+// The document employee's second look (owner's target 2026-12-21): a document is checked against the project's earlier documents, which the caller
+// passes (the Autopilot registers or a person's own list). Nothing is stored here. Each finding names the earlier document it rests on.
+export type EarlierDocument = { kind: DocumentKind; ref?: string; fields: Record<string, string | number | null> };
+export type HistoryFinding = { code: "DUPLICATE_INVOICE" | "DUPLICATE_REQUEST_NO" | "CLAIM_PREVIOUS_DIFFERS" | "CLAIM_NUMBER_GAP" | "CLAIM_CONTRACT_VALUE_CHANGED" | "DUPLICATE_REPORT_DATE"; detail: string; earlier: string | null; fields: string[] };
+
+const same = (a: unknown, b: unknown) => a !== null && a !== undefined && b !== null && b !== undefined && key(String(a)) === key(String(b)) && key(String(a)) !== "";
+const numberIn = (value: unknown) => (typeof value === "number" ? value : typeof value === "string" ? quantityOf(value)?.value ?? null : null);
+
+/** What the new document says that the earlier ones contradict or repeat. `fields` is the new document's fields by key (value or number). */
+export function checkAgainstHistory(kind: DocumentKind, fields: Record<string, string | number | null>, history: EarlierDocument[]): HistoryFinding[] {
+  const earlier = history.filter(doc => doc.kind === kind);
+  const findings: HistoryFinding[] = [];
+  const refOf = (doc: EarlierDocument) => doc.ref ?? null;
+  if (kind === "invoice") {
+    const twin = earlier.find(doc => same(doc.fields.invoiceNo, fields.invoiceNo) && (same(doc.fields.seller, fields.seller) || same(doc.fields.vatNumber, fields.vatNumber)));
+    if (twin) findings.push({ code: "DUPLICATE_INVOICE", detail: `${fields.invoiceNo}`, earlier: refOf(twin), fields: ["invoiceNo", "seller"] });
+  }
+  if (kind === "inspectionRequest") {
+    const twin = earlier.find(doc => same(doc.fields.requestNo, fields.requestNo));
+    if (twin) findings.push({ code: "DUPLICATE_REQUEST_NO", detail: `${fields.requestNo}`, earlier: refOf(twin), fields: ["requestNo"] });
+  }
+  if (kind === "dailyReport") {
+    const twin = earlier.find(doc => same(doc.fields.date, fields.date));
+    if (twin) findings.push({ code: "DUPLICATE_REPORT_DATE", detail: `${fields.date}`, earlier: refOf(twin), fields: ["date"] });
+  }
+  if (kind === "paymentClaim") {
+    const number = numberIn(fields.claimNo);
+    // the claim just before this one: the highest number below it (or, without numbers, the last one given)
+    const numbered = earlier.map(doc => ({ doc, n: numberIn(doc.fields.claimNo) })).filter(item => item.n !== null && (number === null || item.n! < number)).sort((a, b) => b.n! - a.n!);
+    const last = numbered[0]?.doc ?? (number === null ? earlier[earlier.length - 1] : undefined);
+    if (last) {
+      const lastToDate = numberIn(last.fields.toDate); const previous = numberIn(fields.previous);
+      if (lastToDate !== null && previous !== null && Math.abs(lastToDate - previous) > 0.01) findings.push({ code: "CLAIM_PREVIOUS_DIFFERS", detail: `${previous} / ${lastToDate}`, earlier: refOf(last), fields: ["previous"] });
+      const lastNo = numberIn(last.fields.claimNo);
+      if (number !== null && lastNo !== null && number !== lastNo + 1) findings.push({ code: "CLAIM_NUMBER_GAP", detail: `${lastNo} → ${number}`, earlier: refOf(last), fields: ["claimNo"] });
+      const lastValue = numberIn(last.fields.contractValue); const value = numberIn(fields.contractValue);
+      if (lastValue !== null && value !== null && Math.abs(lastValue - value) > 0.01) findings.push({ code: "CLAIM_CONTRACT_VALUE_CHANGED", detail: `${lastValue} → ${value}`, earlier: refOf(last), fields: ["contractValue"] });
+    }
+  }
+  return findings;
+}
