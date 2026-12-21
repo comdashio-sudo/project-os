@@ -368,3 +368,40 @@ for (const lang of ["ar", "en"]) {
   });
 }
 
+const folderPath = (g, file) => { const out = []; for (let id = file._folder; id; id = g.state.folders[id]?._parent) out.unshift(g.state.folders[id]._name); return out; };
+
+test("step 2: documents from a listed sender or with a listed word in the subject are taken without a label, then labelled; anything else is left alone", () => {
+  const { g, ctx } = ready();
+  assert.match(ctx.apSetIntake("site@example.test", "daily report, تقرير يومي"), /سيلتقط Autopilot أيضاً المرفقات من المرسلين: site@example\.test، والرسائل التي في عنوانها: daily report، تقرير يومي/);
+  const bySender = g.deliver({ from: "Site Office <site@example.test>", subject: "045", attachments: [["r.docx", E.sampleDailyReport("ar"), DOCX]] });
+  const byWord = g.deliver({ from: "pm@example.test", subject: "Daily report 046", attachments: [["inv.xlsx", E.xlsxFromRows(E.sampleInvoiceRows("ar")), XLSX]] });
+  g.deliver({ from: "friend@example.test", subject: "photos", attachments: [["r.docx", E.sampleDailyReport("ar"), DOCX]] });
+  g.deliver({ from: "site@example.test", subject: "no file" });
+  const run = ctx.apRunNow();
+  assert.equal(run.messages, 2);
+  assert.equal(body(g, "الوارد").length, 2);
+  assert.ok(bySender._labels.has("DASHIO Autopilot") && byWord._labels.has("DASHIO Autopilot"), "taken messages carry the label afterwards");
+  assert.equal(ctx.apRunNow().messages, 0, "a second pass takes nothing twice");
+  assert.match(ctx.apSetIntake("", ""), /^يلتقط Autopilot الآن الرسائل التي عليها التصنيف «DASHIO Autopilot» فقط/);
+});
+
+test("step 2: each copy is filed under project, type and month; an unreadable file goes to «ملفات أخرى» under «عام»", () => {
+  const { g, ctx } = ready();
+  g.deliver({ from: "site@example.test", subject: "r", date: new Date(Date.UTC(2026, 11, 20, 9)), attachments: [["r.docx", E.sampleDailyReport("ar"), DOCX]], labelName: "DASHIO Autopilot" });
+  g.deliver({ from: "ap@example.test", subject: "i", date: new Date(Date.UTC(2026, 11, 20, 9, 1)), attachments: [["inv.xlsx", E.xlsxFromRows(E.sampleInvoiceRows("ar")), XLSX]], labelName: "DASHIO Autopilot" });
+  g.deliver({ from: "x@example.test", subject: "b", date: new Date(Date.UTC(2026, 11, 20, 9, 2)), attachments: [["bad.docx", new Uint8Array([1, 2, 3]), DOCX]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  const files = Object.values(g.state.files).filter(f => /\.(docx|xlsx)$/.test(f._name));
+  const paths = Object.fromEntries(files.map(f => [f._name.replace(/^\S+ — /, ""), folderPath(g, f)]));
+  const project = plain(body(g, "التقارير اليومية")[0])[2];
+  assert.ok(project, "the sample report names its project");
+  assert.deepEqual(paths["r.docx"], ["DASHIO Autopilot", project, "تقارير يومية", "2026-12"]);
+  assert.deepEqual(paths["inv.xlsx"], ["DASHIO Autopilot", "عام", "فواتير", "2026-12"]);
+  assert.deepEqual(paths["bad.docx"], ["DASHIO Autopilot", "عام", "ملفات أخرى", "2026-12"]);
+  // the same folders are reused, not made again
+  g.deliver({ from: "site@example.test", subject: "r2", date: new Date(Date.UTC(2026, 11, 21, 9)), attachments: [["r2.docx", E.sampleDailyReport("en"), DOCX]], labelName: "DASHIO Autopilot" });
+  const before = Object.keys(g.state.folders).length; ctx.apRunNow();
+  assert.equal(Object.values(g.state.folders).filter(f => f._name === "تقارير يومية").length >= 1, true);
+  assert.ok(Object.keys(g.state.folders).length - before <= 3);
+});
+

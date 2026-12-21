@@ -47,3 +47,7 @@ Arabic by default. `apSetLanguage("en")` switches everything a person reads to E
 
 The first tab answers at a glance: files received today, how many were read clean, with errors or warnings, copies of earlier files, reply drafts ready (not sent), all files since the start, and what needs you now. It is rebuilt from the inbox tab after every run, so it is always true.
 
+## No labelling by hand, and filing (0.4.0)
+
+`apSetIntake("site@contractor.com, qs@consultant.com", "daily report, تقرير يومي")` makes Autopilot also take documents, without a label, from those senders or from messages with those words in the subject (attachments only, last 14 days). Each one gets the label once it has been processed, so you can see in Gmail what was taken. `apSetIntake("", "")` turns it off. Every copy is filed under the Autopilot folder by project (from the daily report; «General» otherwise), then type (daily reports, invoices, other files), then month, for example `DASHIO Autopilot / Villa 12 / Daily reports / 2026-12`.
+
