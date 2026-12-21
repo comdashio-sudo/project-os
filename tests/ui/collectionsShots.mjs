@@ -54,6 +54,9 @@ const BOARD = { ar: "اليوم،", en: "Today," };
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
 const report = [];
 let hard = 0;
+// the account's own language before this script touches the switch: the switch saves to the account, so it is put back at the end and the steps
+// after this one (the route sweep in Arabic) see the account as it was
+let accountLanguage = null;
 for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, locale: language === "ar" ? "ar-SA" : "en-US", hasTouch: vp.touch > 0, isMobile: vp.width < 500, deviceScaleFactor: 1 });
   await context.addInitScript(l => { try { window.localStorage.setItem("project-os-language", l); } catch { /* storage blocked */ } }, language);
@@ -66,8 +69,14 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
     const names = new URL(route.request().url()).pathname.split("/api/trpc/")[1].split(",");
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(names.map(name => ({ result: { data: { json: name === "collections.preview" ? PREVIEW : ACCESS } } }))) });
   });
-  // signed in, the account's saved language wins over the device (LanguageAccountSync); ?lang= is the app's own per-visit choice
-  await page.goto(`${BASE_URL}/collections/try?lang=${language}`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE_URL}/collections/try`, { waitUntil: "networkidle" });
+  // the signed-in account keeps its own language and wins over this browser's: choose the language on the page's own switch, as a person would
+  const shown = await page.evaluate(() => document.documentElement.lang);
+  accountLanguage ??= shown;
+  if (shown !== language) {
+    await page.locator(`main button[lang=${language}]`).first().click();
+    await page.waitForFunction(l => document.documentElement.lang === l, language, { timeout: 10_000 }).catch(() => undefined);
+  }
   await page.evaluate(() => document.fonts.ready);
   for (const state of ["empty", "plan"]) {
     if (state === "plan") {
@@ -104,6 +113,19 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
     hard += failures.length;
     report.push({ language, width: vp.width, state, file: path.basename(file), ...facts, failures });
     console.log(`${failures.length ? "FAIL" : "ok  "} ${language} ${vp.width}px ${state}${failures.length ? " | " + failures.join(" | ") : ""}`);
+  }
+  await context.close();
+}
+if (accountLanguage) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.addCookies([{ name: "app_session_id", value: token, url: BASE_URL }]);
+  const page = await context.newPage();
+  await page.route(/\/api\/trpc\/collections\./, route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ result: { data: { json: ACCESS } } }]) }));
+  await page.goto(`${BASE_URL}/collections/try`, { waitUntil: "networkidle" });
+  if ((await page.evaluate(() => document.documentElement.lang)) !== accountLanguage) {
+    await page.locator(`main button[lang=${accountLanguage}]`).first().click();
+    await page.waitForFunction(l => document.documentElement.lang === l, accountLanguage, { timeout: 10_000 }).catch(() => undefined);
+    await page.waitForLoadState("networkidle");
   }
   await context.close();
 }
