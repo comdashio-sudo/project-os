@@ -70,8 +70,32 @@ describe("DASHIO Invest page (D126-INVEST)", () => {
     state.variables = { data };
     state.data = { kind: "result", access: { state: "trial", endsAt: null }, preview: previewOf(simulateInvestment(data)) };
     render(<InvestSimulator />);
-    expect(screen.getByText("غيّرت أرقاماً بعد الحساب. اضغط «احسب النتائج» لتحديثها.")).toBeTruthy();
+    expect(screen.getByText("غيّرت أرقاماً بعد الحساب. اضغط «حدّث النتائج» لترى الأرقام الجديدة.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "حدّث النتائج" })).toBeTruthy(); // the one next step names what it does
+    expect(screen.queryByText(/^تم الحساب/)).toBeNull(); // no "done" over figures that are out of date
     expect((screen.getByRole("button", { name: "تصدير النتائج" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("after calculating says it was done on whose figures, above the results (owner's bar: the person sees it worked)", () => {
+    state.variables = { data: sampleInvestInput() };
+    state.data = { kind: "sample", preview: previewOf(simulateInvestment(sampleInvestInput())) };
+    render(<InvestSimulator />);
+    expect(screen.getByText("تم الحساب على المثال. النتائج أدناه.")).toBeTruthy();
+    cleanup();
+    const data = { ...sampleInvestInput(), landPrice: 18_000_000 };
+    state.variables = { data };
+    state.data = { kind: "result", access: { state: "trial", endsAt: null }, preview: previewOf(simulateInvestment(data)) };
+    render(<InvestSimulator />);
+    fireEvent.change(field(/^ثمن الأرض/), { target: { value: "18000000" } });
+    expect(screen.getByText("تم الحساب على أرقامك. النتائج أدناه.")).toBeTruthy();
+  });
+
+  it("shows how a typed figure was read, and why calculate is off when a field is wrong", () => {
+    render(<InvestSimulator />);
+    fireEvent.change(field(/^سعر البيع/), { target: { value: "٥٠٠٠" } });
+    expect(screen.getByText("سيُحسب: 5,000")).toBeTruthy();
+    fireEvent.change(field(/^المساحة القابلة للبيع/), { target: { value: "99999" } });
+    expect(screen.getByText("صحّح الحقل المعلَّم بالأحمر قبل الحساب.")).toBeTruthy();
   });
 
   it("an ended trial shows no figures and says nothing is charged", () => {
