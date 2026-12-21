@@ -21,6 +21,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("store prices
   const ids = {} as Record<Name, number>;
   const ctx = (name: Name) => ({ user: { id: ids[name], openId: `store-${name}-${stamp}`, name, email: `store-${name}-${stamp}@example.test`, loginMethod: "test", role: name === "admin" ? "admin" : "user" } }) as unknown as TrpcContext;
   const caller = (name: Name) => appRouter.createCaller(ctx(name));
+  const adminView = async () => { const view = await caller("admin").storeCommerce.adminOverview(); if (!view.allowed) throw new Error("the admin was refused"); return view; };
   const code = (promise: Promise<unknown>) => promise.then(() => "no error", (error: { message?: string }) => error.message ?? "error");
   const clock = { now: Date.UTC(2026, 11, 22, 9, 0, 0) };
   const realNow = Date.now;
@@ -67,14 +68,14 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("store prices
     code: null, maxPeople: null, showSeatsLeft: true, active: true, ...over });
 
   it("only the platform administrator reads the admin view or changes a price or an offer, and every change is logged with before and after", async () => {
-    expect(await code(caller("buyer").storeCommerce.adminOverview())).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
+    expect(await caller("buyer").storeCommerce.adminOverview()).toEqual({ allowed: false }); // the screen shows «owner only»; nothing of the store is read
     expect(await code(caller("buyer").storeCommerce.setPrice({ sku: SKU, amountHalalas: 1 }))).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
     expect(await code(caller("buyer").storeCommerce.createOffer(offer()))).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
-    const view = await caller("admin").storeCommerce.adminOverview();
+    const view = await adminView();
     expect(view.prices.find(p => p.sku === "DOCS_EMPLOYEE")?.amountHalalas).toBe(9900); // the launch price the owner approved, 99 SAR before VAT
     expect(view.prices.find(p => p.sku === "DASHIO_THREE")?.amountHalalas).toBe(16900);
     await caller("admin").storeCommerce.setPrice({ sku: SKU, amountHalalas: 12000 });
-    const after = await caller("admin").storeCommerce.adminOverview();
+    const after = await adminView();
     expect(after.log.find(l => l.entity === "price" && l.entityId === SKU)).toMatchObject({ action: "update", before: { amountHalalas: 10000 }, after: { amountHalalas: 12000 }, actor: "admin" });
     const db = await getDb();
     expect(await code(db!.execute(sql`DELETE FROM store_admin_log WHERE entity_id = ${SKU}`))).toMatch(/PROJECT_OS_STORE_LOG_APPEND_ONLY|Failed query/);
@@ -132,7 +133,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("store prices
     const results = await Promise.all((["buyer", "rival"] as const).map(name => code(caller(name).storeCommerce.testCheckout({ sku: SKU, code: `ONE-${tag.slice(0, 4)}`, consent: false }))));
     expect(results.filter(r => r === "no error")).toHaveLength(1);
     expect(results.filter(r => r === "PROJECT_OS_OFFER_FULL" || r === "PROJECT_OS_OFFER_ALREADY_USED")).toHaveLength(1);
-    const view = await caller("admin").storeCommerce.adminOverview();
+    const view = await adminView();
     expect(view.offers.find(o => o.id === id)).toMatchObject({ used: 1, seatsLeft: 0, live: false });
   });
 
@@ -141,6 +142,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("store prices
     const mailer: Mailer = { send: async mail => { sent.push(mail); } };
     const input = { audienceTools: ["INVEST" as const], promoteSkus: [SKU, "DOCS_EMPLOYEE"], offerId: null, subjectAr: "جديد", subjectEn: "New", bodyAr: "منتجات أخرى", bodyEn: "Other products" };
     expect(await code(caller("buyer").storeCommerce.previewCampaign(input))).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
+    expect(await code(caller("buyer").storeCommerce.sendCampaign(input))).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
+    // with no sender configured the button refuses in words, and nothing is logged as sent
+    if (process.env.EMAIL_NOTIFICATIONS_ENABLED !== "true") expect(await code(caller("admin").storeCommerce.sendCampaign(input))).toBe("PROJECT_OS_MAIL_NOT_CONFIGURED");
     const preview = await caller("admin").storeCommerce.previewCampaign(input);
     expect(preview.recipients).toBeGreaterThanOrEqual(1);
     const result = await sendStoreCampaign(ids.admin, input, mailer, "https://dashio.example.test");
@@ -154,6 +158,11 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("store prices
     expect(result.sent).toBe(sent.length);
     await caller("plain").storeCommerce.unsubscribe({ token: token! });
     expect((await caller("buyer").storeCommerce.myConsent()).optIn).toBe(false);
+    // the buyer can also switch it back on and off from their own account, and the last choice is what counts
+    await caller("rival").storeCommerce.setConsent({ optIn: true });
+    expect((await caller("rival").storeCommerce.myConsent()).optIn).toBe(true);
+    await caller("rival").storeCommerce.setConsent({ optIn: false });
+    expect((await caller("rival").storeCommerce.myConsent()).optIn).toBe(false);
     const again: OutgoingMail[] = [];
     await code(sendStoreCampaign(ids.admin, input, { send: async mail => { again.push(mail); } }, "https://dashio.example.test"));
     expect(again.some(mail => mail.to === `store-buyer-${stamp}@example.test`)).toBe(false);

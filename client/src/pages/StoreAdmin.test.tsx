@@ -24,14 +24,14 @@ afterEach(() => { cleanup(); state.setPrice.mockClear(); state.overview = { data
 
 describe("the store owner's screen (D126-STORE)", () => {
   it("shows the server's refusal to anyone who is not the store owner, and nothing else", () => {
-    state.overview = { data: undefined, error: { message: "PROJECT_OS_STORE_ADMIN_REQUIRED" } };
+    state.overview = { data: { allowed: false }, error: null };
     render(<StoreAdmin />);
     expect(screen.getByRole("alert").textContent).toBe("هذه الشاشة لمالك المتجر وحده.");
     expect(screen.queryByRole("button", { name: "احفظ" })).toBeNull();
   });
 
   it("edits a price in riyals and sends it in halalas; offers show how many people used them", async () => {
-    state.overview = { error: null, data: { vatPercent: 15, consent: { optedIn: 2, withdrawn: 1 }, log: [],
+    state.overview = { error: null, data: { allowed: true, vatPercent: 15, consent: { optedIn: 2, withdrawn: 1 }, log: [],
       prices: [{ sku: "DOCS_EMPLOYEE", name: { ar: "موظف المستندات", en: "Docs" }, unit: "month", amountHalalas: 9900, tools: ["ZERO_DATA_ENTRY", "AUTOPILOT"] }],
       offers: [{ id: "o1", title: { ar: "أول عشرة", en: "First ten" }, kind: "percent", value: 30, skus: ["DOCS_EMPLOYEE"], startsAt: "2026-12-22T00:00:00.000Z", endsAt: "2026-12-31T00:00:00.000Z", code: null, maxPeople: 10, used: 4, seatsLeft: 6, showSeatsLeft: true, active: true, live: true }] } };
     const user = userEvent.setup();

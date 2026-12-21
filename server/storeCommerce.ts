@@ -102,13 +102,17 @@ export async function storefront(clock: Clock = serverClock) {
 /** The owner's view: prices, every offer with how many people used it and how many seats are left, consented buyers, and the last changes. */
 export async function storeAdminOverview(actorUserId: number, clock: Clock = serverClock) {
   const db = await database();
-  await assertAdmin(db, actorUserId);
+  // The screen asks this first: a person who is not the platform owner gets a plain answer to show («for the store owner only»), not a 403,
+  // so the page never logs an error for an ordinary visit. Every change below still refuses on the server (assertAdmin).
+  const [me] = rowsOf<{ role: string }>(await db.execute(sql`SELECT role::text AS role FROM users WHERE id = ${actorUserId}`));
+  if (me?.role !== "admin") return { allowed: false as const };
   const now = clock();
   const [rows, all, recent, consent] = await Promise.all([prices(db), offers(db),
     db.execute(sql`SELECT l.entity, l.entity_id, l.action, l.before, l.after, l.created_at, u.name AS actor FROM store_admin_log l JOIN users u ON u.id = l.actor_user_id ORDER BY l.created_at DESC LIMIT 50`),
     db.execute(sql`SELECT count(*) FILTER (WHERE opted_in AND withdrawn_at IS NULL)::int AS opted_in, count(*) FILTER (WHERE withdrawn_at IS NOT NULL)::int AS withdrawn FROM store_marketing_consents`)]);
   const [c] = rowsOf<{ opted_in: number; withdrawn: number }>(consent);
   return {
+    allowed: true as const,
     vatPercent: VAT_RATE_PERCENT,
     prices: rows.map(priceOut),
     offers: all.map(offer => ({ id: offer.id, title: { ar: offer.title_ar, en: offer.title_en }, kind: offer.kind, value: offer.value, skus: offer.skus, startsAt: offer.starts_at.toISOString(),
@@ -121,10 +125,10 @@ export async function storeAdminOverview(actorUserId: number, clock: Clock = ser
 
 /** Sets one price (halalas before VAT; null = not for sale online, a quote). Applies to the next checkout; a past purchase keeps what it was charged. */
 export async function setStorePrice(actorUserId: number, input: { sku: string; amountHalalas: number | null }) {
-  if (input.amountHalalas !== null && (!Number.isInteger(input.amountHalalas) || input.amountHalalas <= 0 || input.amountHalalas > 100_000_000)) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_PRICE_INVALID");
   const db = await database();
   return db.transaction(async tx => {
     await assertAdmin(tx, actorUserId);
+    if (input.amountHalalas !== null && (!Number.isInteger(input.amountHalalas) || input.amountHalalas <= 0 || input.amountHalalas > 100_000_000)) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_PRICE_INVALID");
     const [before] = rowsOf<{ amount_halalas: number | null }>(await tx.execute(sql`SELECT amount_halalas FROM store_prices WHERE sku = ${input.sku} FOR UPDATE`));
     if (!before) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
     if (before.amount_halalas === input.amountHalalas) return { sku: input.sku, amountHalalas: input.amountHalalas, changed: false };
@@ -363,9 +367,9 @@ export async function previewStoreCampaign(actorUserId: number, input: CampaignI
 
 /** Sends a campaign the owner pressed Send on: one message per consented buyer, logged per recipient and as a campaign. Never called by anything but that button. */
 export async function sendStoreCampaign(actorUserId: number, input: CampaignInput, mailer: Mailer | null, baseUrl: string) {
-  if (!mailer) throw refuse("BAD_REQUEST", "PROJECT_OS_MAIL_NOT_CONFIGURED");
   const db = await database();
-  await assertAdmin(db, actorUserId);
+  await assertAdmin(db, actorUserId); // first: a person who is not the owner learns nothing about how mail is set up
+  if (!mailer) throw refuse("BAD_REQUEST", "PROJECT_OS_MAIL_NOT_CONFIGURED");
   const valid = validCampaign(input);
   const recipients = await recipientsOf(db, valid);
   if (recipients.length === 0) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_NO_RECIPIENTS");

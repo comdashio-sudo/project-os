@@ -29,7 +29,7 @@ export default function StoreAdmin() {
   const utils = trpc.useUtils();
   const overview = trpc.storeCommerce.adminOverview.useQuery(undefined, { retry: false });
   const refresh = () => { void utils.storeCommerce.adminOverview.invalidate(); void utils.storeCommerce.storefront.invalidate(); };
-  const data = overview.data;
+  const data = overview.data?.allowed ? overview.data : undefined;
 
   // prices
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -51,7 +51,7 @@ export default function StoreAdmin() {
   const send = trpc.storeCommerce.sendCampaign.useMutation({ onSuccess: refresh });
   const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter(item => item !== value) : [...list, value]);
 
-  if (overview.error) {
+  if (overview.error || overview.data?.allowed === false) {
     return (
       <DirectionProvider direction="a"><main className="store-c min-h-screen bg-background text-foreground"><div className="mx-auto max-w-3xl px-4 py-8">
         <p role="alert" className="text-base font-semibold">{t.denied}</p><Link href="/products" className="text-primary underline">{t.store}</Link>
