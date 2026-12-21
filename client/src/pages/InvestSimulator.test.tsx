@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { previewOf } from "../../../server/investSimulatorService";
 import { sampleInvestInput, simulateInvestment } from "@shared/investFeasibility";
+import { buildCashflow, defaultCashflowOptions, stressedInput } from "@shared/investCashflow";
 import InvestSimulator from "./InvestSimulator";
 
 // D126-INVEST: the DASHIO Invest page. The server's answer is stood in for (the gates themselves are tested in server/investSimulatorService.test.ts);
@@ -31,7 +32,7 @@ describe("DASHIO Invest page (D126-INVEST)", () => {
     expect(screen.getByText("مثال توضيحي بأرقام مختلقة، لا يبدأ التجربة.")).toBeTruthy();
     expect(field(/^سعر البيع/).value).toBe("5200");
     fireEvent.click(screen.getByRole("button", { name: "احسب النتائج" }));
-    expect(state.mutate).toHaveBeenCalledWith({ data: sampleInvestInput() });
+    expect(state.mutate).toHaveBeenCalledWith({ data: sampleInvestInput(), cashflow: defaultCashflowOptions() });
   });
 
   it("refuses an impossible value beside its field and does not ask the server", () => {
@@ -48,7 +49,7 @@ describe("DASHIO Invest page (D126-INVEST)", () => {
     fireEvent.change(field(/^سعر البيع/), { target: { value: "\u0665\u0660\u0660\u0660" } });
     expect(screen.queryByText("مثال توضيحي بأرقام مختلقة، لا يبدأ التجربة.")).toBeNull(); // no longer the sample
     fireEvent.click(screen.getByRole("button", { name: "احسب النتائج" }));
-    expect(state.mutate).toHaveBeenCalledWith({ data: { ...sampleInvestInput(), salePricePerM2: 5000 } });
+    expect(state.mutate).toHaveBeenCalledWith({ data: { ...sampleInvestInput(), salePricePerM2: 5000 }, cashflow: defaultCashflowOptions() });
   });
 
   it("draws a trial result with operating profit, financing and net profit apart, and export opens only from the server", () => {
@@ -62,7 +63,7 @@ describe("DASHIO Invest page (D126-INVEST)", () => {
     expect(screen.getAllByText("الربح الصافي").length).toBeGreaterThan(0);
     expect(screen.getByText(/تنتهي التجربة/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "تصدير النتائج" }));
-    expect(state.exportMutate).toHaveBeenCalledWith({ data });
+    expect(state.exportMutate).toHaveBeenCalledWith({ data, cashflow: defaultCashflowOptions() });
   });
 
   it("says when the figures shown are older than the inputs, and closes export until recalculated", () => {
@@ -88,6 +89,31 @@ describe("DASHIO Invest page (D126-INVEST)", () => {
     render(<InvestSimulator />);
     fireEvent.change(field(/^ثمن الأرض/), { target: { value: "18000000" } });
     expect(screen.getByText("تم الحساب على أرقامك. النتائج أدناه.")).toBeTruthy();
+  });
+
+  it("draws what a bank reads from the monthly cash flow, and sends the cash-flow choices with the request", () => {
+    const options = { ...defaultCashflowOptions(), offPlanPercent: 40 };
+    state.variables = { data: sampleInvestInput(), cashflow: options };
+    state.data = { kind: "sample", preview: previewOf(simulateInvestment(sampleInvestInput()), { base: buildCashflow(sampleInvestInput(), options), stress: buildCashflow(stressedInput(sampleInvestInput()), options) }) };
+    render(<InvestSimulator />);
+    fireEvent.change(field(/^المبيعات على الخارطة/), { target: { value: "40" } });
+    expect(screen.getByText("معدل العائد الداخلي لرأس المال")).toBeTruthy();
+    expect(screen.getByText("فوق العائد المطلوب")).toBeTruthy(); // the sample beats a 10% required return
+    expect(screen.getByText("الشهر 30")).toBeTruthy(); // nothing comes back before the debt is repaid at completion
+    expect(screen.getByText("التدفق النقدي حسب السنة")).toBeTruthy();
+    expect(screen.getByText("قراءة مبدئية: يحتاج مراجعة قبل العرض")).toBeTruthy(); // the sample loses under its own stress case
+    expect(screen.getByText("سيناريو الضغط يخسر.")).toBeTruthy();
+    expect(screen.getByText(/يتحمل المشروع انخفاض سعر البيع حتى/)).toBeTruthy();
+    expect(screen.getByText("تم الحساب على المثال. النتائج أدناه.")).toBeTruthy(); // the 40% sent is the 40% shown: not stale
+    fireEvent.click(screen.getByRole("button", { name: "احسب النتائج" }));
+    expect(state.mutate).toHaveBeenCalledWith({ data: sampleInvestInput(), cashflow: options });
+  });
+
+  it("refuses construction that would start after completion, beside its field", () => {
+    render(<InvestSimulator />);
+    fireEvent.change(field(/^التصميم والتراخيص قبل البناء/), { target: { value: "30" } });
+    expect(screen.getByText("يجب أن يكون قبل نهاية مدة التطوير.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "احسب النتائج" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows how a typed figure was read, and why calculate is off when a field is wrong", () => {

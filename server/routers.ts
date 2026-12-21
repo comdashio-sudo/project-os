@@ -49,7 +49,7 @@ import { getCellCardForTenant } from "./cellCard";
 import { boqTemplate, cashFlowTemplate, getBaselineStatus, labourTemplate, previewProjectLabour, saveProjectLabour, previewProjectBoq, previewProjectCashFlow, saveProjectBoq, saveProjectCashFlow, saveProjectContract } from "./projectBaseline";
 import { deactivateProjectCompany, getProjectProfile, listProjectCompanies, saveProjectCompany, saveProjectProfile } from "./projectProfile";
 import { applyPlannerToProject, exportDevPlanner, listPlannerProjects, plannerInputSchema, runDevPlanner } from "./devPlannerService";
-import { exportForUser as exportInvestment, investInputSchema, simulateForUser as simulateInvestmentForUser } from "./investSimulatorService";
+import { cashflowOptionsSchema, exportForUser as exportInvestment, investInputSchema, simulateForUser as simulateInvestmentForUser } from "./investSimulatorService";
 import { APPROVAL_STEPS, getReportApprovers, changeProjectMemberRole, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
 import { getSiteWeather, setSiteLocation } from "./siteWeather";
 import { EQUIPMENT_CATEGORIES, MEASURE_UNITS, listEquipment, listLabourRoles, listSiteActivityMeasures, saveEquipment, saveLabourRole, seedDefaultLabourRoles, setEquipmentActive, setLabourRoleActive, setSiteActivityMeasure } from "./projectReferenceLists";
@@ -996,8 +996,8 @@ export const appRouter = router({
   // D126-INVEST: DASHIO Invest, the feasibility simulator (server/investSimulatorService.ts). Nothing is stored here; the trial clock and the payment that opens
   // export belong to the shared store layer (D126-STORE), reached through the same ProductAccessProvider as Zero Data Entry (useInvestAccessProvider), closed until it is connected.
   investSimulator: router({
-    simulate: protectedProcedure.input(z.object({ data: investInputSchema })).mutation(({ ctx, input }) => simulateInvestmentForUser({ userId: ctx.user.id, data: input.data })),
-    export: protectedProcedure.input(z.object({ data: investInputSchema })).mutation(({ ctx, input }) => exportInvestment({ userId: ctx.user.id, data: input.data })),
+    simulate: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => simulateInvestmentForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow })),
+    export: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => exportInvestment({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow })),
   }),
   projects: router({
     // Owner's order 05-12 22:57 (3): the platform owner removes a project from the list and restores it; nothing is deleted (server/projectRemoval.ts)
