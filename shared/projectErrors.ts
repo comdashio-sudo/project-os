@@ -3943,16 +3943,6 @@ export const projectErrorMessages = {
     en: "The file could not be previewed. Nothing was saved. Try another Word, Excel or CSV file.",
     ur: "فائل کا پیش منظر نہیں بن سکا۔ کچھ محفوظ نہیں ہوا۔ کوئی اور Word، Excel یا CSV فائل آزمائیں۔",
   },
-  PROJECT_OS_TRIAL_ENDED: {
-    ar: "انتهت مدة تجربتك لهذا المنتج (30 دقيقة). تُفتح النتائج والتصدير بعد تأكيد الدفع، ولا يُخصم أي مبلغ تلقائياً.",
-    en: "Your trial of this product has ended (30 minutes). Results and export open once payment is confirmed; nothing is charged automatically.",
-    ur: "اس پروڈکٹ کا آپ کا ٹرائل ختم ہو گیا ہے (30 منٹ)۔ ادائیگی کی تصدیق کے بعد نتائج اور برآمد کھلتے ہیں؛ خود بخود کوئی رقم نہیں کٹتی۔",
-  },
-  PROJECT_OS_TRIAL_UNAVAILABLE: {
-    ar: "تجربة هذا المنتج غير متاحة الآن.",
-    en: "A trial of this product is not available right now.",
-    ur: "اس پروڈکٹ کا ٹرائل ابھی دستیاب نہیں۔",
-  },
 } as const satisfies Record<string, BilingualMessage>;
 
 export type ProjectErrorCode = keyof typeof projectErrorMessages;

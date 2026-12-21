@@ -28,13 +28,22 @@ export function useProductAccessProvider(next: ProductAccessProvider | null) { p
 
 const refuse = (code: "BAD_REQUEST" | "FORBIDDEN", message: string) => new TRPCError({ code, message });
 
-async function accessOf(userId: number, now: Date) {
+/** The shared layer's answer for one person and one product, read on the server each time; refused while no layer is plugged in. D126-AUTO: the
+ *  Autopilot preview (server/autopilotPreview.ts) reads the same seam — Autopilot is Zero Data Entry's automatic entry point, one product, one trial. */
+export async function readProductAccess(userId: number, product: string, now: Date): Promise<ProductAccess> {
   if (!provider) throw refuse("FORBIDDEN", "PROJECT_OS_ZDE_TRIAL_UNAVAILABLE");
-  const access = await provider.get({ userId, product: ZERO_DATA_ENTRY_PRODUCT, now });
+  const access = await provider.get({ userId, product, now });
   // a running trial past its end is an ended one, whatever the layer said
   if (access.state === "trial_running" && (!access.trialEndsAt || access.trialEndsAt.getTime() <= now.getTime())) return { state: "trial_ended" as const, trialEndsAt: access.trialEndsAt ?? null };
   return access;
 }
+/** Starts the person's one trial of the product (idempotent in the layer). Only after a first successful result on the person's own file. */
+export async function startProductTrial(userId: number, product: string, now: Date): Promise<ProductAccess> {
+  if (!provider) throw refuse("FORBIDDEN", "PROJECT_OS_ZDE_TRIAL_UNAVAILABLE");
+  return provider.startTrial({ userId, product, now });
+}
+
+const accessOf = (userId: number, now: Date) => readProductAccess(userId, ZERO_DATA_ENTRY_PRODUCT, now);
 
 function bytesOf(fileBase64: string) {
   const bytes = Buffer.from(fileBase64, "base64");
