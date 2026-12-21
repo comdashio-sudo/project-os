@@ -85,3 +85,6 @@ export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PAC
 
 /** A tool's code from its page slug (zero-data-entry → ZERO_DATA_ENTRY), or null. */
 export const toolFromSlug = (slug: string | undefined) => DASHIO_TOOLS.find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
+
+/** D126-STORE: which store price a tool's checkout uses (store_prices, drizzle/0081). Zero Data Entry and Autopilot are sold together as «the documents employee». */
+export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST", string> = { ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST" };
