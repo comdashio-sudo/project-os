@@ -72,6 +72,8 @@ export function buildTenantNavigation(input: { snapshot: TenantAccessSnapshot; t
       read("project-reports", "reports", "navigation.projectReports", `${base}/reports`, REPORTS_HUB_READERS),
       page("project-weekly-report", "reports", "page.weeklyReport", `${base}/weekly-report`, "weeklyReport"),
       page("project-monthly-report", "reports", "page.monthlyReport", `${base}/monthly-report`, "monthlyReport"),
+      // owner's note 2026-12-21 («where is the monthly weights report?»): its own entry, opening the monthly report on that section
+      page("project-weights-report", "reports", "page.weightsReport", `${base}/monthly-report?section=weights`, "weightsReport"),
       page("project-site-consultant", "reports", "page.siteConsultant", `${base}/site-consultant`, "siteConsultant"),
       page("project-supply", "supply", "navigation.projectSupply", `${base}/supply`, "controls"),
       page("project-commercial", "supply", "navigation.projectCommercial", `${base}/commercial`, "commercial"),

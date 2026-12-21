@@ -120,7 +120,9 @@ export async function listPmcWeightsReports(input: Scope) {
   const db = await authorize(input, "project.pmc.read");
   const rows = await db.select({ id: pmcWeightsReports.id, month: pmcWeightsReports.month, asOf: pmcWeightsReports.asOf, fileName: pmcWeightsReports.fileName, size: pmcWeightsReports.size, sha256: pmcWeightsReports.sha256, units: pmcWeightsReports.units, items: pmcWeightsReports.items, progressPercent: pmcWeightsReports.progressPercent, byUser: pmcWeightsReports.createdByUserId, createdAt: pmcWeightsReports.createdAt })
     .from(pmcWeightsReports).where(mine(pmcWeightsReports, input)).orderBy(desc(pmcWeightsReports.month)).limit(120);
-  return { reports: rows.map(row => ({ ...row, progressPercent: Number(row.progressPercent), automatic: row.byUser === null })), monthDue: monthDue(new Date()) };
+  // owner's note 2026-12-21: the monthly report page says «no weights table for this project» rather than showing an export that would come out empty
+  const [definition] = await db.select({ id: pmcActivityDefinitions.id }).from(pmcActivityDefinitions).where(mine(pmcActivityDefinitions, input)).limit(1);
+  return { reports: rows.map(row => ({ ...row, progressPercent: Number(row.progressPercent), automatic: row.byUser === null })), monthDue: monthDue(new Date()), hasWeights: Boolean(definition) };
 }
 
 /** A signed link to one stored month's file. project.pmc.read; audited like an export. */

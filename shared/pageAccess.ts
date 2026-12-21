@@ -44,6 +44,9 @@ export const PAGE_ACCESS = {
   // reportPeriods.weekly / reportPeriods.monthly — getWeeklyReport, getMonthlyReport (server/siteReports.ts READ_PERMISSIONS)
   weeklyReport: [DAILY_REPORT_READERS],
   monthlyReport: [DAILY_REPORT_READERS],
+  // the monthly report page's «تقرير أوزان بنود المشروع» section (owner's note 2026-12-21): the monthly report's readers who also read the PMC
+  // (pmc.weightsReports — listPmcWeightsReports, server/pmcWeightsReport.ts); its own entry in the side menu and the reports page
+  weightsReport: [DAILY_REPORT_READERS, ["project.pmc.read"]],
   // pmcSite.percentages — pmcSourcePercentages (server/pmcSiteService.ts)
   siteConsultant: [["project.pmc.read"]],
   // pmcSite.activities — listSiteActivities (server/pmcSiteService.ts); the «site update» screen (review of #419)

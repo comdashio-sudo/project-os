@@ -8,7 +8,8 @@ import { Button, Card, CardBody, CardHeader, CardTitle, Field, Segmented, Skelet
 import { SearchCombobox, type ComboOption } from "@/components/SearchCombobox";
 import { itemOptions, sectionOptions } from "@/lib/pmcItemOptions";
 import { activityItemLabel, visibleActivityCode } from "@shared/activityCodes";
-import { SelectionSummaryNote, VillaPicker, emptyChoice } from "@/components/VillaPicker";
+import { SelectionSummaryNote, emptyChoice } from "@/components/VillaPicker";
+import { StableVillaPicker } from "@/components/StableVillaPicker";
 import { readRecentActivities, rememberActivity, summarizeSelection, villasOf, type VillaChoice } from "@/lib/villaPicker";
 import { ActionBarSpacer, StickyActionBar } from "@/components/layout/pageLayout";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
@@ -79,29 +80,32 @@ export default function PmcProgressUpdate() {
 
   const weightOf = (item: { minWeight: number; maxWeight: number }) => item.minWeight === item.maxWeight ? formatPercent(item.minWeight, 2) : `${formatPercent(item.minWeight, 2)}–${formatPercent(item.maxWeight, 2)}`;
   // Q-67 (1): one searchable list — by either name (Q-49), the item's own code or part of a word — grouped by its section, its weight shown, last used first
-  const catalog = activities.data ?? [];
+  const catalog = useMemo(() => activities.data ?? [], [activities.data]);
   const selectedActivity = catalog.find(item => item.code === activityCode);
   const activeSection = sectionCode ?? (opened.activity ? selectedActivity?.sectionCode : "") ?? "";
   const sectionLabel = pickLanguage(language, { ar: "القسم", en: "Section", ur: "سیکشن" });
   const allSections = pickLanguage(language, { ar: "كل الأقسام", en: "All sections", ur: "تمام سیکشن" });
   // owner's note 2026-12-20: the section once, by its name in the reader's language (no code); the item by its weights-table name (no generated «ACT-» key)
-  const sectionList = sectionOptions(catalog, nameLanguage);
-  const sectionByCode = new Map(sectionList.map(option => [option.value, option]));
-  const sectionOptionsShown = [{ value: "__all__", label: allSections }, ...sectionList];
+  // owner's note 2026-12-21 (after a section the activity list was not usable at once): the lists are built once from the loaded catalogue; a section
+  // only filters them on this phone (no read is sent), and the villas side is not drawn again for it
+  const sectionList = useMemo(() => sectionOptions(catalog, nameLanguage), [catalog, nameLanguage]);
+  const sectionByCode = useMemo(() => new Map(sectionList.map(option => [option.value, option])), [sectionList]);
+  const sectionOptionsShown = useMemo(() => [{ value: "__all__", label: allSections }, ...sectionList], [allSections, sectionList]);
   const chooseSection = (code: string) => {
     setSectionCode(code);
     setConfirmCount(null);
     setIssues([]);
     if (code && selectedActivity?.sectionCode !== code) setActivityCode("");
   };
-  const options: ComboOption[] = itemOptions(catalog.filter(item => !activeSection || item.sectionCode === activeSection), item => activityLabel(item), nameLanguage, item => ({
+  const options: ComboOption[] = useMemo(() => itemOptions(catalog.filter(item => !activeSection || item.sectionCode === activeSection), item => activityLabel(item), nameLanguage, item => ({
     group: activeSection ? undefined : sectionByCode.get(item.sectionCode)?.label,
     description: `${c.weight} ${weightOf(item)}`,
     keywords: [item.name, item.nameEn, item.section, item.sectionEn, item.wirCode].filter(Boolean).join(" "),
-  }));
+  })), [catalog, activeSection, activityLabel, nameLanguage, sectionByCode, c.weight]); // eslint-disable-line react-hooks/exhaustive-deps
   const activityModels = useMemo(() => (activities.data ?? []).find(item => item.code === activityCode)?.models ?? null, [activities.data, activityCode]);
   // Q-67 (3): before the save — how many villas, which the item does not apply to (their model), which would move back
   const summary = useMemo(() => summarizeSelection(villasOf(picker.data?.villas ?? [], choice), activityCode ? activityModels : null, status), [picker.data?.villas, choice, activityCode, activityModels, status]);
+  const chooseVillas = useCallback((next: VillaChoice) => { setConfirmCount(null); setChoice(next); }, []);
   const chooseActivity = (code: string) => { setConfirmCount(null); setActivityCode(code); setRecent(rememberActivity(projectId, code)); };
 
   const [lastSave, setLastSave] = useState<{ batchId: string; at: number; undone: boolean } | null>(null);
@@ -138,6 +142,17 @@ export default function PmcProgressUpdate() {
   const ask = (index: number) => <h2 className="text-base font-bold">{c.ask[index]}</h2>;
   const reason = (issue: Issue) => issue.code === "SITE_TOO_MANY_VILLAS" ? c.tooMany(issue.detail) : (t.issues[issue.code] ?? (() => issue.code))(issue.villa, issue.detail);
 
+  // the log of the latest 100 saves is drawn again only when it changes, not on every choice above it (owner's note 2026-12-21, speed)
+  const savesList = useMemo(() => saves.data?.length ? (
+    <ul className="max-h-96 space-y-2 overflow-auto">{saves.data.map((row, index) => (
+      <li key={index} className="space-y-1 rounded-lg border p-3 text-sm">
+        <p className="font-semibold">{row.activityName}{visibleActivityCode(row.activity) ? <bdi className="ms-1 text-xs text-muted-foreground" dir="ltr">{visibleActivityCode(row.activity)}</bdi> : null}</p>
+        <p>{saveCopy.actor} <bdi>{row.actor}</bdi> · <bdi>{formatDateTime(row.at, language)}</bdi></p>
+        <p className="text-muted-foreground">{saveCopy.date} <bdi>{row.date}</bdi> · {saveCopy.changed} <bdi>{formatNumber(row.changed)}</bdi> · {saveCopy.villas} <bdi>{formatNumber(row.villas)}</bdi></p>
+      </li>
+    ))}</ul>
+  ) : null, [saves.data, language]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <FieldShell title={c.title} backHref={`/m/${tenantId}/${projectId}`} backLabel={c.back} tenantId={tenantId} projectId={projectId} current="progress" header={<>
       <a className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-white/50 bg-white/10 px-4 font-semibold hover:bg-white/20" href={`/projects/${tenantId}/${projectId}/controls`}>{pickLanguage(language, {ar:"العودة إلى لوحة المشروع",en:"Return to project dashboard",ur:"پروجیکٹ ڈیش بورڈ پر واپس جائیں"})}</a>
@@ -171,7 +186,7 @@ export default function PmcProgressUpdate() {
             )}
             </div><div className="grid min-w-0 gap-3 border-t border-border pt-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-s lg:border-t-0 lg:ps-5 lg:pt-0 [&_svg[viewBox]]:lg:max-h-[72vh]">{ask(1)}
             <SourceNotice query={picker} isArabic={language === "ar"} title={t.update.villas} />
-            {picker.isLoading ? <SkeletonRows rows={2} /> : picker.data ? <VillaPicker data={picker.data} choice={choice} onChoice={next => { setConfirmCount(null); setChoice(next); }} models={activityCode ? activityModels : null} map={mapShapes.isError ? null : mapShapes.data ?? null} /> : null}
+            {picker.isLoading ? <SkeletonRows rows={2} /> : picker.data ? <StableVillaPicker data={picker.data} choice={choice} onChoice={chooseVillas} models={activityCode ? activityModels : null} map={mapShapes.isError ? null : mapShapes.data ?? null} /> : null}
             </div><div className="grid min-w-0 gap-4 border-t border-border pt-4 lg:col-start-1 lg:row-start-2">{ask(2)}
             <Segmented label={t.update.status} value={status} onValueChange={value => setStatus(value as Status)} options={STATUSES.map(value => ({ value, label: c.statuses[value] }))} />
             <Field label={t.update.date} required>{props => <TextInput {...props} type="date" dir="ltr" max={siteTodayInBrowser()} value={date} onChange={event => setDate(event.target.value)} />}</Field>
@@ -213,13 +228,7 @@ export default function PmcProgressUpdate() {
           {saves.data?.length ? <>
             <p className="text-sm text-muted-foreground">{saveCopy.hint}</p>
             <ExportExcelButton fileName="progress-save-log" sheetName={saveCopy.title} title={saveCopy.title} rows={saves.data} columns={progressSaveColumns(saveCopy, language)} />
-            <ul className="max-h-96 space-y-2 overflow-auto">{saves.data.map((row, index) => (
-              <li key={index} className="space-y-1 rounded-lg border p-3 text-sm">
-                <p className="font-semibold">{row.activityName}{visibleActivityCode(row.activity) ? <bdi className="ms-1 text-xs text-muted-foreground" dir="ltr">{visibleActivityCode(row.activity)}</bdi> : null}</p>
-                <p>{saveCopy.actor} <bdi>{row.actor}</bdi> · <bdi>{formatDateTime(row.at, language)}</bdi></p>
-                <p className="text-muted-foreground">{saveCopy.date} <bdi>{row.date}</bdi> · {saveCopy.changed} <bdi>{formatNumber(row.changed)}</bdi> · {saveCopy.villas} <bdi>{formatNumber(row.villas)}</bdi></p>
-              </li>
-            ))}</ul>
+            {savesList}
           </> : saves.data ? <p className="text-sm text-muted-foreground">{saveCopy.empty}</p> : null}
         </CardBody>
       </Card>
