@@ -1608,6 +1608,27 @@ export const projectErrorMessages = {
     en: "The trial isn't available right now.",
     ur: "آزمائش ابھی دستیاب نہیں۔",
   },
+  // D126 (#867): the document engine's answers to the Autopilot (POST /api/engine/documents/read)
+  PROJECT_OS_ENGINE_READ: {
+    ar: "قُرئ المستند.",
+    en: "The document was read.",
+    ur: "دستاویز پڑھ لی گئی۔",
+  },
+  PROJECT_OS_ENGINE_UNAUTHORIZED: {
+    ar: "رُفض الطلب: مفتاح محرك المستندات غير صحيح أو غير مضبوط.",
+    en: "Refused: the document engine key is wrong or not set.",
+    ur: "مسترد: دستاویز انجن کی کلید غلط ہے یا سیٹ نہیں۔",
+  },
+  PROJECT_OS_ENGINE_BAD_REQUEST: {
+    ar: "الطلب ناقص: يلزم اسم الملف ومحتواه.",
+    en: "The request is incomplete: the file name and its content are required.",
+    ur: "درخواست نامکمل ہے: فائل کا نام اور مواد ضروری ہیں۔",
+  },
+  PROJECT_OS_ENGINE_FAILED: {
+    ar: "تعذّرت قراءة المستند الآن. جرّب مرة أخرى بعد قليل.",
+    en: "The document could not be read just now. Try again shortly.",
+    ur: "دستاویز ابھی نہیں پڑھی جا سکی۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+  },
   PROJECT_OS_ZDE_TRIAL_ENDED: {
     ar: "انتهت تجربتك. لم يُخصم أي مبلغ.",
     en: "Your trial has ended. Nothing was charged.",
