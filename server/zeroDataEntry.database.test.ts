@@ -64,7 +64,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
   it("refuses everything while no product layer is plugged in: no trial opens by mistake", async () => {
     useProductAccessProvider(null);
     expect(await code(ahmed.zeroDataEntry.preview({ fileName: "report.pdf", fileBase64: pdf }))).toBe("PROJECT_OS_ZDE_TRIAL_UNAVAILABLE");
-    expect(await code(ahmed.zeroDataEntry.access())).toBe("PROJECT_OS_ZDE_TRIAL_UNAVAILABLE");
+    expect(await ahmed.zeroDataEntry.access()).toEqual({ state: "unavailable", trialEndsAt: null, exportAllowed: false });
     expect(await code(anonymous.zeroDataEntry.preview({ fileName: "report.pdf", fileBase64: pdf }))).toMatch(/login|UNAUTHORIZED|10001/i);
   });
 
