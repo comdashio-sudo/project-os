@@ -15,7 +15,7 @@ const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); re
 const text = {
   ar: {
     title: "إدخال بلا كتابة: جرّب بملفك", lede: "ارفع تقرير الموقع اليومي كما هو (وورد أو PDF) وشاهد ما لا يتطابق.",
-    privacy: "لا يُحفظ ملفك ولا بياناته في DASHIO. يُقرأ الملف للعرض فقط، ويبقى عندك.", choose: "اختيار ملف التقرير", reading: "جارٍ قراءة الملف…", tooLarge: "الملف أكبر من 3 ميجابايت.",
+    privacy: "لا يُحفظ ملفك ولا بياناته في DASHIO. يُقرأ الملف للعرض فقط، ويبقى عندك.", choose: "اختيار ملف التقرير", reading: "جارٍ قراءة الملف…", pickFirst: "الخطوة 1: اختر ملف التقرير من جهازك.", received: (name: string, size: string) => `تم استلام الملف: ${name} (${size})`, readBtn: "اقرأ الملف وأظهر النتيجة", rereadBtn: "اقرأ الملف مرة أخرى", readDone: (kind: string, found: string, review: number) => `تمت القراءة: ${kind}، ${found}${review ? `، و${review} تحتاج مراجعة` : ""}. النتيجة أدناه.`, readFailed: "لم تكتمل القراءة:", sectionsFound: (n: number) => `وُجد ${n} من الأقسام`, fieldsFound: (n: number) => `قُرئ ${n} من الحقول`, tooLarge: "الملف أكبر من 3 ميجابايت.",
     trialNone: "تبدأ التجربة (30 دقيقة) عند أول نتيجة ناجحة لملفك.", trialRunning: (left: string) => `التجربة جارية: بقي ${left}`, trialEnded: "انتهت تجربتك. لم يُخصم أي مبلغ. التصدير يُفتح بعد تأكيد الدفع.", paid: "الخطة مفعّلة: التصدير متاح.",
     exportBtn: "تصدير Excel", exportLocked: "التصدير مقفل حتى تأكيد الدفع.", sections: { manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي" },
     company: "الشركة", direct: "مباشرة", indirect: "غير مباشرة", total: "الإجمالي", name: "المعدة", quantity: "العدد", activity: "البند", unit: "الوحدة", planned: "المخطط", actual: "المنفذ", variance: "الفرق",
@@ -24,7 +24,7 @@ const text = {
   },
   en: {
     title: "Zero Data Entry: try it with your file", lede: "Upload the site daily report as it is (Word or PDF) and see what doesn't add up.",
-    privacy: "Your file and its data are not saved in DASHIO. The file is read for display only and stays with you.", choose: "Choose the report file", reading: "Reading the file…", tooLarge: "The file is larger than 3 MB.",
+    privacy: "Your file and its data are not saved in DASHIO. The file is read for display only and stays with you.", choose: "Choose the report file", reading: "Reading the file…", pickFirst: "Step 1: choose the report file from your device.", received: (name: string, size: string) => `File received: ${name} (${size})`, readBtn: "Read the file and show the result", rereadBtn: "Read the file again", readDone: (kind: string, found: string, review: number) => `Read: ${kind}, ${found}${review ? `, ${review} to check` : ""}. The result is below.`, readFailed: "The file wasn't read:", sectionsFound: (n: number) => `${n} sections found`, fieldsFound: (n: number) => `${n} fields read`, tooLarge: "The file is larger than 3 MB.",
     trialNone: "The 30-minute trial starts at your file's first successful result.", trialRunning: (left: string) => `Trial running: ${left} left`, trialEnded: "Your trial has ended. Nothing was charged. Export opens once payment is confirmed.", paid: "Plan active: export is open.",
     exportBtn: "Export Excel", exportLocked: "Export is locked until payment is confirmed.", sections: { manpower: "Manpower", equipment: "Equipment", work: "Daily progress" },
     company: "Company", direct: "Direct", indirect: "Indirect", total: "Total", name: "Machine", quantity: "Qty", activity: "Activity", unit: "Unit", planned: "Planned", actual: "Done", variance: "Variance",
@@ -33,7 +33,7 @@ const text = {
   },
   ur: {
     title: "Zero Data Entry: اپنی فائل سے آزمائیں", lede: "سائٹ کی روزانہ رپورٹ جیسی ہے اپ لوڈ کریں (Word یا PDF) اور دیکھیں کیا میل نہیں کھاتا۔",
-    privacy: "آپ کی فائل اور اس کا ڈیٹا DASHIO میں محفوظ نہیں ہوتا۔ فائل صرف دکھانے کے لیے پڑھی جاتی ہے اور آپ کے پاس رہتی ہے۔", choose: "رپورٹ فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", tooLarge: "فائل 3 MB سے بڑی ہے۔",
+    privacy: "آپ کی فائل اور اس کا ڈیٹا DASHIO میں محفوظ نہیں ہوتا۔ فائل صرف دکھانے کے لیے پڑھی جاتی ہے اور آپ کے پاس رہتی ہے۔", choose: "رپورٹ فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", pickFirst: "مرحلہ 1: اپنے آلے سے رپورٹ فائل منتخب کریں۔", received: (name: string, size: string) => `فائل موصول ہو گئی: ${name} (${size})`, readBtn: "فائل پڑھیں اور نتیجہ دکھائیں", rereadBtn: "فائل دوبارہ پڑھیں", readDone: (kind: string, found: string, review: number) => `پڑھ لی گئی: ${kind}، ${found}${review ? `، ${review} دیکھنے کے لیے` : ""}۔ نتیجہ نیچے ہے۔`, readFailed: "فائل نہیں پڑھی گئی:", sectionsFound: (n: number) => `${n} حصے ملے`, fieldsFound: (n: number) => `${n} خانے پڑھے گئے`, tooLarge: "فائل 3 MB سے بڑی ہے۔",
     trialNone: "30 منٹ کی آزمائش آپ کی فائل کے پہلے کامیاب نتیجے پر شروع ہوتی ہے۔", trialRunning: (left: string) => `آزمائش جاری: ${left} باقی`, trialEnded: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔ ادائیگی کی تصدیق کے بعد ایکسپورٹ کھلتا ہے۔", paid: "پلان فعال: ایکسپورٹ کھلا ہے۔",
     exportBtn: "Excel ایکسپورٹ", exportLocked: "ادائیگی کی تصدیق تک ایکسپورٹ بند ہے۔", sections: { manpower: "افرادی قوت", equipment: "مشینیں", work: "روزانہ پیش رفت" },
     company: "کمپنی", direct: "براہِ راست", indirect: "بالواسطہ", total: "کل", name: "مشین", quantity: "تعداد", activity: "سرگرمی", unit: "اکائی", planned: "منصوبہ", actual: "مکمل", variance: "فرق",
@@ -46,7 +46,7 @@ const text = {
 const DOC = {
   ar: {
     kinds: { dailyReport: "تقرير موقع يومي", inspectionRequest: "طلب فحص أعمال (WIR)", invoice: "فاتورة ضريبية", paymentClaim: "مستخلص", unknown: "نوع غير معروف" } as Record<string, string>,
-    kindLine: (kind: string) => `نوع الوثيقة: ${kind}`, notRecognised: "لم نتعرّف على نوع الوثيقة. المدعوم الآن: التقرير اليومي وطلب الفحص والفاتورة والمستخلص.",
+    notRecognised: "لم نتعرّف على نوع الوثيقة. المدعوم الآن: التقرير اليومي وطلب الفحص والفاتورة والمستخلص.",
     fieldsTitle: "الحقول المستخرجة", field: "الحقل", value: "القيمة", confidence: "الثقة", why: "سبب المراجعة", checksTitle: "فحص الحساب", ok: "يطابق", differs: "لا يطابق",
     needsReview: (n: number) => (n === 1 ? "حقل واحد يحتاج مراجعة، وهو مميّز في الجدول." : n ? `${n} حقول تحتاج مراجعة، وهي مميّزة في الجدول.` : "كل الحقول مقروءة بثقة عالية."), reviewMark: "راجِع",
     levels: { high: "عالية", medium: "متوسطة", low: "منخفضة" } as Record<string, string>,
@@ -57,7 +57,7 @@ const DOC = {
   },
   en: {
     kinds: { dailyReport: "Site daily report", inspectionRequest: "Work inspection request (WIR)", invoice: "Tax invoice", paymentClaim: "Payment claim", unknown: "Unknown type" } as Record<string, string>,
-    kindLine: (kind: string) => `Document type: ${kind}`, notRecognised: "We couldn't tell what kind of document this is. Supported now: daily report, inspection request, invoice and payment claim.",
+    notRecognised: "We couldn't tell what kind of document this is. Supported now: daily report, inspection request, invoice and payment claim.",
     fieldsTitle: "Fields read", field: "Field", value: "Value", confidence: "Confidence", why: "Why to check", checksTitle: "Arithmetic checks", ok: "Matches", differs: "Differs",
     needsReview: (n: number) => (n === 1 ? "1 field needs a look; it is marked in the table." : n ? `${n} fields need a look; they are marked in the table.` : "Every field was read with high confidence."), reviewMark: "Check",
     levels: { high: "High", medium: "Medium", low: "Low" } as Record<string, string>,
@@ -68,7 +68,7 @@ const DOC = {
   },
   ur: {
     kinds: { dailyReport: "سائٹ کی روزانہ رپورٹ", inspectionRequest: "کام کے معائنے کی درخواست (WIR)", invoice: "ٹیکس انوائس", paymentClaim: "ادائیگی کا کلیم", unknown: "نامعلوم قسم" } as Record<string, string>,
-    kindLine: (kind: string) => `دستاویز کی قسم: ${kind}`, notRecognised: "ہم دستاویز کی قسم نہیں پہچان سکے۔ ابھی معاون: روزانہ رپورٹ، معائنے کی درخواست، انوائس اور ادائیگی کا کلیم۔",
+    notRecognised: "ہم دستاویز کی قسم نہیں پہچان سکے۔ ابھی معاون: روزانہ رپورٹ، معائنے کی درخواست، انوائس اور ادائیگی کا کلیم۔",
     fieldsTitle: "پڑھے گئے خانے", field: "خانہ", value: "قدر", confidence: "اعتماد", why: "دیکھنے کی وجہ", checksTitle: "حساب کی جانچ", ok: "میل کھاتا ہے", differs: "مختلف",
     needsReview: (n: number) => (n ? `${n} خانوں کو دیکھنا ہے؛ وہ جدول میں نشان زد ہیں۔` : "ہر خانہ زیادہ اعتماد سے پڑھا گیا۔"), reviewMark: "دیکھیں",
     levels: { high: "زیادہ", medium: "درمیانہ", low: "کم" } as Record<string, string>,
@@ -80,7 +80,8 @@ const DOC = {
 };
 
 type Access = { state: "unavailable" | "none" | "trial_running" | "trial_ended" | "paid"; trialEndsAt: string | null; exportAllowed: boolean };
-const cell = "border-b border-border px-3 py-2 text-start align-top";
+const cell = "border-b border-border px-3 py-2 text-start align-top break-words";
+const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${Math.round(bytes / 104857.6) / 10} MB`);
 
 type Column<T> = { label: string; value: (row: T) => React.ReactNode; text?: boolean };
 /** One section's rows: a table on a wide screen, and on a phone one card per row (label beside value) so nothing is cut or scrolls sideways. */
@@ -106,7 +107,7 @@ export default function ZeroDataEntryTry() {
   const accessQuery = trpc.zeroDataEntry.access.useQuery(undefined, { retry: false });
   const preview = trpc.zeroDataEntry.preview.useMutation();
   const exporter = trpc.zeroDataEntry.export.useMutation();
-  const [file, setFile] = useState<{ name: string; base64: string } | null>(null);
+  const [file, setFile] = useState<{ name: string; base64: string; size: number } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []);
@@ -121,10 +122,11 @@ export default function ZeroDataEntryTry() {
     if (!picked) return;
     setMessage(null);
     if (picked.size > MAX_BYTES) { setMessage(t.tooLarge); return; }
-    const next = { name: picked.name, base64: await toBase64(picked) };
-    setFile(next);
-    preview.mutate({ fileName: next.name, fileBase64: next.base64 }, { onError: error => setMessage(errorText(error)) });
+    // the file is only received here; the person starts the reading with the button, so they see each step happen
+    preview.reset?.();
+    setFile({ name: picked.name, base64: await toBase64(picked), size: picked.size });
   };
+  const read = () => { if (file) { setMessage(null); preview.mutate({ fileName: file.name, fileBase64: file.base64 }, { onError: error => setMessage(errorText(error)) }); } };
   const download = () => {
     if (!file) return;
     exporter.mutate({ fileName: file.name, fileBase64: file.base64 }, {
@@ -136,10 +138,20 @@ export default function ZeroDataEntryTry() {
   const view = !ended ? preview.data?.preview ?? undefined : undefined;
   const fieldsRead = !ended ? preview.data?.document ?? undefined : undefined;
   const kind = !ended ? preview.data?.kind : undefined;
+  const problem = (code: string, detail?: string) => `${t.errors[code] ?? code}${detail ? ` (${detail})` : ""}`;
+  const blocked = ended || access?.state === "unavailable";
+  const resultFor = preview.data && !ended ? preview.data : null;
+  const resultLine = (() => {
+    if (!resultFor || !kind) return null;
+    const failure = view?.errors[0];
+    if (kind === "unknown" || failure) return { ok: false, text: `${t.readFailed} ${failure ? problem(failure.code, failure.detail) : d.notRecognised}` };
+    const found = fieldsRead ? t.fieldsFound(fieldsRead.fields.filter(field => field.value !== null).length) : t.sectionsFound(view?.found.length ?? 0);
+    const review = fieldsRead ? fieldsRead.needsReview : view?.review.length ?? 0;
+    return { ok: true, text: t.readDone(d.kinds[kind], found, review) };
+  })();
   // a row a problem names is marked; so is every name when an Arabic PDF may have scrambled its letters
   const flaggedIn = (section: string) => (index: number) => Boolean(view?.namesNeedReview || view?.review.some(item => item.section === section && item.row === index));
   const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
-  const problem = (code: string, detail?: string) => `${t.errors[code] ?? code}${detail ? ` (${detail})` : ""}`;
 
   return (
     <main className="mx-auto w-full max-w-screen-2xl space-y-5 px-4 py-6 md:px-8" data-page="zero-data-entry-try">
@@ -147,15 +159,18 @@ export default function ZeroDataEntryTry() {
         <PageIntro title={t.title} summary={t.lede} />
         <p className="text-sm text-muted-foreground">{t.privacy}</p>
       </header>
-      <section className="flex flex-col items-stretch gap-3 rounded-[var(--radius-card)] border border-secondary bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center">
-        <FileButton label={t.choose} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={ended || access?.state === "unavailable" || preview.isPending} onFile={picked => { void choose(picked); }} />
-        {preview.isPending ? <span className="text-sm">{t.reading}</span> : null}
-        {status ? <span className="rounded-[var(--radius)] bg-accent px-3 py-1 text-sm font-medium text-accent-foreground" role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</span> : null}
+      <section className="space-y-3 rounded-[var(--radius-card)] border border-secondary bg-card p-4" data-import>
+        {status ? <p className="rounded-[var(--radius)] bg-accent px-3 py-2 text-sm font-medium text-accent-foreground" role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</p> : null}
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <FileButton label={t.choose} showName={false} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={blocked || preview.isPending} onFile={picked => { void choose(picked); }} />
+          <Button onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button>
+        </div>
+        <p className="min-w-0 break-words text-sm" data-file dir="auto">{file ? t.received(file.name, sizeOf(file.size)) : t.pickFirst}</p>
+        {resultLine ? <p className={`min-w-0 break-words rounded-[var(--radius)] px-3 py-2 text-sm font-medium ${resultLine.ok ? "bg-success-soft text-success-soft-foreground" : "bg-danger-soft text-danger-soft-foreground"}`} aria-live="polite" data-result={resultLine.ok ? "done" : "failed"}>{resultLine.text}</p> : null}
       </section>
       {message ? <p className="text-sm text-destructive" role="alert">{message}</p> : null}
       {accessQuery.error && !access ? <p className="text-sm text-destructive" role="alert">{errorText(accessQuery.error)}</p> : null}
 
-      {kind ? <p className="text-sm font-medium" data-kind={kind}>{kind === "unknown" ? d.notRecognised : d.kindLine(d.kinds[kind])}</p> : null}
       {fieldsRead ? (
         <section className="space-y-5" data-document>
           <p className="text-sm">{d.needsReview(fieldsRead.needsReview)}</p>
@@ -171,7 +186,7 @@ export default function ZeroDataEntryTry() {
       {view ? (
         <section className="space-y-5" data-preview>
           {view.namesNeedReview ? <p className="text-sm text-muted-foreground">{d.namesLine}</p> : null}
-          {view.errors.length ? <ul className="space-y-1 text-sm text-destructive">{view.errors.map((e, i) => <li key={i}>{problem(e.code, e.detail)}</li>)}</ul> : null}
+          {view.errors.length > 1 ? <ul className="space-y-1 text-sm text-destructive">{view.errors.slice(1).map((e, i) => <li key={i}>{problem(e.code, e.detail)}</li>)}</ul> : null}
           {view.manpower.length ? (
             <div className="space-y-2">
               {view.checks.manpower.stated?.total != null && view.checks.manpower.stated.total !== view.checks.manpower.computed.total ? <p className="rounded-[var(--radius)] border border-destructive p-3 text-sm font-medium text-destructive" role="note">{t.fileSays(view.checks.manpower.stated.total, view.checks.manpower.computed.total)}</p> : null}

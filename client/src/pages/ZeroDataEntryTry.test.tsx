@@ -7,17 +7,17 @@ import ZeroDataEntryTry from "./ZeroDataEntryTry";
 // D126-ZERO: the trial screen with the server mocked. Before a file: the trial has not started and export is locked. After the D113 file (12 + 8 = 20,
 // the file says 22): the tables, the mismatch line, the timer, export still locked. When the server's end time passes: the screen locks and says nothing
 // was charged. Paid: export opens. Every name and figure is made up.
-const h = vi.hoisted(() => ({ access: null as unknown, previewData: undefined as unknown, previewMutate: vi.fn(), exportMutate: vi.fn(), language: "en" as "ar" | "en" | "ur", invalidate: vi.fn() }));
+const h = vi.hoisted(() => ({ access: null as unknown, previewData: undefined as unknown, previewMutate: vi.fn(), exportMutate: vi.fn(), language: "en" as "ar" | "en" | "ur", invalidate: vi.fn(), pending: false }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: h.language, isArabic: h.language === "ar", isRtl: h.language !== "en" }) }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ zeroDataEntry: { access: { invalidate: h.invalidate } } }),
   zeroDataEntry: {
     access: { useQuery: () => ({ data: h.access, error: null }) },
-    preview: { useMutation: () => ({ mutate: h.previewMutate, data: h.previewData, isPending: false }) },
+    preview: { useMutation: () => ({ mutate: h.previewMutate, data: h.previewData, isPending: h.pending, reset: vi.fn() }) },
     export: { useMutation: () => ({ mutate: h.exportMutate, isPending: false }) },
   },
 } }));
-afterEach(() => { cleanup(); vi.useRealTimers(); h.previewMutate.mockReset(); h.exportMutate.mockReset(); h.previewData = undefined; h.access = null; h.language = "en"; });
+afterEach(() => { cleanup(); vi.useRealTimers(); h.previewMutate.mockReset(); h.exportMutate.mockReset(); h.previewData = undefined; h.access = null; h.language = "en"; h.pending = false; });
 
 const NOW = Date.UTC(2026, 11, 22, 7, 0, 0);
 const view = {
@@ -55,7 +55,7 @@ describe("Zero Data Entry trial screen", () => {
   it("a daily report row a problem names is marked for review, in the table and on the phone card", () => {
     h.access = running; h.previewData = { access: running, kind: "dailyReport", document: null, preview: view };
     render(<ZeroDataEntryTry />);
-    expect(screen.getByText("Document type: Site daily report")).toBeTruthy();
+    expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Site daily report, 3 sections found, 1 to check. The result is below.");
     const marked = document.querySelectorAll("[data-review=yes]");
     expect(marked).toHaveLength(2); // the work row as a table row and as a card
     expect(marked[0].textContent).toMatch(/^Check.*Concrete/);
@@ -67,7 +67,7 @@ describe("Zero Data Entry trial screen", () => {
       fields: [{ key: "invoiceNo", value: "INV-1", number: null, confidence: "high", review: [], required: true }, { key: "total", value: "11,600.00", number: 11600, confidence: "medium", review: ["CHECK_FAILED"], required: true }],
       checks: [{ code: "INVOICE_TOTAL", ok: false, detail: "10000 + 1500 = 11500 / 11600", fields: ["subtotal", "vat", "total"] }] } };
     render(<ZeroDataEntryTry />);
-    expect(screen.getByText("Document type: Tax invoice")).toBeTruthy();
+    expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Tax invoice, 2 fields read, 1 to check. The result is below.");
     expect(screen.getByText("1 field needs a look; it is marked in the table.")).toBeTruthy();
     expect(screen.getAllByText("Doesn't match the arithmetic")).toHaveLength(2);
     expect(screen.getByText("Differs: Before VAT + VAT = total (10000 + 1500 = 11500 / 11600)")).toBeTruthy();
@@ -88,7 +88,13 @@ describe("Zero Data Entry trial screen", () => {
     h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
     render(<ZeroDataEntryTry />);
     const input = screen.getByLabelText("Choose the report file") as HTMLInputElement;
+    expect(screen.getByText("Step 1: choose the report file from your device.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Read the file and show the result" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { fireEvent.change(input, { target: { files: [new File(["x"], "report.docx")] } }); await new Promise(r => setTimeout(r, 20)); });
+    // the file is received and named, nothing is read until the person presses the one next step
+    expect(screen.getByText("File received: report.docx (1 KB)")).toBeTruthy();
+    expect(h.previewMutate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Read the file and show the result" }));
     expect(h.previewMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==" }, expect.anything());
     fireEvent.click(screen.getByRole("button", { name: "Export Excel" }));
     expect(h.exportMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==" }, expect.anything());
@@ -99,6 +105,16 @@ describe("Zero Data Entry trial screen", () => {
     render(<ZeroDataEntryTry />);
     expect(screen.getByRole("status").textContent).toBe("The trial isn't available right now.");
     expect((screen.getByLabelText("Choose the report file") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("while reading, the button says so and is busy; a file that is not read says why in one line", () => {
+    h.access = running; h.pending = true;
+    const { unmount } = render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("button", { name: /Reading the file/ }).getAttribute("aria-busy")).toBe("true");
+    unmount(); h.pending = false;
+    h.previewData = { access: { state: "none", trialEndsAt: null, exportAllowed: false }, kind: "unknown", document: null, preview: { ...view, manpower: [], equipment: [], work: [], warnings: [], review: [], errors: [{ code: "PDF_SCANNED" }] } };
+    render(<ZeroDataEntryTry />);
+    expect(document.querySelector("[data-result=failed]")!.textContent).toBe("The file wasn't read: A PDF with no readable text (a scanned page). Upload the Word file or a PDF saved from the program.");
   });
 
   it("in Arabic", () => {
