@@ -1689,6 +1689,11 @@ export const projectErrorMessages = {
     en: "The file is empty.",
     ur: "فائل خالی ہے۔",
   },
+  PROJECT_OS_ZDE_NO_CLAIM_LINES: {
+    ar: "لم تُقرأ أسطر بنود في هذا المستخلص، فلا يُجهَّز ملف TASLEEM Money.",
+    en: "No item lines were read in this payment claim, so the TASLEEM Money file can't be prepared.",
+    ur: "اس بل میں آئٹم کی سطریں نہیں پڑھی گئیں، اس لیے TASLEEM Money کی فائل تیار نہیں ہو سکتی۔",
+  },
   PROJECT_OS_DAILY_DOC_FILE_MISSING: {
     ar: "لم يُرسل ملف التقرير.",
     en: "No report file was sent.",
