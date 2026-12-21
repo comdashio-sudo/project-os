@@ -981,7 +981,7 @@ export const appRouter = router({
     projects: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listPlannerProjects({ userId: ctx.user.id, ...input })),
   }),
   // D126-INVEST: DASHIO Invest, the feasibility simulator (server/investSimulatorService.ts). Nothing is stored here; the trial clock and the payment that opens
-  // export belong to the shared store layer (D126-STORE), reached through InvestAccess, closed until it is connected.
+  // export belong to the shared store layer (D126-STORE), reached through the same ProductAccessProvider as Zero Data Entry (useInvestAccessProvider), closed until it is connected.
   investSimulator: router({
     simulate: protectedProcedure.input(z.object({ data: investInputSchema })).mutation(({ ctx, input }) => simulateInvestmentForUser({ userId: ctx.user.id, data: input.data })),
     export: protectedProcedure.input(z.object({ data: investInputSchema })).mutation(({ ctx, input }) => exportInvestment({ userId: ctx.user.id, data: input.data })),

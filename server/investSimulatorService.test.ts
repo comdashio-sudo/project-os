@@ -1,76 +1,108 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { sampleInvestInput, type InvestInput } from "../shared/investFeasibility";
-import { closedInvestAccess, exportForUser, setInvestAccess, simulateForUser, type AccessState, type InvestAccess } from "./investSimulatorService";
+import { exportForUser, INVEST_PRODUCT, simulateForUser, useInvestAccessProvider, type ProductAccess, type ProductAccessProvider } from "./investSimulatorService";
 
-// D126-INVEST: the server side of DASHIO Invest. The trial clock and the payment belong to the store layer (D126-STORE); here a fake layer stands in for it
-// so the gates of this product are checked: the sample never starts a trial, the customer's own inputs do, an ended or unconnected trial sends no figures,
-// and export opens only on a server-verified payment. Synthetic figures only.
+// D126-INVEST: the server side of DASHIO Invest. The trial clock and the payment belong to the shared store layer (D126-STORE, the same provider shape
+// as Zero Data Entry); here a fake layer that keeps one trial per person stands in for it, so the gates of this product are checked: the sample never
+// starts a trial, the first result on the customer's own inputs does (once), the server's clock ends it whatever the layer says, a new request after
+// the end gets no figures, and export opens only on a verified payment. Synthetic figures only.
 
 const own: InvestInput = { ...sampleInvestInput(), landPrice: 18_000_000, salePricePerM2: 5_000 };
+const T0 = new Date("2026-12-22T09:00:00.000Z");
+const minutes = (n: number) => new Date(T0.getTime() + n * 60_000);
 
-function fakeAccess(state: AccessState["state"], paid = false) {
-  const calls: number[] = [];
-  const layer: InvestAccess = {
-    markResult: async ({ userId }) => { calls.push(userId); return { state, endsAt: state === "trial" ? "2026-12-22T14:30:00.000Z" : null }; },
-    canExport: async () => paid,
+function fakeLayer(paidUsers: number[] = []) {
+  const trials = new Map<number, Date>(); // userId -> trial end
+  const calls: string[] = [];
+  const read = (userId: number, now: Date): ProductAccess => {
+    if (paidUsers.includes(userId)) return { state: "paid" };
+    const end = trials.get(userId);
+    if (!end) return { state: "none" };
+    return end.getTime() > now.getTime() ? { state: "trial_running", trialEndsAt: end } : { state: "trial_ended", trialEndsAt: end };
   };
-  return { layer, calls };
+  const layer: ProductAccessProvider = {
+    get: async ({ userId, product, now }) => { calls.push(`get:${product}`); return read(userId, now); },
+    startTrial: async ({ userId, product, now }) => { calls.push(`start:${product}`); if (!trials.has(userId) && !paidUsers.includes(userId)) trials.set(userId, new Date(now.getTime() + 30 * 60_000)); return read(userId, now); },
+  };
+  return { layer, calls, trials };
 }
 
 const code = async (promise: Promise<unknown>) => promise.then(() => "no error", (error: { message?: string }) => error.message ?? "error");
 
-afterEach(() => setInvestAccess(closedInvestAccess));
+afterEach(() => useInvestAccessProvider(null));
 
 describe("DASHIO Invest on the server", () => {
   it("the illustrative sample computes without starting a trial", async () => {
-    const { layer, calls } = fakeAccess("trial");
-    setInvestAccess(layer);
-    const answer = await simulateForUser({ userId: 7, data: sampleInvestInput() });
-    expect(answer.kind).toBe("sample");
+    const { layer, calls } = fakeLayer();
+    useInvestAccessProvider(layer);
+    expect((await simulateForUser({ userId: 7, data: sampleInvestInput(), now: T0 })).kind).toBe("sample");
     expect(calls).toEqual([]);
   });
 
-  it("the customer's own inputs start (or continue) the trial and return the preview", async () => {
-    const { layer, calls } = fakeAccess("trial");
-    setInvestAccess(layer);
-    const answer = await simulateForUser({ userId: 7, data: own });
-    expect(answer.kind).toBe("result");
-    expect(calls).toEqual([7]);
-    if (answer.kind !== "result") throw new Error("expected a result");
-    expect(answer.access.endsAt).toBe("2026-12-22T14:30:00.000Z");
-    expect(answer.preview.base.netProfit).toBeGreaterThan(0);
+  it("the first result on the customer's own inputs starts one 30-minute trial; later results keep the same window", async () => {
+    const { layer, calls } = fakeLayer();
+    useInvestAccessProvider(layer);
+    const first = await simulateForUser({ userId: 7, data: own, now: T0 });
+    if (first.kind !== "result") throw new Error(`expected a result, got ${first.kind}`);
+    expect(first.access).toEqual({ state: "trial", endsAt: minutes(30).toISOString() });
+    expect(calls).toEqual([`get:${INVEST_PRODUCT}`, `start:${INVEST_PRODUCT}`]);
+    const later = await simulateForUser({ userId: 7, data: { ...own, landPrice: 17_000_000 }, now: minutes(29) });
+    expect(later.kind === "result" && later.access.endsAt).toBe(minutes(30).toISOString());
+    expect(calls.filter(call => call.startsWith("start"))).toHaveLength(1); // no new start while one runs
     // operating profit, financing and net profit stay apart
-    expect(answer.preview.base.operatingProfit - answer.preview.base.financingCost).toBeCloseTo(answer.preview.base.netProfit, 6);
+    expect(first.preview.base.operatingProfit - first.preview.base.financingCost).toBeCloseTo(first.preview.base.netProfit, 6);
   });
 
-  it("an ended trial sends no figures", async () => {
-    setInvestAccess(fakeAccess("ended").layer);
-    const answer = await simulateForUser({ userId: 7, data: own });
-    expect(answer.kind).toBe("locked");
-    expect("preview" in answer).toBe(false);
+  it("after 30 minutes of server time the customer's figures are locked, and asking again does not restart the trial", async () => {
+    const { layer } = fakeLayer();
+    useInvestAccessProvider(layer);
+    await simulateForUser({ userId: 7, data: own, now: T0 });
+    const after = await simulateForUser({ userId: 7, data: own, now: minutes(30) });
+    expect(after).toEqual({ kind: "locked", access: { state: "ended", endsAt: minutes(30).toISOString() } });
+    expect("preview" in after).toBe(false);
+    expect((await simulateForUser({ userId: 7, data: { ...own, durationMonths: 24 }, now: minutes(90) })).kind).toBe("locked");
+  });
+
+  it("the server's clock wins over a layer that still says «running» past the end", async () => {
+    const stuck: ProductAccessProvider = { get: async () => ({ state: "trial_running", trialEndsAt: T0 }), startTrial: async () => ({ state: "trial_running", trialEndsAt: T0 }) };
+    useInvestAccessProvider(stuck);
+    expect((await simulateForUser({ userId: 7, data: own, now: minutes(1) })).kind).toBe("locked");
+  });
+
+  it("each person has their own trial: another person on the same network starts theirs", async () => {
+    const { layer } = fakeLayer();
+    useInvestAccessProvider(layer);
+    await simulateForUser({ userId: 7, data: own, now: T0 });
+    expect((await simulateForUser({ userId: 7, data: own, now: minutes(31) })).kind).toBe("locked");
+    expect((await simulateForUser({ userId: 8, data: own, now: minutes(31) })).kind).toBe("result");
   });
 
   it("with no store layer connected the customer's own inputs stay locked", async () => {
-    const answer = await simulateForUser({ userId: 7, data: own });
-    expect(answer).toEqual({ kind: "locked", access: { state: "not_connected", endsAt: null } });
+    expect(await simulateForUser({ userId: 7, data: own })).toEqual({ kind: "locked", access: { state: "not_connected", endsAt: null } });
   });
 
   it("an impossible input is refused before any trial is touched", async () => {
-    const { layer, calls } = fakeAccess("trial");
-    setInvestAccess(layer);
-    expect(await code(simulateForUser({ userId: 7, data: { ...own, sellableArea: 0 } }))).toBe("INVEST_INPUT_INVALID");
+    const { layer, calls } = fakeLayer();
+    useInvestAccessProvider(layer);
+    expect(await code(simulateForUser({ userId: 7, data: { ...own, sellableArea: 0 }, now: T0 }))).toBe("INVEST_INPUT_INVALID");
     expect(calls).toEqual([]);
   });
 
-  it("export is refused during the trial and opens only on a verified payment", async () => {
-    setInvestAccess(fakeAccess("trial", false).layer);
-    expect(await code(exportForUser({ userId: 7, data: own }))).toBe("INVEST_EXPORT_LOCKED");
-    setInvestAccess(closedInvestAccess);
-    expect(await code(exportForUser({ userId: 7, data: own }))).toBe("INVEST_EXPORT_LOCKED");
-    setInvestAccess(fakeAccess("paid", true).layer);
-    const file = await exportForUser({ userId: 7, data: own });
+  it("export is refused during and after the trial, and with no layer; it opens only on a verified payment, with no charge made here", async () => {
+    const { layer } = fakeLayer([9]);
+    useInvestAccessProvider(layer);
+    await simulateForUser({ userId: 7, data: own, now: T0 });
+    expect(await code(exportForUser({ userId: 7, data: own, now: minutes(5) }))).toBe("INVEST_EXPORT_LOCKED");
+    expect(await code(exportForUser({ userId: 7, data: own, now: minutes(40) }))).toBe("INVEST_EXPORT_LOCKED");
+    useInvestAccessProvider(null);
+    expect(await code(exportForUser({ userId: 9, data: own }))).toBe("INVEST_EXPORT_LOCKED");
+    useInvestAccessProvider(layer);
+    const file = await exportForUser({ userId: 9, data: own, now: T0 });
     const csv = Buffer.from(file.base64, "base64").toString("utf8");
     expect(csv.split("\n")[0]).toBe("figure,base,stress");
     expect(csv.includes("netProfit,")).toBe(true);
+    // a paid person's results are not a trial
+    const paid = await simulateForUser({ userId: 9, data: own, now: T0 });
+    expect(paid.kind === "result" && paid.access.state).toBe("paid");
   });
 });

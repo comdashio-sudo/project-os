@@ -6,13 +6,13 @@
 // The trial and the payment are NOT decided here. They belong to the shared store layer (order D126-STORE, the store agent): one trial per person per product,
 // 30 continuous minutes by server time from the first successful result on the customer's own inputs, results previewed only inside the product, export,
 // download, share and raw API closed until a server-verified payment, access ended on the server with no automatic charge. This file reaches that layer
-// through InvestAccess only. Until the store layer is connected the default access is CLOSED: simulate answers «trial not connected» for the customer's
+// through the same ProductAccessProvider as Zero Data Entry. Until the store layer is connected the default access is CLOSED: simulate answers «trial not connected» for the customer's
 // own inputs and export is always refused. The illustrative sample computes for anyone signed in and never starts a trial.
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { isSampleInvestInput, simulateInvestment, validateInvestInput, type InvestInput, type InvestResult } from "../shared/investFeasibility";
 
-export const INVEST_PRODUCT = "DASHIO_INVEST" as const;
+export const INVEST_PRODUCT = "dashio-invest";
 
 const finite = z.number().finite();
 export const investInputSchema = z.object({
@@ -21,25 +21,25 @@ export const investInputSchema = z.object({
   stress: z.object({ priceDropPercent: finite, costRisePercent: finite, delayMonths: finite }).strict(),
 }).strict();
 
+// The same provider shape as Zero Data Entry (server/zeroDataEntry.ts), so the store layer answers every product through one interface.
+export type { ProductAccess, ProductAccessProvider } from "./zeroDataEntry";
+import type { ProductAccess, ProductAccessProvider } from "./zeroDataEntry";
+
 export type AccessState = { state: "trial" | "paid" | "ended" | "not_connected"; endsAt: string | null };
 
-/** The store layer's side of the contract (D126-STORE). Both calls are server-side and keyed on the signed-in person, never on what the browser says. */
-export type InvestAccess = {
-  /** A successful result on the customer's own inputs. The first call starts the 30-minute server clock; later calls return the same window. */
-  markResult(ctx: { userId: number; product: typeof INVEST_PRODUCT }): Promise<AccessState>;
-  /** A server-verified payment for this product. */
-  canExport(ctx: { userId: number; product: typeof INVEST_PRODUCT }): Promise<boolean>;
-};
+let provider: ProductAccessProvider | null = null;
+/** Called once by the shared product layer at start-up (and by tests). Null takes it out again: every own-input result and every export is then refused. */
+export function useInvestAccessProvider(next: ProductAccessProvider | null) { provider = next; }
 
-/** Closed until the store layer is wired in: no trial clock to start, no payment to verify. */
-export const closedInvestAccess: InvestAccess = {
-  markResult: async () => ({ state: "not_connected", endsAt: null }),
-  canExport: async () => false,
-};
-
-let access: InvestAccess = closedInvestAccess;
-/** The store layer registers itself here (and tests swap in their own). */
-export const setInvestAccess = (next: InvestAccess) => { access = next; };
+/** The layer's answer, with the server's own clock as the judge: a running trial past its end is an ended one, whatever the layer said. */
+function normalise(access: ProductAccess, now: Date): ProductAccess {
+  if (access.state === "trial_running" && (!access.trialEndsAt || access.trialEndsAt.getTime() <= now.getTime())) return { state: "trial_ended", trialEndsAt: access.trialEndsAt ?? null };
+  return access;
+}
+const stateOut = (access: ProductAccess): AccessState => ({
+  state: access.state === "paid" ? "paid" : access.state === "trial_running" ? "trial" : access.state === "trial_ended" ? "ended" : "not_connected",
+  endsAt: access.trialEndsAt ? access.trialEndsAt.toISOString() : null,
+});
 
 function computeOrRefuse(input: InvestInput): InvestResult {
   const errors = validateInvestInput(input);
@@ -64,16 +64,23 @@ export type SimulateAnswer =
   | { kind: "result"; access: AccessState; preview: ReturnType<typeof previewOf> }
   | { kind: "locked"; access: AccessState };
 
-export async function simulateForUser(input: { userId: number; data: InvestInput }): Promise<SimulateAnswer> {
-  const result = computeOrRefuse(input.data);
+export async function simulateForUser(input: { userId: number; data: InvestInput; now?: Date }): Promise<SimulateAnswer> {
+  const result = computeOrRefuse(input.data); // an impossible input is refused before any trial is touched
   if (isSampleInvestInput(input.data)) return { kind: "sample", preview: previewOf(result) };
-  const state = await access.markResult({ userId: input.userId, product: INVEST_PRODUCT });
-  if (state.state === "trial" || state.state === "paid") return { kind: "result", access: state, preview: previewOf(result) };
-  return { kind: "locked", access: state }; // ended, or the trial layer is not connected: no figures leave the server
+  if (!provider) return { kind: "locked", access: { state: "not_connected", endsAt: null } };
+  const now = input.now ?? new Date();
+  const ask = { userId: input.userId, product: INVEST_PRODUCT, now };
+  let access = normalise(await provider.get(ask), now);
+  // the first successful result on the person's own figures starts their one trial; an ended or paid one comes back unchanged
+  if (access.state === "none") access = normalise(await provider.startTrial(ask), now);
+  if (access.state === "trial_running" || access.state === "paid") return { kind: "result", access: stateOut(access), preview: previewOf(result) };
+  return { kind: "locked", access: stateOut(access) }; // ended, or no trial could start: no figures leave the server
 }
 
-export async function exportForUser(input: { userId: number; data: InvestInput }) {
-  if (!(await access.canExport({ userId: input.userId, product: INVEST_PRODUCT }))) throw new TRPCError({ code: "FORBIDDEN", message: "INVEST_EXPORT_LOCKED" });
+export async function exportForUser(input: { userId: number; data: InvestInput; now?: Date }) {
+  const now = input.now ?? new Date();
+  const access = provider ? normalise(await provider.get({ userId: input.userId, product: INVEST_PRODUCT, now }), now) : null;
+  if (access?.state !== "paid") throw new TRPCError({ code: "FORBIDDEN", message: "INVEST_EXPORT_LOCKED" }); // only a payment the server verified opens export
   const result = computeOrRefuse(input.data);
   const rows: [string, number | null, number | null][] = [
     ["revenue", result.base.revenue, result.stress.revenue],

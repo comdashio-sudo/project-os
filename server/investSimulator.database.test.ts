@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
 import { sampleInvestInput } from "../shared/investFeasibility";
-import { closedInvestAccess, setInvestAccess } from "./investSimulatorService";
+import { useInvestAccessProvider } from "./investSimulatorService";
 import { appRouter } from "./routers";
 
 // D126-INVEST through the real router (the CI job that runs the database tests runs this one too). DASHIO Invest stores nothing, so no rows are written;
@@ -13,7 +13,7 @@ const anonymous = appRouter.createCaller({ user: null } as unknown as TrpcContex
 const code = (promise: Promise<unknown>) => promise.then(() => "no error", (error: { message?: string }) => error.message ?? "error");
 const own = { ...sampleInvestInput(), landPrice: 18_000_000 };
 
-afterEach(() => setInvestAccess(closedInvestAccess));
+afterEach(() => useInvestAccessProvider(null));
 
 describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("DASHIO Invest simulator through the router (D126-INVEST)", () => {
   it("POSITIVE: a signed-in visitor computes the illustrative sample", async () => {
