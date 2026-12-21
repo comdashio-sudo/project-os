@@ -15,7 +15,7 @@ const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); re
 const text = {
   ar: {
     title: "إدخال بلا كتابة: جرّب بملفك", lede: "ارفع تقرير الموقع اليومي كما هو (وورد أو PDF) وشاهد ما لا يتطابق.",
-    privacy: "لا يُحفظ ملفك ولا بياناته في DASHIO. يُقرأ الملف للعرض فقط، ويبقى عندك.", choose: "اختيار ملف التقرير", reading: "جارٍ قراءة الملف…", pickFirst: "الخطوة 1: اختر ملف التقرير من جهازك.", received: (name: string, size: string) => `تم استلام الملف: ${name} (${size})`, readBtn: "اقرأ الملف وأظهر النتيجة", rereadBtn: "اقرأ الملف مرة أخرى", readDone: (kind: string, found: string, review: number) => `تمت القراءة: ${kind}، ${found}${review ? `، و${review} تحتاج مراجعة` : ""}. النتيجة أدناه.`, readFailed: "لم تكتمل القراءة:", sectionsFound: (n: number) => `وُجد ${n} من الأقسام`, fieldsFound: (n: number) => `قُرئ ${n} من الحقول`, tooLarge: "الملف أكبر من 3 ميجابايت.",
+    privacy: "لا يُحفظ ملفك ولا بياناته في DASHIO. يُقرأ الملف للعرض فقط، ويبقى عندك.", choose: "اختيار ملف التقرير", reading: "جارٍ قراءة الملف…", pickFirst: "الخطوة 1: اختر ملف التقرير من جهازك.", identityLink: "أكمل خطوة رقم الجوال", received: (name: string, size: string) => `تم استلام الملف: ${name} (${size})`, readBtn: "اقرأ الملف وأظهر النتيجة", rereadBtn: "اقرأ الملف مرة أخرى", readDone: (kind: string, found: string, review: number) => `تمت القراءة: ${kind}، ${found}${review ? `، و${review} تحتاج مراجعة` : ""}. النتيجة أدناه.`, readFailed: "لم تكتمل القراءة:", sectionsFound: (n: number) => `وُجد ${n} من الأقسام`, fieldsFound: (n: number) => `قُرئ ${n} من الحقول`, tooLarge: "الملف أكبر من 3 ميجابايت.",
     trialNone: "تبدأ التجربة (30 دقيقة) عند أول نتيجة ناجحة لملفك.", trialRunning: (left: string) => `التجربة جارية: بقي ${left}`, trialEnded: "انتهت تجربتك. لم يُخصم أي مبلغ. التصدير يُفتح بعد تأكيد الدفع.", paid: "الخطة مفعّلة: التصدير متاح.",
     exportBtn: "تصدير Excel", exportLocked: "التصدير مقفل حتى تأكيد الدفع.", sections: { manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي" },
     company: "الشركة", direct: "مباشرة", indirect: "غير مباشرة", total: "الإجمالي", name: "المعدة", quantity: "العدد", activity: "البند", unit: "الوحدة", planned: "المخطط", actual: "المنفذ", variance: "الفرق",
@@ -24,7 +24,7 @@ const text = {
   },
   en: {
     title: "Zero Data Entry: try it with your file", lede: "Upload the site daily report as it is (Word or PDF) and see what doesn't add up.",
-    privacy: "Your file and its data are not saved in DASHIO. The file is read for display only and stays with you.", choose: "Choose the report file", reading: "Reading the file…", pickFirst: "Step 1: choose the report file from your device.", received: (name: string, size: string) => `File received: ${name} (${size})`, readBtn: "Read the file and show the result", rereadBtn: "Read the file again", readDone: (kind: string, found: string, review: number) => `Read: ${kind}, ${found}${review ? `, ${review} to check` : ""}. The result is below.`, readFailed: "The file wasn't read:", sectionsFound: (n: number) => `${n} sections found`, fieldsFound: (n: number) => `${n} fields read`, tooLarge: "The file is larger than 3 MB.",
+    privacy: "Your file and its data are not saved in DASHIO. The file is read for display only and stays with you.", choose: "Choose the report file", reading: "Reading the file…", pickFirst: "Step 1: choose the report file from your device.", identityLink: "Complete the mobile number step", received: (name: string, size: string) => `File received: ${name} (${size})`, readBtn: "Read the file and show the result", rereadBtn: "Read the file again", readDone: (kind: string, found: string, review: number) => `Read: ${kind}, ${found}${review ? `, ${review} to check` : ""}. The result is below.`, readFailed: "The file wasn't read:", sectionsFound: (n: number) => `${n} sections found`, fieldsFound: (n: number) => `${n} fields read`, tooLarge: "The file is larger than 3 MB.",
     trialNone: "The 30-minute trial starts at your file's first successful result.", trialRunning: (left: string) => `Trial running: ${left} left`, trialEnded: "Your trial has ended. Nothing was charged. Export opens once payment is confirmed.", paid: "Plan active: export is open.",
     exportBtn: "Export Excel", exportLocked: "Export is locked until payment is confirmed.", sections: { manpower: "Manpower", equipment: "Equipment", work: "Daily progress" },
     company: "Company", direct: "Direct", indirect: "Indirect", total: "Total", name: "Machine", quantity: "Qty", activity: "Activity", unit: "Unit", planned: "Planned", actual: "Done", variance: "Variance",
@@ -33,7 +33,7 @@ const text = {
   },
   ur: {
     title: "Zero Data Entry: اپنی فائل سے آزمائیں", lede: "سائٹ کی روزانہ رپورٹ جیسی ہے اپ لوڈ کریں (Word یا PDF) اور دیکھیں کیا میل نہیں کھاتا۔",
-    privacy: "آپ کی فائل اور اس کا ڈیٹا DASHIO میں محفوظ نہیں ہوتا۔ فائل صرف دکھانے کے لیے پڑھی جاتی ہے اور آپ کے پاس رہتی ہے۔", choose: "رپورٹ فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", pickFirst: "مرحلہ 1: اپنے آلے سے رپورٹ فائل منتخب کریں۔", received: (name: string, size: string) => `فائل موصول ہو گئی: ${name} (${size})`, readBtn: "فائل پڑھیں اور نتیجہ دکھائیں", rereadBtn: "فائل دوبارہ پڑھیں", readDone: (kind: string, found: string, review: number) => `پڑھ لی گئی: ${kind}، ${found}${review ? `، ${review} دیکھنے کے لیے` : ""}۔ نتیجہ نیچے ہے۔`, readFailed: "فائل نہیں پڑھی گئی:", sectionsFound: (n: number) => `${n} حصے ملے`, fieldsFound: (n: number) => `${n} خانے پڑھے گئے`, tooLarge: "فائل 3 MB سے بڑی ہے۔",
+    privacy: "آپ کی فائل اور اس کا ڈیٹا DASHIO میں محفوظ نہیں ہوتا۔ فائل صرف دکھانے کے لیے پڑھی جاتی ہے اور آپ کے پاس رہتی ہے۔", choose: "رپورٹ فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", pickFirst: "مرحلہ 1: اپنے آلے سے رپورٹ فائل منتخب کریں۔", identityLink: "موبائل نمبر کا مرحلہ مکمل کریں", received: (name: string, size: string) => `فائل موصول ہو گئی: ${name} (${size})`, readBtn: "فائل پڑھیں اور نتیجہ دکھائیں", rereadBtn: "فائل دوبارہ پڑھیں", readDone: (kind: string, found: string, review: number) => `پڑھ لی گئی: ${kind}، ${found}${review ? `، ${review} دیکھنے کے لیے` : ""}۔ نتیجہ نیچے ہے۔`, readFailed: "فائل نہیں پڑھی گئی:", sectionsFound: (n: number) => `${n} حصے ملے`, fieldsFound: (n: number) => `${n} خانے پڑھے گئے`, tooLarge: "فائل 3 MB سے بڑی ہے۔",
     trialNone: "30 منٹ کی آزمائش آپ کی فائل کے پہلے کامیاب نتیجے پر شروع ہوتی ہے۔", trialRunning: (left: string) => `آزمائش جاری: ${left} باقی`, trialEnded: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔ ادائیگی کی تصدیق کے بعد ایکسپورٹ کھلتا ہے۔", paid: "پلان فعال: ایکسپورٹ کھلا ہے۔",
     exportBtn: "Excel ایکسپورٹ", exportLocked: "ادائیگی کی تصدیق تک ایکسپورٹ بند ہے۔", sections: { manpower: "افرادی قوت", equipment: "مشینیں", work: "روزانہ پیش رفت" },
     company: "کمپنی", direct: "براہِ راست", indirect: "بالواسطہ", total: "کل", name: "مشین", quantity: "تعداد", activity: "سرگرمی", unit: "اکائی", planned: "منصوبہ", actual: "مکمل", variance: "فرق",
@@ -79,7 +79,7 @@ const DOC = {
   },
 };
 
-type Access = { state: "unavailable" | "none" | "trial_running" | "trial_ended" | "paid"; trialEndsAt: string | null; exportAllowed: boolean };
+type Access = { state: "unavailable" | "blocked" | "none" | "trial_running" | "trial_ended" | "paid"; trialEndsAt: string | null; exportAllowed: boolean; reason?: string; messages?: { ar: string; en: string; ur: string } };
 const cell = "border-b border-border px-3 py-2 text-start align-top break-words";
 const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${Math.round(bytes / 104857.6) / 10} MB`);
 
@@ -139,7 +139,9 @@ export default function ZeroDataEntryTry() {
   const fieldsRead = !ended ? preview.data?.document ?? undefined : undefined;
   const kind = !ended ? preview.data?.kind : undefined;
   const problem = (code: string, detail?: string) => `${t.errors[code] ?? code}${detail ? ` (${detail})` : ""}`;
-  const blocked = ended || access?.state === "unavailable";
+  const blocked = ended || access?.state === "unavailable" || access?.state === "blocked";
+  // a person who still has to add (or wait for) the mobile number the shared trial asks for is sent to that one step
+  const identityStep = access?.state === "blocked" && /^PROJECT_OS_TRIAL_IDENTITY_(REQUIRED|PENDING)$/.test(access.reason ?? "");
   const resultFor = preview.data && !ended ? preview.data : null;
   const resultLine = (() => {
     if (!resultFor || !kind) return null;
@@ -151,7 +153,7 @@ export default function ZeroDataEntryTry() {
   })();
   // a row a problem names is marked; so is every name when an Arabic PDF may have scrambled its letters
   const flaggedIn = (section: string) => (index: number) => Boolean(view?.namesNeedReview || view?.review.some(item => item.section === section && item.row === index));
-  const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
+  const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "blocked" ? access.messages?.[language] ?? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
 
   return (
     <main className="mx-auto w-full max-w-screen-2xl space-y-5 px-4 py-6 md:px-8" data-page="zero-data-entry-try">
@@ -161,6 +163,7 @@ export default function ZeroDataEntryTry() {
       </header>
       <section className="space-y-3 rounded-[var(--radius-card)] border border-secondary bg-card p-4" data-import>
         {status ? <p className="rounded-[var(--radius)] bg-accent px-3 py-2 text-sm font-medium text-accent-foreground" role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</p> : null}
+        {identityStep ? <a className="inline-flex min-h-11 items-center font-medium text-primary underline" href="/try/zero-data-entry">{t.identityLink}</a> : null}
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <FileButton label={t.choose} showName={false} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={blocked || preview.isPending} onFile={picked => { void choose(picked); }} />
           <Button onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button>

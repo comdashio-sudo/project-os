@@ -117,6 +117,14 @@ describe("Zero Data Entry trial screen", () => {
     expect(document.querySelector("[data-result=failed]")!.textContent).toBe("The file wasn't read: A PDF with no readable text (a scanned page). Upload the Word file or a PDF saved from the program.");
   });
 
+  it("a person the shared trial cannot serve yet: its reason in their language, the way to the mobile number step, and nothing to upload", () => {
+    h.access = { state: "blocked", reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED", messages: { ar: "أضف رقم جوالك أولاً لتبدأ التجربة.", en: "Add your mobile number first to start the trial.", ur: "x" }, trialEndsAt: null, exportAllowed: false };
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("status").textContent).toBe("Add your mobile number first to start the trial.");
+    expect(screen.getByRole("link", { name: "Complete the mobile number step" }).getAttribute("href")).toBe("/try/zero-data-entry");
+    expect((screen.getByLabelText("Choose the report file") as HTMLInputElement).disabled).toBe(true);
+  });
+
   it("in Arabic", () => {
     h.language = "ar"; h.access = { state: "trial_ended", trialEndsAt: null, exportAllowed: false };
     render(<ZeroDataEntryTry />);

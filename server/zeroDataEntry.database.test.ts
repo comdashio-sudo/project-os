@@ -140,6 +140,15 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
     expect(await snapshot()).toEqual(before);
   });
 
+  it("a person the shared layer refuses (no approved identity yet): the screen's access read answers with the reason, the preview stays refused", async () => {
+    const { TRPCError } = await import("@trpc/server");
+    const refusing: ProductAccessProvider = { get: async () => { throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED" }); }, startTrial: async () => { throw new Error("not reached"); } };
+    useProductAccessProvider(refusing);
+    expect(await sara.zeroDataEntry.access()).toMatchObject({ state: "blocked", reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED", exportAllowed: false, messages: { ar: expect.any(String), en: expect.any(String), ur: expect.any(String) } });
+    expect(await code(sara.zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
+    useProductAccessProvider(layer);
+  });
+
   it("refuses an empty file, a file over 3 MB and fields it does not know", async () => {
     expect(await code(sara.zeroDataEntry.preview({ fileName: "x.pdf", fileBase64: "" }))).toMatch(/too_small|String must contain/i);
     expect(await code(sara.zeroDataEntry.preview({ fileName: "x.pdf", fileBase64: Buffer.alloc(3 * 1024 * 1024 + 1).toString("base64") }))).toMatch(/PROJECT_OS_ZDE_FILE_TOO_LARGE|too_big/);
