@@ -15,7 +15,7 @@ import { useDsText } from "./strings";
 
 /** `group`: the heading of the group the item belongs to (Q-36); a heading is drawn where it changes. `section` (Q-59 1): a part of the group that
  *  folds — its title is a button, the person's choice is remembered on this device, and the section holding the open page is always open. */
-export type NavItem = { id: string; label: string; icon: LucideIcon; href?: string; group?: string; section?: { key: string; title: string } };
+export type NavItem = { id: string; label: string; icon: LucideIcon; href?: string; group?: string; section?: { key: string; title: string; icon?: LucideIcon } };
 
 const FOLDED_KEY = "dashio.nav.folded";
 function readFolded(): string[] { try { const value = JSON.parse(window.localStorage.getItem(FOLDED_KEY) ?? "[]"); return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string") : []; } catch { return []; } }
@@ -85,7 +85,7 @@ function NavList({ nav, activeId, onNavigate, collapsed }: Pick<Props, "nav" | "
             {heading ? <p className={cn("truncate px-3 pb-1.5 text-[11px] font-medium tracking-wide text-sidebar-foreground/60", index > 0 && "mt-4", collapsed && "sr-only")} data-nav-group>{heading}</p> : null}
             {sectionStart && !collapsed ? <button type="button" data-nav-section={sectionStart.key} aria-expanded={!isFolded(sectionStart.key)} onClick={() => toggle(sectionStart.key)}
               className="mt-1 flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] px-3 text-start text-xs font-semibold text-sidebar-foreground/80 hover:bg-sidebar-accent/60">
-              <span className="truncate">{sectionStart.title}</span><ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", isFolded(sectionStart.key) && "-rotate-90 rtl:rotate-90")} aria-hidden="true" />
+              <span className="flex min-w-0 items-center gap-2">{sectionStart.icon ? <sectionStart.icon className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}<span className="truncate">{sectionStart.title}</span></span><ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", isFolded(sectionStart.key) && "-rotate-90 rtl:rotate-90")} aria-hidden="true" />
             </button> : null}
             {section && isFolded(section.key) && !collapsed ? null : <>
             <a href={item.href ?? "#"} aria-current={active ? "page" : undefined} title={collapsed ? item.label : undefined} onClick={event => { if (onNavigate) { event.preventDefault(); onNavigate(item); } }}

@@ -173,13 +173,37 @@ describe("which routes are framed", () => {
     expect(state.listOptions.at(-1)?.enabled).toBe(true);
   });
 
-  it("Q-36: a project sub-page names itself in the breadcrumb — workspace › project › Project board › Project team", () => {
+  it("owner's note 2026-12-21: a project sub-page names its section in the breadcrumb — workspace › project › Import and settings › Project team", () => {
     state.projects = [{ id: "p1", code: "VIL-1", name: "Villas" }];
     state.location = "/projects/t1/p1/team";
+    state.nav = [{ id: "project-controls", labelKey: "navigation.projectControls", href: "/projects/t1/p1/controls", group: "project", section: "overview" }, { id: "project-team", labelKey: "navigation.projectTeam", href: "/projects/t1/p1/team", group: "project", section: "setup" }] as never;
     render(<ProductShell tenantId="t1" projectId="p1"><p>screen</p></ProductShell>);
     const trail = screen.getByRole("navigation", { name: /breadcrumb/i });
     expect(within(trail).getByText("Project team")).toBeTruthy();
-    expect(within(trail).getByRole("link", { name: "Project board" }).getAttribute("href")).toBe("/projects/t1/p1/controls");
+    expect(within(trail).getByRole("link", { name: "Import and settings" }).getAttribute("href")).toBe("/projects/t1/p1/import");
+    expect(within(trail).queryByText("Project board")).toBeNull();
+  });
+
+  it("owner's note 2026-12-21: a report that is not a menu item (completion report) marks «Reports» as current and the trail runs › Reports › Completion report", () => {
+    state.projects = [{ id: "p1", code: "VIL-1", name: "Villas" }];
+    state.location = "/projects/t1/p1/completion-report";
+    state.nav = [{ id: "project-controls", labelKey: "navigation.projectControls", href: "/projects/t1/p1/controls", group: "project", section: "overview" }, { id: "project-reports", labelKey: "navigation.projectReports", href: "/projects/t1/p1/reports", group: "project", section: "reports" }] as never;
+    render(<ProductShell tenantId="t1" projectId="p1"><p>screen</p></ProductShell>);
+    const navigation = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(navigation).getByRole("link", { name: "Reports" }).getAttribute("aria-current")).toBe("page");
+    expect(within(navigation).getByRole("link", { name: "Project board" }).getAttribute("aria-current")).toBeNull();
+    const trail = screen.getByRole("navigation", { name: /breadcrumb/i });
+    expect(within(trail).getByRole("link", { name: "Reports" }).getAttribute("href")).toBe("/projects/t1/p1/reports");
+    expect(within(trail).getByText("Completion report")).toBeTruthy();
+  });
+
+  it("NEGATIVE: the reports centre itself does not repeat its section in the trail", () => {
+    state.projects = [{ id: "p1", code: "VIL-1", name: "Villas" }];
+    state.location = "/projects/t1/p1/reports";
+    state.nav = [{ id: "project-reports", labelKey: "navigation.projectReports", href: "/projects/t1/p1/reports", group: "project", section: "reports" }] as never;
+    render(<ProductShell tenantId="t1" projectId="p1"><p>screen</p></ProductShell>);
+    const trail = screen.getByRole("navigation", { name: /breadcrumb/i });
+    expect(within(trail).getAllByText("Reports")).toHaveLength(1);
   });
 
   it("Q-36: the board itself ends the trail as «Project board», once", () => {
@@ -218,7 +242,8 @@ describe("Q-59 (1): the project's items in sections that fold", () => {
     const navigation = screen.getByRole("navigation", { name: "Main navigation" });
     expect(within(navigation).getByRole("link", { name: "Daily report" }).getAttribute("href")).toBe("/m/t1/p1/report");
     const site = navigation.querySelector('[data-nav-section="site"]') as HTMLButtonElement;
-    expect(site.textContent).toContain("Daily site");
+    expect(site.textContent).toContain("Field entry");
+    expect(site.querySelector("svg")).not.toBeNull(); // owner's note 2026-12-21: an icon per section
     fireEvent.click(site);
     expect(site.getAttribute("aria-expanded")).toBe("false");
     expect(within(navigation).queryByRole("link", { name: "Daily report" })).toBeNull();

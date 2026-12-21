@@ -1,4 +1,5 @@
 import { PAGE_ACCESS, pageAllowed, type PageKey } from "@shared/pageAccess";
+import type { CardAccess } from "@shared/projectStructure";
 // Presentation of what the signed-in person may do: write controls they cannot use are hidden (or the whole form is replaced by a
 // one-line reason), so nobody fills in a form the server is going to refuse. The server is still the only judge: every write is
 // checked there with the same snapshot (server/domain/authorization.ts), and this file only mirrors that rule to decide what to draw.
@@ -62,6 +63,16 @@ export function useCanPage(page: PageKey, projectId?: string): boolean {
 }
 
 /** True while the answer is still unknown, so a screen can hold its place instead of showing a "no permission" line for a moment. */
+/** Owner's note 2026-12-21: the cards of a hub page (shared/projectStructure.ts) this person may open — each by its page's own gate, or by the codes its
+ *  server read accepts — read from the one permission answer, as useCanPage does (no answer yet: none; a failed answer: all, and the server still refuses). */
+export function useAllowedCards<C extends { access: CardAccess }>(cards: readonly C[], projectId?: string): C[] {
+  const state = useContext(PermissionContext);
+  if (!state || state.status === "failed") return [...cards];
+  if (state.status === "loading" || !state.summary) return [];
+  const summary = state.summary;
+  return cards.filter(card => "page" in card.access ? pageAllowed(card.access.page, group => summaryAllows(summary, group, projectId)) : summaryAllows(summary, card.access.any, projectId));
+}
+
 export function usePermissionsLoading(): boolean {
   const state = useContext(PermissionContext);
   return state?.status === "loading";

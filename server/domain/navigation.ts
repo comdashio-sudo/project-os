@@ -1,13 +1,15 @@
 import { holdsPermission, type ScopeType, type TenantAccessSnapshot } from "./authorization";
 import type { ProductCode } from "../../drizzle/schema";
-import { PAGE_ACCESS, REPORTS_HUB_READERS, SITE_HUB_READERS, pageAllowed, type PageKey } from "../../shared/pageAccess";
+import { PROJECT_SECTIONS, type ProjectSection } from "../../shared/projectStructure";
+import { IMPORT_HUB_READERS, PAGE_ACCESS, REPORTS_HUB_READERS, SITE_HUB_READERS, pageAllowed, type PageKey } from "../../shared/pageAccess";
 
 /**
- * Q-59 (1): the project's items sit in sections that fold (overview, the daily site, quality and safety, planning and control, reports, supply and money,
- * setup); the company's items in one more. `section` is the section's key; the client names it and remembers which are folded.
+ * Q-59 (1), owner's note 2026-12-21: the project's items sit in sections that fold (shared/projectStructure.ts PROJECT_SECTIONS: field entry, reports,
+ * quality and safety, planning and schedule, cost and contracts, import and settings); «overview» (the board, my indicators) stands above them with no
+ * title; the company's items in one more. `section` is the section's key; the client names it and remembers which are folded.
  */
-export type NavigationSection = "overview" | "site" | "quality" | "planning" | "reports" | "supply" | "setup" | "company";
-export const NAVIGATION_SECTIONS: readonly NavigationSection[] = ["overview", "site", "quality", "planning", "reports", "supply", "setup", "company"];
+export type NavigationSection = "overview" | ProjectSection | "company";
+export const NAVIGATION_SECTIONS: readonly NavigationSection[] = ["overview", ...PROJECT_SECTIONS, "company"];
 export type NavigationItem = { id: string; level: "EXECUTIVE" | "PMO" | "PROJECT" | "ADMIN"; group: "project" | "company"; section: NavigationSection; labelKey: string; href: string; product: ProductCode; permission: string | readonly string[]; scope: { type: ScopeType; id?: string }; visible?: (snapshot: TenantAccessSnapshot) => boolean };
 
 /**
@@ -51,38 +53,43 @@ export function buildTenantNavigation(input: { snapshot: TenantAccessSnapshot; t
     });
     // an item whose page has no gate of its own: the permissions its server read accepts
     const read = (id: string, section: NavigationSection, labelKey: string, href: string, permission: string | readonly string[]): NavigationItem => ({ id, level: "PROJECT", group: "project", section, labelKey, href, product: "PROJECT", permission, scope: project });
+    // owner's note 2026-12-21 («every thing in its place»): the board and «my indicators» above the sections; then field entry (what the site staff
+    // enter), the reports (the reports centre and the three monthly/weekly ones people open most; every other report is a card of the centre), quality
+    // and safety, planning and the schedule, cost and contracts, import and settings. Each page has ONE home (shared/projectStructure.ts PROJECT_ROUTE_HOMES).
     items.push(
       page("project-controls", "overview", "navigation.projectControls", `${base}/controls`, "controls"),
       read("my-performance", "overview", "navigation.myPerformance", `${base}/my-performance`, "project.performance.read_own"),
-      // Q-36 (2 b, 2 c): the site's and the reports' entry pages stay, each heading its section
+      // the field-entry page heads its section: every entry screen is a card there (ENTRY_CARDS), the most used also here
       read("project-site", "site", "navigation.projectSite", `${base}/site`, SITE_HUB_READERS),
-      // Q-59 (2): the site's records (field reports, quality register, HSE, RFI, NCR, changes, resources, workforce, design) — the board's site level, its own page
-      page("project-field-records", "site", "page.fieldRecords", `${base}/field-records`, "controls"),
       page("project-daily-report", "site", "page.dailyReport", `/m/${t}/${p}/report`, "dailyReport"),
       page("project-progress", "site", "page.progress", `/m/${t}/${p}/progress`, "progress"),
       page("project-qc", "site", "page.qcReceipt", `/m/${t}/${p}/qc`, "qc"),
-      page("project-stalled", "site", "page.stalled", `${base}/stalled`, "stalled"),
-      page("project-quality", "quality", "page.quality", `${base}/quality`, "quality"),
-      page("project-safety", "quality", "page.safety", `${base}/safety`, "safety"),
-      page("project-planning", "planning", "navigation.projectPlanning", `${base}/planning`, "controls"),
-      page("project-schedule", "planning", "page.liveSchedule", `${base}/schedule`, "schedule"),
-      page("project-pmc", "planning", "page.pmc", `${base}/pmc`, "pmc"),
-      page("project-risks", "planning", "page.risks", `${base}/risks`, "risks"),
-      page("project-meetings", "planning", "page.meetings", `${base}/meetings`, "meetings"),
+      page("project-site-update", "site", "page.siteUpdate", `/m/${t}/${p}/site-update`, "siteUpdate"),
+      // Q-59 (2): the site's records (field reports, quality register, HSE, RFI, NCR, changes, resources, workforce, design) — the board's site level
+      page("project-field-records", "site", "page.fieldRecords", `${base}/field-records`, "controls"),
+      // the ONE reports centre (REPORT_CARDS) — it opens for whoever may open one of its reports
       read("project-reports", "reports", "navigation.projectReports", `${base}/reports`, REPORTS_HUB_READERS),
       page("project-weekly-report", "reports", "page.weeklyReport", `${base}/weekly-report`, "weeklyReport"),
       page("project-monthly-report", "reports", "page.monthlyReport", `${base}/monthly-report`, "monthlyReport"),
       // owner's note 2026-12-21 («where is the monthly weights report?»): its own entry, opening the monthly report on that section
       page("project-weights-report", "reports", "page.weightsReport", `${base}/monthly-report?section=weights`, "weightsReport"),
-      page("project-site-consultant", "reports", "page.siteConsultant", `${base}/site-consultant`, "siteConsultant"),
-      page("project-supply", "supply", "navigation.projectSupply", `${base}/supply`, "controls"),
+      page("project-quality", "quality", "page.quality", `${base}/quality`, "quality"),
+      page("project-safety", "quality", "page.safety", `${base}/safety`, "safety"),
+      // the consultant's submittals had no way in at all: the codes its list accepts (server/consultantSubmittals.ts READ)
+      read("project-submittals", "quality", "page.submittals", `${base}/submittals`, ["project.read", "project.field.manage", "project.design.manage", "project.design.approve", "project.manage"]),
+      page("project-planning", "planning", "navigation.projectPlanning", `${base}/planning`, "controls"),
+      page("project-schedule", "planning", "page.liveSchedule", `${base}/schedule`, "schedule"),
+      page("project-baseline", "planning", "page.baseline", `${base}/baseline`, "baseline"),
+      page("project-pmc", "planning", "page.pmc", `${base}/pmc`, "pmc"),
+      page("project-risks", "planning", "page.risks", `${base}/risks`, "risks"),
+      page("project-meetings", "planning", "page.meetings", `${base}/meetings`, "meetings"),
       page("project-commercial", "supply", "navigation.projectCommercial", `${base}/commercial`, "commercial"),
       // the board's contracts level (contracts, claims, documents, tenders), its own page
       page("project-contracts", "supply", "page.contractsRecords", `${base}/contracts`, "controls"),
+      page("project-supply", "supply", "navigation.projectSupply", `${base}/supply`, "controls"),
       page("project-profitability", "supply", "page.profitability", `${base}/profitability`, "profitability"),
-      page("project-baseline", "setup", "page.baseline", `${base}/baseline`, "baseline"),
       // the import entry opens for whoever may open one of its pages (client/src/App.tsx ImportHubGate, IMPORT_HUB_READERS)
-      read("project-import", "setup", "page.imports", `${base}/import`, ["project.read", "project.pmc.read", "project.manage"]),
+      read("project-import", "setup", "page.imports", `${base}/import`, IMPORT_HUB_READERS),
       page("project-team", "setup", "navigation.projectTeam", `${base}/team`, "team"),
       read("project-guide", "setup", "page.guide", `${base}/guide`, "project.read"),
     );

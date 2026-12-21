@@ -6,7 +6,8 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { useCan } from "@/lib/permissions";
 import { PAGE_NAMES, PROJECT_SUBPAGE_NAMES } from "@shared/pageNames";
-import { Activity, AlertTriangle, BookOpen, Briefcase, CalendarClock, CalendarRange, CheckCircle2, ClipboardCheck, ClipboardList, Compass, FileBarChart, FileInput, FileSignature, FileSpreadsheet, FileText, FolderInput, FolderKanban, Gauge, GitCompare, HardHat, Handshake, Layers, LayoutGrid, LayoutPanelTop, PauseCircle, PieChart, Settings, ShieldAlert, ShieldCheck, SlidersHorizontal, Target, TrendingUp, Users, UsersRound, Wallet, Warehouse, type LucideIcon } from "lucide-react";
+import { PROJECT_SECTION_HOME, PROJECT_SECTION_TITLES, PROJECT_SUBPAGE_MENU_ITEM, placeHref, type ProjectSection } from "@shared/projectStructure";
+import { Activity, AlertTriangle, Building2, MapPinned, BookOpen, Briefcase, CalendarClock, CalendarRange, CheckCircle2, ClipboardCheck, ClipboardList, Compass, FileBarChart, FileInput, FileSignature, FileSpreadsheet, FileText, FolderInput, FolderKanban, Gauge, GitCompare, HardHat, Handshake, Layers, LayoutGrid, LayoutPanelTop, PauseCircle, PieChart, Settings, ShieldAlert, ShieldCheck, SlidersHorizontal, Target, TrendingUp, Users, UsersRound, Wallet, Warehouse, type LucideIcon } from "lucide-react";
 import { InShellProvider } from "@/components/pageFrame";
 import { QuickSearch } from "@/components/QuickSearch";
 import { PageActions, PrintHeader } from "@/components/PageActions";
@@ -54,23 +55,17 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
 };
 // Q-59 (1): the new items — each page under its one name (shared/pageNames.ts), with its own icon
 const MORE_ICONS: Record<string, LucideIcon> = {
-  "project-daily-report": FileText, "project-field-records": ClipboardList, "project-contracts": Handshake, "project-progress": TrendingUp, "project-qc": CheckCircle2, "project-stalled": PauseCircle,
+  "project-daily-report": FileText, "project-site-update": MapPinned, "project-field-records": ClipboardList, "project-contracts": Handshake, "project-progress": TrendingUp, "project-qc": CheckCircle2, "project-stalled": PauseCircle,
   "project-quality": ClipboardCheck, "project-submittals": FileSignature, "project-safety": ShieldCheck,
   "project-schedule": CalendarClock, "project-pmc": LayoutGrid, "project-risks": AlertTriangle, "project-meetings": CalendarRange,
   "project-weekly-report": Activity, "project-monthly-report": PieChart, "project-weights-report": FileSpreadsheet, "project-site-consultant": GitCompare,
   "project-profitability": TrendingUp, "project-baseline": FolderInput, "project-import": FileInput, "project-guide": BookOpen,
   "operations": ShieldAlert, "strategy": Compass,
 };
-/** The sections of the side menu (server/domain/navigation.ts NavigationSection), named here; each folds and remembers it */
-const SECTION_TITLES: Record<string, { ar: string; en: string; ur: string }> = {
-  overview: { ar: "نظرة عامة", en: "Overview", ur: "جائزہ" },
-  site: { ar: "الموقع اليومي", en: "Daily site", ur: "روزانہ سائٹ" },
-  quality: { ar: "الجودة والسلامة", en: "Quality and safety", ur: "معیار اور حفاظت" },
-  planning: { ar: "التخطيط والتحكم", en: "Planning and control", ur: "منصوبہ بندی اور کنٹرول" },
-  reports: { ar: "التقارير", en: "Reports", ur: "رپورٹس" },
-  supply: { ar: "التوريد والمال", en: "Supply and money", ur: "سپلائی اور مالیات" },
-  setup: { ar: "الإعداد", en: "Setup", ur: "ترتیب" },
-};
+/** The sections of the side menu (server/domain/navigation.ts NavigationSection): their names (shared/projectStructure.ts, read by the phone menu too) and
+ *  one icon each (owner's note 2026-12-21). «overview» has no title: the board and my indicators stand above the sections. */
+export const SECTION_TITLES: Record<string, { ar: string; en: string; ur: string }> = PROJECT_SECTION_TITLES;
+export const SECTION_ICONS: Record<string, LucideIcon> = { site: HardHat, reports: FileBarChart, quality: ShieldCheck, planning: CalendarClock, supply: Wallet, setup: Settings, company: Building2 };
 const WORKSPACE = { ar: "مساحة العمل", en: "Workspace", ur: "ورک اسپیس" };
 /** Q-59 (5): the phone's bar — the site's daily pages, each only if the menu (already filtered by the server) holds it; «More» opens the menu */
 const BOTTOM_BAR_IDS = ["project-daily-report", "project-progress", "project-qc"] as const;
@@ -123,7 +118,7 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
     id: item.id,
     label: navItemLabel(item, language),
     icon: MODULE_ICONS[item.id] ?? MORE_ICONS[item.id] ?? LayoutPanelTop,
-    section: "section" in item && typeof item.section === "string" && SECTION_TITLES[item.section] ? { key: item.section, title: pickLanguage(language, SECTION_TITLES[item.section]) } : undefined,
+    section: "section" in item && typeof item.section === "string" && item.section !== "company" && SECTION_TITLES[item.section] ? { key: item.section, title: pickLanguage(language, SECTION_TITLES[item.section]), icon: SECTION_ICONS[item.section] } : undefined,
     href: item.href,
     group: "group" in item && item.group === "project" ? projectTitle : pickLanguage(language, GROUP_TITLES.company),
   }));
@@ -136,7 +131,10 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
   const registryHref = `/projects/${tenantId}`;
   const matching = nav.filter(item => item.href && (location === item.href || location.startsWith(`${item.href}/`))).sort((a, b) => (b.href?.length ?? 0) - (a.href?.length ?? 0));
   const longest = matching[0];
-  const active = onProject && controlsId && (!longest || longest.href === registryHref) ? nav.find(item => item.id === controlsId) ?? longest : longest;
+  // owner's note 2026-12-21: a page that is not a menu item itself marks the item it belongs to (a report → the reports centre; shared/projectStructure.ts)
+  const subpart = onProject && projectBase ? location.split("?")[0].split("#")[0].slice(projectBase.length + 1).split("/")[0] ?? "" : "";
+  const home = (!longest || longest.href === registryHref) && subpart ? nav.find(item => item.id === PROJECT_SUBPAGE_MENU_ITEM[subpart]) : undefined;
+  const active = home ?? (onProject && controlsId && (!longest || longest.href === registryHref) ? nav.find(item => item.id === controlsId) ?? longest : longest);
   const isArabic = language === "ar";
   // A failed source says so above the page: an empty side menu or switcher must not look like "nothing here" (G-100).
   const notices = (
@@ -151,9 +149,13 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
   const currentProject = projectId ? (projects.data ?? []).find(item => item.id === projectId) : undefined;
   if (currentProject) crumbs.push({ label: `${currentProject.code} · ${currentProject.name}`, href: `/projects/${tenantId}/${projectId}/controls` });
   // Q-36 (step 1): a project page names itself — workspace › project › «لوحة المشروع» or the sub-page (team, base file, PMC…), not always the module
-  const subpage = onProject && projectBase ? PROJECT_SUBPAGE_NAMES[location.split("?")[0].split("#")[0].slice(projectBase.length + 1).split("/")[0] ?? ""] : undefined;
-  if (subpage && subpage !== "board" && subpage !== "myPerformance") crumbs.push({ label: pickLanguage(language, PAGE_NAMES.board), href: `/projects/${tenantId}/${projectId}/controls` }, { label: pickLanguage(language, PAGE_NAMES[subpage]) });
-  else if (subpage) crumbs.push({ label: pickLanguage(language, PAGE_NAMES[subpage]) });
+  // owner's note 2026-12-21: …› the page's section (linked to the section's own page: field entry, the reports centre, import) › the page
+  const subpage = onProject ? PROJECT_SUBPAGE_NAMES[subpart] : undefined;
+  const section = (navigation.data ?? []).find(item => item.id === active?.id)?.section as ProjectSection | "overview" | "company" | undefined;
+  const sectionHome = section && section !== "overview" && section !== "company" && projectId ? PROJECT_SECTION_HOME[section] : undefined;
+  const sectionHref = sectionHome && projectId ? placeHref(sectionHome, tenantId, projectId) : undefined;
+  if (onProject && section && section !== "overview" && section !== "company" && sectionHref !== location.split("?")[0]) crumbs.push({ label: pickLanguage(language, SECTION_TITLES[section]), href: sectionHref });
+  if (subpage) crumbs.push({ label: pickLanguage(language, PAGE_NAMES[subpage]) });
   else if (active) crumbs.push({ label: active.label });
 
   // Q-57: what the printed sheet and the exported file say about where they came from
