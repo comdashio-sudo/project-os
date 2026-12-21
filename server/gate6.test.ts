@@ -64,6 +64,10 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   setAccountLanguage: "a person's own interface-language preference (user_language_preferences, one row per signed-in person): not tenant data and not a protected business write, so no audit row (G-203)",
   changeProjectMemberRole: "checks that the assignment covers this project and gives the role its invitation scope, then calls changeTenantMembershipRole, which writes the audit row in the same transaction as the change",
   saveProfileDetails: "a person's own photo, signature, job title and phone (user_profile_details, one row per signed-in person): not tenant data and not a protected business write, so no audit row, as setAccountLanguage",
+  registerTrialIdentity: "D126: ties the signed-in person's own account to the hash of their phone for the tools' trial (product_trial_accounts / product_trial_identities): person-level, no company to attach an audit row to, as setAccountLanguage",
+  reviewTrialIdentity: "D126: a platform administrator's review of one trial identity; the row itself keeps who reviewed it and when (reviewed_by_user_id, reviewed_at), and there is no company to attach an audit row to",
+  recordTestPurchase: "D126: a TEST-provider purchase of a tool, refused in production by testPaymentAllowed(); a per-person record with its provider reference, no company and no money",
+  previewThroughTrial: "D126: starts a person's 30-minute tool trial (product_trials, fixed by a trigger): person-level, no company to attach an audit row to",
 };
 const PROJECT_GUARD = /assertProjectWithinTenant|pmcGate\(|resolveScopedAccess|authorizeInventory|authorizeNewImport|assertImportAccess|authorizeUpload|importAccess|authorizeExternalImport|authorizeDirectUpload|assertDesignAccess|assertTenderAccess|assertAttendanceAccess|assertPerformance|assertWbsItemWithinProject|where\(and\(eq\(projects\.id, input\.projectId\), eq\(projects\.tenantId, input\.tenantId\)\)\)|getProjectControlsForTenant/;
 
