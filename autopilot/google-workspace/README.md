@@ -37,4 +37,13 @@ node --test autopilot/google-workspace/test/autopilot.test.mjs
 
 ## Look of the sheet
 
-The header row of every tab is DASHIO indigo (#4338CA) with white bold text, in IBM Plex Sans Arabic. Tabs are indigo; the inbox tab carries the one accent, the logo's aqua (#2ED3C6); the alerts tab is amber (#F59E0B). `apSetup()` applies this to tabs made by an earlier version too; a run never re-styles.
+The header row of every tab is DASHIO indigo (#4338CA) with white bold text, in IBM Plex Sans Arabic. Tabs are indigo; the «Today» board carries the one accent, the logo's aqua (#2ED3C6); the alerts tab is amber (#F59E0B). `apSetup()` applies this to tabs made by an earlier version too; a run never re-styles.
+
+## Language (0.3.0)
+
+Arabic by default. `apSetLanguage("en")` switches everything a person reads to English: the tab names and headings, statuses, alerts, the reply draft and the message after each step; then run `apSetup` to create the English tabs (tabs that already exist stay as they are). `apSetLanguage("ar")` switches back. A copy can also be built in English: `node build.mjs --lang en`. The in-product preview follows the screen's language.
+
+## «Today» board (0.3.0)
+
+The first tab answers at a glance: files received today, how many were read clean, with errors or warnings, copies of earlier files, reply drafts ready (not sent), all files since the start, and what needs you now. It is rebuilt from the inbox tab after every run, so it is always true.
+

@@ -1257,7 +1257,7 @@ export const appRouter = router({
   // D126 (owner's order 2026-12-21): the in-product DASHIO Autopilot preview — the person's own file (≤ 3 MB inside the request) through the built Code.gs
   // in memory; writes nothing anywhere and has no export. The trial is Zero Data Entry's (one product, two entry points), through the shared seam in server/zeroDataEntry.ts.
   autopilot: router({
-    preview: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(255).regex(/\.(docx|xlsx|csv)$/i), fileBase64: z.string().min(1).max(4_100_000) }).strict()).mutation(({ ctx, input }) => previewAutopilotForUser({ userId: ctx.user.id, ...input })),
+    preview: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(255).regex(/\.(docx|xlsx|csv)$/i), fileBase64: z.string().min(1).max(4_100_000), language: z.enum(["ar", "en"]).optional() }).strict()).mutation(({ ctx, input }) => previewAutopilotForUser({ userId: ctx.user.id, ...input })),
   }),
   strategy: router({
     assumptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), module: z.enum(["general", "market"]).optional() })).query(({ ctx, input }) => listStrategyAssumptions({ userId: ctx.user.id, ...input })),

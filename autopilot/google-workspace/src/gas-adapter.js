@@ -7,8 +7,9 @@
 //   apRunNow()         one pass now (the trigger calls apTrigger_)
 //   apSendSelfTest()   mails this account a synthetic site report (Word) and labels it, so the next pass picks it up
 //   apStop()           removes the trigger
+//   apSetLanguage("en") or apSetLanguage("ar")   the language of the sheet, the alerts, the drafts and these messages (Arabic by default)
 
-var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل", everyMinutes: 5, maxThreads: 20 };
+var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل / Log", everyMinutes: 5, maxThreads: 20, lang: "ar" };
 
 function apProps_() { return PropertiesService.getScriptProperties(); }
 function apConfig_() {
@@ -19,6 +20,7 @@ function apConfig_() {
     sheetId: p.getProperty("AP_SHEET_ID") || AP_DEFAULTS.sheetId,
     drafts: p.getProperty("AP_DRAFTS") !== "off",
     maxThreads: Number(p.getProperty("AP_MAX_THREADS") || AP_DEFAULTS.maxThreads),
+    lang: apUseLanguage_(p.getProperty("AP_LANG") || AP_DEFAULTS.lang),
   };
 }
 
@@ -30,20 +32,21 @@ function apSha256_(bytes) {
 }
 
 // DASHIO's identity in the customer's sheet (owner, 2026-12-21: the logo's colours and nothing else): the header row in the logo's indigo with white
-// bold text, the one accent (the logo's aqua) on the inbox tab only, amber on the alerts tab (warnings are the one place for a warning colour), and
+// bold text, the one accent (the logo's aqua) on the «Today» board only, amber on the alerts tab (warnings are the one place for a warning colour), and
 // the platform's Arabic font, IBM Plex Sans Arabic (a Google font, so Sheets has it).
 var AP_BRAND = { indigo: "#4338CA", aqua: "#2ED3C6", white: "#FFFFFF", amber: "#F59E0B", font: "IBM Plex Sans Arabic" };
 function apBrandTab_(sh, key) {
   var spec = AP_TABS[key];
   sh.getRange(1, 1, Math.max(1, sh.getMaxRows()), spec.headers.length).setFontFamily(AP_BRAND.font);
   sh.getRange(1, 1, 1, spec.headers.length).setBackground(AP_BRAND.indigo).setFontColor(AP_BRAND.white).setFontWeight("bold");
-  sh.setTabColor(key === "inbox" ? AP_BRAND.aqua : key === "issues" ? AP_BRAND.amber : AP_BRAND.indigo);
+  sh.setTabColor(key === "summary" ? AP_BRAND.aqua : key === "issues" ? AP_BRAND.amber : AP_BRAND.indigo);
 }
 
 function apTab_(ss, key) {
   var spec = AP_TABS[key], sh = ss.getSheetByName(spec.name);
   if (!sh) {
-    sh = ss.insertSheet(spec.name);
+    // «Today» is the first tab the person sees; the others follow in order
+    sh = key === "summary" ? ss.insertSheet(spec.name, 0) : ss.insertSheet(spec.name);
     sh.setRightToLeft(true);
   }
   if (sh.getLastRow() === 0) {
@@ -76,6 +79,11 @@ function apGasEnv_(cfg) {
       }
       return out;
     },
+    /** Rewrites the «Today» board from the inbox tab (values, not formulas, so the figures are the ones the tests check). */
+    writeBoard: function (nowDate) {
+      var rows = apBoardRows_(this.readTab("inbox"), this.stamp(nowDate, "yyyy-MM-dd HH:mm"), this.stamp(nowDate, "yyyy-MM-dd"));
+      apTab_(ss, "summary").getRange(2, 1, rows.length, 2).setValues(rows);
+    },
     readTab: function (key) { var sh = apTab_(ss, key), n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, AP_TABS[key].headers.length).getValues(); },
     appendRows: function (key, rows) {
       var sh = apTab_(ss, key), w = AP_TABS[key].headers.length;
@@ -101,12 +109,51 @@ function apSay_(text, sheetId) {
   try { if (sheetId) SpreadsheetApp.openById(sheetId).toast(text, "DASHIO Autopilot", 15); } catch (e) { /* the note is a courtesy; the log has the message */ }
   return text;
 }
+// What a person reads after each step, in both languages (AP_LANG picks one). Each says what happened, then the next step.
+var AP_SAY = {
+  ar: {
+    failed: function (e) { return "توقّف التشغيل بخطأ: " + e + "\nالخطوة التالية: شغّل apRunNow مرة أخرى. إن تكرر الخطأ فأرسل هذا السطر إلى الدعم."; },
+    nothing: function (label) { return "لا جديد: لا توجد رسالة جديدة عليها التصنيف «" + label + "».\nالخطوة التالية: ضع التصنيف على رسالة فيها ملف Word أو Excel أو CSV، أو شغّل apSendSelfTest لتجربة بتقرير اصطناعي."; },
+    done: function (s, url) { return "اكتمل التشغيل: رسائل جديدة " + s.messages + "، ملفات جديدة " + s.files + (s.sameFile ? " (منها " + s.sameFile + " نسخة من ملف سبق استلامه، لم تُكتب بياناتها مرة ثانية)" : "") + "، مسودات رد " + s.drafts + " (لم تُرسل)، تنبيهات " + s.issues + ".\nالخطوة التالية: افتح الجدول وراجع تبويب «" + AP_I18N.ar.tabs.inbox.name + "» ثم «" + AP_I18N.ar.tabs.issues.name + "»، والمسودات في Gmail: " + url; },
+    setup: function (label, minutes, url) { return "تم الإعداد (DASHIO Autopilot " + AP_VERSION + "). سيفحص Autopilot الرسائل التي عليها التصنيف «" + label + "» كل " + minutes + " دقائق، وجدولك: " + url + "\nالخطوة التالية: شغّل apSendSelfTest لترسل لنفسك تقريراً اصطناعياً، ثم انتظر حتى " + minutes + " دقائق أو شغّل apRunNow."; },
+    busy: "تشغيل آخر جارٍ الآن.\nالخطوة التالية: انتظر دقيقة ثم شغّل apRunNow مرة أخرى.",
+    notSetUp: "لم يُعدّ Autopilot بعد.\nالخطوة التالية: شغّل apSetup أولاً ووافق على أذونات Google.",
+    stopped: "أُوقف الفحص المجدول. بياناتك في الجدول وDrive باقية كما هي.\nللتشغيل مرة أخرى: شغّل apSetup.",
+    notRunning: "لم يكن هناك فحص مجدول يعمل.\nللتشغيل: شغّل apSetup.",
+    testSent: function (me, label, minutes) { return "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") ووُضع عليه التصنيف «" + label + "».\nالخطوة التالية: انتظر حتى " + minutes + " دقائق أو شغّل apRunNow، ثم افتح تبويب «" + AP_I18N.ar.tabs.inbox.name + "» في الجدول: ستجد صف التقرير وتنبيه «20 ≠ 22» ومسودة رد غير مرسلة."; },
+    testNotFound: function (me, label) { return "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") لكنه لم يظهر في البريد بعد.\nالخطوة التالية: شغّل apSendSelfTest مرة أخرى بعد دقيقة، أو ضع التصنيف «" + label + "» على الرسالة بيدك."; },
+    language: "صارت لغة Autopilot العربية: الرسائل والتنبيهات والمسودات وأسماء التبويبات الجديدة.\nالخطوة التالية: شغّل apSetup لتُنشأ تبويبات بالعربية (التبويبات الحالية تبقى كما هي).",
+    testSubject: "اختبار آلي", testBody: "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.",
+  },
+  en: {
+    failed: function (e) { return "The run stopped with an error: " + e + "\nNext step: run apRunNow again. If the error repeats, send this line to support."; },
+    nothing: function (label) { return "Nothing new: no new message carries the label \"" + label + "\".\nNext step: put the label on a message with a Word, Excel or CSV file, or run apSendSelfTest to try a synthetic report."; },
+    done: function (s, url) { return "Run complete: " + s.messages + " new message(s), " + s.files + " new file(s)" + (s.sameFile ? " (" + s.sameFile + " a copy of a file received earlier, data not written twice)" : "") + ", " + s.drafts + " reply draft(s) (not sent), " + s.issues + " alert(s).\nNext step: open the sheet and check the \"" + AP_I18N.en.tabs.inbox.name + "\" tab, then \"" + AP_I18N.en.tabs.issues.name + "\", and the drafts in Gmail: " + url; },
+    setup: function (label, minutes, url) { return "Setup complete (DASHIO Autopilot " + AP_VERSION + "). Autopilot checks messages labelled \"" + label + "\" every " + minutes + " minutes. Your sheet: " + url + "\nNext step: run apSendSelfTest to send yourself a synthetic report, then wait up to " + minutes + " minutes or run apRunNow."; },
+    busy: "Another run is in progress.\nNext step: wait a minute, then run apRunNow again.",
+    notSetUp: "Autopilot is not set up yet.\nNext step: run apSetup first and approve Google's permissions.",
+    stopped: "Scheduled checks are stopped. Your data in the sheet and in Drive stays as it is.\nTo start again: run apSetup.",
+    notRunning: "No scheduled check was running.\nTo start: run apSetup.",
+    testSent: function (me, label, minutes) { return "A synthetic report was sent to your mailbox (" + me + ") and labelled \"" + label + "\".\nNext step: wait up to " + minutes + " minutes or run apRunNow, then open the \"" + AP_I18N.en.tabs.inbox.name + "\" tab: you will find the report row, the \"20 ≠ 22\" alert and an unsent reply draft."; },
+    testNotFound: function (me, label) { return "A synthetic report was sent to your mailbox (" + me + ") but it has not appeared yet.\nNext step: run apSendSelfTest again in a minute, or put the label \"" + label + "\" on the message by hand."; },
+    language: "Autopilot now works in English: messages, alerts, drafts and the names of new tabs.\nNext step: run apSetup to create the English tabs (existing tabs stay as they are).",
+    testSubject: "automatic test", testBody: "A synthetic site daily report for testing DASHIO Autopilot. All data is invented.",
+  },
+};
+function apSays_() { return AP_SAY[AP_LANG] || AP_SAY.ar; }
 function apRunMessage_(summary, cfg, sheetUrl) {
-  if (summary.errors.length) return "توقّف التشغيل بخطأ: " + summary.errors.join(" | ") + "\nالخطوة التالية: شغّل apRunNow مرة أخرى. إن تكرر الخطأ فأرسل هذا السطر إلى الدعم.";
-  if (!summary.messages) return "لا جديد: لا توجد رسالة جديدة عليها التصنيف «" + cfg.label + "».\nالخطوة التالية: ضع التصنيف على رسالة فيها ملف Word أو Excel أو CSV، أو شغّل apSendSelfTest لتجربة بتقرير اصطناعي.";
-  return "اكتمل التشغيل: رسائل جديدة " + summary.messages + "، ملفات جديدة " + summary.files +
-    (summary.sameFile ? " (منها " + summary.sameFile + " نسخة من ملف سبق استلامه، لم تُكتب بياناتها مرة ثانية)" : "") +
-    "، مسودات رد " + summary.drafts + " (لم تُرسل)، تنبيهات " + summary.issues + ".\nالخطوة التالية: افتح الجدول وراجع تبويب «الوارد» ثم «التنبيهات»، والمسودات في Gmail: " + sheetUrl;
+  var say = apSays_();
+  if (summary.errors.length) return say.failed(summary.errors.join(" | "));
+  if (!summary.messages) return say.nothing(cfg.label);
+  return say.done(summary, sheetUrl);
+}
+
+/** Picks the language of everything Autopilot writes and says: "ar" (Arabic, the default) or "en" (English). */
+function apSetLanguage(lang) {
+  var next = lang === "en" ? "en" : "ar";
+  apProps_().setProperty("AP_LANG", next);
+  apUseLanguage_(next);
+  return apSay_(apSays_().language, apConfig_().sheetId);
 }
 
 function apSetup() {
@@ -122,19 +169,19 @@ function apSetup() {
   var ss = SpreadsheetApp.openById(cfg.sheetId);
   // a tab made by an earlier version gets the identity too (setup only; a run never re-styles)
   for (var key in AP_TABS) apBrandTab_(apTab_(ss, key), key);
+  apGasEnv_(cfg).writeBoard(new Date());
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("apTrigger_").timeBased().everyMinutes(AP_DEFAULTS.everyMinutes).create();
-  var message = apSay_("تم الإعداد (DASHIO Autopilot " + AP_VERSION + "). سيفحص Autopilot الرسائل التي عليها التصنيف «" + cfg.label + "» كل " + AP_DEFAULTS.everyMinutes + " دقائق، وجدولك: " + ss.getUrl() +
-    "\nالخطوة التالية: شغّل apSendSelfTest لترسل لنفسك تقريراً اصطناعياً، ثم انتظر حتى " + AP_DEFAULTS.everyMinutes + " دقائق أو شغّل apRunNow.", cfg.sheetId);
+  var message = apSay_(apSays_().setup(cfg.label, AP_DEFAULTS.everyMinutes, ss.getUrl()), cfg.sheetId);
   return { label: cfg.label, folderId: cfg.folderId, sheetUrl: ss.getUrl(), message: message };
 }
 
 function apRunNow(how) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) { apSay_("تشغيل آخر جارٍ الآن.\nالخطوة التالية: انتظر دقيقة ثم شغّل apRunNow مرة أخرى."); return null; }
+  if (!lock.tryLock(30000)) { apConfig_(); apSay_(apSays_().busy); return null; }
   try {
     var cfg = apConfig_();
-    if (!cfg.sheetId || !cfg.folderId) { apSay_("لم يُعدّ Autopilot بعد.\nالخطوة التالية: شغّل apSetup أولاً ووافق على أذونات Google."); return null; }
+    if (!cfg.sheetId || !cfg.folderId) { apSay_(apSays_().notSetUp); return null; }
     var env = apGasEnv_(cfg), summary;
     try { summary = apRun(env, cfg); }
     catch (e) { summary = { messages: 0, files: 0, written: 0, skipped: 0, sameFile: 0, drafts: 0, issues: 0, errors: [String(e && e.message || e)] }; }
@@ -143,6 +190,7 @@ function apRunNow(how) {
       env.appendRows("runs", [apRunRow_(summary, how === "trigger" ? "trigger" : "manual", env.stamp(now, "yyyy-MM-dd HH:mm:ss"))]);
       p.setProperty("AP_LAST_RUN_LOGGED", String(now.getTime()));
     }
+    try { env.writeBoard(now); } catch (e) { summary.errors.push("board: " + (e && e.message || e)); }
     Logger.log(JSON.stringify(summary));
     // the scheduled cycle writes its line in «التشغيلات» and stays quiet; a run the person starts answers them
     if (how !== "trigger") summary.message = apSay_(apRunMessage_(summary, cfg, SpreadsheetApp.openById(cfg.sheetId).getUrl()), cfg.sheetId);
@@ -153,23 +201,21 @@ function apRunNow(how) {
 function apTrigger_() { return apRunNow("trigger"); }
 
 function apStop() {
-  var n = 0;
+  var n = 0, cfg = apConfig_();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") { ScriptApp.deleteTrigger(t); n++; } });
-  apSay_(n ? "أُوقف الفحص المجدول. بياناتك في الجدول وDrive باقية كما هي.\nللتشغيل مرة أخرى: شغّل apSetup." : "لم يكن هناك فحص مجدول يعمل.\nللتشغيل: شغّل apSetup.", apConfig_().sheetId);
+  apSay_(n ? apSays_().stopped : apSays_().notRunning, cfg.sheetId);
   return n;
 }
 
 /** Mails this account a synthetic Arabic site report (labour 12 + 8 = 20, file says 22) and labels it. Only to the account itself. */
 function apSendSelfTest() {
   var cfg = apConfig_(), me = Session.getEffectiveUser().getEmail();
-  var subject = "DASHIO Autopilot — اختبار آلي " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss") + " #" + Utilities.getUuid().slice(0, 8);
-  var docx = Utilities.newBlob(apToSigned_(ZDE.sampleDailyReport("ar")), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "daily-report-045-synthetic.docx");
-  GmailApp.sendEmail(me, subject, "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.", { attachments: [docx], name: "DASHIO Autopilot test" });
+  var subject = "DASHIO Autopilot — " + apSays_().testSubject + " " + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm:ss") + " #" + Utilities.getUuid().slice(0, 8);
+  var docx = Utilities.newBlob(apToSigned_(ZDE.sampleDailyReport(AP_LANG)), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "daily-report-045-synthetic.docx");
+  GmailApp.sendEmail(me, subject, apSays_().testBody, { attachments: [docx], name: "DASHIO Autopilot test" });
   var label = GmailApp.getUserLabelByName(cfg.label) || GmailApp.createLabel(cfg.label);
   var found = GmailApp.search('subject:"' + subject + '"', 0, 1);
   if (found.length) found[0].addLabel(label);
-  var message = apSay_(found.length
-    ? "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") ووُضع عليه التصنيف «" + cfg.label + "».\nالخطوة التالية: انتظر حتى " + AP_DEFAULTS.everyMinutes + " دقائق أو شغّل apRunNow، ثم افتح تبويب «الوارد» في الجدول: ستجد صف التقرير وتنبيه «20 ≠ 22» ومسودة رد غير مرسلة."
-    : "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") لكنه لم يظهر في البريد بعد.\nالخطوة التالية: شغّل apSendSelfTest مرة أخرى بعد دقيقة، أو ضع التصنيف «" + cfg.label + "» على الرسالة بيدك.", cfg.sheetId);
+  var message = apSay_(found.length ? apSays_().testSent(me, cfg.label, AP_DEFAULTS.everyMinutes) : apSays_().testNotFound(me, cfg.label), cfg.sheetId);
   return { to: me, subject: subject, labelled: found.length > 0, message: message };
 }

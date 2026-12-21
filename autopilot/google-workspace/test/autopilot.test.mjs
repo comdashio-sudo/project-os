@@ -29,7 +29,7 @@ test("the built file has no module syntax and exposes only the Autopilot entry p
   assert.equal(typeof ctx.extract, "undefined", "engine functions stay inside ZDE");
 });
 
-test("setup creates label, folder, spreadsheet with 7 right-to-left tabs and one 5-minute trigger; running it again adds nothing", () => {
+test("setup creates label, folder, spreadsheet with its right-to-left tabs and one 5-minute trigger; running it again adds nothing", () => {
   const { g, ctx } = ready();
   assert.ok(g.state.labels["DASHIO Autopilot"]);
   const ss = Object.values(g.state.sheets)[0];
@@ -41,20 +41,20 @@ test("setup creates label, folder, spreadsheet with 7 right-to-left tabs and one
   assert.equal(Object.keys(g.state.folders).length, 1);
 });
 
-test("the sheet carries DASHIO's logo colours: indigo header with white bold text, aqua on the inbox tab only, amber on alerts, IBM Plex Sans Arabic", () => {
+test("the sheet carries DASHIO's logo colours: indigo header with white bold text, aqua on the Today board only, amber on alerts, IBM Plex Sans Arabic", () => {
   const { g, ctx } = ready();
   const ss = Object.values(g.state.sheets)[0];
   for (const [key, t] of Object.entries(ctx.AP_TABS)) {
     const sh = ss.getSheetByName(t.name);
     assert.deepEqual(plain(sh._header), { background: "#4338CA", color: "#FFFFFF", weight: "bold" }, t.name);
     assert.equal(sh._font, "IBM Plex Sans Arabic", t.name);
-    assert.equal(sh._tabColor, key === "inbox" ? "#2ED3C6" : key === "issues" ? "#F59E0B" : "#4338CA", t.name);
+    assert.equal(sh._tabColor, key === "summary" ? "#2ED3C6" : key === "issues" ? "#F59E0B" : "#4338CA", t.name);
   }
   // a tab that an earlier version made without the identity gets it at the next setup
   const inbox = ss.getSheetByName(ctx.AP_TABS.inbox.name); inbox._header = {}; inbox._tabColor = null;
   ctx.apSetup();
   assert.equal(inbox._header.background, "#4338CA");
-  assert.equal(inbox._tabColor, "#2ED3C6");
+  assert.equal(inbox._tabColor, "#4338CA");
 });
 
 test("every step the person runs ends with what happened and what to do next (log and sheet note); the scheduled cycle stays quiet", () => {
@@ -286,3 +286,85 @@ test("in-product preview: a zip bomb (a tiny .docx that inflates to 100 MB) is r
   assert.equal(p.statusLabel, "تعذّرت قراءة الملف");
   assert.ok(Date.now() - started < 5000);
 });
+
+test("English: apSetLanguage(\"en\") makes the tabs, statuses, alerts, the reply draft and every message English; Arabic stays the default", () => {
+  const g = makeGas(); const ctx = g.load(code);
+  assert.match(ctx.apSetLanguage("en"), /^Autopilot now works in English[\s\S]*Next step: run apSetup/);
+  const setup = ctx.apSetup();
+  assert.match(setup.message, /^Setup complete \(DASHIO Autopilot [\d.]+\)\. Autopilot checks messages labelled "DASHIO Autopilot" every 5 minutes\.[\s\S]*Next step: run apSendSelfTest/);
+  const ss = Object.values(g.state.sheets)[0];
+  for (const [key, t] of Object.entries(ctx.AP_I18N.en.tabs)) {
+    const sh = ss.getSheetByName(t.name); assert.ok(sh, t.name); assert.deepEqual(plain(sh._rows[0]), plain(t.headers));
+    assert.equal(t.headers.length, ctx.AP_COLS[key].length, key);
+    assert.equal(ctx.AP_I18N.ar.tabs[key].headers.length, ctx.AP_COLS[key].length, key);
+  }
+  assert.equal(ss.getSheetByName("الوارد"), null);
+  assert.match(ctx.apSendSelfTest().message, /^A synthetic report was sent[\s\S]*labelled "DASHIO Autopilot"/);
+  const run = ctx.apRunNow();
+  assert.match(run.message, /^Run complete: 1 new message\(s\), 1 new file\(s\), 1 reply draft\(s\) \(not sent\), 1 alert\(s\)\.[\s\S]*"Inbox" tab, then "Alerts"/);
+  const inbox = body(g, "Inbox")[0];
+  assert.equal(inbox[7], "Site daily report");
+  assert.equal(inbox[8], "Read — has errors");
+  assert.match(inbox[13], /^Ready \(not sent\)/);
+  const alert = body(g, "Alerts")[0];
+  assert.equal(alert[3], "Error");
+  assert.equal(alert[6], "The total written in the file does not equal the sum of the rows");
+  const draft = g.state.drafts[0].body;
+  assert.match(draft, /^Hello,\n\nWe received site report no\. 045/);
+  assert.match(draft, /the file says 22 and the rows add up to 20\./);
+  assert.doesNotMatch(draft, /[\u0600-\u06FF]/);
+  assert.equal(body(g, "Runs").at(-1)[1], "Manual");
+  // and the default, with nothing set, is Arabic
+  const g2 = makeGas(); const ctx2 = g2.load(code); ctx2.apSetup();
+  assert.ok(Object.values(g2.state.sheets)[0].getSheetByName("الوارد"));
+});
+
+test("in-product preview in English: English tabs, alert and draft, the same columns hidden as in Arabic", async () => {
+  const { previewAutopilotFile } = await import("../src/preview.mjs");
+  const en = previewAutopilotFile({ fileName: "report.docx", bytes: E.sampleDailyReport("en"), contentType: DOCX, lang: "en" });
+  assert.equal(en.ok, true);
+  assert.equal(en.statusLabel, "Read — has errors");
+  assert.equal(en.template, "Site daily report");
+  assert.deepEqual(en.tabs.map(t => t.name), ["Inbox", "Daily reports", "Manpower", "Equipment", "Progress", "Alerts"]);
+  assert.deepEqual(en.tabs[0].headers, ["File", "Template", "Status", "Errors", "Warnings"]);
+  assert.match(en.draft, /^Hello,/);
+  const ar = previewAutopilotFile({ fileName: "report.docx", bytes: E.sampleDailyReport("ar"), contentType: DOCX });
+  assert.deepEqual(ar.tabs.map(t => t.headers.length), en.tabs.map(t => t.headers.length));
+});
+
+for (const lang of ["ar", "en"]) {
+  test(`end to end in ${lang === "ar" ? "Arabic" : "English"}: three emails (a report with an error, a corrupt attachment, the same report again) → right rows, alerts, one draft, the Today board and the run message`, () => {
+    const g = makeGas(); const ctx = g.load(code);
+    if (lang === "en") ctx.apSetLanguage("en");
+    ctx.apSetup();
+    const T = ctx.AP_I18N[lang].tabs, W = ctx.AP_I18N[lang].w;
+    const label = "DASHIO Autopilot";
+    g.deliver({ from: "site@example.test", subject: "report 045", attachments: [["r045.docx", E.sampleDailyReport(lang), DOCX]], labelName: label });
+    g.deliver({ from: "site@example.test", subject: "broken file", attachments: [["broken.docx", new Uint8Array([80, 75, 1, 2, 3]), DOCX]], labelName: label });
+    g.deliver({ from: "pm@example.test", subject: "Fwd: report 045", attachments: [["r045-copy.docx", E.sampleDailyReport(lang), DOCX]], labelName: label });
+    const run = ctx.apRunNow();
+    assert.deepEqual([run.messages, run.files, run.sameFile, run.drafts, run.errors.length], [3, 3, 1, 2, 0]);
+    const inbox = body(g, T.inbox.name);
+    assert.deepEqual(inbox.map(r => r[8]), [W.readErrors, lang === "ar" ? ctx.AP_I18N.ar.issue.UNREADABLE : ctx.AP_I18N.en.issue.UNREADABLE, W.duplicate]);
+    assert.equal(body(g, T.reports.name).length, 1, "the copy is not written twice");
+    assert.equal(g.state.drafts.length, 2, "a draft for the report and one for the unreadable file, none for the copy");
+    assert.equal(g.state.sent.length, 0, "nothing is sent");
+    const board = Object.fromEntries(body(g, T.summary.name).map(r => [r[0], r[1]]));
+    assert.equal(board[W.board[1]], 3);
+    assert.equal(board[W.board[2]], 0);
+    assert.equal(board[W.board[3]], 2);
+    assert.equal(board[W.board[4]], 1);
+    assert.equal(board[W.board[5]], 2);
+    assert.equal(board[W.board[7]], W.needsYou(2));
+    const ss = Object.values(g.state.sheets)[0];
+    assert.equal(ss.getSheets()[0].getName(), T.summary.name, "Today is the first tab");
+    assert.match(run.message, lang === "ar" ? /^اكتمل التشغيل: رسائل جديدة 3، ملفات جديدة 3 \(منها 1 نسخة/ : /^Run complete: 3 new message\(s\), 3 new file\(s\) \(1 a copy/);
+    // the second pass finds nothing new and says so
+    assert.match(ctx.apRunNow().message, lang === "ar" ? /^لا جديد/ : /^Nothing new/);
+    assert.equal(body(g, T.inbox.name).length, 3);
+    // every text the person reads in this language has no letters of the other one (file names and the label aside)
+    const texts = [...inbox.map(r => [r[7], r[8], r[13]].join(" ")), ...body(g, T.issues.name).map(r => [r[3], r[4], r[6]].join(" ")), ...g.state.drafts.map(d => d.body.replace(/r045[^\s:]*|broken\.docx/g, "")), run.message, ...Object.keys(board)];
+    for (const text of texts) if (lang === "en") assert.doesNotMatch(text, /[\u0600-\u06FF]/, text); else assert.doesNotMatch(text.replace(/DASHIO Autopilot|Gmail|Drive|Word|Excel|CSV|apRunNow|apSendSelfTest|apSetup|SHA-256|https?:\S+/g, ""), /[A-Za-z]{3,}/, text);
+  });
+}
+

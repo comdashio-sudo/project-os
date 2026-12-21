@@ -108,7 +108,7 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh" } = {}) 
       } };
     return s;
   };
-  const makeSpreadsheet = name => { const ss = { _id: id("1s"), _name: name, _tabs: [makeSheet("Sheet1")], getId() { return this._id; }, getUrl() { return "https://docs.google.com/spreadsheets/d/" + this._id + "/edit"; }, getSheetByName(n) { return this._tabs.find(t => t._name === n) ?? null; }, insertSheet(n) { if (this.getSheetByName(n)) throw new Error("A sheet with the name already exists"); const t = makeSheet(n); this._tabs.push(t); return t; }, getSheets() { return this._tabs.slice(); }, toast(text, title) { state.toasts.push(String(text)); } }; ss._file = makeFile(name, null, null); ss._file._id = ss._id; state.sheets[ss._id] = ss; return ss; };
+  const makeSpreadsheet = name => { const ss = { _id: id("1s"), _name: name, _tabs: [makeSheet("Sheet1")], getId() { return this._id; }, getUrl() { return "https://docs.google.com/spreadsheets/d/" + this._id + "/edit"; }, getSheetByName(n) { return this._tabs.find(t => t._name === n) ?? null; }, insertSheet(n, index) { if (this.getSheetByName(n)) throw new Error("A sheet with the name already exists"); const t = makeSheet(n); if (index === 0) this._tabs.unshift(t); else this._tabs.push(t); return t; }, getSheets() { return this._tabs.slice(); }, toast(text, title) { state.toasts.push(String(text)); } }; ss._file = makeFile(name, null, null); ss._file._id = ss._id; state.sheets[ss._id] = ss; return ss; };
   const SpreadsheetApp = { create: makeSpreadsheet, openById(i) { const s = state.sheets[i]; if (!s) throw new Error("Unexpected error while getting the method or property openById"); return s; } };
 
   const Utilities = {
