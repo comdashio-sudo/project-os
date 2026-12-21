@@ -116,6 +116,43 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the daily report as PDF 
     expect(await code(callers.engineer.siteReports.export({ ...at(), reportId: "ab000000-0000-4000-8000-0000000000ff", format: "docx", locale: "ar" }))).toBe("PROJECT_OS_SITE_REPORT_NOT_FOUND");
     expect(Number((await connection.query<{ n: number }[]>("SELECT COUNT(*) AS n FROM audit_logs WHERE tenantId = ? AND action = 'site_report.exported'", [tenantId]))[0][0].n)).toBe(2);
   });
+  it("owner 2026-12-21: the PDF writes the options in the report's words (never «moderate»), an empty header cell as «—», a Latin phrase in its own order; the link is a download", async () => {
+    const truck = (await callers.owner.projects.equipment.save({ ...at(), equipmentType: "Boom truck", model: null, plateOrSize: null, ownerCompanyId: null })).id;
+    const day = (await callers.engineer.siteReports.save({ ...at(), reportDate: "2026-11-07", weather: "clear", wind: "moderate", workHours: 9,
+      lines: [{ lineType: "work", label: "Install concrete barriers of fence", description: "المنطقة: Sie Fence · الوحدة: LM · التراكمي حتى تاريخه: 3224", actualQuantity: 48 }, { lineType: "work", label: "أعمال سور" }],
+      equipment: [{ equipmentId: truck, count: 1 }] })).id;
+    const exported = await callers.engineer.siteReports.export({ ...at(), reportId: day, format: "pdf", locale: "ar" });
+    // a download, not a viewer tab: the signed link asks the storage for Content-Disposition: attachment, under the file's own name
+    const link = new URL(exported.url);
+    expect(link.searchParams.get("response-content-disposition")).toBe(`attachment; filename="${exported.fileName}"; filename*=UTF-8''${encodeURIComponent(exported.fileName)}`);
+    const bytes = await fetchBytes(exported.url);
+    const { lines } = await pdfText(bytes);
+    const text = lines.join("\n");
+    expect(text).toContain("معتدلة"); expect(text).toContain("صاف"); // the options in Arabic (the tanween of «صافٍ» is not drawn)
+    expect(text).not.toMatch(/\bmoderate\b|\bclear\b/);
+    // the header row: weather, temperature (none given: «—»), wind, hours
+    expect(lines.some(line => line.replace(/\s+/g, " ").includes("صاف — معتدلة 9")), lines.join(" / ")).toBe(true);
+    // «Boom truck» and the work line's English text keep their word order inside the right-to-left table (pdf.js gives each drawn word with its x)
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: false }).promise;
+    const items: Array<{ str: string; x: number; y: number }> = [];
+    for (let p = 1; p <= pdf.numPages; p++) for (const item of (await (await pdf.getPage(p)).getTextContent()).items as Array<{ str: string; transform: number[] }>) items.push({ str: item.str.trim(), x: item.transform[4], y: item.transform[5] + p * 10_000 });
+    const xOf = (word: string) => { const hit = items.find(item => item.str === word); expect(hit, word).toBeTruthy(); return hit!; };
+    expect(xOf("Boom").x).toBeLessThan(xOf("truck").x);
+    expect(xOf("Boom").y).toBe(xOf("truck").y);
+    // the cell wraps; on its first line the English words run left to right
+    const first = ["Install", "concrete", "barriers", "of"].map(xOf);
+    expect(new Set(first.map(item => item.y)).size).toBe(1);
+    expect(first.map(item => item.x)).toEqual(first.map(item => item.x).sort((a, b) => a - b));
+    expect(xOf("Sie").x).toBeLessThan(xOf("Fence").x);
+    // the Word file: a Latin run is its own left-to-right run (a right-to-left run put «Boom truck» as «truck Boom»)
+    const word = await callers.engineer.siteReports.export({ ...at(), reportId: day, format: "docx", locale: "ar" });
+    const xml = await (await JSZip.loadAsync(await fetchBytes(word.url))).file("word/document.xml")!.async("string");
+    const run = (phrase: string) => Array.from(xml.matchAll(/<w:r>(?:(?!<\/w:r>).)*<\/w:r>/gs)).map(match => match[0]).find(item => item.includes(`>${phrase}<`));
+    expect(run("Boom truck")).toBeTruthy(); expect(run("Boom truck")).not.toContain("<w:rtl/>");
+    expect(run("معتدلة")).toContain("<w:rtl/>");
+  });
+
   it("Q-49 (5): a work line tied to a PMC activity names it in the report's language — English in an English report, Arabic in an Arabic one; a missing name shows the other, marked", async () => {
     await connection.query("INSERT INTO pmc_activity_groups (id, tenantId, projectId, code, name) VALUES ('dd-g', ?, ?, 'G1', 'تشطيبات')", [tenantId, A]);
     await connection.query("INSERT INTO pmc_activity_stages (id, tenantId, projectId, groupId, code, name) VALUES ('dd-s', ?, ?, 'dd-g', 'S1', 'لياسة')", [tenantId, A]);

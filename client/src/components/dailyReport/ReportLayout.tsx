@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
+import { ReportDownloads } from "./ReportDownloads";
 
 export const SECTION_ORDER = ["header", "work", "labour", "equipment", "materials", "inspections", "hse", "obstacles", "tomorrow", "photos", "review"] as const;
 export type SectionKey = (typeof SECTION_ORDER)[number];
@@ -107,7 +108,11 @@ export function ReportsHeader({ scope, reports, me, activeId, showDate, onNew, o
                 {report.label ? <span className="block truncate text-xs text-muted-foreground">{report.label}</span> : null}
                 <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${tone(report.status)}`} data-report-state>{state(report)}</span>
               </span>
-              <Button type="button" variant="outline" className="min-h-[44px] shrink-0" disabled={activeId === report.id} onClick={() => onOpen(report.id)}>{activeId === report.id ? t.editing : t.open}</Button>
+              <span className="flex shrink-0 flex-wrap items-start justify-end gap-2">
+                {/* owner 2026-12-21: download in every format from the list, without opening the report */}
+                <ReportDownloads scope={scope} reportId={report.id} name={report.reportNumber ?? showDate(report.reportDate)} />
+                <Button type="button" variant="outline" className="min-h-[44px]" disabled={activeId === report.id} onClick={() => onOpen(report.id)}>{activeId === report.id ? t.editing : t.open}</Button>
+              </span>
             </li>
           ))}
         </ul>

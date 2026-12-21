@@ -158,7 +158,8 @@ async function validateLines(db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
     if (line.pmcUnitId && line.pmcActivityDefinitionId && unitModel.get(line.pmcUnitId) !== activityModel.get(line.pmcActivityDefinitionId)) throw refuse("BAD_REQUEST", "PROJECT_OS_PMC_ACTIVITY_NOT_IN_UNIT_MODEL");
     if (line.lineType === "work") {
       if (line.reportedStatus && !(line.pmcUnitId && line.pmcActivityDefinitionId)) throw refuse("BAD_REQUEST", "PROJECT_OS_SITE_REPORT_STATUS_NEEDS_CELL");
-      if (!line.description?.trim() && !line.reportedStatus) throw refuse("BAD_REQUEST", "PROJECT_OS_SITE_REPORT_LINE_INVALID");
+      // a work line says what was done: in words (its text or its notes), or by naming a villa's activity (with or without a status)
+      if (!line.description?.trim() && !line.label?.trim() && !line.reportedStatus && !(line.pmcUnitId && line.pmcActivityDefinitionId)) throw refuse("BAD_REQUEST", "PROJECT_OS_SITE_REPORT_LINE_INVALID");
     } else if (!line.label?.trim() || !(Number(line.quantity) > 0) || (line.hours !== undefined && !(Number(line.hours) >= 0))) throw refuse("BAD_REQUEST", "PROJECT_OS_SITE_REPORT_LINE_INVALID");
   }
 }
@@ -232,14 +233,33 @@ async function ownReport(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, inp
   return report;
 }
 
+/**
+ * Owner 2026-12-21 («رسالة الخطأ»): a report is empty only when NO section holds anything — its lines (work lines in words only included), the labour matrix, the
+ * day's equipment, materials, HSE, obstacles (listed or in words), tomorrow's plan, photos, the summary. The check used to count the lines and the summary only.
+ */
+export async function reportHoldsSomething(db: Db, scope: Scope, report: { id: string; summary: string | null; obstacles: string | null }) {
+  if (report.summary?.trim() || report.obstacles?.trim()) return true;
+  const n = sql<number>`count(*)::int`;
+  const counts = await Promise.all([
+    db.select({ n }).from(siteDailyReportLines).where(and(mine(siteDailyReportLines, scope), eq(siteDailyReportLines.reportId, report.id))),
+    db.select({ n }).from(siteDailyReportLabour).where(and(mine(siteDailyReportLabour, scope), eq(siteDailyReportLabour.reportId, report.id))),
+    db.select({ n }).from(siteDailyReportEquipment).where(and(mine(siteDailyReportEquipment, scope), eq(siteDailyReportEquipment.reportId, report.id))),
+    db.select({ n }).from(siteDailyReportMaterials).where(and(mine(siteDailyReportMaterials, scope), eq(siteDailyReportMaterials.reportId, report.id))),
+    db.select({ n }).from(siteDailyReportHse).where(and(mine(siteDailyReportHse, scope), eq(siteDailyReportHse.reportId, report.id))),
+    db.select({ n }).from(siteDailyReportObstacles).where(and(mine(siteDailyReportObstacles, scope), eq(siteDailyReportObstacles.reportId, report.id))),
+    db.select({ n }).from(siteDailyReportTomorrow).where(and(mine(siteDailyReportTomorrow, scope), eq(siteDailyReportTomorrow.reportId, report.id))),
+    db.select({ n }).from(siteDailyReportPhotos).where(and(mine(siteDailyReportPhotos, scope), eq(siteDailyReportPhotos.reportId, report.id))),
+  ]).then(rows => rows.map(row => Number(row[0]?.n ?? 0)));
+  return counts.some(n => n > 0);
+}
+
 export async function submitSiteDailyReportForTenant(input: Scope & { reportId: string }) {
   const db = await authorize(input, "project.field.manage");
   const report = await ownReport(db, input);
   if (report.preparedByUserId !== input.userId) throw refuse("FORBIDDEN", "PROJECT_OS_SITE_REPORT_NOT_YOURS");
   if (report.status !== "draft" && report.status !== "rejected") throw refuse("CONFLICT", "PROJECT_OS_SITE_REPORT_LOCKED");
   holdsStep((await chainOf(db, input)).prepare, input.userId); // D-45 (c): when the project names who prepares, only that person sends
-  const [{ lines }] = await db.select({ lines: sql<number>`count(*)::int` }).from(siteDailyReportLines).where(eq(siteDailyReportLines.reportId, report.id));
-  if (!lines && !report.summary) throw refuse("BAD_REQUEST", "PROJECT_OS_SITE_REPORT_EMPTY");
+  if (!(await reportHoldsSomething(db, input, report))) throw refuse("BAD_REQUEST", "PROJECT_OS_SITE_REPORT_EMPTY");
   // Q-71 (2): when the company's daily reports need no approval (the default), sending makes the report final — it moves its villas' cells as an approval did.
   // Villas QC has not accepted under a «block» rule stay where they are (listed as skipped; nothing reaches COMPLETE without its receipt). Moving cells
   // needs the PMC update permission: a sender without it leaves the report waiting for an approver, as with the rule on, and is told why.

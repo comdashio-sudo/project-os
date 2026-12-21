@@ -33,6 +33,12 @@ describe("database storage (D-79)", () => {
     for (const bad of ["other/" + TENANT + "/x", "uploads/not-a-company/x", "uploads", `uploads//${TENANT}`]) expect(() => tenantOfKey(bad), bad).toThrow(/company/);
   });
 
+  it("owner 2026-12-21: a download link carries its file name in the signed grant (the route answers it as an attachment)", async () => {
+    const token = await signStorageToken({ key: `tenants/${TENANT}/exports/DR-1.pdf`, op: "get", download: "DR-1.pdf" });
+    expect(await readStorageToken(token, "get")).toMatchObject({ download: "DR-1.pdf" });
+    expect((await readStorageToken(await signStorageToken({ key: `tenants/${TENANT}/a.png`, op: "get" }), "get"))?.download).toBeUndefined();
+  });
+
   it("a signed link opens one key for one operation for 15 minutes; a forged, expired or other-operation token opens nothing", async () => {
     const token = await signStorageToken({ key: `uploads/${TENANT}/a.png`, op: "get" });
     expect(await readStorageToken(token, "get")).toMatchObject({ key: `uploads/${TENANT}/a.png`, op: "get" });

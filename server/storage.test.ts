@@ -1,6 +1,6 @@
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { describe, expect, it, vi } from "vitest";
-import { appendHashSuffix, createS3Storage, createStorage, MAX_DIRECT_UPLOAD_BYTES, normalizeKey, SIGNED_URL_TTL_SECONDS, storageConfiguration, storageEndpoint } from "./storage";
+import { appendHashSuffix, attachmentDisposition, createS3Storage, createStorage, MAX_DIRECT_UPLOAD_BYTES, normalizeKey, SIGNED_URL_TTL_SECONDS, storageConfiguration, storageEndpoint } from "./storage";
 
 function harness() {
   const send = vi.fn(async () => ({}));
@@ -54,6 +54,16 @@ describe("storage operations", () => {
     expect(await storage.storageGetSignedUrl("/tenants/t1/doc_ab12cd34.pdf")).toContain("/test-bucket/tenants/t1/doc_ab12cd34.pdf?ttl=900");
     expect((await storage.storageGet("tenants/t1/x.pdf")).key).toBe("tenants/t1/x.pdf");
     expect(presign).toHaveBeenCalledTimes(2);
+  });
+
+  it("owner 2026-12-21: a download name makes the signed link a file download (attachment, ASCII and UTF-8 names); without one the link is unchanged", async () => {
+    const { presign, storage } = harness();
+    await storage.storageGetSignedUrl("tenants/t1/exports/DR-0005.pdf", { download: "DR-0005.pdf" });
+    const asked = (presign.mock.calls[0]![0] as { input: { ResponseContentDisposition?: string } }).input;
+    expect(asked.ResponseContentDisposition).toBe(`attachment; filename="DR-0005.pdf"; filename*=UTF-8''DR-0005.pdf`);
+    await storage.storageGetSignedUrl("tenants/t1/exports/DR-0005.pdf");
+    expect((presign.mock.calls[1]![0] as { input: { ResponseContentDisposition?: string } }).input.ResponseContentDisposition).toBeUndefined();
+    expect(attachmentDisposition("تقرير \"1\".pdf")).toBe(`attachment; filename="_____ _1_.pdf"; filename*=UTF-8''${encodeURIComponent("تقرير \"1\".pdf")}`);
   });
 
   it("propagates a storage failure instead of reporting success", async () => {

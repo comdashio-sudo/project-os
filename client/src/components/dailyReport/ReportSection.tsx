@@ -10,7 +10,7 @@ export function ReportSection({ sectionKey, number, title, summary, children, de
 }) {
   return (
     <details open={defaultOpen} id={`report-section-${sectionKey}`} data-report-section={sectionKey} data-section-number={number} data-current={onPhone ? "" : undefined}
-      className={`group scroll-mt-20 rounded-xl border bg-card ${onPhone ? "" : "max-lg:hidden"}`}>
+      className={`group scroll-mt-32 rounded-xl border bg-card ${onPhone ? "" : "max-lg:hidden"}`}>
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 px-3 py-2">
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold" aria-hidden="true">{number}</span>
         <span className="min-w-0 flex-1"><span className="block font-semibold">{title}{required ? <span className="ms-2 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-normal text-warning-soft-foreground" data-required>{required}</span> : null}</span>{summary ? <span className="block text-xs text-muted-foreground">{summary}</span> : null}</span>

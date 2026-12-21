@@ -1,6 +1,6 @@
 // Owner's order 2026-12-20: «استيراد تقرير القوى العاملة» — the site's MANPOWER workbook read into this report's labour matrix (server/manpowerImport.ts).
 // Choose the file (≤ 3 MB) → the server's preview (nothing written): the date in the file against the report's, every company and role row with its match, what does
-// not match with its choices (map to the project's entry, add it to the project's lists — only for whoever may edit them — or skip), the totals against the file's
+// not match with its choices (owner 2026-12-21: added to the project's lists by default; map it to the project's entry or skip it instead), the totals against the file's
 // own, and the cells that will change. «Import» replaces this report's labour section only. Shown on a saved draft or a report sent back, to whoever may save it.
 import React, { useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -20,7 +20,7 @@ const text = {
     fileDate: "تاريخ الملف", reportDate: "تاريخ التقرير", noDate: "لم يُعثر على تاريخ في الملف", dateDiffers: "التاريخ مختلف عن تاريخ التقرير.", acceptDate: (day: string) => `استورد إلى يوم التقرير المفتوح (${day})`,
     errors: "أخطاء تمنع الاستيراد", warnings: "تنبيهات", companies: "الشركات في الملف", roles: "المهن غير المطابقة", rolesMatched: (n: number, all: number) => `طابقت ${n} من ${all} مهنة قوائم المشروع.`,
     main: "المقاول الرئيسي", matched: (name: string) => `يطابق: ${name}`, mainAs: (name: string) => `المقاول الرئيسي في المشروع: ${name}`, noCells: "لا أعداد له في الملف",
-    choice: "الاختيار", pick: "اختر…", mapTo: (name: string) => `ربط بـ «${name}»`, add: "إضافة إلى قوائم المشروع", skip: "تخطٍّ (لا تُستورد أعداده)", direct: "مباشرة", indirect: "غير مباشرة",
+    choice: "الاختيار", pick: "اختر…", mapTo: (name: string) => `ربط بـ «${name}»`, add: "إضافة إلى قوائم المشروع", autoAdd: "غير مدرج في قوائم المشروع: يُضاف إليها عند الاستيراد (يمكنك ربطه أو تخطيه).", skip: "تخطٍّ (لا تُستورد أعداده)", direct: "مباشرة", indirect: "غير مباشرة",
     totals: "المجاميع", fromFile: "في الملف", computed: "محسوب من الخلايا", changes: (n: number) => `${n} خلية ستتغير`, more: (n: number) => `و${n} أخرى`, noChanges: "لا خلايا ستتغير: التقرير يحمل هذه الأعداد.",
     skipped: (n: number) => `${n} خلية لن تُستورد (تُخطّت شركتها أو مهنتها).`, undecided: (n: number) => `${n} بندًا يحتاج اختيارًا قبل الاستيراد.`, confirm: "استيراد إلى التقرير", importing: "جارٍ الاستيراد…",
     done: (n: number) => `استُورد قسم العمالة: ${n} خلية.`, noop: "الملف نفسه مستورد إلى هذا التقرير؛ لم يتغير شيء.", day: "نهاري", night: "ليلي",
@@ -33,7 +33,7 @@ const text = {
     fileDate: "File date", reportDate: "Report date", noDate: "No date found in the file", dateDiffers: "The date differs from the report's date.", acceptDate: (day: string) => `Import into the open report's day (${day})`,
     errors: "Errors that stop the import", warnings: "Warnings", companies: "Companies in the file", roles: "Roles that do not match", rolesMatched: (n: number, all: number) => `${n} of ${all} roles match the project's lists.`,
     main: "Main contractor", matched: (name: string) => `Matches: ${name}`, mainAs: (name: string) => `The project's main contractor: ${name}`, noCells: "No headcount in the file",
-    choice: "Choice", pick: "Choose…", mapTo: (name: string) => `Map to “${name}”`, add: "Add to the project's lists", skip: "Skip (its headcount is not imported)", direct: "direct", indirect: "indirect",
+    choice: "Choice", pick: "Choose…", mapTo: (name: string) => `Map to “${name}”`, add: "Add to the project's lists", autoAdd: "Not on the project's lists: it is added to them by the import (you may map or skip it instead).", skip: "Skip (its headcount is not imported)", direct: "direct", indirect: "indirect",
     totals: "Totals", fromFile: "In the file", computed: "Computed from the cells", changes: (n: number) => `${n} cells will change`, more: (n: number) => `and ${n} more`, noChanges: "No cell will change: the report already holds these numbers.",
     skipped: (n: number) => `${n} cells will not be imported (their company or role is skipped).`, undecided: (n: number) => `${n} items need a choice before the import.`, confirm: "Import into the report", importing: "Importing…",
     done: (n: number) => `Labour section imported: ${n} cells.`, noop: "This file is already imported into this report; nothing changed.", day: "Day", night: "Night",
@@ -46,7 +46,7 @@ const text = {
     fileDate: "فائل کی تاریخ", reportDate: "رپورٹ کی تاریخ", noDate: "فائل میں کوئی تاریخ نہیں ملی", dateDiffers: "تاریخ رپورٹ کی تاریخ سے مختلف ہے۔", acceptDate: (day: string) => `کھلی رپورٹ کے دن (${day}) میں درآمد کریں`,
     errors: "درآمد روکنے والی غلطیاں", warnings: "تنبیہات", companies: "فائل میں کمپنیاں", roles: "نہ ملنے والے پیشے", rolesMatched: (n: number, all: number) => `${all} میں سے ${n} پیشے منصوبے کی فہرستوں سے ملتے ہیں۔`,
     main: "مرکزی ٹھیکیدار", matched: (name: string) => `ملتا ہے: ${name}`, mainAs: (name: string) => `منصوبے کا مرکزی ٹھیکیدار: ${name}`, noCells: "فائل میں کوئی تعداد نہیں",
-    choice: "انتخاب", pick: "منتخب کریں…", mapTo: (name: string) => `«${name}» سے جوڑیں`, add: "منصوبے کی فہرستوں میں شامل کریں", skip: "چھوڑ دیں (اس کی تعداد درآمد نہیں ہوگی)", direct: "براہِ راست", indirect: "بالواسطہ",
+    choice: "انتخاب", pick: "منتخب کریں…", mapTo: (name: string) => `«${name}» سے جوڑیں`, add: "منصوبے کی فہرستوں میں شامل کریں", autoAdd: "منصوبے کی فہرستوں میں نہیں: درآمد اسے ان میں شامل کر دے گی (آپ اسے جوڑ یا چھوڑ بھی سکتے ہیں)۔", skip: "چھوڑ دیں (اس کی تعداد درآمد نہیں ہوگی)", direct: "براہِ راست", indirect: "بالواسطہ",
     totals: "مجموعے", fromFile: "فائل میں", computed: "خانوں سے حساب", changes: (n: number) => `${n} خانے بدلیں گے`, more: (n: number) => `اور ${n} مزید`, noChanges: "کوئی خانہ نہیں بدلے گا: رپورٹ میں یہی تعداد ہے۔",
     skipped: (n: number) => `${n} خانے درآمد نہیں ہوں گے (ان کی کمپنی یا پیشہ چھوڑا گیا)۔`, undecided: (n: number) => `درآمد سے پہلے ${n} اشیاء کا انتخاب درکار ہے۔`, confirm: "رپورٹ میں درآمد کریں", importing: "درآمد ہو رہی ہے…",
     done: (n: number) => `لیبر حصہ درآمد ہو گیا: ${n} خانے۔`, noop: "یہ فائل اس رپورٹ میں پہلے سے درآمد ہے؛ کچھ نہیں بدلا۔", day: "دن", night: "رات",
@@ -59,7 +59,7 @@ const toBase64 = (file: File) => new Promise<string>((resolve, reject) => { cons
 const encode = (decision: Decision) => (decision.action === "map" ? `map:${decision.id}` : decision.action);
 const decode = (value: string): Decision | null => (value.startsWith("map:") ? { action: "map", id: value.slice(4) } : value === "add" ? { action: "add" } : value === "skip" ? { action: "skip" } : null);
 
-export function ManpowerImport({ scope, reportId, ensureReport, startOpen = false, companies, roles, onImported }: { scope: { tenantId: string; projectId: string }; reportId: string | null; ensureReport?: () => Promise<string | null>; startOpen?: boolean; companies: Option[]; roles: Option[]; onImported: (labour: Array<{ companyId: string; labourRoleId: string; shift: string; headcount: number }>) => void }) {
+export function ManpowerImport({ scope, reportId, ensureReport, startOpen = false, onClose, companies, roles, onImported }: { scope: { tenantId: string; projectId: string }; reportId: string | null; ensureReport?: () => Promise<string | null>; startOpen?: boolean; onClose?: () => void; companies: Option[]; roles: Option[]; onImported: (labour: Array<{ companyId: string; labourRoleId: string; shift: string; headcount: number }>) => void }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
   const [open, setOpen] = useState(startOpen);
@@ -107,7 +107,7 @@ export function ManpowerImport({ scope, reportId, ensureReport, startOpen = fals
     <section className="space-y-3 rounded-xl border bg-card p-3" aria-label={t.title} data-manpower-import>
       <div className="flex items-start justify-between gap-2">
         <div><h3 className="text-base font-semibold">{t.title}</h3><p className="text-sm text-muted-foreground">{t.hint}</p></div>
-        <Button type="button" variant="ghost" className="min-h-11" onClick={() => { setOpen(false); setFile(null); preview.reset(); setNotice(null); }}>{t.close}</Button>
+        <Button type="button" variant="ghost" className="min-h-11" onClick={() => { setOpen(false); setFile(null); preview.reset(); setNotice(null); onClose?.(); }}>{t.close}</Button>
       </div>
       <FileButton label={t.choose} accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onFile={picked => { void choose(picked); }} />
       {localError && <p role="alert" className="text-sm text-danger-soft-foreground">{localError}</p>}
@@ -134,7 +134,8 @@ export function ManpowerImport({ scope, reportId, ensureReport, startOpen = fals
                 {company.problem && <p role="alert" className="text-danger-soft-foreground">{t.problems[company.problem] ?? company.problem}</p>}
                 {(!company.match || company.matchedBy === "choice") && (
                   <label className="block text-xs">{t.choice}{company.cells === 0 ? ` (${t.noCells})` : ""}
-                    {choiceSelect(`${t.choice}: ${company.name}`, companyChoices[company.key], companies, data.canAddToLists, decision => { const next = { ...companyChoices, [company.key]: decision }; setCompanyChoices(next); ask({ companyChoices: next }); })}
+                    {company.auto && !companyChoices[company.key] ? <span className="mt-1 block text-success-soft-foreground" data-auto-add>{t.autoAdd}</span> : null}
+                    {choiceSelect(`${t.choice}: ${company.name}`, companyChoices[company.key] ?? (company.decision === "add" ? { action: "add" } : undefined), companies, data.canAddToLists, decision => { const next = { ...companyChoices, [company.key]: decision }; setCompanyChoices(next); ask({ companyChoices: next }); })}
                   </label>
                 )}
               </div>
@@ -148,7 +149,8 @@ export function ManpowerImport({ scope, reportId, ensureReport, startOpen = fals
                 <p className="font-medium"><bdi>{role.name}</bdi> · {role.category === "direct" ? t.direct : t.indirect} · {role.total}</p>
                 {role.problem && <p role="alert" className="text-danger-soft-foreground">{t.problems[role.problem] ?? role.problem}</p>}
                 <label className="block text-xs">{t.choice}{role.cells === 0 ? ` (${t.noCells})` : ""}
-                  {choiceSelect(`${t.choice}: ${role.name}`, roleChoices[role.choiceKey], roles.filter(option => option.category === role.category), data.canAddToLists && !role.taken, decision => { const next = { ...roleChoices, [role.choiceKey]: decision }; setRoleChoices(next); ask({ roleChoices: next }); })}
+                  {role.auto && !roleChoices[role.choiceKey] ? <span className="mt-1 block text-success-soft-foreground" data-auto-add>{t.autoAdd}</span> : null}
+                  {choiceSelect(`${t.choice}: ${role.name}`, roleChoices[role.choiceKey] ?? (role.decision === "add" ? { action: "add" } : undefined), roles.filter(option => option.category === role.category), data.canAddToLists && !role.taken, decision => { const next = { ...roleChoices, [role.choiceKey]: decision }; setRoleChoices(next); ask({ roleChoices: next }); })}
                 </label>
               </div>
             ))}

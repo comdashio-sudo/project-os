@@ -20,7 +20,7 @@ const h = vi.hoisted(() => ({
   // Q-56 (4a): who may approve the project's reports (siteReports.approvers), and a refusal the next approval meets (4b)
   approvers: { named: false, reviewFirst: false, people: [{ userId: 7, name: "Reviewer Seven" }, { userId: 9, name: "Manager Nine" }] } as { named: boolean; reviewFirst: boolean; people: Array<{ userId: number; name: string | null }> },
   reviewError: null as null | { message: string; data: { projectError: { code: string } } },
-  listError: null as unknown, listRefetch: vi.fn(), optionsRefetch: vi.fn(),
+  listError: null as unknown, listRefetch: vi.fn(), optionsRefetch: vi.fn(), exported: [] as Array<Record<string, unknown>>,
   // Q-89: what the site's coordinates give (server/siteWeather.ts); by default the project has none
   weather: { status: "NO_LOCATION", source: "MET Norway", latitude: null, longitude: null } as Record<string, unknown>, weatherAsked: [] as Array<{ date: string }>,
 }));
@@ -41,8 +41,8 @@ const options = {
 };
 vi.mock("@/lib/trpc", () => {
   const mutation = (name: "save" | "submit" | "review" | "attachPhoto") => ({ useMutation: (config: { onSuccess?: (result: unknown, variables: unknown) => void; onError?: (error: unknown, variables: unknown) => void }) => ({
-    mutate: (input: unknown) => { const key = name === "attachPhoto" ? "attach" : name; h[key](input); if (name === "review" && h.reviewError && !(input as { dryRun?: boolean }).dryRun && !(input as { leaveNotAccepted?: boolean }).leaveNotAccepted) { config.onError?.(h.reviewError, input); return; } const result = name === "save" ? { id: "r1", status: "draft" } : name === "review" ? ((input as { dryRun?: boolean }).dryRun ? h.dryRun : { applied: [], skipped: [] }) : h.submitResult; config.onSuccess?.(result, input); },
-    mutateAsync: async (input: unknown) => { h.attach(input); config.onSuccess?.({}, input); return {}; }, isPending: false, error: null,
+    mutate: (input: unknown, options?: { onSuccess?: (result: unknown, variables: unknown) => void }) => { const key = name === "attachPhoto" ? "attach" : name; h[key](input); if (name === "review" && h.reviewError && !(input as { dryRun?: boolean }).dryRun && !(input as { leaveNotAccepted?: boolean }).leaveNotAccepted) { config.onError?.(h.reviewError, input); return; } const result = name === "save" ? { id: "r1", status: "draft" } : name === "review" ? ((input as { dryRun?: boolean }).dryRun ? h.dryRun : { applied: [], skipped: [] }) : h.submitResult; config.onSuccess?.(result, input); options?.onSuccess?.(result, input); },
+    mutateAsync: async (input: unknown) => { h.attach(input); config.onSuccess?.({}, input); return {}; }, isPending: false, error: null, reset: vi.fn(),
   }) });
   return { trpc: {
     // #233: the project's reference lists the report picks from
@@ -63,7 +63,7 @@ vi.mock("@/lib/trpc", () => {
       list: { useQuery: () => ({ data: h.listError ? undefined : h.reports, isLoading: false, error: h.listError, refetch: h.listRefetch }) },
       get: { useQuery: (_input: unknown, config: { enabled: boolean }) => ({ data: config.enabled ? { ...h.detail, photos: h.detail.photos } : undefined, error: null, refetch: vi.fn() }) },
       save: mutation("save"), submit: mutation("submit"), review: mutation("review"), attachPhoto: mutation("attachPhoto"),
-      export: { useMutation: () => ({ mutateAsync: vi.fn(async () => ({ url: "https://files.example.test/x.xlsx", fileName: "x.xlsx" })), isPending: false, error: null }) },
+      export: { useMutation: () => ({ mutateAsync: vi.fn(async (input: { format: string }) => { h.exported.push(input); return { url: `https://files.example.test/x.${input.format}`, fileName: `DR-0001.${input.format}` }; }), isPending: false, error: null }) },
       manpowerPreview: { useMutation: () => ({ mutate: vi.fn(), data: undefined, isPending: false, error: null, reset: vi.fn() }) },
       manpowerImport: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null, reset: vi.fn() }) },
       documentPreview: { useMutation: () => ({ mutate: vi.fn(), data: undefined, isPending: false, error: null, reset: vi.fn() }) },
@@ -592,10 +592,19 @@ describe("SiteDailyReport — exports (Q-9 c)", () => {
 
   it("owner's order 2026-12-20 («اين الاستيراد؟»): the import is at the top of a new report and in its labour section; a report sent back offers it too; a locked one does not", async () => {
     render(<SiteDailyReport />);
-    expect(document.querySelector('[data-manpower-import-top] [data-manpower-import-open]')).toBeTruthy();
+    // owner 2026-12-21: both imports sit behind ONE «Import» menu at the top; a choice opens that import, its close brings the menu back
+    const top = () => document.querySelector<HTMLElement>("[data-manpower-import-top][data-report-imports-top]")!;
+    expect(within(top()).getByText("Import").closest("button")?.getAttribute("aria-expanded")).toBe("false");
+    expect(top().querySelector("[data-manpower-import], [data-document-import]")).toBeNull();
+    fireEvent.click(within(top()).getByText("Import"));
+    expect(Array.from(top().querySelectorAll("[data-import-choice]")).map(node => node.textContent)).toEqual(["Manpower report (Excel)", "Daily report (Word / PDF)"]);
+    fireEvent.click(top().querySelector<HTMLElement>('[data-import-choice="manpower"]')!);
+    expect(top().querySelector("[data-manpower-import]")).toBeTruthy();
+    fireEvent.click(within(top().querySelector<HTMLElement>("[data-manpower-import]")!).getByText("Close"));
+    fireEvent.click(within(top()).getByText("Import"));
+    fireEvent.click(top().querySelector<HTMLElement>('[data-import-choice="document"]')!);
+    expect(top().querySelector("[data-document-import] h3")?.textContent).toBe("Import the daily report (Word / PDF)");
     expect(document.querySelector('[data-report-section="labour"] [data-manpower-import-open]')).toBeTruthy();
-    // owner's order 2026-12-20: the whole daily report (Word / PDF) is imported from the same place, beside the manpower import
-    expect(document.querySelector('[data-report-imports-top] [data-document-import-open]')?.textContent).toBe("Import the daily report (Word / PDF)");
     cleanup();
     h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "rejected", weather: "clear" }];
     render(<SiteDailyReport />);
@@ -861,5 +870,126 @@ describe("SiteDailyReport — Q-89: weather from the site, dictation, zone and b
     h.dailyApproval = null; // the rule not known yet: the step stays (never hidden by guess)
     render(<SiteDailyReport />);
     expect(document.getElementById("report-section-review")).not.toBeNull();
+  });
+});
+
+describe("SiteDailyReport — owner's notes of 2026-12-21", () => {
+  it("1. an imported line in words shows its activity as the line's own text, its details labelled, and NO status (none is defaulted); the save keeps it so", async () => {
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "rejected", weather: "clear" }];
+    const kept = h.detail;
+    h.detail = { ...kept, lines: [{ id: "l1", lineType: "work", label: "Install concrete barriers (example)", quantity: null, hours: null, actualQuantity: 48, plannedQuantity: 48, description: "Area: Boundary wall · Unit: LM · Cumulative to date: 3224", pmcUnitId: null, pmcActivityDefinitionId: null, reportedStatus: null }] };
+    try {
+      h.save.mockClear();
+      render(<SiteDailyReport />);
+      fireEvent.click(screen.getAllByText("Open")[0]!);
+      const text = await waitFor(() => { const input = document.querySelector<HTMLInputElement>("[data-work-text]"); expect(input?.value).toBe("Install concrete barriers (example)"); return input!; });
+      expect((screen.getAllByLabelText("Notes")[0] as HTMLInputElement).value).toBe("Area: Boundary wall · Unit: LM · Cumulative to date: 3224");
+      // NEGATIVE: no status picker for a line that names no villa's activity, so nothing says «in progress» on its own
+      expect(within(document.querySelector<HTMLElement>('[data-line="work"]')!).queryByLabelText("Status after the work")).toBeNull();
+      fireEvent.click(screen.getByText("Save draft"));
+      expect(h.save.mock.calls[0]![0].lines).toEqual([expect.objectContaining({ lineType: "work", label: "Install concrete barriers (example)", description: "Area: Boundary wall · Unit: LM · Cumulative to date: 3224", reportedStatus: undefined })]);
+      // the text alone is enough for a line in words; with neither text nor notes the line is refused
+      fireEvent.change(screen.getAllByLabelText("Notes")[0]!, { target: { value: "" } });
+      expect((screen.getByText("Save draft").closest("button") as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.change(text, { target: { value: "" } });
+      expect((screen.getByText("Save draft").closest("button") as HTMLButtonElement).disabled).toBe(true);
+    } finally { h.detail = kept; }
+  });
+
+  it("1. a villa's activity offers the status only once both are chosen, with nothing chosen for the person; a status goes only when picked", () => {
+    render(<SiteDailyReport />);
+    fireEvent.click(screen.getByText("Add work"));
+    expect(screen.queryByLabelText("Status after the work")).toBeNull();
+    type("Unit number", "12"); fireEvent.change(screen.getAllByLabelText("Activity")[0]!, { target: { value: "a-walls" } });
+    const status = screen.getByLabelText("Status after the work") as HTMLSelectElement;
+    expect(status.value).toBe("");
+    fireEvent.click(screen.getByText("Save draft"));
+    expect(h.save.mock.calls[0]![0].lines[0]).toMatchObject({ pmcUnitId: "u12", pmcActivityDefinitionId: "a-walls", reportedStatus: undefined });
+    fireEvent.change(status, { target: { value: "UNDER_REVIEW" } });
+    fireEvent.click(screen.getByText("Save draft"));
+    expect(h.save.mock.calls[1]![0].lines[0]).toMatchObject({ reportedStatus: "UNDER_REVIEW" });
+  });
+
+  it("2. «the report is empty» is never claimed while any section holds something: only the summary-less, line-less matrix or photos count too", async () => {
+    // NEGATIVE: a report with nothing in any section cannot be sent and says why
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", status: "rejected", weather: "clear" }];
+    const kept = h.detail;
+    h.detail = { ...kept, report: { ...kept.report, summary: "" }, lines: [], photos: [] };
+    try {
+      render(<SiteDailyReport />);
+      fireEvent.click(screen.getAllByText("Open")[0]!);
+      const send = await waitFor(() => { const button = document.querySelector<HTMLButtonElement>("[data-send-report]")!; expect(button.disabled).toBe(true); return button; });
+      expect(document.querySelector("[data-report-empty-hint]")?.textContent).toContain("still empty");
+      expect(send.disabled).toBe(true);
+      cleanup();
+      // photos only (the case of the owner's screenshot had photos, lines and a summary): it can be sent
+      h.detail = { ...kept, report: { ...kept.report, summary: "" }, lines: [], photos: [{ id: "ph1", fileName: "a.jpg", url: null, caption: null, zone: null, pmcUnitId: null }] };
+      render(<SiteDailyReport />);
+      fireEvent.click(screen.getAllByText("Open")[0]!);
+      await waitFor(() => expect(document.querySelector<HTMLButtonElement>("[data-send-report]")!.disabled).toBe(false));
+      expect(document.querySelector("[data-report-empty-hint]")).toBeNull();
+      cleanup();
+      // a work line in words only, no summary: it can be sent
+      h.detail = { ...kept, report: { ...kept.report, summary: "" }, lines: [{ id: "l1", lineType: "work", label: "Fence (example)", quantity: null, hours: null, actualQuantity: null, plannedQuantity: null, description: null, pmcUnitId: null, pmcActivityDefinitionId: null, reportedStatus: null }], photos: [] };
+      render(<SiteDailyReport />);
+      fireEvent.click(screen.getAllByText("Open")[0]!);
+      await waitFor(() => expect(document.querySelector<HTMLButtonElement>("[data-send-report]")!.disabled).toBe(false));
+      type("Summary of the day", "Fence posts set");
+      h.save.mockClear();
+      fireEvent.click(document.querySelector<HTMLButtonElement>("[data-send-report]")!);
+      // the change on screen is saved first, then the report is sent (the server checks what is saved)
+      expect(h.save.mock.calls[0]![0]).toMatchObject({ reportId: "r9", summary: "Fence posts set" });
+      expect(h.submit).toHaveBeenCalledWith({ tenantId: "t", projectId: "p", reportId: "r9" });
+      expect(h.save.mock.invocationCallOrder[0]).toBeLessThan(h.submit.mock.invocationCallOrder[0]!);
+    } finally { h.detail = kept; }
+  });
+
+  it("3. each report in the list downloads in every format without opening it; the file is saved (blob download), not opened in a tab", async () => {
+    h.reports = [{ id: "r9", reportDate: "2026-10-20", reportNumber: "DR-0009", status: "approved", weather: "clear" } as never];
+    h.exported = [];
+    const fetched: string[] = []; const clicked: Array<{ href: string; download: string; target: string }> = [];
+    const realFetch = globalThis.fetch; const realCreate = URL.createObjectURL; const realClick = HTMLAnchorElement.prototype.click;
+    globalThis.fetch = vi.fn(async (url: string) => { fetched.push(url); return { ok: true, status: 200, blob: async () => new Blob(["%PDF"]) }; }) as never;
+    URL.createObjectURL = vi.fn(() => "blob:report-file"); URL.revokeObjectURL = vi.fn();
+    HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) { clicked.push({ href: this.href, download: this.download, target: this.target }); };
+    try {
+      render(<SiteDailyReport />);
+      const row = document.querySelector<HTMLElement>('[data-report-downloads="r9"]')!;
+      expect(row.querySelector("[data-report-downloads-menu]")).toBeNull();
+      fireEvent.click(row.querySelector<HTMLElement>("[data-report-downloads-toggle]")!);
+      expect(Array.from(row.querySelectorAll("[data-download-format]")).map(node => node.getAttribute("data-download-format"))).toEqual(["pdf", "docx", "xlsx", "manpower"]);
+      fireEvent.click(row.querySelector<HTMLElement>('[data-download-format="pdf"]')!);
+      await waitFor(() => expect(clicked).toHaveLength(1));
+      expect(h.exported[0]).toMatchObject({ tenantId: "t", projectId: "p", reportId: "r9", format: "pdf", locale: "en" });
+      expect(fetched).toEqual(["https://files.example.test/x.pdf"]);
+      expect(clicked[0]).toEqual({ href: "blob:report-file", download: "DR-0001.pdf", target: "" });
+      // the report was not opened by the download
+      expect(document.querySelector("[data-report-exports]")).toBeNull();
+      // NEGATIVE: a storage that refuses the fetch still saves through the link itself (attachment), in this tab
+      globalThis.fetch = vi.fn(async () => { throw new TypeError("cors"); }) as never;
+      fireEvent.click(row.querySelector<HTMLElement>("[data-report-downloads-toggle]")!);
+      fireEvent.click(row.querySelector<HTMLElement>('[data-download-format="manpower"]')!);
+      await waitFor(() => expect(clicked).toHaveLength(2));
+      expect(clicked[1]).toEqual({ href: "https://files.example.test/x.manpower", download: "DR-0001.manpower", target: "" });
+    } finally { globalThis.fetch = realFetch; URL.createObjectURL = realCreate; HTMLAnchorElement.prototype.click = realClick; }
+  });
+
+  it("4. a desk's two columns are fixed: sections 1–5 in the first, 6 to the approval in the second; opening or closing one never moves another; no CSS columns", () => {
+    render(<SiteDailyReport />);
+    const columns = document.querySelector<HTMLElement>("[data-report-columns]")!;
+    expect(columns.className).toContain("lg:grid-cols-2");
+    expect(document.querySelector('[class*="columns-2"]')).toBeNull();
+    const placement = () => Object.fromEntries(Array.from(document.querySelectorAll<HTMLElement>("[data-report-section]")).map(node => [node.dataset.reportSection, node.closest<HTMLElement>("[data-report-column]")!.dataset.reportColumn]));
+    const before = placement();
+    expect(before).toEqual({ header: "1", work: "1", labour: "1", equipment: "1", materials: "1", inspections: "2", hse: "2", obstacles: "2", tomorrow: "2", photos: "2", review: "2" });
+    for (const key of ["work", "labour", "inspections"]) { const element = document.getElementById(`report-section-${key}`) as HTMLDetailsElement; element.open = !element.open; fireEvent(element, new Event("toggle")); }
+    expect(placement()).toEqual(before);
+    // each column may shrink (no horizontal overflow from a wide child) and the phone keeps the paper order when the two stack
+    expect(Array.from(document.querySelectorAll<HTMLElement>("[data-report-column]")).every(node => node.className.includes("min-w-0"))).toBe(true);
+    expect(Array.from(document.querySelectorAll<HTMLElement>("[data-report-section]")).map(node => node.dataset.reportSection)).toEqual(["header", "work", "labour", "equipment", "materials", "inspections", "hse", "obstacles", "tomorrow", "photos", "review"]);
+    // the save bar's room is at the page's end, after the review panel, not inside the form
+    const spacer = document.querySelector("[data-action-bar-spacer]")!;
+    expect(spacer.closest("form")).toBeNull();
+    expect(spacer.nextElementSibling).toBeNull();
   });
 });

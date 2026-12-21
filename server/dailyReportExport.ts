@@ -116,7 +116,8 @@ export async function exportSiteDailyReport(input: Scope & { reportId: string; f
   // no file without its audit row: if the row cannot be written the stored file is removed and the export fails
   try { await db.insert(auditLogs).values({ id: randomUUID(), tenantId: input.tenantId, actorUserId: input.userId, action: "site_report.exported", entityType: "site_daily_report", entityId: read.report.id, metadata: JSON.stringify({ projectId: input.projectId, format: input.format, locale: input.locale, bytes: bytes.length }) }); }
   catch (error) { await storageDelete(stored.key).catch(() => undefined); throw error; }
-  return { fileName: name, url: await storageGetSignedUrl(stored.key), bytes: bytes.length };
+  // a download link (Content-Disposition: attachment): the file is saved, not opened in a viewer tab (owner 2026-12-21)
+  return { fileName: name, url: await storageGetSignedUrl(stored.key, { download: name }), bytes: bytes.length };
 }
 
 /** The «manpower» export: the project's companies and roles (inactive ones too, the sheet shows them only where the day's cells name them) and the report's cells. */

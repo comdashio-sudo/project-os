@@ -112,4 +112,27 @@ describe("the daily report document import dialog", () => {
     expect(await screen.findByText(/already in this report; nothing was written/)).toBeTruthy();
     expect(reloaded).toHaveBeenCalledTimes(1);
   });
+
+  it("owner 2026-12-21: what the project's lists lack is shown as added by default (the choice reads «add»), may still be mapped or skipped, and the work line's own text is shown first", async () => {
+    h.previewData = preview({
+      canAddToLists: true, ready: true, unresolved: 0,
+      manpower: { ...preview().manpower, state: "empty", undecided: false, companies: [preview().manpower.companies[0], { ...preview().manpower.companies[1], decision: "add", auto: true }],
+        roles: [preview().manpower.roles[0], { ...preview().manpower.roles[1], decision: "add", auto: true }] },
+      equipment: { ...preview().equipment, rows: [{ ...preview().equipment.rows[0], key: "boom:1", name: "Boom truck (example)", candidates: [], decision: "add", auto: true }] },
+      work: { write: true, replaces: 0, lines: [{ area: "Boundary wall", activity: "Install barriers (example)", unit: "LM", planned: null, actual: 48, cumulative: 3224, remarks: null, text: "Install barriers (example)", description: "Area: Boundary wall · Unit: LM · Cumulative to date: 3224", match: null }] },
+    });
+    render(<DocumentImport scope={scope} reportId="r1" onImported={() => undefined} />);
+    await pick();
+    expect(document.querySelectorAll("[data-auto-add]")).toHaveLength(3);
+    expect((screen.getByLabelText("Choice: Sub Gamma (example)") as HTMLSelectElement).value).toBe("add");
+    expect((screen.getByLabelText("The role the indirect manpower is recorded under") as HTMLSelectElement).value).toBe("add");
+    expect((screen.getByLabelText("Choice: Boom truck (example)") as HTMLSelectElement).value).toBe("add");
+    const work = document.querySelector('[data-preview-section="work"] li')!;
+    expect(work.firstElementChild?.textContent).toBe("Install barriers (example)");
+    expect(work.textContent).toContain("Area: Boundary wall · Unit: LM · Cumulative to date: 3224");
+    // ready without a single choice; a person who prefers to skip one still can
+    expect((screen.getByRole("button", { name: "Import into the report" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText("Choice: Sub Gamma (example)"), { target: { value: "skip" } });
+    expect(h.previewMutate).toHaveBeenLastCalledWith(expect.objectContaining({ companyChoices: { subgamma: { action: "skip" } } }));
+  });
 });
