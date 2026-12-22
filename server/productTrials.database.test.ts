@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { TRIAL_MS, assertToolOperation, getToolAccess, identityHash, normalisePhone, previewThroughTrial, recordTestPurchase } from "./productTrials";
+import { TRIAL_MS, TRIAL_RESULT_LIMIT, WEEK_TRIAL_MS, assertToolOperation, getToolAccess, identityHash, normalisePhone, previewThroughTrial, recordTestPurchase } from "./productTrials";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 
@@ -81,7 +81,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     const t0 = new Date();
     const first = await previewThroughTrial(ids.sameA, "ZERO_DATA_ENTRY", success("12 + 8 = 20, not 22"), () => t0);
     expect(first.access.state).toBe("trial_active");
-    expect(first.access.trialEndsAt).toBe(new Date(t0.getTime() + TRIAL_MS).toISOString());
+    expect(first.access.trialEndsAt).toBe(new Date(t0.getTime() + WEEK_TRIAL_MS).toISOString()); // Zero Data Entry: a week (owner, 2026-12-22)
     const second = await caller("sameB").productTrials.access({ product: "ZERO_DATA_ENTRY" });
     expect(second.state).toBe("trial_used_by_other_account");
     await expect(previewThroughTrial(ids.sameB, "ZERO_DATA_ENTRY", success("x"))).rejects.toThrow("PROJECT_OS_TRIAL_ALREADY_USED");
@@ -110,7 +110,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     await expect(assertToolOperation(ids.payer, "AUTOPILOT", "export")).rejects.toThrow("PROJECT_OS_TRIAL_PREVIEW_ONLY");
   });
 
-  it("ends after 30 minutes of server time with nothing charged, and a new sign-in or device restarts nothing", async () => {
+  it("ends when its window ends (a week for Zero Data Entry) with nothing charged, and a new sign-in or device restarts nothing", async () => {
     const db = await getDb();
     const [trial] = (await db!.execute(sql`SELECT first_result_at, expires_at FROM product_trials WHERE started_by_user_id = ${ids.sameA} AND product_code = 'ZERO_DATA_ENTRY'`) as unknown as { rows: { first_result_at: Date; expires_at: Date }[] }).rows;
     const after = () => new Date(new Date(trial!.expires_at).getTime() + 1000);
@@ -125,6 +125,29 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     // the database itself keeps the start fixed and the length 30 minutes
     await expect(db!.execute(sql`UPDATE product_trials SET first_result_at = now(), expires_at = now() + interval '30 minutes' WHERE started_by_user_id = ${ids.sameA}`)).rejects.toThrow();
     await expect(db!.execute(sql`INSERT INTO product_trials (id, identity_id, product_code, started_by_user_id, first_result_at, expires_at) SELECT ${randomUUID()}, identity_id, 'AUTOPILOT', ${ids.sameA}, now(), now() + interval '2 hours' FROM product_trial_accounts WHERE user_id = ${ids.sameA}`)).rejects.toThrow();
+  });
+
+  it("Zero Data Entry lasts a week and reads at most 25 files; the other tools keep 30 minutes; the database holds both rules (owner, 2026-12-22)", async () => {
+    const db = await getDb();
+    // payer's AUTOPILOT trial (started above) is still 30 minutes: only Zero Data Entry got the week
+    const [auto] = (await db!.execute(sql`SELECT first_result_at, expires_at FROM product_trials WHERE started_by_user_id = ${ids.payer} AND product_code = 'AUTOPILOT'`) as unknown as { rows: { first_result_at: Date; expires_at: Date }[] }).rows;
+    expect(new Date(auto!.expires_at).getTime() - new Date(auto!.first_result_at).getTime()).toBe(TRIAL_MS);
+    // a fresh Zero Data Entry trial for payer: the first result counts one, each further result one more, and the 26th is refused
+    const t0 = new Date();
+    const first = await previewThroughTrial(ids.payer, "ZERO_DATA_ENTRY", success("file 1"), () => t0);
+    expect(first.access).toMatchObject({ state: "trial_active", trialLengthMs: WEEK_TRIAL_MS, resultsLeft: TRIAL_RESULT_LIMIT - 1 });
+    for (let n = 2; n <= TRIAL_RESULT_LIMIT; n++) await previewThroughTrial(ids.payer, "ZERO_DATA_ENTRY", success(`file ${n}`), () => t0);
+    const spent = await getToolAccess(ids.payer, "ZERO_DATA_ENTRY", () => t0);
+    expect(spent).toMatchObject({ state: "trial_limit_reached", resultsLeft: 0 });
+    expect(Object.values(spent.allowed).every(value => value === false)).toBe(true);
+    await expect(previewThroughTrial(ids.payer, "ZERO_DATA_ENTRY", success("file 26"), () => t0)).rejects.toThrow("PROJECT_OS_TRIAL_RESULT_LIMIT");
+    // a failed read counts nothing (the ceiling counts results, not attempts)
+    const [row] = (await db!.execute(sql`SELECT results_used, expires_at FROM product_trials WHERE started_by_user_id = ${ids.payer} AND product_code = 'ZERO_DATA_ENTRY'`) as unknown as { rows: { results_used: number; expires_at: Date }[] }).rows;
+    expect(row!.results_used).toBe(TRIAL_RESULT_LIMIT);
+    expect(new Date(row!.expires_at).toISOString()).toBe(new Date(t0.getTime() + WEEK_TRIAL_MS).toISOString());
+    // the database refuses a counter past 25, and a week for any tool but Zero Data Entry
+    await expect(db!.execute(sql`UPDATE product_trials SET results_used = 26 WHERE started_by_user_id = ${ids.payer} AND product_code = 'ZERO_DATA_ENTRY'`)).rejects.toThrow();
+    await expect(db!.execute(sql`INSERT INTO product_trials (id, identity_id, product_code, started_by_user_id, first_result_at, expires_at) SELECT ${randomUUID()}, identity_id, 'INVEST', ${ids.payer}, now(), now() + interval '7 days' FROM product_trial_accounts WHERE user_id = ${ids.payer}`)).rejects.toThrow();
   });
 
   it("opens every operation after a purchase the server recorded (test provider, test environment only), and refuses the test provider in production", async () => {

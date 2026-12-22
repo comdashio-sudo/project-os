@@ -1,14 +1,14 @@
 // D126 journey (owner's order 2026-12-22, via ChatGPT): ONE customer path for Zero Data Entry, walked in a real browser against the production build and the
 // real database, on a phone (390 px) and on a computer (1440 px), each with its own synthetic person:
 //
-//   store → the tool's page (approved price, what it delivers) → «Try 30 minutes» → the sign-in page, which returns to the trial page
+//   store → the tool's page (approved price, what it delivers) → «Try it for a week» → the sign-in page, which returns to the trial page
 //   → signed in: the mobile number for the one-trial-per-person rule → the trial opens at once, with no review (owner's decision 2026-12-22)
 //   → the store owner still sees the number's request on /store-admin and may review it; the visitor does not wait for him
-//   → the tool: a scanned PDF is refused and starts NOTHING → a synthetic Arabic PDF is read and the 30 minutes start at that first good result (server clock)
+//   → the tool: a scanned PDF is refused and starts NOTHING → a synthetic Arabic PDF is read and the week starts at that first good result (server clock; owner's decision 2026-12-22)
 //   → export refused before payment → the same person on a second e-mail and a second device gets no new trial; the first person's own new device renews nothing
 //   → the owner records a bank transfer he has seen (D-37) → export opens for Zero Data Entry, and stays closed for Invest (the right product only)
 //
-// The 30-minute end itself, with no charge, is proven on the server's clock in server/productTrials.database.test.ts and server/zeroDataEntry.database.test.ts
+// The end of the week itself, with no charge, is proven on the server's clock in server/productTrials.database.test.ts and server/zeroDataEntry.database.test.ts
 // (a browser cannot wait half an hour). Every person is synthetic (*.example.test), every phone number made up, every file synthetic (server/testing/fixtures).
 // The only direct SQL is setup (the people) and READING; the steps go through the screens and the API as a person would.
 //
@@ -99,7 +99,7 @@ for (const size of SIZES) {
   check(`${v}: the store fits the screen (no sideways scroll)`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-1-store`);
 
-  // 2. the tool's page: the approved price and what it delivers today, then «Try 30 minutes» → sign-in that returns to the trial page
+  // 2. the tool's page: the approved price and what it delivers today, then «Try it for a week» → sign-in that returns to the trial page
   await card.locator('[data-cta="details"]').first().click();
   await visitor.page.waitForURL(/\/products\/zero-data-entry$/);
   const price = visitor.page.locator('[data-price="DOCS_EMPLOYEE"]');
@@ -109,7 +109,7 @@ for (const size of SIZES) {
   await shot(visitor.page, `${v}-2-tool-page`);
   await visitor.page.locator('[data-cta="try-tool"]').first().click();
   await visitor.page.waitForURL(/\/login/);
-  check(`${v}: «Try 30 minutes» opens the sign-in page that comes back to the trial page`, new URL(visitor.page.url()).searchParams.get("next") === "/try/zero-data-entry", visitor.page.url());
+  check(`${v}: «Try it for a week» opens the sign-in page that comes back to the trial page`, new URL(visitor.page.url()).searchParams.get("next") === "/try/zero-data-entry", visitor.page.url());
   await shot(visitor.page, `${v}-3-sign-in`);
   await visitor.context.close();
 
@@ -133,7 +133,7 @@ for (const size of SIZES) {
   await request.locator('[data-cta="approve-identity"]').click();
   check(`${v}: the owner's approval clears the request`, await waitFor(async () => (await request.count()) === 0));
 
-  // 4. the tool: a refused file starts nothing; the first good result starts the 30 minutes on the server's clock
+  // 4. the tool: a refused file starts nothing; the first good result starts the week on the server's clock
   await a.page.goto(`${BASE_URL}/try/zero-data-entry`);
   check(`${v}: after the owner's review the trial is still available and not started`, await waitFor(async () => (await a.page.locator("[data-trial-state]").getAttribute("data-trial-state")) === "trial_available"));
   await a.page.locator('[data-cta="open-tool"]').click();
@@ -153,8 +153,8 @@ for (const size of SIZES) {
   check(`${v}: the synthetic Arabic PDF is read and its first correct result shows`, await waitFor(async () => (await a.page.locator("[data-result]").getAttribute("data-result")) === "done"));
   const after = Date.now();
   const started = await trialRow();
-  check(`${v}: the 30 minutes start at that first good result, by the server's clock`, started && new Date(started.first_result_at).getTime() >= before - 2000 && new Date(started.first_result_at).getTime() <= after + 2000
-    && new Date(started.expires_at).getTime() - new Date(started.first_result_at).getTime() === 30 * 60 * 1000, started);
+  check(`${v}: the week starts at that first good result, by the server's clock`, started && new Date(started.first_result_at).getTime() >= before - 2000 && new Date(started.first_result_at).getTime() <= after + 2000
+    && new Date(started.expires_at).getTime() - new Date(started.first_result_at).getTime() === 7 * 24 * 60 * 60 * 1000, started);
   check(`${v}: the result shows the report's own mistake (the total that does not add up)`, /20|٢٠/.test(await a.page.locator("[data-preview]").innerText()) && /22|٢٢/.test(await a.page.locator("[data-preview]").innerText()));
   check(`${v}: the tool fits the screen`, (await overflow(a.page)) <= 1, await overflow(a.page));
   await shot(a.page, `${v}-6-first-result`);

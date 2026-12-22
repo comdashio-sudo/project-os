@@ -19,7 +19,7 @@ export type StoreItem = {
   benefit: Record<CatalogLanguage, string>;
   /** "ready": can be tried now; "preparing": the page is up, the tool is still being built (the button asks to be told when it is ready). */
   status: "ready" | "preparing";
-  /** DASHIO tools are tried for 30 minutes of server time from the first successful result (server/productTrials.ts); TASLEEM sets its own. */
+  /** DASHIO tools are tried for 30 minutes of server time from the first successful result, Zero Data Entry for a week (server/productTrials.ts); TASLEEM sets its own. */
   trial: "thirty_minutes" | "company_trial" | "platform";
   /** A DASHIO path (starts with /) or a TASLEEM page (built by tasleemUrl). */
   pagePath: (language: CatalogLanguage) => string;

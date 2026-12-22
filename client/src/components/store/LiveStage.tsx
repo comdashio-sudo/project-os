@@ -54,20 +54,21 @@ export function LiveStage() {
 }
 
 // The thirty minutes of a trial as a ring. The minutes shown are an example, said so beside them; the real clock is the server's (server/productTrials.ts).
-export function TrialClock({ minutesLeft = 18, caption }: { minutesLeft?: number; caption: string }) {
+/** daysLeft draws the week trial (Zero Data Entry, owner 2026-12-22): a still ring of days out of seven; without it, the 30-minute clock ticks. */
+export function TrialClock({ minutesLeft = 18, caption, daysLeft }: { minutesLeft?: number; caption: string; daysLeft?: number }) {
   const circumference = 2 * Math.PI * 88;
   const [left, setLeft] = useState(minutesLeft * 60);
   useEffect(() => {
     const still = typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still) return;
+    if (still || daysLeft !== undefined) return;
     const timer = window.setInterval(() => setLeft(value => (value > 0 ? value - 1 : minutesLeft * 60)), 1000);
     return () => window.clearInterval(timer);
-  }, [minutesLeft]);
+  }, [minutesLeft, daysLeft]);
   const minutes = Math.floor(left / 60), seconds = left % 60;
   return (
     <div className="sl-clock" data-clock="example">
-      <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="none" stroke="var(--sl-line)" strokeWidth="10" /><circle cx="100" cy="100" r="88" fill="none" stroke="var(--dashio-aqua)" strokeWidth="10" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - left / 1800)} /></svg>
-      <div className="sl-clock-in"><b>{`${minutes}:${String(seconds).padStart(2, "0")}`}</b><span>{caption}</span></div>
+      <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="none" stroke="var(--sl-line)" strokeWidth="10" /><circle cx="100" cy="100" r="88" fill="none" stroke="var(--dashio-aqua)" strokeWidth="10" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - (daysLeft !== undefined ? daysLeft / 7 : left / 1800))} /></svg>
+      <div className="sl-clock-in"><b>{daysLeft !== undefined ? String(daysLeft) : `${minutes}:${String(seconds).padStart(2, "0")}`}</b><span>{caption}</span></div>
     </div>
   );
 }

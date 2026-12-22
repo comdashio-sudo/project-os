@@ -122,7 +122,9 @@ export async function previewZeroDataEntry(input: { userId: number; fileName: st
   if (access.state === "trial_ended") throw refuse("FORBIDDEN", "PROJECT_OS_ZDE_TRIAL_ENDED");
   const reading = await readFile(bytesOf(input.fileBase64), input.fileName);
   // the timer starts at the person's first successful result, not at sign-up and not on a refused file
-  if (access.state === "none" && succeeded(reading)) access = await provider!.startTrial({ userId: input.userId, product: ZERO_DATA_ENTRY_PRODUCT, now });
+  // owner's decision 2026-12-22: the trial is a week, so each further successful result counts toward its ceiling of files (server/productTrials.ts
+  // TRIAL_RESULT_LIMIT); the layer counts it in the same call that would start the trial, and refuses the result past the ceiling
+  if ((access.state === "none" || access.state === "trial_running") && succeeded(reading)) access = await provider!.startTrial({ userId: input.userId, product: ZERO_DATA_ENTRY_PRODUCT, now });
   return { access: accessOut(access), ...shown(reading) };
 }
 
