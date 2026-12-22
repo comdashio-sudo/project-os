@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
-import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, Modal, TextInput, formatAmount, formatDateTime, formatNumber, formatPercent } from "@/components/ds";
+import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, Modal, TextInput, formatAmount, formatDateTime, formatNumber, formatPercent, TableScroll } from "@/components/ds";
+import { investAmount, investSigned } from "./investFormat";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -50,8 +51,8 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
   const m = answer && answer.kind !== "locked" ? answer.monitor : null;
   useEffect(() => { if (monitor.isSuccess) resultRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [monitor.isSuccess, monitor.data]);
 
-  const sar = (v: number) => `${formatAmount(Math.round(v), 0)} ${t.sar}`;
-  const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatAmount(Math.abs(Math.round(v)), 0)} ${t.sar}`;
+  const sar = (v: number) => `${investAmount(v)} ${t.sar}`;
+  const signed = (v: number) => `${investSigned(v)} ${t.sar}`;
   const irr = (v: number | null) => (v === null ? t.none : formatPercent(v, 1));
   const warningText = (w: MonitorWarning) => {
     switch (w.code) {
@@ -133,8 +134,8 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
             {stale ? <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.stale}</p>
               : <p role="status" className="flex items-center gap-2 rounded-lg bg-success-soft p-3 text-sm font-medium text-success-soft-foreground"><CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />{t.done}</p>}
             <p className="text-sm font-medium">{m.change.netProfit === 0 ? t.noChange : t.profitMoved(signed(m.change.netProfit))}</p>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[28rem] text-xs md:text-sm">
+            <TableScroll label={t.title}>
+              <table className="w-full text-xs md:text-sm">
                 <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th><th className="py-2 ps-3 text-end font-medium">{t.planCol}</th><th className="py-2 ps-3 text-end font-medium">{t.nowCol}</th></tr></thead>
                 <tbody className="tabular-nums">
                   <tr className="border-t border-border"><td className="py-2">{t.netProfit}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{sar(m.plan.netProfit)}</td><td className={`whitespace-nowrap py-2 ps-3 text-end ${m.now.netProfit < 0 ? "text-destructive" : ""}`}>{sar(m.now.netProfit)}</td></tr>
@@ -144,7 +145,7 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
                   <tr className="border-t border-border"><td className="py-2">{t.reading_}</td><td className="py-2 ps-3 text-end"><Badge tone={TONE[m.plan.verdict.verdict]}>{t.verdict[m.plan.verdict.verdict]}</Badge></td><td className="py-2 ps-3 text-end"><Badge tone={TONE[m.now.verdict.verdict]}>{t.verdict[m.now.verdict.verdict]}</Badge></td></tr>
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             {m.drivers.length ? (
               <div className="flex flex-col gap-1">
                 <p className="text-sm font-semibold">{t.drivers}</p>
