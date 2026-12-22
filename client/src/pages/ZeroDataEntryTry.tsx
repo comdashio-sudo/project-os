@@ -223,7 +223,7 @@ export default function ZeroDataEntryTry() {
                 {fieldsRead.checks.length ? (
                   <div className="space-y-2">
                     <h2 className="text-lg font-semibold">{d.checksTitle}</h2>
-                    <ul className="zl-verdicts">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? "zl-verdict is-ok" : "zl-verdict"}><b>{check.ok ? "=" : "≠"}</b><span>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} (`}<bdi dir="ltr">{check.detail}</bdi>{")"}</span></li>)}</ul>
+                    <ul className="zl-verdicts">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? "zl-verdict is-ok" : "zl-verdict"}><b>{check.ok ? "=" : "≠"}</b><span>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} `}<bdi dir="ltr" className="zl-sum">{check.detail}</bdi></span></li>)}</ul>
                   </div>) : null}
                 <Rows label={d.fieldsTitle} mark={d.reviewMark} rows={fieldsRead.fields} flagged={index => fieldsRead.fields[index].review.length > 0}
                   columns={[{ label: d.field, value: row => d.fields[row.key] ?? row.key }, { label: d.value, value: row => row.value ?? "", text: true }, { label: d.confidence, value: row => d.levels[row.confidence] }, { label: d.why, value: row => row.review.map(reason => d.reasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />
