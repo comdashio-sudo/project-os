@@ -46,15 +46,16 @@ function apSha256_(bytes) {
   return d.map(function (b) { return ((b & 255) + 256).toString(16).slice(1); }).join("");
 }
 
-// DASHIO's identity in the customer's sheet (owner, 2026-12-21: the logo's colours and nothing else): the header row in the logo's indigo with white
+// DASHIO's identity in the customer's sheet (owner, 2026-12-21: the logo's colours and nothing else): the header row in DASHIO navy with white
 // bold text, the one accent (the logo's aqua) on the «Today» board only, amber on the alerts tab (warnings are the one place for a warning colour), and
 // the platform's Arabic font, IBM Plex Sans Arabic (a Google font, so Sheets has it).
-var AP_BRAND = { indigo: "#4338CA", aqua: "#2ED3C6", white: "#FFFFFF", amber: "#F59E0B", font: "IBM Plex Sans Arabic" };
+// owner, 2026-12-22 20:47: DASHIO is navy + turquoise (no indigo): the brand navy for headers and tabs, the night navy for the mail heading
+var AP_BRAND = { navy: "#123A63", night: "#0B1A2E", aqua: "#2ED3C6", white: "#FFFFFF", amber: "#F59E0B", font: "IBM Plex Sans Arabic" };
 function apBrandTab_(sh, key) {
   var spec = AP_TABS[key];
   sh.getRange(1, 1, Math.max(1, sh.getMaxRows()), spec.headers.length).setFontFamily(AP_BRAND.font);
-  sh.getRange(1, 1, 1, spec.headers.length).setBackground(AP_BRAND.indigo).setFontColor(AP_BRAND.white).setFontWeight("bold");
-  sh.setTabColor(key === "summary" ? AP_BRAND.aqua : key === "issues" ? AP_BRAND.amber : AP_BRAND.indigo);
+  sh.getRange(1, 1, 1, spec.headers.length).setBackground(AP_BRAND.navy).setFontColor(AP_BRAND.white).setFontWeight("bold");
+  sh.setTabColor(key === "summary" ? AP_BRAND.aqua : key === "issues" ? AP_BRAND.amber : AP_BRAND.navy);
 }
 
 function apTab_(ss, key) {
@@ -330,7 +331,7 @@ function apSendSelfTest() {
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.6.1";
+var AP_VERSION = "0.6.2";
 
 // Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
 // build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.
@@ -530,16 +531,16 @@ function apMorning_(tabs, since, sheetUrl) {
   if (failed) lines.push("", t.failedLine(failed, lastErr));
   if (noAtt) lines.push("", t.noAtt(noAtt));
   lines.push("", t.next(need.length, drafts, failed), t.sheet + " " + sheetUrl, "", t.footer);
-  // the same, as a page in DASHIO's colours: indigo heading, aqua accent, amber for what needs the person, red for a stopped check
+  // the same, as a page in DASHIO's colours: night-navy heading, turquoise accent, amber for what needs the person, red for a stopped check
   var dir = AP_LANG === "ar" ? "rtl" : "ltr", P = function (x, style) { return "<p style=\"margin:0 0 10px;" + (style || "") + "\">" + x + "</p>"; };
   var h = ["<div dir=\"" + dir + "\" style=\"font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;color:#0F172A;max-width:640px;margin:0 auto;line-height:1.6\">",
-    "<div style=\"background:" + AP_BRAND.indigo + ";color:#FFFFFF;padding:16px 20px;border-bottom:4px solid " + AP_BRAND.aqua + ";border-radius:12px 12px 0 0\"><div style=\"font-size:13px;opacity:.85\">DASHIO Autopilot</div><div style=\"font-size:18px;font-weight:700\">" + apEsc_(t.point(files, need.length, failed)) + "</div></div>",
+    "<div style=\"background:" + AP_BRAND.night + ";color:#FFFFFF;padding:16px 20px;border-bottom:4px solid " + AP_BRAND.aqua + ";border-radius:12px 12px 0 0\"><div style=\"font-size:13px;opacity:.85\">DASHIO Autopilot</div><div style=\"font-size:18px;font-weight:700\">" + apEsc_(t.point(files, need.length, failed)) + "</div></div>",
     "<div style=\"padding:16px 20px;border:1px solid #E2E8F0;border-top:0;border-radius:0 0 12px 12px\">", P(apEsc_(t.counts(files, clean, need.length, copies, drafts)), "color:#475569;font-size:14px")];
-  if (shown.length) { h.push(P("<b>" + apEsc_(t.needHead) + "</b>")); shown.forEach(function (n) { h.push("<div style=\"border-" + (dir === "rtl" ? "right" : "left") + ":4px solid " + AP_BRAND.amber + ";padding:6px 10px;margin:0 0 8px;background:#FFFBEB\"><b>" + apEsc_(n.file) + "</b> <span style=\"color:#64748B\">(" + apEsc_(n.from) + ")</span><br>" + apEsc_(n.alert) + (/^https:\/\/(drive|docs)\.google\.com\//.test(n.link) ? " · <a href=\"" + apEsc_(n.link) + "\" style=\"color:" + AP_BRAND.indigo + "\">Drive</a>" : "") + "</div>"); }); if (need.length > shown.length) h.push(P(apEsc_(t.more(need.length - shown.length)))); }
+  if (shown.length) { h.push(P("<b>" + apEsc_(t.needHead) + "</b>")); shown.forEach(function (n) { h.push("<div style=\"border-" + (dir === "rtl" ? "right" : "left") + ":4px solid " + AP_BRAND.amber + ";padding:6px 10px;margin:0 0 8px;background:#FFFBEB\"><b>" + apEsc_(n.file) + "</b> <span style=\"color:#64748B\">(" + apEsc_(n.from) + ")</span><br>" + apEsc_(n.alert) + (/^https:\/\/(drive|docs)\.google\.com\//.test(n.link) ? " · <a href=\"" + apEsc_(n.link) + "\" style=\"color:" + AP_BRAND.navy + "\">Drive</a>" : "") + "</div>"); }); if (need.length > shown.length) h.push(P(apEsc_(t.more(need.length - shown.length)))); }
   if (regs.length) { h.push(P("<b>" + apEsc_(t.regHead) + "</b>")); regs.forEach(function (g) { h.push(P(apEsc_(t.regLine(g.name, g.n, g.nos)))); }); }
   if (failed) h.push(P(apEsc_(t.failedLine(failed, lastErr)), "color:#B91C1C;font-weight:600"));
   if (noAtt) h.push(P(apEsc_(t.noAtt(noAtt)), "color:#64748B"));
-  h.push(P("<b>" + apEsc_(t.next(need.length, drafts, failed)) + "</b>"), P("<a href=\"" + apEsc_(sheetUrl) + "\" style=\"display:inline-block;background:" + AP_BRAND.indigo + ";color:#FFFFFF;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600\">" + apEsc_(t.sheet.replace(/:$/, "")) + "</a>"), P(apEsc_(t.footer), "color:#94A3B8;font-size:12px"), "</div></div>");
+  h.push(P("<b>" + apEsc_(t.next(need.length, drafts, failed)) + "</b>"), P("<a href=\"" + apEsc_(sheetUrl) + "\" style=\"display:inline-block;background:" + AP_BRAND.navy + ";color:#FFFFFF;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600\">" + apEsc_(t.sheet.replace(/:$/, "")) + "</a>"), P(apEsc_(t.footer), "color:#94A3B8;font-size:12px"), "</div></div>");
   return { subject: "DASHIO Autopilot — " + t.subject(files, need.length, failed), text: lines.join("\n"), html: h.join(""), files: files, need: need.length, failed: failed };
 }
 /** Step 3: what the DASHIO document engine answered, as Autopilot's own issues (the engine's checks, its look at earlier documents, fields to review). */

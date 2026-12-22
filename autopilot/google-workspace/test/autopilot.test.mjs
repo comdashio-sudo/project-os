@@ -42,20 +42,20 @@ test("setup creates label, folder, spreadsheet with its right-to-left tabs and o
   assert.equal(Object.keys(g.state.folders).length, 1);
 });
 
-test("the sheet carries DASHIO's logo colours: indigo header with white bold text, aqua on the Today board only, amber on alerts, IBM Plex Sans Arabic", () => {
+test("the sheet carries DASHIO's colours: navy header with white bold text, aqua on the Today board only, amber on alerts, IBM Plex Sans Arabic", () => {
   const { g, ctx } = ready();
   const ss = Object.values(g.state.sheets)[0];
   for (const [key, t] of Object.entries(ctx.AP_TABS)) {
     const sh = ss.getSheetByName(t.name);
-    assert.deepEqual(plain(sh._header), { background: "#4338CA", color: "#FFFFFF", weight: "bold" }, t.name);
+    assert.deepEqual(plain(sh._header), { background: "#123A63", color: "#FFFFFF", weight: "bold" }, t.name);
     assert.equal(sh._font, "IBM Plex Sans Arabic", t.name);
-    assert.equal(sh._tabColor, key === "summary" ? "#2ED3C6" : key === "issues" ? "#F59E0B" : "#4338CA", t.name);
+    assert.equal(sh._tabColor, key === "summary" ? "#2ED3C6" : key === "issues" ? "#F59E0B" : "#123A63", t.name);
   }
   // a tab that an earlier version made without the identity gets it at the next setup
   const inbox = ss.getSheetByName(ctx.AP_TABS.inbox.name); inbox._header = {}; inbox._tabColor = null;
   ctx.apSetup();
-  assert.equal(inbox._header.background, "#4338CA");
-  assert.equal(inbox._tabColor, "#4338CA");
+  assert.equal(inbox._header.background, "#123A63");
+  assert.equal(inbox._tabColor, "#123A63");
 });
 
 test("every step the person runs ends with what happened and what to do next (log and sheet note); the scheduled cycle stays quiet", () => {
@@ -498,9 +498,9 @@ test("step 4: the morning summary goes to the account itself only, says what nee
   assert.match(mail.body, /1 رسالة وصلت بلا مرفق\./);
   assert.match(mail.body, /الخطوة التالية: راجع الملفات أعلاه في «التنبيهات»، ثم أرسل مسودات الرد من Gmail أو احذفها\./);
   assert.doesNotMatch(mail.body, /test-engine-secret-123/);
-  // the page: right to left, indigo heading with the aqua edge, amber for each file that needs the person, sender text escaped
+  // the page: right to left, night-navy heading with the turquoise edge, amber for each file that needs the person, sender text escaped
   assert.match(mail.html, /^<div dir="rtl"/);
-  assert.match(mail.html, /background:#4338CA;color:#FFFFFF.*border-bottom:4px solid #2ED3C6/);
+  assert.match(mail.html, /background:#0B1A2E;color:#FFFFFF.*border-bottom:4px solid #2ED3C6/);
   assert.equal((mail.html.match(/border-right:4px solid #F59E0B/g) || []).length, 2);
   assert.doesNotMatch(mail.html, /<b>x<\/b>/);
   assert.equal(mail.name, "DASHIO Autopilot");
@@ -551,4 +551,9 @@ test("0.6.1: a Word tax invoice that the local reader mistakes for an empty dail
   assert.deepEqual(calls.map(c => c.body.fileName), ["inv-0420.docx"], "only the invoice went to the engine");
   assert.equal(body(g, "سجل الفواتير").length, 1);
   assert.equal(body(g, "التقارير اليومية").length, 1, "the daily report is read locally, and the invoice is not written as an empty report");
+});
+
+test("0.6.2: no indigo is left anywhere in Code.gs (owner, 2026-12-22: DASHIO is navy + turquoise)", () => {
+  assert.doesNotMatch(code, /#4338CA/i);
+  assert.match(code, /#123A63/);
 });
