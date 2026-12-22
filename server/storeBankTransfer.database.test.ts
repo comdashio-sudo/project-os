@@ -63,7 +63,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("trial reques
   });
 
   it("in production the store takes a bank transfer, never the test payment", async () => {
-    expect(await caller("buyer").storeCommerce.paymentMode()).toEqual({ mode: "test" });
+    expect(await caller("buyer").storeCommerce.paymentMode()).toEqual({ mode: "test", bank: null });
     expect(storePaymentMode({ VERCEL_ENV: "production", NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe("bank_transfer");
     expect(storePaymentMode({ NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe("bank_transfer");
     expect(storePaymentMode({ NODE_ENV: "test" } as NodeJS.ProcessEnv)).toBe("test");
