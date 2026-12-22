@@ -21,7 +21,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("trial reques
   const ctx = (name: Name) => ({ user: { id: ids[name], openId: `bank-${name}-${stamp}`, name, email: email(name), loginMethod: "test", role: name === "admin" ? "admin" : "user" } }) as unknown as TrpcContext;
   const caller = (name: Name) => appRouter.createCaller(ctx(name));
   const code = (promise: Promise<unknown>) => promise.then(() => "no error", (error: { message?: string }) => error.message ?? "error");
-  const DOCS = `T${tag}`, SVC = `S${tag}`;
+  const DOCS = `T${tag}`, SVC = `S${tag}`, INV = `I${tag}`;
   const digits = String(parseInt(tag.slice(0, 6), 16) % 1_000_000).padStart(6, "0");
 
   beforeAll(async () => {
@@ -34,14 +34,15 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("trial reques
     }
     // a «documents employee» like the real DOCS_EMPLOYEE (two tools, 99 SAR) and a service that opens no tool
     await db.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order) VALUES
-      (${DOCS}, 'موظف اختبار', 'Test employee', 'month', 9900, ARRAY['ZERO_DATA_ENTRY','AUTOPILOT']::text[], 9100), (${SVC}, 'خدمة اختبار', 'Test service', 'service', 50000, ARRAY[]::text[], 9101)`);
+      (${DOCS}, 'موظف اختبار', 'Test employee', 'month', 9900, ARRAY['ZERO_DATA_ENTRY','AUTOPILOT']::text[], 9100), (${SVC}, 'خدمة اختبار', 'Test service', 'service', 50000, ARRAY[]::text[], 9101),
+      (${INV}, 'محلل اختبار', 'Test analyst', 'month', 9900, ARRAY['INVEST']::text[], 9102)`);
   });
 
   afterAll(async () => {
     const db = await getDb();
     if (!db) return;
     await db.execute(sql`DELETE FROM product_tool_purchases WHERE user_id IN (${ids.buyer}, ${ids.other}, ${ids.twin})`);
-    await db.execute(sql`DELETE FROM store_prices WHERE sku IN (${DOCS}, ${SVC})`);
+    await db.execute(sql`DELETE FROM store_prices WHERE sku IN (${DOCS}, ${SVC}, ${INV})`);
   });
 
   it("lists a visitor's trial request with their e-mail (never the number) to the owner only, and the owner's approval opens the trial", async () => {
@@ -104,5 +105,17 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("trial reques
     expect(await code(caller("buyer").storeCommerce.bankTransfers())).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
     expect(await code(caller("buyer").productTrials.recentTrials())).toBe("PROJECT_OS_LICENSING_ADMIN_REQUIRED");
     expect(Array.isArray(await caller("admin").productTrials.recentTrials())).toBe(true);
+  });
+
+  it("a transfer for a Dashio Invest item opens Invest's export and nothing else (quality gap 8, 2026-12-22)", async () => {
+    expect((await caller("other").productTrials.access({ product: "INVEST" })).allowed.export).toBe(false);
+    const done = await caller("admin").storeCommerce.recordBankTransfer({ email: email("other"), sku: INV, transferRef: `TI-${tag}` });
+    expect(done).toMatchObject({ buyerUserId: ids.other, tools: ["INVEST"], netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385 });
+    const invest = await caller("other").productTrials.access({ product: "INVEST" });
+    expect(invest.state).toBe("paid");
+    expect(invest.allowed.export && invest.allowed.download).toBe(true);
+    // the other tools stay as they were
+    expect((await caller("other").productTrials.access({ product: "ZERO_DATA_ENTRY" })).allowed.export).toBe(false);
+    expect((await caller("other").productTrials.access({ product: "AUTOPILOT" })).allowed.export).toBe(false);
   });
 });
