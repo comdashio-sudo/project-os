@@ -51,6 +51,7 @@ import { boqTemplate, cashFlowTemplate, getBaselineStatus, labourTemplate, previ
 import { deactivateProjectCompany, getProjectProfile, listProjectCompanies, saveProjectCompany, saveProjectProfile } from "./projectProfile";
 import { applyPlannerToProject, exportDevPlanner, listPlannerProjects, plannerInputSchema, runDevPlanner } from "./devPlannerService";
 import { extractStudy } from "./investExtract";
+import { actualsSchema, addStudyCheckForUser, deleteStudyForUser, getStudyForUser, listStudiesForUser, monitorForUser, saveStudyForUser } from "./investStudies";
 import { cashflowOptionsSchema, compareForUser as compareInvestmentOptions, exportForUser as exportInvestment, investInputSchema, investOptionsSchema, simulateForUser as simulateInvestmentForUser } from "./investSimulatorService";
 import { APPROVAL_STEPS, getReportApprovers, changeProjectMemberRole, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
 import { getSiteWeather, setSiteLocation } from "./siteWeather";
@@ -1058,6 +1059,13 @@ export const appRouter = router({
     // step 6: a study the buyer already has, read in memory for the form; nothing stored, no figures computed, so no trial is touched
     extract: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(200), fileBase64: z.string().min(1).max(Math.ceil((3 * 1024 * 1024 * 4) / 3) + 8) })).mutation(({ input }) => extractStudy(input)),
     compare: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), options: investOptionsSchema })).mutation(({ ctx, input }) => compareInvestmentOptions({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, options: input.options })),
+    // step 7: a study followed with what actually happened; re-reading goes through the trial, keeping needs a verified payment, reading and deleting your own stay open
+    monitor: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), actuals: actualsSchema })).mutation(({ ctx, input }) => monitorForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, actuals: input.actuals })),
+    saveStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid().optional(), name: z.string().trim().min(1).max(120), data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => saveStudyForUser({ userId: ctx.user.id, ...input })),
+    addStudyCheck: protectedProcedure.input(z.object({ studyId: z.string().uuid(), actuals: actualsSchema, note: z.string().max(500).optional() })).mutation(({ ctx, input }) => addStudyCheckForUser({ userId: ctx.user.id, ...input })),
+    listStudies: protectedProcedure.query(({ ctx }) => listStudiesForUser({ userId: ctx.user.id })),
+    getStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid() })).query(({ ctx, input }) => getStudyForUser({ userId: ctx.user.id, studyId: input.studyId })),
+    deleteStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid() })).mutation(({ ctx, input }) => deleteStudyForUser({ userId: ctx.user.id, studyId: input.studyId })),
   }),
   projects: router({
     // Owner's order 05-12 22:57 (3): the platform owner removes a project from the list and restores it; nothing is deleted (server/projectRemoval.ts)

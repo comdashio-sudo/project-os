@@ -1662,6 +1662,26 @@ export const projectErrorMessages = {
     en: "The file could not be read. It may be damaged, password-protected or a scanned image.",
     ur: "فائل نہیں پڑھی جا سکی۔ ہو سکتا ہے خراب ہو، پاس ورڈ سے محفوظ ہو یا اسکین شدہ تصویر ہو۔",
   },
+  PROJECT_OS_INVEST_ACTUALS_INVALID: {
+    ar: "بعض الأرقام الفعلية لا تصح لهذه الدراسة. صحّح الحقول المعلَّمة.",
+    en: "Some of the actual figures cannot be true of this study. Fix the marked fields.",
+    ur: "کچھ اصل اعداد اس مطالعے کے لیے درست نہیں۔ نشان زدہ خانے درست کریں۔",
+  },
+  PROJECT_OS_INVEST_STUDY_NOT_FOUND: {
+    ar: "لم نجد هذه الدراسة في دراساتك المحفوظة.",
+    en: "This study is not among your saved studies.",
+    ur: "یہ مطالعہ آپ کے محفوظ مطالعوں میں نہیں ملا۔",
+  },
+  PROJECT_OS_INVEST_STUDY_LIMIT: {
+    ar: "وصلت إلى 50 دراسة محفوظة. احذف دراسة قديمة ثم احفظ.",
+    en: "You have 50 saved studies. Delete an old one, then save.",
+    ur: "آپ کے 50 محفوظ مطالعے ہیں۔ کوئی پرانا حذف کریں، پھر محفوظ کریں۔",
+  },
+  PROJECT_OS_INVEST_CHECK_LIMIT: {
+    ar: "لهذه الدراسة 120 متابعة، وهو الحد. احفظها كدراسة جديدة لتكمل.",
+    en: "This study has 120 follow-ups, the limit. Save it as a new study to continue.",
+    ur: "اس مطالعے کے 120 جائزے ہیں، جو حد ہے۔ جاری رکھنے کے لیے اسے نئے مطالعے کے طور پر محفوظ کریں۔",
+  },
   PROJECT_OS_INVEST_EXPORT_LOCKED: {
     ar: "تصدير النتائج يُفتح بعد تأكيد الدفع من الخادم، ولم يُخصم أي مبلغ.",
     en: "Exporting the results opens once the server confirms payment; nothing was charged.",

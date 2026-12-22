@@ -55,7 +55,7 @@ const stateOut = (access: ProductAccess): AccessState => ({
 });
 
 type Computed = { result: InvestResult; cashflow: { base: CashflowResult; stress: CashflowResult }; analysis: ReturnType<typeof analyse> };
-function computeOrRefuse(input: InvestInput, options: CashflowOptions = defaultCashflowOptions()): Computed {
+export function computeOrRefuse(input: InvestInput, options: CashflowOptions = defaultCashflowOptions()): Computed {
   const inputErrors = validateInvestInput(input);
   // the months only make sense against a valid period
   const errors = [...inputErrors, ...(inputErrors.some(e => e.field === "durationMonths") ? [] : validateCashflowOptions(options, input.durationMonths))];
@@ -91,7 +91,14 @@ export type SimulateAnswer =
   | { kind: "locked"; access: AccessState };
 
 /** The trial gate shared by every procedure that returns figures on the customer's own inputs. Returns the access when figures may leave. */
-async function gate(userId: number, now: Date): Promise<{ open: true; access: AccessState } | { open: false; access: AccessState }> {
+/** Step 7: what the person may do with saved studies. Reading the state never starts a trial. */
+export async function investAccess(userId: number, now: Date): Promise<AccessState> {
+  if (!provider) return { state: "not_connected", endsAt: null };
+  return stateOut(normalise(await provider.get({ userId, product: INVEST_PRODUCT, now }), now));
+}
+
+/** Own work goes through the trial: the first result starts it, a running trial or a payment opens it. */
+export async function gate(userId: number, now: Date): Promise<{ open: true; access: AccessState } | { open: false; access: AccessState }> {
   if (!provider) return { open: false, access: { state: "not_connected", endsAt: null } };
   const ask = { userId, product: INVEST_PRODUCT, now };
   let access = normalise(await provider.get(ask), now);
