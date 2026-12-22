@@ -1,0 +1,69 @@
+{
+  "widths": [
+    390,
+    1440
+  ],
+  "hard": 0,
+  "shots": [
+    {
+      "palette": "today",
+      "lang": "ar",
+      "page": "zero-data-entry",
+      "width": 390,
+      "file": "today-zero-data-entry-ar-390.png",
+      "lowContrast": [],
+      "dir": "rtl",
+      "sideScroll": 0,
+      "offscreen": [],
+      "small": [],
+      "foreignColour": [],
+      "cards": 0,
+      "failures": []
+    },
+    {
+      "palette": "today",
+      "lang": "ar",
+      "page": "zero-data-entry",
+      "width": 1440,
+      "file": "today-zero-data-entry-ar-1440.png",
+      "lowContrast": [],
+      "dir": "rtl",
+      "sideScroll": 0,
+      "offscreen": [],
+      "small": [],
+      "foreignColour": [],
+      "cards": 0,
+      "failures": []
+    },
+    {
+      "palette": "today",
+      "lang": "en",
+      "page": "zero-data-entry",
+      "width": 390,
+      "file": "today-zero-data-entry-en-390.png",
+      "lowContrast": [],
+      "dir": "ltr",
+      "sideScroll": 0,
+      "offscreen": [],
+      "small": [],
+      "foreignColour": [],
+      "cards": 0,
+      "failures": []
+    },
+    {
+      "palette": "today",
+      "lang": "en",
+      "page": "zero-data-entry",
+      "width": 1440,
+      "file": "today-zero-data-entry-en-1440.png",
+      "lowContrast": [],
+      "dir": "ltr",
+      "sideScroll": 0,
+      "offscreen": [],
+      "small": [],
+      "foreignColour": [],
+      "cards": 0,
+      "failures": []
+    }
+  ]
+}
