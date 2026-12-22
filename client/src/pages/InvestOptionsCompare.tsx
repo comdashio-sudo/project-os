@@ -77,16 +77,16 @@ export function InvestOptionsCompare({ input, cash, disabled }: { input: InvestI
               <p className="text-sm font-medium">{t.bestIs(comparison.options[comparison.best].name)}{comparison.irrDisagrees && comparison.bestByIrr !== null ? ` ${t.irrElsewhere(comparison.options[comparison.bestByIrr].name)}` : ""}</p>
             ) : <p className="text-sm font-medium">{t.noBest}</p>}
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[30rem] text-xs sm:text-sm">
-                <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th>{comparison.options.map((o, i) => <th key={i} className="py-2 ps-2 text-end font-medium">{o.name}{comparison.best === i ? <> <Badge tone="success">{t.best}</Badge></> : null}</th>)}</tr></thead>
+              <table className="w-full min-w-[28rem] text-xs md:text-sm">
+                <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th>{comparison.options.map((o, i) => <th key={i} className="py-2 ps-3 text-end font-medium">{o.name}{comparison.best === i ? <> <Badge tone="success">{t.best}</Badge></> : null}</th>)}</tr></thead>
                 <tbody className="tabular-nums">
                   {ROWS.map(row => (
                     <tr key={row} className="border-t border-border">
                       <td className="py-2">{t.rows[row]}</td>
                       {comparison.options.map((o, i) => {
-                        if (!o.ok) return <td key={i} className="py-2 ps-2 text-end text-destructive">{row === "netProfit" ? o.errors.map(e => `${t.fields[e.field as OptionField] ?? ""} ${errText[e.code] ?? t.invalid}`.trim()).join(" ") : ""}</td>;
+                        if (!o.ok) return <td key={i} className="py-2 ps-3 text-end text-destructive">{row === "netProfit" ? o.errors.map(e => `${t.fields[e.field as OptionField] ?? ""} ${errText[e.code] ?? t.invalid}`.trim()).join(" ") : ""}</td>;
                         const v = row === "equityIrrPercent" ? pct(o.equityIrrPercent) : row === "netMargin" ? pct(o.netMargin * 100) : row === "paybackMonth" ? (o.paybackMonth === null ? t.never : formatNumber(o.paybackMonth)) : row === "verdict" ? t.verdict[o.verdict] : sar(o[row] as number);
-                        return <td key={i} className={`whitespace-nowrap py-2 ps-2 text-end ${row === "netProfit" && o.netProfit < 0 ? "text-destructive" : ""}`}>{v}</td>;
+                        return <td key={i} className={`whitespace-nowrap py-2 ps-3 text-end ${row === "netProfit" && o.netProfit < 0 ? "text-destructive" : ""}`}>{v}</td>;
                       })}
                     </tr>
                   ))}
