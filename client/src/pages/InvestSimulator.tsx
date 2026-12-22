@@ -103,7 +103,7 @@ export default function InvestSimulator() {
                 ))}
               </CardBody>
             </Card>
-            <div data-invest-actions className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background px-4 py-3 md:-mx-8 md:px-8 lg:col-span-2 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0">
+            <div data-invest-actions className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background px-4 py-3 lg:col-span-2">
               <Button type="submit" loading={simulate.isPending} disabled={errors.length > 0}>{simulate.isPending ? t.calculating : stale ? t.update : t.run}</Button>
               <Button variant="secondary" onClick={() => { setInput(sampleInvestInput()); setRaw({}); setCash(defaultCashflowOptions()); setRawCash({}); }}>{t.resetSample}</Button>
               <Button variant="secondary" loading={exporter.isPending && exporter.variables?.format !== "pdf"} disabled={!preview || answer?.kind === "sample" || stale || exporter.isPending} onClick={() => exporter.mutate({ data: input, cashflow: cash, format: "csv" })}>{t.export}</Button>
@@ -153,11 +153,11 @@ export default function InvestSimulator() {
                     </div>
                     <p className="text-xs text-muted-foreground">{t.projectIrr}: <span className="tabular-nums">{irrText(preview.cashflow.base.unleveredIrrPercent)}</span> · {t.exactInterest}: <span className="tabular-nums">{sar(preview.cashflow.base.interest)}</span></p>
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[26rem] text-xs sm:text-sm">
+                      <table className="w-full min-w-[28rem] text-xs md:text-sm">
                         <caption className="pb-2 text-start text-sm font-medium">{t.byYear} <span className="font-normal text-muted-foreground">({t.sar})</span></caption>
-                        <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.year}</th><th className="py-2 ps-2 text-end font-medium">{t.costs}</th><th className="py-2 ps-2 text-end font-medium">{t.collections}</th><th className="py-2 ps-2 text-end font-medium">{t.equityFlow}</th><th className="py-2 ps-2 text-end font-medium">{t.debtEnd}</th></tr></thead>
+                        <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.year}</th><th className="py-2 ps-3 text-end font-medium">{t.costs}</th><th className="py-2 ps-3 text-end font-medium">{t.collections}</th><th className="py-2 ps-3 text-end font-medium">{t.equityFlow}</th><th className="py-2 ps-3 text-end font-medium">{t.debtEnd}</th></tr></thead>
                         <tbody className="tabular-nums">{preview.cashflow.years.map(y => (
-                          <tr key={y.year} className="border-t border-border"><td className="whitespace-nowrap py-2">{formatNumber(y.year)}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{amount(y.costs)}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{amount(y.collections)}</td><td className={`whitespace-nowrap py-2 ps-2 text-end ${y.equity < 0 ? "text-destructive" : ""}`}>{amount(y.equity)}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{amount(y.debtBalance)}</td></tr>
+                          <tr key={y.year} className="border-t border-border"><td className="whitespace-nowrap py-2">{formatNumber(y.year)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{amount(y.costs)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{amount(y.collections)}</td><td className={`whitespace-nowrap py-2 ps-3 text-end ${y.equity < 0 ? "text-destructive" : ""}`}>{amount(y.equity)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{amount(y.debtBalance)}</td></tr>
                         ))}</tbody>
                       </table>
                     </div>
@@ -168,15 +168,15 @@ export default function InvestSimulator() {
               <Card>
                 <CardHeader><CardTitle>{t.compare}</CardTitle></CardHeader>
                 <CardBody className="overflow-x-auto">
-                  <table className="w-full min-w-[20rem] table-fixed text-xs sm:text-sm">
-                    <thead><tr className="text-muted-foreground"><th className="w-[38%] py-2 text-start font-medium">{t.figure}</th><th className="py-2 text-end font-medium">{t.base} <span className="font-normal">({t.sar})</span></th><th className="py-2 text-end font-medium">{t.stress} <span className="font-normal">({t.sar})</span></th></tr></thead>
+                  <table className="w-full min-w-[28rem] text-xs md:text-sm">
+                    <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th><th className="py-2 text-end font-medium">{t.base} <span className="font-normal">({t.sar})</span></th><th className="py-2 text-end font-medium">{t.stress} <span className="font-normal">({t.sar})</span></th></tr></thead>
                     <tbody className="tabular-nums">
                       {([["revenue", "revenue"], ["developmentCost", "developmentCost"], ["operatingProfit", "operatingProfit"], ["financingCost", "financingCost"], ["netProfit", "netProfit"]] as const).map(([key, label]) => (
-                        <tr key={key} className="border-t border-border"><td className="py-2">{t.rows[label]}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{amount(preview.base[key])}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{amount(preview.stress[key])}</td></tr>
+                        <tr key={key} className="border-t border-border"><td className="py-2">{t.rows[label]}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{amount(preview.base[key])}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{amount(preview.stress[key])}</td></tr>
                       ))}
-                      <tr className="border-t border-border"><td className="py-2">{t.margin}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{pct(preview.base.netMarginOnRevenue)}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{pct(preview.stress.netMarginOnRevenue)}</td></tr>
-                      <tr className="border-t border-border"><td className="py-2">{t.roe}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{pct(preview.base.returnOnEquity)}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{pct(preview.stress.returnOnEquity)}</td></tr>
-                      <tr className="border-t border-border"><td className="py-2">{t.breakEvenCost}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{preview.base.breakEvenConstructionCostPerM2 === null ? t.none : formatAmount(Math.round(preview.base.breakEvenConstructionCostPerM2), 0)}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{preview.stress.breakEvenConstructionCostPerM2 === null ? t.none : formatAmount(Math.round(preview.stress.breakEvenConstructionCostPerM2), 0)}</td></tr>
+                      <tr className="border-t border-border"><td className="py-2">{t.margin}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{pct(preview.base.netMarginOnRevenue)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{pct(preview.stress.netMarginOnRevenue)}</td></tr>
+                      <tr className="border-t border-border"><td className="py-2">{t.roe}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{pct(preview.base.returnOnEquity)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{pct(preview.stress.returnOnEquity)}</td></tr>
+                      <tr className="border-t border-border"><td className="py-2">{t.breakEvenCost}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{preview.base.breakEvenConstructionCostPerM2 === null ? t.none : formatAmount(Math.round(preview.base.breakEvenConstructionCostPerM2), 0)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{preview.stress.breakEvenConstructionCostPerM2 === null ? t.none : formatAmount(Math.round(preview.stress.breakEvenConstructionCostPerM2), 0)}</td></tr>
                     </tbody>
                   </table>
                 </CardBody>

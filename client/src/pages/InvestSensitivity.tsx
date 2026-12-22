@@ -45,8 +45,8 @@ export function InvestSensitivity({ analysis, baseNpv, requiredReturn }: { analy
               <li key={row.driver} className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm"><span>{t.drivers[row.driver](formatNumber(row.step))}</span><span className="text-xs text-muted-foreground tabular-nums">{t.range(sar(row.low.npv), sar(row.high.npv))}</span></div>
                 <div className="grid grid-cols-2 gap-px" aria-hidden="true">
-                  <div className="flex justify-end rounded-s-sm bg-muted">{Math.min(row.low.npv, row.high.npv) < baseNpv ? <span className="block h-3 rounded-s-sm bg-destructive" style={{ width: width(Math.min(row.low.npv, row.high.npv) - baseNpv) }} /> : null}</div>
-                  <div className="flex rounded-e-sm bg-muted">{Math.max(row.low.npv, row.high.npv) > baseNpv ? <span className="block h-3 rounded-e-sm bg-success" style={{ width: width(Math.max(row.low.npv, row.high.npv) - baseNpv) }} /> : null}</div>
+                  <div className="flex justify-end rounded-sm bg-muted">{Math.min(row.low.npv, row.high.npv) < baseNpv ? <span className="block h-3 rounded-sm bg-destructive" style={{ width: width(Math.min(row.low.npv, row.high.npv) - baseNpv) }} /> : null}</div>
+                  <div className="flex rounded-sm bg-muted">{Math.max(row.low.npv, row.high.npv) > baseNpv ? <span className="block h-3 rounded-sm bg-success" style={{ width: width(Math.max(row.low.npv, row.high.npv) - baseNpv) }} /> : null}</div>
                 </div>
               </li>
             ))}
@@ -57,14 +57,14 @@ export function InvestSensitivity({ analysis, baseNpv, requiredReturn }: { analy
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold">{t.gridTitle}</h3>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[24rem] text-xs sm:text-sm">
-              <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.costHead}</th>{analysis.grid[0].map(c => <th key={c.price} className="py-2 ps-2 text-end font-medium" dir="ltr">{c.price > 0 ? `+${c.price}` : c.price}%</th>)}</tr></thead>
+            <table className="w-full min-w-[28rem] text-xs md:text-sm">
+              <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.costHead}</th>{analysis.grid[0].map(c => <th key={c.price} className="py-2 ps-3 text-end font-medium" dir="ltr">{c.price > 0 ? `+${c.price}` : c.price}%</th>)}</tr></thead>
               <tbody className="tabular-nums">
                 {analysis.grid.map(row => (
                   <tr key={row[0].cost} className="border-t border-border">
                     <th scope="row" className="py-2 text-start font-medium" dir="ltr">{row[0].cost > 0 ? `+${row[0].cost}` : row[0].cost}%</th>
                     {row.map(cell => (
-                      <td key={cell.price} className={`whitespace-nowrap py-2 ps-2 text-end ${cell.npv > 0 ? "bg-success-soft text-success-soft-foreground" : "bg-danger-soft text-danger-soft-foreground"} ${cell.price === 0 && cell.cost === 0 ? "font-bold" : ""}`}>{cell.irr === null ? t.none : formatPercent(cell.irr, 0)}</td>
+                      <td key={cell.price} className={`whitespace-nowrap py-2 ps-3 text-end ${cell.npv > 0 ? "bg-success-soft text-success-soft-foreground" : "bg-danger-soft text-danger-soft-foreground"} ${cell.price === 0 && cell.cost === 0 ? "font-bold" : ""}`}>{cell.irr === null ? t.none : formatPercent(cell.irr, 0)}</td>
                     ))}
                   </tr>
                 ))}
