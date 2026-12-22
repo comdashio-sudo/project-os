@@ -60,12 +60,15 @@ export function ReadinessBadge({ offer, language }: { offer: Offer; language: La
   return <span className="shrink-0" data-readiness={state}><Badge tone={state === "live" ? "success" : state === "request" ? "info" : state === "preview" ? "warning" : "neutral"}>{state === "live" ? t.live : state === "request" ? t.onRequest : state === "preview" ? t.preview : t.soon}</Badge></span>;
 }
 
+/** DASHIO's name is written the same in every language (its wordmark). */
+const DASHIO_WORDMARK = "DASHIO";
+
 export function BrandMark({ brand, language }: { brand: Offer["brand"]; language: Language }) {
   const t = useStoreTexts(language);
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-semibold" data-brand={brand}>
       <img src={brand === "DASHIO" ? "/brand/icon-primary.svg" : "/brand/partner/tasleem-mark.svg"} alt="" width={18} height={18} className="rounded-[5px] bg-white p-px" />
-      <span dir={brand === "DASHIO" ? "ltr" : undefined}>{brand === "DASHIO" ? "DASHIO" : t.brandTasleem}</span>
+      <span dir={brand === "DASHIO" ? "ltr" : undefined}>{brand === "DASHIO" ? DASHIO_WORDMARK : t.brandTasleem}</span>
     </span>
   );
 }
