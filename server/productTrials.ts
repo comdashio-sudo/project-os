@@ -7,7 +7,8 @@
 //     identity; two people on one network with two phones are two identities.
 //   · one trial per identity per tool, ever (a unique index). A second account of the same identity is refused, it does not get its own trial.
 //   · the trial starts at the first SUCCESSFUL result on the customer's own input (the tool calls startTrialOnFirstResult with that result in hand) and lasts
-//     exactly 30 minutes of the server's clock (a CHECK in the database); its start never moves (a trigger), so a new e-mail, device or sign-in restarts nothing.
+//     exactly 30 minutes of the server's clock, or one week for Zero Data Entry (owner, 2026-12-22, drizzle/0085), a CHECK in the database; its start never
+//     moves (a trigger), so a new e-mail, device or sign-in restarts nothing. A trial reads at most TRIAL_RESULT_LIMIT successful results (a CHECK too).
 //   · during the trial: preview only. Export, download, share, raw data, bulk API and storage links stay locked until a purchase the server recorded.
 //   · when it ends, access ends, and nothing is charged: no card is stored for a trial and nothing here charges anyone.
 //   · a purchase is written only by a payment the server confirmed. Today that is the test provider (mock), which the server refuses in production, so in
@@ -27,6 +28,11 @@ export const TOOL_OPERATIONS = ["preview", "export", "download", "share", "raw",
 export type ToolOperation = (typeof TOOL_OPERATIONS)[number];
 /** The length of a trial, from the first successful result, in milliseconds of the server's clock. The database holds the same rule as a CHECK. */
 export const TRIAL_MS = 30 * 60 * 1000;
+/** Zero Data Entry's trial lasts a week (owner's decision 2026-12-22, «حوّلها لأسبوع»); every other tool keeps 30 minutes (drizzle/0085's CHECK). */
+export const WEEK_TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
+export const trialLengthMs = (product: ToolCode) => (product === "ZERO_DATA_ENTRY" ? WEEK_TRIAL_MS : TRIAL_MS);
+/** The most successful results one trial reads, its first included, so a week of preview cannot stand in for the paid tool (drizzle/0085's CHECK). */
+export const TRIAL_RESULT_LIMIT = 25;
 
 export const productTrialIdentities = pgTable(
   "product_trial_identities",
@@ -62,6 +68,8 @@ export const productTrials = pgTable(
     startedByUserId: integer("started_by_user_id").notNull(),
     firstResultAt: timestamp("first_result_at", { withTimezone: true }).notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** Successful results read in this trial, the first included; at most TRIAL_RESULT_LIMIT (drizzle/0085). */
+    resultsUsed: integer("results_used").default(0).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -129,11 +137,15 @@ export const trialNeedsReview = (product: ToolCode) => !OPEN_TRIAL_TOOLS.include
 export type ToolAccess = {
   product: ToolCode;
   identity: IdentityState;
-  state: "paid" | "trial_active" | "trial_expired" | "trial_used_by_other_account" | "trial_available" | "identity_required" | "identity_pending" | "identity_rejected";
+  state: "paid" | "trial_active" | "trial_expired" | "trial_limit_reached" | "trial_used_by_other_account" | "trial_available" | "identity_required" | "identity_pending" | "identity_rejected";
   /** When the trial ends, by the server's clock (ISO), when one has started. */
   trialEndsAt: string | null;
   /** Milliseconds left in the trial, 0 when none is running. */
   remainingMs: number;
+  /** How long this tool's trial lasts, in milliseconds (30 minutes, or a week for Zero Data Entry). */
+  trialLengthMs: number;
+  /** Successful results the trial may still read (TRIAL_RESULT_LIMIT before it starts), 0 when none. */
+  resultsLeft: number;
   allowed: Record<ToolOperation, boolean>;
   /** False for a tool in OPEN_TRIAL_TOOLS: giving a phone number is enough to start, with no review. */
   reviewRequired: boolean;
@@ -233,7 +245,7 @@ export async function listRecentTrials(actorUserId: number): Promise<{ product: 
 /** What the signed-in person may do with one tool right now, by the server's clock. */
 export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock): Promise<ToolAccess> {
   const now = clock().getTime();
-  const base = { product, trialEndsAt: null, remainingMs: 0, reviewRequired: trialNeedsReview(product) } as const;
+  const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, reviewRequired: trialNeedsReview(product) } as const;
   if (await hasPurchase(userId, product)) {
     const identity = await identityOf(userId);
     return { ...base, identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
@@ -244,17 +256,20 @@ export async function getToolAccess(userId: number, product: ToolCode, clock: Cl
   if (identity.status === "rejected") return { ...base, identity: "rejected", state: "identity_rejected", allowed: NONE_ALLOWED };
   const label = identity.status as IdentityState;
   const db = await database();
-  const [trial] = await db.select({ startedBy: productTrials.startedByUserId, expiresAt: productTrials.expiresAt }).from(productTrials)
+  const [trial] = await db.select({ startedBy: productTrials.startedByUserId, expiresAt: productTrials.expiresAt, resultsUsed: productTrials.resultsUsed }).from(productTrials)
     .where(and(eq(productTrials.identityId, identity.id), eq(productTrials.productCode, product))).limit(1);
-  if (!trial) return { ...base, identity: label, state: "trial_available", allowed: PREVIEW_ONLY };
+  if (!trial) return { ...base, identity: label, state: "trial_available", resultsLeft: TRIAL_RESULT_LIMIT, allowed: PREVIEW_ONLY };
   if (trial.startedBy !== userId) return { ...base, identity: label, state: "trial_used_by_other_account", trialEndsAt: trial.expiresAt.toISOString(), allowed: NONE_ALLOWED };
   const remainingMs = Math.max(0, trial.expiresAt.getTime() - now);
   if (remainingMs === 0) return { ...base, identity: label, state: "trial_expired", trialEndsAt: trial.expiresAt.toISOString(), allowed: NONE_ALLOWED };
-  return { ...base, identity: label, state: "trial_active", trialEndsAt: trial.expiresAt.toISOString(), remainingMs, allowed: PREVIEW_ONLY };
+  const resultsLeft = Math.max(0, TRIAL_RESULT_LIMIT - trial.resultsUsed);
+  if (resultsLeft === 0) return { ...base, identity: label, state: "trial_limit_reached", trialEndsAt: trial.expiresAt.toISOString(), remainingMs, allowed: NONE_ALLOWED };
+  return { ...base, identity: label, state: "trial_active", trialEndsAt: trial.expiresAt.toISOString(), remainingMs, resultsLeft, allowed: PREVIEW_ONLY };
 }
 
 const REFUSAL: Partial<Record<ToolAccess["state"], string>> = {
   trial_expired: "PROJECT_OS_TRIAL_EXPIRED",
+  trial_limit_reached: "PROJECT_OS_TRIAL_RESULT_LIMIT",
   trial_used_by_other_account: "PROJECT_OS_TRIAL_ALREADY_USED",
   identity_required: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED",
   identity_pending: "PROJECT_OS_TRIAL_IDENTITY_PENDING",
@@ -275,19 +290,30 @@ export async function assertToolOperation(userId: number, product: ToolCode, ope
 
 /**
  * Hands a tool's preview back through the trial: checks preview access, runs the tool on the customer's own input, and — when the tool reports a successful
- * result and no trial has started for this person and tool — starts the 30 minutes at that moment, by the server's clock. A failed result (success: false)
+ * result and no trial has started for this person and tool — starts the trial (30 minutes, a week for Zero Data Entry) at that moment, by the server's clock. A failed result (success: false)
  * starts nothing. The tool returns only what the preview shows; it must not put raw rows, files or links in it.
  */
 export async function previewThroughTrial<T>(userId: number, product: ToolCode, produce: () => Promise<{ success: boolean; preview: T }>, clock: Clock = serverClock): Promise<{ preview: T; access: ToolAccess }> {
   const before = await assertToolOperation(userId, product, "preview", clock);
   const result = await produce();
-  if (!result.success || before.state !== "trial_available") return { preview: result.preview, access: before };
+  if (!result.success || before.state === "paid") return { preview: result.preview, access: before };
+  if (before.state === "trial_active") {
+    // Each further successful result counts toward the ceiling; the conditional UPDATE keeps two requests at once from passing it.
+    const db = await database();
+    const identity = await identityOf(userId);
+    const counted = identity ? await db.update(productTrials).set({ resultsUsed: sql`${productTrials.resultsUsed} + 1` })
+      .where(and(eq(productTrials.identityId, identity.id), eq(productTrials.productCode, product), eq(productTrials.startedByUserId, userId), sql`${productTrials.resultsUsed} < ${TRIAL_RESULT_LIMIT}`))
+      .returning({ id: productTrials.id }) : [];
+    if (counted.length === 0) throw refuse("FORBIDDEN", "PROJECT_OS_TRIAL_RESULT_LIMIT");
+    return { preview: result.preview, access: await getToolAccess(userId, product, clock) };
+  }
+  if (before.state !== "trial_available") return { preview: result.preview, access: before };
   const identity = await identityOf(userId);
   if (!identity) throw refuse("FORBIDDEN", "PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
   const start = clock();
   const db = await database();
   try {
-    await db.insert(productTrials).values({ id: randomUUID(), identityId: identity.id, productCode: product, startedByUserId: userId, firstResultAt: start, expiresAt: new Date(start.getTime() + TRIAL_MS) });
+    await db.insert(productTrials).values({ id: randomUUID(), identityId: identity.id, productCode: product, startedByUserId: userId, firstResultAt: start, expiresAt: new Date(start.getTime() + trialLengthMs(product)), resultsUsed: 1 });
   } catch (error) {
     if (!isUniqueViolation(error)) throw error; // another account of this person started it a moment earlier: getToolAccess below decides
   }

@@ -2,7 +2,8 @@
 // Zero Data Entry (server/zeroDataEntry.ts, #859) asks a ProductAccessProvider; this file answers it from productTrials.
 //   · a person without an approved identity, or whose identity already used this tool's trial on another account, is refused with productTrials' own
 //     code (PROJECT_OS_TRIAL_IDENTITY_REQUIRED / _PENDING / _REJECTED / PROJECT_OS_TRIAL_ALREADY_USED), never shown a preview;
-//   · startTrial is idempotent: the first call writes the trial at the server's clock, later calls return the same 30-minute window.
+//   · startTrial writes the trial at the server's clock on the first call; while it runs, each later call counts one more successful result toward
+//     TRIAL_RESULT_LIMIT (refused past it) and returns the same window (30 minutes, or a week for Zero Data Entry).
 import { useCollectionsAccessProvider } from "./collectionsAgent";
 import { useInvestAccessProvider } from "./investSimulatorService";
 import { assertToolOperation, getToolAccess, previewThroughTrial, type ToolAccess, type ToolCode } from "./productTrials";
