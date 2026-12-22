@@ -330,6 +330,33 @@ jobs:
           DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
           SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
           OUT_DIR: ${{ runner.temp }}/demo-journey-out
+      - name: Zero Data Entry customer journey (store to collection, 390 px and 1440 px)
+        # D126 journey (owner's order 2026-12-22): the one customer path in a real browser on the production build: store -> tool page (price, what it
+        # delivers) -> sign-in that returns to the trial -> phone identity -> the owner's approval -> a refused scan starts nothing -> the first good result
+        # starts the 30 minutes -> export refused -> a second e-mail of the same person gets no trial -> the owner records a bank transfer -> export opens
+        # for Zero Data Entry only. Synthetic people and files.
+        if: always()
+        run: |
+          set -o pipefail
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          JWT_SECRET="$secret" node --import tsx scripts/e2e-zde-journey.mjs | tee "$RUNNER_TEMP/zde-journey.out"
+          {
+            echo "## Zero Data Entry customer journey"
+            grep -E '^(ok|FAIL) ' "$RUNNER_TEMP/zde-journey.out" | sed -e 's/^ok   /- ✅ /' -e 's/^FAIL /- ❌ /'
+            tail -n 1 "$RUNNER_TEMP/zde-journey.out"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
+          SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
+          OUT_DIR: ${{ runner.temp }}/zde-journey-out
+      - name: Upload the Zero Data Entry journey screenshots (kept 14 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zde-journey-screenshots
+          path: ${{ runner.temp }}/zde-journey-out
+          retention-days: 14
       - name: Upload the journey screenshots (kept 14 days)
         if: always()
         uses: actions/upload-artifact@v4

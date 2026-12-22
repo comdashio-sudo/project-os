@@ -37,10 +37,11 @@ export const matches = (offer: Offer, filter: OfferFilter) =>
 export const offerPath = (offer: Pick<Offer, "id" | "kind" | "item">, language: CatalogLanguage) =>
   offer.item && offer.item.platform === "DASHIO" ? offer.item.pagePath(language) : `/products/${toolSlug(offer.id)}`;
 
-/** Where a TASLEEM offer starts. Its public product pages are not live yet, so a visitor starts TASLEEM's free trial; Money opens its own screen. */
+/** Where a TASLEEM offer starts. Its public product pages are not live yet, so a visitor starts TASLEEM's free trial; a product not open to visitors
+ * yet (Money: its /money screen led a visitor to TASLEEM's sign-in on 2026-12-22) opens TASLEEM's contact page, its pagePath (storeCatalog). */
 export const tasleemStart = (offer: Offer, language: CatalogLanguage) => {
   if (!offer.item) return tasleemUrl("/trial", language);
-  if (offer.item.pagePath(language).startsWith(`${TASLEEM_ORIGIN}/money`)) return offer.item.pagePath(language);
+  if (offer.item.status !== "ready") return offer.item.pagePath(language);
   return TASLEEM_PRODUCT_PAGES_LIVE ? offer.item.pagePath(language) : tasleemUrl("/trial", language);
 };
 export const tasleemPricing = (language: CatalogLanguage) => tasleemUrl("/pricing", language);
