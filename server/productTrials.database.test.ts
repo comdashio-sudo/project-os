@@ -52,20 +52,22 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     expect(identityHash("966550000101")).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("gives nothing before an identity, and nothing while it waits for review", async () => {
-    expect((await caller("sameA").productTrials.access({ product: "INVEST" })).state).toBe("identity_required");
+  it("gives nothing before an identity, and nothing while it waits for review on a reviewed tool (Autopilot)", async () => {
+    expect((await caller("sameA").productTrials.access({ product: "AUTOPILOT" })).state).toBe("identity_required");
     await caller("sameA").productTrials.registerIdentity({ phone: phones.sameA });
-    const pending = await caller("sameA").productTrials.access({ product: "INVEST" });
+    const pending = await caller("sameA").productTrials.access({ product: "AUTOPILOT" });
     expect(pending.state).toBe("identity_pending");
     expect(pending.reviewRequired).toBe(true);
     expect(Object.values(pending.allowed).every(value => value === false)).toBe(true);
     await expect(caller("netC").productTrials.pendingIdentities()).rejects.toThrow("PROJECT_OS_LICENSING_ADMIN_REQUIRED");
   });
 
-  it("opens Zero Data Entry's trial at the phone number, with no review (owner's decision 2026-12-22), and only preview", async () => {
+  it("opens Zero Data Entry's and Dashio Invest's trial at the phone number, with no review (owner's decision 2026-12-22), and only preview", async () => {
     const open = await caller("sameA").productTrials.access({ product: "ZERO_DATA_ENTRY" });
     expect(open).toMatchObject({ state: "trial_available", identity: "pending_review", reviewRequired: false });
     expect(open.allowed).toMatchObject({ preview: true, export: false, download: false, share: false });
+    // Dashio Invest opens the same way (owner's order 2026-12-22, «تلقائية بلا تحقق»)
+    expect(await caller("sameA").productTrials.access({ product: "INVEST" })).toMatchObject({ state: "trial_available", identity: "pending_review", reviewRequired: false, allowed: { preview: true, export: false } });
     // the identity itself is not rewritten: it still waits in the administrator's list
     expect((await caller("admin").productTrials.pendingIdentities()).length).toBeGreaterThan(0);
   });

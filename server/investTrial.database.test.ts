@@ -47,12 +47,11 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
   });
   const approveAll = async () => { for (const item of await caller("admin").productTrials.pendingIdentities()) await caller("admin").productTrials.reviewIdentity({ identityId: item.identityId, approve: true }); };
 
-  it("the sample computes for anyone; the customer's own figures need an approved identity first", async () => {
+  it("the sample computes for anyone; the customer's own figures need a phone identity first, and are ready at once after one", async () => {
     expect((await caller("first").investSimulator.simulate({ data: sampleInvestInput() })).kind).toBe("sample");
     expect(await code(caller("first").investSimulator.simulate({ data: own }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     await caller("first").productTrials.registerIdentity({ phone: "0550000301" });
-    expect(await code(caller("first").investSimulator.simulate({ data: own }))).toBe("PROJECT_OS_TRIAL_IDENTITY_PENDING");
-    await approveAll();
+    // owner's order 2026-12-22 («تلقائية بلا تحقق»): ready at once after the phone, no review (the 30 minutes start only at the first result, below)
     expect((await caller("first").productTrials.access({ product: "INVEST" })).state).toBe("trial_available");
   });
 

@@ -121,7 +121,9 @@ export type IdentityState = "none" | "pending_review" | "approved" | "rejected";
  * stays refused. The identity's own status is not rewritten (it stays pending_review until someone reviews it), so taking a tool out of this list closes
  * its open trial again with no data change.
  */
-export const OPEN_TRIAL_TOOLS: readonly ToolCode[] = ["ZERO_DATA_ENTRY"];
+// Dashio Invest joined on the owner's order of the same day («تلقائية بلا تحقق», given after he was told that no text-message check of the number exists:
+// a person who types a second number gets a second trial; preview only and 30 minutes are what limit that).
+export const OPEN_TRIAL_TOOLS: readonly ToolCode[] = ["ZERO_DATA_ENTRY", "INVEST"];
 /** Whether a tool's trial waits for an administrator to approve the person's phone number first. */
 export const trialNeedsReview = (product: ToolCode) => !OPEN_TRIAL_TOOLS.includes(product);
 export type ToolAccess = {
