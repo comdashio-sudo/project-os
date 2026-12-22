@@ -82,6 +82,7 @@
     "0079_weights_report_source.sql": "abf7b165125bcce1bcefb5c8cc3703be80b570ba640ac647ce07a3678c11c2f0",
     "0080_store_trials.sql": "ac2ac2b6821670ba71dc656c0d5940f1aefd0b04ffb9fbd86b9e1679fa1e4a07",
     "0081_store_prices_offers.sql": "646d5550e06faacf3807d42eddd0224eab29b51ea88f6ca2edce6ac08bcd4ec6",
-    "0082_invest_studies.sql": "2d0d1c7228ddb4a64dc4874307bba9d3fd9b948bfd9a07822d3e058dc79d278a"
+    "0082_invest_studies.sql": "2d0d1c7228ddb4a64dc4874307bba9d3fd9b948bfd9a07822d3e058dc79d278a",
+    "0083_store_collections.sql": "94eee1055330138cc39be3a7588a35180e4122af7df235f7243794a6e7a3bdea"
   }
 }

@@ -158,6 +158,7 @@ export const REQUIRED_SCHEMA = [
   { migration: "0081_store_prices_offers", kind: "column", table: "product_tool_purchases", column: "amount_halalas" },
   { migration: "0082_invest_studies", kind: "table", table: "invest_studies" },
   { migration: "0082_invest_studies", kind: "table", table: "invest_study_checks" },
+  { migration: "0083_store_collections", kind: "check-allows", table: "product_trials", column: "product_trials_product_check", value: "COLLECTIONS" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;
@@ -198,6 +199,8 @@ export async function schemaReadiness(now = Date.now()): Promise<SchemaReadiness
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = ${`public.${item.table}`}::regclass AND tgname = ${item.column} AND NOT tgisinternal) AS present`)).rows[0]?.present
         : item.kind === "permission"
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM permissions WHERE code = ${item.column}) AS present`)).rows[0]?.present
+        : item.kind === "check-allows"
+        ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = ${`public.${item.table}`}::regclass AND conname = ${item.column} AND pg_get_constraintdef(oid) LIKE ${`%'${"value" in item ? item.value : ""}'%`}) AS present`)).rows[0]?.present
         : item.kind === "immutable-column-locked"
         ? (await db.execute(sql`SELECT (current_user <> 'project_os_app') OR NOT has_column_privilege(current_user, ${`public.${item.table}`}, ${item.column}, 'UPDATE') AS present`)).rows[0]?.present
         : (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ${item.table} AND column_name = ${item.column}) AS present`)).rows[0]?.present;

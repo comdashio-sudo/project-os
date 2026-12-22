@@ -21,7 +21,7 @@ import { TRPCError } from "@trpc/server";
 import { users } from "../drizzle/schema";
 import { getDb, isUniqueViolation } from "./_core/database";
 
-export const TOOL_CODES = ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST"] as const;
+export const TOOL_CODES = ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS"] as const;
 export type ToolCode = (typeof TOOL_CODES)[number];
 export const TOOL_OPERATIONS = ["preview", "export", "download", "share", "raw", "bulk_api", "storage_link"] as const;
 export type ToolOperation = (typeof TOOL_OPERATIONS)[number];

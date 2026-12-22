@@ -22,7 +22,7 @@ describe("the DASHIO and TASLEEM store (GPT-D95, D121, D126)", () => {
     const { container } = render(<Products />);
     expect(screen.getByRole("heading", { name: "متجر داشيو وتسليم" })).toBeTruthy();
     const kinds = (section: string) => Array.from(container.querySelectorAll(`[data-section="${section}"] article[data-product]`)).map(card => card.getAttribute("data-product"));
-    expect(kinds("tools")).toEqual(["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST"]);
+    expect(kinds("tools")).toEqual(["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS"]);
     expect(kinds("packages")).toEqual(["PROJECT", "PMO", "EXECUTIVE"]);
     expect(kinds("tasleem")).toContain("TSL-DAILY");
     expect(container.textContent).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/);

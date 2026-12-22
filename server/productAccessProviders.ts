@@ -3,6 +3,7 @@
 //   · a person without an approved identity, or whose identity already used this tool's trial on another account, is refused with productTrials' own
 //     code (PROJECT_OS_TRIAL_IDENTITY_REQUIRED / _PENDING / _REJECTED / PROJECT_OS_TRIAL_ALREADY_USED), never shown a preview;
 //   · startTrial is idempotent: the first call writes the trial at the server's clock, later calls return the same 30-minute window.
+import { useCollectionsAccessProvider } from "./collectionsAgent";
 import { useInvestAccessProvider } from "./investSimulatorService";
 import { assertToolOperation, getToolAccess, previewThroughTrial, type ToolAccess, type ToolCode } from "./productTrials";
 import { useProductAccessProvider, type ProductAccess, type ProductAccessProvider } from "./zeroDataEntry";
@@ -39,5 +40,10 @@ export const zeroDataEntryAccessProvider = toolAccessProvider("ZERO_DATA_ENTRY")
 // when assertToolOperation(userId, "INVEST", "export") stops throwing (a recorded purchase).
 export const investAccessProvider = toolAccessProvider("INVEST");
 
+// D127-COLLECT: the Collections Agent (server/collectionsAgent.ts) asks its own seam, so its trial is never confused with another tool's (drizzle/0083).
+export const collectionsAccessProvider = toolAccessProvider("COLLECTIONS");
+
 /** Called once when the server's routes are built. */
-export function registerProductAccessProviders() { useProductAccessProvider(zeroDataEntryAccessProvider); useInvestAccessProvider(investAccessProvider); }
+export function registerProductAccessProviders() {
+  useProductAccessProvider(zeroDataEntryAccessProvider); useInvestAccessProvider(investAccessProvider); useCollectionsAccessProvider(collectionsAccessProvider);
+}
