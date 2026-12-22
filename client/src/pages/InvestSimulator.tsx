@@ -73,7 +73,7 @@ export default function InvestSimulator() {
   return (
     <DirectionProvider direction="a">
       <main className="min-h-screen bg-background text-foreground">
-        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home}><Logo size={28} /></Link><LanguageToggle /></div></header>
+        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home} className="inline-flex min-h-11 min-w-11 items-center md:min-h-10 md:min-w-10"><Logo size={28} /></Link><LanguageToggle /></div></header>
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:px-8 md:py-8">
           <PageIntro title={t.title} summary={t.summary} details={<p className="max-w-2xl text-sm text-muted-foreground">{t.noProbability}</p>} />
           <SectionErrorBoundary title={t.panelStudy} isArabic={language === "ar"}><InvestStudyImport labels={t.fields} show={(field, value) => `${UNIT_OF[field] === "pct" ? formatNumber(value, value % 1 ? 1 : 0) : formatAmount(value, 2)} ${t.units[UNIT_OF[field]]}`}
