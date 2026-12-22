@@ -20,7 +20,7 @@ const monthly = (plannedSource: "p6" | null) => ({
 });
 vi.mock("wouter", () => ({ Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a>, useParams: () => ({ tenantId: "t", projectId: "p" }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language !== "en" }) }));
-vi.mock("@/lib/permissions", () => ({ useCanPage: (page: string) => h.allowed.has(page), WriteGate: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock("@/lib/permissions", () => ({ useCan: () => false, useCanPage: (page: string) => h.allowed.has(page), WriteGate: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ pmc: { weightsReports: { invalidate: vi.fn() } } }),
   pmc: {

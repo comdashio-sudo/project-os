@@ -8,7 +8,7 @@ import { getDb } from "./db";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 
-// D127-COLLECT + D126-STORE (drizzle/0083): the Collections Agent on the ONE shared trial and purchase layer (server/productTrials.ts), through the real
+// D127-COLLECT + D126-STORE (drizzle/0084): the Collections Agent on the ONE shared trial and purchase layer (server/productTrials.ts), through the real
 // router, on a real database, under the application's restricted role, and its approved store price (99 SAR a month before VAT). Synthetic people
 // (*.example.test) and made-up phone numbers; the test removes every row it wrote.
 async function receivables() {

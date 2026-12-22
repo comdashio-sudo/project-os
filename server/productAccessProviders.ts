@@ -40,7 +40,7 @@ export const zeroDataEntryAccessProvider = toolAccessProvider("ZERO_DATA_ENTRY")
 // when assertToolOperation(userId, "INVEST", "export") stops throwing (a recorded purchase).
 export const investAccessProvider = toolAccessProvider("INVEST");
 
-// D127-COLLECT: the Collections Agent (server/collectionsAgent.ts) asks its own seam, so its trial is never confused with another tool's (drizzle/0083).
+// D127-COLLECT: the Collections Agent (server/collectionsAgent.ts) asks its own seam, so its trial is never confused with another tool's (drizzle/0084).
 export const collectionsAccessProvider = toolAccessProvider("COLLECTIONS");
 
 /** Called once when the server's routes are built. */

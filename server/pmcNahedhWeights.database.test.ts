@@ -232,4 +232,25 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the Nahedh export into t
     expect(await code(manager.pmc.nahedhWeightsConfirm({ ...scope, uploadKey, fileName: "wrong.xlsx", asOf: "2026-10-31", approvedSha256: result.fileSha256 }))).toMatch(/PROJECT_OS_NAHEDH_RATIO_DIFFERS/);
     expect(await n("SELECT COUNT(*) AS n FROM pmc_weights_reports WHERE tenantId = ? AND month = '2026-10'", [T])).toBe(0);
   }, 120_000);
+
+  it("the billing of a stored Nahedh report: only with the financial permission; the period since the stored report before it; the Excel audited; another company refused", async () => {
+    const manager = callerFor(users.manager, "nw-manager"); const reader = callerFor(users.reader, "nw-reader");
+    const store = async (bytes: Uint8Array, asOf: string) => { const uploadKey = await uploaded(manager, bytes); const seen = await manager.pmc.nahedhWeightsPreview({ ...scope, uploadKey, fileName: "n.xlsx", asOf, locale: "ar" }); return manager.pmc.nahedhWeightsConfirm({ ...scope, uploadKey, fileName: "n.xlsx", asOf, approvedSha256: seen.fileSha256, replace: true }); };
+    await store(fileB, "2026-09-30"); const now = await store(fileA, "2026-10-31"); const input = { ...scope, reportId: now.id, locale: "en" as const };
+    await expect(manager.pmc.nahedhBilling(input)).rejects.toMatchObject({ code: "FORBIDDEN" }); await expect(reader.pmc.exportNahedhBilling(input)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await connection.query("INSERT IGNORE INTO permissions (id, code, name, productCode) VALUES (UUID(), 'project.budget.manage', 'project.budget.manage', 'PROJECT')");
+    await connection.query("INSERT INTO role_permissions (roleId, permissionId) SELECT 'nw-r-manager', id FROM permissions WHERE code = 'project.budget.manage'");
+    expect((await manager.pmc.nahedhBilling(input)).contractValue).toBe(0); expect(await code(manager.pmc.exportNahedhBilling(input))).toMatch(/PROJECT_OS_NAHEDH_BILLING_CONTRACT/);
+    await connection.query("UPDATE projects SET contractValue = 1000000 WHERE id = ?", [P]);
+    const claim = await manager.pmc.nahedhBilling(input); const reports = (await manager.pmc.weightsReports(scope)).reports.filter(report => report.source === "nahedh"); const progress = (month: string) => reports.find(report => report.month === month)!.progressPercent;
+    expect(claim).toMatchObject({ month: "2026-10", previousAsOf: "2026-09-30", contractValue: 1000000, missing: { units: 0, items: [] } });
+    expect(claim.toDate).toBeCloseTo(progress("2026-10") * 10000, 0); expect(claim.billedBefore).toBeCloseTo(progress("2026-09") * 10000, 0); expect(claim.current).toBeCloseTo(claim.toDate - claim.billedBefore, 2);
+    expect(claim.divisions.reduce((sum, division) => sum + division.toDate, 0)).toBeCloseTo(claim.toDate, 0); expect(claim.added).toBeGreaterThan(0); expect(claim.withdrawn).toBeGreaterThan(0);
+    expect(await manager.pmc.nahedhBilling({ ...input, billedBefore: 1000 })).toMatchObject({ billedBefore: 1000, current: Math.round((claim.toDate - 1000) * 100) / 100 });
+    const file = await manager.pmc.exportNahedhBilling(input); const book = new ExcelJS.Workbook(); await book.xlsx.load(Buffer.from(file.base64, "base64") as never); expect(book.worksheets).toHaveLength(4);
+    const audit = (await one<{ metadata: string }>("SELECT metadata FROM audit_logs WHERE tenantId = ? AND action = 'data_export_generated'", [T])).map(row => JSON.parse(row.metadata)).filter(row => row.export === "pmc_nahedh_billing");
+    expect(audit).toEqual([expect.objectContaining({ month: "2026-10", previousMonth: "2026-09", contractValue: 1000000 })]);
+    await expect(callerFor(users.other, "nw-other").pmc.nahedhBilling(input)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const platformReport = (await manager.pmc.weightsReports(scope)).reports.find(report => report.source === "platform")!; await expect(manager.pmc.nahedhBilling({ ...input, reportId: platformReport.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  }, 180_000);
 });

@@ -8,6 +8,7 @@ import { enqueueDeadlineDigests } from "./deadlineAlerts";
 import { runIntegrationDailyWork } from "./integrations/daily";
 import { runMonthlyWeightsReports } from "./pmcWeightsReport";
 import { isAuthorizedScheduledRequest } from "./scheduledLicenseExpiry";
+import { runInvestWeeklySummaries } from "./investStudies";
 
 // The ONE cron of the free Vercel plan (Hobby: a cron may run once a day). It runs, in order, what the paid plan schedules separately: the licence
 // check, the profit snapshots, the stalled-units digest (Q-14 b) and the deadlines digest (Q-26), both queued before the e-mail cycle so they go out in the same run, the e-mail cycle, the import-job sweep, the integration work (due webhooks, daily pulls) and the monthly weights report of the month just ended. A step that fails does not stop the others; the response names each outcome
@@ -39,5 +40,7 @@ export const scheduledDailyHandler = createScheduledDailyHandler({
     ["integrations", () => runIntegrationDailyWork()],
     // owner's order 2026-12-20: the month that has just ended in Riyadh, stored once per project (a day that finds it stored does nothing)
     ["monthlyWeightsReports", () => runMonthlyWeightsReports()],
+    // owner 2026-12-22 (migration 0083): the Dashio Invest weekly summaries a person switched on, after the e-mail cycle so they share its daily budget
+    ["investWeeklySummaries", () => runInvestWeeklySummaries()],
   ],
 });
