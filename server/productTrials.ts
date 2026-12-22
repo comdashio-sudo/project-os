@@ -113,6 +113,17 @@ export function normalisePhone(raw: string): string | null {
 export const identityHash = (normalisedPhone: string) => createHash("sha256").update(`phone:${normalisedPhone}`).digest("hex");
 
 export type IdentityState = "none" | "pending_review" | "approved" | "rejected";
+
+/**
+ * Owner's decision 2026-12-22 («نعم، افتح تجربة ZDE»): these tools open their trial to any visitor as soon as they give a phone number, without waiting
+ * for a platform administrator's review. Everything else stays: one identity per phone number (so one trial per person per tool), 30 minutes of server
+ * time from the first successful result, preview only, export locked until a recorded purchase, no automatic charge. A number an administrator REJECTED
+ * stays refused. The identity's own status is not rewritten (it stays pending_review until someone reviews it), so taking a tool out of this list closes
+ * its open trial again with no data change.
+ */
+export const OPEN_TRIAL_TOOLS: readonly ToolCode[] = ["ZERO_DATA_ENTRY"];
+/** Whether a tool's trial waits for an administrator to approve the person's phone number first. */
+export const trialNeedsReview = (product: ToolCode) => !OPEN_TRIAL_TOOLS.includes(product);
 export type ToolAccess = {
   product: ToolCode;
   identity: IdentityState;
@@ -122,6 +133,8 @@ export type ToolAccess = {
   /** Milliseconds left in the trial, 0 when none is running. */
   remainingMs: number;
   allowed: Record<ToolOperation, boolean>;
+  /** False for a tool in OPEN_TRIAL_TOOLS: giving a phone number is enough to start, with no review. */
+  reviewRequired: boolean;
 };
 
 const NONE_ALLOWED: Record<ToolOperation, boolean> = { preview: false, export: false, download: false, share: false, raw: false, bulk_api: false, storage_link: false };
@@ -199,23 +212,24 @@ export async function listPendingTrialIdentities(actorUserId: number): Promise<{
 /** What the signed-in person may do with one tool right now, by the server's clock. */
 export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock): Promise<ToolAccess> {
   const now = clock().getTime();
-  const base = { product, trialEndsAt: null, remainingMs: 0 } as const;
+  const base = { product, trialEndsAt: null, remainingMs: 0, reviewRequired: trialNeedsReview(product) } as const;
   if (await hasPurchase(userId, product)) {
     const identity = await identityOf(userId);
     return { ...base, identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
   }
   const identity = await identityOf(userId);
   if (!identity) return { ...base, identity: "none", state: "identity_required", allowed: NONE_ALLOWED };
-  if (identity.status === "pending_review") return { ...base, identity: "pending_review", state: "identity_pending", allowed: NONE_ALLOWED };
+  if (identity.status === "pending_review" && trialNeedsReview(product)) return { ...base, identity: "pending_review", state: "identity_pending", allowed: NONE_ALLOWED };
   if (identity.status === "rejected") return { ...base, identity: "rejected", state: "identity_rejected", allowed: NONE_ALLOWED };
+  const label = identity.status as IdentityState;
   const db = await database();
   const [trial] = await db.select({ startedBy: productTrials.startedByUserId, expiresAt: productTrials.expiresAt }).from(productTrials)
     .where(and(eq(productTrials.identityId, identity.id), eq(productTrials.productCode, product))).limit(1);
-  if (!trial) return { ...base, identity: "approved", state: "trial_available", allowed: PREVIEW_ONLY };
-  if (trial.startedBy !== userId) return { ...base, identity: "approved", state: "trial_used_by_other_account", trialEndsAt: trial.expiresAt.toISOString(), allowed: NONE_ALLOWED };
+  if (!trial) return { ...base, identity: label, state: "trial_available", allowed: PREVIEW_ONLY };
+  if (trial.startedBy !== userId) return { ...base, identity: label, state: "trial_used_by_other_account", trialEndsAt: trial.expiresAt.toISOString(), allowed: NONE_ALLOWED };
   const remainingMs = Math.max(0, trial.expiresAt.getTime() - now);
-  if (remainingMs === 0) return { ...base, identity: "approved", state: "trial_expired", trialEndsAt: trial.expiresAt.toISOString(), allowed: NONE_ALLOWED };
-  return { ...base, identity: "approved", state: "trial_active", trialEndsAt: trial.expiresAt.toISOString(), remainingMs, allowed: PREVIEW_ONLY };
+  if (remainingMs === 0) return { ...base, identity: label, state: "trial_expired", trialEndsAt: trial.expiresAt.toISOString(), allowed: NONE_ALLOWED };
+  return { ...base, identity: label, state: "trial_active", trialEndsAt: trial.expiresAt.toISOString(), remainingMs, allowed: PREVIEW_ONLY };
 }
 
 const REFUSAL: Partial<Record<ToolAccess["state"], string>> = {
