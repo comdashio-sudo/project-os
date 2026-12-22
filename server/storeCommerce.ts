@@ -1,0 +1,393 @@
+// Owner's orders 2026-12-21 (D126-STORE): the store's prices, offers and campaigns, run by the platform owner himself.
+//   «اعتمد الأسعار» — the launch prices, seeded by drizzle/0081_store_prices_offers.sql, are what the store shows and what a checkout charges;
+//   «تعديل الاسعار ب اعتباري صاحب المتجر» / «او عمل عروض» / «وبعدد اشخاص محددين» — he edits a price, and creates an offer (percent or fixed, on one or more
+//     items, between two moments, optionally behind a code, capped at a number of people), from /store-admin;
+//   invitations to past buyers about the other products — only to buyers who ticked the (unticked by default) consent box, never about what they own,
+//     each with a one-click unsubscribe, and only when he presses Send.
+// The rules, all on the server:
+//   · only a platform administrator (users.role = 'admin') reads the admin view or changes anything; the role is read from the database on every call;
+//   · every amount is an integer of halalas BEFORE the 15% VAT, and the VAT is computed here; a checkout charges what quote() computes in the same transaction,
+//     never a number from the browser; a price change applies to the next checkout and never rewrites a past purchase (the purchase keeps its own amount);
+//   · «the first N people» is exact under concurrent checkouts: the offer row is taken FOR UPDATE, the redemptions counted, and one person (trial identity)
+//     can use one offer once (a unique index);
+//   · every change is written to store_admin_log with the row before and after (append-only: a trigger refuses UPDATE and DELETE).
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { getDb } from "./_core/database";
+import type { Mailer } from "./_core/auth/mailer";
+import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
+
+export const VAT_RATE_PERCENT = 15;
+export const STORE_UNITS = ["month", "once", "file", "study", "service"] as const;
+export type StoreUnit = (typeof STORE_UNITS)[number];
+
+const refuse = (code: "BAD_REQUEST" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND", message: string) => new TRPCError({ code, message });
+type Clock = () => Date;
+const serverClock: Clock = () => new Date(Date.now());
+
+async function database() {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection is not available");
+  return db;
+}
+type Db = Awaited<ReturnType<typeof database>>;
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+type Runner = Pick<Db, "execute">;
+const rowsOf = <T>(result: unknown): T[] => ((result as { rows?: T[] }).rows ?? (result as T[]));
+/** A text[] literal of codes that were already checked against store_prices or TOOL_CODES; anything else is refused, never quoted into SQL. */
+const codeArray = (codes: string[]) => {
+  if (codes.some(code => !/^[A-Z0-9_]{2,40}$/.test(code))) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_CODE_INVALID");
+  return sql.raw(`ARRAY[${codes.map(code => `'${code}'`).join(",")}]::text[]`);
+};
+
+async function assertAdmin(runner: Runner, userId: number) {
+  const [row] = rowsOf<{ role: string }>(await runner.execute(sql`SELECT role::text AS role FROM users WHERE id = ${userId}`));
+  if (row?.role !== "admin") throw refuse("FORBIDDEN", "PROJECT_OS_STORE_ADMIN_REQUIRED");
+}
+
+async function log(runner: Runner, actor: number, entity: "price" | "offer" | "campaign", entityId: string, action: string, before: unknown, after: unknown) {
+  await runner.execute(sql`INSERT INTO store_admin_log (id, actor_user_id, entity, entity_id, action, before, after)
+    VALUES (${randomUUID()}, ${actor}, ${entity}, ${entityId}, ${action}, ${before === null ? null : JSON.stringify(before)}::jsonb, ${after === null ? null : JSON.stringify(after)}::jsonb)`);
+}
+
+/** The VAT on an amount of halalas, rounded to the nearest halala (half up). */
+export const vatOf = (halalas: number) => Math.round((halalas * VAT_RATE_PERCENT) / 100);
+/** An offer's discount on an amount, never more than the amount (a price never goes below zero). */
+export const discountOf = (kind: "percent" | "fixed", value: number, halalas: number) => Math.min(halalas, kind === "percent" ? Math.round((halalas * value) / 100) : value);
+
+type PriceRow = { sku: string; name_ar: string; name_en: string; unit: StoreUnit; amount_halalas: number | null; tools: string[]; sort_order: number };
+type OfferRow = { id: string; title_ar: string; title_en: string; kind: "percent" | "fixed"; value: number; skus: string[]; starts_at: Date; ends_at: Date; code: string | null;
+  max_people: number | null; show_seats_left: boolean; active: boolean; used: number };
+
+async function prices(runner: Runner) {
+  return rowsOf<PriceRow>(await runner.execute(sql`SELECT sku, name_ar, name_en, unit, amount_halalas, tools, sort_order FROM store_prices ORDER BY sort_order, sku`));
+}
+async function offers(runner: Runner, forUpdateId?: string) {
+  // one offer by id (counted in its own statement, after the caller took the row's lock: under READ COMMITTED a later statement sees the redemptions the
+  // lock waited for, a subquery in the locking statement would not)
+  const lock = forUpdateId ? sql` WHERE o.id = ${forUpdateId}` : sql` ORDER BY o.created_at DESC`;
+  return rowsOf<OfferRow>(await runner.execute(sql`SELECT o.id, o.title_ar, o.title_en, o.kind, o.value, o.skus, o.starts_at, o.ends_at, o.code, o.max_people,
+    o.show_seats_left, o.active, (SELECT count(*)::int FROM store_offer_redemptions r WHERE r.offer_id = o.id) AS used FROM store_offers o${lock}`))
+    .map(row => ({ ...row, starts_at: new Date(row.starts_at), ends_at: new Date(row.ends_at), used: Number(row.used) }));
+}
+const live = (offer: OfferRow, now: Date) => offer.active && offer.starts_at.getTime() <= now.getTime() && now.getTime() < offer.ends_at.getTime()
+  && (offer.max_people === null || offer.used < offer.max_people);
+const seatsLeft = (offer: OfferRow) => (offer.max_people === null ? null : Math.max(0, offer.max_people - offer.used));
+
+const priceOut = (row: PriceRow) => ({ sku: row.sku, name: { ar: row.name_ar, en: row.name_en }, unit: row.unit, amountHalalas: row.amount_halalas, tools: row.tools });
+
+/**
+ * What the public store shows: every price with its VAT, and for each price the best offer anyone can use right now without a code (an offer behind a code is
+ * never shown). The original price is returned with the offer so the store can strike it through; the seats left are returned only when the owner chose to show them.
+ */
+export async function storefront(clock: Clock = serverClock) {
+  const db = await database();
+  const now = clock();
+  const [rows, all] = await Promise.all([prices(db), offers(db)]);
+  const open = all.filter(offer => offer.code === null && live(offer, now));
+  return {
+    vatPercent: VAT_RATE_PERCENT,
+    items: rows.map(row => {
+      const best = row.amount_halalas === null ? null : open.filter(offer => offer.skus.includes(row.sku))
+        .map(offer => ({ offer, discount: discountOf(offer.kind, offer.value, row.amount_halalas as number) })).sort((a, b) => b.discount - a.discount)[0] ?? null;
+      const net = row.amount_halalas === null ? null : row.amount_halalas - (best?.discount ?? 0);
+      return { ...priceOut(row), vatHalalas: row.amount_halalas === null ? null : vatOf(row.amount_halalas),
+        offer: best ? { id: best.offer.id, title: { ar: best.offer.title_ar, en: best.offer.title_en }, kind: best.offer.kind, value: best.offer.value, endsAt: best.offer.ends_at.toISOString(),
+          netHalalas: net, netVatHalalas: vatOf(net as number), seatsLeft: best.offer.show_seats_left ? seatsLeft(best.offer) : null } : null };
+    }),
+  };
+}
+
+/** The owner's view: prices, every offer with how many people used it and how many seats are left, consented buyers, and the last changes. */
+export async function storeAdminOverview(actorUserId: number, clock: Clock = serverClock) {
+  const db = await database();
+  // The screen asks this first: a person who is not the platform owner gets a plain answer to show («for the store owner only»), not a 403,
+  // so the page never logs an error for an ordinary visit. Every change below still refuses on the server (assertAdmin).
+  const [me] = rowsOf<{ role: string }>(await db.execute(sql`SELECT role::text AS role FROM users WHERE id = ${actorUserId}`));
+  if (me?.role !== "admin") return { allowed: false as const };
+  const now = clock();
+  const [rows, all, recent, consent] = await Promise.all([prices(db), offers(db),
+    db.execute(sql`SELECT l.entity, l.entity_id, l.action, l.before, l.after, l.created_at, u.name AS actor FROM store_admin_log l JOIN users u ON u.id = l.actor_user_id ORDER BY l.created_at DESC LIMIT 50`),
+    db.execute(sql`SELECT count(*) FILTER (WHERE opted_in AND withdrawn_at IS NULL)::int AS opted_in, count(*) FILTER (WHERE withdrawn_at IS NOT NULL)::int AS withdrawn FROM store_marketing_consents`)]);
+  const [c] = rowsOf<{ opted_in: number; withdrawn: number }>(consent);
+  return {
+    allowed: true as const,
+    vatPercent: VAT_RATE_PERCENT,
+    prices: rows.map(priceOut),
+    offers: all.map(offer => ({ id: offer.id, title: { ar: offer.title_ar, en: offer.title_en }, kind: offer.kind, value: offer.value, skus: offer.skus, startsAt: offer.starts_at.toISOString(),
+      endsAt: offer.ends_at.toISOString(), code: offer.code, maxPeople: offer.max_people, used: offer.used, seatsLeft: seatsLeft(offer), showSeatsLeft: offer.show_seats_left, active: offer.active, live: live(offer, now) })),
+    log: rowsOf<{ entity: string; entity_id: string; action: string; before: unknown; after: unknown; created_at: Date; actor: string | null }>(recent)
+      .map(row => ({ entity: row.entity, entityId: row.entity_id, action: row.action, before: row.before, after: row.after, at: new Date(row.created_at).toISOString(), actor: row.actor ?? "" })),
+    consent: { optedIn: Number(c?.opted_in ?? 0), withdrawn: Number(c?.withdrawn ?? 0) },
+  };
+}
+
+/** Sets one price (halalas before VAT; null = not for sale online, a quote). Applies to the next checkout; a past purchase keeps what it was charged. */
+export async function setStorePrice(actorUserId: number, input: { sku: string; amountHalalas: number | null }) {
+  const db = await database();
+  return db.transaction(async tx => {
+    await assertAdmin(tx, actorUserId);
+    if (input.amountHalalas !== null && (!Number.isInteger(input.amountHalalas) || input.amountHalalas <= 0 || input.amountHalalas > 100_000_000)) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_PRICE_INVALID");
+    const [before] = rowsOf<{ amount_halalas: number | null }>(await tx.execute(sql`SELECT amount_halalas FROM store_prices WHERE sku = ${input.sku} FOR UPDATE`));
+    if (!before) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
+    if (before.amount_halalas === input.amountHalalas) return { sku: input.sku, amountHalalas: input.amountHalalas, changed: false };
+    await tx.execute(sql`UPDATE store_prices SET amount_halalas = ${input.amountHalalas}, updated_by_user_id = ${actorUserId} WHERE sku = ${input.sku}`);
+    await log(tx, actorUserId, "price", input.sku, "update", { amountHalalas: before.amount_halalas }, { amountHalalas: input.amountHalalas });
+    return { sku: input.sku, amountHalalas: input.amountHalalas, changed: true };
+  });
+}
+
+export type OfferInput = { titleAr: string; titleEn: string; kind: "percent" | "fixed"; value: number; skus: string[]; startsAt: string; endsAt: string; code: string | null;
+  maxPeople: number | null; showSeatsLeft: boolean; active: boolean };
+
+async function validOffer(runner: Runner, input: OfferInput) {
+  const titleAr = input.titleAr.trim(), titleEn = input.titleEn.trim();
+  if (!titleAr || !titleEn || titleAr.length > 160 || titleEn.length > 160) throw refuse("BAD_REQUEST", "PROJECT_OS_OFFER_TITLE_REQUIRED");
+  if (!Number.isInteger(input.value) || input.value <= 0 || (input.kind === "percent" && input.value > 100)) throw refuse("BAD_REQUEST", "PROJECT_OS_OFFER_VALUE_INVALID");
+  const skus = Array.from(new Set(input.skus));
+  if (skus.length === 0) throw refuse("BAD_REQUEST", "PROJECT_OS_OFFER_ITEMS_REQUIRED");
+  const known = new Set((await prices(runner)).map(row => row.sku));
+  if (skus.some(sku => !known.has(sku))) throw refuse("BAD_REQUEST", "PROJECT_OS_OFFER_ITEM_UNKNOWN");
+  const startsAt = new Date(input.startsAt), endsAt = new Date(input.endsAt);
+  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt.getTime() <= startsAt.getTime()) throw refuse("BAD_REQUEST", "PROJECT_OS_OFFER_DATES_INVALID");
+  const code = input.code?.trim() ? input.code.trim().toUpperCase() : null;
+  if (code !== null && !/^[A-Z0-9-]{3,40}$/.test(code)) throw refuse("BAD_REQUEST", "PROJECT_OS_OFFER_CODE_INVALID");
+  if (input.maxPeople !== null && (!Number.isInteger(input.maxPeople) || input.maxPeople <= 0 || input.maxPeople > 1_000_000)) throw refuse("BAD_REQUEST", "PROJECT_OS_OFFER_PEOPLE_INVALID");
+  return { titleAr, titleEn, kind: input.kind, value: input.value, skus, startsAt, endsAt, code, maxPeople: input.maxPeople, showSeatsLeft: input.showSeatsLeft, active: input.active };
+}
+const offerLogShape = (o: Awaited<ReturnType<typeof validOffer>>) => ({ ...o, startsAt: o.startsAt.toISOString(), endsAt: o.endsAt.toISOString() });
+
+export async function createStoreOffer(actorUserId: number, input: OfferInput) {
+  const db = await database();
+  return db.transaction(async tx => {
+    await assertAdmin(tx, actorUserId);
+    const o = await validOffer(tx, input);
+    const id = randomUUID();
+    try {
+      await tx.execute(sql`INSERT INTO store_offers (id, title_ar, title_en, kind, value, skus, starts_at, ends_at, code, max_people, show_seats_left, active, created_by_user_id)
+        VALUES (${id}, ${o.titleAr}, ${o.titleEn}, ${o.kind}, ${o.value}, ${codeArray(o.skus)}, ${o.startsAt.toISOString()}::timestamptz, ${o.endsAt.toISOString()}::timestamptz,
+        ${o.code}, ${o.maxPeople}, ${o.showSeatsLeft}, ${o.active}, ${actorUserId})`);
+    } catch (error) {
+      if (String((error as { code?: string }).code ?? (error as { cause?: { code?: string } }).cause?.code) === "23505") throw refuse("CONFLICT", "PROJECT_OS_OFFER_CODE_TAKEN");
+      throw error;
+    }
+    await log(tx, actorUserId, "offer", id, "create", null, offerLogShape(o));
+    return { id };
+  });
+}
+
+/** Changes an offer. The number of people may not go below those who already used it; who used it is never rewritten. */
+export async function updateStoreOffer(actorUserId: number, id: string, input: OfferInput) {
+  const db = await database();
+  return db.transaction(async tx => {
+    await assertAdmin(tx, actorUserId);
+    await tx.execute(sql`SELECT id FROM store_offers WHERE id = ${id} FOR UPDATE`);
+    const [before] = await offers(tx, id);
+    if (!before) throw refuse("NOT_FOUND", "PROJECT_OS_OFFER_NOT_FOUND");
+    const o = await validOffer(tx, input);
+    if (o.maxPeople !== null && o.maxPeople < before.used) throw refuse("BAD_REQUEST", "PROJECT_OS_OFFER_PEOPLE_BELOW_USED");
+    try {
+      await tx.execute(sql`UPDATE store_offers SET title_ar = ${o.titleAr}, title_en = ${o.titleEn}, kind = ${o.kind}, value = ${o.value},
+        skus = ${codeArray(o.skus)}, starts_at = ${o.startsAt.toISOString()}::timestamptz, ends_at = ${o.endsAt.toISOString()}::timestamptz,
+        code = ${o.code}, max_people = ${o.maxPeople}, show_seats_left = ${o.showSeatsLeft}, active = ${o.active} WHERE id = ${id}`);
+    } catch (error) {
+      if (String((error as { code?: string }).code ?? (error as { cause?: { code?: string } }).cause?.code) === "23505") throw refuse("CONFLICT", "PROJECT_OS_OFFER_CODE_TAKEN");
+      throw error;
+    }
+    const action = before.active !== o.active ? (o.active ? "activate" : "deactivate") : "update";
+    await log(tx, actorUserId, "offer", id, action, { title: before.title_ar, kind: before.kind, value: before.value, skus: before.skus, startsAt: before.starts_at.toISOString(),
+      endsAt: before.ends_at.toISOString(), code: before.code, maxPeople: before.max_people, showSeatsLeft: before.show_seats_left, active: before.active }, offerLogShape(o));
+    return { id };
+  });
+}
+
+async function identityIdOf(runner: Runner, userId: number) {
+  const [row] = rowsOf<{ id: string }>(await runner.execute(sql`SELECT i.id FROM product_trial_accounts a JOIN product_trial_identities i ON i.id = a.identity_id
+    WHERE a.user_id = ${userId} AND i.status = 'approved'`));
+  return row?.id ?? null;
+}
+
+/**
+ * The price one person pays for one item now: the list price, the best offer they may use (an open one, or the one their code names), the VAT and the total.
+ * An offer needs an approved trial identity (one use per person); a full, ended, switched-off or already used offer is not applied. Reads only.
+ */
+async function quoteIn(runner: Runner, userId: number, sku: string, code: string | null, now: Date, lockOfferId?: string) {
+  const [row] = rowsOf<PriceRow>(await runner.execute(sql`SELECT sku, name_ar, name_en, unit, amount_halalas, tools, sort_order FROM store_prices WHERE sku = ${sku}`));
+  if (!row) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
+  if (row.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_QUOTE_ONLY");
+  const wanted = code?.trim() ? code.trim().toUpperCase() : null;
+  const identityId = await identityIdOf(runner, userId);
+  const candidates = (lockOfferId ? await offers(runner, lockOfferId) : await offers(runner)).filter(offer => offer.skus.includes(sku) && (offer.code === null || offer.code === wanted) && live(offer, now));
+  let chosen: OfferRow | null = null;
+  let discount = 0;
+  if (identityId) {
+    for (const offer of candidates) {
+      const [used] = rowsOf<{ n: number }>(await runner.execute(sql`SELECT count(*)::int AS n FROM store_offer_redemptions WHERE offer_id = ${offer.id} AND identity_id = ${identityId}`));
+      if (Number(used?.n ?? 0) > 0) continue;
+      const d = discountOf(offer.kind, offer.value, row.amount_halalas);
+      if (d > discount) { chosen = offer; discount = d; }
+    }
+  }
+  const net = row.amount_halalas - discount;
+  return { row, identityId, offer: chosen, codeRejected: wanted !== null && chosen?.code !== wanted,
+    quote: { sku, unit: row.unit, listHalalas: row.amount_halalas, discountHalalas: discount, netHalalas: net, vatHalalas: vatOf(net), totalHalalas: net + vatOf(net),
+      offer: chosen ? { id: chosen.id, title: { ar: chosen.title_ar, en: chosen.title_en } } : null, needsIdentityForOffers: identityId === null } };
+}
+
+export async function quoteStoreItem(userId: number, input: { sku: string; code?: string | null }, clock: Clock = serverClock) {
+  const db = await database();
+  const { quote, codeRejected } = await quoteIn(db, userId, input.sku, input.code ?? null, clock());
+  return { ...quote, codeRejected };
+}
+
+/**
+ * A TEST checkout (refused in production): charges what the server computes inside one transaction, redeems the offer for this person if one applies (the
+ * offer row locked, the cap counted, one use per identity), records the purchase with its own amount, and opens the item's tools. `consent` is the buyer's own,
+ * unticked-by-default choice to hear about other products.
+ */
+export async function testCheckout(userId: number, input: { sku: string; code?: string | null; consent: boolean }, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
+  if (!testPaymentAllowed(env)) throw refuse("FORBIDDEN", "PROJECT_OS_TEST_PAYMENT_DISABLED");
+  const db = await database();
+  const now = clock();
+  const result = await db.transaction(async (tx: Tx) => {
+    const first = await quoteIn(tx, userId, input.sku, input.code ?? null, now);
+    // lock the chosen offer, then count again under the lock: two buyers of the last seat cannot both pass
+    if (first.offer) await tx.execute(sql`SELECT id FROM store_offers WHERE id = ${first.offer.id} FOR UPDATE`);
+    const finalQuote = first.offer ? await quoteIn(tx, userId, input.sku, input.code ?? null, now, first.offer.id) : first;
+    if (first.offer && !finalQuote.offer) throw refuse("CONFLICT", "PROJECT_OS_OFFER_FULL");
+    if (!(finalQuote.row.tools as string[]).length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
+    const ref = `MOCK-${randomUUID()}`;
+    if (finalQuote.offer && finalQuote.identityId) {
+      try {
+        await tx.execute(sql`INSERT INTO store_offer_redemptions (id, offer_id, identity_id, user_id, purchase_ref) VALUES (${randomUUID()}, ${finalQuote.offer.id}, ${finalQuote.identityId}, ${userId}, ${ref})`);
+      } catch (error) {
+        if (String((error as { code?: string }).code ?? (error as { cause?: { code?: string } }).cause?.code) === "23505") throw refuse("CONFLICT", "PROJECT_OS_OFFER_ALREADY_USED");
+        throw error;
+      }
+    }
+    const tools = (finalQuote.row.tools as string[]).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
+    const q = finalQuote.quote;
+    // one purchase row per opened tool; the sale's amount sits on the first row only, so a sum over purchases never counts a sale twice
+    for (let index = 0; index < tools.length; index++) { const tool = tools[index];
+      await tx.execute(sql`INSERT INTO product_tool_purchases (id, user_id, product_code, provider, provider_ref, status, sku, amount_halalas, vat_halalas, offer_id)
+        VALUES (${randomUUID()}, ${userId}, ${tool}, 'mock', ${index === 0 ? ref : `${ref}-${index}`}, 'paid', ${q.sku}, ${index === 0 ? q.netHalalas : null}, ${index === 0 ? q.vatHalalas : null}, ${index === 0 ? q.offer?.id ?? null : null})`);
+    }
+    if (input.consent) await setConsentIn(tx, userId, true, now);
+    return { purchaseRef: ref, charged: q, tools };
+  });
+  return result;
+}
+
+async function setConsentIn(runner: Runner, userId: number, optIn: boolean, now: Date) {
+  const token = randomBytes(32).toString("hex");
+  if (optIn) {
+    await runner.execute(sql`INSERT INTO store_marketing_consents (user_id, opted_in, consented_at, withdrawn_at, unsubscribe_token) VALUES (${userId}, true, ${now.toISOString()}::timestamptz, NULL, ${token})
+      ON CONFLICT (user_id) DO UPDATE SET opted_in = true, consented_at = EXCLUDED.consented_at, withdrawn_at = NULL`);
+  } else {
+    await runner.execute(sql`INSERT INTO store_marketing_consents (user_id, opted_in, consented_at, withdrawn_at, unsubscribe_token) VALUES (${userId}, false, NULL, ${now.toISOString()}::timestamptz, ${token})
+      ON CONFLICT (user_id) DO UPDATE SET opted_in = false, withdrawn_at = EXCLUDED.withdrawn_at`);
+  }
+}
+
+/** The signed-in person's own choice to hear about other products (and its withdrawal). */
+export async function setMarketingConsent(userId: number, optIn: boolean, clock: Clock = serverClock) {
+  const db = await database();
+  await setConsentIn(db, userId, optIn, clock());
+  return { optIn };
+}
+export async function myMarketingConsent(userId: number) {
+  const db = await database();
+  const [row] = rowsOf<{ opted_in: boolean; withdrawn_at: Date | null }>(await db.execute(sql`SELECT opted_in, withdrawn_at FROM store_marketing_consents WHERE user_id = ${userId}`));
+  return { optIn: Boolean(row?.opted_in && !row.withdrawn_at) };
+}
+
+/** One click from a message: the token alone withdraws the consent at once (no sign-in). An unknown token says nothing about who exists. */
+export async function unsubscribeByToken(token: string, clock: Clock = serverClock) {
+  if (!/^[0-9a-f]{64}$/.test(token)) return { done: true };
+  const db = await database();
+  await db.execute(sql`UPDATE store_marketing_consents SET opted_in = false, withdrawn_at = coalesce(withdrawn_at, ${clock().toISOString()}::timestamptz) WHERE unsubscribe_token = ${token}`);
+  return { done: true };
+}
+
+export type CampaignInput = { audienceTools: ToolCode[]; promoteSkus: string[]; offerId: string | null; subjectAr: string; subjectEn: string; bodyAr: string; bodyEn: string };
+
+/** Who a campaign would reach: buyers of any audience tool who opted in and have not withdrawn, each with the promoted items they do not already own. */
+async function recipientsOf(runner: Runner, input: CampaignInput) {
+  const priced = new Map((await prices(runner)).map(row => [row.sku, row]));
+  const promote = Array.from(new Set(input.promoteSkus));
+  if (promote.length === 0 || promote.some(sku => !priced.has(sku))) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_ITEMS_INVALID");
+  if (input.audienceTools.length === 0) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_AUDIENCE_REQUIRED");
+  if (input.audienceTools.some(tool => !(TOOL_CODES as readonly string[]).includes(tool))) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_AUDIENCE_REQUIRED");
+  const audience = codeArray(input.audienceTools);
+  const buyers = rowsOf<{ user_id: number; email: string | null; token: string; owned: string[] }>(await runner.execute(sql`
+    SELECT c.user_id, u.email, c.unsubscribe_token AS token,
+           ARRAY(SELECT DISTINCT p.product_code::text FROM product_tool_purchases p WHERE p.user_id = c.user_id AND p.status = 'paid') AS owned
+      FROM store_marketing_consents c JOIN users u ON u.id = c.user_id
+     WHERE c.opted_in AND c.withdrawn_at IS NULL AND u.email IS NOT NULL
+       AND EXISTS (SELECT 1 FROM product_tool_purchases p WHERE p.user_id = c.user_id AND p.status = 'paid' AND p.product_code = ANY (${audience}))
+     ORDER BY c.user_id`));
+  return buyers.map(buyer => {
+    const owned = new Set(buyer.owned);
+    // an item is "owned" when every tool it opens is already bought; an item that opens no tool (a service) is never owned
+    const items = promote.filter(sku => { const tools = priced.get(sku)!.tools; return tools.length === 0 || tools.some(tool => !owned.has(tool)); }).map(sku => priced.get(sku)!);
+    return { userId: buyer.user_id, email: buyer.email as string, token: buyer.token, items };
+  }).filter(buyer => buyer.items.length > 0);
+}
+
+function validCampaign(input: CampaignInput) {
+  const subjectAr = input.subjectAr.trim(), subjectEn = input.subjectEn.trim(), bodyAr = input.bodyAr.trim(), bodyEn = input.bodyEn.trim();
+  if (!subjectAr || !subjectEn || !bodyAr || !bodyEn || subjectAr.length > 160 || subjectEn.length > 160 || bodyAr.length > 2000 || bodyEn.length > 2000) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_TEXT_REQUIRED");
+  return { ...input, subjectAr, subjectEn, bodyAr, bodyEn };
+}
+
+const sar = (halalas: number) => (halalas / 100).toLocaleString("en-US", { minimumFractionDigits: halalas % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
+
+/** One message in Arabic then English, the items the person does not own with their price before VAT, and the one-click unsubscribe link. */
+export function campaignMessage(input: ReturnType<typeof validCampaign>, items: PriceRow[], unsubscribeUrl: string) {
+  const lineAr = items.map(item => `• ${item.name_ar}: ${item.amount_halalas === null ? "عرض سعر" : `${sar(item.amount_halalas)} ريال قبل الضريبة`}`).join("\n");
+  const lineEn = items.map(item => `• ${item.name_en}: ${item.amount_halalas === null ? "on quote" : `SAR ${sar(item.amount_halalas)} before VAT`}`).join("\n");
+  const text = `${input.bodyAr}\n\n${lineAr}\n\nلإيقاف هذه الرسائل: ${unsubscribeUrl}\n\n— — —\n\n${input.bodyEn}\n\n${lineEn}\n\nTo stop these messages: ${unsubscribeUrl}\n`;
+  const html = `<div dir="rtl" lang="ar"><p>${escapeHtml(input.bodyAr).replace(/\n/g, "<br>")}</p><ul>${items.map(item => `<li>${escapeHtml(item.name_ar)}: ${item.amount_halalas === null ? "عرض سعر" : `${sar(item.amount_halalas)} ريال قبل الضريبة`}</li>`).join("")}</ul>`
+    + `<p><a href="${escapeHtml(unsubscribeUrl)}">إيقاف هذه الرسائل</a></p></div><hr><div dir="ltr" lang="en"><p>${escapeHtml(input.bodyEn).replace(/\n/g, "<br>")}</p><ul>${items.map(item => `<li>${escapeHtml(item.name_en)}: ${item.amount_halalas === null ? "on quote" : `SAR ${sar(item.amount_halalas)} before VAT`}</li>`).join("")}</ul>`
+    + `<p><a href="${escapeHtml(unsubscribeUrl)}">Stop these messages</a></p></div>`;
+  return { subject: `${input.subjectAr} | ${input.subjectEn}`, text, html };
+}
+
+/** The owner's preview before he sends: how many people it reaches, and the message one of them would get. Sends nothing. */
+export async function previewStoreCampaign(actorUserId: number, input: CampaignInput, baseUrl: string) {
+  const db = await database();
+  await assertAdmin(db, actorUserId);
+  const valid = validCampaign(input);
+  const recipients = await recipientsOf(db, valid);
+  const sample = recipients[0] ? campaignMessage(valid, recipients[0].items, `${baseUrl}/unsubscribe/${"0".repeat(64)}`) : null;
+  return { recipients: recipients.length, sample: sample ? { subject: sample.subject, text: sample.text } : null };
+}
+
+/** Sends a campaign the owner pressed Send on: one message per consented buyer, logged per recipient and as a campaign. Never called by anything but that button. */
+export async function sendStoreCampaign(actorUserId: number, input: CampaignInput, mailer: Mailer | null, baseUrl: string) {
+  const db = await database();
+  await assertAdmin(db, actorUserId); // first: a person who is not the owner learns nothing about how mail is set up
+  if (!mailer) throw refuse("BAD_REQUEST", "PROJECT_OS_MAIL_NOT_CONFIGURED");
+  const valid = validCampaign(input);
+  const recipients = await recipientsOf(db, valid);
+  if (recipients.length === 0) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_NO_RECIPIENTS");
+  const id = randomUUID();
+  await db.execute(sql`INSERT INTO store_campaigns (id, actor_user_id, audience_tools, promote_skus, offer_id, subject_ar, subject_en, body_ar, body_en)
+    VALUES (${id}, ${actorUserId}, ${codeArray(valid.audienceTools)}, ${codeArray(Array.from(new Set(valid.promoteSkus)))},
+    ${valid.offerId}, ${valid.subjectAr}, ${valid.subjectEn}, ${valid.bodyAr}, ${valid.bodyEn})`);
+  let sent = 0;
+  for (const recipient of recipients) {
+    const message = campaignMessage(valid, recipient.items, `${baseUrl}/unsubscribe/${recipient.token}`);
+    let status: "sent" | "failed" = "sent";
+    try { await mailer.send({ to: recipient.email, subject: message.subject, text: message.text, html: message.html }); sent++; } catch { status = "failed"; }
+    await db.execute(sql`INSERT INTO store_campaign_recipients (id, campaign_id, user_id, status) VALUES (${randomUUID()}, ${id}, ${recipient.userId}, ${status}) ON CONFLICT DO NOTHING`);
+  }
+  await db.execute(sql`UPDATE store_campaigns SET recipient_count = ${sent}, sent_at = now() WHERE id = ${id}`);
+  await log(db, actorUserId, "campaign", id, "send", null, { recipients: recipients.length, sent, audienceTools: valid.audienceTools, promoteSkus: valid.promoteSkus });
+  return { campaignId: id, recipients: recipients.length, sent };
+}
+
+/** A token's fingerprint for logs (never the token itself). */
+export const tokenFingerprint = (token: string) => createHash("sha256").update(token).digest("hex").slice(0, 8);

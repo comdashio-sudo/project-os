@@ -1,0 +1,90 @@
+// Owner's orders D121 / D125 / D126 (2026-12-21): ONE place to discover what DASHIO and TASLEEM sell, without merging their accounts. This file only lists and
+// links: a DASHIO item opens its page here; a TASLEEM item opens TASLEEM's own page on its own site (a plain link, no shared account, database or key), in
+// the visitor's language. It names no amount of money (prices are the owner's decision) and decides no access: access is server/productTrials.ts (DASHIO's
+// tools), server/domain/authorization.ts (DASHIO's packages) and TASLEEM's own server.
+import { PRODUCTS, PRODUCT_PAGES, productPath, type CatalogLanguage, type CatalogProductCode } from "./productCatalog";
+
+export type StorePlatform = "DASHIO" | "TASLEEM";
+export type StoreKind = "tool" | "package" | "product";
+export type StoreTask = "data_entry" | "reports" | "money" | "planning" | "quality" | "investment" | "management";
+export const STORE_TASKS: readonly StoreTask[] = ["data_entry", "reports", "money", "planning", "quality", "investment", "management"];
+
+export type StoreItem = {
+  id: string;
+  platform: StorePlatform;
+  kind: StoreKind;
+  tasks: readonly StoreTask[];
+  name: Record<CatalogLanguage, string>;
+  /** One line: what the buyer gets. */
+  benefit: Record<CatalogLanguage, string>;
+  /** "ready": can be tried now; "preparing": the page is up, the tool is still being built (the button asks to be told when it is ready). */
+  status: "ready" | "preparing";
+  /** DASHIO tools are tried for 30 minutes of server time from the first successful result (server/productTrials.ts); TASLEEM sets its own. */
+  trial: "thirty_minutes" | "company_trial" | "platform";
+  /** A DASHIO path (starts with /) or a TASLEEM page (built by tasleemUrl). */
+  pagePath: (language: CatalogLanguage) => string;
+  /** A DASHIO tool's own working screen, opened from /try once the person's identity is approved. */
+  screenPath?: string;
+};
+
+/** TASLEEM's public site. A link out, nothing more. */
+export const TASLEEM_ORIGIN = "https://app.tasleemsa.com";
+/** TASLEEM has Arabic and English pages; Urdu readers get the English one. */
+export const tasleemUrl = (path: string, language: CatalogLanguage) => `${TASLEEM_ORIGIN}${language === "ar" ? "" : "/en"}${path}`;
+
+/** A tool's page slug: ZERO_DATA_ENTRY → zero-data-entry. */
+export const toolSlug = (id: string) => id.toLowerCase().replace(/_/g, "-");
+
+const tool = (id: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"], screenPath?: string): StoreItem =>
+  ({ id, platform: "DASHIO", kind: "tool", tasks, name, benefit, status, trial: "thirty_minutes", pagePath: () => `/products/${toolSlug(id)}`, screenPath });
+
+export const DASHIO_TOOLS: readonly StoreItem[] = [
+  tool("ZERO_DATA_ENTRY", ["data_entry", "reports"],
+    { ar: "Zero Data Entry — بلا إدخال يدوي", en: "Zero Data Entry", ur: "Zero Data Entry — بغیر دستی اندراج" },
+    { ar: "ارفع تقرير الموقع كما هو (Word أو PDF) فتُستخرج بنوده وتُراجع مجاميعه قبل أن تُكتب.", en: "Upload the site report as it is (Word or PDF): its lines are read and its totals checked before anything is typed.", ur: "سائٹ رپورٹ جیسی ہے اپ لوڈ کریں (Word یا PDF): اس کی سطریں پڑھی جاتی ہیں اور مجموعے جانچے جاتے ہیں۔" },
+    "ready", "/zero-data-entry/try"),
+  tool("AUTOPILOT", ["data_entry", "reports"],
+    { ar: "Autopilot — الموظف الرقمي", en: "Autopilot — the digital assistant", ur: "Autopilot — ڈیجیٹل معاون" },
+    { ar: "يلتقط المرفقات من بريدك ويحفظها في Drive ويرتّب بياناتها في Google Sheets تلقائياً.", en: "Picks up attachments from your mail, keeps them in Drive and lays their data out in Google Sheets by itself.", ur: "آپ کی میل سے منسلکات لے کر Drive میں رکھتا اور Google Sheets میں ترتیب دیتا ہے۔" },
+    "ready", "/autopilot/preview"),
+  tool("INVEST", ["investment", "money"],
+    { ar: "Dashio Invest — محاكي الجدوى", en: "Dashio Invest — feasibility simulator", ur: "Dashio Invest — فزیبلٹی سمیولیٹر" },
+    { ar: "حوّل دراسة Excel إلى محاكٍ: سعر التعادل وأقصى ثمن للأرض لهامش تختاره.", en: "Turn an Excel study into a simulator: the break-even price and the most you can pay for the land for the margin you choose.", ur: "Excel اسٹڈی کو سمیولیٹر بنائیں: بریک ایون قیمت اور زمین کی زیادہ سے زیادہ قیمت۔" },
+    "ready", "/invest"),
+];
+
+const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
+export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
+  id: product.code, platform: "DASHIO" as const, kind: "package" as const, tasks: PACKAGE_TASKS[product.code], name: product.name,
+  benefit: PRODUCT_PAGES[product.code].solution, status: "ready" as const, trial: "company_trial" as const, pagePath: () => productPath(product.code),
+}));
+
+/** appPath: a TASLEEM screen inside the account (one language, behind TASLEEM's own sign-in) instead of a public product page. */
+const tasleem = (sku: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"] = "ready", appPath?: string): StoreItem =>
+  ({ id: sku, platform: "TASLEEM", kind: "product", tasks, name, benefit, status, trial: "platform", pagePath: language => appPath ? `${TASLEEM_ORIGIN}${appPath}` : tasleemUrl(`/products/${sku.toLowerCase()}`, language) });
+
+/** TASLEEM's products that are shown ready on TASLEEM's own catalogue (its isReady), as TASLEEM writes them. */
+export const TASLEEM_PRODUCTS: readonly StoreItem[] = [
+  tasleem("TSL-DOCS", ["quality"], { ar: "الطلبات والاعتمادات", en: "Requests and approvals", ur: "درخواستیں اور منظوریاں" },
+    { ar: "طلبات الفحص والمواد وعدم المطابقة في مسار واحد يُعرف فيه عند من الطلب الآن.", en: "Inspection, material and non-conformance requests in one flow that shows who holds each one.", ur: "معائنہ، مواد اور عدم مطابقت کی درخواستیں ایک بہاؤ میں۔" }),
+  tasleem("TSL-ITP", ["quality", "planning"], { ar: "خطة الفحص والأوزان", en: "Inspection plan and weights", ur: "معائنہ منصوبہ اور وزن" },
+    { ar: "نسبة إنجاز يتفق عليها الطرفان، محسوبة من الاعتمادات لا من جداول يدوية.", en: "A progress figure both sides agree on, computed from approvals, not hand-made sheets.", ur: "ایسی پیش رفت جس پر دونوں فریق متفق ہوں۔" }),
+  tasleem("TSL-DAILY", ["reports", "data_entry"], { ar: "التقرير اليومي للموقع", en: "Site daily report", ur: "روزانہ سائٹ رپورٹ" },
+    { ar: "تقرير يوم يُعتمد ويُجمَّد ويُجمع أسبوعياً وشهرياً.", en: "A day's report that is approved, frozen and rolled up weekly and monthly.", ur: "روزانہ رپورٹ جو منظور ہو کر ہفتہ وار اور ماہانہ جمع ہوتی ہے۔" }),
+  tasleem("TSL-CONTROL", ["reports", "management"], { ar: "لوحة التحكم والتقارير", en: "Control dashboard and reports", ur: "کنٹرول ڈیش بورڈ اور رپورٹیں" },
+    { ar: "تقرير الإنجاز الأسبوعي من المصدر نفسه، بلا يوم من الجمع اليدوي.", en: "The weekly progress report from the same source, without a day of manual collection.", ur: "ہفتہ وار پیش رفت رپورٹ اسی ماخذ سے۔" }),
+  tasleem("TSL-VALUATIONS", ["money"], { ar: "المستخلصات", en: "Progress valuations", ur: "پیش رفت کی ادائیگیاں" },
+    { ar: "مستخلص يُبنى من الأعمال المعتمدة ويُراجع ويُختم بلا إعادة.", en: "A valuation built from approved work, reviewed and stamped without going back and forth.", ur: "منظور شدہ کام سے بنا ہوا بل۔" }),
+  tasleem("TSL-CLOSEOUT", ["quality"], { ar: "التسليم النهائي وقائمة الملاحظات", en: "Closeout and snag list", ur: "حتمی حوالگی اور نوٹس" },
+    { ar: "الملاحظات المفتوحة وعدم المطابقة مجمّعة قبل التسليم للمالك.", en: "Open snags and non-conformances gathered before handover to the owner.", ur: "حوالگی سے پہلے کھلے نوٹس جمع۔" }),
+  tasleem("TSL-MONEY", ["money"], { ar: "TASLEEM Money — مراجعة المستخلصات", en: "TASLEEM Money — valuation review", ur: "TASLEEM Money — بل کا جائزہ" },
+    { ar: "يكشف الأعمال غير المفوترة والتكرار وفروق الكميات والأسعار قبل الاعتماد.", en: "Finds unbilled work, duplicates and quantity or rate differences before approval.", ur: "غیر بل شدہ کام، تکرار اور فرق منظوری سے پہلے۔" }, "ready", "/money"),
+];
+
+export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PACKAGES, ...TASLEEM_PRODUCTS];
+
+/** A tool's code from its page slug (zero-data-entry → ZERO_DATA_ENTRY), or null. */
+export const toolFromSlug = (slug: string | undefined) => DASHIO_TOOLS.find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
+
+/** D126-STORE: which store price a tool's checkout uses (store_prices, drizzle/0081). Zero Data Entry and Autopilot are sold together as «the documents employee». */
+export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST", string> = { ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST" };

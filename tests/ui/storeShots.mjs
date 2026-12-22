@@ -1,0 +1,68 @@
+// D126 (owner, 2026-12-21: «every screen fits the device it opens on», and direction C in DASHIO's own colours): the store /products photographed
+// in Arabic and English (owner, 21-12: every product in both languages) at 390, 768, 1440 and 1920 px wide against the production build, signed out (the store is public) and signed in as the demo administrator.
+// Hard failures (exit 1): a page that scrolls sideways, content cut off at a side edge, a page that is not right to left, a control under 44px on a
+// phone (40px on a tablet), a page error, or any of TASLEEM's own colours (navy #0F172A, sky #38BDF8) on the page: each brand stays whole on its platform.
+// Writes OUT_DIR/store/store-<width>-<who>.png and report.json.
+//
+//   . env (BASE_URL, SESSION_FILE, OUT_DIR; PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM as for tests/ui/audit.mjs)
+//   node tests/ui/storeShots.mjs
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
+const { chromium } = require("playwright");
+const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
+const OUT_DIR = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "store");
+const token = process.env.SESSION_FILE ? readFileSync(process.env.SESSION_FILE, "utf8").trim() : null;
+mkdirSync(OUT_DIR, { recursive: true });
+const VIEWPORTS = [{ width: 390, height: 844, touch: 44 }, { width: 768, height: 1024, touch: 40 }, { width: 1440, height: 900, touch: 0 }, { width: 1920, height: 1080, touch: 0 }];
+const FOREIGN = ["rgb(15, 23, 42)", "rgb(56, 189, 248)"]; // TASLEEM navy and sky
+
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
+const report = [];
+let hard = 0;
+for (const lang of ["ar", "en"]) for (const who of token ? ["visitor", "signed-in"] : ["visitor"]) {
+  for (const vp of VIEWPORTS) {
+    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, locale: lang === "ar" ? "ar-SA" : "en-GB", hasTouch: vp.touch > 0, isMobile: vp.width < 500, deviceScaleFactor: 1 });
+    await context.addInitScript(language => { try { window.localStorage.setItem("project-os-language", language); } catch { /* storage blocked */ } }, lang);
+    if (who === "signed-in") await context.addCookies([{ name: "app_session_id", value: token, url: BASE_URL }]);
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
+    // Signed in, the account's saved language wins over the device (LanguageAccountSync); ?lang= is the app's own per-visit choice, so the shot asks for it.
+    await page.goto(`${BASE_URL}/products?lang=${lang}`, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    const facts = await page.evaluate(({ touch, foreign }) => {
+      const vw = document.documentElement.clientWidth;
+      const insideScroller = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (/(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; return false; };
+      const visible = el => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+      const all = [...document.querySelectorAll("main *")];
+      const offscreen = all.filter(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (b.left < -1 || b.right > vw + 1) && getComputedStyle(el).position !== "fixed" && !insideScroller(el); })
+        .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 30)}»`);
+      const targets = [...document.querySelectorAll("main button, main a[href], main [role=radio]")].filter(visible).filter(el => el.getAttribute("aria-hidden") !== "true");
+      const small = touch ? targets.filter(el => el.getBoundingClientRect().height < touch).map(el => `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}» ${Math.round(el.getBoundingClientRect().height)}px`) : [];
+      const foreignColour = all.filter(visible).filter(el => { const s = getComputedStyle(el); return foreign.includes(s.backgroundColor) || foreign.includes(s.color); })
+        .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 24)}»`);
+      return { dir: document.documentElement.dir || getComputedStyle(document.body).direction, sideScroll: document.documentElement.scrollWidth - vw, offscreen, small, foreignColour, ground: getComputedStyle(document.querySelector("main")).backgroundColor, viewport: vw };
+    }, { touch: vp.touch, foreign: FOREIGN });
+    const file = path.join(OUT_DIR, `store-${lang}-${vp.width}-${who}.png`);
+    await page.screenshot({ path: file, fullPage: true });
+    const failures = [];
+    if (facts.dir !== (lang === "ar" ? "rtl" : "ltr")) failures.push(`direction ${facts.dir} for ${lang}`);
+    if (facts.sideScroll > 1) failures.push(`page scrolls sideways by ${facts.sideScroll}px`);
+    if (facts.offscreen.length) failures.push(`cut off at a side edge: ${facts.offscreen.join("; ")}`);
+    if (facts.small.length) failures.push(`controls under ${vp.touch}px: ${facts.small.join("; ")}`);
+    if (facts.foreignColour.length) failures.push(`TASLEEM colours on DASHIO's store: ${facts.foreignColour.join("; ")}`);
+    if (facts.ground !== "rgb(67, 56, 202)") failures.push(`ground is ${facts.ground}, not DASHIO indigo #4338CA`);
+    if (errors.length) failures.push(`page errors: ${errors.join("; ")}`);
+    hard += failures.length;
+    report.push({ lang, width: vp.width, who, file: path.basename(file), ...facts, failures });
+    console.log(`${failures.length ? "FAIL" : "ok  "} ${lang} ${vp.width}px ${who}${failures.length ? " | " + failures.join(" | ") : ""}`);
+    await context.close();
+  }
+}
+await browser.close();
+writeFileSync(path.join(OUT_DIR, "report.json"), JSON.stringify({ widths: VIEWPORTS.map(v => v.width), hard, shots: report }, null, 2));
+process.exit(hard ? 1 : 0);
