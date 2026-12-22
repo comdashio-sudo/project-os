@@ -53,8 +53,8 @@ SYMBOL = (
     '<rect x="22" y="23" width="9" height="3.6" rx="1.8" fill="{secondary}"/>'
 )
 THEMES = {
-    "logo-horizontal.svg": dict(primary="#4338ca", fg="#ffffff", secondary="#2ed3c6", word="#0c1023"),
-    "logo-horizontal-on-dark.svg": dict(primary="#9a97f7", fg="#0a0e1e", secondary="#2ed3c6", word="#e6eaf6"),
+    "logo-horizontal.svg": dict(primary="#123a63", fg="#ffffff", secondary="#2ed3c6", word="#0c1023"),
+    "logo-horizontal-on-dark.svg": dict(primary="#7fb0e6", fg="#0b1a2e", secondary="#2ed3c6", word="#e6eaf6"),
 }
 if len(sys.argv) > 2:
     size, gap = 40, 0.35 * 40

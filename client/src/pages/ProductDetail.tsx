@@ -84,7 +84,7 @@ export default function ProductDetail() {
     </div>
   ) : offer.kind !== "soon" ? <div className="sl-ctas"><OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /></div> : null;
 
-  // «الوردية الحية» (owner's choice, 2026-12-22, liveShift.css), the same night indigo as the store.
+  // «الوردية الحية» (owner's choice, 2026-12-22, liveShift.css), the same navy night as the store.
   return (
     <DirectionProvider direction="a">
       <main className="store-live min-h-screen">

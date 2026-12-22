@@ -78,8 +78,8 @@ describe("brand assets are direction A (D-37)", () => {
   it("uses the light direction A tokens on the light files and the dark ones on the on-dark logo", () => {
     const light = ["primary", "primary-foreground", "secondary", "foreground"].map(n => token(lightA, n));
     const dark = ["primary", "primary-foreground", "secondary", "foreground"].map(n => token(darkA, n));
-    expect(light).toEqual(["#4338ca", "#ffffff", "#2ed3c6", "#0c1023"]);
-    expect(dark).toEqual(["#9a97f7", "#0a0e1e", "#2ed3c6", "#e6eaf6"]);
+    expect(light).toEqual(["#123a63", "#ffffff", "#2ed3c6", "#0c1023"]);
+    expect(dark).toEqual(["#7fb0e6", "#0b1a2e", "#2ed3c6", "#e6eaf6"]);
     expect(colours(read("client/public/brand/logo-horizontal.svg"))).toEqual(new Set(light));
     expect(colours(read("client/public/brand/logo-horizontal-on-dark.svg"))).toEqual(new Set(dark));
     for (const file of ["icon-primary.svg", "favicon.svg", "icon-maskable.svg"]) expect(colours(read(`client/public/brand/${file}`)), file).toEqual(new Set(light.slice(0, 3)));

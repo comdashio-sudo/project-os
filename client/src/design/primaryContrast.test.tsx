@@ -37,7 +37,8 @@ describe("primary button contrast (D-26, 6.6)", () => {
   });
 
   it("NEGATIVE: the faded state the buttons used before (90% hover, 80% press) falls under 4.5:1 in the dark theme", () => {
-    const dark = app.dark;
+    // the indigo theme these states were dropped for (before the owner's navy of 2026-12-22): soft indigo on the night, with the ink on it
+    const dark = { fill: "#7C76EE", text: "#0C1023", surfaces: ["#0A0E1E"] };
     expect(contrast(over(hex(dark.fill), hex(dark.surfaces[0]), 0.9), hex(dark.text))).toBeLessThan(4.5);
     expect(contrast(over(hex(dark.fill), hex(dark.surfaces[0]), 0.8), hex(dark.text))).toBeLessThan(4.5);
   });

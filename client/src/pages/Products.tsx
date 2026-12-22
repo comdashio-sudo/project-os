@@ -44,7 +44,7 @@ export default function Products() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // «الوردية الحية» (owner's choice, 2026-12-22, liveShift.css): night indigo, the aqua only where the AI is working. TASLEEM's mark appears only beside its own
+  // «الوردية الحية» (owner's choice, 2026-12-22, liveShift.css): navy night (owner's navy + teal, 22-12), the aqua only where the AI is working. TASLEEM's mark appears only beside its own
   // products, never in DASHIO's header.
   return (
     <DirectionProvider direction="a">
