@@ -200,7 +200,7 @@ export default function ZeroDataEntryTry() {
                 <FileButton label={t.choose} showName={false} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={blocked || preview.isPending} onFile={picked => { void choose(picked); }} />
                 <p className="zl-step-note" data-file>{file ? (() => { const [before, middle, after] = t.received("\u0000", "\u0001").split(/[\u0000\u0001]/); return <>{before}<bdi>{file.name}</bdi>{middle}<bdi dir="ltr">{sizeOf(file.size)}</bdi>{after}</>; })() : t.pickFirst}</p></div></li>
               <li className={`zl-step ${stepState(2)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step2}</span>
-                <Button className="zl-cta" onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button></div></li>
+                <Button className="zl-cta" data-cta="zde-read" onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button></div></li>
               <li className={`zl-step ${stepState(3)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step3}</span>
                 {resultLine ? <p className="zl-result" aria-live="polite" data-result={resultLine.ok ? "done" : "failed"}>{resultLine.text}</p> : null}</div></li>
             </ol>
@@ -253,7 +253,7 @@ export default function ZeroDataEntryTry() {
         <section className="zl-band" aria-label={t.exportBtn}>
           {access?.state !== "paid" ? <div className="zl-price"><b>{ZDE_MONTHLY_SAR}</b><span data-price>{t.price(ZDE_MONTHLY_SAR)}</span></div> : <div className="zl-price"><span>{t.paid}</span></div>}
           <div className="zl-exports">
-            <Button className="zl-export" onClick={() => download()} disabled={!access?.exportAllowed || !file || exporter.isPending}>{t.exportBtn}</Button>
+            <Button className="zl-export" data-cta="zde-export" onClick={() => download()} disabled={!access?.exportAllowed || !file || exporter.isPending}>{t.exportBtn}</Button>
             {fieldsRead?.lines.length ? <Button className="zl-export" onClick={() => download("money")} disabled={!access?.exportAllowed || !file || exporter.isPending} title={d.moneyNote}>{d.moneyBtn}</Button> : null}
             {!access?.exportAllowed ? <span className="zl-locked">{t.exportLocked}</span> : null}
           </div>

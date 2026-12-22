@@ -63,11 +63,11 @@ describe("product page (V4.0 §02)", () => {
     expect(container.innerHTML).not.toContain("tasleemsa.com/products");
   });
 
-  it("TASLEEM Money opens its own screen and shows a real preview labelled as synthetic", () => {
+  it("TASLEEM Money (not open to visitors yet) asks TASLEEM through its contact page and shows a real preview labelled as synthetic", () => {
     state.language = "en";
     state.code = "tsl-money";
     const { container } = render(<ProductDetail />);
-    expect((container.querySelector('a[data-cta="open-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/money");
+    expect((container.querySelector('a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
     expect(container.querySelector('[data-preview="money-screens"] img')?.getAttribute("alt")).toContain("synthetic data");
   });
 

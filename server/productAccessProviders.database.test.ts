@@ -12,7 +12,7 @@ import { isTestDatabaseUrl } from "./testing/testDatabase";
 // database, under the application's restricted role. Synthetic people (*.example.test) and made-up phone numbers; the test removes every row it wrote.
 describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry on the shared trial layer", () => {
   const stamp = randomUUID().slice(0, 8);
-  const names = ["first", "second", "admin"] as const;
+  const names = ["first", "second", "third", "admin"] as const;
   type Name = (typeof names)[number];
   const ids = {} as Record<Name, number>;
   const caller = (name: Name) => appRouter.createCaller({ user: { id: ids[name], openId: `zdel-${name}-${stamp}`, name, email: `zdel-${name}-${stamp}@example.test`, loginMethod: "test", role: name === "admin" ? "admin" : "user" } } as unknown as TrpcContext);
@@ -44,13 +44,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
     await db.delete(users).where(like(users.email, `%-${stamp}@example.test`));
   });
 
-  it("shows nothing without an approved identity, then starts ONE 30-minute window at the first good file and keeps it", async () => {
+  it("shows nothing without a phone number, then (no review: owner's decision 2026-12-22) starts ONE 30-minute window at the first good file and keeps it", async () => {
     expect(await code(caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     // the screen hears why as an answer (no 403 on the page) and sends the person to the store's trial page; the preview above still refuses
     expect(await caller("first").zeroDataEntry.access()).toMatchObject({ state: "blocked", trialEndsAt: null, exportAllowed: false, reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED" });
     await caller("first").productTrials.registerIdentity({ phone: "0550000201" });
-    expect(await code(caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_PENDING");
-    for (const item of await caller("admin").productTrials.pendingIdentities()) await caller("admin").productTrials.reviewIdentity({ identityId: item.identityId, approve: true });
+    // the trial is open at once: no administrator approved anything
     expect(await caller("first").zeroDataEntry.access()).toEqual({ state: "none", trialEndsAt: null, exportAllowed: false });
     const start = clock.now;
     const first = await caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word });
@@ -60,6 +59,17 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
     expect((await caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word })).access.trialEndsAt).toBe(first.access.trialEndsAt);
     expect((await caller("first").productTrials.access({ product: "ZERO_DATA_ENTRY" })).state).toBe("trial_active");
     expect(await code(caller("first").zeroDataEntry.export({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
+  });
+
+  it("a number an administrator rejected stays refused, even though the trial is open", async () => {
+    await caller("third").productTrials.registerIdentity({ phone: "0550000277" });
+    const mine = (await caller("admin").productTrials.pendingIdentities()).filter(item => item.accounts === 1);
+    const db = await getDb();
+    const row = await db!.execute(sql`SELECT identity_id FROM product_trial_accounts WHERE user_id = ${ids.third}`);
+    const identityId = (row as unknown as { rows: { identity_id: string }[] }).rows[0]!.identity_id;
+    expect(mine.some(item => item.identityId === identityId)).toBe(true);
+    await caller("admin").productTrials.reviewIdentity({ identityId, approve: false });
+    expect(await code(caller("third").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REJECTED");
   });
 
   it("a second account of the same person gets no second trial", async () => {

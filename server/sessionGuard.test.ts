@@ -18,6 +18,7 @@ const PUBLIC_PROCEDURES: Record<string, string> = {
   logout: "ends the session named by the cookie; must work when the user lookup would not",
   health: "liveness probe, returns no data",
   storefront: "D126: the store's public price list (catalogue prices, open offers with no code, seats left): the same for every visitor, no person's data",
+  paymentMode: "D126 journey: which payment this environment takes (\"test\" or \"bank_transfer\"), read from the environment only; the same for every visitor, no data",
   unsubscribe: "D126: the one-click link in an invitation mail must work signed out; it only withdraws the consent named by its 64-character random token, and answers nothing about anyone",
 };
 const OPEN_ROUTES: Record<string, string> = {

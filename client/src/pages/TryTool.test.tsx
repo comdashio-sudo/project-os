@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const locked = { preview: false, export: false, download: false, share: false, raw: false, bulk_api: false, storage_link: false };
-const state = vi.hoisted(() => ({ slug: "zero-data-entry", access: { state: "identity_required", trialEndsAt: null as string | null, allowed: {} as Record<string, boolean> }, register: vi.fn(), refetch: vi.fn() }));
+const state = vi.hoisted(() => ({ slug: "zero-data-entry", access: { state: "identity_required", trialEndsAt: null as string | null, allowed: {} as Record<string, boolean>, reviewRequired: true as boolean | undefined }, register: vi.fn(), refetch: vi.fn() }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({ slug: state.slug }) }));
@@ -22,7 +22,7 @@ afterEach(() => { cleanup(); state.slug = "zero-data-entry"; state.register.mock
 
 describe("the trial screen of a tool (D126)", () => {
   it("asks for one mobile number before anything opens, and sends it for review", async () => {
-    state.access = { state: "identity_required", trialEndsAt: null, allowed: locked };
+    state.access = { state: "identity_required", trialEndsAt: null, allowed: locked, reviewRequired: true };
     const user = userEvent.setup();
     render(<TryTool />);
     expect(screen.getByRole("status").textContent).toContain("رقم جوال واحد لكل شخص");
@@ -31,8 +31,19 @@ describe("the trial screen of a tool (D126)", () => {
     expect(state.register).toHaveBeenCalledWith({ phone: "0550000000" });
   });
 
+  it("for a tool whose trial is open (owner's decision 2026-12-22), the number starts it with no review", async () => {
+    state.access = { state: "identity_required", trialEndsAt: null, allowed: locked, reviewRequired: false };
+    const user = userEvent.setup();
+    render(<TryTool />);
+    expect(screen.queryByRole("button", { name: "أرسل للمراجعة" })).toBeNull();
+    expect(screen.getByText(/وتبدأ مباشرة بلا انتظار/)).toBeTruthy();
+    await user.type(screen.getByLabelText("رقم الجوال"), "0550000000");
+    await user.click(screen.getByRole("button", { name: "ابدأ التجربة" }));
+    expect(state.register).toHaveBeenCalledWith({ phone: "0550000000" });
+  });
+
   it("shows the server's end time while a trial runs, with export and sharing locked", () => {
-    state.access = { state: "trial_active", trialEndsAt: new Date(Date.now() + 25 * 60 * 1000).toISOString(), allowed: { ...locked, preview: true } };
+    state.access = { state: "trial_active", trialEndsAt: new Date(Date.now() + 25 * 60 * 1000).toISOString(), allowed: { ...locked, preview: true }, reviewRequired: false };
     const { container } = render(<TryTool />);
     expect(container.querySelector("[data-countdown]")?.textContent).toMatch(/2[45]:\d\d/);
     expect(screen.getByText("التصدير: مقفل")).toBeTruthy();
@@ -41,7 +52,7 @@ describe("the trial screen of a tool (D126)", () => {
   });
 
   it("says plainly when the trial is over and that nothing was charged", () => {
-    state.access = { state: "trial_expired", trialEndsAt: new Date(Date.now() - 1000).toISOString(), allowed: locked };
+    state.access = { state: "trial_expired", trialEndsAt: new Date(Date.now() - 1000).toISOString(), allowed: locked, reviewRequired: false };
     render(<TryTool />);
     expect(screen.getByRole("status").textContent).toContain("لم يُخصم شيء");
     expect(screen.queryByRole("link", { name: "افتح الأداة وارفع ملفك" })).toBeNull();

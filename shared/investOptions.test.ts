@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOption, compareOptions, MAX_OPTIONS, suggestedOptions } from "./investOptions";
+import { applyOption, areSuggestedOptions, compareOptions, MAX_OPTIONS, suggestedOptions } from "./investOptions";
 import { buildCashflow, defaultCashflowOptions } from "./investCashflow";
 import { sampleInvestInput, simulateInvestment } from "./investFeasibility";
 
@@ -63,5 +63,15 @@ describe("comparing options (Invest analyst, step 3)", () => {
     expect(applied.input.landPrice).toBe(1);
     expect(applied.cash.offPlanPercent).toBe(50);
     expect(suggestedOptions(input).map(o => o.name)).toEqual(["A", "B", "C"]);
+  });
+
+  it("knows the page's ready-made options whatever they are called, and nothing else", () => {
+    const base = sampleInvestInput();
+    const named = suggestedOptions(base).map((option, index) => ({ ...option, name: `option ${index}` }));
+    expect(areSuggestedOptions(base, named)).toBe(true);
+    expect(areSuggestedOptions(base, named.slice(0, 2))).toBe(false);
+    expect(areSuggestedOptions(base, [named[0], named[1], { ...named[2], changes: { offPlanPercent: 41 } }])).toBe(false);
+    expect(areSuggestedOptions(base, [named[0], named[1], { ...named[2], changes: { offPlanPercent: 40, debtPercent: 60 } }])).toBe(false);
+    expect(areSuggestedOptions({ ...base, landPrice: base.landPrice + 1 }, named)).toBe(false);
   });
 });

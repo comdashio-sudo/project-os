@@ -14,7 +14,7 @@ import { isSampleInvestInput, simulateInvestment, validateInvestInput, type Inve
 import { analyse } from "../shared/investSensitivity";
 import { buildInvestReportModel, type ReportLanguage } from "./investReport";
 import { renderInvestReportPdf } from "./reportExport/investReportPdf";
-import { applyOption, compareOptions, MAX_OPTIONS, OPTION_FIELDS, type Comparison, type InvestOption } from "../shared/investOptions";
+import { applyOption, areSuggestedOptions, compareOptions, MAX_OPTIONS, OPTION_FIELDS, type Comparison, type InvestOption } from "../shared/investOptions";
 import { buildCashflow, cashflowByYear, defaultCashflowOptions, stressedInput, validateCashflowOptions, type CashflowOptions, type CashflowResult } from "../shared/investCashflow";
 
 export const INVEST_PRODUCT = "INVEST"; // the store layer's tool code (server/productTrials.ts TOOL_CODES)
@@ -116,7 +116,10 @@ export async function compareForUser(input: { userId: number; data: InvestInput;
   const cash = input.cashflow ?? defaultCashflowOptions();
   computeOrRefuse(input.data, cash); // the project itself must be possible before any option is read
   const comparison = compareOptions(input.data, cash, input.options);
-  const allSample = isSampleInvestInput(input.data) && input.options.every(option => { const a = applyOption(input.data, cash, option); return isSampleInvestInput(a.input) && JSON.stringify(a.cash) === JSON.stringify(cash); });
+  // Free: options that leave the sample unchanged, or the sample with the page's own ready-made options (as entered, a plot 15% cheaper, 40% off-plan),
+  // because the page opens with those filled in on the sample, and a visitor pressing «compare» there has entered nothing of their own (shots of 2026-12-22).
+  const sampleCash = JSON.stringify(cash) === JSON.stringify(defaultCashflowOptions());
+  const allSample = isSampleInvestInput(input.data) && (input.options.every(option => { const a = applyOption(input.data, cash, option); return isSampleInvestInput(a.input) && JSON.stringify(a.cash) === JSON.stringify(cash); }) || (sampleCash && areSuggestedOptions(input.data, input.options)));
   if (allSample) return { kind: "sample", comparison };
   const opened = await gate(input.userId, input.now ?? new Date(Date.now()));
   return opened.open ? { kind: "result", access: opened.access, comparison } : { kind: "locked", access: opened.access };

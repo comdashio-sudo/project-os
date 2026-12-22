@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
+import { suggestedOptions } from "../shared/investOptions";
 import { sampleInvestInput } from "../shared/investFeasibility";
 import { useInvestAccessProvider } from "./investSimulatorService";
 import { investAccessProvider } from "./productAccessProviders";
@@ -39,6 +40,10 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("DASHIO Invest simulator 
     const free = await signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "A", changes: {} }] });
     expect(free.kind).toBe("sample");
     expect(await signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "B", changes: { landPrice: 18_000_000 } }] })).toEqual({ kind: "locked", access: { state: "not_connected", endsAt: null } });
+    // the page opens on the sample with its three ready-made options filled in: comparing those is free too, and one figure changed in them is not
+    const readyMade = suggestedOptions(sampleInvestInput()).map((option, index) => ({ ...option, name: ["كما أدخلته", "أرض أرخص 15%", "بيع 40% على الخارطة"][index] }));
+    expect((await signedIn.investSimulator.compare({ data: sampleInvestInput(), options: readyMade })).kind).toBe("sample");
+    expect(await signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [readyMade[0], readyMade[1], { ...readyMade[2], changes: { offPlanPercent: 45 } }] })).toEqual({ kind: "locked", access: { state: "not_connected", endsAt: null } });
     expect(await code(signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [1, 2, 3, 4].map(i => ({ name: String(i), changes: {} })) }))).not.toBe("no error");
     expect(await code(anonymous.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "A", changes: {} }] }))).not.toBe("no error");
   });
