@@ -37,23 +37,23 @@
   --radius-card: 18px; /* Q-19: cards and panels */
   --density: 1;
   --shadow-card: 0 1px 2px rgb(12 16 35 / 6%);
-  --background: #f3f4f9;
+  --background: #f3f6fa;
   --foreground: #0c1023;
   --card: #ffffff;
   --card-foreground: #0c1023;
   --popover: #ffffff;
   --popover-foreground: #0c1023;
-  --primary: #4338ca;
+  --primary: #123a63;
   --primary-foreground: #ffffff;
   --secondary: #2ed3c6;
   --secondary-foreground: #04302d;
-  --muted: #eceff7;
+  --muted: #ecf1f7;
   --muted-foreground: #575d78;
-  --accent: #e8e7fd;
-  --accent-foreground: #2b2594;
-  --border: #dee1ee;
+  --accent: #e3ecf7;
+  --accent-foreground: #0f3a66;
+  --border: #dce3ec;
   --input: #78849e;
-  --ring: #4338ca;
+  --ring: #123a63;
   --destructive: #c4262e;
   --destructive-foreground: #ffffff;
   --success: #0b7a4b;
@@ -72,22 +72,22 @@
   --info-soft-foreground: #174a9e;
   --sidebar: #0c1023; /* Q-19 (2): the dark menu, the logo on dark */
   --sidebar-foreground: #e6e8f2;
-  --sidebar-accent: #4338ca; /* owner's order 07-12 20:30: the active item in the identity's indigo (white on it 7.6:1) */
+  --sidebar-accent: #123a63; /* owner's order 07-12 20:30: the active item in the identity's navy (owner's choice 2026-12-22: navy + teal; white on it 11.6:1) */
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #151b3a;
-  --sidebar-surface: #151b3a;
+  --sidebar-border: #12284a;
+  --sidebar-surface: #12284a;
   --sidebar-mark: #2ed3c6; /* the turquoise: a touch on dark only (the active item's dot) */
   --hero: #0c1023;
   --hero-foreground: #f2f4fb;
   /* Q-19 (the identity the owner approved 13-11): progress states, darkest = furthest along; one meaning each, never reused for anything else.
      Not started is the card colour inside a border. Stopped is the only red. Each has a text colour that reads on it at 4.5:1. */
-  --state-complete: #3730a3;
+  --state-complete: #0d2b4b;
   --state-complete-foreground: #ffffff;
-  --state-advanced: #7c76ee;
+  --state-advanced: #6e9bd3;
   --state-advanced-foreground: #0c1023;
-  --state-progress: #c4c1f8;
+  --state-progress: #bcd3ee;
   --state-progress-foreground: #0c1023;
-  --state-start: #e7e8f5;
+  --state-start: #e4ebf4;
   --state-start-foreground: #0c1023;
   --state-none: #ffffff;
   --state-none-foreground: #0c1023;
@@ -95,32 +95,32 @@
   --state-stopped-foreground: #ffffff;
   /* the older status marks (maps, the site plan) now read the same states; late is the amber warning */
   --status-todo: #ffffff;
-  --status-progress: #c4c1f8;
-  --status-review: #7c76ee;
-  --status-done: #3730a3;
+  --status-progress: #bcd3ee;
+  --status-review: #6e9bd3;
+  --status-done: #0d2b4b;
   --status-late: #b45309;
   --status-blocked: #c2412d;
 }
 [data-direction="a"][data-mode="dark"] {
-  --background: #0a0e1e;
+  --background: #0b1a2e;
   --foreground: #e6eaf6;
-  --card: #141a32;
+  --card: #102440;
   --card-foreground: #e6eaf6;
-  --popover: #141a32;
+  --popover: #102440;
   --popover-foreground: #e6eaf6;
-  --primary: #9a97f7;
-  --primary-foreground: #0a0e1e;
+  --primary: #7fb0e6;
+  --primary-foreground: #0b1a2e;
   --secondary: #2ed3c6;
   --secondary-foreground: #04302d;
-  --muted: #1b2342;
-  --muted-foreground: #a3aec9;
-  --accent: #262d57;
-  --accent-foreground: #d6d5fb;
-  --border: #2a3358;
-  --input: #7482a5;
-  --ring: #9a97f7;
+  --muted: #17325a;
+  --muted-foreground: #a9bcd6;
+  --accent: #1f3a5e;
+  --accent-foreground: #d9e6f5;
+  --border: #2a4c7a;
+  --input: #6f8db8;
+  --ring: #7fb0e6;
   --destructive: #f0707a;
-  --destructive-foreground: #0a0e1e;
+  --destructive-foreground: #0b1a2e;
   --success: #46c98c;
   --success-foreground: #04200f;
   --success-soft: #0f3a2a;
@@ -135,13 +135,13 @@
   --info-foreground: #06142e;
   --info-soft: #14284d;
   --info-soft-foreground: #aecbf9;
-  --sidebar: #0f1530;
+  --sidebar: #0d2038;
   --sidebar-foreground: #e6eaf6;
-  --sidebar-accent: #1b2342;
-  --sidebar-accent-foreground: #d6d5fb;
-  --sidebar-border: #2a3358;
+  --sidebar-accent: #17325a;
+  --sidebar-accent-foreground: #d9e6f5;
+  --sidebar-border: #2a4c7a;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 40%);
-  --hero: #141a32;
+  --hero: #102440;
   --hero-foreground: #e6eaf6;
 }
 

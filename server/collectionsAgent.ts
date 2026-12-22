@@ -221,7 +221,7 @@ export async function exportCollections(input: CollectionsInput & { language?: "
   const book = new ExcelJS.Workbook();
   const sheet = (name: string, columns: string[], rows: unknown[][], widths?: number[]) => {
     const ws = book.addWorksheet(name, { views: [{ rightToLeft: w.rtl, state: "frozen", ySplit: 1 }] });
-    const head = ws.addRow(columns); head.font = { bold: true, color: { argb: "FFFFFFFF" } }; head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4338CA" } };
+    const head = ws.addRow(columns); head.font = { bold: true, color: { argb: "FFFFFFFF" } }; head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF123A63" } };
     for (const row of rows) ws.addRow(row);
     columns.forEach((_, i) => { ws.getColumn(i + 1).width = widths?.[i] ?? 18; });
   };

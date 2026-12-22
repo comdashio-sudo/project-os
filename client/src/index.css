@@ -11,37 +11,38 @@
    Dashio — Design Tokens  v1.0
    ============================================================ */
 :root {
-  /* brand */
-  --dashio-indigo:        #4338CA;
-  --dashio-indigo-deep:   #3730A3;
-  --dashio-indigo-soft:   #7C76EE;
+  /* brand. Owner's choice 2026-12-22: navy + teal in place of the indigo. The tokens keep their names (--dashio-indigo* now hold the navy) so no
+     screen changes; TASLEEM's own navy #0F172A and sky #38BDF8 stay TASLEEM's. */
+  --dashio-indigo:        #123A63;
+  --dashio-indigo-deep:   #0D2B4B;
+  --dashio-indigo-soft:   #6E9BD3;
   --dashio-aqua:          #2ED3C6;
   --dashio-aqua-deep:     #16A79C;
   /* G-175 (Q-17 item 8, 210-3 approved): the teal for text and small icons on light surfaces; aqua and aqua-deep stay for fills and dark surfaces. 7.0:1 on white, 6.5:1 on paper. */
   --dashio-aqua-text:     #0E6B70;
   --dashio-ink:           #0C1023;
   /* neutrals — light */
-  --dashio-paper:         #F3F4F9;
+  --dashio-paper:         #F3F6FA;
   --dashio-white:         #FFFFFF;
-  --dashio-line:          #DEE1EE;
+  --dashio-line:          #DCE3EC;
   /* border of a form control (input, select, textarea): 3:1 against white and the tinted panels (WCAG 1.4.11). Cards keep --dashio-line. */
   --dashio-control:       #7E8AA0;
   --dashio-slate:         #575D78;
   /* neutrals — dark */
-  --dashio-surface-dark:  #141A32;
-  --dashio-line-dark:     #242C4C;
+  --dashio-surface-dark:  #102440;
+  --dashio-line-dark:     #1F3A5E;
   /* border of a form control in the dark theme: 3.86:1 on the dark card and 4.32:1 on the dark page (WCAG 1.4.11; D-29, G-177). */
   --dashio-control-dark:  #6B7799;
-  --dashio-bg-dark:       #0A0E1E;
+  --dashio-bg-dark:       #0B1A2E;
   /* Q-19 (the identity the owner approved 13-11): progress states, darker = further along, one meaning each. Not started is white inside a border;
      stopped is the only red; each has a text colour that reads on it at 4.5:1 (client/src/design/stateContrast.test.tsx). */
-  --state-complete:            #3730A3;
+  --state-complete:            #0D2B4B;
   --state-complete-foreground: #FFFFFF;
-  --state-advanced:            #7C76EE;
+  --state-advanced:            #6E9BD3;
   --state-advanced-foreground: #0C1023;
-  --state-progress:            #C4C1F8;
+  --state-progress:            #BCD3EE;
   --state-progress-foreground: #0C1023;
-  --state-start:               #E7E8F5;
+  --state-start:               #E4EBF4;
   --state-start-foreground:    #0C1023;
   --state-none:                #FFFFFF;
   --state-none-foreground:     #0C1023;
@@ -76,7 +77,7 @@
   --status-late:          #B45309;
   --status-blocked:       var(--state-stopped);
   /* gradient */
-  --dashio-gradient: linear-gradient(135deg, #7B78F0 0%, #3A34C9 100%);
+  --dashio-gradient: linear-gradient(135deg, #2F6AA8 0%, #123A63 100%);
   /* radii */
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -244,7 +245,7 @@
   --sidebar: var(--dashio-ink);
   --sidebar-foreground: #E6E8F2;
   --sidebar-edge: #1C2350; /* the switchers' edge on the dark menu (Q-54), kept when the active item turned indigo */
-  --sidebar-accent: #4338CA; /* owner's order 07-12 20:30: the active menu item in the identity's indigo (white on it 7.6:1); was #1C2350 */
+  --sidebar-accent: #123A63; /* owner's order 07-12 20:30: the active menu item in the identity's indigo (white on it 7.6:1); was #1C2350 */
   --sidebar-accent-foreground: var(--dashio-white);
   --sidebar-border: #151B3A;
   --sidebar-surface: #151B3A;

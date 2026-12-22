@@ -1,20 +1,20 @@
 /* D126-ZERO, owner 2026-12-22 («I did not like this formatting»): the Zero Data Entry trial page in the approved «الوردية الحية / Live Shift»
-   direction (night indigo from the DASHIO indigo, teal #2ED3C6 for the AI's signal only, a white report board for the results, no bright blue).
+   direction (a navy night from the DASHIO navy, owner's choice 2026-12-22 in place of the indigo; teal #2ED3C6 for the AI's signal only, a white report board for the results, no bright blue).
    Loaded with the page only (a lazy chunk), so it stays out of the start-up stylesheet budget (scripts/perf-budget.json). Every colour is a token
    here, derived from the brand tokens of client/src/index.css; the screen code (ZeroDataEntryTry.tsx) names classes, never a colour. */
 /* the store's display face (same files as client/src/components/store/liveShift.css), so the trial page and the store read as one */
 @font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-arabic-variable.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
 @font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-latin-variable.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 .zl {
-  --zl-night: #15133d;      /* page base, deep from brand indigo */
-  --zl-deep: #1d1a55;       /* raised planes */
-  --zl-plane: #26227a;      /* panels */
-  --zl-line: #3b37a0;
-  --zl-indigo: var(--dashio-indigo, #4338ca);
+  --zl-night: #0b1a2e;      /* page base, deep from brand indigo */
+  --zl-deep: #102440;       /* raised planes */
+  --zl-plane: #17325a;      /* panels */
+  --zl-line: #2a4c7a;
+  --zl-indigo: var(--dashio-indigo, #123a63);
   --zl-teal: var(--dashio-aqua, #2ed3c6);
   --zl-teal-ink: #0b2e2b;   /* text on teal, 9.9:1 */
-  --zl-soft: #dee0ff;       /* secondary text, 13.6:1 on night (the store's --sl-soft) */
-  --zl-mute: #bfc2f5;       /* tertiary text, 10.3:1 on night (the store's --sl-mute) */
+  --zl-soft: #d9e6f5;       /* secondary text, 13.6:1 on night (the store's --sl-soft) */
+  --zl-mute: #afc3dd;       /* tertiary text, 10.3:1 on night (the store's --sl-mute) */
   --zl-alert: #ff8fa6;      /* a mismatch on the night planes, 8.2:1 on night (the store's --sl-alert) */
   --zl-r: 14px;
   --zl-display: 'Alexandria', 'IBM Plex Sans Arabic', system-ui, sans-serif;

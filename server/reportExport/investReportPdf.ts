@@ -20,7 +20,7 @@ export type InvestReportModel = {
 };
 
 const PAGE = { width: 595.28, height: 841.89, margin: 40, footer: 30 };
-const INDIGO = "#4338CA", INDIGO_TINT = "#EEF0FD", LINE = "#C7C8F2", TEAL = "#137A72", AMBER = "#B45309", RED = "#B91C1C", INK = "#1E1B4B";
+const INDIGO = "#123A63", INDIGO_TINT = "#EAF1F9", LINE = "#C3D3E6", TEAL = "#137A72", AMBER = "#B45309", RED = "#B91C1C", INK = "#0E2238";
 const OFF = Object.fromEntries(["ccmp", "isol", "fina", "fin2", "fin3", "medi", "med2", "init", "rlig", "calt", "liga", "dlig", "mset", "locl", "rclt", "stch"].map(tag => [tag, false]));
 const DRAW = { lineBreak: false, features: OFF } as unknown as PDFKit.Mixins.TextOptions;
 
