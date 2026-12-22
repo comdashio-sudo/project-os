@@ -10,14 +10,15 @@ const BASE = process.env.PREVIEW_URL ?? "http://127.0.0.1:4173/";
 const OUT_DIR = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "palettes");
 mkdirSync(OUT_DIR, { recursive: true });
 const VIEWPORTS = [{ width: 390, height: 844, touch: 44 }, { width: 1440, height: 900, touch: 0 }];
-const PALETTES = ["today", "petrol", "graphite", "sand"];
-const TARGETS = [{ name: "store", page: "/products" }, { name: "zero-data-entry", page: "/products/zero-data-entry" }];
+const PALETTES = (process.env.PALETTES ?? "today,petrol,graphite,sand").split(",");
+const LANGS = (process.env.LANGS ?? "ar").split(",");
+const TARGETS = [{ name: "store", page: "/products" }, { name: "zero-data-entry", page: "/products/zero-data-entry" }].filter(target => !process.env.PAGES || process.env.PAGES.split(",").includes(target.name));
 const LIVE = false;
 const FOREIGN = ["rgb(15, 23, 42)", "rgb(56, 189, 248)"];
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
 const report = [];
 let hard = 0;
-for (const palette of PALETTES) for (const lang of ["ar"]) for (const target of TARGETS) for (const vp of VIEWPORTS) {
+for (const palette of PALETTES) for (const lang of LANGS) for (const target of TARGETS) for (const vp of VIEWPORTS) {
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, locale: lang === "ar" ? "ar-SA" : "en-GB", hasTouch: vp.touch > 0, isMobile: vp.width < 500, deviceScaleFactor: 1 });
   await context.addInitScript(language => { try { window.localStorage.setItem("project-os-language", language); } catch { /* storage blocked */ } }, lang);
   const page = await context.newPage();
