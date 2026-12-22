@@ -50,7 +50,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
   tool("INVEST", ["investment", "money"],
     { ar: "Dashio Invest — محاكي الجدوى", en: "Dashio Invest — feasibility simulator", ur: "Dashio Invest — فزیبلٹی سمیولیٹر" },
     { ar: "حوّل دراسة Excel إلى محاكٍ: سعر التعادل وأقصى ثمن للأرض لهامش تختاره.", en: "Turn an Excel study into a simulator: the break-even price and the most you can pay for the land for the margin you choose.", ur: "Excel اسٹڈی کو سمیولیٹر بنائیں: بریک ایون قیمت اور زمین کی زیادہ سے زیادہ قیمت۔" },
-    "preparing"),
+    "ready", "/invest"),
 ];
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };

@@ -1637,6 +1637,16 @@ export const projectErrorMessages = {
     en: "The report file is larger than allowed (20 MB).",
     ur: "رپورٹ کی فائل اجازت سے بڑی ہے (20 MB)۔",
   },
+  PROJECT_OS_INVEST_INPUT_INVALID: {
+    ar: "بعض أرقام الدراسة غير ممكنة. صحّح الحقول المعلّمة ثم احسب.",
+    en: "Some of the study's figures are impossible. Correct the marked fields, then calculate.",
+    ur: "مطالعے کے کچھ اعداد ممکن نہیں۔ نشان زدہ خانے درست کریں، پھر حساب کریں۔",
+  },
+  PROJECT_OS_INVEST_EXPORT_LOCKED: {
+    ar: "تصدير النتائج يُفتح بعد تأكيد الدفع من الخادم، ولم يُخصم أي مبلغ.",
+    en: "Exporting the results opens once the server confirms payment; nothing was charged.",
+    ur: "نتائج کی برآمد سرور پر ادائیگی کی تصدیق کے بعد کھلتی ہے؛ کچھ وصول نہیں ہوا۔",
+  },
   PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE: {
     ar: "تجربة وكيل التحصيل غير متاحة الآن.",
     en: "The Collections Agent trial isn't available right now.",

@@ -3,7 +3,8 @@
 //   · a person without an approved identity, or whose identity already used this tool's trial on another account, is refused with productTrials' own
 //     code (PROJECT_OS_TRIAL_IDENTITY_REQUIRED / _PENDING / _REJECTED / PROJECT_OS_TRIAL_ALREADY_USED), never shown a preview;
 //   · startTrial is idempotent: the first call writes the trial at the server's clock, later calls return the same 30-minute window.
-import { assertToolOperation, getToolAccess, previewThroughTrial, type ToolAccess } from "./productTrials";
+import { useInvestAccessProvider } from "./investSimulatorService";
+import { assertToolOperation, getToolAccess, previewThroughTrial, type ToolAccess, type ToolCode } from "./productTrials";
 import { useProductAccessProvider, type ProductAccess, type ProductAccessProvider } from "./zeroDataEntry";
 
 function toProductAccess(access: ToolAccess): ProductAccess {
@@ -17,18 +18,26 @@ function toProductAccess(access: ToolAccess): ProductAccess {
   }
 }
 
-export const zeroDataEntryAccessProvider: ProductAccessProvider = {
-  async get({ userId, now }) {
-    const access = await getToolAccess(userId, "ZERO_DATA_ENTRY", () => now);
-    // identity missing, pending or rejected, or the trial taken by another account: refuse with the shared layer's own reason
-    if (access.state !== "paid" && access.state !== "trial_active" && access.state !== "trial_expired" && access.state !== "trial_available") await assertToolOperation(userId, "ZERO_DATA_ENTRY", "preview", () => now);
-    return toProductAccess(access);
-  },
-  async startTrial({ userId, now }) {
-    const { access } = await previewThroughTrial(userId, "ZERO_DATA_ENTRY", async () => ({ success: true, preview: null }), () => now);
-    return toProductAccess(access);
-  },
-};
+/** One tool's provider: the same seam for every DASHIO tool, answered by the one trial and purchase layer. */
+function toolAccessProvider(product: ToolCode): ProductAccessProvider {
+  return {
+    async get({ userId, now }) {
+      const access = await getToolAccess(userId, product, () => now);
+      // identity missing, pending or rejected, or the trial taken by another account: refuse with the shared layer's own reason
+      if (access.state !== "paid" && access.state !== "trial_active" && access.state !== "trial_expired" && access.state !== "trial_available") await assertToolOperation(userId, product, "preview", () => now);
+      return toProductAccess(access);
+    },
+    async startTrial({ userId, now }) {
+      const { access } = await previewThroughTrial(userId, product, async () => ({ success: true, preview: null }), () => now);
+      return toProductAccess(access);
+    },
+  };
+}
+
+export const zeroDataEntryAccessProvider = toolAccessProvider("ZERO_DATA_ENTRY");
+// D126-INVEST: Dashio Invest (server/investSimulatorService.ts) asks the same seam. Its export is opened by get().state === "paid", which is exactly
+// when assertToolOperation(userId, "INVEST", "export") stops throwing (a recorded purchase).
+export const investAccessProvider = toolAccessProvider("INVEST");
 
 /** Called once when the server's routes are built. */
-export function registerProductAccessProviders() { useProductAccessProvider(zeroDataEntryAccessProvider); }
+export function registerProductAccessProviders() { useProductAccessProvider(zeroDataEntryAccessProvider); useInvestAccessProvider(investAccessProvider); }
