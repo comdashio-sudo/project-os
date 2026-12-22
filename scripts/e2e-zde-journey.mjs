@@ -2,7 +2,8 @@
 // real database, on a phone (390 px) and on a computer (1440 px), each with its own synthetic person:
 //
 //   store → the tool's page (approved price, what it delivers) → «Try 30 minutes» → the sign-in page, which returns to the trial page
-//   → signed in: the mobile number for the one-trial-per-person rule → the store owner approves it on /store-admin
+//   → signed in: the mobile number for the one-trial-per-person rule → the trial opens at once, with no review (owner's decision 2026-12-22)
+//   → the store owner still sees the number's request on /store-admin and may review it; the visitor does not wait for him
 //   → the tool: a scanned PDF is refused and starts NOTHING → a synthetic Arabic PDF is read and the 30 minutes start at that first good result (server clock)
 //   → export refused before payment → the same person on a second e-mail and a second device gets no new trial; the first person's own new device renews nothing
 //   → the owner records a bank transfer he has seen (D-37) → export opens for Zero Data Entry, and stays closed for Invest (the right product only)
@@ -112,14 +113,14 @@ for (const size of SIZES) {
   await shot(visitor.page, `${v}-3-sign-in`);
   await visitor.context.close();
 
-  // 3. signed in (the session the e-mail code issues): one mobile number per person, then the owner's review
+  // 3. signed in (the session the e-mail code issues): one mobile number per person, and the trial is open without waiting for a review
   const a = await open(me, size.viewport);
   await a.page.goto(`${BASE_URL}/try/zero-data-entry`);
   check(`${v}: before the trial the page asks for the mobile number`, await waitFor(async () => (await a.page.locator("[data-trial-state]").getAttribute("data-trial-state")) === "identity_required"));
   await a.page.locator('input[inputmode="tel"]').fill(size.phone);
   await a.page.locator('form button[type="submit"]').click();
-  check(`${v}: the number waits for the owner's review`, await waitFor(async () => (await a.page.locator("[data-trial-state]").getAttribute("data-trial-state")) === "identity_pending"));
-  await shot(a.page, `${v}-4-identity-pending`);
+  check(`${v}: the number alone opens the trial, with no review`, await waitFor(async () => (await a.page.locator("[data-trial-state]").getAttribute("data-trial-state")) === "trial_available"));
+  await shot(a.page, `${v}-4-trial-open`);
 
   const owner = await open("owner", size.viewport);
   await owner.page.goto(`${BASE_URL}/store-admin`);
@@ -134,7 +135,7 @@ for (const size of SIZES) {
 
   // 4. the tool: a refused file starts nothing; the first good result starts the 30 minutes on the server's clock
   await a.page.goto(`${BASE_URL}/try/zero-data-entry`);
-  check(`${v}: approved: the trial is available and not started`, await waitFor(async () => (await a.page.locator("[data-trial-state]").getAttribute("data-trial-state")) === "trial_available"));
+  check(`${v}: after the owner's review the trial is still available and not started`, await waitFor(async () => (await a.page.locator("[data-trial-state]").getAttribute("data-trial-state")) === "trial_available"));
   await a.page.locator('[data-cta="open-tool"]').click();
   await a.page.waitForURL(/\/zero-data-entry\/try$/);
   const trialRow = () => one("SELECT first_result_at, expires_at FROM product_trials WHERE started_by_user_id = $1 AND product_code = 'ZERO_DATA_ENTRY'", [people[me].id]);
