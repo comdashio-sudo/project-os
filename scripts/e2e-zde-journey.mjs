@@ -112,14 +112,15 @@ for (const size of SIZES) {
   await shot(visitor.page, `${v}-3-sign-in`);
   await visitor.context.close();
 
-  // 3. signed in (the session the e-mail code issues): one mobile number per person, then the owner's review
+  // 3. signed in (the session the e-mail code issues): one mobile number per person; the trial opens at once and the owner still sees the number in the list
   const a = await open(me, size.viewport);
   await a.page.goto(`${BASE_URL}/try/zero-data-entry`);
   check(`${v}: before the trial the page asks for the mobile number`, await waitFor(async () => (await a.page.locator("[data-trial-state]").getAttribute("data-trial-state")) === "identity_required"));
   await a.page.locator('input[inputmode="tel"]').fill(size.phone);
   await a.page.locator('form button[type="submit"]').click();
-  check(`${v}: the number waits for the owner's review`, await waitFor(async () => (await a.page.locator("[data-trial-state]").getAttribute("data-trial-state")) === "identity_pending"));
-  await shot(a.page, `${v}-4-identity-pending`);
+  // owner's decision 2026-12-22 (#912): Zero Data Entry's trial opens at the phone number, with no review; the number still reaches the owner's list
+  check(`${v}: the number opens the trial at once, with no review`, await waitFor(async () => (await a.page.locator("[data-trial-state]").getAttribute("data-trial-state")) === "trial_available"));
+  await shot(a.page, `${v}-4-trial-ready`);
 
   const owner = await open("owner", size.viewport);
   await owner.page.goto(`${BASE_URL}/store-admin`);
