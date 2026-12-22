@@ -35,3 +35,11 @@ html[data-palette="sand"] .sl-hero::before{background-image:radial-gradient(colo
 html[data-palette="petrol"] img[src$="icon-primary.svg"]{content:url("./palettes/icon-petrol.svg")}
 html[data-palette="graphite"] img[src$="icon-primary.svg"]{content:url("./palettes/icon-graphite.svg")}
 html[data-palette="sand"] img[src$="icon-primary.svg"]{content:url("./palettes/icon-sand.svg")}
+/* the price band keeps light text on its own colour in every palette */
+html[data-palette] .sl-buy,html[data-palette] .sl-buy .sl-prices b,html[data-palette] .sl-buy .sl-prices span{color:#fff}
+html[data-palette] .sl-buy .sl-prices small{color:var(--p-buy-text)}
+html[data-palette] .sl-buy .sl-prices li{border-bottom-color:color-mix(in srgb,#fff 22%,transparent)}
+/* on the light palette the language buttons take the page's ink instead of white */
+html[data-palette="sand"] .sl-actions [role=group] button{color:var(--p-text);border-color:var(--p-line);background:var(--p-deep)}
+html[data-palette="sand"] .sl-actions [role=group] button[aria-pressed=true]{color:#fff;border-color:var(--p-text);background:var(--p-text)}
+html[data-palette="sand"] .sl-actions [role=group] svg{color:var(--p-mute)}
