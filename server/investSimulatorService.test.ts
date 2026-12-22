@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { sampleInvestInput, type InvestInput } from "../shared/investFeasibility";
-import { exportForUser, INVEST_PRODUCT, simulateForUser, useInvestAccessProvider, type ProductAccess, type ProductAccessProvider } from "./investSimulatorService";
+import { compareForUser, exportForUser, INVEST_PRODUCT, simulateForUser, useInvestAccessProvider, type ProductAccess, type ProductAccessProvider } from "./investSimulatorService";
 
 // D126-INVEST: the server side of DASHIO Invest. The trial clock and the payment belong to the shared store layer (D126-STORE, the same provider shape
 // as Zero Data Entry); here a fake layer that keeps one trial per person stands in for it, so the gates of this product are checked: the sample never
@@ -65,6 +65,23 @@ describe("DASHIO Invest on the server", () => {
     expect(Object.keys(cf.base)).not.toContain("months"); // the months stay on the server; the screen gets the year table
     expect(await code(simulateForUser({ userId: 7, data: own, cashflow: { preConstructionMonths: 40, offPlanPercent: 0, salesStartMonth: 0, discountRatePercent: 10 }, now: T0 }))).toBe("PROJECT_OS_INVEST_INPUT_INVALID");
     expect(calls).toEqual([]); // refused before the trial layer is asked
+  });
+
+  it("comparing options: the untouched sample is free; any changed figure goes through the trial, which then ends on time", async () => {
+    const { layer, calls } = fakeLayer();
+    useInvestAccessProvider(layer);
+    const free = await compareForUser({ userId: 7, data: sampleInvestInput(), options: [{ name: "A", changes: {} }], now: T0 });
+    expect(free.kind).toBe("sample");
+    expect(calls).toEqual([]);
+    const own = await compareForUser({ userId: 7, data: sampleInvestInput(), options: [{ name: "A", changes: {} }, { name: "B", changes: { landPrice: 18_000_000 } }], now: T0 });
+    if (own.kind !== "result") throw new Error(`expected a result, got ${own.kind}`);
+    expect(own.comparison.best).toBe(1);
+    expect(calls).toEqual([`get:${INVEST_PRODUCT}`, `start:${INVEST_PRODUCT}`]);
+    const late = await compareForUser({ userId: 7, data: sampleInvestInput(), options: [{ name: "B", changes: { landPrice: 18_000_000 } }], now: minutes(31) });
+    expect(late.kind).toBe("locked");
+    expect("comparison" in late).toBe(false); // no figures after the end
+    expect(await code(compareForUser({ userId: 8, data: { ...sampleInvestInput(), debtPercent: 150 }, options: [{ name: "A", changes: {} }], now: T0 }))).toBe("PROJECT_OS_INVEST_INPUT_INVALID");
+    expect(calls.filter(call => call.startsWith("start"))).toHaveLength(1);
   });
 
   it("after 30 minutes of server time the customer's figures are locked, and asking again does not restart the trial", async () => {

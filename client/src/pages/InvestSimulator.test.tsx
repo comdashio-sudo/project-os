@@ -16,10 +16,12 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("./ProjectBaselineCashFlow", () => ({ saveBase64File: vi.fn() }));
+vi.mock("./InvestOptionsCompare", () => ({ InvestOptionsCompare: () => null })); // tested on its own in InvestOptionsCompare.test.tsx
 vi.mock("@/lib/trpc", () => ({
   trpc: { investSimulator: {
     simulate: { useMutation: () => ({ mutate: state.mutate, data: state.data, variables: state.variables, isPending: false, error: null }) },
     export: { useMutation: () => ({ mutate: state.exportMutate, isPending: false, error: null }) },
+    compare: { useMutation: () => ({ mutate: vi.fn(), data: undefined, variables: undefined, isPending: false, isSuccess: false, error: null }) },
   } },
 }));
 

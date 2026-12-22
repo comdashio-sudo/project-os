@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { isSampleInvestInput, simulateInvestment, validateInvestInput, type InvestInput, type InvestResult } from "../shared/investFeasibility";
+import { applyOption, compareOptions, MAX_OPTIONS, OPTION_FIELDS, type Comparison, type InvestOption } from "../shared/investOptions";
 import { buildCashflow, cashflowByYear, defaultCashflowOptions, stressedInput, validateCashflowOptions, type CashflowOptions, type CashflowResult } from "../shared/investCashflow";
 
 export const INVEST_PRODUCT = "INVEST"; // the store layer's tool code (server/productTrials.ts TOOL_CODES)
@@ -23,6 +24,12 @@ export const investInputSchema = z.object({
 }).strict();
 /** Step 1 of the feasibility analyst: how the months run (shared/investCashflow.ts). Optional; the defaults apply when it is left out. */
 export const cashflowOptionsSchema = z.object({ preConstructionMonths: finite, offPlanPercent: finite, salesStartMonth: finite, discountRatePercent: finite }).strict();
+
+/** Step 3: up to three options, each the buyer's project with a few figures changed (shared/investOptions.ts). */
+export const investOptionsSchema = z.array(z.object({
+  name: z.string().trim().min(1).max(40),
+  changes: z.object(Object.fromEntries(OPTION_FIELDS.map(field => [field, finite.optional()])) as Record<(typeof OPTION_FIELDS)[number], z.ZodOptional<typeof finite>>).strict(),
+}).strict()).min(1).max(MAX_OPTIONS);
 
 // The same provider shape as Zero Data Entry (server/zeroDataEntry.ts), so the store layer answers every product through one interface.
 export type { ProductAccess, ProductAccessProvider } from "./zeroDataEntry";
@@ -79,17 +86,37 @@ export type SimulateAnswer =
   | { kind: "result"; access: AccessState; preview: ReturnType<typeof previewOf> }
   | { kind: "locked"; access: AccessState };
 
+/** The trial gate shared by every procedure that returns figures on the customer's own inputs. Returns the access when figures may leave. */
+async function gate(userId: number, now: Date): Promise<{ open: true; access: AccessState } | { open: false; access: AccessState }> {
+  if (!provider) return { open: false, access: { state: "not_connected", endsAt: null } };
+  const ask = { userId, product: INVEST_PRODUCT, now };
+  let access = normalise(await provider.get(ask), now);
+  if (access.state === "none") access = normalise(await provider.startTrial(ask), now);
+  return { open: access.state === "trial_running" || access.state === "paid", access: stateOut(access) };
+}
+
+export type CompareAnswer =
+  | { kind: "sample"; comparison: Comparison }
+  | { kind: "result"; access: AccessState; comparison: Comparison }
+  | { kind: "locked"; access: AccessState };
+
+/** Step 3: the options side by side. The illustrative sample is free only while every option leaves it unchanged; any changed figure is the customer's own work and goes through the trial. */
+export async function compareForUser(input: { userId: number; data: InvestInput; cashflow?: CashflowOptions; options: InvestOption[]; now?: Date }): Promise<CompareAnswer> {
+  const cash = input.cashflow ?? defaultCashflowOptions();
+  computeOrRefuse(input.data, cash); // the project itself must be possible before any option is read
+  const comparison = compareOptions(input.data, cash, input.options);
+  const allSample = isSampleInvestInput(input.data) && input.options.every(option => { const a = applyOption(input.data, cash, option); return isSampleInvestInput(a.input) && JSON.stringify(a.cash) === JSON.stringify(cash); });
+  if (allSample) return { kind: "sample", comparison };
+  const opened = await gate(input.userId, input.now ?? new Date(Date.now()));
+  return opened.open ? { kind: "result", access: opened.access, comparison } : { kind: "locked", access: opened.access };
+}
+
 export async function simulateForUser(input: { userId: number; data: InvestInput; cashflow?: CashflowOptions; now?: Date }): Promise<SimulateAnswer> {
   const { result, cashflow } = computeOrRefuse(input.data, input.cashflow); // an impossible input is refused before any trial is touched
   if (isSampleInvestInput(input.data)) return { kind: "sample", preview: previewOf(result, cashflow) };
-  if (!provider) return { kind: "locked", access: { state: "not_connected", endsAt: null } };
-  const now = input.now ?? new Date(Date.now());
-  const ask = { userId: input.userId, product: INVEST_PRODUCT, now };
-  let access = normalise(await provider.get(ask), now);
   // the first successful result on the person's own figures starts their one trial; an ended or paid one comes back unchanged
-  if (access.state === "none") access = normalise(await provider.startTrial(ask), now);
-  if (access.state === "trial_running" || access.state === "paid") return { kind: "result", access: stateOut(access), preview: previewOf(result, cashflow) };
-  return { kind: "locked", access: stateOut(access) }; // ended, or no trial could start: no figures leave the server
+  const opened = await gate(input.userId, input.now ?? new Date(Date.now()));
+  return opened.open ? { kind: "result", access: opened.access, preview: previewOf(result, cashflow) } : { kind: "locked", access: opened.access }; // ended, or no trial could start: no figures leave the server
 }
 
 export async function exportForUser(input: { userId: number; data: InvestInput; cashflow?: CashflowOptions; now?: Date }) {

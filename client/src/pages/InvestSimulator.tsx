@@ -8,6 +8,7 @@ import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import { saveBase64File } from "./ProjectBaselineCashFlow";
+import { InvestOptionsCompare } from "./InvestOptionsCompare";
 import { CASHFLOW_ERROR_TEXT, dealVerdict, defaultCashflowOptions, validateCashflowOptions, type CashflowOptionField, type CashflowOptions } from "@shared/investCashflow";
 import { INVEST_ERROR_TEXT, isSampleInvestInput, safetyMargins, parseTypedNumber, sampleInvestInput, validateInvestInput, type InvestField, type InvestInput } from "@shared/investFeasibility";
 
@@ -177,6 +178,7 @@ export default function InvestSimulator() {
               <p className="text-xs text-muted-foreground">{t.previewOnly} {t.beforeTax} {formatNumber(preview.base.durationMonths)} {t.units.months}.</p>
             </section>
           ) : null}
+          <InvestOptionsCompare input={input} cash={cash} disabled={errors.length > 0} />
         </div>
       </main>
     </DirectionProvider>
