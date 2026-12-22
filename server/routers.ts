@@ -1050,7 +1050,7 @@ export const appRouter = router({
   // export belong to the shared store layer (D126-STORE), reached through the same ProductAccessProvider as Zero Data Entry (useInvestAccessProvider), closed until it is connected.
   investSimulator: router({
     simulate: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => simulateInvestmentForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow })),
-    export: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => exportInvestment({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow })),
+    export: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), format: z.enum(["csv", "pdf"]).optional(), language: z.enum(["ar", "en"]).optional() })).mutation(({ ctx, input }) => exportInvestment({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, format: input.format, language: input.language })),
     compare: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), options: investOptionsSchema })).mutation(({ ctx, input }) => compareInvestmentOptions({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, options: input.options })),
   }),
   projects: router({
