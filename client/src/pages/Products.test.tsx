@@ -6,25 +6,37 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
 
-const state = vi.hoisted(() => ({ authenticated: false, language: "ar" as "ar" | "en" | "ur", navigate: vi.fn(), startLogin: vi.fn() }));
+const state = vi.hoisted(() => ({ pricesPending: false, authenticated: false, language: "ar" as "ar" | "en" | "ur", navigate: vi.fn(), startLogin: vi.fn() }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/const", () => ({ startLogin: state.startLogin }));
 // the prices come from the server (StorePrices.test.tsx); here the store's own sections
 vi.mock("@/components/store/StorePrices", () => ({ StorePrices: () => <section data-section="prices" /> }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => state.pricesPending ? { data: undefined, isPending: true, isLoading: true, isError: false } : ({ data: { vatPercent: 15, items: [
   { sku: "DOCS_EMPLOYEE", name: { ar: "موظف المستندات", en: "The documents employee" }, unit: "month", amountHalalas: 9900, tools: ["ZERO_DATA_ENTRY", "AUTOPILOT"], vatHalalas: 1485, offer: null },
   { sku: "INVEST", name: { ar: "محلل الجدوى", en: "Invest" }, unit: "month", amountHalalas: 9900, tools: ["INVEST"], vatHalalas: 1485, offer: null },
   { sku: "DASHIO_THREE", name: { ar: "الباقة", en: "Bundle" }, unit: "month", amountHalalas: 16900, tools: ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST"], vatHalalas: 2535, offer: null },
 ] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products", state.navigate] }));
 
-afterEach(() => { cleanup(); sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.navigate.mockClear(); state.startLogin.mockClear(); });
+afterEach(() => { cleanup(); state.pricesPending = false; sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.navigate.mockClear(); state.startLogin.mockClear(); });
 
 const ids = (container: HTMLElement) => Array.from(container.querySelectorAll('[data-section="offers"] article[data-product]')).map(card => card.getAttribute("data-product"));
 
 describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22)", () => {
+  it("while the server's prices load, a priced card shows a neutral placeholder, never «announced at launch»", () => {
+    state.pricesPending = true;
+    const { container } = render(<Products />);
+    for (const id of ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "P6_SMALL"]) {
+      const card = container.querySelector(`article[data-product="${id}"]`) as HTMLElement;
+      expect(card.querySelector('[data-price-line="loading"]')).toBeTruthy();
+      expect(card.textContent).not.toContain("السعر يُعلن عند الإطلاق");
+    }
+    // the follow-up manager has no approved price on its card, and keeps saying so
+    expect(container.querySelector('article[data-product="FOLLOW_UP_WHATSAPP"] [data-price-line="none"]')?.textContent).toBe("السعر يُعلن عند الإطلاق");
+  });
+
   it("opens on problems, not on DASHIO's and TASLEEM's own sections, and every card leads with the result and names its brand", () => {
     const { container } = render(<Products />);
     expect(screen.getByRole("heading", { name: "ما الذي تريد حله؟" })).toBeTruthy();
@@ -77,11 +89,11 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(container.querySelector('[data-payment="on_request"]')).toBeTruthy();
   });
 
-  it("sends a TASLEEM visitor to TASLEEM's live trial page in their language, Money to its own screen, and never carries a secret", () => {
+  it("sends a TASLEEM visitor to TASLEEM's live trial page in their language, Money (not open to visitors yet) to TASLEEM's contact page, and never carries a secret", () => {
     state.language = "en";
     const { container } = render(<Products />);
     expect((container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="open-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/trial");
-    expect((container.querySelector('article[data-product="TSL-MONEY"] a[data-cta="open-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/money");
+    expect((container.querySelector('article[data-product="TSL-MONEY"] a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
     expect((container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="details"]') as HTMLAnchorElement).getAttribute("href")).toBe("/products/tsl-daily");
     for (const link of Array.from(container.querySelectorAll("a[href]"))) expect(link.getAttribute("href")).not.toMatch(/token|key|secret|session/i);
   });

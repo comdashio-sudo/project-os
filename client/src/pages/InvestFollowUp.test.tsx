@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   language: "ar" as "ar" | "en",
   list: [] as unknown[], monitor: { data: undefined as unknown, variables: undefined as unknown, isSuccess: false, mutate: vi.fn(), reset: vi.fn() },
   save: { data: undefined as unknown, mutate: vi.fn() }, record: { data: undefined as unknown, mutate: vi.fn() }, remove: { mutate: vi.fn() },
+  weekly: { data: undefined as unknown, variables: undefined as unknown, mutate: vi.fn() },
   fetchStudy: vi.fn(), invalidate: vi.fn(),
 }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
@@ -32,12 +33,14 @@ vi.mock("@/lib/trpc", () => ({ trpc: {
     saveStudy: { useMutation: () => ({ ...state.save, isPending: false, error: null }) },
     addStudyCheck: { useMutation: () => ({ ...state.record, isPending: false, error: null }) },
     deleteStudy: { useMutation: () => ({ ...state.remove, isPending: false, error: null }) },
+    setWeeklySummary: { useMutation: () => ({ ...state.weekly, isPending: false, isError: false, error: null }) },
   },
 } }));
 afterEach(() => {
   cleanup(); state.language = "ar"; state.list = [];
   state.monitor.data = undefined; state.monitor.variables = undefined; state.monitor.isSuccess = false; state.monitor.mutate.mockClear();
   state.save.data = undefined; state.save.mutate.mockClear(); state.record.data = undefined; state.record.mutate.mockClear(); state.remove.mutate.mockClear(); state.fetchStudy.mockReset();
+  state.weekly.data = undefined; state.weekly.variables = undefined; state.weekly.mutate.mockClear();
 });
 const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
@@ -59,7 +62,8 @@ describe("DASHIO Invest: following the project (step 7)", () => {
     state.monitor.isSuccess = true;
     render(<InvestFollowUp input={plan} cash={cash} disabled={false} onOpenStudy={vi.fn()} />);
     expect(screen.getByText("تمت القراءة على الواقع. النتيجة أدناه.")).toBeTruthy();
-    expect(screen.getByText("تغيّر الربح الصافي عن الخطة: −3,978,000 ريال.")).toBeTruthy();
+    // the signed figure is isolated left to right, so in Arabic its minus stays in front of the digits (investFormat.ts)
+    expect(screen.getByText("تغيّر الربح الصافي عن الخطة: \u2066−3,978,000\u2069 ريال.")).toBeTruthy();
     expect(screen.getByText("البيع المحقق 4,680 ريال للمتر، والخطة 5,200.")).toBeTruthy();
     expect(screen.getByText(/سعر البيع المحقق/)).toBeTruthy();
     expect(screen.getByText(/المباع 50% من المساحة بقيمة عقوده/)).toBeTruthy();
@@ -100,5 +104,24 @@ describe("DASHIO Invest: following the project (step 7)", () => {
     render(<InvestFollowUp input={plan} cash={cash} disabled={false} onOpenStudy={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Read the study on the facts" })).toBeTruthy();
     expect(screen.getByText("My saved studies")).toBeTruthy();
+  });
+
+  it("switches the weekly e-mail of a kept study on its own row, and says what will happen, including when the platform sends no mail yet", () => {
+    state.list = [{ id: studyId, name: "North plot", updatedAt: "2026-12-22T08:00:00Z", weeklySummary: false, plan: { verdict: "go", netProfit: 1, equityIrrPercent: 12 }, latest: null }];
+    const { rerender } = render(<InvestFollowUp input={plan} cash={cash} disabled={false} onOpenStudy={() => undefined} />);
+    const box = screen.getByRole("checkbox", { name: "ملخص أسبوعي بالبريد" }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    expect(state.weekly.mutate).toHaveBeenCalledWith({ studyId, on: true });
+    state.weekly.variables = { studyId, on: true };
+    state.weekly.data = { kind: "saved", weeklySummary: true, mailOn: false };
+    rerender(<InvestFollowUp input={plan} cash={cash} disabled={false} onOpenStudy={() => undefined} />);
+    expect(screen.getByText("سيصلك كل أسبوع على بريدك ملخص «North plot»: قراءته الآن مقابل الخطة. أطفئه من هنا متى شئت. البريد لم يُشغَّل في المنصة بعد، فلن يُرسل شيء حتى يُشغَّل. اختيارك محفوظ.")).toBeTruthy();
+    state.weekly.data = { kind: "saved", weeklySummary: false, mailOn: true };
+    rerender(<InvestFollowUp input={plan} cash={cash} disabled={false} onOpenStudy={() => undefined} />);
+    expect(screen.getByText("أوقفنا الملخص الأسبوعي لـ«North plot». لن يصلك عنه بريد.")).toBeTruthy();
+    state.weekly.data = { kind: "locked", access: { state: "trial", endsAt: null } };
+    rerender(<InvestFollowUp input={plan} cash={cash} disabled={false} onOpenStudy={() => undefined} />);
+    expect(screen.queryByText(/سيصلك كل أسبوع/)).toBeNull();
   });
 });

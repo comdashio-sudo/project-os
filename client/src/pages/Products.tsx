@@ -30,7 +30,7 @@ export default function Products() {
   });
   const keep = (id: string) => { try { sessionStorage.setItem(CHOSEN_PRODUCT_KEY, id); } catch { /* no storage: the choice is only a convenience, the person picks again */ } };
   const actions: StoreActions = {
-    tryTool: id => { keep(id); if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(); },
+    tryTool: id => { keep(id); if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(`/try/${toolSlug(id)}`); },
     choosePackage: id => { if (isCatalogProductCode(id)) keep(id); if (isAuthenticated) navigate("/"); else startLogin(); },
     // a service is ordered from Support inside the account (as before): the visitor signs in first
     requestService: () => { if (isAuthenticated) navigate("/"); else startLogin(); },

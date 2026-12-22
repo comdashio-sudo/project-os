@@ -9,6 +9,7 @@ import { toolFromSlug, toolSlug } from "@shared/storeCatalog";
 import { PAYMENT, say } from "@shared/storeMarketing";
 import React, { useEffect, useMemo } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
+import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
 import { trpc } from "@/lib/trpc";
 import { storeMoney, unitLabel } from "@/components/store/money";
 import { buildOffers, offerFromSlug, offerPath, tasleemPricing, type Offer } from "@/components/store/offers";
@@ -60,7 +61,7 @@ export default function ProductDetail() {
   const keep = (id: string) => { try { sessionStorage.setItem(CHOSEN_PRODUCT_KEY, id); } catch { /* no storage: the choice is only a convenience */ } };
   const toAccount = () => { if (isAuthenticated) navigate("/"); else startLogin(); };
   const actions: StoreActions = {
-    tryTool: id => { keep(id); if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(); },
+    tryTool: id => { keep(id); if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(`/try/${toolSlug(id)}`); },
     choosePackage: id => { keep(id); toAccount(); },
     requestService: () => toAccount(),
   };
@@ -91,7 +92,7 @@ export default function ProductDetail() {
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
         </div></header>
-        {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p></div> : (
+        {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p><Link href="/products" className="sl-btn sl-btn-main" style={{ marginTop: 20 }} data-cta="back-to-store">{t.all}</Link></div> : (
           <>
             {/* the result first, then the product's name and brand, its price and the one action */}
             <section className="sl-hero" data-section="offer-hero" data-product={offer.id} style={offer.id === "ZERO_DATA_ENTRY" ? undefined : { paddingBottom: 32 }}><div className="sl-wrap" style={offer.id === "ZERO_DATA_ENTRY" ? undefined : { gridTemplateColumns: "minmax(0,1fr)" }}>
@@ -100,7 +101,7 @@ export default function ProductDetail() {
                 <div className="sl-kicker"><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
                 <p className="sl-lead" data-name>{name}{product ? ` · ${t.buyer}: ${product.buyer[lang]}` : ""}</p>
-                <div className="mt-4"><OfferPrice offer={offer} rows={rows} language={language} /></div>
+                <div className="mt-4"><OfferPrice offer={offer} rows={rows} language={language} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} /></div>
                 {ctas}
                 {pitch.limits && pitch.readiness !== "live" ? <p className="sl-fine" data-limits><b>{t.limits}: </b>{say(pitch.limits, lang)}</p> : null}
               </div>
@@ -116,7 +117,7 @@ export default function ProductDetail() {
               {product ? panel(t.inside, <ul className="sl-facts" style={{ marginTop: 16 }}>{modulesOf(product.code).map(module => <li key={module.id}>{module.name[lang]}</li>)}</ul>) : null}
               {tool ? panel(t.trialTitle, <p className="sl-h2-line">{t.trialLine}</p>) : null}
               {/* a real preview only where the product was tested; a package keeps its labelled made-up sample */}
-              {pitch.preview === "zero-data-entry-example" ? <ZeroDataEntryExample /> : null}
+              {pitch.preview === "zero-data-entry-example" ? <><ZeroDataEntryExample /><ZeroDataEntryScope /></> : null}
               {pitch.preview === "money-screens" ? panel(t.preview, (
                 <figure className="mt-4 flex flex-col gap-2" data-preview="money-screens">
                   {lang === "ar"

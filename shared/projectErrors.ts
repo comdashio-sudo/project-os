@@ -175,6 +175,9 @@ export const projectErrorMessages = {
   PROJECT_OS_STORE_PRICE_INVALID: { ar: "السعر رقم بالهللات أكبر من صفر.", en: "The price is an amount above zero.", ur: "قیمت صفر سے زیادہ رقم ہو۔" },
   PROJECT_OS_STORE_PRICE_NOT_FOUND: { ar: "هذا المنتج غير موجود في المتجر.", en: "This product is not in the store.", ur: "یہ پروڈکٹ اسٹور میں نہیں۔" },
   PROJECT_OS_STORE_QUOTE_ONLY: { ar: "هذا المنتج بعرض سعر، تواصل معنا.", en: "This product is on quote. Contact us.", ur: "یہ پروڈکٹ قیمت پر بات سے ہے۔ ہم سے رابطہ کریں۔" },
+  PROJECT_OS_STORE_BUYER_NOT_FOUND: { ar: "لا يوجد حساب داشيو واحد بهذا البريد. تأكد من البريد الذي سجّل به العميل.", en: "There is no single DASHIO account with this e-mail. Check the e-mail the customer signed in with.", ur: "اس ای میل سے داشیو کا ایک اکاؤنٹ نہیں ملا۔ گاہک کی سائن اِن ای میل دیکھیں۔" },
+  PROJECT_OS_STORE_TRANSFER_REF_INVALID: { ar: "مرجع التحويل من 4 إلى 40 حرفاً إنجليزياً أو رقماً أو شرطة.", en: "The transfer reference is 4 to 40 letters, digits or dashes.", ur: "منتقلی کا حوالہ 4 سے 40 حروف، اعداد یا ڈیش ہو۔" },
+  PROJECT_OS_STORE_TRANSFER_ALREADY_RECORDED: { ar: "هذا التحويل مسجّل من قبل، ولم يُسجَّل مرة ثانية.", en: "This transfer is already recorded; nothing was recorded twice.", ur: "یہ منتقلی پہلے سے درج ہے؛ دوبارہ درج نہیں ہوئی۔" },
   PROJECT_OS_TEST_PAYMENT_DISABLED: { ar: "الدفع التجريبي غير متاح في هذه البيئة.", en: "Test payment is not available in this environment.", ur: "اس ماحول میں ٹیسٹ ادائیگی دستیاب نہیں۔" },
   PROJECT_OS_PROFILE_IMAGE_INVALID: {
     ar: "الملف ليس صورة PNG أو JPEG أو WebP سليمة.",
@@ -3331,6 +3334,16 @@ export const projectErrorMessages = {
     ar: "تاريخ التقرير بعد اليوم بتوقيت الرياض. اختر تاريخ الملف أو تاريخًا قبله.",
     en: "The report date is after today in Riyadh. Choose the file's date or an earlier one.",
     ur: "رپورٹ کی تاریخ ریاض کے وقت کے مطابق آج کے بعد ہے۔ فائل کی تاریخ یا اس سے پہلے کی تاریخ منتخب کریں۔",
+  },
+  PROJECT_OS_NAHEDH_BILLING_SOURCE: {
+    ar: "تعذّر فتح ملف ناهض الأصلي لهذا التقرير المحفوظ. أعد استيراد ملف ناهض لهذا الشهر واختر «استبدال تقرير الشهر».",
+    en: "The original Nahedh file of this stored report could not be opened. Import the month's Nahedh file again and choose «Replace the month's report».",
+    ur: "اس محفوظ رپورٹ کی اصل ناہض فائل نہیں کھل سکی۔ اس مہینے کی ناہض فائل دوبارہ درآمد کریں اور «مہینے کی رپورٹ تبدیل کریں» منتخب کریں۔",
+  },
+  PROJECT_OS_NAHEDH_BILLING_CONTRACT: {
+    ar: "لا قيمة عقد لهذا المشروع. اكتب قيمة العقد ثم أعد المحاولة.",
+    en: "This project has no contract value. Type the contract value, then try again.",
+    ur: "اس منصوبے کی معاہدے کی قیمت موجود نہیں۔ معاہدے کی قیمت لکھیں، پھر دوبارہ کوشش کریں۔",
   },
   PROJECT_OS_NAHEDH_RATIO_DIFFERS: {
     ar: "نسبة إنجاز فيلا أو أكثر في التقرير لا تساوي نسبتها في ملف ناهض، فلا يُحفظ التقرير. راجع قائمة الفروق في المعاينة.",

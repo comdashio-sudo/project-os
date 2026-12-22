@@ -79,3 +79,10 @@ export function suggestedOptions(input: InvestInput): InvestOption[] {
     { name: "C", changes: { offPlanPercent: 40 } },
   ];
 }
+
+const sortedChanges = (changes: InvestOption["changes"]) => JSON.stringify(Object.keys(changes).sort().map(key => [key, changes[key as OptionField]]));
+/** True when these are exactly the ready-made options the page offers (suggestedOptions) around this project, whatever their names. */
+export function areSuggestedOptions(input: InvestInput, options: readonly InvestOption[]): boolean {
+  const suggested = suggestedOptions(input);
+  return options.length === suggested.length && options.every((option, index) => sortedChanges(option.changes) === sortedChanges(suggested[index].changes));
+}

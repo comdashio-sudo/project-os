@@ -59,6 +59,7 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
   const errors = [];
   page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
   let current = "claim";
+  const languageFailures = [];
   // one batch request can carry several calls: answer each by its name, superjson-wrapped (plain JSON needs no meta)
   await page.route(/\/api\/trpc\/zeroDataEntry\./, route => {
     const names = new URL(route.request().url()).pathname.split("/api/trpc/")[1].split(",");
@@ -67,7 +68,9 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
   await page.goto(`${BASE_URL}/zero-data-entry/try`, { waitUntil: "networkidle" });
   // the signed-in account keeps its own language and wins over this browser's: choose the language on the page's own switch, as a person would
   if ((await page.evaluate(() => document.documentElement.lang)) !== language) {
-    await page.locator(`main button[lang=${language}]`).first().click();
+    const toggle = page.locator(`main button[lang=${language}]`).first();
+    // a switch the person cannot reach is a failure of the page, not of this run: note it, press it anyway, and go on to the pictures
+    await toggle.click({ timeout: 5_000 }).catch(async error => { languageFailures.push(`the ${language} switch could not be pressed (${String(error.message).split("\n")[0].slice(0, 80)})`); await toggle.dispatchEvent("click").catch(() => undefined); });
     await page.waitForFunction(l => document.documentElement.lang === l, language, { timeout: 10_000 }).catch(() => undefined);
   }
   await page.evaluate(() => document.fonts.ready);
@@ -92,22 +95,36 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
       const insideScroller = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (/(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; return false; };
       const visible = el => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
       const offscreen = [...document.querySelectorAll("main *")].filter(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (b.left < -1 || b.right > vw + 1) && getComputedStyle(el).position !== "fixed" && !insideScroller(el); })
-        .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 30)}»`);
+        .slice(-3).map(el => { const b = el.getBoundingClientRect(); return `${el.tagName.toLowerCase()}.${(el.className && el.className.baseVal === undefined ? String(el.className) : "").split(" ")[0]} «${(el.textContent ?? "").trim().slice(0, 24)}» ${Math.round(b.left)}..${Math.round(b.right)} of ${vw}, scrollX ${Math.round(window.scrollX)}`; });
       const clipped = [...document.querySelectorAll("main *")].filter(el => { const s = getComputedStyle(el); return visible(el) && /(hidden|clip)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== "ellipsis" && !insideScroller(el) && el.tagName !== "INPUT"; })
         .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 30)}»`);
       const targets = [...document.querySelectorAll("main button, main a[href], main label[data-file-button]")].filter(visible).filter(el => el.getAttribute("aria-hidden") !== "true");
       const small = touch ? targets.filter(el => el.getBoundingClientRect().height < touch).map(el => `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}» ${Math.round(el.getBoundingClientRect().height)}px`).slice(0, 6) : [];
+      // the owner's rule: nothing sits on top of anything else. Every line of text is measured where it is drawn (its own boxes, not its
+      // element's), and a line that crosses a button it does not belong to is an overlap.
+      const buttons = [...document.querySelectorAll("main button, main a[href], main label[data-file-button]")].filter(visible).map(el => ({ el, b: el.getBoundingClientRect() }));
+      const overlaps = [];
+      const walker = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node && overlaps.length < 4; node = walker.nextNode()) {
+        if (!node.textContent.trim() || !node.parentElement || !visible(node.parentElement)) continue;
+        const range = document.createRange(); range.selectNodeContents(node);
+        for (const r of range.getClientRects()) {
+          const hit = buttons.find(({ el, b }) => !el.contains(node) && r.left < b.right - 1 && r.right > b.left + 1 && r.top < b.bottom - 1 && r.bottom > b.top + 1);
+          if (hit) { overlaps.push(`«${node.textContent.trim().slice(0, 24)}» over «${(hit.el.textContent ?? "").trim().slice(0, 24)}»`); break; }
+        }
+      }
       const result = document.querySelector("[data-result]")?.textContent?.trim().slice(0, 120) ?? null;
-      return { dir: document.documentElement.dir || getComputedStyle(document.body).direction, sideScroll: document.documentElement.scrollWidth - vw, offscreen, clipped, small, result, viewport: vw };
+      return { dir: document.documentElement.dir || getComputedStyle(document.body).direction, sideScroll: document.documentElement.scrollWidth - vw, offscreen, clipped, overlaps, small, result, viewport: vw };
     }, vp.touch);
     const file = path.join(OUT_DIR, `zde-${language}-${vp.width}-${state}.png`);
     await page.screenshot({ path: file, fullPage: true });
-    const failures = [...importFailures];
+    const failures = [...languageFailures, ...importFailures];
     const want = language === "en" ? "ltr" : "rtl";
     if ((facts.dir || "ltr") !== want) failures.push(`direction ${facts.dir}, expected ${want}`);
     if (facts.sideScroll > 1) failures.push(`page scrolls sideways by ${facts.sideScroll}px`);
     if (facts.offscreen.length) failures.push(`cut off at a side edge: ${facts.offscreen.join("; ")}`);
     if (facts.clipped.length) failures.push(`text clipped by its box: ${facts.clipped.join("; ")}`);
+    if (facts.overlaps.length) failures.push(`text on top of a button: ${facts.overlaps.join("; ")}`);
     if (facts.small.length) failures.push(`controls under ${vp.touch}px: ${facts.small.join("; ")}`);
     if (errors.length) failures.push(`page errors: ${errors.join("; ")}`);
     hard += failures.length;

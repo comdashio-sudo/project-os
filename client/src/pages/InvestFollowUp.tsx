@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
-import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, Modal, TextInput, formatAmount, formatDateTime, formatNumber, formatPercent } from "@/components/ds";
+import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Checkbox, Field, Modal, TextInput, formatAmount, formatDateTime, formatNumber, formatPercent, TableScroll } from "@/components/ds";
+import { investAmount, investSigned } from "./investFormat";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -38,7 +39,9 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
   const monitor = trpc.investSimulator.monitor.useMutation();
   const save = trpc.investSimulator.saveStudy.useMutation({ onSuccess: answer => { if (answer.kind === "saved") { setOpen({ id: answer.id, name: name.trim() }); void utils.investSimulator.listStudies.invalidate(); } } });
   const record = trpc.investSimulator.addStudyCheck.useMutation({ onSuccess: answer => { if (answer.kind === "saved") { setNote(""); void utils.investSimulator.listStudies.invalidate(); } } });
+  const weekly = trpc.investSimulator.setWeeklySummary.useMutation({ onSuccess: answer => { if (answer.kind === "saved") void utils.investSimulator.listStudies.invalidate(); } });
   const remove = trpc.investSimulator.deleteStudy.useMutation({ onSuccess: (_answer, vars) => { if (open?.id === vars.studyId) setOpen(null); setToDelete(null); void utils.investSimulator.listStudies.invalidate(); } });
+  const weeklyName = studies.data?.find(x => x.id === weekly.variables?.studyId)?.name ?? "";
   const resultRef = useRef<HTMLDivElement>(null);
 
   const actuals = toActuals(input, raw);
@@ -50,8 +53,8 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
   const m = answer && answer.kind !== "locked" ? answer.monitor : null;
   useEffect(() => { if (monitor.isSuccess) resultRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [monitor.isSuccess, monitor.data]);
 
-  const sar = (v: number) => `${formatAmount(Math.round(v), 0)} ${t.sar}`;
-  const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatAmount(Math.abs(Math.round(v)), 0)} ${t.sar}`;
+  const sar = (v: number) => `${investAmount(v)} ${t.sar}`;
+  const signed = (v: number) => `${investSigned(v)} ${t.sar}`;
   const irr = (v: number | null) => (v === null ? t.none : formatPercent(v, 1));
   const warningText = (w: MonitorWarning) => {
     switch (w.code) {
@@ -94,6 +97,7 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
                   <span className="flex flex-wrap items-center gap-2">
                     <Badge tone={TONE[study.latest?.verdict ?? study.plan.verdict]}>{t.verdict[study.latest?.verdict ?? study.plan.verdict]}</Badge>
                     {study.latest && study.latest.warnings > 0 ? <Badge tone="warning">{t.warnCount(study.latest.warnings)}</Badge> : null}
+                    <Checkbox checked={study.weeklySummary} disabled={weekly.isPending} onCheckedChange={on => weekly.mutate({ studyId: study.id, on })}><span className="text-sm">{t.weekly}</span></Checkbox>
                     <Button variant="secondary" onClick={() => { void openStudy(study.id); }}>{t.open}</Button>
                     <Button variant="ghost" onClick={() => setToDelete({ id: study.id, name: study.name })}>{t.delete}</Button>
                   </span>
@@ -101,6 +105,8 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
               ))}
             </ul>
           ) : null}
+          {weekly.isError ? <p role="alert" className="text-sm text-destructive">{getLocalizedProjectError(weekly.error, language) || t.failed}</p> : null}
+          {weekly.data ? <p role="status" className="text-sm">{weekly.data.kind === "locked" ? t.saveLocked : weekly.data.weeklySummary ? `${t.weeklyOn(weeklyName)}${weekly.data.mailOn ? "" : ` ${t.weeklyMailOff}`}` : t.weeklyOff(weeklyName)}</p> : null}
           <div className="flex flex-wrap items-end gap-3">
             <Field label={t.studyName} className="min-w-0 flex-1">{props => <TextInput {...props} value={name} maxLength={120} dir="auto" onChange={event => setName(event.target.value)} />}</Field>
             <Button variant="secondary" loading={save.isPending} disabled={disabled || !name.trim()} onClick={() => save.mutate({ studyId: open?.id, name: name.trim(), data: input, cashflow: cash })}>{open ? t.saveChanges : t.save}</Button>
@@ -133,8 +139,8 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
             {stale ? <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t.stale}</p>
               : <p role="status" className="flex items-center gap-2 rounded-lg bg-success-soft p-3 text-sm font-medium text-success-soft-foreground"><CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />{t.done}</p>}
             <p className="text-sm font-medium">{m.change.netProfit === 0 ? t.noChange : t.profitMoved(signed(m.change.netProfit))}</p>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[28rem] text-xs md:text-sm">
+            <TableScroll label={t.title}>
+              <table className="w-full text-xs md:text-sm">
                 <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th><th className="py-2 ps-3 text-end font-medium">{t.planCol}</th><th className="py-2 ps-3 text-end font-medium">{t.nowCol}</th></tr></thead>
                 <tbody className="tabular-nums">
                   <tr className="border-t border-border"><td className="py-2">{t.netProfit}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{sar(m.plan.netProfit)}</td><td className={`whitespace-nowrap py-2 ps-3 text-end ${m.now.netProfit < 0 ? "text-destructive" : ""}`}>{sar(m.now.netProfit)}</td></tr>
@@ -144,7 +150,7 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
                   <tr className="border-t border-border"><td className="py-2">{t.reading_}</td><td className="py-2 ps-3 text-end"><Badge tone={TONE[m.plan.verdict.verdict]}>{t.verdict[m.plan.verdict.verdict]}</Badge></td><td className="py-2 ps-3 text-end"><Badge tone={TONE[m.now.verdict.verdict]}>{t.verdict[m.now.verdict.verdict]}</Badge></td></tr>
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             {m.drivers.length ? (
               <div className="flex flex-col gap-1">
                 <p className="text-sm font-semibold">{t.drivers}</p>
@@ -184,6 +190,7 @@ const AR = {
   intro: "أدخل ما حدث فعلاً (الشهر، المصروف، المبيع وقيمته، تكلفة البناء الآن، التأخير المتوقع) فتُقرأ دراستك عليه بجانب الخطة. احفظ الدراسة لتسجّل متابعة كل شهر وتعود إليها.",
   saved: "دراساتي المحفوظة", listFailed: "تعذر جلب دراساتك المحفوظة. حدّث الصفحة.", noneSaved: "لا دراسات محفوظة بعد.", opened: "مفتوحة", noCheck: "بلا متابعة بعد",
   lastCheck: (month: string, when: string) => `آخر متابعة: الشهر ${month}، ${when}`, warnCount: (n: number) => (n === 1 ? "تنبيه واحد" : n === 2 ? "تنبيهان" : `${formatNumber(n)} تنبيهات`),
+  weekly: "ملخص أسبوعي بالبريد", weeklyOn: (name: string) => `سيصلك كل أسبوع على بريدك ملخص «${name}»: قراءته الآن مقابل الخطة. أطفئه من هنا متى شئت.`, weeklyMailOff: "البريد لم يُشغَّل في المنصة بعد، فلن يُرسل شيء حتى يُشغَّل. اختيارك محفوظ.", weeklyOff: (name: string) => `أوقفنا الملخص الأسبوعي لـ«${name}». لن يصلك عنه بريد.`,
   open: "افتح", delete: "احذف", studyName: "اسم الدراسة", save: "احفظ الدراسة", saveChanges: "احفظ التعديل على الدراسة",
   saveLocked: "الحفظ والمتابعة الدورية يفتحان بعد تأكيد الشراء من الخادم. لم يُخصم أي مبلغ.", savedDone: "حُفظت الدراسة. سجّل متابعتها من الأسفل بعد القراءة على الواقع.",
   facts: "ما حدث فعلاً", fields: { asOfMonth: "الشهر الذي وصلت إليه", spentToDate: "المصروف حتى الآن", soldArea: "المساحة المباعة", soldValue: "قيمة عقود البيع", constructionCostPerM2Now: "تكلفة البناء الآن", delayMonths: "التأخير المتوقع" } as Record<ActualsField, string>,
@@ -210,6 +217,7 @@ const EN: typeof AR = {
   intro: "Enter what has actually happened (month, spending, sales and their value, today's construction cost, expected delay) and your study is re-read on it beside the plan. Save the study to record a follow-up each month and come back to it.",
   saved: "My saved studies", listFailed: "Your saved studies could not be loaded. Refresh the page.", noneSaved: "No saved studies yet.", opened: "Open", noCheck: "No follow-up yet",
   lastCheck: (month, when) => `Last follow-up: month ${month}, ${when}`, warnCount: n => (n === 1 ? "1 warning" : `${formatNumber(n)} warnings`),
+  weekly: "Weekly email summary", weeklyOn: name => `Every week you will get an email on “${name}”: how it reads now against the plan. Switch it off here whenever you like.`, weeklyMailOff: "Email is not switched on for the platform yet, so nothing is sent until it is. Your choice is kept.", weeklyOff: name => `The weekly summary of “${name}” is off. No email will come about it.`,
   open: "Open", delete: "Delete", studyName: "Study name", save: "Save the study", saveChanges: "Save the changes to the study",
   saveLocked: "Saving and regular follow-ups open once the server confirms the purchase. Nothing was charged.", savedDone: "The study is saved. Record its follow-up below after reading it on the facts.",
   facts: "What has actually happened", fields: { asOfMonth: "Month reached", spentToDate: "Spent so far", soldArea: "Area sold", soldValue: "Value of sale contracts", constructionCostPerM2Now: "Construction cost now", delayMonths: "Expected delay" },
@@ -236,6 +244,7 @@ const UR: typeof AR = {
   intro: "جو واقعی ہوا وہ درج کریں (مہینہ، خرچ، فروخت اور اس کی قیمت، آج کی تعمیراتی لاگت، متوقع تاخیر) تو آپ کا مطالعہ منصوبے کے ساتھ اس پر دوبارہ پڑھا جائے گا۔ ہر ماہ جائزہ درج کرنے اور واپس آنے کے لیے مطالعہ محفوظ کریں۔",
   saved: "میرے محفوظ مطالعے", listFailed: "آپ کے محفوظ مطالعے لوڈ نہیں ہو سکے۔ صفحہ تازہ کریں۔", noneSaved: "ابھی کوئی محفوظ مطالعہ نہیں۔", opened: "کھلا ہوا", noCheck: "ابھی کوئی جائزہ نہیں",
   lastCheck: (month, when) => `آخری جائزہ: مہینہ ${month}، ${when}`, warnCount: n => `${formatNumber(n)} انتباہ`,
+  weekly: "ہفتہ وار ای میل خلاصہ", weeklyOn: name => `ہر ہفتے آپ کو «${name}» کی ای میل ملے گی: منصوبے کے مقابلے میں اس کی موجودہ صورت۔ جب چاہیں یہاں سے بند کریں۔`, weeklyMailOff: "پلیٹ فارم پر ای میل ابھی چالو نہیں، اس لیے چالو ہونے تک کچھ نہیں بھیجا جائے گا۔ آپ کا انتخاب محفوظ ہے۔", weeklyOff: name => `«${name}» کا ہفتہ وار خلاصہ بند ہے۔ اس کے بارے میں کوئی ای میل نہیں آئے گی۔`,
   open: "کھولیں", delete: "حذف کریں", studyName: "مطالعے کا نام", save: "مطالعہ محفوظ کریں", saveChanges: "مطالعے میں تبدیلیاں محفوظ کریں",
   saveLocked: "محفوظ کرنا اور باقاعدہ جائزے سرور پر خریداری کی تصدیق کے بعد کھلتے ہیں۔ کچھ وصول نہیں ہوا۔", savedDone: "مطالعہ محفوظ ہو گیا۔ حقائق پر پڑھنے کے بعد نیچے اس کا جائزہ درج کریں۔",
   facts: "جو واقعی ہوا", fields: { asOfMonth: "پہنچا ہوا مہینہ", spentToDate: "اب تک خرچ", soldArea: "فروخت شدہ رقبہ", soldValue: "فروخت کے معاہدوں کی قیمت", constructionCostPerM2Now: "اب تعمیراتی لاگت", delayMonths: "متوقع تاخیر" },

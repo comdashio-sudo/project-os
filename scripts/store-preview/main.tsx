@@ -11,6 +11,10 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import Products from "@/pages/Products";
 import ProductDetail from "@/pages/ProductDetail";
 import "./preview.css";
+import "./palettes.css";
+// colour proposals (owner, 2026-12-22): ?palette=petrol|graphite|sand; no value keeps the live colours
+const palette = new URLSearchParams(window.location.search).get("palette");
+if (palette) document.documentElement.dataset.palette = palette;
 
 const price = (sku: string, ar: string, en: string, unit: string, amount: number, tools: string[]) => ({ sku, name: { ar, en }, unit, amountHalalas: amount, tools, vatHalalas: Math.round(amount * 0.15), offer: null });
 const FIXTURES: Record<string, unknown> = {
