@@ -1,4 +1,4 @@
-# Temporary (branch preview/store-commerce-shots only, deleted after use): screenshots of the static store preview and of the live store.
+# Temporary (branch preview/store-commerce-shots only): screenshots of the static store preview in each proposed colour palette.
 name: Store preview shots
 on:
   push:
@@ -29,17 +29,10 @@ jobs:
           echo "PLAYWRIGHT_CHROMIUM=$chromium" >> "$GITHUB_ENV"
       - name: Serve the preview
         run: (cd dist/store-preview && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &) && sleep 2
-      - name: After (the preview)
-        run: node tests/ui/storePreviewShots.mjs
+      - name: Colour proposals (the preview in each palette)
+        run: node tests/ui/paletteShots.mjs
         env:
-          OUT_DIR: out/after
-      - name: Before (the live store)
-        if: always()
-        run: node tests/ui/storePreviewShots.mjs
-        env:
-          LIVE: "1"
-          PREVIEW_URL: https://dashio-lovat.vercel.app/
-          OUT_DIR: out/before
+          OUT_DIR: out
       - name: Keep the shots on this temporary branch (the artifact store is not reachable from the agent's network)
         if: always()
         run: |
