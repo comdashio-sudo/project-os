@@ -44,7 +44,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
     await db.delete(users).where(like(users.email, `%-${stamp}@example.test`));
   });
 
-  it("shows nothing without a phone number, then (no review: owner's decision 2026-12-22) starts ONE 30-minute window at the first good file and keeps it", async () => {
+  it("shows nothing without a phone number, then (no review: owner's decision 2026-12-22) starts ONE week-long window at the first good file (owner's decision 2026-12-22), keeps it, and counts each good file", async () => {
     expect(await code(caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     // the screen hears why as an answer (no 403 on the page) and sends the person to the store's trial page; the preview above still refuses
     expect(await caller("first").zeroDataEntry.access()).toMatchObject({ state: "blocked", trialEndsAt: null, exportAllowed: false, reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED" });
@@ -54,10 +54,10 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
     const start = clock.now;
     const first = await caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word });
     expect(first.preview.errors).toEqual([]);
-    expect(first.access).toEqual({ state: "trial_running", trialEndsAt: new Date(start + 30 * 60_000).toISOString(), exportAllowed: false });
+    expect(first.access).toEqual({ state: "trial_running", trialEndsAt: new Date(start + 7 * 24 * 60 * 60_000).toISOString(), exportAllowed: false });
     clock.now += 10 * 60_000;
     expect((await caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word })).access.trialEndsAt).toBe(first.access.trialEndsAt);
-    expect((await caller("first").productTrials.access({ product: "ZERO_DATA_ENTRY" })).state).toBe("trial_active");
+    expect(await caller("first").productTrials.access({ product: "ZERO_DATA_ENTRY" })).toMatchObject({ state: "trial_active", resultsLeft: 23, trialLengthMs: 7 * 24 * 60 * 60_000 });
     expect(await code(caller("first").zeroDataEntry.export({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
   });
 
@@ -78,7 +78,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
   });
 
   it("ends on the server's clock with no charge, and opens export only after a recorded purchase", async () => {
-    clock.now += 20 * 60_000 + 1;
+    clock.now += 7 * 24 * 60 * 60_000 - 10 * 60_000 + 1; // a week and a millisecond after the first result
     expect(await caller("first").zeroDataEntry.access()).toEqual({ state: "trial_ended", trialEndsAt: expect.any(String), exportAllowed: false });
     expect(await code(caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_ZDE_TRIAL_ENDED");
     const db = await getDb();

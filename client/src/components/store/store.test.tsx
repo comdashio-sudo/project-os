@@ -4,18 +4,18 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ storefront: null as unknown, quote: null as unknown, mutate: vi.fn(), language: "ar" as "ar" | "en", mode: "test" as "test" | "bank_transfer" }));
+const state = vi.hoisted(() => ({ storefront: null as unknown, quote: null as unknown, mutate: vi.fn(), language: "ar" as "ar" | "en", mode: "test" as "test" | "bank_transfer", bank: null as null | { iban: string; holder: string; bankName: string | null } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: {
   storefront: { useQuery: () => ({ data: state.storefront, isLoading: false }) },
   quote: { useQuery: () => ({ data: state.quote, refetch: vi.fn() }) },
-  paymentMode: { useQuery: () => ({ data: { mode: state.mode } }) },
+  paymentMode: { useQuery: () => ({ data: { mode: state.mode, bank: state.bank } }) },
   testCheckout: { useMutation: () => ({ mutate: state.mutate, isPending: false, data: undefined, error: null }) },
 } } }));
 import { StorePrices } from "./StorePrices";
 import { CheckoutPanel } from "./CheckoutPanel";
 
-afterEach(() => { cleanup(); state.mutate.mockClear(); state.language = "ar"; state.mode = "test"; });
+afterEach(() => { cleanup(); state.mutate.mockClear(); state.language = "ar"; state.mode = "test"; state.bank = null; });
 
 describe("the store's prices and checkout (D126-STORE)", () => {
   it("shows the server's price before VAT with its VAT, and an offer with the original price struck through and the seats left", () => {
@@ -59,5 +59,20 @@ describe("the store's prices and checkout (D126-STORE)", () => {
     expect(container.querySelector('[data-payment="bank_transfer"]')?.textContent).toContain("bank transfer");
     expect(screen.queryByRole("button", { name: "Pay (test payment)" })).toBeNull();
     expect(state.mutate).not.toHaveBeenCalled();
+    // until the owner sets the account on the server, it says so plainly and promises no e-mail that nobody sends
+    expect(container.querySelector('[data-bank="missing"]')?.textContent).toContain("not published here yet");
+  });
+
+  it("shows the bank account the owner set on the server, the IBAN read left to right in groups of four, and asks for the account's e-mail in the note", () => {
+    state.language = "ar"; state.mode = "bank_transfer";
+    state.bank = { iban: "SA8400000000000000012345", holder: "شركة اختبار", bankName: "بنك اختبار" };
+    state.quote = { sku: "DOCS_EMPLOYEE", unit: "month", listHalalas: 9900, discountHalalas: 0, netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385, offer: null, needsIdentityForOffers: false, codeRejected: false };
+    const { container } = render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />);
+    const block = container.querySelector('[data-bank="published"]') as HTMLElement;
+    expect(block.querySelector("[data-iban]")?.textContent).toBe("SA84 0000 0000 0000 0001 2345");
+    expect(block.querySelector("[data-iban]")?.getAttribute("dir")).toBe("ltr");
+    expect(block.textContent).toContain("شركة اختبار");
+    expect(block.textContent).toContain("بريد حسابك");
+    expect(block.querySelector('[data-cta="copy-iban"]')).toBeTruthy();
   });
 });

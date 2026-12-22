@@ -11,7 +11,7 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("@/const", () => ({ startLogin: vi.fn() }));
 vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useLocation: () => ["/products/invest", vi.fn()], useParams: () => ({ code: state.code }) }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => (state.isError ? { data: undefined, isLoading: false, isError: true } : { data: { vatPercent: 15, items: state.items }, isLoading: false, isError: false }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => (state.isError ? { data: undefined, isLoading: false, isError: true } : { data: { vatPercent: 15, items: state.items }, isLoading: false, isError: false }) } } } }));
 
 const item = (sku: string, tools: string[], amount: number | null, unit = "month") => ({ sku, name: { ar: `اسم ${sku}`, en: sku }, unit, amountHalalas: amount, tools, vatHalalas: amount === null ? null : Math.round(amount * 0.15), offer: null });
 afterEach(() => { cleanup(); state.items = []; state.code = "invest"; state.isError = false; });

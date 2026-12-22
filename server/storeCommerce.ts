@@ -282,6 +282,30 @@ export async function testCheckout(userId: number, input: { sku: string; code?: 
 /** Which payment the store takes in this environment: the TEST one off production, and in production a bank transfer that the owner confirms (D-37). */
 export const storePaymentMode = (env: NodeJS.ProcessEnv = process.env): "test" | "bank_transfer" => (testPaymentAllowed(env) ? "test" : "bank_transfer");
 
+/**
+ * Where a buyer sends a bank transfer (owner's critique, 2026-12-22: «no visible way to pay»). The account is the owner's own setting on the server, never in
+ * this code or the database: STORE_BANK_IBAN (a Saudi IBAN, SA and 22 digits; spaces allowed), STORE_BANK_HOLDER (the account holder's name as the bank shows
+ * it) and STORE_BANK_NAME (optional). It is public on purpose, as it is printed on an invoice, but it is shown only when the IBAN is a well-formed Saudi IBAN
+ * whose check digits are right (ISO 13616, mod 97) and a holder is set: a mistyped number is never shown to a buyer, and until both are set the store says
+ * the details are not published yet.
+ */
+export const SAUDI_IBAN = /^SA\d{22}$/;
+export const ibanChecksumOk = (iban: string) => {
+  const moved = iban.slice(4) + iban.slice(0, 4);
+  const digits = moved.replace(/[A-Z]/g, letter => String(letter.charCodeAt(0) - 55));
+  let rest = 0;
+  for (const digit of digits) rest = (rest * 10 + Number(digit)) % 97;
+  return rest === 1;
+};
+export type StoreBankDetails = { iban: string; holder: string; bankName: string | null };
+export const storeBankDetails = (env: NodeJS.ProcessEnv = process.env): StoreBankDetails | null => {
+  const iban = (env.STORE_BANK_IBAN ?? "").replace(/\s+/g, "").toUpperCase();
+  const holder = (env.STORE_BANK_HOLDER ?? "").trim().slice(0, 120);
+  const bankName = (env.STORE_BANK_NAME ?? "").trim().slice(0, 80) || null;
+  if (!SAUDI_IBAN.test(iban) || !ibanChecksumOk(iban) || !holder) return null;
+  return { iban, holder, bankName };
+};
+
 /** A bank transfer's reference as the owner reads it on his statement: letters, digits and dashes, 4 to 40. */
 export const TRANSFER_REF = /^[A-Za-z0-9-]{4,40}$/;
 
