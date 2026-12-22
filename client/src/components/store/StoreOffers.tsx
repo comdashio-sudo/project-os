@@ -8,6 +8,7 @@ import React, { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { storeMoney, unitLabel, type StoreUnit } from "./money";
 import { buildOffers, matches, offerPath, tasleemStart, type Offer, type OfferFilter } from "./offers";
+import "./storeOffers.css";
 
 // Owner's order 2026-12-22 (P0): the store arranged by what the customer needs (the problem first), then by role and by sector. Each card leads with the
 // business result, names the product second and its brand beside it, says honestly whether it can be used today, and shows the lowest approved price
@@ -70,7 +71,7 @@ export function BrandMark({ brand, language }: { brand: Offer["brand"]; language
 }
 
 /** The one action that moves the buyer forward, then the page with the details and the price. A product that is coming has only its page. */
-export function OfferActions({ offer, language, actions, primaryClass, secondaryClass }: { offer: Offer; language: Language; actions: StoreActions; primaryClass: string; secondaryClass: string }) {
+export function OfferActions({ offer, language, actions, primaryClass, secondaryClass, bare = false }: { offer: Offer; language: Language; actions: StoreActions; primaryClass: string; secondaryClass: string; bare?: boolean }) {
   const t = useStoreTexts(language);
   const lang: CatalogLanguage = language;
   let primary: React.ReactNode = null;
@@ -80,6 +81,8 @@ export function OfferActions({ offer, language, actions, primaryClass, secondary
     const href = tasleemStart(offer, lang);
     primary = <a className={primaryClass} href={href} rel="noopener" data-cta="open-tasleem">{href.includes("/money") ? t.openMoney : t.startTasleem}</a>;
   } else if (offer.kind === "service") primary = <button type="button" className={primaryClass} data-cta="custom-service" onClick={() => actions.requestService(offer.id)}>{t.request}</button>;
+  // on an offer's own page only the one action is drawn (bare), beside the page's other buttons
+  if (bare) return <>{primary}</>;
   return (
     <div className="sl-emp-ft">
       {primary}

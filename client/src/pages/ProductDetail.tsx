@@ -81,7 +81,7 @@ export default function ProductDetail() {
       <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{pitch.readiness === "live" ? t.tryNow : t.seePreview}</button>
       <a className={SECONDARY} href="#buy" data-cta="subscribe">{t.payNow}</a>
     </div>
-  ) : offer.kind !== "soon" ? <div className="sl-ctas"><OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass="hidden" /></div> : null;
+  ) : offer.kind !== "soon" ? <div className="sl-ctas"><OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /></div> : null;
 
   // «الوردية الحية» (owner's choice, 2026-12-22, liveShift.css), the same night indigo as the store.
   return (
