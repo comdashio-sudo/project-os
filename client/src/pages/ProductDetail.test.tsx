@@ -89,6 +89,21 @@ describe("product page (V4.0 §02)", () => {
     expect(container.querySelector("[data-limits]")?.textContent).toContain("محاكاة");
   });
 
+  it("Zero Data Entry's page carries its landing copy: a search title and summary, who it is for, and the first questions", () => {
+    state.code = "zero-data-entry";
+    const { container } = render(<ProductDetail />);
+    expect(document.title).toBe("تحويل تقارير PDF وWord إلى جدول Excel مراجَع | موظف المستندات من داشيو");
+    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع تقريراً بصيغة PDF أو Word");
+    expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("مكاتب الاستشارات");
+    // what it reads and its limits are said once, in the page's own scope section, not again here
+    expect(container.querySelector('[data-section="reads"]')).toBeNull();
+    const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
+    expect(faq.querySelectorAll("dt").length).toBe(2);
+    expect(faq.textContent).toContain("لا يُحفظ على الخادم");
+    // the page claims nothing that is not built: no instant payment, no automatic activation
+    expect(container.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
+  });
+
   it("an unknown product says so instead of rendering an empty page", () => {
     state.code = "nothing";
     render(<ProductDetail />);

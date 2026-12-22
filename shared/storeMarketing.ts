@@ -72,6 +72,11 @@ export type StorePitch = {
   preview?: StorePreview;
   /** One plain line on what is not ready yet, shown on a "preview" or "soon" item. */
   limits?: Words;
+  /** A landing page's extras (the marketing copy of 2026-12-22, held to what the product does today): the search title and summary, who it is for,
+   *  and the questions a buyer asks first. What it reads and its limits are on the page already (ZeroDataEntryScope). */
+  seo?: { title: Words; description: Words };
+  audience?: Words;
+  faq?: readonly { q: Words; a: Words }[];
 };
 
 const ALL_SECTORS: StoreSector[] = ["contracting", "real_estate", "consulting", "project_owner"];
@@ -86,6 +91,16 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     how: [{ ar: "ارفع ملف Word أو PDF", en: "Upload a Word or PDF file" }, { ar: "راجع الجدول والفروق المعلّمة", en: "Review the table and the flagged differences" }, { ar: "اشترك لتصدّر وتحتفظ بالنتائج", en: "Subscribe to export and keep the results" }],
     priceSkus: ["DOCS_EMPLOYEE", "DASHIO_THREE"], preview: "zero-data-entry-example",
     limits: { ar: "الملفات الممسوحة ضوئياً (صور) لا تُقرأ بعد؛ Word وPDF النصي فقط.", en: "Scanned image files are not read yet: Word and text PDF only." },
+    // server/zeroDataEntry.ts: the file is read in memory and never kept, and nothing is written
+    seo: {
+      title: { ar: "تحويل تقارير PDF وWord إلى جدول Excel مراجَع | موظف المستندات من داشيو", en: "Turn PDF and Word reports into checked Excel tables | DASHIO" },
+      description: { ar: "ارفع تقريراً بصيغة PDF أو Word، وشاهد جدولاً مراجَعاً: البنود مستخرجة، والمجاميع محسوبة، والمكرر والناقص معلّم قبل أي إدخال.", en: "Upload a PDF or Word report and see a checked table: the lines read, the totals worked out, and what is duplicated or missing flagged before anything is entered." },
+    },
+    audience: { ar: "مهندسو الموقع ومديرو المشاريع والمحاسبون ومكاتب الاستشارات، وكل فريق تصله تقارير دورية يعيد كتابتها في Excel.", en: "Site engineers, project managers, accountants and consulting offices: any team that receives regular reports and retypes them into Excel." },
+    faq: [
+      { q: { ar: "هل يُحفظ ملفي؟", en: "Is my file kept?" }, a: { ar: "لا. يُقرأ الملف في الذاكرة أثناء الطلب ولا يُحفظ على الخادم، ونسختك تبقى عندك.", en: "No. The file is read in memory during the request and is not kept on the server; your own copy stays with you." } },
+      { q: { ar: "هل يكتب في نظامي أو يغيّر التقرير؟", en: "Does it write into my system or change the report?" }, a: { ar: "لا. يعرض لك ما قرأه وما لا يتطابق، وأنت تقرر. التصدير إلى Excel يُفتح بعد الاشتراك.", en: "No. It shows you what it read and what does not add up, and you decide. Export to Excel opens once you subscribe." } },
+    ],
   },
   {
     id: "AUTOPILOT", needs: ["stop_retyping"], roles: ["project_manager", "quality", "planning"], sectors: ALL_SECTORS, readiness: "preview",
