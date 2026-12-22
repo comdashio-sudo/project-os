@@ -175,6 +175,9 @@ export const projectErrorMessages = {
   PROJECT_OS_STORE_PRICE_INVALID: { ar: "السعر رقم بالهللات أكبر من صفر.", en: "The price is an amount above zero.", ur: "قیمت صفر سے زیادہ رقم ہو۔" },
   PROJECT_OS_STORE_PRICE_NOT_FOUND: { ar: "هذا المنتج غير موجود في المتجر.", en: "This product is not in the store.", ur: "یہ پروڈکٹ اسٹور میں نہیں۔" },
   PROJECT_OS_STORE_QUOTE_ONLY: { ar: "هذا المنتج بعرض سعر، تواصل معنا.", en: "This product is on quote. Contact us.", ur: "یہ پروڈکٹ قیمت پر بات سے ہے۔ ہم سے رابطہ کریں۔" },
+  PROJECT_OS_STORE_BUYER_NOT_FOUND: { ar: "لا يوجد حساب داشيو واحد بهذا البريد. تأكد من البريد الذي سجّل به العميل.", en: "There is no single DASHIO account with this e-mail. Check the e-mail the customer signed in with.", ur: "اس ای میل سے داشیو کا ایک اکاؤنٹ نہیں ملا۔ گاہک کی سائن اِن ای میل دیکھیں۔" },
+  PROJECT_OS_STORE_TRANSFER_REF_INVALID: { ar: "مرجع التحويل من 4 إلى 40 حرفاً إنجليزياً أو رقماً أو شرطة.", en: "The transfer reference is 4 to 40 letters, digits or dashes.", ur: "منتقلی کا حوالہ 4 سے 40 حروف، اعداد یا ڈیش ہو۔" },
+  PROJECT_OS_STORE_TRANSFER_ALREADY_RECORDED: { ar: "هذا التحويل مسجّل من قبل، ولم يُسجَّل مرة ثانية.", en: "This transfer is already recorded; nothing was recorded twice.", ur: "یہ منتقلی پہلے سے درج ہے؛ دوبارہ درج نہیں ہوئی۔" },
   PROJECT_OS_TEST_PAYMENT_DISABLED: { ar: "الدفع التجريبي غير متاح في هذه البيئة.", en: "Test payment is not available in this environment.", ur: "اس ماحول میں ٹیسٹ ادائیگی دستیاب نہیں۔" },
   PROJECT_OS_PROFILE_IMAGE_INVALID: {
     ar: "الملف ليس صورة PNG أو JPEG أو WebP سليمة.",

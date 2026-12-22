@@ -179,7 +179,7 @@ export default function ZeroDataEntryTry() {
         {identityStep ? <a className="inline-flex min-h-11 items-center font-medium text-primary underline" href="/try/zero-data-entry">{t.identityLink}</a> : null}
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <FileButton label={t.choose} showName={false} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={blocked || preview.isPending} onFile={picked => { void choose(picked); }} />
-          <Button onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button>
+          <Button data-cta="zde-read" onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button>
         </div>
         <p className="min-w-0 break-words text-sm" data-file dir="auto">{file ? t.received(file.name, sizeOf(file.size)) : t.pickFirst}</p>
         {resultLine ? <p className={`min-w-0 break-words rounded-[var(--radius)] px-3 py-2 text-sm font-medium ${resultLine.ok ? "bg-success-soft text-success-soft-foreground" : "bg-danger-soft text-danger-soft-foreground"}`} aria-live="polite" data-result={resultLine.ok ? "done" : "failed"}>{resultLine.text}</p> : null}
@@ -222,7 +222,7 @@ export default function ZeroDataEntryTry() {
       ) : null}
 
       <section className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => download()} disabled={!access?.exportAllowed || !file || exporter.isPending}>{t.exportBtn}</Button>
+        <Button data-cta="zde-export" onClick={() => download()} disabled={!access?.exportAllowed || !file || exporter.isPending}>{t.exportBtn}</Button>
         {fieldsRead?.lines.length ? <Button variant="secondary" onClick={() => download("money")} disabled={!access?.exportAllowed || !file || exporter.isPending} title={d.moneyNote}>{d.moneyBtn}</Button> : null}
         {!access?.exportAllowed ? <span className="text-sm text-muted-foreground">{t.exportLocked}</span> : null}
         {access?.state !== "paid" ? <p className="w-full text-sm font-medium" data-price>{t.price(ZDE_MONTHLY_SAR)}</p> : null}

@@ -41,14 +41,18 @@ describe("the DASHIO and TASLEEM store (GPT-D95, D121, D126)", () => {
     expect(Array.from(container.querySelectorAll("article[data-product]")).map(card => card.getAttribute("data-product"))).toEqual(["INVEST"]);
   });
 
-  it("opens a TASLEEM product on TASLEEM's own site in the visitor's language, and never carries a secret", () => {
+  it("opens a TASLEEM product on a TASLEEM page a visitor can use (its free trial, or contact while not open), in the visitor's language, never with a secret", () => {
+    // D126 journey (checked as a visitor 2026-12-22): TASLEEM's /products/tsl-* pages and /money led to its sign-in page; until they are published, a running
+    // product opens TASLEEM's public free trial and TASLEEM Money (not open to visitors yet) its contact page
     state.language = "en";
     const { container } = render(<Products />);
     const link = container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="open-tasleem"]') as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe("https://app.tasleemsa.com/en/products/tsl-daily");
+    expect(link.getAttribute("href")).toBe("https://app.tasleemsa.com/en/trial");
+    const money = container.querySelector('article[data-product="TSL-MONEY"] a[data-cta="ask-tasleem"]') as HTMLAnchorElement;
+    expect(money.getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
     cleanup(); state.language = "ar";
     const ar = render(<Products />).container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="open-tasleem"]') as HTMLAnchorElement;
-    expect(ar.getAttribute("href")).toBe("https://app.tasleemsa.com/products/tsl-daily");
+    expect(ar.getAttribute("href")).toBe("https://app.tasleemsa.com/trial");
     expect(ar.getAttribute("href")).not.toMatch(/token|key|secret|session/i);
   });
 

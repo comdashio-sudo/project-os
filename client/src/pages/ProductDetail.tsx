@@ -8,6 +8,7 @@ import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFrom
 import { toolFromSlug, toolSlug } from "@shared/storeCatalog";
 import React, { useEffect } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
+import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
 import { trpc } from "@/lib/trpc";
 import { storeMoney, unitLabel } from "@/components/store/money";
 import type { Language } from "@/lib/language";
@@ -61,10 +62,10 @@ export default function ProductDetail() {
             <>
               <PageIntro title={tool.name[lang]} summary={tool.benefit[lang]} details={<Badge tone={tool.status === "ready" ? "success" : "neutral"}>{tool.status === "ready" ? t.standalone : t.preparing}</Badge>} />
               <Card as="section" className="p-5" aria-label={t.trialTitle}><h2 className="text-base font-semibold">{t.trialTitle}</h2><p className="mt-2 text-sm leading-6">{t.trialLine}</p></Card>
-              {tool.id === "ZERO_DATA_ENTRY" ? <ZeroDataEntryExample /> : null}
+              {tool.id === "ZERO_DATA_ENTRY" ? <><ZeroDataEntryExample /><ZeroDataEntryScope /></> : null}
               <ToolPrice tool={tool.id} language={language} title={t.price} pending={t.pricePending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} />
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Button data-cta="try-tool" onClick={() => { try { sessionStorage.setItem(CHOSEN_PRODUCT_KEY, tool.id); } catch { /* convenience only */ } if (isAuthenticated) navigate(`/try/${toolSlug(tool.id)}`); else startLogin(); }}>{t.tryTool}</Button>
+                <Button data-cta="try-tool" onClick={() => { try { sessionStorage.setItem(CHOSEN_PRODUCT_KEY, tool.id); } catch { /* convenience only */ } if (isAuthenticated) navigate(`/try/${toolSlug(tool.id)}`); else startLogin(`/try/${toolSlug(tool.id)}`); }}>{t.tryTool}</Button>
                 <Button variant="secondary" data-cta="custom-service" onClick={toAccount}>{t.service}</Button>
               </div>
               <p className="text-xs text-muted-foreground">{t.serviceLine}</p>
