@@ -89,8 +89,8 @@ describe("Zero Data Entry trial screen", () => {
   it("paid: export opens and sends the same file again", async () => {
     h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
     render(<ZeroDataEntryTry />);
-    const input = screen.getByLabelText("Choose the report file") as HTMLInputElement;
-    expect(screen.getByText("Step 1: choose the report file from your device.")).toBeTruthy();
+    const input = screen.getByLabelText("Choose the file") as HTMLInputElement;
+    expect(screen.getByText("No file chosen yet.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Read the file and show the result" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { fireEvent.change(input, { target: { files: [new File(["x"], "report.docx")] } }); await new Promise(r => setTimeout(r, 20)); });
     // the file is received and named, nothing is read until the person presses the one next step
@@ -106,7 +106,7 @@ describe("Zero Data Entry trial screen", () => {
     h.access = { state: "unavailable", trialEndsAt: null, exportAllowed: false };
     render(<ZeroDataEntryTry />);
     expect(screen.getByRole("status").textContent).toBe("The trial isn't available right now.");
-    expect((screen.getByLabelText("Choose the report file") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Choose the file") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("while reading, the button says so and is busy; a file that is not read says why in one line", () => {
@@ -125,7 +125,7 @@ describe("Zero Data Entry trial screen", () => {
     render(<ZeroDataEntryTry />);
     expect(screen.getByRole("status").textContent).toBe("Add your mobile number first to start the trial.");
     expect(screen.getByRole("link", { name: "Complete the mobile number step" }).getAttribute("href")).toBe("/try/zero-data-entry");
-    expect((screen.getByLabelText("Choose the report file") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Choose the file") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("in Arabic", () => {
