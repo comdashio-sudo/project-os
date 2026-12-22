@@ -6,7 +6,12 @@
 // screen in this device's storage (FieldEntry, offlineQueue), under the signed-in person, not here.
 // Pages: network first (a new release is picked up at once when online), the kept shell when the network is gone.
 // Files: kept on first use; a hashed file never changes, so the kept copy is served first.
-const VERSION = "dashio-shell-v2"; // v2 (Q-73 (5)): the interface fonts are now same-origin files under /fonts/, kept like the rest
+// v2 (Q-73 (5)): the interface fonts are now same-origin files under /fonts/, kept like the rest.
+// v3 (2026-12-22): the brand marks turned navy; the kept copies of the indigo ones are dropped on activate, or a returning visitor keeps the old logo.
+// A brand file kept here is served first and never asked again, so any change under client/public/brand/ needs a new VERSION:
+// serviceWorker.test.tsx fails until BRAND_FILES below matches the files' fingerprint.
+const VERSION = "dashio-shell-v3";
+const BRAND_FILES = "7f48e971812b";
 const SHELL = "/index.html";
 const KEPT_FILES = /^\/(?:assets\/|fonts\/|brand\/|favicon\.ico$|manifest\.webmanifest$)/;
 
@@ -30,12 +35,20 @@ function routeOf(request) {
 }
 self.dashioRouteOf = routeOf;
 
+// A brand mark has no hash in its name, so the browser's own cache may still hold yesterday's copy for a day (server/_core/cacheRules.ts). The worker
+// keeps what it fetches for good, so it asks the server to confirm the copy first (a 304 when unchanged) and never keeps a stale logo.
+function freshRequest(input) {
+  const url = new URL(typeof input === "string" ? input : input.url, self.location.origin);
+  return url.pathname.startsWith("/brand/") ? new Request(input, { cache: "no-cache" }) : input;
+}
+self.dashioFreshRequest = freshRequest;
+
 // The files the page loaded before this worker controlled it (the first visit) are named by the page itself (client/src/main.tsx); only the
 // allowed kinds above are kept — a name outside KEPT_FILES (any /api/ URL included) is ignored.
 self.addEventListener("message", event => {
   if (event.data?.type !== "keep" || !Array.isArray(event.data.urls)) return;
   const wanted = event.data.urls.filter(href => { try { const url = new URL(href); return url.origin === self.location.origin && KEPT_FILES.test(url.pathname); } catch { return false; } });
-  event.waitUntil(caches.open(VERSION).then(cache => Promise.all(wanted.map(href => cache.match(href).then(kept => kept ?? cache.add(href).catch(() => undefined))))));
+  event.waitUntil(caches.open(VERSION).then(cache => Promise.all(wanted.map(href => cache.match(href).then(kept => kept ?? cache.add(freshRequest(href)).catch(() => undefined))))));
 });
 
 self.addEventListener("fetch", event => {
@@ -48,7 +61,7 @@ self.addEventListener("fetch", event => {
     }).catch(() => caches.match(SHELL).then(kept => kept ?? Response.error())));
     return;
   }
-  event.respondWith(caches.match(event.request).then(kept => kept ?? fetch(event.request).then(response => {
+  event.respondWith(caches.match(event.request).then(kept => kept ?? fetch(freshRequest(event.request)).then(response => {
     if (response.ok) { const copy = response.clone(); caches.open(VERSION).then(cache => cache.put(event.request, copy)); }
     return response;
   })));
