@@ -72,8 +72,8 @@ describe("Zero Data Entry trial screen", () => {
     expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Tax invoice, 2 fields read, 1 to check. The result is below.");
     expect(screen.getByText("1 field needs a look; it is marked in the table.")).toBeTruthy();
     expect(screen.getAllByText("Doesn't match the arithmetic")).toHaveLength(2);
-    const verdict = Array.from(document.querySelectorAll(".zl-verdict span")).find(el => el.textContent === "Differs: Before VAT + VAT = total (10000 + 1500 = 11500 / 11600)");
-    expect(verdict?.querySelector("bdi[dir=ltr]")?.textContent).toBe("(10000 + 1500 = 11500 / 11600)");
+    const verdict = Array.from(document.querySelectorAll(".zl-verdict span")).find(el => el.textContent === "Differs: Before VAT + VAT = total 10000 + 1500 = 11500 / 11600");
+    expect(verdict?.querySelector("bdi[dir=ltr]")?.textContent).toBe("10000 + 1500 = 11500 / 11600");
     expect(document.querySelectorAll("[data-review=yes]")).toHaveLength(2);
   });
 
@@ -160,7 +160,7 @@ describe("Zero Data Entry payment claim lines", () => {
     const { container } = render(<ZeroDataEntryTry />);
     expect(container.textContent).toContain("Item lines");
     expect(container.textContent).toContain("Quantity × rate is not the amount");
-    expect(container.textContent).toContain("Differs: Cover gross = sum of the lines (410000 / 400000)");
+    expect(container.textContent).toContain("Differs: Cover gross = sum of the lines 410000 / 400000");
     fireEvent.click(screen.getByRole("button", { name: "Excel for TASLEEM Money" }));
     expect(h.exportMutate).not.toHaveBeenCalled(); // no file chosen in this view: the button is there but waits for the file
   });

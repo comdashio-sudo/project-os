@@ -95,6 +95,8 @@
 .zl-verdicts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .zl-verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--danger-soft); color: var(--danger-soft-foreground); }
 .zl-verdict.is-ok { background: var(--success-soft); color: var(--success-soft-foreground); }
+/* the sum as figures read left to right, in its own chip: no brackets, so no bracket can face the wrong way in Arabic */
+.zl-sum { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border-radius: 8px; background: rgba(255, 255, 255, .6); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .zl-verdict b { font-size: clamp(18px, 2vw, 24px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .zl-verdict span { line-height: 1.6; overflow-wrap: anywhere; }
 
