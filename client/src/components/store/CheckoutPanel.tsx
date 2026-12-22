@@ -5,6 +5,7 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
 import { storeMoney } from "./money";
+import { BankTransferDetails } from "./BankTransferDetails";
 
 // D126-STORE: buying one item. Every figure on this card is the SERVER's quote (server/storeCommerce.ts), and the checkout charges what the server computes
 // again inside its own transaction: nothing typed here is a price. The consent box is unticked until the buyer ticks it (Saudi PDPL), and it only says they
@@ -13,9 +14,9 @@ import { storeMoney } from "./money";
 export function CheckoutPanel({ sku, onBought }: { sku: string; onBought: () => void }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, {
-    ar: { title: "الشراء", list: "السعر", discount: "الخصم", net: "بعد الخصم", vat: "ضريبة القيمة المضافة 15%", total: "الإجمالي", code: "رمز عرض (اختياري)", apply: "طبّق الرمز", consent: "أرغب في تلقي عروض منتجاتكم الأخرى", buy: "ادفع (دفع تجريبي)", bankTitle: "الدفع بالتحويل البنكي", bankLine: "الدفع الإلكتروني لم يُفعَّل بعد. الشراء الآن بتحويل بنكي: يرسل لك فريق داشيو بيانات التحويل والفاتورة على بريد حسابك، وتُفتح الأداة والتصدير لحسابك فور تأكيد وصول المبلغ. لا خصم تلقائي.", buying: "نسجّل الشراء…", bought: (total: string) => `تم الشراء: ${total} شامل الضريبة. فُتح التصدير والتنزيل.`, codeNot: "الرمز لا يطابق عرضاً متاحاً لك الآن.", identity: "العروض تحتاج رقم جوال معتمداً (مرة لكل شخص)." },
-    en: { title: "Buy", list: "Price", discount: "Discount", net: "After discount", vat: "VAT 15%", total: "Total", code: "Offer code (optional)", apply: "Apply code", consent: "I'd like to receive offers about your other products", buy: "Pay (test payment)", bankTitle: "Pay by bank transfer", bankLine: "Online payment is not switched on yet. To buy now, pay by bank transfer: the DASHIO team sends the transfer details and the invoice to your account's e-mail, and the tool and its export open for your account as soon as the money is confirmed. Nothing is charged automatically.", buying: "Recording the purchase…", bought: (total: string) => `Bought: ${total} including VAT. Export and download are open.`, codeNot: "The code matches no offer open to you now.", identity: "Offers need an approved mobile number (once per person)." },
-    ur: { title: "خریداری", list: "قیمت", discount: "رعایت", net: "رعایت کے بعد", vat: "ٹیکس 15%", total: "کل", code: "پیشکش کوڈ (اختیاری)", apply: "کوڈ لگائیں", consent: "میں آپ کی دوسری پروڈکٹس کی پیشکشیں لینا چاہتا ہوں", buy: "ادائیگی (ٹیسٹ)", bankTitle: "بینک منتقلی سے ادائیگی", bankLine: "آن لائن ادائیگی ابھی فعال نہیں۔ ابھی خریدنے کے لیے بینک منتقلی کریں: داشیو ٹیم منتقلی کی تفصیل اور انوائس آپ کے اکاؤنٹ کی ای میل پر بھیجتی ہے، اور رقم کی تصدیق ہوتے ہی ٹول اور ایکسپورٹ کھل جاتے ہیں۔ کوئی خودکار کٹوتی نہیں۔", buying: "خریداری درج ہو رہی ہے…", bought: (total: string) => `خرید لیا: ${total} VAT سمیت۔ ایکسپورٹ اور ڈاؤن لوڈ کھل گئے۔`, codeNot: "کوڈ کسی دستیاب پیشکش سے نہیں ملتا۔", identity: "پیشکشوں کے لیے منظور شدہ موبائل نمبر درکار ہے (ہر شخص ایک بار)۔" },
+    ar: { title: "الشراء", list: "السعر", discount: "الخصم", net: "بعد الخصم", vat: "ضريبة القيمة المضافة 15%", total: "الإجمالي", code: "رمز عرض (اختياري)", apply: "طبّق الرمز", consent: "أرغب في تلقي عروض منتجاتكم الأخرى", buy: "ادفع (دفع تجريبي)", buying: "نسجّل الشراء…", bought: (total: string) => `تم الشراء: ${total} شامل الضريبة. فُتح التصدير والتنزيل.`, codeNot: "الرمز لا يطابق عرضاً متاحاً لك الآن.", identity: "العروض تحتاج رقم جوال معتمداً (مرة لكل شخص)." },
+    en: { title: "Buy", list: "Price", discount: "Discount", net: "After discount", vat: "VAT 15%", total: "Total", code: "Offer code (optional)", apply: "Apply code", consent: "I'd like to receive offers about your other products", buy: "Pay (test payment)", buying: "Recording the purchase…", bought: (total: string) => `Bought: ${total} including VAT. Export and download are open.`, codeNot: "The code matches no offer open to you now.", identity: "Offers need an approved mobile number (once per person)." },
+    ur: { title: "خریداری", list: "قیمت", discount: "رعایت", net: "رعایت کے بعد", vat: "ٹیکس 15%", total: "کل", code: "پیشکش کوڈ (اختیاری)", apply: "کوڈ لگائیں", consent: "میں آپ کی دوسری پروڈکٹس کی پیشکشیں لینا چاہتا ہوں", buy: "ادائیگی (ٹیسٹ)", buying: "خریداری درج ہو رہی ہے…", bought: (total: string) => `خرید لیا: ${total} VAT سمیت۔ ایکسپورٹ اور ڈاؤن لوڈ کھل گئے۔`, codeNot: "کوڈ کسی دستیاب پیشکش سے نہیں ملتا۔", identity: "پیشکشوں کے لیے منظور شدہ موبائل نمبر درکار ہے (ہر شخص ایک بار)۔" },
   });
   const [code, setCode] = useState("");
   const [applied, setApplied] = useState<string | null>(null);
@@ -39,7 +40,7 @@ export function CheckoutPanel({ sku, onBought }: { sku: string; onBought: () => 
         </dl>
       ) : null}
       {q?.needsIdentityForOffers ? <p className="text-sm text-muted-foreground">{t.identity}</p> : null}
-      {bank ? <div className="flex flex-col gap-1" data-payment="bank_transfer"><h3 className="text-sm font-semibold">{t.bankTitle}</h3><p className="text-sm leading-6">{t.bankLine}</p></div> : null}
+      {bank ? <BankTransferDetails compact /> : null}
       {bank ? null : <>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <Field label={t.code}>{props => <TextInput {...props} dir="ltr" value={code} maxLength={40} onChange={event => setCode(event.target.value)} />}</Field>
