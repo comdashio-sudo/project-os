@@ -21,7 +21,7 @@ describe("product page (V4.0 §02)", () => {
     const { container } = render(<ProductDetail />);
     // the business result is the page's heading, the product's name right under it
     expect(screen.getByRole("heading", { level: 1, name: "رؤية واحدة لتأخر ومخاطر كل مشاريعك" })).toBeTruthy();
-    expect(container.querySelector("[data-intro]")?.textContent).toContain("مكتب إدارة المشاريع");
+    expect(container.querySelector("[data-name]")?.textContent).toContain("مكتب إدارة المشاريع");
     expect(screen.getByRole("heading", { name: "ما تحصل عليه" })).toBeTruthy();
     for (const name of ["المشكلة", "الحل", "كيف يعمل", "ما بداخله", "السعر"]) expect(screen.getByRole("heading", { name })).toBeTruthy();
     expect(screen.getAllByText("سجل المخاطر").length).toBeGreaterThan(0);
@@ -37,7 +37,7 @@ describe("product page (V4.0 §02)", () => {
   it("starting a trial keeps the product for the sign-up form and sends a visitor to sign in", async () => {
     const user = userEvent.setup();
     render(<ProductDetail />);
-    await user.click(screen.getByRole("button", { name: "ابدأ تجربة هذا المنتج" }));
+    await user.click(screen.getAllByRole("button", { name: "ابدأ تجربة هذا المنتج" })[0]);
     expect(sessionStorage.getItem(CHOSEN_PRODUCT_KEY)).toBe("PMO");
     expect(state.startLogin).toHaveBeenCalledTimes(1);
   });
@@ -47,7 +47,7 @@ describe("product page (V4.0 §02)", () => {
     state.code = "executive";
     const { container } = render(<ProductDetail />);
     expect(screen.getByRole("heading", { level: 1, name: "Senior management decisions from one board of exceptions" })).toBeTruthy();
-    expect(container.querySelector("[data-intro]")?.textContent).toContain("Executive");
+    expect(container.querySelector("[data-name]")?.textContent).toContain("Executive");
     expect(Array.from(container.querySelectorAll('a[data-cta="upgrade"]')).map(link => link.getAttribute("href"))).toEqual(["/products/project", "/products/pmo"]);
     expect(screen.getByRole("note").textContent).toContain("Illustrative example with made-up data");
   });
@@ -57,7 +57,7 @@ describe("product page (V4.0 §02)", () => {
     const { container } = render(<ProductDetail />);
     expect(container.querySelector('[data-brand="TASLEEM"]')).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "نسبة إنجاز يتفق عليها المقاول والاستشاري والمالك" })).toBeTruthy();
-    expect(container.querySelector("[data-intro]")?.textContent).toBe("خطة الفحص والأوزان");
+    expect(container.querySelector("[data-name]")?.textContent).toBe("خطة الفحص والأوزان");
     expect((container.querySelector('a[data-cta="open-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/trial");
     expect((container.querySelector('a[data-cta="tasleem-pricing"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/pricing");
     expect(container.innerHTML).not.toContain("tasleemsa.com/products");

@@ -70,7 +70,8 @@ for (const lang of ["ar", "en"]) for (const who of token ? ["visitor", "signed-i
     if (facts.small.length) failures.push(`controls under ${vp.touch}px: ${facts.small.join("; ")}`);
     if (facts.foreignColour.length) failures.push(`TASLEEM colours on DASHIO's store: ${facts.foreignColour.join("; ")}`);
     if (facts.lowContrast.length) failures.push(`text under WCAG AA contrast: ${facts.lowContrast.join("; ")}`);
-    if (facts.ground !== "rgb(67, 56, 202)") failures.push(`ground is ${facts.ground}, not DASHIO indigo #4338CA`);
+    // «الوردية الحية» (owner's choice 2026-12-22, client/src/components/store/liveShift.css): the store stands on DASHIO's night indigo #15133D, not the bright indigo
+    if (facts.ground !== "rgb(21, 19, 61)") failures.push(`ground is ${facts.ground}, not DASHIO night indigo #15133D`);
     if (errors.length) failures.push(`page errors: ${errors.join("; ")}`);
     hard += failures.length;
     report.push({ lang, width: vp.width, who, file: path.basename(file), ...facts, failures });
