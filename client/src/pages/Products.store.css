@@ -1,5 +1,25 @@
-/* Loaded with the store's own lazy chunk, not the start-up stylesheet (scripts/perf-budget.json). Owner's order 21-12 (direction C): the store on the logo's own colours, indigo ground, white text, the aqua its only accent. Contrast: white 7.6:1 on
-   the indigo and 8.9:1 on the deep indigo; #E0E7FF ≥ 6.3:1 on both; the ink on the aqua 9.6:1; #E0E7FF on the track #312E81 11.6:1. TASLEEM's navy and sky never appear here. */
-.store-c{--background:var(--dashio-indigo);--foreground:#fff;--card:var(--dashio-indigo-deep);--card-foreground:#fff;--primary:var(--dashio-aqua);--primary-foreground:var(--dashio-ink);--secondary:var(--dashio-indigo-deep);--secondary-foreground:#fff;--muted:#312e81;--muted-foreground:#e0e7ff;--border:#5b52d9;--input:#a5b4fc;--ring:var(--dashio-aqua);--success-soft:var(--dashio-ink);--success-soft-foreground:#a7f3ec}
-/* A chosen filter reads at a glance: the aqua with the ink on it (9.6:1), the others light on the dark track. 22-12: the light track left them at under 2:1. */
+/* Loaded with the store's own lazy chunk, not the start-up stylesheet (scripts/perf-budget.json). The store's screens that still use the design system
+   (the trial screen, Zero Data Entry's own screen, the store admin, unsubscribe) on «الوردية الحية» (owner's choice 2026-12-22, liveShift.css): the night
+   indigo ground, white text, the aqua the only accent. 22-12 owner: the bright indigo ground «مؤذي للعين», so it is gone from here too.
+   Contrast (WCAG): white on #15133D 17.6:1; #BFC2F5 on the card #1D1A55 9.2:1 and on #26227A 7.7:1; the ink on the aqua 10.1:1; the input line #8C87F2 on the
+   card 5.2:1; #FF8FA6 (an error) on the night 8.2:1 and on the card 7.3:1; the review rows #FCD9A0 on #3B2F12 9.7:1; danger #FFC9D5 on #3A1F48 9.9:1;
+   success #A7F3EC on #123F4E 9.0:1. TASLEEM's navy and sky never appear here. */
+.store-c{--background:#15133D;--foreground:#fff;--card:#1D1A55;--card-foreground:#fff;--popover:#1D1A55;--popover-foreground:#fff;--primary:var(--dashio-aqua);--primary-foreground:var(--dashio-ink);--secondary:#26227A;--secondary-foreground:#fff;--muted:#26227A;--muted-foreground:#BFC2F5;--accent:#26227A;--accent-foreground:#fff;--border:#3B37A0;--input:#8C87F2;--ring:var(--dashio-aqua);--destructive:#FF8FA6;--destructive-foreground:var(--dashio-ink);--success-soft:#123F4E;--success-soft-foreground:#A7F3EC;--warning:#F5B94A;--warning-soft:#3B2F12;--warning-soft-foreground:#FCD9A0;--danger-soft:#3A1F48;--danger-soft-foreground:#FFC9D5;--info-soft:#26227A;--info-soft-foreground:#DEE0FF}
+html:has(.store-c),body:has(.store-c){background:#15133D}
+.store-c h1{font-family:'Alexandria',var(--font-arabic);font-weight:800;letter-spacing:-.01em;line-height:1.3}
+.store-c h1:lang(ur),.store-c :lang(ur) h1{font-family:var(--font-urdu);line-height:1.9}
+.store-c h2{font-family:'Alexandria',var(--font-arabic);font-weight:700}
+/* A chosen filter reads at a glance: the aqua with the ink on it (10.1:1), the others light on the dark track. */
 .store-c [role="radio"][aria-checked="true"]{background:var(--dashio-aqua);color:var(--dashio-ink)}
+/* the file's own table on the night: a quiet header, rows a review flags in the soft amber */
+.store-c table thead th{background:#26227A;color:#DEE0FF}
+.store-c table tbody tr:hover{background:color-mix(in srgb,#26227A 50%,transparent)}
+/* Zero Data Entry's own screen (owner 22-12: «لم يعجبني التنسيق»): the upload in one lit panel, each part of the result its own night panel, the mismatch soft pink */
+.store-c[data-page="zero-data-entry-try"] h1{font-size:clamp(28px,3vw,44px)}
+.store-c [data-import]{background:linear-gradient(160deg,#1D1A55,#26227A);border:1px solid #3B37A0;border-radius:20px;padding:clamp(16px,2.4vw,28px);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.store-c [data-preview]>div,.store-c [data-document]>div{background:#1D1A55;border:1px solid #3B37A0;border-radius:18px;padding:clamp(14px,2vw,22px)}
+.store-c [data-preview] h2,.store-c [data-document] h2{display:flex;align-items:center;gap:10px;font-size:20px}
+.store-c [data-preview] h2::before,.store-c [data-document] h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dashio-aqua);flex:none}
+.store-c[data-page="zero-data-entry-try"] [role="note"]{background:#3A1F48;border-color:#6B3A63;color:#FFE4EA}
+.store-c[data-page="zero-data-entry-try"] [data-price]{display:inline-block;width:auto;padding:10px 14px;border-radius:12px;background:#123F4E;color:#A7F3EC}
+.store-c table td,.store-c table th{background:transparent}
