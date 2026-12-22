@@ -162,7 +162,7 @@ for (const size of SIZES) {
   check(`${v}: the export button is locked during the trial`, await exportButton.isDisabled());
   const pdf = readFileSync(fixture("daily-report-ar-libreoffice.pdf")).toString("base64");
   const refused = await call(me, "zeroDataEntry.export", { fileName: "daily.pdf", fileBase64: pdf }, "POST");
-  check(`${v}: the server refuses export before payment`, refused.error === "PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT", refused);
+  check(`${v}: the server refuses export before payment`, /PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT|Export needs a confirmed payment|التصدير يحتاج تأكيد الدفع/.test(refused.error ?? ""), refused);
 
   // 6. the same person: a second e-mail on a second device gets no trial of its own; their own new device renews nothing
   const t = await open(twin, size.viewport);
