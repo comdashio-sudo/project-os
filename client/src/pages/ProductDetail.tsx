@@ -91,7 +91,7 @@ export default function ProductDetail() {
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
         </div></header>
-        {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p></div> : (
+        {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p><Link href="/products" className="sl-btn sl-btn-main" style={{ marginTop: 20 }} data-cta="back-to-store">{t.all}</Link></div> : (
           <>
             {/* the result first, then the product's name and brand, its price and the one action */}
             <section className="sl-hero" data-section="offer-hero" data-product={offer.id} style={offer.id === "ZERO_DATA_ENTRY" ? undefined : { paddingBottom: 32 }}><div className="sl-wrap" style={offer.id === "ZERO_DATA_ENTRY" ? undefined : { gridTemplateColumns: "minmax(0,1fr)" }}>
