@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Words in code and copy that are also Tailwind utilities, used by no class anywhere in client/ or shared/ (checked 2026-12-22): «paused» and
+   «running» (a reminder's or a job's state), «filter» (Array.filter), «transform», «visible», «collapse», «lowercase», «ring». Not generating them
+   keeps the stylesheet within its start-up budget (scripts/perf-budget.json) without touching a class that is used. */
+@source not inline("{paused,running,filter,transform,visible,collapse,lowercase,ring}");
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));

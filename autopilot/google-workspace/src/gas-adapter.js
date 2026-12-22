@@ -1,6 +1,6 @@
 // DASHIO Autopilot — Google Apps Script side. Runs inside the customer's own Google account: it reads ONLY the threads that carry the
 // Autopilot label, writes ONLY to the Autopilot folder and spreadsheet, and creates drafts that a person reviews and sends. It never sends
-// mail on its own, except apSendSelfTest(), which a person runs by hand and which mails the account itself.
+// mail to anyone else: apSendSelfTest(), the morning summary and the alert on a stopped scheduled check go to the account itself only.
 //
 // Menu of functions to run from the editor:
 //   apSetup()          once: checks/creates the label, folder and spreadsheet, prepares the tabs, starts the 5-minute trigger
@@ -10,8 +10,9 @@
 //   apSetIntake("a@x.com, b@y.com", "daily report, تقرير")   also pick up documents from these senders or with these words in the subject, no label needed
 //   apSetEngine("https://<DASHIO address>/api/engine/documents/read", "<secret>")   reads invoices, inspection requests, payment claims and PDFs with DASHIO's engine
 //   apSetLanguage("en") or apSetLanguage("ar")   the language of the sheet, the alerts, the drafts and these messages (Arabic by default)
+//   apMorning()        mails this account the morning summary now (apSetup schedules it every day at 7; apSetMorning(8) or apSetMorning("off") changes that)
 
-var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل / Log", everyMinutes: 5, maxThreads: 20, lang: "ar" };
+var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل / Log", everyMinutes: 5, maxThreads: 20, lang: "ar", morningHour: 7 };
 
 function apProps_() { return PropertiesService.getScriptProperties(); }
 function apConfig_() {
@@ -25,6 +26,7 @@ function apConfig_() {
     lang: apUseLanguage_(p.getProperty("AP_LANG") || AP_DEFAULTS.lang),
     senders: apList_(p.getProperty("AP_SENDERS")), words: apList_(p.getProperty("AP_WORDS")),
     engineUrl: p.getProperty("AP_ENGINE_URL") || "", engineSecret: p.getProperty("AP_ENGINE_SECRET") || "",
+    morningHour: p.getProperty("AP_MORNING_HOUR") === "off" ? "off" : Number(p.getProperty("AP_MORNING_HOUR") || AP_DEFAULTS.morningHour),
   };
 }
 
@@ -142,9 +144,13 @@ var AP_SAY = {
     nothing: function (label) { return "لا جديد: لا توجد رسالة جديدة عليها التصنيف «" + label + "».\nالخطوة التالية: ضع التصنيف على رسالة فيها ملف Word أو Excel أو CSV، أو شغّل apSendSelfTest لتجربة بتقرير اصطناعي."; },
     done: function (s, url) { return "اكتمل التشغيل: رسائل جديدة " + s.messages + "، ملفات جديدة " + s.files + (s.sameFile ? " (منها " + s.sameFile + " نسخة من ملف سبق استلامه، لم تُكتب بياناتها مرة ثانية)" : "") + "، مسودات رد " + s.drafts + " (لم تُرسل)، تنبيهات " + s.issues + ".\nالخطوة التالية: افتح الجدول وراجع تبويب «" + AP_I18N.ar.tabs.inbox.name + "» ثم «" + AP_I18N.ar.tabs.issues.name + "»، والمسودات في Gmail: " + url; },
     setup: function (label, minutes, url) { return "تم الإعداد (DASHIO Autopilot " + AP_VERSION + "). سيفحص Autopilot الرسائل التي عليها التصنيف «" + label + "» كل " + minutes + " دقائق، وجدولك: " + url + "\nالخطوة التالية: شغّل apSendSelfTest لترسل لنفسك تقريراً اصطناعياً، ثم انتظر حتى " + minutes + " دقائق أو شغّل apRunNow."; },
+    morningAt: function (h) { return h === "off" ? "ملخص الصباح موقوف.\nلتشغيله: شغّل apSetMorning(7)." : "سيصلك ملخص الصباح على بريدك هذا كل يوم الساعة " + h + ":00: ما وصل خلال 24 ساعة وما يحتاجك. لا يُرسل لأحد غيرك، ولا يُرسل في يوم بلا جديد.\nلتغيير الموعد: apSetMorning(8)، ولإيقافه: apSetMorning(\"off\")."; },
+    morningSent: function (me) { return "أُرسل ملخص الصباح إلى " + me + " (بريدك أنت فقط).\nالخطوة التالية: افتحه في Gmail وراجع ما يحتاجك."; },
+    morningNothing: "لا جديد خلال آخر 24 ساعة، فلم يُرسل ملخص.\nالخطوة التالية: شغّل apSendSelfTest ثم apRunNow لتجربة الملخص.",
+    morningBadHour: "الساعة يجب أن تكون من 0 إلى 23، أو \"off\". لم يتغير شيء.\nمثال: apSetMorning(7).",
     busy: "تشغيل آخر جارٍ الآن.\nالخطوة التالية: انتظر دقيقة ثم شغّل apRunNow مرة أخرى.",
     notSetUp: "لم يُعدّ Autopilot بعد.\nالخطوة التالية: شغّل apSetup أولاً ووافق على أذونات Google.",
-    stopped: "أُوقف الفحص المجدول. بياناتك في الجدول وDrive باقية كما هي.\nللتشغيل مرة أخرى: شغّل apSetup.",
+    stopped: "أُوقف الفحص المجدول وملخص الصباح. بياناتك في الجدول وDrive باقية كما هي.\nللتشغيل مرة أخرى: شغّل apSetup.",
     notRunning: "لم يكن هناك فحص مجدول يعمل.\nللتشغيل: شغّل apSetup.",
     testSent: function (me, label, minutes) { return "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") ووُضع عليه التصنيف «" + label + "».\nالخطوة التالية: انتظر حتى " + minutes + " دقائق أو شغّل apRunNow، ثم افتح تبويب «" + AP_I18N.ar.tabs.inbox.name + "» في الجدول: ستجد صف التقرير وتنبيه «20 ≠ 22» ومسودة رد غير مرسلة."; },
     testNotFound: function (me, label) { return "أُرسل تقرير اصطناعي إلى بريدك (" + me + ") لكنه لم يظهر في البريد بعد.\nالخطوة التالية: شغّل apSendSelfTest مرة أخرى بعد دقيقة، أو ضع التصنيف «" + label + "» على الرسالة بيدك."; },
@@ -161,9 +167,13 @@ var AP_SAY = {
     nothing: function (label) { return "Nothing new: no new message carries the label \"" + label + "\".\nNext step: put the label on a message with a Word, Excel or CSV file, or run apSendSelfTest to try a synthetic report."; },
     done: function (s, url) { return "Run complete: " + s.messages + " new message(s), " + s.files + " new file(s)" + (s.sameFile ? " (" + s.sameFile + " a copy of a file received earlier, data not written twice)" : "") + ", " + s.drafts + " reply draft(s) (not sent), " + s.issues + " alert(s).\nNext step: open the sheet and check the \"" + AP_I18N.en.tabs.inbox.name + "\" tab, then \"" + AP_I18N.en.tabs.issues.name + "\", and the drafts in Gmail: " + url; },
     setup: function (label, minutes, url) { return "Setup complete (DASHIO Autopilot " + AP_VERSION + "). Autopilot checks messages labelled \"" + label + "\" every " + minutes + " minutes. Your sheet: " + url + "\nNext step: run apSendSelfTest to send yourself a synthetic report, then wait up to " + minutes + " minutes or run apRunNow."; },
+    morningAt: function (h) { return h === "off" ? "The morning summary is off.\nTo turn it on: run apSetMorning(7)." : "You will get the morning summary at this address every day at " + h + ":00: what came in during 24 hours and what needs you. It goes to no one else, and it is not sent on a day with nothing new.\nTo change the time: apSetMorning(8); to stop it: apSetMorning(\"off\")."; },
+    morningSent: function (me) { return "The morning summary was sent to " + me + " (your own address only).\nNext step: open it in Gmail and check what needs you."; },
+    morningNothing: "Nothing new in the last 24 hours, so no summary was sent.\nNext step: run apSendSelfTest, then apRunNow, to try the summary.",
+    morningBadHour: "The hour must be 0 to 23, or \"off\". Nothing changed.\nExample: apSetMorning(7).",
     busy: "Another run is in progress.\nNext step: wait a minute, then run apRunNow again.",
     notSetUp: "Autopilot is not set up yet.\nNext step: run apSetup first and approve Google's permissions.",
-    stopped: "Scheduled checks are stopped. Your data in the sheet and in Drive stays as it is.\nTo start again: run apSetup.",
+    stopped: "Scheduled checks and the morning summary are stopped. Your data in the sheet and in Drive stays as it is.\nTo start again: run apSetup.",
     notRunning: "No scheduled check was running.\nTo start: run apSetup.",
     testSent: function (me, label, minutes) { return "A synthetic report was sent to your mailbox (" + me + ") and labelled \"" + label + "\".\nNext step: wait up to " + minutes + " minutes or run apRunNow, then open the \"" + AP_I18N.en.tabs.inbox.name + "\" tab: you will find the report row, the \"20 ≠ 22\" alert and an unsent reply draft."; },
     testNotFound: function (me, label) { return "A synthetic report was sent to your mailbox (" + me + ") but it has not appeared yet.\nNext step: run apSendSelfTest again in a minute, or put the label \"" + label + "\" on the message by hand."; },
@@ -225,7 +235,8 @@ function apSetup() {
   apGasEnv_(cfg).writeBoard(new Date());
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("apTrigger_").timeBased().everyMinutes(AP_DEFAULTS.everyMinutes).create();
-  var message = apSay_(apSays_().setup(cfg.label, AP_DEFAULTS.everyMinutes, ss.getUrl()), cfg.sheetId);
+  apMorningSchedule_(cfg.morningHour);
+  var message = apSay_(apSays_().setup(cfg.label, AP_DEFAULTS.everyMinutes, ss.getUrl()) + "\n" + apSays_().morningAt(cfg.morningHour), cfg.sheetId);
   return { label: cfg.label, folderId: cfg.folderId, sheetUrl: ss.getUrl(), message: message };
 }
 
@@ -245,6 +256,13 @@ function apRunNow(how) {
     }
     try { env.writeBoard(now); } catch (e) { summary.errors.push("board: " + (e && e.message || e)); }
     Logger.log(JSON.stringify(summary));
+    // a scheduled check that stopped tells the person the same day, once (the morning summary repeats it); a manual run answers on screen
+    if (how === "trigger" && summary.errors.length && p.getProperty("AP_LAST_FAIL_ALERT") !== env.stamp(now, "yyyy-MM-dd")) {
+      try {
+        GmailApp.sendEmail(Session.getEffectiveUser().getEmail(), "DASHIO Autopilot — " + AP_T.morning.failSubject, AP_T.morning.failBody(summary.errors.join(" | ").slice(0, 200), SpreadsheetApp.openById(cfg.sheetId).getUrl()), { name: "DASHIO Autopilot" });
+        p.setProperty("AP_LAST_FAIL_ALERT", env.stamp(now, "yyyy-MM-dd"));
+      } catch (e) { Logger.log("fail alert: " + (e && e.message || e)); }
+    }
     // the scheduled cycle writes its line in «التشغيلات» and stays quiet; a run the person starts answers them
     if (how !== "trigger") summary.message = apSay_(apRunMessage_(summary, cfg, SpreadsheetApp.openById(cfg.sheetId).getUrl()), cfg.sheetId);
     return summary;
@@ -253,9 +271,40 @@ function apRunNow(how) {
 /** Called by the time-driven trigger that apSetup installs. */
 function apTrigger_() { return apRunNow("trigger"); }
 
+/** Step 4: the morning summary, to this account only, from what the sheet holds for the last 24 hours. Quiet when nothing happened. */
+function apMorning(how) {
+  var cfg = apConfig_();
+  if (!cfg.sheetId || !cfg.folderId) { apSay_(apSays_().notSetUp); return null; }
+  var env = apGasEnv_(cfg), now = env.now(), since = env.stamp(new Date(now.getTime() - 24 * 3600000)), tabs = {};
+  ["inbox", "issues", "runs", "regInvoices", "regWir", "regClaims"].forEach(function (k) {
+    tabs[k] = env.readTab(k).map(function (r) { var x = r.slice(); if (x[0] instanceof Date && (k === "inbox" || k === "issues" || k === "runs")) x[0] = env.stamp(x[0]); return x; });
+  });
+  var url = SpreadsheetApp.openById(cfg.sheetId).getUrl(), mail = apMorning_(tabs, since, url);
+  if (!mail) { if (how !== "trigger") apSay_(apSays_().morningNothing, cfg.sheetId); return { sent: false }; }
+  var me = Session.getEffectiveUser().getEmail();
+  GmailApp.sendEmail(me, mail.subject, mail.text, { htmlBody: mail.html, name: "DASHIO Autopilot" });
+  apProps_().setProperty("AP_LAST_MORNING", env.stamp(now));
+  if (how !== "trigger") apSay_(apSays_().morningSent(me), cfg.sheetId);
+  return { sent: true, to: me, subject: mail.subject, files: mail.files, need: mail.need, failed: mail.failed };
+}
+/** Called every morning by the trigger that apSetup installs. */
+function apMorningTrigger_() { return apMorning("trigger"); }
+function apMorningSchedule_(hour) {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apMorningTrigger_") ScriptApp.deleteTrigger(t); });
+  if (hour !== "off") ScriptApp.newTrigger("apMorningTrigger_").timeBased().atHour(hour).everyDays(1).create();
+}
+/** apSetMorning(8) sends the summary every day at 8 (the script's time zone); apSetMorning("off") stops it. */
+function apSetMorning(hour) {
+  var cfg = apConfig_(), h = hour === "off" ? "off" : Math.floor(Number(hour));
+  if (h !== "off" && !(h >= 0 && h <= 23)) return apSay_(apSays_().morningBadHour, cfg.sheetId);
+  apProps_().setProperty("AP_MORNING_HOUR", String(h));
+  apMorningSchedule_(h);
+  return apSay_(apSays_().morningAt(h), cfg.sheetId);
+}
+
 function apStop() {
   var n = 0, cfg = apConfig_();
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") { ScriptApp.deleteTrigger(t); n++; } });
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_" || t.getHandlerFunction() === "apMorningTrigger_") { ScriptApp.deleteTrigger(t); n++; } });
   apSay_(n ? apSays_().stopped : apSays_().notRunning, cfg.sheetId);
   return n;
 }

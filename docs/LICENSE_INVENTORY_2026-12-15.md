@@ -48,3 +48,8 @@ MIT 149، ISC 9، Apache-2.0 7، BSD-3-Clause 3، MPL-2.0 3 (`lightningcss` وح
 ## 5. الحدود
 
 لم تُقرأ نصوص التراخيص داخل الحزم (الاعتماد على الحقل المصرَّح فقط)، ولا أصول غير npm (صور، بيانات، ملفات OCR التي ينسخها `vite.config.ts`)، ولا شروط الخدمات المستضافة (Supabase، Vercel). الحزم الاختيارية الخاصة بمنصات غير المثبتة على آلة التوليد (linux-x64) غير معدودة.
+
+## 6. تحديث 2026-12-21 (أمر COO-01-LICENSE، قرار المالك 2026-12-21 23:12)
+
+- **ترخيص المستودع (البند 4):** حُسم: ترخيص خاص «جميع الحقوق محفوظة». أُضيف `LICENSE` (إنجليزي + عربي)، و`package.json`: `"license": "UNLICENSED"` و`"private": true`. `SOURCE_VERIFIED`: `grep -n '"license"\|"private"' package.json`.
+- **`buffers@0.1.1` (البند 1):** الحالة `UNVERIFIED`. المفحوص: tarball السجل `npm pack buffers@0.1.1` (النزاهة `sha512-9q/rDEGSb/Qsvv2qvzIzdluL5k7AaJOTrw23z9reQthrbF7is4CtlT0DXyO1oei2DCp4uojjzQ7igaSHp1kAEQ==` مطابقة لـ`pnpm-lock.yaml:2469`)؛ محتواه `index.js` و`package.json` و`README.markdown` وأمثلة واختبار، **بلا ملف ترخيص ولا حقل `license` ولا ذكر ترخيص في README**؛ `npm view` لا يُرجع حقل ترخيص لأي من نسخها الست؛ المستودع المصدري `substack/node-buffers` لم يُقرأ (raw.githubusercontent يرجع 404، وجلب الصفحة رُفض: PROVENANCE_REQUIRED). **لم يُحسم الترخيص من مصدر.** مسار الاعتماد: `exceljs` ← `unzipper` ← `binary` ← `buffers`. الخيارات المفتوحة للمالك/المختص: قبول المخاطرة أو استبدال المسار.

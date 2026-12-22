@@ -63,7 +63,7 @@ describe("Zero Data Entry trial screen", () => {
 
   it("an invoice: its fields with a confidence each, the one to check marked with its reason, and the arithmetic", () => {
     h.access = running;
-    h.previewData = { access: running, kind: "invoice", preview: null, document: { kind: "invoice", needsReview: 1,
+    h.previewData = { access: running, kind: "invoice", preview: null, document: { kind: "invoice", needsReview: 1, lines: [],
       fields: [{ key: "invoiceNo", value: "INV-1", number: null, confidence: "high", review: [], required: true }, { key: "total", value: "11,600.00", number: 11600, confidence: "medium", review: ["CHECK_FAILED"], required: true }],
       checks: [{ code: "INVOICE_TOTAL", ok: false, detail: "10000 + 1500 = 11500 / 11600", fields: ["subtotal", "vat", "total"] }] } };
     render(<ZeroDataEntryTry />);
@@ -142,5 +142,21 @@ describe("Zero Data Entry approved price", () => {
     expect(arabic.container.querySelector("[data-price]")!.textContent).toContain("99 ريالًا للشركة شهريًا");
     cleanup(); h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
     expect(render(<ZeroDataEntryTry />).container.querySelector("[data-price]")).toBeNull();
+  });
+});
+
+describe("Zero Data Entry payment claim lines", () => {
+  it("shows the claim's item lines with the one to check marked, and offers the TASLEEM Money file once paid", () => {
+    h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
+    h.previewData = { access: h.access, kind: "paymentClaim", preview: null, document: { kind: "paymentClaim", needsReview: 1,
+      fields: [{ key: "claimNo", value: "08", number: 8, confidence: "high", review: [], required: true }],
+      checks: [{ code: "ARITHMETIC_VARIANCE", ok: false, detail: "410000 / 400000", fields: ["thisPeriod"] }],
+      lines: [{ lineNo: 1, code: "A100", description: "Concrete", unit: "m3", location: "Villa 14", boqQty: 1200, previousQty: 600, qty: 250, toDateQty: 850, rate: 1000, amount: 260000, review: ["LINE_AMOUNT"] }] } };
+    const { container } = render(<ZeroDataEntryTry />);
+    expect(container.textContent).toContain("Item lines");
+    expect(container.textContent).toContain("Quantity × rate is not the amount");
+    expect(container.textContent).toContain("Differs: Cover gross = sum of the lines (410000 / 400000)");
+    fireEvent.click(screen.getByRole("button", { name: "Excel for TASLEEM Money" }));
+    expect(h.exportMutate).not.toHaveBeenCalled(); // no file chosen in this view: the button is there but waits for the file
   });
 });

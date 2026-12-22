@@ -78,7 +78,7 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh", engine 
     },
     sendEmail(to, subject, body, opts = {}) {
       if (to !== me) throw new Error("fake: Code.gs sent mail to someone other than the account itself: " + to);
-      const t = makeThread(); t._msgs.push(makeMessage(t, { from: me, to, subject, body, attachments: (opts.attachments ?? []).map(a => a.copyBlob()) })); state.sent.push({ to, subject }); return GmailApp;
+      const t = makeThread(); t._msgs.push(makeMessage(t, { from: me, to, subject, body, attachments: (opts.attachments ?? []).map(a => a.copyBlob()) })); state.sent.push({ to, subject, body, html: opts.htmlBody ?? null, name: opts.name ?? null }); return GmailApp;
     },
   };
   // a message arriving from outside (what a customer's supplier would send)
@@ -143,7 +143,9 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh", engine 
   const props = { getProperty(k) { return state.props[k] ?? null; }, setProperty(k, v) { state.props[k] = String(v); return props; } };
   const trigger = (fn, every) => ({ _fn: fn, _every: every, getHandlerFunction() { return fn; } });
   const ScriptApp = {
-    newTrigger(fn) { let every = null; const b = { timeBased() { return b; }, everyMinutes(n) { if (![1, 5, 10, 15, 30].includes(n)) throw new Error("everyMinutes must be 1, 5, 10, 15 or 30"); every = n; return b; }, create() { const t = trigger(fn, every); state.triggers.push(t); return t; } }; return b; },
+    newTrigger(fn) { let every = null, hour = null, days = null; const b = { timeBased() { return b; }, everyMinutes(n) { if (![1, 5, 10, 15, 30].includes(n)) throw new Error("everyMinutes must be 1, 5, 10, 15 or 30"); every = n; return b; },
+      atHour(h) { if (!(Number.isInteger(h) && h >= 0 && h <= 23)) throw new Error("atHour must be 0-23"); hour = h; return b; }, everyDays(n) { days = n; return b; },
+      create() { if (hour !== null && days === null) throw new Error("atHour needs everyDays"); const t = { ...trigger(fn, every), _hour: hour, _days: days }; state.triggers.push(t); return t; } }; return b; },
     getProjectTriggers() { return state.triggers.slice(); },
     deleteTrigger(t) { state.triggers = state.triggers.filter(x => x !== t); },
   };
@@ -156,6 +158,7 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh", engine 
   // the browser APIs the engine uses must NOT be there, as in Apps Script
   for (const k of ["TextDecoder", "TextEncoder", "DecompressionStream", "crypto", "Blob"]) if (k in context) delete context[k];
   // what Apps Script's scheduler does when a time-driven trigger is due: call its handler with an event object
-  const fireTriggers = () => state.triggers.map(t => context[t._fn]({ authMode: "FULL", triggerUid: String(state.triggers.indexOf(t)) }));
+  // fireTriggers() runs the every-N-minutes ones, fireTriggers("daily") the once-a-day ones (the morning summary)
+  const fireTriggers = (which = "minutes") => state.triggers.filter(t => which === "daily" ? t._days : !t._days).map(t => context[t._fn]({ authMode: "FULL", triggerUid: String(state.triggers.indexOf(t)) }));
   return { context, state, deliver, me, fireTriggers, load(code) { vm.runInContext(code, context, { filename: "Code.gs" }); return context; } };
 }

@@ -23,7 +23,7 @@ One engine reads every construction document, whether a person uploads it on `/z
   "history": [ { "code": "DUPLICATE_INVOICE", "detail": "INV-2026-0417", "earlier": "register row 12", "fields": ["invoiceNo", "seller"] } ] }
 ```
 
-`needsReview` counts the fields to review. For a daily site report `document` is null and `preview` holds the report (header, manpower, equipment, work, checks); `fields` holds `date`.
+`needsReview` counts the fields and lines to review. A payment claim also carries `document.lines`: `{ lineNo, code, description, unit, location, boqQty, previousQty, qty, toDateQty, rate, amount, review }` (review: LINE_AMOUNT, LINE_TO_DATE, NO_QUANTITY, NO_RATE), and the check ARITHMETIC_VARIANCE (the lines against the claim's this-period figure, Money's own code). The review against the bill of quantities is TASLEEM Money's; the trial page exports the claim in Money's import template. For a daily site report `document` is null and `preview` holds the report (header, manpower, equipment, work, checks); `fields` holds `date`.
 
 Refusals: 403 `PROJECT_OS_ENGINE_UNAUTHORIZED`, 400 `PROJECT_OS_ENGINE_BAD_REQUEST` / `PROJECT_OS_ZDE_FILE_EMPTY`, 413 `PROJECT_OS_ZDE_FILE_TOO_LARGE`, 500 `PROJECT_OS_ENGINE_FAILED`.
 

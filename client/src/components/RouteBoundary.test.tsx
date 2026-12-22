@@ -67,7 +67,7 @@ describe("every signed-in page goes through the boundary", () => {
   });
   it("routes every page except the public ones through withAuth", () => {
     const routed = Array.from(app.matchAll(/<Route path="[^"]*" component=\{(\w+)\}/g)).map(match => match[1]);
-    const publicPages = new Set(["Home", "Login", "NotFound", "AcceptInvitation", "Products", "ProductDetail"]); // Products and ProductDetail: the public catalogue (GPT-D95, V4.0 §02), catalogue data only, no tenant read
+    const publicPages = new Set(["Home", "Login", "NotFound", "AcceptInvitation", "Products", "ProductDetail", "Unsubscribe"]); // Products and ProductDetail: the public catalogue (GPT-D95, V4.0 §02), catalogue data only, no tenant read. Unsubscribe (D126): the one-click link in an invitation mail must work signed out; it only withdraws the consent its token names.
     expect(routed.length).toBeGreaterThan(15);
     const unprotected = routed.filter(name => !publicPages.has(name) && !new RegExp(`const ${name} = withAuth\\(`).test(app));
     expect(unprotected).toEqual([]);

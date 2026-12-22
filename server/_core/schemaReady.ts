@@ -144,6 +144,18 @@ export const REQUIRED_SCHEMA = [
   { migration: "0078_monthly_weights_report", kind: "column", table: "pmc_activity_definitions", column: "sort_order" },
   { migration: "0079_weights_report_source", kind: "column", table: "pmc_weights_reports", column: "source" },
   { migration: "0079_weights_report_source", kind: "index", table: "pmc_weights_reports", column: "pmc_weights_reports_project_month_source_unique" },
+  { migration: "0080_store_trials", kind: "table", table: "product_trial_identities" },
+  { migration: "0080_store_trials", kind: "table", table: "product_trial_accounts" },
+  { migration: "0080_store_trials", kind: "table", table: "product_trials" },
+  { migration: "0080_store_trials", kind: "table", table: "product_tool_purchases" },
+  { migration: "0081_store_prices_offers", kind: "table", table: "store_prices" },
+  { migration: "0081_store_prices_offers", kind: "table", table: "store_offers" },
+  { migration: "0081_store_prices_offers", kind: "table", table: "store_offer_redemptions" },
+  { migration: "0081_store_prices_offers", kind: "table", table: "store_admin_log" },
+  { migration: "0081_store_prices_offers", kind: "table", table: "store_marketing_consents" },
+  { migration: "0081_store_prices_offers", kind: "table", table: "store_campaigns" },
+  { migration: "0081_store_prices_offers", kind: "table", table: "store_campaign_recipients" },
+  { migration: "0081_store_prices_offers", kind: "column", table: "product_tool_purchases", column: "amount_halalas" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;
