@@ -110,7 +110,7 @@ function Rows<T>({ label, columns, rows, flagged, mark }: { label: string; colum
         <tbody>{rows.map((row, i) => <tr key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "bg-warning-soft" : undefined}>{columns.map((column, c) => <td key={column.label} className={cell} dir={column.text ? "auto" : undefined}>{c === 0 && flagged?.(i) ? <span className="me-2 rounded-[var(--radius)] border border-warning px-1.5 text-xs font-medium text-warning-soft-foreground">{mark}</span> : null}{column.value(row)}</td>)}</tr>)}</tbody></table></TableScroll></div>
       <ul className="space-y-2 md:hidden" aria-label={label}>{rows.map((row, i) => (
         <li key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "rounded-[var(--radius)] border border-warning bg-warning-soft p-3" : "rounded-[var(--radius)] border border-border bg-card p-3"}>{flagged?.(i) ? <p className="mb-1 text-xs font-medium text-warning-soft-foreground">{mark}</p> : null}
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">{columns.map(column => <React.Fragment key={column.label}><dt className="text-muted-foreground">{column.label}</dt><dd className="min-w-0 break-words" dir={column.text ? "auto" : undefined}>{column.value(row) ?? ""}</dd></React.Fragment>)}</dl>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">{columns.filter(column => { const value = column.value(row); return value !== null && value !== undefined && value !== ""; }).map(column => <React.Fragment key={column.label}><dt className="text-muted-foreground">{column.label}</dt><dd className="min-w-0 break-words" dir={column.text ? "auto" : undefined}>{column.value(row) ?? ""}</dd></React.Fragment>)}</dl>
         </li>))}</ul>
     </div>
   );
@@ -183,12 +183,12 @@ export default function ZeroDataEntryTry() {
     <main className="zl" data-page="zero-data-entry-try">
       <div className="zl-wrap">
         <div className="zl-hero">
-          <header>
+          <div className="zl-head">
             <div className="zl-top"><span className="zl-live"><span className="zl-pulse" aria-hidden="true" />{t.eyebrow}</span><LanguageToggle dark /></div>
             <div className="zl-intro"><PageIntro title={t.title} summary={t.lede} /></div>
             <p className="zl-fine">{t.privacy}</p>
             <ul className="zl-formats" aria-label={t.stageTitle}>{(["dailyReport", "invoice", "paymentClaim", "inspectionRequest"] as const).map(k => <li key={k}><b>{d.kinds[k]}</b></li>)}<li>Word · PDF</li></ul>
-          </header>
+          </div>
           <section className="zl-stage" data-import aria-label={t.stageTitle}>
             <div className="zl-stage-head">
               <strong>{t.stageTitle}</strong>
@@ -198,7 +198,7 @@ export default function ZeroDataEntryTry() {
             <ol className="zl-steps">
               <li className={`zl-step ${stepState(1)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step1}</span>
                 <FileButton label={t.choose} showName={false} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={blocked || preview.isPending} onFile={picked => { void choose(picked); }} />
-                <p className="zl-step-note" data-file>{file ? (() => { const [before, after] = t.received("\u0000", sizeOf(file.size)).split("\u0000"); return <>{before}<bdi>{file.name}</bdi>{after}</>; })() : t.pickFirst}</p></div></li>
+                <p className="zl-step-note" data-file>{file ? (() => { const [before, middle, after] = t.received("\u0000", "\u0001").split(/[\u0000\u0001]/); return <>{before}<bdi>{file.name}</bdi>{middle}<bdi dir="ltr">{sizeOf(file.size)}</bdi>{after}</>; })() : t.pickFirst}</p></div></li>
               <li className={`zl-step ${stepState(2)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step2}</span>
                 <Button className="zl-cta" onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button></div></li>
               <li className={`zl-step ${stepState(3)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step3}</span>
@@ -223,7 +223,7 @@ export default function ZeroDataEntryTry() {
                 {fieldsRead.checks.length ? (
                   <div className="space-y-2">
                     <h2 className="text-lg font-semibold">{d.checksTitle}</h2>
-                    <ul className="zl-verdicts">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? "zl-verdict is-ok" : "zl-verdict"}><b>{check.ok ? "=" : "≠"}</b><span>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} (${check.detail})`}</span></li>)}</ul>
+                    <ul className="zl-verdicts">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? "zl-verdict is-ok" : "zl-verdict"}><b>{check.ok ? "=" : "≠"}</b><span>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} (`}<bdi dir="ltr">{check.detail}</bdi>{")"}</span></li>)}</ul>
                   </div>) : null}
                 <Rows label={d.fieldsTitle} mark={d.reviewMark} rows={fieldsRead.fields} flagged={index => fieldsRead.fields[index].review.length > 0}
                   columns={[{ label: d.field, value: row => d.fields[row.key] ?? row.key }, { label: d.value, value: row => row.value ?? "", text: true }, { label: d.confidence, value: row => d.levels[row.confidence] }, { label: d.why, value: row => row.review.map(reason => d.reasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />

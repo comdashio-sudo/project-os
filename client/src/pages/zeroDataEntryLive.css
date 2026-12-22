@@ -52,12 +52,12 @@
 .zl-formats b { color: #fff; font-weight: 600; }
 
 /* the stage where the person hands over a file: three numbered steps, each lit when done */
-.zl-stage { background: rgba(38, 34, 122, .92); border: 1px solid var(--zl-line); border-radius: 18px; padding: clamp(16px, 2.4vw, 26px); box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .7); display: grid; gap: 16px; }
+.zl-stage { background: rgba(38, 34, 122, .92); border: 1px solid var(--zl-line); border-radius: 18px; padding: clamp(16px, 2.4vw, 26px); box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .7); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .zl-stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .zl-stage-head strong { font-size: 17px; font-weight: 700; }
 .zl-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px; border-radius: 999px; background: rgba(46, 211, 198, .14); color: var(--zl-teal); font-size: 13.5px; font-weight: 600; line-height: 1.4; }
 .zl-chip.is-off { background: rgba(255, 122, 147, .14); color: var(--zl-alert); }
-.zl-steps { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; counter-reset: zl-step; }
+.zl-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0; margin: 0; list-style: none; counter-reset: zl-step; }
 .zl-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border-radius: 12px; background: rgba(21, 19, 61, .55); border: 1px solid rgba(59, 55, 160, .8); }
 .zl-step::before { counter-increment: zl-step; content: counter(zl-step); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--zl-soft); border: 1px solid var(--zl-line); }
 .zl-step.is-done::before { content: "✓"; color: var(--zl-teal-ink); background: var(--zl-teal); border-color: var(--zl-teal); }
@@ -77,7 +77,7 @@
 .zl-alert { color: #ffd3dc; font-weight: 600; }
 
 /* the white report board: what was read, as a sheet the person can trust at a glance */
-.zl-board { background: #fff; color: var(--foreground); border-radius: 20px; padding: clamp(16px, 2.6vw, 32px); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .75); display: grid; gap: clamp(18px, 2.4vw, 28px); }
+.zl-board { grid-template-columns: minmax(0, 1fr); background: #fff; color: var(--foreground); border-radius: 20px; padding: clamp(16px, 2.6vw, 32px); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .75); display: grid; gap: clamp(18px, 2.4vw, 28px); }
 .zl-board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .zl-board-head h2 { font-size: clamp(20px, 2vw, 26px); font-weight: 700; }
 .zl-kind { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-foreground); font-weight: 600; font-size: 14px; }
@@ -87,7 +87,7 @@
 .zl-kpi.is-warn b { color: var(--warning-soft-foreground); }
 .zl-kpi.is-bad b { color: var(--danger-soft-foreground); }
 .zl-kpi span { color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
-.zl-verdicts { display: grid; gap: 10px; }
+.zl-verdicts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .zl-verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--danger-soft); color: var(--danger-soft-foreground); }
 .zl-verdict.is-ok { background: var(--success-soft); color: var(--success-soft-foreground); }
 .zl-verdict b { font-size: clamp(18px, 2vw, 24px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
