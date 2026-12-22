@@ -15,6 +15,7 @@ vi.mock("@/const", () => ({ startLogin: state.startLogin }));
 vi.mock("@/components/store/StorePrices", () => ({ StorePrices: () => <section data-section="prices" /> }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [
   { sku: "DOCS_EMPLOYEE", name: { ar: "موظف المستندات", en: "The documents employee" }, unit: "month", amountHalalas: 9900, tools: ["ZERO_DATA_ENTRY", "AUTOPILOT"], vatHalalas: 1485, offer: null },
+  { sku: "INVEST", name: { ar: "محلل الجدوى", en: "Invest" }, unit: "month", amountHalalas: 9900, tools: ["INVEST"], vatHalalas: 1485, offer: null },
   { sku: "DASHIO_THREE", name: { ar: "الباقة", en: "Bundle" }, unit: "month", amountHalalas: 16900, tools: ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST"], vatHalalas: 2535, offer: null },
 ] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products", state.navigate] }));
@@ -43,6 +44,13 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(container.querySelector('article[data-product="ZERO_DATA_ENTRY"] [data-price-line="live"]')?.textContent).toContain("99");
     expect(container.querySelector('article[data-product="PMO"] [data-price-line="quote"]')).toBeTruthy();
     expect(container.querySelector('article[data-product="TSL-ITP"] [data-price-line="tasleem"]')).toBeTruthy();
+  });
+
+  it("shows the bundle's saving against the single prices, both from the server", () => {
+    const { container } = render(<Products />);
+    const line = container.querySelector('[data-section="bundle"] [data-saving]')?.textContent ?? "";
+    expect(line).toContain("169");
+    expect(line).toContain("198");
   });
 
   it("filters by need, then by role and sector, in English", async () => {

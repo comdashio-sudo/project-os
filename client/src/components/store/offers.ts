@@ -9,13 +9,13 @@ export type Offer = { id: string; brand: "DASHIO" | "TASLEEM"; kind: OfferKind; 
 
 /** Service names when the server's price list has not loaded (it carries the same names, store_prices). */
 const SERVICE_NAMES: Record<string, Words> = {
-  P6_MONTHLY_UPDATE: { ar: "تحديث جدول P6 شهري", en: "Monthly P6 schedule update" },
-  P6_SMALL: { ar: "جدول P6 صغير حتى 300 نشاط", en: "Small P6 schedule, up to 300 activities" },
-  P6_MEDIUM: { ar: "جدول P6 متوسط حتى 1,000 نشاط", en: "Medium P6 schedule, up to 1,000 activities" },
-  POWER_BI: { ar: "لوحة Power BI", en: "Power BI dashboard" },
-  FEASIBILITY_STUDY: { ar: "دراسة جدوى عقارية منفذة", en: "Real-estate feasibility study, done for you" },
-  SMALL_AUTOMATION: { ar: "أتمتة صغيرة (Apps Script أو Excel)", en: "Small automation (Apps Script or Excel)" },
-  FOLLOW_UP_WHATSAPP: { ar: "مدير المتابعة على واتساب", en: "The WhatsApp follow-up manager" },
+  P6_MONTHLY_UPDATE: { ar: "تحديث جدول P6 شهري", en: "Monthly P6 schedule update", ur: "ماہانہ P6 شیڈول اپ ڈیٹ" },
+  P6_SMALL: { ar: "جدول P6 صغير حتى 300 نشاط", en: "Small P6 schedule, up to 300 activities", ur: "چھوٹا P6 شیڈول، 300 سرگرمیوں تک" },
+  P6_MEDIUM: { ar: "جدول P6 متوسط حتى 1,000 نشاط", en: "Medium P6 schedule, up to 1,000 activities", ur: "درمیانہ P6 شیڈول، 1,000 سرگرمیوں تک" },
+  POWER_BI: { ar: "لوحة Power BI", en: "Power BI dashboard", ur: "Power BI ڈیش بورڈ" },
+  FEASIBILITY_STUDY: { ar: "دراسة جدوى عقارية منفذة", en: "Real-estate feasibility study, done for you", ur: "رئیل اسٹیٹ فزیبلٹی اسٹڈی، آپ کے لیے تیار" },
+  SMALL_AUTOMATION: { ar: "أتمتة صغيرة (Apps Script أو Excel)", en: "Small automation (Apps Script or Excel)", ur: "چھوٹی آٹومیشن (Apps Script یا Excel)" },
+  FOLLOW_UP_WHATSAPP: { ar: "مدير المتابعة على واتساب", en: "The WhatsApp follow-up manager", ur: "واٹس ایپ پر فالو اپ مینیجر" },
 };
 
 /** Every offer, in the order a buyer should meet them: what can be tried now first, then companies' platforms, services, and what is coming. */

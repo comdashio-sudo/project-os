@@ -19,8 +19,9 @@ afterEach(() => { cleanup(); sessionStorage.clear(); state.authenticated = false
 describe("product page (V4.0 §02)", () => {
   it("leads with the business result, then shows problem, solution, outputs, steps, modules, a labelled made-up sample, a price on quote and no amount of money", () => {
     const { container } = render(<ProductDetail />);
-    expect(screen.getByRole("heading", { level: 1, name: "مكتب إدارة المشاريع" })).toBeTruthy();
-    expect(container.querySelector("[data-outcome]")?.textContent).toBe("رؤية واحدة لتأخر ومخاطر كل مشاريعك");
+    // the business result is the page's heading, the product's name right under it
+    expect(screen.getByRole("heading", { level: 1, name: "رؤية واحدة لتأخر ومخاطر كل مشاريعك" })).toBeTruthy();
+    expect(container.querySelector("[data-intro]")?.textContent).toContain("مكتب إدارة المشاريع");
     expect(screen.getByRole("heading", { name: "ما تحصل عليه" })).toBeTruthy();
     for (const name of ["المشكلة", "الحل", "كيف يعمل", "ما بداخله", "السعر"]) expect(screen.getByRole("heading", { name })).toBeTruthy();
     expect(screen.getAllByText("سجل المخاطر").length).toBeGreaterThan(0);
@@ -45,7 +46,8 @@ describe("product page (V4.0 §02)", () => {
     state.language = "en";
     state.code = "executive";
     const { container } = render(<ProductDetail />);
-    expect(screen.getByRole("heading", { name: "Executive" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Senior management decisions from one board of exceptions" })).toBeTruthy();
+    expect(container.querySelector("[data-intro]")?.textContent).toContain("Executive");
     expect(Array.from(container.querySelectorAll('a[data-cta="upgrade"]')).map(link => link.getAttribute("href"))).toEqual(["/products/project", "/products/pmo"]);
     expect(screen.getByRole("note").textContent).toContain("Illustrative example with made-up data");
   });
@@ -54,7 +56,8 @@ describe("product page (V4.0 §02)", () => {
     state.code = "tsl-itp";
     const { container } = render(<ProductDetail />);
     expect(container.querySelector('[data-brand="TASLEEM"]')).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "خطة الفحص والأوزان" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "نسبة إنجاز يتفق عليها المقاول والاستشاري والمالك" })).toBeTruthy();
+    expect(container.querySelector("[data-intro]")?.textContent).toBe("خطة الفحص والأوزان");
     expect((container.querySelector('a[data-cta="open-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/trial");
     expect((container.querySelector('a[data-cta="tasleem-pricing"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/pricing");
     expect(container.innerHTML).not.toContain("tasleemsa.com/products");
