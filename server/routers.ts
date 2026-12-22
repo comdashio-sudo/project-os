@@ -51,7 +51,7 @@ import { boqTemplate, cashFlowTemplate, getBaselineStatus, labourTemplate, previ
 import { deactivateProjectCompany, getProjectProfile, listProjectCompanies, saveProjectCompany, saveProjectProfile } from "./projectProfile";
 import { applyPlannerToProject, exportDevPlanner, listPlannerProjects, plannerInputSchema, runDevPlanner } from "./devPlannerService";
 import { extractStudy } from "./investExtract";
-import { actualsSchema, addStudyCheckForUser, deleteStudyForUser, getStudyForUser, listStudiesForUser, monitorForUser, saveStudyForUser } from "./investStudies";
+import { actualsSchema, addStudyCheckForUser, deleteStudyForUser, getStudyForUser, listStudiesForUser, monitorForUser, saveStudyForUser, setWeeklySummaryForUser } from "./investStudies";
 import { cashflowOptionsSchema, compareForUser as compareInvestmentOptions, exportForUser as exportInvestment, investInputSchema, investOptionsSchema, simulateForUser as simulateInvestmentForUser } from "./investSimulatorService";
 import { APPROVAL_STEPS, getReportApprovers, changeProjectMemberRole, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
 import { getSiteWeather, setSiteLocation } from "./siteWeather";
@@ -1066,6 +1066,7 @@ export const appRouter = router({
     listStudies: protectedProcedure.query(({ ctx }) => listStudiesForUser({ userId: ctx.user.id })),
     getStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid() })).query(({ ctx, input }) => getStudyForUser({ userId: ctx.user.id, studyId: input.studyId })),
     deleteStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid() })).mutation(({ ctx, input }) => deleteStudyForUser({ userId: ctx.user.id, studyId: input.studyId })),
+    setWeeklySummary: protectedProcedure.input(z.object({ studyId: z.string().uuid(), on: z.boolean() })).mutation(({ ctx, input }) => setWeeklySummaryForUser({ userId: ctx.user.id, studyId: input.studyId, on: input.on })),
   }),
   projects: router({
     // Owner's order 05-12 22:57 (3): the platform owner removes a project from the list and restores it; nothing is deleted (server/projectRemoval.ts)
