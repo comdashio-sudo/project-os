@@ -5,16 +5,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import ProductDetail from "./ProductDetail";
 
 // Live check 2026-12-22: the store showed 99 SAR for Dashio Invest while the tool's own page said the price awaited approval.
-const state = vi.hoisted(() => ({ code: "invest", items: [] as unknown[] }));
+const state = vi.hoisted(() => ({ code: "invest", items: [] as unknown[], isError: false }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: false }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("@/const", () => ({ startLogin: vi.fn() }));
 vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useLocation: () => ["/products/invest", vi.fn()], useParams: () => ({ code: state.code }) }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { vatPercent: 15, items: state.items }, isLoading: false }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => (state.isError ? { data: undefined, isLoading: false, isError: true } : { data: { vatPercent: 15, items: state.items }, isLoading: false, isError: false }) } } } }));
 
 const item = (sku: string, tools: string[], amount: number | null, unit = "month") => ({ sku, name: { ar: `اسم ${sku}`, en: sku }, unit, amountHalalas: amount, tools, vatHalalas: amount === null ? null : Math.round(amount * 0.15), offer: null });
-afterEach(() => { cleanup(); state.items = []; state.code = "invest"; });
+afterEach(() => { cleanup(); state.items = []; state.code = "invest"; state.isError = false; });
 
 describe("a tool's page shows the store's approved prices", () => {
   it("lists every priced item that covers the tool, with its VAT, and nothing for other tools", () => {
@@ -34,5 +34,12 @@ describe("a tool's page shows the store's approved prices", () => {
     state.items = [item("DOCS_EMPLOYEE", ["ZERO_DATA_ENTRY", "AUTOPILOT"], 9900)];
     const { container } = render(<ProductDetail />);
     expect(container.querySelector('[data-price="pending"]')?.textContent).toContain("بانتظار الاعتماد");
+  });
+
+  it("NEGATIVE: a failed read says it could not be loaded, never that the price awaits approval", () => {
+    state.isError = true;
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-price="pending"]')).toBeNull();
+    expect(container.querySelector('[data-price="error"]')?.textContent).toContain("تعذّر تحميل السعر");
   });
 });
