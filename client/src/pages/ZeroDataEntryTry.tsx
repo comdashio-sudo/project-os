@@ -9,6 +9,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 // the owner's approved launch price (2026-12-21 20:15 UTC, «اعتمد الأسعار»): the document employee, Zero Data Entry with the Autopilot, per company per month, before VAT
 const ZDE_MONTHLY_SAR = 99;
 import { pickLanguage } from "@/lib/language";
+import "./zeroDataEntryLive.css";
 import { trpc } from "@/lib/trpc";
 import { Button, FileButton, PageIntro, TableScroll } from "@/components/ds";
 
@@ -18,8 +19,9 @@ const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); re
 
 const text = {
   ar: {
-    title: "إدخال بلا كتابة: جرّب بملفك", lede: "ارفع تقرير الموقع اليومي كما هو (وورد أو PDF) وشاهد ما لا يتطابق.",
-    privacy: "لا يُحفظ ملفك ولا بياناته في DASHIO. يُقرأ الملف للعرض فقط، ويبقى عندك.", choose: "اختيار ملف التقرير", reading: "جارٍ قراءة الملف…", pickFirst: "الخطوة 1: اختر ملف التقرير من جهازك.", identityLink: "أكمل خطوة رقم الجوال", received: (name: string, size: string) => `تم استلام الملف: ${name} (${size})`, readBtn: "اقرأ الملف وأظهر النتيجة", rereadBtn: "اقرأ الملف مرة أخرى", readDone: (kind: string, found: string, review: number) => `تمت القراءة: ${kind}، ${found}${review ? `، و${review} تحتاج مراجعة` : ""}. النتيجة أدناه.`, readFailed: "لم تكتمل القراءة:", sectionsFound: (n: number) => `وُجد ${n} من الأقسام`, fieldsFound: (n: number) => `قُرئ ${n} من الحقول`, tooLarge: "الملف أكبر من 3 ميجابايت.",
+    title: "موظف المستندات يقرأ ملفك ويطابقه", lede: "سلّمه تقريرًا يوميًا أو فاتورة أو مستخلصًا أو طلب فحص (وورد أو PDF)، فيضع كل رقم في مكانه ويريك ما لا يطابق.",
+    eyebrow: "موظف المستندات في ورديته", stageTitle: "سلّم الملف في ثلاث خطوات", step1: "اختر الملف من جهازك", step2: "اطلب القراءة", step3: "راجع النتيجة على اللوح أدناه", boardTitle: "ما قرأه موظف المستندات", kpiFound: "مقروء", kpiReview: "يحتاج نظرتك", kpiChecks: "فحص لا يطابق",
+    privacy: "لا يُحفظ ملفك ولا بياناته في DASHIO. يُقرأ الملف للعرض فقط، ويبقى عندك.", choose: "اختيار الملف", reading: "جارٍ قراءة الملف…", pickFirst: "لم تختر ملفًا بعد.", identityLink: "أكمل خطوة رقم الجوال", received: (name: string, size: string) => `تم استلام الملف: ${name} (${size})`, readBtn: "اقرأ الملف وأظهر النتيجة", rereadBtn: "اقرأ الملف مرة أخرى", readDone: (kind: string, found: string, review: number) => `تمت القراءة: ${kind}، ${found}${review ? `، و${review} تحتاج مراجعة` : ""}. النتيجة أدناه.`, readFailed: "لم تكتمل القراءة:", sectionsFound: (n: number) => `وُجد ${n} من الأقسام`, fieldsFound: (n: number) => `قُرئ ${n} من الحقول`, tooLarge: "الملف أكبر من 3 ميجابايت.",
     trialNone: "تبدأ التجربة (30 دقيقة) عند أول نتيجة ناجحة لملفك.", trialRunning: (left: string) => `التجربة جارية: بقي ${left}`, trialEnded: "انتهت تجربتك. لم يُخصم أي مبلغ. التصدير يُفتح بعد تأكيد الدفع.", paid: "الخطة مفعّلة: التصدير متاح.",
     exportBtn: "تصدير Excel", exportLocked: "التصدير مقفل حتى تأكيد الدفع.", price: (sar: number) => `بعد التجربة: ${sar} ريالًا للشركة شهريًا قبل ضريبة القيمة المضافة 15%، ويشمل الاستلام التلقائي للمستندات من البريد.`, sections: { manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي" },
     company: "الشركة", direct: "مباشرة", indirect: "غير مباشرة", total: "الإجمالي", name: "المعدة", quantity: "العدد", activity: "البند", unit: "الوحدة", planned: "المخطط", actual: "المنفذ", variance: "الفرق",
@@ -27,8 +29,9 @@ const text = {
     errors: { PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: "التجربة غير متاحة الآن.", PROJECT_OS_ZDE_TRIAL_ENDED: "انتهت تجربتك. لم يُخصم أي مبلغ.", PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: "التصدير يحتاج تأكيد الدفع.", PROJECT_OS_ZDE_FILE_TOO_LARGE: "الملف أكبر من 3 ميجابايت.", PROJECT_OS_ZDE_FILE_EMPTY: "الملف فارغ.", PDF_SCANNED: "ملف PDF بلا نص مقروء (صفحة ممسوحة). ارفع ملف وورد أو PDF محفوظًا من البرنامج.", NOT_A_DAILY_REPORT: "لم يُعثر على أقسام تقرير يومي.", NOT_A_DOCUMENT: "الملف ليس وورد ولا PDF.", UNREADABLE: "تعذّرت قراءة الملف.", TOTAL_MISMATCH: "إجمالي الملف يخالف مجموع صفوفه", ROW_TOTAL_MISMATCH: "إجمالي صف يخالف مجموعه", VARIANCE_MISMATCH: "الفرق المكتوب يخالف المنفذ ناقص المخطط", PDF_ARABIC_TEXT: "PDF عربي: راجع الأسماء", other: "تعذّر إكمال الطلب." } as Record<string, string>,
   },
   en: {
-    title: "Zero Data Entry: try it with your file", lede: "Upload the site daily report as it is (Word or PDF) and see what doesn't add up.",
-    privacy: "Your file and its data are not saved in DASHIO. The file is read for display only and stays with you.", choose: "Choose the report file", reading: "Reading the file…", pickFirst: "Step 1: choose the report file from your device.", identityLink: "Complete the mobile number step", received: (name: string, size: string) => `File received: ${name} (${size})`, readBtn: "Read the file and show the result", rereadBtn: "Read the file again", readDone: (kind: string, found: string, review: number) => `Read: ${kind}, ${found}${review ? `, ${review} to check` : ""}. The result is below.`, readFailed: "The file wasn't read:", sectionsFound: (n: number) => `${n} sections found`, fieldsFound: (n: number) => `${n} fields read`, tooLarge: "The file is larger than 3 MB.",
+    title: "The document employee reads your file and checks it", lede: "Give it a report, invoice, claim or inspection request (Word or PDF). It places every figure and flags any mismatch.",
+    eyebrow: "Document employee on shift", stageTitle: "Hand over the file in three steps", step1: "Choose the file from your device", step2: "Ask for the reading", step3: "Check the result on the board below", boardTitle: "What the document employee read", kpiFound: "read", kpiReview: "need your look", kpiChecks: "checks that differ",
+    privacy: "Your file and its data are not saved in DASHIO. The file is read for display only and stays with you.", choose: "Choose the file", reading: "Reading the file…", pickFirst: "No file chosen yet.", identityLink: "Complete the mobile number step", received: (name: string, size: string) => `File received: ${name} (${size})`, readBtn: "Read the file and show the result", rereadBtn: "Read the file again", readDone: (kind: string, found: string, review: number) => `Read: ${kind}, ${found}${review ? `, ${review} to check` : ""}. The result is below.`, readFailed: "The file wasn't read:", sectionsFound: (n: number) => `${n} sections found`, fieldsFound: (n: number) => `${n} fields read`, tooLarge: "The file is larger than 3 MB.",
     trialNone: "The 30-minute trial starts at your file's first successful result.", trialRunning: (left: string) => `Trial running: ${left} left`, trialEnded: "Your trial has ended. Nothing was charged. Export opens once payment is confirmed.", paid: "Plan active: export is open.",
     exportBtn: "Export Excel", exportLocked: "Export is locked until payment is confirmed.", price: (sar: number) => `After the trial: SAR ${sar} per company per month before 15% VAT, including automatic intake of documents from email.`, sections: { manpower: "Manpower", equipment: "Equipment", work: "Daily progress" },
     company: "Company", direct: "Direct", indirect: "Indirect", total: "Total", name: "Machine", quantity: "Qty", activity: "Activity", unit: "Unit", planned: "Planned", actual: "Done", variance: "Variance",
@@ -36,8 +39,9 @@ const text = {
     errors: { PROJECT_OS_ZDE_TRIAL_UNAVAILABLE: "The trial isn't available right now.", PROJECT_OS_ZDE_TRIAL_ENDED: "Your trial has ended. Nothing was charged.", PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT: "Export needs a confirmed payment.", PROJECT_OS_ZDE_FILE_TOO_LARGE: "The file is larger than 3 MB.", PROJECT_OS_ZDE_FILE_EMPTY: "The file is empty.", PDF_SCANNED: "A PDF with no readable text (a scanned page). Upload the Word file or a PDF saved from the program.", NOT_A_DAILY_REPORT: "No daily report sections were found.", NOT_A_DOCUMENT: "The file is neither Word nor PDF.", UNREADABLE: "The file could not be read.", TOTAL_MISMATCH: "The file's total differs from its rows", ROW_TOTAL_MISMATCH: "A row's total differs from its sum", VARIANCE_MISMATCH: "The variance differs from done minus planned", PDF_ARABIC_TEXT: "Arabic PDF: check the names", other: "The request could not be completed." } as Record<string, string>,
   },
   ur: {
-    title: "Zero Data Entry: اپنی فائل سے آزمائیں", lede: "سائٹ کی روزانہ رپورٹ جیسی ہے اپ لوڈ کریں (Word یا PDF) اور دیکھیں کیا میل نہیں کھاتا۔",
-    privacy: "آپ کی فائل اور اس کا ڈیٹا DASHIO میں محفوظ نہیں ہوتا۔ فائل صرف دکھانے کے لیے پڑھی جاتی ہے اور آپ کے پاس رہتی ہے۔", choose: "رپورٹ فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", pickFirst: "مرحلہ 1: اپنے آلے سے رپورٹ فائل منتخب کریں۔", identityLink: "موبائل نمبر کا مرحلہ مکمل کریں", received: (name: string, size: string) => `فائل موصول ہو گئی: ${name} (${size})`, readBtn: "فائل پڑھیں اور نتیجہ دکھائیں", rereadBtn: "فائل دوبارہ پڑھیں", readDone: (kind: string, found: string, review: number) => `پڑھ لی گئی: ${kind}، ${found}${review ? `، ${review} دیکھنے کے لیے` : ""}۔ نتیجہ نیچے ہے۔`, readFailed: "فائل نہیں پڑھی گئی:", sectionsFound: (n: number) => `${n} حصے ملے`, fieldsFound: (n: number) => `${n} خانے پڑھے گئے`, tooLarge: "فائل 3 MB سے بڑی ہے۔",
+    title: "دستاویزات کا ملازم آپ کی فائل پڑھ کر جانچتا ہے", lede: "رپورٹ، انوائس، بل یا معائنے کی درخواست دیں (Word یا PDF)۔ یہ ہر عدد جگہ پر رکھتا اور ہر فرق دکھاتا ہے۔",
+    eyebrow: "دستاویزات کا ملازم ڈیوٹی پر", stageTitle: "تین مراحل میں فائل دیں", step1: "اپنے آلے سے فائل منتخب کریں", step2: "پڑھنے کو کہیں", step3: "نیچے بورڈ پر نتیجہ دیکھیں", boardTitle: "دستاویزات کے ملازم نے کیا پڑھا", kpiFound: "پڑھے گئے", kpiReview: "آپ کی نظر درکار", kpiChecks: "میل نہ کھانے والی جانچ",
+    privacy: "آپ کی فائل اور اس کا ڈیٹا DASHIO میں محفوظ نہیں ہوتا۔ فائل صرف دکھانے کے لیے پڑھی جاتی ہے اور آپ کے پاس رہتی ہے۔", choose: "فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", pickFirst: "ابھی کوئی فائل منتخب نہیں کی۔", identityLink: "موبائل نمبر کا مرحلہ مکمل کریں", received: (name: string, size: string) => `فائل موصول ہو گئی: ${name} (${size})`, readBtn: "فائل پڑھیں اور نتیجہ دکھائیں", rereadBtn: "فائل دوبارہ پڑھیں", readDone: (kind: string, found: string, review: number) => `پڑھ لی گئی: ${kind}، ${found}${review ? `، ${review} دیکھنے کے لیے` : ""}۔ نتیجہ نیچے ہے۔`, readFailed: "فائل نہیں پڑھی گئی:", sectionsFound: (n: number) => `${n} حصے ملے`, fieldsFound: (n: number) => `${n} خانے پڑھے گئے`, tooLarge: "فائل 3 MB سے بڑی ہے۔",
     trialNone: "30 منٹ کی آزمائش آپ کی فائل کے پہلے کامیاب نتیجے پر شروع ہوتی ہے۔", trialRunning: (left: string) => `آزمائش جاری: ${left} باقی`, trialEnded: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔ ادائیگی کی تصدیق کے بعد ایکسپورٹ کھلتا ہے۔", paid: "پلان فعال: ایکسپورٹ کھلا ہے۔",
     exportBtn: "Excel ایکسپورٹ", exportLocked: "ادائیگی کی تصدیق تک ایکسپورٹ بند ہے۔", price: (sar: number) => `آزمائش کے بعد: فی کمپنی ماہانہ ${sar} ریال، 15% ویلیو ایڈڈ ٹیکس سے پہلے، ای میل سے دستاویزات کی خودکار وصولی سمیت۔`, sections: { manpower: "افرادی قوت", equipment: "مشینیں", work: "روزانہ پیش رفت" },
     company: "کمپنی", direct: "براہِ راست", indirect: "بالواسطہ", total: "کل", name: "مشین", quantity: "تعداد", activity: "سرگرمی", unit: "اکائی", planned: "منصوبہ", actual: "مکمل", variance: "فرق",
@@ -106,7 +110,7 @@ function Rows<T>({ label, columns, rows, flagged, mark }: { label: string; colum
         <tbody>{rows.map((row, i) => <tr key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "bg-warning-soft" : undefined}>{columns.map((column, c) => <td key={column.label} className={cell} dir={column.text ? "auto" : undefined}>{c === 0 && flagged?.(i) ? <span className="me-2 rounded-[var(--radius)] border border-warning px-1.5 text-xs font-medium text-warning-soft-foreground">{mark}</span> : null}{column.value(row)}</td>)}</tr>)}</tbody></table></TableScroll></div>
       <ul className="space-y-2 md:hidden" aria-label={label}>{rows.map((row, i) => (
         <li key={i} data-review={flagged?.(i) ? "yes" : undefined} className={flagged?.(i) ? "rounded-[var(--radius)] border border-warning bg-warning-soft p-3" : "rounded-[var(--radius)] border border-border bg-card p-3"}>{flagged?.(i) ? <p className="mb-1 text-xs font-medium text-warning-soft-foreground">{mark}</p> : null}
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">{columns.map(column => <React.Fragment key={column.label}><dt className="text-muted-foreground">{column.label}</dt><dd className="min-w-0 break-words" dir={column.text ? "auto" : undefined}>{column.value(row) ?? ""}</dd></React.Fragment>)}</dl>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">{columns.filter(column => { const value = column.value(row); return value !== null && value !== undefined && value !== ""; }).map(column => <React.Fragment key={column.label}><dt className="text-muted-foreground">{column.label}</dt><dd className="min-w-0 break-words" dir={column.text ? "auto" : undefined}>{column.value(row) ?? ""}</dd></React.Fragment>)}</dl>
         </li>))}</ul>
     </div>
   );
@@ -168,65 +172,93 @@ export default function ZeroDataEntryTry() {
   const flaggedIn = (section: string) => (index: number) => Boolean(view?.namesNeedReview || view?.review.some(item => item.section === section && item.row === index));
   const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "blocked" ? access.messages?.[language] ?? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
 
-  return (
-    <main className="mx-auto w-full max-w-screen-2xl space-y-5 px-4 py-6 md:px-8" data-page="zero-data-entry-try">
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><PageIntro title={t.title} summary={t.lede} /></div><LanguageToggle /></div>
-        <p className="text-sm text-muted-foreground">{t.privacy}</p>
-      </header>
-      <section className="space-y-3 rounded-[var(--radius-card)] border border-secondary bg-card p-4" data-import>
-        {status ? <p className="rounded-[var(--radius)] bg-accent px-3 py-2 text-sm font-medium text-accent-foreground" role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</p> : null}
-        {identityStep ? <a className="inline-flex min-h-11 items-center font-medium text-primary underline" href="/try/zero-data-entry">{t.identityLink}</a> : null}
-        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <FileButton label={t.choose} showName={false} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={blocked || preview.isPending} onFile={picked => { void choose(picked); }} />
-          <Button onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button>
-        </div>
-        <p className="min-w-0 break-words text-sm" data-file dir="auto">{file ? t.received(file.name, sizeOf(file.size)) : t.pickFirst}</p>
-        {resultLine ? <p className={`min-w-0 break-words rounded-[var(--radius)] px-3 py-2 text-sm font-medium ${resultLine.ok ? "bg-success-soft text-success-soft-foreground" : "bg-danger-soft text-danger-soft-foreground"}`} aria-live="polite" data-result={resultLine.ok ? "done" : "failed"}>{resultLine.text}</p> : null}
-      </section>
-      {message ? <p className="text-sm text-destructive" role="alert">{message}</p> : null}
-      {accessQuery.error && !access ? <p className="text-sm text-destructive" role="alert">{errorText(accessQuery.error)}</p> : null}
+  // the three steps of handing over a file, lit as each one is done
+  const stepState = (n: 1 | 2 | 3) => (n === 1 ? (file ? "is-done" : "is-now") : n === 2 ? (resultFor ? "is-done" : file ? "is-now" : "") : resultLine?.ok ? "is-done" : resultFor ? "is-now" : "");
+  const failedChecks = fieldsRead ? fieldsRead.checks.filter(check => !check.ok).length : view?.errors.length ?? 0;
+  const foundCount = fieldsRead ? fieldsRead.fields.filter(field => field.value !== null).length : view?.found.length ?? 0;
+  const reviewCount = fieldsRead ? fieldsRead.needsReview : view?.review.length ?? 0;
+  const manpowerOff = view && view.checks.manpower.stated?.total != null && view.checks.manpower.stated.total !== view.checks.manpower.computed.total;
 
-      {fieldsRead ? (
-        <section className="space-y-5" data-document>
-          <p className="text-sm">{d.needsReview(fieldsRead.needsReview)}</p>
-          <Rows label={d.fieldsTitle} mark={d.reviewMark} rows={fieldsRead.fields} flagged={index => fieldsRead.fields[index].review.length > 0}
-            columns={[{ label: d.field, value: row => d.fields[row.key] ?? row.key }, { label: d.value, value: row => row.value ?? "", text: true }, { label: d.confidence, value: row => d.levels[row.confidence] }, { label: d.why, value: row => row.review.map(reason => d.reasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />
-          {fieldsRead.checks.length ? (
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold">{d.checksTitle}</h2>
-              <ul className="space-y-1 text-sm">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? undefined : "font-medium text-destructive"}>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} (${check.detail})`}</li>)}</ul>
-            </div>) : null}
-          {fieldsRead.lines.length ? (
-            <Rows label={d.linesTitle} mark={d.reviewMark} flagged={i => fieldsRead.lines[i].review.length > 0} rows={fieldsRead.lines}
-              columns={[{ label: d.item, value: row => row.code, text: true }, { label: d.description, value: row => row.description ?? "", text: true }, { label: d.unit, value: row => row.unit ?? "", text: true }, { label: d.place, value: row => row.location ?? "", text: true }, { label: d.qty, value: row => row.qty ?? "" }, { label: d.rate, value: row => row.rate ?? "" }, { label: d.amount, value: row => row.amount ?? "" }, { label: d.why, value: row => row.review.map(reason => d.lineReasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />) : null}
-        </section>
-      ) : null}
-      {view ? (
-        <section className="space-y-5" data-preview>
-          {view.namesNeedReview ? <p className="text-sm text-muted-foreground">{d.namesLine}</p> : null}
-          {view.errors.length > 1 ? <ul className="space-y-1 text-sm text-destructive">{view.errors.slice(1).map((e, i) => <li key={i}>{problem(e.code, e.detail)}</li>)}</ul> : null}
-          {view.manpower.length ? (
-            <div className="space-y-2">
-              {view.checks.manpower.stated?.total != null && view.checks.manpower.stated.total !== view.checks.manpower.computed.total ? <p className="rounded-[var(--radius)] border border-destructive p-3 text-sm font-medium text-destructive" role="note">{t.fileSays(view.checks.manpower.stated.total, view.checks.manpower.computed.total)}</p> : null}
-              <Rows label={t.sections.manpower} mark={d.reviewMark} flagged={flaggedIn("manpower")} rows={view.manpower} columns={[{ label: t.company, value: row => row.company, text: true }, { label: t.direct, value: row => row.direct ?? "" }, { label: t.indirect, value: row => row.indirect ?? "" }, { label: t.total, value: row => row.total ?? "" }]} />
-            </div>) : null}
-          {view.equipment.length ? <Rows label={t.sections.equipment} mark={d.reviewMark} flagged={flaggedIn("equipment")} rows={view.equipment} columns={[{ label: t.name, value: row => row.name, text: true }, { label: t.quantity, value: row => row.quantity ?? "" }]} /> : null}
-          {view.work.length ? <Rows label={t.sections.work} mark={d.reviewMark} flagged={flaggedIn("work")} rows={view.work} columns={[{ label: t.activity, value: row => row.activity, text: true }, { label: t.unit, value: row => row.unit ?? "", text: true }, { label: t.planned, value: row => row.planned ?? "" }, { label: t.actual, value: row => row.actual ?? "" }, { label: t.variance, value: row => row.variance ?? "" }]} /> : null}
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold">{t.problems}</h2>
-            {view.warnings.length ? <ul className="list-disc space-y-1 ps-5 text-sm">{view.warnings.map((w, i) => <li key={i}>{problem(w.code, w.detail)}</li>)}</ul> : <p className="text-sm text-muted-foreground">{t.none}</p>}
-            {view.photoCount ? <p className="text-sm text-muted-foreground">{t.photos(view.photoCount)}</p> : null}
+  return (
+    <main className="zl" data-page="zero-data-entry-try">
+      <div className="zl-wrap">
+        <div className="zl-hero">
+          <div className="zl-head">
+            <div className="zl-top"><span className="zl-live"><span className="zl-pulse" aria-hidden="true" />{t.eyebrow}</span><LanguageToggle dark /></div>
+            <div className="zl-intro"><PageIntro title={t.title} summary={t.lede} /></div>
+            <p className="zl-fine">{t.privacy}</p>
+            <ul className="zl-formats" aria-label={t.stageTitle}>{(["dailyReport", "invoice", "paymentClaim", "inspectionRequest"] as const).map(k => <li key={k}><b>{d.kinds[k]}</b></li>)}<li>Word · PDF</li></ul>
+          </div>
+          <section className="zl-stage" data-import aria-label={t.stageTitle}>
+            <div className="zl-stage-head">
+              <strong>{t.stageTitle}</strong>
+              {status ? <p className={blocked ? "zl-chip is-off" : "zl-chip"} role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</p> : null}
+            </div>
+            {identityStep ? <a className="zl-link" href="/try/zero-data-entry">{t.identityLink}</a> : null}
+            <ol className="zl-steps">
+              <li className={`zl-step ${stepState(1)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step1}</span>
+                <FileButton label={t.choose} showName={false} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={blocked || preview.isPending} onFile={picked => { void choose(picked); }} />
+                <p className="zl-step-note" data-file>{file ? (() => { const [before, middle, after] = t.received("\u0000", "\u0001").split(/[\u0000\u0001]/); return <>{before}<bdi>{file.name}</bdi>{middle}<bdi dir="ltr">{sizeOf(file.size)}</bdi>{after}</>; })() : t.pickFirst}</p></div></li>
+              <li className={`zl-step ${stepState(2)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step2}</span>
+                <Button className="zl-cta" onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button></div></li>
+              <li className={`zl-step ${stepState(3)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step3}</span>
+                {resultLine ? <p className="zl-result" aria-live="polite" data-result={resultLine.ok ? "done" : "failed"}>{resultLine.text}</p> : null}</div></li>
+            </ol>
+            {message ? <p className="zl-alert" role="alert">{message}</p> : null}
+            {accessQuery.error && !access ? <p className="zl-alert" role="alert">{errorText(accessQuery.error)}</p> : null}
+          </section>
+        </div>
+
+        {(fieldsRead || view) && kind ? (
+          <section className="zl-board" data-board aria-label={t.boardTitle}>
+            <div className="zl-board-head"><h2>{t.boardTitle}</h2><span className="zl-kind">{d.kinds[kind]}</span></div>
+            <div className="zl-kpis">
+              <div className="zl-kpi"><b>{foundCount}</b><span>{t.kpiFound}</span></div>
+              <div className={reviewCount ? "zl-kpi is-warn" : "zl-kpi"}><b>{reviewCount}</b><span>{t.kpiReview}</span></div>
+              <div className={failedChecks || manpowerOff ? "zl-kpi is-bad" : "zl-kpi"}><b>{failedChecks + (manpowerOff ? 1 : 0)}</b><span>{t.kpiChecks}</span></div>
+            </div>
+            {fieldsRead ? (
+              <div className="space-y-5" data-document>
+                <p className="text-sm">{d.needsReview(fieldsRead.needsReview)}</p>
+                {fieldsRead.checks.length ? (
+                  <div className="space-y-2">
+                    <h2 className="text-lg font-semibold">{d.checksTitle}</h2>
+                    <ul className="zl-verdicts">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? "zl-verdict is-ok" : "zl-verdict"}><b>{check.ok ? "=" : "≠"}</b><span>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} (`}<bdi dir="ltr">{check.detail}</bdi>{")"}</span></li>)}</ul>
+                  </div>) : null}
+                <Rows label={d.fieldsTitle} mark={d.reviewMark} rows={fieldsRead.fields} flagged={index => fieldsRead.fields[index].review.length > 0}
+                  columns={[{ label: d.field, value: row => d.fields[row.key] ?? row.key }, { label: d.value, value: row => row.value ?? "", text: true }, { label: d.confidence, value: row => d.levels[row.confidence] }, { label: d.why, value: row => row.review.map(reason => d.reasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />
+                {fieldsRead.lines.length ? (
+                  <Rows label={d.linesTitle} mark={d.reviewMark} flagged={i => fieldsRead.lines[i].review.length > 0} rows={fieldsRead.lines}
+                    columns={[{ label: d.item, value: row => row.code, text: true }, { label: d.description, value: row => row.description ?? "", text: true }, { label: d.unit, value: row => row.unit ?? "", text: true }, { label: d.place, value: row => row.location ?? "", text: true }, { label: d.qty, value: row => row.qty ?? "" }, { label: d.rate, value: row => row.rate ?? "" }, { label: d.amount, value: row => row.amount ?? "" }, { label: d.why, value: row => row.review.map(reason => d.lineReasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />) : null}
+              </div>
+            ) : null}
+            {view ? (
+              <div className="space-y-5" data-preview>
+                {view.namesNeedReview ? <p className="text-sm text-muted-foreground">{d.namesLine}</p> : null}
+                {view.errors.length > 1 ? <ul className="space-y-1 text-sm text-destructive">{view.errors.slice(1).map((e, i) => <li key={i}>{problem(e.code, e.detail)}</li>)}</ul> : null}
+                {manpowerOff ? <p className="zl-verdict" role="note"><b>{`${view.checks.manpower.stated!.total} ≠ ${view.checks.manpower.computed.total}`}</b><span>{t.fileSays(view.checks.manpower.stated!.total!, view.checks.manpower.computed.total)}</span></p> : null}
+                {view.manpower.length ? <Rows label={t.sections.manpower} mark={d.reviewMark} flagged={flaggedIn("manpower")} rows={view.manpower} columns={[{ label: t.company, value: row => row.company, text: true }, { label: t.direct, value: row => row.direct ?? "" }, { label: t.indirect, value: row => row.indirect ?? "" }, { label: t.total, value: row => row.total ?? "" }]} /> : null}
+                {view.equipment.length ? <Rows label={t.sections.equipment} mark={d.reviewMark} flagged={flaggedIn("equipment")} rows={view.equipment} columns={[{ label: t.name, value: row => row.name, text: true }, { label: t.quantity, value: row => row.quantity ?? "" }]} /> : null}
+                {view.work.length ? <Rows label={t.sections.work} mark={d.reviewMark} flagged={flaggedIn("work")} rows={view.work} columns={[{ label: t.activity, value: row => row.activity, text: true }, { label: t.unit, value: row => row.unit ?? "", text: true }, { label: t.planned, value: row => row.planned ?? "" }, { label: t.actual, value: row => row.actual ?? "" }, { label: t.variance, value: row => row.variance ?? "" }]} /> : null}
+                <div className="space-y-1">
+                  <h2 className="text-lg font-semibold">{t.problems}</h2>
+                  {view.warnings.length ? <ul className="list-disc space-y-1 ps-5 text-sm">{view.warnings.map((w, i) => <li key={i}>{problem(w.code, w.detail)}</li>)}</ul> : <p className="text-sm text-muted-foreground">{t.none}</p>}
+                  {view.photoCount ? <p className="text-sm text-muted-foreground">{t.photos(view.photoCount)}</p> : null}
+                </div>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
+        <section className="zl-band" aria-label={t.exportBtn}>
+          {access?.state !== "paid" ? <div className="zl-price"><b>{ZDE_MONTHLY_SAR}</b><span data-price>{t.price(ZDE_MONTHLY_SAR)}</span></div> : <div className="zl-price"><span>{t.paid}</span></div>}
+          <div className="zl-exports">
+            <Button className="zl-export" onClick={() => download()} disabled={!access?.exportAllowed || !file || exporter.isPending}>{t.exportBtn}</Button>
+            {fieldsRead?.lines.length ? <Button className="zl-export" onClick={() => download("money")} disabled={!access?.exportAllowed || !file || exporter.isPending} title={d.moneyNote}>{d.moneyBtn}</Button> : null}
+            {!access?.exportAllowed ? <span className="zl-locked">{t.exportLocked}</span> : null}
           </div>
         </section>
-      ) : null}
-
-      <section className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => download()} disabled={!access?.exportAllowed || !file || exporter.isPending}>{t.exportBtn}</Button>
-        {fieldsRead?.lines.length ? <Button variant="secondary" onClick={() => download("money")} disabled={!access?.exportAllowed || !file || exporter.isPending} title={d.moneyNote}>{d.moneyBtn}</Button> : null}
-        {!access?.exportAllowed ? <span className="text-sm text-muted-foreground">{t.exportLocked}</span> : null}
-        {access?.state !== "paid" ? <p className="w-full text-sm font-medium" data-price>{t.price(ZDE_MONTHLY_SAR)}</p> : null}
-      </section>
+      </div>
     </main>
   );
 }
