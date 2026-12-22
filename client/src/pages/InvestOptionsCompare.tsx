@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
-import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, TextInput, formatAmount, formatNumber, formatPercent } from "@/components/ds";
+import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Field, TextInput, formatNumber, formatPercent, TableScroll } from "@/components/ds";
+import { investAmount } from "./investFormat";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -40,7 +41,7 @@ export function InvestOptionsCompare({ input, cash, disabled }: { input: InvestI
   useEffect(() => { if (compare.isSuccess) resultRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [compare.isSuccess, compare.data]);
   const answer = compare.data;
   const comparison = answer && answer.kind !== "locked" ? answer.comparison : null;
-  const sar = (v: number | null) => (v === null ? t.none : `${formatAmount(Math.round(v), 0)}`);
+  const sar = (v: number | null) => (v === null ? t.none : investAmount(v));
   const pct = (v: number | null) => (v === null ? t.none : formatPercent(v, 1));
   const valueOf = (field: OptionField) => (field === "offPlanPercent" ? cash.offPlanPercent : input[field]);
 
@@ -76,7 +77,7 @@ export function InvestOptionsCompare({ input, cash, disabled }: { input: InvestI
             {comparison.best !== null && comparison.options[comparison.best]?.ok ? (
               <p className="text-sm font-medium">{t.bestIs(comparison.options[comparison.best].name)}{comparison.irrDisagrees && comparison.bestByIrr !== null ? ` ${t.irrElsewhere(comparison.options[comparison.bestByIrr].name)}` : ""}</p>
             ) : <p className="text-sm font-medium">{t.noBest}</p>}
-            <div className="overflow-x-auto">
+            <TableScroll label={t.title}>
               <table className="w-full min-w-[28rem] text-xs md:text-sm">
                 <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th>{comparison.options.map((o, i) => <th key={i} className="py-2 ps-3 text-end font-medium">{o.name}{comparison.best === i ? <> <Badge tone="success">{t.best}</Badge></> : null}</th>)}</tr></thead>
                 <tbody className="tabular-nums">
@@ -92,7 +93,7 @@ export function InvestOptionsCompare({ input, cash, disabled }: { input: InvestI
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <p className="text-xs text-muted-foreground">{t.how}</p>
           </div>
         ) : null}
