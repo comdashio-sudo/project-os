@@ -53,6 +53,7 @@ describe("Zero Data Entry trial screen", () => {
   });
 
   it("a daily report row a problem names is marked for review, in the table and on the phone card", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); // the fixture trial ends at NOW + 30 minutes: read the clock at NOW, not today's date
     h.access = running; h.previewData = { access: running, kind: "dailyReport", document: null, preview: view };
     render(<ZeroDataEntryTry />);
     expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Site daily report, 3 sections found, 1 to check. The result is below.");
@@ -62,6 +63,7 @@ describe("Zero Data Entry trial screen", () => {
   });
 
   it("an invoice: its fields with a confidence each, the one to check marked with its reason, and the arithmetic", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); // the fixture trial ends at NOW + 30 minutes: read the clock at NOW, not today's date
     h.access = running;
     h.previewData = { access: running, kind: "invoice", preview: null, document: { kind: "invoice", needsReview: 1, lines: [],
       fields: [{ key: "invoiceNo", value: "INV-1", number: null, confidence: "high", review: [], required: true }, { key: "total", value: "11,600.00", number: 11600, confidence: "medium", review: ["CHECK_FAILED"], required: true }],
@@ -108,6 +110,7 @@ describe("Zero Data Entry trial screen", () => {
   });
 
   it("while reading, the button says so and is busy; a file that is not read says why in one line", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); // the fixture trial ends at NOW + 30 minutes: read the clock at NOW, not today's date
     h.access = running; h.pending = true;
     const { unmount } = render(<ZeroDataEntryTry />);
     expect(screen.getByRole("button", { name: /Reading the file/ }).getAttribute("aria-busy")).toBe("true");

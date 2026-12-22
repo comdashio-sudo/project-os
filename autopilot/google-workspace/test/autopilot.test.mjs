@@ -412,7 +412,7 @@ function fakeEngine(calls) {
   return req => {
     calls.push(req);
     if (req.headers.Authorization !== "Bearer test-engine-secret-123") return { status: 403, body: { code: "PROJECT_OS_ENGINE_UNAUTHORIZED" } };
-    const no = /inv-(\w+)\.pdf$/.exec(req.body.fileName)?.[1];
+    const no = /inv-(\w+)\.(pdf|docx)$/.exec(req.body.fileName)?.[1];
     if (!no) return { status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "unknown", read: false, fields: {}, document: null, preview: null, history: [] } };
     const seen = req.body.history.find(h => h.kind === "invoice" && h.fields.invoiceNo === "INV-" + no);
     return { status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "invoice", read: true,
@@ -537,4 +537,18 @@ test("step 4: a scheduled check that stops mails the account once that day, and 
   assert.match(mail.body, /Next step: run apRunNow to see the error, then review the files above in "Alerts"\./);
   assert.match(mail.html, /^<div dir="ltr"/);
   assert.match(mail.html, /border-left:4px solid #F59E0B/);
+});
+
+// A label/value Word table, the way tax invoices, inspection requests and payment claims usually come (no daily-report sections in it)
+const labelledDocx = rows => E.docxFromBody("<w:tbl>" + rows.map(r => "<w:tr>" + r.map(c => "<w:tc><w:p><w:r><w:t>" + E.esc(c) + "</w:t></w:r></w:p></w:tc>").join("") + "</w:tr>").join("") + "</w:tbl>");
+
+test("0.6.1: a Word tax invoice that the local reader mistakes for an empty daily report goes to the engine and fills «سجل الفواتير»; a real daily report still does not", () => {
+  const calls = []; const g = makeGas({ engine: fakeEngine(calls) }); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  g.deliver({ from: "ap@example.test", subject: "invoice", attachments: [["inv-0420.docx", labelledDocx([["رقم الفاتورة", "INV-0420"], ["التاريخ", "20/12/2026"], ["المورد", "Supplier A"], ["الإجمالي", "11,600.00"]]), DOCX]], labelName: "DASHIO Autopilot" });
+  g.deliver({ from: "site@example.test", subject: "r", attachments: [["r.docx", E.sampleDailyReport("ar"), DOCX]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  assert.deepEqual(calls.map(c => c.body.fileName), ["inv-0420.docx"], "only the invoice went to the engine");
+  assert.equal(body(g, "سجل الفواتير").length, 1);
+  assert.equal(body(g, "التقارير اليومية").length, 1, "the daily report is read locally, and the invoice is not written as an empty report");
 });
