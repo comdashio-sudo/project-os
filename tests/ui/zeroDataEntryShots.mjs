@@ -59,6 +59,7 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
   const errors = [];
   page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
   let current = "claim";
+  const languageFailures = [];
   // one batch request can carry several calls: answer each by its name, superjson-wrapped (plain JSON needs no meta)
   await page.route(/\/api\/trpc\/zeroDataEntry\./, route => {
     const names = new URL(route.request().url()).pathname.split("/api/trpc/")[1].split(",");
@@ -67,7 +68,9 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
   await page.goto(`${BASE_URL}/zero-data-entry/try`, { waitUntil: "networkidle" });
   // the signed-in account keeps its own language and wins over this browser's: choose the language on the page's own switch, as a person would
   if ((await page.evaluate(() => document.documentElement.lang)) !== language) {
-    await page.locator(`main button[lang=${language}]`).first().click();
+    const toggle = page.locator(`main button[lang=${language}]`).first();
+    // a switch the person cannot reach is a failure of the page, not of this run: note it, press it anyway, and go on to the pictures
+    await toggle.click({ timeout: 5_000 }).catch(async error => { languageFailures.push(`the ${language} switch could not be pressed (${String(error.message).split("\n")[0].slice(0, 80)})`); await toggle.dispatchEvent("click").catch(() => undefined); });
     await page.waitForFunction(l => document.documentElement.lang === l, language, { timeout: 10_000 }).catch(() => undefined);
   }
   await page.evaluate(() => document.fonts.ready);
@@ -92,7 +95,7 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
       const insideScroller = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (/(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; return false; };
       const visible = el => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
       const offscreen = [...document.querySelectorAll("main *")].filter(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (b.left < -1 || b.right > vw + 1) && getComputedStyle(el).position !== "fixed" && !insideScroller(el); })
-        .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 30)}»`);
+        .slice(-3).map(el => { const b = el.getBoundingClientRect(); return `${el.tagName.toLowerCase()}.${(el.className && el.className.baseVal === undefined ? String(el.className) : "").split(" ")[0]} «${(el.textContent ?? "").trim().slice(0, 24)}» ${Math.round(b.left)}..${Math.round(b.right)} of ${vw}, scrollX ${Math.round(window.scrollX)}`; });
       const clipped = [...document.querySelectorAll("main *")].filter(el => { const s = getComputedStyle(el); return visible(el) && /(hidden|clip)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== "ellipsis" && !insideScroller(el) && el.tagName !== "INPUT"; })
         .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 30)}»`);
       const targets = [...document.querySelectorAll("main button, main a[href], main label[data-file-button]")].filter(visible).filter(el => el.getAttribute("aria-hidden") !== "true");
@@ -102,7 +105,7 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
     }, vp.touch);
     const file = path.join(OUT_DIR, `zde-${language}-${vp.width}-${state}.png`);
     await page.screenshot({ path: file, fullPage: true });
-    const failures = [...importFailures];
+    const failures = [...languageFailures, ...importFailures];
     const want = language === "en" ? "ltr" : "rtl";
     if ((facts.dir || "ltr") !== want) failures.push(`direction ${facts.dir}, expected ${want}`);
     if (facts.sideScroll > 1) failures.push(`page scrolls sideways by ${facts.sideScroll}px`);

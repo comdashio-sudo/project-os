@@ -33,10 +33,10 @@
   -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 30%, #000 20%, transparent 75%);
   mask-image: radial-gradient(ellipse 70% 70% at 50% 30%, #000 20%, transparent 75%);
 }
-.zl-wrap { width: min(1320px, 100% - 2 * clamp(16px, 4vw, 56px)); margin-inline: auto; padding-block: clamp(20px, 4vw, 48px) 56px; display: grid; gap: clamp(20px, 3vw, 32px); }
+.zl-wrap { grid-template-columns: minmax(0, 1fr); width: min(1320px, 100% - 2 * clamp(16px, 4vw, 56px)); margin-inline: auto; padding-block: clamp(20px, 4vw, 48px) 56px; display: grid; gap: clamp(20px, 3vw, 32px); }
 
 /* the opening: what the employee does, beside the place to hand it a file */
-.zl-hero { display: grid; gap: clamp(20px, 3vw, 40px); align-items: start; }
+.zl-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
 @media (min-width: 1024px) { .zl-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; } }
 .zl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: clamp(14px, 2vw, 22px); }
 .zl-live { display: inline-flex; align-items: center; gap: 10px; color: var(--zl-teal); font-weight: 600; font-size: 15px; }
@@ -94,8 +94,10 @@
 .zl-verdict span { line-height: 1.6; overflow-wrap: anywhere; }
 
 /* the closing band: the price, and the exports that open once paid */
-.zl-band { background: var(--zl-indigo); border-radius: 22px; padding: clamp(18px, 3vw, 36px); display: grid; gap: 18px; align-items: center; position: relative; overflow: hidden; }
-.zl-band::after { content: ""; position: absolute; inset-inline-end: -120px; top: -120px; width: 320px; height: 320px; border-radius: 50%; border: 40px solid rgba(255, 255, 255, .07); pointer-events: none; }
+/* the ring in the corner is painted, not a box, so nothing hangs outside the band and nothing needs clipping */
+.zl-band { --zl-ring: radial-gradient(circle at var(--zl-ring-x, 100%) 0, transparent 0 120px, rgba(255, 255, 255, .07) 120px 160px, transparent 160px);
+  background: var(--zl-ring), var(--zl-indigo); border-radius: 22px; padding: clamp(18px, 3vw, 36px); display: grid; gap: 18px; align-items: center; }
+[dir="rtl"] .zl-band { --zl-ring-x: 0%; }
 @media (min-width: 768px) { .zl-band { grid-template-columns: minmax(0, 1fr) auto; } }
 .zl-price { display: grid; gap: 4px; }
 .zl-price b { font-size: clamp(44px, 6vw, 80px); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
