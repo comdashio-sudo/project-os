@@ -69,6 +69,16 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   setAccountLanguage: "a person's own interface-language preference (user_language_preferences, one row per signed-in person): not tenant data and not a protected business write, so no audit row (G-203)",
   changeProjectMemberRole: "checks that the assignment covers this project and gives the role its invitation scope, then calls changeTenantMembershipRole, which writes the audit row in the same transaction as the change",
   saveProfileDetails: "a person's own photo, signature, job title and phone (user_profile_details, one row per signed-in person): not tenant data and not a protected business write, so no audit row, as setAccountLanguage",
+  registerTrialIdentity: "D126: ties the signed-in person's own account to the hash of their phone for the tools' trial (product_trial_accounts / product_trial_identities): person-level, no company to attach an audit row to, as setAccountLanguage",
+  reviewTrialIdentity: "D126: a platform administrator's review of one trial identity; the row itself keeps who reviewed it and when (reviewed_by_user_id, reviewed_at), and there is no company to attach an audit row to",
+  recordTestPurchase: "D126: a TEST-provider purchase of a tool, refused in production by testPaymentAllowed(); a per-person record with its provider reference, no company and no money",
+  previewThroughTrial: "D126: starts a person's 30-minute tool trial (product_trials, fixed by a trigger): person-level, no company to attach an audit row to",
+  testCheckout: "D126-STORE: a TEST-provider purchase, refused in production by testPaymentAllowed(); per-person rows (product_tool_purchases, store_offer_redemptions) with the server-computed amount and VAT, no company to attach an audit row to",
+  setMarketingConsent: "D126-STORE: a person's own opt-in or withdrawal for store invitations; the row keeps when it was given and withdrawn (consented_at, withdrawn_at), and there is no company",
+  setStorePrice: "D126-STORE: the platform owner's price change; recorded with who, when, before and after in store_admin_log, which a trigger keeps append-only (audit_logs needs a company and the platform has none)",
+  createStoreOffer: "D126-STORE: as setStorePrice: every offer change is written to the append-only store_admin_log with before and after",
+  updateStoreOffer: "D126-STORE: as setStorePrice: the change, including on and off, is written to the append-only store_admin_log with before and after",
+  sendStoreCampaign: "D126-STORE: an invitation the platform owner sends; store_campaigns and one store_campaign_recipients row per address record it, and store_admin_log keeps who sent it, when and to how many",
 };
 const PROJECT_GUARD = /assertProjectWithinTenant|pmcGate\(|resolveScopedAccess|authorizeInventory|authorizeNewImport|assertImportAccess|authorizeUpload|importAccess|authorizeExternalImport|authorizeDirectUpload|assertDesignAccess|assertTenderAccess|assertAttendanceAccess|assertPerformance|assertWbsItemWithinProject|where\(and\(eq\(projects\.id, input\.projectId\), eq\(projects\.tenantId, input\.tenantId\)\)\)|getProjectControlsForTenant/;
 

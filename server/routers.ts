@@ -1,5 +1,8 @@
 import { exportZeroDataEntry, previewZeroDataEntry, zeroDataEntryAccess } from "./zeroDataEntry";
 import { collectionsAccess, exportCollections, previewCollections } from "./collectionsAgent";
+import { registerProductAccessProviders } from "./productAccessProviders";
+// D126-STORE: Zero Data Entry reads its trial and purchase state from the shared layer (server/productTrials.ts)
+registerProductAccessProviders();
 import { getMemberProjectPermissions, resetMemberProjectPermissions, saveMemberProjectPermissions } from "./memberPermissionOverrides";
 import { previewAutopilotForUser } from "./autopilotPreview";
 import { P6_GRID_SORT_KEYS } from "./domain/smartImport/p6GridSort";
@@ -70,6 +73,9 @@ import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
+import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
+import { createStoreOffer, myMarketingConsent, previewStoreCampaign, quoteStoreItem, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
 import { LEDGER_MODULES } from "@shared/ledgerImportColumns";
@@ -297,6 +303,16 @@ export const vitalsRoute = (path: string) => (path.split(/[?#]/)[0] ?? "/").spli
 
 const worksDateDecision = z.object({ decision: z.enum(["suggested", "entered"]), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 
+const storeOfferInput = z.object({
+  titleAr: z.string().trim().min(1).max(160), titleEn: z.string().trim().min(1).max(160), kind: z.enum(["percent", "fixed"]), value: z.number().int().positive().max(100_000_000),
+  skus: z.array(z.string().regex(/^[A-Z0-9_]{2,40}$/)).min(1).max(50), startsAt: z.string().datetime({ offset: true }), endsAt: z.string().datetime({ offset: true }),
+  code: z.string().trim().max(40).nullable(), maxPeople: z.number().int().positive().max(1_000_000).nullable(), showSeatsLeft: z.boolean(), active: z.boolean(),
+}).strict();
+const storeCampaignInput = z.object({
+  audienceTools: z.array(z.enum(TOOL_CODES)).min(1).max(3), promoteSkus: z.array(z.string().regex(/^[A-Z0-9_]{2,40}$/)).min(1).max(50), offerId: z.string().uuid().nullable(),
+  subjectAr: z.string().trim().min(1).max(160), subjectEn: z.string().trim().min(1).max(160), bodyAr: z.string().trim().min(1).max(2000), bodyEn: z.string().trim().min(1).max(2000),
+}).strict();
+
 export const appRouter = router({
   system: systemRouter,
   // Work order 16, item 4 (G-203): the interface language kept on the signed-in person's account. Only their own row (server/userLanguage.ts).
@@ -313,6 +329,30 @@ export const appRouter = router({
       avatar: z.string().max(220_000).nullable().optional(),
       signature: z.string().max(220_000).nullable().optional(),
     }).strict()).mutation(({ ctx, input }) => saveProfileDetails(ctx.user.id, input)),
+  }),
+  // Owner's order D126 / M79: the one trial and purchase layer of the standalone tools (server/productTrials.ts). The caller's own record only; no input carries a user id.
+  productTrials: router({
+    access: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).query(({ ctx, input }) => getToolAccess(ctx.user.id, input.product)),
+    registerIdentity: protectedProcedure.input(z.object({ phone: z.string().trim().min(6).max(24) }).strict()).mutation(({ ctx, input }) => registerTrialIdentity(ctx.user.id, input.phone)),
+    testPurchase: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).mutation(({ ctx, input }) => recordTestPurchase(ctx.user.id, input.product)),
+    pendingIdentities: protectedProcedure.query(({ ctx }) => listPendingTrialIdentities(ctx.user.id)),
+    reviewIdentity: protectedProcedure.input(z.object({ identityId: z.string().uuid(), approve: z.boolean() }).strict()).mutation(({ ctx, input }) => reviewTrialIdentity(ctx.user.id, input)),
+  }),
+  // Owner's orders 2026-12-21 (D126-STORE): the store's prices, offers and campaigns (server/storeCommerce.ts). The store and the unsubscribe link are public;
+  // a quote and a test checkout are the caller's own; everything under admin checks users.role = 'admin' in the database on every call.
+  storeCommerce: router({
+    storefront: publicProcedure.query(() => storefront()),
+    quote: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish() }).strict()).query(({ ctx, input }) => quoteStoreItem(ctx.user.id, input)),
+    testCheckout: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish(), consent: z.boolean() }).strict()).mutation(({ ctx, input }) => testCheckout(ctx.user.id, input)),
+    myConsent: protectedProcedure.query(({ ctx }) => myMarketingConsent(ctx.user.id)),
+    setConsent: protectedProcedure.input(z.object({ optIn: z.boolean() }).strict()).mutation(({ ctx, input }) => setMarketingConsent(ctx.user.id, input.optIn)),
+    unsubscribe: publicProcedure.input(z.object({ token: z.string().max(64) }).strict()).mutation(({ input }) => unsubscribeByToken(input.token)),
+    adminOverview: protectedProcedure.query(({ ctx }) => storeAdminOverview(ctx.user.id)),
+    setPrice: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), amountHalalas: z.number().int().positive().max(100_000_000).nullable() }).strict()).mutation(({ ctx, input }) => setStorePrice(ctx.user.id, input)),
+    createOffer: protectedProcedure.input(storeOfferInput).mutation(({ ctx, input }) => createStoreOffer(ctx.user.id, input)),
+    updateOffer: protectedProcedure.input(storeOfferInput.extend({ id: z.string().uuid() })).mutation(({ ctx, input }) => { const { id, ...offer } = input; return updateStoreOffer(ctx.user.id, id, offer); }),
+    previewCampaign: protectedProcedure.input(storeCampaignInput).query(({ ctx, input }) => previewStoreCampaign(ctx.user.id, input, (process.env.APP_BASE_URL ?? "").replace(/\/+$/, ""))),
+    sendCampaign: protectedProcedure.input(storeCampaignInput).mutation(({ ctx, input }) => sendStoreCampaign(ctx.user.id, input, mailerFromEnv(), (process.env.APP_BASE_URL ?? "").replace(/\/+$/, ""))),
   }),
   // Q-56 (7): a page that failed to render in the browser, by its short code — one log line so a person's report finds it. Signed-in only; every
   // field is closed and bounded (no error message ever leaves the browser), and the path goes through the log's own scrubber. Writes nothing.

@@ -192,6 +192,15 @@ jobs:
           BASE_URL: http://127.0.0.1:3200
           SESSION_FILE: ${{ runner.temp }}/ui-session
           OUT_DIR: ${{ runner.temp }}/ui-screenshots
+      # D126 (owner, 2026-12-21): the store in direction C, DASHIO's own colours, at 390, 768, 1440 and 1920 px, signed out and signed in; fails on sideways
+      # scroll, content cut off, a small control, a page error, or TASLEEM's navy or sky on DASHIO's page.
+      - name: Store at 390, 768, 1440 and 1920 px (Arabic)
+        if: matrix.language == 'ar'
+        run: node tests/ui/storeShots.mjs
+        env:
+          BASE_URL: http://127.0.0.1:3200
+          SESSION_FILE: ${{ runner.temp }}/ui-session
+          OUT_DIR: ${{ runner.temp }}/ui-screenshots
       # D127-COLLECT: the Collections Agent at 390, 768, 1440 and 1920 px, in Arabic and in English, before an import and with a real plan from the
       # engine; fails on sideways scroll, content cut off, a control under 44px on a phone (40px on a tablet), or the wrong direction for the language.
       - name: Collections Agent at 390, 768, 1440 and 1920 px (Arabic and English)
