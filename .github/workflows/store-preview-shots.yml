@@ -1,0 +1,48 @@
+# Temporary (branch preview/store-commerce-shots only, deleted after use): screenshots of the static store preview and of the live store.
+name: Store preview shots
+on:
+  push:
+    branches: [preview/store-commerce-shots]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_VERSION: 1.56.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/store-preview/build.sh
+      - name: Playwright and Chromium (pinned, outside the repo)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+          chromium="$(node -p "require('$RUNNER_TEMP/playwright/node_modules/playwright').chromium.executablePath()")"
+          echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+      - name: Serve the preview
+        run: (cd dist/store-preview && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &) && sleep 2
+      - name: After (the preview)
+        run: node tests/ui/storePreviewShots.mjs
+        env:
+          OUT_DIR: out/after
+      - name: Before (the live store)
+        if: always()
+        run: node tests/ui/storePreviewShots.mjs
+        env:
+          LIVE: "1"
+          PREVIEW_URL: https://dashio-lovat.vercel.app/
+          OUT_DIR: out/before
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-shots
+          path: out
+          retention-days: 3
