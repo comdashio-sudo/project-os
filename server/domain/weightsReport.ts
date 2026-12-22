@@ -36,7 +36,7 @@ const TEXT = {
     statuses: { NOT_STARTED: "لم يبدأ", IN_PROGRESS: "قيد التنفيذ", UNDER_REVIEW: "بانتظار المراجعة", COMPLETE: "مكتمل" },
     file: (project: string, date: string) => `تقرير أوزان بنود المشروع ${project} ${date}.xlsx`,
     nahedhTitle: (project: string) => `تقرير أوزان بنود المشروع حسب اعتماد الاستشاري (ناهض) — ${project}`,
-    nahedhRule: (date: string) => `كل خلية = حالة البند في ملف ناهض (${date}): «Ok» = 100% (اعتمده الاستشاري)، و«-» أو الفارغ أو أي قيمة أخرى = 0؛ الوحدة أو البند غير الموجود في الملف = 0. الأوزان أوزان المنصة. إنجاز الفيلا = مجموع (وزن البند × الخلية). المشروع = متوسط الفلل الموزون بوزن الوحدة. لا يغيّر هذا التقرير إنجاز المنصة.`,
+    nahedhRule: (date: string) => `كل خلية = حالة البند في ملف ناهض (${date}): «Ok» = 100% (اعتمده الاستشاري)، و«-» أو الفارغ أو أي قيمة أخرى = 0؛ الوحدات وحدات الملف، والبنود بنود جدول الأوزان، والأوزان أوزان ناهض، فإنجاز كل فيلا يساوي نسبتها في ناهض. إنجاز الفيلا = مجموع (وزن البند × الخلية). المشروع = متوسط الفلل. لا يغيّر هذا التقرير إنجاز المنصة.`,
     nahedhFile: (project: string, date: string) => `تقرير الأوزان من ناهض ${project} ${date}.xlsx`,
   },
   en: {
@@ -48,7 +48,7 @@ const TEXT = {
     statuses: { NOT_STARTED: "Not started", IN_PROGRESS: "In progress", UNDER_REVIEW: "Awaiting review", COMPLETE: "Complete" },
     file: (project: string, date: string) => `Project items weights report ${project} ${date}.xlsx`,
     nahedhTitle: (project: string) => `Project items weights report by the consultant's approvals (Nahedh) — ${project}`,
-    nahedhRule: (date: string) => `Each cell is the item's status in the Nahedh export (${date}): «Ok» = 100% (approved by the consultant); «-», empty or any other value = 0; a unit or item not in the file = 0. The weights are the platform's. Villa progress = sum of (item weight × cell). Project = the villas' average weighted by unit weight. This report does not change the platform's progress.`,
+    nahedhRule: (date: string) => `Each cell is the item's status in the Nahedh export (${date}): «Ok» = 100% (approved by the consultant); «-», empty or any other value = 0; The units are the file's, the items the weights table's and the weights Nahedh's, so each villa's progress is its ratio in Nahedh. Villa progress = sum of (item weight × cell). Project = the villas' average. This report does not change the platform's progress.`,
     nahedhFile: (project: string, date: string) => `Weights report from Nahedh ${project} ${date}.xlsx`,
   },
 } as const;
