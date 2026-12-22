@@ -24,6 +24,8 @@ describe("public PROJECT OS website", () => {
     expect(screen.getByText("Planning and schedule")).toBeTruthy();
     expect(screen.getAllByText("Every level sees the decision it owns").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "Enter secure workspace" }).length).toBeGreaterThan(0);
+    // live check 2026-12-22: a visitor on the home page had no way to the store and its tool trials
+    expect(screen.getAllByRole("link", { name: "Store: try DASHIO tools" }).map(link => link.getAttribute("href"))).toEqual(["/products", "/products"]);
   });
 
   it("presents the same governed capabilities in Arabic", () => {
