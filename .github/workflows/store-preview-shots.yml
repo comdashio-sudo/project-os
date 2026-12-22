@@ -33,9 +33,7 @@ jobs:
         run: node tests/ui/paletteShots.mjs
         env:
           OUT_DIR: out
-          PALETTES: today
-          LANGS: ar,en
-          PAGES: zero-data-entry
+          PALETTES: today,navy,petrol
       - name: Keep the shots on this temporary branch (the artifact store is not reachable from the agent's network)
         if: always()
         run: |
