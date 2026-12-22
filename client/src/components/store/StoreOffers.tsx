@@ -8,6 +8,7 @@ import React, { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { storeMoney, unitLabel, type StoreUnit } from "./money";
 import { buildOffers, matches, offerPath, tasleemStart, type Offer, type OfferFilter } from "./offers";
+import "./storeOffers.css";
 
 // Owner's order 2026-12-22 (P0): the store arranged by what the customer needs (the problem first), then by role and by sector. Each card leads with the
 // business result, names the product second and its brand beside it, says honestly whether it can be used today, and shows the lowest approved price
@@ -59,18 +60,21 @@ export function ReadinessBadge({ offer, language }: { offer: Offer; language: La
   return <span className="shrink-0" data-readiness={state}><Badge tone={state === "live" ? "success" : state === "request" ? "info" : state === "preview" ? "warning" : "neutral"}>{state === "live" ? t.live : state === "request" ? t.onRequest : state === "preview" ? t.preview : t.soon}</Badge></span>;
 }
 
+/** DASHIO's name is written the same in every language (its wordmark). */
+const DASHIO_WORDMARK = "DASHIO";
+
 export function BrandMark({ brand, language }: { brand: Offer["brand"]; language: Language }) {
   const t = useStoreTexts(language);
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-semibold" data-brand={brand}>
       <img src={brand === "DASHIO" ? "/brand/icon-primary.svg" : "/brand/partner/tasleem-mark.svg"} alt="" width={18} height={18} className="rounded-[5px] bg-white p-px" />
-      <span dir={brand === "DASHIO" ? "ltr" : undefined}>{brand === "DASHIO" ? "DASHIO" : t.brandTasleem}</span>
+      <span dir={brand === "DASHIO" ? "ltr" : undefined}>{brand === "DASHIO" ? DASHIO_WORDMARK : t.brandTasleem}</span>
     </span>
   );
 }
 
 /** The one action that moves the buyer forward, then the page with the details and the price. A product that is coming has only its page. */
-export function OfferActions({ offer, language, actions, primaryClass, secondaryClass }: { offer: Offer; language: Language; actions: StoreActions; primaryClass: string; secondaryClass: string }) {
+export function OfferActions({ offer, language, actions, primaryClass, secondaryClass, bare = false }: { offer: Offer; language: Language; actions: StoreActions; primaryClass: string; secondaryClass: string; bare?: boolean }) {
   const t = useStoreTexts(language);
   const lang: CatalogLanguage = language;
   let primary: React.ReactNode = null;
@@ -80,6 +84,8 @@ export function OfferActions({ offer, language, actions, primaryClass, secondary
     const href = tasleemStart(offer, lang);
     primary = <a className={primaryClass} href={href} rel="noopener" data-cta="open-tasleem">{href.includes("/money") ? t.openMoney : t.startTasleem}</a>;
   } else if (offer.kind === "service") primary = <button type="button" className={primaryClass} data-cta="custom-service" onClick={() => actions.requestService(offer.id)}>{t.request}</button>;
+  // on an offer's own page only the one action is drawn (bare), beside the page's other buttons
+  if (bare) return <>{primary}</>;
   return (
     <div className="sl-emp-ft">
       {primary}
