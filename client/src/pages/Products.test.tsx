@@ -114,4 +114,15 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     await user.click(container.querySelector('[data-cta="hero-trial"]') as HTMLElement);
     expect(state.navigate).toHaveBeenLastCalledWith("/try/zero-data-entry");
   });
+
+  it("the live-shift hero shows the synthetic report read to a mismatch, says it is an example, and keeps the mobile bar hidden on the first screen", () => {
+    const { container } = render(<Products />);
+    const stage = container.querySelector('[data-stage="live"]') as HTMLElement;
+    expect(stage.getAttribute("role")).toBe("img");
+    expect(stage.textContent).toContain("لا يقرأ ملفاً ولا يرسل شيئاً");
+    expect(stage.querySelector(".sl-verdict")?.hasAttribute("data-in")).toBe(true); // no matchMedia in jsdom: the still picture, ending on the verdict
+    expect(stage.querySelector(".sl-verdict")?.textContent).toContain("20");
+    expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
+    expect(container.querySelector('[data-clock="example"]')).toBeTruthy();
+  });
 });

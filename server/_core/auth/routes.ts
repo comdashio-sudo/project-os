@@ -28,7 +28,7 @@ export type AuthRoutesDependencies = {
   emailCodes: EmailCodeService;
   google: { config: GoogleConfig; keys: JWTVerifyGetKey; fetchImpl?: typeof fetch } | null;
   secret: string;
-  /** Sign-in is by invitation only: an address that is not the owner's, has no account and no pending invitation gets no code and no session (db.ts isEligibleToSignIn). */
+  /** Who may sign in (db.ts isEligibleToSignIn): anyone while registration is open (the default since 2026-12-22); with REGISTRATION=invite-only, an address that is not the owner's, has no account and no pending invitation gets no code and no session. */
   isEligible: (email: string, options?: { sendsMail?: boolean }) => Promise<boolean>;
   upsertUser: (user: { openId: string; email: string; name?: string | null; loginMethod: string; lastSignedIn: Date }) => Promise<void>;
   createSessionToken: (openId: string, options: { name: string; expiresInMs: number }) => Promise<string>;

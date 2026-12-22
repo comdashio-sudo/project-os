@@ -196,7 +196,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 }
 
 /**
- * Sign-in is by invitation only (owner's decision 2026-10-25, docs/TASLEEM_AUDIT.md 1.11). An address may sign in when it is the platform owner's (OWNER_EMAIL), already has an account, or
+ * While registration is closed (REGISTRATION=invite-only; open by default since the owner's order 2026-12-22) an address may sign in when it is the platform owner's (OWNER_EMAIL), already has an account, or
  * has a pending, unexpired invitation from a company. Everyone else gets no code and no session. The check spans companies (an invitation belongs to one), so it reads in the system view.
  */
 export async function isEligibleToSignIn(rawEmail: string, options: { sendsMail?: boolean } = {}): Promise<boolean> {
@@ -1281,7 +1281,7 @@ function normalizedEmailHash(email: string) {
   return createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 }
 
-/** Creating a company is the platform owner's act while registration is closed (REGISTRATION unset). The stored role decides, never the role the request claims. */
+/** Creating a company is the platform owner's act while registration is closed (REGISTRATION=invite-only). The stored role decides, never the role the request claims. */
 export async function assertMayCreateCompany(userId: number): Promise<void> {
   if (ENV.registrationOpen) return;
   const db = await getDb(); if (!db) throw new Error("Database connection is not available");

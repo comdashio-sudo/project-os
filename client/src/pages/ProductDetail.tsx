@@ -1,5 +1,5 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Badge, Button, Card, DirectionProvider, PageIntro, TableScroll } from "@/components/ds";
+import { Button, Card, DirectionProvider, TableScroll } from "@/components/ds";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -16,6 +16,8 @@ import { BrandMark, OfferActions, OfferPrice, ReadinessBadge, type StoreActions 
 import type { Language } from "@/lib/language";
 import { Link, useLocation, useParams } from "wouter";
 import "./Products.store.css";
+import "@/components/store/liveShift.css";
+import { LiveStage, StoreTitle } from "@/components/store/LiveStage";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying
@@ -65,78 +67,96 @@ export default function ProductDetail() {
   const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   // a failed read shows no price line at all here; the price section below says it could not be loaded (ToolPrice)
   const rows = (prices.isError ? [] : prices.data?.items ?? []) as unknown as Parameters<typeof OfferPrice>[0]["rows"];
-  const section = (title: string, children: React.ReactNode, extra?: Record<string, string>) => <Card as="section" className="p-5" aria-label={title} {...extra}><h2 className="text-base font-semibold">{title}</h2>{children}</Card>;
-  const PRIMARY = "inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] bg-primary px-5 text-sm font-bold text-primary-foreground hover:opacity-90";
-  const SECONDARY = "inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-border px-5 text-sm font-semibold hover:bg-muted";
+  const panel = (title: string, children: React.ReactNode, extra?: Record<string, string>) => <section className="sl-panel" aria-label={title} {...extra}><h2 className="sl-h2" style={{ fontSize: 24 }}>{title}</h2>{children}</section>;
+  const PRIMARY = "sl-btn sl-btn-main";
+  const SECONDARY = "sl-btn sl-btn-ghost";
   const related = offer ? offers.filter(other => other.id !== offer.id && other.pitch.needs.some(need => offer.pitch.needs.includes(need))).slice(0, 3) : [];
+  const ctas = !offer || !pitch ? null : product ? (
+    <div className="sl-ctas">
+      <button type="button" className={PRIMARY} data-cta="product-trial" onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button>
+      <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>
+    </div>
+  ) : tool ? (
+    <div className="sl-ctas">
+      <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{pitch.readiness === "live" ? t.tryNow : t.seePreview}</button>
+      <a className={SECONDARY} href="#buy" data-cta="subscribe">{t.payNow}</a>
+    </div>
+  ) : offer.kind !== "soon" ? <div className="sl-ctas"><OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass="hidden" /></div> : null;
 
+  // «الوردية الحية» (owner's choice, 2026-12-22, liveShift.css), the same night indigo as the store.
   return (
     <DirectionProvider direction="a">
-      <main className="store-c min-h-screen bg-background text-foreground">
-        <header className="border-b border-border bg-background/95"><div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home} className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={32} height={32} className="rounded-[9px] ring-1 ring-border" /><span dir="ltr" className="text-lg font-bold">Dashio</span></Link><div className="flex items-center gap-2"><LanguageToggle dark />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div></div></header>
-        <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6 md:px-8 md:py-8">
-          <Link href="/products" className="text-sm text-primary underline">{t.all}</Link>
-          {!offer || !pitch ? <p role="alert" className="text-sm">{t.missing}</p> : (
-            <>
-              {/* the result first, then the product's name and brand, then the one action */}
-              <section className="flex flex-col gap-3" data-section="offer-hero" data-product={offer.id}>
-                <div className="flex flex-wrap items-center gap-2"><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
-                <div data-outcome={say(pitch.outcome, lang)}><PageIntro title={say(pitch.outcome, lang)} summary={product ? `${name} · ${t.buyer}: ${product.buyer[lang]}`.slice(0, 120) : name} /></div>
-                <OfferPrice offer={offer} rows={rows} language={language} />
-                {product ? (
-                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <Button data-cta="product-trial" onClick={() => { keep(product.code); toAccount(); }}>{t.start}</Button>
-                    <Button variant="secondary" data-cta="custom-service" onClick={toAccount}>{t.service}</Button>
-                  </div>
-                ) : tool ? (
-                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <Button data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{pitch.readiness === "live" ? t.tryNow : t.seePreview}</Button>
-                    <a className={SECONDARY} href="#buy" data-cta="subscribe">{t.payNow}</a>
-                  </div>
-                ) : offer.kind !== "soon" ? <OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass="hidden" /> : null}
-              </section>
-              {pitch.limits && pitch.readiness !== "live" ? <p className="rounded-lg border border-border bg-muted p-3 text-sm" data-limits><b>{t.limits}: </b>{say(pitch.limits, lang)}</p> : null}
-              <div className="grid gap-4 md:grid-cols-2">
-                {section(t.problem, <p className="mt-2 text-sm leading-6">{product ? product.problem[lang] : say(pitch.problem, lang)}</p>)}
-                {section(t.solution, <p className="mt-2 text-sm leading-6">{page ? page.solution[lang] : say(pitch.solution, lang)}</p>)}
+      <main className="store-live min-h-screen">
+        <header className="sl-top"><div className="sl-wrap">
+          <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
+          <div className="sl-actions"><LanguageToggle dark />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
+        </div></header>
+        {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p></div> : (
+          <>
+            {/* the result first, then the product's name and brand, its price and the one action */}
+            <section className="sl-hero" data-section="offer-hero" data-product={offer.id} style={offer.id === "ZERO_DATA_ENTRY" ? undefined : { paddingBottom: 32 }}><div className="sl-wrap" style={offer.id === "ZERO_DATA_ENTRY" ? undefined : { gridTemplateColumns: "minmax(0,1fr)" }}>
+              <div>
+                <Link href="/products" className="sl-crumb">{t.all}</Link>
+                <div className="sl-kicker"><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
+                <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
+                <p className="sl-lead" data-name>{name}{product ? ` · ${t.buyer}: ${product.buyer[lang]}` : ""}</p>
+                <div className="mt-4"><OfferPrice offer={offer} rows={rows} language={language} /></div>
+                {ctas}
+                {pitch.limits && pitch.readiness !== "live" ? <p className="sl-fine" data-limits><b>{t.limits}: </b>{say(pitch.limits, lang)}</p> : null}
               </div>
-              {section(t.outputs, <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-6">{pitch.outputs.map(output => <li key={output.en} className="flex items-start gap-2"><span aria-hidden="true" className="text-primary">✓</span><span>{say(output, lang)}</span></li>)}</ul>, { "data-section": "outputs" })}
-              {section(t.how, <ol className="mt-2 list-decimal space-y-1 ps-5 text-sm leading-6">{(page ? page.steps[lang] : pitch.how.map(step => say(step, lang))).map(step => <li key={step}>{step}</li>)}</ol>)}
-              {product ? section(t.inside, <ul className="mt-2 flex flex-wrap gap-2">{modulesOf(product.code).map(module => <li key={module.id}><Badge tone="neutral">{module.name[lang]}</Badge></li>)}</ul>) : null}
-              {tool ? section(t.trialTitle, <p className="mt-2 text-sm leading-6">{t.trialLine}</p>) : null}
+              {offer.id === "ZERO_DATA_ENTRY" ? <LiveStage /> : null}
+            </div></section>
+            <div className="sl-wrap" style={{ display: "grid", gap: 16, paddingBottom: 64 }}>
+              <div className="sl-grid2">
+                {panel(t.problem, <p className="sl-h2-line">{product ? product.problem[lang] : say(pitch.problem, lang)}</p>)}
+                {panel(t.solution, <p className="sl-h2-line">{page ? page.solution[lang] : say(pitch.solution, lang)}</p>)}
+              </div>
+              {panel(t.outputs, <ul className="sl-facts" style={{ marginTop: 16 }}>{pitch.outputs.map(output => <li key={output.en}><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg><span>{say(output, lang)}</span></li>)}</ul>, { "data-section": "outputs" })}
+              {panel(t.how, <ol className="sl-steps">{(page ? page.steps[lang] : pitch.how.map(step => say(step, lang))).map(step => <li key={step}><div><span>{step}</span></div></li>)}</ol>)}
+              {product ? panel(t.inside, <ul className="sl-facts" style={{ marginTop: 16 }}>{modulesOf(product.code).map(module => <li key={module.id}>{module.name[lang]}</li>)}</ul>) : null}
+              {tool ? panel(t.trialTitle, <p className="sl-h2-line">{t.trialLine}</p>) : null}
               {/* a real preview only where the product was tested; a package keeps its labelled made-up sample */}
               {pitch.preview === "zero-data-entry-example" ? <ZeroDataEntryExample /> : null}
-              {pitch.preview === "money-screens" ? section(t.preview, (
-                <figure className="mt-3 flex flex-col gap-2" data-preview="money-screens">
+              {pitch.preview === "money-screens" ? panel(t.preview, (
+                <figure className="mt-4 flex flex-col gap-2" data-preview="money-screens">
                   {lang === "ar"
-                    ? <picture><source media="(max-width: 640px)" srcSet="/store/previews/money-report-mobile.webp" /><img src="/store/previews/money-report-desktop.webp" alt={t.previewMoney} width={1200} height={750} loading="lazy" className="h-auto w-full rounded-lg border border-border" /></picture>
-                    : <picture><source media="(max-width: 640px)" srcSet="/store/previews/money-report-mobile-en.webp" /><img src="/store/previews/money-import-desktop-en.webp" alt={t.previewMoney} width={1200} height={750} loading="lazy" className="h-auto w-full rounded-lg border border-border" /></picture>}
-                  <figcaption className="text-xs text-muted-foreground">{t.previewMoney}</figcaption>
+                    ? <picture><source media="(max-width: 640px)" srcSet="/store/previews/money-report-mobile.webp" /><img src="/store/previews/money-report-desktop.webp" alt={t.previewMoney} width={1200} height={750} loading="lazy" className="h-auto w-full rounded-xl" /></picture>
+                    : <picture><source media="(max-width: 640px)" srcSet="/store/previews/money-report-mobile-en.webp" /><img src="/store/previews/money-import-desktop-en.webp" alt={t.previewMoney} width={1200} height={750} loading="lazy" className="h-auto w-full rounded-xl" /></picture>}
+                  <figcaption className="sl-fine">{t.previewMoney}</figcaption>
                 </figure>
               )) : null}
-              {pitch.preview === "invest-report" ? section(t.preview, (
-                <div className="mt-2 flex flex-col items-start gap-2" data-preview="invest-report"><p className="text-sm">{t.previewInvest}</p><a className={SECONDARY} href={`/store/samples/dashio-invest-sample-${lang === "ar" ? "ar" : "en"}.pdf`} target="_blank" rel="noopener" data-cta="sample-report">{t.openSample}</a></div>
+              {pitch.preview === "invest-report" ? panel(t.preview, (
+                <div className="mt-3 flex flex-col items-start gap-3" data-preview="invest-report"><p className="sl-h2-line">{t.previewInvest}</p><a className={SECONDARY} href={`/store/samples/dashio-invest-sample-${lang === "ar" ? "ar" : "en"}.pdf`} target="_blank" rel="noopener" data-cta="sample-report">{t.openSample}</a></div>
               )) : null}
               {product && page ? (
-                <Card as="section" className="p-5" aria-label={t.sample} data-sample="illustrative">
-                  <h2 className="text-base font-semibold">{t.sample}: {page.sample.title[lang]}</h2>
+                <Card as="section" className="sl-panel" aria-label={t.sample} data-sample="illustrative">
+                  <h2 className="sl-h2" style={{ fontSize: 24 }}>{t.sample}: {page.sample.title[lang]}</h2>
                   <p role="note" className="mt-2 rounded-lg bg-warning-soft p-2 text-xs font-semibold text-warning-soft-foreground">{t.sampleLabel}</p>
                   <TableScroll label={page.sample.title[lang]} className="mt-3"><table className="w-full text-sm"><thead><tr>{page.sample.columns[lang].map(column => <th key={column} className="border-b border-border p-2 text-start">{column}</th>)}</tr></thead><tbody>{page.sample.rows.map(row => <tr key={row.join("|")}>{row.map((cell, index) => <td key={index} className="border-b border-border p-2" dir="ltr">{cell}</td>)}</tr>)}</tbody></table></TableScroll>
                 </Card>
               ) : null}
-              {page?.videoUrl ? section(t.video, <video className="mt-2 w-full rounded-lg" src={page.videoUrl} controls preload="none" />) : null}
+              {page?.videoUrl ? panel(t.video, <video className="mt-2 w-full rounded-lg" src={page.videoUrl} controls preload="none" />) : null}
               {/* the price, and how buying works today, said plainly */}
               {tool ? <ToolPrice tool={tool.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} />
-                : product ? section(t.price, <><p className="mt-2 text-sm">{t.quote}</p><h3 className="mt-4 text-sm font-semibold">{t.buying}</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">{t.buyingLine}</p></>, { "data-price": "quote" })
-                : offer.brand === "TASLEEM" ? section(t.price, <><p className="mt-2 text-sm">{t.tasleemPrice}</p><a className={`${SECONDARY} mt-3`} href={tasleemPricing(lang)} rel="noopener" data-cta="tasleem-pricing">{t.tasleemPriceLink}</a></>, { "data-price": "tasleem" })
-                : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} /> : null}
-              {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? section(t.payNow, <><p className="mt-2 text-sm leading-6" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <Button className="mt-3" variant="secondary" data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</Button>}</>, { id: "buy" }) : null}
-              {product ? <p className="text-xs text-muted-foreground">{t.serviceLine}</p> : null}
-              {product ? section(t.upgrade, <><p className="mt-1 text-sm text-muted-foreground">{t.upgradeLine}</p><ul className="mt-3 flex flex-wrap gap-3">{PRODUCTS.filter(other => other.code !== product.code).map(other => <li key={other.code}><Link href={productPath(other.code)} className="text-sm text-primary underline" data-cta="upgrade">{other.name[lang]}</Link></li>)}</ul></>) : null}
-              {related.length ? section(t.related, <ul className="mt-2 flex flex-col gap-2">{related.map(other => <li key={other.id}><Link href={offerPath(other, lang)} className="text-sm text-primary underline" data-cta="related">{say(other.pitch.outcome, lang)}</Link></li>)}</ul>) : null}
-            </>
-          )}
-        </div>
+                : product ? (
+                  <section className="sl-buy" aria-label={t.price} data-price="quote">
+                    <div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.quote}</p><h3 style={{ marginTop: 18, fontWeight: 700 }}>{t.buying}</h3><p style={{ marginTop: 4 }}>{t.buyingLine}</p></div>
+                    <div className="sl-ctas" style={{ marginTop: 0, flexDirection: "column" }}><button type="button" className={PRIMARY} onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button></div>
+                  </section>
+                ) : offer.brand === "TASLEEM" ? (
+                  <section className="sl-buy" aria-label={t.price} data-price="tasleem">
+                    <div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.tasleemPrice}</p></div>
+                    <div className="sl-ctas" style={{ marginTop: 0, flexDirection: "column" }}><a className={SECONDARY} href={tasleemPricing(lang)} rel="noopener" data-cta="tasleem-pricing">{t.tasleemPriceLink}</a></div>
+                  </section>
+                ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} /> : null}
+              {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? panel(t.payNow, <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div>}</>, { id: "buy" }) : null}
+              {product ? <p className="sl-fine">{t.serviceLine}</p> : null}
+              {product ? panel(t.upgrade, <><p className="sl-h2-line">{t.upgradeLine}</p><ul className="sl-facts" style={{ marginTop: 16 }}>{PRODUCTS.filter(other => other.code !== product.code).map(other => <li key={other.code}><Link href={productPath(other.code)} data-cta="upgrade">{other.name[lang]}</Link></li>)}</ul></>) : null}
+              {related.length ? panel(t.related, <ul className="sl-facts" style={{ marginTop: 16 }}>{related.map(other => <li key={other.id}><Link href={offerPath(other, lang)} data-cta="related">{say(other.pitch.outcome, lang)}</Link></li>)}</ul>) : null}
+            </div>
+          </>
+        )}
+        <footer className="sl-foot"><div className="sl-wrap">DASHIO</div></footer>
       </main>
     </DirectionProvider>
   );
@@ -149,18 +169,21 @@ function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: {
   const query = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   const items = (query.data?.items ?? []).filter(item => item.amountHalalas !== null && (sku ? item.sku === sku : item.tools.includes(tool as string)));
   // a failed read is never shown as «awaiting approval»: the visitor is told it could not be loaded and where the price is
-  if (query.isError) return <Card as="section" className="p-5" aria-label={title} data-price="error"><h2 className="text-base font-semibold">{title}</h2><p role="status" className="mt-2 text-sm">{failed}</p></Card>;
-  if (!items.length) return <Card as="section" className="p-5" aria-label={title} data-price="pending"><h2 className="text-base font-semibold">{title}</h2><p className="mt-2 text-sm">{pending}</p></Card>;
+  const state = query.isError ? "error" : items.length ? "live" : "pending";
   return (
-    <Card as="section" className="p-5" aria-label={title} data-price="live">
-      <h2 className="text-base font-semibold">{title}</h2>
-      <ul className="mt-2 flex flex-col gap-2">
-        {items.map(item => {
-          const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);
-          const tax = item.offer ? item.offer.netVatHalalas : (item.vatHalalas as number);
-          return <li key={item.sku} data-price={item.sku} className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm">{item.name[lang]}</span><span><b className="text-lg">{storeMoney(net, language)}</b> <span className="text-sm text-muted-foreground">{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</span></span></li>;
-        })}
-      </ul>
-    </Card>
+    <section className="sl-buy" aria-label={title} data-price={state}>
+      <div>
+        <h2 className="sl-h2">{title}</h2>
+        {state === "error" ? <p role="status" style={{ marginTop: 10 }}>{failed}</p> : state === "pending" ? <p style={{ marginTop: 10 }}>{pending}</p> : (
+          <ul className="sl-prices">
+            {items.map(item => {
+              const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);
+              const tax = item.offer ? item.offer.netVatHalalas : (item.vatHalalas as number);
+              return <li key={item.sku} data-price={item.sku}><span>{item.name[lang]}</span><span><b>{storeMoney(net, language)}</b> <small>{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</small></span></li>;
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

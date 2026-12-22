@@ -1,8 +1,9 @@
-// Owner's order 2026-12-21: «استيراد ملف ناهض» on the weights report — the consultant's export turned into the month's weights report with the platform's weights.
-// Choose the file → it is uploaded straight to Storage → the server's preview (nothing written): units and columns matched, the «Ok» cells, the file's own
-// ratio per unit against the one computed with the platform's weights, the platform's progress beside the consultant's, and what did not match. Then
-// «تقرير الأوزان من ناهض (Excel)» downloads the report (with its comparison sheets), and «حفظ كتقرير الشهر» (PMC management) stores it in the monthly archive beside
-// the platform's own report. The platform's progress is never changed. Every figure is the server's (server/pmcNahedhWeights.ts).
+// Owner's order 2026-12-21, corrected 2026-12-22: «استيراد ملف ناهض» on the weights report — the consultant's export turned into the month's weights report.
+//   1. the project's weights table (its monthly sheet), uploaded once by a PMC manager: the report's items, their names and their order;
+//   2. the Nahedh file, uploaded straight to Storage → the server's preview (nothing written): whether every villa's ratio equals Nahedh's, the items and their weights,
+//      and the platform's progress beside it. Then the Excel, and storing it as the month's report — possible only when every ratio agrees; a month already stored is
+//      replaced only by the person's own choice.
+// The platform's progress is never changed. Every figure is the server's (server/pmcNahedhWeights.ts).
 import React, { useState } from "react";
 import { FileSpreadsheet, Save } from "lucide-react";
 import { Button, Field, FileButton, TextInput, formatNumber } from "@/components/ds";
@@ -18,52 +19,136 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const NAHEDH_TEXT = {
   ar: {
-    open: "استيراد ملف ناهض", title: "استيراد ملف ناهض إلى تقرير الأوزان", hint: "ارفع ملف Excel المصدَّر من منصة ناهض. تُطابَق الوحدات بالمنطقة والبلوك ورقم الوحدة، والبنود برقم طلب الاستلام (WIR)، وتُحسب النسب بأوزان المنصة. «Ok» = معتمد (100%)، وأي قيمة أخرى = 0. لا يتغير إنجاز المنصة.",
-    choose: "اختيار ملف ناهض", uploading: "جارٍ رفع الملف…", reading: "جارٍ قراءة الملف…", close: "إغلاق", asOf: "تاريخ التقرير",
-    fileDate: (date: string) => `تاريخ الملف: ${date}`, noFileDate: "لا تاريخ في الملف: اختر تاريخ التقرير.", older: "صيغة تصدير أقدم (صف الأسماء العربية قبل WIR)",
-    units: (matched: number, total: number) => `الوحدات المطابقة: ${matched} من ${total} في الملف`, byNumber: (count: number) => `منها ${count} بالرقم وحده (المنطقة أو البلوك مكتوبة بشكل آخر)`,
-    columns: (matched: number, total: number) => `البنود المطابقة: ${matched} من ${total} عمودًا في الملف`, methods: (code: number, number: number, owner: number) => `برمز WIR كاملًا ${code}، برقمه الأخير ${number}، بربط المالك ${owner}`,
+    open: "استيراد ملف ناهض",
+    title: "استيراد ملف ناهض إلى تقرير الأوزان",
+    hint: "ارفع ملف Excel المصدَّر من منصة ناهض. يخرج التقرير بكل بنود ناهض وفلله وأوزانه، فتساوي نسبة كل فيلا نسبتها في ناهض. «Ok» = معتمد (100%)، وأي قيمة أخرى = 0. لا يتغير إنجاز المنصة.",
+    table: "جدول الأوزان",
+    tableHint: "يُرفع مرة واحدة: ملف تقرير الأوزان الشهري (Excel). منه أسماء البنود وترتيبها وأقسامها.",
+    noTable: "لم يُحفظ جدول أوزان بعد. بدونه قد تظهر أسماء البنود كما في ملف ناهض (بالإنجليزي).",
+    savedTable: (name: string, items: number) => `الجدول المحفوظ: ${name} — ${items} بندًا`,
+    chooseTable: "رفع جدول الأوزان",
+    replaceTable: "استبدال جدول الأوزان",
+    choose: "اختيار ملف ناهض",
+    uploading: "جارٍ رفع الملف…",
+    reading: "جارٍ قراءة الملف…",
+    close: "إغلاق",
+    asOf: "تاريخ التقرير",
+    fileDate: (date: string) => `تاريخ الملف: ${date}`,
+    noFileDate: "لا تاريخ في الملف: اختر تاريخ التقرير.",
+    older: "صيغة تصدير أقدم (صف الأسماء العربية قبل WIR)",
+    agree: (count: number) => `نسبة الإنجاز مطابقة لناهض في كل الفلل (${count})`,
+    differ: (count: number, total: number, max: string) => `نسبة الإنجاز تختلف عن ناهض في ${count} من ${total} فيلا، وأكبر فرق ${max}%. لا يُحفظ التقرير قبل أن تتطابق.`,
+    progress: (consultant: string, file: string | null) => `إنجاز المشروع في التقرير: ${consultant}%${file ? `، وفي ملف ناهض: ${file}%` : ""}`,
+    platform: (value: string) => `إنجاز المنصة للمقارنة: ${value}%`,
+    units: (count: number) => `الفلل في التقرير: ${count}`,
+    items: (count: number, total: string) => `البنود في التقرير: ${count}، ومجموع أوزانها ${total}%`,
     cells: (ok: number, dash: number, other: number) => `الخلايا: Ok = ${ok}، «-» أو فارغ = ${dash}، قيم أخرى (تُحسب 0) = ${other}`,
-    ratio: (equal: number, compared: number) => `نسبة الوحدة في الملف تساوي المحسوبة بأوزان المنصة في ${equal} من ${compared} وحدة`, maxDifference: (value: string) => `أكبر فرق ${value}%`,
-    weights: (different: number, compared: number) => `أوزان البنود في ملف ناهض تختلف عن أوزان المنصة في ${different} من ${compared} بندًا`,
-    progress: (consultant: string, platform: string) => `إنجاز المشروع: حسب الاستشاري ${consultant}%، وحسب المنصة ${platform}%`,
     cross: (approvedNotDone: number, doneNotApproved: number) => `معتمد من الاستشاري وغير منتهٍ في المنصة: ${approvedNotDone} — منتهٍ في المنصة وغير معتمد: ${doneNotApproved}`,
-    notInProject: "وحدات في الملف ليست في المشروع", notInFile: "وحدات المشروع غير الموجودة في الملف (تُحسب 0)", unmatchedColumns: "أعمدة في الملف بلا بند في المنصة", itemsNotInFile: "بنود المنصة غير الموجودة في الملف (تُحسب 0)", ratioDifferences: "وحدات تختلف نسبتها",
-    duplicate: "عمود ثانٍ لبند مطابق", noItem: "لا بند بهذا الـWIR",
-    excel: "تقرير الأوزان من ناهض (Excel)", store: "حفظ كتقرير الشهر (ناهض)", stored: "حُفظ تقرير ناهض لهذا الشهر في التقارير المحفوظة.", already: "هذا الملف محفوظ من قبل تقريرًا لهذا الشهر.", otherStored: (name: string) => `لهذا الشهر تقرير ناهض محفوظ من ملف آخر (${name}).`,
-    nothing: "لم يطابق شيء: لا يُحفظ التقرير.", exported: (units: number, items: number, progress: string) => `صُدِّر التقرير: ${units} وحدة × ${items} بند، إنجاز الاستشاري الموزون ${progress}%.`, month: (month: string) => `الشهر: ${month}`,
+    ratioDifferences: "فلل تختلف نسبتها",
+    weightChanges: "بنود وزنها في ناهض يختلف عن جدول الأوزان (استُعمل وزن ناهض)",
+    addedToTable: "بنود في ناهض ليست في جدول الأوزان (أُضيفت آخر التقرير)",
+    tableOnly: "بنود في جدول الأوزان ليست في ناهض (تُحسب 0)",
+    notOnPlatform: "بنود في التقرير بلا مقابل في المنصة (لا تُقارن)",
+    platformOnly: "بنود في المنصة ليست في ناهض",
+    unitsNotOnPlatform: "فلل في ناهض ليست في المنصة",
+    platformUnits: "فلل في المنصة ليست في ناهض",
+    excel: "تقرير الأوزان من ناهض (Excel)",
+    store: "حفظ كتقرير الشهر (ناهض)",
+    replace: "استبدال تقرير الشهر",
+    stored: "حُفظ تقرير ناهض لهذا الشهر في التقارير المحفوظة.",
+    replaced: "استُبدل تقرير ناهض لهذا الشهر.",
+    already: "هذا الملف محفوظ من قبل تقريرًا لهذا الشهر.",
+    storedNote: (name: string, progress: string) => `يوجد لهذا الشهر تقرير محفوظ من ملف ناهض (${name}) بإنجاز ${progress}%. الاستبدال يضع التقرير الظاهر أعلاه مكانه.`,
+    exported: (units: number, items: number, progress: string) => `صُدِّر التقرير: ${units} فيلا × ${items} بندًا، إنجاز المشروع ${progress}%.`,
+    month: (month: string) => `الشهر: ${month}`,
   },
   en: {
-    open: "Import a Nahedh file", title: "Import a Nahedh file into the weights report", hint: "Upload the Excel exported from the Nahedh platform. Units are matched by zone, block and unit number, items by their inspection request (WIR), and the figures use the platform's weights. «Ok» = approved (100%); any other value = 0. The platform's progress does not change.",
-    choose: "Choose the Nahedh file", uploading: "Uploading the file…", reading: "Reading the file…", close: "Close", asOf: "Report date",
-    fileDate: (date: string) => `File date: ${date}`, noFileDate: "No date in the file: choose the report date.", older: "An older export layout (a row of Arabic names before the WIR)",
-    units: (matched: number, total: number) => `Units matched: ${matched} of ${total} in the file`, byNumber: (count: number) => `${count} of them by number only (zone or block written differently)`,
-    columns: (matched: number, total: number) => `Items matched: ${matched} of ${total} columns in the file`, methods: (code: number, number: number, owner: number) => `by full WIR ${code}, by its last number ${number}, by the owner's link ${owner}`,
+    open: "Import a Nahedh file",
+    title: "Import a Nahedh file into the weights report",
+    hint: "Upload the Excel exported from the Nahedh platform. The report has every item, villa and weight of Nahedh, so each villa's progress equals its ratio in Nahedh. «Ok» = approved (100%); any other value = 0. The platform's progress does not change.",
+    table: "Weights table",
+    tableHint: "Uploaded once: the monthly weights report (Excel). The item names, their order and their divisions come from it.",
+    noTable: "No weights table is saved yet. Without it the item names may appear as the Nahedh file writes them.",
+    savedTable: (name: string, items: number) => `Saved table: ${name} — ${items} items`,
+    chooseTable: "Upload the weights table",
+    replaceTable: "Replace the weights table",
+    choose: "Choose the Nahedh file",
+    uploading: "Uploading the file…",
+    reading: "Reading the file…",
+    close: "Close",
+    asOf: "Report date",
+    fileDate: (date: string) => `File date: ${date}`,
+    noFileDate: "No date in the file: choose the report date.",
+    older: "An older export layout (a row of Arabic names before the WIR)",
+    agree: (count: number) => `The progress equals Nahedh's for every villa (${count})`,
+    differ: (count: number, total: number, max: string) => `The progress differs from Nahedh's for ${count} of ${total} villas, by up to ${max}%. The report is not stored until they agree.`,
+    progress: (consultant: string, file: string | null) => `Project progress in the report: ${consultant}%${file ? `, in the Nahedh file: ${file}%` : ""}`,
+    platform: (value: string) => `Platform progress, to compare: ${value}%`,
+    units: (count: number) => `Villas in the report: ${count}`,
+    items: (count: number, total: string) => `Items in the report: ${count}, their weights add up to ${total}%`,
     cells: (ok: number, dash: number, other: number) => `Cells: Ok = ${ok}, «-» or empty = ${dash}, other values (counted 0) = ${other}`,
-    ratio: (equal: number, compared: number) => `The file's unit ratio equals the one computed with the platform's weights for ${equal} of ${compared} units`, maxDifference: (value: string) => `largest difference ${value}%`,
-    weights: (different: number, compared: number) => `The Nahedh file's item weights differ from the platform's for ${different} of ${compared} items`,
-    progress: (consultant: string, platform: string) => `Project progress: by the consultant ${consultant}%, by the platform ${platform}%`,
     cross: (approvedNotDone: number, doneNotApproved: number) => `Approved by the consultant, not done on the platform: ${approvedNotDone} — done on the platform, not approved: ${doneNotApproved}`,
-    notInProject: "Units of the file not in the project", notInFile: "Project units not in the file (counted 0)", unmatchedColumns: "Columns of the file with no platform item", itemsNotInFile: "Platform items not in the file (counted 0)", ratioDifferences: "Units whose ratio differs",
-    duplicate: "A second column for a matched item", noItem: "No item has this WIR",
-    excel: "Weights report from Nahedh (Excel)", store: "Store as the month's report (Nahedh)", stored: "The Nahedh report of this month is stored in the stored reports.", already: "This file is already stored as this month's report.", otherStored: (name: string) => `This month already has a Nahedh report from another file (${name}).`,
-    nothing: "Nothing matched: the report is not stored.", exported: (units: number, items: number, progress: string) => `Report exported: ${units} units × ${items} items, consultant's weighted progress ${progress}%.`, month: (month: string) => `Month: ${month}`,
+    ratioDifferences: "Villas whose progress differs",
+    weightChanges: "Items whose Nahedh weight differs from the weights table (Nahedh's is used)",
+    addedToTable: "Nahedh items not in the weights table (added at the end)",
+    tableOnly: "Weights table items not in Nahedh (counted 0)",
+    notOnPlatform: "Report items with no platform item (not compared)",
+    platformOnly: "Platform items not in Nahedh",
+    unitsNotOnPlatform: "Nahedh villas not on the platform",
+    platformUnits: "Platform villas not in Nahedh",
+    excel: "Weights report from Nahedh (Excel)",
+    store: "Store as the month's report (Nahedh)",
+    replace: "Replace the month's report",
+    stored: "The Nahedh report of this month is stored in the stored reports.",
+    replaced: "The Nahedh report of this month was replaced.",
+    already: "This file is already stored as this month's report.",
+    storedNote: (name: string, progress: string) => `This month already has a report stored from a Nahedh file (${name}) at ${progress}%. Replacing puts the report shown above in its place.`,
+    exported: (units: number, items: number, progress: string) => `Report exported: ${units} villas × ${items} items, project progress ${progress}%.`,
+    month: (month: string) => `Month: ${month}`,
   },
   ur: {
-    open: "ناہض فائل درآمد کریں", title: "ناہض فائل کو اوزان کی رپورٹ میں درآمد کریں", hint: "ناہض پلیٹ فارم سے برآمد شدہ Excel اپ لوڈ کریں۔ یونٹس زون، بلاک اور یونٹ نمبر سے، اور اشیاء معائنے کی درخواست (WIR) سے ملائی جاتی ہیں، اور شرحیں پلیٹ فارم کے اوزان سے حساب ہوتی ہیں۔ «Ok» = منظور (100%)، کوئی اور قدر = 0۔ پلیٹ فارم کی پیش رفت نہیں بدلتی۔",
-    choose: "ناہض فائل منتخب کریں", uploading: "فائل اپ لوڈ ہو رہی ہے…", reading: "فائل پڑھی جا رہی ہے…", close: "بند کریں", asOf: "رپورٹ کی تاریخ",
-    fileDate: (date: string) => `فائل کی تاریخ: ${date}`, noFileDate: "فائل میں کوئی تاریخ نہیں: رپورٹ کی تاریخ منتخب کریں۔", older: "پرانی برآمدی شکل (WIR سے پہلے عربی ناموں کی قطار)",
-    units: (matched: number, total: number) => `ملائی گئی یونٹس: فائل کی ${total} میں سے ${matched}`, byNumber: (count: number) => `ان میں سے ${count} صرف نمبر سے (زون یا بلاک مختلف لکھا ہوا)`,
-    columns: (matched: number, total: number) => `ملائی گئی اشیاء: فائل کے ${total} کالموں میں سے ${matched}`, methods: (code: number, number: number, owner: number) => `پورے WIR سے ${code}، آخری نمبر سے ${number}، مالک کے ربط سے ${owner}`,
+    open: "ناہض فائل درآمد کریں",
+    title: "ناہض فائل کو اوزان کی رپورٹ میں درآمد کریں",
+    hint: "ناہض پلیٹ فارم سے برآمد شدہ Excel اپ لوڈ کریں۔ رپورٹ میں ناہض کی تمام اشیاء، ولاز اور اوزان ہوتے ہیں، اس لیے ہر ولا کی پیش رفت ناہض میں اس کی شرح کے برابر ہوتی ہے۔ «Ok» = منظور (100%)، کوئی اور قدر = 0۔ پلیٹ فارم کی پیش رفت نہیں بدلتی۔",
+    table: "اوزان کی جدول",
+    tableHint: "ایک بار اپ لوڈ ہوتی ہے: ماہانہ اوزان کی رپورٹ (Excel)۔ اشیاء کے نام، ترتیب اور شعبے اسی سے آتے ہیں۔",
+    noTable: "ابھی اوزان کی کوئی جدول محفوظ نہیں۔ اس کے بغیر اشیاء کے نام ناہض فائل جیسے نظر آ سکتے ہیں۔",
+    savedTable: (name: string, items: number) => `محفوظ جدول: ${name} — ${items} اشیاء`,
+    chooseTable: "اوزان کی جدول اپ لوڈ کریں",
+    replaceTable: "اوزان کی جدول تبدیل کریں",
+    choose: "ناہض فائل منتخب کریں",
+    uploading: "فائل اپ لوڈ ہو رہی ہے…",
+    reading: "فائل پڑھی جا رہی ہے…",
+    close: "بند کریں",
+    asOf: "رپورٹ کی تاریخ",
+    fileDate: (date: string) => `فائل کی تاریخ: ${date}`,
+    noFileDate: "فائل میں کوئی تاریخ نہیں: رپورٹ کی تاریخ منتخب کریں۔",
+    older: "پرانی برآمدی شکل (WIR سے پہلے عربی ناموں کی قطار)",
+    agree: (count: number) => `تمام ولاز (${count}) کی پیش رفت ناہض کے برابر ہے`,
+    differ: (count: number, total: number, max: string) => `${total} میں سے ${count} ولاز کی پیش رفت ناہض سے مختلف ہے، سب سے بڑا فرق ${max}%۔ برابر ہونے تک رپورٹ محفوظ نہیں ہوگی۔`,
+    progress: (consultant: string, file: string | null) => `رپورٹ میں منصوبے کی پیش رفت: ${consultant}%${file ? `، ناہض فائل میں: ${file}%` : ""}`,
+    platform: (value: string) => `موازنے کے لیے پلیٹ فارم کی پیش رفت: ${value}%`,
+    units: (count: number) => `رپورٹ میں ولاز: ${count}`,
+    items: (count: number, total: string) => `رپورٹ میں اشیاء: ${count}، اوزان کا مجموعہ ${total}%`,
     cells: (ok: number, dash: number, other: number) => `خانے: Ok = ${ok}، «-» یا خالی = ${dash}، دوسری قدریں (0 شمار) = ${other}`,
-    ratio: (equal: number, compared: number) => `فائل میں یونٹ کی شرح پلیٹ فارم کے اوزان سے حساب شدہ شرح کے برابر ہے: ${compared} میں سے ${equal} یونٹس`, maxDifference: (value: string) => `سب سے بڑا فرق ${value}%`,
-    weights: (different: number, compared: number) => `ناہض فائل میں اشیاء کے اوزان پلیٹ فارم سے مختلف ہیں: ${compared} میں سے ${different} اشیاء`,
-    progress: (consultant: string, platform: string) => `منصوبے کی پیش رفت: مشیر کے مطابق ${consultant}%، پلیٹ فارم کے مطابق ${platform}%`,
     cross: (approvedNotDone: number, doneNotApproved: number) => `مشیر نے منظور کیا، پلیٹ فارم پر مکمل نہیں: ${approvedNotDone} — پلیٹ فارم پر مکمل، منظور نہیں: ${doneNotApproved}`,
-    notInProject: "فائل کی یونٹس جو منصوبے میں نہیں", notInFile: "منصوبے کی یونٹس جو فائل میں نہیں (0 شمار)", unmatchedColumns: "فائل کے کالم جن کی پلیٹ فارم میں کوئی شے نہیں", itemsNotInFile: "پلیٹ فارم کی اشیاء جو فائل میں نہیں (0 شمار)", ratioDifferences: "یونٹس جن کی شرح مختلف ہے",
-    duplicate: "ملائی گئی شے کا دوسرا کالم", noItem: "اس WIR کی کوئی شے نہیں",
-    excel: "ناہض سے اوزان کی رپورٹ (Excel)", store: "مہینے کی رپورٹ کے طور پر محفوظ کریں (ناہض)", stored: "اس مہینے کی ناہض رپورٹ محفوظ رپورٹوں میں محفوظ ہو گئی۔", already: "یہ فائل اس مہینے کی رپورٹ کے طور پر پہلے سے محفوظ ہے۔", otherStored: (name: string) => `اس مہینے کی ناہض رپورٹ ایک اور فائل (${name}) سے پہلے سے محفوظ ہے۔`,
-    nothing: "کچھ نہیں ملا: رپورٹ محفوظ نہیں ہوگی۔", exported: (units: number, items: number, progress: string) => `رپورٹ برآمد ہو گئی: ${units} یونٹس × ${items} اشیاء، مشیر کی وزنی پیش رفت ${progress}%۔`, month: (month: string) => `مہینہ: ${month}`,
+    ratioDifferences: "ولاز جن کی پیش رفت مختلف ہے",
+    weightChanges: "اشیاء جن کا ناہض میں وزن جدول سے مختلف ہے (ناہض کا وزن استعمال ہوا)",
+    addedToTable: "ناہض کی اشیاء جو اوزان کی جدول میں نہیں (آخر میں شامل)",
+    tableOnly: "اوزان کی جدول کی اشیاء جو ناہض میں نہیں (0 شمار)",
+    notOnPlatform: "رپورٹ کی اشیاء جن کا پلیٹ فارم میں کوئی مقابل نہیں (موازنہ نہیں ہوتا)",
+    platformOnly: "پلیٹ فارم کی اشیاء جو ناہض میں نہیں",
+    unitsNotOnPlatform: "ناہض کے ولاز جو پلیٹ فارم میں نہیں",
+    platformUnits: "پلیٹ فارم کے ولاز جو ناہض میں نہیں",
+    excel: "ناہض سے اوزان کی رپورٹ (Excel)",
+    store: "مہینے کی رپورٹ کے طور پر محفوظ کریں (ناہض)",
+    replace: "مہینے کی رپورٹ تبدیل کریں",
+    stored: "اس مہینے کی ناہض رپورٹ محفوظ رپورٹوں میں محفوظ ہو گئی۔",
+    replaced: "اس مہینے کی ناہض رپورٹ تبدیل ہو گئی۔",
+    already: "یہ فائل اس مہینے کی رپورٹ کے طور پر پہلے سے محفوظ ہے۔",
+    storedNote: (name: string, progress: string) => `اس مہینے کی ناہض فائل (${name}) سے ${progress}% پیش رفت والی رپورٹ پہلے سے محفوظ ہے۔ تبدیل کرنے سے اوپر دکھائی گئی رپورٹ اس کی جگہ آ جائے گی۔`,
+    exported: (units: number, items: number, progress: string) => `رپورٹ برآمد ہو گئی: ${units} ولاز × ${items} اشیاء، منصوبے کی پیش رفت ${progress}%۔`,
+    month: (month: string) => `مہینہ: ${month}`,
   },
 };
 
@@ -95,9 +180,16 @@ function NahedhImportPanel({ tenantId, projectId, onClose }: { tenantId: string;
   const upload = useDirectUpload({ ...scope, purpose: "consultantExport" });
   const preview = trpc.pmc.nahedhWeightsPreview.useMutation();
   const exportReport = trpc.pmc.nahedhWeightsExport.useMutation({ onSuccess: file => { saveBase64(file.fileName, file.base64); setNotice(t.exported(file.units, file.items, formatNumber(file.progressPercent, 2))); } });
-  const confirm = trpc.pmc.nahedhWeightsConfirm.useMutation({ onSuccess: result => { setNotice(result.created ? t.stored : t.already); void utils.pmc.weightsReports.invalidate(scope); } });
+  const confirm = trpc.pmc.nahedhWeightsConfirm.useMutation({ onSuccess: result => { setNotice(result.replaced ? t.replaced : result.created ? t.stored : t.already); void utils.pmc.weightsReports.invalidate(scope); ask(); } });
   const body = (file = picked, day = asOf) => (file ? { ...scope, ...file, ...(day ? { asOf: day } : {}), locale: language } : null);
   const ask = (file = picked, day = asOf) => { const input = body(file, day); if (input) preview.mutate(input); };
+  const table = trpc.pmc.nahedhWeightsTable.useQuery(scope);
+  const saveTable = trpc.pmc.saveNahedhWeightsTable.useMutation({ onSuccess: () => { void utils.pmc.nahedhWeightsTable.invalidate(scope); ask(); } });
+  const chooseTable = async (file: File | null) => {
+    setNotice(null); setLocalError(null); saveTable.reset();
+    if (!file) return;
+    try { saveTable.mutate({ ...scope, uploadKey: await upload.upload(file, file.type || XLSX), fileName: file.name }); } catch (error) { setLocalError(error instanceof Error ? error.message : String(error)); }
+  };
   const choose = async (file: File | null) => {
     setNotice(null); setLocalError(null); confirm.reset(); exportReport.reset(); preview.reset();
     if (!file) return;
@@ -107,17 +199,27 @@ function NahedhImportPanel({ tenantId, projectId, onClose }: { tenantId: string;
     setPicked(next); setAsOf(null); ask(next, null);
   };
   const data = preview.data; const p = data?.preview;
-  const failure = preview.error ?? exportReport.error ?? confirm.error;
+  const failure = saveTable.error ?? preview.error ?? exportReport.error ?? confirm.error;
   const list = (title: string, rows: string[], key: string) => (rows.length ? (
     <details className="rounded-lg border border-border p-2" data-nahedh-list={key}><summary className="min-h-11 cursor-pointer py-2 font-medium">{title} ({formatNumber(rows.length, 0)})</summary>
       <ul className="max-h-48 list-inside list-disc overflow-auto text-xs" dir="auto">{rows.slice(0, 200).map((row, index) => <li key={index}><bdi>{row}</bdi></li>)}</ul></details>
   ) : null);
-  const blocked = Boolean(data && (!data.canConfirm || (data.stored && !data.stored.sameFile)));
+  const blocked = Boolean(data && !data.canConfirm);
+  const itemRow = (item: { wir: string | null; name: string }) => `${item.wir ? `${item.wir} · ` : ""}${item.name}`;
   return (
     <section className="space-y-3 rounded-xl border border-border bg-card p-3" aria-label={t.title} data-nahedh-import="">
       <div className="flex items-start justify-between gap-2">
         <div><h4 className="font-semibold">{t.title}</h4><p className="text-sm text-muted-foreground">{t.hint}</p></div>
         <Button type="button" variant="ghost" className="min-h-11" onClick={onClose}>{t.close}</Button>
+      </div>
+      <div className="space-y-2 rounded-lg border border-border p-3 text-sm" data-nahedh-table="">
+        <h5 className="font-medium">{t.table}</h5>
+        <p className="text-muted-foreground">{t.tableHint}</p>
+        {table.error ? <p role="alert" className="text-danger-soft-foreground">{getLocalizedProjectError(table.error, language)}</p>
+          : !table.isLoading && <p>{table.data ? t.savedTable(table.data.fileName, table.data.items) : t.noTable}</p>}
+        <WriteGate permission="project.pmc.manage" projectId={projectId}>
+          <FileButton label={table.data ? t.replaceTable : t.chooseTable} accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onFile={file => { void chooseTable(file); }} disabled={upload.busy || saveTable.isPending} />
+        </WriteGate>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <FileButton label={t.choose} accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onFile={file => { void choose(file); }} disabled={upload.busy || preview.isPending} />
@@ -130,27 +232,31 @@ function NahedhImportPanel({ tenantId, projectId, onClose }: { tenantId: string;
       {data && p && (
         <div className="space-y-2 text-sm" data-nahedh-preview="">
           <p>{p.exportDate ? t.fileDate(p.exportDate) : t.noFileDate} · {t.month(data.month)}{p.layout === "older" ? ` · ${t.older}` : ""}</p>
+          {p.ratio.compared > 0 && p.ratio.different === 0
+            ? <p role="status" className="rounded-lg bg-success-soft p-2 font-medium text-success-soft-foreground" data-nahedh-ratio="agree">{t.agree(p.ratio.equal)}</p>
+            : <p role="alert" className="rounded-lg bg-danger-soft p-2 font-medium text-danger-soft-foreground" data-nahedh-ratio="differ">{t.differ(p.units.inFile - p.ratio.equal, p.units.inFile, pct(p.ratio.maxDifference))}</p>}
           <ul className="list-inside list-disc space-y-1">
-            <li data-nahedh-units="">{t.units(p.units.matched, p.units.inFile)}{p.units.byNumberOnly ? ` — ${t.byNumber(p.units.byNumberOnly)}` : ""}</li>
-            <li data-nahedh-columns="">{t.columns(p.columns.matched, p.columns.inFile)} ({t.methods(p.columns.byCode, p.columns.byNumber, p.columns.byOwner)})</li>
+            <li data-nahedh-progress="">{t.progress(pct(p.consultantProgress), p.projectPercentInFile === null ? null : pct(p.projectPercentInFile))}</li>
+            <li data-nahedh-units="">{t.units(p.units.inFile)}</li>
+            <li data-nahedh-items="">{t.items(p.items.inReport, pct(p.weights.total))}</li>
             <li data-nahedh-cells="">{t.cells(p.cells.ok, p.cells.dash, p.cells.other)}</li>
-            {p.ratio.compared > 0 && <li data-nahedh-ratio="">{t.ratio(p.ratio.equal, p.ratio.compared)}{p.ratio.different ? ` — ${t.maxDifference(pct(p.ratio.maxDifference))}` : ""}</li>}
-            {p.weights.compared > 0 && p.weights.different > 0 && <li data-nahedh-weights="">{t.weights(p.weights.different, p.weights.compared)}</li>}
-            <li data-nahedh-progress="">{t.progress(pct(p.consultantProgress), pct(p.platformProgress))}</li>
+            {p.platformProgress !== null && <li data-nahedh-platform="">{t.platform(pct(p.platformProgress))}</li>}
             <li data-nahedh-cross="">{t.cross(p.comparison.approvedNotDone, p.comparison.doneNotApproved)}</li>
           </ul>
-          {list(t.notInProject, p.units.notInProject.map(unit => `${unit.zone}-${unit.block}-${unit.unit} (#${unit.row})`), "not-in-project")}
-          {list(t.notInFile, p.units.projectUnitsNotInFile.map(unit => `${unit.zone}-${unit.block}-${unit.unit}`), "not-in-file")}
-          {list(t.unmatchedColumns, p.columns.unmatched.map(column => `${column.column}: ${column.wir ?? "—"} · ${column.activity} — ${column.reason === "DUPLICATE" ? t.duplicate : t.noItem}`), "columns")}
-          {list(t.itemsNotInFile, p.columns.itemsNotInFile.map(item => `${item.code}${item.wir ? ` (${item.wir})` : ""} · ${item.name}`), "items")}
           {list(t.ratioDifferences, p.ratio.examples.map(row => `${row.zone}-${row.block}-${row.unit}: ${pct(row.file)}% → ${pct(row.computed)}%`), "ratio")}
-          {data.stored && <p role="note" className="rounded-lg bg-muted p-2">{data.stored.sameFile ? t.already : t.otherStored(data.stored.fileName ?? "")}</p>}
-          {!data.canConfirm && <p role="note" className="rounded-lg bg-muted p-2">{t.nothing}</p>}
+          {list(t.weightChanges, p.weights.changed.map(item => `${itemRow(item)}: ${pct(item.table)}% → ${pct(item.file)}%`), "weights")}
+          {list(t.addedToTable, p.items.addedToTable.map(itemRow), "added")}
+          {list(t.tableOnly, p.items.tableOnly.map(itemRow), "table-only")}
+          {list(t.notOnPlatform, p.items.notOnPlatform.map(itemRow), "not-on-platform")}
+          {list(t.platformOnly, p.items.platformItemsNotInFile.map(itemRow), "platform-only")}
+          {list(t.unitsNotOnPlatform, p.units.notOnPlatform.map(unit => `${unit.zone}-${unit.block}-${unit.unit} (#${unit.row})`), "units-not-on-platform")}
+          {list(t.platformUnits, p.units.platformUnitsNotInFile.map(unit => `${unit.zone}-${unit.block}-${unit.unit}`), "platform-units")}
+          {data.stored && <p role="note" className="rounded-lg bg-muted p-2">{t.storedNote(data.stored.fileName ?? "", formatNumber(data.stored.progressPercent, 2))}</p>}
           <div className="flex flex-wrap gap-3">
             <Button type="button" variant="secondary" className="min-h-11" icon={<FileSpreadsheet className="h-4 w-4" />} loading={exportReport.isPending} data-nahedh-excel="" onClick={() => { const input = body(); if (input) exportReport.mutate(input); }}>{t.excel}</Button>
             <WriteGate permission="project.pmc.manage" projectId={projectId}>
               <Button type="button" className="min-h-11" icon={<Save className="h-4 w-4" />} loading={confirm.isPending} disabled={blocked} data-nahedh-store=""
-                onClick={() => { if (picked) confirm.mutate({ ...scope, ...picked, ...(asOf ? { asOf } : {}), approvedSha256: data.fileSha256 }); }}>{t.store}</Button>
+                onClick={() => { if (picked) confirm.mutate({ ...scope, ...picked, ...(asOf ? { asOf } : {}), approvedSha256: data.fileSha256, ...(data.stored ? { replace: true } : {}) }); }}>{data.stored ? t.replace : t.store}</Button>
             </WriteGate>
           </div>
         </div>
