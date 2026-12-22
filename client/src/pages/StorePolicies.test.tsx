@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ seller: null as unknown }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("wouter", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { seller: { useQuery: () => ({ data: state.seller }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { seller: { useQuery: () => ({ data: state.seller, isError: false }) } } } }));
 import StorePolicies from "./StorePolicies";
 
 afterEach(cleanup);
