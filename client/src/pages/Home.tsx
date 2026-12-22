@@ -106,10 +106,10 @@ export default function Home() {
     setSubmitAttempted(true);
     if (planCode && !legalError && !slugError && !seatsError) signup.mutate({ legalName: legalName.trim(), slug: slug.trim(), planCode, seats: Number(seats) });
   };
-  // Registration is by invitation: only the platform owner creates companies (server: assertMayCreateCompany); everybody else without a company is told how to get in.
+  // Registration is open (owner's order 2026-12-22, «افتح التسجيل»): anyone signed in without a company is offered the creation form. The server still decides
+  // (assertMayCreateCompany): with REGISTRATION=invite-only it refuses a non-owner, and the form shows that refusal in the person's language.
   const noCompanyYet = tenants.isSuccess && tenants.data?.length === 0 && !createdTenantId;
-  const canOfferSignup = noCompanyYet && user.role === "admin";
-  const inviteOnly = noCompanyYet && user.role !== "admin";
+  const canOfferSignup = noCompanyYet;
 
   const linkPrimary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90";
   const linkSecondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] border border-input bg-card px-4 text-sm font-medium text-foreground hover:bg-muted";
@@ -131,7 +131,6 @@ export default function Home() {
           </Card>
         ))}</section> : null}
         {createdTenantId ? <section role="status" className="rounded-[var(--radius)] bg-success-soft p-5 text-success-soft-foreground"><h2 className="text-lg font-semibold">{t.created}</h2><div className="mt-4 flex flex-wrap gap-3"><Link href={`/projects/${createdTenantId}`} className={linkPrimary}>{t.registry}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></Link><Link href={`/setup/${createdTenantId}#project`} className={linkSecondary}>{t.continueSetup}</Link></div></section> : null}
-        {inviteOnly ? <Card role="status" className="border-dashed p-6"><Layers3 className="h-8 w-8 text-primary" aria-hidden="true" /><h2 className="mt-4 text-xl font-semibold">{t.inviteOnlyTitle}</h2><p className="mt-2 max-w-xl leading-7 text-muted-foreground">{t.inviteOnlyText}</p></Card> : null}
         {canOfferSignup ? <section className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)]">
           <Card className="border-dashed p-6"><Layers3 className="h-8 w-8 text-primary" aria-hidden="true" /><h2 className="mt-4 text-xl font-semibold">{t.start}</h2><p className="mt-2 max-w-xl leading-7 text-muted-foreground">{t.startText}</p><div className="mt-5 flex gap-3 rounded-[var(--radius)] bg-warning-soft p-4 text-sm text-warning-soft-foreground"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{t.warning}</div></Card>
           <Card as="div" className="p-6">
