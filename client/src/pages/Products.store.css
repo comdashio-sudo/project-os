@@ -15,7 +15,10 @@ html:has(.store-c),body:has(.store-c){background:#15133D}
 .store-c table thead th{background:#26227A;color:#DEE0FF}
 .store-c table tbody tr:hover{background:color-mix(in srgb,#26227A 50%,transparent)}
 /* Zero Data Entry's own screen (owner 22-12: «لم يعجبني التنسيق»): the upload in one lit panel, each part of the result its own night panel, the mismatch soft pink */
-.store-c[data-page="zero-data-entry-try"] h1{font-size:clamp(28px,3vw,44px)}
+.store-c[data-page="zero-data-entry-try"] h1{font-size:clamp(26px,2.6vw,38px);white-space:normal;overflow-wrap:anywhere}
+.store-c[data-page="zero-data-entry-try"] [data-intro]{font-size:16px;color:#DEE0FF;margin-top:8px}
+/* on a phone the language switch stands on its own line above the title, so the two never sit on top of each other (seen in the 390 px shot) */
+@media (max-width:760px){.store-c[data-page="zero-data-entry-try"]>header>div:first-child{flex-direction:column;align-items:stretch}.store-c[data-page="zero-data-entry-try"]>header>div:first-child>:last-child{align-self:flex-end;order:-1}}
 .store-c [data-import]{background:linear-gradient(160deg,#1D1A55,#26227A);border:1px solid #3B37A0;border-radius:20px;padding:clamp(16px,2.4vw,28px);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
 .store-c [data-preview]>div,.store-c [data-document]>div{background:#1D1A55;border:1px solid #3B37A0;border-radius:18px;padding:clamp(14px,2vw,22px)}
 .store-c [data-preview] h2,.store-c [data-document] h2{display:flex;align-items:center;gap:10px;font-size:20px}
