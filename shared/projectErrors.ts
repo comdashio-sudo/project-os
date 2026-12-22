@@ -3312,6 +3312,16 @@ export const projectErrorMessages = {
     en: "The report date is after today in Riyadh. Choose the file's date or an earlier one.",
     ur: "رپورٹ کی تاریخ ریاض کے وقت کے مطابق آج کے بعد ہے۔ فائل کی تاریخ یا اس سے پہلے کی تاریخ منتخب کریں۔",
   },
+  PROJECT_OS_NAHEDH_BILLING_SOURCE: {
+    ar: "تعذّر فتح ملف ناهض الأصلي لهذا التقرير المحفوظ. أعد استيراد ملف ناهض لهذا الشهر واختر «استبدال تقرير الشهر».",
+    en: "The original Nahedh file of this stored report could not be opened. Import the month's Nahedh file again and choose «Replace the month's report».",
+    ur: "اس محفوظ رپورٹ کی اصل ناہض فائل نہیں کھل سکی۔ اس مہینے کی ناہض فائل دوبارہ درآمد کریں اور «مہینے کی رپورٹ تبدیل کریں» منتخب کریں۔",
+  },
+  PROJECT_OS_NAHEDH_BILLING_CONTRACT: {
+    ar: "لا قيمة عقد لهذا المشروع. اكتب قيمة العقد ثم أعد المحاولة.",
+    en: "This project has no contract value. Type the contract value, then try again.",
+    ur: "اس منصوبے کی معاہدے کی قیمت موجود نہیں۔ معاہدے کی قیمت لکھیں، پھر دوبارہ کوشش کریں۔",
+  },
   PROJECT_OS_NAHEDH_RATIO_DIFFERS: {
     ar: "نسبة إنجاز فيلا أو أكثر في التقرير لا تساوي نسبتها في ملف ناهض، فلا يُحفظ التقرير. راجع قائمة الفروق في المعاينة.",
     en: "The progress of one or more villas in the report does not equal its ratio in the Nahedh file, so the report is not stored. Check the list of differences in the preview.",

@@ -8,25 +8,30 @@
 //   confirm  stores that workbook as the month's consultant report (pmc_weights_reports, source «nahedh») with the original file. REFUSED unless every unit's ratio equals the
 //            file's (PROJECT_OS_NAHEDH_RATIO_DIFFERS). A month already stored is returned (same file) or refused (another file), and replaced only when the person asks for it
 //            (replace: true): the row then points to the new file, the earlier objects stay in Storage, and the audit row names them. project.pmc.manage.
+//   billing  what the approvals of a STORED Nahedh report are worth against the contract (server/domain/nahedhBilling.ts), and the period since the stored Nahedh report before it.
+//            Both are rebuilt from the consultant's original files kept in Storage. project.pmc.read AND the financial permission; the Excel is audited. Never stored in the
+//            monthly archive, which people without the financial permission download.
 // Confirming does NOT write the consultant's approvals into the platform's progress — the platform's progress stays what the site recorded.
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, lt } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { auditLogs, importSourceProfiles, pmcConsultantColumns, pmcWeightsReports } from "../drizzle/schema";
+import { auditLogs, importSourceProfiles, pmcConsultantColumns, pmcWeightsReports, projects } from "../drizzle/schema";
 import { isUniqueViolation } from "./_core/database";
 import { takeDirectUpload } from "./directUploadKeys";
 import { addNahedhSheets, buildNahedhReport, previewNahedh, ratiosAgree, tableFromMatrix, type NahedhTable } from "./domain/nahedhWeights";
+import { billingFileName, buildBilling, buildBillingWorkbook } from "./domain/nahedhBilling";
 import { detectMatrix } from "./domain/smartImport/matrix";
 import { detectConsultantExport, type ConsultantModel } from "./domain/smartImport/consultantExport";
 import { readGrid } from "./domain/smartImport/sheetReader";
 import { buildWeightsReportWorkbook, isDay, riyadhDate, weightsReportFileName, type WeightsReportLanguage } from "./domain/weightsReport";
 import { auditRow, loadWeightsReportInput } from "./pmcWeightsReport";
 import { authorize, mine, type Scope } from "./pmcService";
-import { storagePut } from "./storage";
+import { storagePut, storageRead } from "./storage";
+import { FINANCIAL_PERMISSION, pmcGate } from "./wo22Shared";
 
 type Db = Awaited<ReturnType<typeof authorize>>;
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const refuse = (code: "BAD_REQUEST" | "CONFLICT", message: string) => new TRPCError({ code, message });
+const refuse = (code: "BAD_REQUEST" | "CONFLICT" | "NOT_FOUND", message: string) => new TRPCError({ code, message });
 export type NahedhInput = Scope & { uploadKey: string; fileName: string; asOf?: string; locale: WeightsReportLanguage };
 
 async function readFile(input: NahedhInput) {
@@ -167,4 +172,53 @@ export async function confirmNahedhWeightsReport(input: NahedhInput & { approved
   }
   await file.discard();
   return { created: true, replaced: Boolean(existing), id, month, source: "nahedh" as const };
+}
+
+type BillingInput = Scope & { reportId: string; contractValue?: number; billedBefore?: number; locale: WeightsReportLanguage };
+
+/** A stored Nahedh report rebuilt from the consultant's file it was made from, with the project's weights table of today. */
+async function rebuilt(db: Db, input: Scope, row: { fileKey: string | null; asOf: string }, locale: WeightsReportLanguage, table: NahedhTable | null) {
+  if (!row.fileKey) throw refuse("BAD_REQUEST", "PROJECT_OS_NAHEDH_BILLING_SOURCE");
+  const grid = await readGrid(await storageRead(row.fileKey), "xlsx");
+  const found = grid.ok ? grid.sheets.map(sheet => detectConsultantExport(sheet)).find(detected => detected.ok) : undefined;
+  if (!found?.ok) throw refuse("BAD_REQUEST", "PROJECT_OS_NAHEDH_BILLING_SOURCE");
+  const platform = await loadWeightsReportInput(db, input, row.asOf, locale);
+  const report = buildNahedhReport(found.model, platform, table);
+  // an amount is never worked out from a report whose ratios are not the consultant's
+  if (!ratiosAgree(previewNahedh(found.model, platform, report))) throw refuse("BAD_REQUEST", "PROJECT_OS_NAHEDH_RATIO_DIFFERS");
+  return report.consultant;
+}
+
+async function prepareBilling(input: BillingInput) {
+  await authorize(input, "project.pmc.read");
+  const db = await pmcGate(input, FINANCIAL_PERMISSION);
+  const fields = { id: pmcWeightsReports.id, month: pmcWeightsReports.month, asOf: pmcWeightsReports.asOf, fileKey: pmcWeightsReports.sourceFileKey };
+  const [row] = await db.select(fields).from(pmcWeightsReports).where(and(mine(pmcWeightsReports, input), eq(pmcWeightsReports.id, input.reportId), eq(pmcWeightsReports.source, "nahedh"))).limit(1);
+  if (!row) throw refuse("NOT_FOUND", "PROJECT_OS_WEIGHTS_REPORT_NOT_FOUND");
+  const [earlier] = await db.select(fields).from(pmcWeightsReports).where(and(mine(pmcWeightsReports, input), eq(pmcWeightsReports.source, "nahedh"), lt(pmcWeightsReports.month, row.month))).orderBy(desc(pmcWeightsReports.month)).limit(1);
+  const [project] = await db.select({ name: projects.name, contractValue: projects.contractValue, currency: projects.currency }).from(projects).where(and(eq(projects.tenantId, input.tenantId), eq(projects.id, input.projectId))).limit(1);
+  const contractValue = input.contractValue ?? Number(project.contractValue);
+  const table = (await savedTable(db, input))?.table ?? null;
+  const now = await rebuilt(db, input, row, input.locale, table); const before = earlier ? await rebuilt(db, input, earlier, input.locale, table) : null;
+  return { db, row, earlier: earlier ?? null, project, contractValue, billing: buildBilling(now, before) };
+}
+
+/** The claim's figures for the screen; writes nothing. */
+export async function nahedhBilling(input: BillingInput) {
+  const { row, earlier, project, contractValue, billing } = await prepareBilling(input);
+  const money = (fraction: number) => Math.round(fraction * contractValue * 100) / 100; const toDate = money(billing.toDate); const computed = billing.before === null ? null : money(billing.before); const billedBefore = input.billedBefore ?? computed ?? 0;
+  return {
+    month: row.month, asOf: row.asOf, previousAsOf: earlier?.asOf ?? null, currency: project.currency, contractValue, contractValueSaved: Number(project.contractValue), progress: billing.toDate, toDate, computedBefore: computed, billedBefore, current: Math.round((toDate - billedBefore) * 100) / 100,
+    added: billing.moves.filter(move => move.kind === "added").length, withdrawn: billing.moves.filter(move => move.kind === "withdrawn").length, missing: billing.missing,
+    divisions: billing.divisions.map(division => ({ name: division.name, weight: division.weight, value: money(division.weight), toDate: money(division.toDate), before: division.before === null ? null : money(division.before) })),
+  };
+}
+
+/** The claim's workbook. Audited like every export, with the amounts it was built on. */
+export async function exportNahedhBilling(input: BillingInput) {
+  const { db, row, earlier, project, contractValue, billing } = await prepareBilling(input);
+  if (!(contractValue > 0)) throw refuse("BAD_REQUEST", "PROJECT_OS_NAHEDH_BILLING_CONTRACT");
+  const bytes = await buildBillingWorkbook(billing, { projectName: project.name, contractValue, currency: project.currency, asOf: row.asOf, previousAsOf: earlier?.asOf ?? null, billedBefore: input.billedBefore ?? null, language: input.locale });
+  await db.insert(auditLogs).values(auditRow(input, input.userId, "data_export_generated", { export: "pmc_nahedh_billing", reportId: row.id, month: row.month, previousMonth: earlier?.month ?? null, contractValue, contractValueTyped: input.contractValue !== undefined, billedBefore: input.billedBefore ?? null }));
+  return { fileName: billingFileName(project.name, row.asOf, input.locale), base64: Buffer.from(bytes).toString("base64") };
 }

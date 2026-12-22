@@ -3,9 +3,10 @@ import { Download, FileSpreadsheet } from "lucide-react";
 import { Button, Field, TableScroll, TextInput, formatDate, formatNumber } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { WriteGate } from "@/lib/permissions";
+import { WriteGate, useCan } from "@/lib/permissions";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { NahedhBilling } from "./NahedhBilling";
 import { NahedhWeightsImport } from "./NahedhWeightsImport";
 
 // Owner's order 2026-12-20: «تقرير أوزان بنود المشروع» on the progress screen — the matrix (units × items, weights, divisions) in the owner's Excel layout as
@@ -17,21 +18,21 @@ export const WEIGHTS_REPORT_TEXT = {
     month: "الشهر", asOf: "حتى تاريخ", export: "تصدير Excel", store: "حفظ تقرير الشهر", stored: "التقارير المحفوظة", none: "لا تقارير محفوظة بعد. يُحفظ أول تقرير بعد نهاية الشهر.", download: "تنزيل",
     columns: { month: "الشهر", source: "المصدر", asOf: "حتى تاريخ", units: "الوحدات", items: "البنود", progress: "الإنجاز الموزون", by: "أُنشئ" }, automatic: "تلقائيًا", manual: "يدويًا", sourcePlatform: "المنصة", sourceNahedh: "ناهض (الاستشاري)", loading: "جارٍ التحميل…",
     exported: (units: number, items: number, progress: string) => `صُدِّر التقرير: ${units} وحدة × ${items} بند، الإنجاز الموزون ${progress}%.`,
-    noWeights: "لا جدول أوزان لهذا المشروع. يظهر التقرير بعد استيراد جدول الأوزان والوحدات في PMC.", noAccess: "تقرير الأوزان لمن يقرأ PMC في هذا المشروع.", headerExport: "تقرير الأوزان (Excel)",
+    noWeights: "لا جدول أوزان لهذا المشروع. يظهر التقرير بعد استيراد جدول الأوزان والوحدات في PMC.", noAccess: "تقرير الأوزان لمن يقرأ PMC في هذا المشروع.", headerExport: "تقرير الأوزان (Excel)", billing: "الفوترة",
   },
   en: {
     title: "Monthly reports — project items weights report", intro: "Every unit's progress in every item, with its weights and divisions, in the approved Excel layout, up to the end of the chosen day in Riyadh. Each month's report is stored automatically after its last day.",
     month: "Month", asOf: "As of", export: "Export Excel", store: "Store the month's report", stored: "Stored reports", none: "No stored reports yet. The first is stored after the month ends.", download: "Download",
     columns: { month: "Month", source: "Source", asOf: "As of", units: "Units", items: "Items", progress: "Weighted progress", by: "Created" }, automatic: "automatically", manual: "by hand", sourcePlatform: "Platform", sourceNahedh: "Nahedh (consultant)", loading: "Loading…",
     exported: (units: number, items: number, progress: string) => `Report exported: ${units} units × ${items} items, weighted progress ${progress}%.`,
-    noWeights: "No weights table for this project. The report appears once the weights table and the units are imported in PMC.", noAccess: "The weights report is for those who read the PMC of this project.", headerExport: "Weights report (Excel)",
+    noWeights: "No weights table for this project. The report appears once the weights table and the units are imported in PMC.", noAccess: "The weights report is for those who read the PMC of this project.", headerExport: "Weights report (Excel)", billing: "Billing",
   },
   ur: {
     title: "ماہانہ رپورٹیں — منصوبے کی اشیاء کے اوزان کی رپورٹ", intro: "ہر یونٹ کی ہر شے میں پیش رفت، اس کے اوزان اور شعبوں کے ساتھ، منظور شدہ Excel شکل میں، ریاض کے وقت کے مطابق منتخب دن کے اختتام تک۔ ہر مہینے کی رپورٹ اس کے آخری دن کے بعد خود بخود محفوظ ہوتی ہے۔",
     month: "مہینہ", asOf: "تاریخ تک", export: "Excel برآمد کریں", store: "مہینے کی رپورٹ محفوظ کریں", stored: "محفوظ رپورٹیں", none: "ابھی کوئی محفوظ رپورٹ نہیں۔ پہلی رپورٹ مہینہ ختم ہونے کے بعد محفوظ ہوگی۔", download: "ڈاؤن لوڈ",
     columns: { month: "مہینہ", source: "ماخذ", asOf: "تاریخ تک", units: "یونٹس", items: "اشیاء", progress: "وزنی پیش رفت", by: "بنائی گئی" }, automatic: "خود بخود", manual: "دستی طور پر", sourcePlatform: "پلیٹ فارم", sourceNahedh: "ناہض (مشیر)", loading: "لوڈ ہو رہا ہے…",
     exported: (units: number, items: number, progress: string) => `رپورٹ برآمد ہو گئی: ${units} یونٹس × ${items} اشیاء، وزنی پیش رفت ${progress}%۔`,
-    noWeights: "اس منصوبے کے لیے اوزان کی کوئی جدول نہیں۔ PMC میں اوزان کی جدول اور یونٹس درآمد ہونے کے بعد رپورٹ ظاہر ہوگی۔", noAccess: "اوزان کی رپورٹ اس منصوبے کی PMC پڑھنے والوں کے لیے ہے۔", headerExport: "اوزان کی رپورٹ (Excel)",
+    noWeights: "اس منصوبے کے لیے اوزان کی کوئی جدول نہیں۔ PMC میں اوزان کی جدول اور یونٹس درآمد ہونے کے بعد رپورٹ ظاہر ہوگی۔", noAccess: "اوزان کی رپورٹ اس منصوبے کی PMC پڑھنے والوں کے لیے ہے۔", headerExport: "اوزان کی رپورٹ (Excel)", billing: "بلنگ",
   },
 };
 
@@ -79,6 +80,8 @@ export function MonthlyWeightsReports({ tenantId, projectId, month: pageMonth }:
   const chosenMonth = month ?? (pageMonth && MONTH.test(pageMonth) ? pageMonth : null) ?? list.data?.monthDue ?? fallback;
   const chosenDay = asOf ?? lastDayOf(chosenMonth);
   const [notice, setNotice] = useState<string | null>(null);
+  const seesMoney = useCan("project.budget.manage", projectId); // the server refuses the amounts without it (wo22Shared.ts)
+  const [billing, setBilling] = useState<string | null>(null);
   const utils = trpc.useUtils();
   const exportReport = trpc.pmc.exportWeightsReport.useMutation({ onSuccess: file => { saveBase64(file.fileName, file.base64); setNotice(t.exported(file.units, file.items, formatNumber(file.progressPercent, 2))); } });
   const download = trpc.pmc.downloadWeightsReport.useMutation({ onSuccess: file => { const link = document.createElement("a"); link.href = file.url; link.download = file.fileName; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); } });
@@ -120,12 +123,13 @@ export function MonthlyWeightsReports({ tenantId, projectId, month: pageMonth }:
                 <td className="p-2">{formatNumber(report.items, 0)}</td>
                 <td className="p-2">{formatNumber(report.progressPercent, 2)}%</td>
                 <td className="p-2">{report.automatic ? t.automatic : t.manual}</td>
-                <td className="p-2"><Button variant="secondary" className="min-h-11" icon={<Download className="h-4 w-4" />} loading={download.isPending && download.variables?.reportId === report.id} onClick={() => download.mutate({ ...scope, reportId: report.id })}>{t.download}</Button></td>
+                <td className="flex flex-wrap gap-2 p-2"><Button variant="secondary" className="min-h-11" icon={<Download className="h-4 w-4" />} loading={download.isPending && download.variables?.reportId === report.id} onClick={() => download.mutate({ ...scope, reportId: report.id })}>{t.download}</Button>{seesMoney && report.source === "nahedh" && <Button variant="secondary" className="min-h-11" data-weights-billing={report.month} onClick={() => setBilling(report.id)}>{t.billing}</Button>}</td>
               </tr>
             ))}</tbody>
           </table>
         </TableScroll>
       )}
+      {billing && <NahedhBilling key={billing} tenantId={tenantId} projectId={projectId} reportId={billing} onClose={() => setBilling(null)} />}
     </section>
   );
 }

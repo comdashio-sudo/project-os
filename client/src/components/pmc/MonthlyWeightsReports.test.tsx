@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Owner's order 2026-12-20: the monthly weights report list and export on the PMC monthly tab. Synthetic figures only.
 const h = vi.hoisted(() => ({
   language: "en" as "ar" | "en" | "ur",
-  canManage: true,
+  canManage: true, seesMoney: false,
   list: {} as Record<string, unknown>,
   exported: vi.fn(), downloaded: vi.fn(), stored: vi.fn(), invalidated: vi.fn(),
   exportError: null as unknown,
 }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: h.language === "ar", language: h.language, isRtl: h.language !== "en" }) }));
-vi.mock("@/lib/permissions", () => ({ WriteGate: ({ children }: { children: React.ReactNode }) => (h.canManage ? <>{children}</> : null) }));
+vi.mock("@/lib/permissions", () => ({ useCan: (permission: string) => permission === "project.budget.manage" && h.seesMoney, WriteGate: ({ children }: { children: React.ReactNode }) => (h.canManage ? <>{children}</> : null) }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     useUtils: () => ({ pmc: { weightsReports: { invalidate: h.invalidated } } }),
@@ -25,9 +25,10 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 
+vi.mock("./NahedhBilling", () => ({ NahedhBilling: ({ reportId }: { reportId: string }) => <div data-billing-open={reportId} /> }));
 import { MonthlyWeightsReports, WEIGHTS_REPORT_TEXT, lastDayOf } from "./MonthlyWeightsReports";
 afterEach(() => cleanup());
-beforeEach(() => { h.language = "en"; h.canManage = true; h.exportError = null; for (const fn of [h.exported, h.downloaded, h.stored]) fn.mockReset(); });
+beforeEach(() => { h.language = "en"; h.canManage = true; h.seesMoney = false; h.exportError = null; for (const fn of [h.exported, h.downloaded, h.stored]) fn.mockReset(); });
 const report = (month: string, automatic: boolean) => ({ id: `id-${month}`, month, asOf: lastDayOf(month), fileName: `r-${month}.xlsx`, size: 1, sha256: "x", units: 30, items: 136, progressPercent: 41.25, byUser: automatic ? null : 1, automatic, createdAt: new Date() });
 
 describe("MonthlyWeightsReports", () => {
@@ -61,6 +62,15 @@ describe("MonthlyWeightsReports", () => {
     expect(h.downloaded).toHaveBeenCalledWith({ tenantId: "t1", projectId: "p1", reportId: "id-2026-10" });
     fireEvent.click(screen.getByRole("button", { name: "Store the month's report" }));
     expect(h.stored).toHaveBeenCalledWith({ tenantId: "t1", projectId: "p1", month: "2026-11" });
+  });
+
+  it("the billing opens from a stored Nahedh report only, and only for whoever reads the project's money", () => {
+    h.list = { isLoading: false, error: null, data: { reports: [report("2026-11", true), { ...report("2026-10", false), source: "nahedh" }], monthDue: "2026-11" } };
+    render(<MonthlyWeightsReports tenantId="t1" projectId="p1" />);
+    expect(screen.queryByRole("button", { name: "Billing" })).toBeNull(); cleanup();
+    h.seesMoney = true; render(<MonthlyWeightsReports tenantId="t1" projectId="p1" />);
+    const buttons = screen.getAllByRole("button", { name: "Billing" }); expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]); expect(document.querySelector("[data-billing-open]")!.getAttribute("data-billing-open")).toBe("id-2026-10");
   });
 
   it("NEGATIVE: without PMC management there is no store button; a refused export says why in the person's language", () => {
