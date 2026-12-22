@@ -312,7 +312,7 @@ const storeOfferInput = z.object({
   code: z.string().trim().max(40).nullable(), maxPeople: z.number().int().positive().max(1_000_000).nullable(), showSeatsLeft: z.boolean(), active: z.boolean(),
 }).strict();
 const storeCampaignInput = z.object({
-  audienceTools: z.array(z.enum(TOOL_CODES)).min(1).max(3), promoteSkus: z.array(z.string().regex(/^[A-Z0-9_]{2,40}$/)).min(1).max(50), offerId: z.string().uuid().nullable(),
+  audienceTools: z.array(z.enum(TOOL_CODES)).min(1).max(TOOL_CODES.length), promoteSkus: z.array(z.string().regex(/^[A-Z0-9_]{2,40}$/)).min(1).max(50), offerId: z.string().uuid().nullable(),
   subjectAr: z.string().trim().min(1).max(160), subjectEn: z.string().trim().min(1).max(160), bodyAr: z.string().trim().min(1).max(2000), bodyEn: z.string().trim().min(1).max(2000),
 }).strict();
 

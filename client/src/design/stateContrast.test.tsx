@@ -30,8 +30,9 @@ describe("Q-19: the progress states of the approved identity", () => {
   });
 
   it("the approved neutrals, warning and radii are the live values", () => {
-    expect(value("dashio-paper").toUpperCase()).toBe("#F3F4F9");
-    expect(value("dashio-line").toUpperCase()).toBe("#DEE1EE");
+    // the owner's navy + teal (2026-12-22) moved the paper and the card line from indigo-tinted to navy-tinted greys
+    expect(value("dashio-paper").toUpperCase()).toBe("#F3F6FA");
+    expect(value("dashio-line").toUpperCase()).toBe("#DCE3EC");
     expect(value("dashio-slate").toUpperCase()).toBe("#575D78");
     expect(css).toMatch(/--radius: var\(--radius-md\);/);
     expect(css).toMatch(/--radius-card: var\(--radius-lg\);/);

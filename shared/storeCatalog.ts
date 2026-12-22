@@ -51,6 +51,10 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     { ar: "Dashio Invest — محاكي الجدوى", en: "Dashio Invest — feasibility simulator", ur: "Dashio Invest — فزیبلٹی سمیولیٹر" },
     { ar: "حوّل دراسة Excel إلى محاكٍ: سعر التعادل وأقصى ثمن للأرض لهامش تختاره.", en: "Turn an Excel study into a simulator: the break-even price and the most you can pay for the land for the margin you choose.", ur: "Excel اسٹڈی کو سمیولیٹر بنائیں: بریک ایون قیمت اور زمین کی زیادہ سے زیادہ قیمت۔" },
     "ready", "/invest"),
+  tool("COLLECTIONS", ["money"],
+    { ar: "وكيل التحصيل", en: "The collections agent", ur: "وصولی ایجنٹ" },
+    { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسائل التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or progress claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself.", ur: "اپنی رسیدیں یا بل اپ لوڈ کریں: یہ واجب الادا رقم کو عمر کے لحاظ سے ترتیب دے کر ہر گاہک کی یاد دہانی تیار کرتا ہے، جو آپ خود بھیجتے ہیں۔" },
+    "ready", "/collections/try"),
 ];
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
@@ -94,4 +98,4 @@ export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PAC
 export const toolFromSlug = (slug: string | undefined) => DASHIO_TOOLS.find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
 
 /** D126-STORE: which store price a tool's checkout uses (store_prices, drizzle/0081). Zero Data Entry and Autopilot are sold together as «the documents employee». */
-export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST", string> = { ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST" };
+export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS", string> = { ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST", COLLECTIONS: "COLLECTIONS" };

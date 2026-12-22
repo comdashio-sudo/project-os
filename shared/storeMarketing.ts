@@ -107,13 +107,14 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["INVEST", "INVEST_STUDY", "DASHIO_THREE"], preview: "invest-report",
   },
   {
-    id: "TSL-MONEY", needs: ["get_paid"], roles: ["finance", "owner", "project_manager"], sectors: ["contracting", "consulting", "project_owner"], readiness: "live",
+    id: "TSL-MONEY", needs: ["get_paid"], roles: ["finance", "owner", "project_manager"], sectors: ["contracting", "consulting", "project_owner"], readiness: "preview",
     outcome: { ar: "اكتشف ما سيكلفك في المستخلص قبل اعتماده", en: "Catch what a valuation would cost you before it is approved" },
     problem: { ar: "مستخلص بمئات البنود يُراجع بالعين: كمية فوق العقد أو سعر مختلف يمر دون أن يلاحظه أحد.", en: "A valuation of hundreds of lines is checked by eye: a quantity over the contract or a different rate slips through." },
     solution: { ar: "ارفع المستخلص فيُطابق مع العقد والأعمال المعتمدة، ويُعلَّم كل بند فيه زيادة أو تكرار أو فرق سعر أو عمل غير مفوتر.", en: "Upload the valuation: it is matched against the contract and the approved work, and every line with an excess, a duplicate, a rate difference or unbilled work is flagged." },
     outputs: [{ ar: "تقرير مراجعة بالبنود المعلّمة وسبب كل منها", en: "A review report of flagged lines, each with its reason" }, { ar: "المبلغ الموصى باعتماده مقابل المُطالَب به", en: "The amount recommended for approval against the amount claimed" }, { ar: "شهادة دفع PDF وExcel باللغتين بعد الاشتراك", en: "A payment certificate as PDF and Excel, in both languages, once subscribed" }],
     how: [{ ar: "املأ قالب Excel: العقد والبنود والمستخلص", en: "Fill the Excel template: contract, items and the valuation" }, { ar: "تعمل 13 قاعدة مراجعة فوراً", en: "13 review rules run at once" }, { ar: "اعتمد أو أعد المستخلص بالأسباب", en: "Approve, or send it back with the reasons" }],
     priceSkus: [], preview: "money-screens",
+    limits: { ar: "لم تُفتح تجربته للزوار بعد: شاشاته هنا ببيانات اصطناعية، ويُطلب تفعيله من تسليم.", en: "Its trial is not open to visitors yet: its screens are shown here with synthetic data, and TASLEEM turns it on for you on request." },
   },
   {
     id: "TSL-VALUATIONS", needs: ["get_paid"], roles: ["finance", "project_manager"], sectors: ["contracting", "consulting"], readiness: "live",

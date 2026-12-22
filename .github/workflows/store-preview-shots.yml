@@ -1,4 +1,5 @@
-# Temporary (branch preview/store-commerce-shots only): screenshots of the static store preview in each proposed colour palette.
+# Temporary (branch preview/store-commerce-shots only): the store preview in DASHIO's navy at four widths in both languages, and the brand PNG/ICO icons
+# rendered from their SVG sources by Chromium (scripts/brand/render-icons.mjs); both committed back here because the artifact store is not reachable.
 name: Store preview shots
 on:
   push:
@@ -27,14 +28,15 @@ jobs:
           chromium="$(node -p "require('$RUNNER_TEMP/playwright/node_modules/playwright').chromium.executablePath()")"
           echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+      - name: Brand icons from their SVG sources
+        run: node scripts/brand/render-icons.mjs && mkdir -p out/icons && cp client/public/brand/*.png client/public/brand/favicon.ico out/icons/
       - name: Serve the preview
         run: (cd dist/store-preview && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &) && sleep 2
-      - name: Colour proposals (the preview in each palette)
-        run: node tests/ui/paletteShots.mjs
+      - name: The store in navy (the preview)
+        run: node tests/ui/storePreviewShots.mjs
         env:
-          OUT_DIR: out
-          PALETTES: today,navy,petrol
-      - name: Keep the shots on this temporary branch (the artifact store is not reachable from the agent's network)
+          OUT_DIR: out/after
+      - name: Keep the shots and icons on this temporary branch
         if: always()
         run: |
           mkdir -p shots && cp -r out/* shots/

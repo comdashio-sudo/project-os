@@ -27,6 +27,14 @@ describe("the store's commercial words", () => {
     for (const pitch of STORE_PITCHES) for (const words of [pitch.outcome, pitch.solution, ...pitch.outputs]) expect(words.ar + words.en).not.toMatch(/دفع فوري|instant payment|تفعيل تلقائي فوري/i);
   });
 
+  it("a badge never says «works today» while the item's own button is a request (GPT-M80: TASLEEM Money)", () => {
+    for (const pitch of STORE_PITCHES) {
+      const item = STORE_ITEMS.find(entry => entry.id === pitch.id);
+      if (item && "status" in item && item.status !== "ready") expect(pitch.readiness, pitch.id).not.toBe("live");
+    }
+    expect(STORE_PITCHES.find(pitch => pitch.id === "TSL-MONEY")?.readiness).not.toBe("live");
+  });
+
   it("names no amount of money: prices come from the server", () => {
     for (const pitch of STORE_PITCHES) for (const words of [pitch.outcome, pitch.problem, pitch.solution, ...pitch.outputs, ...pitch.how]) expect(words.ar + words.en).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/);
   });
