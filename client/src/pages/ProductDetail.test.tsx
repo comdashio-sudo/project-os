@@ -11,18 +11,23 @@ vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: sta
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/const", () => ({ startLogin: state.startLogin }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [{ sku: "P6_SMALL", name: { ar: "جدول P6 صغير", en: "Small P6" }, unit: "service", amountHalalas: 111900, tools: [], vatHalalas: 16785, offer: null }] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products/pmo", state.navigate], useParams: () => ({ code: state.code }) }));
 
 afterEach(() => { cleanup(); sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.code = "pmo"; state.navigate.mockClear(); state.startLogin.mockClear(); document.title = ""; });
 
 describe("product page (V4.0 §02)", () => {
-  it("shows problem, solution, steps, modules, a sample labelled as made-up, a pending price and no amount of money", () => {
+  it("leads with the business result, then shows problem, solution, outputs, steps, modules, a labelled made-up sample, a price on quote and no amount of money", () => {
     const { container } = render(<ProductDetail />);
-    expect(screen.getByRole("heading", { name: "مكتب إدارة المشاريع" })).toBeTruthy();
+    // the business result is the page's heading, the product's name right under it
+    expect(screen.getByRole("heading", { level: 1, name: "رؤية واحدة لتأخر ومخاطر كل مشاريعك" })).toBeTruthy();
+    expect(container.querySelector("[data-name]")?.textContent).toContain("مكتب إدارة المشاريع");
+    expect(screen.getByRole("heading", { name: "ما تحصل عليه" })).toBeTruthy();
     for (const name of ["المشكلة", "الحل", "كيف يعمل", "ما بداخله", "السعر"]) expect(screen.getByRole("heading", { name })).toBeTruthy();
-    expect(screen.getByText("سجل المخاطر")).toBeTruthy();
+    expect(screen.getAllByText("سجل المخاطر").length).toBeGreaterThan(0);
     expect(screen.getByRole("note").textContent).toContain("مثال توضيحي ببيانات مختلقة");
-    expect(container.querySelector('[data-price="pending"]')?.textContent).toContain("بانتظار الاعتماد");
+    expect(container.querySelector('[data-price="quote"]')?.textContent).toContain("بعرض سعر");
+    expect(container.querySelector('[data-price="pending"]')).toBeNull();
     expect(container.textContent).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/);
     expect(container.querySelector("video")).toBeNull(); // no video yet, so none is shown
     expect(document.title).toBe("مكتب إدارة المشاريع · DASHIO");
@@ -32,7 +37,7 @@ describe("product page (V4.0 §02)", () => {
   it("starting a trial keeps the product for the sign-up form and sends a visitor to sign in", async () => {
     const user = userEvent.setup();
     render(<ProductDetail />);
-    await user.click(screen.getByRole("button", { name: "ابدأ تجربة هذا المنتج" }));
+    await user.click(screen.getAllByRole("button", { name: "ابدأ تجربة هذا المنتج" })[0]);
     expect(sessionStorage.getItem(CHOSEN_PRODUCT_KEY)).toBe("PMO");
     expect(state.startLogin).toHaveBeenCalledTimes(1);
   });
@@ -41,9 +46,47 @@ describe("product page (V4.0 §02)", () => {
     state.language = "en";
     state.code = "executive";
     const { container } = render(<ProductDetail />);
-    expect(screen.getByRole("heading", { name: "Executive" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Senior management decisions from one board of exceptions" })).toBeTruthy();
+    expect(container.querySelector("[data-name]")?.textContent).toContain("Executive");
     expect(Array.from(container.querySelectorAll('a[data-cta="upgrade"]')).map(link => link.getAttribute("href"))).toEqual(["/products/project", "/products/pmo"]);
     expect(screen.getByRole("note").textContent).toContain("Illustrative example with made-up data");
+  });
+
+  it("a TASLEEM product has its own page in the store and starts on TASLEEM's live trial page, never on a page TASLEEM has not published", () => {
+    state.code = "tsl-itp";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-brand="TASLEEM"]')).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "نسبة إنجاز يتفق عليها المقاول والاستشاري والمالك" })).toBeTruthy();
+    expect(container.querySelector("[data-name]")?.textContent).toBe("خطة الفحص والأوزان");
+    expect((container.querySelector('a[data-cta="open-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/trial");
+    expect((container.querySelector('a[data-cta="tasleem-pricing"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/pricing");
+    expect(container.innerHTML).not.toContain("tasleemsa.com/products");
+  });
+
+  it("TASLEEM Money (not open to visitors yet) asks TASLEEM through its contact page and shows a real preview labelled as synthetic", () => {
+    state.language = "en";
+    state.code = "tsl-money";
+    const { container } = render(<ProductDetail />);
+    expect((container.querySelector('a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
+    expect(container.querySelector('[data-preview="money-screens"] img')?.getAttribute("alt")).toContain("synthetic data");
+  });
+
+  it("a done-for-you service shows its approved price and is ordered from the account", async () => {
+    const user = userEvent.setup();
+    state.code = "p6-small";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-price="P6_SMALL"]')?.textContent).toContain("1,119");
+    expect(container.querySelector('[data-payment="on_request"]')).toBeTruthy();
+    await user.click(container.querySelector('[data-cta="custom-service"]') as HTMLElement);
+    expect(state.startLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it("what is coming has a page but no trial or buy button", () => {
+    state.code = "follow-up-whatsapp";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-readiness="soon"]')).toBeTruthy();
+    expect(container.querySelector('[data-cta="try-tool"], [data-cta="custom-service"], [data-cta="open-tasleem"], [data-cta="choose-product"]')).toBeNull();
+    expect(container.querySelector("[data-limits]")?.textContent).toContain("محاكاة");
   });
 
   it("an unknown product says so instead of rendering an empty page", () => {

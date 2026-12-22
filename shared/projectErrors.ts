@@ -175,6 +175,9 @@ export const projectErrorMessages = {
   PROJECT_OS_STORE_PRICE_INVALID: { ar: "السعر رقم بالهللات أكبر من صفر.", en: "The price is an amount above zero.", ur: "قیمت صفر سے زیادہ رقم ہو۔" },
   PROJECT_OS_STORE_PRICE_NOT_FOUND: { ar: "هذا المنتج غير موجود في المتجر.", en: "This product is not in the store.", ur: "یہ پروڈکٹ اسٹور میں نہیں۔" },
   PROJECT_OS_STORE_QUOTE_ONLY: { ar: "هذا المنتج بعرض سعر، تواصل معنا.", en: "This product is on quote. Contact us.", ur: "یہ پروڈکٹ قیمت پر بات سے ہے۔ ہم سے رابطہ کریں۔" },
+  PROJECT_OS_STORE_BUYER_NOT_FOUND: { ar: "لا يوجد حساب داشيو واحد بهذا البريد. تأكد من البريد الذي سجّل به العميل.", en: "There is no single DASHIO account with this e-mail. Check the e-mail the customer signed in with.", ur: "اس ای میل سے داشیو کا ایک اکاؤنٹ نہیں ملا۔ گاہک کی سائن اِن ای میل دیکھیں۔" },
+  PROJECT_OS_STORE_TRANSFER_REF_INVALID: { ar: "مرجع التحويل من 4 إلى 40 حرفاً إنجليزياً أو رقماً أو شرطة.", en: "The transfer reference is 4 to 40 letters, digits or dashes.", ur: "منتقلی کا حوالہ 4 سے 40 حروف، اعداد یا ڈیش ہو۔" },
+  PROJECT_OS_STORE_TRANSFER_ALREADY_RECORDED: { ar: "هذا التحويل مسجّل من قبل، ولم يُسجَّل مرة ثانية.", en: "This transfer is already recorded; nothing was recorded twice.", ur: "یہ منتقلی پہلے سے درج ہے؛ دوبارہ درج نہیں ہوئی۔" },
   PROJECT_OS_TEST_PAYMENT_DISABLED: { ar: "الدفع التجريبي غير متاح في هذه البيئة.", en: "Test payment is not available in this environment.", ur: "اس ماحول میں ٹیسٹ ادائیگی دستیاب نہیں۔" },
   PROJECT_OS_PROFILE_IMAGE_INVALID: {
     ar: "الملف ليس صورة PNG أو JPEG أو WebP سليمة.",
@@ -1636,6 +1639,56 @@ export const projectErrorMessages = {
     ar: "ملف التقرير أكبر من المسموح (20 ميجابايت).",
     en: "The report file is larger than allowed (20 MB).",
     ur: "رپورٹ کی فائل اجازت سے بڑی ہے (20 MB)۔",
+  },
+  PROJECT_OS_INVEST_INPUT_INVALID: {
+    ar: "بعض أرقام الدراسة غير ممكنة. صحّح الحقول المعلّمة ثم احسب.",
+    en: "Some of the study's figures are impossible. Correct the marked fields, then calculate.",
+    ur: "مطالعے کے کچھ اعداد ممکن نہیں۔ نشان زدہ خانے درست کریں، پھر حساب کریں۔",
+  },
+  PROJECT_OS_INVEST_FILE_EMPTY: {
+    ar: "الملف فارغ. اختر دراسة الجدوى بصيغة Excel أو CSV أو PDF.",
+    en: "The file is empty. Choose the feasibility study as Excel, CSV or PDF.",
+    ur: "فائل خالی ہے۔ فزیبلٹی اسٹڈی Excel، CSV یا PDF میں منتخب کریں۔",
+  },
+  PROJECT_OS_INVEST_FILE_TOO_LARGE: {
+    ar: "الملف أكبر من 3 ميغابايت. احفظ ورقة الافتراضات وحدها وأعد المحاولة.",
+    en: "The file is larger than 3 MB. Save the assumptions sheet on its own and try again.",
+    ur: "فائل 3 میگابائٹ سے بڑی ہے۔ مفروضات والی شیٹ الگ محفوظ کر کے دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_INVEST_FILE_UNSUPPORTED: {
+    ar: "هذه الصيغة لا تُقرأ. ارفع ملف Excel (‎.xlsx) أو CSV أو PDF.",
+    en: "This format cannot be read. Upload an Excel (.xlsx), CSV or PDF file.",
+    ur: "یہ فارمیٹ نہیں پڑھا جا سکتا۔ Excel (.xlsx)، CSV یا PDF فائل اپ لوڈ کریں۔",
+  },
+  PROJECT_OS_INVEST_FILE_UNREADABLE: {
+    ar: "تعذرت قراءة الملف. قد يكون تالفاً أو محمياً بكلمة مرور أو صورة ممسوحة.",
+    en: "The file could not be read. It may be damaged, password-protected or a scanned image.",
+    ur: "فائل نہیں پڑھی جا سکی۔ ہو سکتا ہے خراب ہو، پاس ورڈ سے محفوظ ہو یا اسکین شدہ تصویر ہو۔",
+  },
+  PROJECT_OS_INVEST_ACTUALS_INVALID: {
+    ar: "بعض الأرقام الفعلية لا تصح لهذه الدراسة. صحّح الحقول المعلَّمة.",
+    en: "Some of the actual figures cannot be true of this study. Fix the marked fields.",
+    ur: "کچھ اصل اعداد اس مطالعے کے لیے درست نہیں۔ نشان زدہ خانے درست کریں۔",
+  },
+  PROJECT_OS_INVEST_STUDY_NOT_FOUND: {
+    ar: "لم نجد هذه الدراسة في دراساتك المحفوظة.",
+    en: "This study is not among your saved studies.",
+    ur: "یہ مطالعہ آپ کے محفوظ مطالعوں میں نہیں ملا۔",
+  },
+  PROJECT_OS_INVEST_STUDY_LIMIT: {
+    ar: "وصلت إلى 50 دراسة محفوظة. احذف دراسة قديمة ثم احفظ.",
+    en: "You have 50 saved studies. Delete an old one, then save.",
+    ur: "آپ کے 50 محفوظ مطالعے ہیں۔ کوئی پرانا حذف کریں، پھر محفوظ کریں۔",
+  },
+  PROJECT_OS_INVEST_CHECK_LIMIT: {
+    ar: "لهذه الدراسة 120 متابعة، وهو الحد. احفظها كدراسة جديدة لتكمل.",
+    en: "This study has 120 follow-ups, the limit. Save it as a new study to continue.",
+    ur: "اس مطالعے کے 120 جائزے ہیں، جو حد ہے۔ جاری رکھنے کے لیے اسے نئے مطالعے کے طور پر محفوظ کریں۔",
+  },
+  PROJECT_OS_INVEST_EXPORT_LOCKED: {
+    ar: "تصدير النتائج يُفتح بعد تأكيد الدفع من الخادم، ولم يُخصم أي مبلغ.",
+    en: "Exporting the results opens once the server confirms payment; nothing was charged.",
+    ur: "نتائج کی برآمد سرور پر ادائیگی کی تصدیق کے بعد کھلتی ہے؛ کچھ وصول نہیں ہوا۔",
   },
   PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE: {
     ar: "تجربة وكيل التحصيل غير متاحة الآن.",
@@ -3282,19 +3335,29 @@ export const projectErrorMessages = {
     en: "The report date is after today in Riyadh. Choose the file's date or an earlier one.",
     ur: "رپورٹ کی تاریخ ریاض کے وقت کے مطابق آج کے بعد ہے۔ فائل کی تاریخ یا اس سے پہلے کی تاریخ منتخب کریں۔",
   },
-  PROJECT_OS_NAHEDH_NO_WEIGHTS: {
-    ar: "لا جدول أوزان ولا وحدات لهذا المشروع في PMC. استورد جدول الأوزان والوحدات أولًا ثم ملف ناهض.",
-    en: "This project has no weights table or units in PMC. Import the weights table and the units first, then the Nahedh file.",
-    ur: "اس منصوبے کی PMC میں اوزان کی جدول یا یونٹس نہیں۔ پہلے اوزان کی جدول اور یونٹس درآمد کریں، پھر ناہض فائل۔",
+  PROJECT_OS_NAHEDH_RATIO_DIFFERS: {
+    ar: "نسبة إنجاز فيلا أو أكثر في التقرير لا تساوي نسبتها في ملف ناهض، فلا يُحفظ التقرير. راجع قائمة الفروق في المعاينة.",
+    en: "The progress of one or more villas in the report does not equal its ratio in the Nahedh file, so the report is not stored. Check the list of differences in the preview.",
+    ur: "رپورٹ میں ایک یا زیادہ ولاز کی پیش رفت ناہض فائل میں ان کی شرح کے برابر نہیں، اس لیے رپورٹ محفوظ نہیں ہوئی۔ پیش نظارہ میں فرق کی فہرست دیکھیں۔",
   },
-  PROJECT_OS_NAHEDH_NOTHING_MATCHED: {
-    ar: "لم تطابق أي وحدة أو أي عمود في ملف ناهض وحدات المشروع وبنوده، فلا يُحفظ التقرير. راجع قائمة غير المطابق في المعاينة.",
-    en: "No unit or no column of the Nahedh file matched the project's units and items, so the report is not stored. Check the not-matched list in the preview.",
-    ur: "ناہض فائل کی کوئی یونٹ یا کوئی کالم منصوبے کی یونٹس اور اشیاء سے نہیں ملا، اس لیے رپورٹ محفوظ نہیں ہوئی۔ پیش نظارہ میں غیر مطابق فہرست دیکھیں۔",
+  PROJECT_OS_NAHEDH_TABLE_NOT_RECOGNISED: {
+    ar: "لم نتعرّف على جدول الأوزان في هذا الملف. ارفع ملف تقرير الأوزان الشهري (Excel) الذي فيه صف أوزان البنود وصف أرقام WIR.",
+    en: "No weights table was recognised in this file. Upload the monthly weights report (Excel) with the row of item weights and the row of WIR numbers.",
+    ur: "اس فائل میں اوزان کی جدول نہیں پہچانی گئی۔ ماہانہ اوزان کی رپورٹ (Excel) اپ لوڈ کریں جس میں اشیاء کے اوزان اور WIR نمبروں کی قطاریں ہوں۔",
+  },
+  PROJECT_OS_NAHEDH_TABLE_WIR: {
+    ar: "جدول الأوزان فيه بنود بلا رقم WIR أو رقم WIR مكرر. أكمل صف أرقام WIR ثم ارفعه.",
+    en: "The weights table has items without a WIR number, or a repeated one. Complete the row of WIR numbers, then upload it.",
+    ur: "اوزان کی جدول میں کچھ اشیاء کا WIR نمبر نہیں یا دہرایا گیا ہے۔ WIR نمبروں کی قطار مکمل کر کے اپ لوڈ کریں۔",
+  },
+  PROJECT_OS_NAHEDH_TABLE_NOT_100: {
+    ar: "مجموع أوزان البنود في جدول الأوزان لا يساوي 100%. صحّح الأوزان ثم ارفعه.",
+    en: "The item weights of the weights table do not add up to 100%. Correct the weights, then upload it.",
+    ur: "اوزان کی جدول میں اشیاء کے اوزان کا مجموعہ 100% نہیں۔ اوزان درست کر کے اپ لوڈ کریں۔",
   },
   PROJECT_OS_NAHEDH_MONTH_STORED: {
-    ar: "حُفظ لهذا الشهر تقرير من ملف ناهض آخر. التقرير الشهري واحد لكل مصدر؛ نزّل المحفوظ من «التقارير المحفوظة».",
-    en: "A report from another Nahedh file is already stored for this month. There is one monthly report per source; download the stored one from «Stored reports».",
+    ar: "حُفظ لهذا الشهر تقرير من ملف ناهض آخر. التقرير الشهري واحد لكل مصدر؛ اختر «استبدال تقرير الشهر» ليحل هذا الملف محله.",
+    en: "A report from another Nahedh file is already stored for this month. There is one monthly report per source; choose «Replace the month's report» to use this file instead.",
     ur: "اس مہینے کے لیے ایک اور ناہض فائل سے رپورٹ پہلے سے محفوظ ہے۔ ہر ماخذ کی ایک ماہانہ رپورٹ ہوتی ہے؛ محفوظ رپورٹ «محفوظ رپورٹیں» سے ڈاؤن لوڈ کریں۔",
   },
   PROJECT_OS_WEIGHTS_REPORT_NOT_FOUND: {

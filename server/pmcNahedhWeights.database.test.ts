@@ -6,6 +6,8 @@ import { ENV } from "./_core/env";
 import { appRouter } from "./routers";
 import { startFakeS3, type FakeS3 } from "./testing/fakeS3";
 import { buildMatrixWorkbook } from "./domain/smartImport/matrixFixture";
+import { detectMatrix } from "./domain/smartImport/matrix";
+import { readGrid } from "./domain/smartImport/sheetReader";
 import { buildNahedhExport, type NahedhFixtureColumn } from "./domain/smartImport/nahedhFixture";
 
 // Owner's order 2026-12-21, «استيراد ملف ناهض» → the month's weights report, on a real database through the real router as the restricted application role:
@@ -28,7 +30,7 @@ const scope = { tenantId: T, projectId: P };
 const one = async <R,>(sql: string, params: unknown[] = []) => (await connection.query<any[]>(sql, params))[0] as R[];
 const n = async (sql: string, params: unknown[] = []) => Number((await one<{ n: number }>(sql, params))[0].n);
 const code = async (promise: Promise<unknown>) => { try { await promise; return "OK"; } catch (error) { return (error as { message?: string }).message ?? String(error); } };
-let fileA: Uint8Array; let fileB: Uint8Array; let undated: Uint8Array;
+let fileA: Uint8Array; let fileB: Uint8Array; let undated: Uint8Array; let wrong: Uint8Array; let tableFile: Uint8Array; let tableNoWir: Uint8Array;
 let itemCount = 0;
 
 async function clear() {
@@ -94,12 +96,19 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the Nahedh export into t
     for (const [i, item] of items.entries()) await connection.query("UPDATE pmc_activity_definitions SET wir_code = ? WHERE tenant_id = ? AND code = ?", [`WIR.9.${1 + (i % 5)}.${700 + i} `, T, item.code]);
     const units = await one<{ zone: string; block: string; label: string }>("SELECT z.code AS zone, b.name AS block, COALESCE(u.villa_label, u.unit_number::text) AS label FROM pmc_units u JOIN pmc_blocks b ON b.id = u.block_id JOIN pmc_zones z ON z.id = b.zone_id WHERE u.tenant_id = ? ORDER BY u.unit_number", [T]);
     // the file: every item but the last (one platform item not in the file), one WIR the platform does not have; every unit but the last, and one unit not in the project
-    const columns: NahedhFixtureColumn[] = [...items.slice(0, -1).map((item, i) => ({ wir: `WIR.9.${1 + (i % 5)}.${700 + i}`, name: `Synthetic ${item.code}`, division: `DIVISION 0${1 + Math.floor(i / 20)} : SYN`, subgroup: `G${Math.floor(i / 5)}`, weight: 1 / items.length })),
-      { wir: "WIR.9.9.9999", name: "Not on the platform", division: "DIVISION 99 : SYN", subgroup: "GX", weight: 0 }];
+    const columns: NahedhFixtureColumn[] = [...items.slice(0, -1).map((item, i) => ({ wir: `WIR.9.${1 + (i % 5)}.${700 + i}`, name: `Synthetic ${item.code}`, division: `DIVISION 0${1 + Math.floor(i / 20)} : SYN`, subgroup: `G${Math.floor(i / 5)}`, weight: 0.0072 })),
+      { wir: "WIR.9.9.9999", name: "Not on the platform", division: "DIVISION 99 : SYN", subgroup: "GX", weight: 0.01 }];
     const fileUnits = [...units.slice(0, -1).map(unit => ({ zone: unit.zone, block: unit.block, unit: unit.label })), { zone: units[0].zone, block: units[0].block, unit: "9999" }];
     const cells = (shift: number) => fileUnits.map((_unit, u) => columns.map((_column, c) => (u + c + shift) % 3 !== 0));
     fileA = await buildNahedhExport({ columns, units: fileUnits, cells: cells(0), sheetName: "2026-11-30 09-00-00am" });
     fileB = await buildNahedhExport({ columns, units: fileUnits, cells: cells(1), sheetName: "2026-11-29 09-00-00am" });
+    // a ratio the file's cells do not give; the monthly sheet as the project's weights table (its WIR row filled with the file's numbers), and one item without its WIR
+    const book = new ExcelJS.Workbook(); await book.xlsx.load(Buffer.from(fileA) as never); book.worksheets[0].getCell(8, 7).value = "99.99%"; wrong = new Uint8Array(await book.xlsx.writeBuffer());
+    const sheet = new ExcelJS.Workbook(); await sheet.xlsx.load(Buffer.from(matrix.bytes) as never);
+    const detected = detectMatrix(((await readGrid(matrix.bytes, "xlsx")) as { sheets: never[] }).sheets[0]); if (!detected.ok) throw new Error(detected.reason);
+    for (let c = 1; c <= sheet.worksheets[0].columnCount; c++) sheet.worksheets[0].getCell(7, c).value = null; // the row under the header becomes the row of WIR numbers
+    detected.model.activities.forEach((activity, i) => { sheet.worksheets[0].getCell(7, activity.column).value = i < columns.length - 1 ? columns[i].wir : "WIR.9.8.8888"; }); tableFile = new Uint8Array(await sheet.xlsx.writeBuffer());
+    sheet.worksheets[0].getCell(7, detected.model.activities[3].column).value = null; tableNoWir = new Uint8Array(await sheet.xlsx.writeBuffer());
     undated = await buildNahedhExport({ columns, units: fileUnits, cells: cells(0), sheetName: "Export" });
   }, 300_000);
   afterAll(async () => { await clear(); await connection.end(); await s3.close(); });
@@ -110,12 +119,13 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the Nahedh export into t
     const before = await counts();
     const result = await reader.pmc.nahedhWeightsPreview({ ...scope, uploadKey, fileName: "nahedh.xlsx", locale: "en" });
     expect(result).toMatchObject({ asOf: "2026-11-30", month: "2026-11", canConfirm: true, stored: null });
-    expect(result.preview.units).toMatchObject({ inFile: UNITS, matched: UNITS - 1 });
-    expect(result.preview.units.notInProject.map(unit => unit.unit)).toEqual(["9999"]);
-    expect(result.preview.units.projectUnitsNotInFile).toHaveLength(1);
-    expect(result.preview.columns).toMatchObject({ inFile: itemCount, matched: itemCount - 1, byCode: itemCount - 1 });
-    expect(result.preview.columns.unmatched.map(column => column.wir)).toEqual(["WIR.9.9.9999"]);
-    expect(result.preview.columns.itemsNotInFile).toHaveLength(1);
+    expect(result.preview.units).toMatchObject({ inFile: UNITS, onPlatform: UNITS - 1 });
+    expect(result.preview.units.notOnPlatform.map(unit => unit.unit)).toEqual(["9999"]);
+    expect(result.preview.units.platformUnitsNotInFile).toHaveLength(1);
+    expect(result.preview.ratio).toMatchObject({ compared: UNITS, equal: UNITS, different: 0 });
+    expect(result.preview.items).toMatchObject({ inFile: itemCount, inReport: itemCount, onPlatform: itemCount - 1 });
+    expect(result.preview.items.notOnPlatform.map(item => item.wir)).toEqual(["WIR.9.9.9999"]);
+    expect(result.preview.items.platformItemsNotInFile).toHaveLength(1);
     expect(result.preview.cells.ok).toBeGreaterThan(0);
     expect(result.preview.consultantProgress).toBeGreaterThan(0);
     expect(await counts()).toEqual(before);
@@ -169,22 +179,57 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("the Nahedh export into t
     expect(row).toMatchObject({ source: "nahedh", sourceFileName: "nahedh.xlsx", sourceFileSha256: preview.fileSha256, units: UNITS, createdByUserId: users.manager });
     expect(Buffer.from(s3.objects.get(row.sourceFileKey)!.body).equals(Buffer.from(fileA))).toBe(true);
     const [audit] = await one<{ metadata: string }>("SELECT metadata FROM audit_logs WHERE tenantId = ? AND action = 'pmc.weights_report_stored' AND metadata LIKE '%nahedh%'", [T]);
-    expect(JSON.parse(audit.metadata)).toMatchObject({ source: "nahedh", month: "2026-11", sourceFileName: "nahedh.xlsx", sourceFileSha256: preview.fileSha256, matchedUnits: UNITS - 1, matchedColumns: itemCount - 1, okCells: preview.preview.cells.ok });
+    expect(JSON.parse(audit.metadata)).toMatchObject({ source: "nahedh", month: "2026-11", sourceFileName: "nahedh.xlsx", sourceFileSha256: preview.fileSha256, unitsOnPlatform: UNITS - 1, itemsOnPlatform: itemCount - 1, okCells: preview.preview.cells.ok });
     // the list: the month twice, one per source
     const list = await callerFor(users.reader, "nw-reader").pmc.weightsReports(scope);
     expect(list.reports.filter(report => report.month === "2026-11").map(report => report.source).sort()).toEqual(["nahedh", "platform"]);
     // idempotent on the same file (uploaded again); another file for the month refused
     const again = await uploaded(manager, fileA);
-    expect(await manager.pmc.nahedhWeightsConfirm({ ...scope, uploadKey: again, fileName: "nahedh.xlsx", approvedSha256: preview.fileSha256 })).toEqual({ created: false, id: stored.id, month: "2026-11", source: "nahedh" });
+    expect(await manager.pmc.nahedhWeightsConfirm({ ...scope, uploadKey: again, fileName: "nahedh.xlsx", approvedSha256: preview.fileSha256 })).toEqual({ created: false, replaced: false, id: stored.id, month: "2026-11", source: "nahedh" });
     const otherFile = await uploaded(manager, fileB);
     const otherPreview = await manager.pmc.nahedhWeightsPreview({ ...scope, uploadKey: otherFile, fileName: "b.xlsx", locale: "ar" });
     expect(otherPreview.stored).toMatchObject({ id: stored.id, sameFile: false });
     expect(await code(manager.pmc.nahedhWeightsConfirm({ ...scope, uploadKey: otherFile, fileName: "b.xlsx", asOf: "2026-11-30", approvedSha256: otherPreview.fileSha256 }))).toMatch(/PROJECT_OS_NAHEDH_MONTH_STORED/);
     expect(await n("SELECT COUNT(*) AS n FROM pmc_weights_reports WHERE tenantId = ? AND source = 'nahedh'", [T])).toBe(1);
+    // replaced only when asked for: the same row, the new file, the earlier object kept and named in the audit row; the platform's progress untouched
+    const [first] = await one<{ fileKey: string }>("SELECT fileKey FROM pmc_weights_reports WHERE id = ?", [stored.id]);
+    expect(await manager.pmc.nahedhWeightsConfirm({ ...scope, uploadKey: otherFile, fileName: "b.xlsx", asOf: "2026-11-30", approvedSha256: otherPreview.fileSha256, replace: true })).toEqual({ created: true, replaced: true, id: stored.id, month: "2026-11", source: "nahedh" });
+    const [second] = await one<{ fileKey: string; sourceFileSha256: string }>("SELECT fileKey, sourceFileSha256 FROM pmc_weights_reports WHERE id = ?", [stored.id]);
+    expect(second.sourceFileSha256).toBe(otherPreview.fileSha256); expect(second.fileKey).not.toBe(first.fileKey); expect(s3.objects.has(first.fileKey)).toBe(true);
+    const replacedAudit = (await one<{ metadata: string }>("SELECT metadata FROM audit_logs WHERE tenantId = ? AND action = 'pmc.weights_report_stored'", [T])).map(entry => JSON.parse(entry.metadata)).filter(entry => entry.replaced);
+    expect(replacedAudit).toHaveLength(1); expect(replacedAudit[0].replaced).toMatchObject({ fileKey: first.fileKey, sourceFileName: "nahedh.xlsx" });
+    expect((await manager.pmc.progress(scope)).projectProgressPercent).toBe(progressBefore);
     // the platform's month is still the platform's: storing it again returns it
     expect((await manager.pmc.storeWeightsReportMonth({ ...scope, month: "2026-11" })).id).toBe(platform.id);
     // a reader downloads the consultant's stored file
     const link = await callerFor(users.reader, "nw-reader").pmc.downloadWeightsReport({ ...scope, reportId: stored.id });
     expect(link.fileName).toContain("ناهض");
   }, 180_000);
+
+  it("the weights table: saved by PMC management with one audit row, then the report's names and order; refused without its WIR numbers; kept inside the project; the catalogue unchanged", async () => {
+    const reader = callerFor(users.reader, "nw-reader"); const manager = callerFor(users.manager, "nw-manager");
+    expect(await reader.pmc.nahedhWeightsTable(scope)).toBeNull();
+    await expect(reader.pmc.saveNahedhWeightsTable({ ...scope, uploadKey: await uploaded(reader, tableFile), fileName: "monthly.xlsx" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(await code(manager.pmc.saveNahedhWeightsTable({ ...scope, uploadKey: await uploaded(manager, tableNoWir), fileName: "monthly.xlsx" }))).toMatch(/PROJECT_OS_NAHEDH_TABLE_WIR/);
+    expect(await code(manager.pmc.saveNahedhWeightsTable({ ...scope, uploadKey: await uploaded(manager, fileA), fileName: "nahedh.xlsx" }))).toMatch(/PROJECT_OS_NAHEDH_TABLE_NOT_RECOGNISED/);
+    const catalogue = async () => JSON.stringify(await one("SELECT code, name, wir_code, weight_percent FROM pmc_activity_definitions WHERE tenant_id = ? ORDER BY id", [T]));
+    const before = await catalogue();
+    expect(await manager.pmc.saveNahedhWeightsTable({ ...scope, uploadKey: await uploaded(manager, tableFile), fileName: "monthly.xlsx" })).toMatchObject({ fileName: "monthly.xlsx", items: itemCount });
+    expect(await catalogue()).toBe(before);
+    expect(await n("SELECT COUNT(*) AS n FROM audit_logs WHERE tenantId = ? AND action = 'pmc.nahedh_weights_table_saved'", [T])).toBe(1);
+    expect(await reader.pmc.nahedhWeightsTable(scope)).toMatchObject({ fileName: "monthly.xlsx", items: itemCount });
+    await expect(callerFor(users.other, "nw-other").pmc.nahedhWeightsTable(scope)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const result = await reader.pmc.nahedhWeightsPreview({ ...scope, uploadKey: await uploaded(reader, fileA), fileName: "nahedh.xlsx", locale: "ar" });
+    expect(result).toMatchObject({ canConfirm: true, table: { fileName: "monthly.xlsx" } });
+    expect(result.preview.items).toMatchObject({ named: { table: itemCount - 1, platform: 0, file: 1 }, addedToTable: [{ wir: "WIR.9.9.9999", name: "Not on the platform" }] });
+    expect(result.preview.items.tableOnly.map(item => item.wir)).toEqual(["WIR.9.8.8888"]);
+  }, 180_000);
+
+  it("NEGATIVE: a file whose villa ratio its own cells do not give is previewed and never stored", async () => {
+    const manager = callerFor(users.manager, "nw-manager"); const uploadKey = await uploaded(manager, wrong);
+    const result = await manager.pmc.nahedhWeightsPreview({ ...scope, uploadKey, fileName: "wrong.xlsx", asOf: "2026-10-31", locale: "ar" });
+    expect(result.canConfirm).toBe(false); expect(result.preview.ratio.different).toBe(1);
+    expect(await code(manager.pmc.nahedhWeightsConfirm({ ...scope, uploadKey, fileName: "wrong.xlsx", asOf: "2026-10-31", approvedSha256: result.fileSha256 }))).toMatch(/PROJECT_OS_NAHEDH_RATIO_DIFFERS/);
+    expect(await n("SELECT COUNT(*) AS n FROM pmc_weights_reports WHERE tenantId = ? AND month = '2026-10'", [T])).toBe(0);
+  }, 120_000);
 });

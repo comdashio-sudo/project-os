@@ -1,7 +1,7 @@
 // D127-COLLECT: the Collections Agent's server side, against a product layer in memory plugged into its own seam. Every name and figure is made up.
 import { afterEach, describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { collectionsAccess, exportCollections, previewCollections, riyadhDay, useCollectionsAccessProvider, COLLECTIONS_PRODUCT } from "./collectionsAgent";
+import { collectionsAccess, exportCollections, previewCollections, riyadhDay, useCollectionsAccessProvider, COLLECTIONS_MAX_DEBTORS, COLLECTIONS_PRODUCT } from "./collectionsAgent";
 import type { ProductAccess, ProductAccessProvider } from "./zeroDataEntry";
 import { buildLabelledDocx, INVOICE_EN } from "./testing/constructionDocumentFixture";
 
@@ -87,6 +87,19 @@ describe("collections.preview (D127)", () => {
     expect([item.number, item.amount, item.dueDate, item.debtor]).toEqual(["INV-2026-0417", 13800, "2026-12-01", "Example Client"]);
     const noDebtor = await previewCollections({ userId: 9, documents: [{ fileName: "inv.docx", fileBase64: doc, debtor: " " }], now: at(1) });
     expect(noDebtor.import.skipped.map(s => s.reason)).toEqual(["NO_DEBTOR"]);
+  });
+
+  it("keeps the plan to 300 debtors: later debtors are left out with their reason, and a known debtor's later invoice still comes in", async () => {
+    memoryLayer();
+    const name = (n: number) => `Example Debtor ${String(n).padStart(3, "0")}`;
+    const rows = Array.from({ length: 302 }, (_, i) => `INV-${i + 1},${name(i + 1)},2026-12-01,100`);
+    rows.push("INV-9001,example  debtor 001,2026-12-01,50"); // the first debtor again, other spaces and case
+    const out = await previewCollections({ userId: 12, pasted: ["Invoice No,Customer,Due Date,Amount", ...rows].join("\n"), now: at(0) });
+    expect(COLLECTIONS_MAX_DEBTORS).toBe(300);
+    expect(out.import.imported).toBe(301);
+    expect(out.import.skipped.filter(s => s.reason === "TOO_MANY_DEBTORS").map(s => s.number)).toEqual(["INV-301", "INV-302"]);
+    expect(out.plan!.debtors).toHaveLength(300);
+    expect(out.plan!.debtors.find(d => d.debtor === name(1))!.items.map(i => i.number)).toEqual(["INV-1", "INV-9001"]);
   });
 
   it("a file that imports nothing does not start the trial", async () => {

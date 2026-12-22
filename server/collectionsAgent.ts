@@ -14,7 +14,7 @@ import { getProjectError } from "../shared/projectErrors";
 import type { ProductAccess, ProductAccessProvider } from "./zeroDataEntry";
 import { readConstructionFile } from "./zeroDataEntry";
 import {
-  ART_132, BUCKETS, FORECAST_ASSUMPTIONS, collectionsPlan, messageLinks, parseDelimited, readCollectionRows, addDays, normaliseEmail, normalisePhone, parseDate,
+  ART_132, BUCKETS, FORECAST_ASSUMPTIONS, collectionsPlan, debtorKey, messageLinks, parseDelimited, readCollectionRows, addDays, normaliseEmail, normalisePhone, parseDate,
   type CollectionEvent, type CollectionItem, type ImportResult, type SkipReason,
 } from "./domain/collections";
 
@@ -22,6 +22,8 @@ export const COLLECTIONS_PRODUCT = "COLLECTIONS";
 /** Everything in one request, base64 decoded: the same 3 MB as Zero Data Entry (Vercel's request limit is 4.5 MB). */
 export const COLLECTIONS_MAX_BYTES = 3 * 1024 * 1024;
 export const COLLECTIONS_MAX_ITEMS = 2000;
+/** The approved price (99 SAR a company a month, 2026-12-22) covers up to 300 debtors: later debtors are left out, each item with its reason. */
+export const COLLECTIONS_MAX_DEBTORS = 300;
 
 let provider: ProductAccessProvider | null = null;
 /** Called once by the shared product layer at start-up (and by tests). Null takes it out again. */
@@ -54,7 +56,7 @@ export type CollectionsInput = {
 };
 
 type FileReport = { name: string; kind: "sheet" | "pasted" | "document"; imported: number; skipped: number; reason?: string; sheetName?: string; headerRow?: number | null; columns?: ImportResult["columns"] };
-type Skipped = { source: string; row: number | null; reason: SkipReason | "DOCUMENT_NOT_READ" | "DOCUMENT_NOT_INVOICE" | "TOO_MANY_ITEMS"; number?: string };
+type Skipped = { source: string; row: number | null; reason: SkipReason | "DOCUMENT_NOT_READ" | "DOCUMENT_NOT_INVOICE" | "TOO_MANY_DEBTORS" | "TOO_MANY_ITEMS"; number?: string };
 
 function decode(fileBase64: string) { return Buffer.from(fileBase64, "base64"); }
 
@@ -137,6 +139,16 @@ export async function readSources(input: Pick<CollectionsInput, "sheet" | "paste
     });
     files.push({ name: document.fileName, kind: "document", imported: 1, skipped: 0 });
   }
+  const debtors = new Set<string>();
+  const kept: typeof items = [];
+  for (const item of items) {
+    const key = debtorKey(item.debtor);
+    if (!debtors.has(key) && debtors.size >= COLLECTIONS_MAX_DEBTORS) { skipped.push({ source: "limit", row: item.row, reason: "TOO_MANY_DEBTORS", number: item.number }); continue; }
+    debtors.add(key);
+    kept.push(item);
+  }
+  items.length = 0;
+  items.push(...kept);
   if (items.length > COLLECTIONS_MAX_ITEMS) {
     skipped.push(...items.slice(COLLECTIONS_MAX_ITEMS).map(item => ({ source: "limit", row: item.row, reason: "TOO_MANY_ITEMS" as const, number: item.number })));
     items.length = COLLECTIONS_MAX_ITEMS;

@@ -28,6 +28,11 @@ const mutations = Array.from(routers.matchAll(/(\w+): protectedProcedure[\s\S]*?
 const calledNames = new Set(Array.from(routers.matchAll(/\b([a-zA-Z]+)\(\{/g)).map(match => match[1]));
 
 const NO_AUDIT_BY_DESIGN: Record<string, string> = {
+  monitorForUser: "DASHIO Invest step 7: re-reads a study on the facts the person entered and returns it; nothing is written (the trial start is the shared product layer's own write)",
+  saveStudyForUser: "DASHIO Invest step 7: a person's own kept study in a global per-person table (migration 0082), not a company's; audit_logs belongs to a company, so the row carries its own times and user_id, and it goes with the account",
+  addStudyCheckForUser: "DASHIO Invest step 7: a person's own follow-up on their kept study (per-person table, migration 0082), not company data; no company audit trail applies",
+  deleteStudyForUser: "DASHIO Invest step 7: a person deleting their own kept study and its follow-ups (per-person tables, migration 0082); no company audit trail applies",
+  extractStudy: "DASHIO Invest step 6: reads an uploaded study in memory and returns proposed figures to the person who sent it; nothing is written (no row, no audit, no object) and no trial starts",
   previewZeroDataEntry: "D126-ZERO: a trial preview only — the file rides in the request and is read in memory; nothing is written (no report, no row, no audit, no object; server/zeroDataEntry.database.test.ts counts every table). Starting the trial is the shared product layer's own write",
   exportZeroDataEntry: "D126-ZERO: the same file read again and returned as Excel to the person who paid; nothing is written (server/zeroDataEntry.database.test.ts counts every table)",
   previewCollections: "D127-COLLECT: the Collections Agent's plan only — the sheet or documents ride in the request and are read in memory, the person's own events come back from their device; nothing is written (server/collectionsAgent.database.test.ts counts every table) and nothing is sent. Starting the trial is the shared product layer's own write",
@@ -73,6 +78,7 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   reviewTrialIdentity: "D126: a platform administrator's review of one trial identity; the row itself keeps who reviewed it and when (reviewed_by_user_id, reviewed_at), and there is no company to attach an audit row to",
   recordTestPurchase: "D126: a TEST-provider purchase of a tool, refused in production by testPaymentAllowed(); a per-person record with its provider reference, no company and no money",
   previewThroughTrial: "D126: starts a person's 30-minute tool trial (product_trials, fixed by a trigger): person-level, no company to attach an audit row to",
+  recordBankTransfer: "D126 journey: the platform owner records a bank transfer he has seen arrive (D-37); per-person rows (product_tool_purchases) with the store's own price and VAT, provider manual and the transfer reference (unique), no company to attach an audit row to; the owner reads them back on /store-admin (storeCommerce.bankTransfers)",
   testCheckout: "D126-STORE: a TEST-provider purchase, refused in production by testPaymentAllowed(); per-person rows (product_tool_purchases, store_offer_redemptions) with the server-computed amount and VAT, no company to attach an audit row to",
   setMarketingConsent: "D126-STORE: a person's own opt-in or withdrawal for store invitations; the row keeps when it was given and withdrawn (consented_at, withdrawn_at), and there is no company",
   setStorePrice: "D126-STORE: the platform owner's price change; recorded with who, when, before and after in store_admin_log, which a trigger keeps append-only (audit_logs needs a company and the platform has none)",

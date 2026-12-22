@@ -50,6 +50,9 @@ import { getCellCardForTenant } from "./cellCard";
 import { boqTemplate, cashFlowTemplate, getBaselineStatus, labourTemplate, previewProjectLabour, saveProjectLabour, previewProjectBoq, previewProjectCashFlow, saveProjectBoq, saveProjectCashFlow, saveProjectContract } from "./projectBaseline";
 import { deactivateProjectCompany, getProjectProfile, listProjectCompanies, saveProjectCompany, saveProjectProfile } from "./projectProfile";
 import { applyPlannerToProject, exportDevPlanner, listPlannerProjects, plannerInputSchema, runDevPlanner } from "./devPlannerService";
+import { extractStudy } from "./investExtract";
+import { actualsSchema, addStudyCheckForUser, deleteStudyForUser, getStudyForUser, listStudiesForUser, monitorForUser, saveStudyForUser } from "./investStudies";
+import { cashflowOptionsSchema, compareForUser as compareInvestmentOptions, exportForUser as exportInvestment, investInputSchema, investOptionsSchema, simulateForUser as simulateInvestmentForUser } from "./investSimulatorService";
 import { APPROVAL_STEPS, getReportApprovers, changeProjectMemberRole, listInvitableProjectRoles, listProjectInvitations, listProjectTeam, setReportApprover } from "./projectApprovers";
 import { getSiteWeather, setSiteLocation } from "./siteWeather";
 import { EQUIPMENT_CATEGORIES, MEASURE_UNITS, listEquipment, listLabourRoles, listSiteActivityMeasures, saveEquipment, saveLabourRole, seedDefaultLabourRoles, setEquipmentActive, setLabourRoleActive, setSiteActivityMeasure } from "./projectReferenceLists";
@@ -73,8 +76,8 @@ import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
-import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
-import { createStoreOffer, myMarketingConsent, previewStoreCampaign, quoteStoreItem, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
+import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
@@ -149,7 +152,7 @@ import { listScopeEngineerCandidates, setPmcScopeEngineer } from "./pmcScopeEngi
 import { createCustomField, deleteCustomField, listCustomFields } from "./customFields";
 import { exportPmcUnits } from "./pmcUnitsExport";
 import { downloadPmcWeightsReport, exportPmcWeightsReport, listPmcWeightsReports, storePmcWeightsReportMonth } from "./pmcWeightsReport";
-import { confirmNahedhWeightsReport, exportNahedhWeightsReport, previewNahedhWeightsReport } from "./pmcNahedhWeights";
+import { confirmNahedhWeightsReport, exportNahedhWeightsReport, nahedhWeightsTable, previewNahedhWeightsReport, saveNahedhWeightsTable } from "./pmcNahedhWeights";
 import { CUSTOM_FIELD_TYPES } from "@shared/customFields";
 import { getPmcActivitySummary } from "./pmcActivitySummary";
 import { getActivityProductivityReport, saveActivityProductivitySetting } from "./activityProductivity";
@@ -337,11 +340,16 @@ export const appRouter = router({
     testPurchase: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).mutation(({ ctx, input }) => recordTestPurchase(ctx.user.id, input.product)),
     pendingIdentities: protectedProcedure.query(({ ctx }) => listPendingTrialIdentities(ctx.user.id)),
     reviewIdentity: protectedProcedure.input(z.object({ identityId: z.string().uuid(), approve: z.boolean() }).strict()).mutation(({ ctx, input }) => reviewTrialIdentity(ctx.user.id, input)),
+    recentTrials: protectedProcedure.query(({ ctx }) => listRecentTrials(ctx.user.id)),
   }),
   // Owner's orders 2026-12-21 (D126-STORE): the store's prices, offers and campaigns (server/storeCommerce.ts). The store and the unsubscribe link are public;
   // a quote and a test checkout are the caller's own; everything under admin checks users.role = 'admin' in the database on every call.
   storeCommerce: router({
     storefront: publicProcedure.query(() => storefront()),
+    // D126 journey: which payment this environment takes (the test one off production; in production a bank transfer the owner confirms, D-37)
+    paymentMode: publicProcedure.query(() => ({ mode: storePaymentMode() })),
+    recordBankTransfer: protectedProcedure.input(z.object({ email: z.string().trim().email().max(320), sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), transferRef: z.string().trim().regex(TRANSFER_REF) }).strict()).mutation(({ ctx, input }) => recordBankTransfer(ctx.user.id, input)),
+    bankTransfers: protectedProcedure.query(({ ctx }) => listBankTransfers(ctx.user.id)),
     quote: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish() }).strict()).query(({ ctx, input }) => quoteStoreItem(ctx.user.id, input)),
     testCheckout: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish(), consent: z.boolean() }).strict()).mutation(({ ctx, input }) => testCheckout(ctx.user.id, input)),
     myConsent: protectedProcedure.query(({ ctx }) => myMarketingConsent(ctx.user.id)),
@@ -509,9 +517,12 @@ export const appRouter = router({
     storeWeightsReportMonth: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, { message: "PROJECT_OS_WEIGHTS_REPORT_MONTH_INVALID" }) })).mutation(({ ctx, input }) => storePmcWeightsReportMonth({ userId: ctx.user.id, ...input })),
     // Owner's order 2026-12-21: «استيراد ملف ناهض» — the consultant's export (uploaded with directUploads purpose «consultantExport») turned into the month's weights
     // report: a preview that writes nothing and its Excel (project.pmc.read; the Excel is audited), and storing it as the month's consultant report (project.pmc.manage)
+    // 2026-12-22: the project's weights table (its monthly sheet) the report takes its items from: read (project.pmc.read), saved (project.pmc.manage, audited)
+    nahedhWeightsTable: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid() })).query(({ ctx, input }) => nahedhWeightsTable({ userId: ctx.user.id, ...input })),
+    saveNahedhWeightsTable: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255) })).mutation(({ ctx, input }) => saveNahedhWeightsTable({ userId: ctx.user.id, ...input })),
     nahedhWeightsPreview: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255), asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "PROJECT_OS_WEIGHTS_REPORT_DATE_INVALID" }).optional(), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => previewNahedhWeightsReport({ userId: ctx.user.id, ...input })),
     nahedhWeightsExport: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255), asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "PROJECT_OS_WEIGHTS_REPORT_DATE_INVALID" }).optional(), locale: z.enum(EXPORT_LOCALES) })).mutation(({ ctx, input }) => exportNahedhWeightsReport({ userId: ctx.user.id, ...input })),
-    nahedhWeightsConfirm: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255), asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "PROJECT_OS_WEIGHTS_REPORT_DATE_INVALID" }).optional(), approvedSha256: z.string().regex(/^[0-9a-f]{64}$/) })).mutation(({ ctx, input }) => confirmNahedhWeightsReport({ userId: ctx.user.id, locale: "ar", ...input })),
+    nahedhWeightsConfirm: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), uploadKey: z.string().min(1).max(1024), fileName: z.string().trim().min(1).max(255), asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "PROJECT_OS_WEIGHTS_REPORT_DATE_INVALID" }).optional(), approvedSha256: z.string().regex(/^[0-9a-f]{64}$/), replace: z.boolean().optional() })).mutation(({ ctx, input }) => confirmNahedhWeightsReport({ userId: ctx.user.id, locale: "ar", ...input })),
     // Q-49: an activity's optional English name (every model's definition of the code); project.pmc.manage, audited
     saveActivityEnglishName: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), activityCode: z.string().trim().min(1).max(80), nameEn: z.string().trim().max(255).nullable() })).mutation(({ ctx, input }) => savePmcActivityEnglishName({ userId: ctx.user.id, ...input })),
     saveActivityWeights: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), modelCode: z.string().trim().min(1).max(80), weights: z.array(z.object({ activityDefinitionId: z.string().uuid(), weightPercent: z.number().min(0).max(100) })).min(1).max(500) })).mutation(({ ctx, input }) => savePmcActivityWeights({ userId: ctx.user.id, ...input })),
@@ -1044,6 +1055,22 @@ export const appRouter = router({
     applyToProject: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), projectId: z.string().uuid(), plan: plannerInputSchema, constructionStart: z.string().max(7) })).mutation(({ ctx, input }) => applyPlannerToProject({ userId: ctx.user.id, ...input })),
     // Q-34: the projects «apply to a project» may write into (project.manage), not the company register
     projects: protectedProcedure.input(z.object({ tenantId: z.string().uuid() })).query(({ ctx, input }) => listPlannerProjects({ userId: ctx.user.id, ...input })),
+  }),
+  // D126-INVEST: DASHIO Invest, the feasibility simulator (server/investSimulatorService.ts). Nothing is stored here; the trial clock and the payment that opens
+  // export belong to the shared store layer (D126-STORE), reached through the same ProductAccessProvider as Zero Data Entry (useInvestAccessProvider), closed until it is connected.
+  investSimulator: router({
+    simulate: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => simulateInvestmentForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow })),
+    export: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), format: z.enum(["csv", "pdf"]).optional(), language: z.enum(["ar", "en"]).optional() })).mutation(({ ctx, input }) => exportInvestment({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, format: input.format, language: input.language })),
+    // step 6: a study the buyer already has, read in memory for the form; nothing stored, no figures computed, so no trial is touched
+    extract: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(200), fileBase64: z.string().min(1).max(Math.ceil((3 * 1024 * 1024 * 4) / 3) + 8) })).mutation(({ input }) => extractStudy(input)),
+    compare: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), options: investOptionsSchema })).mutation(({ ctx, input }) => compareInvestmentOptions({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, options: input.options })),
+    // step 7: a study followed with what actually happened; re-reading goes through the trial, keeping needs a verified payment, reading and deleting your own stay open
+    monitor: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), actuals: actualsSchema })).mutation(({ ctx, input }) => monitorForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, actuals: input.actuals })),
+    saveStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid().optional(), name: z.string().trim().min(1).max(120), data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => saveStudyForUser({ userId: ctx.user.id, ...input })),
+    addStudyCheck: protectedProcedure.input(z.object({ studyId: z.string().uuid(), actuals: actualsSchema, note: z.string().max(500).optional() })).mutation(({ ctx, input }) => addStudyCheckForUser({ userId: ctx.user.id, ...input })),
+    listStudies: protectedProcedure.query(({ ctx }) => listStudiesForUser({ userId: ctx.user.id })),
+    getStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid() })).query(({ ctx, input }) => getStudyForUser({ userId: ctx.user.id, studyId: input.studyId })),
+    deleteStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid() })).mutation(({ ctx, input }) => deleteStudyForUser({ userId: ctx.user.id, studyId: input.studyId })),
   }),
   projects: router({
     // Owner's order 05-12 22:57 (3): the platform owner removes a project from the list and restores it; nothing is deleted (server/projectRemoval.ts)

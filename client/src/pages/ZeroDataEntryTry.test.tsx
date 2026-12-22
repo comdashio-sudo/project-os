@@ -53,6 +53,7 @@ describe("Zero Data Entry trial screen", () => {
   });
 
   it("a daily report row a problem names is marked for review, in the table and on the phone card", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); // the fixture trial ends at NOW + 30 minutes: read the clock at NOW, not today's date
     h.access = running; h.previewData = { access: running, kind: "dailyReport", document: null, preview: view };
     render(<ZeroDataEntryTry />);
     expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Site daily report, 3 sections found, 1 to check. The result is below.");
@@ -62,6 +63,7 @@ describe("Zero Data Entry trial screen", () => {
   });
 
   it("an invoice: its fields with a confidence each, the one to check marked with its reason, and the arithmetic", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); // the fixture trial ends at NOW + 30 minutes: read the clock at NOW, not today's date
     h.access = running;
     h.previewData = { access: running, kind: "invoice", preview: null, document: { kind: "invoice", needsReview: 1, lines: [],
       fields: [{ key: "invoiceNo", value: "INV-1", number: null, confidence: "high", review: [], required: true }, { key: "total", value: "11,600.00", number: 11600, confidence: "medium", review: ["CHECK_FAILED"], required: true }],
@@ -70,7 +72,8 @@ describe("Zero Data Entry trial screen", () => {
     expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Tax invoice, 2 fields read, 1 to check. The result is below.");
     expect(screen.getByText("1 field needs a look; it is marked in the table.")).toBeTruthy();
     expect(screen.getAllByText("Doesn't match the arithmetic")).toHaveLength(2);
-    expect(screen.getByText("Differs: Before VAT + VAT = total (10000 + 1500 = 11500 / 11600)")).toBeTruthy();
+    const verdict = Array.from(document.querySelectorAll(".zl-verdict span")).find(el => el.textContent === "Differs: Before VAT + VAT = total (10000 + 1500 = 11500 / 11600)");
+    expect(verdict?.querySelector("bdi[dir=ltr]")?.textContent).toBe("10000 + 1500 = 11500 / 11600");
     expect(document.querySelectorAll("[data-review=yes]")).toHaveLength(2);
   });
 
@@ -87,12 +90,13 @@ describe("Zero Data Entry trial screen", () => {
   it("paid: export opens and sends the same file again", async () => {
     h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
     render(<ZeroDataEntryTry />);
-    const input = screen.getByLabelText("Choose the report file") as HTMLInputElement;
-    expect(screen.getByText("Step 1: choose the report file from your device.")).toBeTruthy();
+    const input = screen.getByLabelText("Choose the file") as HTMLInputElement;
+    expect(screen.getByText("No file chosen yet.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Read the file and show the result" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { fireEvent.change(input, { target: { files: [new File(["x"], "report.docx")] } }); await new Promise(r => setTimeout(r, 20)); });
     // the file is received and named, nothing is read until the person presses the one next step
-    expect(screen.getByText("File received: report.docx (1 KB)")).toBeTruthy();
+    expect(document.querySelector("[data-file]")?.textContent).toBe("File received: report.docx (1 KB)");
+    expect(document.querySelector("[data-file] bdi")?.textContent).toBe("report.docx");
     expect(h.previewMutate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Read the file and show the result" }));
     expect(h.previewMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==" }, expect.anything());
@@ -104,10 +108,11 @@ describe("Zero Data Entry trial screen", () => {
     h.access = { state: "unavailable", trialEndsAt: null, exportAllowed: false };
     render(<ZeroDataEntryTry />);
     expect(screen.getByRole("status").textContent).toBe("The trial isn't available right now.");
-    expect((screen.getByLabelText("Choose the report file") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Choose the file") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("while reading, the button says so and is busy; a file that is not read says why in one line", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); // the fixture trial ends at NOW + 30 minutes: read the clock at NOW, not today's date
     h.access = running; h.pending = true;
     const { unmount } = render(<ZeroDataEntryTry />);
     expect(screen.getByRole("button", { name: /Reading the file/ }).getAttribute("aria-busy")).toBe("true");
@@ -122,7 +127,7 @@ describe("Zero Data Entry trial screen", () => {
     render(<ZeroDataEntryTry />);
     expect(screen.getByRole("status").textContent).toBe("Add your mobile number first to start the trial.");
     expect(screen.getByRole("link", { name: "Complete the mobile number step" }).getAttribute("href")).toBe("/try/zero-data-entry");
-    expect((screen.getByLabelText("Choose the report file") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Choose the file") as HTMLInputElement).disabled).toBe(true);
   });
 
   it("in Arabic", () => {

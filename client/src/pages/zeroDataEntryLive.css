@@ -1,0 +1,114 @@
+/* D126-ZERO, owner 2026-12-22 («I did not like this formatting»): the Zero Data Entry trial page in the approved «الوردية الحية / Live Shift»
+   direction (night indigo from the DASHIO indigo, teal #2ED3C6 for the AI's signal only, a white report board for the results, no bright blue).
+   Loaded with the page only (a lazy chunk), so it stays out of the start-up stylesheet budget (scripts/perf-budget.json). Every colour is a token
+   here, derived from the brand tokens of client/src/index.css; the screen code (ZeroDataEntryTry.tsx) names classes, never a colour. */
+/* the store's display face (same files as client/src/components/store/liveShift.css), so the trial page and the store read as one */
+@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-arabic-variable.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-latin-variable.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+.zl {
+  --zl-night: #15133d;      /* page base, deep from brand indigo */
+  --zl-deep: #1d1a55;       /* raised planes */
+  --zl-plane: #26227a;      /* panels */
+  --zl-line: #3b37a0;
+  --zl-indigo: var(--dashio-indigo, #4338ca);
+  --zl-teal: var(--dashio-aqua, #2ed3c6);
+  --zl-teal-ink: #0b2e2b;   /* text on teal, 9.9:1 */
+  --zl-soft: #dee0ff;       /* secondary text, 13.6:1 on night (the store's --sl-soft) */
+  --zl-mute: #bfc2f5;       /* tertiary text, 10.3:1 on night (the store's --sl-mute) */
+  --zl-alert: #ff8fa6;      /* a mismatch on the night planes, 8.2:1 on night (the store's --sl-alert) */
+  --zl-r: 14px;
+  --zl-display: 'Alexandria', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  background: var(--zl-night);
+  color: #fff;
+  min-height: 100vh;
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+.zl::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 620px;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(201, 203, 255, .13) 1px, transparent 1.2px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 30%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 30%, #000 20%, transparent 75%);
+}
+.zl-wrap { grid-template-columns: minmax(0, 1fr); width: min(1320px, 100% - 2 * clamp(16px, 4vw, 56px)); margin-inline: auto; padding-block: clamp(20px, 4vw, 48px) 56px; display: grid; gap: clamp(20px, 3vw, 32px); }
+
+/* the opening: what the employee does, beside the place to hand it a file */
+.zl-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (min-width: 1024px) { .zl-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; } }
+.zl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: clamp(14px, 2vw, 22px); }
+.zl-live { display: inline-flex; align-items: center; gap: 10px; color: var(--zl-teal); font-weight: 600; font-size: 15px; }
+.zl-pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--zl-teal); box-shadow: 0 0 0 0 rgba(46, 211, 198, .6); animation: zl-pulse 1.8s infinite; flex: none; }
+@keyframes zl-pulse { 70% { box-shadow: 0 0 0 12px rgba(46, 211, 198, 0); } 100% { box-shadow: 0 0 0 0 rgba(46, 211, 198, 0); } }
+@media (prefers-reduced-motion: reduce) { .zl-pulse { animation: none; } }
+.zl-intro h1 { font-family: var(--zl-display); font-size: clamp(30px, 4.2vw, 60px); line-height: 1.25; font-weight: 700; letter-spacing: -.01em; color: #fff; text-wrap: balance; }
+[dir="ltr"] .zl-intro h1 { letter-spacing: -.03em; line-height: 1.08; }
+.zl-intro [data-intro] { margin-top: 16px; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.75; color: var(--zl-soft); max-width: 38em; }
+.zl-fine { margin-top: 14px; color: var(--zl-mute); font-size: 14px; line-height: 1.6; }
+.zl-formats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; padding: 0; list-style: none; }
+.zl-formats li { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--zl-line); background: rgba(29, 26, 85, .7); color: var(--zl-soft); font-size: 14px; }
+.zl-formats b { color: #fff; font-weight: 600; }
+
+/* the stage where the person hands over a file: three numbered steps, each lit when done */
+.zl-stage { background: rgba(38, 34, 122, .92); border: 1px solid var(--zl-line); border-radius: 18px; padding: clamp(16px, 2.4vw, 26px); box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .7); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.zl-stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.zl-stage-head strong { font-size: 17px; font-weight: 700; }
+.zl-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px; border-radius: 999px; background: rgba(46, 211, 198, .14); color: var(--zl-teal); font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+.zl-chip.is-off { background: rgba(255, 122, 147, .14); color: var(--zl-alert); }
+.zl-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0; margin: 0; list-style: none; counter-reset: zl-step; }
+.zl-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border-radius: 12px; background: rgba(21, 19, 61, .55); border: 1px solid rgba(59, 55, 160, .8); }
+.zl-step::before { counter-increment: zl-step; content: counter(zl-step); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--zl-soft); border: 1px solid var(--zl-line); }
+.zl-step.is-done::before { content: "✓"; color: var(--zl-teal-ink); background: var(--zl-teal); border-color: var(--zl-teal); }
+.zl-step.is-now { border-color: var(--zl-teal); }
+.zl-step-body { display: grid; gap: 8px; min-width: 0; }
+.zl-step-title { font-weight: 600; line-height: 1.5; }
+.zl-step-note { color: var(--zl-soft); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.zl-stage label[data-file-button] { background: transparent; color: #fff; border-color: var(--zl-line); min-height: 48px; }
+.zl-stage label[data-file-button]:hover { background: rgba(201, 203, 255, .08); }
+.zl .zl-cta { background: var(--zl-teal); color: var(--zl-teal-ink); min-height: 48px; font-weight: 700; }
+.zl .zl-cta:hover:not(:disabled) { background: #5be3d8; }
+.zl .zl-cta:disabled { background: rgba(46, 211, 198, .28); color: var(--zl-soft); opacity: 1; }
+.zl-result { padding: 12px 14px; border-radius: 12px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+.zl-result[data-result="done"] { background: rgba(46, 211, 198, .14); color: #b8f4ee; box-shadow: inset 0 0 0 1px rgba(46, 211, 198, .45); }
+.zl-result[data-result="failed"] { background: rgba(255, 122, 147, .12); color: #ffd3dc; box-shadow: inset 0 0 0 1px rgba(255, 122, 147, .45); }
+.zl-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--zl-teal); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.zl-alert { color: #ffd3dc; font-weight: 600; }
+
+/* the white report board: what was read, as a sheet the person can trust at a glance */
+.zl-board { grid-template-columns: minmax(0, 1fr); background: #fff; color: var(--foreground); border-radius: 20px; padding: clamp(16px, 2.6vw, 32px); box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .75); display: grid; gap: clamp(18px, 2.4vw, 28px); }
+.zl-board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.zl-board-head h2 { font-family: var(--zl-display); font-size: clamp(20px, 2vw, 26px); font-weight: 700; }
+.zl-kind { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-foreground); font-weight: 600; font-size: 14px; }
+.zl-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.zl-kpi { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: grid; gap: 4px; }
+.zl-kpi b { font-size: clamp(28px, 3vw, 40px); line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--zl-indigo); }
+.zl-kpi.is-warn b { color: var(--warning-soft-foreground); }
+.zl-kpi.is-bad b { color: var(--danger-soft-foreground); }
+.zl-kpi span { color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
+.zl-verdicts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.zl-verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--danger-soft); color: var(--danger-soft-foreground); }
+.zl-verdict.is-ok { background: var(--success-soft); color: var(--success-soft-foreground); }
+.zl-verdict b { font-size: clamp(18px, 2vw, 24px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zl-verdict span { line-height: 1.6; overflow-wrap: anywhere; }
+
+/* the closing band: the price, and the exports that open once paid */
+/* the price band sits on the night planes with a teal edge, like the store's: a full slab of the logo's indigo read as the bright blue the owner
+   asked to remove (2026-12-22). The ring in the corner is painted, so nothing hangs outside the band and nothing needs clipping. */
+.zl-band { --zl-ring: radial-gradient(circle at var(--zl-ring-x, 100%) 0, transparent 0 120px, rgba(46, 211, 198, .08) 120px 150px, transparent 150px);
+  background: var(--zl-ring), linear-gradient(180deg, var(--zl-plane), var(--zl-deep)); border: 1px solid var(--zl-line); border-inline-start: 4px solid var(--zl-teal);
+  border-radius: 22px; padding: clamp(18px, 3vw, 36px); display: grid; gap: 18px; align-items: center; }
+[dir="rtl"] .zl-band { --zl-ring-x: 0%; }
+@media (min-width: 1024px) { .zl-band { grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); } .zl-band .zl-exports { justify-content: flex-end; } }
+.zl-price { display: grid; gap: 4px; }
+.zl-price b { font-family: var(--zl-display); color: var(--zl-teal); font-size: clamp(44px, 6vw, 80px); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.zl-price span { color: var(--zl-soft); line-height: 1.6; max-width: 34em; }
+.zl-exports { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.zl-band .zl-export { background: var(--zl-teal); color: var(--zl-teal-ink); min-height: 48px; font-weight: 700; }
+.zl-band .zl-export:disabled { background: transparent; color: var(--zl-soft); box-shadow: inset 0 0 0 1px var(--zl-line); opacity: 1; }
+.zl-band .zl-locked { color: var(--zl-mute); font-size: 14px; width: 100%; }

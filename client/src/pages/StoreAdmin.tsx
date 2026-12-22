@@ -3,6 +3,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { Badge, Button, Card, Checkbox, DirectionProvider, Field, PageIntro, Select, TextArea, TextInput } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
 import { storeMoney, unitLabel } from "@/components/store/money";
+import { StoreAdminSales } from "@/components/store/StoreAdminSales";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -64,10 +65,11 @@ export default function StoreAdmin() {
       <main className="store-c min-h-screen bg-background text-foreground" data-page="store-admin">
         <header className="sticky top-0 z-10 border-b border-border bg-background/95"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-8">
           <Link href="/products" className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={32} height={32} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-lg font-bold">Dashio</span></Link>
-          <LanguageToggle />
+          <LanguageToggle dark />
         </div></header>
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 md:px-8">
           <PageIntro title={t.title} summary={t.summary} />
+          {data ? <StoreAdminSales prices={data.prices} /> : null}
 
           <section className="flex flex-col gap-3" aria-label={t.prices} data-section="admin-prices">
             <div><h2 className="text-xl font-semibold">{t.prices}</h2><p className="text-sm text-muted-foreground">{t.pricesLine}</p></div>
