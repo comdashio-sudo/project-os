@@ -11,8 +11,6 @@ const ZDE_MONTHLY_SAR = 99;
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { Button, FileButton, PageIntro, TableScroll } from "@/components/ds";
-import "./Products.store.css";
-import "@/components/store/liveShift.css";
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const toBase64 = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",")[1] ?? ""); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); });
@@ -171,9 +169,9 @@ export default function ZeroDataEntryTry() {
   const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "blocked" ? access.messages?.[language] ?? t.errors.PROJECT_OS_ZDE_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
 
   return (
-    <main className="store-c mx-auto min-h-screen w-full max-w-screen-2xl space-y-5 bg-background px-4 py-6 text-foreground md:px-8" data-page="zero-data-entry-try">
+    <main className="mx-auto w-full max-w-screen-2xl space-y-5 px-4 py-6 md:px-8" data-page="zero-data-entry-try">
       <header className="space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><PageIntro title={t.title} summary={t.lede} /></div><LanguageToggle dark /></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><PageIntro title={t.title} summary={t.lede} /></div><LanguageToggle /></div>
         <p className="text-sm text-muted-foreground">{t.privacy}</p>
       </header>
       <section className="space-y-3 rounded-[var(--radius-card)] border border-secondary bg-card p-4" data-import>
