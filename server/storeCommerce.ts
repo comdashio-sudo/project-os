@@ -279,6 +279,55 @@ export async function testCheckout(userId: number, input: { sku: string; code?: 
   return result;
 }
 
+/** Which payment the store takes in this environment: the TEST one off production, and in production a bank transfer that the owner confirms (D-37). */
+export const storePaymentMode = (env: NodeJS.ProcessEnv = process.env): "test" | "bank_transfer" => (testPaymentAllowed(env) ? "test" : "bank_transfer");
+
+/** A bank transfer's reference as the owner reads it on his statement: letters, digits and dashes, 4 to 40. */
+export const TRANSFER_REF = /^[A-Za-z0-9-]{4,40}$/;
+
+/**
+ * D126 journey (2026-12-22): the owner activates a tool after he has SEEN a bank transfer arrive — the approved way to collect until a payment provider is
+ * switched on (decision D-37). Platform administrators only, checked in the database on every call. The buyer is found by the e-mail of their DASHIO account;
+ * the amount is the store's own price for the item (list price, before VAT, with the VAT computed here), never a number from the screen. One transfer
+ * reference opens one sale: the same reference again is refused (unique provider + reference), so a double press records nothing twice. It opens only the
+ * tools of that item (store_prices.tools): Zero Data Entry bought does not open Invest. Nothing here moves money; it records a payment that already happened.
+ */
+export async function recordBankTransfer(actorUserId: number, input: { email: string; sku: string; transferRef: string }) {
+  const db = await database();
+  if (!TRANSFER_REF.test(input.transferRef.trim())) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_TRANSFER_REF_INVALID");
+  return db.transaction(async (tx: Tx) => {
+    await assertAdmin(tx, actorUserId);
+    const buyers = rowsOf<{ id: number }>(await tx.execute(sql`SELECT id FROM users WHERE lower(email) = ${input.email.trim().toLowerCase()} ORDER BY id LIMIT 2`));
+    if (buyers.length !== 1) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_BUYER_NOT_FOUND");
+    const buyer = buyers[0].id;
+    const [row] = rowsOf<PriceRow>(await tx.execute(sql`SELECT sku, name_ar, name_en, unit, amount_halalas, tools, sort_order FROM store_prices WHERE sku = ${input.sku} FOR SHARE`));
+    if (!row) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
+    if (row.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_QUOTE_ONLY");
+    const tools = (row.tools as string[]).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
+    if (!tools.length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
+    const ref = `BANK-${input.transferRef.trim().toUpperCase()}`;
+    const [seen] = rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM product_tool_purchases WHERE provider = 'manual' AND (provider_ref = ${ref} OR provider_ref LIKE ${`${ref}-%`})`));
+    if (Number(seen?.n ?? 0) > 0) throw refuse("CONFLICT", "PROJECT_OS_STORE_TRANSFER_ALREADY_RECORDED");
+    const net = row.amount_halalas, vat = vatOf(row.amount_halalas);
+    // one purchase row per opened tool, as testCheckout: the sale's amount sits on the first row only, so a sum over purchases never counts a sale twice
+    for (let index = 0; index < tools.length; index++) {
+      await tx.execute(sql`INSERT INTO product_tool_purchases (id, user_id, product_code, provider, provider_ref, status, sku, amount_halalas, vat_halalas, offer_id)
+        VALUES (${randomUUID()}, ${buyer}, ${tools[index]}, 'manual', ${index === 0 ? ref : `${ref}-${index}`}, 'paid', ${row.sku}, ${index === 0 ? net : null}, ${index === 0 ? vat : null}, NULL)`);
+    }
+    return { purchaseRef: ref, buyerUserId: buyer, sku: row.sku, tools, netHalalas: net, vatHalalas: vat, totalHalalas: net + vat };
+  });
+}
+
+/** The last sales recorded from a bank transfer, newest first (platform administrators only): the owner's record of what he activated and for whom. */
+export async function listBankTransfers(actorUserId: number) {
+  const db = await database();
+  await assertAdmin(db, actorUserId);
+  const rows = rowsOf<{ ref: string; email: string | null; sku: string | null; amount_halalas: number | null; vat_halalas: number | null; paid_at: Date }>(await db.execute(sql`
+    SELECT p.provider_ref AS ref, u.email, p.sku, p.amount_halalas, p.vat_halalas, p.paid_at FROM product_tool_purchases p JOIN users u ON u.id = p.user_id
+    WHERE p.provider = 'manual' AND p.amount_halalas IS NOT NULL ORDER BY p.paid_at DESC LIMIT 100`));
+  return rows.map(row => ({ ref: row.ref, email: row.email, sku: row.sku, netHalalas: row.amount_halalas, vatHalalas: row.vat_halalas, paidAt: new Date(row.paid_at).toISOString() }));
+}
+
 async function setConsentIn(runner: Runner, userId: number, optIn: boolean, now: Date) {
   const token = randomBytes(32).toString("hex");
   if (optIn) {

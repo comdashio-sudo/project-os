@@ -199,14 +199,33 @@ export async function reviewTrialIdentity(actorUserId: number, input: { identity
   return { identity: status };
 }
 
-/** Identities waiting for review, newest first (platform administrators only). Only ids and dates leave the server: never a number. */
-export async function listPendingTrialIdentities(actorUserId: number): Promise<{ identityId: string; createdAt: string; accounts: number }[]> {
+/**
+ * Identities waiting for review, newest first (platform administrators only). The phone number never leaves the server (only its hash is kept); the
+ * accounts' e-mail addresses do, because the reviewer is the platform owner and needs to know who is asking (D126 journey, 2026-12-22: before this, no
+ * screen listed them, so every visitor waited at «under review» for ever).
+ */
+export async function listPendingTrialIdentities(actorUserId: number): Promise<{ identityId: string; createdAt: string; accounts: number; emails: string[] }[]> {
   const db = await database();
   const [actor] = await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1);
   if (actor?.role !== "admin") throw refuse("FORBIDDEN", "PROJECT_OS_LICENSING_ADMIN_REQUIRED");
-  const rows = await db.select({ id: productTrialIdentities.id, createdAt: productTrialIdentities.createdAt, accounts: sql<number>`(SELECT count(*)::int FROM product_trial_accounts a WHERE a.identity_id = ${productTrialIdentities.id})` })
+  const rows = await db.select({ id: productTrialIdentities.id, createdAt: productTrialIdentities.createdAt, accounts: sql<number>`(SELECT count(*)::int FROM product_trial_accounts a WHERE a.identity_id = ${productTrialIdentities.id})`,
+    emails: sql<string[] | null>`(SELECT array_agg(u.email ORDER BY a.created_at) FROM product_trial_accounts a JOIN users u ON u.id = a.user_id WHERE a.identity_id = product_trial_identities.id AND u.email IS NOT NULL)` })
     .from(productTrialIdentities).where(eq(productTrialIdentities.status, "pending_review")).orderBy(sql`${productTrialIdentities.createdAt} DESC`).limit(200);
-  return rows.map(row => ({ identityId: row.id, createdAt: row.createdAt.toISOString(), accounts: Number(row.accounts) }));
+  return rows.map(row => ({ identityId: row.id, createdAt: row.createdAt.toISOString(), accounts: Number(row.accounts), emails: row.emails ?? [] }));
+}
+
+/**
+ * The last trials, newest first (platform administrators only): who tried which tool, when the 30 minutes started and ended, and whether that account has
+ * bought the tool since. It is the owner's list of people to follow up; it carries no file, result or phone number (none is kept).
+ */
+export async function listRecentTrials(actorUserId: number): Promise<{ product: ToolCode; email: string | null; startedAt: string; endsAt: string; paid: boolean }[]> {
+  const db = await database();
+  const [actor] = await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1);
+  if (actor?.role !== "admin") throw refuse("FORBIDDEN", "PROJECT_OS_LICENSING_ADMIN_REQUIRED");
+  const rows = await db.select({ product: productTrials.productCode, email: users.email, startedAt: productTrials.firstResultAt, endsAt: productTrials.expiresAt,
+    paid: sql<boolean>`EXISTS (SELECT 1 FROM product_tool_purchases p WHERE p.user_id = product_trials.started_by_user_id AND p.product_code = product_trials.product_code AND p.status = 'paid')` })
+    .from(productTrials).innerJoin(users, eq(users.id, productTrials.startedByUserId)).orderBy(sql`${productTrials.firstResultAt} DESC`).limit(100);
+  return rows.map(row => ({ product: row.product as ToolCode, email: row.email ?? null, startedAt: row.startedAt.toISOString(), endsAt: row.endsAt.toISOString(), paid: Boolean(row.paid) }));
 }
 
 /** What the signed-in person may do with one tool right now, by the server's clock. */

@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Link } from "wouter";
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Badge, Button, Card, CardBody, CardHeader, CardTitle, DirectionProvider, Field, Logo, MetricCard, PageIntro, TextInput, formatAmount, formatDateTime, formatNumber, formatPercent } from "@/components/ds";
+import { Badge, Button, Card, CardBody, CardHeader, CardTitle, DirectionProvider, Field, Logo, MetricCard, PageIntro, TextInput, formatAmount, formatDateTime, formatNumber, formatPercent, TableScroll } from "@/components/ds";
+import { investAmount } from "./investFormat";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -59,11 +60,11 @@ export default function InvestSimulator() {
   const stale = Boolean(answer && computedFor && (JSON.stringify(computedFor.data) !== JSON.stringify(input) || JSON.stringify(computedFor.cashflow ?? defaultCashflowOptions()) !== JSON.stringify(cash)));
   const showingSample = isSampleInvestInput(input);
   const preview = answer && answer.kind !== "locked" ? answer.preview : null;
-  const sar = (v: number | null) => (v === null ? t.none : `${formatAmount(Math.round(v), 0)} ${t.sar}`);
+  const sar = (v: number | null) => (v === null ? t.none : `${investAmount(v)} ${t.sar}`);
   const margins = preview ? safetyMargins(preview.base) : { price: null, cost: null };
   const verdict = preview?.cashflow ? dealVerdict({ netProfit: preview.base.netProfit, stressMakesLoss: preview.stressMakesLoss, equityIrrPercent: preview.cashflow.base.equityIrrPercent, requiredReturnPercent: (computedFor?.cashflow ?? defaultCashflowOptions()).discountRatePercent, priceRoom: margins.price }) : null;
   const irrText = (v: number | null) => (v === null ? t.noIrr : formatPercent(v, 1));
-  const amount = (v: number | null) => (v === null ? t.none : formatAmount(Math.round(v), 0));
+  const amount = (v: number | null) => (v === null ? t.none : investAmount(v));
   const pct = (v: number | null) => (v === null ? t.none : formatPercent(v * 100, 1));
   const resultsRef = useRef<HTMLElement>(null);
   // Owner's bar (D126): after pressing calculate the person must see that it worked, so the results come into view with a done line.
@@ -73,7 +74,7 @@ export default function InvestSimulator() {
   return (
     <DirectionProvider direction="a">
       <main className="min-h-screen bg-background text-foreground">
-        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home}><Logo size={28} /></Link><LanguageToggle /></div></header>
+        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home} className="inline-flex min-h-11 min-w-11 items-center md:min-h-10 md:min-w-10"><Logo size={28} /></Link><LanguageToggle /></div></header>
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:px-8 md:py-8">
           <PageIntro title={t.title} summary={t.summary} details={<p className="max-w-2xl text-sm text-muted-foreground">{t.noProbability}</p>} />
           <SectionErrorBoundary title={t.panelStudy} isArabic={language === "ar"}><InvestStudyImport labels={t.fields} show={(field, value) => `${UNIT_OF[field] === "pct" ? formatNumber(value, value % 1 ? 1 : 0) : formatAmount(value, 2)} ${t.units[UNIT_OF[field]]}`}
@@ -152,7 +153,7 @@ export default function InvestSimulator() {
                       <MetricCard label={t.peakEquity} value={sar(preview.cashflow.base.peakEquity)} detail={`${t.peakDebt}: ${sar(preview.cashflow.base.peakDebt)}`} how={t.howPeak} />
                     </div>
                     <p className="text-xs text-muted-foreground">{t.projectIrr}: <span className="tabular-nums">{irrText(preview.cashflow.base.unleveredIrrPercent)}</span> · {t.exactInterest}: <span className="tabular-nums">{sar(preview.cashflow.base.interest)}</span></p>
-                    <div className="overflow-x-auto">
+                    <TableScroll label={t.byYear}>
                       <table className="w-full min-w-[28rem] text-xs md:text-sm">
                         <caption className="pb-2 text-start text-sm font-medium">{t.byYear} <span className="font-normal text-muted-foreground">({t.sar})</span></caption>
                         <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.year}</th><th className="py-2 ps-3 text-end font-medium">{t.costs}</th><th className="py-2 ps-3 text-end font-medium">{t.collections}</th><th className="py-2 ps-3 text-end font-medium">{t.equityFlow}</th><th className="py-2 ps-3 text-end font-medium">{t.debtEnd}</th></tr></thead>
@@ -160,15 +161,16 @@ export default function InvestSimulator() {
                           <tr key={y.year} className="border-t border-border"><td className="whitespace-nowrap py-2">{formatNumber(y.year)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{amount(y.costs)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{amount(y.collections)}</td><td className={`whitespace-nowrap py-2 ps-3 text-end ${y.equity < 0 ? "text-destructive" : ""}`}>{amount(y.equity)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{amount(y.debtBalance)}</td></tr>
                         ))}</tbody>
                       </table>
-                    </div>
+                    </TableScroll>
                   </CardBody>
                 </Card>
               ) : null}
               {preview.analysis && preview.cashflow ? <InvestSensitivity analysis={preview.analysis} baseNpv={preview.cashflow.base.equityNpv} requiredReturn={(computedFor?.cashflow ?? defaultCashflowOptions()).discountRatePercent} /> : null}
               <Card>
                 <CardHeader><CardTitle>{t.compare}</CardTitle></CardHeader>
-                <CardBody className="overflow-x-auto">
-                  <table className="w-full min-w-[28rem] text-xs md:text-sm">
+                <CardBody>
+                  <TableScroll label={t.compare}>
+                  <table className="w-full text-xs md:text-sm">
                     <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th><th className="py-2 text-end font-medium">{t.base} <span className="font-normal">({t.sar})</span></th><th className="py-2 text-end font-medium">{t.stress} <span className="font-normal">({t.sar})</span></th></tr></thead>
                     <tbody className="tabular-nums">
                       {([["revenue", "revenue"], ["developmentCost", "developmentCost"], ["operatingProfit", "operatingProfit"], ["financingCost", "financingCost"], ["netProfit", "netProfit"]] as const).map(([key, label]) => (
@@ -179,6 +181,7 @@ export default function InvestSimulator() {
                       <tr className="border-t border-border"><td className="py-2">{t.breakEvenCost}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{preview.base.breakEvenConstructionCostPerM2 === null ? t.none : formatAmount(Math.round(preview.base.breakEvenConstructionCostPerM2), 0)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{preview.stress.breakEvenConstructionCostPerM2 === null ? t.none : formatAmount(Math.round(preview.stress.breakEvenConstructionCostPerM2), 0)}</td></tr>
                     </tbody>
                   </table>
+                  </TableScroll>
                 </CardBody>
               </Card>
               <Card>

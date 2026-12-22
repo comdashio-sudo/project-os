@@ -5,7 +5,8 @@
 //
 // Hard failures (exit 1), the same measures as tests/ui/zeroDataEntryShots.mjs: a page that scrolls sideways, content cut off at a side edge
 // outside a table's own scrolling frame, text clipped by its box, text on top of a button, the wrong direction, a control under 44px on a phone
-// (40px on a tablet), a page error, and an action that does not say it worked (no done line, the button not turned into «update»).
+// (40px on a tablet), a page error, and an action that does not say it worked (no done line). The bar that stays at the bottom of the screen floats over
+// the page by design, so its buttons are left out of the overlap measure.
 // Writes OUT_DIR/invest/invest-<language>-<width>-<state>.png and report.json.
 //
 //   . env (BASE_URL, SESSION_FILE, OUT_DIR, SHOTS_LANGUAGES=ar,en; PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM as for tests/ui/audit.mjs)
@@ -31,8 +32,8 @@ const VIEWPORTS = [
 // each action: the button to press, and what the page must show afterwards to say it worked
 const ACTIONS = {
   calculated: { ar: { press: "احسب النتائج", shows: "تم الحساب على المثال" }, en: { press: "Calculate", shows: "Calculated on the sample" } },
-  compared: { ar: { press: "قارن الخيارات", shows: "حدّث المقارنة" }, en: { press: "Compare options", shows: "Update the comparison" } },
-  followed: { ar: { press: "اقرأ الدراسة على الواقع", shows: "حدّث القراءة" }, en: { press: "Read the study on the facts", shows: "Update the reading" } },
+  compared: { ar: { press: "قارن الخيارات", shows: "تمت المقارنة" }, en: { press: "Compare options", shows: "Compared. Results below." } },
+  followed: { ar: { press: "اقرأ الدراسة على الواقع", shows: "تمت القراءة على الواقع" }, en: { press: "Read the study on the facts", shows: "Read on the facts. The result is below." } },
 };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
@@ -73,7 +74,10 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
       const small = touch ? targets.filter(el => el.getBoundingClientRect().height < touch).map(el => `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}» ${Math.round(el.getBoundingClientRect().height)}px`).slice(0, 6) : [];
       // the owner's rule: nothing sits on top of anything else. Every line of text is measured where it is drawn (its own boxes, not its
       // element's), and a line that crosses a button it does not belong to is an overlap.
-      const buttons = [...document.querySelectorAll("main button, main a[href], main label[data-file-button]")].filter(visible).map(el => ({ el, b: el.getBoundingClientRect() }));
+      // a button in the bar that stays at the bottom of the screen (position sticky or fixed) floats over the page by design: the text under it scrolls
+      // into view, so it is not an overlap; a full-page picture would otherwise count every line the bar happens to sit on
+      const floating = el => { for (let n = el; n && n !== document.body; n = n.parentElement) if (/(sticky|fixed)/.test(getComputedStyle(n).position)) return true; return false; };
+      const buttons = [...document.querySelectorAll("main button, main a[href], main label[data-file-button]")].filter(visible).filter(el => !floating(el)).map(el => ({ el, b: el.getBoundingClientRect() }));
       const overlaps = [];
       const walker = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node && overlaps.length < 4; node = walker.nextNode()) {

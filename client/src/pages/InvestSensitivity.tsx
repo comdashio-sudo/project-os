@@ -1,5 +1,6 @@
 import React from "react";
-import { Card, CardBody, CardHeader, CardTitle, formatAmount, formatNumber, formatPercent } from "@/components/ds";
+import { Card, CardBody, CardHeader, CardTitle, formatNumber, formatPercent, TableScroll } from "@/components/ds";
+import { investAmount } from "./investFormat";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import type { Driver, GridCell, Limits, TornadoRow } from "@shared/investSensitivity";
@@ -14,7 +15,7 @@ export function InvestSensitivity({ analysis, baseNpv, requiredReturn }: { analy
   const t = pickLanguage(language, TEXT);
   const max = Math.max(1, ...analysis.tornado.flatMap(r => [Math.abs(r.low.npv - baseNpv), Math.abs(r.high.npv - baseNpv)]));
   const width = (v: number) => `${Math.round(Math.min(100, (Math.abs(v) / max) * 100) * 10) / 10}%`; // a bar width, not a printed figure
-  const sar = (v: number) => formatAmount(Math.round(v), 0);
+  const sar = (v: number) => investAmount(v);
   const limit = (v: number | null, format: (v: number) => string) => (v === null ? t.noLimit : format(v));
   return (
     <Card>
@@ -56,7 +57,7 @@ export function InvestSensitivity({ analysis, baseNpv, requiredReturn }: { analy
 
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold">{t.gridTitle}</h3>
-          <div className="overflow-x-auto">
+          <TableScroll label={t.gridTitle}>
             <table className="w-full min-w-[28rem] text-xs md:text-sm">
               <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.costHead}</th>{analysis.grid[0].map(c => <th key={c.price} className="py-2 ps-3 text-end font-medium" dir="ltr">{c.price > 0 ? `+${c.price}` : c.price}%</th>)}</tr></thead>
               <tbody className="tabular-nums">
@@ -70,7 +71,7 @@ export function InvestSensitivity({ analysis, baseNpv, requiredReturn }: { analy
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className="text-xs text-muted-foreground">{t.gridHow}</p>
         </section>
       </CardBody>

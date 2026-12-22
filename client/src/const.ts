@@ -10,6 +10,7 @@ export const loginPath = (next?: string) => (next && safeNext(next) !== "/" ? `/
 
 // Send the visitor to the sign-in page and bring them back to where they were.
 // Call it from an event handler or an effect, never during render.
-export const startLogin = () => {
-  window.location.assign(loginPath(`${window.location.pathname}${window.location.search}`));
+/** Opens the sign-in page; after signing in the person comes back to `next` (a path on this site), or to the page they were on. */
+export const startLogin = (next?: string) => {
+  window.location.assign(loginPath(typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : `${window.location.pathname}${window.location.search}`));
 };
