@@ -1,0 +1,4 @@
+/* The store arranged by customer need (owner's P0, 2026-12-22), on the «live shift» colours (liveShift.css). Loaded only with the store's own lazy chunks.
+   A chosen role or sector reads at a glance: the ink on the aqua (10.1:1), the others light on the plane. */
+.store-live [data-section="offers"] [role="radio"][aria-checked="true"]{background:var(--dashio-aqua);color:var(--dashio-ink)}
+.store-live .store-need{min-width:0}

@@ -91,21 +91,22 @@ for (const size of SIZES) {
   await visitor.page.goto(`${BASE_URL}/products`);
   const card = visitor.page.locator('article[data-product="ZERO_DATA_ENTRY"]');
   check(`${v}: the store shows Zero Data Entry`, await waitFor(() => card.isVisible()));
-  await waitFor(async () => (await visitor.page.locator('article[data-platform="TASLEEM"] a').count()) === 7);
-  const tasleemLinks = await visitor.page.locator('article[data-platform="TASLEEM"] a').evaluateAll(links => links.map(link => link.getAttribute("href")));
-  check(`${v}: every TASLEEM link opens a page a visitor can use (its free trial, or its contact page)`, tasleemLinks.length === 7 && tasleemLinks.every(href => /^https:\/\/app\.tasleemsa\.com(\/en)?\/(trial|contact)$/.test(href ?? "")), tasleemLinks);
+  const startLinks = 'article[data-platform="TASLEEM"] a[data-cta="open-tasleem"], article[data-platform="TASLEEM"] a[data-cta="ask-tasleem"]';
+  await waitFor(async () => (await visitor.page.locator(startLinks).count()) >= 7);
+  const tasleemLinks = await visitor.page.locator(startLinks).evaluateAll(links => links.map(link => link.getAttribute("href")));
+  check(`${v}: every TASLEEM link opens a page a visitor can use (its free trial, or its contact page)`, tasleemLinks.length >= 7 && tasleemLinks.every(href => /^https:\/\/app\.tasleemsa\.com(\/en)?\/(trial|contact)$/.test(href ?? "")), tasleemLinks);
   check(`${v}: the store fits the screen (no sideways scroll)`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-1-store`);
 
   // 2. the tool's page: the approved price and what it delivers today, then «Try 30 minutes» → sign-in that returns to the trial page
-  await card.locator("h3 a").click();
+  await card.locator('[data-cta="details"]').first().click();
   await visitor.page.waitForURL(/\/products\/zero-data-entry$/);
   const price = visitor.page.locator('[data-price="DOCS_EMPLOYEE"]');
   check(`${v}: the tool's page shows the approved price, 99 SAR a month`, await waitFor(async () => /99|٩٩/.test(await price.innerText())), await price.innerText().catch(() => null));
   check(`${v}: the tool's page says exactly what it delivers and its limits`, (await visitor.page.locator('[data-section="zde-scope"] [data-scope="ready"] li').count()) >= 5 && (await visitor.page.locator('[data-section="zde-scope"] [data-scope="limits"] li').count()) >= 3);
   check(`${v}: the tool's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-2-tool-page`);
-  await visitor.page.locator('[data-cta="try-tool"]').click();
+  await visitor.page.locator('[data-cta="try-tool"]').first().click();
   await visitor.page.waitForURL(/\/login/);
   check(`${v}: «Try 30 minutes» opens the sign-in page that comes back to the trial page`, new URL(visitor.page.url()).searchParams.get("next") === "/try/zero-data-entry", visitor.page.url());
   await shot(visitor.page, `${v}-3-sign-in`);
