@@ -78,7 +78,7 @@ import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
 import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
 import { storeBaseUrl } from "./storeMoyasar";
-import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeBankDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, storeSellerDetails, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeBankDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
@@ -347,6 +347,7 @@ export const appRouter = router({
   // a quote and a test checkout are the caller's own; everything under admin checks users.role = 'admin' in the database on every call.
   storeCommerce: router({
     storefront: publicProcedure.query(() => storefront()),
+    seller: publicProcedure.query(() => storeSellerDetails()),
     // D126 journey: which payment this environment takes (the test one off production; in production a bank transfer the owner confirms, D-37)
     // how a buyer pays today, and, for a bank transfer, the account the owner set on the server (null until he does): public, as on an invoice
     paymentMode: publicProcedure.query(() => { const mode = storePaymentMode(); return { mode, bank: mode === "bank_transfer" ? storeBankDetails() : null }; }),

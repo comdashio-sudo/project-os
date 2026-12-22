@@ -584,3 +584,19 @@ export async function recordMoyasarEvent(decision: Exclude<MoyasarDecision, { ki
     return { outcome: "paid", reason } as MoyasarRecordResult;
   });
 }
+
+/**
+ * Who sells in the store and how to reach them, for the public policies page (/policies): the owner's own settings on the server, never in this code
+ * (STORE_SELLER_NAME, STORE_SELLER_CR, STORE_SELLER_VAT, STORE_CONTACT_EMAIL, STORE_CONTACT_PHONE). Each is null until he sets it, and the page says so
+ * rather than show a made-up value. Moyasar reviews the seller, the prices, the refund policy and the contact channel before it enables live payments.
+ */
+export const storeSellerDetails = (env: NodeJS.ProcessEnv = process.env) => {
+  const pick = (name: string, pattern: RegExp, max: number) => { const value = (env[name] ?? "").trim().slice(0, max); return pattern.test(value) ? value : null; };
+  return {
+    name: pick("STORE_SELLER_NAME", /^[^\n]{2,}$/, 120),
+    cr: pick("STORE_SELLER_CR", /^\d{10}$/, 10),
+    vat: pick("STORE_SELLER_VAT", /^3\d{13}3$/, 15),
+    email: pick("STORE_CONTACT_EMAIL", /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 200),
+    phone: pick("STORE_CONTACT_PHONE", /^\+?[0-9 ]{8,20}$/, 20),
+  };
+};
