@@ -90,7 +90,7 @@ export default function ProductDetail() {
               <ToolPrice tool={tool.id} language={language} title={t.price} pending={t.pricePending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} action={<button type="button" className="sl-btn sl-btn-main" onClick={tryThisTool}>{t.tryTool}</button>} />
             </div>
           </>
-        ) : !product || !page ? <div className="sl-wrap sl-sec"><p role="alert" className="sl-h2-line">{t.missing}</p></div> : (
+        ) : !product || !page ? <div className="sl-wrap sl-sec"><p role="alert" className="sl-h2-line">{t.missing}</p><Link href="/products" className="sl-btn sl-btn-main" style={{ marginTop: 20 }} data-cta="back-to-store">{t.all}</Link></div> : (
           <>
             <section className="sl-hero" style={{ paddingBottom: 32 }}><div className="sl-wrap" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
               {intro(product.name[lang], `${t.buyer}: ${product.buyer[lang]}`, <><span className="sl-pulse" aria-hidden="true" />{t.standalone}</>)}
