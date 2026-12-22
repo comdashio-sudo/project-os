@@ -12,9 +12,11 @@ describe("the shared store catalogue (D121 / D126)", () => {
   it("links TASLEEM only to its own site, by language for public pages, never with a query or secret", () => {
     expect(tasleemUrl("/products/tsl-daily", "ar")).toBe("https://app.tasleemsa.com/products/tsl-daily");
     expect(tasleemUrl("/products/tsl-daily", "ur")).toBe("https://app.tasleemsa.com/en/products/tsl-daily");
-    for (const item of TASLEEM_PRODUCTS) for (const lang of ["ar", "en", "ur"] as const) expect(item.pagePath(lang)).toMatch(/^https:\/\/app\.tasleemsa\.com((\/en)?\/products\/tsl-[a-z]+|\/money)$/);
-    // TASLEEM Money is a screen inside the account (behind TASLEEM's own sign-in), not a public product page
-    expect(TASLEEM_PRODUCTS.find(item => item.id === "TSL-MONEY")?.pagePath("en")).toBe("https://app.tasleemsa.com/money");
+    // D126 journey (2026-12-22): a ready product opens TASLEEM's public free trial; one not open to visitors yet (Money) opens its contact page
+    for (const item of TASLEEM_PRODUCTS) for (const lang of ["ar", "en", "ur"] as const) expect(item.pagePath(lang)).toMatch(/^https:\/\/app\.tasleemsa\.com(\/en)?\/(trial|contact)$/);
+    expect(TASLEEM_PRODUCTS.find(item => item.id === "TSL-MONEY")).toMatchObject({ status: "preparing" });
+    expect(TASLEEM_PRODUCTS.find(item => item.id === "TSL-MONEY")?.pagePath("en")).toBe("https://app.tasleemsa.com/en/contact");
+    expect(TASLEEM_PRODUCTS.find(item => item.id === "TSL-DAILY")?.pagePath("ar")).toBe("https://app.tasleemsa.com/trial");
   });
   it("has every word in three languages and names no amount of money", () => {
     for (const item of STORE_ITEMS) for (const lang of ["ar", "en", "ur"] as const) { expect(item.name[lang].length).toBeGreaterThan(2); expect(item.benefit[lang].length).toBeGreaterThan(10); }

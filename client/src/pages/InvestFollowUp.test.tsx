@@ -59,7 +59,8 @@ describe("DASHIO Invest: following the project (step 7)", () => {
     state.monitor.isSuccess = true;
     render(<InvestFollowUp input={plan} cash={cash} disabled={false} onOpenStudy={vi.fn()} />);
     expect(screen.getByText("تمت القراءة على الواقع. النتيجة أدناه.")).toBeTruthy();
-    expect(screen.getByText("تغيّر الربح الصافي عن الخطة: −3,978,000 ريال.")).toBeTruthy();
+    // the signed figure is isolated left to right, so in Arabic its minus stays in front of the digits (investFormat.ts)
+    expect(screen.getByText("تغيّر الربح الصافي عن الخطة: \u2066−3,978,000\u2069 ريال.")).toBeTruthy();
     expect(screen.getByText("البيع المحقق 4,680 ريال للمتر، والخطة 5,200.")).toBeTruthy();
     expect(screen.getByText(/سعر البيع المحقق/)).toBeTruthy();
     expect(screen.getByText(/المباع 50% من المساحة بقيمة عقوده/)).toBeTruthy();

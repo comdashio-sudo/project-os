@@ -45,7 +45,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     "ready", "/zero-data-entry/try"),
   tool("AUTOPILOT", ["data_entry", "reports"],
     { ar: "Autopilot — الموظف الرقمي", en: "Autopilot — the digital assistant", ur: "Autopilot — ڈیجیٹل معاون" },
-    { ar: "يلتقط المرفقات من بريدك ويحفظها في Drive ويرتّب بياناتها في Google Sheets تلقائياً.", en: "Picks up attachments from your mail, keeps them in Drive and lays their data out in Google Sheets by itself.", ur: "آپ کی میل سے منسلکات لے کر Drive میں رکھتا اور Google Sheets میں ترتیب دیتا ہے۔" },
+    { ar: "جاهز الآن: معاينة ملفك وما سيُكتب في جدولك والتنبيهات ومسودة الرد. الالتقاط التلقائي المجدول من بريدك إلى Drive وGoogle Sheets لم يُثبت بعد، ولا يُباع قبل أن يثبت.", en: "Ready now: a preview of your file, what would be written to your sheet, the alerts and the reply draft. The scheduled pick-up from your mail into Drive and Google Sheets is not proven yet and is not sold until it is.", ur: "ابھی تیار: آپ کی فائل کا پیش منظر، شیٹ میں کیا لکھا جائے گا، الرٹس اور جواب کا مسودہ۔ میل سے Drive اور Google Sheets میں خودکار شیڈول ابھی ثابت نہیں ہوا اور ثابت ہونے تک نہیں بیچا جاتا۔" },
     "ready", "/autopilot/preview"),
   tool("INVEST", ["investment", "money"],
     { ar: "Dashio Invest — محاكي الجدوى", en: "Dashio Invest — feasibility simulator", ur: "Dashio Invest — فزیبلٹی سمیولیٹر" },
@@ -63,9 +63,16 @@ export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
   benefit: PRODUCT_PAGES[product.code].solution, status: "ready" as const, trial: "company_trial" as const, pagePath: () => productPath(product.code),
 }));
 
-/** appPath: a TASLEEM screen inside the account (one language, behind TASLEEM's own sign-in) instead of a public product page. */
-const tasleem = (sku: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"] = "ready", appPath?: string): StoreItem =>
-  ({ id: sku, platform: "TASLEEM", kind: "product", tasks, name, benefit, status, trial: "platform", pagePath: language => appPath ? `${TASLEEM_ORIGIN}${appPath}` : tasleemUrl(`/products/${sku.toLowerCase()}`, language) });
+/**
+ * Where a TASLEEM product sends a visitor. D126 journey, checked as a visitor on 2026-12-22: TASLEEM's /products/tsl-* pages and /money are not published
+ * yet (TASLEEM PR #94 waits on its database changes), so each of those links landed on TASLEEM's sign-in page. Until they are, a product the TASLEEM
+ * platform already runs opens TASLEEM's public free-trial page (/trial, which works for a visitor), and a product that is not open to visitors yet
+ * (TASLEEM Money) opens TASLEEM's contact page and is shown as being prepared. When #94 is live, `page` goes back to `/products/<sku>`.
+ */
+export const TASLEEM_TRIAL_PATH = "/trial";
+export const TASLEEM_CONTACT_PATH = "/contact";
+const tasleem = (sku: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"] = "ready"): StoreItem =>
+  ({ id: sku, platform: "TASLEEM", kind: "product", tasks, name, benefit, status, trial: "platform", pagePath: language => tasleemUrl(status === "ready" ? TASLEEM_TRIAL_PATH : TASLEEM_CONTACT_PATH, language) });
 
 /** TASLEEM's products that are shown ready on TASLEEM's own catalogue (its isReady), as TASLEEM writes them. */
 export const TASLEEM_PRODUCTS: readonly StoreItem[] = [
@@ -82,7 +89,7 @@ export const TASLEEM_PRODUCTS: readonly StoreItem[] = [
   tasleem("TSL-CLOSEOUT", ["quality"], { ar: "التسليم النهائي وقائمة الملاحظات", en: "Closeout and snag list", ur: "حتمی حوالگی اور نوٹس" },
     { ar: "الملاحظات المفتوحة وعدم المطابقة مجمّعة قبل التسليم للمالك.", en: "Open snags and non-conformances gathered before handover to the owner.", ur: "حوالگی سے پہلے کھلے نوٹس جمع۔" }),
   tasleem("TSL-MONEY", ["money"], { ar: "TASLEEM Money — مراجعة المستخلصات", en: "TASLEEM Money — valuation review", ur: "TASLEEM Money — بل کا جائزہ" },
-    { ar: "يكشف الأعمال غير المفوترة والتكرار وفروق الكميات والأسعار قبل الاعتماد.", en: "Finds unbilled work, duplicates and quantity or rate differences before approval.", ur: "غیر بل شدہ کام، تکرار اور فرق منظوری سے پہلے۔" }, "ready", "/money"),
+    { ar: "يكشف الأعمال غير المفوترة والتكرار وفروق الكميات والأسعار قبل الاعتماد. لم يُفتح للزوار بعد: اطلبه من تسليم.", en: "Finds unbilled work, duplicates and quantity or rate differences before approval. Not open to visitors yet: ask TASLEEM for it.", ur: "غیر بل شدہ کام، تکرار اور فرق منظوری سے پہلے۔ ابھی زائرین کے لیے نہیں کھلا: تسلیم سے مانگیں۔" }, "preparing"),
 ];
 
 export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PACKAGES, ...TASLEEM_PRODUCTS];

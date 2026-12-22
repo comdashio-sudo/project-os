@@ -1,0 +1,4 @@
+/* the store preview scans the app's own sources for its classes (the app's build does it from client/) */
+@import "../../client/src/index.css";
+@source "../../client/src";
+@source "../../shared";
