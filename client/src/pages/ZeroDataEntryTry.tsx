@@ -198,7 +198,7 @@ export default function ZeroDataEntryTry() {
             <ol className="zl-steps">
               <li className={`zl-step ${stepState(1)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step1}</span>
                 <FileButton label={t.choose} showName={false} accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={blocked || preview.isPending} onFile={picked => { void choose(picked); }} />
-                <p className="zl-step-note" data-file dir="auto">{file ? t.received(file.name, sizeOf(file.size)) : t.pickFirst}</p></div></li>
+                <p className="zl-step-note" data-file>{file ? (() => { const [before, after] = t.received("\u0000", sizeOf(file.size)).split("\u0000"); return <>{before}<bdi>{file.name}</bdi>{after}</>; })() : t.pickFirst}</p></div></li>
               <li className={`zl-step ${stepState(2)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step2}</span>
                 <Button className="zl-cta" onClick={read} disabled={!file || blocked} loading={preview.isPending}>{preview.isPending ? t.reading : resultFor ? t.rereadBtn : t.readBtn}</Button></div></li>
               <li className={`zl-step ${stepState(3)}`}><div className="zl-step-body"><span className="zl-step-title">{t.step3}</span>

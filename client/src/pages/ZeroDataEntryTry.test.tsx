@@ -94,7 +94,8 @@ describe("Zero Data Entry trial screen", () => {
     expect((screen.getByRole("button", { name: "Read the file and show the result" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { fireEvent.change(input, { target: { files: [new File(["x"], "report.docx")] } }); await new Promise(r => setTimeout(r, 20)); });
     // the file is received and named, nothing is read until the person presses the one next step
-    expect(screen.getByText("File received: report.docx (1 KB)")).toBeTruthy();
+    expect(document.querySelector("[data-file]")?.textContent).toBe("File received: report.docx (1 KB)");
+    expect(document.querySelector("[data-file] bdi")?.textContent).toBe("report.docx");
     expect(h.previewMutate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Read the file and show the result" }));
     expect(h.previewMutate).toHaveBeenCalledWith({ fileName: "report.docx", fileBase64: "eA==" }, expect.anything());
