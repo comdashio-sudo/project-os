@@ -100,8 +100,21 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
         .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 30)}»`);
       const targets = [...document.querySelectorAll("main button, main a[href], main label[data-file-button]")].filter(visible).filter(el => el.getAttribute("aria-hidden") !== "true");
       const small = touch ? targets.filter(el => el.getBoundingClientRect().height < touch).map(el => `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}» ${Math.round(el.getBoundingClientRect().height)}px`).slice(0, 6) : [];
+      // the owner's rule: nothing sits on top of anything else. Every line of text is measured where it is drawn (its own boxes, not its
+      // element's), and a line that crosses a button it does not belong to is an overlap.
+      const buttons = [...document.querySelectorAll("main button, main a[href], main label[data-file-button]")].filter(visible).map(el => ({ el, b: el.getBoundingClientRect() }));
+      const overlaps = [];
+      const walker = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node && overlaps.length < 4; node = walker.nextNode()) {
+        if (!node.textContent.trim() || !node.parentElement || !visible(node.parentElement)) continue;
+        const range = document.createRange(); range.selectNodeContents(node);
+        for (const r of range.getClientRects()) {
+          const hit = buttons.find(({ el, b }) => !el.contains(node) && r.left < b.right - 1 && r.right > b.left + 1 && r.top < b.bottom - 1 && r.bottom > b.top + 1);
+          if (hit) { overlaps.push(`«${node.textContent.trim().slice(0, 24)}» over «${(hit.el.textContent ?? "").trim().slice(0, 24)}»`); break; }
+        }
+      }
       const result = document.querySelector("[data-result]")?.textContent?.trim().slice(0, 120) ?? null;
-      return { dir: document.documentElement.dir || getComputedStyle(document.body).direction, sideScroll: document.documentElement.scrollWidth - vw, offscreen, clipped, small, result, viewport: vw };
+      return { dir: document.documentElement.dir || getComputedStyle(document.body).direction, sideScroll: document.documentElement.scrollWidth - vw, offscreen, clipped, overlaps, small, result, viewport: vw };
     }, vp.touch);
     const file = path.join(OUT_DIR, `zde-${language}-${vp.width}-${state}.png`);
     await page.screenshot({ path: file, fullPage: true });
@@ -111,6 +124,7 @@ for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
     if (facts.sideScroll > 1) failures.push(`page scrolls sideways by ${facts.sideScroll}px`);
     if (facts.offscreen.length) failures.push(`cut off at a side edge: ${facts.offscreen.join("; ")}`);
     if (facts.clipped.length) failures.push(`text clipped by its box: ${facts.clipped.join("; ")}`);
+    if (facts.overlaps.length) failures.push(`text on top of a button: ${facts.overlaps.join("; ")}`);
     if (facts.small.length) failures.push(`controls under ${vp.touch}px: ${facts.small.join("; ")}`);
     if (errors.length) failures.push(`page errors: ${errors.join("; ")}`);
     hard += failures.length;

@@ -98,11 +98,11 @@
 .zl-band { --zl-ring: radial-gradient(circle at var(--zl-ring-x, 100%) 0, transparent 0 120px, rgba(255, 255, 255, .07) 120px 160px, transparent 160px);
   background: var(--zl-ring), var(--zl-indigo); border-radius: 22px; padding: clamp(18px, 3vw, 36px); display: grid; gap: 18px; align-items: center; }
 [dir="rtl"] .zl-band { --zl-ring-x: 0%; }
-@media (min-width: 768px) { .zl-band { grid-template-columns: minmax(0, 1fr) auto; } }
+@media (min-width: 1024px) { .zl-band { grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); } .zl-band .zl-exports { justify-content: flex-end; } }
 .zl-price { display: grid; gap: 4px; }
 .zl-price b { font-size: clamp(44px, 6vw, 80px); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
 .zl-price span { color: #e0e1ff; line-height: 1.6; max-width: 34em; }
-.zl-exports { display: flex; flex-wrap: wrap; gap: 12px; position: relative; z-index: 1; }
+.zl-exports { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; }
 .zl-band .zl-export { background: #fff; color: var(--zl-indigo); min-height: 48px; font-weight: 700; }
 .zl-band .zl-export:disabled { background: rgba(255, 255, 255, .22); color: #e0e1ff; opacity: 1; }
 .zl-band .zl-locked { color: #e0e1ff; font-size: 14px; width: 100%; }
