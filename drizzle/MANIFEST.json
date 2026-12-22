@@ -85,6 +85,7 @@
     "0082_invest_studies.sql": "2d0d1c7228ddb4a64dc4874307bba9d3fd9b948bfd9a07822d3e058dc79d278a",
     "0083_invest_weekly_summary.sql": "758d37713bf2ac7a68e9d6e764cf902c477fd6006499149d4e855bece6d575ae",
     "0084_store_collections.sql": "94eee1055330138cc39be3a7588a35180e4122af7df235f7243794a6e7a3bdea",
-    "0085_zde_week_trial.sql": "480bbd5a4629f97e05dcf0bf9761f9b7eacf992cee472201f2002cf460a5d320"
+    "0085_zde_week_trial.sql": "480bbd5a4629f97e05dcf0bf9761f9b7eacf992cee472201f2002cf460a5d320",
+    "0086_store_moyasar.sql": "e450bc3a196a57e71c2ea697419d5f8b018216edb20bfaee4439309685745ac9"
   }
 }

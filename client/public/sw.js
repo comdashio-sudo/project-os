@@ -42,8 +42,10 @@ self.addEventListener("fetch", event => {
   const route = routeOf(event.request);
   if (route === "network") return;
   if (route === "page") {
+    // the card payment page carries its own, wider security policy: it is never kept as the shell
+    const payPage = new URL(event.request.url).pathname.startsWith("/pay/");
     event.respondWith(fetch(event.request).then(response => {
-      if (response.ok) { const copy = response.clone(); caches.open(VERSION).then(cache => cache.put(SHELL, copy)); }
+      if (response.ok && !payPage) { const copy = response.clone(); caches.open(VERSION).then(cache => cache.put(SHELL, copy)); }
       return response;
     }).catch(() => caches.match(SHELL).then(kept => kept ?? Response.error())));
     return;
