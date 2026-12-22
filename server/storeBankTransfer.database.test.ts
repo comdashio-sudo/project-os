@@ -53,9 +53,11 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("trial reques
     expect(pending).toHaveLength(1);
     expect(pending[0].emails).toEqual([email("buyer"), email("twin")]);
     expect(JSON.stringify(pending)).not.toContain(digits);
-    expect((await caller("buyer").productTrials.access({ product: "ZERO_DATA_ENTRY" })).state).toBe("identity_pending");
-    await caller("admin").productTrials.reviewIdentity({ identityId: pending[0].identityId, approve: true });
+    // Zero Data Entry's trial no longer waits for this review (owner's decision 2026-12-22, OPEN_TRIAL_TOOLS); a reviewed tool still does
     expect((await caller("buyer").productTrials.access({ product: "ZERO_DATA_ENTRY" })).state).toBe("trial_available");
+    expect((await caller("buyer").productTrials.access({ product: "INVEST" })).state).toBe("identity_pending");
+    await caller("admin").productTrials.reviewIdentity({ identityId: pending[0].identityId, approve: true });
+    expect((await caller("buyer").productTrials.access({ product: "INVEST" })).state).toBe("trial_available");
   });
 
   it("in production the store takes a bank transfer, never the test payment", async () => {
