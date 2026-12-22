@@ -76,8 +76,8 @@ import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
-import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
-import { createStoreOffer, myMarketingConsent, previewStoreCampaign, quoteStoreItem, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
+import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
@@ -340,11 +340,16 @@ export const appRouter = router({
     testPurchase: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).mutation(({ ctx, input }) => recordTestPurchase(ctx.user.id, input.product)),
     pendingIdentities: protectedProcedure.query(({ ctx }) => listPendingTrialIdentities(ctx.user.id)),
     reviewIdentity: protectedProcedure.input(z.object({ identityId: z.string().uuid(), approve: z.boolean() }).strict()).mutation(({ ctx, input }) => reviewTrialIdentity(ctx.user.id, input)),
+    recentTrials: protectedProcedure.query(({ ctx }) => listRecentTrials(ctx.user.id)),
   }),
   // Owner's orders 2026-12-21 (D126-STORE): the store's prices, offers and campaigns (server/storeCommerce.ts). The store and the unsubscribe link are public;
   // a quote and a test checkout are the caller's own; everything under admin checks users.role = 'admin' in the database on every call.
   storeCommerce: router({
     storefront: publicProcedure.query(() => storefront()),
+    // D126 journey: which payment this environment takes (the test one off production; in production a bank transfer the owner confirms, D-37)
+    paymentMode: publicProcedure.query(() => ({ mode: storePaymentMode() })),
+    recordBankTransfer: protectedProcedure.input(z.object({ email: z.string().trim().email().max(320), sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), transferRef: z.string().trim().regex(TRANSFER_REF) }).strict()).mutation(({ ctx, input }) => recordBankTransfer(ctx.user.id, input)),
+    bankTransfers: protectedProcedure.query(({ ctx }) => listBankTransfers(ctx.user.id)),
     quote: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish() }).strict()).query(({ ctx, input }) => quoteStoreItem(ctx.user.id, input)),
     testCheckout: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish(), consent: z.boolean() }).strict()).mutation(({ ctx, input }) => testCheckout(ctx.user.id, input)),
     myConsent: protectedProcedure.query(({ ctx }) => myMarketingConsent(ctx.user.id)),
