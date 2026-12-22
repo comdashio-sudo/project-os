@@ -86,7 +86,7 @@ export const productToolPurchases = pgTable(
 
 const refuse = (code: "BAD_REQUEST" | "FORBIDDEN" | "CONFLICT", message: string) => new TRPCError({ code, message });
 type Clock = () => Date;
-const serverClock: Clock = () => new Date();
+const serverClock: Clock = () => new Date(Date.now()); // through Date.now, so one clock (the server's, or a test's) decides every reading
 
 async function database() {
   const db = await getDb();
