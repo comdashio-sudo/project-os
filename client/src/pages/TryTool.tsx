@@ -38,7 +38,7 @@ export default function TryTool() {
   return (
     <DirectionProvider direction="a">
       <main className="store-c min-h-screen bg-background text-foreground">
-        <header className="border-b border-border bg-background"><div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3"><Link href="/products" className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={32} height={32} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-lg font-bold">Dashio</span></Link><LanguageToggle /></div></header>
+        <header className="border-b border-border bg-background"><div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3"><Link href="/products" className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={32} height={32} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-lg font-bold">Dashio</span></Link><LanguageToggle dark /></div></header>
         <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
           <Link href="/products" className="text-sm text-primary underline">{t.back}</Link>
           {!item ? <p role="alert" className="text-sm">{t.missing}</p> : (

@@ -72,7 +72,7 @@ export default function Products() {
       <main className="store-c min-h-screen bg-background text-foreground">
         <header className="sticky top-0 z-10 border-b border-border bg-background/95"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 md:px-8">
           <Link href="/" aria-label={t.home} className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-xl font-bold">Dashio</span></Link>
-          <div className="flex items-center gap-2"><LanguageToggle />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
+          <div className="flex items-center gap-2"><LanguageToggle dark />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
         </div></header>
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 md:px-8 md:py-8">
           <section className="grid items-start gap-6 lg:grid-cols-2" data-section="hero">
