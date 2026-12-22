@@ -42,6 +42,23 @@ describe("product page (V4.0 §02)", () => {
     expect(state.startLogin).toHaveBeenCalledTimes(1);
   });
 
+  it("a visitor who presses a tool's trial signs in and comes back to that trial screen, not to this page", async () => {
+    const user = userEvent.setup();
+    state.code = "invest";
+    const { container } = render(<ProductDetail />);
+    await user.click(container.querySelector('[data-cta="try-tool"]') as HTMLElement);
+    expect(state.startLogin).toHaveBeenCalledWith("/try/invest");
+    expect(state.navigate).not.toHaveBeenCalled();
+  });
+
+  it("a visitor who asks for a service still comes back to the page they were on (no trial path given)", async () => {
+    const user = userEvent.setup();
+    state.code = "p6-small";
+    const { container } = render(<ProductDetail />);
+    await user.click(container.querySelector('[data-cta="custom-service"]') as HTMLElement);
+    expect(state.startLogin).toHaveBeenCalledWith();
+  });
+
   it("links the other two products as the upgrade, and reads in English", () => {
     state.language = "en";
     state.code = "executive";

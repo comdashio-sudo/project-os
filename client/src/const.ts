@@ -8,8 +8,11 @@ export const safeNext = (value: string | null | undefined): string => {
 
 export const loginPath = (next?: string) => (next && safeNext(next) !== "/" ? `/login?next=${encodeURIComponent(safeNext(next))}` : "/login");
 
-// Send the visitor to the sign-in page and bring them back to where they were.
+// Send the visitor to the sign-in page and bring them back to where they were,
+// or to `next` when the button already says where they are going (a tool's trial
+// screen), so they do not have to press the same button again after signing in.
+// `next` passes through safeNext: only a path on this site is kept.
 // Call it from an event handler or an effect, never during render.
-export const startLogin = () => {
-  window.location.assign(loginPath(`${window.location.pathname}${window.location.search}`));
+export const startLogin = (next?: string) => {
+  window.location.assign(loginPath(next ?? `${window.location.pathname}${window.location.search}`));
 };

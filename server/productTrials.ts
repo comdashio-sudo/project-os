@@ -2,9 +2,13 @@
 // file, and nothing else, whether a signed-in person may see a result, export it, download it, share it, read it raw or pull it in bulk.
 //
 // The rules, all decided on the server:
-//   · a trial belongs to a PERSON, not an account: one identity per verified phone number (its SHA-256, never the number), approved by a platform
-//     administrator's manual review because no free phone check exists here today. An IP address is never read. Two e-mail addresses with one phone are one
-//     identity; two people on one network with two phones are two identities.
+//   · a trial belongs to a PERSON, not an account: one identity per phone number (its SHA-256, never the number). The owner's order 2026-12-22
+//     («تلقائية بلا تحقق»): a new number is APPROVED at once, with no manual review, because no phone check exists here today and waiting for a person's
+//     review kept every trial from starting. The number is NOT verified by a text message, so a person who types a second number gets a second trial; what
+//     limits the cost is that a trial is preview only and 30 minutes. A platform administrator can still reject an identity afterwards (reviewTrialIdentity);
+//     a rejected identity gets nothing. In the database an auto-approved row reads status 'approved' with reviewed_at NULL (verified_by keeps its default:
+//     its CHECK allows only 'manual_review' and 'phone_otp', and changing it needs a production migration). An IP address is never read. Two e-mail addresses
+//     with one phone are one identity; two people on one network with two phones are two identities.
 //   · one trial per identity per tool, ever (a unique index). A second account of the same identity is refused, it does not get its own trial.
 //   · the trial starts at the first SUCCESSFUL result on the customer's own input (the tool calls startTrialOnFirstResult with that result in hand) and lasts
 //     exactly 30 minutes of the server's clock (a CHECK in the database); its start never moves (a trigger), so a new e-mail, device or sign-in restarts nothing.
@@ -145,7 +149,7 @@ async function hasPurchase(userId: number, product: ToolCode) {
 
 /**
  * Ties the signed-in account to the person behind a phone number. The same number from another account joins the same identity (so it gets no trial of its
- * own); an account already tied to one identity cannot move to another. A new identity waits for a platform administrator's review.
+ * own); an account already tied to one identity cannot move to another. A new identity is approved at once (owner's order 2026-12-22, see the header).
  */
 export async function registerTrialIdentity(userId: number, phone: string): Promise<{ identity: IdentityState }> {
   const normalised = normalisePhone(phone);
@@ -156,14 +160,14 @@ export async function registerTrialIdentity(userId: number, phone: string): Prom
   const [byHash] = await db.select({ id: productTrialIdentities.id, status: productTrialIdentities.status }).from(productTrialIdentities).where(eq(productTrialIdentities.identityHash, hash)).limit(1);
   if (existing) {
     if (byHash?.id !== existing.id) throw refuse("CONFLICT", "PROJECT_OS_TRIAL_IDENTITY_ALREADY_SET");
-    return { identity: existing.status as IdentityState };
+    return { identity: effectiveStatus(existing.status) };
   }
   let identity = byHash;
   if (!identity) {
     const id = randomUUID();
     try {
-      await db.insert(productTrialIdentities).values({ id, identityHash: hash });
-      identity = { id, status: "pending_review" };
+      await db.insert(productTrialIdentities).values({ id, identityHash: hash, status: "approved" });
+      identity = { id, status: "approved" };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       [identity] = await db.select({ id: productTrialIdentities.id, status: productTrialIdentities.status }).from(productTrialIdentities).where(eq(productTrialIdentities.identityHash, hash)).limit(1);
@@ -171,8 +175,14 @@ export async function registerTrialIdentity(userId: number, phone: string): Prom
   }
   if (!identity) throw new Error("trial identity could not be read back");
   await db.insert(productTrialAccounts).values({ userId, identityId: identity.id }).onConflictDoNothing();
-  return { identity: identity.status as IdentityState };
+  return { identity: effectiveStatus(identity.status) };
 }
+
+/**
+ * An identity that was waiting for review before the owner's order of 2026-12-22 counts as approved: review is no longer a step, so nobody is left waiting
+ * for one. Only a platform administrator's rejection holds a person back.
+ */
+const effectiveStatus = (status: string): IdentityState => (status === "rejected" ? "rejected" : status === "none" ? "none" : "approved");
 
 /** A platform administrator's review of one identity (the manual check that stands in for a phone check). */
 export async function reviewTrialIdentity(actorUserId: number, input: { identityId: string; approve: boolean }): Promise<{ identity: IdentityState }> {
@@ -186,14 +196,17 @@ export async function reviewTrialIdentity(actorUserId: number, input: { identity
   return { identity: status };
 }
 
-/** Identities waiting for review, newest first (platform administrators only). Only ids and dates leave the server: never a number. */
-export async function listPendingTrialIdentities(actorUserId: number): Promise<{ identityId: string; createdAt: string; accounts: number }[]> {
+/**
+ * Identities no administrator has looked at yet, newest first (platform administrators only), so one can be rejected after the fact: since 2026-12-22 these
+ * are approved at once and hold a trial until rejected. Only ids, status and dates leave the server: never a number.
+ */
+export async function listPendingTrialIdentities(actorUserId: number): Promise<{ identityId: string; status: IdentityState; createdAt: string; accounts: number }[]> {
   const db = await database();
   const [actor] = await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1);
   if (actor?.role !== "admin") throw refuse("FORBIDDEN", "PROJECT_OS_LICENSING_ADMIN_REQUIRED");
-  const rows = await db.select({ id: productTrialIdentities.id, createdAt: productTrialIdentities.createdAt, accounts: sql<number>`(SELECT count(*)::int FROM product_trial_accounts a WHERE a.identity_id = ${productTrialIdentities.id})` })
-    .from(productTrialIdentities).where(eq(productTrialIdentities.status, "pending_review")).orderBy(sql`${productTrialIdentities.createdAt} DESC`).limit(200);
-  return rows.map(row => ({ identityId: row.id, createdAt: row.createdAt.toISOString(), accounts: Number(row.accounts) }));
+  const rows = await db.select({ id: productTrialIdentities.id, status: productTrialIdentities.status, createdAt: productTrialIdentities.createdAt, accounts: sql<number>`(SELECT count(*)::int FROM product_trial_accounts a WHERE a.identity_id = ${productTrialIdentities.id})` })
+    .from(productTrialIdentities).where(and(sql`${productTrialIdentities.reviewedAt} IS NULL`, sql`${productTrialIdentities.status} <> 'rejected'`)).orderBy(sql`${productTrialIdentities.createdAt} DESC`).limit(200);
+  return rows.map(row => ({ identityId: row.id, status: effectiveStatus(row.status), createdAt: row.createdAt.toISOString(), accounts: Number(row.accounts) }));
 }
 
 /** What the signed-in person may do with one tool right now, by the server's clock. */
@@ -202,11 +215,10 @@ export async function getToolAccess(userId: number, product: ToolCode, clock: Cl
   const base = { product, trialEndsAt: null, remainingMs: 0 } as const;
   if (await hasPurchase(userId, product)) {
     const identity = await identityOf(userId);
-    return { ...base, identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
+    return { ...base, identity: identity ? effectiveStatus(identity.status) : "none", state: "paid", allowed: ALL_ALLOWED };
   }
   const identity = await identityOf(userId);
   if (!identity) return { ...base, identity: "none", state: "identity_required", allowed: NONE_ALLOWED };
-  if (identity.status === "pending_review") return { ...base, identity: "pending_review", state: "identity_pending", allowed: NONE_ALLOWED };
   if (identity.status === "rejected") return { ...base, identity: "rejected", state: "identity_rejected", allowed: NONE_ALLOWED };
   const db = await database();
   const [trial] = await db.select({ startedBy: productTrials.startedByUserId, expiresAt: productTrials.expiresAt }).from(productTrials)

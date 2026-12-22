@@ -117,6 +117,16 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(state.navigate).not.toHaveBeenCalled();
   });
 
+  it("a visitor who picks a tool's trial signs in and comes back to that trial screen; a package keeps the store page", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Products />);
+    await user.click(container.querySelector('article[data-product="INVEST"] [data-cta="try-tool"]') as HTMLElement);
+    expect(state.startLogin).toHaveBeenLastCalledWith("/try/invest");
+    await user.click(container.querySelector('article[data-product="EXECUTIVE"] [data-cta="choose-product"]') as HTMLElement);
+    expect(state.startLogin).toHaveBeenLastCalledWith();
+    expect(state.navigate).not.toHaveBeenCalled();
+  });
+
   it("a signed-in person who picks a tool, or the hero's trial, goes to its trial screen", async () => {
     state.authenticated = true;
     const user = userEvent.setup();

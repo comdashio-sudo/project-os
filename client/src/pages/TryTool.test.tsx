@@ -21,13 +21,14 @@ import TryTool from "./TryTool";
 afterEach(() => { cleanup(); state.slug = "zero-data-entry"; state.register.mockClear(); });
 
 describe("the trial screen of a tool (D126)", () => {
-  it("asks for one mobile number before anything opens, and sends it for review", async () => {
+  it("asks for one mobile number before anything opens, and starts the trial with it, with no review step", async () => {
     state.access = { state: "identity_required", trialEndsAt: null, allowed: locked };
     const user = userEvent.setup();
     render(<TryTool />);
     expect(screen.getByRole("status").textContent).toContain("رقم جوال واحد لكل شخص");
     await user.type(screen.getByLabelText("رقم الجوال"), "0550000000");
-    await user.click(screen.getByRole("button", { name: "أرسل للمراجعة" }));
+    expect(screen.queryByText(/مراجع/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "ابدأ التجربة" }));
     expect(state.register).toHaveBeenCalledWith({ phone: "0550000000" });
   });
 
