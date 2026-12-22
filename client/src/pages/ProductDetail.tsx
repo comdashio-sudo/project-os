@@ -1,5 +1,5 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Badge, Button, Card, DirectionProvider, Logo, TableScroll } from "@/components/ds";
+import { Badge, Button, Card, DirectionProvider, Logo, PageIntro, TableScroll } from "@/components/ds";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -62,7 +62,8 @@ export default function ProductDetail() {
     requestService: () => toAccount(),
   };
   const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
-  const rows = (prices.data?.items ?? []) as unknown as Parameters<typeof OfferPrice>[0]["rows"];
+  // a failed read shows no price line at all here; the price section below says it could not be loaded (ToolPrice)
+  const rows = (prices.isError ? [] : prices.data?.items ?? []) as unknown as Parameters<typeof OfferPrice>[0]["rows"];
   const section = (title: string, children: React.ReactNode, extra?: Record<string, string>) => <Card as="section" className="p-5" aria-label={title} {...extra}><h2 className="text-base font-semibold">{title}</h2>{children}</Card>;
   const PRIMARY = "inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] bg-primary px-5 text-sm font-bold text-primary-foreground hover:opacity-90";
   const SECONDARY = "inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-border px-5 text-sm font-semibold hover:bg-muted";
@@ -79,9 +80,7 @@ export default function ProductDetail() {
               {/* the result first, then the product's name and brand, then the one action */}
               <section className="flex flex-col gap-3" data-section="offer-hero" data-product={offer.id}>
                 <div className="flex flex-wrap items-center gap-2"><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
-                <p className="text-lg font-bold leading-snug text-primary md:text-xl" data-outcome>{say(pitch.outcome, lang)}</p>
-                <h1 className="text-2xl font-bold leading-tight md:text-3xl">{name}</h1>
-                {product ? <p className="text-sm text-muted-foreground">{t.buyer}: {product.buyer[lang]}</p> : null}
+                <div data-outcome={say(pitch.outcome, lang)}><PageIntro title={say(pitch.outcome, lang)} summary={product ? `${name} · ${t.buyer}: ${product.buyer[lang]}`.slice(0, 120) : name} /></div>
                 <OfferPrice offer={offer} rows={rows} language={language} />
                 {product ? (
                   <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
