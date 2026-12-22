@@ -43,7 +43,7 @@ export function LiveStage() {
         <div className="sl-beam" />
       </div>
       <div className="sl-ledger" aria-hidden="true">
-        <div className="sl-ledger-hd"><strong>{t.table}</strong><span className="sl-chip">{status}</span></div>
+        <div className="sl-ledger-hd"><strong>{t.table}</strong><span className="sl-chip" data-bad={step >= LAST ? "" : undefined}>{status}</span></div>
         {FIGURES.map((figure, index) => <div key={index} className="sl-row" data-in={step > index ? "" : undefined}><span>{t.rows[index]}</span><span className="sl-v">{figure}</span></div>)}
         <div className="sl-row sl-sum" data-in={step > FIGURES.length ? "" : undefined} data-bad={step >= LAST ? "" : undefined}><span>{t.sum}</span><span className="sl-v">{sum}</span></div>
         <div className="sl-verdict" data-in={step >= LAST ? "" : undefined}><span className="sl-ring" /><span>{t.verdict(sum)}</span></div>
@@ -70,4 +70,9 @@ export function TrialClock({ minutesLeft = 18, caption }: { minutesLeft?: number
       <div className="sl-clock-in"><b>{`${minutes}:${String(seconds).padStart(2, "0")}`}</b><span>{caption}</span></div>
     </div>
   );
+}
+
+// The store's public pages carry their own title band (not the signed-in PageTitle template): one h1 per page, drawn here so the pages hold no hand-made heading.
+export function StoreTitle({ className, style, children }: { className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
+  return <h1 className={className} style={style}>{children}</h1>;
 }

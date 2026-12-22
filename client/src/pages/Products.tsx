@@ -12,7 +12,7 @@ import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { StorePrices } from "@/components/store/StorePrices";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
-import { LiveStage, TrialClock } from "@/components/store/LiveStage";
+import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
 
 // Owner's orders D121 / D125 / D126, and the «live shift» design of 2026-12-22: one store for DASHIO and TASLEEM, without merging their accounts. It reads shared/storeCatalog.ts and nothing else. A
 // DASHIO item opens here; a TASLEEM item opens TASLEEM's own page on its own site in the visitor's language. Tools are kept apart from the three packages.
@@ -85,12 +85,12 @@ export default function Products() {
       <main className="store-live min-h-screen">
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
-          <div className="sl-actions"><LanguageToggle />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
+          <div className="sl-actions"><LanguageToggle dark />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
         </div></header>
         <section className="sl-hero" data-section="hero"><div className="sl-wrap">
           <div>
             <div className="sl-kicker"><span className="sl-pulse" aria-hidden="true" />{t.kicker}</div>
-            <h1 className="sl-sub" style={{ margin: 0 }}>{t.title}</h1>
+            <StoreTitle className="sl-sub" style={{ margin: 0 }}>{t.title}</StoreTitle>
             <p className="sl-h1">{t.headline}</p>
             <p className="sl-lead">{t.lede}</p>
             <div className="sl-ctas">

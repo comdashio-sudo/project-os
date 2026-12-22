@@ -14,7 +14,7 @@ import type { Language } from "@/lib/language";
 import { Link, useLocation, useParams } from "wouter";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
-import { LiveStage } from "@/components/store/LiveStage";
+import { LiveStage, StoreTitle } from "@/components/store/LiveStage";
 
 // V4.0 §02 (owner's directive 2026-12-20): one public page per product, from shared/productCatalog.ts. A package shows no amount of money (on quote); a tool shows the
 // owner's approved store prices from the server (ToolPrice below). The sample is made up and labelled so on the page.
@@ -59,7 +59,7 @@ export default function ProductDetail() {
     <div>
       <Link href="/products" className="sl-crumb">{t.all}</Link>
       <div className="sl-kicker">{state}</div>
-      <h1 className="sl-h1">{title}</h1>
+      <StoreTitle className="sl-h1">{title.includes(" — ") ? <><span className="sl-h1-main">{title.split(" — ")[0]}</span>{" "}<span className="sl-h1-sub">{title.split(" — ").slice(1).join(" — ")}</span></> : title}</StoreTitle>
       <p className="sl-lead">{summary}</p>
     </div>
   );
@@ -70,7 +70,7 @@ export default function ProductDetail() {
       <main className="store-live min-h-screen">
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
-          <div className="sl-actions"><LanguageToggle />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
+          <div className="sl-actions"><LanguageToggle dark />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
         </div></header>
         {tool ? (
           <>
