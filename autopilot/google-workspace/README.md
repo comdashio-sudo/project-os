@@ -37,7 +37,7 @@ node --test autopilot/google-workspace/test/autopilot.test.mjs
 
 ## Look of the sheet
 
-The header row of every tab is DASHIO indigo (#4338CA) with white bold text, in IBM Plex Sans Arabic. Tabs are indigo; the «Today» board carries the one accent, the logo's aqua (#2ED3C6); the alerts tab is amber (#F59E0B). `apSetup()` applies this to tabs made by an earlier version too; a run never re-styles.
+The header row of every tab is DASHIO navy (#123A63 since 0.6.2; indigo before) with white bold text, in IBM Plex Sans Arabic. Tabs are navy; the «Today» board carries the one accent, the logo's aqua (#2ED3C6); the alerts tab is amber (#F59E0B). `apSetup()` applies this to tabs made by an earlier version too; a run never re-styles.
 
 ## Language (0.3.0)
 
@@ -58,8 +58,12 @@ The first tab answers at a glance: files received today, how many were read clea
 
 ## Morning summary and the stopped-check alert (0.6.0)
 
-`apSetup` now also schedules a morning summary every day at 7 (the script's time zone). It is mailed to the account itself only, in the sheet's language, and is not sent on a day with nothing new. It opens with what came in during the last 24 hours and how many files need the person, then lists each of those files with its first alert and its Drive copy, what the registers gained, messages with no attachment, and any scheduled check that stopped. It ends with the next step and the sheet. The mail is also a page in DASHIO's colours: indigo heading with the aqua edge, amber for each file to review, red for a stopped check, right to left in Arabic. `apMorning()` sends it now; `apSetMorning(8)` moves it and `apSetMorning("off")` stops it. A scheduled check that stops with an error mails the account once that day (the summary repeats it the next morning). `apStop` removes both triggers.
+`apSetup` now also schedules a morning summary every day at 7 (the script's time zone). It is mailed to the account itself only, in the sheet's language, and is not sent on a day with nothing new. It opens with what came in during the last 24 hours and how many files need the person, then lists each of those files with its first alert and its Drive copy, what the registers gained, messages with no attachment, and any scheduled check that stopped. It ends with the next step and the sheet. The mail is also a page in DASHIO's colours: night-navy heading (#0B1A2E) with the turquoise edge, amber for each file to review, red for a stopped check, right to left in Arabic. `apMorning()` sends it now; `apSetMorning(8)` moves it and `apSetMorning("off")` stops it. A scheduled check that stops with an error mails the account once that day (the summary repeats it the next morning). `apStop` removes both triggers.
 
 ## Word documents reach the engine, and the live check (0.6.1)
 
 A live check against the real engine found that a Word tax invoice, inspection request or payment claim was read by the local reader as an empty site daily report, so it never reached the engine. Now a Word file counts as a daily report only if the local reader finds at least one of its sections (labour, equipment, work); every other Word file and every PDF goes to the engine. `live-engine-check.ts` runs the built Code.gs against a real engine with four made-up Word files and checks the three registers and the repeated invoice number. `.github/workflows/engine-secret.yml` adds `DOCUMENT_ENGINE_SECRET` to Vercel production (mode `set`: the value is made on the runner and never printed or replaced) and runs that check against production (mode `check`).
+
+## Navy, not indigo (0.6.2)
+
+On 2026-12-22 the owner replaced DASHIO's indigo with navy and turquoise. The sheet's header rows and tabs now use the brand navy #123A63, the mail summary's heading uses night navy #0B1A2E, and the turquoise #2ED3C6, the amber for alerts and the font stay the same. A test checks that no indigo is left in Code.gs. Tabs styled by an earlier version change colour the next time apSetup runs.
