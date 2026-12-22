@@ -1,0 +1,49 @@
+// Owner's order 2026-12-22 (P0): the store as the customer reads it. One list of offers, each an item of shared/storeCatalog.ts (or a done-for-you
+// service sold by its price SKU) with its words from shared/storeMarketing.ts. Links and access stay where they were: this file only joins and filters.
+import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem } from "@shared/storeCatalog";
+import { STORE_PITCHES, TASLEEM_PRODUCT_PAGES_LIVE, type StoreNeed, type StorePitch, type StoreRole, type StoreSector, type Words } from "@shared/storeMarketing";
+import type { CatalogLanguage } from "@shared/productCatalog";
+
+export type OfferKind = "tool" | "package" | "product" | "service" | "soon";
+export type Offer = { id: string; brand: "DASHIO" | "TASLEEM"; kind: OfferKind; item: StoreItem | null; pitch: StorePitch; name: Words | null };
+
+/** Service names when the server's price list has not loaded (it carries the same names, store_prices). */
+const SERVICE_NAMES: Record<string, Words> = {
+  P6_MONTHLY_UPDATE: { ar: "تحديث جدول P6 شهري", en: "Monthly P6 schedule update" },
+  P6_SMALL: { ar: "جدول P6 صغير حتى 300 نشاط", en: "Small P6 schedule, up to 300 activities" },
+  P6_MEDIUM: { ar: "جدول P6 متوسط حتى 1,000 نشاط", en: "Medium P6 schedule, up to 1,000 activities" },
+  POWER_BI: { ar: "لوحة Power BI", en: "Power BI dashboard" },
+  FEASIBILITY_STUDY: { ar: "دراسة جدوى عقارية منفذة", en: "Real-estate feasibility study, done for you" },
+  SMALL_AUTOMATION: { ar: "أتمتة صغيرة (Apps Script أو Excel)", en: "Small automation (Apps Script or Excel)" },
+  FOLLOW_UP_WHATSAPP: { ar: "مدير المتابعة على واتساب", en: "The WhatsApp follow-up manager" },
+};
+
+/** Every offer, in the order a buyer should meet them: what can be tried now first, then companies' platforms, services, and what is coming. */
+export function buildOffers(items: readonly StoreItem[] = STORE_ITEMS): Offer[] {
+  const rank = (offer: Offer) => (offer.kind === "soon" ? 5 : offer.kind === "service" ? 4 : offer.kind === "package" ? 3 : offer.pitch.readiness === "preview" ? 2 : offer.kind === "tool" ? 0 : 1);
+  return STORE_PITCHES.flatMap((pitch): Offer[] => {
+    const item = items.find(candidate => candidate.id === pitch.id) ?? null;
+    if (item) return [{ id: pitch.id, brand: item.platform, kind: pitch.readiness === "soon" ? "soon" : item.kind, item, pitch, name: item.name }];
+    if (SERVICE_NAMES[pitch.id]) return [{ id: pitch.id, brand: "DASHIO", kind: pitch.readiness === "soon" ? "soon" : "service", item: null, pitch, name: SERVICE_NAMES[pitch.id] }];
+    return []; // a pitch whose item is not in the catalogue yet (it arrives with its own pull request) is not shown
+  }).sort((a, b) => rank(a) - rank(b));
+}
+
+export type OfferFilter = { need: StoreNeed | "ALL"; role: StoreRole | "ALL"; sector: StoreSector | "ALL" };
+export const matches = (offer: Offer, filter: OfferFilter) =>
+  (filter.need === "ALL" || offer.pitch.needs.includes(filter.need)) && (filter.role === "ALL" || offer.pitch.roles.includes(filter.role)) && (filter.sector === "ALL" || offer.pitch.sectors.includes(filter.sector));
+
+/** The store's own page for an offer (every offer has one, TASLEEM's too: its words live in this store, its account on TASLEEM). */
+export const offerPath = (offer: Pick<Offer, "id" | "kind" | "item">, language: CatalogLanguage) =>
+  offer.item && offer.item.platform === "DASHIO" ? offer.item.pagePath(language) : `/products/${toolSlug(offer.id)}`;
+
+/** Where a TASLEEM offer starts. Its public product pages are not live yet, so a visitor starts TASLEEM's free trial; Money opens its own screen. */
+export const tasleemStart = (offer: Offer, language: CatalogLanguage) => {
+  if (!offer.item) return tasleemUrl("/trial", language);
+  if (offer.item.pagePath(language).startsWith(`${TASLEEM_ORIGIN}/money`)) return offer.item.pagePath(language);
+  return TASLEEM_PRODUCT_PAGES_LIVE ? offer.item.pagePath(language) : tasleemUrl("/trial", language);
+};
+export const tasleemPricing = (language: CatalogLanguage) => tasleemUrl("/pricing", language);
+
+/** The offer behind a store page slug that is neither a DASHIO package nor a DASHIO tool (TASLEEM's products, services, what is coming). */
+export const offerFromSlug = (slug: string | undefined) => buildOffers().find(offer => toolSlug(offer.id) === (slug ?? "").toLowerCase()) ?? null;
