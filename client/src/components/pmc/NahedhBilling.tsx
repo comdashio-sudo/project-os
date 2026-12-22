@@ -24,7 +24,7 @@ export const BILLING_TEXT = {
     columns: ["شعبہ", "وزن", "قیمت", "آج تک", "پہلے"], excel: "بلنگ فائل (Excel)", noContract: "اس منصوبے کی معاہدے کی قیمت محفوظ نہیں۔ لکھیں، پھر «حساب کریں» دبائیں۔" },
 };
 /** «1,234,567.89» → 1234567.89; empty or not a number → undefined */
-export const amountOf = (value: string) => { const text = value.replace(/[,\s٬]/g, "").replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace("٫", "."); return /^\d+(\.\d+)?$/.test(text) ? Number(text) : undefined; };
+export const amountOf = (value: string) => { const text = value.normalize("NFKC").replace(/[\u0660-\u0669]/g, digit => String(digit.charCodeAt(0) - 0x660)).replace(/\u066B/g, ".").replace(/[,\s\u066C]/g, ""); return /^\d+(\.\d+)?$/.test(text) ? Number(text) : undefined; };
 
 export function NahedhBilling({ tenantId, projectId, reportId, onClose }: { tenantId: string; projectId: string; reportId: string; onClose: () => void }) {
   const { language } = useLanguage(); const t = pickLanguage(language, BILLING_TEXT);
