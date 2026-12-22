@@ -1642,6 +1642,26 @@ export const projectErrorMessages = {
     en: "Some of the study's figures are impossible. Correct the marked fields, then calculate.",
     ur: "مطالعے کے کچھ اعداد ممکن نہیں۔ نشان زدہ خانے درست کریں، پھر حساب کریں۔",
   },
+  PROJECT_OS_INVEST_FILE_EMPTY: {
+    ar: "الملف فارغ. اختر دراسة الجدوى بصيغة Excel أو CSV أو PDF.",
+    en: "The file is empty. Choose the feasibility study as Excel, CSV or PDF.",
+    ur: "فائل خالی ہے۔ فزیبلٹی اسٹڈی Excel، CSV یا PDF میں منتخب کریں۔",
+  },
+  PROJECT_OS_INVEST_FILE_TOO_LARGE: {
+    ar: "الملف أكبر من 3 ميغابايت. احفظ ورقة الافتراضات وحدها وأعد المحاولة.",
+    en: "The file is larger than 3 MB. Save the assumptions sheet on its own and try again.",
+    ur: "فائل 3 میگابائٹ سے بڑی ہے۔ مفروضات والی شیٹ الگ محفوظ کر کے دوبارہ کوشش کریں۔",
+  },
+  PROJECT_OS_INVEST_FILE_UNSUPPORTED: {
+    ar: "هذه الصيغة لا تُقرأ. ارفع ملف Excel (‎.xlsx) أو CSV أو PDF.",
+    en: "This format cannot be read. Upload an Excel (.xlsx), CSV or PDF file.",
+    ur: "یہ فارمیٹ نہیں پڑھا جا سکتا۔ Excel (.xlsx)، CSV یا PDF فائل اپ لوڈ کریں۔",
+  },
+  PROJECT_OS_INVEST_FILE_UNREADABLE: {
+    ar: "تعذرت قراءة الملف. قد يكون تالفاً أو محمياً بكلمة مرور أو صورة ممسوحة.",
+    en: "The file could not be read. It may be damaged, password-protected or a scanned image.",
+    ur: "فائل نہیں پڑھی جا سکی۔ ہو سکتا ہے خراب ہو، پاس ورڈ سے محفوظ ہو یا اسکین شدہ تصویر ہو۔",
+  },
   PROJECT_OS_INVEST_EXPORT_LOCKED: {
     ar: "تصدير النتائج يُفتح بعد تأكيد الدفع من الخادم، ولم يُخصم أي مبلغ.",
     en: "Exporting the results opens once the server confirms payment; nothing was charged.",

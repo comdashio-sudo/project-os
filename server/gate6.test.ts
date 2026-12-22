@@ -28,6 +28,7 @@ const mutations = Array.from(routers.matchAll(/(\w+): protectedProcedure[\s\S]*?
 const calledNames = new Set(Array.from(routers.matchAll(/\b([a-zA-Z]+)\(\{/g)).map(match => match[1]));
 
 const NO_AUDIT_BY_DESIGN: Record<string, string> = {
+  extractStudy: "DASHIO Invest step 6: reads an uploaded study in memory and returns proposed figures to the person who sent it; nothing is written (no row, no audit, no object) and no trial starts",
   previewZeroDataEntry: "D126-ZERO: a trial preview only — the file rides in the request and is read in memory; nothing is written (no report, no row, no audit, no object; server/zeroDataEntry.database.test.ts counts every table). Starting the trial is the shared product layer's own write",
   exportZeroDataEntry: "D126-ZERO: the same file read again and returned as Excel to the person who paid; nothing is written (server/zeroDataEntry.database.test.ts counts every table)",
   previewCollections: "D127-COLLECT: the Collections Agent's plan only — the sheet or documents ride in the request and are read in memory, the person's own events come back from their device; nothing is written (server/collectionsAgent.database.test.ts counts every table) and nothing is sent. Starting the trial is the shared product layer's own write",
