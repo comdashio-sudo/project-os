@@ -20,6 +20,9 @@ export function ProjectPercentages({ tenantId, id }: { tenantId: string; id: str
   const project = pickLanguage(language, { ar: "المشروع", en: "Project", ur: "پروجیکٹ" });
   const query = trpc.pmcSite.percentagesByProject.useQuery({ tenantId }, { enabled: Boolean(tenantId) });
   if (query.isSuccess && !query.data.length) return null;
+  // COO-02 (owner decision 2026-12-21, GPT-D93 option 2): a role without project.pmc.read (e.g. EXECUTIVE, board member) is refused by the server, and the card is
+  // left out for them rather than showing a «no permission» message. UI only: the server's refusal is unchanged. Any other failure still shows its notice.
+  if ((query.error as { data?: { code?: string } } | null)?.data?.code === "FORBIDDEN") return null;
   return (
     <LevelSection id={id} title={t.percentagesTitle}>
       <SourceNotice query={query} isArabic={language === "ar"} title={t.percentagesTitle} />
