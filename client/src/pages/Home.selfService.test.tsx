@@ -96,12 +96,12 @@ describe("Home self-service", TYPING_TEST, () => {
     expect(screen.queryByRole("link", { name: /Platform administration/ })).toBeNull();
   });
 
-  it("registration is by invitation: a person without a company who is not the platform owner is told how to get in, and is offered no creation form", () => {
+  it("registration is open (owner, 2026-12-22): a person without a company who is not the platform owner is offered the creation form, and no invitation notice", () => {
     state.role = "user";
     render(<Home />);
-    expect(screen.getByText("Access is by invitation")).toBeTruthy();
-    expect(screen.queryByLabelText(/^Legal name/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Create workspace" })).toBeNull();
+    expect(screen.queryByText("Access is by invitation")).toBeNull();
+    expect(screen.getByLabelText(/^Legal name/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create workspace" })).toBeTruthy();
   });
   it("suggests a short name from an Arabic legal name, and stops suggesting once the person edits it", async () => {
     const user = userEvent.setup();

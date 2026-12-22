@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import { addNahedhSheets, consultantInput, matchNahedh, previewNahedh, wirKey } from "./nahedhWeights";
+import { addNahedhSheets, buildNahedhReport, previewNahedh, ratiosAgree, tableFromMatrix, wirKey, type NahedhTable } from "./nahedhWeights";
 import { buildNahedhExport, type NahedhFixtureColumn } from "./smartImport/nahedhFixture";
 import { detectConsultantExport, nameAndPercent, type ConsultantModel } from "./smartImport/consultantExport";
 import { readGrid } from "./smartImport/sheetReader";
@@ -66,77 +66,100 @@ describe("reading the Nahedh export", () => {
   });
 });
 
-describe("matching and the consultant's report", () => {
-  it("columns by the full WIR (trailing space, suffix, case), units by zone + block + number; what did not match is listed", async () => {
+/** the project's weights table: the file's twelve items under the names people use, in the opposite order */
+const TABLE: NahedhTable = { fileName: "monthly.xlsx", units: [{ zone: "1", block: "1", unit: "1", oracleCode: "ERP-1", stage: "S1", model: "T9" }], items: COLUMNS.map((column, i) => ({ name: `بند ${i + 1}`, groupName: "مرحلة", divisionName: i < 6 ? "الموقع" : "الخرسانة", wir: column.wir, weight: column.weight })).reverse() };
+const totals = (preview: ReturnType<typeof previewNahedh>) => ({ compared: preview.ratio.compared, equal: preview.ratio.equal, different: preview.ratio.different });
+
+describe("the file decides the units, the items and the weights (owner 2026-12-22)", () => {
+  it("the defect: a platform with fewer items, other weights and no WIR — the report still holds every item and every unit's ratio is Nahedh's", async () => {
     const model = await modelOf(await buildNahedhExport({ columns: COLUMNS, units: UNITS, cells: CELLS }));
-    const wirs = COLUMNS.map(column => column.wir as string | null); wirs[10] = "WIR.9.9.999"; wirs[11] = null; // two platform items no column reaches
-    const input = platform({ wirs });
-    const match = matchNahedh(model, input);
-    expect(match.columnMethod.slice(0, 10).every(method => method === "code")).toBe(true);
-    const preview = previewNahedh(model, input, match);
-    expect(preview.units).toMatchObject({ inFile: 8, matched: 8, byNumberOnly: 0 });
-    expect(preview.units.projectUnitsNotInFile).toEqual([{ zone: "Z2", block: "B04", unit: "99" }]);
-    expect(preview.columns).toMatchObject({ inFile: 12, matched: 10, byCode: 10 });
-    expect(preview.columns.unmatched.map(column => column.wir)).toEqual([COLUMNS[10].wir, COLUMNS[11].wir]);
-    expect(preview.columns.itemsNotInFile.map(item => item.code)).toEqual(["IP-011", "IP-012"]);
-    expect(preview.cells).toMatchObject({ ok: CELLS.flat().filter(Boolean).length, other: 0 });
-    // the consultant's cells: Ok → 1, «-» → 0, an item without a column → 0, a unit not in the file → 0
-    const consultant = consultantInput(model, input, match);
-    expect(consultant.source).toBe("nahedh");
-    expect(consultant.units[0].values).toEqual([1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(consultant.units[8].values.every(value => value === 0)).toBe(true);
-    // two items (11, 12) do not reach the file: the units with them Ok in the file differ from the computed ratio
-    expect(preview.ratio.compared).toBe(8);
-    expect(preview.ratio.different).toBe(UNITS.filter((_unit, u) => u + 2 >= 10).length);
-    // the cross with the platform (first four items done on the platform)
-    expect(preview.comparison.doneAndApproved + preview.comparison.doneNotApproved + preview.comparison.approvedNotDone + preview.comparison.neither).toBe(9 * 12);
-    expect(preview.comparison.doneNotApproved).toBe(4 /* unit 99 */ + 1 /* unit 1: item 4 */);
+    const full = platform({ wirs: COLUMNS.map(() => null) });
+    const old = { ...full, items: full.items.slice(0, 5), units: full.units.map(unit => ({ ...unit, values: unit.values.slice(0, 5), weights: [0.2, 0.2, 0.2, 0.2, 0.2] })) };
+    for (const table of [TABLE, null]) {
+      const report = buildNahedhReport(model, old, table); const preview = previewNahedh(model, old, report);
+      expect(report.consultant.items).toHaveLength(12); expect(report.consultant.units).toHaveLength(8);
+      expect(totals(preview)).toEqual({ compared: 8, equal: 8, different: 0 }); expect(ratiosAgree(preview)).toBe(true);
+      expect(preview.weights.total).toBeCloseTo(1, 9);
+      expect(preview.items).toMatchObject({ inFile: 12, inReport: 12, onPlatform: 0 }); expect(preview.items.platformItemsNotInFile).toHaveLength(5);
+      expect(preview.consultantProgress).toBeCloseTo(model.projectPercent!, 3);
+    }
+    const none = { ...old, items: [], units: [], divisions: [] }; const alone = previewNahedh(model, none, buildNahedhReport(model, none, TABLE));
+    expect(ratiosAgree(alone)).toBe(true); expect(alone.platformProgress).toBeNull();
   });
-  it("the file's ratio equals the computed one when every item is matched with the same weights; the file's weights against the platform's", async () => {
+  it("the weights table gives the names, the divisions, the order and the exact weight; without it the platform's names, and only when every column has its item", async () => {
+    const model = await modelOf(await buildNahedhExport({ columns: COLUMNS, units: UNITS, cells: CELLS })); const input = platform();
+    const withTable = buildNahedhReport(model, input, TABLE);
+    expect(withTable.consultant.items.map(item => item.name)).toEqual(TABLE.items.map(item => item.name)); expect(withTable.consultant.divisions).toEqual(["الخرسانة", "الموقع"]);
+    expect(withTable.named).toEqual({ table: 12, platform: 0, file: 0 });
+    expect(withTable.consultant.units[0].values).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1]); // unit 1 has the file's first three items «Ok», here the last three
+    const bare = buildNahedhReport(model, input); expect(bare.named).toEqual({ table: 0, platform: 12, file: 0 }); expect(bare.consultant.items[0].name).toBe("Item 1");
+    const partial = buildNahedhReport(model, platform({ wirs: COLUMNS.map((column, i) => (i === 11 ? null : column.wir)) })); expect(partial.named).toEqual({ table: 0, platform: 0, file: 12 }); expect(partial.consultant.items[0].name).toBe("Synthetic item 1");
+  });
+  it("a weight that differs uses the file's and is listed; one that only rounds to the same figure keeps the table's", async () => {
     const model = await modelOf(await buildNahedhExport({ columns: COLUMNS, units: UNITS, cells: CELLS }));
-    const input = platform(); input.items[2].weight = 0.07; input.units.forEach(unit => { unit.weights[2] = 0.07; });
-    const preview = previewNahedh(model, input, matchNahedh(model, input));
-    expect(preview.columns.matched).toBe(12);
-    expect(preview.weights).toMatchObject({ compared: 12, different: 1 });
-    expect(preview.weights.examples[0].wir).toBe(COLUMNS[2].wir);
-    expect(preview.ratio.different).toBe(8); // every unit has item 3 Ok, weighed 7% on the platform and 5% in the file
-    const same = platform(); const exact = previewNahedh(model, same, matchNahedh(model, same));
-    expect(exact.ratio).toMatchObject({ compared: 8, equal: 8, different: 0 });
+    const table = { ...TABLE, items: TABLE.items.map(item => (item.wir === COLUMNS[2].wir ? { ...item, weight: 0.07 } : item.wir === COLUMNS[3].wir ? { ...item, weight: 0.10003 } : item)) };
+    const report = buildNahedhReport(model, platform(), table); const preview = previewNahedh(model, platform(), report);
+    expect(preview.weights.changed).toEqual([{ wir: COLUMNS[2].wir, name: "بند 3", table: 0.07, file: 0.05 }]);
+    expect(report.consultant.items.find(item => item.wir === COLUMNS[3].wir)!.weight).toBe(0.10003);
+    expect(ratiosAgree(preview)).toBe(true);
   });
-  it("the last number of the WIR when exactly one item carries it; the owner's link wins; a second column for an item is listed, not used", async () => {
-    const columns = COLUMNS.map((column, i) => (i === 3 ? { ...column, wir: "WIR-0104" } : i === 5 ? { ...column, wir: COLUMNS[4].wir } : column));
+  it("an item only the file has is added after the table's; an item only the table has stays with 0 and no weight; both are listed", async () => {
+    const model = await modelOf(await buildNahedhExport({ columns: COLUMNS, units: UNITS, cells: CELLS }));
+    const table = { ...TABLE, items: [...TABLE.items.slice(1), { ...TABLE.items[0], wir: "WIR.9.9.999", name: "ليس في ناهض" }] };
+    const report = buildNahedhReport(model, platform(), table); const preview = previewNahedh(model, platform(), report);
+    expect(preview.items.addedToTable).toEqual([{ wir: COLUMNS[11].wir, name: "Synthetic item 12" }]); expect(preview.items.tableOnly).toEqual([{ wir: "WIR.9.9.999", name: "ليس في ناهض" }]);
+    expect(report.consultant.items).toHaveLength(13); expect(report.consultant.items[11].weight).toBe(0); expect(ratiosAgree(preview)).toBe(true);
+  });
+  it("NEGATIVE: a ratio the file writes that its own cells do not give is never called equal; a file without ratios is not either", async () => {
+    const model = await modelOf(await buildNahedhExport({ columns: COLUMNS, units: UNITS, cells: CELLS })); const input = platform();
+    model.units[4].reportedPercent! += 0.01;
+    const preview = previewNahedh(model, input, buildNahedhReport(model, input, TABLE));
+    expect(totals(preview)).toEqual({ compared: 8, equal: 7, different: 1 }); expect(preview.ratio.examples[0].unit).toBe("5"); expect(ratiosAgree(preview)).toBe(false);
+    model.units.forEach(unit => { unit.reportedPercent = null; });
+    expect(ratiosAgree(previewNahedh(model, input, buildNahedhReport(model, input, TABLE)))).toBe(false);
+  });
+});
+
+describe("the platform beside it (compared only)", () => {
+  it("columns by the full WIR, the owner's link, the exact name (a floor is part of it), then the last number; an item is taken once", async () => {
+    const columns = COLUMNS.map((column, i) => (i === 3 ? { ...column, wir: "WIR-0104" } : i === 8 ? { ...column, name: "Plaster - Ground floor" } : i === 9 ? { ...column, name: "Plaster - First floor" } : column));
     const model = await modelOf(await buildNahedhExport({ columns, units: UNITS, cells: CELLS }));
-    const input = platform();
-    const match = matchNahedh(model, input, new Map([[model.columns[6].key, "IP-008"], [model.columns[7].key, "IP-007"]]));
-    expect(match.columnMethod[3]).toBe("number"); expect(match.columnItem[3]).toBe(3);
-    expect(match.columnItem[5]).toBe(-1); expect(match.duplicate[5]).toBe(true);
-    expect(match.columnMethod[6]).toBe("owner"); expect(match.columnItem[6]).toBe(7); expect(match.columnItem[7]).toBe(6);
-    expect(previewNahedh(model, input, match).columns.unmatched).toEqual([expect.objectContaining({ wir: COLUMNS[4].wir, reason: "DUPLICATE" })]);
+    const input = platform({ wirs: COLUMNS.map((column, i) => (i >= 8 ? null : column.wir)) }); input.items[8].name = "plaster  ground floor"; input.items[9].name = "Plaster";
+    const report = buildNahedhReport(model, input, null, new Map([[model.columns[6].key, "IP-008"], [model.columns[7].key, "IP-007"]]));
+    expect([report.method[0], report.method[3], report.method[6], report.method[8]]).toEqual(["code", "number", "owner", "name"]);
+    expect([report.platformItem[3], report.platformItem[6], report.platformItem[7], report.platformItem[8], report.platformItem[9]]).toEqual([3, 7, 6, 8, -1]);
   });
-  it("NEGATIVE: units of the file not in the project are listed and never reported; a unit matched by its number alone is counted as such", async () => {
+  it("units by zone, block and number, else by a number only one unit has; the cross counts only what both sides have", async () => {
     const units = UNITS.map((unit, u) => (u === 0 ? { ...unit, unit: "501" } : u === 1 ? { ...unit, zone: "7" } : unit));
-    const model = await modelOf(await buildNahedhExport({ columns: COLUMNS, units, cells: CELLS }));
-    const input = platform(); const preview = previewNahedh(model, input, matchNahedh(model, input));
-    expect(preview.units.notInProject).toEqual([{ row: 8, zone: "1", block: "1", unit: "501" }]);
-    expect(preview.units.byNumberOnly).toBe(1);
-    expect(preview.units.matched).toBe(7);
+    const model = await modelOf(await buildNahedhExport({ columns: COLUMNS, units, cells: CELLS })); const input = platform();
+    const preview = previewNahedh(model, input, buildNahedhReport(model, input));
+    expect(preview.units).toMatchObject({ inFile: 8, onPlatform: 7, byNumberOnly: 1, notOnPlatform: [{ row: 8, zone: "1", block: "1", unit: "501" }] });
+    expect(preview.units.platformUnitsNotInFile.map(unit => unit.unit)).toEqual(["1", "99"]);
+    const { doneAndApproved, doneNotApproved, approvedNotDone, neither } = preview.comparison; expect(doneAndApproved + doneNotApproved + approvedNotDone + neither).toBe(7 * 12);
+    expect(ratiosAgree(preview)).toBe(true); // a unit the platform does not have is still in the report
   });
   it("the workbook: the report's layout with the consultant's cells, its title and rule, then the four comparison sheets", async () => {
     const model = await modelOf(await buildNahedhExport({ columns: COLUMNS, units: UNITS, cells: CELLS }));
-    const input = platform(); const match = matchNahedh(model, input); const consultant = consultantInput(model, input, match);
-    const { bytes, summary } = await buildWeightsReportWorkbook(consultant, { extend: book => addNahedhSheets(book, model, input, consultant, match, "en") });
+    const input = platform(); const report = buildNahedhReport(model, input); const preview = previewNahedh(model, input, report);
+    const { bytes, summary } = await buildWeightsReportWorkbook(report.consultant, { extend: book => addNahedhSheets(book, model, input, report, "en") });
     const book = new ExcelJS.Workbook(); await book.xlsx.load(Buffer.from(bytes) as never);
     expect(book.worksheets.map(sheet => sheet.name)).toEqual(["Detailed progress", "Summary", "Units comparison", "Items comparison", "Differences", "Not matched"]);
     expect(String(book.worksheets[0].getCell("A1").value)).toContain("Nahedh");
     expect(book.worksheets[0].getCell(7, 13).value).toBe(1); // unit 1, item 1: Ok (two divisions: the items start at M)
     expect(book.worksheets[0].getCell(7, 16).value).toBe(0); // unit 1, item 4: «-»
-    expect(summary.units).toBe(9);
+    expect(summary.units).toBe(8);
     const units = book.getWorksheet("Units comparison")!;
-    expect(units.getCell(2, 5).value).toBeCloseTo(0.2, 6); // the file's ratio of unit 1
-    expect(units.getCell(10, 5).value).toBe(""); // unit 99 is not in the file
-    const differences = book.getWorksheet("Differences")!;
-    expect(differences.rowCount - 1).toBe(previewNahedh(model, input, match).comparison.doneNotApproved + previewNahedh(model, input, match).comparison.approvedNotDone);
+    expect(units.getCell(2, 5).value).toBeCloseTo(0.2, 6); expect(units.getCell(2, 6).value).toBeCloseTo(0.2, 6); // the file's ratio of unit 1, and the report's
+    expect(book.getWorksheet("Differences")!.rowCount - 1).toBe(preview.comparison.doneNotApproved + preview.comparison.approvedNotDone);
     expect(String(book.getWorksheet("Summary")!.getCell(6, 2).value)).toContain("«Ok» = 100%");
     expect(weightsReportFileName("Synthetic", "2026-12-21", "ar", "nahedh")).toBe("تقرير الأوزان من ناهض Synthetic 2026-12-21.xlsx");
+  });
+  it("the weights table from the monthly sheet: refused without a WIR on every item, with a repeated one, or away from 100%", () => {
+    const activity = (i: number, wir: string | null, weight = 0.5) => ({ index: i, column: i, code: `C${i}`, name: `Item ${i}`, groupCode: "G", groupName: "G", divisionCode: "D01", divisionName: "D", weight, wir });
+    const sheet = (activities: ReturnType<typeof activity>[]) => ({ activities, units: [] }) as unknown as Parameters<typeof tableFromMatrix>[0];
+    expect(tableFromMatrix(sheet([activity(1, "WIR.1.1.1 "), activity(2, "wir.1.1.2")]), "t.xlsx")).toMatchObject({ ok: true, table: { fileName: "t.xlsx", items: [{ wir: "WIR.1.1.1" }, { wir: "WIR.1.1.2" }] } });
+    expect(tableFromMatrix(sheet([activity(1, "WIR.1.1.1"), activity(2, null)]), "t")).toMatchObject({ ok: false, reason: "NO_WIR" });
+    expect(tableFromMatrix(sheet([activity(1, "WIR.1.1.1"), activity(2, "WIR.1.1.1 (0.5)")]), "t")).toMatchObject({ ok: false, reason: "DUPLICATE_WIR" });
+    expect(tableFromMatrix(sheet([activity(1, "WIR.1.1.1"), activity(2, "WIR.1.1.2", 0.4)]), "t")).toMatchObject({ ok: false, reason: "NOT_100" });
   });
 });

@@ -17,6 +17,7 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: s
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("./ProjectBaselineCashFlow", () => ({ saveBase64File: vi.fn() }));
 vi.mock("./InvestOptionsCompare", () => ({ InvestOptionsCompare: () => null })); // tested on its own in InvestOptionsCompare.test.tsx
+vi.mock("./InvestFollowUp", () => ({ InvestFollowUp: () => null })); // tested on its own in InvestFollowUp.test.tsx
 vi.mock("@/lib/trpc", () => ({
   trpc: { investSimulator: {
     simulate: { useMutation: () => ({ mutate: state.mutate, data: state.data, variables: state.variables, isPending: false, error: null }) },

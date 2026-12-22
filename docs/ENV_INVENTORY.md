@@ -11,7 +11,7 @@
 | `JWT_SECRET` | `env.ts`، `sdk.ts`، `dbStorage.ts` | توقيع الجلسة وروابط التخزين في القاعدة؛ **مستعمل** (ليس بقية من Manus) |
 | `APP_ID` | `env.ts` ← `sdk.ts` | يُكتب في الجلسة الموقّعة؛ افتراضيه `project-os`، فلا حاجة لضبطه |
 | `OWNER_EMAIL` | `env.ts` | مالك المنصة |
-| `REGISTRATION` | `env.ts` | `open` يفتح إنشاء الشركات لغير المالك |
+| `REGISTRATION` | `env.ts` | غير موجود أو `open` = التسجيل مفتوح لأي زائر (أمر المالك 2026-12-22)؛ `invite-only` يعيده بالدعوة فقط |
 | `MFA_ENFORCEMENT` | `env.ts` | |
 | `AUTH_CODE_TTL_SECONDS` | `env.ts` | |
 | `SUPABASE_URL`، `SUPABASE_ANON_KEY`، `SUPABASE_AUTH_URL` | `env.ts`، `auth/supabaseAuth.ts` | الدخول برمز البريد؛ المفتاح العام وحده |

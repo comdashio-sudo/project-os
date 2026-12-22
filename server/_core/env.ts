@@ -3,9 +3,10 @@ export const ENV = {
   cookieSecret: process.env.JWT_SECRET ?? "",
   databaseUrl: process.env.DATABASE_URL ?? "",
   ownerEmail: (process.env.OWNER_EMAIL ?? "").trim().toLowerCase(),
-  // Registration is by invitation only (owner's decision 2026-10-25, docs/TASLEEM_AUDIT.md 1.11): an uninvited address gets no sign-in code, and only the platform owner creates companies.
-  // REGISTRATION=open is the owner's switch to open it; anything else, or nothing, keeps it closed.
-  registrationOpen: (process.env.REGISTRATION ?? "").trim().toLowerCase() === "open",
+  // Registration is OPEN (owner's order 2026-12-22, «افتح التسجيل»: any visitor signs in with an e-mail code, creates a company and tries the store's tools; export
+  // stays locked until a payment the server confirms). It was invitation-only from 2026-10-25. Unset or empty means open; REGISTRATION=invite-only (any value other than
+  // "open") closes it again: an uninvited address then gets no sign-in code, and only the platform owner creates companies.
+  registrationOpen: (process.env.REGISTRATION || "open").trim().toLowerCase() === "open",
   // D-81 (2026-11-09): two-step verification is required of nobody by default; a company may require it of its members (companies.require_two_step). MFA_ENFORCEMENT=off is the
   // break-glass switch (a lost phone AND lost recovery codes): it lifts every company's requirement, nothing else.
   mfaEnforced: (process.env.MFA_ENFORCEMENT ?? "").trim().toLowerCase() !== "off",

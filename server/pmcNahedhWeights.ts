@@ -1,22 +1,22 @@
-// Owner's order 2026-12-21: «استيراد ملف ناهض» on the weights report — the consultant's export turned into that month's «تقرير أوزان بنود المشروع»
-// (server/domain/nahedhWeights.ts decides every cell; server/domain/weightsReport.ts builds the same workbook as the platform's own report).
-//   preview  reads the uploaded file and the platform's report input as of the file's date (or the one chosen) and says what matched — units, columns, «Ok»
-//            cells, the file's own unit ratio against the one computed with the platform's weights, and the cross with the platform's progress. Writes NOTHING:
-//            no row, no audit, no object. project.pmc.read.
-//   export   the same, as the workbook to download «تقرير الأوزان من ناهض (Excel)»: the report sheets and four comparison sheets. project.pmc.read; audited
-//            (data_export_generated), like every export.
-//   confirm  stores that workbook as the month's consultant report in the existing archive (pmc_weights_reports, source «nahedh»), beside the platform's own
-//            report of the same month, with the consultant's original file kept in Storage. project.pmc.manage; one audit row (pmc.weights_report_stored) with
-//            the file's name, its SHA-256 and the counts. The same file again returns the stored report; another file for a month already stored is refused.
-// Decision (stated): confirming does NOT write the consultant's approvals into the platform's progress — the platform's progress stays what the site recorded;
-// only the report and its comparison are stored. (The consultant's per-cell state for the delivery screens stays the consultant import's: server/consultantImport.ts.)
+// Owner's order 2026-12-21, corrected 2026-12-22: «استيراد ملف ناهض» on the weights report — the consultant's export turned into that month's «تقرير أوزان بنود المشروع»
+// (server/domain/nahedhWeights.ts decides every cell, and says why the file and not the platform's catalogue decides the units, the items and the weights).
+//   table    the project's weights table (its monthly sheet: item names, divisions, order, WIR, weights), uploaded once and used for every month's file until another replaces
+//            it. Kept as one row of import_source_profiles (kind «nahedhWeights», one per project). It changes no item, weight or progress of the platform.
+//            project.pmc.manage; one audit row (pmc.nahedh_weights_table_saved). Without it the report's names are the platform's when every column has its item, else the file's.
+//   preview  what the report holds, the file's ratio of every unit against the report's, and the cross with the platform's progress. Writes NOTHING. project.pmc.read.
+//   export   the same, as the workbook to download: the report sheets and four comparison sheets. project.pmc.read; audited (data_export_generated).
+//   confirm  stores that workbook as the month's consultant report (pmc_weights_reports, source «nahedh») with the original file. REFUSED unless every unit's ratio equals the
+//            file's (PROJECT_OS_NAHEDH_RATIO_DIFFERS). A month already stored is returned (same file) or refused (another file), and replaced only when the person asks for it
+//            (replace: true): the row then points to the new file, the earlier objects stay in Storage, and the audit row names them. project.pmc.manage.
+// Confirming does NOT write the consultant's approvals into the platform's progress — the platform's progress stays what the site recorded.
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { auditLogs, pmcConsultantColumns, pmcWeightsReports } from "../drizzle/schema";
+import { auditLogs, importSourceProfiles, pmcConsultantColumns, pmcWeightsReports } from "../drizzle/schema";
 import { isUniqueViolation } from "./_core/database";
 import { takeDirectUpload } from "./directUploadKeys";
-import { addNahedhSheets, consultantInput, matchNahedh, previewNahedh } from "./domain/nahedhWeights";
+import { addNahedhSheets, buildNahedhReport, previewNahedh, ratiosAgree, tableFromMatrix, type NahedhTable } from "./domain/nahedhWeights";
+import { detectMatrix } from "./domain/smartImport/matrix";
 import { detectConsultantExport, type ConsultantModel } from "./domain/smartImport/consultantExport";
 import { readGrid } from "./domain/smartImport/sheetReader";
 import { buildWeightsReportWorkbook, isDay, riyadhDate, weightsReportFileName, type WeightsReportLanguage } from "./domain/weightsReport";
@@ -47,18 +47,54 @@ async function prepare(db: Db, input: NahedhInput) {
   if (!isDay(asOf)) throw refuse("BAD_REQUEST", "PROJECT_OS_WEIGHTS_REPORT_DATE_INVALID");
   if (asOf > riyadhDate(new Date())) throw refuse("BAD_REQUEST", "PROJECT_OS_NAHEDH_DATE_IN_FUTURE");
   const platform = await loadWeightsReportInput(db, input, asOf, input.locale);
-  if (!platform.items.length || !platform.units.length) throw refuse("BAD_REQUEST", "PROJECT_OS_NAHEDH_NO_WEIGHTS");
-  // the owner's own links from an earlier consultant import (a column the WIR could not link, matched by hand once) are kept
+  // the owner's own links from an earlier consultant import (a column matched by hand once) are kept
   const links = await db.select({ key: pmcConsultantColumns.sourceKey, code: pmcConsultantColumns.activityCode }).from(pmcConsultantColumns)
     .where(and(mine(pmcConsultantColumns, input), eq(pmcConsultantColumns.linkMethod, "owner"), isNotNull(pmcConsultantColumns.activityCode)));
-  const match = matchNahedh(file.model, platform, new Map(links.map(link => [link.key, link.code as string])));
-  const consultant = consultantInput(file.model, platform, match);
-  const preview = previewNahedh(file.model, platform, match, consultant);
-  return { file, asOf, month: asOf.slice(0, 7), platform, match, consultant, preview };
+  const table = (await savedTable(db, input))?.table ?? null;
+  const report = buildNahedhReport(file.model, platform, table, new Map(links.map(link => [link.key, link.code as string])));
+  const preview = previewNahedh(file.model, platform, report);
+  return { file, asOf, month: asOf.slice(0, 7), platform, report, preview, table };
+}
+
+const TABLE_KIND = "nahedhWeights";
+const tableName = (projectId: string) => `nahedh-weights:${projectId}`;
+async function savedTable(db: Db, input: Scope) {
+  const [row] = await db.select({ json: importSourceProfiles.columnMapJson, updatedAt: importSourceProfiles.updatedAt }).from(importSourceProfiles)
+    .where(and(eq(importSourceProfiles.tenantId, input.tenantId), eq(importSourceProfiles.name, tableName(input.projectId)), eq(importSourceProfiles.kind, TABLE_KIND))).limit(1);
+  return row ? { table: JSON.parse(row.json) as NahedhTable, updatedAt: row.updatedAt } : null;
+}
+const tableSummary = (saved: { table: NahedhTable; updatedAt: Date }) => ({ fileName: saved.table.fileName, items: saved.table.items.length, savedAt: saved.updatedAt });
+
+/** The project's saved weights table, or null. project.pmc.read. */
+export async function nahedhWeightsTable(input: Scope) {
+  const db = await authorize(input, "project.pmc.read");
+  const saved = await savedTable(db, input);
+  return saved ? tableSummary(saved) : null;
+}
+
+/** Saves the project's weights table from its monthly sheet (replacing the one before). project.pmc.manage; audited in the same transaction. */
+export async function saveNahedhWeightsTable(input: Scope & { uploadKey: string; fileName: string }) {
+  const db = await authorize(input, "project.pmc.manage");
+  const upload = await takeDirectUpload({ tenantId: input.tenantId, projectId: input.projectId, purpose: "consultantExport", uploadKey: input.uploadKey });
+  const grid = await readGrid(upload.bytes, "xlsx");
+  if (!grid.ok) throw refuse("BAD_REQUEST", "PROJECT_OS_IMPORT_FILE_INVALID");
+  const found = grid.sheets.map(sheet => detectMatrix(sheet)).find(detected => detected.ok);
+  if (!found?.ok) throw refuse("BAD_REQUEST", "PROJECT_OS_NAHEDH_TABLE_NOT_RECOGNISED");
+  const read = tableFromMatrix(found.model, fileNameOf(input.fileName));
+  if (!read.ok) throw refuse("BAD_REQUEST", read.reason === "NOT_100" ? "PROJECT_OS_NAHEDH_TABLE_NOT_100" : "PROJECT_OS_NAHEDH_TABLE_WIR");
+  const sha256 = createHash("sha256").update(upload.bytes).digest("hex"); const now = new Date(); const json = JSON.stringify(read.table);
+  await db.transaction(async tx => {
+    const [row] = await tx.insert(importSourceProfiles).values({ id: randomUUID(), tenantId: input.tenantId, name: tableName(input.projectId), kind: TABLE_KIND, headerSignature: sha256, columnMapJson: json, timesUsed: 0, createdByUserId: input.userId })
+      .onConflictDoUpdate({ target: [importSourceProfiles.tenantId, importSourceProfiles.name], set: { kind: TABLE_KIND, headerSignature: sha256, columnMapJson: json, updatedAt: now } }).returning({ id: importSourceProfiles.id });
+    if (!row) throw refuse("CONFLICT", "PROJECT_OS_IMPORT_VALIDATION_FAILED");
+    await tx.insert(auditLogs).values(auditRow(input, input.userId, "pmc.nahedh_weights_table_saved", { fileName: read.table.fileName, sha256, items: read.table.items.length, units: read.table.units.length }));
+  });
+  await upload.discard();
+  return tableSummary({ table: read.table, updatedAt: now });
 }
 
 async function storedFor(db: Db, input: Scope, month: string) {
-  const [row] = await db.select({ id: pmcWeightsReports.id, sha256: pmcWeightsReports.sourceFileSha256, fileName: pmcWeightsReports.sourceFileName }).from(pmcWeightsReports)
+  const [row] = await db.select({ id: pmcWeightsReports.id, sha256: pmcWeightsReports.sourceFileSha256, fileName: pmcWeightsReports.sourceFileName, reportKey: pmcWeightsReports.fileKey, reportSha256: pmcWeightsReports.sha256, sourceKey: pmcWeightsReports.sourceFileKey, progressPercent: pmcWeightsReports.progressPercent }).from(pmcWeightsReports)
     .where(and(mine(pmcWeightsReports, input), eq(pmcWeightsReports.month, month), eq(pmcWeightsReports.source, "nahedh"))).limit(1);
   return row ?? null;
 }
@@ -68,15 +104,15 @@ const fileNameOf = (name: string) => name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,
 /** What the file matched and what the report would be. project.pmc.read; writes nothing. */
 export async function previewNahedhWeightsReport(input: NahedhInput) {
   const db = await authorize(input, "project.pmc.read");
-  const { file, asOf, month, preview } = await prepare(db, input);
+  const { file, asOf, month, preview, table } = await prepare(db, input);
   const stored = await storedFor(db, input, month);
-  const canConfirm = preview.units.matched > 0 && preview.columns.matched > 0;
-  return { fileSha256: file.sha256, fileName: fileNameOf(input.fileName), asOf, month, preview, canConfirm, stored: stored ? { id: stored.id, sameFile: stored.sha256 === file.sha256, fileName: stored.fileName } : null };
+  const canConfirm = ratiosAgree(preview);
+  return { fileSha256: file.sha256, fileName: fileNameOf(input.fileName), asOf, month, preview, canConfirm, table: table ? { fileName: table.fileName, items: table.items.length } : null, stored: stored ? { id: stored.id, sameFile: stored.sha256 === file.sha256, fileName: stored.fileName, progressPercent: Number(stored.progressPercent) } : null };
 }
 
 async function workbookOf(prepared: Awaited<ReturnType<typeof prepare>>, language: WeightsReportLanguage) {
-  const { file, platform, match, consultant } = prepared;
-  const { bytes, summary } = await buildWeightsReportWorkbook(consultant, { extend: book => addNahedhSheets(book, file.model, platform, consultant, match, language) });
+  const { file, platform, report } = prepared;
+  const { bytes, summary } = await buildWeightsReportWorkbook(report.consultant, { extend: book => addNahedhSheets(book, file.model, platform, report, language) });
   return { bytes, summary, fileName: weightsReportFileName(platform.projectName, prepared.asOf, language, "nahedh") };
 }
 
@@ -90,36 +126,45 @@ export async function exportNahedhWeightsReport(input: NahedhInput) {
 }
 
 /**
- * The month's consultant report, stored once. The same file again returns the stored report (created false); another file for a month already holding a
- * consultant report is refused (PROJECT_OS_NAHEDH_MONTH_STORED). The file previewed must be the file stored (approvedSha256). project.pmc.manage.
+ * The month's consultant report. The same file again returns the stored report (created false); another file is refused (PROJECT_OS_NAHEDH_MONTH_STORED);
+ * replace: true rebuilds the month's report from this file instead. The file previewed must be the file stored (approvedSha256). project.pmc.manage.
  */
-export async function confirmNahedhWeightsReport(input: NahedhInput & { approvedSha256: string }) {
+export async function confirmNahedhWeightsReport(input: NahedhInput & { approvedSha256: string; replace?: boolean }) {
   const db = await authorize(input, "project.pmc.manage");
   const prepared = await prepare(db, { ...input, locale: "ar" });
   const { file, asOf, month, preview } = prepared;
   if (file.sha256 !== input.approvedSha256) throw refuse("BAD_REQUEST", "PROJECT_OS_PMC_IMPORT_FILE_CHANGED");
-  if (!preview.units.matched || !preview.columns.matched) throw refuse("BAD_REQUEST", "PROJECT_OS_NAHEDH_NOTHING_MATCHED");
+  if (!ratiosAgree(preview)) throw refuse("BAD_REQUEST", "PROJECT_OS_NAHEDH_RATIO_DIFFERS");
   const existing = await storedFor(db, input, month);
-  if (existing) { if (existing.sha256 === file.sha256) return { created: false, id: existing.id, month, source: "nahedh" as const }; throw refuse("CONFLICT", "PROJECT_OS_NAHEDH_MONTH_STORED"); }
+  if (existing && !input.replace) { if (existing.sha256 === file.sha256) return { created: false, replaced: false, id: existing.id, month, source: "nahedh" as const }; throw refuse("CONFLICT", "PROJECT_OS_NAHEDH_MONTH_STORED"); }
   const { bytes, summary, fileName } = await workbookOf(prepared, "ar");
   const reportSha256 = createHash("sha256").update(bytes).digest("hex");
   const base = `pmc/${input.tenantId}/${input.projectId}/weights-report/${month}`;
   const original = await storagePut(`${base}/nahedh-source-${file.sha256.slice(0, 16)}.xlsx`, file.bytes, XLSX);
-  const stored = await storagePut(`${base}/nahedh-weights-report-${asOf}-${file.sha256.slice(0, 8)}.xlsx`, bytes, XLSX);
-  const id = randomUUID(); const sourceFileName = fileNameOf(input.fileName);
+  // the report's own hash in its key: a rebuilt report never overwrites the object the earlier one pointed to
+  const stored = await storagePut(`${base}/nahedh-weights-report-${asOf}-${reportSha256.slice(0, 16)}.xlsx`, bytes, XLSX);
+  const id = existing?.id ?? randomUUID(); const sourceFileName = fileNameOf(input.fileName);
+  const fields = { asOf, fileKey: stored.key, fileName, sha256: reportSha256, size: bytes.byteLength, units: summary.units, items: summary.items, progressPercent: (Math.round(summary.progress * 1e6) / 1e4).toFixed(4), createdByUserId: input.userId, sourceFileName, sourceFileSha256: file.sha256, sourceFileKey: original.key };
   try {
     await db.transaction(async tx => {
-      await tx.insert(pmcWeightsReports).values({ id, tenantId: input.tenantId, projectId: input.projectId, month, asOf, fileKey: stored.key, fileName, sha256: reportSha256, size: bytes.byteLength, units: summary.units, items: summary.items, progressPercent: (Math.round(summary.progress * 1e6) / 1e4).toFixed(4), createdByUserId: input.userId, source: "nahedh", sourceFileName, sourceFileSha256: file.sha256, sourceFileKey: original.key });
+      if (existing) {
+        // only the report the person saw: one replaced meanwhile by someone else is not overwritten
+        // the row keeps when the month was first stored and by whom (created_at is a column the application may not change); the audit row says who replaced it and what
+        const { createdByUserId: _first, ...replacing } = fields;
+        const updated = await tx.update(pmcWeightsReports).set(replacing).where(and(mine(pmcWeightsReports, input), eq(pmcWeightsReports.id, existing.id), eq(pmcWeightsReports.sha256, existing.reportSha256))).returning({ id: pmcWeightsReports.id });
+        if (updated.length !== 1) throw refuse("CONFLICT", "PROJECT_OS_NAHEDH_MONTH_STORED");
+      } else await tx.insert(pmcWeightsReports).values({ id, tenantId: input.tenantId, projectId: input.projectId, month, source: "nahedh", ...fields });
       await tx.insert(auditLogs).values(auditRow(input, input.userId, "pmc.weights_report_stored", {
-        source: "nahedh", month, asOf, sourceFileName, sourceFileSha256: file.sha256, sha256: reportSha256, size: bytes.byteLength, units: summary.units, items: summary.items,
-        matchedUnits: preview.units.matched, unitsInFile: preview.units.inFile, matchedColumns: preview.columns.matched, columnsInFile: preview.columns.inFile, okCells: preview.cells.ok, otherCells: preview.cells.other,
+        source: "nahedh", month, asOf, sourceFileName, sourceFileSha256: file.sha256, sha256: reportSha256, size: bytes.byteLength, units: summary.units, items: summary.items, progressPercent: fields.progressPercent,
+        weightsTable: prepared.table?.fileName ?? null, unitsOnPlatform: preview.units.onPlatform, itemsOnPlatform: preview.items.onPlatform, okCells: preview.cells.ok, otherCells: preview.cells.other,
         approvedNotDone: preview.comparison.approvedNotDone, doneNotApproved: preview.comparison.doneNotApproved, automatic: false,
+        ...(existing ? { replaced: { fileKey: existing.reportKey, sha256: existing.reportSha256, sourceFileKey: existing.sourceKey, sourceFileName: existing.fileName, progressPercent: existing.progressPercent } } : {}),
       }));
     });
   } catch (error) {
-    if (isUniqueViolation(error) || isUniqueViolation((error as { cause?: unknown })?.cause)) { const winner = await storedFor(db, input, month); if (winner && winner.sha256 === file.sha256) return { created: false, id: winner.id, month, source: "nahedh" as const }; throw refuse("CONFLICT", "PROJECT_OS_NAHEDH_MONTH_STORED"); }
+    if (isUniqueViolation(error) || isUniqueViolation((error as { cause?: unknown })?.cause)) { const winner = await storedFor(db, input, month); if (winner && winner.sha256 === file.sha256) return { created: false, replaced: false, id: winner.id, month, source: "nahedh" as const }; throw refuse("CONFLICT", "PROJECT_OS_NAHEDH_MONTH_STORED"); }
     throw error;
   }
   await file.discard();
-  return { created: true, id, month, source: "nahedh" as const };
+  return { created: true, replaced: Boolean(existing), id, month, source: "nahedh" as const };
 }

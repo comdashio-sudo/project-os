@@ -10,6 +10,7 @@ import { TOOL_SKU, toolFromSlug, type StoreItem } from "@shared/storeCatalog";
 import { CheckoutPanel } from "@/components/store/CheckoutPanel";
 import React, { useEffect, useState } from "react";
 import "./Products.store.css";
+import "@/components/store/liveShift.css";
 import { Link, useParams } from "wouter";
 
 // Owner's order D126 / M79: the one trial screen of every DASHIO tool. It shows what the SERVER decided (server/productTrials.ts): who the person is, whether

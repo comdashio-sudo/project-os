@@ -1,4 +1,3 @@
-import { Card } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import React from "react";
@@ -69,18 +68,19 @@ export function ZeroDataEntryScope() {
     },
   });
   return (
-    <Card as="section" className="flex flex-col gap-3 p-5" aria-label={t.title} data-section="zde-scope">
-      <h2 className="text-base font-semibold">{t.title}</h2>
+    // drawn on the tool page's «live shift» panel (liveShift.css, #900), like the trial panel beside it
+    <section className="sl-panel flex flex-col gap-3" aria-label={t.title} data-section="zde-scope">
+      <h2 className="sl-h2" style={{ fontSize: 26 }}>{t.title}</h2>
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <h3 className="text-sm font-semibold">{t.readyTitle}</h3>
-          <ul className="mt-2 flex list-disc flex-col gap-1.5 ps-5 text-sm leading-6" data-scope="ready">{t.ready.map(line => <li key={line}>{line}</li>)}</ul>
+          <ul className="sl-h2-line mt-2 flex list-disc flex-col gap-1.5 ps-5 text-sm leading-6" data-scope="ready">{t.ready.map(line => <li key={line}>{line}</li>)}</ul>
         </div>
         <div>
           <h3 className="text-sm font-semibold">{t.limitsTitle}</h3>
-          <ul className="mt-2 flex list-disc flex-col gap-1.5 ps-5 text-sm leading-6 text-muted-foreground" data-scope="limits">{t.limits.map(line => <li key={line}>{line}</li>)}</ul>
+          <ul className="sl-fine mt-2 flex list-disc flex-col gap-1.5 ps-5 text-sm leading-6" data-scope="limits">{t.limits.map(line => <li key={line}>{line}</li>)}</ul>
         </div>
       </div>
-    </Card>
+    </section>
   );
 }
