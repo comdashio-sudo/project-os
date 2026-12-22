@@ -127,14 +127,14 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
     <>
       <section id="store-needs" className="flex flex-col gap-4" aria-labelledby="store-needs-title" data-section="needs">
         <div><h2 id="store-needs-title" className="text-2xl font-bold">{t.needsTitle}</h2><p className="text-sm text-muted-foreground">{t.needsLine}</p></div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label={t.needsTitle}>
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3" role="group" aria-label={t.needsTitle}>
           {STORE_NEEDS.map(need => {
             const active = filter.need === need.id;
             return (
               <button key={need.id} type="button" aria-pressed={active} data-need={need.id} onClick={() => setFilter(current => ({ ...current, need: active ? "ALL" : need.id }))}
-                className={`store-need flex min-h-24 flex-col items-start gap-1 rounded-[calc(var(--radius)+4px)] border p-4 text-start transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-card-foreground hover:border-primary"}`}>
-                <span className="text-base font-bold">{say(need.title, lang)}</span>
-                <span className={`text-sm leading-6 ${active ? "" : "text-muted-foreground"}`}>{say(need.pain, lang)}</span>
+                className={`store-need flex min-h-20 flex-col items-start gap-1 rounded-[calc(var(--radius)+4px)] border p-3 text-start sm:min-h-24 sm:p-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-card-foreground hover:border-primary"}`}>
+                <span className="text-sm font-bold sm:text-base">{say(need.title, lang)}</span>
+                <span className={`hidden text-sm leading-6 sm:block ${active ? "" : "text-muted-foreground"}`}>{say(need.pain, lang)}</span>
                 <span className="mt-auto text-xs font-semibold" data-count>{t.results(count(need.id))}</span>
               </button>
             );
