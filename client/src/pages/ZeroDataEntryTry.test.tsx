@@ -72,7 +72,7 @@ describe("Zero Data Entry trial screen", () => {
     expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Tax invoice, 2 fields read, 1 to check. The result is below.");
     expect(screen.getByText("1 field needs a look; it is marked in the table.")).toBeTruthy();
     expect(screen.getAllByText("Doesn't match the arithmetic")).toHaveLength(2);
-    const verdict = [...document.querySelectorAll(".zl-verdict span")].find(el => el.textContent === "Differs: Before VAT + VAT = total (10000 + 1500 = 11500 / 11600)");
+    const verdict = Array.from(document.querySelectorAll(".zl-verdict span")).find(el => el.textContent === "Differs: Before VAT + VAT = total (10000 + 1500 = 11500 / 11600)");
     expect(verdict?.querySelector("bdi[dir=ltr]")?.textContent).toBe("10000 + 1500 = 11500 / 11600");
     expect(document.querySelectorAll("[data-review=yes]")).toHaveLength(2);
   });
