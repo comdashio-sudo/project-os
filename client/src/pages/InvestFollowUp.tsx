@@ -134,14 +134,14 @@ export function InvestFollowUp({ input, cash, disabled, onOpenStudy }: { input: 
               : <p role="status" className="flex items-center gap-2 rounded-lg bg-success-soft p-3 text-sm font-medium text-success-soft-foreground"><CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />{t.done}</p>}
             <p className="text-sm font-medium">{m.change.netProfit === 0 ? t.noChange : t.profitMoved(signed(m.change.netProfit))}</p>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[22rem] text-xs sm:text-sm">
-                <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th><th className="py-2 ps-2 text-end font-medium">{t.planCol}</th><th className="py-2 ps-2 text-end font-medium">{t.nowCol}</th></tr></thead>
+              <table className="w-full min-w-[28rem] text-xs md:text-sm">
+                <thead><tr className="text-muted-foreground"><th className="py-2 text-start font-medium">{t.figure}</th><th className="py-2 ps-3 text-end font-medium">{t.planCol}</th><th className="py-2 ps-3 text-end font-medium">{t.nowCol}</th></tr></thead>
                 <tbody className="tabular-nums">
-                  <tr className="border-t border-border"><td className="py-2">{t.netProfit}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{sar(m.plan.netProfit)}</td><td className={`whitespace-nowrap py-2 ps-2 text-end ${m.now.netProfit < 0 ? "text-destructive" : ""}`}>{sar(m.now.netProfit)}</td></tr>
-                  <tr className="border-t border-border"><td className="py-2">{t.irr}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{irr(m.plan.equityIrrPercent)}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{irr(m.now.equityIrrPercent)}</td></tr>
-                  <tr className="border-t border-border"><td className="py-2">{t.npv}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{sar(m.plan.equityNpv)}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{sar(m.now.equityNpv)}</td></tr>
-                  <tr className="border-t border-border"><td className="py-2">{t.peak}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{sar(m.plan.peakEquity)}</td><td className="whitespace-nowrap py-2 ps-2 text-end">{sar(m.now.peakEquity)}</td></tr>
-                  <tr className="border-t border-border"><td className="py-2">{t.reading_}</td><td className="py-2 ps-2 text-end"><Badge tone={TONE[m.plan.verdict.verdict]}>{t.verdict[m.plan.verdict.verdict]}</Badge></td><td className="py-2 ps-2 text-end"><Badge tone={TONE[m.now.verdict.verdict]}>{t.verdict[m.now.verdict.verdict]}</Badge></td></tr>
+                  <tr className="border-t border-border"><td className="py-2">{t.netProfit}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{sar(m.plan.netProfit)}</td><td className={`whitespace-nowrap py-2 ps-3 text-end ${m.now.netProfit < 0 ? "text-destructive" : ""}`}>{sar(m.now.netProfit)}</td></tr>
+                  <tr className="border-t border-border"><td className="py-2">{t.irr}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{irr(m.plan.equityIrrPercent)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{irr(m.now.equityIrrPercent)}</td></tr>
+                  <tr className="border-t border-border"><td className="py-2">{t.npv}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{sar(m.plan.equityNpv)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{sar(m.now.equityNpv)}</td></tr>
+                  <tr className="border-t border-border"><td className="py-2">{t.peak}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{sar(m.plan.peakEquity)}</td><td className="whitespace-nowrap py-2 ps-3 text-end">{sar(m.now.peakEquity)}</td></tr>
+                  <tr className="border-t border-border"><td className="py-2">{t.reading_}</td><td className="py-2 ps-3 text-end"><Badge tone={TONE[m.plan.verdict.verdict]}>{t.verdict[m.plan.verdict.verdict]}</Badge></td><td className="py-2 ps-3 text-end"><Badge tone={TONE[m.now.verdict.verdict]}>{t.verdict[m.now.verdict.verdict]}</Badge></td></tr>
                 </tbody>
               </table>
             </div>
