@@ -41,7 +41,7 @@ const tool = (id: string, tasks: StoreTask[], name: Record<CatalogLanguage, stri
 export const DASHIO_TOOLS: readonly StoreItem[] = [
   tool("ZERO_DATA_ENTRY", ["data_entry", "reports"],
     { ar: "Zero Data Entry — بلا إدخال يدوي", en: "Zero Data Entry", ur: "Zero Data Entry — بغیر دستی اندراج" },
-    { ar: "ارفع تقرير الموقع كما هو (Word أو PDF) فتُستخرج بنوده وتُراجع مجاميعه قبل أن تُكتب.", en: "Upload the site report as it is (Word or PDF): its lines are read and its totals checked before anything is typed.", ur: "سائٹ رپورٹ جیسی ہے اپ لوڈ کریں (Word یا PDF): اس کی سطریں پڑھی جاتی ہیں اور مجموعے جانچے جاتے ہیں۔" },
+    { ar: "ارفع الفاتورة أو التقرير كما هو (Word أو PDF) فتُستخرج حقوله وتُراجع الضريبة والمجاميع قبل أن تُكتب، لأي نشاط تجاري.", en: "Upload the invoice or report as it is (Word or PDF): its fields are read and its VAT and totals checked before anything is typed, for any business.", ur: "انوائس یا رپورٹ جیسی ہے اپ لوڈ کریں (Word یا PDF): اس کے خانے پڑھے جاتے ہیں اور ٹیکس اور مجموعے جانچے جاتے ہیں، کسی بھی کاروبار کے لیے۔" },
     "ready", "/zero-data-entry/try"),
   tool("AUTOPILOT", ["data_entry", "reports"],
     { ar: "Autopilot — الموظف الرقمي", en: "Autopilot — the digital assistant", ur: "Autopilot — ڈیجیٹل معاون" },

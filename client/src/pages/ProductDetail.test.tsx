@@ -92,13 +92,14 @@ describe("product page (V4.0 §02)", () => {
   it("Zero Data Entry's page carries its landing copy: a search title and summary, who it is for, and the first questions", () => {
     state.code = "zero-data-entry";
     const { container } = render(<ProductDetail />);
-    expect(document.title).toBe("تحويل تقارير PDF وWord إلى جدول Excel مراجَع | موظف المستندات من داشيو");
-    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع تقريراً بصيغة PDF أو Word");
-    expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("مكاتب الاستشارات");
+    expect(document.title).toBe("تحويل الفواتير والتقارير من PDF وWord إلى جدول Excel مراجَع | موظف المستندات من داشيو");
+    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع فاتورة أو تقريراً بصيغة PDF أو Word");
+    expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("أي نشاط تجاري"); // owner 2026-12-22: ZDE for every business, not contracting only
     // what it reads and its limits are said once, in the page's own scope section, not again here
     expect(container.querySelector('[data-section="reads"]')).toBeNull();
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
-    expect(faq.querySelectorAll("dt").length).toBe(2);
+    expect(faq.querySelectorAll("dt").length).toBe(3);
+    expect(faq.textContent).toContain("هل هو للمقاولات فقط؟");
     expect(faq.textContent).toContain("لا يُحفظ على الخادم");
     // the page claims nothing that is not built: no instant payment, no automatic activation
     expect(container.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);

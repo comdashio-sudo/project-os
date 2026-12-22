@@ -43,7 +43,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     for (const old of ["أدوات داشيو المستقلة", "باقات داشيو", "منتجات تسليم"]) expect(container.textContent).not.toContain(old);
     expect(container.querySelectorAll("[data-need]").length).toBe(6);
     const zero = container.querySelector('article[data-product="ZERO_DATA_ENTRY"]') as HTMLElement;
-    expect(zero.querySelector("h3")?.textContent).toBe("تقرير الموقع جدولٌ مراجَع في دقيقة، بلا كتابة يدوية");
+    expect(zero.querySelector("h3")?.textContent).toBe("فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية");
     expect(zero.querySelector('[data-brand="DASHIO"]')).toBeTruthy();
     expect(container.querySelector('article[data-product="TSL-MONEY"] [data-brand="TASLEEM"]')).toBeTruthy();
     // what can be tried today comes first, what is coming last
@@ -101,13 +101,13 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     for (const link of Array.from(container.querySelectorAll("a[href]"))) expect(link.getAttribute("href")).not.toMatch(/token|key|secret|session/i);
   });
 
-  it("the Zero Data Entry example finds 12 + 8 against 22, in the browser only", async () => {
+  it("the Zero Data Entry example finds 800 + 400 against an invoice's stated 1250, in the browser only", async () => {
     const user = userEvent.setup();
     const { container } = render(<Products />);
     const verdict = () => container.querySelector('[data-example="zero-data-entry"] [role="status"]') as HTMLElement;
     expect(verdict().getAttribute("data-verdict")).toBe("mismatch");
-    const stated = within(container.querySelector('[data-example="zero-data-entry"]') as HTMLElement).getByLabelText("المجموع المكتوب في التقرير");
-    await user.clear(stated); await user.type(stated, "20");
+    const stated = within(container.querySelector('[data-example="zero-data-entry"]') as HTMLElement).getByLabelText("المجموع المكتوب في الفاتورة");
+    await user.clear(stated); await user.type(stated, "1200");
     expect(verdict().getAttribute("data-verdict")).toBe("ok");
   });
 
@@ -130,13 +130,13 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(state.navigate).toHaveBeenLastCalledWith("/try/zero-data-entry");
   });
 
-  it("the live-shift hero shows the synthetic report read to a mismatch, says it is an example, and keeps the mobile bar hidden on the first screen", () => {
+  it("the live-shift hero shows a synthetic tax invoice read to a mismatch, says it is an example, and keeps the mobile bar hidden on the first screen", () => {
     const { container } = render(<Products />);
     const stage = container.querySelector('[data-stage="live"]') as HTMLElement;
     expect(stage.getAttribute("role")).toBe("img");
     expect(stage.textContent).toContain("لا يقرأ ملفاً ولا يرسل شيئاً");
     expect(stage.querySelector(".sl-verdict")?.hasAttribute("data-in")).toBe(true); // no matchMedia in jsdom: the still picture, ending on the verdict
-    expect(stage.querySelector(".sl-verdict")?.textContent).toContain("20");
+    expect(stage.querySelector(".sl-verdict")?.textContent).toContain("1,380"); // 800 + 400 + VAT 180 against a stated 1,400
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
     expect(container.querySelector('[data-clock="example"]')).toBeTruthy();
   });
