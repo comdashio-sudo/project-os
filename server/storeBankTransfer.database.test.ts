@@ -58,7 +58,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("trial reques
     expect((await caller("buyer").productTrials.access({ product: "ZERO_DATA_ENTRY" })).state).toBe("trial_available");
   });
 
-  it("in production the store takes a bank transfer, never the test payment", () => {
+  it("in production the store takes a bank transfer, never the test payment", async () => {
+    expect(await caller("buyer").storeCommerce.paymentMode()).toEqual({ mode: "test" });
     expect(storePaymentMode({ VERCEL_ENV: "production", NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe("bank_transfer");
     expect(storePaymentMode({ NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe("bank_transfer");
     expect(storePaymentMode({ NODE_ENV: "test" } as NodeJS.ProcessEnv)).toBe("test");

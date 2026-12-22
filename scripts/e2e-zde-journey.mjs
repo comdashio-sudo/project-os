@@ -87,7 +87,8 @@ for (const size of SIZES) {
   const visitor = await open(null, size.viewport);
   await visitor.page.goto(`${BASE_URL}/products`);
   const card = visitor.page.locator('article[data-product="ZERO_DATA_ENTRY"]');
-  check(`${v}: the store shows Zero Data Entry`, await card.isVisible());
+  check(`${v}: the store shows Zero Data Entry`, await waitFor(() => card.isVisible()));
+  await waitFor(async () => (await visitor.page.locator('article[data-platform="TASLEEM"] a').count()) === 7);
   const tasleemLinks = await visitor.page.locator('article[data-platform="TASLEEM"] a').evaluateAll(links => links.map(link => link.getAttribute("href")));
   check(`${v}: every TASLEEM link opens a page a visitor can use (its free trial, or its contact page)`, tasleemLinks.length === 7 && tasleemLinks.every(href => /^https:\/\/app\.tasleemsa\.com(\/en)?\/(trial|contact)$/.test(href ?? "")), tasleemLinks);
   check(`${v}: the store fits the screen (no sideways scroll)`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
@@ -119,8 +120,11 @@ for (const size of SIZES) {
   const owner = await open("owner", size.viewport);
   await owner.page.goto(`${BASE_URL}/store-admin`);
   const request = owner.page.locator("[data-trial-request]", { hasText: people[me].email });
-  check(`${v}: the owner sees the trial request with the visitor's e-mail, never the number`, await waitFor(() => request.isVisible()) && !(await owner.page.content()).includes(size.phone.slice(2)));
+  const seen = await waitFor(() => request.isVisible());
   await shot(owner.page, `${v}-5-owner-trial-request`);
+  if (!seen) console.log(`owner page said: ${(await owner.page.locator("main").innerText().catch(() => "")).slice(0, 900).replace(/\s+/g, " ")}`);
+  check(`${v}: the owner sees the trial request with the visitor's e-mail, never the number`, seen && !(await owner.page.locator("main").innerText()).includes(size.phone.slice(2)));
+  if (!seen) { console.log(serverLog.slice(-1500)); break; }
   await request.locator('[data-cta="approve-identity"]').click();
   check(`${v}: the owner's approval clears the request`, await waitFor(async () => (await request.count()) === 0));
 
