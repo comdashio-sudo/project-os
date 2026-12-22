@@ -3,7 +3,7 @@
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.6.0";
+var AP_VERSION = "0.6.1";
 
 // Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
 // build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.
@@ -233,9 +233,17 @@ function apHistory_(kind, rows) {
   }
   return out;
 }
+// A Word file the local reader "reads" as a daily report with none of its sections (labour, equipment, work) is not a daily report: it is
+// a tax invoice, an inspection request or a payment claim, and goes to the engine (found by the live check against the real engine, 0.6.1).
+function apLocalReadIsReal_(analyzed) {
+  if (analyzed.status !== "READ") return false;
+  if (analyzed.template === "invoices") return true;
+  if (analyzed.template !== "dailyReport") return false;
+  var s = (analyzed.result && analyzed.result.sections) || {};
+  return !!(s.manpower || s.equipment || s.work);
+}
 function apUsesEngine_(name, analyzed) {
-  if (!/\.(docx|pdf)$/i.test(name)) return false;
-  return !(analyzed.status === "READ" && (analyzed.template === "dailyReport" || analyzed.template === "invoices"));
+  return /\.(docx|pdf)$/i.test(name) && !apLocalReadIsReal_(analyzed);
 }
 
 /** Where a file goes under the Autopilot folder: [project or «General», type, month]. A file that could not be read goes to «Other files». */
