@@ -50,8 +50,8 @@ export default function AutopilotPreview() {
   };
   const trialLine = !answer ? t.trialNone : answer.trial.state === "paid" ? t.trialPaid : answer.trial.state === "active" && minutesLeft != null ? `${t.trialActive} ${minutesLeft} ${t.minutes}` : t.trialNone;
 
-  // DASHIO's logo colours (owner, 2026-12-21), as on the Zero Data Entry screen: the file panel with the teal edge, the trial an indigo-tint pill, a
-  // file read cleanly in indigo tint; amber and red only for warnings and errors. The table headers are the sheet's own: DASHIO indigo with white text, as Code.gs writes them in the customer's sheet (AP_BRAND).
+  // DASHIO's logo colours (owner, 2026-12-21), as on the Zero Data Entry screen: the file panel with the teal edge, the trial a brand-tint pill, a
+  // file read cleanly in the brand tint; amber and red only for warnings and errors. The table headers are the sheet's own: the DASHIO brand colour (navy since 2026-12-22) with white text, as Code.gs writes them in the customer's sheet (AP_BRAND).
   // Layout (owner, 2026-12-21: every screen fits the device it opens on): one column on a phone; from 1024px the explanation and the file picker
   // sit side by side; from 1280px narrow tabs sit two to a row; the page grows to 1536px on very wide screens. A table wider than its card scrolls
   // inside its own frame (TableScroll), never the page.

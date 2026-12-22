@@ -43,15 +43,16 @@ function apSha256_(bytes) {
   return d.map(function (b) { return ((b & 255) + 256).toString(16).slice(1); }).join("");
 }
 
-// DASHIO's identity in the customer's sheet (owner, 2026-12-21: the logo's colours and nothing else): the header row in the logo's indigo with white
+// DASHIO's identity in the customer's sheet (owner, 2026-12-21: the logo's colours and nothing else): the header row in DASHIO navy with white
 // bold text, the one accent (the logo's aqua) on the «Today» board only, amber on the alerts tab (warnings are the one place for a warning colour), and
 // the platform's Arabic font, IBM Plex Sans Arabic (a Google font, so Sheets has it).
-var AP_BRAND = { indigo: "#4338CA", aqua: "#2ED3C6", white: "#FFFFFF", amber: "#F59E0B", font: "IBM Plex Sans Arabic" };
+// owner, 2026-12-22 20:47: DASHIO is navy + turquoise (no indigo): the brand navy for headers and tabs, the night navy for the mail heading
+var AP_BRAND = { navy: "#123A63", night: "#0B1A2E", aqua: "#2ED3C6", white: "#FFFFFF", amber: "#F59E0B", font: "IBM Plex Sans Arabic" };
 function apBrandTab_(sh, key) {
   var spec = AP_TABS[key];
   sh.getRange(1, 1, Math.max(1, sh.getMaxRows()), spec.headers.length).setFontFamily(AP_BRAND.font);
-  sh.getRange(1, 1, 1, spec.headers.length).setBackground(AP_BRAND.indigo).setFontColor(AP_BRAND.white).setFontWeight("bold");
-  sh.setTabColor(key === "summary" ? AP_BRAND.aqua : key === "issues" ? AP_BRAND.amber : AP_BRAND.indigo);
+  sh.getRange(1, 1, 1, spec.headers.length).setBackground(AP_BRAND.navy).setFontColor(AP_BRAND.white).setFontWeight("bold");
+  sh.setTabColor(key === "summary" ? AP_BRAND.aqua : key === "issues" ? AP_BRAND.amber : AP_BRAND.navy);
 }
 
 function apTab_(ss, key) {
