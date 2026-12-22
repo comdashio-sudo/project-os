@@ -1,5 +1,5 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Badge, Button, Card, DirectionProvider, Logo, PageIntro, TableScroll } from "@/components/ds";
+import { Button, Card, DirectionProvider, TableScroll } from "@/components/ds";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -12,6 +12,9 @@ import { trpc } from "@/lib/trpc";
 import { storeMoney, unitLabel } from "@/components/store/money";
 import type { Language } from "@/lib/language";
 import { Link, useLocation, useParams } from "wouter";
+import "./Products.store.css";
+import "@/components/store/liveShift.css";
+import { LiveStage, StoreTitle } from "@/components/store/LiveStage";
 
 // V4.0 §02 (owner's directive 2026-12-20): one public page per product, from shared/productCatalog.ts. A package shows no amount of money (on quote); a tool shows the
 // owner's approved store prices from the server (ToolPrice below). The sample is made up and labelled so on the page.
@@ -51,49 +54,73 @@ export default function ProductDetail() {
   };
   const toAccount = () => { if (isAuthenticated) navigate("/"); else startLogin(); };
 
+  const tryThisTool = () => { if (!tool) return; try { sessionStorage.setItem(CHOSEN_PRODUCT_KEY, tool.id); } catch { /* convenience only */ } if (isAuthenticated) navigate(`/try/${toolSlug(tool.id)}`); else startLogin(); };
+  const intro = (title: string, summary: string, state: React.ReactNode) => (
+    <div>
+      <Link href="/products" className="sl-crumb">{t.all}</Link>
+      <div className="sl-kicker">{state}</div>
+      <StoreTitle className="sl-h1">{title.includes(" — ") ? <><span className="sl-h1-main">{title.split(" — ")[0]}</span>{" "}<span className="sl-h1-sub">{title.split(" — ").slice(1).join(" — ")}</span></> : title}</StoreTitle>
+      <p className="sl-lead">{summary}</p>
+    </div>
+  );
+
+  // «الوردية الحية» (owner's choice, 2026-12-22, liveShift.css), the same night indigo as the store.
   return (
     <DirectionProvider direction="a">
-      <main className="min-h-screen bg-background text-foreground">
-        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home}><Logo size={28} /></Link><div className="flex items-center gap-2"><LanguageToggle />{isAuthenticated ? null : <Button variant="secondary" size="sm" onClick={() => startLogin()}>{t.signIn}</Button>}</div></div></header>
-        <div className="mx-auto flex max-w-4xl flex-col gap-5 px-4 py-6 md:px-8 md:py-8">
-          <Link href="/products" className="text-sm text-primary underline">{t.all}</Link>
-          {tool ? (
-            <>
-              <PageIntro title={tool.name[lang]} summary={tool.benefit[lang]} details={<Badge tone={tool.status === "ready" ? "success" : "neutral"}>{tool.status === "ready" ? t.standalone : t.preparing}</Badge>} />
-              <Card as="section" className="p-5" aria-label={t.trialTitle}><h2 className="text-base font-semibold">{t.trialTitle}</h2><p className="mt-2 text-sm leading-6">{t.trialLine}</p></Card>
-              {tool.id === "ZERO_DATA_ENTRY" ? <ZeroDataEntryExample /> : null}
-              <ToolPrice tool={tool.id} language={language} title={t.price} pending={t.pricePending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} />
-              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Button data-cta="try-tool" onClick={() => { try { sessionStorage.setItem(CHOSEN_PRODUCT_KEY, tool.id); } catch { /* convenience only */ } if (isAuthenticated) navigate(`/try/${toolSlug(tool.id)}`); else startLogin(); }}>{t.tryTool}</Button>
-                <Button variant="secondary" data-cta="custom-service" onClick={toAccount}>{t.service}</Button>
+      <main className="store-live min-h-screen">
+        <header className="sl-top"><div className="sl-wrap">
+          <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
+          <div className="sl-actions"><LanguageToggle dark />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
+        </div></header>
+        {tool ? (
+          <>
+            <section className="sl-hero"><div className="sl-wrap">
+              <div>
+                {intro(tool.name[lang], tool.benefit[lang], <><span className="sl-pulse" aria-hidden="true" />{tool.status === "ready" ? t.standalone : t.preparing}</>)}
+                <div className="sl-ctas">
+                  <button type="button" className="sl-btn sl-btn-main" data-cta="try-tool" onClick={tryThisTool}>{t.tryTool}</button>
+                  <button type="button" className="sl-btn sl-btn-ghost" data-cta="custom-service" onClick={toAccount}>{t.service}</button>
+                </div>
+                <p className="sl-fine">{t.serviceLine}</p>
               </div>
-              <p className="text-xs text-muted-foreground">{t.serviceLine}</p>
-            </>
-          ) : !product || !page ? <p role="alert" className="text-sm">{t.missing}</p> : (
-            <>
-              <PageIntro title={product.name[lang]} summary={`${t.buyer}: ${product.buyer[lang]}`} details={<Badge tone="success">{t.standalone}</Badge>} />
-              <div className="grid gap-4 md:grid-cols-2">
-                <Card as="section" className="p-5" aria-label={t.problem}><h2 className="text-base font-semibold">{t.problem}</h2><p className="mt-2 text-sm leading-6">{product.problem[lang]}</p></Card>
-                <Card as="section" className="p-5" aria-label={t.solution}><h2 className="text-base font-semibold">{t.solution}</h2><p className="mt-2 text-sm leading-6">{page.solution[lang]}</p></Card>
+              {tool.id === "ZERO_DATA_ENTRY" ? <LiveStage /> : <section className="sl-panel" aria-label={t.trialTitle}><h2 className="sl-h2" style={{ fontSize: 26 }}>{t.trialTitle}</h2><p className="sl-h2-line">{t.trialLine}</p></section>}
+            </div></section>
+            <div className="sl-wrap" style={{ display: "grid", gap: 16, paddingBottom: 48 }}>
+              {tool.id === "ZERO_DATA_ENTRY" ? <><section className="sl-panel" aria-label={t.trialTitle}><h2 className="sl-h2" style={{ fontSize: 26 }}>{t.trialTitle}</h2><p className="sl-h2-line">{t.trialLine}</p></section><ZeroDataEntryExample /></> : null}
+              <ToolPrice tool={tool.id} language={language} title={t.price} pending={t.pricePending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} action={<button type="button" className="sl-btn sl-btn-main" onClick={tryThisTool}>{t.tryTool}</button>} />
+            </div>
+          </>
+        ) : !product || !page ? <div className="sl-wrap sl-sec"><p role="alert" className="sl-h2-line">{t.missing}</p></div> : (
+          <>
+            <section className="sl-hero" style={{ paddingBottom: 32 }}><div className="sl-wrap" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
+              {intro(product.name[lang], `${t.buyer}: ${product.buyer[lang]}`, <><span className="sl-pulse" aria-hidden="true" />{t.standalone}</>)}
+            </div></section>
+            <div className="sl-wrap" style={{ display: "grid", gap: 16, paddingBottom: 64 }}>
+              <div className="sl-grid2">
+                <section className="sl-panel" aria-label={t.problem}><h2 className="sl-h2" style={{ fontSize: 24 }}>{t.problem}</h2><p className="sl-h2-line">{product.problem[lang]}</p></section>
+                <section className="sl-panel" aria-label={t.solution}><h2 className="sl-h2" style={{ fontSize: 24 }}>{t.solution}</h2><p className="sl-h2-line">{page.solution[lang]}</p></section>
               </div>
-              <Card as="section" className="p-5" aria-label={t.how}><h2 className="text-base font-semibold">{t.how}</h2><ol className="mt-2 list-decimal space-y-1 ps-5 text-sm leading-6">{page.steps[lang].map(step => <li key={step}>{step}</li>)}</ol></Card>
-              <Card as="section" className="p-5" aria-label={t.inside}><h2 className="text-base font-semibold">{t.inside}</h2><ul className="mt-2 flex flex-wrap gap-2">{modulesOf(product.code).map(module => <li key={module.id}><Badge tone="neutral">{module.name[lang]}</Badge></li>)}</ul></Card>
-              <Card as="section" className="p-5" aria-label={t.sample} data-sample="illustrative">
-                <h2 className="text-base font-semibold">{t.sample}: {page.sample.title[lang]}</h2>
+              <section className="sl-panel" aria-label={t.how}><h2 className="sl-h2" style={{ fontSize: 24 }}>{t.how}</h2><ol className="sl-steps">{page.steps[lang].map(step => <li key={step}><div><span>{step}</span></div></li>)}</ol></section>
+              <section className="sl-panel" aria-label={t.inside}><h2 className="sl-h2" style={{ fontSize: 24 }}>{t.inside}</h2><ul className="sl-facts" style={{ marginTop: 16 }}>{modulesOf(product.code).map(module => <li key={module.id}>{module.name[lang]}</li>)}</ul></section>
+              <Card as="section" className="sl-panel" aria-label={t.sample} data-sample="illustrative">
+                <h2 className="sl-h2" style={{ fontSize: 24 }}>{t.sample}: {page.sample.title[lang]}</h2>
                 <p role="note" className="mt-2 rounded-lg bg-warning-soft p-2 text-xs font-semibold text-warning-soft-foreground">{t.sampleLabel}</p>
                 <TableScroll label={page.sample.title[lang]} className="mt-3"><table className="w-full text-sm"><thead><tr>{page.sample.columns[lang].map(column => <th key={column} className="border-b border-border p-2 text-start">{column}</th>)}</tr></thead><tbody>{page.sample.rows.map(row => <tr key={row.join("|")}>{row.map((cell, index) => <td key={index} className="border-b border-border p-2" dir="ltr">{cell}</td>)}</tr>)}</tbody></table></TableScroll>
               </Card>
-              {page.videoUrl ? <Card as="section" className="p-5" aria-label={t.video}><h2 className="text-base font-semibold">{t.video}</h2><video className="mt-2 w-full rounded-lg" src={page.videoUrl} controls preload="none" /></Card> : null}
-              <Card as="section" className="p-5" aria-label={t.price} data-price="pending"><h2 className="text-base font-semibold">{t.price}</h2><p className="mt-2 text-sm">{t.pricePending}</p><h3 className="mt-4 text-sm font-semibold">{t.buying}</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">{t.buyingLine}</p></Card>
-              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Button data-cta="product-trial" onClick={() => choose(product.code)}>{t.start}</Button>
-                <Button variant="secondary" data-cta="custom-service" onClick={toAccount}>{t.service}</Button>
-              </div>
-              <p className="text-xs text-muted-foreground">{t.serviceLine}</p>
-              <Card as="section" className="p-5" aria-label={t.upgrade}><h2 className="text-base font-semibold">{t.upgrade}</h2><p className="mt-1 text-sm text-muted-foreground">{t.upgradeLine}</p><ul className="mt-3 flex flex-wrap gap-3">{PRODUCTS.filter(other => other.code !== product.code).map(other => <li key={other.code}><Link href={productPath(other.code)} className="text-sm text-primary underline" data-cta="upgrade">{other.name[lang]}</Link></li>)}</ul></Card>
-            </>
-          )}
-        </div>
+              {page.videoUrl ? <section className="sl-panel" aria-label={t.video}><h2 className="sl-h2" style={{ fontSize: 24 }}>{t.video}</h2><video className="mt-2 w-full rounded-lg" src={page.videoUrl} controls preload="none" /></section> : null}
+              <section className="sl-buy" aria-label={t.price} data-price="pending">
+                <div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.pricePending}</p><h3 style={{ marginTop: 18, fontWeight: 700 }}>{t.buying}</h3><p style={{ marginTop: 4 }}>{t.buyingLine}</p></div>
+                <div className="sl-ctas" style={{ marginTop: 0, flexDirection: "column" }}>
+                  <button type="button" className="sl-btn sl-btn-main" data-cta="product-trial" onClick={() => choose(product.code)}>{t.start}</button>
+                  <button type="button" className="sl-btn sl-btn-ghost" data-cta="custom-service" onClick={toAccount}>{t.service}</button>
+                </div>
+              </section>
+              <p className="sl-fine">{t.serviceLine}</p>
+              <section className="sl-panel" aria-label={t.upgrade}><h2 className="sl-h2" style={{ fontSize: 24 }}>{t.upgrade}</h2><p className="sl-h2-line">{t.upgradeLine}</p><ul className="sl-facts" style={{ marginTop: 16 }}>{PRODUCTS.filter(other => other.code !== product.code).map(other => <li key={other.code}><Link href={productPath(other.code)} data-cta="upgrade">{other.name[lang]}</Link></li>)}</ul></section>
+            </div>
+          </>
+        )}
+        <footer className="sl-foot"><div className="sl-wrap">DASHIO</div></footer>
       </main>
     </DirectionProvider>
   );
@@ -102,22 +129,26 @@ export default function ProductDetail() {
 // Live check 2026-12-22: the store showed the owner's approved prices (store_prices, «اعتمد الأسعار» 21-12) while this page still said «awaiting approval».
 // A tool's page now reads the same server prices as the store (storeCommerce.storefront) and shows every price that covers this tool; with none, it keeps
 // the pending line. A checkout still never takes a number from a page: the server computes it again.
-function ToolPrice({ tool, language, title, pending, failed, vat, lang }: { tool: string; language: Language; title: string; pending: string; failed: string; vat: string; lang: "ar" | "en" }) {
+function ToolPrice({ tool, language, title, pending, failed, vat, lang, action }: { tool: string; language: Language; title: string; pending: string; failed: string; vat: string; lang: "ar" | "en"; action: React.ReactNode }) {
   const query = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   const items = (query.data?.items ?? []).filter(item => item.amountHalalas !== null && item.tools.includes(tool));
   // a failed read is never shown as «awaiting approval»: the visitor is told it could not be loaded and where the price is
-  if (query.isError) return <Card as="section" className="p-5" aria-label={title} data-price="error"><h2 className="text-base font-semibold">{title}</h2><p role="status" className="mt-2 text-sm">{failed}</p></Card>;
-  if (!items.length) return <Card as="section" className="p-5" aria-label={title} data-price="pending"><h2 className="text-base font-semibold">{title}</h2><p className="mt-2 text-sm">{pending}</p></Card>;
+  const state = query.isError ? "error" : items.length ? "live" : "pending";
   return (
-    <Card as="section" className="p-5" aria-label={title} data-price="live">
-      <h2 className="text-base font-semibold">{title}</h2>
-      <ul className="mt-2 flex flex-col gap-2">
-        {items.map(item => {
-          const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);
-          const tax = item.offer ? item.offer.netVatHalalas : (item.vatHalalas as number);
-          return <li key={item.sku} data-price={item.sku} className="flex flex-wrap items-baseline justify-between gap-2"><span className="text-sm">{item.name[lang]}</span><span><b className="text-lg">{storeMoney(net, language)}</b> <span className="text-sm text-muted-foreground">{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</span></span></li>;
-        })}
-      </ul>
-    </Card>
+    <section className="sl-buy" aria-label={title} data-price={state}>
+      <div>
+        <h2 className="sl-h2">{title}</h2>
+        {state === "error" ? <p role="status" style={{ marginTop: 10 }}>{failed}</p> : state === "pending" ? <p style={{ marginTop: 10 }}>{pending}</p> : (
+          <ul className="sl-prices">
+            {items.map(item => {
+              const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);
+              const tax = item.offer ? item.offer.netVatHalalas : (item.vatHalalas as number);
+              return <li key={item.sku} data-price={item.sku}><span>{item.name[lang]}</span><span><b>{storeMoney(net, language)}</b> <small>{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</small></span></li>;
+            })}
+          </ul>
+        )}
+      </div>
+      <div>{action}</div>
+    </section>
   );
 }
