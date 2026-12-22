@@ -41,6 +41,7 @@ export const NOT_COMPANY_DATA = [
   "users", "auth_sessions", "user_mfa", "user_language_preferences", "user_profile_details", "self_service_signup_attempts", // people: never deleted or altered by an erasure
   "product_trial_identities", "product_trial_accounts", "product_trials", "product_tool_purchases", // the store's trials and purchases: a person's, not a company's (0080)
   "store_prices", "store_offers", "store_offer_redemptions", "store_admin_log", "store_marketing_consents", "store_campaigns", "store_campaign_recipients", // the store's catalogue, offers and opt-in invitations (0081)
+  "invest_studies", "invest_study_checks", // a person's own kept DASHIO Invest studies and their follow-ups, not a company's (0082)
   "companies", // kept as a tombstone
 ] as const;
 
