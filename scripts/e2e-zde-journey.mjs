@@ -19,6 +19,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import pg from "pg";
 import { sdk } from "../server/_core/sdk.ts";
+import { openIdForEmail } from "../server/_core/auth/emailCode.ts";
 
 const PORT = Number(process.env.ZDE_JOURNEY_PORT ?? 3331);
 const BASE_URL = `http://localhost:${PORT}`;
@@ -38,8 +39,11 @@ const fixture = name => path.resolve("server/testing/fixtures", name);
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const one = async (sql, params = []) => (await pool.query(sql, params)).rows[0];
 
-// ---- the server under test: the production build, as the restricted application role
-const server = spawn(process.execPath, ["dist/index.js"], { env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), DATABASE_URL: process.env.SERVER_DATABASE_URL }, stdio: ["ignore", "pipe", "pipe"] });
+// ---- the server under test: the production build, as the restricted application role. The platform owner is the account of OWNER_EMAIL, as in
+// production (server/_core/userRole.ts gives that address, and only it, the administrator role on every request).
+const stamp = Date.now().toString(36);
+const OWNER_EMAIL = `zde-owner-${stamp}@example.test`;
+const server = spawn(process.execPath, ["dist/index.js"], { env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), DATABASE_URL: process.env.SERVER_DATABASE_URL, OWNER_EMAIL }, stdio: ["ignore", "pipe", "pipe"] });
 let serverLog = ""; server.stdout.on("data", chunk => { serverLog += chunk; }); server.stderr.on("data", chunk => { serverLog += chunk; });
 process.on("exit", () => server.kill("SIGTERM"));
 for (let i = 0; i < 100; i++) {
@@ -49,10 +53,9 @@ for (let i = 0; i < 100; i++) {
 }
 
 // ---- the people (setup only): the store owner, and per screen size one visitor and the same visitor's second e-mail
-const stamp = Date.now().toString(36);
 const people = {};
 const person = async (key, role = "user") => {
-  const email = `zde-${key}-${stamp}@example.test`; const openId = `zde-journey-${key}-${stamp}`;
+  const email = role === "admin" ? OWNER_EMAIL : `zde-${key}-${stamp}@example.test`; const openId = role === "admin" ? openIdForEmail(OWNER_EMAIL) : `zde-journey-${key}-${stamp}`;
   await pool.query("INSERT INTO users (open_id, name, email, login_method, role) VALUES ($1, $2, $3, 'test', $4)", [openId, `ZDE ${key}`, email, role]);
   const user = await one("SELECT id FROM users WHERE open_id = $1", [openId]);
   people[key] = { id: user.id, email, token: await sdk.issueSession(openId, { name: `ZDE ${key}` }) };
