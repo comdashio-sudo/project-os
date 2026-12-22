@@ -71,7 +71,7 @@ export default function ProductDetail() {
   return (
     <DirectionProvider direction="a">
       <main className="min-h-screen bg-background text-foreground">
-        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home}><Logo size={28} /></Link><div className="flex items-center gap-2"><LanguageToggle />{isAuthenticated ? null : <Button variant="secondary" size="sm" onClick={() => startLogin()}>{t.signIn}</Button>}</div></div></header>
+        <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8"><Link href="/" aria-label={t.home}><Logo size={28} /></Link><div className="flex items-center gap-2"><LanguageToggle />{isAuthenticated ? null : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div></div></header>
         <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6 md:px-8 md:py-8">
           <Link href="/products" className="text-sm text-primary underline">{t.all}</Link>
           {!offer || !pitch ? <p role="alert" className="text-sm">{t.missing}</p> : (
