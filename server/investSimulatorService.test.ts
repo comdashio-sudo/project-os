@@ -53,6 +53,20 @@ describe("DASHIO Invest on the server", () => {
     expect(first.preview.base.operatingProfit - first.preview.base.financingCost).toBeCloseTo(first.preview.base.netProfit, 6);
   });
 
+  it("the analyst's monthly cash flow comes with the result: IRR, NPV and payback, base and stress; impossible months touch no trial", async () => {
+    const { layer, calls } = fakeLayer();
+    useInvestAccessProvider(layer);
+    const sample = await simulateForUser({ userId: 7, data: sampleInvestInput(), cashflow: { preConstructionMonths: 4, offPlanPercent: 40, salesStartMonth: 6, discountRatePercent: 10 }, now: T0 });
+    if (sample.kind !== "sample") throw new Error(`expected the sample, got ${sample.kind}`);
+    const cf = sample.preview.cashflow!;
+    expect(cf.base.equityIrrPercent!).toBeGreaterThan(cf.stress.equityIrrPercent ?? -Infinity);
+    expect(cf.base.paybackMonth).toBe(30);
+    expect(cf.years).toHaveLength(3);
+    expect(Object.keys(cf.base)).not.toContain("months"); // the months stay on the server; the screen gets the year table
+    expect(await code(simulateForUser({ userId: 7, data: own, cashflow: { preConstructionMonths: 40, offPlanPercent: 0, salesStartMonth: 0, discountRatePercent: 10 }, now: T0 }))).toBe("PROJECT_OS_INVEST_INPUT_INVALID");
+    expect(calls).toEqual([]); // refused before the trial layer is asked
+  });
+
   it("after 30 minutes of server time the customer's figures are locked, and asking again does not restart the trial", async () => {
     const { layer } = fakeLayer();
     useInvestAccessProvider(layer);
@@ -101,7 +115,10 @@ describe("DASHIO Invest on the server", () => {
     const csv = Buffer.from(file.base64, "base64").toString("utf8");
     expect(csv.charCodeAt(0)).toBe(0xfeff); // Excel reads the Arabic
     expect(csv.slice(1).split("\r\n")[0]).toBe("البند / Figure,الأساسي / Base,الضغط / Stress");
-    expect(csv.split("\r\n")).toHaveLength(14);
+    const lines = csv.split("\r\n");
+    expect(lines).toHaveLength(28); // header + 21 figures, a blank line, the year table's title and header, and years 1–3 of the sample's 30 months
+    expect(lines.find(line => line.startsWith("معدل العائد الداخلي لرأس المال"))).toMatch(/^[^,]+,\d+(\.\d+)?,/);
+    expect(lines.at(-1)).toMatch(/^السنة 3 \/ Year 3,/);
     expect(csv.includes("الربح التشغيلي / Operating profit (SAR),")).toBe(true);
     // a paid person's results are not a trial
     const paid = await simulateForUser({ userId: 9, data: own, now: T0 });

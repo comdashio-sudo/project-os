@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOUNDS, InvestInputError, isSampleInvestInput, parseTypedNumber, sampleInvestInput, simulateInvestment, validateInvestInput, type InvestField, type InvestInput } from "./investFeasibility";
+import { BOUNDS, InvestInputError, isSampleInvestInput, parseTypedNumber, safetyMargins, sampleInvestInput, simulateInvestment, validateInvestInput, type InvestField, type InvestInput } from "./investFeasibility";
 
 // D126-INVEST: the feasibility engine of DASHIO Invest. Synthetic figures only (sampleInvestInput and variations of it); no customer or employer data.
 // The sample is worked by hand in the comments so a reader can check the engine without running it.
@@ -177,5 +177,32 @@ describe("DASHIO Invest feasibility engine", () => {
     expect(parseTypedNumber(" 1 500 ")).toBe(1500);
     expect(Number.isNaN(parseTypedNumber(""))).toBe(true);
     expect(Number.isNaN(parseTypedNumber("abc"))).toBe(true);
+  });
+
+  it("hand-checked case B (round figures, worked on paper): every summary figure", () => {
+    const input = { ...sampleInvestInput(), landArea: 1_000, builtArea: 1_000, sellableArea: 800, salePricePerM2: 5_000, constructionCostPerM2: 2_000, softCostPercent: 10, landPrice: 1_000_000, durationMonths: 24, debtPercent: 50, annualRatePercent: 6, financingFeePercent: 1, targetMarginPercent: 15 };
+    const b = simulateInvestment(input).base;
+    // R = 800 × 5000 = 4,000,000; C = 2,000,000; S = 200,000; D = 3,200,000
+    expect(b.revenue).toBe(4_000_000);
+    expect(b.developmentCost).toBe(3_200_000);
+    // interest = 6% × 2 years × (½ × 1,000,000 + ½ × ½ × 2,200,000) = 0.12 × 1,050,000 = 126,000; fees = 1% × ½ × 3,200,000 = 16,000
+    expect(b.interest).toBeCloseTo(126_000, 6);
+    expect(b.fees).toBeCloseTo(16_000, 6);
+    expect(b.operatingProfit).toBe(800_000);
+    expect(b.netProfit).toBeCloseTo(658_000, 6);
+    // break-even = (3,200,000 + 142,000) ÷ 800 = 4,177.5
+    expect(b.breakEvenSalePricePerM2).toBeCloseTo(4_177.5, 6);
+    // max land for 15%: kL = ½(0.12 + 0.01) = 0.065, kC = ½(0.06 + 0.01) = 0.035 → (3,400,000 − 2,200,000 × 1.035) ÷ 1.065 = 1,054,460.09
+    expect(b.maxLandPriceForTarget!).toBeCloseTo(1_123_000 / 1.065, 4);
+    // the price can fall 16.45% (1 − 4,177.5 ÷ 5,000) before the profit is gone
+    expect(safetyMargins(b).price!).toBeCloseTo(0.1645, 6);
+    expect(safetyMargins(b).cost!).toBeGreaterThan(0);
+  });
+
+  it("safety margins: none when already losing, and the cost headroom is the break-even cost over the cost", () => {
+    const losing = simulateInvestment({ ...sampleInvestInput(), salePricePerM2: 2_000 }).base;
+    expect(safetyMargins(losing).price!).toBeLessThan(0);
+    const b = simulateInvestment(sampleInvestInput()).base;
+    expect(safetyMargins(b).cost!).toBeCloseTo(b.breakEvenConstructionCostPerM2! / b.constructionCostPerM2 - 1, 12);
   });
 });

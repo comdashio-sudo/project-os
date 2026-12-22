@@ -236,6 +236,16 @@ export function simulateInvestment(input: InvestInput): InvestResult {
 }
 
 /**
+ * How far the market can move against the plan before the net profit is gone: the sale price can fall by `price` and the construction cost can rise
+ * by `cost` (each alone, as fractions). Null when there is no headroom to speak of: already a loss, or no construction cost breaks even.
+ */
+export function safetyMargins(figures: Pick<ScenarioFigures, "salePricePerM2" | "breakEvenSalePricePerM2" | "constructionCostPerM2" | "breakEvenConstructionCostPerM2">) {
+  const price = figures.salePricePerM2 > 0 ? 1 - figures.breakEvenSalePricePerM2 / figures.salePricePerM2 : null;
+  const cost = figures.breakEvenConstructionCostPerM2 === null || figures.constructionCostPerM2 <= 0 ? null : figures.breakEvenConstructionCostPerM2 / figures.constructionCostPerM2 - 1;
+  return { price, cost };
+}
+
+/**
  * The made-up sample a visitor sees before entering their own figures. It is ILLUSTRATIVE and labelled so wherever it is shown; a result computed on it
  * never starts a trial (server/investSimulatorService.ts compares the input to it).
  */
