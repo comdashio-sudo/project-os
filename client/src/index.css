@@ -232,23 +232,23 @@
   --secondary-foreground: var(--dashio-ink);
   --muted: var(--dashio-paper);
   --muted-foreground: var(--dashio-slate);
-  /* Q-19 (2): the turquoise is a touch on dark only, never a light surface: highlights and the avatar use the soft indigo */
-  --accent: #E8E7FD;
-  --accent-foreground: #2B2594;
+  /* Q-19 (2): the turquoise is a touch on dark only, never a light surface: highlights and the avatar use the soft navy */
+  --accent: #E3ECF7;
+  --accent-foreground: #0F3A66;
   /* error text and filled destructive buttons, light theme: 4.5:1 on white and on --dashio-paper (WCAG AA). --status-blocked stays for status marks. */
   --destructive: #D62839;
   --destructive-foreground: var(--dashio-white);
   --border: var(--dashio-line);
   --input: var(--dashio-control);
   --ring: var(--dashio-indigo);
-  /* Q-19 (2): the dark menu — ink, with its surfaces #151B3A / #1C2350 and the turquoise only as the active item's dot */
+  /* Q-19 (2): the dark menu — ink, with its surfaces #12284A / #1F3A5E and the turquoise only as the active item's dot */
   --sidebar: var(--dashio-ink);
-  --sidebar-foreground: #E6E8F2;
-  --sidebar-edge: #1C2350; /* the switchers' edge on the dark menu (Q-54), kept when the active item turned indigo */
-  --sidebar-accent: #123A63; /* owner's order 07-12 20:30: the active menu item in the identity's indigo (white on it 7.6:1); was #1C2350 */
+  --sidebar-foreground: #E4EBF4;
+  --sidebar-edge: #1F3A5E; /* the switchers' edge on the dark menu (Q-54), kept when the active item turned navy */
+  --sidebar-accent: #123A63; /* owner's order 07-12 20:30: the active menu item in the identity's navy (white on it 11.6:1); was #1F3A5E */
   --sidebar-accent-foreground: var(--dashio-white);
-  --sidebar-border: #151B3A;
-  --sidebar-surface: #151B3A;
+  --sidebar-border: #12284A;
+  --sidebar-surface: #12284A;
   --sidebar-mark: var(--dashio-aqua);
   --sidebar-ring: var(--dashio-indigo);
   --success: #0b7a4b; --success-foreground: #ffffff; --success-soft: #def5ea; --success-soft-foreground: #08573a;
@@ -294,45 +294,45 @@
   --sidebar-ring: var(--dashio-aqua);
 }
 
-/* owner's orders 09-12 19:59 and 22:11: Dashio's purple dark mode, from the approved command-centre concept (its .th-dark palette). Switched from the top bar
+/* owner's orders 09-12 19:59 and 22:11: Dashio's dark mode, from the approved command-centre concept (its .th-dark palette), in the navy + teal of 2026-12-22 (the owner: «اللون النيلي يزعجني»; it was purple). Switched from the top bar
    (beside the language switch) and kept in this browser; while dark, data-board-theme="dark" is on <html> (the frame's design-direction wrapper sets its
    own tokens, so it is named too) and every colour the frame and the screens draw comes from these tokens.
    Contrast (boardDarkTheme.test): text and muted text ≥ 4.5:1 on the page, the cards and the muted fills; the primary pair ≥ 4.5:1; the block frames' text
    ≥ 4.5:1 and their line ≥ 3:1. The villas keep the map's own greens and their text colours, so a villa's number reads the same as in light. */
 [data-board-theme="dark"], html[data-board-theme="dark"], html[data-board-theme="dark"] [data-direction] {
-  --background: #060A18;
-  --foreground: #EEF1FF;
-  --card: #0D1430;
-  --card-foreground: #EEF1FF;
-  --popover: #0D1430;
-  --popover-foreground: #EEF1FF;
-  --primary: #8B85FF;
-  --primary-foreground: #060A18;
+  --background: #07111F;
+  --foreground: #EAF1F8;
+  --card: #0B1A2E;
+  --card-foreground: #EAF1F8;
+  --popover: #0B1A2E;
+  --popover-foreground: #EAF1F8;
+  --primary: #7FB0E6;
+  --primary-foreground: #07111F;
   --secondary: #2ED3C6;
   --secondary-foreground: #04302D;
-  --muted: #121B3F;
-  --muted-foreground: #A3ADD6;
-  --accent: #1C2656;
-  --accent-foreground: #DCDAFF;
-  --border: #222E63;
-  --input: #7381C4;
-  --ring: #8B85FF;
+  --muted: #102440;
+  --muted-foreground: #A9BDD6;
+  --accent: #17325A;
+  --accent-foreground: #D9E6F5;
+  --border: #1F3A5E;
+  --input: #6E8DB5;
+  --ring: #7FB0E6;
   --destructive: #F0707A;
-  --destructive-foreground: #060A18;
+  --destructive-foreground: #07111F;
   --success: #46C98C; --success-foreground: #04200F; --success-soft: #0F3A2A; --success-soft-foreground: #9FE6C4;
   --warning: #FF8F61; --warning-foreground: #2A1000; --warning-soft: #3A1E12; --warning-soft-foreground: #FFC4A8;
   --danger-soft: #45161B; --danger-soft-foreground: #F5A4AA;
   --info: #7AA9F5; --info-foreground: #06142E; --info-soft: #14284D; --info-soft-foreground: #AECBF9;
-  --hero: #0D1430; --hero-foreground: #EEF1FF;
+  --hero: #0B1A2E; --hero-foreground: #EAF1F8;
   --sidebar-mark: #2ED3C6;
   --status-late: #FF8F61;
-  --state-stopped: #FF7A66; --state-stopped-foreground: #060A18;
-  --chart-1: #8B85FF; --chart-2: #2ED3C6; --chart-3: #A3ADD6; --chart-4: #FF8F61; --chart-5: #F0707A;
-  --map-frame: #121B3F; --map-frame-line: #7381C4; --map-frame-ink: #EEF1FF;
-  --map-badge: #8B85FF; --map-badge-ink: #060A18;
-  --map-no-data: #3A4470; --map-no-data-ink: #EEF1FF;
+  --state-stopped: #FF7A66; --state-stopped-foreground: #07111F;
+  --chart-1: #7FB0E6; --chart-2: #2ED3C6; --chart-3: #A9BDD6; --chart-4: #FF8F61; --chart-5: #F0707A;
+  --map-frame: #102440; --map-frame-line: #6E8DB5; --map-frame-ink: #EAF1F8;
+  --map-badge: #7FB0E6; --map-badge-ink: #07111F;
+  --map-no-data: #34507A; --map-no-data-ink: #EAF1F8;
   --map-late: #FF8F61;
-  --shadow-card: 0 0 0 1px #222E63, 0 24px 60px rgb(0 0 0 / 45%);
+  --shadow-card: 0 0 0 1px #1F3A5E, 0 24px 60px rgb(0 0 0 / 45%);
   color-scheme: dark;
 }
 

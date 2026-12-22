@@ -48,7 +48,7 @@ describe("static check: the colour tokens meet WCAG AA", () => {
 
   it("D-75: the primary token that replaced the dark teal literal keeps AA text contrast on the same surfaces", () => {
     const primary = /--primary:\s*(#[0-9a-fA-F]{6})/.exec(read("design", "directions.css"))![1];
-    for (const surface of ["#f5f7fc", "#eafbf9", "#f7f8fc", "#ffffff", "#e8e7fd"])
+    for (const surface of ["#f5f7fc", "#eafbf9", "#f7f8fc", "#ffffff", "#e3ecf7"])
       expect(contrastRatio(primary, surface), `${primary} on ${surface}`).toBeGreaterThanOrEqual(AA_TEXT);
     // NEGATIVE: the aqua the screens once used fails the same check, so the check can fail
     expect(contrastRatio("#0e8f9a", "#eafbf9")).toBeLessThan(AA_TEXT);
