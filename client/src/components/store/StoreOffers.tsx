@@ -61,7 +61,9 @@ export function OfferPrice({ offer, rows, language, prices = "ready" }: { offer:
 
 export function ReadinessBadge({ offer, language }: { offer: Offer; language: Language }) {
   const t = useStoreTexts(language);
-  const state = offer.kind === "service" ? "request" : offer.pitch.readiness;
+  // a TASLEEM product not open to visitors yet (TASLEEM Money: its card asks TASLEEM through the contact page) reads «on request», not «works today»,
+  // so the badge never promises what the button beside it cannot open (D127, 2026-12-22)
+  const state = offer.kind === "service" || (offer.item?.platform === "TASLEEM" && offer.item.status !== "ready") ? "request" : offer.pitch.readiness;
   return <span className="shrink-0" data-readiness={state}><Badge tone={state === "live" ? "success" : state === "request" ? "info" : state === "preview" ? "warning" : "neutral"}>{state === "live" ? t.live : state === "request" ? t.onRequest : state === "preview" ? t.preview : t.soon}</Badge></span>;
 }
 

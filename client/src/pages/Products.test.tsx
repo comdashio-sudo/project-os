@@ -94,6 +94,9 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     const { container } = render(<Products />);
     expect((container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="open-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/trial");
     expect((container.querySelector('article[data-product="TSL-MONEY"] a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
+    // its badge says «on request», matching the button, never «works today»
+    expect(container.querySelector('article[data-product="TSL-MONEY"] [data-readiness="request"]')).toBeTruthy();
+    expect(container.querySelector('article[data-product="TSL-DAILY"] [data-readiness="live"]')).toBeTruthy();
     expect((container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="details"]') as HTMLAnchorElement).getAttribute("href")).toBe("/products/tsl-daily");
     for (const link of Array.from(container.querySelectorAll("a[href]"))) expect(link.getAttribute("href")).not.toMatch(/token|key|secret|session/i);
   });
