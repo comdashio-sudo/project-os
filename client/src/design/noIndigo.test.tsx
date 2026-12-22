@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 
 const repo = path.resolve(import.meta.dirname, "..", "..", "..");
 // the indigo theme's colours (brand, deep, soft, the night planes, the dark-theme primary, Tailwind's indigo the identity once borrowed)
-const INDIGO = ["4338CA", "3730A3", "7C76EE", "4A46E8", "9A97F7", "312E81", "4F46E5", "6366F1", "1E1B4B", "15133D", "1D1A55", "26227A", "3B37A0", "2C27A0", "6B66D6", "C4C1F8"];
+const INDIGO = ["4338CA", "3730A3", "7C76EE", "4A46E8", "9A97F7", "312E81", "4F46E5", "6366F1", "1E1B4B", "15133D", "1D1A55", "26227A", "3B37A0", "2C27A0", "6B66D6", "C4C1F8",
+  // the board's old purple dark mode and the menu's indigo-tinted surfaces, found by a hue scan after the first pass (2026-12-22)
+  "8B85FF", "0D1430", "060A18", "121B3F", "1C2656", "222E63", "7381C4", "3A4470", "A3ADD6", "DCDAFF", "E8E7FD", "2B2594", "151B3A", "1C2350", "E6E8F2", "C7D2FE", "F3F4F9"];
 // the same colours as the rgb() a browser reports, which the screenshot checks compare against
 const INDIGO_RGB = ["67, 56, 202", "55, 48, 163", "124, 118, 238", "21, 19, 61", "29, 26, 85", "38, 34, 122"];
 const pattern = new RegExp(`#(?:${INDIGO.join("|")})\\b|FF4338CA|rgb\\((?:${INDIGO_RGB.join("|")})\\)`, "i");
