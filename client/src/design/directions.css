@@ -27,7 +27,7 @@
 @import "@fontsource/space-grotesk/latin-700.css";
 
 /* ====================================================================================================================================
-   Direction A — "Indigo Precision": dense, cool, precise. The existing brand (indigo + aqua) tightened into a product-tool look. Light and dark.
+   Direction A — "Navy Precision" (indigo until the owner's navy + teal, 2026-12-22): dense, cool, precise. The brand (navy + aqua) tightened into a product-tool look. Light and dark.
    ==================================================================================================================================== */
 [data-direction="a"] {
   --font-ar: "Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif; /* Latin face first: digits and Latin letters stay Western and consistent; Arabic letters fall to Plex */

@@ -6,7 +6,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 export type DirectionId = "a" | "b" | "c";
 export type Mode = "light" | "dark";
 export const DIRECTIONS: Record<DirectionId, { id: DirectionId; name: { ar: string; en: string; ur: string }; darkMode: boolean }> = {
-  a: { id: "a", name: { ar: "النيلي الدقيق", en: "Indigo Precision", ur: "انڈیگو پریسژن" }, darkMode: true },
+  a: { id: "a", name: { ar: "الكحلي الدقيق", en: "Navy Precision", ur: "نیوی پریسژن" }, darkMode: true },
   b: { id: "b", name: { ar: "الدفتر الدافئ", en: "Warm Ledger", ur: "گرم کھاتا" }, darkMode: false },
   c: { id: "c", name: { ar: "المخطط الأحادي", en: "Blueprint Mono", ur: "بلیو پرنٹ مونو" }, darkMode: true },
 };

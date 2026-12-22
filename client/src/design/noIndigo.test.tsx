@@ -1,0 +1,31 @@
+// Owner, 2026-12-22: «اللون النيلي يزعجني» — DASHIO is navy + teal now (client/src/index.css, design/directions.css). No screen, mail, PDF, icon or
+// first-paint style of the platform may still carry the old indigo family. Tests may name those colours (to say they are gone); nothing else may.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const repo = path.resolve(import.meta.dirname, "..", "..", "..");
+// the indigo theme's colours (brand, deep, soft, the night planes, the dark-theme primary, Tailwind's indigo the identity once borrowed)
+const INDIGO = ["4338CA", "3730A3", "7C76EE", "4A46E8", "9A97F7", "312E81", "4F46E5", "6366F1", "1E1B4B", "15133D", "1D1A55", "26227A", "3B37A0", "2C27A0", "6B66D6", "C4C1F8"];
+const pattern = new RegExp(`#(?:${INDIGO.join("|")})\\b|FF4338CA`, "i");
+const SCANNED = /\.(tsx?|css|svg|html|webmanifest|mjs)$/;
+const walk = (dir: string): string[] => readdirSync(dir).flatMap(name => {
+  const full = path.join(dir, name);
+  if (name === "node_modules" || name.startsWith(".")) return [];
+  return statSync(full).isDirectory() ? walk(full) : SCANNED.test(name) && !/\.test\.tsx?$/.test(name) ? [full] : [];
+});
+
+describe("DASHIO has no indigo left (owner's navy + teal, 2026-12-22)", () => {
+  it("no screen, stylesheet, icon, mail, PDF or first-paint file of the platform carries an indigo colour", () => {
+    const files = ["client/src", "client/public", "server", "shared"].flatMap(dir => walk(path.join(repo, dir))).concat(path.join(repo, "client", "index.html"));
+    expect(files.length).toBeGreaterThan(200);
+    const found = files.flatMap(file => { const text = readFileSync(file, "utf8"); const match = pattern.exec(text); return match ? [`${path.relative(repo, file)}: ${match[0]}`] : []; });
+    expect(found).toEqual([]);
+  });
+
+  it("NEGATIVE: the rule names the old brand indigo", () => {
+    expect(pattern.test("--dashio-indigo: #4338CA;")).toBe(true);
+    expect(pattern.test("fill=\"#4338ca\"")).toBe(true);
+    expect(pattern.test("--dashio-indigo: #123A63;")).toBe(false);
+  });
+});
