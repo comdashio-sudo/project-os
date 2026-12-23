@@ -4,10 +4,12 @@
 //   choice is left in window.__storeDrawnChoice, where the live list starts from it.
 // - Any other button (try with sign-in, language, sign in) shows at once that the press was taken, and the same press is given to the app's own button
 //   the moment the app has replaced the drawn copy.
+// It is loaded async in the head, so it listens before the drawn page has finished arriving on a slow line: a press is never lost (a first test had it
+// run after the whole page was read, and on a strained phone the first press, at 0.6 s, came before it).
 (function () {
   var ID = "store-first-paint";
-  var drawn = document.getElementById(ID);
-  if (!drawn || !window.MutationObserver) return;
+  var drawn = null;
+  var watching = false;
   var kept = null;
   var choice = { need: null, all: false };
   var KEYS = ["data-cta", "data-need", "lang", "data-variant"];
@@ -40,9 +42,11 @@
     if (key && offers.scrollIntoView) setTimeout(function () { offers.scrollIntoView({ behavior: "smooth", block: "start" }); }, 0);
     return true;
   }
-  drawn.addEventListener("click", function (event) {
+  document.addEventListener("click", function (event) {
+    drawn = document.getElementById(ID);
     var button = event.target && event.target.closest ? event.target.closest("button") : null;
-    if (!button || !drawn.contains(button)) return; // links go where they point, without the app
+    if (!drawn || !button || !drawn.contains(button)) return; // links go where they point, without the app; the live page is the app's
+    watch();
     event.preventDefault();
     var need = button.getAttribute("data-need");
     if (need && !button.hasAttribute("data-soon") && show({ need: choice.need === need ? null : need, all: false })) return;
@@ -53,14 +57,19 @@
     button.setAttribute("aria-busy", "true");
     kept = describe(button);
   }, true);
-  var watch = new MutationObserver(function () {
-    if (document.getElementById(ID)) return;
-    watch.disconnect();
-    if (!kept) return;
-    var press = kept; kept = null;
-    var root = document.getElementById("root");
-    var target = root && find(root, press);
-    if (target) setTimeout(function () { target.click(); }, 0);
-  });
-  watch.observe(document.body, { childList: true });
+  // once the app has taken the drawing away, the kept press is given to the app's own button
+  function watch() {
+    if (watching || !window.MutationObserver || !drawn.parentNode) return;
+    watching = true;
+    var observer = new MutationObserver(function () {
+      if (document.getElementById(ID)) return;
+      observer.disconnect();
+      if (!kept) return;
+      var press = kept; kept = null;
+      var root = document.getElementById("root");
+      var target = root && find(root, press);
+      if (target) setTimeout(function () { target.click(); }, 0);
+    });
+    observer.observe(drawn.parentNode, { childList: true });
+  }
 })();
