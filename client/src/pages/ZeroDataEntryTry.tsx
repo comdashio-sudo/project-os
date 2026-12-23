@@ -3,7 +3,8 @@
 // file kept, so there is nothing to delete; the person's file stays on their device. The first file read without errors starts the 30-minute trial on the
 // server's clock; when it ends the screen locks. Export (Excel) opens only once the product is paid, as the server checks; there is no automatic charge.
 import { RatingBar } from "@/components/store/RatingBar";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { formatAmount } from "@/components/ds/format";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageToggle } from "@/components/LanguageToggle";
 
@@ -71,9 +72,12 @@ const DOC = {
     kinds: { dailyReport: "تقرير موقع يومي", inspectionRequest: "طلب فحص أعمال (WIR)", invoice: "فاتورة ضريبية", paymentClaim: "مستخلص", unknown: "نوع غير معروف" } as Record<string, string>,
     notRecognised: "لم نتعرّف على نوع الوثيقة. المدعوم الآن: التقرير اليومي وطلب الفحص والفاتورة والمستخلص.",
     fieldsTitle: "الحقول المستخرجة", field: "الحقل", value: "القيمة", confidence: "الثقة", why: "سبب المراجعة", checksTitle: "فحص الحساب", ok: "يطابق", differs: "لا يطابق",
+    inDoc: { invoice: "في الفاتورة", paymentClaim: "في المستخلص", inspectionRequest: "في الطلب" } as Record<string, string>,
+    said: (computed: string, stated: string, where: string, gap: string | null) => ["المحسوب ", computed, ` والمكتوب ${where} `, stated, ...(gap ? ["، والفرق ", gap] : [])],
+    lead: (bad: number, review: number, where: string) => bad ? `${bad === 1 ? "وجدنا خطأً واحداً" : bad === 2 ? "وجدنا خطأين" : `وجدنا ${bad} أخطاء`} في الحساب ${where}. راجِعها قبل أن تدفع أو تسجّلها.` : review ? `الحساب ${where} يطابق، و${review === 1 ? "حقل واحد يحتاج" : `${review} حقول تحتاج`} نظرتك.` : `كل الحساب ${where} يطابق، وكل الحقول مقروءة.`,
     needsReview: (n: number) => (n === 1 ? "حقل واحد يحتاج مراجعة، وهو مميّز في الجدول." : n ? `${n} حقول تحتاج مراجعة، وهي مميّزة في الجدول.` : "كل الحقول مقروءة بثقة عالية."), reviewMark: "راجِع",
     levels: { high: "عالية", medium: "متوسطة", low: "منخفضة" } as Record<string, string>,
-    reasons: { MISSING: "غير موجود في الملف", LABEL_LOOSE: "العنوان مقروء بحروف مبعثرة", NOT_A_NUMBER: "ليس رقمًا", NOT_A_DATE: "ليس تاريخًا", BAD_VAT_NUMBER: "الرقم الضريبي ليس 15 رقمًا يبدأ وينتهي بـ3", CHECK_FAILED: "لا يطابق الحساب" } as Record<string, string>,
+    reasons: { MISSING: "غير موجود في الملف", LABEL_LOOSE: "طابِق هذه القيمة مع ملفك: اسم الحقل في الـPDF غير واضح، والحساب لا يؤكدها", NOT_A_NUMBER: "ليس رقمًا", NOT_A_DATE: "ليس تاريخًا", BAD_VAT_NUMBER: "الرقم الضريبي ليس 15 رقمًا يبدأ وينتهي بـ3", CHECK_FAILED: "لا يطابق الحساب" } as Record<string, string>,
     checks: { INVOICE_TOTAL: "المبلغ قبل الضريبة + الضريبة = الإجمالي", VAT_15: "الضريبة 15%", CLAIM_THIS_PERIOD: "حتى تاريخه − السابق = الحالي", CLAIM_RETENTION: "المحتجزات = النسبة × الحالي", CLAIM_NET: "الحالي − المحتجزات = الصافي", CLAIM_OVER_CONTRACT: "المنفذ حتى تاريخه أكبر من قيمة العقد", ARITHMETIC_VARIANCE: "إجمالي الغلاف = مجموع الأسطر" } as Record<string, string>,
     fields: { requestNo: "رقم الطلب", date: "التاريخ", project: "المشروع", contractor: "المقاول", location: "الموقع", activity: "الأعمال", inspectionDate: "موعد الفحص", result: "النتيجة", invoiceNo: "رقم الفاتورة", seller: "المورد", vatNumber: "الرقم الضريبي", subtotal: "قبل الضريبة", vat: "الضريبة", total: "الإجمالي", claimNo: "رقم المستخلص", period: "الفترة", contractValue: "قيمة العقد", toDate: "المنفذ حتى تاريخه", previous: "السابق", thisPeriod: "الحالي", retentionPct: "نسبة المحتجزات", retention: "المحتجزات", net: "الصافي" } as Record<string, string>,
     namesLine: "ملف PDF عربي: الأرقام مقروءة، وقد تأتي بعض حروف الأسماء بترتيب خاطئ، فالأسماء مميّزة للمراجعة.",
@@ -85,9 +89,12 @@ const DOC = {
     kinds: { dailyReport: "Site daily report", inspectionRequest: "Work inspection request (WIR)", invoice: "Tax invoice", paymentClaim: "Payment claim", unknown: "Unknown type" } as Record<string, string>,
     notRecognised: "We couldn't tell what kind of document this is. Supported now: daily report, inspection request, invoice and payment claim.",
     fieldsTitle: "Fields read", field: "Field", value: "Value", confidence: "Confidence", why: "Why to check", checksTitle: "Arithmetic checks", ok: "Matches", differs: "Differs",
+    inDoc: { invoice: "on the invoice", paymentClaim: "on the claim", inspectionRequest: "on the request" } as Record<string, string>,
+    said: (computed: string, stated: string, where: string, gap: string | null) => ["We count ", computed, ` and ${where} it says `, stated, ...(gap ? [", a difference of ", gap] : [])],
+    lead: (bad: number, review: number, where: string) => bad ? `We found ${bad === 1 ? "one error" : `${bad} errors`} in the arithmetic ${where}. Check before you pay or record it.` : review ? `The arithmetic ${where} matches; ${review === 1 ? "1 field needs" : `${review} fields need`} your look.` : `All the arithmetic ${where} matches, and every field was read.`,
     needsReview: (n: number) => (n === 1 ? "1 field needs a look; it is marked in the table." : n ? `${n} fields need a look; they are marked in the table.` : "Every field was read with high confidence."), reviewMark: "Check",
     levels: { high: "High", medium: "Medium", low: "Low" } as Record<string, string>,
-    reasons: { MISSING: "Not in the file", LABEL_LOOSE: "Its label came out with scrambled letters", NOT_A_NUMBER: "Not a number", NOT_A_DATE: "Not a date", BAD_VAT_NUMBER: "The VAT number is not 15 digits starting and ending with 3", CHECK_FAILED: "Doesn't match the arithmetic" } as Record<string, string>,
+    reasons: { MISSING: "Not in the file", LABEL_LOOSE: "Compare this value with your file: the field's name is unclear in the PDF and no check confirms it", NOT_A_NUMBER: "Not a number", NOT_A_DATE: "Not a date", BAD_VAT_NUMBER: "The VAT number is not 15 digits starting and ending with 3", CHECK_FAILED: "Doesn't match the arithmetic" } as Record<string, string>,
     checks: { INVOICE_TOTAL: "Before VAT + VAT = total", VAT_15: "VAT is 15%", CLAIM_THIS_PERIOD: "To date − previous = this period", CLAIM_RETENTION: "Retention = rate × this period", CLAIM_NET: "This period − retention = net", CLAIM_OVER_CONTRACT: "Work to date is above the contract value", ARITHMETIC_VARIANCE: "Cover gross = sum of the lines" } as Record<string, string>,
     fields: { requestNo: "Request no.", date: "Date", project: "Project", contractor: "Contractor", location: "Location", activity: "Work", inspectionDate: "Inspection date", result: "Result", invoiceNo: "Invoice no.", seller: "Seller", vatNumber: "VAT number", subtotal: "Before VAT", vat: "VAT", total: "Total", claimNo: "Claim no.", period: "Period", contractValue: "Contract value", toDate: "Work to date", previous: "Previous", thisPeriod: "This period", retentionPct: "Retention rate", retention: "Retention", net: "Net" } as Record<string, string>,
     namesLine: "An Arabic PDF: the figures are read, but some letters of names may come out of order, so the names are marked for a look.",
@@ -99,9 +106,12 @@ const DOC = {
     kinds: { dailyReport: "سائٹ کی روزانہ رپورٹ", inspectionRequest: "کام کے معائنے کی درخواست (WIR)", invoice: "ٹیکس انوائس", paymentClaim: "ادائیگی کا کلیم", unknown: "نامعلوم قسم" } as Record<string, string>,
     notRecognised: "ہم دستاویز کی قسم نہیں پہچان سکے۔ ابھی معاون: روزانہ رپورٹ، معائنے کی درخواست، انوائس اور ادائیگی کا کلیم۔",
     fieldsTitle: "پڑھے گئے خانے", field: "خانہ", value: "قدر", confidence: "اعتماد", why: "دیکھنے کی وجہ", checksTitle: "حساب کی جانچ", ok: "میل کھاتا ہے", differs: "مختلف",
+    inDoc: { invoice: "انوائس میں", paymentClaim: "کلیم میں", inspectionRequest: "درخواست میں" } as Record<string, string>,
+    said: (computed: string, stated: string, where: string, gap: string | null) => ["حساب ", computed, ` اور ${where} لکھا `, stated, ...(gap ? ["، فرق ", gap] : [])],
+    lead: (bad: number, review: number, where: string) => bad ? `${where} حساب میں ${bad} ${bad === 1 ? "غلطی" : "غلطیاں"} ملیں۔ ادائیگی یا اندراج سے پہلے دیکھ لیں۔` : review ? `${where} حساب درست ہے؛ ${review} خانوں کو دیکھنا ہے۔` : `${where} سارا حساب درست ہے، اور ہر خانہ پڑھا گیا۔`,
     needsReview: (n: number) => (n ? `${n} خانوں کو دیکھنا ہے؛ وہ جدول میں نشان زد ہیں۔` : "ہر خانہ زیادہ اعتماد سے پڑھا گیا۔"), reviewMark: "دیکھیں",
     levels: { high: "زیادہ", medium: "درمیانہ", low: "کم" } as Record<string, string>,
-    reasons: { MISSING: "فائل میں نہیں", LABEL_LOOSE: "عنوان کے حروف بے ترتیب آئے", NOT_A_NUMBER: "عدد نہیں", NOT_A_DATE: "تاریخ نہیں", BAD_VAT_NUMBER: "VAT نمبر 15 ہندسوں کا نہیں جو 3 سے شروع اور ختم ہو", CHECK_FAILED: "حساب سے میل نہیں کھاتا" } as Record<string, string>,
+    reasons: { MISSING: "فائل میں نہیں", LABEL_LOOSE: "یہ قدر اپنی فائل سے ملا لیں: PDF میں خانے کا نام واضح نہیں اور حساب اس کی تصدیق نہیں کرتا", NOT_A_NUMBER: "عدد نہیں", NOT_A_DATE: "تاریخ نہیں", BAD_VAT_NUMBER: "VAT نمبر 15 ہندسوں کا نہیں جو 3 سے شروع اور ختم ہو", CHECK_FAILED: "حساب سے میل نہیں کھاتا" } as Record<string, string>,
     checks: { INVOICE_TOTAL: "VAT سے پہلے + VAT = کل", VAT_15: "VAT 15%", CLAIM_THIS_PERIOD: "اب تک − پچھلا = موجودہ", CLAIM_RETENTION: "روکی گئی رقم = شرح × موجودہ", CLAIM_NET: "موجودہ − روکی گئی رقم = خالص", CLAIM_OVER_CONTRACT: "اب تک کا کام معاہدے کی قدر سے زیادہ", ARITHMETIC_VARIANCE: "کور کی کل رقم = سطروں کا مجموعہ" } as Record<string, string>,
     fields: { requestNo: "درخواست نمبر", date: "تاریخ", project: "منصوبہ", contractor: "ٹھیکیدار", location: "مقام", activity: "کام", inspectionDate: "معائنے کی تاریخ", result: "نتیجہ", invoiceNo: "انوائس نمبر", seller: "فروخت کنندہ", vatNumber: "VAT نمبر", subtotal: "VAT سے پہلے", vat: "ویلیو ایڈڈ ٹیکس", total: "کل", claimNo: "کلیم نمبر", period: "مدت", contractValue: "معاہدے کی قدر", toDate: "اب تک کا کام", previous: "پچھلا", thisPeriod: "موجودہ", retentionPct: "روکنے کی شرح", retention: "روکی گئی رقم", net: "خالص" } as Record<string, string>,
     namesLine: "عربی PDF: اعداد پڑھے جاتے ہیں، مگر ناموں کے کچھ حروف غلط ترتیب میں آ سکتے ہیں، اس لیے نام نشان زد ہیں۔",
@@ -193,6 +203,21 @@ export default function ZeroDataEntryTry() {
   const failedChecks = fieldsRead ? fieldsRead.checks.filter(check => !check.ok).length : view?.errors.length ?? 0;
   const foundCount = fieldsRead ? fieldsRead.fields.filter(field => field.value !== null).length : view?.found.length ?? 0;
   const reviewCount = fieldsRead ? fieldsRead.needsReview : view?.review.length ?? 0;
+  // a check said in words, figures left to right («المحسوب 2,750 والمكتوب في الفاتورة 2,760، والفرق 10»), not a bare sum read backwards (buyer check 2026-12-23)
+  const saidOf = (check: { detail: string; computed?: number; stated?: number }) => {
+    if (typeof check.computed !== "number" || typeof check.stated !== "number") return <bdi dir="ltr" className="zl-sum">{check.detail}</bdi>;
+    const gap = Math.abs(check.computed - check.stated);
+    const parts = d.said(formatAmount(check.computed), formatAmount(check.stated), d.inDoc[kind ?? ""] ?? "", gap > 0.005 ? formatAmount(gap) : null);
+    return <>{parts.map((part, i) => (i % 2 === 1 ? <bdi key={i} dir="ltr" className="zl-sum">{part}</bdi> : <React.Fragment key={i}>{part}</React.Fragment>))}</>;
+  };
+  // on a phone the result lands below the three steps: bring it into view when it is ready, so the verdict is the first thing seen
+  const boardRef = useRef<HTMLElement | null>(null);
+  const hasBoard = Boolean((fieldsRead || view) && kind);
+  useEffect(() => {
+    if (!hasBoard || !resultFor) return;
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    boardRef.current?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [hasBoard, resultFor]);
   const manpowerOff = view && view.checks.manpower.stated?.total != null && view.checks.manpower.stated.total !== view.checks.manpower.computed.total;
 
   return (
@@ -226,7 +251,7 @@ export default function ZeroDataEntryTry() {
         </div>
 
         {(fieldsRead || view) && kind ? (
-          <section className="zl-board" data-board aria-label={t.boardTitle}>
+          <section className="zl-board" data-board aria-label={t.boardTitle} ref={boardRef} tabIndex={-1}>
             <div className="zl-board-head"><h2>{t.boardTitle}</h2><span className="zl-kind">{d.kinds[kind]}</span></div>
             <div className="zl-kpis">
               <div className="zl-kpi"><b>{foundCount}</b><span>{t.kpiFound}</span></div>
@@ -235,11 +260,12 @@ export default function ZeroDataEntryTry() {
             </div>
             {fieldsRead ? (
               <div className="space-y-5" data-document>
+                <p className="zl-lead" role="status" data-lead={failedChecks ? "bad" : fieldsRead.needsReview ? "review" : "ok"}>{d.lead(failedChecks, fieldsRead.needsReview, d.inDoc[kind] ?? "")}</p>
                 <p className="text-sm">{d.needsReview(fieldsRead.needsReview)}</p>
                 {fieldsRead.checks.length ? (
                   <div className="space-y-2">
                     <h2 className="text-lg font-semibold">{d.checksTitle}</h2>
-                    <ul className="zl-verdicts">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? "zl-verdict is-ok" : "zl-verdict"}><b>{check.ok ? "=" : "≠"}</b><span>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code} `}<bdi dir="ltr" className="zl-sum">{check.detail}</bdi></span></li>)}</ul>
+                    <ul className="zl-verdicts">{fieldsRead.checks.map(check => <li key={check.code} className={check.ok ? "zl-verdict is-ok" : "zl-verdict"} data-check={check.code}><b>{check.ok ? "=" : "≠"}</b><span>{`${check.ok ? d.ok : d.differs}: ${d.checks[check.code] ?? check.code}. `}{saidOf(check)}</span></li>)}</ul>
                   </div>) : null}
                 <Rows label={d.fieldsTitle} mark={d.reviewMark} rows={fieldsRead.fields} flagged={index => fieldsRead.fields[index].review.length > 0}
                   columns={[{ label: d.field, value: row => d.fields[row.key] ?? row.key }, { label: d.value, value: row => row.value ?? "", text: true }, { label: d.confidence, value: row => d.levels[row.confidence] }, { label: d.why, value: row => row.review.map(reason => d.reasons[reason] ?? reason).join(language === "en" ? "; " : "، ") }]} />
