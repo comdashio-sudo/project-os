@@ -54,7 +54,7 @@ jobs:
       # the same team and project as post-deploy.yml; the Vercel CLI reads these two names (no link file is committed)
       VERCEL_ORG_ID: ${{ vars.VERCEL_TEAM_ID || 'team_DDgIiaktQp5KcMWBYSnBPxEf' }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || 'prj_z9rRP8H1AzWS5ElYIZMtJn12sgZM' }}
-      PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://dashio-lovat.vercel.app' }}
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://dashio.tasleemsa.com' }}
       VERCEL_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4

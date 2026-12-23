@@ -17,5 +17,18 @@
   },
   "github": {
     "silent": true
-  }
+  },
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "dashio-lovat.vercel.app"
+        }
+      ],
+      "destination": "https://dashio.tasleemsa.com/:path",
+      "permanent": true
+    }
+  ]
 }
