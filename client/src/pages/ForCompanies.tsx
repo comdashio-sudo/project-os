@@ -111,7 +111,7 @@ export default function ForCompanies() {
                 <p className="sl-fine">{card.priceNote}</p>
                 <div className="sl-ctas">
                   <a href="#quote" className="sl-btn sl-btn-main" data-cta={`co-quote-${card.id}`} onClick={() => setPlatform(card.id)}>{t.ctaQuote}</a>
-                  {card.id === "TASLEEM" ? <a href={TASLEEM_PRICING} className="sl-btn sl-btn-ghost" target="_blank" rel="noopener noreferrer" data-cta="tasleem-pricing">{t.tasleemPricing}</a> : null}
+                  {card.id === "TASLEEM" ? <a href={TASLEEM_PRICING} className="sl-btn sl-btn-ghost" target="_blank" rel="noopener noreferrer" data-cta="tasleem-pricing">{t.tasleemPricing}</a> : <Link href="/dashio" className="sl-btn sl-btn-ghost" data-cta="dashio-platform">{t.dashioPlatform}</Link>}
                 </div>
               </article>
             ))}
@@ -158,7 +158,7 @@ const WORDS = {
   ar: {
     home: "الصفحة الرئيسية", store: "كل الحلول", kicker: "للشركات", title: "منصة كاملة لشركتك: داشيو وتسليم",
     lede: "لصاحب الشركة ومدير المشاريع: كل ما تحتاجه شركتك في منصة واحدة، مع عرض سعر على قدر مشاريعك وفريقك، وعرض توضيحي على بياناتك.",
-    ctaQuote: "اطلب عرض سعر", ctaDemo: "احجز عرضاً توضيحياً", platforms: "المنصتان", modules: "ما بداخلها", pricing: "طريقة التسعير", tasleemPricing: "أسعار تسليم على موقعه",
+    dashioPlatform: "صفحة منصة داشيو", ctaQuote: "اطلب عرض سعر", ctaDemo: "احجز عرضاً توضيحياً", platforms: "المنصتان", modules: "ما بداخلها", pricing: "طريقة التسعير", tasleemPricing: "أسعار تسليم على موقعه",
     cards: [
       { title: "داشيو: إدارة الشركة ومشاريعها", line: "منصة لشركة المقاولات والتطوير ومكتب إدارة المشاريع: الموقع والجودة والتوريد والعقود والربحية والمحفظة، وتقارير الإدارة العليا من مكان واحد.",
         modules: ["الموقع والجودة والتوريد والعقود في منصة واحدة", "التقارير الأسبوعية والشهرية والجدول الحي", "الربحية لكل مشروع", "لوحة المحفظة وسجل المخاطر لمكتب إدارة المشاريع", "اللوحة التنفيذية والاستراتيجية للإدارة العليا", "كل شركة معزولة عن غيرها في قاعدة البيانات"],
@@ -179,7 +179,7 @@ const WORDS = {
   en: {
     home: "Home", store: "All solutions", kicker: "For companies", title: "A full platform for your company: DASHIO and TASLEEM",
     lede: "For company owners and project managers: everything your company needs on one platform, a quote sized to your projects and team, and a demo on your own data.",
-    ctaQuote: "Request a quote", ctaDemo: "Book a demo", platforms: "The two platforms", modules: "What is inside", pricing: "How it is priced", tasleemPricing: "TASLEEM prices on its site",
+    dashioPlatform: "The DASHIO platform page", ctaQuote: "Request a quote", ctaDemo: "Book a demo", platforms: "The two platforms", modules: "What is inside", pricing: "How it is priced", tasleemPricing: "TASLEEM prices on its site",
     cards: [
       { title: "DASHIO: running the company and its projects", line: "A platform for contractors, developers and the PMO: site, quality, supply, contracts, profitability and the portfolio, with senior management reports in one place.",
         modules: ["Site, quality, supply and contracts on one platform", "Weekly and monthly reports and the live schedule", "Profitability per project", "The portfolio board and the risk register for the PMO", "The executive and strategy boards for senior management", "Each company is kept apart from the others in the database"],
@@ -200,7 +200,7 @@ const WORDS = {
   ur: {
     home: "ہوم", store: "تمام حل", kicker: "کمپنیوں کے لیے", title: "آپ کی کمپنی کے لیے مکمل پلیٹ فارم: داشیو اور تسلیم",
     lede: "کمپنی مالکان اور پروجیکٹ مینیجرز کے لیے: ایک پلیٹ فارم پر سب کچھ، آپ کے پروجیکٹس کے مطابق قیمت، اور آپ کے ڈیٹا پر ڈیمو۔",
-    ctaQuote: "قیمت کی پیشکش مانگیں", ctaDemo: "ڈیمو بک کریں", platforms: "دونوں پلیٹ فارم", modules: "اس کے اندر کیا ہے", pricing: "قیمت کیسے طے ہوتی ہے", tasleemPricing: "تسلیم کی قیمتیں اس کی سائٹ پر",
+    dashioPlatform: "داشیو پلیٹ فارم کا صفحہ", ctaQuote: "قیمت کی پیشکش مانگیں", ctaDemo: "ڈیمو بک کریں", platforms: "دونوں پلیٹ فارم", modules: "اس کے اندر کیا ہے", pricing: "قیمت کیسے طے ہوتی ہے", tasleemPricing: "تسلیم کی قیمتیں اس کی سائٹ پر",
     cards: [
       { title: "داشیو: کمپنی اور اس کے پروجیکٹس", line: "ٹھیکیداروں، ڈیولپرز اور PMO کے لیے: سائٹ، کوالٹی، سپلائی، معاہدے، منافع اور پورٹ فولیو، اور اعلیٰ انتظامیہ کی رپورٹس ایک جگہ۔",
         modules: ["سائٹ، کوالٹی، سپلائی اور معاہدے ایک پلیٹ فارم پر", "ہفتہ وار اور ماہانہ رپورٹس اور لائیو شیڈول", "ہر پروجیکٹ کا منافع", "PMO کے لیے پورٹ فولیو بورڈ اور رسک رجسٹر", "اعلیٰ انتظامیہ کے لیے ایگزیکٹو اور حکمت عملی بورڈ", "ہر کمپنی ڈیٹا بیس میں الگ"],
