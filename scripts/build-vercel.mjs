@@ -48,12 +48,13 @@ const seed = await fetchStoreSeed(process.env.STORE_SEED_ORIGIN ?? "https://dash
 console.log(JSON.stringify({ storeSeed: seed ? "live prices drawn in" : "no answer: prices load in the browser" }));
 const seedData = seed ? { storefront: superjson.deserialize(seed.storefront), paymentMode: seed.paymentMode ? superjson.deserialize(seed.paymentMode) : undefined } : null;
 const seedText = seed ? JSON.stringify(seed) : "";
+const readBuiltCss = file => readFileSync(join(output, "static", file), "utf8");
 const listDrawn = renderStorePage("/products", seedData);
 const [listPage, offerPage] = STORE_PAGES;
-writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn, seedText));
+writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn, seedText, readBuiltCss));
 const drawnOffers = offerSlugs(listDrawn);
 mkdirSync(join(output, "static", "store-pages"), { recursive: true });
-for (const slug of drawnOffers) writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, renderStorePage(`/products/${slug}`, seedData), seedText));
+for (const slug of drawnOffers) writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, renderStorePage(`/products/${slug}`, seedData), seedText, readBuiltCss));
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],

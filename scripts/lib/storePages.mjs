@@ -56,7 +56,10 @@ const STORE_BOOT = `<div class="boot" role="status" aria-busy="true" aria-label=
 
 /** index.html turned into a store page: navy first paint, the page's own files and the title font asked for at once, and, when given, the page itself drawn
  *  at build time (client/src/ssr/storeEntry.tsx) over the app until the live page has started (client/src/components/store/firstPaint.ts). */
-export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "", seed = "") {
+export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "", seed = "", readCss = null) {
+  // a drawn page's styles are written into it (readCss gives a built stylesheet's text), so the first paint waits for the page alone and not for two more
+  // requests sharing a slow line with the script and the fonts (measured live 2026-12-23: the phone's first paint was 1.8 s, the stylesheet arriving at 1.4 s)
+  const inline = drawn && readCss ? file => `<style data-inline="/${file}">${readCss(file).replace(/<\/style/gi, "<\\/style")}</style>` : null;
   const boot = /<div id="root">[\s\S]*<\/div>\s*<\/body>/;
   const style = /<style>[\s\S]*?<\/style>/;
   if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");
@@ -66,9 +69,15 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
     // full priority they slowed the first paint on a slow phone line from 1.0 s to 1.7 s)
     ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}"${drawn ? ' fetchpriority="low"' : ""} />`),
     // with a drawn page its styles are needed for the first paint, so they are stylesheets; without, they are only asked for early
-    ...styles.map(file => drawn ? `<link rel="stylesheet" crossorigin href="/${file}" />` : `<link rel="preload" as="style" crossorigin href="/${file}" />`),
+    ...styles.map(file => inline ? inline(file) : drawn ? `<link rel="stylesheet" crossorigin href="/${file}" />` : `<link rel="preload" as="style" crossorigin href="/${file}" />`),
+    // a drawn page asks the browser to get the next store page ready while the pointer rests on its link (or the finger presses it), so it opens at once
+    ...(drawn ? [`<script type="speculationrules">${JSON.stringify({ prerender: [{ where: { and: [{ href_matches: "/products/*" }, { not: { selector_matches: "[data-no-prerender]" } }] }, eagerness: "moderate" }], prefetch: [{ where: { href_matches: "/products*" }, eagerness: "moderate" }] })}</script>`] : []),
   ].map(line => `    ${line}`).join("\n");
-  return indexHtml
+  let page = indexHtml;
+  if (inline) page = page.replace(/<link rel="stylesheet" crossorigin href="\/(assets\/[^"]+\.css)">/g, (_, file) => inline(file));
+  // and its main script waits behind the drawn page: the page is on screen and its links work before the script has run
+  if (drawn) page = page.replace(/<script type="module" crossorigin src="/g, '<script type="module" crossorigin fetchpriority="low" src="');
+  return page
     .replace(/<!-- Q-18: first paint\.[\s\S]*?-->\s*/, "<!-- the store's first paint: its navy frame (scripts/lib/storePages.mjs) -->\n    ")
     .replace(/<meta name="theme-color"[^>]*>\s*/g, "")
     .replace("<meta charset=\"UTF-8\" />", `<meta charset="UTF-8" />\n    <meta name="theme-color" content="#0b1a2e" />`)
