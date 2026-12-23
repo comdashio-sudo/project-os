@@ -1,7 +1,9 @@
 name: Live store speed
 
-# Manual (and on a push to perf/store-speed while the speed work is going on). Opens the LIVE store in a real browser as a visitor would: a phone on a
-# mobile network and a computer. Plain visits of public pages: no secret, nothing written. scripts/measure-store-live.mjs says what each number means.
+# Opens the LIVE store in a real browser as a visitor would: a phone on a mobile network (CPU 4x and 6x) and a computer, and taps an offer one second after
+# opening the list. Plain visits of public pages: no secret, nothing written. scripts/measure-store-live.mjs says what each number means.
+# The store's speed guard (owner 2026-12-23, «1/10 in speed»): after every production release it runs once with the targets on (STORE_ASSERT=1) and fails
+# when the live store misses one, so a slower store is seen the same day. About 3 billed minutes a release; manual runs only report.
 on:
   workflow_dispatch:
     inputs:
@@ -10,9 +12,17 @@ on:
         type: string
         required: false
         default: "https://dashio.tasleemsa.com"
+      paths:
+        description: "Pages, comma-separated (empty: the store's main pages)"
+        type: string
+        required: false
+        default: ""
+  workflow_run:
+    workflows: ["Migrate and promote production"]
+    types: [completed]
   push:
     branches: [perf/store-speed]
-    paths: [".github/workflows/store-speed.yml", "scripts/measure-store-live.mjs", ".perf-trigger"]
+    paths: [".github/workflows/store-speed.yml", "scripts/measure-store-live.mjs", ".perf-trigger", ".perf-paths"]
 
 permissions:
   contents: read
@@ -24,8 +34,9 @@ concurrency:
 jobs:
   measure:
     name: measure
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04 # Playwright 1.56 has no chromium build for ubuntu-26.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     env:
       PLAYWRIGHT_VERSION: 1.56.1
     steps:
@@ -42,4 +53,9 @@ jobs:
       - name: Measure
         env:
           STORE_URL: ${{ inputs.url || 'https://dashio.tasleemsa.com' }}
-        run: node scripts/measure-store-live.mjs "$STORE_URL"
+          STORE_ASSERT: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
+          STORE_PATHS: ${{ inputs.paths || '' }}
+        run: |
+          # a push to perf/store-speed may name its pages in .perf-paths (one comma-separated line)
+          if [ -z "$STORE_PATHS" ] && [ -f .perf-paths ]; then STORE_PATHS="$(cat .perf-paths)"; fi
+          node scripts/measure-store-live.mjs "$STORE_URL" "${STORE_PATHS:-/,/products,/products/zero-data-entry,/products/invest}"

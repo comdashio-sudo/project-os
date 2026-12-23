@@ -263,12 +263,13 @@ function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: {
   const query = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   const items = (query.data?.items ?? []).filter(item => item.amountHalalas !== null && (sku ? item.sku === sku : item.tools.includes(tool as string)));
   // a failed read is never shown as «awaiting approval»: the visitor is told it could not be loaded and where the price is
-  const state = query.isError ? "error" : items.length ? "live" : "pending";
+  // and a price still on its way is never «awaiting approval» either (the buyer check, 2026-12-23: that line showed for a second before every price)
+  const state = query.isError ? "error" : items.length ? "live" : query.isPending ? "loading" : "pending";
   return (
     <section className="sl-buy" aria-label={title} data-price={state}>
       <div>
         <h2 className="sl-h2">{title}</h2>
-        {state === "error" ? <p role="status" style={{ marginTop: 10 }}>{failed}</p> : state === "pending" ? <p style={{ marginTop: 10 }}>{pending}</p> : (
+        {state === "error" ? <p role="status" style={{ marginTop: 10 }}>{failed}</p> : state === "loading" ? <p aria-busy="true" style={{ marginTop: 10, minHeight: 28 }} /> : state === "pending" ? <p style={{ marginTop: 10 }}>{pending}</p> : (
           <ul className="sl-prices">
             {items.map(item => {
               const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);

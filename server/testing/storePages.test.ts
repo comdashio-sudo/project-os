@@ -116,3 +116,22 @@ describe("the store's prices drawn in at build time (owner 2026-12-23 15:32, spe
     expect(await fetchStoreSeed("https://example.test", (async () => { throw new Error("offline"); }) as never)).toBeNull();
   });
 });
+
+describe("a drawn store page needs nothing else for its first paint (owner 2026-12-23, «in the blink of an eye»)", () => {
+  it("writes its styles into the page, puts the main script behind it, and gets the next store page ready on hover", () => {
+    const css: Record<string, string> = { "assets/index-BBBBBBBB.css": "body{color:red}", "assets/Products-EEEEEEEE.css": "a{b:c}</style><script>x</script>", "assets/LiveStage-GGGGGGGG.css": ".x{y:z}" };
+    const html = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "<main>drawn</main>", "", file => css[file]!);
+    expect(html).not.toContain('rel="stylesheet"');
+    expect(html).toContain('<style data-inline="/assets/index-BBBBBBBB.css">body{color:red}</style>');
+    expect(html).toContain('<style data-inline="/assets/LiveStage-GGGGGGGG.css">.x{y:z}</style>');
+    expect(html).not.toContain("</style><script>x");
+    expect(html).toContain('<script type="module" crossorigin fetchpriority="low" src="/assets/index-AAAAAAAA.js">');
+    const rules = JSON.parse(html.match(/<script type="speculationrules">([\s\S]*?)<\/script>/)![1]!);
+    expect(rules.prerender[0].eagerness).toBe("moderate");
+    // a page that is not drawn keeps its stylesheet links and no speculation
+    const plain = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "", "", file => css[file]!);
+    expect(plain).toContain('<link rel="stylesheet" crossorigin href="/assets/index-BBBBBBBB.css">');
+    expect(plain).not.toContain("speculationrules");
+    expect(plain).not.toContain('fetchpriority="low" src=');
+  });
+});
