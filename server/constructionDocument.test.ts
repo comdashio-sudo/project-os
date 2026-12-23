@@ -157,13 +157,17 @@ describe("an invoice's VAT number written the ways accountants write it, and whi
   it.each([
     [["الرقم الضريبي للبائع: 300000000000003"]], [["الرقم الضريبي للبائع", "300000000000003"]], [["رقم التسجيل الضريبي 300000000000003"]],
     [["VAT No.: 300000000000003"]], [["TRN", "300 0000 0000 0003"]], [["Tax registration number:", "300000000000003"]],
-    [["الرقم الضريبي الخاص بالمنشأة البائعة: 300000000000003"]], // no label list holds it: the number beside a tax word is enough
   ])("reads %j", row => {
     expect(vatOf(row)).toMatchObject({ value: expect.stringMatching(/^300\s?0000\s?0000\s?0003$|^300000000000003$/), review: [] });
   });
-  it("prefers the seller's number to the buyer's when only tax words mark them", () => {
+  it("never says missing when a VAT-shaped number sits beside a tax word, but asks for a look since no label names it", () => {
+    expect(vatOf(["الرقم الضريبي الخاص بالمنشأة البائعة: 300000000000003"])).toMatchObject({ value: "300000000000003", review: ["VAT_NUMBER_UNSURE"], confidence: "medium" });
+  });
+  it("prefers the seller's number to the buyer's, and asks for a look when the file holds two", () => {
     const rows = base(["رقم ضريبي للمشتري: 311111111111113"]); rows.splice(4, 0, ["ضريبة: رقم المنشأة 300000000000003"]);
-    expect(readConstructionDocument(rows, "invoice").fields.find(f => f.key === "vatNumber")!.value).toBe("300000000000003");
+    expect(readConstructionDocument(rows, "invoice").fields.find(f => f.key === "vatNumber")).toMatchObject({ value: "300000000000003", review: ["VAT_NUMBER_UNSURE"] });
+    const labelled = base(["الرقم الضريبي للبائع: 300000000000003"]); labelled.splice(5, 0, ["الرقم الضريبي للمشتري: 311111111111113"]);
+    expect(readConstructionDocument(labelled, "invoice").fields.find(f => f.key === "vatNumber")).toMatchObject({ value: "300000000000003", review: ["VAT_NUMBER_UNSURE"] });
   });
   it("blames only the total when 15% of the amount is the VAT", () => {
     const doc = readConstructionDocument(base(["الرقم الضريبي: 300000000000003"]), "invoice");

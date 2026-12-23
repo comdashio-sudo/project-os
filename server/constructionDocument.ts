@@ -10,7 +10,7 @@ import { documentDate, quantityOf } from "./dailyReportDocument";
 export type DocumentKind = "dailyReport" | "inspectionRequest" | "invoice" | "paymentClaim" | "unknown";
 export type FieldType = "text" | "number" | "date" | "percent" | "vatNumber";
 export type Confidence = "high" | "medium" | "low";
-export type ReviewReason = "MISSING" | "LABEL_LOOSE" | "NOT_A_NUMBER" | "NOT_A_DATE" | "BAD_VAT_NUMBER" | "CHECK_FAILED";
+export type ReviewReason = "MISSING" | "LABEL_LOOSE" | "NOT_A_NUMBER" | "NOT_A_DATE" | "BAD_VAT_NUMBER" | "CHECK_FAILED" | "VAT_NUMBER_UNSURE";
 export type DocumentField = { key: string; value: string | null; number: number | null; confidence: Confidence; review: ReviewReason[] };
 /** computed and stated, where a check compares two figures, let the screen say it in words («the sum is 2,750 and the invoice says 2,760»). */
 export type DocumentCheck = { code: string; ok: boolean; detail: string; fields: string[]; computed?: number; stated?: number };
@@ -84,7 +84,7 @@ export const FIELDS: Record<"inspectionRequest" | "invoice" | "paymentClaim", Fi
 /** The label part of a cell («Invoice No.:», «(رقم الفاتورة)»), normalised. */
 const labelOf = (cell: string) => key(cell.replace(/[:：]\s*$/, ""));
 
-type Hit = { value: string; loose: boolean };
+type Hit = { value: string; loose: boolean; unsure?: boolean };
 /** The value written beside a field's label: in the same cell after a colon, or in the next filled cell of the row. The exact label wins over a loose one. */
 function findValue(rows: string[][], def: FieldDef): Hit | null {
   const labels = def.labels.map(key);
@@ -123,6 +123,9 @@ const TAX_WORD = /ضريب|vat|trn|tax/i;
 const BUYER_WORD = /المشتري|العميل|buyer|customer|bill to/i;
 /** Never say a VAT number is missing when the document holds one: a 15-digit number from 3 to 3 in a row that names a tax, the seller's before the
  *  buyer's (a label of its own words that no list above holds, «الرقم الضريبي للبائع» before 2026-12-23). Read as loose, so it is self-checked below. */
+const vatNumbersIn = (rows: string[][]) => new Set(rows.map(row => row.join(" ")).filter(line => TAX_WORD.test(line))
+  .flatMap(line => line.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).match(/(?<!\d)3[\d\s-]{13,20}3(?!\d)/g) ?? [])
+  .map(m => m.replace(/[\s-]/g, "")).filter(m => VAT_NUMBER.test(m)));
 function vatNumberNearTaxWord(rows: string[][]): Hit | null {
   let buyer: Hit | null = null;
   for (const row of rows) {
@@ -130,14 +133,16 @@ function vatNumberNearTaxWord(rows: string[][]): Hit | null {
     if (!TAX_WORD.test(line)) continue;
     const digits = line.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).match(/(?<!\d)3[\d\s-]{13,20}3(?!\d)/g)?.map(m => m.replace(/[\s-]/g, "")).find(m => VAT_NUMBER.test(m));
     if (!digits) continue;
-    if (!BUYER_WORD.test(line)) return { value: digits, loose: true };
-    buyer ??= { value: digits, loose: true };
+    if (!BUYER_WORD.test(line)) return { value: digits, loose: true, unsure: true };
+    buyer ??= { value: digits, loose: true, unsure: true };
   }
   return buyer;
 }
 function readField(def: FieldDef, hit: Hit | null): DocumentField {
   if (!hit) return { key: def.key, value: null, number: null, confidence: "low", review: ["MISSING"] };
   const review: ReviewReason[] = hit.loose ? ["LABEL_LOOSE"] : [];
+  // a VAT number taken beside a tax word with no label of its own, or one of two in the document: a question, not a reading (the buyer's in the seller's place is worse)
+  if (hit.unsure) review.push("VAT_NUMBER_UNSURE");
   let number: number | null = null;
   if (def.type === "number" || def.type === "percent") {
     const q = quantityOf(hit.value.replace(/^(sar|sr|ر\.?س\.?|ريال)\s*/i, ""));
@@ -173,7 +178,12 @@ function checksOf(kind: DocumentKind, f: Record<string, DocumentField>): Documen
 
 /** A recognised document other than the daily report: its kind, every field with its confidence, and its own checks. A failed check lowers its fields to medium. */
 export function readConstructionDocument(rows: string[][], kind: "inspectionRequest" | "invoice" | "paymentClaim") {
-  const fields = FIELDS[kind].map(def => readField(def, findValue(rows, def) ?? (def.type === "vatNumber" ? vatNumberNearTaxWord(rows) : null)));
+  const several = vatNumbersIn(rows).size > 1;
+  const fields = FIELDS[kind].map(def => {
+    if (def.type !== "vatNumber") return readField(def, findValue(rows, def));
+    const hit = findValue(rows, def) ?? vatNumberNearTaxWord(rows);
+    return readField(def, hit && several ? { ...hit, unsure: true } : hit);
+  });
   const byKey = Object.fromEntries(fields.map(field => [field.key, field]));
   const checks = checksOf(kind, byKey);
   // A failed check marks only the fields it does not share with a passing one: 15% of 1,200 is 180, so when 1,200 + 180 ≠ 1,400 the total is the one
