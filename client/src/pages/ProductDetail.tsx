@@ -140,7 +140,7 @@ export default function ProductDetail() {
           <>
             {/* the result first, then the product's name and brand, its price, the one action and its proof: a moving picture of its own work */}
             <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)}><div className="sl-wrap">
-              <div>
+              <div className="pd-hero-text">
                 <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
                 <p className="sl-lead" data-name>{name}{product ? ` · ${t.buyer}: ${product.buyer[lang]}` : ""}</p>

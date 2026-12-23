@@ -172,9 +172,11 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
     // the place is kept while the buyer is still here: by the time the list unmounts, the address and the scroll already belong to the next page
     const here = window.location.pathname;
     let y = window.scrollY;
-    const keep = () => rememberPlace({ path: here, need: needRef.current, y });
+    let next: string | undefined;
+    const keep = () => rememberPlace({ path: here, need: needRef.current, y, next });
     const onScroll = () => { y = window.scrollY; };
-    const onPress = () => { y = window.scrollY; keep(); };
+    // the press that leaves the list names the page it leads to, so that page knows the buyer came from here
+    const onPress = (event: Event) => { y = window.scrollY; next = (event.target as Element | null)?.closest?.("a[href]")?.getAttribute("href")?.split("?")[0] ?? next; keep(); };
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("pointerdown", onPress, true);
     document.addEventListener("keydown", onPress, true);

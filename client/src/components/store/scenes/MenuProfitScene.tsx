@@ -11,12 +11,15 @@ import "./scenes.css";
 // Every figure is the Menu Profit engine's own (scripts/store-scenes/menu-profit.mjs). Drawn at build time at the menu price, so nothing moves on screen
 // when the page starts; it glides once to a profitable price when it comes into view, unless the person asked for less motion, and any touch takes over.
 
-const PARTS = ["food", "packaging", "labour", "commission", "appFee", "promo", "vat"] as const;
-type Part = (typeof PARTS)[number];
+// the burger itself is the chart: bottom to top, each layer one cost of the dish on the app, its thickness its share of the price; the price is the line
+// across, and what is left sits on top as the green bun. In loss the layers rise above the price line and the part over it is red.
+const LAYERS = ["food", "labour", "packaging", "commission", "appFee", "promo", "vat"] as const;
+type Part = (typeof LAYERS)[number];
+const TALL = 230;
 const TEXT = {
-  ar: { title: "كم يبقى لك من الطبق على التطبيق؟", sample: "قائمة مثال", price: "سعر الطبق على التطبيق", left: "يبقى لك من كل طبق", month: (n: number, m: string) => `${n} طبقاً في الشهر على التطبيق: ${m}`, even: (p: string) => `يبدأ الربح من ${p}`, dine: (p: string) => `في الصالة يربح الطبق نفسه ${p}`, loss: "خسارة", gain: "ربح", parts: { food: "المكوّنات", packaging: "التغليف", labour: "العمالة", commission: "عمولة التطبيق", appFee: "رسم الطلب", promo: "خصم تموّله", vat: "الضريبة" }, note: "أرقام مثال من أداة ربح المنيو نفسها، على مطعم مختلَق.", lower: "أنقص السعر ريالاً", higher: "زد السعر ريالاً" },
-  en: { title: "What is left of the dish on the app?", sample: "Sample menu", price: "The dish's price on the app", left: "Left for you from each dish", month: (n: number, m: string) => `${n} dishes a month on the app: ${m}`, even: (p: string) => `Profit starts at ${p}`, dine: (p: string) => `Dine-in, the same dish earns ${p}`, loss: "loss", gain: "profit", parts: { food: "Ingredients", packaging: "Packing", labour: "Labour", commission: "App commission", appFee: "Order fee", promo: "Promotion you fund", vat: "VAT" }, note: "Sample figures from the Menu Profit tool itself, on a made-up restaurant.", lower: "One riyal less", higher: "One riyal more" },
-  ur: { title: "ایپ پر ڈش سے آپ کو کتنا بچتا ہے؟", sample: "مثالی مینو", price: "ایپ پر ڈش کی قیمت", left: "ہر ڈش سے آپ کو بچتا ہے", month: (n: number, m: string) => `ایپ پر ماہانہ ${n} ڈشیں: ${m}`, even: (p: string) => `منافع ${p} سے شروع`, dine: (p: string) => `ہال میں یہی ڈش ${p} کماتی ہے`, loss: "نقصان", gain: "منافع", parts: { food: "اجزاء", packaging: "پیکنگ", labour: "مزدوری", commission: "ایپ کمیشن", appFee: "آرڈر فیس", promo: "آپ کی رعایت", vat: "ٹیکس" }, note: "مینو پرافٹ ٹول کے اپنے مثالی اعداد، ایک فرضی ریسٹورنٹ پر۔", lower: "ایک ریال کم", higher: "ایک ریال زیادہ" },
+  ar: { title: "كم يبقى لك من الطبق على التطبيق؟", sample: "قائمة مثال", price: "سعر الطبق على التطبيق", priceLine: "السعر", lose: (m: string) => `تخسر ${m} في كل طبق`, win: (m: string) => `تربح ${m} في كل طبق`, monthLose: (m: string, n: number) => `${m} خسارة في الشهر على ${n} طبقاً`, monthWin: (m: string, n: number) => `${m} ربح في الشهر على ${n} طبقاً`, eats: "تأكل ربحك", even: (p: string) => `يبدأ الربح من ${p}`, dine: (p: string) => `في الصالة يربح الطبق نفسه ${p}`, parts: { food: "المكوّنات", packaging: "التغليف", labour: "العمالة", commission: "عمولة التطبيق", appFee: "رسم الطلب", promo: "خصم تموّله", vat: "الضريبة" }, note: "أرقام مثال من أداة ربح المنيو نفسها، على مطعم مختلَق.", lower: "أنقص السعر ريالاً", higher: "زد السعر ريالاً" },
+  en: { title: "What is left of the dish on the app?", sample: "Sample menu", price: "The dish's price on the app", priceLine: "Price", lose: (m: string) => `You lose ${m} on every dish`, win: (m: string) => `You make ${m} on every dish`, monthLose: (m: string, n: number) => `${m} lost a month on ${n} dishes`, monthWin: (m: string, n: number) => `${m} earned a month on ${n} dishes`, eats: "eats your profit", even: (p: string) => `Profit starts at ${p}`, dine: (p: string) => `Dine-in, the same dish earns ${p}`, parts: { food: "Ingredients", packaging: "Packing", labour: "Labour", commission: "App commission", appFee: "Order fee", promo: "Promotion you fund", vat: "VAT" }, note: "Sample figures from the Menu Profit tool itself, on a made-up restaurant.", lower: "One riyal less", higher: "One riyal more" },
+  ur: { title: "ایپ پر ڈش سے آپ کو کتنا بچتا ہے؟", sample: "مثالی مینو", price: "ایپ پر ڈش کی قیمت", priceLine: "قیمت", lose: (m: string) => `ہر ڈش پر ${m} کا نقصان`, win: (m: string) => `ہر ڈش پر ${m} کا منافع`, monthLose: (m: string, n: number) => `${n} ڈشوں پر ماہانہ ${m} نقصان`, monthWin: (m: string, n: number) => `${n} ڈشوں پر ماہانہ ${m} منافع`, eats: "منافع کھا جاتی ہے", even: (p: string) => `منافع ${p} سے شروع`, dine: (p: string) => `ہال میں یہی ڈش ${p} کماتی ہے`, parts: { food: "اجزاء", packaging: "پیکنگ", labour: "مزدوری", commission: "ایپ کمیشن", appFee: "آرڈر فیس", promo: "آپ کی رعایت", vat: "ٹیکس" }, note: "مینو پرافٹ ٹول کے اپنے مثالی اعداد، ایک فرضی ریسٹورنٹ پر۔", lower: "ایک ریال کم", higher: "ایک ریال زیادہ" },
 };
 
 export function MenuProfitScene() {
@@ -45,7 +48,7 @@ export function MenuProfitScene() {
     return () => { seen.disconnect(); window.clearInterval(timer); };
   }, []);
   const choose = (next: number) => { touched.current = true; setIndex(Math.max(0, Math.min(S.steps.length - 1, next))); };
-  const width = (value: number) => `${Math.max(0, (value / top) * 100)}%`;
+  const px = (value: number) => `${Math.max(0, (value / top) * TALL)}px`;
   return (
     <figure ref={ref} className="sc-menu" data-scene="menu-profit" data-state={up ? "profit" : "loss"} style={{ margin: 0 }}>
       <header className="sc-head">
@@ -53,16 +56,18 @@ export function MenuProfitScene() {
         <span className="sc-chip">{S.channel[lang]}</span>
       </header>
       <h3 className="sc-title">{t.title}</h3>
-      <div className="sc-bar" role="img" aria-label={`${t.price} ${money(step.price, 0)}: ${t.left} ${money(step.profit)}`}>
-        {PARTS.map(part => step.parts[part] > 0 ? <i key={part} data-part={part} style={{ width: width(step.parts[part]) }} /> : null)}
-        {up ? <i data-part="profit" style={{ width: width(step.profit) }} /> : <i data-part="deficit" style={{ width: width(-step.profit) }} />}
-        <em className="sc-even" style={{ insetInlineStart: width(S.breakEven) }} aria-hidden="true" />
+      <div className="sc-burger-wrap">
+        <div className="sc-burger" role="img" aria-label={`${t.price} ${money(step.price, 0)}: ${up ? t.win(money(step.profit)) : t.lose(money(-step.profit))}`}>
+          {LAYERS.map(part => step.parts[part] > 0 ? <i key={part} data-part={part} style={{ height: px(step.parts[part]) }} /> : null)}
+          {up ? <i data-part="profit" style={{ height: px(step.profit) }} /> : null}
+          <span className="sc-line" style={{ bottom: px(step.price) }}><b>{t.priceLine} {money(step.price, 0)}</b></span>
+          {up ? null : <span className="sc-over" style={{ bottom: px(step.price), height: px(-step.profit) }} />}
+        </div>
+        <ul className="sc-keys">{[...LAYERS].reverse().filter(part => step.parts[part] > 0).map(part => <li key={part} data-part={part}><i aria-hidden="true" /><span>{t.parts[part as Part]}{part === "commission" ? <small>{t.eats}</small> : null}</span><b>{money(step.parts[part])}</b></li>)}</ul>
       </div>
-      <ul className="sc-keys">{PARTS.filter(part => step.parts[part] > 0).map(part => <li key={part} data-part={part}><i aria-hidden="true" />{t.parts[part as Part]}<b>{money(step.parts[part])}</b></li>)}</ul>
       <div className="sc-result" aria-live="polite">
-        <span>{t.left}</span>
-        <strong data-up={up ? "" : undefined}>{money(step.profit)}</strong>
-        <small>{t.month(S.monthlyOnApp, money(step.profit * S.monthlyOnApp, 0))}</small>
+        <strong data-up={up ? "" : undefined}>{up ? t.win(money(step.profit)) : t.lose(money(-step.profit))}</strong>
+        <small>{up ? t.monthWin(money(step.profit * S.monthlyOnApp, 0), S.monthlyOnApp) : t.monthLose(money(-step.profit * S.monthlyOnApp, 0), S.monthlyOnApp)}</small>
       </div>
       <div className="sc-control">
         <label htmlFor="sc-menu-price">{t.price}<b>{money(step.price, 0)}</b></label>

@@ -20,7 +20,13 @@ export function menuProfitScene(root = ".") {
   const at = (channel, price) => {
     const one = { ...dish, chPrice: { [channel.id]: price } };
     const result = E.dishChannel(menu, one, channel);
-    return { price, profit: r2(result.profit), margin: r2(result.margin * 100), parts: Object.fromEntries(Object.entries(result.parts).map(([key, value]) => [key, r2(value)])) };
+    // shown to the halala: each part rounded, and the largest part takes the rounding left over, so the parts and what is left add up to the price exactly
+    const parts = Object.fromEntries(Object.entries(result.parts).map(([key, value]) => [key, r2(value)]));
+    const profit = r2(result.profit);
+    const residual = r2(price - profit - Object.values(parts).reduce((sum, value) => sum + value, 0));
+    const largest = Object.keys(parts).reduce((a, b) => (parts[a] >= parts[b] ? a : b));
+    parts[largest] = r2(parts[largest] + residual);
+    return { price, profit, margin: r2(result.margin * 100), parts };
   };
   const prices = [];
   for (let price = dish.price; price <= dish.price + 12; price += 1) prices.push(at(app, price));

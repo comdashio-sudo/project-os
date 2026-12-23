@@ -5,7 +5,7 @@ import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { buildOffers, offerPath, type Offer } from "./offers";
-import { RESTORE_FLAG, backHref, needOf, readPlace } from "./storeNav";
+import { RESTORE_FLAG, backHref, needOf, placeFor } from "./storeNav";
 import "./storeNav.css";
 
 const TEXTS = {
@@ -39,11 +39,12 @@ export function StoreNav({ need, product }: { need: StoreNeed | null; product?: 
   const [back, setBack] = useState("/products");
   const [from, setFrom] = useState<StoreNeed | null>(null);
   useEffect(() => {
-    setBack(backHref());
-    const left = readPlace()?.need;
-    setFrom(STORE_NEEDS.some(section => section.id === left) ? left as StoreNeed : null);
-  }, []);
-  const keep = () => { try { sessionStorage.setItem(RESTORE_FLAG, "1"); } catch { /* nothing kept */ } };
+    const here = window.location.pathname;
+    setBack(backHref(here, need));
+    const left = placeFor(here)?.need;
+    setFrom(STORE_NEEDS.some(section => section.id === left) ? left as StoreNeed : need);
+  }, [need]);
+  const keep = () => { try { if (placeFor(window.location.pathname)) sessionStorage.setItem(RESTORE_FLAG, "1"); } catch { /* nothing kept */ } };
   const link = (section: (typeof STORE_NEEDS)[number]) => (
     <Link href={`/products?need=${section.id}`} aria-current={section.id === need ? "true" : undefined} title={section.id === need ? t.here : undefined} data-need={section.id}>
       <i aria-hidden="true" />{SHORT[section.id][lang]}

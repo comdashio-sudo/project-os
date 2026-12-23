@@ -20,8 +20,8 @@ describe("the Menu Profit scene's figures", () => {
     expect(firstUp.price).toBe(Math.ceil(MENU_PROFIT_SCENE.breakEven));
     // every riyal of the price is accounted for: its parts and what is left add up to the price
     for (const step of steps) {
-      const parts = Object.values(step.parts).reduce((sum, value) => sum + value, 0);
-      expect(parts + step.profit).toBeCloseTo(step.price, 1);
+      const halalas = Object.values(step.parts).reduce((sum, value) => sum + Math.round(value * 100), 0) + Math.round(step.profit * 100);
+      expect(halalas, `price ${step.price}`).toBe(Math.round(step.price * 100));
     }
   });
 });
