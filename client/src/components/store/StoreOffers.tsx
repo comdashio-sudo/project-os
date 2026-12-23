@@ -6,7 +6,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
+<<<<<<< HEAD
 import { forBuyers, ownFileOpen, toolStaticPath } from "@shared/storeCatalog";
+=======
+import { WEEK_TRIAL_TOOLS, toolStaticPath } from "@shared/storeCatalog";
+>>>>>>> origin/main
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -93,9 +97,13 @@ export function OfferActions({ offer, language, actions, primaryClass, secondary
   const t = useStoreTexts(language);
   const lang: CatalogLanguage = language;
   let primary: React.ReactNode = null;
+<<<<<<< HEAD
   // owner, 2026-12-23: a tool closed to the buyer's own file (OWN_FILE_CLOSED) leads to its ready example, never to a trial on the buyer's file
   if (offer.kind === "tool" && !ownFileOpen(offer.id) && !toolStaticPath(offer.id)) primary = <Link href={offerPath(offer, lang)} className={primaryClass} data-cta="see-example">{t.seeExample}</Link>;
   else if (offer.kind === "tool") primary = <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{toolStaticPath(offer.id) ? t.tryExample : offer.pitch.readiness === "live" ? (offer.id === "ZERO_DATA_ENTRY" ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
+=======
+  if (offer.kind === "tool") primary = <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{toolStaticPath(offer.id) ? t.tryExample : offer.pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(offer.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
+>>>>>>> origin/main
   else if (offer.kind === "package") primary = <button type="button" className={primaryClass} data-cta="choose-product" onClick={() => actions.choosePackage(offer.id)}>{t.startCompany}</button>;
   else if (offer.kind === "product") {
     const href = tasleemStart(offer, lang);

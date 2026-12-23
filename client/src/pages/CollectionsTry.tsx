@@ -2,9 +2,10 @@
 // pasted as text, or invoice / claim documents); the server reads them in memory and returns the plan (server/collectionsAgent.ts). Nothing is saved in
 // DASHIO. The person's own records (promise to pay, paid, dispute, reminded) stay on this device (localStorage) and go back with each request.
 // Nothing is sent from DASHIO: each day's reminders are shown as one batch the person confirms, then each opens in the person's OWN email app or
-// WhatsApp with the text filled in, and the person presses send there. The first successful import starts the 30-minute trial on the server's clock;
+// WhatsApp with the text filled in, and the person presses send there. The first successful import starts the one-week trial on the server's clock (WEEK_TRIAL_TOOLS);
 // export (Excel) opens only once the product is paid, as the server checks; there is no automatic charge.
 import { RatingBar } from "@/components/store/RatingBar";
+import { CheckoutPanel } from "@/components/store/CheckoutPanel";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -101,7 +102,10 @@ export default function CollectionsTry() {
     });
   };
 
-  const result = !ended ? preview.data : undefined;
+  // the trial's end is not a dead end (coordinator's buyer check 2026-12-23): what was read stays readable, new runs and sending close, and the price and
+  // the way to subscribe show at once
+  const result = preview.data;
+  const locked = ended && access?.state !== "paid";
   const plan = result?.plan ?? null;
   const today = plan?.today ?? "";
   const record = (event: CollectionEvent) => setEvents(list => [...list, event]);
@@ -111,7 +115,7 @@ export default function CollectionsTry() {
   const batch = useMemo(() => (plan ? plan.board.remind.map(r => ({ ...r, draft: plan.drafts.find(d => d.key === r.key && d.language === draftLanguage) ?? null })) : []), [plan, draftLanguage]);
   const included = batch.filter(b => !excluded.has(b.key) && b.channels.length);
   const openedToday = events.filter((e): e is Extract<CollectionEvent, { type: "reminded" }> => e.type === "reminded" && e.date === today);
-  const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE : access.state === "blocked" ? access.messages?.[language] ?? t.errors.PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(clock(endsAt - now)) : t.trialNone;
+  const status = !access ? null : access.state === "unavailable" ? t.errors.PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE : access.state === "blocked" ? access.messages?.[language] ?? t.errors.PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE : access.state === "paid" ? t.paid : ended ? t.trialEnded : access.state === "trial_running" && endsAt ? t.trialRunning(endsAt - now > 3_600_000 ? t.daysHours(Math.floor((endsAt - now) / 86_400_000), Math.floor(((endsAt - now) % 86_400_000) / 3_600_000)) : clock(endsAt - now)) : t.trialNone;
   const skippedCount = result?.import.skipped.length ?? 0;
   const forecastMax = plan ? Math.max(1, ...plan.forecast.weeks.map(w => w.expected)) : 1;
   const bucketTotal = plan ? Math.max(1, Object.values(plan.totals.buckets).reduce((s, n) => s + n, 0)) : 1;
@@ -126,6 +130,12 @@ export default function CollectionsTry() {
 
       <section className="space-y-4 rounded-[var(--radius-card)] border border-secondary bg-card p-4 md:p-5" data-import>
         {status ? <p className="rounded-[var(--radius)] bg-accent px-3 py-2 text-sm font-medium text-accent-foreground" role="status" data-trial-state={ended ? "trial_ended" : access?.state}>{status}</p> : null}
+        {locked ? (
+          <div className="space-y-3 rounded-[var(--radius)] border border-primary/40 p-3" data-trial-end>
+            <h2 className="text-lg font-semibold">{t.endedTitle}</h2>
+            <p className="text-sm">{t.endedLine}</p>
+            <CheckoutPanel sku="COLLECTIONS" onBought={() => { void utils.collections.access.invalidate(); }} />
+          </div>) : null}
         {identityStep ? <a className="inline-flex min-h-11 items-center font-medium text-primary underline" href="/try/collections">{t.identityLink}</a> : null}
         <h2 className="text-lg font-semibold">{t.step1}</h2>
         <Segmented label={t.step1} value={source} onValueChange={value => setSource(value as Source)} options={[{ value: "sheet", label: t.sources.sheet }, { value: "pasted", label: t.sources.pasted }, { value: "documents", label: t.sources.documents }]} />
@@ -213,7 +223,7 @@ export default function CollectionsTry() {
                             <pre className="whitespace-pre-wrap break-words font-sans">{draft.email}</pre>
                           </div>
                         </details>) : null}
-                      {batchChecked && on && draft ? (
+                      {batchChecked && on && draft && !locked ? (
                         <div className="flex flex-wrap gap-2">
                           {draft.links.email ? <a className="inline-flex min-h-11 items-center rounded-[var(--radius)] bg-primary px-4 text-sm font-medium text-primary-foreground" href={draft.links.email} onClick={() => record({ type: "reminded", debtor: b.debtor, stage: b.stage, channel: "email", date: today })} data-open="email">{t.board.openEmail}</a> : null}
                           {draft.links.whatsapp ? <a className="inline-flex min-h-11 items-center rounded-[var(--radius)] bg-chart-2 px-4 text-sm font-medium text-hero" href={draft.links.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => record({ type: "reminded", debtor: b.debtor, stage: b.stage, channel: "whatsapp", date: today })} data-open="whatsapp">{t.board.openWhatsapp}</a> : null}
@@ -221,7 +231,7 @@ export default function CollectionsTry() {
                     </li>);
                 })}</ul>
                 <div className="rounded-[var(--radius)] border border-primary/40 bg-accent p-3">
-                  <Checkbox checked={batchChecked} disabled={!included.length} onCheckedChange={setBatchChecked}><span className="text-start text-sm font-medium text-accent-foreground">{t.board.confirm(included.length)}</span></Checkbox>
+                  <Checkbox checked={batchChecked && !locked} disabled={!included.length || locked} onCheckedChange={setBatchChecked}><span className="text-start text-sm font-medium text-accent-foreground">{t.board.confirm(included.length)}</span></Checkbox>
                   <p className="mt-1 text-xs text-accent-foreground">{t.board.confirmNote}</p>
                 </div>
               </div>) : <p className="text-sm text-muted-foreground">{t.board.nothingToday}</p>}

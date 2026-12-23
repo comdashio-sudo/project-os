@@ -140,7 +140,7 @@ export function makeGas({ me = "owner@example.test", tz = "Asia/Riyadh", engine 
       return { getResponseCode: () => res.status, getContentText: () => JSON.stringify(res.body) };
     },
   };
-  const props = { getProperty(k) { return state.props[k] ?? null; }, setProperty(k, v) { state.props[k] = String(v); return props; } };
+  const props = { getProperty(k) { return state.props[k] ?? null; }, setProperty(k, v) { state.props[k] = String(v); return props; }, deleteProperty(k) { delete state.props[k]; return props; } };
   const trigger = (fn, every) => ({ _fn: fn, _every: every, getHandlerFunction() { return fn; } });
   const ScriptApp = {
     newTrigger(fn) { let every = null, hour = null, days = null; const b = { timeBased() { return b; }, everyMinutes(n) { if (![1, 5, 10, 15, 30].includes(n)) throw new Error("everyMinutes must be 1, 5, 10, 15 or 30"); every = n; return b; },
