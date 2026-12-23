@@ -36,6 +36,40 @@ export const LANGUAGE_FONTS = {
 export const DRAWN_LANGUAGES = ["ar", "en", "ur"];
 /** Where the CDN keeps a drawn page in one language: Arabic at its own file, the others under lang/<language>/. */
 export const languageFile = (file, language) => (language === "ar" ? file : `lang/${language}/${file}`);
+const SITE = "https://dashio.tasleemsa.com";
+const escapeHtml = text => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const plain = html => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+const clip = (text, length) => (text.length > length ? `${text.slice(0, length - 1).replace(/\s+\S*$/, "")}…` : text);
+/** The address of a page in one language: Arabic at the page's own address, the others with ?lang=. */
+export const languageUrl = (path, language) => `${SITE}${path}${language === "ar" ? "" : `?lang=${language}`}`;
+/** The head a drawn page carries for a shared link and a search engine, which read the page with no script running (owner 2026-12-23, «no buyer lost
+ *  from any country»): its title and description in its language (the offer's own, or else the drawn page's title and first paragraph), the share card's
+ *  title, description and picture, its own address, and the addresses of its other language versions. */
+export function drawnHead(drawn, path, language, meta = null) {
+  const heading = plain(drawn.match(/<h1[\s>][\s\S]*?<\/h1>/)?.[0] ?? "");
+  const afterHeading = drawn.slice(drawn.search(/<\/h1>/) + 5);
+  const paragraph = plain(afterHeading.match(/<p[\s>][\s\S]*?<\/p>/)?.[0] ?? "");
+  const title = meta?.title || (heading ? `${heading} · DASHIO` : "DASHIO");
+  const description = clip(meta?.description || paragraph || heading, 200);
+  const locale = { ar: "ar_SA", en: "en_US", ur: "ur_PK" }[language];
+  return [
+    `<title>${escapeHtml(title)}</title>`,
+    `<meta name="description" content="${escapeHtml(description)}" />`,
+    `<link rel="canonical" href="${languageUrl(path, language)}" />`,
+    ...DRAWN_LANGUAGES.map(other => `<link rel="alternate" hreflang="${other}" href="${languageUrl(path, other)}" />`),
+    `<link rel="alternate" hreflang="x-default" href="${languageUrl(path, "ar")}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="DASHIO" />`,
+    `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
+    `<meta property="og:url" content="${languageUrl(path, language)}" />`,
+    `<meta property="og:image" content="${SITE}/brand/appicon-512.png" />`,
+    `<meta property="og:locale" content="${locale}" />`,
+    ...DRAWN_LANGUAGES.filter(other => other !== language).map(other => `<meta property="og:locale:alternate" content="${{ ar: "ar_SA", en: "en_US", ur: "ur_PK" }[other]}" />`),
+    `<meta name="twitter:card" content="summary" />`,
+  ].join("\n    ");
+}
+
 /** The routes that serve a drawn page in the visitor's language: ?lang= first (a link that names it), then the cookie of a choice made on this device,
  *  then Arabic, the default for a visitor whose language is not known. */
 export function languageRoutes(src, file, headers) {
@@ -76,7 +110,9 @@ const STORE_BOOT = `<div class="boot" role="status" aria-busy="true" aria-label=
 
 /** index.html turned into a store page: navy first paint, the page's own files and the title font asked for at once, and, when given, the page itself drawn
  *  at build time (client/src/ssr/storeEntry.tsx) over the app until the live page has started (client/src/components/store/firstPaint.ts). */
-export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "", seed = "", readCss = null, language = "ar") {
+export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "", seed = "", readCss = null, language = "ar", head = "") {
+  // a drawn page's own head (drawnHead) in place of the app's one-word title
+  if (head) indexHtml = indexHtml.replace(/<title>[^<]*<\/title>/, head);
   if (language !== "ar") {
     // the page in its language from the first byte: its direction, and no Arabic font asked for ahead of the page's own
     indexHtml = indexHtml.replace('<html lang="ar" dir="rtl">', `<html lang="${language}" dir="${language === "en" ? "ltr" : "rtl"}">`).replace(/\s*<link rel="preload" href="\/fonts\/ibm-plex-sans-arabic[^>]*>/, "");

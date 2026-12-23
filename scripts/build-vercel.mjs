@@ -12,7 +12,7 @@ import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { DRAWN_LANGUAGES, DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, languageFile, languageRoutes, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { DRAWN_LANGUAGES, DRAWN_PAGES, STORE_PAGES, drawnHead, fetchStoreSeed, installDrawingGlobals, languageFile, languageRoutes, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
@@ -41,7 +41,7 @@ for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file
 const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
-const { renderStorePage, allOfferPaths } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+const { renderStorePage, allOfferPaths, drawnPageMeta } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
 // the store's prices and payment mode as the live server gives them now (a public read), drawn into the pages and handed to the app; without an answer
 // the pages are drawn as before, the prices showing their placeholder until the app has asked
 const seed = await fetchStoreSeed(process.env.STORE_SEED_ORIGIN ?? "https://dashio.tasleemsa.com");
@@ -53,24 +53,25 @@ const [listPage, offerPage] = STORE_PAGES;
 const listDrawn = renderStorePage("/products", seedData);
 const drawnOffers = [...new Set([...offerSlugs(listDrawn), ...allOfferPaths().map(path => path.slice("/products/".length))])];
 // every drawn page in each language the store speaks (Arabic at its own file, English and Urdu under lang/<language>/, routed on ?lang= and the cookie)
-const writeDrawn = (file, page, drawn, language) => {
+const writeDrawn = (file, page, drawn, language, path) => {
   const target = join(output, "static", languageFile(file, language));
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, storePageHtml(indexHtml, pageAssets(viteManifest, page), undefined, drawn, seedText, readBuiltCss, language));
+  const head = drawnHead(drawn, path, language, drawnPageMeta(path, language));
+  writeFileSync(target, storePageHtml(indexHtml, pageAssets(viteManifest, page), undefined, drawn, seedText, readBuiltCss, language, head));
 };
 for (const language of DRAWN_LANGUAGES) {
-  writeDrawn(listPage.file, listPage.page, language === "ar" ? listDrawn : renderStorePage("/products", seedData, language), language);
+  writeDrawn(listPage.file, listPage.page, language === "ar" ? listDrawn : renderStorePage("/products", seedData, language), language, "/products");
   for (const slug of drawnOffers) {
     const drawn = renderStorePage(`/products/${slug}`, seedData, language);
     // no offer page ships as an empty screen: each drawing holds its title, and, when the build had the prices, its price section
     if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} (${language}) has no title`);
     if (seedData && /data-price(-line)?="loading"/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} (${language}) still waits for its price`);
-    writeDrawn(offerPageFile(slug), offerPage.page, drawn, language);
+    writeDrawn(offerPageFile(slug), offerPage.page, drawn, language, `/products/${slug}`);
   }
   for (const page of DRAWN_PAGES) {
     const drawn = renderStorePage(page.path, seedData, language);
     if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of ${page.path} (${language}) has no title`);
-    writeDrawn(page.file, page.page, drawn, language);
+    writeDrawn(page.file, page.page, drawn, language, page.path);
   }
 }
 console.log(JSON.stringify({ drawnOfferPages: drawnOffers.length, drawnLanguages: DRAWN_LANGUAGES }));

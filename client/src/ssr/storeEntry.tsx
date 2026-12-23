@@ -17,11 +17,23 @@ import ForCompanies from "@/pages/ForCompanies";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
+import { say } from "@shared/storeMarketing";
 import { StoreDrawing } from "@/components/store/StoreOffers";
 
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
 export const allOfferPaths = (): string[] => Array.from(new Set(buildOffers().map(offer => offerPath(offer, "ar")).filter(path => /^\/products\/[^/]+$/.test(path))));
+
+/** The title and description an offer's page gives itself in the app (ProductDetail), for the drawn page's head, so a shared link and a search engine read
+ *  them with no script running; null for a page that is not an offer's (its head comes from its drawn title, scripts/lib/storePages.mjs). */
+export function drawnPageMeta(path: string, language: "ar" | "en" | "ur"): { title: string; description: string } | null {
+  const offer = buildOffers().find(candidate => offerPath(candidate, "ar") === path);
+  if (!offer) return null;
+  const name = offer.name ? say(offer.name, language) : "";
+  const title = offer.pitch.seo ? say(offer.pitch.seo.title, language) : `${name} · DASHIO`;
+  const description = offer.pitch.seo ? say(offer.pitch.seo.description, language) : say(offer.pitch.outcome, language);
+  return { title, description };
+}
 
 export function renderStorePage(path: string, seed: StoreSeed | null = null, language: "ar" | "en" | "ur" = "ar"): string {
   // the page in the language it is drawn for: LanguageProvider reads ?lang= (scripts/build-vercel.mjs serves each language's copy)
