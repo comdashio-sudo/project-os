@@ -22,6 +22,7 @@ import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
 import { ProductStage, hasStage } from "@/components/store/ProductStage";
+import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
@@ -128,7 +129,7 @@ export default function ProductDetail() {
             <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id}><div className="sl-wrap">
               <div>
                 <Link href="/products" className="sl-crumb">{t.all}</Link>
-                <div className="sl-kicker"><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
+                <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
                 <p className="sl-lead" data-name>{name}{product ? ` · ${t.buyer}: ${product.buyer[lang]}` : ""}</p>
                 <div className="pd-price"><OfferPrice offer={offer} rows={rows} language={language} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} /></div>
