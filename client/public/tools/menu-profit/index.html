@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu Profit · DASHIO</title>
+<meta name="claude:search" content="DASHIO Menu Profit: recipe costing and menu pricing for restaurants, cafés and cloud kitchens in Saudi Arabia, in Arabic and English. Food cost per dish, profit per dish on dine-in, own delivery and delivery apps side by side, menu engineering matrix, prices for a target food cost or margin, and an automatic reading of the dishes that lose money on delivery apps. Navy and turquoise.">
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+[hidden]{display:none!important}
+.sm{min-height:44px}
+.seg button{min-height:44px}
+.tabs button{flex:none}
+#ai .dk-ins p{white-space:pre-line}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--tq);font-weight:600;font-size:14px;margin-bottom:10px}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--tq);border-radius:2px}
+.hero h1 em{font-style:normal;color:var(--tq)}
+.bar-top{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:14px 16px;margin-bottom:14px}
+.bar-top .who{display:flex;flex-direction:column;margin-inline-end:auto;min-width:200px}
+.bar-top .who b{font-size:16px}
+.bar-top .who span{font-size:13px;color:var(--mut)}
+.bar-top .row{gap:8px}
+.mp-kpis{margin-bottom:14px}
+.kpi.bad b{color:var(--bad)}.kpi.good b{color:var(--tq)}.kpi.warn b{color:var(--warn)}
+.mp-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1000px){.mp-top{grid-template-columns:minmax(0,1fr)}}
+/* profit matrix */
+.mx th,.mx td{padding:7px 8px}
+.mx td.dish{min-width:150px}
+.mx .dbtn{all:unset;cursor:pointer;font-weight:600;color:var(--ink);display:block;min-height:44px;line-height:1.35;padding:4px 0;border-radius:6px}
+.mx .dbtn:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+.mx .dbtn small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.mx td.cellp{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;border-inline:2px solid var(--card);border-radius:6px}
+.mx td.cellp.neg{background:rgba(255,122,122,.18);color:#FFB3B3}
+.mx td.cellp.low{background:rgba(255,200,87,.12);color:#FFE1A3}
+.mx td.cellp.mid{background:rgba(46,211,198,.08)}
+.mx td.cellp.hi{background:rgba(46,211,198,.2);color:#BDF7F1}
+.mx th.chh{text-align:center;white-space:normal;min-width:88px;line-height:1.3}
+.mx tr.sel td{box-shadow:inset 0 1px 0 var(--tq),inset 0 -1px 0 var(--tq)}
+.mx tfoot td{font-size:13px}
+@media(max-width:600px){.mx .hm{display:none}.mx th,.mx td{padding:6px 3px}.mx td.dish,.mx th.dish{position:sticky;inset-inline-start:0;background:var(--card);z-index:1;min-width:96px;max-width:118px}.mx .dbtn{font-size:13px}.mx th.chh{min-width:0;font-size:11px}.mx td.cellp{font-size:13px;border-inline-width:1px}.mx tfoot td{font-size:11px}}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin-top:10px;padding:0;list-style:none}
+.leg li{display:flex;align-items:center;gap:6px}
+.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* work area */
+.work{margin-top:18px}
+.work .tabs{margin-bottom:18px}
+.dishbar{display:flex;gap:8px;padding:2px 2px 10px;margin-bottom:6px}
+@media(min-width:701px){.dishbar{flex-wrap:wrap}}
+.dishbar button{flex:none;min-height:44px;font-size:14px;gap:8px;background:var(--bg)}
+.dishbar button[aria-pressed=true]{background:var(--deep);border-color:var(--tq)}
+.dishbar .fcd{font-size:12px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.06)}
+.dishbar .fcd.bad{color:var(--bad)}.dishbar .fcd.warn{color:var(--warn)}.dishbar .fcd.good{color:var(--tq)}
+.dishform{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:12px 14px;align-items:end}
+@media(max-width:1000px){.dishform{grid-template-columns:repeat(2,minmax(0,1fr))}.dishform .wide{grid-column:1/-1}}
+@media(max-width:420px){.dishform{grid-template-columns:minmax(0,1fr)}}
+.h3{font-size:16px;margin:20px 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.h3 .grow{margin-inline-start:auto}
+/* ingredients editor */
+.ings{display:grid;gap:8px}
+.ing{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(2,minmax(0,1fr)) minmax(0,.9fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,1.1fr) 44px;gap:8px;align-items:end;background:rgba(11,26,46,.45);border:1px solid var(--line);border-radius:var(--r-m);padding:10px}
+.ing label{font-size:12px}
+.ing .plain{min-height:44px;padding:8px 9px}
+.ing select.plain{padding-inline:6px}
+.ing .cost{display:flex;flex-direction:column;justify-content:flex-end;min-height:44px}
+.ing .cost b{font-size:16px;font-variant-numeric:tabular-nums}
+.ing .cost .sh{height:6px;border-radius:3px;background:var(--bg);overflow:hidden;margin-top:4px}
+.ing .cost .sh i{display:block;height:100%;background:#4E7BA6}
+.ing.top .cost .sh i{background:var(--warn)}
+.ing.err{border-color:var(--bad)}
+.ing .msg{grid-column:1/-1;color:var(--bad);font-size:13px}
+.ing .rm{width:44px;padding:0}
+.ing .rm svg{width:18px;height:18px}
+@media(max-width:1000px){.ing{grid-template-columns:repeat(4,minmax(0,1fr))}.ing .nm{grid-column:1/-1}.ing .cost{grid-column:span 3}}
+@media(max-width:520px){.ing{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;padding:10px 8px}.ing>label{grid-column:span 2}.ing .nm{grid-column:1/4;grid-row:1}.ing .cost{grid-column:4/6;grid-row:1}.ing .rm{grid-column:6;grid-row:1;justify-self:end}.ing .plain{padding:8px 6px}}
+input[inputmode=decimal].plain{direction:ltr;text-align:right}
+[dir=ltr] input[inputmode=decimal].plain{text-align:left}
+.costsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+.gaugew{display:flex;align-items:center;gap:12px}
+.gauge{width:64px;height:64px;flex:none}
+.gauge circle{fill:none;stroke-width:8}
+.gauge .bgc{stroke:var(--bg)}
+.gauge .fg{stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+/* channel cards for one dish */
+.chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.chc{background:var(--deep);border:1px solid rgba(46,211,198,.1);border-radius:var(--r-m);padding:14px;display:grid;gap:8px;align-content:start}
+.chc.neg{border-color:rgba(255,122,122,.55);background:linear-gradient(180deg,rgba(255,122,122,.12),var(--deep) 60%)}
+.chc .t{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.chc .t b{font-size:15px}
+.chc .pr{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.chc .pr strong{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--tq)}
+.chc.neg .pr strong{color:var(--bad)}
+.chc .pr span{color:var(--mut);font-size:13px}
+.chc dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0;font-size:13px;color:var(--ink2)}
+.chc dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+.chc .fix{font-size:13px;color:var(--warn);font-weight:600}
+.stk{position:relative;display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bg)}
+.stk i{display:block;height:100%}
+.stk .pm{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;border-radius:1px}
+/* channels editor */
+.cheds{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.ched{background:rgba(11,26,46,.45);border:1px solid var(--line);border-radius:var(--r-m);padding:14px;display:grid;gap:10px;align-content:start}
+.ched .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ched .hd .grow{margin-inline-start:auto}
+.ched .grid2{gap:10px;align-items:end}
+.ched .res{font-size:14px;color:var(--ink2);border-top:1px solid var(--line);padding-top:8px}
+.ched .res b{font-variant-numeric:tabular-nums}
+.example{display:flex;gap:10px;align-items:flex-start;background:rgba(255,200,87,.08);border:1px dashed rgba(255,200,87,.5);border-radius:var(--r-m);padding:12px 14px;color:var(--ink2);font-size:14px;margin-bottom:14px}
+.example b{color:var(--warn);white-space:nowrap}
+.settings{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:14px}
+/* menu engineering */
+.eng{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1000px){.eng{grid-template-columns:minmax(0,1fr)}}
+#scatter svg{display:block;width:100%}
+#scatter text{font:12px "Plex",system-ui,sans-serif;fill:var(--mut)}
+#scatter .ql{font-size:13px;font-weight:700}
+#scatter .dn{font-size:11px;font-weight:700;fill:#0B1A2E}
+.quads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.quads{grid-template-columns:minmax(0,1fr)}}
+.quad{border-radius:var(--r-m);padding:12px;border:1px solid var(--line);background:rgba(11,26,46,.45)}
+.quad h4{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.quad h4 i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.quad p{font-size:13px;color:var(--mut);margin-bottom:6px}
+.quad ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:14px}
+.quad li{display:flex;gap:8px;justify-content:space-between}
+.quad li span:last-child{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.qtbl input.plain{max-width:130px}
+/* pricing */
+.pgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:12px 14px;margin-bottom:14px}
+@media(max-width:700px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.fcprice{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;background:var(--deep);border-radius:var(--r-m);padding:14px 16px;margin-bottom:14px}
+.fcprice .big{font-size:clamp(30px,5vw,40px)}
+.fcprice .grow{margin-inline-start:auto}
+.ptbl td .row{gap:6px;flex-wrap:nowrap}
+@media(max-width:600px){.ptbl thead{display:none}.ptbl,.ptbl tbody{display:block}.ptbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line2)}.ptbl td{display:block;border:0;padding:2px 0;text-align:start!important;white-space:normal}.ptbl td:first-child{grid-column:1/-1}.ptbl td[data-l]::before{content:attr(data-l);display:block;color:var(--mut);font-size:12px;font-weight:400}.ptbl td .row{justify-content:flex-start!important}.ptbl tr.bad{background:rgba(255,122,122,.07);border-radius:10px;padding-inline:8px}.ptbl tr.bad td{background:transparent}}
+@media(max-width:600px){#measure{display:flex;width:100%;border-radius:var(--r-m)}#measure button{flex:1 1 0;white-space:normal;line-height:1.3;border-radius:10px}.qtbl input.plain{max-width:96px}}
+.mob{display:none}@media(max-width:600px){.mob{display:inline}.dsk{display:none}}
+.ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
+.how{margin-top:22px}
+.honest{margin-top:12px;color:var(--mut);font-size:13px}
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block;color:#0B1A2E;font-size:12px}
+  #printArea .rc{break-inside:avoid;border:1px solid #cfd9e3;border-radius:10px;padding:12px;margin:0 0 12px}
+  #printArea table{width:100%;border-collapse:collapse}
+  #printArea td,#printArea th{border-bottom:1px solid #e3e9ef;padding:4px 6px;text-align:start}
+}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow" data-t="eyebrow"></span>
+    <h1 data-t-html="h1"></h1>
+    <p class="lead" data-t="lead"></p>
+    <ul class="chips"><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ul>
+  </section>
+
+  <section class="card bar-top" aria-label="menu">
+    <div class="who"><b id="menuName"></b><span id="menuMode"></span></div>
+    <div class="row">
+      <button type="button" id="btnApply" class="primary"></button>
+      <button type="button" id="btnUndo" hidden data-t="undo"></button>
+      <button type="button" id="btnMode"></button>
+      <button type="button" id="btnExport" class="lock" data-t="export"></button>
+      <button type="button" id="btnSave" class="lock" data-t="save"></button>
+      <button type="button" id="btnPrint" class="lock" data-t="print"></button>
+    </div>
+  </section>
+
+  <section class="kpis mp-kpis" id="kpis" aria-live="polite"></section>
+
+  <div class="mp-top">
+    <section class="card">
+      <h2 class="card-h"><span data-t="mTitle"></span><span data-sample class="grow" id="sampleBadge"></span></h2>
+      <p class="sub" data-t="mSub" style="margin:-8px 0 12px"></p>
+      <div class="scroll"><table class="tbl mx" id="matrix"></table></div>
+      <ul class="leg" id="mxLeg"></ul>
+    </section>
+    <section id="ai"></section>
+  </div>
+
+  <section class="card work">
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" id="tab-recipe" aria-controls="p-recipe" data-tab="recipe" data-t="tRecipe"></button>
+      <button type="button" role="tab" id="tab-channels" aria-controls="p-channels" data-tab="channels" data-t="tChannels"></button>
+      <button type="button" role="tab" id="tab-eng" aria-controls="p-eng" data-tab="eng" data-t="tEng"></button>
+      <button type="button" role="tab" id="tab-price" aria-controls="p-price" data-tab="price" data-t="tPrice"></button>
+    </div>
+
+    <div role="tabpanel" id="p-recipe" aria-labelledby="tab-recipe">
+      <div class="scroll"><div class="dishbar" id="dishbar"></div></div>
+      <div id="dishForm"></div>
+      <h3 class="h3"><span data-t="ingTitle"></span><span class="grow sub" id="ingCount"></span></h3>
+      <div class="ings" id="ings"></div>
+      <div class="row" style="margin-top:10px"><button type="button" id="addIng" data-t="addIng"></button></div>
+      <div class="costsum" id="costsum"></div>
+      <h3 class="h3"><span data-t="side"></span><span class="grow sub" data-t="sideSub"></span></h3>
+      <div class="chs" id="chs"></div>
+      <ul class="leg" id="chLeg"></ul>
+    </div>
+
+    <div role="tabpanel" id="p-channels" aria-labelledby="tab-channels" hidden>
+      <div class="example"><b data-t="chNote"></b><span data-t="chLead"></span></div>
+      <div class="settings">
+        <label class="toggle"><input type="checkbox" id="vatReg"><span data-t="vat"></span></label>
+      </div>
+      <div class="cheds" id="cheds"></div>
+      <div class="row" style="margin-top:12px"><button type="button" id="addApp" data-t="addApp"></button></div>
+      <p class="note" data-t="sharesNote"></p>
+    </div>
+
+    <div role="tabpanel" id="p-eng" aria-labelledby="tab-eng" hidden>
+      <div class="row" style="margin-bottom:12px;justify-content:space-between">
+        <p class="sub" data-t="eLead" style="max-width:70ch"></p>
+        <div class="seg" role="group" id="measure">
+          <button type="button" data-m="true" data-t="mTrue"></button>
+          <button type="button" data-m="kitchen" data-t="mKitchen"></button>
+        </div>
+      </div>
+      <div class="eng">
+        <div><div id="scatter" role="img"></div></div>
+        <div class="quads" id="quads"></div>
+      </div>
+      <h3 class="h3"><span data-t="qtyTitle"></span><span class="grow sub" data-t="qtySub"></span></h3>
+      <div class="scroll"><table class="tbl qtbl" id="qtbl"></table></div>
+    </div>
+
+    <div role="tabpanel" id="p-price" aria-labelledby="tab-price" hidden>
+      <div class="pgrid">
+        <label><span data-t="pDish"></span><select class="plain" id="pDish"></select></label>
+        <label><span data-t="tFc"></span><div class="field"><input id="tFc" inputmode="decimal"><span>%</span></div></label>
+        <label><span data-t="tMargin"></span><div class="field"><input id="tMargin" inputmode="decimal"><span>%</span></div></label>
+      </div>
+      <div class="fcprice" id="fcprice"></div>
+      <div class="scroll"><table class="tbl ptbl" id="ptbl"></table></div>
+      <h3 class="h3"><span data-t="upTitle"></span></h3>
+      <div class="ups" id="ups"></div>
+      <p class="note" data-t="pNote"></p>
+    </div>
+  </section>
+
+  <section class="how section">
+    <h2 data-t="howT"></h2>
+    <ol><li><b data-t="how1t"></b><span data-t="how1"></span></li><li><b data-t="how2t"></b><span data-t="how2"></span></li><li><b data-t="how3t"></b><span data-t="how3"></span></li></ol>
+    <p class="honest" data-t="honest"></p>
+  </section>
+</main>
+<footer id="dk-foot"></footer>
+<div id="printArea" aria-hidden="true"></div>
+<script src="../kit/vendor/xlsx.full.min.js"></script>
+<script src="../kit/kit.js"></script>
+<script src="../profit-lens/engine.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

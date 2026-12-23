@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخزون ومبيعات وأرباح المحل · DASHIO</title>
+<meta name="description" content="أداة من DASHIO تقرأ جرد محلك وتخبرك بالأصناف الراكدة، وماذا تطلب هذا الأسبوع وبكم، وأين يربح مالك.">
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+/* hero: the headline beside a live result card */
+.top-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:center;padding:26px 0 18px}
+.top-hero .hero{padding:0}
+@media(max-width:900px){.top-hero{grid-template-columns:minmax(0,1fr)}}
+.pulse{position:relative;overflow:hidden;background:linear-gradient(150deg,rgba(46,211,198,.16),rgba(18,58,99,.65) 45%,var(--card));border:1px solid rgba(46,211,198,.35);border-radius:var(--r-l);padding:20px;box-shadow:var(--sh)}
+.pulse .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink2);font-size:14px}
+.pulse .ph .grow{margin-inline-start:auto}
+.pulse .big{margin:10px 0 2px}
+.pulse .bigsub{color:var(--ink2);font-size:14px}
+.pulse .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.pulse .duo div{background:rgba(11,26,46,.55);border:1px solid var(--line);border-radius:var(--r-m);padding:10px 12px}
+.pulse .duo span{display:block;font-size:12px;color:var(--mut)}
+.pulse .duo b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.pulse .duo i{display:block;font-style:normal;font-size:12px;color:var(--ink2)}
+.pulse .go{margin-top:14px}
+/* where the money sits: one stacked bar */
+.stackbar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--bg);margin-top:14px;gap:2px}
+.stackbar i{display:block;height:100%;min-width:3px}
+.legend b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.c-ok{background:#2ED3C6}.c-reorder{background:#FFC857}.c-risk{background:#FF7A7A}.c-out{background:#FF7A7A}.c-slow{background:#7FB2FF}.c-dead{background:#FF9F7A}
+.c-A{background:#2ED3C6}.c-B{background:#7FB2FF}.c-C{background:#4E7BA6}
+.pill.dead{color:#FF9F7A}
+.main2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
+@media(max-width:960px){.main2{grid-template-columns:minmax(0,1fr)}}
+.kpis{margin-top:4px}
+.kpi b small{font-size:13px;font-weight:600;color:var(--mut)}
+.seg-wrap{margin-top:4px}
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:14px}
+@media(max-width:420px){.set-grid{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-size:14px;color:var(--mut);padding:0}
+/* plan + item tables */
+.tbl td.nm{min-width:12em}
+@media(max-width:520px){#pane .tbl{font-size:13px}#pane .tbl td.nm{min-width:8.5em}#pane .tbl td,#pane .tbl th{padding:6px 5px}}
+.hero h1 .hl{color:var(--tq)}
+[dir=rtl] .hero h1 .hl{display:block}
+.tbl .muted{color:var(--mut)}
+.tbl td b{font-weight:600}
+.plan-foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.plan-empty{padding:16px;border:1px dashed var(--line2);border-radius:var(--r-m);color:var(--ink2);font-size:14px}
+.items-tools{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:10px 12px;margin-bottom:12px}
+@media(max-width:820px){.items-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.items-tools .search{grid-column:1/-1}}
+.items-act{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#itemsTbl{min-width:1100px}
+#itemsTbl td.calc .sub2{display:block;font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap}
+#itemsTbl .abcb{display:inline-block;min-width:22px;text-align:center;font-size:12px;font-weight:700;border-radius:6px;padding:1px 5px;margin-inline-start:6px;background:var(--deep);color:var(--ink2)}
+#itemsTbl th{position:sticky;top:0;background:var(--card);z-index:1;white-space:normal;line-height:1.3;vertical-align:bottom}
+#itemsTbl input.cell{min-width:0}
+#itemsTbl td{padding:3px 3px}
+#itemsTbl td.calc{padding:3px 8px}
+#itemsTbl input.w-sku{width:62px}#itemsTbl input.w-num{width:64px}#itemsTbl input.w-sm{width:56px}#itemsTbl input.w-date{width:132px}#itemsTbl input.w-cat{width:126px}#itemsTbl td.nm input{min-width:9.5em}#itemsTbl td[data-c=status]{white-space:nowrap;min-width:190px}
+input.cell[type=date]{color-scheme:dark}
+.tbl-wrap{max-height:640px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-m)}
+.del{min-height:38px;width:38px;padding:0;border-color:transparent;color:var(--mut);font-size:20px;line-height:1}
+.del:hover{color:var(--bad);border-color:var(--bad)}
+.count{color:var(--mut);font-size:13px}
+/* categories */
+.catbars li{grid-template-columns:minmax(7em,11em) minmax(0,1fr) auto}
+.abc-row{display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:center;margin-top:16px}
+@media(max-width:480px){.abc-row{grid-template-columns:minmax(0,1fr);justify-items:center}}
+.abc-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;width:100%}
+.abc-list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px;color:var(--ink2)}
+.abc-list li i{grid-row:span 2;width:12px;height:12px;border-radius:3px;margin-top:6px}
+.abc-list b{color:var(--ink)}
+h3.mini{font-size:15px;margin:18px 0 10px;color:var(--ink2)}
+/* upload + column mapping */
+.map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:12px}
+@media(max-width:560px){.map-grid{grid-template-columns:minmax(0,1fr)}}
+.map-grid label .row{justify-content:space-between;gap:6px}
+.map-grid .ex{display:block;font-size:12px;color:var(--ink2);margin-top:3px;min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mapbox{margin-top:14px;padding:16px;border:1px solid rgba(46,211,198,.35);border-radius:var(--r-m);background:rgba(11,26,46,.55)}
+.mapbox[hidden]{display:none}
+.mapbox h3{font-size:16px}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tq);border:1px solid rgba(46,211,198,.5);border-radius:var(--pill);padding:3px 10px}
+.src[hidden]{display:none}
+[data-sample][hidden]{display:none}
+.how{margin-top:26px}
+.how>h2{font-size:22px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <div class="top-hero">
+    <section class="hero">
+      <h1 data-t-html="h1"></h1>
+      <p class="lead" data-t="lead"></p>
+      <ul class="chips"><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ul>
+    </section>
+    <section class="pulse" aria-labelledby="pulseH">
+      <div class="ph"><span id="pulseH" data-t="pulseH"></span><span class="grow"></span><span data-sample></span><span class="src" id="srcPill" hidden></span></div>
+      <div class="big num" id="pulseBig">—</div>
+      <p class="bigsub" id="pulseSub"></p>
+      <div class="stackbar" id="pulseBar" role="img"></div>
+      <ul class="legend" id="pulseLegend"></ul>
+      <div class="duo">
+        <div><span data-t="duo1"></span><b class="num" id="duo1">—</b><i id="duo1s"></i></div>
+        <div><span data-t="duo2"></span><b class="num" id="duo2">—</b><i id="duo2s"></i></div>
+      </div>
+      <div class="row go"><a class="btn primary" href="#plan" data-t="goPlan"></a><a class="btn" href="#upload" data-t="goUpload"></a></div>
+    </section>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="KPIs"></section>
+
+  <div class="main2">
+    <div class="stack">
+      <section id="ai" aria-live="polite"></section>
+      <section class="card" id="settings">
+        <h2 class="card-h" data-t="setH"></h2>
+        <fieldset>
+          <legend id="deadLbl" data-t="deadLbl"></legend>
+          <div class="seg seg-wrap" id="deadSeg" role="group" aria-labelledby="deadLbl"></div>
+        </fieldset>
+        <div class="set-grid">
+          <label><span data-t="safety"></span><div class="field"><input id="safety" inputmode="numeric" value="5"><span data-t="days"></span></div></label>
+          <label><span data-t="cycle"></span><div class="field"><input id="cycle" inputmode="numeric" value="7"><span data-t="days"></span></div></label>
+          <label><span data-t="budget"></span><div class="field"><input id="budget" inputmode="decimal" data-t-ph="budgetPh"><span data-t="sar"></span></div></label>
+          <label><span data-t="minMargin"></span><div class="field"><input id="minMargin" inputmode="decimal" value="10"><span>%</span></div></label>
+        </div>
+        <p class="note" data-t="setNote"></p>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="card" id="plan">
+        <h2 class="card-h"><span data-t="planH"></span><span class="grow count" id="planAsOf"></span></h2>
+        <div class="tabs" role="tablist" id="planTabs">
+          <button type="button" role="tab" id="tab-reorder" aria-controls="pane" aria-selected="true" data-tab="reorder"></button>
+          <button type="button" role="tab" id="tab-clear" aria-controls="pane" aria-selected="false" data-tab="clear"></button>
+          <button type="button" role="tab" id="tab-price" aria-controls="pane" aria-selected="false" data-tab="price"></button>
+        </div>
+        <div id="pane" role="tabpanel"></div>
+        <div class="plan-foot">
+          <button type="button" id="copyPlan" data-t="copyPlan"></button>
+          <button type="button" class="primary lock" id="exportBtn" data-t="export"></button>
+          <button type="button" class="lock" id="printBtn" data-t="print"></button>
+        </div>
+      </section>
+      <section class="card" id="cats">
+        <h2 class="card-h" data-t="catH"></h2>
+        <p class="sub" data-t="catSub"></p>
+        <ul class="bars catbars" id="catBars" style="margin-top:12px"></ul>
+        <h3 class="mini" data-t="abcH"></h3>
+        <div class="abc-row"><div id="abcDonut"></div><ul class="abc-list" id="abcList"></ul></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" id="upload" style="margin-top:18px">
+    <h2 class="card-h"><span data-t="upH"></span></h2>
+    <p class="sub" data-t="upSub"></p>
+    <div class="drop" tabindex="0" role="button" id="drop" style="margin-top:12px" data-t-aria="drop"><b data-t="drop"></b><span class="sub" data-t="dropSub"></span><input type="file" accept=".xlsx,.xls,.csv" aria-hidden="true" tabindex="-1"></div>
+    <div class="mapbox" id="mapBox" hidden>
+      <h3 data-t="mapH"></h3>
+      <p class="sub" id="mapInfo"></p>
+      <div class="map-grid" id="mapGrid"></div>
+      <p class="note" id="mapWarn"></p>
+      <div class="row" style="margin-top:12px"><button type="button" class="primary" id="mapApply" data-t="mapApply"></button><button type="button" id="mapCancel" data-t="mapCancel"></button></div>
+    </div>
+  </section>
+
+  <section class="card" id="items" style="margin-top:18px">
+    <h2 class="card-h"><span data-t="itemsH"></span><span data-sample></span><span class="grow count" id="itemsCount"></span></h2>
+    <div class="items-tools">
+      <label class="search"><span data-t="search"></span><div class="field"><input id="q" type="search" data-t-ph="searchPh" autocomplete="off"></div></label>
+      <label><span data-t="catF"></span><div class="field"><select id="catF"></select></div></label>
+      <label><span data-t="stF"></span><div class="field"><select id="stF"></select></div></label>
+      <label><span data-t="sortF"></span><div class="field"><select id="sortF"></select></div></label>
+    </div>
+    <div class="items-act">
+      <button type="button" id="addRow" data-t="addRow"></button>
+      <button type="button" id="resetSample" data-t="resetSample"></button>
+      <button type="button" class="lock" id="saveBtn" data-t="save"></button>
+    </div>
+    <div class="tbl-wrap scroll"><table class="tbl" id="itemsTbl"><thead></thead><tbody></tbody></table></div>
+    <p class="note" data-t="itemsNote"></p>
+  </section>
+
+  <section class="how">
+    <h2 data-t="howH"></h2>
+    <ol><li><b data-t="h1t"></b><span data-t="h1d"></span></li><li><b data-t="h2t"></b><span data-t="h2d"></span></li><li><b data-t="h3t"></b><span data-t="h3d"></span></li><li><b data-t="h4t"></b><span data-t="h4d"></span></li></ol>
+  </section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/vendor/xlsx.full.min.js"></script>
+<script src="../kit/kit.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

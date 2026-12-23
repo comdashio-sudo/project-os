@@ -5,7 +5,7 @@ import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, isCatalogProductCode } from "@shared/productCatalog";
-import { toolSlug } from "@shared/storeCatalog";
+import { toolSlug, toolStaticPath } from "@shared/storeCatalog";
 import { PAYMENT } from "@shared/storeMarketing";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -30,7 +30,7 @@ export default function Products() {
   });
   const keep = (id: string) => { try { sessionStorage.setItem(CHOSEN_PRODUCT_KEY, id); } catch { /* no storage: the choice is only a convenience, the person picks again */ } };
   const actions: StoreActions = {
-    tryTool: id => { keep(id); if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(`/try/${toolSlug(id)}`); },
+    tryTool: id => { keep(id); const open = toolStaticPath(id); if (open) { window.location.assign(open); return; } if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(`/try/${toolSlug(id)}`); },
     choosePackage: id => { if (isCatalogProductCode(id)) keep(id); if (isAuthenticated) navigate("/"); else startLogin(); },
     // a service is ordered from Support inside the account (as before): the visitor signs in first
     requestService: () => { if (isAuthenticated) navigate("/"); else startLogin(); },

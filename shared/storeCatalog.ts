@@ -20,11 +20,14 @@ export type StoreItem = {
   /** "ready": can be tried now; "preparing": the page is up, the tool is still being built (the button asks to be told when it is ready). */
   status: "ready" | "preparing";
   /** DASHIO tools are tried for 30 minutes of server time from the first successful result, Zero Data Entry for a week (server/productTrials.ts); TASLEEM sets its own. */
-  trial: "thirty_minutes" | "company_trial" | "platform";
+  trial: "thirty_minutes" | "company_trial" | "platform" | "in_browser";
   /** A DASHIO path (starts with /) or a TASLEEM page (built by tasleemUrl). */
   pagePath: (language: CatalogLanguage) => string;
   /** A DASHIO tool's own working screen, opened from /try once the person's identity is approved. */
   screenPath?: string;
+  /** A ready solution that runs in the visitor's browser (client/public/tools/<slug>/index.html): opened directly, with no sign-in, on made-up data. A plain page of the
+   *  site, not a route of the app, so it is opened with a full navigation. */
+  staticPath?: string;
 };
 
 /** TASLEEM's public site. A link out, nothing more. */
@@ -55,7 +58,22 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     { ar: "وكيل التحصيل", en: "The collections agent", ur: "وصولی ایجنٹ" },
     { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسائل التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or progress claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself.", ur: "اپنی رسیدیں یا بل اپ لوڈ کریں: یہ واجب الادا رقم کو عمر کے لحاظ سے ترتیب دے کر ہر گاہک کی یاد دہانی تیار کرتا ہے، جو آپ خود بھیجتے ہیں۔" },
     "ready", "/collections/try"),
+  // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; Urdu readers get the English line.
+  ...([
+    ["PROFIT_LENS", ["money"], "Profit Lens — الربح الحقيقي للمتجر", "Profit Lens — your store's true profit", "كم يبقى لك فعلاً من كل طلب بعد عمولة المنصة والشحن والإعلان والمرتجعات والضريبة، وما الذي يرفع ربحك أكثر.", "What you really keep from each order after the platform fee, shipping, ads, returns and VAT, and what lifts your profit most."],
+    ["MENU_PROFIT", ["money", "reports"], "ربح المنيو", "Menu Profit", "تكلفة كل طبق من مكوناته، وربحه في الصالة والتوصيل وكل تطبيق، والسعر الذي يصحح الخسارة.", "The cost of every dish from its ingredients, its profit in the hall, own delivery and each app, and the price that fixes a loss."],
+    ["SHOP_STOCK", ["money", "management"], "مخزون وأرباح المحل", "Shop Stock & Profit", "الأصناف الراكدة وكم تخفض سعرها، وماذا تطلب هذا الأسبوع وكم، وأين يربح المحل فعلاً.", "Dead stock and the markdown that clears it, what to reorder this week and how much, and where the shop really earns."],
+    ["INSTANT_DASHBOARD", ["reports", "management"], "الداشبورد الفوري", "Instant Dashboard", "ارفع ملف مبيعاتك كما هو، فيفهمه ويبني المؤشرات والرسوم والتوقع، ويقول لك من يقود المبيعات وأين التراجع.", "Drop your sales file as it is: it understands it, builds the figures, charts and forecast, and tells you what drives sales and where they fall."],
+    ["REPORT_FACTORY", ["reports"], "مصنع التقارير", "Report Factory", "من جدول Excel إلى تقرير إداري بصفحات A4: ملخص وأرقام ورسوم ونتائج وتوصيات، وتعدّل أي فقرة.", "From an Excel table to an A4 management report: summary, figures, charts, findings and recommendations, every paragraph editable."],
+    ["QUOTE_BUILDER", ["money", "data_entry"], "منشئ عروض الأسعار", "Quote Builder", "اكتب البنود كما ترسلها على الواتساب، فيحسب الضريبة ويكتب المبلغ بالحروف ويراجع هامشك وشروطك قبل الإرسال.", "Type the items the way you send them on WhatsApp: it adds VAT, writes the amount in words and checks your margin and terms before you send."],
+    ["SMART_COMPARE", ["money"], "مقارنة عروض الموردين", "Smart Compare", "يطابق بنود عروض الموردين رغم اختلاف كتابتها، ويوحّد الوحدات والضريبة، ويقول لك من أين تشتري وكم توفر.", "It matches supplier quote lines however they are written, aligns units and VAT, and tells you where to buy and how much you save."],
+    ["CASHFLOW_SIMULATOR", ["money", "planning"], "محاكي التدفق النقدي", "Cashflow Simulator", "رصيدك شهراً بشهر مع رمضان والصيف والرواتب والضريبة، ومتى يحدث العجز ولماذا، وأي إجراء يحميك أكثر.", "Your cash month by month with Ramadan, summer, salaries and VAT, when the shortfall comes and why, and which step protects you most."],
+  ] as [string, StoreTask[], string, string, string, string][]).map(([id, tasks, ar, en, benefitAr, benefitEn]): StoreItem =>
+    ({ ...tool(id, tasks, { ar, en, ur: en }, { ar: benefitAr, en: benefitEn, ur: benefitEn }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` })),
 ];
+
+/** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. */
+export const toolStaticPath = (id: string) => DASHIO_TOOLS.find(item => item.id === id)?.staticPath ?? null;
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
@@ -98,4 +116,8 @@ export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PAC
 export const toolFromSlug = (slug: string | undefined) => DASHIO_TOOLS.find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
 
 /** D126-STORE: which store price a tool's checkout uses (store_prices, drizzle/0081). Zero Data Entry and Autopilot are sold together as «the documents employee». */
-export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS", string> = { ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST", COLLECTIONS: "COLLECTIONS" };
+export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR", string> = {
+  ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST", COLLECTIONS: "COLLECTIONS",
+  // drizzle/0086: each ready solution is its own one-time price
+  PROFIT_LENS: "PROFIT_LENS", MENU_PROFIT: "MENU_PROFIT", SHOP_STOCK: "SHOP_STOCK", INSTANT_DASHBOARD: "INSTANT_DASHBOARD", REPORT_FACTORY: "REPORT_FACTORY", QUOTE_BUILDER: "QUOTE_BUILDER", SMART_COMPARE: "SMART_COMPARE", CASHFLOW_SIMULATOR: "CASHFLOW_SIMULATOR",
+};

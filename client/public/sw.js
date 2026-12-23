@@ -29,6 +29,8 @@ function routeOf(request) {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return "network";
   if (url.pathname.startsWith("/api/") || url.pathname === "/healthz") return "network";
+  // the ready solutions are pages of their own (client/public/tools/, drizzle/0086), not the app: kept out, so a tool page never becomes the kept shell
+  if (url.pathname.startsWith("/tools/")) return "network";
   if (request.mode === "navigate") return "page";
   if (KEPT_FILES.test(url.pathname)) return "file";
   return "network";
