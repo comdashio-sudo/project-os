@@ -133,10 +133,15 @@ describe("a drawn store page needs nothing else for its first paint (owner 2026-
     expect(html).toContain('<script type="module" crossorigin fetchpriority="low" src="/assets/index-AAAAAAAA.js">');
     const rules = JSON.parse(html.match(/<script type="speculationrules">([\s\S]*?)<\/script>/)![1]!);
     expect(rules.prerender[0].eagerness).toBe("moderate");
+    // a press on a drawn button is kept for the app (client/public/store-early.js), and shows at once that it was taken
+    expect(html).toContain('<script src="/store-early.js" defer></script>');
+    expect(html.indexOf("/store-early.js")).toBeLessThan(html.indexOf('src="/assets/index-AAAAAAAA.js"'));
+    expect(html).toContain("#store-first-paint [data-waiting] { opacity: .7; cursor: progress; }");
     // a page that is not drawn keeps its stylesheet links and no speculation
     const plain = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "", "", file => css[file]!);
     expect(plain).toContain('<link rel="stylesheet" crossorigin href="/assets/index-BBBBBBBB.css">');
     expect(plain).not.toContain("speculationrules");
+    expect(plain).not.toContain("store-early.js");
     expect(plain).not.toContain('fetchpriority="low" src=');
   });
 });

@@ -112,7 +112,10 @@ export default function ProductDetail() {
   const primary = !offer || !pitch ? null : product
     ? <button type="button" className={PRIMARY} data-cta="product-trial" onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button>
     : tool && closed && !inBrowser ? <a className={PRIMARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
-    : tool ? <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{inBrowser ? t.tryExample : pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>
+    : tool ? (inBrowser
+      // opens in the browser: a plain link, so it works from the page drawn at build time before the app has started
+      ? <a className={PRIMARY} href={toolStaticPath(tool.id) ?? undefined} data-cta="try-tool" onClick={event => { event.preventDefault(); actions.tryTool(tool.id); }}>{t.tryExample}</a>
+      : <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>)
     : offer.kind !== "soon" ? <OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /> : null;
   const secondary = !offer || !pitch ? null : product
     ? <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>

@@ -76,7 +76,9 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
   let page = indexHtml;
   if (inline) page = page.replace(/<link rel="stylesheet" crossorigin href="\/(assets\/[^"]+\.css)">/g, (_, file) => inline(file));
   // and its main script waits behind the drawn page: the page is on screen and its links work before the script has run
-  if (drawn) page = page.replace(/<script type="module" crossorigin src="/g, '<script type="module" crossorigin fetchpriority="low" src="');
+  // a press on a drawn page's button is kept until the app has started, then given to the app's own button (client/public/store-early.js); it comes
+  // before the main script because deferred scripts run in their order, and it must not wait for the main one
+  if (drawn) page = page.replace(/<script type="module" crossorigin src="/g, '<script src="/store-early.js" defer></script>\n    <script type="module" crossorigin fetchpriority="low" src="');
   return page
     .replace(/<!-- Q-18: first paint\.[\s\S]*?-->\s*/, "<!-- the store's first paint: its navy frame (scripts/lib/storePages.mjs) -->\n    ")
     .replace(/<meta name="theme-color"[^>]*>\s*/g, "")
@@ -84,7 +86,7 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
     // a drawn page is already on screen when the app takes over, so the app's fade-in (which dimmed the whole page for a moment) is off there; and the
     // app's own copy stays transparent under the drawing until the drawing is taken away, so the browser does not count it as a second, later "largest
     // paint" (measured live 2026-12-23: the visitor saw the page at 0.6 s on a slow phone, the browser reported 3.9 s)
-    .replace(style, `<style>${STORE_BOOT_STYLE}${drawn ? "      #root > :not(.boot) { animation: none; }\n      body:has(#store-first-paint) #root { opacity: 0; }\n    " : ""}</style>`)
+    .replace(style, `<style>${STORE_BOOT_STYLE}${drawn ? "      #root > :not(.boot) { animation: none; }\n      body:has(#store-first-paint) #root { opacity: 0; }\n      #store-first-paint [data-waiting] { opacity: .7; cursor: progress; }\n    " : ""}</style>`)
     .replace("</head>", `${hints}\n  </head>`)
     .replace(boot, `<div id="root">${STORE_BOOT}</div>${seed ? `\n    <script type="application/json" id="${SEED_ID}">${seed.replace(/</g, "\\u003c")}</script>` : ""}${drawn ? `\n    <div id="${FIRST_PAINT_ID}" style="position:absolute;inset:0 0 auto 0;z-index:60">${drawn}</div>` : ""}\n  </body>`);
 }
