@@ -204,13 +204,13 @@
   try { var saved = localStorage.getItem('dk-lang'); if (saved === 'en' || saved === 'ar') DK.lang = saved; } catch (e) { }
   try { var q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'ar') DK.lang = q; } catch (e) { }
   var BASE = {
-    ar: { lang: 'English', langAria: 'Switch to English', buy: 'النسخة الكاملة', trial: 'تجربة مجانية', ready: 'جاهز', dev: 'قيد التطوير',
+    ar: { back: 'رجوع للمتجر', lang: 'English', langAria: 'Switch to English', buy: 'النسخة الكاملة', trial: 'تجربة مجانية', ready: 'جاهز', dev: 'قيد التطوير',
       sample: 'بيانات تجريبية للتوضيح', gateTitle: 'هذه من مزايا النسخة الكاملة', gateLead: 'أنت الآن في التجربة المجانية. جرّب كل شيء على البيانات التجريبية، وعند الشراء تُفتح لك:',
       gatePay: 'السعر لمرة واحدة وطريقة الدفع في صفحة المنتج. بعد تأكيد الدفع سجّل الدخول بالبريد الذي اشتريت به، فتُفتح النسخة الكاملة هنا.', gateGo: 'اطلب النسخة الكاملة', gateStay: 'أكمل التجربة',
       footA: 'من DASHIO · حلول رقمية جاهزة', footB: 'الحساب يجري في متصفحك ولا تُرسل بياناتك إلى أي جهة.', copied: 'نُسخ', copyFail: 'تعذّر النسخ، حدّد النص وانسخه يدوياً',
       thinking: 'يقرأ البيانات…', read: 'قراءة DASHIO', readSub: 'تحليل آلي داخل متصفحك', s1: 'قراءة', s2: 'فهم', s3: 'مقارنة', s4: 'توصية',
       fileBad: 'لم أستطع قراءة هذا الملف. جرّب Excel ‏(xlsx) أو CSV.', fileBig: 'الملف أكبر من 15 ميجابايت.', ownLimit: function (n) { return 'التجربة تحلل أول ' + n + ' صفاً من ملفك. النسخة الكاملة تحلل الملف كله.'; } },
-    en: { lang: 'العربية', langAria: 'التبديل إلى العربية', buy: 'Full version', trial: 'Free trial', ready: 'Ready', dev: 'In development',
+    en: { back: 'Back to the store', lang: 'العربية', langAria: 'التبديل إلى العربية', buy: 'Full version', trial: 'Free trial', ready: 'Ready', dev: 'In development',
       sample: 'Sample data for illustration', gateTitle: 'This is part of the full version', gateLead: 'You are in the free trial. Try everything on the sample data; buying unlocks:',
       gatePay: 'The one-time price and how to pay are on the product page. Once the payment is confirmed, sign in with the e-mail you bought with and the full version opens here.', gateGo: 'Ask for the full version', gateStay: 'Keep trying',
       footA: 'By DASHIO · ready digital solutions', footB: 'Everything is calculated in your browser; your data is not sent anywhere.', copied: 'Copied', copyFail: 'Copy failed. Select the text and copy it by hand',
@@ -446,10 +446,12 @@
     var top = document.getElementById('dk-top');
     if (top) {
       top.className = 'dk-top';
-      top.innerHTML = '<div class="wrap"><a class="dk-brand" href="' + STORE_URL + '">' + LOGO + '<span><span data-dk-name></span><small data-dk-tag></small></span></a>' +
+      // owner 2026-12-23 («لم اعرف كيف اعود للقائمة»): one plain way back to the store, which reopens the list where the buyer left it (storeNav.ts)
+      top.innerHTML = '<div class="wrap"><a class="dk-back" href="' + STORE_URL + '" data-t="back" data-dk-back></a><a class="dk-brand" href="' + STORE_URL + '">' + LOGO + '<span><span data-dk-name></span><small data-dk-tag></small></span></a>' +
         '<span class="dk-status" data-s="' + DK.esc(p.status || 'trial') + '" data-dk-status></span>' +
         '<button type="button" class="sm" id="dk-lang"></button>' +
         '<button type="button" class="primary sm lock" id="dk-buy"></button></div>';
+      top.querySelector('[data-dk-back]').addEventListener('click', function () { try { sessionStorage.setItem('dashio.store.restore', '1'); } catch (e) { } });
       top.querySelector('#dk-lang').addEventListener('click', function () { DK.setLang(DK.lang === 'ar' ? 'en' : 'ar'); });
       top.querySelector('#dk-buy').addEventListener('click', function () { DK.gate(); });
     }

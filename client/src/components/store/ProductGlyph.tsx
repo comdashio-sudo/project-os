@@ -1,7 +1,7 @@
 import React from "react";
 import {
   BarChart3, Boxes, Calculator, CalendarCheck, CalendarClock, ChartGantt, ClipboardCheck, Factory, FilePen, Gauge, HandCoins, HardHat, KeyRound,
-  LandPlot, Layers, LayoutDashboard, MailCheck, MessagesSquare, Radar, ReceiptText, Route, Scale, ScanSearch, SearchCheck, Sparkles, Stamp, Target,
+  LandPlot, Layers, LayoutDashboard, MailCheck, MessagesSquare, Presentation, Radar, ReceiptText, Route, Scale, ScanSearch, SearchCheck, Sparkles, Stamp, Target,
   TrendingUp, UtensilsCrossed, Workflow, type LucideIcon,
 } from "lucide-react";
 
@@ -13,7 +13,7 @@ const GLYPHS: Readonly<Record<string, LucideIcon>> = {
   PROJECT: HardHat, PMO: Radar, EXECUTIVE: Target,
   P6_MONTHLY_UPDATE: CalendarClock, P6_SMALL: ChartGantt, P6_MEDIUM: Layers, POWER_BI: BarChart3, FEASIBILITY_STUDY: Calculator, SMALL_AUTOMATION: Workflow, FOLLOW_UP_WHATSAPP: MessagesSquare,
   CASHFLOW_SIMULATOR: TrendingUp, INSTANT_DASHBOARD: LayoutDashboard, MENU_PROFIT: UtensilsCrossed, PROFIT_LENS: ScanSearch, QUOTE_BUILDER: FilePen,
-  REPORT_FACTORY: Factory, SHOP_STOCK: Boxes, SMART_COMPARE: Scale,
+  REPORT_FACTORY: Factory, SHOP_STOCK: Boxes, SMART_COMPARE: Scale, DECK_BUILDER: Presentation,
 };
 
 export const hasGlyph = (id: string) => id in GLYPHS;

@@ -140,7 +140,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
         return (
           <div className="ps-heat">
             <div className="ps-grid">{Array.from({ length: 9 }, (_, index) => (
-              <span key={index} data-level={index === 2 ? "hi" : index === 4 || index === 1 || index === 5 ? "mid" : "lo"}>{spec.bars!.filter((bar, i) => cell(bar.tone) === index && shown(i)).map((bar, i) => <b key={i} data-tone={bar.tone}>{say(bar.label, lang)}</b>)}</span>
+              <span key={index} data-level={index === 2 ? "hi" : index === 4 || index === 1 || index === 5 ? "mid" : "lo"}>{spec.bars!.map((bar, i) => (cell(bar.tone) === index ? <b key={i} data-tone={bar.tone} data-dim={dim(i)}>{say(bar.label, lang)}</b> : null))}</span>
             ))}</div>
             <small className="ps-axis-y">{t.likelihood}</small><small className="ps-axis-x">{t.impact}</small>
           </div>
@@ -165,9 +165,10 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
       {spec.paper ? (
         <div className="sl-sheet ps-paper" aria-hidden="true">
           <span className="ps-tag">{t.today}</span>
+          {/* a paper line marked bad (the cell that disagrees) is lit red once the check is done: the Deck Builder's file check */}
           <h3>{say(spec.paper.title, lang)}</h3><div className="sl-meta">{say(spec.paper.meta, lang)}</div>
           <div className="sl-bar" /><div className="sl-bar s" />
-          {spec.paper.lines.map((line, index) => <div key={index} className="sl-ln" data-state={step > index ? "hit" : undefined}><span>{say(line.label, lang)}</span><b dir="ltr">{line.value}</b></div>)}
+          {spec.paper.lines.map((line, index) => <div key={index} className="sl-ln" data-state={step > index ? (done && line.tone === "bad" ? "bad" : "hit") : undefined}><span>{say(line.label, lang)}</span><b dir="ltr">{line.value}</b></div>)}
           <div className="sl-bar t" /><div className="sl-bar" /><div className="sl-bar s" />
           <div className="sl-beam" />
         </div>

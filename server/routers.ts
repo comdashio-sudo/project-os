@@ -76,7 +76,7 @@ import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
-import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
+import { SOLD_TOOL_CODES, TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
 import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeBankDetails, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
@@ -313,7 +313,7 @@ const storeOfferInput = z.object({
   code: z.string().trim().max(40).nullable(), maxPeople: z.number().int().positive().max(1_000_000).nullable(), showSeatsLeft: z.boolean(), active: z.boolean(),
 }).strict();
 const storeCampaignInput = z.object({
-  audienceTools: z.array(z.enum(TOOL_CODES)).min(1).max(TOOL_CODES.length), promoteSkus: z.array(z.string().regex(/^[A-Z0-9_]{2,40}$/)).min(1).max(50), offerId: z.string().uuid().nullable(),
+  audienceTools: z.array(z.enum(SOLD_TOOL_CODES)).min(1).max(SOLD_TOOL_CODES.length), promoteSkus: z.array(z.string().regex(/^[A-Z0-9_]{2,40}$/)).min(1).max(50), offerId: z.string().uuid().nullable(),
   subjectAr: z.string().trim().min(1).max(160), subjectEn: z.string().trim().min(1).max(160), bodyAr: z.string().trim().min(1).max(2000), bodyEn: z.string().trim().min(1).max(2000),
 }).strict();
 
@@ -338,7 +338,7 @@ export const appRouter = router({
   productTrials: router({
     access: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).query(({ ctx, input }) => getToolAccess(ctx.user.id, input.product)),
     registerIdentity: protectedProcedure.input(z.object({ phone: z.string().trim().min(6).max(24) }).strict()).mutation(({ ctx, input }) => registerTrialIdentity(ctx.user.id, input.phone)),
-    testPurchase: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).mutation(({ ctx, input }) => recordTestPurchase(ctx.user.id, input.product)),
+    testPurchase: protectedProcedure.input(z.object({ product: z.enum(SOLD_TOOL_CODES) }).strict()).mutation(({ ctx, input }) => recordTestPurchase(ctx.user.id, input.product)),
     pendingIdentities: protectedProcedure.query(({ ctx }) => listPendingTrialIdentities(ctx.user.id)),
     reviewIdentity: protectedProcedure.input(z.object({ identityId: z.string().uuid(), approve: z.boolean() }).strict()).mutation(({ ctx, input }) => reviewTrialIdentity(ctx.user.id, input)),
     recentTrials: protectedProcedure.query(({ ctx }) => listRecentTrials(ctx.user.id)),

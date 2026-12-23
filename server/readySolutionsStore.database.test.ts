@@ -12,7 +12,7 @@ import { isTestDatabaseUrl } from "./testing/testDatabase";
 // They run in the visitor's browser, so the server only answers whether a signed-in person bought one («paid»), which unlocks the full version.
 // Through the real router, on a real database, under the application's restricted role. Synthetic people (*.example.test); every row it wrote is removed.
 const PRICES: Record<(typeof READY_SOLUTION_CODES)[number], number> = {
-  PROFIT_LENS: 3900, MENU_PROFIT: 5900, SHOP_STOCK: 7900, INSTANT_DASHBOARD: 7900, REPORT_FACTORY: 5900, QUOTE_BUILDER: 4900, SMART_COMPARE: 6900, CASHFLOW_SIMULATOR: 7900,
+  PROFIT_LENS: 3900, MENU_PROFIT: 5900, SHOP_STOCK: 7900, INSTANT_DASHBOARD: 7900, REPORT_FACTORY: 5900, QUOTE_BUILDER: 4900, SMART_COMPARE: 6900, CASHFLOW_SIMULATOR: 7900, DECK_BUILDER: 7900,
 };
 
 describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the seven ready solutions in the store (drizzle/0086)", () => {

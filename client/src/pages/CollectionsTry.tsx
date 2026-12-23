@@ -8,6 +8,7 @@ import { RatingBar } from "@/components/store/RatingBar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { TryBar } from "@/components/store/StoreNav";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { Badge, Button, Checkbox, FileButton, PageIntro, Segmented, TableScroll, TextArea, TextInput, formatAmount, formatDate } from "@/components/ds";
@@ -118,6 +119,8 @@ export default function CollectionsTry() {
   const nextFour = plan ? plan.forecast.weeks.slice(0, 4).reduce((s, w) => s + w.expected, 0) : 0;
 
   return (
+    <>
+      <TryBar productId="COLLECTIONS" />
     <main className="store-c mx-auto min-h-screen w-full max-w-screen-2xl space-y-6 bg-background px-4 py-6 text-foreground md:px-8" data-page="collections-try">
       <header className="space-y-2">
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0 flex-1"><PageIntro title={t.title} summary={t.lede} /></div><LanguageToggle dark /></div>
@@ -326,6 +329,7 @@ export default function CollectionsTry() {
       ) : null}
       {result ? <RatingBar product="COLLECTIONS" /> : null}
     </main>
+    </>
   );
 }
 

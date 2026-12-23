@@ -27,6 +27,8 @@ import { ProductStage, hasStage } from "@/components/store/ProductStage";
 import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { SectionWalk, StoreNav } from "@/components/store/StoreNav";
+import { familyOf, needOf } from "@/components/store/storeNav";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying
@@ -129,17 +131,16 @@ export default function ProductDetail() {
   // «الوردية الحية» (owner's choice, 2026-12-22, liveShift.css), the same navy night as the store; the page template of 2026-12-23 in productPage.css.
   return (
     <DirectionProvider direction="a">
-      <main className="store-live pd-page min-h-screen">
+      <main className="store-live pd-page min-h-screen" data-family={offer ? familyOf(offer.id) : undefined}>
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark />{isAuthenticated ? <Link href="/workspace" className="sl-btn sl-btn-ghost" data-cta="my-workspace">{t.myWorkspace}</Link> : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
-        </div></header>
+        </div><StoreNav need={offer ? needOf(offer.id) : null} /></header>
         {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p><Link href="/products" className="sl-btn sl-btn-main" style={{ marginTop: 20 }} data-cta="back-to-store">{t.all}</Link></div> : (
           <>
             {/* the result first, then the product's name and brand, its price, the one action and its proof: a moving picture of its own work */}
-            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id}><div className="sl-wrap">
+            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)}><div className="sl-wrap">
               <div>
-                <Link href="/products" className="sl-crumb">{t.all}</Link>
                 <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
                 <p className="sl-lead" data-name>{name}{product ? ` · ${t.buyer}: ${product.buyer[lang]}` : ""}</p>
@@ -219,6 +220,7 @@ export default function ProductDetail() {
                 <div><h2 className="sl-h2 pd-h2">{offer.kind === "soon" ? u.soonReady : u.ready}</h2><p>{offer.kind === "soon" ? u.soonLine : u.readyLine}</p></div>
                 {offer.kind === "soon" ? <div className="sl-ctas"><Link href="/products" className={PRIMARY} data-cta="back-to-store">{t.all}</Link></div> : ctas}
               </section>
+              <SectionWalk offer={offer} offers={offers} />
             </div>
             {primary ? <div className="sl-mbar" data-shown={barShown ? "" : undefined}>{primary}</div> : null}
           </>

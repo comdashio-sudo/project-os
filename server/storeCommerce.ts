@@ -16,7 +16,7 @@ import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "./_core/database";
 import type { Mailer } from "./_core/auth/mailer";
-import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
+import { SOLD_TOOL_CODES, TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
 
 export const VAT_RATE_PERCENT = 15;
 export const STORE_UNITS = ["month", "once", "file", "study", "service"] as const;
@@ -391,7 +391,7 @@ async function recipientsOf(runner: Runner, input: CampaignInput) {
   const promote = Array.from(new Set(input.promoteSkus));
   if (promote.length === 0 || promote.some(sku => !priced.has(sku))) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_ITEMS_INVALID");
   if (input.audienceTools.length === 0) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_AUDIENCE_REQUIRED");
-  if (input.audienceTools.some(tool => !(TOOL_CODES as readonly string[]).includes(tool))) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_AUDIENCE_REQUIRED");
+  if (input.audienceTools.some(tool => !(SOLD_TOOL_CODES as readonly string[]).includes(tool))) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_AUDIENCE_REQUIRED");
   const audience = codeArray(input.audienceTools);
   const buyers = rowsOf<{ user_id: number; email: string | null; token: string; owned: string[] }>(await runner.execute(sql`
     SELECT c.user_id, u.email, c.unsubscribe_token AS token,
