@@ -1,0 +1,161 @@
+{
+  "hard": 0,
+  "report": [
+    {
+      "where": "390 engineering",
+      "leftAt": 3507,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الهندسة",
+        "summaryShown": "الأقسام",
+        "family": "engineering",
+        "backText": "كل الحلولالهندسة"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "390 business",
+      "leftAt": 6114,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الأعمال",
+        "summaryShown": "الأقسام",
+        "family": "business",
+        "backText": "كل الحلولالأعمال"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "390 back to the list",
+      "leftAt": 6114,
+      "kept": {
+        "path": "/products",
+        "need": "business",
+        "y": 6905
+      },
+      "back": {
+        "y": 6905,
+        "url": "/products?need=business",
+        "chosen": "العربية"
+      }
+    },
+    {
+      "where": "390 automation",
+      "leftAt": 3688,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الأتمتة",
+        "summaryShown": "الأقسام",
+        "family": "automation",
+        "backText": "كل الحلولالأتمتة"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "390 deck builder",
+      "deck": {
+        "lit": 1,
+        "bad": 1,
+        "price": "pending",
+        "family": "engineering"
+      },
+      "sideScroll": 0
+    },
+    {
+      "where": "390 ready tool",
+      "toolBack": {
+        "text": "رجوع للمتجرالمتجر",
+        "href": "/products",
+        "inView": true,
+        "rows": 1
+      }
+    },
+    {
+      "where": "1440 engineering",
+      "leftAt": 2889,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الهندسة",
+        "summaryShown": null,
+        "family": "engineering",
+        "backText": "كل الحلولالهندسة"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "1440 business",
+      "leftAt": 3663,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الأعمال",
+        "summaryShown": null,
+        "family": "business",
+        "backText": "كل الحلولالأعمال"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "1440 back to the list",
+      "leftAt": 3663,
+      "kept": {
+        "path": "/products",
+        "need": "business",
+        "y": 3450
+      },
+      "back": {
+        "y": 3450,
+        "url": "/products?need=business",
+        "chosen": "العربية"
+      }
+    },
+    {
+      "where": "1440 automation",
+      "leftAt": 3046,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الأتمتة",
+        "summaryShown": null,
+        "family": "automation",
+        "backText": "كل الحلولالأتمتة"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "1440 deck builder",
+      "deck": {
+        "lit": 1,
+        "bad": 1,
+        "price": "pending",
+        "family": "engineering"
+      },
+      "sideScroll": 0
+    },
+    {
+      "where": "1440 ready tool",
+      "toolBack": {
+        "text": "رجوع للمتجرالمتجر",
+        "href": "/products",
+        "inView": true,
+        "rows": 1
+      }
+    }
+  ]
+}
