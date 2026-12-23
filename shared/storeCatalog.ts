@@ -130,6 +130,18 @@ export const PREVIEW_ONLY_TOOLS: readonly string[] = ["AUTOPILOT"];
 export const SALE_NAMES: Readonly<Record<string, { ar: string; en: string }>> = {
   DOCS_EMPLOYEE: { ar: "موظف المستندات (Zero Data Entry)", en: "The documents employee (Zero Data Entry)" },
 };
+
+/** The buyer's view of a storefront answer, applied wherever one is drawn: on the server, and on the copy the build takes from the live server
+ *  (scripts/build-vercel.mjs seeds the drawn pages from whatever the live server answers, which may be the release before this one). So a row off sale,
+ *  a preview tool or an old name never reaches the first paint of a page and then disappears under the buyer. */
+export function forBuyers<T extends { items?: readonly { sku: string; tools?: unknown; name?: unknown }[] }>(storefront: T): T {
+  if (!storefront || !Array.isArray(storefront.items)) return storefront;
+  return { ...storefront, items: storefront.items.filter(row => !OFF_SALE_SKUS.includes(row.sku)).map(row => ({
+    ...row,
+    name: SALE_NAMES[row.sku] ?? row.name,
+    tools: Array.isArray(row.tools) ? (row.tools as string[]).filter(tool => !PREVIEW_ONLY_TOOLS.includes(tool)) : row.tools,
+  })) };
+}
 export const WEEK_TRIAL_TOOLS: readonly string[] = ["ZERO_DATA_ENTRY"];
 export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR", string> = {
   ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST", COLLECTIONS: "COLLECTIONS",

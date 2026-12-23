@@ -39,7 +39,9 @@ export function BankTransferDetails({ compact = false, product = "STORE" }: { co
   // a failed read is said, never shown as «no account»
   if (mode.isError) return <p role="alert" className="text-sm text-destructive" data-payment="failed">{t.failed}</p>;
   if (mode.data?.mode !== "bank_transfer") return null;
-  const bank = mode.data.bank ?? null;
+  // owner, 2026-12-23 (V6: «إزالة الاعتماد التجاري على التحويل البنكي»; and 10:36: no IBAN for now): a bank transfer is never the way to buy in the
+  // public store, even if an account is set on the server. Until card payment opens, the buyer is sent to a contact request or a message to us.
+  const bank = null as { iban: string; holder: string; bankName?: string | null } | null;
   // the IBAN in groups of four, as a bank prints it, read left to right inside Arabic text
   const grouped = bank ? bank.iban.replace(/(.{4})(?=.)/g, "$1 ") : "";
   return (
