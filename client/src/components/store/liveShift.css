@@ -231,7 +231,10 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .co-two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 
 /* «ماذا تريد أن تنجز اليوم؟»: the six section cards (StoreOffers, 2026-12-23) */
-.sl-sections{display:grid;gap:clamp(12px,1.6vw,20px);grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.sl-sections{display:grid;gap:clamp(10px,1.6vw,20px);grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:900px){.sl-sections{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* the header keeps the language and sign-in on a phone; the companies link is in its own band further down */
+@media (max-width:599px){.sl-actions [data-cta="for-companies"]{display:none}}
 .sl-section{display:flex;flex-direction:column;text-align:start;border:1px solid var(--sl-line);border-radius:20px;overflow:hidden;background:var(--sl-deep);color:#fff;cursor:pointer;transition:border-color .2s,transform .2s}
 .sl-section:hover{border-color:var(--dashio-aqua);transform:translateY(-2px)}
 .sl-section[aria-pressed="true"]{border-color:var(--dashio-aqua);box-shadow:0 0 0 2px var(--dashio-aqua)}
@@ -243,3 +246,4 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .sl-section-count{margin-top:4px;font-size:13px;font-weight:700;color:var(--sl-mute)}
 .sl-section[data-soon] .sl-section-count{color:var(--sl-amber)}
 @media (prefers-reduced-motion:reduce){.sl-section{transition:none}.sl-section:hover{transform:none}}
+@media (max-width:599px){.sl-section-body{padding:12px}.sl-section-title{font-size:16px}.sl-section-line{font-size:13px;line-height:1.6}.sl-section-example{font-size:12px}}
