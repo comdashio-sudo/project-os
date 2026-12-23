@@ -62,6 +62,9 @@ writeFileSync(join(output, "functions", "api.func", "package.json"), JSON.string
 writeFileSync(join(output, "config.json"), JSON.stringify({
   version: 3,
   routes: [
+    // The old address dashio-lovat.vercel.app sends every visitor to the same path on dashio.tasleemsa.com (owner's move, 2026-12-23). It lives here, not
+    // in vercel.json: a Build Output API deployment takes its routing from this file only.
+    { src: "/(.*)", has: [{ type: "host", value: "dashio-lovat.vercel.app" }], status: 308, headers: { Location: "https://dashio.tasleemsa.com/$1" } },
     // The page and its files come from the CDN, not from Express, so the security headers (CSP, HSTS, ...) are attached here to every response.
     { src: "/(.*)", headers: responseSecurityHeaders(true), continue: true },
     // How long a browser keeps each kind of static file: one table with Express (server/_core/cacheRules.ts) — hashed /assets a year (scripts, styles,
