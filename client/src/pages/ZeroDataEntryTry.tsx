@@ -6,6 +6,7 @@ import { RatingBar } from "@/components/store/RatingBar";
 import React, { useEffect, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { TryBar } from "@/components/store/StoreNav";
 
 // the owner's approved launch price (2026-12-21 20:15 UTC, «اعتمد الأسعار»): the document employee, Zero Data Entry with the Autopilot, per company per month, before VAT
 const ZDE_MONTHLY_SAR = 99;
@@ -197,6 +198,7 @@ export default function ZeroDataEntryTry() {
 
   return (
     <main className="zl" data-page="zero-data-entry-try">
+      <TryBar productId="ZERO_DATA_ENTRY" />
       <div className="zl-wrap">
         <div className="zl-hero">
           <div className="zl-head">

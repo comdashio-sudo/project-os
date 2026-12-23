@@ -259,15 +259,6 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .store-live .sl-sheet{box-shadow:0 16px 32px -20px rgb(0 0 0 / .55)}
 .store-live .sl-ticker:not(:hover) span:first-child{opacity:1!important;transform:none!important}
 .store-live .sl-section{transition:border-color .2s}.store-live .sl-section:hover{transform:none}
-/* the way back on an offer page (StoreNav.tsx, owner 2026-12-23): «كل الحلول» and the store's sections, in the sticky header, never hidden on a phone */
-.sl-nav{border-top:1px solid var(--sl-line)}
-.sl-nav .sl-wrap{display:flex;align-items:center;gap:10px;min-height:50px}
-.sl-back{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 12px;border-radius:999px;background:var(--dashio-aqua);color:var(--sl-night);font:700 14.5px var(--sl-display)}
-[dir=ltr] .sl-back svg{transform:scaleX(-1)}
-.sl-nav-sections{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0;padding:4px 0;list-style:none}
-.sl-nav-sections::-webkit-scrollbar{display:none}
-.sl-nav-sections a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--sl-line);border-radius:999px;color:var(--sl-soft);font-size:13.5px;white-space:nowrap}
-.sl-nav-sections a[aria-current]{border-color:var(--dashio-aqua);color:#fff;background:color-mix(in srgb,var(--dashio-aqua) 18%,transparent)}
 /* each family of services has its own accent on the shared navy frame (storeNav.ts); every accent keeps above 8:1 against the navy */
 [data-family=business]{--dashio-aqua:#9BE36B;--primary:#9BE36B;--ring:#9BE36B}
 [data-family=automation]{--dashio-aqua:#6FC3FF;--primary:#6FC3FF;--ring:#6FC3FF}

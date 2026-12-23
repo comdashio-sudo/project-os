@@ -4,8 +4,9 @@ import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STORE_NEEDS, STORE_PITCHES } from "@shared/storeMarketing";
-import { StoreNav } from "./StoreNav";
-import { RESTORE_FLAG, backHref, familyOf, rememberPlace } from "./storeNav";
+import { SectionWalk, StoreNav, TryBar } from "./StoreNav";
+import { buildOffers } from "./offers";
+import { RESTORE_FLAG, backHref, familyOf, needOf, rememberPlace } from "./storeNav";
 
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 afterEach(() => { cleanup(); sessionStorage.clear(); });
@@ -39,3 +40,42 @@ describe("the way back from an offer page", () => {
     expect(sessionStorage.getItem(RESTORE_FLAG)).toBe("1");
   });
 });
+
+describe("a phone gets every section behind one button, and the bar names where it returns", () => {
+  it("puts the six sections in a panel that works before the app starts, the current one named on the button", () => {
+    const { container } = render(<StoreNav need="automation" />);
+    const pick = container.querySelector("details.sl-nav-pick")!;
+    expect(pick.querySelectorAll("a[data-need]").length).toBe(STORE_NEEDS.length);
+    expect(pick.querySelector("summary")!.textContent).toContain("الأتمتة");
+    expect(pick.querySelectorAll("a[data-soon]").length).toBe(STORE_NEEDS.filter(section => section.soon).length);
+  });
+
+  it("names the section the buyer came from on «كل الحلول»", () => {
+    rememberPlace({ path: "/products", need: "business", y: 400 });
+    const { container } = render(<StoreNav need="business" />);
+    expect(container.querySelector(".sl-back small")?.textContent).toBe("الأعمال");
+  });
+});
+
+describe("the try pages carry the same way back", () => {
+  it("offers «كل الحلول» and «صفحة المنتج» on a sticky bar", () => {
+    const { container, getByText } = render(<TryBar productId="ZERO_DATA_ENTRY" />);
+    expect(container.querySelector(".sl-trybar .sl-back")).toBeTruthy();
+    expect(getByText("صفحة المنتج").closest("a")?.getAttribute("href")).toMatch(/^\/products\//);
+  });
+});
+
+describe("walking on through a section", () => {
+  it("links the previous and the next offer of the same section, and says where this one stands", () => {
+    const offers = buildOffers();
+    const offer = offers.find(one => one.id === "SHOP_STOCK")!;
+    const line = offers.filter(one => needOf(one.id) === "business" && one.kind !== "soon");
+    const { container } = render(<SectionWalk offer={offer} offers={offers} />);
+    const cards = container.querySelectorAll(".sl-walk-card");
+    expect(cards.length).toBe(2);
+    expect(container.querySelector(".sl-walk")!.getAttribute("data-need")).toBe("business");
+    expect(container.querySelector(".sl-walk p")!.textContent).toContain(`من ${line.length}`);
+    for (const card of Array.from(cards)) expect(card.getAttribute("href")).not.toContain("shop-stock");
+  });
+});
+

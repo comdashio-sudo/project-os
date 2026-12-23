@@ -26,7 +26,7 @@ import { ProductStage, hasStage } from "@/components/store/ProductStage";
 import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
-import { StoreNav } from "@/components/store/StoreNav";
+import { SectionWalk, StoreNav } from "@/components/store/StoreNav";
 import { familyOf, needOf } from "@/components/store/storeNav";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
@@ -138,7 +138,7 @@ export default function ProductDetail() {
         {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p><Link href="/products" className="sl-btn sl-btn-main" style={{ marginTop: 20 }} data-cta="back-to-store">{t.all}</Link></div> : (
           <>
             {/* the result first, then the product's name and brand, its price, the one action and its proof: a moving picture of its own work */}
-            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id}><div className="sl-wrap">
+            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)}><div className="sl-wrap">
               <div>
                 <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
@@ -219,6 +219,7 @@ export default function ProductDetail() {
                 <div><h2 className="sl-h2 pd-h2">{offer.kind === "soon" ? u.soonReady : u.ready}</h2><p>{offer.kind === "soon" ? u.soonLine : u.readyLine}</p></div>
                 {offer.kind === "soon" ? <div className="sl-ctas"><Link href="/products" className={PRIMARY} data-cta="back-to-store">{t.all}</Link></div> : ctas}
               </section>
+              <SectionWalk offer={offer} offers={offers} />
             </div>
             {primary ? <div className="sl-mbar" data-shown={barShown ? "" : undefined}>{primary}</div> : null}
           </>
