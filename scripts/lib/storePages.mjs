@@ -75,9 +75,9 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
   ].map(line => `    ${line}`).join("\n");
   let page = indexHtml;
   if (inline) page = page.replace(/<link rel="stylesheet" crossorigin href="\/(assets\/[^"]+\.css)">/g, (_, file) => inline(file));
-  // a press on a drawn page's button is kept until the app has started, then given to the app's own button (client/public/store-early.js); it comes
-  // before the main script because deferred scripts run in their order, and it must not wait for the main one
-  if (drawn) page = page.replace(/<script type="module" crossorigin src="/g, '<script src="/store-early.js" defer></script>\n    <script type="module" crossorigin src="');
+  // a press on a drawn page's button is answered there or kept until the app has started (client/public/store-early.js): async, so it listens from the
+  // first moments, before the rest of the page has arrived
+  if (drawn) page = page.replace(/<script type="module" crossorigin src="/g, '<script src="/store-early.js" async></script>\n    <script type="module" crossorigin src="');
   return page
     .replace(/<!-- Q-18: first paint\.[\s\S]*?-->\s*/, "<!-- the store's first paint: its navy frame (scripts/lib/storePages.mjs) -->\n    ")
     .replace(/<meta name="theme-color"[^>]*>\s*/g, "")

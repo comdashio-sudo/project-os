@@ -135,7 +135,7 @@ describe("a drawn store page needs nothing else for its first paint (owner 2026-
     const rules = JSON.parse(html.match(/<script type="speculationrules">([\s\S]*?)<\/script>/)![1]!);
     expect(rules.prerender[0].eagerness).toBe("moderate");
     // a press on a drawn button is kept for the app (client/public/store-early.js), and shows at once that it was taken
-    expect(html).toContain('<script src="/store-early.js" defer></script>');
+    expect(html).toContain('<script src="/store-early.js" async></script>');
     expect(html.indexOf("/store-early.js")).toBeLessThan(html.indexOf('src="/assets/index-AAAAAAAA.js"'));
     expect(html).toContain("#store-first-paint [data-waiting] { opacity: .7; cursor: progress; }");
     // a page that is not drawn keeps its stylesheet links and no speculation
