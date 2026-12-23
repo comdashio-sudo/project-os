@@ -23,6 +23,7 @@ import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
 import { ProductStage, hasStage } from "@/components/store/ProductStage";
+import { MenuProfitScene } from "@/components/store/scenes/MenuProfitScene";
 import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
@@ -148,7 +149,7 @@ export default function ProductDetail() {
                 {facts.length ? <ul className="pd-facts" data-section="hero-facts">{facts.map(fact => <li key={fact}>{check}<span>{fact}</span></li>)}</ul> : null}
                 {pitch.limits && pitch.readiness !== "live" ? <p className="sl-fine" data-limits><b>{t.limits}: </b>{say(pitch.limits, lang)}</p> : null}
               </div>
-              {offer.id === "ZERO_DATA_ENTRY" ? <LiveStage /> : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
+              {offer.id === "ZERO_DATA_ENTRY" ? <LiveStage /> : offer.id === "MENU_PROFIT" ? <MenuProfitScene /> : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
             </div></section>
             <div className="sl-wrap pd-body">
               {/* today against tomorrow: the problem the buyer lives with, then what the offer does about it */}
