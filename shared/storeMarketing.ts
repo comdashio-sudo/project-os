@@ -13,9 +13,9 @@ export type Words = { ar: string; en: string; ur?: string };
 /** Urdu readers get the English words where no Urdu is written (the store's own buttons and headings are in all three languages). */
 export const say = (words: Words, language: CatalogLanguage) => (language === "ar" ? words.ar : language === "ur" ? words.ur ?? words.en : words.en);
 
-export type StoreNeed = "stop_retyping" | "get_paid" | "invest" | "see_progress" | "approvals" | "done_for_you";
+export type StoreNeed = "stop_retyping" | "get_paid" | "invest" | "see_progress" | "approvals" | "know_profit" | "understand_data" | "buy_and_sell" | "done_for_you";
 export type StoreRole = "project_manager" | "finance" | "owner" | "planning" | "quality";
-export type StoreSector = "contracting" | "real_estate" | "consulting" | "project_owner";
+export type StoreSector = "contracting" | "real_estate" | "consulting" | "project_owner" | "restaurants" | "retail" | "small_business";
 export type Readiness = "live" | "preview" | "soon";
 
 export const STORE_NEEDS: readonly { id: StoreNeed; title: Words; pain: Words }[] = [
@@ -24,6 +24,10 @@ export const STORE_NEEDS: readonly { id: StoreNeed; title: Words; pain: Words }[
   { id: "invest", title: { ar: "قرّر الاستثمار بالأرقام", en: "Decide on an investment with numbers" }, pain: { ar: "دراسة جدوى ثابتة في Excel لا تجيب: ما أقصى ثمن للأرض؟", en: "A fixed Excel study can't answer: what is the most I can pay for the land?" } },
   { id: "see_progress", title: { ar: "اعرف الإنجاز الحقيقي لمشاريعك", en: "See the real progress of your projects" }, pain: { ar: "التقرير الأسبوعي يأخذ يوماً من الجمع، وأرقامه لا يتفق عليها أحد.", en: "The weekly report takes a day to collect, and nobody agrees on its figures." } },
   { id: "approvals", title: { ar: "اعتمادات وجودة بلا ضياع", en: "Approvals and quality without loose ends" }, pain: { ar: "طلبات الفحص والمواد والملاحظات تضيع بين البريد والورق.", en: "Inspection, material and snag requests get lost between e-mail and paper." } },
+  // the ready solutions (owner 2026-12-23): needs any business has, not only construction
+  { id: "know_profit", title: { ar: "اعرف ربحك الحقيقي", en: "Know your real profit" }, pain: { ar: "تبيع كثيراً ولا تعرف كم يبقى لك بعد التكاليف والعمولات، ومتى يضيق النقد.", en: "You sell a lot but don't know what is left after costs and fees, or when cash gets tight." } },
+  { id: "understand_data", title: { ar: "افهم أرقامك في دقائق", en: "Understand your numbers in minutes" }, pain: { ar: "الأرقام في ملف Excel، ولا أحد عنده وقت ليقرأها ويكتب التقرير.", en: "The numbers sit in an Excel file and nobody has time to read them and write the report." } },
+  { id: "buy_and_sell", title: { ar: "سعّر واشترِ بثقة", en: "Quote and buy with confidence" }, pain: { ar: "عروض أسعار تُكتب يدوياً، وعروض موردين لا تعرف أيها أوفر فعلاً.", en: "Quotes written by hand, and supplier offers where you can't tell which is really cheaper." } },
   { id: "done_for_you", title: { ar: "ينجزها لك خبير", en: "Have an expert do it for you" }, pain: { ar: "جدول P6 أو لوحة Power BI أو دراسة جدوى تحتاجها هذا الشهر.", en: "A P6 schedule, a Power BI dashboard or a feasibility study you need this month." } },
 ];
 
@@ -40,6 +44,9 @@ export const STORE_SECTORS: readonly { id: StoreSector; title: Words }[] = [
   { id: "real_estate", title: { ar: "التطوير العقاري", en: "Real-estate development", ur: "رئیل اسٹیٹ ڈیولپمنٹ" } },
   { id: "consulting", title: { ar: "الاستشارات والإشراف", en: "Consulting and supervision", ur: "مشاورت اور نگرانی" } },
   { id: "project_owner", title: { ar: "ملاك المشاريع", en: "Project owners", ur: "پروجیکٹ مالکان" } },
+  { id: "restaurants", title: { ar: "المطاعم والكافيهات", en: "Restaurants and cafés" } },
+  { id: "retail", title: { ar: "المتاجر والمحلات", en: "Shops and stores" } },
+  { id: "small_business", title: { ar: "المنشآت الصغيرة والمستقلون", en: "Small businesses and freelancers" } },
 ];
 
 /**
@@ -222,6 +229,79 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     outputs: [{ ar: "أعمار المتأخرات لكل عميل", en: "The age of what each customer owes" }, { ar: "رسالة تذكير جاهزة لكل عميل", en: "A ready reminder for each customer" }],
     how: [{ ar: "ارفع ملف الفواتير", en: "Upload the invoices file" }, { ar: "راجع الأعمار والأولويات", en: "Review the ages and priorities" }, { ar: "أرسل التذكير بنفسك", en: "Send the reminder yourself" }],
     priceSkus: ["COLLECTIONS"],
+  },
+  // The eight ready solutions (owner 2026-12-23, drizzle/0086): they open in the browser on made-up data; a purchase unlocks the full version.
+  {
+    id: "PROFIT_LENS", needs: ["know_profit"], roles: ["owner", "finance"], sectors: ["retail", "small_business"], readiness: "live",
+    outcome: { ar: "اعرف كم يبقى لك فعلاً من كل طلب في متجرك", en: "Know what you really keep from every order in your store" },
+    problem: { ar: "عمولة المنصة والشحن والإعلان والمرتجعات والضريبة تأكل الربح، فتبيع كثيراً ويبقى لك قليل.", en: "Platform fees, shipping, ads, returns and VAT eat the margin, so you sell a lot and keep little." },
+    solution: { ar: "أدخل سعر منتجك وتكاليفه واختر منصتك، فيُحسب صافي ربحك من كل طلب وفي الشهر، وأين يذهب سعر البيع، وأقل سعر بلا خسارة، وأكبر ثلاثة تغييرات ترفع ربحك.", en: "Enter your product's price and costs and pick your platform: your net profit per order and per month, where the price goes, the lowest price without a loss, and the three changes that lift profit most are worked out." },
+    outputs: [{ ar: "صافي الربح من كل طلب وفي الشهر", en: "Net profit per order and per month" }, { ar: "أين يذهب سعر البيع", en: "Where the selling price goes" }, { ar: "أقل سعر بلا خسارة وأقصى ما تدفعه للإعلان", en: "The lowest price without a loss and the most you can spend on ads" }, { ar: "ملف Excel كامل بعد الشراء", en: "A full Excel file after purchase" }],
+    how: [{ ar: "أدخل السعر والتكاليف", en: "Enter the price and costs" }, { ar: "اختر منصتك", en: "Pick your platform" }, { ar: "طبّق التغيير الأقوى", en: "Apply the strongest change" }],
+    priceSkus: ["PROFIT_LENS"],
+  },
+  {
+    id: "MENU_PROFIT", needs: ["know_profit"], roles: ["owner", "finance"], sectors: ["restaurants", "small_business"], readiness: "live",
+    outcome: { ar: "اعرف كم تربح من كل طبق في الصالة وعلى كل تطبيق توصيل", en: "Know what each dish earns in the hall and on every delivery app" },
+    problem: { ar: "عمولة التطبيقات والتغليف والخصومات تأكل الربح، وقد يُباع طبق بخسارة على التطبيق دون أن يلاحظ أحد.", en: "App commissions, packaging and discounts eat the margin, and a dish can sell at a loss on an app without anyone noticing." },
+    solution: { ar: "اكتب مكونات كل طبق بأسعار شرائك، فتُحسب تكلفته وربحه على كل قناة بعمولة عقدك، ويُقترح السعر الذي يصحح الخسارة وأثره على ربح الشهر.", en: "Enter each dish's ingredients at your purchase prices: its cost and its profit on every channel at your contract's fees are worked out, with the price that fixes a loss and its effect on the month." },
+    outputs: [{ ar: "تكلفة كل طبق ونسبة تكلفة الطعام", en: "Each dish's cost and food-cost share" }, { ar: "ربح الطبق في الصالة والتوصيل وكل تطبيق", en: "The dish's profit in the hall, own delivery and each app" }, { ar: "هندسة المنيو: النجوم والخاسرة", en: "Menu engineering: stars and dead weight" }, { ar: "أفضل 3 إجراءات بأثرها على الشهر", en: "The top 3 actions and their effect on the month" }],
+    how: [{ ar: "جرّب على منيو المثال أو أدخل أطباقك", en: "Try the sample menu or enter your dishes" }, { ar: "اكتب عمولة كل تطبيق كما في عقدك", en: "Type each app's fee as in your contract" }, { ar: "طبّق السعر المقترح", en: "Apply the suggested price" }],
+    priceSkus: ["MENU_PROFIT"],
+  },
+  {
+    id: "SHOP_STOCK", needs: ["know_profit"], roles: ["owner", "finance"], sectors: ["retail", "small_business"], readiness: "live",
+    outcome: { ar: "اعرف ما الراكد في محلك وماذا تطلب هذا الأسبوع", en: "See what sits unsold in your shop and what to reorder this week" },
+    problem: { ar: "مال مجمّد في أصناف لا تُباع، وأصناف مطلوبة تنفد قبل وصول الطلبية.", en: "Cash frozen in items that don't sell, and best sellers that run out before the order arrives." },
+    solution: { ar: "ارفع ملف أصنافك كما هو أو أدخلها، فيُحسب ربح كل صنف وتغطية المخزون، ويُقترح ما تطلبه وكم، وكم تخفض سعر الراكد لتستعيد نقدك.", en: "Upload your item list as it is or type it in: each item's profit and stock cover are worked out, with what to reorder and how much, and the markdown that turns dead stock back into cash." },
+    outputs: [{ ar: "قائمة الطلب لهذا الأسبوع بالكميات", en: "This week's order list with quantities" }, { ar: "الأصناف الراكدة والتخفيض المقترح", en: "Dead items and the suggested markdown" }, { ar: "ربح كل فئة لكل ريال مخزون", en: "Profit per riyal of stock for each category" }],
+    how: [{ ar: "ارفع ملف الأصناف أو جرّب المثال", en: "Upload the item file or try the sample" }, { ar: "راجع فهم الأعمدة", en: "Check how the columns were read" }, { ar: "نفّذ خطة الأسبوع", en: "Act on the week's plan" }],
+    priceSkus: ["SHOP_STOCK"],
+  },
+  {
+    id: "INSTANT_DASHBOARD", needs: ["understand_data", "see_progress"], roles: ["owner", "finance", "planning"], sectors: ["retail", "small_business", "restaurants"], readiness: "live",
+    outcome: { ar: "داشبورد مبيعات من ملفك في ثوانٍ، بلا قوالب", en: "A sales dashboard from your own file in seconds, with no template" },
+    problem: { ar: "ملف المبيعات كبير وفوضوي، وبناء لوحة له يأخذ أياماً أو يحتاج خبيراً.", en: "The sales file is big and messy, and building a dashboard for it takes days or an expert." },
+    solution: { ar: "ارفع ملف المبيعات كما يخرج من نظامك، فيفهم أعمدته وحده ويبني المؤشرات والرسوم وتوقع الشهر القادم، ويكتب لك من يقود المبيعات وأين التراجع.", en: "Drop the sales file as it comes out of your system: it reads the columns on its own, builds the figures, charts and next month's forecast, and writes who drives sales and where they fall." },
+    outputs: [{ ar: "مؤشرات المبيعات والنمو", en: "Sales and growth figures" }, { ar: "الاتجاه الشهري مع توقع الشهر القادم", en: "The monthly trend with next month's forecast" }, { ar: "أعلى المنتجات والفروع والعملاء", en: "Top products, branches and customers" }, { ar: "قراءة مكتوبة بالأسباب والإجراءات", en: "A written reading with causes and actions" }],
+    how: [{ ar: "ارفع ملف Excel أو CSV", en: "Drop an Excel or CSV file" }, { ar: "راجع فهم الأعمدة", en: "Check how the columns were read" }, { ar: "صفِّ حسب الفرع أو الفترة", en: "Filter by branch or period" }],
+    priceSkus: ["INSTANT_DASHBOARD"],
+  },
+  {
+    id: "REPORT_FACTORY", needs: ["understand_data"], roles: ["owner", "finance", "project_manager", "planning"], sectors: ["small_business", "consulting"], readiness: "live",
+    outcome: { ar: "التقرير الشهري جاهز من جدولك، بلا كتابة من الصفر", en: "The monthly report ready from your table, without writing from scratch" },
+    problem: { ar: "كتابة تقرير المبيعات أو المصروفات أو سير العمل كل شهر تأخذ يوماً من وقت الفريق.", en: "Writing the sales, expenses or progress report every month takes a day of the team's time." },
+    solution: { ar: "ارفع جدولك أو الصقه، فيُختار نوع التقرير ويُكتب ملخص ونتائج وتوصيات ورسوم في صفحات A4، وتعدّل أي فقرة قبل التصدير.", en: "Drop or paste your table: the report type is chosen and a summary, findings, recommendations and charts are written on A4 pages, and you can edit any paragraph before export." },
+    outputs: [{ ar: "ملخص تنفيذي وأرقام رئيسية", en: "An executive summary and key figures" }, { ar: "رسوم وجداول مرتبة", en: "Charts and clean tables" }, { ar: "نتائج وتوصيات وملاحظات جودة البيانات", en: "Findings, recommendations and data-quality notes" }],
+    how: [{ ar: "ارفع الجدول أو الصقه", en: "Drop or paste the table" }, { ar: "اختر نوع التقرير وأسلوبه", en: "Choose the report type and style" }, { ar: "عدّل ثم صدّر", en: "Edit, then export" }],
+    priceSkus: ["REPORT_FACTORY"],
+  },
+  {
+    id: "QUOTE_BUILDER", needs: ["buy_and_sell"], roles: ["owner", "finance", "project_manager"], sectors: ["contracting", "small_business"], readiness: "live",
+    outcome: { ar: "عرض سعر احترافي من كلامك كما تكتبه على الواتساب", en: "A professional quotation from your words, as you'd type them on WhatsApp" },
+    problem: { ar: "عروض الأسعار تُكتب يدوياً، وتخرج بأخطاء في الضريبة أو بلا شروط دفع أو بسعر تحت التكلفة.", en: "Quotes are written by hand and go out with VAT mistakes, without payment terms or below cost." },
+    solution: { ar: "اكتب البنود كما تكتبها عادة، فتُفهم الكمية والوحدة والسعر، وتُحسب الضريبة ويُكتب المبلغ بالحروف، وتُراجع جاهزية العرض وهامشك قبل الإرسال.", en: "Type the items the way you usually do: quantity, unit and price are read, VAT is added and the amount written in words, and the quote's readiness and your margin are checked before you send." },
+    outputs: [{ ar: "عرض سعر بصفحة A4 بالعربية والإنجليزية", en: "An A4 quotation in Arabic and English" }, { ar: "المبلغ بالحروف", en: "The amount in words" }, { ar: "درجة جاهزية العرض وتنبيهات الهامش", en: "A readiness score and margin warnings" }],
+    how: [{ ar: "الصق البنود أو اكتبها", en: "Paste or type the items" }, { ar: "راجع ما فهمه", en: "Check what it read" }, { ar: "أضف الشروط ثم صدّر", en: "Add the terms, then export" }],
+    priceSkus: ["QUOTE_BUILDER"],
+  },
+  {
+    id: "SMART_COMPARE", needs: ["buy_and_sell"], roles: ["finance", "owner", "project_manager"], sectors: ["contracting", "restaurants", "retail"], readiness: "live",
+    outcome: { ar: "اعرف أي عروض الموردين أوفر فعلاً، وعلى ماذا تفاوض", en: "Know which supplier quote is really cheaper, and what to negotiate" },
+    problem: { ar: "كل مورد يكتب عرضه بطريقته ووحداته، بعضها شامل الضريبة وبعضها لا، فتضيع المقارنة.", en: "Every supplier writes the quote their own way and in their own units, some with VAT and some without, so comparing gets lost." },
+    solution: { ar: "الصق العروض أو ارفعها، فتُطابق البنود رغم اختلاف كتابتها وتُوحّد الوحدات والضريبة، ويُحسب أفضل مورد وأفضل تقسيم ونقاط التفاوض.", en: "Paste or upload the quotes: the lines are matched however they are written, units and VAT aligned, and the best supplier, the best split and the points to negotiate worked out." },
+    outputs: [{ ar: "جدول مقارنة موحّد لكل البنود", en: "One comparison table for every line" }, { ar: "أفضل مورد وأفضل تقسيم والتوفير", en: "The best supplier, the best split and the saving" }, { ar: "بنود التفاوض مع كل مورد", en: "The lines to negotiate with each supplier" }],
+    how: [{ ar: "الصق عرض كل مورد أو ارفعه", en: "Paste or upload each supplier's quote" }, { ar: "راجع مطابقة البنود", en: "Check how the lines were matched" }, { ar: "اختر وفاوض", en: "Decide and negotiate" }],
+    priceSkus: ["SMART_COMPARE"],
+  },
+  {
+    id: "CASHFLOW_SIMULATOR", needs: ["know_profit"], roles: ["owner", "finance"], sectors: ["small_business", "contracting", "consulting"], readiness: "live",
+    outcome: { ar: "اعرف متى ينفد النقد من شركتك قبل أن يحدث", en: "Know when your company runs out of cash, before it happens" },
+    problem: { ar: "الشركة رابحة على الورق، لكن النقد يضيق في أشهر الرواتب والإيجار والضريبة ودفعات العملاء المتأخرة.", en: "The company is profitable on paper, but cash gets tight in the months of salaries, rent, VAT and late customer payments." },
+    solution: { ar: "أدخل مبيعاتك ومواعيد التحصيل ومصاريفك، فيُرسم رصيدك شهراً بشهر بثلاثة سيناريوهات، ويُحدَّد متى يحدث العجز ولماذا، وأي إجراء يحميك أكثر بالريال.", en: "Enter your sales, collection timing and costs: your cash is drawn month by month in three scenarios, with when the shortfall comes, why, and which step protects you most, in riyals." },
+    outputs: [{ ar: "رصيد النقد شهراً بشهر", en: "Cash balance month by month" }, { ar: "أدنى رصيد والتمويل اللازم", en: "The lowest balance and the financing needed" }, { ar: "أقوى الإجراءات محسوبة بالريال", en: "The strongest steps, worked out in riyals" }],
+    how: [{ ar: "أدخل أرقامك أو جرّب المثال", en: "Enter your figures or try the sample" }, { ar: "حرّك السيناريوهات", en: "Move the scenarios" }, { ar: "طبّق الإجراء الأقوى", en: "Apply the strongest step" }],
+    priceSkus: ["CASHFLOW_SIMULATOR"],
   },
   // Done for you: the owner's approved service prices (store_prices). Delivered by a person, ordered from Support after sign-in.
   ...([

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مصنع التقارير · DASHIO</title>
+<meta name="claude:search" content="Report Factory by DASHIO: turns an Excel or CSV table into a written A4 management report in Arabic or English.">
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+/* ---------- workspace ---------- */
+[hidden]{display:none!important}
+.rf-hero{padding:24px 0 14px}
+.rf-hero h1{max-width:24ch}
+.rf-src{display:grid;gap:14px}
+.rf-src-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.rf-src-top .card-h{margin:0}
+.rf-src-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:12px;align-items:stretch}
+.rf-src-row .drop{padding:12px 16px;min-height:72px;gap:2px}
+.rf-src-row .drop b{font-size:15px}
+.rf-paste{display:grid;gap:8px}
+.rf-paste textarea{min-height:72px;font-size:16px}
+.rf-now{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px;color:var(--ink2)}
+.rf-now b{color:var(--ink)}
+.rf-tools{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;margin-top:18px}
+.rf-tools .grp{display:grid;gap:4px}
+.rf-tools .grp>span{font-size:13px;color:var(--mut)}
+.rf-tools .acts{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:8px}
+.seg button .sug{font-size:11px;font-weight:600;color:var(--tq-ink);background:var(--tq);border-radius:999px;padding:0 6px;margin-inline-start:6px;line-height:18px}
+.seg button[disabled]{opacity:.38}
+.rf-date{min-width:170px}
+.rf-date input{color-scheme:dark}
+.rf-main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start;margin-top:16px}
+.rf-side{display:grid;gap:16px}
+.rf-desk{background:linear-gradient(180deg,#0d2240,#0a1729);border:1px solid var(--line);border-radius:var(--r-l);padding:16px 16px 4px}
+.rf-deskbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;color:var(--mut);font-size:13px;margin-bottom:14px}
+.rf-deskbar b{color:var(--ink)}
+.rf-tw{margin:0 0 4px}
+.rf-hint{display:inline-flex;align-items:center;gap:8px}
+.rf-hint i{width:8px;height:8px;border-radius:50%;background:var(--tq);box-shadow:0 0 10px var(--tq)}
+.rf-cols{display:grid;gap:10px}
+.rf-col{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:rgba(11,26,46,.5)}
+.rf-col .nm{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:14px}
+.rf-col .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-col .field{margin-top:0}
+.rf-col small{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-col.on{border-color:rgba(46,211,198,.45)}
+.rf-cannot ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.rf-cannot li{font-size:14px;color:var(--ink2);padding-inline-start:18px;position:relative}
+.rf-cannot li::before{content:"";position:absolute;inset-inline-start:2px;top:.62em;width:8px;height:2px;background:var(--warn)}
+.rf-cannot h2{font-size:16px}
+.rf-why{font-size:13px;color:var(--mut);margin-top:6px}
+@media(max-width:1180px){.rf-main{grid-template-columns:minmax(0,1fr) 320px}}
+@media(max-width:980px){
+  .rf-main{display:flex;flex-direction:column}
+  .rf-side{display:contents}
+  #ai{order:1}.rf-desk{order:2}.rf-colcard{order:3}.rf-cannot{order:4}
+  .rf-src-row{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){.rf-tools .acts{margin-inline-start:0}.rf-desk{padding:10px 8px 2px;border-radius:var(--r-m)}.rf-tools .grp,.rf-tools .seg{width:100%}.seg{border-radius:var(--r-m)}.seg button{flex:1 1 auto}}
+
+/* ---------- the A4 document (paper) ---------- */
+.rf-doc{--ink-p:#0B1A2E;--mut-p:#566b82;--line-p:#dde6ee;--soft-p:#f3f7fa;--acc-p:#123A63;--tq-p:#2ED3C6;--bad-p:#d9534a;--warn-p:#d99a1e}
+.rf-pagebox{position:relative;margin:0 auto 18px}
+.rf-page{position:absolute;top:0;left:0;transform-origin:0 0;width:794px;height:1123px;background:#fff;color:var(--ink-p);font:13.5px/1.7 "Plex",system-ui,sans-serif;box-shadow:0 22px 60px -22px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.04);overflow:hidden;border-radius:2px}
+.rf-body{padding:44px 56px 0;height:1063px;overflow:hidden}
+.rf-pfoot{position:absolute;inset-inline:56px;bottom:0;height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line-p);font-size:11px;color:var(--mut-p)}
+.rf-pfoot b{color:var(--ink-p);font-weight:600}
+.rf-doc.fluid .rf-pagebox{width:auto!important;height:auto!important}
+.rf-doc.fluid .rf-page{position:relative;width:100%;height:auto;transform:none!important}
+.rf-doc.fluid .rf-body{height:auto;padding:22px 16px 6px;overflow:visible}
+.rf-doc.fluid .rf-pfoot{position:static;margin:8px 16px 0;height:auto;padding:10px 0;flex-wrap:wrap}
+.rf-doc.fluid .rf-cover{margin:-22px -16px 18px;padding:22px 16px 16px}
+.rf-doc.fluid .rf-cover h1{font-size:23px}
+.rf-doc.fluid .rf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rf-doc.fluid .rf-t{font-size:11px}.rf-doc.fluid .rf-t th,.rf-doc.fluid .rf-t td{padding:5px 6px}.rf-doc.fluid .rf-hb .r{grid-template-columns:minmax(5.5em,32%) minmax(0,1fr) auto;font-size:12px}
+/* cover strip */
+.rf-cover{margin:-44px -56px 24px;padding:34px 56px 22px;background:linear-gradient(180deg,#eef4f9,#f6f9fc);border-bottom:1px solid var(--line-p);position:relative}
+.rf-cover::before{content:"";position:absolute;top:0;inset-inline:0;height:6px;background:linear-gradient(90deg,var(--ink-p) 0 72%,var(--tq-p) 72% 100%)}
+[dir=rtl] .rf-cover::before{background:linear-gradient(270deg,var(--ink-p) 0 72%,var(--tq-p) 72% 100%)}
+.rf-co{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.rf-logo{width:40px;height:40px;border-radius:10px;background:var(--ink-p);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.rf-co .nm{font-weight:700;font-size:15px}
+.rf-co .tag{margin-inline-start:auto;font-size:11px;font-weight:600;color:var(--acc-p);border:1px solid #c5d6e6;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.rf-cover h1{font-size:29px;line-height:1.25;font-weight:700;color:var(--ink-p)}
+.rf-cover .st{font-size:14.5px;color:var(--acc-p);margin-top:4px;font-weight:600}
+.rf-meta{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:14px;font-size:12px;color:var(--mut-p)}
+.rf-meta b{color:var(--ink-p);font-weight:600}
+/* blocks */
+.rf-h{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin:20px 0 10px;color:var(--ink-p)}
+.rf-h .no{font-size:12px;font-weight:700;color:var(--acc-p);background:#e3f8f6;border-radius:6px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.rf-h::after{content:"";flex:1;height:1px;background:var(--line-p)}
+.rf-body>.rf-h:first-child,.rf-cover+.rf-h{margin-top:4px}
+.rf-p{margin:0 0 12px}
+.rf-p.lead{font-size:14.5px;line-height:1.85}
+.rf-p.small{font-size:11px;color:var(--mut-p);line-height:1.6;margin-top:6px}
+.rf-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 16px}
+.rf-k{background:var(--soft-p);border-radius:10px;padding:10px 12px;border-inline-start:3px solid var(--acc-p)}
+.rf-k span{display:block;font-size:11.5px;color:var(--mut-p)}
+.rf-k b{display:block;font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--ink-p)}
+.rf-k small{display:block;font-size:11px;color:var(--mut-p);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-k.good{border-color:var(--tq-p)}.rf-k.bad{border-color:var(--bad-p)}.rf-k.bad b{color:#b8372f}.rf-k.warn{border-color:var(--warn-p)}
+.rf-fig{margin:0 0 14px}
+.rf-fig figcaption{font-size:11px;color:var(--mut-p);margin-top:2px}
+.rf-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.rf-chart text{font:11px "Plex",system-ui,sans-serif;fill:var(--mut-p)}
+.rf-chart .v{fill:var(--ink-p);font-weight:700}
+.rf-hb{display:grid;gap:7px;margin:0 0 14px}
+.rf-hb .r{display:grid;grid-template-columns:minmax(7em,30%) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px}
+.rf-hb .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-hb .tr{height:12px;background:#edf2f7;border-radius:6px;overflow:hidden}
+.rf-hb .tr i{display:block;height:100%;background:#8fa9c2;border-radius:6px}
+.rf-hb .on .tr i{background:var(--tq-p)}.rf-hb .bad .tr i{background:var(--bad-p)}.rf-hb .mut .tr i{background:#c5d2de}
+.rf-hb .vl{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink-p);font-size:12px}
+.rf-stack{margin:0 0 14px}
+.rf-stack .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:#edf2f7}
+.rf-stack .bar i{display:block;height:100%}
+.rf-stack ul{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;margin:8px 0 0;padding:0;font-size:12px;color:var(--ink-p)}
+.rf-stack li{display:flex;align-items:center;gap:6px}
+.rf-stack li i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.rf-t{width:100%;border-collapse:collapse;font-size:12.3px;margin:0 0 4px}
+.rf-t th{background:var(--acc-p);color:#fff;font-weight:600;text-align:start;padding:7px 9px;font-size:11.5px}
+.rf-t td{padding:6px 9px;border-bottom:1px solid var(--line-p)}
+.rf-t tbody tr:nth-child(even) td{background:#f7fafc}
+.rf-t .n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rf-t tr.tot td{font-weight:700;border-top:2px solid var(--acc-p);background:#eef4f9!important}
+.rf-t tr.bad td:first-child{box-shadow:inset -3px 0 0 var(--bad-p)}
+[dir=ltr] .rf-t tr.bad td:first-child{box-shadow:inset 3px 0 0 var(--bad-p)}
+.rf-t tr.warn td:first-child{box-shadow:inset -3px 0 0 var(--warn-p)}
+[dir=ltr] .rf-t tr.warn td:first-child{box-shadow:inset 3px 0 0 var(--warn-p)}
+.rf-t tr.mark td{background:#fdf1ef!important}
+.rf-tn{font-size:11px;color:var(--mut-p);margin:0 0 12px}
+.rf-l{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px;counter-reset:rf}
+.rf-l li{position:relative;padding-inline-start:20px}
+.rf-l li::before{content:"";position:absolute;inset-inline-start:2px;top:.62em;width:8px;height:8px;border-radius:50%;background:#8fa9c2}
+.rf-l li.good::before{background:var(--tq-p)}.rf-l li.bad::before{background:var(--bad-p)}.rf-l li.warn::before{background:var(--warn-p)}.rf-l li.info::before{background:var(--acc-p)}
+.rf-l.num li{padding-inline-start:32px;counter-increment:rf}
+.rf-l.num li::before{content:counter(rf);width:22px;height:22px;top:.12em;inset-inline-start:0;border-radius:50%;background:var(--acc-p);color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.rf-l.small{font-size:12px;color:#33475d;gap:6px}
+/* inline editing */
+.rf-doc [contenteditable]{outline:none;border-radius:4px;transition:background .15s}
+.rf-doc [contenteditable]:hover{background:#f0fbfa;box-shadow:0 0 0 1px #bfece7}
+.rf-doc [contenteditable]:focus{background:#ecfaf8;box-shadow:0 0 0 2px var(--tq-p)}
+.rf-doc .edited{box-shadow:inset -3px 0 0 var(--tq-p)}
+[dir=ltr] .rf-doc .edited,.rf-doc[dir=ltr] .edited{box-shadow:inset 3px 0 0 var(--tq-p)}
+.rf-measure{position:absolute;left:-12000px;top:0;width:794px;visibility:hidden;pointer-events:none}
+.rf-printroot{display:none}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important}
+  body>*{display:none!important}
+  body>.rf-printroot{display:block!important}
+  .rf-printroot .rf-page{position:relative;transform:none!important;box-shadow:none;width:210mm;height:297mm;break-after:page;page-break-after:always;border-radius:0}
+  .rf-printroot .rf-page:last-child{break-after:auto;page-break-after:auto}
+  .rf-printroot [contenteditable]{box-shadow:none!important;background:none!important}
+  .rf-printroot .edited{box-shadow:none!important}
+  .rf-printroot *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rf-printmsg{font:16px/1.7 "Plex",system-ui,sans-serif;color:#0B1A2E;padding:40mm 20mm;text-align:center}
+}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero rf-hero">
+    <h1 data-t="h1"></h1>
+    <p class="lead" data-t="lead"></p>
+    <ul class="chips"><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ul>
+  </section>
+
+  <section class="card rf-src" aria-labelledby="srcH">
+    <div class="rf-src-top">
+      <h2 class="card-h" id="srcH"><span data-t="srcTitle"></span></h2>
+      <div class="seg" role="group" data-t-aria="sampleAria" id="samples">
+        <button type="button" data-s="expenses" data-t="sExp"></button>
+        <button type="button" data-s="sales" data-t="sSales"></button>
+        <button type="button" data-s="progress" data-t="sProg"></button>
+      </div>
+      <span data-sample id="sampleBadge"></span>
+    </div>
+    <div class="rf-src-row">
+      <div class="drop" tabindex="0" role="button" id="drop" data-t-aria="dropAria"><b data-t="drop"></b><span class="sub" data-t="dropSub"></span><input type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" data-t-aria="dropAria"></div>
+      <div class="rf-paste">
+        <label for="paste" class="sr" data-t="pasteLabel"></label>
+        <textarea id="paste" class="plain" data-t-ph="pastePh"></textarea>
+      </div>
+      <button type="button" id="pasteGo" data-t="pasteGo"></button>
+    </div>
+    <div class="rf-now" id="now" aria-live="polite"></div>
+  </section>
+
+  <section class="rf-tools" aria-label="tools" data-t-aria="toolsAria">
+    <div class="grp"><span id="typeL" data-t="typeL"></span>
+      <div class="seg" role="group" aria-labelledby="typeL" id="types">
+        <button type="button" data-v="sales"><span data-t="tSales"></span></button>
+        <button type="button" data-v="expenses"><span data-t="tExp"></span></button>
+        <button type="button" data-v="progress"><span data-t="tProg"></span></button>
+        <button type="button" data-v="summary"><span data-t="tSum"></span></button>
+      </div>
+    </div>
+    <div class="grp"><span id="toneL" data-t="toneL"></span>
+      <div class="seg" role="group" aria-labelledby="toneL" id="tone">
+        <button type="button" data-v="concise" data-t="concise"></button>
+        <button type="button" data-v="detailed" data-t="detailed"></button>
+      </div>
+    </div>
+    <div class="grp"><span id="dlL" data-t="docLang"></span>
+      <div class="seg" role="group" aria-labelledby="dlL" id="dlang">
+        <button type="button" data-v="ar">العربية</button>
+        <button type="button" data-v="en">English</button>
+      </div>
+    </div>
+    <label class="grp rf-date"><span data-t="asOf"></span><div class="field"><input type="date" id="asOf"></div></label>
+    <div class="acts">
+      <button type="button" class="primary lock" id="xPdf" data-t="xPdf"></button>
+      <button type="button" class="lock" id="xWord" data-t="xWord"></button>
+      <button type="button" class="lock" id="xXlsx" data-t="xXlsx"></button>
+      <button type="button" class="lock" id="xTpl" data-t="xTpl"></button>
+    </div>
+  </section>
+
+  <div class="rf-main">
+    <section class="rf-desk" aria-labelledby="deskH">
+      <div class="rf-deskbar"><span id="deskH"><b id="pageCount"></b></span><span class="rf-hint"><i aria-hidden="true"></i><span data-t="editHint"></span></span><button type="button" class="ghost sm" id="reset" data-t="reset" hidden></button></div>
+      <div id="doc" class="rf-doc"></div>
+    </section>
+    <aside class="rf-side">
+      <section id="ai" aria-live="polite"></section>
+      <section class="card rf-colcard" aria-labelledby="colH">
+        <h2 id="colH" data-t="colTitle"></h2>
+        <p class="sub" data-t="colSub" style="margin:-8px 0 12px"></p>
+        <div id="cols" class="rf-cols"></div>
+        <p class="rf-why" id="why"></p>
+      </section>
+      <section class="card rf-cannot" aria-labelledby="canH">
+        <h2 id="canH" data-t="canTitle"></h2>
+        <ul id="cannot"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <section class="section how" aria-labelledby="howH" style="margin-top:26px">
+    <h2 id="howH" data-t="howTitle"></h2>
+    <ol><li><b data-t="h1t"></b><span data-t="h1d"></span></li><li><b data-t="h2t"></b><span data-t="h2d"></span></li><li><b data-t="h3t"></b><span data-t="h3d"></span></li><li><b data-t="h4t"></b><span data-t="h4d"></span></li></ol>
+  </section>
+</main>
+<footer id="dk-foot"></footer>
+<div class="rf-measure" id="measure" aria-hidden="true"></div>
+<script src="../kit/vendor/xlsx.full.min.js"></script>
+<script src="../kit/kit.js"></script>
+<script src="samples.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
