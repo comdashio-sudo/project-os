@@ -22,6 +22,7 @@ describe("the store's policies page (wording approved by the owner, 2026-12-23)"
     expect(container.textContent).toContain("الاسترداد");
     expect(container.textContent).toContain("خلال يوم عمل واحد");
     expect(container.textContent).toContain("لا يُجدَّد تلقائياً");
+    expect(container.textContent).toContain("قبل بدء التنفيذ");
   });
   it("while the details are on their way (and in the copy drawn at build time) holds their place quietly, not «not published yet»", () => {
     state.seller = { data: undefined, isSuccess: false, isError: false };
