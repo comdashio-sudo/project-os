@@ -96,11 +96,13 @@ describe("every offer's moving picture", () => {
     try {
       for (const id of ["TSL-CONTROL", "TSL-DAILY", "PROJECT", "PMO", "POWER_BI", "P6_SMALL", "ZERO_DATA_ENTRY"]) {
         const { container } = render(<ProductStage id={id} />);
+        const chips = container.querySelectorAll(".ps-heat b").length;
         for (let tick = 0; tick < 24; tick += 1) {
           act(() => { vi.advanceTimersByTime(750); });
           const win = container.querySelector(".ps-win")!;
           expect(win.textContent, `${id} tick ${tick}`).not.toContain("—");
           expect(win.innerHTML, `${id} tick ${tick}`).not.toMatch(/(width|height): 0%/);
+          expect(container.querySelectorAll(".ps-heat b").length, `${id} tick ${tick} heat chips stay`).toBe(chips);
         }
         cleanup();
       }
