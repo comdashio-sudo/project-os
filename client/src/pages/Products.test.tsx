@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
+import { StoreDrawing } from "@/components/store/StoreOffers";
 
 const state = vi.hoisted(() => ({ pricesPending: false, authenticated: false, language: "ar" as "ar" | "en" | "ur", navigate: vi.fn(), startLogin: vi.fn() }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated }) }));
@@ -172,5 +173,44 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(stage.textContent).not.toContain("الصنف");
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
     expect(container.querySelector('[data-clock="example"]')).toBeTruthy();
+  });
+});
+
+describe("the store's sections answer on the drawn page before the app has started (owner 2026-12-23, «the store must be instant»)", () => {
+  it("the drawn page carries, hidden, exactly what each ready section and «show all» show in the live list", async () => {
+    state.language = "en";
+    const drawn = render(<StoreDrawing.Provider value={true}><Products /></StoreDrawing.Provider>).container;
+    const viewIds = (key: string) => Array.from(drawn.querySelectorAll(`[data-drawn-view="${key}"] article[data-product]`)).map(card => card.getAttribute("data-product"));
+    expect(drawn.querySelectorAll("[data-drawn-view]").length).toBeGreaterThan(3);
+    for (const view of Array.from(drawn.querySelectorAll("[data-drawn-view]"))) expect((view as HTMLElement).hidden).toBe(true);
+    const drawnAll = viewIds("ALL"); const drawnBusiness = viewIds("business");
+    cleanup();
+    const live = render(<Products />).container;
+    expect(live.querySelector("[data-drawn-view]")).toBeNull();
+    showAll(live);
+    expect(ids(live)).toEqual(drawnAll);
+    cleanup();
+    const user = userEvent.setup();
+    const again = render(<Products />).container;
+    await user.click(again.querySelector('[data-need="business"]') as HTMLElement);
+    expect(ids(again)).toEqual(drawnBusiness);
+  });
+
+  it("the live list starts from the section chosen on the drawn page, read once", () => {
+    state.language = "en";
+    const holder = window as unknown as { __storeDrawnChoice?: unknown };
+    holder.__storeDrawnChoice = { need: "business" };
+    const { container } = render(<Products />);
+    expect(container.querySelector('[data-need="business"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(ids(container)).toContain("FEASIBILITY_STUDY");
+    expect(holder.__storeDrawnChoice).toBeUndefined();
+    cleanup();
+    holder.__storeDrawnChoice = { all: true };
+    const all = render(<Products />).container;
+    expect(all.querySelector('[data-cta="show-all"]')).toBeNull();
+    expect(ids(all).length).toBeGreaterThan(4);
+    cleanup();
+    holder.__storeDrawnChoice = { need: "careers" }; // a section with nothing ready is not answered on the drawn page
+    expect(ids(render(<Products />).container)).toEqual(["ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD"]);
   });
 });

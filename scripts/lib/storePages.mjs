@@ -65,9 +65,9 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
   if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");
   const hints = [
     ...fonts.map(href => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin />`),
-    // with a drawn page the scripts are not needed for the first paint, so they wait behind its styles and font (measured live 2026-12-23: asked for at
-    // full priority they slowed the first paint on a slow phone line from 1.0 s to 1.7 s)
-    ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}"${drawn ? ' fetchpriority="low"' : ""} />`),
+    // the page's scripts at once, at their normal priority: with its styles written into a drawn page they no longer hold its first paint, and asked for at
+    // low priority they waited behind the fonts (A/B on a strained phone 2026-12-23: the app started at 3.55 s instead of 3.95 s, the first paint unchanged)
+    ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}" />`),
     // with a drawn page its styles are needed for the first paint, so they are stylesheets; without, they are only asked for early
     ...styles.map(file => inline ? inline(file) : drawn ? `<link rel="stylesheet" crossorigin href="/${file}" />` : `<link rel="preload" as="style" crossorigin href="/${file}" />`),
     // a drawn page asks the browser to get the next store page ready while the pointer rests on its link (or the finger presses it), so it opens at once
@@ -75,10 +75,9 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
   ].map(line => `    ${line}`).join("\n");
   let page = indexHtml;
   if (inline) page = page.replace(/<link rel="stylesheet" crossorigin href="\/(assets\/[^"]+\.css)">/g, (_, file) => inline(file));
-  // and its main script waits behind the drawn page: the page is on screen and its links work before the script has run
   // a press on a drawn page's button is kept until the app has started, then given to the app's own button (client/public/store-early.js); it comes
   // before the main script because deferred scripts run in their order, and it must not wait for the main one
-  if (drawn) page = page.replace(/<script type="module" crossorigin src="/g, '<script src="/store-early.js" defer></script>\n    <script type="module" crossorigin fetchpriority="low" src="');
+  if (drawn) page = page.replace(/<script type="module" crossorigin src="/g, '<script src="/store-early.js" defer></script>\n    <script type="module" crossorigin src="');
   return page
     .replace(/<!-- Q-18: first paint\.[\s\S]*?-->\s*/, "<!-- the store's first paint: its navy frame (scripts/lib/storePages.mjs) -->\n    ")
     .replace(/<meta name="theme-color"[^>]*>\s*/g, "")
