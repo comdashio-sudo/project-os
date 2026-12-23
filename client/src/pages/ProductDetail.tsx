@@ -48,6 +48,13 @@ export default function ProductDetail() {
   const page = code ? PRODUCT_PAGES[code] : undefined;
   const tool = code ? null : toolFromSlug(slug);
   useDropFirstPaint();
+  // the other store page's code is fetched while the browser is idle, so opening an offer (or going back to the list) does not wait for it
+  useEffect(() => {
+    const fetchOther = () => { void import("./Products"); };
+    const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    const handle = idle ? idle(fetchOther, { timeout: 3000 }) : window.setTimeout(fetchOther, 1500);
+    return () => { if (!idle) window.clearTimeout(handle); };
+  }, []);
   // the eight ready solutions open in the browser on example data: no server clock, no sign-in (toolStaticPath), so the page says that and not the 30-minute trial
   const inBrowser = Boolean(tool && toolStaticPath(tool.id));
   const offers = useMemo(() => buildOffers(), []);
@@ -256,12 +263,13 @@ function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: {
   const query = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   const items = (query.data?.items ?? []).filter(item => item.amountHalalas !== null && (sku ? item.sku === sku : item.tools.includes(tool as string)));
   // a failed read is never shown as «awaiting approval»: the visitor is told it could not be loaded and where the price is
-  const state = query.isError ? "error" : items.length ? "live" : "pending";
+  // and a price still on its way is never «awaiting approval» either (the buyer check, 2026-12-23: that line showed for a second before every price)
+  const state = query.isError ? "error" : items.length ? "live" : query.isPending ? "loading" : "pending";
   return (
     <section className="sl-buy" aria-label={title} data-price={state}>
       <div>
         <h2 className="sl-h2">{title}</h2>
-        {state === "error" ? <p role="status" style={{ marginTop: 10 }}>{failed}</p> : state === "pending" ? <p style={{ marginTop: 10 }}>{pending}</p> : (
+        {state === "error" ? <p role="status" style={{ marginTop: 10 }}>{failed}</p> : state === "loading" ? <p aria-busy="true" style={{ marginTop: 10, minHeight: 28 }} /> : state === "pending" ? <p style={{ marginTop: 10 }}>{pending}</p> : (
           <ul className="sl-prices">
             {items.map(item => {
               const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);

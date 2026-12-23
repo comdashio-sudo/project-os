@@ -35,6 +35,9 @@ concurrency:
 jobs:
   gate:
     name: check, build, test
+    permissions:
+      contents: read
+      actions: write # only to stop this run when a job of it failed
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -61,9 +64,19 @@ jobs:
         run: pnpm perf:budget
       - if: github.event_name != 'pull_request'
         run: pnpm test
+      # a failed job on main ends the whole run at once: the run cannot release anyway (migrate-production.yml needs it green), and the jobs still
+      # running only held the next main commit in the queue (2026-12-23: a failed journey kept the store speed fix waiting about 25 minutes)
+      - name: Stop the rest of this run
+        if: failure() && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "${{ github.run_id }}" --repo "${{ github.repository }}"
 
   database:
     name: database suite (PostgreSQL)
+    permissions:
+      contents: read
+      actions: write # only to stop this run when a job of it failed
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -92,9 +105,19 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
           PROJECT_OS_APP_DB_PASSWORD: project-os-local-test-only # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
+      # a failed job on main ends the whole run at once: the run cannot release anyway (migrate-production.yml needs it green), and the jobs still
+      # running only held the next main commit in the queue (2026-12-23: a failed journey kept the store speed fix waiting about 25 minutes)
+      - name: Stop the rest of this run
+        if: failure() && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "${{ github.run_id }}" --repo "${{ github.repository }}"
 
   ui-screenshots:
     name: ui screenshots (390px and 1280px, ${{ matrix.label }})
+    permissions:
+      contents: read
+      actions: write # only to stop this run when a job of it failed
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04 # Playwright 1.56 has no chromium build for ubuntu-26.04 (ubuntu-latest since 2026-11)
     timeout-minutes: 40
@@ -274,12 +297,23 @@ jobs:
           path: ${{ runner.temp }}/ui-screenshots
           if-no-files-found: warn
           retention-days: 14
+      # a failed job on main ends the whole run at once: the run cannot release anyway (migrate-production.yml needs it green), and the jobs still
+      # running only held the next main commit in the queue (2026-12-23: a failed journey kept the store speed fix waiting about 25 minutes)
+      - name: Stop the rest of this run
+        if: failure() && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "${{ github.run_id }}" --repo "${{ github.repository }}"
+
   demo-journeys:
     # Work order 17, item 5: the three journeys through the demonstration company (scripts/e2e-demo-journey.mjs) run once on main after every merge, in a real browser, as the people who would
     # do them and with the numbers checked at every level: (1) daily report -> approval -> progress, (2) submittal -> reply A -> inspection -> acceptance, (3) material issue ->
     # actual cost -> EVM -> expected profit on the board's dashboard. The script builds the demonstration company itself, starts the production build as the restricted role,
     # and removes the company at the end.
     name: demo journeys (3 end-to-end journeys)
+    permissions:
+      contents: read
+      actions: write # only to stop this run when a job of it failed
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04 # Playwright 1.56 has no chromium build for ubuntu-26.04 (ubuntu-latest since 2026-11)
     timeout-minutes: 30
@@ -365,6 +399,14 @@ jobs:
           path: ${{ runner.temp }}/demo-journey-out
           if-no-files-found: warn
           retention-days: 14
+      # a failed job on main ends the whole run at once: the run cannot release anyway (migrate-production.yml needs it green), and the jobs still
+      # running only held the next main commit in the queue (2026-12-23: a failed journey kept the store speed fix waiting about 25 minutes)
+      - name: Stop the rest of this run
+        if: failure() && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "${{ github.run_id }}" --repo "${{ github.repository }}"
+
   workflows:
     name: workflow syntax (actionlint)
     runs-on: ubuntu-latest

@@ -23,7 +23,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
   const full = STAGES[id] ?? (pitch ? fallbackStage(pitch) : undefined);
   const spec = full && compact ? { ...full, paper: undefined, kpis: full.kind === "invest" || full.kind === "ring" ? full.kpis : undefined, rows: full.rows?.slice(0, 3), bars: full.bars?.slice(0, full.kind === "week" || full.kind === "tiles" || full.kind === "columns" || full.kind === "heat" ? 5 : 3), tasks: full.tasks?.slice(0, 4), chat: full.chat?.slice(0, 2) } : full;
   const ref = React.useRef<HTMLElement>(null);
-  const [onScreen, setOnScreen] = useState(!compact);
+  const [onScreen, setOnScreen] = useState(false);
   // speed (owner 2026-12-23, «the store is slow»): a card's picture is drawn only once the card comes near the screen (600 px ahead), so the store does not
   // build twenty pictures before the first one is seen; the cards on the first screen are drawn before the first paint (useLayoutEffect). Where the browser
   // cannot tell (no IntersectionObserver, and the drawing made at build time) every picture is drawn.
@@ -33,14 +33,20 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
     const box = ref.current.getBoundingClientRect();
     if (box.top < window.innerHeight + 600 && box.bottom > -600) setNear(true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only the first look decides; the observer below does the rest
+  // owner 2026-12-23 15:32 («1/10 in speed»): a store card's picture is still, its finished result, and it moves only while the pointer or the keyboard is
+  // on that card, so a page of thirty cards never animates thirty pictures at once
+  // (the offer page's own large picture the same way: it holds its result and replays while the pointer is on it)
   useEffect(() => {
-    if (!compact || !ref.current || typeof IntersectionObserver !== "function") return;
+    if (!ref.current) return;
     const element = ref.current;
-    const moving = new IntersectionObserver(entries => setOnScreen(entries.some(entry => entry.isIntersecting)), { rootMargin: "80px" });
-    const coming = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { setNear(true); coming.disconnect(); } }, { rootMargin: "600px" });
-    moving.observe(element); coming.observe(element);
-    return () => { moving.disconnect(); coming.disconnect(); };
-  }, [compact]);
+    const card = compact ? element.closest("article") ?? element : element;
+    const start = () => setOnScreen(true);
+    const stop = () => setOnScreen(false);
+    card.addEventListener("pointerenter", start); card.addEventListener("pointerleave", stop); card.addEventListener("focusin", start); card.addEventListener("focusout", stop);
+    const coming = compact && !near && typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { setNear(true); coming?.disconnect(); } }, { rootMargin: "600px" }) : null;
+    coming?.observe(element);
+    return () => { coming?.disconnect(); card.removeEventListener("pointerenter", start); card.removeEventListener("pointerleave", stop); card.removeEventListener("focusin", start); card.removeEventListener("focusout", stop); };
+  }, [compact, near]);
   const { language } = useLanguage();
   const lang: CatalogLanguage = language === "en" ? "en" : language === "ur" ? "ur" : "ar";
   const t = pickLanguage(language, {
@@ -52,7 +58,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
   const last = count + 1; // one step per item, then the verdict
   const [step, setStep] = useState(last);
   useEffect(() => {
-    if (!spec || !onScreen) return;
+    if (!spec || !onScreen) { setStep(last); return; }
     const still = typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still) return;
     // owner 2026-12-23 10:10: the first frame a visitor sees is the finished result, painted at once; the walk-through replays only after it has been seen
@@ -155,7 +161,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
   })();
 
   return (
-    <figure ref={ref} className={compact ? "ps-stage ps-compact" : "sl-stage ps-stage"} role="img" aria-label={say(spec.label, lang)} data-stage={spec.kind} data-offer={id} data-still={compact && !onScreen ? "" : undefined} style={{ margin: 0 }}>
+    <figure ref={ref} className={compact ? "ps-stage ps-compact" : "sl-stage ps-stage"} role="img" aria-label={say(spec.label, lang)} data-stage={spec.kind} data-offer={id} data-still={onScreen ? undefined : ""} style={{ margin: 0 }}>
       {spec.paper ? (
         <div className="sl-sheet ps-paper" aria-hidden="true">
           <span className="ps-tag">{t.today}</span>
