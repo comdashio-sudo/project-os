@@ -13,6 +13,7 @@ const ZDE_MONTHLY_SAR = 99;
 import { pickLanguage } from "@/lib/language";
 import "./zeroDataEntryLive.css";
 import { trpc } from "@/lib/trpc";
+import { useNow } from "@/lib/useNow";
 import { Button, FileButton, PageIntro, TableScroll } from "@/components/ds";
 
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -152,8 +153,7 @@ export default function ZeroDataEntryTry() {
   const exporter = trpc.zeroDataEntry.export.useMutation();
   const [file, setFile] = useState<{ name: string; base64: string; size: number } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []);
+  const now = useNow(1000);
 
   const access: Access | undefined = preview.data?.access ?? accessQuery.data;
   const endsAt = access?.trialEndsAt ? Date.parse(access.trialEndsAt) : null;

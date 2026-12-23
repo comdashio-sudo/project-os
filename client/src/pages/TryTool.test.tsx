@@ -5,14 +5,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const locked = { preview: false, export: false, download: false, share: false, raw: false, bulk_api: false, storage_link: false };
-const state = vi.hoisted(() => ({ slug: "zero-data-entry", access: { state: "identity_required", trialEndsAt: null as string | null, allowed: {} as Record<string, boolean>, reviewRequired: true as boolean | undefined }, register: vi.fn(), refetch: vi.fn() }));
+const state = vi.hoisted(() => ({ slug: "zero-data-entry", access: { state: "identity_required", trialEndsAt: null as string | null, allowed: {} as Record<string, boolean>, reviewRequired: true as boolean | undefined }, register: vi.fn(), refetch: vi.fn(), options: [] as Array<Record<string, unknown>> }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({ slug: state.slug }), useLocation: () => ["/try", () => undefined] }));
 // the checkout card has its own test (CheckoutPanel.test.tsx); here it only has to appear while a trial is open
 vi.mock("@/components/store/CheckoutPanel", () => ({ CheckoutPanel: ({ sku }: { sku: string }) => <section data-checkout={sku} /> }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { rate: { useMutation: () => ({ mutate: () => undefined, isPending: false, isError: false }) } }, productTrials: {
-  access: { useQuery: () => ({ data: state.access, refetch: state.refetch, isLoading: false, isError: false, error: null, status: "success" }) },
+  access: { useQuery: (_input: unknown, options: Record<string, unknown>) => { state.options.push(options); return { data: state.access, refetch: state.refetch, isLoading: false, isError: false, error: null, status: "success" }; } },
   registerIdentity: { useMutation: () => ({ mutate: (input: unknown) => state.register(input), isPending: false, error: null }) },
 } } }));
 
@@ -56,6 +56,14 @@ describe("the trial screen of a tool (D126)", () => {
     render(<TryTool />);
     expect(screen.getByRole("status").textContent).toContain("لم يُخصم شيء");
     expect(screen.queryByRole("link", { name: "افتح الأداة وارفع ملفك" })).toBeNull();
+  });
+
+  it("asks the server about a week-long trial every 5 minutes (not every 30 s), again when the tab is shown, and once when the page's own countdown ends", () => {
+    state.slug = "zero-data-entry"; state.options.length = 0; state.refetch.mockClear();
+    state.access = { state: "trial_active", trialEndsAt: new Date(Date.now() - 1).toISOString(), allowed: { ...locked, preview: true }, reviewRequired: false };
+    render(<TryTool />);
+    expect(state.options.at(-1)).toMatchObject({ refetchInterval: 5 * 60_000, refetchOnWindowFocus: true });
+    expect(state.refetch).toHaveBeenCalled(); // the countdown is at its end: the server is asked at once, it decides
   });
 
   // marketing's check on the live site 2026-12-23: Zero Data Entry's page said «30 minutes» for a moment before the server's answer changed it to a week

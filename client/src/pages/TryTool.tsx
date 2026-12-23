@@ -12,6 +12,10 @@ import React, { useEffect, useState } from "react";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { Link, useParams } from "wouter";
+import { useNow } from "@/lib/useNow";
+
+export const ACCESS_CHECK_WEEK_MS = 5 * 60_000;
+export const ACCESS_CHECK_SHORT_MS = 30_000;
 
 // Owner's order D126 / M79: the one trial screen of every DASHIO tool. It shows what the SERVER decided (server/productTrials.ts): who the person is, whether
 // the trial waits for review, how long is left, and that export, download and sharing stay locked until a payment the server confirms. The countdown on screen
@@ -29,16 +33,19 @@ export default function TryTool() {
   const product = (item?.id ?? "ZERO_DATA_ENTRY") as keyof typeof TOOL_SKU;
   // a ready solution runs in the browser on made-up data with no server trial (drizzle/0086): its own page is the trial
   useEffect(() => { if (item?.staticPath) window.location.replace(item.staticPath); }, [item?.staticPath]);
-  const access = trpc.productTrials.access.useQuery({ product }, { enabled: Boolean(item), refetchInterval: 30_000 });
+  // The server decides whether the trial is open, on every request; this check only refreshes what the page shows. A week-long trial needs no answer every 30 s:
+  // every 5 minutes, at once when the tab is shown again, and when the page's own countdown reaches the end. A hidden tab asks nothing (TanStack Query's default).
+  const access = trpc.productTrials.access.useQuery({ product }, { enabled: Boolean(item), refetchInterval: WEEK_TRIAL_TOOLS.includes(product) ? ACCESS_CHECK_WEEK_MS : ACCESS_CHECK_SHORT_MS, refetchOnWindowFocus: true });
   const register = trpc.productTrials.registerIdentity.useMutation({ onSuccess: () => access.refetch() });
   const [phone, setPhone] = useState("");
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []);
+  const now = useNow(1000);
   const state = access.data?.state;
   // owner's decision 2026-12-22: a tool in OPEN_TRIAL_TOOLS starts at the phone number, with no review (server/productTrials.ts)
   const open = access.data?.reviewRequired === false;
   const endsAt = access.data?.trialEndsAt ? new Date(access.data.trialEndsAt) : null;
   const leftMs = state === "trial_active" && endsAt ? Math.max(0, endsAt.getTime() - now) : 0;
+  const endedHere = state === "trial_active" && Boolean(endsAt) && leftMs === 0;
+  useEffect(() => { if (endedHere) void access.refetch(); }, [endedHere]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the countdown reaches the end
   // owner's decision 2026-12-22: Zero Data Entry's trial is a week (server/productTrials.ts trialLengthMs), so a long trial counts days and hours, not seconds
   // before the server answers, the page already knows the length from the shared list, so it never says «30 minutes» and then «a week» (2026-12-23)
   const week = access.data ? access.data.trialLengthMs > 60 * 60 * 1000 : WEEK_TRIAL_TOOLS.includes(product);

@@ -11,6 +11,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
+import { useNow } from "@/lib/useNow";
 import { Badge, Button, Checkbox, FileButton, PageIntro, Segmented, TableScroll, TextArea, TextInput, formatAmount, formatDate } from "@/components/ds";
 import { COLLECTIONS_TEXT, type CollectionsText } from "./collectionsText";
 import "./Products.store.css"; // the store's navy frame (coordinator's buyer check, 2026-12-23: the try-out flashed white)
@@ -54,9 +55,8 @@ export default function CollectionsTry() {
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [promiseFor, setPromiseFor] = useState<{ itemId: string; date: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const now = useNow(1000);
   const started = useRef(false);
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []);
   useEffect(() => { window.localStorage.setItem(EVENTS_KEY, JSON.stringify(events)); }, [events]);
   useEffect(() => { window.localStorage.setItem(SENDER_KEY, sender); }, [sender]);
 
