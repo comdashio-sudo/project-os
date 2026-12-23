@@ -13,40 +13,39 @@ export type Words = { ar: string; en: string; ur?: string };
 /** Urdu readers get the English words where no Urdu is written (the store's own buttons and headings are in all three languages). */
 export const say = (words: Words, language: CatalogLanguage) => (language === "ar" ? words.ar : language === "ur" ? words.ur ?? words.en : words.en);
 
-export type StoreNeed = "stop_retyping" | "get_paid" | "invest" | "see_progress" | "approvals" | "know_profit" | "understand_data" | "buy_and_sell" | "done_for_you";
-export type StoreRole = "project_manager" | "finance" | "owner" | "planning" | "quality";
+export type StoreNeed = "automate" | "grow_profit" | "shops_restaurants" | "reports" | "sales_buying" | "invest" | "projects" | "done_for_you";
+export type StoreRole = "owner" | "finance" | "operations" | "sales";
 export type StoreSector = "contracting" | "real_estate" | "consulting" | "project_owner" | "restaurants" | "retail" | "small_business";
 export type Readiness = "live" | "preview" | "soon";
 
 export const STORE_NEEDS: readonly { id: StoreNeed; title: Words; pain: Words }[] = [
-  { id: "stop_retyping", title: { ar: "أوقف إعادة الكتابة اليدوية", en: "Stop retyping site paperwork" }, pain: { ar: "تقارير الموقع تُنسخ يدوياً إلى Excel، والأخطاء تظهر بعد فوات الأوان.", en: "Site reports are copied into Excel by hand, and the mistakes show up too late." } },
-  { id: "get_paid", title: { ar: "راجع المستخلص قبل أن تدفع أو تقبض", en: "Check a valuation before you pay or get paid" }, pain: { ar: "كميات فوق العقد، وأسعار مختلفة، وأعمال منفذة لم تُفوتر.", en: "Quantities over the contract, rates that differ, and finished work never billed." } },
-  { id: "invest", title: { ar: "قرّر الاستثمار بالأرقام", en: "Decide on an investment with numbers" }, pain: { ar: "دراسة جدوى ثابتة في Excel لا تجيب: ما أقصى ثمن للأرض؟", en: "A fixed Excel study can't answer: what is the most I can pay for the land?" } },
-  { id: "see_progress", title: { ar: "اعرف الإنجاز الحقيقي لمشاريعك", en: "See the real progress of your projects" }, pain: { ar: "التقرير الأسبوعي يأخذ يوماً من الجمع، وأرقامه لا يتفق عليها أحد.", en: "The weekly report takes a day to collect, and nobody agrees on its figures." } },
-  { id: "approvals", title: { ar: "اعتمادات وجودة بلا ضياع", en: "Approvals and quality without loose ends" }, pain: { ar: "طلبات الفحص والمواد والملاحظات تضيع بين البريد والورق.", en: "Inspection, material and snag requests get lost between e-mail and paper." } },
-  // the ready solutions (owner 2026-12-23): needs any business has, not only construction
-  { id: "know_profit", title: { ar: "اعرف ربحك الحقيقي", en: "Know your real profit" }, pain: { ar: "تبيع كثيراً ولا تعرف كم يبقى لك بعد التكاليف والعمولات، ومتى يضيق النقد.", en: "You sell a lot but don't know what is left after costs and fees, or when cash gets tight." } },
-  { id: "understand_data", title: { ar: "افهم أرقامك في دقائق", en: "Understand your numbers in minutes" }, pain: { ar: "الأرقام في ملف Excel، ولا أحد عنده وقت ليقرأها ويكتب التقرير.", en: "The numbers sit in an Excel file and nobody has time to read them and write the report." } },
-  { id: "buy_and_sell", title: { ar: "سعّر واشترِ بثقة", en: "Quote and buy with confidence" }, pain: { ar: "عروض أسعار تُكتب يدوياً، وعروض موردين لا تعرف أيها أوفر فعلاً.", en: "Quotes written by hand, and supplier offers where you can't tell which is really cheaper." } },
-  { id: "done_for_you", title: { ar: "ينجزها لك خبير", en: "Have an expert do it for you" }, pain: { ar: "جدول P6 أو لوحة Power BI أو دراسة جدوى تحتاجها هذا الشهر.", en: "A P6 schedule, a Power BI dashboard or a feasibility study you need this month." } },
+  // Owner's order 2026-12-23 (from the outside review he pasted): the store is arranged by what the customer wants done, for every sector, not by
+  // construction. Each section links each product to its own platform, so the buyer never has to know how DASHIO and TASLEEM are built.
+  { id: "automate", title: { ar: "أتمتة الأعمال والملفات", en: "Automate work and files", ur: "کام اور فائلوں کی آٹومیشن" }, pain: { ar: "فواتير وتقارير ومرفقات تُنقل يدوياً إلى Excel، والخطأ يظهر بعد فوات الأوان.", en: "Invoices, reports and attachments typed into Excel by hand, and the mistake shows up too late.", ur: "انوائسز، رپورٹس اور منسلکات ہاتھ سے Excel میں، اور غلطی دیر سے سامنے آتی ہے۔" } },
+  { id: "grow_profit", title: { ar: "زيادة الأرباح", en: "Grow your profit", ur: "منافع بڑھائیں" }, pain: { ar: "تبيع كثيراً ولا تعرف كم يبقى لك بعد التكاليف والعمولات والرسوم.", en: "You sell a lot and don't know what is left after costs, commissions and fees.", ur: "آپ بہت بیچتے ہیں مگر لاگت، کمیشن اور فیس کے بعد کتنا بچتا ہے، معلوم نہیں۔" } },
+  { id: "shops_restaurants", title: { ar: "المطاعم والمتاجر", en: "Restaurants and shops", ur: "ریستوران اور دکانیں" }, pain: { ar: "صنف يأكل الربح، ومخزون راكد، ولا تعرف ربح كل وجبة أو كل منتج.", en: "One item eats the profit, stock sits still, and you don't know the profit of each dish or product.", ur: "ایک آئٹم منافع کھا جاتا ہے، اسٹاک پڑا رہتا ہے، اور ہر ڈش یا پروڈکٹ کا منافع معلوم نہیں۔" } },
+  { id: "reports", title: { ar: "التقارير وتحليل البيانات", en: "Reports and data analysis", ur: "رپورٹس اور ڈیٹا تجزیہ" }, pain: { ar: "الأرقام في ملف Excel، ولا أحد عنده وقت ليقرأها ويكتب التقرير.", en: "The numbers sit in an Excel file, and nobody has the time to read them and write the report.", ur: "اعداد Excel میں ہیں اور کسی کے پاس انہیں پڑھ کر رپورٹ لکھنے کا وقت نہیں۔" } },
+  { id: "sales_buying", title: { ar: "المبيعات والمشتريات", en: "Sales and purchasing", ur: "فروخت اور خریداری" }, pain: { ar: "عروض أسعار تُكتب يدوياً، وعروض موردين لا تعرف أيها أوفر فعلاً.", en: "Quotes written by hand, and supplier offers where you can't tell which is really cheaper.", ur: "قیمت کی پیشکشیں ہاتھ سے، اور سپلائرز کی پیشکشیں جن میں اصل سستی کون سی ہے معلوم نہیں۔" } },
+  { id: "invest", title: { ar: "الاستثمار والجدوى", en: "Investment and feasibility", ur: "سرمایہ کاری اور فزیبلٹی" }, pain: { ar: "دراسة جدوى ثابتة لا تجيب: ما أقصى ثمن أدفعه؟ ومتى يضيق النقد؟", en: "A fixed feasibility study can't answer: what is the most I should pay, and when does cash run short?", ur: "ایک جامد فزیبلٹی اسٹڈی نہیں بتاتی: زیادہ سے زیادہ کتنا دوں، اور نقدی کب کم ہوگی؟" } },
+  { id: "projects", title: { ar: "إدارة المشاريع والمستحقات", en: "Projects and receivables", ur: "پروجیکٹس اور واجبات" }, pain: { ar: "مستخلصات ومستحقات متأخرة، وتقارير إنجاز تأخذ يوماً من الجمع، واعتمادات تضيع بين البريد والورق.", en: "Late valuations and receivables, progress reports that take a day to gather, and approvals lost between e-mail and paper.", ur: "تاخیر سے بل اور واجبات، پیش رفت رپورٹس جن کی تیاری میں ایک دن لگتا ہے، اور منظوریاں جو ای میل اور کاغذ میں گم ہو جاتی ہیں۔" } },
+  { id: "done_for_you", title: { ar: "ينجزها لك خبير", en: "Have an expert do it for you", ur: "ماہر آپ کے لیے کر دے" }, pain: { ar: "جدول P6 أو لوحة Power BI أو دراسة جدوى تحتاجها هذا الشهر.", en: "A P6 schedule, a Power BI dashboard or a feasibility study you need this month.", ur: "P6 شیڈول، Power BI ڈیش بورڈ یا فزیبلٹی اسٹڈی جو اسی مہینے چاہیے۔" } },
 ];
 
 export const STORE_ROLES: readonly { id: StoreRole; title: Words }[] = [
-  { id: "project_manager", title: { ar: "مدير المشروع والموقع", en: "Project and site manager", ur: "پروجیکٹ اور سائٹ مینیجر" } },
-  { id: "finance", title: { ar: "المالية والتكاليف", en: "Finance and cost control", ur: "مالیات اور لاگت" } },
-  { id: "owner", title: { ar: "المالك والإدارة العليا", en: "Owner and senior management", ur: "مالک اور اعلیٰ انتظامیہ" } },
-  { id: "planning", title: { ar: "التخطيط ومكتب المشاريع", en: "Planning and PMO", ur: "منصوبہ بندی اور PMO" } },
-  { id: "quality", title: { ar: "الجودة وضبط المستندات", en: "Quality and document control", ur: "کوالٹی اور دستاویزات" } },
+  { id: "owner", title: { ar: "المالك والإدارة", en: "Owner and management", ur: "مالک اور انتظامیہ" } },
+  { id: "finance", title: { ar: "المالية والمحاسبة", en: "Finance and accounting", ur: "مالیات اور اکاؤنٹنگ" } },
+  { id: "operations", title: { ar: "العمليات والمشاريع", en: "Operations and projects", ur: "آپریشنز اور پروجیکٹس" } },
+  { id: "sales", title: { ar: "المبيعات والمشتريات", en: "Sales and purchasing", ur: "فروخت اور خریداری" } },
 ];
 
 export const STORE_SECTORS: readonly { id: StoreSector; title: Words }[] = [
+  { id: "small_business", title: { ar: "المنشآت الصغيرة والمستقلون", en: "Small businesses and freelancers", ur: "چھوٹے کاروبار اور فری لانسرز" } },
+  { id: "retail", title: { ar: "المتاجر والمحلات", en: "Shops and stores", ur: "دکانیں اور اسٹورز" } },
+  { id: "restaurants", title: { ar: "المطاعم والكافيهات", en: "Restaurants and cafés", ur: "ریستوران اور کیفے" } },
   { id: "contracting", title: { ar: "المقاولات", en: "Contracting", ur: "ٹھیکیداری" } },
   { id: "real_estate", title: { ar: "التطوير العقاري", en: "Real-estate development", ur: "رئیل اسٹیٹ ڈیولپمنٹ" } },
   { id: "consulting", title: { ar: "الاستشارات والإشراف", en: "Consulting and supervision", ur: "مشاورت اور نگرانی" } },
   { id: "project_owner", title: { ar: "ملاك المشاريع", en: "Project owners", ur: "پروجیکٹ مالکان" } },
-  { id: "restaurants", title: { ar: "المطاعم والكافيهات", en: "Restaurants and cafés" } },
-  { id: "retail", title: { ar: "المتاجر والمحلات", en: "Shops and stores" } },
-  { id: "small_business", title: { ar: "المنشآت الصغيرة والمستقلون", en: "Small businesses and freelancers" } },
 ];
 
 /**
@@ -86,11 +85,11 @@ export type StorePitch = {
   faq?: readonly { q: Words; a: Words }[];
 };
 
-const ALL_SECTORS: StoreSector[] = ["contracting", "real_estate", "consulting", "project_owner"];
+const ALL_SECTORS: StoreSector[] = ["small_business", "retail", "restaurants", "contracting", "real_estate", "consulting", "project_owner"];
 
 export const STORE_PITCHES: readonly StorePitch[] = [
   {
-    id: "ZERO_DATA_ENTRY", needs: ["stop_retyping"], roles: ["finance", "owner", "project_manager", "planning", "quality"], sectors: ALL_SECTORS, readiness: "live",
+    id: "ZERO_DATA_ENTRY", needs: ["automate"], roles: ["finance", "owner", "operations"], sectors: ALL_SECTORS, readiness: "live",
     // owner 2026-12-22 «وسع دائرة ZDE للجميع»: for any business, the tax invoice first (its reader is not construction-specific); the site documents follow
     outcome: { ar: "فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية", en: "Your invoices and reports become a checked table in a minute, with no typing" },
     problem: { ar: "في أي نشاط تجاري، يقضي أحدهم ساعات في نسخ الفواتير والتقارير إلى Excel، ويمر خطأ في الضريبة أو المجموع دون أن يلاحظه أحد.", en: "In any business, someone spends hours copying invoices and reports into Excel, and a wrong VAT or total slips through unnoticed." },
@@ -112,7 +111,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     ],
   },
   {
-    id: "AUTOPILOT", needs: ["stop_retyping"], roles: ["project_manager", "quality", "planning"], sectors: ALL_SECTORS, readiness: "preview",
+    id: "AUTOPILOT", needs: ["automate"], roles: ["operations"], sectors: ALL_SECTORS, readiness: "preview",
     outcome: { ar: "مرفقات البريد تُحفظ وتُرتّب في Sheets وحدها", en: "Mail attachments filed and laid out in Sheets by themselves" },
     problem: { ar: "تقارير ومستندات تصل بالبريد كل يوم، ويحفظها أحدهم يدوياً أو لا يحفظها.", en: "Reports and documents arrive by mail every day, and someone files them by hand, or doesn't." },
     solution: { ar: "يلتقط المرفقات من Gmail ويحفظها في Drive ويرتّب بياناتها في Google Sheets.", en: "Picks the attachments from Gmail, keeps them in Drive and lays their data out in Google Sheets." },
@@ -131,7 +130,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["INVEST", "INVEST_STUDY", "DASHIO_THREE"], preview: "invest-report",
   },
   {
-    id: "TSL-MONEY", needs: ["get_paid"], roles: ["finance", "owner", "project_manager"], sectors: ["contracting", "consulting", "project_owner"], readiness: "preview",
+    id: "TSL-MONEY", needs: ["projects"], roles: ["finance", "owner", "operations"], sectors: ["contracting", "consulting", "project_owner"], readiness: "preview",
     outcome: { ar: "اكتشف ما سيكلفك في المستخلص قبل اعتماده", en: "Catch what a valuation would cost you before it is approved" },
     problem: { ar: "مستخلص بمئات البنود يُراجع بالعين: كمية فوق العقد أو سعر مختلف يمر دون أن يلاحظه أحد.", en: "A valuation of hundreds of lines is checked by eye: a quantity over the contract or a different rate slips through." },
     solution: { ar: "ارفع المستخلص فيُطابق مع العقد والأعمال المعتمدة، ويُعلَّم كل بند فيه زيادة أو تكرار أو فرق سعر أو عمل غير مفوتر.", en: "Upload the valuation: it is matched against the contract and the approved work, and every line with an excess, a duplicate, a rate difference or unbilled work is flagged." },
@@ -141,7 +140,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     limits: { ar: "لم تُفتح تجربته للزوار بعد: شاشاته هنا ببيانات اصطناعية، ويُطلب تفعيله من تسليم.", en: "Its trial is not open to visitors yet: its screens are shown here with synthetic data, and TASLEEM turns it on for you on request." },
   },
   {
-    id: "TSL-VALUATIONS", needs: ["get_paid"], roles: ["finance", "project_manager"], sectors: ["contracting", "consulting"], readiness: "live",
+    id: "TSL-VALUATIONS", needs: ["projects"], roles: ["finance", "operations"], sectors: ["contracting", "consulting"], readiness: "live",
     outcome: { ar: "مستخلص يُبنى من الأعمال المعتمدة ويُختم بلا ذهاب وإياب", en: "A valuation built from approved work and stamped without back and forth" },
     problem: { ar: "إعداد المستخلص الشهري يجمع أوراقاً من كل الأطراف، ثم يُعاد للتصحيح.", en: "The monthly valuation gathers papers from every party, then comes back to be fixed." },
     solution: { ar: "المستخلص يُبنى من الأعمال المعتمدة في المنصة نفسها، ويراجعه الاستشاري ويختمه.", en: "The valuation is built from the work approved on the platform itself, then reviewed and stamped by the consultant." },
@@ -150,7 +149,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [],
   },
   {
-    id: "TSL-DAILY", needs: ["stop_retyping", "see_progress"], roles: ["project_manager", "planning"], sectors: ["contracting", "consulting"], readiness: "live",
+    id: "TSL-DAILY", needs: ["projects"], roles: ["operations"], sectors: ["contracting", "consulting"], readiness: "live",
     outcome: { ar: "تقرير يومي يُعتمد ويُجمع أسبوعياً وشهرياً وحده", en: "A daily report that is approved and rolls up weekly and monthly by itself" },
     problem: { ar: "تقارير يومية في ملفات متفرقة لا تُجمع إلا بيوم عمل كامل.", en: "Daily reports in scattered files that take a full day to roll up." },
     solution: { ar: "تقرير الموقع يُكتب في المنصة، ويُعتمد ويُجمَّد، ثم يُجمع أسبوعياً وشهرياً.", en: "The site report is written on the platform, approved and frozen, then rolled up weekly and monthly." },
@@ -159,7 +158,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [],
   },
   {
-    id: "TSL-CONTROL", needs: ["see_progress"], roles: ["owner", "planning", "project_manager"], sectors: ["contracting", "project_owner", "consulting"], readiness: "live",
+    id: "TSL-CONTROL", needs: ["projects"], roles: ["owner", "operations"], sectors: ["contracting", "project_owner", "consulting"], readiness: "live",
     outcome: { ar: "تقرير الإنجاز الأسبوعي من مصدر واحد، بلا يوم جمع", en: "The weekly progress report from one source, without a day of collecting" },
     problem: { ar: "كل طرف يقدم رقماً مختلفاً للإنجاز، والإدارة لا تعرف أيها الصحيح.", en: "Each party gives a different progress figure, and management can't tell which is right." },
     solution: { ar: "لوحة وتقارير تُحسب من الاعتمادات نفسها التي يوقعها الأطراف.", en: "A dashboard and reports computed from the approvals the parties themselves sign." },
@@ -168,7 +167,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [],
   },
   {
-    id: "TSL-ITP", needs: ["see_progress", "approvals"], roles: ["quality", "planning", "project_manager"], sectors: ["contracting", "consulting", "project_owner"], readiness: "live",
+    id: "TSL-ITP", needs: ["projects"], roles: ["operations"], sectors: ["contracting", "consulting", "project_owner"], readiness: "live",
     outcome: { ar: "نسبة إنجاز يتفق عليها المقاول والاستشاري والمالك", en: "A progress figure the contractor, the consultant and the owner agree on" },
     problem: { ar: "الإنجاز يُقدَّر بجداول يدوية، فيختلف عليه الأطراف عند كل مستخلص.", en: "Progress is estimated in hand-made sheets, so the parties disagree on it at every valuation." },
     solution: { ar: "خطة الفحص بأوزانها تُستورد، وتُحسب النسبة من الفحوص المعتمدة فعلاً.", en: "The inspection plan and its weights are imported, and the figure is computed from the inspections actually approved." },
@@ -177,7 +176,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [],
   },
   {
-    id: "TSL-DOCS", needs: ["approvals"], roles: ["quality", "project_manager"], sectors: ["contracting", "consulting", "project_owner"], readiness: "live",
+    id: "TSL-DOCS", needs: ["projects"], roles: ["operations"], sectors: ["contracting", "consulting", "project_owner"], readiness: "live",
     outcome: { ar: "اعرف عند من كل طلب الآن، ولا يضيع اعتماد", en: "Know who holds each request right now, and lose no approval" },
     problem: { ar: "طلبات الفحص والمواد وعدم المطابقة بين البريد والورق، ولا أحد يعرف أين توقف الطلب.", en: "Inspection, material and non-conformance requests sit between mail and paper, and nobody knows where one stopped." },
     solution: { ar: "مسار واحد لكل الطلبات بأرقام وتواريخ وصاحب كل خطوة.", en: "One flow for every request, with numbers, dates and the owner of each step." },
@@ -186,7 +185,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [],
   },
   {
-    id: "TSL-CLOSEOUT", needs: ["approvals"], roles: ["quality", "project_manager", "owner"], sectors: ["contracting", "project_owner"], readiness: "live",
+    id: "TSL-CLOSEOUT", needs: ["projects"], roles: ["operations", "owner"], sectors: ["contracting", "project_owner"], readiness: "live",
     outcome: { ar: "سلّم المشروع وكل ملاحظة مقفلة بدليلها", en: "Hand the project over with every snag closed and proven" },
     problem: { ar: "الملاحظات المفتوحة تظهر يوم التسليم وتؤخره أسابيع.", en: "Open snags surface on handover day and delay it by weeks." },
     solution: { ar: "قائمة الملاحظات وعدم المطابقة مجمّعة قبل التسليم، وكل إقفال بصورته.", en: "The snag and non-conformance list gathered before handover, each close-out with its photo." },
@@ -195,7 +194,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [],
   },
   {
-    id: "PROJECT", needs: ["see_progress"], roles: ["project_manager", "planning"], sectors: ["contracting"], readiness: "live",
+    id: "PROJECT", needs: ["projects"], roles: ["operations"], sectors: ["contracting"], readiness: "live",
     outcome: { ar: "الموقع والجودة والتوريد والعقود في منصة واحدة", en: "Site, quality, supply and contracts on one platform" },
     problem: { ar: "تقدّم الموقع والجودة والتوريد والعقود في ملفات متفرقة، فيصل التقرير متأخراً.", en: "Site progress, quality, supply and contracts live in separate files, so the report arrives late." },
     solution: { ar: "منصة إدارة المشروع والموقع لشركة المقاولات، يفعّلها فريق داشيو بعد الاتفاق.", en: "The contractor's project and site platform, activated by the DASHIO team once agreed." },
@@ -204,7 +203,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [],
   },
   {
-    id: "PMO", needs: ["see_progress"], roles: ["planning", "owner"], sectors: ["contracting", "real_estate", "project_owner"], readiness: "live",
+    id: "PMO", needs: ["projects"], roles: ["operations", "owner"], sectors: ["contracting", "real_estate", "project_owner"], readiness: "live",
     outcome: { ar: "رؤية واحدة لتأخر ومخاطر كل مشاريعك", en: "One view of the delay and risk of all your projects" },
     problem: { ar: "لا رؤية واحدة للتأخر والمخاطر والإنتاجية عبر المحفظة.", en: "No single view of delay, risk and productivity across the portfolio." },
     solution: { ar: "لوحة المحفظة وسجل المخاطر لمكتب إدارة المشاريع.", en: "The portfolio board and the risk register for the PMO." },
@@ -213,7 +212,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [],
   },
   {
-    id: "EXECUTIVE", needs: ["see_progress"], roles: ["owner"], sectors: ["contracting", "real_estate", "project_owner"], readiness: "live",
+    id: "EXECUTIVE", needs: ["projects", "reports"], roles: ["owner"], sectors: ["contracting", "real_estate", "project_owner"], readiness: "live",
     outcome: { ar: "قرارات الإدارة العليا من لوحة استثناءات واحدة", en: "Senior management decisions from one board of exceptions" },
     problem: { ar: "القرارات الكبرى تُتخذ بلا لوحة واحدة للاستثناءات والافتراضات.", en: "Big decisions are made without one board of exceptions and assumptions." },
     solution: { ar: "اللوحة التنفيذية والاستراتيجية وإدارة الشركة.", en: "The executive board, strategy and company administration." },
@@ -222,7 +221,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [],
   },
   {
-    id: "COLLECTIONS", needs: ["get_paid"], roles: ["finance", "owner"], sectors: ["contracting", "consulting", "real_estate"], readiness: "live",
+    id: "COLLECTIONS", needs: ["projects", "grow_profit"], roles: ["finance", "owner"], sectors: ["contracting", "consulting", "real_estate"], readiness: "live",
     outcome: { ar: "اعرف من يدين لك ومتى، ورسالة التذكير جاهزة", en: "Know who owes you and since when, with the reminder ready" },
     problem: { ar: "فواتير ومستخلصات متأخرة لا يتابعها أحد حتى يضيق النقد.", en: "Overdue invoices and claims nobody chases until cash gets tight." },
     solution: { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسالة التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself." },
@@ -232,7 +231,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
   },
   // The eight ready solutions (owner 2026-12-23, drizzle/0086): they open in the browser on made-up data; a purchase unlocks the full version.
   {
-    id: "PROFIT_LENS", needs: ["know_profit"], roles: ["owner", "finance"], sectors: ["retail", "small_business"], readiness: "live",
+    id: "PROFIT_LENS", needs: ["grow_profit", "shops_restaurants"], roles: ["owner", "finance", "sales"], sectors: ["retail", "small_business"], readiness: "live",
     outcome: { ar: "اعرف كم يبقى لك فعلاً من كل طلب في متجرك", en: "Know what you really keep from every order in your store" },
     problem: { ar: "عمولة المنصة والشحن والإعلان والمرتجعات والضريبة تأكل الربح، فتبيع كثيراً ويبقى لك قليل.", en: "Platform fees, shipping, ads, returns and VAT eat the margin, so you sell a lot and keep little." },
     solution: { ar: "أدخل سعر منتجك وتكاليفه واختر منصتك، فيُحسب صافي ربحك من كل طلب وفي الشهر، وأين يذهب سعر البيع، وأقل سعر بلا خسارة، وأكبر ثلاثة تغييرات ترفع ربحك.", en: "Enter your product's price and costs and pick your platform: your net profit per order and per month, where the price goes, the lowest price without a loss, and the three changes that lift profit most are worked out." },
@@ -241,7 +240,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["PROFIT_LENS"],
   },
   {
-    id: "MENU_PROFIT", needs: ["know_profit"], roles: ["owner", "finance"], sectors: ["restaurants", "small_business"], readiness: "live",
+    id: "MENU_PROFIT", needs: ["shops_restaurants", "grow_profit"], roles: ["owner", "finance", "sales"], sectors: ["restaurants", "small_business"], readiness: "live",
     outcome: { ar: "اعرف كم تربح من كل طبق في الصالة وعلى كل تطبيق توصيل", en: "Know what each dish earns in the hall and on every delivery app" },
     problem: { ar: "عمولة التطبيقات والتغليف والخصومات تأكل الربح، وقد يُباع طبق بخسارة على التطبيق دون أن يلاحظ أحد.", en: "App commissions, packaging and discounts eat the margin, and a dish can sell at a loss on an app without anyone noticing." },
     solution: { ar: "اكتب مكونات كل طبق بأسعار شرائك، فتُحسب تكلفته وربحه على كل قناة بعمولة عقدك، ويُقترح السعر الذي يصحح الخسارة وأثره على ربح الشهر.", en: "Enter each dish's ingredients at your purchase prices: its cost and its profit on every channel at your contract's fees are worked out, with the price that fixes a loss and its effect on the month." },
@@ -250,7 +249,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["MENU_PROFIT"],
   },
   {
-    id: "SHOP_STOCK", needs: ["know_profit"], roles: ["owner", "finance"], sectors: ["retail", "small_business"], readiness: "live",
+    id: "SHOP_STOCK", needs: ["shops_restaurants", "grow_profit"], roles: ["owner", "finance", "sales"], sectors: ["retail", "small_business"], readiness: "live",
     outcome: { ar: "اعرف ما الراكد في محلك وماذا تطلب هذا الأسبوع", en: "See what sits unsold in your shop and what to reorder this week" },
     problem: { ar: "مال مجمّد في أصناف لا تُباع، وأصناف مطلوبة تنفد قبل وصول الطلبية.", en: "Cash frozen in items that don't sell, and best sellers that run out before the order arrives." },
     solution: { ar: "ارفع ملف أصنافك كما هو أو أدخلها، فيُحسب ربح كل صنف وتغطية المخزون، ويُقترح ما تطلبه وكم، وكم تخفض سعر الراكد لتستعيد نقدك.", en: "Upload your item list as it is or type it in: each item's profit and stock cover are worked out, with what to reorder and how much, and the markdown that turns dead stock back into cash." },
@@ -259,7 +258,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["SHOP_STOCK"],
   },
   {
-    id: "INSTANT_DASHBOARD", needs: ["understand_data", "see_progress"], roles: ["owner", "finance", "planning"], sectors: ["retail", "small_business", "restaurants"], readiness: "live",
+    id: "INSTANT_DASHBOARD", needs: ["reports"], roles: ["owner", "finance", "operations"], sectors: ["retail", "small_business", "restaurants"], readiness: "live",
     outcome: { ar: "داشبورد مبيعات من ملفك في ثوانٍ، بلا قوالب", en: "A sales dashboard from your own file in seconds, with no template" },
     problem: { ar: "ملف المبيعات كبير وفوضوي، وبناء لوحة له يأخذ أياماً أو يحتاج خبيراً.", en: "The sales file is big and messy, and building a dashboard for it takes days or an expert." },
     solution: { ar: "ارفع ملف المبيعات كما يخرج من نظامك، فيفهم أعمدته وحده ويبني المؤشرات والرسوم وتوقع الشهر القادم، ويكتب لك من يقود المبيعات وأين التراجع.", en: "Drop the sales file as it comes out of your system: it reads the columns on its own, builds the figures, charts and next month's forecast, and writes who drives sales and where they fall." },
@@ -268,7 +267,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["INSTANT_DASHBOARD"],
   },
   {
-    id: "REPORT_FACTORY", needs: ["understand_data"], roles: ["owner", "finance", "project_manager", "planning"], sectors: ["small_business", "consulting"], readiness: "live",
+    id: "REPORT_FACTORY", needs: ["reports"], roles: ["owner", "finance", "operations"], sectors: ["small_business", "consulting"], readiness: "live",
     outcome: { ar: "التقرير الشهري جاهز من جدولك، بلا كتابة من الصفر", en: "The monthly report ready from your table, without writing from scratch" },
     problem: { ar: "كتابة تقرير المبيعات أو المصروفات أو سير العمل كل شهر تأخذ يوماً من وقت الفريق.", en: "Writing the sales, expenses or progress report every month takes a day of the team's time." },
     solution: { ar: "ارفع جدولك أو الصقه، فيُختار نوع التقرير ويُكتب ملخص ونتائج وتوصيات ورسوم في صفحات A4، وتعدّل أي فقرة قبل التصدير.", en: "Drop or paste your table: the report type is chosen and a summary, findings, recommendations and charts are written on A4 pages, and you can edit any paragraph before export." },
@@ -277,7 +276,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["REPORT_FACTORY"],
   },
   {
-    id: "QUOTE_BUILDER", needs: ["buy_and_sell"], roles: ["owner", "finance", "project_manager"], sectors: ["contracting", "small_business"], readiness: "live",
+    id: "QUOTE_BUILDER", needs: ["sales_buying"], roles: ["owner", "finance", "operations", "sales"], sectors: ["small_business", "retail", "contracting", "consulting"], readiness: "live",
     outcome: { ar: "عرض سعر احترافي من كلامك كما تكتبه على الواتساب", en: "A professional quotation from your words, as you'd type them on WhatsApp" },
     problem: { ar: "عروض الأسعار تُكتب يدوياً، وتخرج بأخطاء في الضريبة أو بلا شروط دفع أو بسعر تحت التكلفة.", en: "Quotes are written by hand and go out with VAT mistakes, without payment terms or below cost." },
     solution: { ar: "اكتب البنود كما تكتبها عادة، فتُفهم الكمية والوحدة والسعر، وتُحسب الضريبة ويُكتب المبلغ بالحروف، وتُراجع جاهزية العرض وهامشك قبل الإرسال.", en: "Type the items the way you usually do: quantity, unit and price are read, VAT is added and the amount written in words, and the quote's readiness and your margin are checked before you send." },
@@ -286,7 +285,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["QUOTE_BUILDER"],
   },
   {
-    id: "SMART_COMPARE", needs: ["buy_and_sell"], roles: ["finance", "owner", "project_manager"], sectors: ["contracting", "restaurants", "retail"], readiness: "live",
+    id: "SMART_COMPARE", needs: ["sales_buying"], roles: ["finance", "owner", "operations", "sales"], sectors: ["contracting", "restaurants", "retail"], readiness: "live",
     outcome: { ar: "اعرف أي عروض الموردين أوفر فعلاً، وعلى ماذا تفاوض", en: "Know which supplier quote is really cheaper, and what to negotiate" },
     problem: { ar: "كل مورد يكتب عرضه بطريقته ووحداته، بعضها شامل الضريبة وبعضها لا، فتضيع المقارنة.", en: "Every supplier writes the quote their own way and in their own units, some with VAT and some without, so comparing gets lost." },
     solution: { ar: "الصق العروض أو ارفعها، فتُطابق البنود رغم اختلاف كتابتها وتُوحّد الوحدات والضريبة، ويُحسب أفضل مورد وأفضل تقسيم ونقاط التفاوض.", en: "Paste or upload the quotes: the lines are matched however they are written, units and VAT aligned, and the best supplier, the best split and the points to negotiate worked out." },
@@ -295,7 +294,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["SMART_COMPARE"],
   },
   {
-    id: "CASHFLOW_SIMULATOR", needs: ["know_profit"], roles: ["owner", "finance"], sectors: ["small_business", "contracting", "consulting"], readiness: "live",
+    id: "CASHFLOW_SIMULATOR", needs: ["invest", "grow_profit"], roles: ["owner", "finance"], sectors: ["small_business", "contracting", "consulting"], readiness: "live",
     outcome: { ar: "اعرف متى ينفد النقد من شركتك قبل أن يحدث", en: "Know when your company runs out of cash, before it happens" },
     problem: { ar: "الشركة رابحة على الورق، لكن النقد يضيق في أشهر الرواتب والإيجار والضريبة ودفعات العملاء المتأخرة.", en: "The company is profitable on paper, but cash gets tight in the months of salaries, rent, VAT and late customer payments." },
     solution: { ar: "أدخل مبيعاتك ومواعيد التحصيل ومصاريفك، فيُرسم رصيدك شهراً بشهر بثلاثة سيناريوهات، ويُحدَّد متى يحدث العجز ولماذا، وأي إجراء يحميك أكثر بالريال.", en: "Enter your sales, collection timing and costs: your cash is drawn month by month in three scenarios, with when the shortfall comes, why, and which step protects you most, in riyals." },
@@ -305,20 +304,20 @@ export const STORE_PITCHES: readonly StorePitch[] = [
   },
   // Done for you: the owner's approved service prices (store_prices). Delivered by a person, ordered from Support after sign-in.
   ...([
-    ["P6_MONTHLY_UPDATE", { ar: "جدولك محدَّث كل شهر بلا أن يشغلك", en: "Your schedule updated every month, off your desk" }, { ar: "تحديث شهري لجدول Primavera P6 بالتقدم الفعلي وتقرير التأخير.", en: "A monthly Primavera P6 update with actual progress and a delay report." }, ["planning", "project_manager"]],
-    ["P6_SMALL", { ar: "جدول P6 جاهز للتقديم حتى 300 نشاط", en: "A P6 schedule ready to submit, up to 300 activities" }, { ar: "جدول زمني بخط أساس وعلاقات ومسار حرج.", en: "A baseline schedule with logic and a critical path." }, ["planning", "project_manager"]],
-    ["P6_MEDIUM", { ar: "جدول P6 حتى 1,000 نشاط بالموارد والتكلفة", en: "A P6 schedule up to 1,000 activities with resources and cost" }, { ar: "جدول محمّل بالموارد والتكلفة جاهز لطلب العرض أو المالك.", en: "A resource- and cost-loaded schedule ready for a tender or the owner." }, ["planning", "project_manager"]],
-    ["POWER_BI", { ar: "لوحة Power BI لإدارتك في أيام", en: "A Power BI dashboard for your management in days" }, { ar: "لوحة حتى 5 صفحات من مصدر بيانات واحد.", en: "A dashboard of up to 5 pages from one data source." }, ["owner", "planning", "finance"]],
+    ["P6_MONTHLY_UPDATE", { ar: "جدولك محدَّث كل شهر بلا أن يشغلك", en: "Your schedule updated every month, off your desk" }, { ar: "تحديث شهري لجدول Primavera P6 بالتقدم الفعلي وتقرير التأخير.", en: "A monthly Primavera P6 update with actual progress and a delay report." }, ["operations"]],
+    ["P6_SMALL", { ar: "جدول P6 جاهز للتقديم حتى 300 نشاط", en: "A P6 schedule ready to submit, up to 300 activities" }, { ar: "جدول زمني بخط أساس وعلاقات ومسار حرج.", en: "A baseline schedule with logic and a critical path." }, ["operations"]],
+    ["P6_MEDIUM", { ar: "جدول P6 حتى 1,000 نشاط بالموارد والتكلفة", en: "A P6 schedule up to 1,000 activities with resources and cost" }, { ar: "جدول محمّل بالموارد والتكلفة جاهز لطلب العرض أو المالك.", en: "A resource- and cost-loaded schedule ready for a tender or the owner." }, ["operations"]],
+    ["POWER_BI", { ar: "لوحة Power BI لإدارتك في أيام", en: "A Power BI dashboard for your management in days" }, { ar: "لوحة حتى 5 صفحات من مصدر بيانات واحد.", en: "A dashboard of up to 5 pages from one data source." }, ["owner", "operations", "finance"]],
     ["FEASIBILITY_STUDY", { ar: "دراسة جدوى عقارية منفذة لك", en: "A real-estate feasibility study, done for you" }, { ar: "دراسة جدوى كاملة بالتدفق النقدي والحساسية.", en: "A full feasibility study with cash flow and sensitivity." }, ["owner", "finance"]],
-    ["SMALL_AUTOMATION", { ar: "أتمتة عمل يتكرر عندك كل أسبوع", en: "Automate a job your team repeats every week" }, { ar: "أتمتة صغيرة بـ Apps Script أو Excel.", en: "A small automation in Apps Script or Excel." }, ["project_manager", "finance", "planning"]],
+    ["SMALL_AUTOMATION", { ar: "أتمتة عمل يتكرر عندك كل أسبوع", en: "Automate a job your team repeats every week" }, { ar: "أتمتة صغيرة بـ Apps Script أو Excel.", en: "A small automation in Apps Script or Excel." }, ["operations", "finance", "operations"]],
   ] as [string, Words, Words, StoreRole[]][]).map(([id, outcome, solution, roles]): StorePitch => ({
-    id, needs: id === "FEASIBILITY_STUDY" ? ["done_for_you", "invest"] : id === "POWER_BI" || id.startsWith("P6_") ? ["done_for_you", "see_progress"] : ["done_for_you"], roles, sectors: id === "FEASIBILITY_STUDY" ? ["real_estate", "project_owner"] : ALL_SECTORS, readiness: "live", outcome,
+    id, needs: id === "FEASIBILITY_STUDY" ? ["done_for_you", "invest"] : id === "POWER_BI" ? ["done_for_you", "reports"] : id.startsWith("P6_") ? ["done_for_you", "projects"] : ["done_for_you", "automate"], roles, sectors: id === "FEASIBILITY_STUDY" ? ["real_estate", "project_owner"] : ALL_SECTORS, readiness: "live", outcome,
     problem: { ar: "عمل متخصص يحتاج خبرة ووقتاً لا يملكهما فريقك هذا الشهر.", en: "Specialist work that needs expertise and time your team doesn't have this month." },
     solution, outputs: [solution], how: [{ ar: "اطلب الخدمة من حسابك", en: "Order the service from your account" }, { ar: "نتفق على النطاق والموعد", en: "We agree the scope and the date" }, { ar: "تستلم الملف", en: "You receive the file" }],
     priceSkus: [id],
   })),
   {
-    id: "FOLLOW_UP_WHATSAPP", needs: ["see_progress"], roles: ["project_manager", "owner"], sectors: ["contracting"], readiness: "soon",
+    id: "FOLLOW_UP_WHATSAPP", needs: ["projects"], roles: ["operations", "owner"], sectors: ["contracting"], readiness: "soon",
     outcome: { ar: "متابعة فريق الموقع على واتساب دون مكالمات", en: "Follow the site team up on WhatsApp without phone calls" },
     problem: { ar: "متابعة المتأخر تأخذ ساعات من الاتصالات كل يوم.", en: "Chasing what is late takes hours of calls every day." },
     solution: { ar: "مدير متابعة يسأل ويذكّر ويجمع الردود على واتساب.", en: "A follow-up manager that asks, reminds and gathers the answers on WhatsApp." },

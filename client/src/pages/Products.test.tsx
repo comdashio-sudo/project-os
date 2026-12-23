@@ -41,7 +41,10 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     const { container } = render(<Products />);
     expect(screen.getByRole("heading", { name: "ما الذي تريد حله؟" })).toBeTruthy();
     for (const old of ["أدوات داشيو المستقلة", "باقات داشيو", "منتجات تسليم"]) expect(container.textContent).not.toContain(old);
-    expect(container.querySelectorAll("[data-need]").length).toBe(9); // + know_profit, understand_data, buy_and_sell (drizzle/0086)
+    expect(container.querySelectorAll("[data-need]").length).toBe(8); // the owner's eight sections of 2026-12-23, for every sector
+    expect(Array.from(container.querySelectorAll("[data-need]")).map(need => need.getAttribute("data-need"))).toEqual(["automate", "grow_profit", "shops_restaurants", "reports", "sales_buying", "invest", "projects", "done_for_you"]);
+    // no headline speaks only to construction sites
+    expect(container.querySelector("h1")?.textContent).not.toMatch(/موقعك|الموقع/);
     const zero = container.querySelector('article[data-product="ZERO_DATA_ENTRY"]') as HTMLElement;
     expect(zero.querySelector("h3")?.textContent).toBe("فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية");
     expect(zero.querySelector('[data-brand="DASHIO"]')).toBeTruthy();
@@ -70,9 +73,9 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     const user = userEvent.setup();
     const { container } = render(<Products />);
     await user.click(container.querySelector('[data-need="invest"]') as HTMLElement);
-    expect(ids(container)).toEqual(["INVEST", "FEASIBILITY_STUDY"]);
+    expect(ids(container)).toEqual(["INVEST", "CASHFLOW_SIMULATOR", "FEASIBILITY_STUDY"]);
     await user.click(container.querySelector('[data-need="invest"]') as HTMLElement); // pressing it again shows everything
-    await user.click(screen.getByRole("radio", { name: "Quality and document control" }));
+    await user.click(screen.getByRole("radio", { name: "Operations and projects" }));
     expect(ids(container)).toContain("TSL-DOCS");
     expect(ids(container)).not.toContain("INVEST");
     await user.click(screen.getByRole("radio", { name: "Real-estate development" }));
