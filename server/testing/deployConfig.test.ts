@@ -26,7 +26,10 @@ describe("vercel.json and the Vercel build", () => {
   });
 
   it("the old address dashio-lovat.vercel.app sends every visitor to dashio.tasleemsa.com, path kept, and only that host is redirected", () => {
-    expect(vercel.redirects).toEqual([{ source: "/:path(.*)", has: [{ type: "host", value: "dashio-lovat.vercel.app" }], destination: "https://dashio.tasleemsa.com/:path", permanent: true }]);
+    // a Build Output API deployment ignores vercel.json's routing, so the rule is the first route of the built config
+    expect(vercel.redirects).toBeUndefined();
+    expect(build).toContain('{ src: "/(.*)", has: [{ type: "host", value: "dashio-lovat.vercel.app" }], status: 308, headers: { Location: "https://dashio.tasleemsa.com/$1" } },');
+    expect(build.indexOf('value: "dashio-lovat.vercel.app"')).toBeLessThan(build.indexOf('{ src: "/api/(.*)", dest: "/api" }'));
   });
 
   it("holds no secret: vercel.json and the build script carry no key, password, token or connection string", () => {
