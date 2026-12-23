@@ -36,20 +36,17 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
       expect(card.querySelector('[data-price-line="loading"]')).toBeTruthy();
       expect(card.textContent).not.toContain("السعر يُعلن عند الإطلاق");
     }
-    // Autopilot is only previewed: no price at all, and it says it is not sold yet (owner's rule 2026-12-23, nothing sold before it passed)
-    const autopilot = container.querySelector('article[data-product="AUTOPILOT"]') as HTMLElement;
-    expect(autopilot.querySelector('[data-price-line="soon"]')?.textContent).toBe("قريباً: المعاينة مجانية، ولا يُباع قبل أن يُثبت");
-    expect(autopilot.querySelector('[data-price-line="loading"], [data-price-line="live"]')).toBeNull();
-    // the follow-up manager has no approved price on its card, and keeps saying so
-    expect(container.querySelector('article[data-product="FOLLOW_UP_WHATSAPP"] [data-price-line="none"]')?.textContent).toBe("السعر يُعلن عند الإطلاق");
+    // what is not available today has no card at all, so no price line either (owner, 2026-12-23)
+    expect(container.querySelector('article[data-product="AUTOPILOT"], article[data-product="FOLLOW_UP_WHATSAPP"]')).toBeNull();
   });
 
   it("opens on problems, not on DASHIO's and TASLEEM's own sections, and every card leads with the result and names its brand", () => {
     const container = showAll(render(<Products />).container);
     expect(screen.getByRole("heading", { name: "ماذا تريد أن تنجز اليوم؟" })).toBeTruthy();
     for (const old of ["أدوات داشيو المستقلة", "باقات داشيو", "منتجات تسليم"]) expect(container.textContent).not.toContain(old);
-    expect(container.querySelectorAll("[data-need]").length).toBe(6); // «مصنع النتائج الرقمية» (owner, 2026-12-23): the non-engineering sections first, engineering last
-    expect(Array.from(container.querySelectorAll("[data-need]")).map(need => need.getAttribute("data-need"))).toEqual(["education", "business", "careers", "design", "automation", "engineering"]);
+    // only the sections with something that works today (owner, 2026-12-23: no «قريباً» section on the first page); the coming ones wait in «قادم لاحقاً»
+    expect(Array.from(container.querySelectorAll("[data-need]")).map(need => need.getAttribute("data-need"))).toEqual(["business", "automation", "engineering"]);
+    expect(container.querySelector("[data-need] [data-count]")?.textContent).not.toContain("قريباً");
     for (const need of Array.from(container.querySelectorAll("[data-need] img"))) expect(need.getAttribute("src")).toMatch(/^\/store\/sections\/[a-z]+\.svg$/);
     // the hero product (coordinator's order 2026-12-23): ZDE first, with its week trial, the free VAT template and the request-contact form
     expect(container.querySelector('[data-section="hero"] .sl-h1-main')?.textContent).toBe("أنجز في دقائق ما يأخذ منك يوماً كاملاً.");
@@ -66,10 +63,10 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     const zero = container.querySelector('article[data-product="ZERO_DATA_ENTRY"]') as HTMLElement;
     expect(zero.querySelector("h3")?.textContent).toBe("فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية");
     expect(zero.querySelector('[data-brand="DASHIO"]')).toBeTruthy();
-    expect(container.querySelector('article[data-product="TSL-MONEY"] [data-brand="TASLEEM"]')).toBeTruthy();
-    // what can be tried today comes first, what is coming last
-    expect(ids(container)[0]).toBe("ZERO_DATA_ENTRY");
-    expect(ids(container).at(-1)).toBe("FOLLOW_UP_WHATSAPP");
+    expect(container.querySelector('article[data-product="TSL-DAILY"] [data-brand="TASLEEM"]')).toBeTruthy();
+    // what can be tried today comes first, best sellers leading; nothing that is coming has a card
+    expect(ids(container).slice(0, 6)).toEqual(["ZERO_DATA_ENTRY", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"]);
+    expect(ids(container)).not.toContain("FOLLOW_UP_WHATSAPP");
   });
 
   it("shows the lowest approved price from the server, a package on quote, and TASLEEM's prices on its own site", () => {
@@ -86,11 +83,11 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(line).toContain("198");
   });
 
-  it("opens on the four most requested, then shows a chosen section, and a section with nothing ready offers a contact request, never a made-up product", async () => {
+  it("opens on the best sellers that work today, then shows a chosen section, and never a section with nothing that works", async () => {
     state.language = "en";
     const user = userEvent.setup();
     const { container } = render(<Products />);
-    expect(ids(container)).toEqual(["ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD"]);
+    expect(ids(container)).toEqual(["ZERO_DATA_ENTRY", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"]);
     await user.click(container.querySelector('[data-need="business"]') as HTMLElement);
     expect(ids(container)).toContain("PROFIT_LENS");
     expect(ids(container)).toContain("FEASIBILITY_STUDY");
@@ -98,18 +95,18 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     await user.click(container.querySelector('[data-need="engineering"]') as HTMLElement);
     expect(ids(container)).toContain("TSL-DOCS");
     expect(ids(container)).not.toContain("PROFIT_LENS");
-    await user.click(container.querySelector('[data-need="careers"]') as HTMLElement);
-    expect(ids(container)).toEqual([]);
-    expect(container.querySelector('[data-soon-section="careers"] [data-lead-form="SOON_CAREERS"]')).toBeTruthy();
-    expect(container.querySelector('[data-need="careers"] [data-count]')?.textContent).toBe("Coming soon");
+    for (const soon of ["careers", "education", "design"]) expect(container.querySelector(`[data-need="${soon}"]`)).toBeNull();
   });
 
-  it("never shows what is not ready as ready, and gives what is coming no trial or buy button", () => {
+  it("never shows what is not ready as ready: what is coming is one line at the foot, with no card, picture or button", () => {
     const container = showAll(render(<Products />).container);
-    expect(container.querySelector('article[data-product="AUTOPILOT"] [data-readiness="preview"]')).toBeTruthy();
-    const soon = container.querySelector('article[data-product="FOLLOW_UP_WHATSAPP"]') as HTMLElement;
-    expect(soon.querySelector('[data-readiness="soon"]')).toBeTruthy();
-    expect(soon.querySelector('[data-cta="try-tool"], [data-cta="custom-service"], [data-cta="choose-product"], [data-cta="open-tasleem"]')).toBeNull();
+    for (const id of ["AUTOPILOT", "FOLLOW_UP_WHATSAPP", "TSL-MONEY"]) expect(container.querySelector(`article[data-product="${id}"]`)).toBeNull();
+    const later = container.querySelector('[data-section="coming-later"]') as HTMLElement;
+    expect(later.textContent).toMatch(/^قادم لاحقاً: /);
+    for (const name of ["Autopilot", "واتساب", "Money", "التعليم والتدريب"]) expect(later.textContent).toContain(name);
+    expect(later.querySelector("img, button, a, article")).toBeNull();
+    // it is the last thing before the footer, under everything that can be tried
+    expect(later.compareDocumentPosition(container.querySelector('[data-section="lead"]') as Node) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     // instant online payment is not claimed while it is not live
     expect(container.querySelector('[data-payment="on_request"]')).toBeTruthy();
   });
@@ -118,9 +115,8 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     state.language = "en";
     const container = showAll(render(<Products />).container);
     expect((container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="open-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/trial");
-    expect((container.querySelector('article[data-product="TSL-MONEY"] a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
-    // its badge says «on request», matching the button, never «works today»
-    expect(container.querySelector('article[data-product="TSL-MONEY"] [data-readiness="request"]')).toBeTruthy();
+    // Money (not open to visitors yet) has no card on the store's list; it waits in «coming later»
+    expect(container.querySelector('article[data-product="TSL-MONEY"]')).toBeNull();
     expect(container.querySelector('article[data-product="TSL-DAILY"] [data-readiness="live"]')).toBeTruthy();
     expect((container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="details"]') as HTMLAnchorElement).getAttribute("href")).toBe("/products/tsl-daily");
     for (const link of Array.from(container.querySelectorAll("a[href]"))) expect(link.getAttribute("href")).not.toMatch(/token|key|secret|session/i);

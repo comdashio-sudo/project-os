@@ -11,7 +11,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { LeadForm } from "@/components/store/LeadForm";
-import { StoreOffers, type StoreActions } from "@/components/store/StoreOffers";
+import { ComingLater, StoreOffers, type StoreActions } from "@/components/store/StoreOffers";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
@@ -107,7 +107,7 @@ export default function Products() {
             <div className="sl-ctas"><button type="button" className="sl-btn sl-btn-main" onClick={() => actions.tryTool("ZERO_DATA_ENTRY")}>{t.startTrial}</button><Link href="/free/vat-invoice-check" className="sl-btn sl-btn-ghost" data-cta="hero-free-template">{t.freeTemplate}</Link></div>
           </div>
         </div></section>
-        <div className="sl-wrap"><section id="store-lead" className="sl-sec" data-section="lead"><LeadForm product="STORE" /></section></div>
+        <div className="sl-wrap"><section id="store-lead" className="sl-sec" data-section="lead"><LeadForm product="STORE" /></section><ComingLater /></div>
         <footer className="sl-foot"><div className="sl-wrap">{t.foot} <Link href="/dashio" data-cta="platform-page">{t.platform}</Link> · <PoliciesLink /></div></footer>
         <div className="sl-mbar" data-shown={barShown ? "" : undefined}><button type="button" className="sl-btn sl-btn-main" onClick={() => actions.tryTool("ZERO_DATA_ENTRY")}>{t.startTrial}</button></div>
       </main>

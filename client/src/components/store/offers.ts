@@ -18,9 +18,21 @@ const SERVICE_NAMES: Record<string, Words> = {
   FOLLOW_UP_WHATSAPP: { ar: "مدير المتابعة على واتساب", en: "The WhatsApp follow-up manager", ur: "واٹس ایپ پر فالو اپ مینیجر" },
 };
 
-/** Every offer, in the order a buyer should meet them: what can be tried now first, then companies' platforms, services, and what is coming. */
+/**
+ * Can a buyer try it or order it today? Not what is coming («soon»), not a preview (Autopilot), not a TASLEEM product closed to visitors (Money).
+ * Owner, 2026-12-23: «لماذا تعطي اهمية لمنتج غير موجود والمنتج الموجود لا يظهر بشكل افضل» — what works comes first, what is coming is one line at the bottom.
+ */
+export const availableToday = (offer: Offer) =>
+  offer.kind !== "soon" && offer.pitch.readiness === "live" && !(offer.item?.platform === "TASLEEM" && offer.item.status !== "ready");
+/** What sells first among what works today (coordinator's order for the owner, 2026-12-23); the rest follow in the store's own order. */
+export const SALES_ORDER: readonly string[] = ["ZERO_DATA_ENTRY", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"];
+
+/** Every offer, in the order a buyer should meet them: what can be tried or ordered today first (SALES_ORDER leading), then companies' platforms,
+ *  services, and last whatever is not available today. */
 export function buildOffers(items: readonly StoreItem[] = STORE_ITEMS): Offer[] {
-  const rank = (offer: Offer) => (offer.kind === "soon" ? 5 : offer.kind === "service" ? 4 : offer.kind === "package" ? 3 : offer.pitch.readiness === "preview" ? 2 : offer.kind === "tool" ? 0 : 1);
+  const kindRank = (offer: Offer) => (offer.kind === "soon" ? 5 : offer.kind === "service" ? 4 : offer.kind === "package" ? 3 : offer.pitch.readiness === "preview" ? 2 : offer.kind === "tool" ? 0 : 1);
+  const salesRank = (offer: Offer) => { const at = SALES_ORDER.indexOf(offer.id); return at === -1 ? SALES_ORDER.length : at; };
+  const rank = (offer: Offer) => (availableToday(offer) ? 0 : 1000) + salesRank(offer) * 10 + kindRank(offer);
   return STORE_PITCHES.flatMap((pitch): Offer[] => {
     const item = items.find(candidate => candidate.id === pitch.id) ?? null;
     if (item) return [{ id: pitch.id, brand: item.platform, kind: pitch.readiness === "soon" ? "soon" : item.kind, item, pitch, name: item.name }];
