@@ -78,6 +78,11 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the DASHIO s
     expect(await purchases(ids.buyer)).toHaveLength(0);
   });
 
+  it("keeps the six done-for-you services off card payment until the owner sets their refund rule (2026-12-23)", async () => {
+    for (const sku of ["P6_MONTHLY_UPDATE", "P6_SMALL", "P6_MEDIUM", "POWER_BI", "FEASIBILITY_STUDY", "SMALL_AUTOMATION"])
+      expect(await code(caller("buyer").storeCommerce.moyasarStart({ sku, consent: false }))).toBe("PROJECT_OS_STORE_NOT_SELF_SERVE");
+  });
+
   it("refuses a notice without the secret or from live mode, and keeps a wrong amount for the owner without opening anything", async () => {
     const { intentId } = await caller("buyer").storeCommerce.moyasarStart({ sku: SKU, consent: false });
     expect(await hook(notice(intentId, `pay_${stamp}_bad1`, { secret_token: "nope" }))).toMatchObject({ status: 401, code: "bad_signature" });

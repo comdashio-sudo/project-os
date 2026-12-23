@@ -63,4 +63,18 @@ describe("the trial screen of a tool (D126)", () => {
     render(<TryTool />);
     expect(screen.getByRole("alert").textContent).toBe("هذه الأداة غير موجودة.");
   });
+
+  it("shows a paid month's end, and after it «the period ended, renew» with the renewal checkout (owner, 2026-12-23: «لا يُجدَّد تلقائياً»)", () => {
+    const all = { ...locked, preview: true, export: true };
+    state.access = { state: "paid", trialEndsAt: null, allowed: all, reviewRequired: false, paidUntil: "2027-01-23T10:00:00.000Z", subscriptionEnded: false } as never;
+    const paid = render(<TryTool />);
+    expect(paid.container.querySelector("[data-paid-until]")?.textContent).toContain("اشتراكك ساري حتى");
+    expect(paid.container.querySelector("[data-subscription-ended]")).toBeNull();
+    paid.unmount();
+    state.access = { state: "trial_expired", trialEndsAt: "2026-12-10T10:00:00.000Z", allowed: locked, reviewRequired: false, paidUntil: "2027-01-23T10:00:00.000Z", subscriptionEnded: true } as never;
+    const ended = render(<TryTool />);
+    expect(ended.container.querySelector("[data-subscription-ended]")?.textContent).toContain("انتهت المدة، جدّد");
+    expect(ended.container.querySelector("[data-subscription-ended]")?.textContent).toContain("ما حفظته سابقاً يبقى لك");
+    expect(ended.container.querySelector("[data-checkout]")).not.toBeNull();
+  });
 });

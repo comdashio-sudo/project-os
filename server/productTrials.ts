@@ -153,6 +153,10 @@ export type ToolAccess = {
   /** Successful results the trial may still read (TRIAL_RESULT_LIMIT before it starts), 0 when none. */
   resultsLeft: number;
   allowed: Record<ToolOperation, boolean>;
+  /** When a paid month ends (ISO): null when nothing paid is running, or when what was bought has no end. */
+  paidUntil: string | null;
+  /** A paid month ran out and nothing renewed it: the screens say «the period ended, renew»; the person's earlier saved work stays theirs. */
+  subscriptionEnded: boolean;
   /** False for a tool in OPEN_TRIAL_TOOLS: giving a phone number is enough to start, with no review. */
   reviewRequired: boolean;
 };
@@ -169,11 +173,53 @@ async function identityOf(userId: number) {
   return row ?? null;
 }
 
-async function hasPurchase(userId: number, product: ToolCode) {
+/** Riyadh keeps UTC+3 all year (no daylight saving), so its calendar is the UTC calendar three hours ahead. */
+const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
+/**
+ * One month after a moment, on Riyadh's calendar: the same day and time next month, or that month's last day when it has no such day (31 Jan -> 28 or
+ * 29 Feb, 31 Mar -> 30 Apr). A purchase made at 01:00 on the 1st in Riyadh (22:00 UTC the day before) ends at 01:00 on the 1st of the next month in Riyadh.
+ */
+export function addRiyadhMonth(from: Date): Date {
+  const local = new Date(from.getTime() + RIYADH_OFFSET_MS);
+  const year = local.getUTCFullYear(), month = local.getUTCMonth();
+  const lastDay = new Date(Date.UTC(year, month + 2, 0)).getUTCDate();
+  const next = Date.UTC(year, month + 1, Math.min(local.getUTCDate(), lastDay), local.getUTCHours(), local.getUTCMinutes(), local.getUTCSeconds(), local.getUTCMilliseconds());
+  return new Date(next - RIYADH_OFFSET_MS);
+}
+
+export type PaidPurchase = { paidAt: Date; monthly: boolean };
+/**
+ * How long a person's paid purchases of one tool open it (owner's rule, 2026-12-23, «لا يُجدَّد تلقائياً»): a monthly purchase opens it for one month from
+ * its payment; a payment made while a month runs adds its month to the current end, so an early renewal loses no day; a payment after the end starts a
+ * new month from that payment. Anything bought once (a one-time tool, a single study, a purchase with no price row) keeps the tool open, as before.
+ * Returns null when nothing paid opens it; until is null when it is open with no end.
+ */
+export function paidAccessUntil(purchases: PaidPurchase[]): { until: Date | null } | null {
+  if (!purchases.length) return null;
+  if (purchases.some(purchase => !purchase.monthly)) return { until: null };
+  let end: Date | null = null;
+  for (const purchase of [...purchases].sort((a, b) => a.paidAt.getTime() - b.paidAt.getTime())) {
+    const start: Date = end && end.getTime() > purchase.paidAt.getTime() ? end : purchase.paidAt;
+    end = addRiyadhMonth(start);
+  }
+  return { until: end };
+}
+
+/** The paid purchases of one tool (refunded and cancelled ones open nothing), each with whether its price is a monthly one (a bundle's month for each of its tools). */
+async function paidPurchasesOf(userId: number, product: ToolCode): Promise<PaidPurchase[]> {
   const db = await database();
-  const [row] = await db.select({ id: productToolPurchases.id }).from(productToolPurchases)
-    .where(and(eq(productToolPurchases.userId, userId), eq(productToolPurchases.productCode, product), eq(productToolPurchases.status, "paid"))).limit(1);
-  return Boolean(row);
+  const rows = await db.execute(sql`SELECT p.paid_at, pr.unit FROM product_tool_purchases p LEFT JOIN store_prices pr ON pr.sku = p.sku
+    WHERE p.user_id = ${userId} AND p.product_code = ${product} AND p.status = 'paid'`);
+  return (rows as unknown as { rows: { paid_at: string | Date; unit: string | null }[] }).rows.map(row => ({ paidAt: new Date(row.paid_at), monthly: row.unit === "month" }));
+}
+
+/** Whether a payment opens the tool now, until when, and whether a paid month has run out (so the screens say «the period ended, renew»). */
+async function paidAccess(userId: number, product: ToolCode, now: number) {
+  const period = paidAccessUntil(await paidPurchasesOf(userId, product));
+  if (!period) return { open: false, until: null, ended: false };
+  if (period.until === null) return { open: true, until: null, ended: false };
+  const open = now < period.until.getTime();
+  return { open, until: period.until.toISOString(), ended: !open };
 }
 
 /**
@@ -251,8 +297,9 @@ export async function listRecentTrials(actorUserId: number): Promise<{ product: 
 /** What the signed-in person may do with one tool right now, by the server's clock. */
 export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock): Promise<ToolAccess> {
   const now = clock().getTime();
-  const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, reviewRequired: trialNeedsReview(product) } as const;
-  if (await hasPurchase(userId, product)) {
+  const paid = await paidAccess(userId, product, now);
+  const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, reviewRequired: trialNeedsReview(product), paidUntil: paid.until, subscriptionEnded: paid.ended } as const;
+  if (paid.open) {
     const identity = await identityOf(userId);
     return { ...base, identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
   }
