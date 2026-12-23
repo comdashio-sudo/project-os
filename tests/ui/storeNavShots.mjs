@@ -4,7 +4,7 @@
 // Hard failures (exit 1): a page that scrolls sideways, a bar wider than the screen, no visible current section, and a list that does not come back to
 // the section and the scroll it was left at.
 //   BASE_URL, OUT_DIR, PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM   node tests/ui/storeNavShots.mjs
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -110,6 +110,19 @@ for (const vp of VIEWPORTS) {
     if (await sideScroll() > 1) fail(where(slug), "scrolls sideways");
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // the store's opening, two directions as pictures only (tests/ui/mock/storeOpening.html), Arabic and English, with the real burger scene in them
+  const mock = readFileSync(new URL("./mock/storeOpening.html", import.meta.url), "utf8");
+  const burger = `data:image/png;base64,${readFileSync(path.join(OUT, `${vp.width}-21-menu-profit-scene.png`)).toString("base64")}`;
+  for (const direction of ["A", "B"]) for (const lang of ["ar", "en"]) {
+    await page.goto(`${BASE_URL}/brand/favicon.svg`, { waitUntil: "domcontentloaded" });
+    await page.setContent(mock.replaceAll("{{SHOT_BURGER}}", burger).replace("<body>", `<body><script>window.MOCK_LANG=${JSON.stringify(lang)};window.MOCK_DIRECTION=${JSON.stringify(direction)};</script>`), { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    await shot(`30-opening-${direction}-${lang}-first`);
+    await page.screenshot({ path: path.join(OUT, `${vp.width}-31-opening-${direction}-${lang}-full.png`), fullPage: true });
+    const seen = await page.evaluate(() => [...document.querySelectorAll(".try")].filter(el => el.getBoundingClientRect().top < window.innerHeight * 2).length);
+    report.push({ where: where(`opening ${direction} ${lang}`), triesWithinTwoScreens: seen });
+    if (await sideScroll() > 1) fail(where(`opening ${direction} ${lang}`), "scrolls sideways");
+  }
   // a ready tool: one plain way back to the store in its own header
   await page.goto(`${BASE_URL}/tools/shop-stock/`, { waitUntil: "domcontentloaded" }); await settle();
   const toolBack = await page.evaluate(() => { const a = document.querySelector(".dk-back"); const r = a?.getBoundingClientRect(); const row = [...document.querySelectorAll(".dk-top .wrap > *")].map(el => el.getBoundingClientRect()).filter(b => b.width > 0); return a ? { text: a.textContent, href: a.getAttribute("href"), inView: r.top >= 0 && r.bottom <= 120 && r.width > 0, rows: row.some(b => b.top >= row[0].bottom - 2) ? 2 : 1 } : null; });

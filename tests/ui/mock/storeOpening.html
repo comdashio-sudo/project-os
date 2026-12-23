@@ -1,0 +1,160 @@
+<!doctype html>
+<!-- Picture-only mock of two directions for the store's opening (coordinator 2026-12-23 from the owner's «بداية فتح المتجر غير مرحبة… اريد ايضاح انه متجر لماذا والمنتجات»).
+     Not part of the app: tests/ui/storeNavShots.mjs loads it with setContent on the production server (so /fonts and /brand resolve), swaps the
+     {{SHOT_*}} images for pictures of the real working scenes taken in the same run, and photographs it. Prices are the store's own (drizzle 0081/0084/0086). -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:400;src:url('/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:600;src:url('/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans Arabic';font-weight:700;src:url('/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:400;src:url('/fonts/inter-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;src:url('/fonts/inter-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-weight:700;src:url('/fonts/inter-latin-700-normal.woff2') format('woff2')}
+:root{--night:#0B1A2E;--deep:#102440;--plane:#17325A;--line:#2A4C7A;--soft:#D9E6F5;--mute:#AFC3DD;--aqua:#2ED3C6;--biz:#9BE36B;--auto:#6FC3FF;--ink:#06212A;--alert:#FF8FA6;--amber:#F5C451}
+*{box-sizing:border-box}html,body{margin:0;background:var(--night);color:#fff;font-family:'IBM Plex Sans Arabic','Inter',system-ui,sans-serif}
+[lang=en] body,[lang=en]{font-family:'Inter','IBM Plex Sans Arabic',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1240px,100% - 2*clamp(16px,4vw,56px));margin-inline:auto}
+.top{position:sticky;top:0;z-index:5;background:rgba(11,26,46,.94);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px}.brand img{width:34px;height:34px}
+.brand b{display:block;font-size:17px;letter-spacing:.2px}.brand small{display:block;font-size:12px;color:var(--mute);margin-top:1px}
+.top .sp{flex:1}.lang{border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;color:var(--soft)}
+.top .acct{font-size:14px;color:var(--soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:14px;font-weight:700;font-size:16px;border:0}
+.btn-main{background:var(--aqua);color:var(--ink)}.btn-ghost{border:1px solid var(--line);color:#fff}
+h1{font-size:clamp(34px,5.2vw,62px);line-height:1.12;margin:0 0 14px;font-weight:700;letter-spacing:-.5px}
+[lang=en] h1{letter-spacing:-1px}
+.lead{font-size:clamp(16px,1.6vw,19px);line-height:1.7;color:var(--soft);margin:0 0 22px;max-width:36em}
+.fine{font-size:13px;color:var(--mute);margin:12px 0 0}
+.h2{font-size:clamp(24px,2.6vw,34px);margin:0 0 6px;font-weight:700}.h2line{color:var(--mute);margin:0 0 18px;font-size:15px}
+.sec{padding:34px 0}
+.price{font-weight:700;font-size:15px;white-space:nowrap}.price small{font-weight:400;color:var(--mute);font-size:12px}
+.try{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:rgba(46,211,198,.12);color:var(--aqua);font-weight:700;font-size:15px;border:1px solid rgba(46,211,198,.35)}
+.fam-biz{--acc:var(--biz)}.fam-auto{--acc:var(--auto)}.fam-eng{--acc:var(--aqua)}
+.proofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.proof{background:var(--deep);border:1px solid var(--line);border-radius:18px;padding:16px}
+.proof b{display:block;font-size:16px;margin-bottom:8px}.proof .ev{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;padding:6px 10px;border-radius:10px;background:var(--plane);color:var(--soft);direction:ltr;unicode-bidi:isolate}
+.proof .ev.rtl{direction:rtl}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:s}
+.steps li{list-style:none;background:var(--deep);border:1px solid var(--line);border-radius:18px;padding:16px;counter-increment:s}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--aqua);color:var(--ink);font-weight:700;margin-bottom:8px}
+.steps b{display:block;margin-bottom:4px}.steps span{color:var(--mute);font-size:14px;line-height:1.6}
+.shot{display:block;width:100%;height:auto;border-radius:20px;border:1px solid var(--line);background:var(--deep)}
+.foot{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);font-size:14px}
+
+/* ---------- Direction A: «ما الذي يتعبك؟» the problems are the menu ---------- */
+.A .hero{padding:34px 0 10px}
+.A .hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:36px;align-items:center}
+.A .live{position:relative}
+.A .live .tag{position:absolute;inset-block-start:-12px;inset-inline-start:16px;background:var(--biz);color:var(--ink);font-weight:700;font-size:13px;padding:5px 10px;border-radius:999px}
+.A .live .cap{margin:10px 4px 0;font-size:13px;color:var(--mute)}
+.A .ask{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.A .probs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.A .prob{position:relative;background:var(--deep);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--acc)}
+.A .prob q{quotes:none;font-size:18px;font-weight:700;line-height:1.45}
+.A .prob .sol{font-size:14px;color:var(--soft)}.A .prob .sol b{color:var(--acc)}
+.A .prob .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+.A .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.A .ico svg{width:20px;height:20px;stroke:var(--acc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Direction B: «النافذة الحية» one living window, three tabs ---------- */
+.B .hero{padding:28px 0 8px;text-align:center}
+.B .hero .lead{margin-inline:auto}
+.B .window{margin:22px auto 0;max-width:1080px;background:var(--deep);border:1px solid var(--line);border-radius:26px;overflow:hidden}
+.B .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.B .tab{padding:14px 12px;min-height:64px;text-align:start;border-inline-end:1px solid var(--line);color:var(--mute);font-size:14px;line-height:1.4}
+.B .tab:last-child{border-inline-end:0}
+.B .tab b{display:block;color:#fff;font-size:15.5px}
+.B .tab[aria-selected=true]{background:var(--plane);color:var(--soft);box-shadow:inset 0 -3px 0 var(--biz)}
+.B .pane{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:0}
+.B .pane .scene{padding:16px;border-inline-end:1px solid var(--line)}
+.B .pane .scene .shot{border:0;border-radius:14px}
+.B .pane .buy{padding:22px;display:flex;flex-direction:column;gap:12px;text-align:start}
+.B .pane .buy .name{font-size:22px;font-weight:700}.B .pane .buy p{margin:0;color:var(--soft);line-height:1.7;font-size:15px}
+.B .pane .buy .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:auto}
+.B .best{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.B .card{background:var(--deep);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.B .card .k{font-size:12px;color:var(--acc);font-weight:700}.B .card .n{font-size:18px;font-weight:700}.B .card .d{font-size:14px;color:var(--soft);line-height:1.6}
+.B .card .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;gap:8px}
+.B .pills{display:flex;flex-wrap:wrap;gap:8px}.B .pill{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--deep);font-size:15px}
+.B .pill i{width:8px;height:8px;border-radius:50%;background:var(--acc);display:inline-block}
+
+@media (max-width:820px){
+  .top .acct{display:none}
+  .A .hero .wrap{grid-template-columns:1fr;gap:18px}
+  .A .probs,.B .best{grid-template-columns:1fr}
+  .A .prob{padding:14px}.A .prob q{font-size:17px}
+  .proofs,.steps{grid-template-columns:1fr}
+  .B .hero{text-align:start}.B .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.B .tab{padding:10px 8px;font-size:12.5px;min-height:56px}.B .tab b{font-size:14px}
+  .B .pane{grid-template-columns:1fr}.B .pane .scene{border-inline-end:0;border-bottom:1px solid var(--line);padding:10px}.B .pane .buy{padding:16px}
+  .B .window{border-radius:20px;margin-top:16px}
+  .btn{width:100%}
+}
+</style></head>
+<body><div id="root"></div>
+<script>
+const LANG = window.MOCK_LANG || "ar", DIR = window.MOCK_DIRECTION || "A";
+document.documentElement.lang = LANG; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+const T = {
+ ar: { sub:"داشيو، متجر الموظفين الرقميين", lang:"English", acct:"دخول", h1:"موظفون رقميون ينجزون شغلك", lead:"تعطيه ملفاً أو بضعة أرقام، فيسلّمك نتيجة جاهزة: فاتورة مفحوصة، سعر يربح، عرض سعر جاهز، خطة تحصيل. جرّب قبل أن تدفع.", main:"جرّب موظف المستندات مجاناً", fine:"أسبوع تجربة لموظف المستندات، والأدوات الجاهزة تُجرَّب على مثال قبل الشراء. الأسعار قبل ضريبة القيمة المضافة.",
+  live:"يعمل الآن", liveCap:"ربح المنيو على مثال الأداة نفسها: البرجر يخسر 1.82 ريال على التطبيق، حرّك السعر وشاهد الربح.",
+  ask:"ما الذي يتعبك اليوم؟", askLine:"اختر مشكلتك، وجرّب الموظف الذي يحلها.",
+  month:"شهرياً", once:"مرة واحدة", try:"جرّبه", sar:"ريال",
+  probs:[["biz","doc","فواتير الموردين تأخذ يومي","موظف المستندات يقرأ الفاتورة ويفحص ضريبتها وإجماليها",99,"month"],
+         ["biz","cash","عملاء متأخرون في السداد","وكيل التحصيل يرتّب الديون ويكتب رسالة التذكير",99,"month"],
+         ["biz","burger","هل يربح الطبق على التطبيقات؟","ربح المنيو يحسب ربح كل طبق في كل قناة",59,"once"],
+         ["biz","box","بضاعة راكدة على الرفوف","مخزون المحل يجد الراكد وما تطلبه هذا الأسبوع",79,"once"],
+         ["biz","quote","عرض السعر يأخذ ساعة","منشئ العروض يحوّل رسالة واتساب إلى عرض جاهز",49,"once"],
+         ["biz","line","متى ينقص النقد؟","محاكي السيولة يريك الشهر الصعب وما ينقذه",79,"once"]],
+  whyT:"لماذا موظف رقمي، لا محادثة ذكاء عام؟", whyL:"ثلاثة أشياء تراها بنفسك في كل منتج:",
+  proofs:[["نفس الملف، نفس النتيجة، كل مرة","1,200 × 15% = 180 ✓",0],["كل رقم يدلّك من أين جاء","الإجمالي ← خانة C8",1],["النتيجة ملف جاهز تستعمله","فاتورة-2.xlsx",0]],
+  howT:"كيف يعمل", how:[["اختر المشكلة","من القائمة أعلاه، بكلماتك."],["جرّب على مثال أو ملفك","بلا تثبيت، والملف لا يُحفظ عندنا."],["ادفع حين ترى النتيجة","مرة واحدة أو شهرياً، وتلغي التجديد متى شئت."]],
+  bestT:"الأكثر طلباً", winT:"شاهد موظفاً يعمل، ثم اختر",
+  tabs:[["البرجر يخسر على التطبيق","ربح المنيو"],["الإجمالي لا يطابق","موظف المستندات"],["بضاعة نائمة على الرف","مخزون المحل"]],
+  buyName:"ربح المنيو", buyLine:"تكلفة كل طبق من مكوناته، وربحه في الصالة والتوصيل وكل تطبيق، والسعر الذي يصحح الخسارة.",
+  more:"مشكلات أخرى يحلها موظفونا", allPills:["عرض سعر من رسالة واتساب","عملاء متأخرون","متى ينقص النقد؟","ملف مبيعات إلى داشبورد","ربح المتجر الحقيقي"],
+  compT:"لشركتك منصة كاملة: داشيو وتسليم", compL:"إدارة المشاريع والمستخلصات والتسليمات لشركات المقاولات.", contact:"تواصل معنا", foot:"داشيو، متجر الموظفين الرقميين · أمثلة الصفحة مختلقة" },
+ en: { sub:"DASHIO, the store of digital employees", lang:"العربية", acct:"Sign in", h1:"Digital employees that get your work done", lead:"Give one a file or a few numbers and get a finished result back: a checked invoice, a price that earns, a ready quote, a collection plan. Try before you pay.", main:"Try the documents employee free", fine:"A one-week trial of the documents employee; the ready tools run on an example before you buy. Prices before VAT.",
+  live:"Working now", liveCap:"Menu Profit on the tool's own example: the burger loses SAR 1.82 on the app. Move the price and watch it earn.",
+  ask:"What's slowing you down today?", askLine:"Pick your problem and try the employee that solves it.",
+  month:"a month", once:"one time", try:"Try it", sar:"SAR",
+  probs:[["biz","doc","Supplier invoices eat my day","The documents employee reads the invoice and checks its VAT and total",99,"month"],
+         ["biz","cash","Customers who pay late","The collections agent ranks the debts and writes the reminder",99,"month"],
+         ["biz","burger","Does the dish earn on the apps?","Menu Profit works out each dish's profit on every channel",59,"once"],
+         ["biz","box","Dead stock on the shelves","Shop Stock finds what's stuck and what to order this week",79,"once"],
+         ["biz","quote","A quote takes an hour","Quote Builder turns a WhatsApp message into a ready quote",49,"once"],
+         ["biz","line","When does cash run short?","Cashflow Simulator shows the hard month and what saves it",79,"once"]],
+  whyT:"Why a digital employee and not a general AI chat?", whyL:"Three things you can see for yourself in every product:",
+  proofs:[["Same file, same result, every time","1,200 × 15% = 180 ✓",0],["Every number shows where it came from","Total ← cell C8",0],["The result is a file you can use","invoice-2.xlsx",0]],
+  howT:"How it works", how:[["Pick the problem","From the list above, in your words."],["Try it on an example or your file","Nothing to install; your file isn't kept."],["Pay when you see the result","One time or monthly; cancel renewal any time."]],
+  bestT:"Most wanted", winT:"Watch an employee at work, then choose",
+  tabs:[["The burger loses on the app","Menu Profit"],["The total doesn't add up","Zero Data Entry"],["Stock asleep on the shelf","Shop Stock"]],
+  buyName:"Menu Profit", buyLine:"The cost of every dish from its ingredients, its profit in the hall, own delivery and each app, and the price that fixes a loss.",
+  more:"Other problems our employees solve", allPills:["A quote from a WhatsApp message","Customers who pay late","When does cash run short?","A sales file to a dashboard","A store's true profit"],
+  compT:"A full platform for your company: DASHIO and TASLEEM", compL:"Projects, progress claims and deliverables for contracting firms.", contact:"Contact us", foot:"DASHIO, the store of digital employees · examples on this page are made up" }
+}[LANG];
+const ICON = {doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>', cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9v.01M17 15v.01"/>', burger:'<path d="M4 10a8 5 0 0 1 16 0z"/><path d="M3 13h18M4 16h16a0 0 0 0 1 0 0 3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/>', box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', quote:'<path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h4"/>', line:'<path d="M3 17l5-5 4 3 8-9"/><path d="M3 21h18"/>'};
+const money = (v, unit) => LANG === "ar" ? `${v} ${T.sar} <small>${T[unit]}</small>` : `${T.sar} ${v} <small>${T[unit]}</small>`;
+const head = `<header class="top"><div class="wrap"><a class="brand"><img src="/brand/icon-primary.svg" alt=""><span><b dir="ltr">Dashio</b><small>${T.sub}</small></span></a><span class="sp"></span><span class="lang">${T.lang}</span><span class="acct">${T.acct}</span></div></header>`;
+const proofs = `<section class="sec"><div class="wrap"><h2 class="h2">${T.whyT}</h2><p class="h2line">${T.whyL}</p><div class="proofs">${T.proofs.map(([b,e,r])=>`<div class="proof"><b>${b}</b><span class="ev${r?' rtl':''}">${e}</span></div>`).join("")}</div></div></section>`;
+const how = `<section class="sec"><div class="wrap"><h2 class="h2">${T.howT}</h2><ol class="steps" style="padding:0;margin:14px 0 0">${T.how.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join("")}</ol></div></section>`;
+const comp = `<section class="sec"><div class="wrap"><div class="proof" style="display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><h2 class="h2" style="font-size:22px">${T.compT}</h2><p class="h2line" style="margin:0">${T.compL}</p></div><a class="btn btn-ghost" style="width:auto">${T.contact}</a></div></div></section>`;
+const foot = `<footer class="foot"><div class="wrap">${T.foot}</div></footer>`;
+let body;
+if (DIR === "A") {
+  body = `${head}<section class="hero"><div class="wrap"><div><h1>${T.h1}</h1><p class="lead">${T.lead}</p><a class="btn btn-main">${T.main}</a><p class="fine">${T.fine}</p></div>
+  <figure class="live" style="margin:0"><span class="tag">${T.live}</span><img class="shot" src="{{SHOT_BURGER}}" alt=""><figcaption class="cap">${T.liveCap}</figcaption></figure></div></section>
+  <section class="sec" style="padding-top:22px"><div class="wrap"><div class="ask"><h2 class="h2">${T.ask}</h2><p class="h2line" style="margin:0">${T.askLine}</p></div><div class="probs" style="margin-top:14px">
+  ${T.probs.map(([f,i,q,s,p,u])=>`<a class="prob fam-${f}"><div style="display:flex;gap:10px;align-items:center"><span class="ico"><svg viewBox="0 0 24 24">${ICON[i]}</svg></span><q>${q}</q></div><span class="sol">${s}</span><span class="row"><span class="price">${money(p,u)}</span><span class="try">${T.try}</span></span></a>`).join("")}
+  </div></div></section>${proofs}${how}${comp}${foot}`;
+} else {
+  const best = [T.probs[0], T.probs[1], T.probs[3]];
+  body = `${head}<section class="hero"><div class="wrap"><h1>${T.h1}</h1><p class="lead">${T.lead}</p><a class="btn btn-main">${T.main}</a>
+  <div class="window"><div class="tabs" role="tablist">${T.tabs.map(([a,b],k)=>`<span class="tab" role="tab" aria-selected="${k===0}"><b>${a}</b>${b}</span>`).join("")}</div>
+  <div class="pane"><div class="scene"><img class="shot" src="{{SHOT_BURGER}}" alt=""></div><div class="buy fam-biz"><span class="name">${T.buyName}</span><p>${T.buyLine}</p><span class="row"><span class="price">${money(59,"once")}</span><span class="try">${T.try}</span></span></div></div></div></div></section>
+  <section class="sec"><div class="wrap"><h2 class="h2">${T.bestT}</h2><div class="best" style="margin-top:14px">${best.map(([f,i,q,s,p,u])=>`<a class="card fam-${f}"><span class="k">${q}</span><span class="d">${s}</span><span class="row"><span class="price">${money(p,u)}</span><span class="try">${T.try}</span></span></a>`).join("")}</div>
+  <h2 class="h2" style="margin-top:28px;font-size:20px">${T.more}</h2><div class="pills" style="margin-top:12px">${T.allPills.map(p=>`<a class="pill fam-biz"><i></i>${p}</a>`).join("")}</div></div></section>${proofs}${how}${comp}${foot}`;
+}
+document.getElementById("root").innerHTML = `<div class="${DIR}">${body}</div>`;
+</script></body></html>
