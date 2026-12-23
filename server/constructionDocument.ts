@@ -63,7 +63,7 @@ export const FIELDS: Record<"inspectionRequest" | "invoice" | "paymentClaim", Fi
     { key: "invoiceNo", type: "text", required: true, labels: ["invoice no", "invoice number", "رقم الفاتورة"] },
     { key: "date", type: "date", required: true, labels: ["invoice date", "date", "issue date", "تاريخ الفاتورة", "التاريخ", "تاريخ الإصدار"] },
     { key: "seller", type: "text", required: true, labels: ["seller", "supplier", "vendor", "البائع", "المورد"] },
-    { key: "vatNumber", type: "vatNumber", required: true, labels: ["vat number", "vat no", "vat registration number", "tax number", "trn", "الرقم الضريبي"] },
+    { key: "vatNumber", type: "vatNumber", required: true, labels: ["vat number", "vat no", "vat registration number", "vat registration no", "vat reg no", "seller vat number", "supplier vat number", "tax number", "tax registration number", "trn", "trn no", "الرقم الضريبي", "الرقم الضريبي للبائع", "الرقم الضريبي للمورد", "رقم التسجيل الضريبي", "رقم تسجيل ضريبة القيمة المضافة", "الرقم الضريبي للمنشأة"] },
     { key: "subtotal", type: "number", required: true, labels: ["subtotal", "amount before vat", "total before vat", "total excluding vat", "المجموع قبل الضريبة", "الإجمالي قبل الضريبة", "المبلغ قبل الضريبة"] },
     { key: "vat", type: "number", required: true, labels: ["vat", "vat amount", "vat 15", "ضريبة القيمة المضافة", "ضريبة القيمة المضافة 15", "الضريبة", "مبلغ الضريبة"] },
     { key: "total", type: "number", required: true, labels: ["total", "total amount", "grand total", "total including vat", "الإجمالي", "الإجمالي شامل الضريبة", "المبلغ الإجمالي"] },
@@ -119,6 +119,22 @@ function findValue(rows: string[][], def: FieldDef): Hit | null {
 }
 
 const VAT_NUMBER = /^3\d{13}3$/;
+const TAX_WORD = /ضريب|vat|trn|tax/i;
+const BUYER_WORD = /المشتري|العميل|buyer|customer|bill to/i;
+/** Never say a VAT number is missing when the document holds one: a 15-digit number from 3 to 3 in a row that names a tax, the seller's before the
+ *  buyer's (a label of its own words that no list above holds, «الرقم الضريبي للبائع» before 2026-12-23). Read as loose, so it is self-checked below. */
+function vatNumberNearTaxWord(rows: string[][]): Hit | null {
+  let buyer: Hit | null = null;
+  for (const row of rows) {
+    const line = row.join(" ");
+    if (!TAX_WORD.test(line)) continue;
+    const digits = line.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).match(/(?<!\d)3[\d\s-]{13,20}3(?!\d)/g)?.map(m => m.replace(/[\s-]/g, "")).find(m => VAT_NUMBER.test(m));
+    if (!digits) continue;
+    if (!BUYER_WORD.test(line)) return { value: digits, loose: true };
+    buyer ??= { value: digits, loose: true };
+  }
+  return buyer;
+}
 function readField(def: FieldDef, hit: Hit | null): DocumentField {
   if (!hit) return { key: def.key, value: null, number: null, confidence: "low", review: ["MISSING"] };
   const review: ReviewReason[] = hit.loose ? ["LABEL_LOOSE"] : [];
@@ -157,10 +173,13 @@ function checksOf(kind: DocumentKind, f: Record<string, DocumentField>): Documen
 
 /** A recognised document other than the daily report: its kind, every field with its confidence, and its own checks. A failed check lowers its fields to medium. */
 export function readConstructionDocument(rows: string[][], kind: "inspectionRequest" | "invoice" | "paymentClaim") {
-  const fields = FIELDS[kind].map(def => readField(def, findValue(rows, def)));
+  const fields = FIELDS[kind].map(def => readField(def, findValue(rows, def) ?? (def.type === "vatNumber" ? vatNumberNearTaxWord(rows) : null)));
   const byKey = Object.fromEntries(fields.map(field => [field.key, field]));
   const checks = checksOf(kind, byKey);
-  for (const check of checks) if (!check.ok) for (const k of check.fields) {
+  // A failed check marks only the fields it does not share with a passing one: 15% of 1,200 is 180, so when 1,200 + 180 ≠ 1,400 the total is the one
+  // to doubt, not the amount and the VAT (filming on the live tool, 2026-12-23). When every field of the failed check is confirmed elsewhere, all are marked.
+  const passing = new Set(checks.filter(check => check.ok).flatMap(check => check.fields));
+  for (const check of checks) if (!check.ok) for (const k of (check.fields.some(f => !passing.has(f)) ? check.fields.filter(f => !passing.has(f)) : check.fields)) {
     const field = byKey[k];
     if (field && field.value !== null && !field.review.includes("CHECK_FAILED")) { field.review.push("CHECK_FAILED"); if (field.confidence === "high") field.confidence = "medium"; }
   }
