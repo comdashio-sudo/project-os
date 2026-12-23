@@ -54,7 +54,7 @@ const one = async (sql, params = []) => (await pool.query(sql, params)).rows[0];
 // production (server/_core/userRole.ts gives that address, and only it, the administrator role on every request).
 const stamp = Date.now().toString(36);
 const OWNER_EMAIL = `zde-owner-${stamp}@example.test`;
-const server = spawn(process.execPath, ["dist/index.js"], { env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), DATABASE_URL: process.env.SERVER_DATABASE_URL, OWNER_EMAIL, STORE_BANK_IBAN: "SA84 0000 0000 0000 0001 2345", STORE_BANK_HOLDER: "Synthetic Test Holder" }, stdio: ["ignore", "pipe", "pipe"] });
+const server = spawn(process.execPath, ["dist/index.js"], { env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), DATABASE_URL: process.env.SERVER_DATABASE_URL, OWNER_EMAIL }, stdio: ["ignore", "pipe", "pipe"] });
 let serverLog = ""; server.stdout.on("data", chunk => { serverLog += chunk; }); server.stderr.on("data", chunk => { serverLog += chunk; });
 process.on("exit", () => server.kill("SIGTERM"));
 for (let i = 0; i < 100; i++) {
@@ -159,10 +159,9 @@ for (const size of SIZES) {
   const price = visitor.page.locator('[data-price="DOCS_EMPLOYEE"]');
   check(`${v}: the tool's page shows the approved price, 99 SAR a month`, await waitFor(async () => /99|٩٩/.test(await price.innerText())), await price.innerText().catch(() => null));
   check(`${v}: the tool's page says exactly what it delivers and its limits`, (await visitor.page.locator('[data-section="zde-scope"] [data-scope="ready"] li').count()) >= 5 && (await visitor.page.locator('[data-section="zde-scope"] [data-scope="limits"] li').count()) >= 3);
-  // a buyer sees how to pay on the tool's page: the bank account the owner set on the server (a synthetic, check-digit-valid IBAN here), never an e-mail promise
-  // owner, 2026-12-23 10:36 and V6: no bank account or IBAN in the store, even when one is set on the server; the buyer leaves a contact instead
-  const buy = visitor.page.locator('#buy [data-bank="missing"]');
-  check(`${v}: the tool's page shows how to buy without any bank account or IBAN`, await waitFor(() => buy.isVisible()) && (await visitor.page.locator("[data-iban], [data-bank-account]").count()) === 0 && !/SA84/.test(await visitor.page.locator("main").innerText()), await buy.innerText().catch(() => null));
+  // a buyer sees how to subscribe on the tool's page while card payment is not live: contact us (a number or TikTok), never a bank account (owner's order V6)
+  const buy = visitor.page.locator('#buy [data-payment="contact"]');
+  check(`${v}: the tool's page says how to subscribe now: contact us, with no bank account`, await waitFor(async () => (await buy.locator("[data-lead-form]").count()) === 1 && !/IBAN|آيبان/i.test(await buy.innerText())), await buy.innerText().catch(() => null));
   check(`${v}: the tool's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-2-tool-page`);
   await visitor.page.locator('[data-cta="try-tool"]').first().click();
