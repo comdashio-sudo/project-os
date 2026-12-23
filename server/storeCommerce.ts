@@ -16,7 +16,7 @@ import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "./_core/database";
 import type { Mailer } from "./_core/auth/mailer";
-import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
+import { SOLD_TOOL_CODES, TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
 
 export const VAT_RATE_PERCENT = 15;
 export const STORE_UNITS = ["month", "once", "file", "study", "service"] as const;
@@ -391,7 +391,7 @@ async function recipientsOf(runner: Runner, input: CampaignInput) {
   const promote = Array.from(new Set(input.promoteSkus));
   if (promote.length === 0 || promote.some(sku => !priced.has(sku))) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_ITEMS_INVALID");
   if (input.audienceTools.length === 0) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_AUDIENCE_REQUIRED");
-  if (input.audienceTools.some(tool => !(TOOL_CODES as readonly string[]).includes(tool))) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_AUDIENCE_REQUIRED");
+  if (input.audienceTools.some(tool => !(SOLD_TOOL_CODES as readonly string[]).includes(tool))) throw refuse("BAD_REQUEST", "PROJECT_OS_CAMPAIGN_AUDIENCE_REQUIRED");
   const audience = codeArray(input.audienceTools);
   const buyers = rowsOf<{ user_id: number; email: string | null; token: string; owned: string[] }>(await runner.execute(sql`
     SELECT c.user_id, u.email, c.unsubscribe_token AS token,
@@ -464,3 +464,19 @@ export async function sendStoreCampaign(actorUserId: number, input: CampaignInpu
 
 /** A token's fingerprint for logs (never the token itself). */
 export const tokenFingerprint = (token: string) => createHash("sha256").update(token).digest("hex").slice(0, 8);
+
+/**
+ * Who sells in the store and how to reach them, for the public policies page (/policies): the owner's own settings on the server, never in this code
+ * (STORE_SELLER_NAME, STORE_SELLER_CR, STORE_SELLER_VAT, STORE_CONTACT_EMAIL, STORE_CONTACT_PHONE). Each is null until he sets it, and the page says so
+ * rather than show a made-up value. Moyasar reviews the seller, the prices, the refund policy and the contact channel before it enables live payments.
+ */
+export const storeSellerDetails = (env: NodeJS.ProcessEnv = process.env) => {
+  const pick = (name: string, pattern: RegExp, max: number) => { const value = (env[name] ?? "").trim().slice(0, max); return pattern.test(value) ? value : null; };
+  return {
+    name: pick("STORE_SELLER_NAME", /^[^\n]{2,}$/, 120),
+    cr: pick("STORE_SELLER_CR", /^\d{10}$/, 10),
+    vat: pick("STORE_SELLER_VAT", /^3\d{13}3$/, 15),
+    email: pick("STORE_CONTACT_EMAIL", /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 200),
+    phone: pick("STORE_CONTACT_PHONE", /^\+?[0-9 ]{8,20}$/, 20),
+  };
+};

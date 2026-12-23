@@ -19,6 +19,7 @@ import { buildOffers, offerFromSlug, offerPath, tasleemPricing, type Offer } fro
 import { BrandMark, OfferActions, OfferPrice, ReadinessBadge, type StoreActions } from "@/components/store/StoreOffers";
 import type { Language } from "@/lib/language";
 import { Link, useLocation, useParams } from "wouter";
+import { PoliciesLink, ServiceRefundNote, ToolRefundNote } from "@/components/store/PoliciesLink";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
@@ -209,7 +210,7 @@ export default function ProductDetail() {
                     <div className="sl-ctas" style={{ marginTop: 0, flexDirection: "column" }}><a className={SECONDARY} href={tasleemPricing(lang)} rel="noopener" data-cta="tasleem-pricing">{t.tasleemPriceLink}</a></div>
                   </section>
                 ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} /> : null}
-              {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "bank_transfer") ? <div className="mt-3"><BankTransferDetails product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}</>, { id: "buy" }) : null}
+              {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "bank_transfer") ? <div className="mt-3"><BankTransferDetails product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}{offer.kind === "service" ? <ServiceRefundNote /> : <ToolRefundNote />}</>, { id: "buy" }) : null}
               {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? null : <section className="sl-panel" id="lead" data-section="lead"><LeadForm product={offer.id} /></section>}
               {product ? <p className="sl-fine">{t.serviceLine}</p> : null}
               {product ? panel(t.upgrade, <><p className="sl-h2-line">{t.upgradeLine}</p><ul className="sl-facts" style={{ marginTop: 16 }}>{PRODUCTS.filter(other => other.code !== product.code).map(other => <li key={other.code}><Link href={productPath(other.code)} data-cta="upgrade">{other.name[lang]}</Link></li>)}</ul></>) : null}
@@ -225,7 +226,7 @@ export default function ProductDetail() {
             {primary ? <div className="sl-mbar" data-shown={barShown ? "" : undefined}>{primary}</div> : null}
           </>
         )}
-        <footer className="sl-foot"><div className="sl-wrap">DASHIO</div></footer>
+        <footer className="sl-foot"><div className="sl-wrap">DASHIO · <PoliciesLink /></div></footer>
       </main>
     </DirectionProvider>
   );

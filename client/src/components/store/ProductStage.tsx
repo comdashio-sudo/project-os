@@ -165,9 +165,10 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
       {spec.paper ? (
         <div className="sl-sheet ps-paper" aria-hidden="true">
           <span className="ps-tag">{t.today}</span>
+          {/* a paper line marked bad (the cell that disagrees) is lit red once the check is done: the Deck Builder's file check */}
           <h3>{say(spec.paper.title, lang)}</h3><div className="sl-meta">{say(spec.paper.meta, lang)}</div>
           <div className="sl-bar" /><div className="sl-bar s" />
-          {spec.paper.lines.map((line, index) => <div key={index} className="sl-ln" data-state={step > index ? "hit" : undefined}><span>{say(line.label, lang)}</span><b dir="ltr">{line.value}</b></div>)}
+          {spec.paper.lines.map((line, index) => <div key={index} className="sl-ln" data-state={step > index ? (done && line.tone === "bad" ? "bad" : "hit") : undefined}><span>{say(line.label, lang)}</span><b dir="ltr">{line.value}</b></div>)}
           <div className="sl-bar t" /><div className="sl-bar" /><div className="sl-bar s" />
           <div className="sl-beam" />
         </div>

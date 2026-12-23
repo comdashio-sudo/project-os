@@ -58,7 +58,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     { ar: "وكيل التحصيل", en: "The collections agent", ur: "وصولی ایجنٹ" },
     { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسائل التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or progress claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself.", ur: "اپنی رسیدیں یا بل اپ لوڈ کریں: یہ واجب الادا رقم کو عمر کے لحاظ سے ترتیب دے کر ہر گاہک کی یاد دہانی تیار کرتا ہے، جو آپ خود بھیجتے ہیں۔" },
     "ready", "/collections/try"),
-  // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; Urdu readers get the English line.
+  // The eight ready solutions (owner 2026-12-23, drizzle/0086), and the Deck Builder whose price is pending. Built and tested in /mnt/project-files/ready-solutions; Urdu readers get the English line.
   ...([
     ["PROFIT_LENS", ["money"], "Profit Lens — الربح الحقيقي للمتجر", "Profit Lens — your store's true profit", "كم يبقى لك فعلاً من كل طلب بعد عمولة المنصة والشحن والإعلان والمرتجعات والضريبة، وما الذي يرفع ربحك أكثر.", "What you really keep from each order after the platform fee, shipping, ads, returns and VAT, and what lifts your profit most."],
     ["MENU_PROFIT", ["money", "reports"], "ربح المنيو", "Menu Profit", "تكلفة كل طبق من مكوناته، وربحه في الصالة والتوصيل وكل تطبيق، والسعر الذي يصحح الخسارة.", "The cost of every dish from its ingredients, its profit in the hall, own delivery and each app, and the price that fixes a loss."],
@@ -68,6 +68,8 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     ["QUOTE_BUILDER", ["money", "data_entry"], "منشئ عروض الأسعار", "Quote Builder", "اكتب البنود كما ترسلها على الواتساب، فيحسب الضريبة ويكتب المبلغ بالحروف ويراجع هامشك وشروطك قبل الإرسال.", "Type the items the way you send them on WhatsApp: it adds VAT, writes the amount in words and checks your margin and terms before you send."],
     ["SMART_COMPARE", ["money"], "مقارنة عروض الموردين", "Smart Compare", "يطابق بنود عروض الموردين رغم اختلاف كتابتها، ويوحّد الوحدات والضريبة، ويقول لك من أين تشتري وكم توفر.", "It matches supplier quote lines however they are written, aligns units and VAT, and tells you where to buy and how much you save."],
     ["CASHFLOW_SIMULATOR", ["money", "planning"], "محاكي التدفق النقدي", "Cashflow Simulator", "رصيدك شهراً بشهر مع رمضان والصيف والرواتب والضريبة، ومتى يحدث العجز ولماذا، وأي إجراء يحميك أكثر.", "Your cash month by month with Ramadan, summer, salaries and VAT, when the shortfall comes and why, and which step protects you most."],
+    // skill factory 2026-12-23: built and tested in /mnt/project-files/ready-solutions/deck-builder; its price waits on the owner (server/productTrials.ts PRICE_PENDING_SOLUTION_CODES)
+    ["DECK_BUILDER", ["reports", "planning"], "منشئ العروض التقديمية", "Deck Builder", "ارفع ملف متابعة المشروع فيُراجع أرقامه بين الأوراق قبل أي شريحة، ثم يبني عرض PowerPoint للإدارة بالقرار والأسباب والمؤشرات، بالعربية أو الإنجليزية.", "Upload the project tracking file: its figures are checked across its sheets before any slide, then a PowerPoint for management is built with the decision, the causes and the indicators, in Arabic or English."],
   ] as [string, StoreTask[], string, string, string, string][]).map(([id, tasks, ar, en, benefitAr, benefitEn]): StoreItem =>
     ({ ...tool(id, tasks, { ar, en, ur: en }, { ar: benefitAr, en: benefitEn, ur: benefitEn }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` })),
 ];
@@ -116,8 +118,13 @@ export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PAC
 export const toolFromSlug = (slug: string | undefined) => DASHIO_TOOLS.find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
 
 /** D126-STORE: which store price a tool's checkout uses (store_prices, drizzle/0081). Zero Data Entry and Autopilot are sold together as «the documents employee». */
-export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR", string> = {
+/** The tools whose try-out lasts a week instead of 30 minutes (owner's decision 2026-12-22 for Zero Data Entry). One list for the server's clock
+ * (server/productTrials.ts trialLengthMs) and for the try-out page's first paint, so the page never says «30 minutes» before the server answers. */
+export const WEEK_TRIAL_TOOLS: readonly string[] = ["ZERO_DATA_ENTRY"];
+export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR" | "DECK_BUILDER", string> = {
   ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST", COLLECTIONS: "COLLECTIONS",
   // drizzle/0086: each ready solution is its own one-time price
   PROFIT_LENS: "PROFIT_LENS", MENU_PROFIT: "MENU_PROFIT", SHOP_STOCK: "SHOP_STOCK", INSTANT_DASHBOARD: "INSTANT_DASHBOARD", REPORT_FACTORY: "REPORT_FACTORY", QUOTE_BUILDER: "QUOTE_BUILDER", SMART_COMPARE: "SMART_COMPARE", CASHFLOW_SIMULATOR: "CASHFLOW_SIMULATOR",
+  // no store_prices row yet: its page says the price awaits approval, and nothing can be bought until the price migration adds the row
+  DECK_BUILDER: "DECK_BUILDER",
 };

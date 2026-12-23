@@ -195,6 +195,25 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     chat: [{ from: "bot", text: w("صباح الخير، هل اكتمل صب سقف الدور الثاني؟", "Good morning, is the second-floor slab poured?") }, { from: "team", text: w("باقي ساعتان، ننتظر المضخة.", "Two hours left, waiting for the pump.") }, { from: "bot", text: w("تم. سأذكّرك الساعة 2 ظهراً.", "Noted. I'll remind you at 2 pm.") }],
     verdict: { tone: "warn", text: w("قيد البناء: هذه محاكاة ولا يُباع بعد.", "Being built: this is a simulation and not on sale yet.") },
   },
+  // the Deck Builder checks the tracking file before it builds a slide: the figures here are its own try-out «جرّب ملفاً فيه خطأ» (one monthly cost typed
+  // 2 m too high), so a buyer who presses that button sees the same contradiction. The wrong cell is lit on the paper once the check is done.
+  DECK_BUILDER: {
+    kind: "ledger", label: w("مثال متحرك: ملف متابعة يُفحص قبل العرض، وتُضاء الخلية التي لا تتفق", "Moving example: a tracking file checked before the deck, and the cell that disagrees lit"),
+    paper: { title: w("ملف متابعة المشروع", "Project tracking file"), meta: MADE_UP, lines: [
+      { label: w("الأعمال الموزونة: الإنجاز الفعلي", "Weighted disciplines: actual"), value: "64.6%" },
+      { label: w("المنحنى: الفعلي", "S-curve: actual"), value: "64.6%" },
+      { label: w("القيمة المكتسبة: زيادة التكلفة الفعلية", "Earned value: rise in actual cost"), value: "54.6" },
+      { label: w("التدفق النقدي: التكلفة الشهرية", "Cash sheet: monthly cost"), value: "56.6", tone: "bad" },
+    ] },
+    title: w("فحص الملف قبل العرض", "File check before the deck"), status: [w("يقرأ أوراق الملف", "Reading the sheets"), w("يطابق الأرقام بين الأوراق", "Matching figures across sheets"), w("تعارض واحد", "1 contradiction")],
+    rows: [
+      { label: w("أوزان الأعمال", "Discipline weights"), value: "100%", tone: "ok" },
+      { label: w("المنحنى = الأعمال الموزونة", "S-curve = weighted disciplines"), value: "64.6%", tone: "ok" },
+      { label: w("المستخلصات = القيمة المكتسبة بعد المحتجزات", "Certified = earned value after retention"), value: "50.9", tone: "ok" },
+      { label: w("التدفق النقدي = القيمة المكتسبة", "Cash sheet = earned value"), value: "56.6 ≠ 54.6", tone: "bad" },
+    ],
+    verdict: { tone: "bad", text: w("لا يتفق: التدفق النقدي 56.6 مليون والقيمة المكتسبة 54.6. صحّح الخلية قبل أن يُبنى العرض.", "Doesn't agree: the cash sheet says 56.6 m, earned value 54.6 m. Fix the cell before the deck is built.") },
+  },
 };
 
 /** An offer with no picture of its own yet (a new one arrives with its pull request) gets one drawn from its own words: its steps as stations, what comes
