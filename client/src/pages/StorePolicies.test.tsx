@@ -39,4 +39,9 @@ describe("the store's policies page (wording approved by the owner, 2026-12-23)"
     expect(container.querySelectorAll("[data-policy]")).toHaveLength(3);
     for (const phrase of ["Moyasar", "البطاقة نفسها", "30 دقيقة", "مدى", "بوابة الدفع", "البريد أدناه"]) expect(text).not.toContain(phrase);
   });
+  it("keeps the terms of sale, delivery and complaint sections, and the «being activated» line, off until their decisions (Moyasar's terms, art. 5 cl. 11)", () => {
+    state.seller = { data: { name: null, cr: null, vat: null, email: null, phone: null }, isSuccess: true, isError: false };
+    const text = render(<StorePolicies />).container.textContent ?? "";
+    for (const phrase of ["شروط البيع", "التسليم", "الشكاوى والاستفسارات", "قيد التفعيل", "عبر ميسر"]) expect(text).not.toContain(phrase);
+  });
 });
