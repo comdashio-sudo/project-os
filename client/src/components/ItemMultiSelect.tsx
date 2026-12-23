@@ -1,6 +1,7 @@
 // A work-item filter that holds several items and finds them by typing: a part of the name (Arabic or English), the code, or the section. The chosen items
 // live outside the search text — typing, or clearing the text, never changes them. Shared by the master plan and the reports that filter by item.
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { useDismiss } from "@/hooks/useDismiss";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { searchItems, toggleCode, type PickerItem } from "@/lib/itemSearch";
@@ -17,10 +18,12 @@ export function ItemMultiSelect({ items, selected, onChange, label, disabled, si
   const t = pickLanguage(language, text);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useDismiss(root, open, () => setOpen(false));
   const found = useMemo(() => searchItems(items, query), [items, query]);
-    return <div className="relative grid min-w-0 gap-1.5 text-xs font-medium" data-item-filter>
+  return <div ref={root} className="relative grid min-w-0 gap-1.5 self-end text-xs font-medium" data-item-filter>
     <button type="button" aria-expanded={open} disabled={disabled} onClick={() => setOpen(value => !value)} data-item-filter-toggle
-      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 text-start text-sm disabled:opacity-60">
+      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius)] border border-input bg-card px-3 text-start text-sm hover:border-foreground/40 disabled:opacity-60 md:min-h-10">
       <span className="min-w-0 truncate"><span className="text-xs text-muted-foreground">{label ?? t.label}: </span>{selected.length ? t.chosen(selected.length) : t.all}</span>
       <span aria-hidden>{open ? "▴" : "▾"}</span>
     </button>

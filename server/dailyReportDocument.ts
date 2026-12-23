@@ -8,6 +8,7 @@
 // The PDF gives text only: its pictures are not read (the Word file is the source of the photos), and a cell's text that wraps is put back together from the
 // lines around the row. Nothing here touches the database; server/dailyReportDocumentImport.ts maps the result into one report.
 import JSZip from "jszip";
+import { assertSafeZip } from "./domain/zipGuard";
 import { dateFromText } from "./manpowerSheet";
 import { normalizeName } from "../shared/manpowerSheet";
 
@@ -224,6 +225,7 @@ function bodyBlocks(body: XmlNode): Block[] {
 const mimeOf = (name: string) => { const ext = name.toLowerCase().split(".").pop() ?? ""; return ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : ext === "emf" ? "image/emf" : ext === "wmf" ? "image/wmf" : null; };
 
 async function readDocx(bytes: Buffer): Promise<{ blocks: Block[]; image: (id: string) => Promise<{ bytes: Buffer; name: string; mime: string | null } | null> }> {
+  assertSafeZip(bytes);
   const zip = await JSZip.loadAsync(bytes);
   const documentXml = await zip.file("word/document.xml")?.async("string");
   if (!documentXml) throw new Error("NOT_A_WORD_DOCUMENT");

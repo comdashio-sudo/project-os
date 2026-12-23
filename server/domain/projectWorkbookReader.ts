@@ -4,6 +4,7 @@
 // are skipped. Rules (review of 19-11): a row with data whose key (each part of a composite key) is empty is an error, never skipped in silence; a key
 // repeated in a sheet is an error; a required column left empty is an error. Nothing is written here: the apply step takes the clean sheets.
 import ExcelJS from "exceljs";
+import { assertSafeZip } from "./zipGuard";
 import { FIRST_DATA_ROW, PROJECT_WORKBOOK_VERSION, projectWorkbookSheets, type WorkbookSheet } from "./projectWorkbook";
 
 export type WorkbookError = { sheet: string; row: number; field: string; code: "WORKBOOK_KEY_MISSING" | "WORKBOOK_KEY_DUPLICATE" | "WORKBOOK_REQUIRED_MISSING" | "WORKBOOK_HEADERS_CHANGED" | "WORKBOOK_TOO_MANY_ROWS" };
@@ -60,7 +61,7 @@ function readSheet(ws: ExcelJS.Worksheet | undefined, sheet: WorkbookSheet): Wor
 /** Reads an uploaded workbook: recognised by its version, then every sheet checked against Dashio's own tables. Writes nothing. */
 export async function readProjectWorkbook(bytes: Uint8Array): Promise<WorkbookReading> {
   const book = new ExcelJS.Workbook();
-  try { await book.xlsx.load(bytes as unknown as ArrayBuffer); } catch { return { recognised: false, code: "WORKBOOK_NOT_RECOGNISED" }; }
+  try { assertSafeZip(bytes); await book.xlsx.load(bytes as unknown as ArrayBuffer); } catch { return { recognised: false, code: "WORKBOOK_NOT_RECOGNISED" }; }
   if (text(book.getWorksheet("_dashio")?.getCell("A1").value ?? null) !== PROJECT_WORKBOOK_VERSION) return { recognised: false, code: "WORKBOOK_NOT_RECOGNISED" };
   return { recognised: true, sheets: projectWorkbookSheets().map((sheet, index) => readSheet(findSheet(book, sheet, index), sheet)) };
 }

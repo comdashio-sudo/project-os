@@ -2,6 +2,7 @@
 // (shared/investExtract.ts). Nothing is stored: the file lives for this request only, and the screen gets back proposals with where each was found.
 // A spreadsheet's numeric cells are read as numbers (a % format noted); text cells and PDF lines are read for the numbers written in them.
 import ExcelJS from "exceljs";
+import { assertSafeZip } from "./domain/zipGuard";
 import { TRPCError } from "@trpc/server";
 import { extractInvestFields, numbersIn, type ExtractNumber, type ExtractRow } from "../shared/investExtract";
 import { readPdfLines } from "./dailyReportDocument";
@@ -23,6 +24,7 @@ const cellText = (value: ExcelJS.CellValue): string => {
 
 async function xlsxRows(bytes: Buffer): Promise<ExtractRow[]> {
   const book = new ExcelJS.Workbook();
+  assertSafeZip(bytes);
   await book.xlsx.load(bytes as unknown as ArrayBuffer);
   const rows: ExtractRow[] = [];
   book.eachSheet(sheet => {

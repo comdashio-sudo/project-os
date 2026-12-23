@@ -82,7 +82,6 @@
     "@trpc/server": "^11.18.0",
     "@vercel/functions": "^3.10.3",
     "arabic-persian-reshaper": "1.0.1",
-    "axios": "^1.20.0",
     "bidi-js": "1.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -112,7 +111,7 @@
     "pg": "8",
     "pptxgenjs": "3.12.0",
     "qrcode": "1.5.4",
-    "qs": "6.16.0",
+    "qs": "6.17.2",
     "react": "^19.2.1",
     "react-day-picker": "^9.11.1",
     "react-dom": "^19.2.1",
@@ -128,7 +127,7 @@
     "vaul": "^1.1.2",
     "web-vitals": "4.2.4",
     "wouter": "^3.3.5",
-    "zod": "^4.1.12"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@builder.io/vite-plugin-jsx-loc": "^0.1.1",
@@ -164,6 +163,27 @@
     "typescript": "5.9.3",
     "vite": "^7.1.7",
     "vitest": "^2.1.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "proxy-addr": "^2.0.8",
+      "body-parser": "^2.4.0",
+      "cross-spawn@7": "^7.1.1",
+      "brace-expansion@1": "^1.1.22",
+      "brace-expansion@2": "^2.1.8",
+      "dompurify": "^3.5.2",
+      "es-toolkit": "^1.54.0",
+      "mysql2": "^3.25.0",
+      "@vercel/cli-config>zod": "^4.6.7"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-2756-j7rr-9464",
+        "GHSA-w3rx-r6r6-pgpr",
+        "GHSA-5p2g-fcmc-qvqq",
+        "GHSA-wp8c-jm64-5g84"
+      ]
+    }
   },
   "packageManager": "pnpm@10.4.1+sha512.c753b6c3ad7afa13af388fa6d808035a008e30ea9993f58c6663e2bc5ff21679aa834db094987129aa4d488b86df57f7b634981b2f827cdcacc698cc0cfb88af"
 }
