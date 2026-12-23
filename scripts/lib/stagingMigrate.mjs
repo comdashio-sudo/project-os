@@ -12,5 +12,10 @@ export function stagingMigrationPlan(env) {
   if (!url) return { action: "refuse", reason: "staging: DATABASE_URL (the test database) is not set for the staging branch in Vercel's Preview variables" };
   if (url.includes(PRODUCTION_PROJECT_REF)) return { action: "refuse", reason: "staging: DATABASE_URL names the production database; a staging build never migrates it" };
   if (/^(1|true|yes)$/i.test((env.MOYASAR_LIVE_ENABLED ?? "").trim())) return { action: "refuse", reason: "staging: MOYASAR_LIVE_ENABLED is on; the test environment takes test payments only" };
+  // sign-in on the test copy (owner's steps, Thursday 2026-12-24): its own session key and its own Supabase project, never production's
+  if ((env.JWT_SECRET ?? "").trim().length < 32) return { action: "refuse", reason: "staging: JWT_SECRET is missing or shorter than 32 characters; add one of about 40 random letters and digits for the staging branch in Vercel's Preview variables" };
+  const supabase = (env.SUPABASE_URL ?? "").trim();
+  if (!supabase || !(env.SUPABASE_ANON_KEY ?? "").trim()) return { action: "refuse", reason: "staging: SUPABASE_URL and SUPABASE_ANON_KEY of the test Supabase project are not both set for the staging branch in Vercel's Preview variables" };
+  if (supabase.includes(PRODUCTION_PROJECT_REF)) return { action: "refuse", reason: "staging: SUPABASE_URL names the production project; the test copy signs people in on its own project" };
   return { action: "migrate" };
 }
