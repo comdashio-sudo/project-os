@@ -16,6 +16,7 @@ import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { PoliciesLink } from "@/components/store/PoliciesLink";
 
 // Owner's orders D121 / D125 / D126, the «live shift» design of 2026-12-22, and P0 of 2026-12-22 (the store from the customer's side): one store for DASHIO
 // and TASLEEM, without merging their accounts, arranged by what the customer needs, then by role and sector (components/store/StoreOffers.tsx, the words in
@@ -107,7 +108,7 @@ export default function Products() {
           </div>
         </div></section>
         <div className="sl-wrap"><section id="store-lead" className="sl-sec" data-section="lead"><LeadForm product="STORE" /></section></div>
-        <footer className="sl-foot"><div className="sl-wrap">{t.foot} <Link href="/dashio" data-cta="platform-page">{t.platform}</Link></div></footer>
+        <footer className="sl-foot"><div className="sl-wrap">{t.foot} <Link href="/dashio" data-cta="platform-page">{t.platform}</Link> · <PoliciesLink /></div></footer>
         <div className="sl-mbar" data-shown={barShown ? "" : undefined}><button type="button" className="sl-btn sl-btn-main" onClick={() => actions.tryTool("ZERO_DATA_ENTRY")}>{t.startTrial}</button></div>
       </main>
     </DirectionProvider>

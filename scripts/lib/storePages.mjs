@@ -100,6 +100,8 @@ export const STORE_PAGES = [
 export const DRAWN_PAGES = [
   { path: "/for-companies", page: "src/pages/ForCompanies.tsx", file: "store-pages/_for-companies.html" },
   { path: "/dashio", page: "src/pages/Home.tsx", file: "store-pages/_dashio.html" },
+  // the store's policies (owner, 2026-12-23 «انشره»): its seller details arrive live; only what he has set shows
+  { path: "/policies", page: "src/pages/StorePolicies.tsx", file: "store-pages/_policies.html" },
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
