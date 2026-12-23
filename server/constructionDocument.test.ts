@@ -127,3 +127,25 @@ describe("the reading the Autopilot files from (no trial, nothing written)", () 
     expect([daily.kind, daily.read, typeof daily.fields.date]).toEqual(["dailyReport", true, "string"]);
   });
 });
+
+// Accountant buyer check 2026-12-23: an Arabic PDF stores some labels with letters out of order or without word spaces; a right figure must not look wrong.
+describe("loose labels on an invoice from a PDF (made-up figures)", () => {
+  const rows = (vat: string): string[][] => [["فاتورة ضريبية"], ["الفاتورةرقم", "INV-TEST-2001"], ["تاريخ الفاتورة", "23/12/2026"], ["البائع مكتب المثال للمحاسبة"], ["الرقم الضرييب", "300000000000003"], ["المبلغ قبل الضريبة", "5,000.00"], ["ضريبة القيمة المضافة", vat], ["اإلجمالي شامل الضريبة", "5,750.00"]];
+  const field = (doc: ReturnType<typeof readConstructionDocument>, k: string) => doc.fields.find(f => f.key === k)!;
+  it("a total whose label came out scrambled is not flagged when the arithmetic confirms it, and a VAT number in its own shape is not either", () => {
+    const doc = readConstructionDocument(rows("750.00"), "invoice");
+    expect(field(doc, "total")).toMatchObject({ number: 5750, review: [], confidence: "high" });
+    expect(field(doc, "vatNumber")).toMatchObject({ value: "300000000000003", review: [] });
+    expect(doc.checks.map(c => [c.code, c.ok, c.computed, c.stated])).toEqual([["INVOICE_TOTAL", true, 5750, 5750], ["VAT_15", true, 750, 750]]);
+  });
+  it("a label written without its word spaces, and a label sharing its value's cell, are read and stay flagged (text that no check confirms)", () => {
+    const doc = readConstructionDocument(rows("750.00"), "invoice");
+    expect(field(doc, "invoiceNo")).toMatchObject({ value: "INV-TEST-2001", review: ["LABEL_LOOSE"] });
+    expect(field(doc, "seller")).toMatchObject({ value: "مكتب المثال للمحاسبة", review: ["LABEL_LOOSE"] });
+  });
+  it("when the arithmetic fails, the scrambled total keeps its flag beside the failed check", () => {
+    const doc = readConstructionDocument(rows("700.00"), "invoice");
+    expect(field(doc, "total").review).toEqual(["LABEL_LOOSE", "CHECK_FAILED"]);
+    expect(doc.checks.find(c => c.code === "VAT_15")).toMatchObject({ ok: false, computed: 750, stated: 700 });
+  });
+});
