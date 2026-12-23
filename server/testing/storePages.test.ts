@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DRAWN_LANGUAGES, DRAWN_PAGES, FIRST_PAINT_ID, LANGUAGE_FONTS, STORE_FONTS, STORE_PAGES, languageFile, languageRoutes, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
+import { DRAWN_LANGUAGES, DRAWN_PAGES, FIRST_PAINT_ID, LANGUAGE_FONTS, STORE_FONTS, STORE_PAGES, drawnHead, languageFile, languageRoutes, languageUrl, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
 import { FIRST_PAINT_ID as PAGE_FIRST_PAINT_ID } from "../../client/src/components/store/firstPaint";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -174,5 +174,34 @@ describe("the store's pages are drawn in the visitor's language (owner 2026-12-2
     ]);
     for (const route of routes) { expect(route.src).toBe("^/products/?$"); expect(route.headers).toEqual({ "Cache-Control": "no-cache" }); }
     expect(routes.find(route => route.has?.[0]?.type === "cookie")!.has![0]!.key).toBe("dashio_lang");
+  });
+});
+
+describe("a drawn page's head is read by a shared link and a search engine with no script running", () => {
+  const drawn = '<main><h1 class="x">Turn <em>invoices</em> into tables</h1><p class="lead">Upload a PDF &amp; see it checked.</p><p>second</p></main>';
+  it("gives its own title, description and share card in its language, its address and its other language versions", () => {
+    const head = drawnHead(drawn, "/products/zero-data-entry", "en");
+    expect(head).toContain("<title>Turn invoices into tables · DASHIO</title>");
+    expect(head).toContain('<meta name="description" content="Upload a PDF &amp; see it checked." />');
+    expect(head).toContain('<meta property="og:title" content="Turn invoices into tables · DASHIO" />');
+    expect(head).toContain('<meta property="og:description" content="Upload a PDF &amp; see it checked." />');
+    expect(head).toContain('<meta property="og:url" content="https://dashio.tasleemsa.com/products/zero-data-entry?lang=en" />');
+    expect(head).toContain('<meta property="og:image" content="https://dashio.tasleemsa.com/brand/appicon-512.png" />');
+    expect(head).toContain('<meta property="og:locale" content="en_US" />');
+    expect(head).toContain('<link rel="canonical" href="https://dashio.tasleemsa.com/products/zero-data-entry?lang=en" />');
+    for (const language of ["ar", "en", "ur"]) expect(head).toContain(`<link rel="alternate" hreflang="${language}" href="${languageUrl("/products/zero-data-entry", language)}" />`);
+    expect(head).toContain('<link rel="alternate" hreflang="x-default" href="https://dashio.tasleemsa.com/products/zero-data-entry" />');
+  });
+  it("takes an offer's own title and description over the drawing's, and escapes them", () => {
+    const head = drawnHead(drawn, "/products", "ar", { title: 'Store "one" <b>', description: "x".repeat(400) });
+    expect(head).toContain("<title>Store &quot;one&quot; &lt;b&gt;</title>");
+    expect(head.match(/name="description" content="([^"]*)"/)![1]!.length).toBeLessThanOrEqual(200);
+    expect(head).toContain('<meta property="og:locale" content="ar_SA" />');
+  });
+  it("replaces the app's one-word title in the page", () => {
+    const html = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), undefined, drawn, "", null, "en", drawnHead(drawn, "/products", "en"));
+    expect(html).not.toContain("<title>Dashio</title>");
+    expect(html.match(/<title>/g)).toHaveLength(1);
+    expect(html).toContain("<title>Turn invoices into tables · DASHIO</title>");
   });
 });
