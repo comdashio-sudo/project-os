@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { STORE_FONTS, STORE_PAGES, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
+import { FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
+import { FIRST_PAINT_ID as PAGE_FIRST_PAINT_ID } from "../../client/src/components/store/firstPaint";
 
 const root = path.resolve(import.meta.dirname, "../..");
 // index.html as Vite writes it: the entry script moves from the end of the body into the head, with the built names
@@ -39,6 +40,20 @@ describe("the store's own first page (owner's order 2026-12-23, speed)", () => {
     expect(html.indexOf("modulepreload")).toBeLessThan(html.indexOf("</head>"));
     expect(html).toMatch(/<div id="root"><div class="boot" role="status" aria-busy="true"[\s\S]*<\/div><\/div>\n {2}<\/body>/);
     expect(html).not.toMatch(/<script>/); // the CSP allows no inline script
+  });
+
+  it("with the page drawn at build time: the drawing covers the app until the live page takes it away, and the page's styles are stylesheets for that first paint", () => {
+    const html = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), undefined, '<main class="store-live">drawn</main>');
+    expect(FIRST_PAINT_ID).toBe(PAGE_FIRST_PAINT_ID);
+    expect(html).toContain(`<div id="${FIRST_PAINT_ID}" style="position:absolute;inset:0 0 auto 0;z-index:60"><main class="store-live">drawn</main></div>\n  </body>`);
+    expect(html).toContain('<link rel="stylesheet" crossorigin href="/assets/LiveStage-GGGGGGGG.css" />');
+    expect(html).not.toContain('rel="preload" as="style"');
+    expect(html).toMatch(/<div id="root"><div class="boot"/); // the app still starts in #root, under the drawing
+  });
+
+  it("finds each offer's page once from the list's links, and keeps every drawn page under one folder", () => {
+    expect(offerSlugs('<a href="/products/zero-data-entry">a</a><a href="/products/invest">b</a><a href="/products/zero-data-entry">c</a><a href="/products">all</a><a href="https://x.example/products/evil">x</a>')).toEqual(["zero-data-entry", "invest"]);
+    expect(offerPageFile("invest")).toBe("store-pages/invest.html");
   });
 
   it("stops the build when index.html no longer has the block it replaces, instead of shipping a broken page", () => {

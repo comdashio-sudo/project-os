@@ -12,7 +12,8 @@ import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { STORE_PAGES, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { STORE_PAGES, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { pathToFileURL } from "node:url";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
 
@@ -35,6 +36,17 @@ cpSync(join(root, "dist", "public"), join(output, "static"), { recursive: true, 
 const viteManifest = JSON.parse(readFileSync(join(root, "dist", "public", ".vite", "manifest.json"), "utf8"));
 const indexHtml = readFileSync(join(root, "dist", "public", "index.html"), "utf8");
 for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file), storePageHtml(indexHtml, pageAssets(viteManifest, store.page)));
+// ... and the store drawn at build time (client/src/ssr/storeEntry.tsx): the list and one page per offer show their content at the first byte
+const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
+if (ssr.status !== 0) process.exit(ssr.status ?? 1);
+installDrawingGlobals();
+const { renderStorePage } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+const listDrawn = renderStorePage("/products");
+const [listPage, offerPage] = STORE_PAGES;
+writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn));
+const drawnOffers = offerSlugs(listDrawn);
+mkdirSync(join(output, "static", "store-pages"), { recursive: true });
+for (const slug of drawnOffers) writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, renderStorePage(`/products/${slug}`)));
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
@@ -79,6 +91,7 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: "/healthz", dest: "/api" },
     { handle: "filesystem" },
     // the store's pages open on the store's own first page (see above); every other route on the app's
+    ...drawnOffers.map(slug => ({ src: `^/products/${slug}/?$`, dest: `/${offerPageFile(slug)}`, headers: { "Cache-Control": NO_CACHE } })),
     ...STORE_PAGES.map(store => ({ src: store.route, dest: `/${store.file}`, headers: { "Cache-Control": NO_CACHE } })),
     { src: "/(.*)", dest: "/index.html", headers: { "Cache-Control": NO_CACHE } },
   ],
