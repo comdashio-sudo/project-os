@@ -15,7 +15,7 @@ describe("the payment claim's item lines", () => {
       ["B200", "طن", "فيلا 14", 300, 100, 100, 200, 1500, 150000, []],
     ]);
     expect(boqQuantities).toBe(true);
-    expect(linesCheck(lines, 400000)).toEqual({ code: "ARITHMETIC_VARIANCE", ok: true, detail: "400000 / 400000" });
+    expect(linesCheck(lines, 400000)).toEqual({ code: "ARITHMETIC_VARIANCE", ok: true, detail: "400000 / 400000", computed: 400000, stated: 400000 });
     expect(linesCheck(lines, 350000)!.ok).toBe(false);
   });
 
