@@ -93,4 +93,16 @@ describe("the store's prices and checkout (D126-STORE)", () => {
     expect(state.cardMutate).toHaveBeenCalledWith({ sku: "DOCS_EMPLOYEE", code: null, consent: false });
     expect(state.mutate).not.toHaveBeenCalled();
   });
+  it("says beside the card button that there is no refund after the first use, with the policy's link, only when card payment is on (owner, 2026-12-23)", () => {
+    state.language = "en";
+    state.quote = { sku: "DOCS_EMPLOYEE", unit: "month", listHalalas: 9900, discountHalalas: 0, netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385, offer: null, needsIdentityForOffers: false, codeRejected: false };
+    state.mode = "moyasar";
+    const card = render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />);
+    const line = card.container.querySelector("[data-no-refund]") as HTMLElement;
+    expect(line.textContent).toContain("No refund after the first use");
+    expect(line.querySelector('a[href="/policies"]')).toBeTruthy();
+    card.unmount();
+    state.mode = "test";
+    expect(render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />).container.querySelector("[data-no-refund]")).toBeNull();
+  });
 });
