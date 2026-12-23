@@ -20,4 +20,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-      - run: pnpm audit --prod --audit-level high
+      - run: pnpm audit -P --audit-level high
