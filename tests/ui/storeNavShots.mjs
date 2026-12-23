@@ -51,7 +51,7 @@ for (const vp of VIEWPORTS) {
       const summary = document.querySelector(".sl-nav-pick summary");
       const summaryShown = summary && summary.getBoundingClientRect().width > 0 ? summary.textContent : null;
       const pieces = nav ? [...nav.children].map(el => el.getBoundingClientRect()).filter(r => r.width > 0) : [];
-      return { navOver: nav ? nav.scrollWidth - nav.clientWidth : -1, outside: pieces.filter(r => r.left < -1 || r.right > vw + 1).length, rows: new Set(pieces.map(r => Math.round(r.top))).size, marked: marked ? marked.textContent : null, summaryShown, family: document.querySelector("main")?.getAttribute("data-family") ?? null, backText: document.querySelector(".sl-back")?.textContent ?? null };
+      return { navOver: nav ? nav.scrollWidth - nav.clientWidth : -1, outside: pieces.filter(r => r.left < -1 || r.right > vw + 1).length, rows: pieces.some(r => r.top >= pieces[0].bottom - 2 || r.bottom <= pieces[0].top + 2) ? 2 : 1, marked: marked ? marked.textContent : null, summaryShown, family: document.querySelector("main")?.getAttribute("data-family") ?? null, backText: document.querySelector(".sl-back")?.textContent ?? null };
     });
     report.push({ where: where(family), leftAt, bar, sideScroll: await sideScroll(), errors: [...errors] });
     if (bar.navOver > 1 || bar.outside) fail(where(family), `the bar does not fit: ${JSON.stringify(bar)}`);

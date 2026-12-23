@@ -53,7 +53,7 @@ export function StoreNav({ need, product }: { need: StoreNeed | null; product?: 
       {product ? <Link href={product} className="sl-prod" data-cta="back-to-product">{t.product}</Link> : null}
       <ul className="sl-nav-sections">{STORE_NEEDS.map(section => <li key={section.id}>{link(section)}</li>)}</ul>
       <details className="sl-nav-pick">
-        <summary>{t.pick}{need ? <b>{SHORT[need][lang]}</b> : null}</summary>
+        <summary>{t.pick}{need && need !== from ? <b>{SHORT[need][lang]}</b> : null}</summary>
         <ul>{STORE_NEEDS.map(section => <li key={section.id}>{link(section)}</li>)}</ul>
       </details>
     </div></nav>
