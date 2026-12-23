@@ -119,9 +119,9 @@ function drawHero() {
   $('#pulseBar').innerHTML = parts.filter(function (p) { return p.v > 0; }).map(function (p) { return '<i class="c-' + p.k + '" style="width:' + (p.v / tot * 100).toFixed(2) + '%"></i>'; }).join('');
   $('#pulseBar').setAttribute('aria-label', parts.map(function (p) { return DK.t('st_' + p.k) + ' ' + DK.money(p.v); }).join('، '));
   $('#pulseLegend').innerHTML = parts.filter(function (p) { return p.v > 0; }).map(function (p) { return '<li><i class="c-' + p.k + '"></i>' + DK.esc(DK.t('st_' + p.k)) + ' <b>' + DK.esc(DK.pct(p.v / tot, 0)) + '</b></li>'; }).join('');
-  var top5 = R.reorder.slice(0, 5);
-  $('#duo1').textContent = DK.money(top5.reduce(function (a, i) { return a + i.orderCost; }, 0));
-  $('#duo1s').textContent = R.reorder.length ? top5.length + ' ' + DK.t('k_items', top5.length) : '—';
+  /* the whole order list, the same items and cost as the «اطلب الآن» tab under it (owner's product check 2026-12-23: it showed the first 5 only) */
+  $('#duo1').textContent = DK.money(t.reorderCost);
+  $('#duo1s').textContent = R.reorder.length ? R.reorder.length + ' ' + DK.t('k_items', R.reorder.length) : '—';
   $('#duo2').textContent = DK.money(t.clearCash);
   $('#duo2s').textContent = t.deadCount ? t.deadCount + ' ' + DK.t('k_items', t.deadCount) : '—';
   var own = st.source === 'own';
