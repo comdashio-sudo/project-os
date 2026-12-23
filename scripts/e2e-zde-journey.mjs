@@ -92,6 +92,9 @@ for (const size of SIZES) {
   await visitor.page.goto(`${BASE_URL}/products`);
   const card = visitor.page.locator('article[data-product="ZERO_DATA_ENTRY"]');
   check(`${v}: the store shows Zero Data Entry`, await waitFor(() => card.isVisible()));
+  // since #951 the store opens on its best sellers; the full list (with TASLEEM's offers) is one press away
+  const showAll = visitor.page.locator('button[data-cta="show-all"]');
+  if (await showAll.count()) await showAll.first().click();
   const startLinks = 'article[data-platform="TASLEEM"] a[data-cta="open-tasleem"], article[data-platform="TASLEEM"] a[data-cta="ask-tasleem"]';
   await waitFor(async () => (await visitor.page.locator(startLinks).count()) >= 7);
   const tasleemLinks = await visitor.page.locator(startLinks).evaluateAll(links => links.map(link => link.getAttribute("href")));
