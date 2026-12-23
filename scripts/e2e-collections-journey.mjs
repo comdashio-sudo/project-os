@@ -1,13 +1,13 @@
 // Collections agent journey (owner's yes 2026-12-23: the try-out opens as soon as a mobile number is entered, with no manual approval, like Zero Data
-// Entry and Invest; same 30 minutes, one try-out per number). Walked in a real browser against the production build and the real database, on a phone
+// Entry and Invest; one try-out per number, a week long since the owner's «موافق» of 2026-12-23, drizzle/0088). Walked in a real browser against the production build and the real database, on a phone
 // (390 px) and on a computer (1440 px), each with its own synthetic person:
 //
 //   the agent's page → «try» → the sign-in page wears the store (navy, the agent's name) → signed in: the mobile number alone opens the try-out
-//   → the agent's screen: pasted invoices → a ranked board and a reminder text, nothing sent to anyone → the 30 minutes end → the screen locks
+//   → the agent's screen: pasted invoices → a ranked board and a reminder text, nothing sent to anyone → the week ends → new runs and sending lock, the subscribe panel shows
 //   → the same number on a second e-mail gets no second try-out → a person whose number was still waiting for review before this change is not stuck.
 //
-// The 30 minutes are ended by moving the trial's start and end 31 minutes into the past in the database, with its fixed-start trigger lifted for that one update (a browser
-// cannot wait half an hour); that is the one write outside setup.
+// The week is ended by moving the trial's start and end a week and a minute into the past in the database, with its fixed-start trigger lifted for that one update (a browser
+// cannot wait a week); that is the one write outside setup.
 // Every person is synthetic (*.example.test), every phone number made up.
 //
 //   . env as scripts/e2e-zde-journey.mjs   pnpm build   node --import tsx scripts/e2e-collections-journey.mjs   OUT_DIR=./collections-journey-out
@@ -139,7 +139,7 @@ for (const size of SIZES) {
   // 4. the agent: pasted invoices → a ranked board and a reminder text; nothing is sent to anyone
   await a.page.goto(`${BASE_URL}/collections/try`);
   check(`${v}: the agent's screen wears the store's navy`, await waitFor(async () => isDark(await a.page.locator('main[data-page="collections-try"]').evaluate(el => getComputedStyle(el).backgroundColor))));
-  check(`${v}: before the first result the screen says the 30 minutes start then`, await waitFor(async () => /30/.test(await a.page.locator("[data-trial-state]").innerText())));
+  check(`${v}: before the first result the screen says the week starts then`, await waitFor(async () => /أسبوع|week/i.test(await a.page.locator("[data-trial-state]").innerText())));
   await a.page.getByText("لصق من Google Sheets").first().click();
   await a.page.locator("textarea").first().fill(PASTED);
   const outboundBefore = (serverLog.match(/resend|sendMail|whatsapp/gi) ?? []).length;
@@ -153,26 +153,28 @@ for (const size of SIZES) {
   check(`${v}: a reminder text is ready for the person to send themselves`, draft.length > 40 && /INV-101/.test(draft), draft.slice(0, 160));
   check(`${v}: nothing was sent to the debtors by the server`, (serverLog.match(/resend|sendMail|whatsapp/gi) ?? []).length === outboundBefore);
   const row = await one("SELECT first_result_at, expires_at FROM product_trials WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
-  check(`${v}: the first result started 30 minutes on the server's clock`, row && new Date(row.expires_at).getTime() - new Date(row.first_result_at).getTime() === 30 * 60 * 1000, row);
+  check(`${v}: the first result started one week on the server's clock`, row && new Date(row.expires_at).getTime() - new Date(row.first_result_at).getTime() === 7 * 86_400_000, row);
   check(`${v}: the screen counts the time left`, await waitFor(async () => (await state(a.page)) === "trial_running"));
   const clipped = await a.page.evaluate(() => [...document.querySelectorAll("main p, main h1, main h2")].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > window.innerWidth + 1); }).map(el => ({ text: el.textContent.slice(0, 40), left: Math.round(el.getBoundingClientRect().left), right: Math.round(el.getBoundingClientRect().right), ws: getComputedStyle(el).whiteSpace })));
   check(`${v}: no line of the agent's screen runs off the screen`, clipped.length === 0, clipped);
   check(`${v}: the agent's screen fits the screen`, (await overflow(a.page)) <= 1, await overflow(a.page));
   await shot(a.page, `${v}-3-board`);
 
-  // 5. the 30 minutes end: the screen locks and the server refuses a new plan
+  // 5. the week ends: new runs and sending lock, what was read stays with the way to subscribe, and the server refuses a new plan
   // the trial's start and end are fixed by a trigger in production; the test lifts it for this one row, as the database owner, and puts it straight back
   const db = await pool.connect();
   try {
     await db.query("BEGIN"); await db.query("ALTER TABLE product_trials DISABLE TRIGGER product_trials_start_is_fixed");
-    await db.query("UPDATE product_trials SET first_result_at = first_result_at - interval '31 minutes', expires_at = expires_at - interval '31 minutes' WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
+    await db.query("UPDATE product_trials SET first_result_at = first_result_at - interval '7 days 1 minute', expires_at = expires_at - interval '7 days 1 minute' WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
     await db.query("ALTER TABLE product_trials ENABLE TRIGGER product_trials_start_is_fixed"); await db.query("COMMIT");
   } finally { db.release(); }
   await a.page.reload();
-  check(`${v}: after 30 minutes the screen says the try-out ended, with nothing charged`, await waitFor(async () => (await state(a.page)) === "trial_ended"));
+  check(`${v}: after the week the screen says the try-out ended, with nothing charged`, await waitFor(async () => (await state(a.page)) === "trial_ended"));
   check(`${v}: and the start button is locked`, await a.page.locator("[data-start]").isDisabled());
+  check(`${v}: the end is not a dead end: the subscribe panel for Collections shows`, await waitFor(async () => (await a.page.locator('[data-trial-end] [data-checkout="COLLECTIONS"]').count()) === 1));
+  check(`${v}: and no reminder link can be opened after the end`, (await a.page.locator('a[href^="mailto:"], a[href*="wa.me"]').count()) === 0);
   const late = await call(me, "collections.preview", { sheet: null, pasted: PASTED, documents: [], events: [], sender: "" }, "POST");
-  check(`${v}: the server refuses a plan after the 30 minutes`, Boolean(late.error), late);
+  check(`${v}: the server refuses a plan after the week`, Boolean(late.error), late);
   await shot(a.page, `${v}-4-ended`);
   check(`${v}: no page error on the way`, a.errors.length === 0, a.errors);
   await a.context.close();
