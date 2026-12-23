@@ -23,6 +23,8 @@ export const QUERIES = {
   companies_total: `SELECT count(*)::int AS n FROM companies`,
   self_service_signups_real: `SELECT count(*)::int AS n FROM self_service_signup_attempts a JOIN users u ON u.id = a.user_id WHERE ${NOT_OURS}`,
   trial_identities_real: `SELECT count(DISTINCT a.identity_id)::int AS n FROM product_trial_accounts a JOIN users u ON u.id = a.user_id WHERE ${NOT_OURS}`,
+  // numbers still waiting for the owner's review: they start the open tools (Zero Data Entry, Invest, Collections) at once, and wait only for the others
+  trial_identities_waiting_review_real: `SELECT count(DISTINCT a.identity_id)::int AS n FROM product_trial_accounts a JOIN product_trial_identities i ON i.id = a.identity_id JOIN users u ON u.id = a.user_id WHERE i.status = 'pending_review' AND ${NOT_OURS}`,
   trials_real_by_product: `SELECT t.product_code AS k, count(*)::int AS n FROM product_trials t JOIN users u ON u.id = t.started_by_user_id WHERE ${NOT_OURS} GROUP BY 1 ORDER BY 1`,
   trials_real_last_7_days: `SELECT count(*)::int AS n FROM product_trials t JOIN users u ON u.id = t.started_by_user_id WHERE ${NOT_OURS} AND t.created_at > now() - interval '7 days'`,
   purchases_paid_real_by_product: `SELECT p.product_code AS k, count(*)::int AS n FROM product_tool_purchases p JOIN users u ON u.id = p.user_id WHERE p.status = 'paid' AND p.provider <> 'mock' AND ${NOT_OURS} GROUP BY 1 ORDER BY 1`,
