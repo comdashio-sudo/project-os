@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import React from "react";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { STORE_PITCHES } from "@shared/storeMarketing";
+import { STAGES } from "@shared/storeStages";
+import { ProductStage, fallbackStage, hasStage } from "./ProductStage";
+
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur" }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
+
+afterEach(() => { cleanup(); state.language = "ar"; });
+
+// Owner's order 2026-12-23: every offer's page opens on a moving picture of its own work, as Zero Data Entry's does (LiveStage).
+describe("every offer's moving picture", () => {
+  it("every offer in the store has one (Zero Data Entry keeps its own LiveStage), and no picture is drawn for an offer the store does not have", () => {
+    const ids = STORE_PITCHES.map(pitch => pitch.id);
+    for (const id of ids) expect(hasStage(id), id).toBe(true);
+    for (const id of Object.keys(STAGES)) expect(ids, id).toContain(id);
+  });
+
+  it("each one says it is a made-up example in both languages, and none shows an amount with a currency", () => {
+    for (const id of [...Object.keys(STAGES), ...STORE_PITCHES.map(pitch => pitch.id).filter(id => id !== "ZERO_DATA_ENTRY")]) {
+      for (const language of ["ar", "en"] as const) {
+        state.language = language;
+        const { container } = render(<ProductStage id={id} />);
+        const figure = container.querySelector("figure[data-stage]") as HTMLElement;
+        expect(figure, id).toBeTruthy();
+        expect(figure.getAttribute("role")).toBe("img");
+        expect(figure.getAttribute("aria-label")?.length, id).toBeGreaterThan(10);
+        expect(figure.querySelector("figcaption")?.textContent, id).toMatch(language === "ar" ? /بيانات مختلقة/ : /made-up data/);
+        expect(figure.textContent, id).not.toMatch(/\d\s*(ر\.\s?س|SAR|ريال|riyal)/i);
+        cleanup();
+      }
+    }
+  });
+
+  it("with no motion it shows the finished picture: every figure in and the verdict out", () => {
+    const { container } = render(<ProductStage id="TSL-MONEY" />);
+    expect(container.querySelectorAll(".sl-row[data-in]").length).toBe(3);
+    expect(container.querySelector(".ps-verdict[data-in]")?.textContent).toContain("راجع البندين");
+    expect(container.querySelectorAll(".sl-row[data-tone=bad]").length).toBe(2);
+  });
+
+  it("the weighted progress it draws adds up from the weights it shows", () => {
+    // 15% × 100% + 35% × 80% + 20% × 40% + 30% × 0% = 51%
+    const spec = STAGES["TSL-ITP"]!;
+    const weights = spec.paper!.lines.map(line => Number(line.value.replace("%", "")));
+    const done = spec.bars!.map(bar => bar.value);
+    expect(weights.reduce((sum, weight, index) => sum + (weight * done[index]!) / 100, 0)).toBe(51);
+    expect(spec.kpis![0]!.value).toBe("51%");
+  });
+
+  it("a product that is not on sale says so in its own picture", () => {
+    const { container } = render(<ProductStage id="FOLLOW_UP_WHATSAPP" />);
+    expect(container.textContent).toContain("قيد البناء");
+  });
+
+  it("an offer without a picture of its own yet gets one drawn from its own words", () => {
+    const pitch = STORE_PITCHES.find(candidate => candidate.id === "TSL-DAILY")!;
+    const spec = fallbackStage(pitch);
+    expect(spec.nodes).toEqual(pitch.how.slice(0, 3));
+    expect(spec.rows!.map(row => row.label)).toEqual(pitch.outputs.slice(0, 3));
+    expect(spec.verdict.text).toEqual(pitch.solution);
+  });
+
+  it("an unknown offer draws nothing", () => {
+    const { container } = render(<ProductStage id="NOTHING" />);
+    expect(container.innerHTML).toBe("");
+  });
+});

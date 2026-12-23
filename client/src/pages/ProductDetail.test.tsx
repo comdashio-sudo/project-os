@@ -105,6 +105,37 @@ describe("product page (V4.0 §02)", () => {
     expect(container.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
   });
 
+  it("every page carries the template of 2026-12-23: a moving picture of its own work, three facts, today against tomorrow, who it is for, the questions and a closing band", () => {
+    for (const [code, kind] of [["invest", "invest"], ["collections", "ledger"], ["tsl-itp", "bars"], ["p6-small", "gantt"], ["pmo", "bars"], ["follow-up-whatsapp", "chat"]] as const) {
+      state.code = code;
+      const { container } = render(<ProductDetail />);
+      expect(container.querySelector(`[data-section="offer-hero"] figure[data-stage="${kind}"]`), code).toBeTruthy();
+      expect(container.querySelectorAll('[data-section="hero-facts"] li').length, code).toBeGreaterThanOrEqual(2);
+      expect(container.querySelector(".pd-before")?.textContent, code).toContain("المشكلة");
+      expect(container.querySelector(".pd-after")?.textContent, code).toContain("الحل");
+      expect(container.querySelector('[data-section="audience"] .pd-who'), code).toBeTruthy();
+      expect(container.querySelectorAll('[data-section="faq"] dt').length, code).toBeGreaterThan(0);
+      expect(container.querySelector('[data-section="close"]'), code).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("a tool's page shows its trial clock and says how payment works today, without claiming online payment", () => {
+    state.code = "invest";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-section="trial"] [data-clock="example"]')).toBeTruthy();
+    const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
+    expect(faq.textContent).toContain("هل أحتاج بطاقة لأجرّب؟");
+    expect(faq.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
+  });
+
+  it("what is coming closes on the store, not on a trial or buy button", () => {
+    state.code = "follow-up-whatsapp";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-section="close"] [data-cta="back-to-store"]')).toBeTruthy();
+    expect(container.querySelector(".sl-mbar")).toBeNull();
+  });
+
   it("an unknown product says so instead of rendering an empty page", () => {
     state.code = "nothing";
     render(<ProductDetail />);
