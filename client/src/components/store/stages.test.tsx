@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STORE_PITCHES } from "@shared/storeMarketing";
 import { STAGES } from "@shared/storeStages";
@@ -87,6 +87,27 @@ describe("every offer's moving picture", () => {
     const counts = new Map<string, number>();
     for (const spec of Object.values(STAGES)) { const key = `${spec.kind}:${spec.look ?? ""}`; counts.set(key, (counts.get(key) ?? 0) + 1); }
     for (const [key, count] of Array.from(counts)) expect(count, key).toBeLessThanOrEqual(3);
+  });
+
+  it("while the walk-through replays, no figure turns into a dash and no bar empties", () => {
+    vi.useFakeTimers();
+    const before = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      for (const id of ["TSL-CONTROL", "TSL-DAILY", "PROJECT", "PMO", "POWER_BI", "P6_SMALL", "ZERO_DATA_ENTRY"]) {
+        const { container } = render(<ProductStage id={id} />);
+        for (let tick = 0; tick < 24; tick += 1) {
+          act(() => { vi.advanceTimersByTime(750); });
+          const win = container.querySelector(".ps-win")!;
+          expect(win.textContent, `${id} tick ${tick}`).not.toContain("—");
+          expect(win.innerHTML, `${id} tick ${tick}`).not.toMatch(/(width|height): 0%/);
+        }
+        cleanup();
+      }
+    } finally {
+      window.matchMedia = before;
+      vi.useRealTimers();
+    }
   });
 
   it("the first frame is the finished result: no empty figure while the walk-through has not started", () => {
