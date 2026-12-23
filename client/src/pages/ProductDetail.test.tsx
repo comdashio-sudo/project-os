@@ -128,6 +128,10 @@ describe("product page (V4.0 §02)", () => {
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
     expect(faq.textContent).toContain("هل أحتاج بطاقة لأجرّب؟");
     expect(faq.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
+    // until card payment opens, buyers contact us: no bank transfer and no account details (coordinator's buyer check, 2026-12-23)
+    expect(faq.textContent).toContain("كيف أدفع اليوم؟");
+    expect(faq.textContent).toMatch(/TikTok/);
+    expect(faq.textContent).not.toMatch(/تحويل|بنك|بيانات الحساب|IBAN|آيبان/);
   });
 
   it("what is coming closes on the store, not on a trial or buy button", () => {

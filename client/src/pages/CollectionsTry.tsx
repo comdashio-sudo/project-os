@@ -12,6 +12,7 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { Badge, Button, Checkbox, FileButton, PageIntro, Segmented, TableScroll, TextArea, TextInput, formatAmount, formatDate } from "@/components/ds";
 import { COLLECTIONS_TEXT, type CollectionsText } from "./collectionsText";
+import "./Products.store.css"; // the store's navy frame (coordinator's buyer check, 2026-12-23: the try-out flashed white)
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const EVENTS_KEY = "dashio.collections.v1.events";
@@ -117,9 +118,9 @@ export default function CollectionsTry() {
   const nextFour = plan ? plan.forecast.weeks.slice(0, 4).reduce((s, w) => s + w.expected, 0) : 0;
 
   return (
-    <main className="mx-auto w-full max-w-screen-2xl space-y-6 px-4 py-6 md:px-8" data-page="collections-try">
+    <main className="store-c mx-auto min-h-screen w-full max-w-screen-2xl space-y-6 bg-background px-4 py-6 text-foreground md:px-8" data-page="collections-try">
       <header className="space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><PageIntro title={t.title} summary={t.lede} /></div><LanguageToggle /></div>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0 flex-1"><PageIntro title={t.title} summary={t.lede} /></div><LanguageToggle dark /></div>
         <p className="text-sm text-muted-foreground">{t.privacy}</p>
       </header>
 

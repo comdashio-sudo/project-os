@@ -233,7 +233,7 @@ export default function ExecutiveDashboard() {
       <PageHeader className="border-b bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
           <OutsideShell><Link
-            href="/"
+            href="/workspace"
             className="inline-flex items-center gap-2 text-sm font-semibold text-primary"
           >
             <ArrowLeft className="h-4 w-4" />

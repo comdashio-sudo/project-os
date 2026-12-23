@@ -1,5 +1,6 @@
 import { Button, Card, DirectionProvider, Field, Logo, Segmented, TextInput } from "@/components/ds";
 import { safeNext } from "@/const";
+import { toolFromSlug } from "@shared/storeCatalog";
 import { FIELD_LANDING_KEY } from "@/lib/fieldLanding";
 import { useLanguage } from "@/contexts/LanguageContext";
 import React from "react";
@@ -9,6 +10,15 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { SetPassword } from "@/components/auth/SetPassword";
 import { authErrorText, authPost, PASSWORD_MAX } from "@/lib/authRequest";
 import { ChoosePasswordForm } from "@/components/ChoosePasswordForm";
+import "./Products.store.css";
+
+/** Whether the sign-in returns to a store page (a try-out, the card payment page or the store itself), and which tool, for the store's own look. */
+export function storeLogin(search: string): { item: ReturnType<typeof toolFromSlug> } | null {
+  const next = safeNext(new URLSearchParams(search).get("next"));
+  const slug = /^\/try\/([a-z0-9-]+)/.exec(next)?.[1] ?? (next.startsWith("/zero-data-entry/try") ? "zero-data-entry" : next.startsWith("/collections/try") ? "collections" : null);
+  if (slug) return { item: toolFromSlug(slug) };
+  return /^\/(?:products(?:\/|$|\?)|pay\/)/.test(next) ? { item: null } : null;
+}
 
 type Step = "email" | "code";
 /** D-83: two equal ways in (#241): a code by e-mail, or the e-mail and a password; «forgot the password» is a view of its own. */
@@ -18,6 +28,7 @@ const messages = {
   ar: {
     title: "تسجيل الدخول",
     tagline: "إدارة مشاريع البناء من الموقع إلى الإدارة التنفيذية، بأرقام من بيانات المشروع نفسه.",
+    storeTitle: "متجر داشيو", storeLine: "بعد الدخول تكتب رقم جوالك، وتبدأ التجربة على بياناتك فوراً، بلا بطاقة.", storeSubtitle: (name: string) => `أدخل بريدك لتبدأ تجربة ${name}.`, storeSubtitleAny: "أدخل بريدك لتكمل في متجر داشيو.",
     headline: "كل وحدة في مشروعك، في مكانها الصحيح.", subtitle: "أدخل بريدك للوصول إلى مشاريع شركتك.",
     stats: [["يومي", "تقرير الموقع"], ["S-Curve", "المخطط مقابل الفعلي"], ["3+ أيام", "تنبيه التوقف"]] as Array<[string, string]>,
     emailHelp: "أدخل بريدك وسنرسل إليك رمز الدخول. إن كانت أول مرة، يُفتح حسابك عند إدخال الرمز.",
@@ -39,6 +50,7 @@ const messages = {
   en: {
     title: "Sign in",
     tagline: "Construction projects from the site to the board, with figures from the project's own data.",
+    storeTitle: "DASHIO store", storeLine: "After signing in you write your mobile number, and the trial starts on your own data at once, with no card.", storeSubtitle: (name: string) => `Enter your email to start the ${name} trial.`, storeSubtitleAny: "Enter your email to carry on in the DASHIO store.",
     headline: "Every unit of your project, in its right place.", subtitle: "Enter your email to reach your company's projects.",
     stats: [["Daily", "Site report"], ["S-Curve", "Planned against actual"], ["3+ days", "Stall alert"]] as Array<[string, string]>,
     emailHelp: "Enter your e-mail and we will send you a sign-in code. If this is your first time, your account opens when you enter the code.",
@@ -60,6 +72,7 @@ const messages = {
   ur: {
     title: "لاگ ان",
     tagline: "تعمیراتی منصوبے سائٹ سے انتظامیہ تک، منصوبے کے اپنے ڈیٹا کے اعداد کے ساتھ۔",
+    storeTitle: "داشیو اسٹور", storeLine: "سائن ان کے بعد اپنا موبائل نمبر لکھیں، اور ٹرائل فوراً آپ کے اپنے ڈیٹا پر شروع ہو جاتا ہے، بغیر کارڈ کے۔", storeSubtitle: (name: string) => `${name} کا ٹرائل شروع کرنے کے لیے اپنی ای میل درج کریں۔`, storeSubtitleAny: "داشیو اسٹور میں آگے بڑھنے کے لیے اپنی ای میل درج کریں۔",
     headline: "آپ کے منصوبے کا ہر یونٹ، اپنی درست جگہ پر۔", subtitle: "اپنی کمپنی کے منصوبوں تک پہنچنے کے لیے ای میل درج کریں۔",
     stats: [["روزانہ", "سائٹ رپورٹ"], ["ایس کرو", "منصوبہ بمقابلہ اصل"], ["3+ دن", "رکاوٹ کا انتباہ"]] as Array<[string, string]>,
     emailHelp: "اپنا ای میل درج کریں، ہم آپ کو لاگ ان کوڈ بھیجیں گے۔ اگر یہ پہلی بار ہے تو کوڈ درج کرنے پر آپ کا اکاؤنٹ کھل جائے گا۔",
@@ -94,8 +107,13 @@ const remember = (email: string) => { try { window.sessionStorage.setItem(EMAIL_
 export default function Login() {
   const { isArabic, language } = useLanguage();
   const t = pickLanguage(language, messages);
+  // Coordinator's buyer check 2026-12-23: a store visitor who pressed «جرّب» landed on the platform's white page («للوصول إلى مشاريع شركتك»). When the page
+  // returns to a store page, it wears the store's navy, names the tool, and says what comes next; every sign-in step and rule is the same.
+  const store = storeLogin(typeof window === "undefined" ? "" : window.location.search);
+  const storeName = store?.item ? store.item.name[language] : null;
   const params = React.useMemo(() => new URLSearchParams(window.location.search), []);
-  const next = safeNext(params.get("next"));
+  // with no return path (a bookmarked /login) a person goes to their workspace; the site's root is the store for everyone (2026-12-23)
+  const next = params.get("next") ? safeNext(params.get("next")) : "/workspace";
   // /login?step=code opens the code step (the mailed button did, until the owner removed it on 2026-10-25 because the sender's domain differs from the platform's; it returns with a domain of its own). The address never travels in a link: it is kept in this browser tab's session storage when the code is requested.
   const resume = React.useMemo(() => (params.get("step") === "code" ? remembered() : ""), [params]);
   const [step, setStep] = React.useState<Step>(resume ? "code" : "email");
@@ -200,7 +218,7 @@ export default function Login() {
 
   return (
     <DirectionProvider direction="a">
-      <main className="grid min-h-screen bg-background text-foreground md:grid-cols-2 lg:grid-cols-[560px_minmax(0,1fr)]">
+      <main className={`grid min-h-screen bg-background text-foreground md:grid-cols-2 lg:grid-cols-[560px_minmax(0,1fr)]${store ? " dark store-c" : ""}`} data-login-store={store ? (store.item?.id ?? "store") : undefined}>
         {/* Q-54: the reference's dark panel — the logo at the head, the headline, the line and three short facts at the foot, a quiet mosaic of the unit states
             behind (on a phone: a band above the form with the logo and the headline only). On the right in Arabic and Urdu. */}
         <aside className="relative flex flex-col gap-4 overflow-hidden bg-sidebar px-6 pb-8 pt-[max(2rem,env(safe-area-inset-top))] text-sidebar-accent-foreground md:justify-between md:p-12" data-login-panel>
@@ -209,17 +227,17 @@ export default function Login() {
             {Array.from({ length: 60 }, (_, index) => { const value = ((index * 7919) % 97) / 97 + (1 - index / 60) * 0.5; return <span key={index} className={`aspect-square rounded-[4px] ${value > 1.15 ? "bg-sidebar-mark" : value > 0.85 ? "bg-primary" : value > 0.55 ? "bg-sidebar-accent" : "bg-sidebar-surface"}`} />; })}
           </div>
           <div className="relative flex flex-col gap-3 md:gap-5">
-            <h2 className="text-2xl font-bold leading-tight md:text-[40px] md:leading-[1.25]">{t.headline}</h2>
-            <p className="hidden max-w-md text-base leading-relaxed text-sidebar-foreground/80 md:block">{t.tagline}</p>
-            <dl className="hidden gap-7 pt-2 md:flex">
+            <h2 className="text-2xl font-bold leading-tight md:text-[40px] md:leading-[1.25]">{store ? (storeName ?? t.storeTitle) : t.headline}</h2>
+            <p className={`${store ? "" : "hidden "}max-w-md text-base leading-relaxed text-sidebar-foreground/80 md:block`}>{store ? t.storeLine : t.tagline}</p>
+            <dl className={store ? "hidden" : "hidden gap-7 pt-2 md:flex"}>
               {t.stats.map(([value, caption]) => <div key={caption} className="flex flex-col gap-0.5"><dt className="sr-only">{caption}</dt><dd className="text-[22px] font-semibold text-sidebar-mark">{value}</dd><dd className="text-xs text-sidebar-foreground/70">{caption}</dd></div>)}
             </dl>
           </div>
         </aside>
         <div className="flex flex-col items-center justify-center gap-4 p-5 md:p-12">
-        <div className="flex w-full max-w-[400px] justify-end"><LanguageToggle showNote /></div>
+        <div className="flex w-full max-w-[400px] justify-end"><LanguageToggle showNote dark={Boolean(store)} /></div>
         <Card className="w-full max-w-[400px] border-0 bg-transparent p-0 shadow-none" data-login-form>
-          <h1 className="text-start text-[30px] font-bold leading-tight">{forgot ? t.forgotTitle : t.title}</h1>{forgot ? null : <p className="mt-2 text-[15px] text-muted-foreground">{t.subtitle}</p>}
+          <h1 className="text-start text-[30px] font-bold leading-tight">{forgot ? t.forgotTitle : t.title}</h1>{forgot ? null : <p className="mt-2 text-[15px] text-muted-foreground">{store ? (storeName ? t.storeSubtitle(storeName) : t.storeSubtitleAny) : t.subtitle}</p>}
           {choosing ? (
             <ChoosePasswordForm email={email.trim()} temporaryPassword={password} next={next} language={language} />
           ) : forgot ? (

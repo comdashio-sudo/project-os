@@ -475,7 +475,7 @@
         text: L(l, 'يمثل ' + q(top.key, l) + ' ' + pct(top.share) + ' من ' + noun + ' (' + money(top.value, l) + ')' + (f.cats.length >= 4 ? '، وتجتمع ' + pct(f.top3Share) + ' في أكبر ثلاثة بنود' : '') + '.',
           q(top.key, l) + ' accounts for ' + pct(top.share) + ' of ' + noun + ' (' + money(top.value, l) + ')' + (f.cats.length >= 4 ? ', and the top three lines hold ' + pct(f.top3Share) : '') + '.'),
         action: S ? (conc ? L(l, 'خفّف الاعتماد على بند واحد: ادعم ثاني وثالث أكبر بند بعرض مخصص.', 'Reduce reliance on one line: back the second and third lines with a dedicated offer.') : L(l, 'استمر في متابعة حصص البنود شهرياً.', 'Keep tracking line shares monthly.'))
-          : (top.steady ? L(l, 'هذا البند ثابت شهرياً؛ خفضه قرار هيكلي (عدد الموظفين أو العقود) يحتاج دراسة منفصلة.', 'This line is fixed month to month; cutting it is a structural decision (headcount or contracts) that needs its own study.') : L(l, 'ابدأ التوفير من هذا البند لأنه الأكبر أثراً.', 'Start savings here: it has the biggest effect.')) });
+          : (top.steady ? L(l, q(top.key, l) + ' ثابت شهرياً؛ خفضه قرار هيكلي (عدد الموظفين أو العقود) يحتاج دراسة منفصلة.', q(top.key, l) + ' is fixed month to month; cutting it is a structural decision (headcount or contracts) that needs its own study.') : L(l, 'ابدأ التوفير من هذا البند لأنه الأكبر أثراً.', 'Start savings here: it has the biggest effect.')) });
     }
     if (f.grower) {
       out.push({ id: 'grow', w: 8, tone: S ? 'good' : 'warn', title: L(l, q(f.grower.key, l) + ' الأسرع نمواً', q(f.grower.key, l) + ' is growing fastest'),

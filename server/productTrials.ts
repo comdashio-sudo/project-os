@@ -134,7 +134,9 @@ export type IdentityState = "none" | "pending_review" | "approved" | "rejected";
  */
 // Dashio Invest joined on the owner's order of the same day («تلقائية بلا تحقق», given after he was told that no text-message check of the number exists:
 // a person who types a second number gets a second trial; preview only and 30 minutes are what limit that).
-export const OPEN_TRIAL_TOOLS: readonly ToolCode[] = ["ZERO_DATA_ENTRY", "INVEST"];
+// The Collections Agent joined on the owner's yes of 2026-12-23 (16:31 Riyadh, «موافق» to opening it as soon as a mobile number is written): the same
+// 30 minutes, one trial per number, preview only, export after a recorded purchase; a try-out never sends anything to anyone's customers.
+export const OPEN_TRIAL_TOOLS: readonly ToolCode[] = ["ZERO_DATA_ENTRY", "INVEST", "COLLECTIONS"];
 /** Whether a tool's trial waits for an administrator to approve the person's phone number first. */
 export const trialNeedsReview = (product: ToolCode) => !OPEN_TRIAL_TOOLS.includes(product);
 export type ToolAccess = {

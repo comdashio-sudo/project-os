@@ -18,7 +18,7 @@ describe("EnterpriseNavigation", () => {
     state.isArabic = true; state.items = [{ id: "project-controls", labelKey: "navigation.projectControls", href: "/projects/t/p/controls" }];
     render(<EnterpriseNavigation tenantId="t" projectId="p" context="project" />);
     expect(screen.getByRole("navigation", { name: "التنقل بين وحدات المنصة" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "مساحة العمل" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "مساحة العمل" }).getAttribute("href")).toBe("/workspace");
     expect(screen.getByRole("link", { name: "لوحة المشروع" }).getAttribute("href")).toBe("/projects/t/p/controls"); expect(screen.queryByRole("link", { name: "PMO" })).toBeNull();
   });
 

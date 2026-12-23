@@ -47,7 +47,7 @@ export function backTarget({ allowed, href, cameFromApp, controlsAllowed, contro
   if (allowed) return { kind: "link", href };
   if (cameFromApp) return { kind: "history" };
   if (controlsHref && controlsAllowed) return { kind: "link", href: controlsHref };
-  return { kind: "link", href: "/" };
+  return { kind: "link", href: "/workspace" };
 }
 const cameFromThisApp = () => { try { return typeof window !== "undefined" && window.history.length > 1 && Boolean(document.referrer) && new URL(document.referrer).origin === window.location.origin; } catch { return false; } };
 function BackLink({ href, label, tenantId, projectId, className = "text-primary" }: { href: string; label: string; tenantId?: string; projectId?: string; className?: string }) {
@@ -59,7 +59,7 @@ function BackLink({ href, label, tenantId, projectId, className = "text-primary"
   const classes = `${tap} inline-flex items-center gap-1 text-sm font-semibold ${className}`;
   const text = target.kind === "link" && target.href === href ? label : pickLanguage(language, backText);
   if (target.kind === "history") return <button type="button" data-field-back="history" onClick={() => window.history.back()} className={classes}><span aria-hidden className="rtl:rotate-180">←</span>{text}</button>;
-  return <Link href={target.href} data-field-back={target.href === href ? "own" : target.href === "/" ? "start" : "controls"} className={classes}>{text}</Link>;
+  return <Link href={target.href} data-field-back={target.href === href ? "own" : target.href === "/workspace" ? "start" : "controls"} className={classes}>{text}</Link>;
 }
 
 /** Owner's order 06-12 15:38: the four daily-update screens share ONE frame — some were a narrow phone column and some the full width of the desktop, which
