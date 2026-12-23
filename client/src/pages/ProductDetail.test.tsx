@@ -107,10 +107,10 @@ describe("product page (V4.0 §02)", () => {
   });
 
   it("every page carries the template of 2026-12-23: a moving picture of its own work, three facts, today against tomorrow, who it is for, the questions and a closing band", () => {
-    for (const [code, kind] of [["invest", "invest"], ["collections", "ledger"], ["tsl-itp", "bars"], ["p6-small", "gantt"], ["pmo", "heat"], ["tsl-control", "ring"], ["tsl-daily", "week"], ["project", "tiles"], ["power-bi", "columns"], ["follow-up-whatsapp", "chat"]] as const) {
+    for (const [code, kind] of [["invest", "invest"], ["collections", "collections"], ["tsl-itp", "bars"], ["p6-small", "gantt"], ["pmo", "heat"], ["tsl-control", "ring"], ["tsl-daily", "week"], ["project", "tiles"], ["power-bi", "columns"], ["follow-up-whatsapp", "chat"]] as const) {
       state.code = code;
       const { container } = render(<ProductDetail />);
-      expect(container.querySelector(`[data-section="offer-hero"] figure[data-stage="${kind}"]`), code).toBeTruthy();
+      expect(container.querySelector(`[data-section="offer-hero"] figure[data-stage="${kind}"], [data-section="offer-hero"] figure[data-scene="${kind}"]`), code).toBeTruthy();
       expect(container.querySelectorAll('[data-section="hero-facts"] li').length, code).toBeGreaterThanOrEqual(2);
       expect(container.querySelector(".pd-before")?.textContent, code).toContain("المشكلة");
       expect(container.querySelector(".pd-after")?.textContent, code).toContain("الحل");

@@ -82,4 +82,56 @@ describe("the Shop Stock scene's figures", () => {
     for (const item of usual.reorder) expect(fillOf(item.sku)).toBeLessThan(1);
     for (const item of usual.dead) expect(fillOf(item.sku)).toBe(1);
   });
+
+  it("give every lit box the source of its number: its own row of the sample file and the engine's rule, and the card's sums hold exactly", () => {
+    const { E, today, list } = engine();
+    const shelved = SHOP_STOCK_SCENE.shelves.flat();
+    const r2 = (x: number) => Math.round(x * 100) / 100;
+    expect(SHOP_STOCK_SCENE.rules).toEqual({ cycleDays: E.DEFAULTS.cycleDays, safetyDays: E.DEFAULTS.safetyDays });
+    for (const item of shelved) {
+      const raw = list.find((one: { sku: string }) => one.sku === item.sku);
+      expect(item.row, item.sku).toEqual({ qty: raw.qty, cost: raw.cost, price: raw.price, lastSale: raw.lastSale, sold30: raw.sold30, sold90: raw.sold90, lead: raw.lead });
+    }
+    for (const run of SHOP_STOCK_SCENE.runs) {
+      const R = E.analyze(list, { ...E.DEFAULTS, deadDays: run.deadDays }, today);
+      const from = (sku: string) => R.items.find((one: { sku: string }) => one.sku === sku);
+      for (const lit of run.dead) {
+        const item = shelved.find(one => one.sku === lit.sku)!, engineItem = from(lit.sku), c = item.clear!;
+        expect(c, `${lit.sku} at ${run.deadDays}`).toBeTruthy();
+        // the rule: no sale for at least the chosen days; the money: units × cost, the same riyals the box's label shows
+        expect(item.row.lastSale).toBe(engineItem.lastSale);
+        expect(lit.days).toBeGreaterThanOrEqual(run.deadDays);
+        expect(r2(item.row.qty * item.row.cost)).toBe(c.stuck);
+        expect(c.stuck).toBe(lit.stuck);
+        expect(c.stuck).toBe(r2(engineItem.stockCost));
+        // the clearance: the engine's price, its share off the price, and units × that price = the cash back
+        expect(c.price).toBe(engineItem.clear.price);
+        expect(c.price).toBeLessThan(item.row.price);
+        expect(c.pct).toBe(Math.round((1 - c.price / item.row.price) * 100));
+        expect(r2(item.row.qty * c.price)).toBe(c.cash);
+        expect(c.cash).toBe(r2(engineItem.clear.cashBack));
+        expect(c.underCost).toBe(c.price < item.row.cost);
+      }
+      for (const lit of run.reorder) {
+        const item = shelved.find(one => one.sku === lit.sku)!, engineItem = from(lit.sku), o = item.order!;
+        expect(o, `${lit.sku} at ${run.deadDays}`).toBeTruthy();
+        expect(o.qty).toBe(lit.qty);
+        expect(o.qty).toBe(engineItem.orderQty);
+        expect(o.daily).toBe(r2(engineItem.daily));
+        // the rule: the shelf is at or under the reorder point (sales over the lead time and the safety days)
+        expect(o.ropDays).toBe(item.row.lead + SHOP_STOCK_SCENE.rules.safetyDays);
+        expect(o.rop).toBe(Math.floor(engineItem.rop + 1e-9));
+        expect(item.row.qty).toBeLessThanOrEqual(o.rop);
+        // the quantity: the sales of lead + cycle + safety days, rounded up, less what is on the shelf; at the rate shown, within its rounding
+        expect(o.days).toBe(item.row.lead + SHOP_STOCK_SCENE.rules.cycleDays + SHOP_STOCK_SCENE.rules.safetyDays);
+        expect(o.need).toBe(Math.ceil(engineItem.target - 1e-9));
+        expect(Math.abs(o.daily * o.days - engineItem.target)).toBeLessThanOrEqual(0.005 * o.days + 1e-9);
+        expect(o.need - item.row.qty).toBe(o.qty);
+        // the money: quantity × cost, to the halala, which rounds to the riyals the box's label holds within the rounding the total shares out
+        expect(r2(o.qty * item.row.cost)).toBe(o.cost);
+        expect(o.cost).toBe(r2(engineItem.orderCost));
+        expect(Math.abs(o.cost - lit.cost)).toBeLessThanOrEqual(1);
+      }
+    }
+  });
 });

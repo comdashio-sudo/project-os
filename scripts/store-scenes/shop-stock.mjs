@@ -69,16 +69,35 @@ export function shopStockScene(root = ".") {
   // the shelves: every item that is dead or to order in one of the runs, in the sample's own order (it is grouped by aisle), five to a shelf
   const onShelf = new Set(runs.flatMap(run => [...run.dead, ...run.reorder].map(item => item.sku)));
   const base = runs.find(run => run.deadDays === E.DEFAULTS.deadDays) ?? runs[0];
+  const S = E.DEFAULTS;
   const items = base.items.filter(item => onShelf.has(item.sku)).map(item => {
     if (!SHORT[item.sku]) throw new Error(`no short name for ${item.sku} (${item.name.ar})`);
     // how full the box is: what is on the shelf against the engine's target stock (lead time + cycle + safety days of sales); a box that does not sell is full
     const fill = item.target > 0 ? r2(Math.min(1, item.qty / item.target)) : 1;
-    return { sku: item.sku, name: item.name, short: SHORT[item.sku], qty: item.qty, daysSince: item.daysSince, fill };
+    // the source of its number (owner 2026-12-23, «نسبق حتى الذكاء الاصطناعي»): the item's own row of the sample stock file, and the rule the engine
+    // applied to it, with the engine's own figures for that item, so the card on the scene can write the sum out and the buyer can check it by hand.
+    const row = { qty: item.qty, cost: item.cost, price: item.price, lastSale: item.lastSale, sold30: item.sold30, sold90: item.sold90, lead: item.lead };
+    const asDead = runs.map(run => run.items.find(one => one.sku === item.sku)).find(one => one.dead);
+    const asOrder = runs.map(run => run.items.find(one => one.sku === item.sku)).find(one => one.orderQty > 0 && !one.dead);
+    let clear = null, order = null;
+    if (asDead) {
+      const c = asDead.clear;
+      clear = { stuck: r2(asDead.stockCost), price: c.price, pct: Math.round(c.pct * 100), cash: r2(c.cashBack), underCost: c.underCost };
+      if (r2(item.qty * item.cost) !== clear.stuck || r2(item.qty * c.price) !== clear.cash) throw new Error(`the clearance sum of ${item.sku} does not hold`);
+    }
+    if (asOrder) {
+      // the engine orders when the shelf is at or under the reorder point (sales over the lead time and the safety days), and orders up to the sales of
+      // lead + cycle + safety days: so the need is the order plus what is on the shelf, and the shelf is at most the reorder point rounded down
+      const need = asOrder.orderQty + asOrder.qty, rop = Math.floor(asOrder.rop + 1e-9);
+      if (need !== Math.ceil(asOrder.target - 1e-9) || asOrder.qty > rop) throw new Error(`the order sum of ${item.sku} does not hold`);
+      order = { daily: r2(asOrder.daily), rop, ropDays: asOrder.lead + S.safetyDays, days: asOrder.lead + S.cycleDays + S.safetyDays, need, qty: asOrder.orderQty, cost: r2(asOrder.orderCost) };
+    }
+    return { sku: item.sku, name: item.name, short: SHORT[item.sku], qty: item.qty, daysSince: item.daysSince, fill, row, clear, order };
   });
   const shelves = [];
   for (let at = 0; at < items.length; at += PER_SHELF) shelves.push(items.slice(at, at + PER_SHELF));
   return {
-    asOf: base.asOf, itemCount: list.length, defaultDays: E.DEFAULTS.deadDays, shelves,
+    asOf: base.asOf, itemCount: list.length, defaultDays: E.DEFAULTS.deadDays, rules: { cycleDays: S.cycleDays, safetyDays: S.safetyDays }, shelves,
     runs: runs.map(({ items: _items, asOf: _asOf, ...run }) => run),
   };
 }

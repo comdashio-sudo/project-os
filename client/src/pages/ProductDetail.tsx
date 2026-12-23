@@ -21,16 +21,20 @@ import type { Language } from "@/lib/language";
 import { Link, useLocation, useParams } from "wouter";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
-import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
+import { StoreTitle, TrialClock } from "@/components/store/LiveStage";
 import { ProductStage, hasStage } from "@/components/store/ProductStage";
 import { MenuProfitScene } from "@/components/store/scenes/MenuProfitScene";
 import { ShopStockScene } from "@/components/store/scenes/ShopStockScene";
 import { QuoteBuilderScene } from "@/components/store/scenes/QuoteBuilderScene";
 import { InstantDashboardScene } from "@/components/store/scenes/InstantDashboardScene";
 import { CashflowSimulatorScene } from "@/components/store/scenes/CashflowSimulatorScene";
+import { ZeroDataEntryScene } from "@/components/store/scenes/ZeroDataEntryScene";
+import { CollectionsScene } from "@/components/store/scenes/CollectionsScene";
 
 /** Products whose page holds a working scene drawn from the tool's own ready example. */
 const WORKING_SCENES: Record<string, ComponentType> = {
+  ZERO_DATA_ENTRY: ZeroDataEntryScene,
+  COLLECTIONS: CollectionsScene,
   MENU_PROFIT: MenuProfitScene,
   SHOP_STOCK: ShopStockScene,
   QUOTE_BUILDER: QuoteBuilderScene,
@@ -162,7 +166,7 @@ export default function ProductDetail() {
                 {facts.length ? <ul className="pd-facts" data-section="hero-facts">{facts.map(fact => <li key={fact}>{check}<span>{fact}</span></li>)}</ul> : null}
                 {pitch.limits && pitch.readiness !== "live" ? <p className="sl-fine" data-limits><b>{t.limits}: </b>{say(pitch.limits, lang)}</p> : null}
               </div>
-              {offer.id === "ZERO_DATA_ENTRY" ? <LiveStage /> : WORKING_SCENES[offer.id] ? React.createElement(WORKING_SCENES[offer.id]) : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
+              {WORKING_SCENES[offer.id] ? React.createElement(WORKING_SCENES[offer.id]) : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
             </div></section>
             <div className="sl-wrap pd-body">
               {/* today against tomorrow: the problem the buyer lives with, then what the offer does about it */}
