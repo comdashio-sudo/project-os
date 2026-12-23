@@ -110,7 +110,7 @@ export default function ProductDetail() {
     : offer.kind !== "soon" ? <OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /> : null;
   const secondary = !offer || !pitch ? null : product
     ? <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>
-    : tool ? <a className={SECONDARY} href="#buy" data-cta="subscribe">{t.payNow}</a> : null;
+    : tool && pitch.readiness !== "preview" ? <a className={SECONDARY} href="#buy" data-cta="subscribe">{t.payNow}</a> : null;
   const ctas = primary ? <div className="sl-ctas">{primary}{secondary}</div> : null;
 
   // three short facts under the price, each one a line the page itself proves further down (the trial, the price, how buying works)

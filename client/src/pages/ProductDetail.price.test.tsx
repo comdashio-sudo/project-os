@@ -40,6 +40,7 @@ describe("a tool's page shows the store's approved prices", () => {
     expect(container.textContent).not.toContain("169");
     expect(container.querySelector('[data-checkout], [data-payment], #lead, [data-cta="test-checkout"]')).toBeNull();
     expect(screen.queryByRole("heading", { name: "الدفع والتفعيل" })).toBeNull();
+    expect(container.querySelector('[data-cta="subscribe"], a[href="#buy"]')).toBeNull(); // no «Payment and activation» link beside the preview
   });
 
   it("keeps the pending line when the server has no price for the tool", () => {
