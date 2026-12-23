@@ -23,6 +23,7 @@ const PUBLIC_PROCEDURES: Record<string, string> = {
   companyIntent: "a sign of interest on the companies page with nothing personal in it (prices seen again, the form left): one e-mail to the owner, two per address in six hours and thirty a day, reads nothing",
   rate: "a rating of a product after use (owner's order 2026-12-23): stars, optional reasons and a note, e-mailed to the owner; limited per address, a hidden field stops bots, reads nothing",
   paymentMode: "D126 journey: which payment this environment takes (\"test\" or \"bank_transfer\"), read from the environment only; the same for every visitor, no data",
+  seller: "the store's seller and contact details for the public policies page, read from the owner's own environment settings; the same for every visitor, no person's data",
   unsubscribe: "D126: the one-click link in an invitation mail must work signed out; it only withdraws the consent named by its 64-character random token, and answers nothing about anyone",
 };
 const OPEN_ROUTES: Record<string, string> = {

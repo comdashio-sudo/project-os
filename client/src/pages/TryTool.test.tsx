@@ -58,6 +58,17 @@ describe("the trial screen of a tool (D126)", () => {
     expect(screen.queryByRole("link", { name: "افتح الأداة وارفع ملفك" })).toBeNull();
   });
 
+  // marketing's check on the live site 2026-12-23: Zero Data Entry's page said «30 minutes» for a moment before the server's answer changed it to a week
+  it("says the right trial length before the server answers: a week for Zero Data Entry, 30 minutes for the agent", () => {
+    state.access = undefined as never;
+    const zde = render(<TryTool />);
+    expect(zde.container.querySelector("[data-trial-rules]")?.getAttribute("data-trial-rules")).toBe("week");
+    zde.unmount();
+    state.slug = "collections";
+    const agent = render(<TryTool />);
+    expect(agent.container.querySelector("[data-trial-rules]")?.getAttribute("data-trial-rules")).toBe("thirty-minutes");
+  });
+
   it("an unknown tool says so", () => {
     state.slug = "nothing";
     render(<TryTool />);
