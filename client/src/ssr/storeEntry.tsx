@@ -13,6 +13,11 @@ import { createTRPCQueryUtils } from "@trpc/react-query";
 import { applyStoreSeed, type StoreSeed } from "@/lib/storeSeed";
 import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
+import { buildOffers, offerPath } from "@/components/store/offers";
+
+/** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
+ *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
+export const allOfferPaths = (): string[] => [...new Set(buildOffers().map(offer => offerPath(offer, "ar")).filter(path => /^\/products\/[^/]+$/.test(path)))];
 
 export function renderStorePage(path: string, seed: StoreSeed | null = null): string {
   // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading

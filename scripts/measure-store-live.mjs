@@ -97,7 +97,8 @@ for (const profile of PROFILES) {
     const pressed = Date.now();
     await link.click({ timeout: 20_000 });
     await page.waitForURL(url => url.pathname === target, { timeout: 20_000 });
-    await page.locator("main h1").first().waitFor({ state: "visible", timeout: 20_000 });
+    // the offer's title as the visitor sees it: in the drawn page or in the app, whichever shows first
+    await page.locator("h1:visible").first().waitFor({ state: "visible", timeout: 20_000 });
     tap = Date.now() - pressed;
   } catch { tap = null; }
   taps.push({ profile: profile.name, tap });
