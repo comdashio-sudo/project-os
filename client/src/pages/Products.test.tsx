@@ -13,7 +13,8 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: s
 vi.mock("@/const", () => ({ startLogin: state.startLogin }));
 // the prices come from the server (StorePrices.test.tsx); here the store's own sections
 vi.mock("@/components/store/StorePrices", () => ({ StorePrices: () => <section data-section="prices" /> }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => state.pricesPending ? { data: undefined, isPending: true, isLoading: true, isError: false } : ({ data: { vatPercent: 15, items: [
+const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => leadMutation }, storefront: { useQuery: () => state.pricesPending ? { data: undefined, isPending: true, isLoading: true, isError: false } : ({ data: { vatPercent: 15, items: [
   { sku: "DOCS_EMPLOYEE", name: { ar: "موظف المستندات", en: "The documents employee" }, unit: "month", amountHalalas: 9900, tools: ["ZERO_DATA_ENTRY", "AUTOPILOT"], vatHalalas: 1485, offer: null },
   { sku: "INVEST", name: { ar: "محلل الجدوى", en: "Invest" }, unit: "month", amountHalalas: 9900, tools: ["INVEST"], vatHalalas: 1485, offer: null },
   { sku: "DASHIO_THREE", name: { ar: "الباقة", en: "Bundle" }, unit: "month", amountHalalas: 16900, tools: ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST"], vatHalalas: 2535, offer: null },
@@ -43,6 +44,10 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     for (const old of ["أدوات داشيو المستقلة", "باقات داشيو", "منتجات تسليم"]) expect(container.textContent).not.toContain(old);
     expect(container.querySelectorAll("[data-need]").length).toBe(8); // the owner's eight sections of 2026-12-23, for every sector
     expect(Array.from(container.querySelectorAll("[data-need]")).map(need => need.getAttribute("data-need"))).toEqual(["automate", "grow_profit", "shops_restaurants", "reports", "sales_buying", "invest", "projects", "done_for_you"]);
+    // the hero product (coordinator's order 2026-12-23): ZDE first, with its week trial, the free VAT template and the request-contact form
+    expect(container.querySelector('[data-section="hero"] .sl-h1-main')?.textContent).toBe("فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية.");
+    expect(container.querySelector('[data-cta="hero-free-template"]')?.getAttribute("href")).toBe("/free/vat-invoice-check");
+    expect(container.querySelector('[data-section="lead"] [data-lead-form="STORE"]')).toBeTruthy();
     // no headline speaks only to construction sites
     expect(container.querySelector("h1")?.textContent).not.toMatch(/موقعك|الموقع/);
     const zero = container.querySelector('article[data-product="ZERO_DATA_ENTRY"]') as HTMLElement;

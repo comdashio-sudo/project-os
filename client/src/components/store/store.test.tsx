@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ storefront: null as unknown, quote: null as unknown, mutate: vi.fn(), language: "ar" as "ar" | "en", mode: "test" as "test" | "bank_transfer", bank: null as null | { iban: string; holder: string; bankName: string | null } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: {
+const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => leadMutation },
   storefront: { useQuery: () => ({ data: state.storefront, isLoading: false }) },
   quote: { useQuery: () => ({ data: state.quote, refetch: vi.fn() }) },
   paymentMode: { useQuery: () => ({ data: { mode: state.mode, bank: state.bank } }) },

@@ -1,0 +1,51 @@
+// @vitest-environment jsdom
+import React from "react";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en", mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
+vi.mock("wouter", () => ({ useLocation: () => ["/products/zero-data-entry", vi.fn()] }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.isSuccess, error: state.error }) } } } }));
+import { LeadForm } from "./LeadForm";
+
+afterEach(() => { cleanup(); state.mutate.mockClear(); state.language = "ar"; state.isSuccess = false; state.error = null; });
+
+describe("the request-contact form (coordinator's order 2026-12-23)", () => {
+  it("asks for a name and a valid number before it sends anything", async () => {
+    const user = userEvent.setup();
+    render(<LeadForm product="ZERO_DATA_ENTRY" />);
+    await user.click(screen.getByRole("button", { name: "أرسل طلب التواصل" }));
+    expect(state.mutate).not.toHaveBeenCalled();
+    expect(screen.getByText("اكتب اسمك (حرفان على الأقل).")).toBeTruthy();
+    expect(screen.getByText("اكتب رقم جوال صحيحاً، مثل 05xxxxxxxx.")).toBeTruthy();
+  });
+
+  it("sends the name, the number, the product and the page, with the hidden field empty", async () => {
+    const user = userEvent.setup();
+    render(<LeadForm product="ZERO_DATA_ENTRY" />);
+    await user.type(screen.getByLabelText(/^الاسم/), "أحمد");
+    await user.type(screen.getByLabelText(/رقم الجوال/), "055 123 4567");
+    await user.click(screen.getByRole("button", { name: "أرسل طلب التواصل" }));
+    expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ name: "أحمد", phone: "055 123 4567", product: "ZERO_DATA_ENTRY", page: "/products/zero-data-entry", website: "", language: "ar" }));
+  });
+
+  it("keeps TikTok as the second way, says what the data is for, and hides the bot field from people", () => {
+    const { container } = render(<LeadForm product="STORE" />);
+    expect((container.querySelector('[data-cta="contact-tiktok"]') as HTMLAnchorElement).href).toBe("https://www.tiktok.com/@dashio.sa");
+    expect(container.textContent).toContain("نستعمل الاسم والرقم للتواصل معك بخصوص هذا الطلب فقط");
+    const trap = container.querySelector(".sl-lead-trap") as HTMLElement;
+    expect(trap.getAttribute("aria-hidden")).toBe("true");
+    expect(trap.querySelector("input")?.tabIndex).toBe(-1);
+  });
+
+  it("thanks the visitor in English once the request arrived, and says plainly when it did not", () => {
+    state.language = "en"; state.isSuccess = true;
+    const { container, rerender } = render(<LeadForm product="STORE" />);
+    expect(container.querySelector('[data-lead="sent"]')?.textContent).toContain("Your request arrived");
+    state.isSuccess = false; state.error = { message: "PROJECT_OS_STORE_LEAD_NOT_SENT" };
+    rerender(<LeadForm product="STORE" />);
+    expect(container.querySelector('[data-lead="failed"]')?.textContent).toContain("Message us on TikTok");
+  });
+});
