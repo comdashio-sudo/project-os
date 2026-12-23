@@ -112,8 +112,24 @@ for (const size of SIZES) {
   check(`${v}: a number still waiting for review can start the agent's try-out at once`, waitingRow?.status === "pending_review" && waitingAccess.data?.state === "none", { waitingRow, waitingAccess });
   await w.context.close();
 
-  // 3. signed in: the mobile number alone opens the try-out, with no review
+  // the site's root is the store for everyone (coordinator's buyer check 2026-12-23): signed out, /workspace asks to sign in and comes back to it
+  const out = await open(null, size.viewport);
+  await out.page.goto(`${BASE_URL}/workspace`);
+  check(`${v}: signed out, the workspace's address opens the sign-in page that comes back to it`, await waitFor(async () => new URL(out.page.url()).pathname === "/login" && new URL(out.page.url()).searchParams.get("next") === "/workspace"), out.page.url());
+  await out.context.close();
+
+  // 3. signed in: the root stays the store, with «مساحة عملي» to the workspace; then the mobile number alone opens the try-out, with no review
   const a = await open(me, size.viewport);
+  await a.page.goto(`${BASE_URL}/`);
+  const mine = a.page.locator('header [data-cta="my-workspace"]');
+  check(`${v}: signed in, the root shows the store and «مساحة عملي»`, await waitFor(() => mine.isVisible()) && (await a.page.locator("article[data-product]").count()) > 0);
+  await a.page.waitForTimeout(2500);
+  check(`${v}: and stays the store (no switch to the workspace after a moment)`, new URL(a.page.url()).pathname === "/" && (await a.page.locator("article[data-product]").count()) > 0 && await mine.isVisible());
+  await shot(a.page, `${v}-2a-root-signed-in`);
+  await mine.click();
+  check(`${v}: «مساحة عملي» opens the workspace at its own address`, await waitFor(async () => new URL(a.page.url()).pathname === "/workspace" && (await a.page.locator("article[data-product]").count()) === 0), a.page.url());
+  await waitFor(async () => (await a.page.locator("main h1, main h2").count()) > 0, 10000);
+  await shot(a.page, `${v}-2b-workspace`);
   await a.page.goto(`${BASE_URL}/try/collections`);
   check(`${v}: before the try-out the page asks for the mobile number`, await waitFor(async () => (await state(a.page)) === "identity_required"));
   await giveNumber(a.page, size.phone);
