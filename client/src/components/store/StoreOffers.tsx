@@ -91,7 +91,13 @@ export function OfferActions({ offer, language, actions, primaryClass, secondary
   const t = useStoreTexts(language);
   const lang: CatalogLanguage = language;
   let primary: React.ReactNode = null;
-  if (offer.kind === "tool") primary = <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{toolStaticPath(offer.id) ? t.tryExample : offer.pitch.readiness === "live" ? (offer.id === "ZERO_DATA_ENTRY" ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
+  if (offer.kind === "tool") {
+    const open = toolStaticPath(offer.id);
+    // a tool that opens in the browser is a plain link, so it works from the page drawn at build time before the app has started
+    primary = open
+      ? <a className={primaryClass} href={open} data-cta="try-tool" onClick={event => { event.preventDefault(); actions.tryTool(offer.id); }}>{t.tryExample}</a>
+      : <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{offer.pitch.readiness === "live" ? (offer.id === "ZERO_DATA_ENTRY" ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
+  }
   else if (offer.kind === "package") primary = <button type="button" className={primaryClass} data-cta="choose-product" onClick={() => actions.choosePackage(offer.id)}>{t.startCompany}</button>;
   else if (offer.kind === "product") {
     const href = tasleemStart(offer, lang);
