@@ -89,6 +89,8 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     ...staticCacheRules.map(rule => ({ src: rule.pattern, headers: { "Cache-Control": rule.cacheControl }, continue: true })),
     { src: "/api/(.*)", dest: "/api" },
     { src: "/healthz", dest: "/api" },
+    // the site's root is the store for a visitor (client/src/App.tsx Root), so it opens on the store's drawn page (before the filesystem, which would answer "/" with index.html); a signed-in person moves on to the workspace
+    { src: "^/$", dest: "/products.html", headers: { "Cache-Control": NO_CACHE } },
     { handle: "filesystem" },
     // the store's pages open on the store's own first page (see above); every other route on the app's
     ...drawnOffers.map(slug => ({ src: `^/products/${slug}/?$`, dest: `/${offerPageFile(slug)}`, headers: { "Cache-Control": NO_CACHE } })),
