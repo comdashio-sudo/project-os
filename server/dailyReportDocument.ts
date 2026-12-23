@@ -54,6 +54,9 @@ export function quantityOf(value: string | null | undefined): { value: number; u
   if (!text) return null;
   const m = /^\(?\s*([+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[+-]?\d+(?:\.\d+)?)\s*\)?\s*(.*)$/.exec(digits(text));
   if (!m) return null;
+  // «1.234» (a thousand or one and a bit?) and «1.234,56» (European style) are not read here: a figure 1,000 times too small is a wrong fact
+  // (hidden check 2026-12-23). Money goes through shared/moneyText.ts, which reads the European style whole.
+  if (/^[+-]?\d{1,3}\.\d{3}$/.test(m[1]) || /^[,.]\d/.test(m[2])) return null;
   const unit = m[2].replace(/^[\s(]+|[\s)]+$/g, "").trim();
   return { value: Number(m[1].replace(/,/g, "")), unit: unit && !isBlank(unit) ? unit : null };
 }

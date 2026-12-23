@@ -14,8 +14,9 @@ import { readInvoiceLines } from "./invoiceLines";
 export type DocumentKind = "dailyReport" | "inspectionRequest" | "invoice" | "paymentClaim" | "unknown";
 export type FieldType = "text" | "number" | "date" | "percent" | "vatNumber";
 export type Confidence = "high" | "medium" | "low";
-export type ReviewReason = "MISSING" | "LABEL_LOOSE" | "NOT_A_NUMBER" | "NOT_A_DATE" | "BAD_VAT_NUMBER" | "CHECK_FAILED" | "VAT_NUMBER_UNSURE";
-export type DocumentField = { key: string; value: string | null; number: number | null; confidence: Confidence; review: ReviewReason[] };
+export type ReviewReason = "MISSING" | "LABEL_LOOSE" | "NOT_A_NUMBER" | "NOT_A_DATE" | "BAD_VAT_NUMBER" | "CHECK_FAILED" | "VAT_NUMBER_UNSURE" | "UNREADABLE";
+/** source: where the value was read, the row's number in reading order and its printed text, so the screen can show it in place (V7.0 audit trail). */
+export type DocumentField = { key: string; value: string | null; number: number | null; confidence: Confidence; review: ReviewReason[]; labelFound?: boolean; source?: { row: number; text: string } | null };
 export type { DocumentCheck, UncheckedCheck } from "../shared/documentChecks";
 
 /** accept: a value this field can hold (a percent field takes «10%», not «25,000»; a money field never takes a VAT number). */
@@ -104,7 +105,7 @@ const plainLabel = (label: string) => {
   return { label: kept.join(" "), rate: words.find(word => /^\d{1,2}(\.\d+)?$/.test(word)) ?? null };
 };
 
-type Hit = { value: string; loose: boolean; unsure?: boolean; rate?: string | null };
+type Hit = { value: string; loose: boolean; unsure?: boolean; rate?: string | null; row?: number; rowText?: string };
 /** The value written beside a field's label: in the same cell after a colon, or in the next filled cell of the row. The exact label wins over a loose one;
  *  a value the field cannot hold (a heading beside «Total», a VAT number beside «VAT #») is passed over for the next place the label is written. */
 function findValue(rows: string[][], def: FieldDef): Hit | null {
@@ -115,6 +116,8 @@ function findValue(rows: string[][], def: FieldDef): Hit | null {
     if (def.accept && !def.accept(value)) return false;
     if (def.type === "number") return moneyOf(value) !== null;
     if (def.type === "percent") return percentOf(value) !== null;
+    if (def.type === "date") return documentDate(value) !== null;
+    if (def.type === "vatNumber") return digitsIn(value).length >= 6 && !/[A-Za-z\u0600-\u06FF]{3,}/.test(value);
     return true;
   };
   // longest first, so «الإجمالي شامل الضريبة» wins over «الإجمالي» when a label and its value share one cell with no colon («البائع مكتب المثال»)
@@ -134,7 +137,7 @@ function findValue(rows: string[][], def: FieldDef): Hit | null {
       const left = right === null ? [...row.slice(0, i)].reverse().find(prev => prev.trim())?.trim() ?? null : null;
       // and a long label wraps onto the next line on its own («ضريبة القيمة» / «%المضافة 15»): the two lines are one label when together they name it
       const next = rows[r + 1]?.filter(c => c.trim());
-      const wordy = (text: string) => /\p{L}/u.test(text) && !/[0-9٠-٩]/.test(text);
+      const wordy = (text: string) => /[A-Za-z\u0600-\u06FF]/.test(text) && !/[0-9٠-٩]/.test(text);
       const wrapped = wordy(cell) && next?.length === 1 && moneyOf(next[0]) === null && !/[:：]/.test(next[0]) ? `${cell} ${next[0]}` : null;
       for (const label of wrapped ? [cell, wrapped] : [cell]) { if (left && wordy(cell)) candidates.push({ label, value: left }); if (label !== cell && right) candidates.push({ label, value: right }); }
       // «: T-110رقم الفاتورة»: the colon first and the value glued before the label, as the same PDF writes «رقم الفاتورة: T-110»
@@ -155,20 +158,20 @@ function findValue(rows: string[][], def: FieldDef): Hit | null {
         const plain = plainLabel(label);
         const exact = labels.includes(label) || (plain.label !== label && labels.includes(plain.label));
         if (exact) {
-          const hit = { value: candidate.value, loose: false, rate: plain.rate };
+          const hit = { value: candidate.value, loose: false, rate: plain.rate, row: r, rowText: row.join(" | ") };
           if (fits(candidate.value)) return hit;
           // a label beside a value the field cannot hold: kept only as the last resort, so «not a number» is said where nothing better is written
           if (!exactUnfit && (!def.accept || def.accept(candidate.value))) exactUnfit = hit;
           continue;
         }
         const raw = candidate.label.replace(/[:：]\s*$/, "");
-        if (!looseHit && fits(candidate.value) && (looseLabels.includes(loose(raw)) || bags.includes(bag(raw)))) looseHit = { value: candidate.value, loose: true };
+        if (!looseHit && fits(candidate.value) && (looseLabels.includes(loose(raw)) || bags.includes(bag(raw)))) looseHit = { value: candidate.value, loose: true, row: r, rowText: row.join(" | ") };
       }
       if (!sharedHit && !colon) {
         const whole = key(cell);
         const prefix = prefixes.find(label => whole.startsWith(`${label} `));
         // the cell's own text after the label, as written (key() only to find where the label ends)
-        if (prefix) { const words = prefix.split(" ").length; const value = cell.trim().split(/\s+/).slice(words).join(" "); if (value && fits(value)) sharedHit = { value, loose: !(def.type === "text" && /^[A-Za-z0-9\u0660-\u0669#\/-]{1,20}$/.test(value) && /[0-9\u0660-\u0669]/.test(value)) }; }
+        if (prefix) { const words = prefix.split(" ").length; const value = cell.trim().split(/\s+/).slice(words).join(" "); if (value && fits(value)) sharedHit = { value, loose: !(def.type === "text" && /^[A-Za-z0-9\u0660-\u0669#\/-]{1,20}$/.test(value) && /[0-9\u0660-\u0669]/.test(value)), row: r, rowText: row.join(" | ") }; }
       }
     }
   }
@@ -223,6 +226,10 @@ function numberInTitle(rows: string[][], kind: string): Hit | null {
 }
 function readField(def: FieldDef, hit: Hit | null): DocumentField {
   if (!hit) return { key: def.key, value: null, number: null, confidence: "low", review: ["MISSING"] };
+  const source = hit.row !== undefined ? { row: hit.row, text: hit.rowText ?? "" } : null;
+  // a label found beside something that is not a figure, a date or a VAT number of that field is a question, never a value: a word of a long Arabic
+  // label shown as the total or the period, or «1.234» shown as 1.234, is a wrong fact (hidden check 2026-12-23). The buyer is asked to enter it.
+  const unreadable = (): DocumentField => ({ key: def.key, value: null, number: null, confidence: "low", review: ["UNREADABLE"], labelFound: true, source });
   const review: ReviewReason[] = hit.loose ? ["LABEL_LOOSE"] : [];
   // a VAT number taken beside a tax word with no label of its own, or one of two in the document: a question, not a reading (the buyer's in the seller's place is worse)
   if (hit.unsure) review.push("VAT_NUMBER_UNSURE");
@@ -230,12 +237,16 @@ function readField(def: FieldDef, hit: Hit | null): DocumentField {
   // strictly: «1.234,56» is never 1.234, and a figure we cannot tell apart is asked for, not guessed (shared/moneyText.ts)
   if (def.type === "number" || def.type === "percent") {
     number = def.type === "number" ? moneyOf(hit.value) : percentOf(hit.value);
-    if (number === null) review.push("NOT_A_NUMBER");
+    if (number === null) return unreadable();
   }
-  if (def.type === "date" && !documentDate(hit.value)) review.push("NOT_A_DATE");
-  if (def.type === "vatNumber" && !VAT_NUMBER.test(hit.value.replace(/[\s-]/g, "").replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)))) review.push("BAD_VAT_NUMBER");
-  const wrongKind = review.some(reason => reason === "NOT_A_NUMBER" || reason === "NOT_A_DATE");
-  return { key: def.key, value: hit.value, number, confidence: wrongKind ? "low" : review.length ? "medium" : "high", review };
+  if (def.type === "date" && !documentDate(hit.value)) return unreadable();
+  if (def.type === "vatNumber") {
+    const digits = hit.value.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660));
+    // a run of figures that is not a VAT number of 15 from 3 to 3 is printed but wrong; anything else beside the label is not a VAT number at all
+    if (digits.replace(/\D/g, "").length < 6 || /[A-Za-z\u0600-\u06FF]{3,}/.test(digits)) return unreadable();
+    if (!VAT_NUMBER.test(digits.replace(/[\s-]/g, ""))) review.push("BAD_VAT_NUMBER");
+  }
+  return { key: def.key, value: hit.value, number, confidence: review.length ? "medium" : "high", review, source };
 }
 
 /** A recognised document other than the daily report: its kind, every field with its confidence, and its own checks. A failed check lowers its fields to medium. */
@@ -280,7 +291,7 @@ export function readConstructionDocument(rows: string[][], kind: "inspectionRequ
     tableChecks.push(...items.checks); tableUnchecked.push(...items.unchecked);
   }
   const numbers = Object.fromEntries(fields.map(field => [field.key, field.number]));
-  const found = new Set(fields.filter(field => field.value !== null).map(field => field.key));
+  const found = new Set(fields.filter(field => field.value !== null || field.labelFound).map(field => field.key));
   const base = kind === "inspectionRequest" ? { checks: [] as DocumentCheck[], unchecked: [] } : documentChecks(kind, numbers, found);
   // the seller's VAT number is a check of its own: a number of the wrong form is a finding, so the headline never says «matches» beside it
   if (kind === "invoice") {

@@ -62,12 +62,12 @@ describe("reading the fields with a confidence for each", () => {
     expect(field(result, "thisPeriod").review).toContain("CHECK_FAILED");
   });
 
-  it("an inspection request in Arabic and English: number, date, location, activity; a date that is not a date is low", async () => {
+  it("an inspection request in Arabic and English: number, date, location, activity; a date that is not a date is asked for, never shown as one", async () => {
     const ar = readConstructionDocument(await rowsOf("طلب فحص أعمال", WIR_AR, true), "inspectionRequest");
     expect(Object.fromEntries(ar.fields.map(f => [f.key, f.value]))).toMatchObject({ requestNo: "WIR-AR-0232", date: "21/12/2026", location: "فيلا 15، الدور الأرضي", activity: "حديد تسليح السقف قبل الصب", result: "قيد الانتظار" });
     expect(ar.needsReview).toBe(0);
     const en = readConstructionDocument(await rowsOf("Work Inspection Request", swap(WIR_EN, "Inspection date", "next week")), "inspectionRequest");
-    expect(field(en, "inspectionDate")).toMatchObject({ confidence: "low", review: ["NOT_A_DATE"] });
+    expect(field(en, "inspectionDate")).toMatchObject({ confidence: "low", review: ["UNREADABLE"], value: null, labelFound: true });
   });
 
   it("the same documents as PDFs (saved by LibreOffice): an Arabic invoice and an English payment claim are recognised and read", async () => {
