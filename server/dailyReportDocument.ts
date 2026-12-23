@@ -106,7 +106,7 @@ type Column = string;
 // the columns of each table, by what their header says (checked in this order, so «indirect» is not taken for «direct», «cumulative to date» not for «today»)
 const COLUMNS: Record<DocumentSection | "header", Array<[Column, string[]]>> = {
   header: [["item", ["item", "field", "البند", "الحقل"]], ["details", ["details", "detail", "value", "التفاصيل", "القيمة", "البيان"]]],
-  manpower: [["company", ["company", "contractor", "subcontractor", "الشركة", "المقاول"]], ["indirect", ["indirect", "غير مباشر", "غير المباشرة", "غير مباشرة"]], ["direct", ["direct", "مباشر", "المباشرة", "مباشرة"]], ["total", ["total", "الاجمالي", "المجموع"]]],
+  manpower: [["company", ["company", "contractor", "subcontractor", "trade", "الشركة", "المقاول", "المهنة", "الحرفة"]], ["indirect", ["indirect", "غير مباشر", "غير المباشرة", "غير مباشرة"]], ["direct", ["direct", "مباشر", "المباشرة", "مباشرة"]], ["total", ["total", "الاجمالي", "المجموع", "العدد", "count", "number", "no"]]],
   equipment: [["capacity", ["capacity", "size", "السعة", "الحجم"]], ["name", ["equipment", "machine", "plant", "المعدة", "المعدات", "الآلية"]], ["quantity", ["quantity", "qty", "count", "no", "number", "العدد", "الكمية"]]],
   work: [["area", ["area", "villa", "location", "zone", "المنطقة", "الموقع", "الفيلا", "المكان"]], ["activity", ["activity", "description", "work", "النشاط", "البند", "العمل"]], ["unit", ["unit", "uom", "الوحدة"]], ["cumulative", ["cumulative", "to date", "التراكمي", "حتى تاريخه"]], ["planned", ["planned", "plan", "المخطط"]], ["actual", ["actually", "actual", "today", "done", "executed", "الفعلي", "المنفذ"]], ["variance", ["variance", "difference", "الفرق", "الانحراف"]], ["remarks", ["remarks", "notes", "comments", "ملاحظات", "الملاحظات"]]],
   inspections: [["type", ["type", "النوع"]], ["submitted", ["submitted", "المقدم", "المقدمه"]], ["approved", ["approved", "المعتمد", "المعتمده"]], ["rejected", ["rejected", "المرفوض", "المرفوضه"]], ["pending", ["pending", "open", "المعلق", "المعلقه", "قيد"]], ["total", ["total", "الاجمالي", "المجموع"]], ["remarks", ["reference", "remarks", "المراجع", "ملاحظات"]]],
@@ -549,6 +549,18 @@ export async function parseDailyReportDocument(bytes: Buffer | Uint8Array, fileN
       parts.push({ section, tables: [], paragraphs: [] });
       rows = rows.slice(1);
     }
+    // a table whose first heading cell names its section («القوى العاملة | العدد» over a row per trade): the section opens there and that cell is the
+    // table's key column (quality set 2026-12-23: a manpower table of this shape was not read, so its wrong total was never checked)
+    if (rows.length > 1) {
+      const first = rows[0].find(cell => cell.text.trim());
+      const section = first && rows[0].filter(cell => cell.text.trim()).length >= 2 ? sectionOfHeading(first.text) : null;
+      const keyColumn = section ? KEY_COLUMN[section] : null;
+      if (section && keyColumn && section !== parts[parts.length - 1].section) {
+        const synonym = COLUMNS[section].find(([column]) => column === keyColumn)?.[1][0] ?? keyColumn;
+        parts.push({ section, tables: [[rows[0].map(cell => (cell === first ? { ...cell, text: synonym } : cell)), ...rows.slice(1)]], paragraphs: [] });
+        continue;
+      }
+    }
     if (rows.length) parts[parts.length - 1].tables.push(rows);
   }
   for (const part of parts) if (part.section !== "header" && !result.found.includes(part.section)) result.found.push(part.section);
@@ -603,10 +615,11 @@ export async function parseDailyReportDocument(bytes: Buffer | Uint8Array, fileN
       if (!company) { if (values.direct !== null || values.indirect !== null) result.warnings.push({ code: "ROW_WITHOUT_NAME", section: "manpower", row: index + 1 }); return; }
       for (const value of [values.direct, values.indirect, values.total]) if (value !== null && (!Number.isInteger(value) || value < 0)) result.errors.push({ code: "BAD_COUNT", section: "manpower", row: index + 1, detail: String(value) });
       result.manpower.push({ company, ...values });
-      if (values.total !== null && (values.direct ?? 0) + (values.indirect ?? 0) !== values.total) result.warnings.push({ code: "ROW_TOTAL_MISMATCH", section: "manpower", row: index + 1, detail: `${company}: ${(values.direct ?? 0) + (values.indirect ?? 0)} ≠ ${values.total}` });
+      if (values.total !== null && (values.direct !== null || values.indirect !== null) && (values.direct ?? 0) + (values.indirect ?? 0) !== values.total) result.warnings.push({ code: "ROW_TOTAL_MISMATCH", section: "manpower", row: index + 1, detail: `${company}: ${(values.direct ?? 0) + (values.indirect ?? 0)} ≠ ${values.total}` });
     });
     const computed = { direct: result.manpower.reduce((s, r) => s + (r.direct ?? 0), 0), indirect: result.manpower.reduce((s, r) => s + (r.indirect ?? 0), 0), total: 0 };
-    computed.total = computed.direct + computed.indirect;
+    // a table of counts only (a row per trade with its number) adds up its own column
+    computed.total = result.manpower.reduce((s, r) => s + (r.total ?? (r.direct ?? 0) + (r.indirect ?? 0)), 0);
     result.checks.manpower.computed = computed;
     const stated = result.checks.manpower.stated;
     if (stated) for (const key of ["direct", "indirect", "total"] as const) if (stated[key] !== null && stated[key] !== computed[key]) result.warnings.push({ code: "TOTAL_MISMATCH", section: "manpower", detail: `${key}: ${computed[key]} ≠ ${stated[key]}` });

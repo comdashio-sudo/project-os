@@ -1,0 +1,429 @@
+{
+ "rules": [
+  "Every expected field must be read with this exact value, or the result must say it could not read it and ask the buyer to confirm. Saying a printed field is 'not in the file' fails.",
+  "Every finding must be reported with its stated and correct value. A finding reported with a different correct value fails.",
+  "Findings with carried=false are the root errors and must each be reported. Findings with carried=true follow from a root error; reporting them is welcome but optional. No other finding is allowed (no false alarm).",
+  "The headline must never say the document matches while findings exist or while a field a check needs was not read.",
+  "kind 'refuse' must be refused with a clear reason and no numbers."
+ ],
+ "files": [
+  {
+   "file": "Z01-invoice-ar-en.docx",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-101",
+    "vatNumber": "300000000000003",
+    "subtotal": 10000,
+    "vat": 1500,
+    "total": 11500
+   },
+   "findings": []
+  },
+  {
+   "file": "Z02-invoice-ar-ar.docx",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-102",
+    "vatNumber": "300000000000003",
+    "subtotal": 8000,
+    "vat": 1200,
+    "total": 9400
+   },
+   "findings": [
+    {
+     "code": "INVOICE_TOTAL",
+     "stated": 9400,
+     "correct": 9200.0,
+     "carried": false
+    }
+   ]
+  },
+  {
+   "file": "Z03-invoice-en-en.pdf",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-103",
+    "vatNumber": "30000000000003",
+    "subtotal": 12500,
+    "vat": 1875,
+    "total": 14375
+   },
+   "findings": [
+    {
+     "code": "VAT_NUMBER_INVALID",
+     "stated": "30000000000003"
+    }
+   ]
+  },
+  {
+   "file": "Z04-invoice-en-eu.docx",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-104",
+    "vatNumber": "300000000000003",
+    "subtotal": 4000,
+    "vat": 600,
+    "total": 4600
+   },
+   "findings": []
+  },
+  {
+   "file": "Z05-invoice-ar-en.docx",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-105",
+    "vatNumber": "300000000000003",
+    "subtotal": 1800,
+    "vat": 270,
+    "total": 2070
+   },
+   "findings": [
+    {
+     "code": "LINE_AMOUNT",
+     "item": "مضخة",
+     "stated": 1800,
+     "correct": 1500
+    },
+    {
+     "code": "SUBTOTAL",
+     "stated": 1800,
+     "correct": 1500,
+     "carried": true
+    },
+    {
+     "code": "VAT_15",
+     "stated": 270,
+     "correct": 225.0,
+     "carried": true
+    },
+    {
+     "code": "INVOICE_TOTAL",
+     "stated": 2070,
+     "correct": 1725.0,
+     "carried": true
+    }
+   ]
+  },
+  {
+   "file": "Z06-invoice-en-en.docx",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-106",
+    "vatNumber": "100000000000003",
+    "subtotal": 2000,
+    "vat": 300,
+    "total": 2300
+   },
+   "findings": [
+    {
+     "code": "VAT_NUMBER_INVALID",
+     "stated": "100000000000003"
+    }
+   ]
+  },
+  {
+   "file": "Z07-invoice-en-en.pdf",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-107",
+    "vatNumber": "300000000000003",
+    "subtotal": 5000,
+    "vat": 800,
+    "total": 5800
+   },
+   "findings": [
+    {
+     "code": "VAT_15",
+     "stated": 800,
+     "correct": 750.0,
+     "carried": false
+    },
+    {
+     "code": "INVOICE_TOTAL",
+     "stated": 5800,
+     "correct": 5750.0,
+     "carried": true
+    }
+   ]
+  },
+  {
+   "file": "Z08-invoice-ar-en.docx",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-108",
+    "vatNumber": "300000000000003",
+    "subtotal": 3000,
+    "vat": 450,
+    "total": 3450
+   },
+   "findings": []
+  },
+  {
+   "file": "Z09-invoice-en-eu.docx",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-109",
+    "vatNumber": "300000000000003",
+    "subtotal": 1234.4,
+    "vat": 185.16,
+    "total": 1419.56
+   },
+   "findings": []
+  },
+  {
+   "file": "Z10-invoice-ar-ar.pdf",
+   "kind": "invoice",
+   "fields": {
+    "invoiceNo": "T-110",
+    "vatNumber": "300000000000003",
+    "subtotal": 6000,
+    "vat": 900,
+    "total": 6900
+   },
+   "findings": []
+  },
+  {
+   "file": "Z11-claim-ar.docx",
+   "kind": "paymentClaim",
+   "fields": {
+    "toDate": 5350000,
+    "previous": 4500000,
+    "thisPeriod": 950000,
+    "retentionPct": 10,
+    "retention": 95000,
+    "net": 855000
+   },
+   "lines": [
+    {
+     "item": "أعمال خرسانية",
+     "toDate": 4200000,
+     "previous": 3600000,
+     "thisPeriod": 600000
+    },
+    {
+     "item": "أعمال كهربائية",
+     "toDate": 1150000,
+     "previous": 900000,
+     "thisPeriod": 350000
+    }
+   ],
+   "findings": [
+    {
+     "code": "CLAIM_LINE",
+     "item": "أعمال كهربائية",
+     "stated": 350000,
+     "correct": 250000
+    },
+    {
+     "code": "CLAIM_TOTAL",
+     "stated": 950000,
+     "correct": 850000,
+     "carried": true
+    },
+    {
+     "code": "RETENTION",
+     "stated": 95000,
+     "correct": 85000,
+     "carried": true
+    },
+    {
+     "code": "NET",
+     "stated": 855000,
+     "correct": 765000,
+     "carried": true
+    }
+   ]
+  },
+  {
+   "file": "Z12-claim-en.pdf",
+   "kind": "paymentClaim",
+   "fields": {
+    "toDate": 1400000,
+    "previous": 900000,
+    "thisPeriod": 500000,
+    "retentionPct": 10,
+    "retention": 45000,
+    "net": 455000
+   },
+   "lines": [
+    {
+     "item": "Civil",
+     "toDate": 900000,
+     "previous": 600000,
+     "thisPeriod": 300000
+    },
+    {
+     "item": "MEP",
+     "toDate": 500000,
+     "previous": 300000,
+     "thisPeriod": 200000
+    }
+   ],
+   "findings": [
+    {
+     "code": "RETENTION",
+     "stated": 45000,
+     "correct": 50000,
+     "carried": false
+    },
+    {
+     "code": "NET",
+     "stated": 455000,
+     "correct": 450000,
+     "carried": true
+    }
+   ]
+  },
+  {
+   "file": "Z13-claim-en.docx",
+   "kind": "paymentClaim",
+   "fields": {
+    "toDate": 1300000,
+    "previous": 1000000,
+    "thisPeriod": 300000,
+    "retentionPct": 10,
+    "retention": 30000,
+    "net": 270000
+   },
+   "lines": [
+    {
+     "item": "Earthworks",
+     "toDate": 500000,
+     "previous": 400000,
+     "thisPeriod": 120000
+    },
+    {
+     "item": "Concrete",
+     "toDate": 800000,
+     "previous": 600000,
+     "thisPeriod": 180000
+    }
+   ],
+   "findings": [
+    {
+     "code": "CLAIM_LINE",
+     "item": "Earthworks",
+     "stated": 120000,
+     "correct": 100000
+    },
+    {
+     "code": "CLAIM_LINE",
+     "item": "Concrete",
+     "stated": 180000,
+     "correct": 200000
+    }
+   ]
+  },
+  {
+   "file": "Z14-claim-ar.docx",
+   "kind": "paymentClaim",
+   "fields": {
+    "toDate": 3200000,
+    "previous": 2800000,
+    "thisPeriod": 400000,
+    "retentionPct": 5,
+    "retention": 20000,
+    "net": 380000
+   },
+   "lines": [
+    {
+     "item": "الإنشائي",
+     "toDate": 2500000,
+     "previous": 2200000,
+     "thisPeriod": 300000
+    },
+    {
+     "item": "التشطيب",
+     "toDate": 700000,
+     "previous": 600000,
+     "thisPeriod": 100000
+    }
+   ],
+   "findings": []
+  },
+  {
+   "file": "Z15-claim-en.pdf",
+   "kind": "paymentClaim",
+   "fields": {
+    "toDate": 2200000,
+    "previous": 1750000,
+    "thisPeriod": 450000,
+    "retentionPct": 10,
+    "retention": 45000,
+    "net": 405000
+   },
+   "lines": [
+    {
+     "item": "Structure",
+     "toDate": 1800000,
+     "previous": 1500000,
+     "thisPeriod": 300000
+    },
+    {
+     "item": "Cladding",
+     "toDate": 400000,
+     "previous": 250000,
+     "thisPeriod": 150000
+    }
+   ],
+   "findings": []
+  },
+  {
+   "file": "Z16-claim-ar.docx",
+   "kind": "paymentClaim",
+   "fields": {
+    "toDate": 300000,
+    "previous": 100000,
+    "thisPeriod": 200000,
+    "retentionPct": 10,
+    "retention": 20000,
+    "net": 180000
+   },
+   "lines": [
+    {
+     "item": "الحفر",
+     "toDate": 300000,
+     "previous": 100000,
+     "thisPeriod": 200000
+    }
+   ],
+   "findings": []
+  },
+  {
+   "file": "Z17-daily-ar.docx",
+   "kind": "dailyReport",
+   "fields": {
+    "manpowerTotal": 28
+   },
+   "findings": [
+    {
+     "code": "MANPOWER_TOTAL",
+     "stated": 28,
+     "correct": 25
+    }
+   ]
+  },
+  {
+   "file": "Z18-daily-ar.docx",
+   "kind": "dailyReport",
+   "fields": {
+    "manpowerTotal": 16
+   },
+   "findings": []
+  },
+  {
+   "file": "Z19-wir-ar.docx",
+   "kind": "inspectionRequest",
+   "fields": {
+    "requestNo": "WIR-019"
+   },
+   "findings": []
+  },
+  {
+   "file": "Z20-scanned.pdf",
+   "kind": "refuse",
+   "fields": {},
+   "findings": []
+  }
+ ]
+}

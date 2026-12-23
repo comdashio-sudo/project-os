@@ -136,7 +136,7 @@ describe("loose labels on an invoice from a PDF (made-up figures)", () => {
     const doc = readConstructionDocument(rows("750.00"), "invoice");
     expect(field(doc, "total")).toMatchObject({ number: 5750, review: [], confidence: "high" });
     expect(field(doc, "vatNumber")).toMatchObject({ value: "300000000000003", review: [] });
-    expect(doc.checks.map(c => [c.code, c.ok, c.computed, c.stated])).toEqual([["INVOICE_TOTAL", true, 5750, 5750], ["VAT_15", true, 750, 750]]);
+    expect(doc.checks.map(c => [c.code, c.ok, c.computed, c.stated])).toEqual([["INVOICE_TOTAL", true, 5750, 5750], ["VAT_15", true, 750, 750], ["VAT_NUMBER", true, undefined, undefined]]);
   });
   it("a label written without its word spaces, and a label sharing its value's cell, are read and stay flagged (text that no check confirms)", () => {
     const doc = readConstructionDocument(rows("750.00"), "invoice");
@@ -172,6 +172,6 @@ describe("an invoice's VAT number written the ways accountants write it, and whi
   it("blames only the total when 15% of the amount is the VAT", () => {
     const doc = readConstructionDocument(base(["الرقم الضريبي: 300000000000003"]), "invoice");
     expect(doc.fields.filter(f => f.review.includes("CHECK_FAILED")).map(f => f.key)).toEqual(["total"]);
-    expect(doc.checks.map(c => [c.code, c.ok])).toEqual([["INVOICE_TOTAL", false], ["VAT_15", true]]);
+    expect(doc.checks.map(c => [c.code, c.ok])).toEqual([["INVOICE_TOTAL", false], ["VAT_15", true], ["VAT_NUMBER", true]]);
   });
 });

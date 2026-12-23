@@ -92,7 +92,13 @@ async function readFile(bytes: Buffer, fileName: string): Promise<Reading> {
     // step 7: the claim's item lines, checked as read; the review against the bill of quantities is TASLEEM Money's (claimLines.ts)
     const { lines } = readClaimLines(rows);
     const check = linesCheck(lines, document.fields.find(field => field.key === "thisPeriod")?.number ?? null);
-    return { kind, document: { ...document, lines, checks: check ? [...document.checks, { ...check, fields: ["thisPeriod"] }] : document.checks, needsReview: document.needsReview + lines.filter(line => line.review.length).length } };
+    // a line whose own arithmetic fails is a finding; a line we could not read keeps the verdict from «matches» (live check 2026-12-23)
+    const lineChecks = lines.filter(line => line.review.includes("LINE_AMOUNT") || line.review.includes("LINE_TO_DATE"))
+      .map(line => ({ code: line.review.includes("LINE_AMOUNT") ? "CLAIM_ITEM_AMOUNT" : "CLAIM_ITEM_TO_DATE", ok: false, item: line.code, detail: `${line.code}`, fields: [] as string[],
+        ...(line.review.includes("LINE_AMOUNT") ? { computed: line.qty! * line.rate!, stated: line.amount! } : { computed: line.previousQty! + line.qty!, stated: line.toDateQty! }) }));
+    const unreadLines = lines.some(line => line.review.includes("NO_QUANTITY") || line.review.includes("NO_RATE"));
+    const unchecked = [...document.unchecked, ...(unreadLines ? [{ code: "CLAIM_ITEMS", reason: "MISSING_FIELDS" as const, missing: [], fields: [] }] : []), ...(lines.length && !check ? [{ code: "ARITHMETIC_VARIANCE", reason: "MISSING_FIELDS" as const, missing: ["thisPeriod"], fields: ["thisPeriod"] }] : [])];
+    return { kind, document: { ...document, lines, unchecked, checks: [...document.checks, ...lineChecks, ...(check ? [{ ...check, fields: ["thisPeriod"] }] : [])], needsReview: document.needsReview + lines.filter(line => line.review.length).length } };
   }
   const parsed = await parseDailyReportDocument(bytes, fileName);
   // the daily report reader also knows a report whose title the recogniser did not (and gives the precise refusal: scanned, not a document)
