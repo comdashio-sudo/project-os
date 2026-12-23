@@ -86,6 +86,8 @@ jobs:
           git init -q -b qa/store-nav-shots-images
           cp "$out"/*.png "$out"/report.json . 2>/dev/null || true
           cp "$RUNNER_TEMP/server.log" server.log 2>/dev/null || true
+          # this branch has no vercel.json of its own, so Vercel would build it (one of the free plan's 100 deployments a day, every run): this file turns that off
+          printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
           git -c user.name="store-nav-shots" -c user.email="actions@users.noreply.github.com" add -A
           git -c user.name="store-nav-shots" -c user.email="actions@users.noreply.github.com" commit -qm "Store navigation screenshots from ${{ github.sha }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:qa/store-nav-shots-images
