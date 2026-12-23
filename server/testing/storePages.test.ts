@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DRAWN_PAGES, FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
+import { DRAWN_LANGUAGES, DRAWN_PAGES, FIRST_PAINT_ID, LANGUAGE_FONTS, STORE_FONTS, STORE_PAGES, languageFile, languageRoutes, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
 import { FIRST_PAINT_ID as PAGE_FIRST_PAINT_ID } from "../../client/src/components/store/firstPaint";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -73,8 +73,8 @@ describe("the store's own first page (owner's order 2026-12-23, speed)", () => {
     expect(route("product.html").test("/products/zero-data-entry")).toBe(true);
     expect(route("product.html").test("/products/a/b")).toBe(false);
     expect(route("products.html").test("/productsx")).toBe(false);
-    expect(build.indexOf("...STORE_PAGES.map(")).toBeLessThan(build.indexOf('dest: "/index.html"'));
-    expect(build.indexOf('handle: "filesystem"')).toBeLessThan(build.indexOf("...STORE_PAGES.map("));
+    expect(build.indexOf("...STORE_PAGES.flatMap(")).toBeLessThan(build.indexOf('dest: "/index.html"'));
+    expect(build.indexOf('handle: "filesystem"')).toBeLessThan(build.indexOf("...STORE_PAGES.flatMap("));
     expect(build).toContain('!source.includes(`${join("dist", "public", ".vite")}`)');
   });
 });
@@ -144,5 +144,35 @@ describe("a drawn store page needs nothing else for its first paint (owner 2026-
     expect(plain).not.toContain("speculationrules");
     expect(plain).not.toContain("store-early.js");
     expect(plain).not.toContain('fetchpriority="low" src=');
+  });
+});
+
+describe("the store's pages are drawn in the visitor's language (owner 2026-12-23, «no buyer lost from any country»)", () => {
+  it("draws English left to right and Urdu right to left, each asking at once only for its own script's fonts", () => {
+    const en = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), undefined, "<main>drawn</main>", "", null, "en");
+    expect(en).toContain('<html lang="en" dir="ltr">');
+    expect(en).not.toContain("ibm-plex-sans-arabic");
+    expect(en).not.toContain("alexandria-arabic");
+    for (const font of LANGUAGE_FONTS.en) expect(en).toContain(`<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin />`);
+    const ur = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), undefined, "<main>drawn</main>", "", null, "ur");
+    expect(ur).toContain('<html lang="ur" dir="rtl">');
+    expect(ur).toContain(`href="${LANGUAGE_FONTS.ur[0]}"`);
+    const ar = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), undefined, "<main>drawn</main>");
+    expect(ar).toContain('<html lang="ar" dir="rtl">');
+    expect(ar).toContain(`href="${STORE_FONTS[0]}"`);
+  });
+
+  it("serves ?lang= first, then the cookie of a choice made on this device, then Arabic for a visitor whose language is not known", () => {
+    expect(DRAWN_LANGUAGES).toEqual(["ar", "en", "ur"]);
+    expect(languageFile("products.html", "ar")).toBe("products.html");
+    expect(languageFile("store-pages/invest.html", "en")).toBe("lang/en/store-pages/invest.html");
+    const routes = languageRoutes("^/products/?$", "products.html", { "Cache-Control": "no-cache" });
+    expect(routes.map(route => [route.has?.[0]?.type ?? "none", route.has?.[0]?.value ?? "", route.dest])).toEqual([
+      ["query", "ar", "/products.html"], ["query", "en", "/lang/en/products.html"], ["query", "ur", "/lang/ur/products.html"],
+      ["cookie", "en", "/lang/en/products.html"], ["cookie", "ur", "/lang/ur/products.html"],
+      ["none", "", "/products.html"],
+    ]);
+    for (const route of routes) { expect(route.src).toBe("^/products/?$"); expect(route.headers).toEqual({ "Cache-Control": "no-cache" }); }
+    expect(routes.find(route => route.has?.[0]?.type === "cookie")!.has![0]!.key).toBe("dashio_lang");
   });
 });

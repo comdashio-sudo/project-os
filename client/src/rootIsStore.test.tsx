@@ -12,8 +12,9 @@ describe("the site's root (owner, 2026-12-23)", () => {
     expect(app).not.toMatch(/function Root\(/);
     expect(app).toContain('<Route path="/dashio" component={PlatformLanding} />');
     const build = readFileSync(join(__dirname, "..", "..", "scripts", "build-vercel.mjs"), "utf8");
-    expect(build).toContain('{ src: "^/$", dest: "/products.html"');
-    expect(build.indexOf('{ src: "^/$", dest: "/products.html"')).toBeLessThan(build.indexOf('handle: "filesystem"'));
+    // the store's drawn list, in the visitor's language (scripts/lib/storePages.mjs languageRoutes)
+    expect(build).toContain('...languageRoutes("^/$", "products.html"');
+    expect(build.indexOf('...languageRoutes("^/$", "products.html"')).toBeLessThan(build.indexOf('handle: "filesystem"'));
   });
   it("puts the workspace at /workspace, behind sign-in, and links the store's header to it", () => {
     expect(app).toContain('<Route path="/workspace" component={ProtectedWorkspace} />');

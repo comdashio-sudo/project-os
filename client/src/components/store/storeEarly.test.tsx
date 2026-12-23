@@ -118,6 +118,18 @@ describe("a press on the drawn store page before the app has started", () => {
     delete holder.__storeDrawnChoice;
   });
 
+  it("the language switch keeps the choice as the app does and opens the page in that language", () => {
+    document.body.innerHTML = `<div id="root"></div><div id="store-first-paint"><button type="button" lang="en" aria-pressed="false">English</button></div>`;
+    run();
+    const english = document.querySelector("[lang=en]") as HTMLElement;
+    english.click();
+    expect(localStorage.getItem("project-os-language")).toBe("en");
+    expect(document.cookie).toContain("dashio_lang=en");
+    expect(english.hasAttribute("data-waiting")).toBe(true);
+    localStorage.clear();
+    document.cookie = "dashio_lang=; max-age=0; path=/";
+  });
+
   it("does nothing on a page that was not drawn", () => {
     document.body.innerHTML = `<div id="root"><button type="button">x</button></div>`;
     expect(() => run()).not.toThrow();

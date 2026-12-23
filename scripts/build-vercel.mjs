@@ -11,8 +11,8 @@
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { dirname, join } from "node:path";
+import { DRAWN_LANGUAGES, DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, languageFile, languageRoutes, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
@@ -49,24 +49,31 @@ console.log(JSON.stringify({ storeSeed: seed ? "live prices drawn in" : "no answ
 const seedData = seed ? { storefront: superjson.deserialize(seed.storefront), paymentMode: seed.paymentMode ? superjson.deserialize(seed.paymentMode) : undefined } : null;
 const seedText = seed ? JSON.stringify(seed) : "";
 const readBuiltCss = file => readFileSync(join(output, "static", file), "utf8");
-const listDrawn = renderStorePage("/products", seedData);
 const [listPage, offerPage] = STORE_PAGES;
-writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn, seedText, readBuiltCss));
+const listDrawn = renderStorePage("/products", seedData);
 const drawnOffers = [...new Set([...offerSlugs(listDrawn), ...allOfferPaths().map(path => path.slice("/products/".length))])];
-mkdirSync(join(output, "static", "store-pages"), { recursive: true });
-for (const slug of drawnOffers) {
-  const drawn = renderStorePage(`/products/${slug}`, seedData);
-  // no offer page ships as an empty screen: each drawing holds its title, and, when the build had the prices, its price section
-  if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} has no title`);
-  if (seedData && /data-price(-line)?="loading"/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} still waits for its price`);
-  writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, drawn, seedText, readBuiltCss));
+// every drawn page in each language the store speaks (Arabic at its own file, English and Urdu under lang/<language>/, routed on ?lang= and the cookie)
+const writeDrawn = (file, page, drawn, language) => {
+  const target = join(output, "static", languageFile(file, language));
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, storePageHtml(indexHtml, pageAssets(viteManifest, page), undefined, drawn, seedText, readBuiltCss, language));
+};
+for (const language of DRAWN_LANGUAGES) {
+  writeDrawn(listPage.file, listPage.page, language === "ar" ? listDrawn : renderStorePage("/products", seedData, language), language);
+  for (const slug of drawnOffers) {
+    const drawn = renderStorePage(`/products/${slug}`, seedData, language);
+    // no offer page ships as an empty screen: each drawing holds its title, and, when the build had the prices, its price section
+    if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} (${language}) has no title`);
+    if (seedData && /data-price(-line)?="loading"/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} (${language}) still waits for its price`);
+    writeDrawn(offerPageFile(slug), offerPage.page, drawn, language);
+  }
+  for (const page of DRAWN_PAGES) {
+    const drawn = renderStorePage(page.path, seedData, language);
+    if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of ${page.path} (${language}) has no title`);
+    writeDrawn(page.file, page.page, drawn, language);
+  }
 }
-console.log(JSON.stringify({ drawnOfferPages: drawnOffers.length }));
-for (const page of DRAWN_PAGES) {
-  const drawn = renderStorePage(page.path, seedData);
-  if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of ${page.path} has no title`);
-  writeFileSync(join(output, "static", page.file), storePageHtml(indexHtml, pageAssets(viteManifest, page.page), undefined, drawn, seedText, readBuiltCss));
-}
+console.log(JSON.stringify({ drawnOfferPages: drawnOffers.length, drawnLanguages: DRAWN_LANGUAGES }));
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
@@ -110,12 +117,13 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: "/api/(.*)", dest: "/api" },
     { src: "/healthz", dest: "/api" },
     // the site's root is the store for a visitor (client/src/App.tsx Root), so it opens on the store's drawn page (before the filesystem, which would answer "/" with index.html); a signed-in person moves on to the workspace
-    { src: "^/$", dest: "/products.html", headers: { "Cache-Control": NO_CACHE } },
+    ...languageRoutes("^/$", "products.html", { "Cache-Control": NO_CACHE }),
     { handle: "filesystem" },
     // the store's pages open on the store's own first page (see above); every other route on the app's
-    ...drawnOffers.map(slug => ({ src: `^/products/${slug}/?$`, dest: `/${offerPageFile(slug)}`, headers: { "Cache-Control": NO_CACHE } })),
-    ...DRAWN_PAGES.map(page => ({ src: `^${page.path}/?$`, dest: `/${page.file}`, headers: { "Cache-Control": NO_CACHE } })),
-    ...STORE_PAGES.map(store => ({ src: store.route, dest: `/${store.file}`, headers: { "Cache-Control": NO_CACHE } })),
+    ...drawnOffers.flatMap(slug => languageRoutes(`^/products/${slug}/?$`, offerPageFile(slug), { "Cache-Control": NO_CACHE })),
+    ...DRAWN_PAGES.flatMap(page => languageRoutes(`^${page.path}/?$`, page.file, { "Cache-Control": NO_CACHE })),
+    // the list is drawn in each language; the page of an offer the catalogue does not know is not drawn, so it has one copy
+    ...STORE_PAGES.flatMap(store => store === listPage ? languageRoutes(store.route, store.file, { "Cache-Control": NO_CACHE }) : [{ src: store.route, dest: `/${store.file}`, headers: { "Cache-Control": NO_CACHE } }]),
     { src: "/(.*)", dest: "/index.html", headers: { "Cache-Control": NO_CACHE } },
   ],
   crons: PRO_CRONS

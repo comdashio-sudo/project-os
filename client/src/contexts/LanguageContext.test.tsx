@@ -9,7 +9,7 @@ import { AccountLanguageProvider } from "./accountLanguage";
 const Probe = () => { const { language, isArabic, isRtl } = useLanguage(); return <p>{language}:{String(isArabic)}:{String(isRtl)}</p>; };
 const visit = (search = "") => { window.history.replaceState({}, "", `/${search}`); render(<LanguageProvider><Probe /></LanguageProvider>); };
 
-beforeEach(() => { localStorage.clear(); window.history.replaceState({}, "", "/"); });
+beforeEach(() => { localStorage.clear(); document.cookie = "dashio_lang=; max-age=0; path=/"; window.history.replaceState({}, "", "/"); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("the interface language (three languages: Arabic, English, Urdu)", () => {
