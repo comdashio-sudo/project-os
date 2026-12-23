@@ -7,6 +7,7 @@ import { ContentSkeleton, StoreSkeleton } from "./components/ShellSkeleton";
 import { PageGate, PermissionProvider } from "./lib/permissions";
 import { IMPORT_HUB_READERS, REPORTS_HUB_READERS, SITE_HUB_READERS, type PageKey } from "@shared/pageAccess";
 import { RouteBoundary } from "./components/RouteBoundary";
+import { useDropFirstPaint } from "./components/store/firstPaint";
 import { isFramedPath } from "./components/framedPath";
 import { Suspense, lazy, type ComponentType } from "react";
 import { Route, Switch, useLocation, useParams } from "wouter";
@@ -16,7 +17,9 @@ const DesignPreview = lazy(() => import("./pages/DesignPreview"));
 const DesignPreviewFrame = lazy(() => import("./pages/DesignPreviewFrame"));
 // Q-18: every page but the first ones (home, sign-in, not found) is its own chunk, fetched when it is opened, so the first visit downloads the frame and
 // one page instead of all of them. While a page's chunk is on its way, a grey placeholder with the page's shape (never a blank or green screen).
-const lazyPage = (Page: ComponentType<any>) => function LazyRoute(props: any) { return <Suspense fallback={<ContentSkeleton />}><Page {...props} /></Suspense>; };
+// A page drawn at build time (scripts/lib/storePages.mjs DRAWN_PAGES) loses its drawing once the live page has mounted; nothing happens on any other page.
+function DropFirstPaint() { useDropFirstPaint(); return null; }
+const lazyPage = (Page: ComponentType<any>) => function LazyRoute(props: any) { return <Suspense fallback={<ContentSkeleton />}><Page {...props} /><DropFirstPaint /></Suspense>; };
 // Q-73 (4): the start page is a page of its own too — its 30 KB (and what only it uses) leave the bundle every other page waits for
 // Q-73 (4): the product frame is its own chunk; the sign-in screen and the phone screens never load it
 // owner's order 06-12 (speed): out of the first download — the notification area loads beside the page, and each tooltip already brings its own

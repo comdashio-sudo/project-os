@@ -88,6 +88,7 @@ describe("the store's prices drawn in at build time (owner 2026-12-23 15:32, spe
     expect(html).not.toContain("</script><script>alert(1)");
     const unfaded = (page: string) => page.split("\n").filter(line => line.trim() === "#root > :not(.boot) { animation: none; }").length;
     expect(unfaded(html)).toBe(1);
+    expect(html).toContain("body:has(#store-first-paint) #root { opacity: 0; }"); // the app's copy is not a second, later largest paint
     expect(unfaded(storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx")))).toBe(0);
     // the page reads back what the build wrote
     const text = html.match(new RegExp(`<script type="application/json" id="${SEED_ID}">([\\s\\S]*?)</script>`))?.[1] ?? "";

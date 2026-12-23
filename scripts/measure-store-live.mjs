@@ -20,6 +20,8 @@ const { chromium } = require("playwright");
 
 const PROFILES = [
   { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 3, network: { latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 }, cpu: 4 },
+  // an ordinary phone on a normal 4G line (40 ms, 9 Mbit/s, CPU 2x slower than the runner), to compare with one's own phone
+  { name: "phone4g", viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 3, network: { latency: 40, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (3 * 1024 * 1024) / 8 }, cpu: 2 },
   { name: "phone6x", viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 3, network: { latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 }, cpu: 6, tapOnly: true },
   { name: "desktop", viewport: { width: 1440, height: 900 }, isMobile: false, deviceScaleFactor: 1, network: { latency: 40, downloadThroughput: (10 * 1024 * 1024) / 8, uploadThroughput: (5 * 1024 * 1024) / 8 }, cpu: 1 },
 ];
@@ -96,7 +98,7 @@ for (const profile of PROFILES) {
     const target = await link.getAttribute("href");
     const pressed = Date.now();
     await link.click({ timeout: 20_000 });
-    await page.waitForURL(url => url.pathname === target, { timeout: 20_000 });
+    await page.waitForURL(url => url.pathname === target, { timeout: 20_000, waitUntil: "commit" }); // not its load: the title, not every file of the page
     // the offer's title as the visitor sees it: in the drawn page or in the app, whichever shows first
     await page.locator("h1:visible").first().waitFor({ state: "visible", timeout: 20_000 });
     tap = Date.now() - pressed;
