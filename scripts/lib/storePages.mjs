@@ -1,0 +1,74 @@
+// Owner's order 2026-12-23 ("the store is slow, fix it now"): the store's own first page. Measured on the live store (scripts/measure-store-live.mjs, a phone on
+// a mobile network): every store page opened on the app's LIGHT dashboard placeholder (a white bar and a side menu) for about 2.7 s, and only then
+// fetched the store page's own script, its picture's script and its display font, one after the other. These pages are the same index.html with three
+// changes, made at build time from Vite's manifest:
+//   1. the first paint is the store's navy frame (its top bar and the shape of its title), not the dashboard's;
+//   2. the page's own scripts and styles are asked for at once (modulepreload / preload), beside the main script, instead of after it has run;
+//   3. the display font of the titles (Alexandria) is asked for at once too, so the title is drawn in its own face the first time.
+// Nothing else differs: the same main script, the same security headers, the same single-page app. The CDN serves products.html for /products and
+// product.html for /products/<offer> (scripts/build-vercel.mjs).
+
+/** The scripts and styles a lazily loaded page needs beyond the main entry, from Vite's manifest (build.manifest). */
+export function pageAssets(manifest, key) {
+  const scripts = []; const styles = [];
+  const seen = new Set();
+  const walk = name => {
+    const chunk = manifest[name];
+    if (!chunk || seen.has(name) || chunk.isEntry) return;
+    seen.add(name);
+    scripts.push(chunk.file);
+    for (const css of chunk.css ?? []) styles.push(css);
+    for (const imported of chunk.imports ?? []) walk(imported);
+  };
+  walk(key);
+  if (!scripts.length) throw new Error(`storePages: ${key} is not in the Vite manifest`);
+  return { scripts: [...new Set(scripts)], styles: [...new Set(styles)] };
+}
+
+export const STORE_FONTS = ["/fonts/alexandria-arabic-variable.woff2"];
+
+// Same colours as the store's frame (liveShift.css: --sl-night #0B1A2E, --sl-deep #102440, --sl-line #2A4C7A) and StoreSkeleton.
+const STORE_BOOT_STYLE = `
+      html, body { margin: 0; background: #0B1A2E; color: #fff; }
+      html { font-family: "IBM Plex Sans Arabic", system-ui, "Segoe UI", Tahoma, sans-serif; }
+      .boot { min-height: 100vh; background: #0B1A2E; }
+      .boot-top { height: 68px; border-bottom: 1px solid #2A4C7A; box-sizing: border-box; }
+      .boot-top div, .boot-main { width: min(1320px, 100% - 32px); margin: 0 auto; }
+      .boot-top div { display: flex; height: 100%; align-items: center; gap: 10px; }
+      .boot-top img { width: 36px; height: 36px; border-radius: 10px; }
+      .boot-main { display: flex; flex-direction: column; gap: 18px; padding: 64px 0; }
+      .boot-bar { display: block; max-width: 100%; border-radius: 10px; background: #102440; animation: boot-pulse 1.6s ease-in-out infinite; }
+      @keyframes boot-pulse { 50% { opacity: .55; } }
+      @keyframes app-in { from { opacity: 0; } }
+      #root > :not(.boot) { animation: app-in .18s ease-out; }
+      @media (prefers-reduced-motion: reduce) { .boot-bar, #root > :not(.boot) { animation: none; } }
+    `;
+
+const STORE_BOOT = `<div class="boot" role="status" aria-busy="true" aria-label="Dashio">
+      <div class="boot-top"><div><img src="/brand/icon-primary.svg" alt="" width="36" height="36" /></div></div>
+      <div class="boot-main"><span class="boot-bar" style="width:120px;height:14px"></span><span class="boot-bar" style="width:560px;height:44px"></span><span class="boot-bar" style="width:420px;height:44px"></span><span class="boot-bar" style="width:300px;height:18px;margin-top:8px"></span><span class="boot-bar" style="width:220px;height:48px;margin-top:18px;border-radius:12px"></span></div>
+    </div>`;
+
+/** index.html turned into a store page: navy first paint, the page's own files and the title font asked for at once. */
+export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS) {
+  const boot = /<div id="root">[\s\S]*<\/div>\s*<\/body>/;
+  const style = /<style>[\s\S]*?<\/style>/;
+  if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");
+  const hints = [
+    ...fonts.map(href => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin />`),
+    ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}" />`),
+    ...styles.map(file => `<link rel="preload" as="style" crossorigin href="/${file}" />`),
+  ].map(line => `    ${line}`).join("\n");
+  return indexHtml
+    .replace(/<meta name="theme-color"[^>]*>\s*/g, "")
+    .replace("<meta charset=\"UTF-8\" />", `<meta charset="UTF-8" />\n    <meta name="theme-color" content="#0b1a2e" />`)
+    .replace(style, `<style>${STORE_BOOT_STYLE}</style>`)
+    .replace("</head>", `${hints}\n  </head>`)
+    .replace(boot, `<div id="root">${STORE_BOOT}</div>\n  </body>`);
+}
+
+/** The two store pages the build writes: name, the Vite manifest key of the page, and the route the CDN sends to it. */
+export const STORE_PAGES = [
+  { file: "products.html", page: "src/pages/Products.tsx", route: "^/products/?$" },
+  { file: "product.html", page: "src/pages/ProductDetail.tsx", route: "^/products/[^/]+/?$" },
+];
