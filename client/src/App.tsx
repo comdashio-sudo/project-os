@@ -7,6 +7,7 @@ import { ContentSkeleton, StoreSkeleton } from "./components/ShellSkeleton";
 import { PageGate, PermissionProvider } from "./lib/permissions";
 import { IMPORT_HUB_READERS, REPORTS_HUB_READERS, SITE_HUB_READERS, type PageKey } from "@shared/pageAccess";
 import { RouteBoundary } from "./components/RouteBoundary";
+import { useDropFirstPaint } from "./components/store/firstPaint";
 import { isFramedPath } from "./components/framedPath";
 import { Suspense, lazy, type ComponentType } from "react";
 import { Route, Switch, useLocation, useParams } from "wouter";
