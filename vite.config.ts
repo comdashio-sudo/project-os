@@ -51,6 +51,8 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    // the store's own pages (scripts/lib/storePages.mjs) name their scripts from it; scripts/build-vercel.mjs reads it and leaves it out of the deployment
+    manifest: true,
   },
   server: {
     host: true,

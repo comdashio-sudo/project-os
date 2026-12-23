@@ -141,4 +141,16 @@ describe("product page (V4.0 §02)", () => {
     render(<ProductDetail />);
     expect(screen.getByRole("alert").textContent).toBe("هذا المنتج غير موجود.");
   });
+  it("a ready solution that opens in the browser says so: no 30-minute clock, no 'your file' trial, the full version after buying, and not an AI model", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = "menu-profit";
+      const { container } = render(<ProductDetail />);
+      const text = container.textContent ?? "";
+      expect(text, language).not.toMatch(/30 دقيقة|30 minutes|30-minute|30 منٹ/);
+      expect(container.querySelector('[data-section="trial"]')?.textContent, language).toMatch(language === "ar" ? /نموذج ذكاء اصطناعي/ : language === "en" ? /not a language AI model/ : /AI ماڈل نہیں/);
+      expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على مثال جاهز", en: "Try it now on a ready example", ur: "ابھی تیار مثال پر آزمائیں" }[language]);
+      cleanup();
+    }
+  });
 });

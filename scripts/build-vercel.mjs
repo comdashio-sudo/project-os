@@ -10,8 +10,9 @@
 // Region: the functions run in Singapore (sin1) to sit next to the Supabase project (vercel.json "regions" and the function's own config).
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { STORE_PAGES, pageAssets, storePageHtml } from "./lib/storePages.mjs";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
 
@@ -29,7 +30,11 @@ mkdirSync(join(output, "functions", "api.func"), { recursive: true });
 
 const client = spawnSync("pnpm", ["exec", "vite", "build"], { cwd: root, stdio: "inherit", env: { ...process.env, VITE_MAX_UPLOAD_BYTES: UPLOAD_LIMIT_BYTES } });
 if (client.status !== 0) process.exit(client.status ?? 1);
-cpSync(join(root, "dist", "public"), join(output, "static"), { recursive: true });
+cpSync(join(root, "dist", "public"), join(output, "static"), { recursive: true, filter: source => !source.includes(`${join("dist", "public", ".vite")}`) });
+// The store's own pages (owner's order 2026-12-23, speed): navy first paint, the page's scripts and the title font asked for at once (scripts/lib/storePages.mjs).
+const viteManifest = JSON.parse(readFileSync(join(root, "dist", "public", ".vite", "manifest.json"), "utf8"));
+const indexHtml = readFileSync(join(root, "dist", "public", "index.html"), "utf8");
+for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file), storePageHtml(indexHtml, pageAssets(viteManifest, store.page)));
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
@@ -73,6 +78,8 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: "/api/(.*)", dest: "/api" },
     { src: "/healthz", dest: "/api" },
     { handle: "filesystem" },
+    // the store's pages open on the store's own first page (see above); every other route on the app's
+    ...STORE_PAGES.map(store => ({ src: store.route, dest: `/${store.file}`, headers: { "Cache-Control": NO_CACHE } })),
     { src: "/(.*)", dest: "/index.html", headers: { "Cache-Control": NO_CACHE } },
   ],
   crons: PRO_CRONS
