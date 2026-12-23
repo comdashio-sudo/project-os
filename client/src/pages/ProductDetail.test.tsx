@@ -106,7 +106,7 @@ describe("product page (V4.0 §02)", () => {
   });
 
   it("every page carries the template of 2026-12-23: a moving picture of its own work, three facts, today against tomorrow, who it is for, the questions and a closing band", () => {
-    for (const [code, kind] of [["invest", "invest"], ["collections", "ledger"], ["tsl-itp", "bars"], ["p6-small", "gantt"], ["pmo", "bars"], ["follow-up-whatsapp", "chat"]] as const) {
+    for (const [code, kind] of [["invest", "invest"], ["collections", "ledger"], ["tsl-itp", "bars"], ["p6-small", "gantt"], ["pmo", "heat"], ["tsl-control", "ring"], ["tsl-daily", "week"], ["project", "tiles"], ["power-bi", "columns"], ["follow-up-whatsapp", "chat"]] as const) {
       state.code = code;
       const { container } = render(<ProductDetail />);
       expect(container.querySelector(`[data-section="offer-hero"] figure[data-stage="${kind}"]`), code).toBeTruthy();
@@ -140,5 +140,17 @@ describe("product page (V4.0 §02)", () => {
     state.code = "nothing";
     render(<ProductDetail />);
     expect(screen.getByRole("alert").textContent).toBe("هذا المنتج غير موجود.");
+  });
+  it("a ready solution that opens in the browser says so: no 30-minute clock, no 'your file' trial, the full version after buying, and not an AI model", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = "menu-profit";
+      const { container } = render(<ProductDetail />);
+      const text = container.textContent ?? "";
+      expect(text, language).not.toMatch(/30 دقيقة|30 minutes|30-minute|30 منٹ/);
+      expect(container.querySelector('[data-section="trial"]')?.textContent, language).toMatch(language === "ar" ? /نموذج ذكاء اصطناعي/ : language === "en" ? /not a language AI model/ : /AI ماڈل نہیں/);
+      expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على مثال جاهز", en: "Try it now on a ready example", ur: "ابھی تیار مثال پر آزمائیں" }[language]);
+      cleanup();
+    }
   });
 });
