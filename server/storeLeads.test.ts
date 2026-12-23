@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingMail } from "./_core/auth/mailer";
 import { useMailerForTests } from "./emailNotifications";
-import { buildLeadEmail, normalizeLeadPhone, resetStoreLeadLimitsForTests, submitStoreLead } from "./storeLeads";
+import { buildLeadEmail, noteCompanyIntent, normalizeLeadPhone, resetStoreLeadLimitsForTests, submitCompanyQuote, submitRating, submitStoreLead } from "./storeLeads";
 
 const sent: OutgoingMail[] = [];
 const env = { OWNER_EMAIL: "Owner@Example.com" } as NodeJS.ProcessEnv;
@@ -60,5 +60,46 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
 
   it("refuses a number that is not a phone number", async () => {
     await expect(submitStoreLead({ ...lead, phone: "not a phone" }, "198.51.100.6", env)).rejects.toMatchObject({ message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+  });
+});
+
+describe("companies and ratings (owner's orders 2026-12-23)", () => {
+  beforeEach(() => {
+    sent.length = 0;
+    resetStoreLeadLimitsForTests();
+    for (const [key, value] of Object.entries({ EMAIL_NOTIFICATIONS_ENABLED: "true", SMTP_HOST: "smtp.example.com", SMTP_PORT: "587", SMTP_USER: "u", SMTP_PASSWORD: "p", EMAIL_FROM: "store@example.com" })) vi.stubEnv(key, value);
+    useMailerForTests({ send: async mail => { sent.push(mail); } });
+  });
+  afterEach(() => { useMailerForTests(undefined); vi.unstubAllEnvs(); });
+  const quote = { platform: "TASLEEM" as const, company: "شركة البناء المتقدم", name: "سارة", role: "مدير المشاريع", phone: "0501112222", email: "sara@example.com", teamSize: "51-200" as const, projects: 12, need: "متابعة المستخلصات" };
+
+  it("sends a company's quote request to the owner and to every alert address, each in its own e-mail, marked urgent", async () => {
+    await submitCompanyQuote(quote, "203.0.113.1", { OWNER_EMAIL: "owner@example.com", STORE_ALERT_EMAILS: "work@example.com, owner@example.com, not-an-address" } as NodeJS.ProcessEnv);
+    expect(sent.map(mail => mail.to).sort()).toEqual(["owner@example.com", "work@example.com"]);
+    expect(sent[0].subject).toMatch(/^عاجل: طلب عرض سعر من شركة — شركة البناء المتقدم \(تسليم\)/);
+    expect(sent[0].text).toContain("+966501112222");
+    expect(sent[0].text).toContain("عدد المشاريع: 12");
+  });
+
+  it("still delivers when one of the addresses fails, and says so only when none could be sent", async () => {
+    useMailerForTests({ send: async mail => { if (mail.to === "owner@example.com") throw new Error("full"); sent.push(mail); } });
+    await submitCompanyQuote(quote, "203.0.113.2", { OWNER_EMAIL: "owner@example.com", STORE_ALERT_EMAILS: "work@example.com" } as NodeJS.ProcessEnv);
+    expect(sent.map(mail => mail.to)).toEqual(["work@example.com"]);
+    await expect(submitCompanyQuote(quote, "203.0.113.3", { OWNER_EMAIL: "owner@example.com" } as NodeJS.ProcessEnv)).rejects.toMatchObject({ message: "PROJECT_OS_STORE_LEAD_NOT_SENT" });
+  });
+
+  it("notes a high-intent visit with nothing personal in it, and no more than twice per address in six hours", async () => {
+    for (let i = 0; i < 3; i++) await noteCompanyIntent({ signal: "pricing_repeat", platform: "DASHIO", views: 2 + i }, "203.0.113.4", env);
+    expect(sent).toHaveLength(2);
+    expect(sent[0].text).toContain("لا نعرف من هو");
+  });
+
+  it("e-mails every rating with the same searchable subject, and marks 3 or below for attention", async () => {
+    await submitRating({ product: "ZERO_DATA_ENTRY", stars: 5 }, "203.0.113.5", env);
+    await submitRating({ product: "ZERO_DATA_ENTRY", stars: 2, reasons: ["slow", "inaccurate"], note: "تأخر الملف" }, "203.0.113.5", env);
+    expect(sent[0].subject).toBe("تقييم داشيو 5/5 — ZERO_DATA_ENTRY");
+    expect(sent[1].subject).toBe("تنبيه: تقييم داشيو 2/5 — ZERO_DATA_ENTRY");
+    expect(sent[1].text).toContain("ما لم يعجبه: بطيء، غير دقيق");
+    await expect(submitRating({ product: "ZERO_DATA_ENTRY", stars: 6 } as never, "203.0.113.5", env)).rejects.toBeTruthy();
   });
 });
