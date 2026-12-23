@@ -14,7 +14,7 @@ export type ClaimLine = {
   review: LineReason[];
 };
 export type LineReason = "LINE_AMOUNT" | "LINE_TO_DATE" | "NO_QUANTITY" | "NO_RATE";
-export type LinesCheck = { code: "ARITHMETIC_VARIANCE"; ok: boolean; detail: string };
+export type LinesCheck = { code: "ARITHMETIC_VARIANCE"; ok: boolean; detail: string; computed?: number; stated?: number };
 
 type Column = "code" | "description" | "unit" | "location" | "boqQty" | "previousQty" | "qty" | "toDateQty" | "genericQty" | "rate" | "amount";
 const key = (text: string) => normalizeName(text);
@@ -113,7 +113,7 @@ export function linesCheck(lines: ClaimLine[], thisPeriod: number | null): Lines
   if (!lines.length || thisPeriod === null) return null;
   const sum = lines.reduce((total, line) => total + (line.amount ?? (line.qty !== null && line.rate !== null ? line.qty * line.rate : 0)), 0);
   const rounded = Math.round(sum * 100) / 100;
-  return { code: "ARITHMETIC_VARIANCE", ok: near(rounded, thisPeriod), detail: `${rounded} / ${thisPeriod}` };
+  return { code: "ARITHMETIC_VARIANCE", ok: near(rounded, thisPeriod), detail: `${rounded} / ${thisPeriod}`, computed: rounded, stated: thisPeriod };
 }
 
 // TASLEEM Money's import template (dashio-nextjs src/lib/money/template.ts SHEETS, read 2026-12-21): its reader finds a sheet by its Arabic name and

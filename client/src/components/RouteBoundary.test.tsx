@@ -67,7 +67,7 @@ describe("every signed-in page goes through the boundary", () => {
   });
   it("routes every page except the public ones through withAuth", () => {
     const routed = Array.from(app.matchAll(/<Route path="[^"]*" component=\{(\w+)\}/g)).map(match => match[1]);
-    const publicPages = new Set(["Home", "Root", "PlatformLanding", "Login", "NotFound", "AcceptInvitation", "Products", "ProductDetail", "Unsubscribe", "FreeVatTemplate", "ForCompanies"]); // Products and ProductDetail: the public catalogue (GPT-D95, V4.0 §02), catalogue data only, no tenant read. Unsubscribe (D126): the one-click link in an invitation mail must work signed out; it only withdraws the consent its token names. FreeVatTemplate (2026-12-23): a free Excel template to download, static content only.
+    const publicPages = new Set(["Home", "Root", "PlatformLanding", "Login", "NotFound", "AcceptInvitation", "Products", "ProductDetail", "Unsubscribe", "FreeVatTemplate", "ForCompanies", "StorePolicies"]); // Products and ProductDetail: the public catalogue (GPT-D95, V4.0 §02), catalogue data only, no tenant read. Unsubscribe (D126): the one-click link in an invitation mail must work signed out; it only withdraws the consent its token names. FreeVatTemplate (2026-12-23): a free Excel template to download, static content only. StorePolicies: the store's public policies and the seller's published details, no person's data.
     expect(routed.length).toBeGreaterThan(15);
     const unprotected = routed.filter(name => !publicPages.has(name) && !new RegExp(`const ${name} = withAuth\\(`).test(app));
     expect(unprotected).toEqual([]);

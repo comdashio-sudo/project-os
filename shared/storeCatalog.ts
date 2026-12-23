@@ -3,6 +3,7 @@
 // the visitor's language. It names no amount of money (prices are the owner's decision) and decides no access: access is server/productTrials.ts (DASHIO's
 // tools), server/domain/authorization.ts (DASHIO's packages) and TASLEEM's own server.
 import { PRODUCTS, PRODUCT_PAGES, productPath, type CatalogLanguage, type CatalogProductCode } from "./productCatalog";
+import { urduOf } from "./storeMarketingUr";
 
 export type StorePlatform = "DASHIO" | "TASLEEM";
 export type StoreKind = "tool" | "package" | "product";
@@ -58,7 +59,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     { ar: "وكيل التحصيل", en: "The collections agent", ur: "وصولی ایجنٹ" },
     { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسائل التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or progress claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself.", ur: "اپنی رسیدیں یا بل اپ لوڈ کریں: یہ واجب الادا رقم کو عمر کے لحاظ سے ترتیب دے کر ہر گاہک کی یاد دہانی تیار کرتا ہے، جو آپ خود بھیجتے ہیں۔" },
     "ready", "/collections/try"),
-  // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; Urdu readers get the English line.
+  // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; their Urdu is in shared/storeMarketingUr.ts.
   ...([
     ["PROFIT_LENS", ["money"], "Profit Lens — الربح الحقيقي للمتجر", "Profit Lens — your store's true profit", "كم يبقى لك فعلاً من كل طلب بعد عمولة المنصة والشحن والإعلان والمرتجعات والضريبة، وما الذي يرفع ربحك أكثر.", "What you really keep from each order after the platform fee, shipping, ads, returns and VAT, and what lifts your profit most."],
     ["MENU_PROFIT", ["money", "reports"], "ربح المنيو", "Menu Profit", "تكلفة كل طبق من مكوناته، وربحه في الصالة والتوصيل وكل تطبيق، والسعر الذي يصحح الخسارة.", "The cost of every dish from its ingredients, its profit in the hall, own delivery and each app, and the price that fixes a loss."],
@@ -69,7 +70,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     ["SMART_COMPARE", ["money"], "مقارنة عروض الموردين", "Smart Compare", "يطابق بنود عروض الموردين رغم اختلاف كتابتها، ويوحّد الوحدات والضريبة، ويقول لك من أين تشتري وكم توفر.", "It matches supplier quote lines however they are written, aligns units and VAT, and tells you where to buy and how much you save."],
     ["CASHFLOW_SIMULATOR", ["money", "planning"], "محاكي التدفق النقدي", "Cashflow Simulator", "رصيدك شهراً بشهر مع رمضان والصيف والرواتب والضريبة، ومتى يحدث العجز ولماذا، وأي إجراء يحميك أكثر.", "Your cash month by month with Ramadan, summer, salaries and VAT, when the shortfall comes and why, and which step protects you most."],
   ] as [string, StoreTask[], string, string, string, string][]).map(([id, tasks, ar, en, benefitAr, benefitEn]): StoreItem =>
-    ({ ...tool(id, tasks, { ar, en, ur: en }, { ar: benefitAr, en: benefitEn, ur: benefitEn }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` })),
+    ({ ...tool(id, tasks, { ar, en, ur: urduOf(en) }, { ar: benefitAr, en: benefitEn, ur: urduOf(benefitEn) }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` })),
 ];
 
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. */
@@ -116,6 +117,9 @@ export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PAC
 export const toolFromSlug = (slug: string | undefined) => DASHIO_TOOLS.find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
 
 /** D126-STORE: which store price a tool's checkout uses (store_prices, drizzle/0081). Zero Data Entry and Autopilot are sold together as «the documents employee». */
+/** The tools whose try-out lasts a week instead of 30 minutes (owner's decision 2026-12-22 for Zero Data Entry). One list for the server's clock
+ * (server/productTrials.ts trialLengthMs) and for the try-out page's first paint, so the page never says «30 minutes» before the server answers. */
+export const WEEK_TRIAL_TOOLS: readonly string[] = ["ZERO_DATA_ENTRY"];
 export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR", string> = {
   ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST", COLLECTIONS: "COLLECTIONS",
   // drizzle/0086: each ready solution is its own one-time price

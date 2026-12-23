@@ -81,6 +81,19 @@ export function QuoteBuilderScene() {
         <span className="sc-chip">{t.count(S.lines.length)}</span>
       </header>
       <h3 className="sc-title">{t.title}</h3>
+      <div className="sc-result qb-verdict" aria-live="polite">
+        <strong data-up={funds ? undefined : ""}>{funds ? t.funds(money(term.fromPocket)) : t.covered}</strong>
+        <small>{funds ? t.fundsWhy(money(term.firstPaid), money(term.firstNet), money(S.cost)) : t.coveredWhy(money(term.firstNet), money(S.cost))}</small>
+        <small className="qb-private">{t.private}</small>
+      </div>
+      <div className="sc-control">
+        <span className="qb-label" id="sc-quote-terms">{t.control}</span>
+        <div className="qb-terms" role="group" aria-labelledby="sc-quote-terms">
+          {S.terms.map((one, i) => (
+            <button key={one.id} type="button" aria-pressed={i === termIndex} aria-label={t.termsAria(t.terms[one.id])} onClick={() => choose(i)}><bdi>{t.terms[one.id]}</bdi></button>
+          ))}
+        </div>
+      </div>
       <div className="qb-stage">
         <div className="qb-chat">
           <small>{t.typed}</small>
@@ -112,19 +125,6 @@ export function QuoteBuilderScene() {
             <small>{t.pay}</small>
             <ul>{term.stages.map((stage, i) => <li key={`${term.id}-${i}`}><b><bdi>{stage.pct}%</bdi></b><span>{stage.label[lang]}</span><em>{money(stage.amount)}</em></li>)}</ul>
           </div>
-        </div>
-      </div>
-      <div className="sc-result qb-verdict" aria-live="polite">
-        <strong data-up={funds ? undefined : ""}>{funds ? t.funds(money(term.fromPocket)) : t.covered}</strong>
-        <small>{funds ? t.fundsWhy(money(term.firstPaid), money(term.firstNet), money(S.cost)) : t.coveredWhy(money(term.firstNet), money(S.cost))}</small>
-        <small className="qb-private">{t.private}</small>
-      </div>
-      <div className="sc-control">
-        <span className="qb-label" id="sc-quote-terms">{t.control}</span>
-        <div className="qb-terms" role="group" aria-labelledby="sc-quote-terms">
-          {S.terms.map((one, i) => (
-            <button key={one.id} type="button" aria-pressed={i === termIndex} aria-label={t.termsAria(t.terms[one.id])} onClick={() => choose(i)}><bdi>{t.terms[one.id]}</bdi></button>
-          ))}
         </div>
       </div>
       <figcaption className="sc-note">{t.note}</figcaption>

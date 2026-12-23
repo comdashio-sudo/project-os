@@ -196,6 +196,19 @@ export function ShopStockScene() {
         <span className="sc-chip">{t.count(S.itemCount)}</span>
       </header>
       <h3 className="sc-title">{t.title}</h3>
+      <div className="sc-result ss-result" aria-live="polite" aria-busy={counting !== null}>
+        <strong data-counting={counting !== null ? "" : undefined}>{run.deadCount ? t.stuck(money(counting ?? run.deadCost), run.deadCount) : t.none}</strong>
+        <small>{t.why(run.deadDays)}</small>
+        <p>{run.clearCovers ? t.covers(money(run.clearCash), run.reorderCount, money(run.reorderCost)) : t.share(money(run.clearCash), run.clearShare, run.reorderCount, money(run.reorderCost))}</p>
+      </div>
+      <div className="sc-control">
+        <span className="ss-ask" id={askId}>{t.control}</span>
+        <div className="ss-chips" role="group" aria-labelledby={askId}>
+          {S.runs.map((one, at) => (
+            <button key={one.deadDays} type="button" aria-pressed={at === index} aria-label={t.choiceLabel(one.deadDays)} onClick={() => choose(at)}>{t.choice(one.deadDays)}</button>
+          ))}
+        </div>
+      </div>
       <div className="ss-unit">
         <ul className="ss-shelves" aria-label={t.shelves}>
           {S.shelves.map((shelf, row) => (
@@ -244,19 +257,6 @@ export function ShopStockScene() {
           </>
         ) : null}
       </section>
-      <div className="sc-result ss-result" aria-live="polite" aria-busy={counting !== null}>
-        <strong data-counting={counting !== null ? "" : undefined}>{run.deadCount ? t.stuck(money(counting ?? run.deadCost), run.deadCount) : t.none}</strong>
-        <small>{t.why(run.deadDays)}</small>
-        <p>{run.clearCovers ? t.covers(money(run.clearCash), run.reorderCount, money(run.reorderCost)) : t.share(money(run.clearCash), run.clearShare, run.reorderCount, money(run.reorderCost))}</p>
-      </div>
-      <div className="sc-control">
-        <span className="ss-ask" id={askId}>{t.control}</span>
-        <div className="ss-chips" role="group" aria-labelledby={askId}>
-          {S.runs.map((one, at) => (
-            <button key={one.deadDays} type="button" aria-pressed={at === index} aria-label={t.choiceLabel(one.deadDays)} onClick={() => choose(at)}>{t.choice(one.deadDays)}</button>
-          ))}
-        </div>
-      </div>
       <figcaption className="sc-note">{t.note}</figcaption>
     </figure>
   );

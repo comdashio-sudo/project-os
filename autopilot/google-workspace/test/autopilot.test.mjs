@@ -141,6 +141,9 @@ test("the same file forwarded in a second message is logged but its data is not 
   assert.equal(body(g, "العمالة").length, 1);
   assert.equal(body(g, "الوارد").length, 2);
   assert.equal(body(g, "الوارد")[1][8], "مكرر — لم تُكتب بياناته");
+  // 0.6.3: the repeat is not filed a second time in Drive; its row links to the first copy
+  assert.equal(Object.keys(g.state.files).filter(k => /r\.docx$/.test(g.state.files[k]._name)).length, 1);
+  assert.equal(body(g, "الوارد")[1][11], body(g, "الوارد")[0][11]);
 });
 
 test("supplier invoices (Excel) are written line by line; the duplicate line and the wrong maths become alerts", () => {
@@ -562,8 +565,10 @@ test("0.6.3: apMakeEngineKey makes a key in this account, shows it once in the l
   const calls = []; let key = "";
   const engine = req => { calls.push(req); if (req.headers.Authorization !== "Bearer " + key) return { status: 403, body: { code: "PROJECT_OS_ENGINE_UNAUTHORIZED" } };
     return { status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "invoice", read: true, fields: { invoiceNo: "INV-TEST-0001" }, document: { fields: [], checks: [], needsReview: 0 }, preview: null, history: [] } }; };
-  const g = makeGas({ engine }); const ctx = g.load(code); ctx.apSetup();
+  const g = makeGas({ engine }); const ctx = g.load(code);
   assert.match(ctx.apCheckEngine(), /لا يوجد مفتاح محرك/);
+  // setup alone sends nothing to DASHIO: the engine is only on after apMakeEngineKey, an explicit step
+  ctx.apSetup(); assert.equal(g.state.props.AP_ENGINE_SECRET, undefined);
   assert.match(ctx.apMakeEngineKey(), /^صُنع مفتاح محرك جديد/);
   key = g.state.props.AP_ENGINE_SECRET;
   assert.match(key, /^[0-9a-f]{64}$/);
@@ -589,4 +594,36 @@ test("0.6.3: apMakeEngineKey makes a key in this account, shows it once in the l
 test("0.6.3: the synthetic tax invoice is a Word file with the seven labelled fields", () => {
   const bytes = E.sampleTaxInvoice("ar"); const text = Buffer.from(bytes).toString("latin1");
   assert.ok(text.startsWith("PK")); assert.ok(bytes.length > 500);
+});
+
+test("0.6.3: the scheduled check proves the engine by itself, once an hour, until it answers; apSetup again keeps the key", () => {
+  const calls = []; let key = "";
+  const engine = req => { calls.push(req); if (req.headers.Authorization !== "Bearer " + key) return { status: 403, body: { code: "PROJECT_OS_ENGINE_UNAUTHORIZED" } };
+    return { status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "invoice", read: true, fields: { invoiceNo: "INV-TEST-0001" }, document: { fields: [], checks: [], needsReview: 0 }, preview: null, history: [] } }; };
+  const g = makeGas({ engine }); const ctx = g.load(code); ctx.apSetup();
+  g.fireTriggers(); assert.equal(calls.length, 0, "without a key nothing is sent to the engine");
+  ctx.apMakeEngineKey(); const made = g.state.props.AP_ENGINE_SECRET;
+  ctx.apSetup(); assert.equal(g.state.props.AP_ENGINE_SECRET, made, "apSetup again keeps the key");
+  // Vercel does not have the key yet: the scheduled check tries once, then waits an hour
+  g.fireTriggers(); g.fireTriggers();
+  assert.equal(calls.length, 1); assert.equal(g.state.props.AP_ENGINE_OK, undefined);
+  assert.ok(body(g, "التشغيلات").some(r => /^فحص المحرك: 403/.test(r[1])));
+  // the owner pastes the key into Vercel; an hour later the check passes and then stops
+  key = made; g.state.props.AP_ENGINE_LAST_CHECK = String(Date.now() - 61 * 60 * 1000);
+  g.fireTriggers();
+  assert.equal(g.state.props.AP_ENGINE_OK, "1");
+  assert.ok(body(g, "التشغيلات").some(r => /^فحص المحرك: OK INV-TEST-0001$/.test(r[1])));
+  g.state.props.AP_ENGINE_LAST_CHECK = "0"; g.fireTriggers();
+  assert.equal(calls.length, 2, "no more checks once the engine answered");
+});
+
+test("0.6.3: an engine field to review reads in the sheet's words, not the engine's codes", () => {
+  const engine = () => ({ status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "invoice", read: true, fields: { invoiceNo: "INV-9" },
+    document: { fields: [{ key: "total", value: "1", number: 1, confidence: "medium", review: ["CHECK_FAILED"], required: true }], checks: [], needsReview: 1 }, preview: null, history: [] } });
+  const g = makeGas({ engine }); const ctx = g.load(code); ctx.apSetup(); ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  g.deliver({ from: "s@example.test", subject: "inv", attachments: [["inv-9.pdf", new Uint8Array([37, 80, 68, 70]), "application/pdf"]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  const texts = body(g, "التنبيهات").map(r => r[6]);
+  assert.ok(texts.includes("حقل يحتاج مراجعة: الإجمالي (لا يتفق مع الحساب)"), JSON.stringify(texts));
+  assert.ok(!texts.some(t => /CHECK_FAILED|total/.test(t)));
 });

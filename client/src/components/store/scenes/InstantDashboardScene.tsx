@@ -132,6 +132,35 @@ export function InstantDashboardScene() {
       </header>
       <h3 className="sc-title">{t.title}</h3>
 
+      <div className="sc-id-flow"><i aria-hidden="true" /><b>{t.flow(formatNumber(S.file.lines), formatNumber(S.file.sales))}</b></div>
+
+      <dl className="sc-id-kpis">
+        <div><dt>{t.sales}</dt><dd><b>{money(S.total)}</b><small>{t.salesSub(S.range, formatNumber(S.orders))}</small></dd></div>
+        <div data-up={g.up ? "" : undefined} data-down={g.up ? undefined : ""}><dt>{t.growth}</dt><dd><b>{g.up ? t.up(percent(g.pct, 1)) : t.down(percent(g.pct, 1))}</b><small>{growthSub}</small></dd></div>
+        <div className="sc-id-best" aria-live={byHand ? "polite" : "off"}><dt>{t.best[view]}</dt><dd><b>{bestValue}</b><small>{bestSub}</small></dd></div>
+      </dl>
+
+      <div className="sc-id-chips" role="group" aria-label={t.group}>
+        {VIEWS.map(one => <button key={one} type="button" aria-pressed={view === one} aria-label={t.by(t.views[one])} onClick={() => choose(one)}>{t.views[one]}</button>)}
+      </div>
+
+      <div className="sc-id-chart" data-view={view} role="img" aria-label={chartLabel}>
+        {view === "month" ? (
+          <div key="month" className="sc-id-month">
+            <div className="sc-id-cols">{S.months.map(m => <i key={m.ym} data-tone={tone(m.ym, m.partial)} style={{ height: height(m.value) }} />)}</div>
+            <div className="sc-id-axis"><span>{S.months[0].label}</span><span>{S.months[S.months.length - 1].label}</span></div>
+            <ul className="sc-id-legend">
+              <li data-tone="cur"><i />{g.curLabel}: {money(g.cur)}</li>
+              <li data-tone="prev"><i />{g.prevLabel}: {money(g.prev)}</li>
+              {S.partial ? <li data-tone="partial"><i />{t.partial(S.partial.label, formatNumber(S.partial.day))}</li> : null}
+            </ul>
+          </div>
+        ) : (
+          <ol key={view} className="sc-id-rank">
+            {ranked.map((item, i) => <li key={item.key} data-top={i === 0 ? "" : undefined}><span>{item.key}</span><i><b style={{ width: width(item.value) }} /></i><em>{money(item.value)}</em></li>)}
+          </ol>
+        )}
+      </div>
       <div className="sc-id-sheet" role="group" aria-label={t.sheet}>
         <table>
           <colgroup><col className="sc-id-n" /><col className="sc-id-d" /><col /><col /><col className="sc-id-a" /></colgroup>
@@ -165,35 +194,6 @@ export function InstantDashboardScene() {
         <ul className="sc-id-fixes">{t.fixes(S.file).map(line => <li key={line}>{line}</li>)}</ul>
       </div>
 
-      <div className="sc-id-flow"><i aria-hidden="true" /><b>{t.flow(formatNumber(S.file.lines), formatNumber(S.file.sales))}</b></div>
-
-      <dl className="sc-id-kpis">
-        <div><dt>{t.sales}</dt><dd><b>{money(S.total)}</b><small>{t.salesSub(S.range, formatNumber(S.orders))}</small></dd></div>
-        <div data-up={g.up ? "" : undefined} data-down={g.up ? undefined : ""}><dt>{t.growth}</dt><dd><b>{g.up ? t.up(percent(g.pct, 1)) : t.down(percent(g.pct, 1))}</b><small>{growthSub}</small></dd></div>
-        <div className="sc-id-best" aria-live={byHand ? "polite" : "off"}><dt>{t.best[view]}</dt><dd><b>{bestValue}</b><small>{bestSub}</small></dd></div>
-      </dl>
-
-      <div className="sc-id-chips" role="group" aria-label={t.group}>
-        {VIEWS.map(one => <button key={one} type="button" aria-pressed={view === one} aria-label={t.by(t.views[one])} onClick={() => choose(one)}>{t.views[one]}</button>)}
-      </div>
-
-      <div className="sc-id-chart" data-view={view} role="img" aria-label={chartLabel}>
-        {view === "month" ? (
-          <div key="month" className="sc-id-month">
-            <div className="sc-id-cols">{S.months.map(m => <i key={m.ym} data-tone={tone(m.ym, m.partial)} style={{ height: height(m.value) }} />)}</div>
-            <div className="sc-id-axis"><span>{S.months[0].label}</span><span>{S.months[S.months.length - 1].label}</span></div>
-            <ul className="sc-id-legend">
-              <li data-tone="cur"><i />{g.curLabel}: {money(g.cur)}</li>
-              <li data-tone="prev"><i />{g.prevLabel}: {money(g.prev)}</li>
-              {S.partial ? <li data-tone="partial"><i />{t.partial(S.partial.label, formatNumber(S.partial.day))}</li> : null}
-            </ul>
-          </div>
-        ) : (
-          <ol key={view} className="sc-id-rank">
-            {ranked.map((item, i) => <li key={item.key} data-top={i === 0 ? "" : undefined}><span>{item.key}</span><i><b style={{ width: width(item.value) }} /></i><em>{money(item.value)}</em></li>)}
-          </ol>
-        )}
-      </div>
       <figcaption className="sc-note">{t.note}</figcaption>
     </figure>
   );

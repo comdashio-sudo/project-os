@@ -12,13 +12,16 @@ export type FieldType = "text" | "number" | "date" | "percent" | "vatNumber";
 export type Confidence = "high" | "medium" | "low";
 export type ReviewReason = "MISSING" | "LABEL_LOOSE" | "NOT_A_NUMBER" | "NOT_A_DATE" | "BAD_VAT_NUMBER" | "CHECK_FAILED";
 export type DocumentField = { key: string; value: string | null; number: number | null; confidence: Confidence; review: ReviewReason[] };
-export type DocumentCheck = { code: string; ok: boolean; detail: string; fields: string[] };
+/** computed and stated, where a check compares two figures, let the screen say it in words («the sum is 2,750 and the invoice says 2,760»). */
+export type DocumentCheck = { code: string; ok: boolean; detail: string; fields: string[]; computed?: number; stated?: number };
 
 type FieldDef = { key: string; type: FieldType; labels: string[]; required?: boolean };
 
 const key = (text: string) => normalizeName(text);
 /** The letters of each word in order: «اإلجمالي» and «الإجمالي» compare equal (the letter pairs an Arabic PDF swaps). Labels only, never values. */
 const loose = (text: string) => key(text).split(" ").map(word => Array.from(word).sort().join("")).join(" ");
+/** All the label's letters, spaces dropped: a PDF writer that lays Arabic out without its word spaces («الفاتورةرقم» for «رقم الفاتورة»). Labels only. */
+const bag = (text: string) => Array.from(key(text).replace(/\s+/g, "")).sort().join("");
 
 // ---------------------------------------------------------------------------------------------------------------------------------- recognising the kind
 // [what the text contains (normalised), weight]: a title word weighs 3, a supporting word 1. The kind with the most wins if it reaches 3 and leads by 2.
@@ -86,7 +89,11 @@ type Hit = { value: string; loose: boolean };
 function findValue(rows: string[][], def: FieldDef): Hit | null {
   const labels = def.labels.map(key);
   const looseLabels = def.labels.map(loose);
+  const bags = def.labels.filter(label => key(label).includes(" ")).map(bag);
+  // longest first, so «الإجمالي شامل الضريبة» wins over «الإجمالي» when a label and its value share one cell with no colon («البائع مكتب المثال»)
+  const prefixes = [...labels].sort((a, b) => b.length - a.length);
   let looseHit: Hit | null = null;
+  let sharedHit: Hit | null = null;
   for (const row of rows) {
     for (let i = 0; i < row.length; i++) {
       const cell = row[i];
@@ -98,10 +105,17 @@ function findValue(rows: string[][], def: FieldDef): Hit | null {
         const label = labelOf(candidate.label);
         if (labels.includes(label)) return { value: candidate.value, loose: false };
         if (!looseHit && looseLabels.includes(loose(candidate.label.replace(/[:：]\s*$/, "")))) looseHit = { value: candidate.value, loose: true };
+        if (!looseHit && bags.includes(bag(candidate.label.replace(/[:：]\s*$/, "")))) looseHit = { value: candidate.value, loose: true };
+      }
+      if (!sharedHit && !colon) {
+        const whole = key(cell);
+        const prefix = prefixes.find(label => whole.startsWith(`${label} `));
+        // the cell's own text after the label, as written (key() only to find where the label ends)
+        if (prefix) { const words = prefix.split(" ").length; const value = cell.trim().split(/\s+/).slice(words).join(" "); if (value) sharedHit = { value, loose: true }; }
       }
     }
   }
-  return looseHit;
+  return looseHit ?? sharedHit;
 }
 
 const VAT_NUMBER = /^3\d{13}3$/;
@@ -128,14 +142,14 @@ function checksOf(kind: DocumentKind, f: Record<string, DocumentField>): Documen
   const checks: DocumentCheck[] = [];
   if (kind === "invoice") {
     const [sub, vat, total] = [n("subtotal"), n("vat"), n("total")];
-    if (sub !== null && vat !== null && total !== null) checks.push({ code: "INVOICE_TOTAL", ok: near(sub + vat, total), detail: `${money(sub)} + ${money(vat)} = ${money(sub + vat)} / ${money(total)}`, fields: ["subtotal", "vat", "total"] });
-    if (sub !== null && vat !== null) checks.push({ code: "VAT_15", ok: near(sub * 0.15, vat), detail: `15% × ${money(sub)} = ${money(sub * 0.15)} / ${money(vat)}`, fields: ["subtotal", "vat"] });
+    if (sub !== null && vat !== null && total !== null) checks.push({ code: "INVOICE_TOTAL", ok: near(sub + vat, total), detail: `${money(sub)} + ${money(vat)} = ${money(sub + vat)} / ${money(total)}`, fields: ["subtotal", "vat", "total"], computed: sub + vat, stated: total });
+    if (sub !== null && vat !== null) checks.push({ code: "VAT_15", ok: near(sub * 0.15, vat), detail: `15% × ${money(sub)} = ${money(sub * 0.15)} / ${money(vat)}`, fields: ["subtotal", "vat"], computed: sub * 0.15, stated: vat });
   }
   if (kind === "paymentClaim") {
     const [toDate, previous, current, pct, retention, net] = [n("toDate"), n("previous"), n("thisPeriod"), n("retentionPct"), n("retention"), n("net")];
-    if (toDate !== null && previous !== null && current !== null) checks.push({ code: "CLAIM_THIS_PERIOD", ok: near(toDate - previous, current), detail: `${money(toDate)} − ${money(previous)} = ${money(toDate - previous)} / ${money(current)}`, fields: ["toDate", "previous", "thisPeriod"] });
-    if (pct !== null && retention !== null && current !== null) checks.push({ code: "CLAIM_RETENTION", ok: near(current * pct / 100, retention), detail: `${money(pct)}% × ${money(current)} = ${money(current * pct / 100)} / ${money(retention)}`, fields: ["retentionPct", "thisPeriod", "retention"] });
-    if (current !== null && net !== null) checks.push({ code: "CLAIM_NET", ok: near(current - (retention ?? 0), net), detail: `${money(current)} − ${money(retention ?? 0)} = ${money(current - (retention ?? 0))} / ${money(net)}`, fields: ["thisPeriod", "retention", "net"] });
+    if (toDate !== null && previous !== null && current !== null) checks.push({ code: "CLAIM_THIS_PERIOD", ok: near(toDate - previous, current), detail: `${money(toDate)} − ${money(previous)} = ${money(toDate - previous)} / ${money(current)}`, fields: ["toDate", "previous", "thisPeriod"], computed: toDate - previous, stated: current });
+    if (pct !== null && retention !== null && current !== null) checks.push({ code: "CLAIM_RETENTION", ok: near(current * pct / 100, retention), detail: `${money(pct)}% × ${money(current)} = ${money(current * pct / 100)} / ${money(retention)}`, fields: ["retentionPct", "thisPeriod", "retention"], computed: current * pct / 100, stated: retention });
+    if (current !== null && net !== null) checks.push({ code: "CLAIM_NET", ok: near(current - (retention ?? 0), net), detail: `${money(current)} − ${money(retention ?? 0)} = ${money(current - (retention ?? 0))} / ${money(net)}`, fields: ["thisPeriod", "retention", "net"], computed: current - (retention ?? 0), stated: net });
     if (toDate !== null && n("contractValue") !== null && toDate > n("contractValue")!) checks.push({ code: "CLAIM_OVER_CONTRACT", ok: false, detail: `${money(toDate)} > ${money(n("contractValue")!)}`, fields: ["toDate", "contractValue"] });
   }
   return checks;
@@ -149,6 +163,17 @@ export function readConstructionDocument(rows: string[][], kind: "inspectionRequ
   for (const check of checks) if (!check.ok) for (const k of check.fields) {
     const field = byKey[k];
     if (field && field.value !== null && !field.review.includes("CHECK_FAILED")) { field.review.push("CHECK_FAILED"); if (field.confidence === "high") field.confidence = "medium"; }
+  }
+  // A loose label (an Arabic PDF can store a label's letters out of order) is no reason to doubt a value that the document's own arithmetic confirms:
+  // flagging a right total for its label read as our error (accountant buyer check 2026-12-23). It stays flagged only where no passing check holds it.
+  // A date that reads as a date and a VAT number of 15 digits from 3 to 3 confirm themselves; a figure needs a passing check; text always stays flagged.
+  const confirmed = new Set(checks.filter(check => check.ok).flatMap(check => check.fields));
+  const doubted = new Set(checks.filter(check => !check.ok).flatMap(check => check.fields));
+  const types = Object.fromEntries(FIELDS[kind].map(def => [def.key, def.type]));
+  const selfChecked = (field: DocumentField) => (types[field.key] === "date" && !field.review.includes("NOT_A_DATE")) || (types[field.key] === "vatNumber" && !field.review.includes("BAD_VAT_NUMBER"));
+  for (const field of fields) if (field.review.includes("LABEL_LOOSE") && (confirmed.has(field.key) || selfChecked(field)) && !doubted.has(field.key)) {
+    field.review = field.review.filter(reason => reason !== "LABEL_LOOSE");
+    if (!field.review.length) field.confidence = "high";
   }
   const required = new Set(FIELDS[kind].filter(def => def.required).map(def => def.key));
   return { kind, fields: fields.map(field => ({ ...field, required: required.has(field.key) })), checks, needsReview: fields.filter(field => field.review.length).length };
