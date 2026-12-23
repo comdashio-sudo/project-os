@@ -197,6 +197,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
   },
   // the Deck Builder checks the tracking file before it builds a slide: the figures here are its own try-out «جرّب ملفاً فيه خطأ» (one monthly cost typed
   // 2 m too high), so a buyer who presses that button sees the same contradiction. The wrong cell is lit on the paper once the check is done.
+  // The Arabic verdict never ends a clause on a bare figure followed by a full stop: in a right-to-left line the stop jumped before «54.6» (store shots, 1440 px).
   DECK_BUILDER: {
     kind: "ledger", label: w("مثال متحرك: ملف متابعة يُفحص قبل العرض، وتُضاء الخلية التي لا تتفق", "Moving example: a tracking file checked before the deck, and the cell that disagrees lit"),
     paper: { title: w("ملف متابعة المشروع", "Project tracking file"), meta: MADE_UP, lines: [
@@ -212,7 +213,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
       { label: w("المستخلصات = القيمة المكتسبة بعد المحتجزات", "Certified = earned value after retention"), value: "50.9", tone: "ok" },
       { label: w("التدفق النقدي = القيمة المكتسبة", "Cash sheet = earned value"), value: "56.6 ≠ 54.6", tone: "bad" },
     ],
-    verdict: { tone: "bad", text: w("لا يتفق: التدفق النقدي 56.6 مليون والقيمة المكتسبة 54.6. صحّح الخلية قبل أن يُبنى العرض.", "Doesn't agree: the cash sheet says 56.6 m, earned value 54.6 m. Fix the cell before the deck is built.") },
+    verdict: { tone: "bad", text: w("لا يتفق: التدفق النقدي 56.6 مليون والقيمة المكتسبة 54.6 مليون، فصحّح الخلية قبل أن يُبنى العرض.", "Doesn't agree: the cash sheet says 56.6 m, earned value 54.6 m. Fix the cell before the deck is built.") },
   },
 };
 
