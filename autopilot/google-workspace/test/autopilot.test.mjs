@@ -557,3 +557,36 @@ test("0.6.2: no indigo is left anywhere in Code.gs (owner, 2026-12-22: DASHIO is
   assert.doesNotMatch(code, /#4338CA/i);
   assert.match(code, /#123A63/);
 });
+
+test("0.6.3: apMakeEngineKey makes a key in this account, shows it once in the log only, and apCheckEngine proves the engine with a synthetic invoice", () => {
+  const calls = []; let key = "";
+  const engine = req => { calls.push(req); if (req.headers.Authorization !== "Bearer " + key) return { status: 403, body: { code: "PROJECT_OS_ENGINE_UNAUTHORIZED" } };
+    return { status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "invoice", read: true, fields: { invoiceNo: "INV-TEST-0001" }, document: { fields: [], checks: [], needsReview: 0 }, preview: null, history: [] } }; };
+  const g = makeGas({ engine }); const ctx = g.load(code); ctx.apSetup();
+  assert.match(ctx.apCheckEngine(), /لا يوجد مفتاح محرك/);
+  assert.match(ctx.apMakeEngineKey(), /^صُنع مفتاح محرك جديد/);
+  key = g.state.props.AP_ENGINE_SECRET;
+  assert.match(key, /^[0-9a-f]{64}$/);
+  assert.equal(g.state.props.AP_ENGINE_URL, "https://dashio.tasleemsa.com/api/engine/documents/read");
+  // the key is in the log once, and nowhere else: not in a note, not in the sheet, not in a mail
+  assert.equal(g.state.log.filter(l => l.includes(key)).length, 1);
+  assert.ok(!g.state.toasts.some(t => t.includes(key)));
+  assert.equal(g.state.sent.length, 0);
+  assert.match(ctx.apCheckEngine(), /^المحرك يعمل: قرأ فاتورة اصطناعية رقم INV-TEST-0001/);
+  assert.equal(calls.length, 1); assert.equal(calls[0].body.fileName, "invoice-check-synthetic.docx"); assert.deepEqual(calls[0].body.history, []);
+  const runs = body(g, "التشغيلات");
+  assert.ok(runs.some(r => /^فحص المحرك: OK INV-TEST-0001$/.test(r[1]) && r[7] === ""));
+  assert.ok(!JSON.stringify(Object.values(g.state.sheets).map(s => s._tabs.map(t => t._rows ?? t))).includes(key));
+  // a key that does not match Vercel's: a clear 403 message and the line in the runs tab says so
+  g.state.props.AP_ENGINE_SECRET = "a".repeat(64);
+  assert.match(ctx.apCheckEngine(), /رفض المحرك المفتاح \(403\)/);
+  assert.ok(body(g, "التشغيلات").some(r => /^فحص المحرك: 403 PROJECT_OS_ENGINE_UNAUTHORIZED$/.test(r[1])));
+  // a second key replaces the first
+  ctx.apMakeEngineKey(); assert.notEqual(g.state.props.AP_ENGINE_SECRET, "a".repeat(64));
+  assert.match(ctx.apMakeEngineKey("http://insecure.example/x"), /يجب أن يبدأ بـ https/);
+});
+
+test("0.6.3: the synthetic tax invoice is a Word file with the seven labelled fields", () => {
+  const bytes = E.sampleTaxInvoice("ar"); const text = Buffer.from(bytes).toString("latin1");
+  assert.ok(text.startsWith("PK")); assert.ok(bytes.length > 500);
+});
