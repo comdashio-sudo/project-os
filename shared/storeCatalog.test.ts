@@ -36,6 +36,16 @@ describe("the shared store catalogue (D121 / D126)", () => {
       expect((READY_SOLUTION_CODES as readonly string[]).includes(code)).toBe(false);
     }
   });
+  it("prices the Deck Builder once at 79 SAR in its own migration, and sells it like the other ready solutions (owner, 2026-12-23)", () => {
+    const sql = readFileSync(new URL("../drizzle/0088_store_deck_builder.sql", import.meta.url), "utf8");
+    expect(sql).toContain("('DECK_BUILDER', 'منشئ العروض التقديمية', 'Deck Builder', 'once', 7900, ARRAY['DECK_BUILDER'], 48)");
+    for (const check of ["product_trials_product_check", "product_tool_purchases_product_check", "store_prices_tools_check", "store_campaigns_audience_check"]) {
+      expect(sql, check).toMatch(new RegExp(`ADD CONSTRAINT "${check}" CHECK \\([^;]*'CASHFLOW_SIMULATOR', 'DECK_BUILDER'`));
+    }
+    expect((READY_SOLUTION_CODES as readonly string[]).includes("DECK_BUILDER")).toBe(true);
+    expect((SOLD_TOOL_CODES as readonly string[]).includes("DECK_BUILDER")).toBe(true);
+    expect(PRICE_PENDING_SOLUTION_CODES as readonly string[]).toEqual([]);
+  });
   it("ships no inline script in a ready solution: the site's CSP is script-src 'self'", () => {
     for (const code of [...READY_SOLUTION_CODES, ...PRICE_PENDING_SOLUTION_CODES]) {
       const html = readFileSync(new URL(`../client/public/tools/${toolSlug(code)}/index.html`, import.meta.url), "utf8");
