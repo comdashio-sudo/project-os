@@ -424,6 +424,15 @@ export function sampleDailyReport(lang = "ar") {
   return docxFromBody(body.join(""));
 }
 
+/** A synthetic tax invoice (made-up seller and numbers) for apCheckEngine: label rows the DASHIO engine reads as an invoice. */
+export function sampleTaxInvoice(lang = "ar") {
+  const ar = lang === "ar", rtl = ar;
+  const rows = ar
+    ? [["رقم الفاتورة", "INV-TEST-0001"], ["تاريخ الفاتورة", "20/12/2026"], ["المورد", "شركة المثال للخرسانة (بيانات تجريبية)"], ["الرقم الضريبي", "310123456700003"], ["المبلغ قبل الضريبة", "10,000.00"], ["ضريبة القيمة المضافة", "1,500.00"], ["الإجمالي شامل الضريبة", "11,500.00"]]
+    : [["Invoice No", "INV-TEST-0001"], ["Invoice date", "20/12/2026"], ["Seller", "Example Concrete Co. (synthetic data)"], ["VAT number", "310123456700003"], ["Amount before VAT", "10,000.00"], ["VAT", "1,500.00"], ["Total including VAT", "11,500.00"]];
+  return docxFromBody(P(ar ? "فاتورة ضريبية" : "Tax invoice", { bold: true, rtl }) + TBL(rows, rtl));
+}
+
 /** Supplier invoice lines sample: one duplicated line, one line whose qty × price is wrong, one with VAT not 15%. */
 export function sampleInvoiceRows(lang = "ar") {
   const h = lang === "ar" ? ["رقم الفاتورة", "التاريخ", "المورد", "الوصف", "الكمية", "سعر الوحدة", "المبلغ", "ضريبة القيمة المضافة", "الإجمالي"] : ["Invoice No", "Date", "Supplier", "Description", "Qty", "Unit Price", "Amount", "VAT", "Total"];

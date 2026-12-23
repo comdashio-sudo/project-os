@@ -3,7 +3,7 @@
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.6.2";
+var AP_VERSION = "0.6.3";
 
 // Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
 // build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.

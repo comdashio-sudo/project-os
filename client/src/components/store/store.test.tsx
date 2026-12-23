@@ -60,7 +60,12 @@ describe("the store's prices and checkout (D126-STORE)", () => {
     expect(screen.queryByRole("button", { name: "Pay (test payment)" })).toBeNull();
     expect(state.mutate).not.toHaveBeenCalled();
     // until the owner sets the account on the server, it says so plainly and promises no e-mail that nobody sends
-    expect(container.querySelector('[data-bank="missing"]')?.textContent).toContain("not published here yet");
+    // until payment is linked, the buyer is sent to a real contact path (owner, 2026-12-23), never left at an empty box
+    const missing = container.querySelector('[data-bank="missing"]') as HTMLElement;
+    expect(missing.textContent).toContain("not linked yet");
+    const contact = missing.querySelector('[data-cta="contact-tiktok"]') as HTMLAnchorElement;
+    expect(contact.getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
+    expect(contact.textContent).toContain("@dashio.sa");
   });
 
   it("shows the bank account the owner set on the server, the IBAN read left to right in groups of four, and asks for the account's e-mail in the note", () => {

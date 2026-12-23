@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import React from "react";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import FreeVatTemplate, { FREE_VAT_TEMPLATE_FILE } from "./FreeVatTemplate";
+
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur" }));
+vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
+vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
+
+afterEach(() => { cleanup(); state.language = "ar"; });
+
+describe("the free VAT invoice-check template page (owner, 2026-12-23)", () => {
+  it("downloads the template straight from the site, with no sign-up, and leads on to Zero Data Entry and the TikTok contact", () => {
+    const { container } = render(<FreeVatTemplate />);
+    const download = container.querySelector('[data-cta="download-vat-template"]') as HTMLAnchorElement;
+    expect(download.getAttribute("href")).toBe("/store/samples/dashio-vat-invoice-check.xlsx");
+    expect(download.hasAttribute("download")).toBe(true);
+    expect(container.querySelector('[data-cta="to-zde"]')?.getAttribute("href")).toBe("/products/zero-data-entry");
+    expect(container.querySelector('[data-cta="contact-tiktok"]')?.getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
+    expect(container.querySelectorAll("[data-checks] li").length).toBe(4);
+    expect(container.textContent).not.toMatch(/تسجيل الدخول|sign in/i);
+  });
+
+  it("reads in English too", () => {
+    state.language = "en";
+    const { container } = render(<FreeVatTemplate />);
+    expect(container.textContent).toContain("VAT invoice check template");
+    expect(container.textContent).toContain("Download the template (Excel)");
+  });
+
+  it("ships the exact file the marketing team made, a workbook with no macros and no link out", () => {
+    const file = readFileSync(path.join(process.cwd(), "client/public", FREE_VAT_TEMPLATE_FILE));
+    expect(createHash("sha256").update(file).digest("hex").startsWith("d02ae57d")).toBe(true);
+    expect(file.subarray(0, 2).toString()).toBe("PK"); // an .xlsx is a zip
+    expect(file.includes(Buffer.from("vbaProject"))).toBe(false);
+    expect(file.includes(Buffer.from("externalLink"))).toBe(false);
+  });
+});

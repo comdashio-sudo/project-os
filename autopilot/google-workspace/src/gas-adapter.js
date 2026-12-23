@@ -8,10 +8,13 @@
 //   apSendSelfTest()   mails this account a synthetic site report (Word) and labels it, so the next pass picks it up
 //   apStop()           removes the trigger
 //   apSetIntake("a@x.com, b@y.com", "daily report, تقرير")   also pick up documents from these senders or with these words in the subject, no label needed
+//   apMakeEngineKey()  makes a new engine key in this account and turns the engine on; the key shows once in the execution log, for Vercel
+//   apCheckEngine()    sends DASHIO's engine one synthetic invoice and says whether it answered (writes one line to the runs tab, never the key)
 //   apSetEngine("https://<DASHIO address>/api/engine/documents/read", "<secret>")   reads invoices, inspection requests, payment claims and PDFs with DASHIO's engine
 //   apSetLanguage("en") or apSetLanguage("ar")   the language of the sheet, the alerts, the drafts and these messages (Arabic by default)
 //   apMorning()        mails this account the morning summary now (apSetup schedules it every day at 7; apSetMorning(8) or apSetMorning("off") changes that)
 
+var AP_ENGINE_URL_DEFAULT = "https://dashio.tasleemsa.com/api/engine/documents/read";
 var AP_DEFAULTS = { label: "DASHIO Autopilot", folderId: "", sheetId: "", folderName: "DASHIO Autopilot", sheetName: "DASHIO Autopilot — السجل / Log", everyMinutes: 5, maxThreads: 20, lang: "ar", morningHour: 7 };
 
 function apProps_() { return PropertiesService.getScriptProperties(); }
@@ -160,6 +163,13 @@ var AP_SAY = {
     intakeOff: function (label) { return "يلتقط Autopilot الآن الرسائل التي عليها التصنيف «" + label + "» فقط.\nلإضافة مرسلين أو كلمات: شغّل apSetIntake."; },
     engineOn: "صار Autopilot يقرأ الفواتير الضريبية وطلبات الفحص والمستخلصات وملفات PDF بمحرك DASHIO، ويكتبها في «سجل الفواتير» و«سجل طلبات الفحص» و«سجل المستخلصات» مع ما يحتاج مراجعة. الملف يُقرأ في الذاكرة ولا يُحفظ عند DASHIO.\nالخطوة التالية: شغّل apRunNow أو انتظر الفحص المجدول.",
     engineOff: "أُوقف محرك DASHIO: يقرأ Autopilot التقارير اليومية وجداول الفواتير بالقارئ المحلي فقط.\nلتشغيله: شغّل apSetEngine بالعنوان والمفتاح.",
+    keyMade: function (url) { return "صُنع مفتاح محرك جديد وحُفظ في هذا الحساب، وشُغّل المحرك على " + url + ".\nالخطوة التالية: انسخ المفتاح الظاهر في السطر التالي من السجل إلى Vercel (مشروع dashio، متغير DOCUMENT_ENGINE_SECRET)، ثم أعد النشر، ثم شغّل apCheckEngine."; },
+    keyLine: function (k) { return "مفتاح المحرك (يظهر هنا مرة واحدة، لا ترسله لأحد): " + k; },
+    checkOk: function (no) { return "المحرك يعمل: قرأ فاتورة اصطناعية رقم " + no + ". صار Autopilot يملأ السجلات الثلاثة من ملفات Word وPDF.\nالخطوة التالية: شغّل apSendSelfTest أو انتظر الفحص المجدول."; },
+    checkNoKey: "لا يوجد مفتاح محرك في هذا الحساب.\nالخطوة التالية: شغّل apMakeEngineKey.",
+    checkAuth: "رفض المحرك المفتاح (403): المفتاح في Vercel لا يطابق مفتاح هذا الحساب، أو لم يُعد النشر بعد حفظه.\nالخطوة التالية: الصق المفتاح في DOCUMENT_ENGINE_SECRET، ثم Redeploy، ثم شغّل apCheckEngine مرة أخرى.",
+    checkFail: function (e) { return "لم يقرأ المحرك الفاتورة الاصطناعية: " + e + "\nالخطوة التالية: شغّل apCheckEngine بعد دقيقة، وإن تكرر فأرسل هذا السطر إلى الدعم."; },
+    checkHow: function (r) { return "فحص المحرك: " + r; },
     engineBadUrl: "العنوان يجب أن يبدأ بـ https://، فلم يُحفظ شيء.\nالخطوة التالية: شغّل apSetEngine بالعنوان الصحيح والمفتاح.",
     testSubject: "اختبار آلي", testBody: "تقرير موقع يومي اصطناعي لاختبار DASHIO Autopilot. كل البيانات مختلقة.",
   },
@@ -183,6 +193,13 @@ var AP_SAY = {
     intakeOff: function (label) { return "Autopilot now picks up only messages labelled \"" + label + "\".\nTo add senders or words: run apSetIntake."; },
     engineOn: "Autopilot now reads tax invoices, inspection requests, payment claims and PDFs with the DASHIO engine, and writes them to \"Invoice register\", \"Inspection requests\" and \"Payment claims\" with what needs review. The file is read in memory and not kept at DASHIO.\nNext step: run apRunNow or wait for the scheduled check.",
     engineOff: "The DASHIO engine is off: Autopilot reads daily reports and invoice sheets with the local reader only.\nTo turn it on: run apSetEngine with the address and the key.",
+    keyMade: function (url) { return "A new engine key was made and saved in this account, and the engine is on at " + url + ".\nNext step: copy the key in the next log line to Vercel (project dashio, variable DOCUMENT_ENGINE_SECRET), redeploy, then run apCheckEngine."; },
+    keyLine: function (k) { return "Engine key (shown here once, send it to no one): " + k; },
+    checkOk: function (no) { return "The engine works: it read synthetic invoice " + no + ". Autopilot now fills the three registers from Word and PDF files.\nNext step: run apSendSelfTest or wait for the scheduled check."; },
+    checkNoKey: "There is no engine key in this account.\nNext step: run apMakeEngineKey.",
+    checkAuth: "The engine refused the key (403): the key in Vercel does not match this account's key, or production was not redeployed after saving it.\nNext step: paste the key into DOCUMENT_ENGINE_SECRET, Redeploy, then run apCheckEngine again.",
+    checkFail: function (e) { return "The engine did not read the synthetic invoice: " + e + "\nNext step: run apCheckEngine again in a minute; if it repeats, send this line to support."; },
+    checkHow: function (r) { return "Engine check: " + r; },
     engineBadUrl: "The address must start with https://, so nothing was saved.\nNext step: run apSetEngine with the right address and the key.",
     testSubject: "automatic test", testBody: "A synthetic site daily report for testing DASHIO Autopilot. All data is invented.",
   },
@@ -308,6 +325,30 @@ function apStop() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_" || t.getHandlerFunction() === "apMorningTrigger_") { ScriptApp.deleteTrigger(t); n++; } });
   apSay_(n ? apSays_().stopped : apSays_().notRunning, cfg.sheetId);
   return n;
+}
+
+/** Makes a new random engine key in this account (Script Properties), turns the engine on at DASHIO's address, and shows the key ONCE in the
+ *  execution log for the owner to paste into Vercel. The key goes nowhere else: not to the sheet, not to a note, not by mail. */
+function apMakeEngineKey(url) {
+  var u = String(url || AP_ENGINE_URL_DEFAULT).trim();
+  if (!/^https:\/\//.test(u)) { apConfig_(); return apSay_(apSays_().engineBadUrl); }
+  var k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
+  var p = apProps_(); p.setProperty("AP_ENGINE_URL", u); p.setProperty("AP_ENGINE_SECRET", k);
+  var message = apSay_(apSays_().keyMade(u), apConfig_().sheetId);
+  Logger.log(apSays_().keyLine(k));
+  return message;
+}
+
+/** Sends DASHIO's engine one synthetic tax invoice and says whether it read it. Writes one line to the runs tab (the result, never the key). */
+function apCheckEngine() {
+  var cfg = apConfig_(), t = apSays_();
+  if (!cfg.engineUrl || !cfg.engineSecret) return apSay_(t.checkNoKey, cfg.sheetId);
+  var env = apGasEnv_(cfg), res = env.engineRead("invoice-check-synthetic.docx", ZDE.sampleTaxInvoice(AP_LANG), function () { return []; });
+  var no = res && res.answer && res.answer.fields ? (res.answer.fields.invoiceNo || "") : "";
+  var ok = !!(res && res.answer && res.answer.kind === "invoice" && res.answer.read);
+  var message = ok ? t.checkOk(no || "INV-TEST-0001") : res && res.error && /^403/.test(res.error) ? t.checkAuth : t.checkFail(res && res.error ? res.error : (res && res.answer ? "kind " + res.answer.kind : "no answer"));
+  try { env.appendRows("runs", [[env.stamp(new Date()), t.checkHow(ok ? "OK " + (no || "INV-TEST-0001") : (res && res.error) || "not read"), "", "", "", "", "", "", AP_VERSION]]); } catch (e) { /* the log has the message */ }
+  return apSay_(message, cfg.sheetId);
 }
 
 /** Mails this account a synthetic Arabic site report (labour 12 + 8 = 20, file says 22) and labels it. Only to the account itself. */
