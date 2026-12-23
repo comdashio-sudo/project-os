@@ -58,4 +58,4 @@ jobs:
         run: |
           # a push to perf/store-speed may name its pages in .perf-paths (one comma-separated line)
           if [ -z "$STORE_PATHS" ] && [ -f .perf-paths ]; then STORE_PATHS="$(cat .perf-paths)"; fi
-          node scripts/measure-store-live.mjs "$STORE_URL" "${STORE_PATHS:-/,/products,/products/zero-data-entry,/products/invest}"
+          node scripts/measure-store-live.mjs "$STORE_URL" "${STORE_PATHS:-/,/products,/products/zero-data-entry,/products/invest,/products?lang=en,/products/zero-data-entry?lang=en}"

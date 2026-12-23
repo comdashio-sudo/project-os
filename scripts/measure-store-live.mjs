@@ -23,6 +23,8 @@ const PROFILES = [
   // an ordinary phone on a normal 4G line (40 ms, 9 Mbit/s, CPU 2x slower than the runner), to compare with one's own phone
   { name: "phone4g", viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 3, network: { latency: 40, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (3 * 1024 * 1024) / 8 }, cpu: 2 },
   { name: "phone6x", viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 3, network: { latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 }, cpu: 6, tapOnly: true },
+  // a far, weak line (300 ms round trip, 750 kbit/s, CPU 4x): a buyer abroad on 3G (owner 2026-12-23, «no buyer lost from any country»)
+  { name: "far3g", viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 3, network: { latency: 300, downloadThroughput: (750 * 1024) / 8, uploadThroughput: (250 * 1024) / 8 }, cpu: 4 },
   { name: "desktop", viewport: { width: 1440, height: 900 }, isMobile: false, deviceScaleFactor: 1, network: { latency: 40, downloadThroughput: (10 * 1024 * 1024) / 8, uploadThroughput: (5 * 1024 * 1024) / 8 }, cpu: 1 },
 ];
 // the store's own frame (its navy top bar, drawn by the page itself, not by the grey placeholder), or the start page's title
@@ -110,6 +112,31 @@ for (const profile of PROFILES) {
   taps.push({ profile: profile.name, tap });
   await context.close();
 }
+// the first press: on the store list, in Arabic and in English, «show all» pressed as soon as the page shows; measured from that moment until the list
+// answers (the results line on screen). The drawn page answers it before the app has started (client/public/store-early.js); one press, no retry.
+const presses = [];
+for (const profile of PROFILES.filter(item => ["phone", "far3g", "desktop"].includes(item.name))) for (const language of ["ar", "en"]) {
+  const context = await browser.newContext({ viewport: profile.viewport, isMobile: profile.isMobile, deviceScaleFactor: profile.deviceScaleFactor, hasTouch: profile.isMobile, locale: language === "ar" ? "ar-SA" : "en-GB", serviceWorkers: "block" });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, ...profile.network });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu });
+  let press = null; let shown = null;
+  try {
+    const started = Date.now();
+    await page.goto(`${base}/products${language === "ar" ? "" : "?lang=en"}`, { waitUntil: "commit", timeout: 60_000 });
+    const button = page.locator('[data-cta="show-all"]').first();
+    await button.waitFor({ state: "visible", timeout: 30_000 });
+    shown = Date.now() - started;
+    const pressed = Date.now();
+    await button.click({ timeout: 10_000, noWaitAfter: true });
+    await page.locator("[data-results]:visible").first().waitFor({ state: "visible", timeout: 20_000 });
+    press = Date.now() - pressed;
+  } catch { press = press ?? null; }
+  presses.push({ profile: profile.name, language, shown, press });
+  await context.close();
+}
 await browser.close();
 
 const table = ["profile  round   ttfb   fcp   lcp  ready prices   tbt   cls    kb  path", ...rows.map(row => [row.profile.padEnd(8), row.round.padEnd(6), ...["ttfb", "fcp", "lcp", "ready", "prices", "tbt", "cls", "kb"].map(key => String(row[key] ?? "-").padStart(5)), row.path].join(" "))].join("\n");
@@ -119,17 +146,27 @@ if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMM
 const tapLine = `first tap (1 s after opening /products, until the offer's title shows): ${taps.map(item => `${item.profile} ${item.tap ?? "failed"} ms`).join(", ")}`;
 console.log(tapLine);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${tapLine}\n`);
+const pressLine = `first press on «show all» as soon as the list shows (shown at, then answered after): ${presses.map(item => `${item.profile} ${item.language} shown ${item.shown ?? "-"} ms, answered ${item.press ?? "failed"} ms`).join("; ")}`;
+console.log(pressLine);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${pressLine}\n`);
 
-// STORE_ASSERT=1 (the run after each production release): the targets the owner was promised, on the cold visit, fail the run when missed.
-// phone (CPU 4x): main content within 2 s, the main thread blocked under 600 ms; computer: within 1 s; no visible layout jump; the first tap opens the offer
-// within 1.5 s on the phone and 0.8 s on the computer. The 6x phone is reported only.
-export const TARGETS = { phone: { lcp: 2000, tbt: 600, cls: 0.1, tap: 1500 }, desktop: { lcp: 1000, tbt: 300, cls: 0.1, tap: 800 } };
+// STORE_ASSERT=1 (the run after each production release): what a visitor feels, on the cold visit, fails the run when missed (owner 2026-12-23):
+// something useful on screen (first paint and the page's own content) within 1 s on the phone, 1.6 s on the far 3G line (its connection alone takes
+// about 1.2 s) and 0.8 s on the computer; the main thread blocked under 600 ms (phone) and 300 ms (computer); no visible jump; the first tap opens the
+// offer within 1.5 s (phone) and 0.8 s (computer); the first press on the list answers within 1.5 s everywhere, in Arabic and in English.
+// The largest paint is reported, not asserted: with a drawn page it marks when the app takes over, which the visitor does not see.
+export const TARGETS = {
+  phone: { fcp: 1000, ready: 1000, tbt: 600, cls: 0.1, tap: 1500, press: 1500 },
+  far3g: { fcp: 1600, ready: 1600, cls: 0.1, press: 1500 },
+  desktop: { fcp: 800, ready: 800, tbt: 300, cls: 0.1, tap: 800, press: 1500 },
+};
 if (process.env.STORE_ASSERT === "1") {
   const misses = [];
   for (const row of rows.filter(item => item.round === "cold" && TARGETS[item.profile])) {
     const target = TARGETS[row.profile];
-    for (const key of ["lcp", "tbt", "cls"]) if (!(row[key] <= target[key])) misses.push(`${row.profile} ${row.path} ${key} ${row[key]} > ${target[key]}`);
+    for (const key of ["fcp", "ready", "tbt", "cls"]) if (key in target && !(row[key] !== null && row[key] <= target[key])) misses.push(`${row.profile} ${row.path} ${key} ${row[key]} > ${target[key]}`);
   }
-  for (const item of taps.filter(entry => TARGETS[entry.profile])) if (!(item.tap !== null && item.tap <= TARGETS[item.profile].tap)) misses.push(`${item.profile} first tap ${item.tap ?? "failed"} > ${TARGETS[item.profile].tap}`);
+  for (const item of taps.filter(entry => TARGETS[entry.profile]?.tap)) if (!(item.tap !== null && item.tap <= TARGETS[item.profile].tap)) misses.push(`${item.profile} first tap ${item.tap ?? "failed"} > ${TARGETS[item.profile].tap}`);
+  for (const item of presses.filter(entry => TARGETS[entry.profile]?.press)) if (!(item.press !== null && item.press <= TARGETS[item.profile].press)) misses.push(`${item.profile} ${item.language} first press ${item.press ?? "failed"} > ${TARGETS[item.profile].press}`);
   if (misses.length) { for (const miss of misses) console.error(`store speed target missed: ${miss}`); process.exit(1); }
 }
