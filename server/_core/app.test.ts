@@ -89,7 +89,7 @@ describe("security headers", () => {
     const { base } = await start();
     const csp = (await fetch(base + "/healthz")).headers.get("content-security-policy")!;
     const script = csp.split("; ").find(part => part.startsWith("script-src "))!;
-    expect(script).toBe("script-src 'self' 'wasm-unsafe-eval'");
+    expect(script).toBe("script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'");
     expect(script.split(" ")).not.toContain("'unsafe-eval'");
     expect(script.split(" ")).not.toContain("'unsafe-inline'");
     expect(csp.split("; ").find(part => part.startsWith("connect-src "))).toBe("connect-src 'self' https://*.supabase.co");
