@@ -23,6 +23,21 @@ export function ContentSkeleton() {
   );
 }
 
+/** The store's pages on their way (2026-12-23): the store's navy night (--dashio-bg-dark, as liveShift.css) over the whole screen, with the hero's shape in a lighter navy,
+ * so the light platform skeleton never flashes before a navy page. Inline colours: the store's stylesheet loads with the page, not before it. */
+export function StoreSkeleton() {
+  const bar = (width: string, height: number, extra?: React.CSSProperties) => <span aria-hidden="true" className="block animate-pulse motion-reduce:animate-none" style={{ width, height, maxWidth: "100%", borderRadius: 10, background: "var(--dashio-surface-dark)", ...extra }} />;
+  return (
+    <div role="status" aria-busy="true" data-skeleton="store" style={{ position: "fixed", inset: 0, zIndex: 0, background: "var(--dashio-bg-dark)", overflow: "hidden" }}>
+      <span className="sr-only">…</span>
+      <div style={{ height: 68, borderBottom: "1px solid var(--dashio-surface-dark)" }} />
+      <div style={{ width: "min(1320px, 100% - 32px)", margin: "0 auto", padding: "64px 0", display: "flex", flexDirection: "column", gap: 18 }}>
+        {bar("120px", 14)}{bar("560px", 44)}{bar("420px", 44)}{bar("300px", 18, { marginTop: 8 })}{bar("220px", 48, { marginTop: 18, borderRadius: 12 })}
+      </div>
+    </div>
+  );
+}
+
 /** Q-54: the project board on its way, in the reference's shape — the dark hero card (its bars on dark), four white figure cards, a list — and one line that
  * says what is loading. Grey on light, a lighter navy on the hero; never the accent; the pulse stops for people who asked for less motion. */
 export function BoardSkeleton() {
