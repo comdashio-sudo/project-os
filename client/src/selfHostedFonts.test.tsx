@@ -12,15 +12,17 @@ const faces = (css: string) => Array.from(css.matchAll(/@font-face\s*\{([^}]*)\}
 
 describe("self-hosted fonts (Q-73 (5))", () => {
   const css = read("src", "index.css");
-  it("each weight the interface uses (400/500/600/700) of IBM Plex Sans Arabic and Inter is declared from /fonts/, with swap and a unicode-range, and the file exists", () => {
-    for (const [family, file] of [["IBM Plex Sans Arabic", "ibm-plex-sans-arabic-arabic"], ["Inter", "inter-latin"]] as const) for (const weight of [400, 500, 600, 700]) {
-      const face = faces(css).find(body => body.includes(`'${family}'`) && body.includes(`font-weight: ${weight};`));
-      expect(face, `${family} ${weight}`).toBeTruthy();
+  it("each weight the interface uses (400/500/600/700) of IBM Plex Sans Arabic and Inter is drawn from /fonts/, with swap and a unicode-range, two files per face (2026-12-23, speed): the 400 file draws 400–500 and the 700 file 600–700", () => {
+    for (const [family, file] of [["IBM Plex Sans Arabic", "ibm-plex-sans-arabic-arabic"], ["Inter", "inter-latin"]] as const) for (const [range, weight] of [["400 500", 400], ["600 700", 700]] as const) {
+      const face = faces(css).find(body => body.includes(`'${family}'`) && body.includes(`font-weight: ${range};`));
+      expect(face, `${family} ${range}`).toBeTruthy();
       expect(face).toContain(`url('/fonts/${file}-${weight}-normal.woff2') format('woff2')`);
       expect(face).toContain("font-display: swap");
       expect(face).toMatch(/unicode-range:/);
       expect(existsSync(join(client, "public", "fonts", `${file}-${weight}-normal.woff2`))).toBe(true);
     }
+    // and no third file per face: the weights in between are drawn by these two
+    for (const weight of [500, 600]) expect(css).not.toMatch(new RegExp(`(ibm-plex-sans-arabic-arabic|inter-latin)-${weight}-normal`));
   });
   it("the base Arabic weight is preloaded, and the system font stays as the fallback in the first paint", () => {
     const html = read("index.html");
