@@ -25,6 +25,10 @@ describe("vercel.json and the Vercel build", () => {
     expect(vercel.ignoreCommand).toBe("bash scripts/ci/vercel-ignore.sh"); // the build-skip script stays as a second layer
   });
 
+  it("the old address dashio-lovat.vercel.app sends every visitor to dashio.tasleemsa.com, path kept, and only that host is redirected", () => {
+    expect(vercel.redirects).toEqual([{ source: "/:path(.*)", has: [{ type: "host", value: "dashio-lovat.vercel.app" }], destination: "https://dashio.tasleemsa.com/:path", permanent: true }]);
+  });
+
   it("holds no secret: vercel.json and the build script carry no key, password, token or connection string", () => {
     for (const file of ["vercel.json", "scripts/build-vercel.mjs"]) expect(text(file), file).not.toMatch(/postgres(ql)?:\/\/[^\s'"`]*@|eyJ[A-Za-z0-9_-]{20,}|sk_[a-z]+_|service_role/);
   });
