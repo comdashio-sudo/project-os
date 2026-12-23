@@ -161,6 +161,9 @@ export async function renderStoreInvoicePdf(row: StoreInvoiceRow & { original_nu
   const sideLeft = left + 125; // beside the QR code
   fact(credit ? "رقم الإشعار" : "رقم الفاتورة", credit ? "Note number" : "Invoice number", label(row.kind, row.number), undefined, sideLeft);
   fact("تاريخ الإصدار (الرياض)", "Issued (Riyadh time)", riyadh(row.issued_at), undefined, sideLeft);
+  // the delivery time, stated on the invoice (Moyasar's terms, article 5 clause 11): a digital tool opens in the buyer's account in the same transaction
+  // that confirms the payment and issues this invoice, so it is delivered at the time of issue
+  if (!credit) fact("التسليم", "Delivery", "فوري في حسابك عند تأكيد الدفع", "Instant, in your account on payment", sideLeft);
   fact("الرقم الضريبي للبائع", "Seller VAT number", row.seller_vat, undefined, sideLeft);
   fact("عنوان البائع", "Seller address", row.seller_address, undefined, sideLeft);
   if (credit && row.original_number) fact("الفاتورة الأصلية", "Amends invoice", `${label("invoice", row.original_number)} (${row.original_issued_at ? riyadh(row.original_issued_at) : ""})`, undefined, sideLeft);
