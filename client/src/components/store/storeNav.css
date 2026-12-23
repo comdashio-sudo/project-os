@@ -43,3 +43,4 @@
 @media (max-width:560px){.sl-walk>div{grid-template-columns:1fr}.sl-walk-card[data-side=next]{text-align:start}}
 /* a try page's bar on a phone keeps the two ways back only, so it stays one row: the sections are on the product page one tap away */
 @media (max-width:560px){.sl-trybar .sl-nav-pick,.sl-trybar .sl-back small{display:none}}
+.sl-nav-pick ul .sl-nav-soon{display:flex;align-items:center;gap:7px;width:100%;min-height:46px;padding:0 12px;border:1px dashed var(--sl-line,#1E3352);border-radius:12px;color:var(--sl-mute,#7E91AA);font-size:13.5px;cursor:default}

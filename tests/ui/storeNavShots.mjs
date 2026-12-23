@@ -82,11 +82,27 @@ for (const vp of VIEWPORTS) {
     await page.waitForURL("**need=automation").catch(() => undefined); await settle();
     await shot("05-section-from-bar");
   }
+  // Menu Profit at work (the second layer of «اريد ابداع»): still at the dine-in price, then three riyals more on the app
+  await page.goto(`${BASE_URL}/products/menu-profit`, { waitUntil: "domcontentloaded" }); await settle();
+  const scene = page.locator("[data-scene=menu-profit]");
+  if (!(await scene.count())) fail(where("menu profit"), "no working scene");
+  else {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload({ waitUntil: "domcontentloaded" }); await settle();
+    await scene.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -90)); await shot("08-menu-profit-loss");
+    for (let i = 0; i < 5; i += 1) await page.locator('.sc-range button').last().click();
+    const state = await scene.getAttribute("data-state");
+    if (state !== "profit") fail(where("menu profit"), `after five riyals more the scene reads ${state}`);
+    await shot("09-menu-profit-profit");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    if (await sideScroll() > 1) fail(where("menu profit"), "scrolls sideways");
+  }
   // a ready tool: one plain way back to the store in its own header
   await page.goto(`${BASE_URL}/tools/shop-stock/`, { waitUntil: "domcontentloaded" }); await settle();
-  const toolBack = await page.evaluate(() => { const a = document.querySelector(".dk-back"); const r = a?.getBoundingClientRect(); return a ? { text: a.textContent, href: a.getAttribute("href"), inView: r.top >= 0 && r.bottom <= 120 && r.width > 0 } : null; });
+  const toolBack = await page.evaluate(() => { const a = document.querySelector(".dk-back"); const r = a?.getBoundingClientRect(); const row = [...document.querySelectorAll(".dk-top .wrap > *")].map(el => el.getBoundingClientRect()).filter(b => b.width > 0); return a ? { text: a.textContent, href: a.getAttribute("href"), inView: r.top >= 0 && r.bottom <= 120 && r.width > 0, rows: row.some(b => b.top >= row[0].bottom - 2) ? 2 : 1 } : null; });
   report.push({ where: where("ready tool"), toolBack });
   if (!toolBack?.inView || !toolBack.text) fail(where("ready tool"), `no way back in view: ${JSON.stringify(toolBack)}`);
+  if (toolBack?.rows > 1) fail(where("ready tool"), "the header wraps onto two rows");
   await shot("07-ready-tool");
   if (errors.length) fail(where("page errors"), errors.join(" | "));
   await context.close();
