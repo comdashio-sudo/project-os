@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منشئ عروض الأسعار · DASHIO</title>
+<meta name="claude:search" content="Quote Builder: a bilingual Arabic and English quotation maker for contractors, AC and maintenance companies, freelancers and small suppliers. Paste items the way you type them on WhatsApp; it reads quantity, unit, description and unit price, builds an A4 quotation with VAT, discount, payment stages, amount in Arabic and English words, and reviews the quote for margin, missing terms and unusual prices before sending. Navy and turquoise.">
+<link rel="stylesheet" href="../kit/kit.css">
+<style id="paperCss">
+/* ---------- the A4 quotation (sizes in em so the same rules serve screen, print and Word) ---------- */
+.paper{--ac:#2ED3C6;--ac-ink:#04211F;background:#fff;color:#0B1A2E;line-height:1.5;padding:2.4em 2.6em 1.8em;display:flex;flex-direction:column;position:relative;font-family:"Plex",system-ui,"Segoe UI",Tahoma,sans-serif;font-variant-numeric:tabular-nums}
+.paper table{width:100%;border-collapse:collapse}
+.paper td,.paper th{vertical-align:top;text-align:start}
+.paper .n{text-align:end;white-space:nowrap}
+.p-bar{height:.5em;background:var(--ac);margin:-2.4em -2.6em 2em;border-radius:6px 6px 0 0}
+.p-logo{width:4.4em;height:4.4em;border-radius:1em;background:#0B1A2E;color:var(--ac);font-weight:700;font-size:1.1em;text-align:center;line-height:4.4em;overflow:hidden}
+.p-logo img{width:100%;height:100%;object-fit:contain;background:#fff;display:block}
+.p-sname{font-size:1.45em;font-weight:700;line-height:1.25;color:#0B1A2E}
+.p-sinfo{color:#4A5D72;font-size:.9em;margin-top:.2em}
+.p-title{font-size:2.35em;font-weight:700;line-height:1;color:#0B1A2E;letter-spacing:-.01em;text-align:end}
+.p-alt{display:block;text-align:end;color:#4A5D72;font-size:.95em;margin-top:.35em;letter-spacing:.04em}
+.p-meta{margin:1.6em 0 1.2em;border-top:1px solid #DCE4EC;border-bottom:1px solid #DCE4EC}
+.p-meta td{padding:.7em .2em;width:25%}
+.p-k{display:block;color:#6A7D91;font-size:.82em}
+.p-v{display:block;font-weight:700;font-size:1.02em}
+.p-to{margin-bottom:1em}
+.p-to .p-v{font-size:1.2em}
+.p-subj{margin:0 0 1em;font-size:.98em}
+.p-subj b{color:#0B1A2E}
+.p-tbl th{background:#0B1A2E;color:#fff;font-weight:600;font-size:.88em;padding:.6em .7em;white-space:nowrap}
+.p-tbl th:first-child{border-start-start-radius:.4em;border-end-start-radius:.4em}
+.p-tbl th:last-child{border-start-end-radius:.4em;border-end-end-radius:.4em}
+.p-tbl td{padding:.6em .7em;border-bottom:1px solid #E5EBF1;font-size:.96em}
+.p-tbl tbody tr:nth-child(even) td{background:#F6F9FB}
+.p-tbl .i{width:2.2em;color:#6A7D91}
+.p-sum{margin-top:1.2em}
+.p-sum>tbody>tr>td{padding:0}
+.p-words{background:#F2F6F9;border-inline-start:.3em solid var(--ac);border-radius:.4em;padding:.8em 1em;margin-inline-end:1.4em}
+.p-words b{display:block;font-size:1em;line-height:1.55}
+.p-words span{display:block;color:#4A5D72;font-size:.86em;margin-top:.3em}
+.p-tot td{padding:.35em .6em;font-size:.98em}
+.p-tot tr.g td{background:var(--ac);color:var(--ac-ink);font-weight:700;font-size:1.18em;padding:.55em .7em}
+.p-tot tr.g td:first-child{border-start-start-radius:.4em;border-end-start-radius:.4em}
+.p-tot tr.g td:last-child{border-start-end-radius:.4em;border-end-end-radius:.4em}
+.p-h{font-weight:700;font-size:1em;margin:0 0 .4em;color:#0B1A2E}
+.p-terms{margin-top:1.5em}
+.p-terms>tbody>tr>td{width:50%;padding:0}
+.p-terms>tbody>tr>td:first-child{padding-inline-end:1.4em}
+.p-pay td{padding:.3em 0;border-bottom:1px dashed #DCE4EC;font-size:.92em}
+.p-list{margin:0;padding:0;list-style:none;font-size:.92em}
+.p-list li{padding:.3em 0;border-bottom:1px dashed #DCE4EC}
+.p-notes{font-size:.9em;color:#33465A;margin-top:.6em;white-space:pre-line}
+.p-sign{margin-top:1.8em}
+.p-sign td{width:33.3%;padding:0 .6em 0 0;font-size:.88em;color:#4A5D72}
+.p-sign td span{display:block;border-bottom:1px solid #9FB0C1;height:2.2em}
+.p-foot{margin-top:auto;padding-top:1.4em}
+.p-foot div{border-top:1px solid #DCE4EC;padding-top:.7em;font-size:.82em;color:#4A5D72;display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap}
+.p-foot b{color:#0B1A2E}
+</style>
+<style>
+/* ---------- page ---------- */
+.hero h1{max-width:25ch}.hero h1 em{font-style:normal;color:var(--tq)}
+.toolgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+.docgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:18px;align-items:start}
+@media(max-width:1020px){.toolgrid,.docgrid{grid-template-columns:minmax(0,1fr)}}
+.section{padding:10px 0 8px}
+#smartText{min-height:262px;font-size:16px;line-height:1.75}
+.ex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.ex span{font-size:13px;color:var(--mut)}
+.ex button{min-height:36px;font-size:13px;font-weight:500;padding:0 12px;background:rgba(18,58,99,.45)}
+.parsed{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.parsed li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"cf what amt" "cf note note";gap:2px 10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(11,26,46,.55);border:1px solid var(--line);font-size:14px}
+.parsed li>.cf{grid-area:cf}.parsed .what{grid-area:what}.parsed .amt{grid-area:amt}.parsed small{grid-area:note}
+.parsed .what i{white-space:nowrap}
+@media(max-width:560px){.parsed li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"what amt" "cf note"}.parsed li>.cf{justify-self:start}}
+.parsed .what{color:var(--ink)}
+.parsed .what i{font-style:normal;color:var(--mut)}
+.parsed small{color:var(--warn);font-size:12px}
+.parsed .amt{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink2)}
+.parsed-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:var(--ink2)}
+.parsed-h b{color:var(--tq)}
+.cf{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.cf::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.cf.high{color:var(--good)}.cf.mid{color:var(--warn)}.cf.low{color:var(--bad)}.cf.edit{color:var(--mut)}
+/* readiness */
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.ring{width:118px;height:118px;position:relative;flex:none}
+.ring svg{display:block;transform:rotate(-90deg)}
+.ring .tr{stroke:var(--bg)}
+.ring .fg{stroke:var(--tq);transition:stroke-dashoffset .5s ease}
+.ring.warn .fg{stroke:var(--warn)}.ring.bad .fg{stroke:var(--bad)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.ring b small{display:block;font-size:12px;color:var(--mut);font-weight:400;text-align:center;margin-top:2px}
+.st{font-size:20px;font-weight:700}
+.st.good{color:var(--good)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}
+.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+.kpi b.s{white-space:nowrap}
+.kpi b.s{font-size:clamp(17px,2vw,22px)}
+.words{margin-top:10px;font-size:13.5px;color:var(--ink2);background:rgba(11,26,46,.5);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.words span{display:block;color:var(--mut);font-size:12.5px}
+.checks{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.checks li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 10px 7px 12px;border-radius:12px;background:rgba(11,26,46,.45);border:1px solid var(--line);font-size:14px}
+.checks .d{width:9px;height:9px;border-radius:50%;background:var(--info)}
+.checks li.good .d{background:var(--good)}.checks li.warn .d{background:var(--warn)}.checks li.bad .d{background:var(--bad)}
+.checks li.good{color:var(--ink2);background:transparent}
+.checks small{display:block;color:var(--mut);font-size:12.5px}
+.checks button{min-height:36px;font-size:13px;padding:0 12px}
+.oks{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.oks li{font-size:12.5px;color:var(--ink2);border:1px solid rgba(46,211,198,.35);border-radius:999px;padding:3px 12px;display:inline-flex;align-items:center;gap:6px}
+.oks li::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good)}
+.oks-h{font-size:12.5px;color:var(--mut);margin-top:12px}
+#ai .dk-ins{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1100px){#ai .dk-ins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#ai .dk-ins{grid-template-columns:minmax(0,1fr)}}
+/* line editor */
+.lnhead,.ln{display:grid;grid-template-columns:70px minmax(0,1fr) 84px 118px 110px 104px 116px 76px 138px;gap:6px 8px;align-items:center}
+.lnhead{font-size:12.5px;color:var(--mut);padding:0 6px 8px;border-bottom:1px solid var(--line2)}
+.lnhead .n{text-align:right}
+.ln{padding:6px;border-bottom:1px solid var(--line);border-radius:10px}
+.ln.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,40%{background:rgba(46,211,198,.16)}100%{background:transparent}}
+.ln .no{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.ln .no b{font-size:13px;color:var(--mut)}
+.ln label{display:block;color:var(--ink)}
+.ln .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ln input.cell,.ln select.cell{min-height:42px;background:rgba(11,26,46,.6);border:1px solid var(--line)}
+select.cell{font:inherit;font-size:15px;color:var(--ink);border-radius:8px;padding:6px 8px;width:100%}
+select.cell option{background:var(--card)}
+.ln input[inputmode=decimal]{direction:ltr;text-align:right}
+.ln .cost input{border-style:dashed}
+.ln .out{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;font-weight:600}
+.ln .mg{text-align:right}
+.ln .act{display:flex;gap:4px;justify-content:flex-end}
+.ln .act button{width:44px;padding:0}
+.ln .act svg{width:18px;height:18px}
+.ln.below .out{color:var(--bad)}
+.lnfoot{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:space-between;align-items:center;margin-top:14px}
+.lnsum{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mut)}
+.lnsum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.priv{font-size:12.5px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.priv i{width:14px;height:0;border-top:2px dashed var(--line2);display:inline-block}
+@media(max-width:1020px){
+  .lnhead{display:none}
+  .ln{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"no act act" "desc desc desc" "qty unit price" "cost amt mg";background:rgba(11,26,46,.45);border:1px solid var(--line);margin-bottom:10px;padding:12px}
+  .ln .lbl{position:static;width:auto;height:auto;clip:auto;display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+  .ln .no{grid-area:no;flex-direction:row;align-items:center;flex-wrap:wrap}.ln .desc{grid-area:desc}.ln .qty{grid-area:qty}.ln .unit{grid-area:unit}.ln .price{grid-area:price}.ln .cost{grid-area:cost}.ln .amtc{grid-area:amt}.ln .mg{grid-area:mg}.ln .act{grid-area:act;justify-content:flex-start}
+  .ln .act{justify-content:flex-end}
+  .ln .out,.ln .mg{text-align:start}
+  .ln .out{min-height:42px;display:flex;align-items:center}
+}
+/* details form */
+fieldset{border:0;margin:0 0 16px;padding:0}
+legend{color:var(--tq);font-weight:600;font-size:14px;margin-bottom:8px;padding:0}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+@media(max-width:480px){.f2{grid-template-columns:minmax(0,1fr)}}
+.f2 .w{grid-column:1/-1}
+.stages{display:grid;gap:8px;margin-top:10px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 92px auto 44px;gap:8px;align-items:center}
+@media(max-width:560px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.stage>label:first-child{grid-column:1/-1}}
+.stage .amt{font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:84px;text-align:end}
+.stage button{width:44px;padding:0}.stage svg{width:18px;height:18px}
+#ai .dk-ins li{align-content:start}
+@media(min-width:1021px){#zoomBtn{display:none}}
+.stsum{font-size:13px;margin-top:6px}
+.stsum.bad{color:var(--bad)}
+.acc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.acc input[type=color]{width:52px;height:44px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);padding:4px;cursor:pointer}
+/* preview */
+.ptool{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.paper-wrap{container-type:inline-size;overflow-x:auto;background:#081322;border:1px solid var(--line);border-radius:18px;padding:12px}
+.paper-wrap.zoom .paper{width:794px;font-size:12px}
+.paper-wrap .paper{font-size:clamp(7.4px,1.6cqw,12.6px);aspect-ratio:210/297;border-radius:6px;box-shadow:0 24px 60px -22px rgba(0,0,0,.85)}
+#cover{min-height:200px;white-space:pre-wrap}
+.hist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.hist li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.how ol li b{font-size:15px}
+.mini{font-size:13px;color:var(--mut)}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important}
+  .hero,#tool,#aiSec,#linesSec,#detailsCard,.ptool,#coverCard,#histCard,.how,#prevCard>.card-h,#zoomBtn,.dk-top,.dk-foot{display:none!important}
+  main.wrap{max-width:none;padding:0;margin:0}
+  .docgrid{display:block;padding:0!important}.docgrid>.stack{display:block}
+  #prevCard{background:#fff!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0}
+  .paper-wrap{background:#fff;border:0;padding:0;container-type:normal;overflow:visible}
+  .paper-wrap .paper{font-size:10pt;aspect-ratio:auto;min-height:293mm;width:210mm;box-shadow:none;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body:not(.full) .paper::after{content:attr(data-wm);position:absolute;top:42%;left:0;right:0;text-align:center;font-size:30pt;font-weight:700;color:rgba(11,26,46,.08);transform:rotate(-24deg)}
+}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <h1><span data-t="h1a"></span> <em data-t="h1b"></em></h1>
+    <p class="lead" data-t="lead"></p>
+    <ul class="chips"><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ul>
+  </section>
+
+  <section id="tool" class="section toolgrid">
+    <section class="card" id="smartCard">
+      <h2 class="card-h"><span data-t="smartT"></span><span data-sample class="grow"></span></h2>
+      <label for="smartText"><span data-t="smartL"></span></label>
+      <textarea id="smartText" class="plain" dir="auto" spellcheck="false" style="margin-top:6px"></textarea>
+      <div class="ex"><span data-t="exT"></span><button type="button" data-ex="0"></button><button type="button" data-ex="1"></button><button type="button" data-ex="2"></button></div>
+      <div class="parsed-h" aria-live="polite"><span id="parsedHead"></span></div>
+      <ul class="parsed" id="parsed"></ul>
+      <div class="row" style="margin-top:14px"><button type="button" class="primary" id="addParsed" data-t="add"></button><button type="button" id="replaceParsed" data-t="replace"></button></div>
+      <p class="note" data-t="smartNote"></p>
+    </section>
+    <div class="stack">
+      <section class="card" id="scoreCard" aria-labelledby="scoreT">
+        <h2 class="card-h" id="scoreT"><span data-t="scoreT"></span></h2>
+        <div class="score">
+          <div class="ring" id="ring"><svg viewBox="0 0 120 120" width="118" height="118" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="51" fill="none" stroke-width="11"/><circle class="fg" id="ringFg" cx="60" cy="60" r="51" fill="none" stroke-width="11" stroke-linecap="round" stroke-dasharray="320.4" stroke-dashoffset="320.4"/></svg><b id="scoreN">0</b></div>
+          <div><div class="st" id="status"></div><p class="sub" id="statusSub"></p></div>
+        </div>
+        <div class="kpis k4">
+          <div class="kpi"><span data-t="kTotal"></span><b class="s" id="kTotal"></b><i id="kVat"></i></div>
+          <div class="kpi"><span data-t="kProfit"></span><b class="s" id="kProfit"></b><i data-t="kPrivate"></i></div>
+          <div class="kpi"><span data-t="kMargin"></span><b class="s" id="kMargin"></b><i id="kMarginI"></i></div>
+          <div class="kpi"><span data-t="kLines"></span><b class="s" id="kLines"></b><i id="kLinesI"></i></div>
+        </div>
+        <div class="words" id="words"></div>
+        <ul class="checks" id="checks"></ul>
+        <p class="oks-h" id="oksH"></p><ul class="oks" id="oks"></ul>
+      </section>
+    </div>
+  </section>
+  <section class="section" id="aiSec" style="padding-top:0"><section id="ai"></section></section>
+
+  <section id="linesSec" class="section">
+    <div class="card">
+      <h2 class="card-h"><span data-t="linesT"></span><span class="priv"><i></i><span data-t="privNote"></span></span><button type="button" class="sm grow" id="addLine" data-t="addLine"></button></h2>
+      <div class="lnhead" aria-hidden="true"><span>#</span><span data-t="cDesc"></span><span class="n" data-t="cQty"></span><span data-t="cUnit"></span><span class="n" data-t="cPrice"></span><span class="n" data-t="cCost"></span><span class="n" data-t="cAmt"></span><span class="n" data-t="cMg"></span><span></span></div>
+      <div id="lines"></div>
+      <div class="lnfoot"><div class="lnsum" id="lnsum"></div><div class="row"><button type="button" class="sm" id="newQuote" data-t="newQuote"></button><button type="button" class="sm ghost" id="resetSample" data-t="resetSample"></button></div></div>
+    </div>
+  </section>
+
+  <section class="section docgrid">
+    <section class="card" id="detailsCard">
+      <h2 class="card-h"><span data-t="detT"></span></h2>
+      <fieldset><legend data-t="lgSeller"></legend><div class="f2">
+        <label class="w"><span data-t="sName"></span><div class="field"><input id="sName" data-k="seller.name" autocomplete="organization"></div></label>
+        <label><span data-t="sCity"></span><div class="field"><input id="sCity" data-k="seller.city"></div></label>
+        <label><span data-t="sPhone"></span><div class="field"><input id="sPhone" data-k="seller.phone" inputmode="tel" dir="ltr"></div></label>
+        <label class="w"><span data-t="sEmail"></span><div class="field"><input id="sEmail" data-k="seller.email" inputmode="email" dir="ltr"></div></label>
+      </div></fieldset>
+      <fieldset><legend data-t="lgClient"></legend><div class="f2">
+        <label class="w"><span data-t="cName"></span><div class="field"><input id="cName" data-k="client.name" list="clientList"></div></label>
+        <label><span data-t="cContact"></span><div class="field"><input id="cContact" data-k="client.contact"></div></label>
+        <label><span data-t="cPhone"></span><div class="field"><input id="cPhone" data-k="client.phone" inputmode="tel" dir="ltr"></div></label>
+      </div><datalist id="clientList"></datalist></fieldset>
+      <fieldset><legend data-t="lgQuote"></legend><div class="f2">
+        <label><span data-t="qNo"></span><div class="field"><input id="qNo" data-k="no" dir="ltr"></div></label>
+        <label><span data-t="qDate"></span><div class="field"><input id="qDate" type="date" data-k="date"></div></label>
+        <label><span data-t="validDays"></span><div class="field"><input id="validDays" data-k="validDays" inputmode="numeric"><span data-t="days"></span></div></label>
+        <label><span data-t="validUntil"></span><div class="field"><input id="validUntil" readonly tabindex="-1" aria-readonly="true"></div></label>
+        <label class="w"><span data-t="subject"></span><div class="field"><input id="subject" data-k="subject"></div></label>
+      </div></fieldset>
+      <fieldset><legend data-t="lgExec"></legend><div class="f2">
+        <label><span data-t="periodN"></span><div class="field"><input id="periodN" data-k="period.n" inputmode="numeric"></div></label>
+        <label><span data-t="periodU"></span><div class="field"><select id="periodU" data-k="period.unit"></select></div></label>
+        <label class="w"><span data-t="periodS"></span><div class="field"><select id="periodS" data-k="period.start"></select></div></label>
+      </div></fieldset>
+      <fieldset><legend data-t="lgTerms"></legend>
+        <div class="seg" id="terms" role="group" data-t-aria="lgTerms"><button type="button" data-p="adv100"></button><button type="button" data-p="5050"></button><button type="button" data-p="304030"></button><button type="button" data-p="custom"></button></div>
+        <div class="stages" id="stages"></div>
+        <div class="row" style="margin-top:8px"><button type="button" class="sm" id="addStage" data-t="addStage"></button><span class="stsum" id="stsum"></span></div>
+      </fieldset>
+      <fieldset><legend data-t="lgMoney"></legend><div class="f2">
+        <div><span class="sub" data-t="discT" id="discLbl"></span><div class="seg" id="discType" role="group" style="margin-top:4px" data-t-aria="discT"><button type="button" data-d="amt" data-t="discAmt"></button><button type="button" data-d="pct" data-t="discPct"></button></div></div>
+        <label><span data-t="discV"></span><div class="field"><input id="discVal" data-k="discount.value" inputmode="decimal"><span id="discUnit"></span></div></label>
+        <label class="toggle w"><input type="checkbox" id="vat"><span data-t="vatT"></span></label>
+        <div class="w acc"><label for="accent" style="color:var(--ink)"><span data-t="accentT"></span></label><input type="color" id="accent"><button type="button" class="sm ghost" id="accentReset" data-t="accentReset"></button></div>
+      </div></fieldset>
+      <fieldset style="margin:0"><legend data-t="lgNotes"></legend>
+        <label for="notes" class="sr" data-t="lgNotes"></label><textarea id="notes" class="plain" data-k="notes"></textarea>
+      </fieldset>
+    </section>
+    <div class="stack">
+      <section class="card" id="prevCard">
+        <h2 class="card-h"><span data-t="prevT"></span><span class="sub grow" data-t="prevSub"></span></h2>
+        <div class="ptool">
+          <button type="button" class="primary lock" id="pdf" data-t="pdf"></button>
+          <button type="button" class="lock" id="word" data-t="word"></button>
+          <button type="button" class="lock" id="save" data-t="save"></button>
+          <button type="button" class="lock" id="logo" data-t="logo"></button>
+          <input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+        </div>
+        <div class="paper-wrap scroll" id="paperWrap"><article class="paper" id="paper"></article></div>
+        <button type="button" class="sm ghost" id="zoomBtn" style="margin-top:8px" aria-pressed="false" data-t="zoom"></button>
+      </section>
+      <section class="card" id="coverCard">
+        <h2 class="card-h"><span data-t="coverT"></span><button type="button" class="sm grow" id="copyCover" data-t="copy"></button></h2>
+        <label for="cover" class="sr" data-t="coverT"></label>
+        <textarea id="cover" class="plain" dir="auto" readonly></textarea>
+        <p class="note" data-t="coverNote"></p>
+      </section>
+      <section class="card" id="histCard">
+        <h2 class="card-h"><span data-t="histT"></span></h2>
+        <p class="sub" id="histSub"></p>
+        <ul class="hist" id="hist"></ul>
+        <div class="row" style="margin-top:10px"><button type="button" class="sm lock" id="openHist" data-t="openHist"></button><button type="button" class="sm lock" id="clients" data-t="clients"></button></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="section how" aria-labelledby="howT">
+    <h2 id="howT" data-t="howT"></h2>
+    <ol><li><b data-t="h1t"></b><span data-t="h1d"></span></li><li><b data-t="h2t"></b><span data-t="h2d"></span></li><li><b data-t="h3t"></b><span data-t="h3d"></span></li><li><b data-t="h4t"></b><span data-t="h4d"></span></li></ol>
+  </section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/kit.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

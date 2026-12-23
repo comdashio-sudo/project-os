@@ -203,3 +203,47 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
   .sl-mbar .sl-btn{flex:1}
 }
 @media (prefers-reduced-motion:reduce){.store-live *,.store-live *::before,.store-live *::after{animation:none!important;transition:none!important}.sl-row{opacity:1;transform:none}.sl-verdict{opacity:1}.sl-ticker span:first-child{opacity:1}}
+
+/* the request-contact form (components/store/LeadForm.tsx, 2026-12-23): the store's main call to action while online payment is off */
+.sl-lead-form{display:grid;gap:12px;padding:clamp(18px,2.4vw,28px);border:1px solid color-mix(in srgb,var(--dashio-aqua) 45%,var(--sl-line));border-radius:20px;background:linear-gradient(160deg,var(--sl-deep),var(--sl-night))}
+.sl-lead-title{margin:0;font:800 clamp(20px,2vw,26px)/1.35 var(--sl-display)}
+.sl-lead-line{margin:0;color:var(--sl-soft);line-height:1.8}
+.sl-lead-fields{display:grid;gap:14px}
+@media (min-width:720px){.sl-lead-form:not([data-compact]) .sl-lead-fields{grid-template-columns:1fr 1fr}.sl-lead-form:not([data-compact]) .sl-lead-fields>:nth-child(n+3){grid-column:1/-1}}
+.sl-lead-trap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sl-lead-done{margin:0;padding:12px 14px;border-radius:12px;background:var(--success-soft);color:var(--success-soft-foreground);font-weight:600;line-height:1.8}
+.sl-lead-error{margin:0;color:var(--sl-alert);font-weight:600;line-height:1.8}
+
+/* the companies page (pages/ForCompanies.tsx, 2026-12-23) */
+.co-hero{display:block!important;max-width:980px}
+.co-grid{display:grid;gap:clamp(16px,2vw,24px);grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.co-card{display:flex;flex-direction:column;gap:6px}
+.co-h2{font-size:clamp(24px,2.4vw,32px)}
+.co-h3{margin:18px 0 6px;font:700 16px var(--sl-display);color:var(--dashio-aqua)}
+.co-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.co-list li{display:flex;gap:10px;align-items:flex-start;line-height:1.7;color:var(--sl-soft)}
+.co-list svg{flex:none;margin-top:5px;color:var(--dashio-aqua)}
+.co-prices{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.co-prices li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding-bottom:8px;border-bottom:1px solid var(--sl-line)}
+.co-prices b{font:800 18px var(--sl-display)}
+.co-card .sl-ctas{margin-top:auto;padding-top:16px}
+.co-form{display:grid;gap:16px}
+.co-two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+
+/* «ماذا تريد أن تنجز اليوم؟»: the six section cards (StoreOffers, 2026-12-23) */
+.sl-sections{display:grid;gap:clamp(10px,1.6vw,20px);grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:900px){.sl-sections{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* the header keeps the language and sign-in on a phone; the companies link is in its own band further down */
+@media (max-width:599px){.sl-actions [data-cta="for-companies"]{display:none}}
+.sl-section{display:flex;flex-direction:column;text-align:start;border:1px solid var(--sl-line);border-radius:20px;overflow:hidden;background:var(--sl-deep);color:#fff;cursor:pointer;transition:border-color .2s,transform .2s}
+.sl-section:hover{border-color:var(--dashio-aqua);transform:translateY(-2px)}
+.sl-section[aria-pressed="true"]{border-color:var(--dashio-aqua);box-shadow:0 0 0 2px var(--dashio-aqua)}
+.sl-section img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+.sl-section-body{display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px}
+.sl-section-title{font:800 20px/1.4 var(--sl-display)}
+.sl-section-line{color:var(--sl-soft);line-height:1.7;font-size:15px}
+.sl-section-example{color:var(--dashio-aqua);font-weight:600;font-size:14px;line-height:1.7}
+.sl-section-count{margin-top:4px;font-size:13px;font-weight:700;color:var(--sl-mute)}
+.sl-section[data-soon] .sl-section-count{color:var(--sl-amber)}
+@media (prefers-reduced-motion:reduce){.sl-section{transition:none}.sl-section:hover{transform:none}}
+@media (max-width:599px){.sl-section-body{padding:12px}.sl-section-title{font-size:16px}.sl-section-line{font-size:13px;line-height:1.6}.sl-section-example{font-size:12px}}

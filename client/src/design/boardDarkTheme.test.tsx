@@ -1,4 +1,4 @@
-// owner's order 09-12 19:59: the board's purple dark mode reads clearly — measured from the tokens in index.css, not from a screenshot.
+// owner's order 09-12 19:59: the board's dark mode (navy since 2026-12-22, was purple) reads clearly — measured from the tokens in index.css, not from a screenshot.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -12,12 +12,12 @@ const contrast = (a: string, b: string) => { const [x, y] = [luminance(hex(a)), 
 const token = (source: string, name: string) => { const value = source.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1]; if (!value) throw new Error(`no ${name}`); return value; };
 const dark = (name: string) => token(block, name);
 
-describe("the board's purple dark mode", () => {
-  it("has its own block of tokens, from the approved concept (page #060A18, card #0D1430, accent #8B85FF)", () => {
+describe("the board's navy dark mode", () => {
+  it("has its own block of tokens, from the approved concept (page #07111F, card #0B1A2E, accent #7FB0E6: the concept's layout in the owner's navy)", () => {
     expect(block).not.toBe("");
-    expect(dark("background")).toBe("#060A18");
-    expect(dark("card")).toBe("#0D1430");
-    expect(dark("primary")).toBe("#8B85FF");
+    expect(dark("background")).toBe("#07111F");
+    expect(dark("card")).toBe("#0B1A2E");
+    expect(dark("primary")).toBe("#7FB0E6");
   });
 
   it("text, muted text, the accent, the warning and the late mark are at least 4.5:1 on the page, the cards and the muted fills", () => {

@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
@@ -7,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const source = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
 const listeners: Record<string, (event: unknown) => void> = {};
 const self: Record<string, unknown> = { location: { origin: "https://app.example.test" }, addEventListener: (name: string, handler: (event: unknown) => void) => { listeners[name] = handler; } };
-runInNewContext(source, { self, URL, caches: {}, fetch: () => undefined, Response, Request: class {} });
+runInNewContext(source, { self, URL, caches: {}, fetch: () => undefined, Response, Request: class { input: unknown; init: unknown; constructor(input: unknown, init?: unknown) { this.input = input; this.init = init; } } });
 const routeOf = self.dashioRouteOf as (request: { method: string; url: string; mode?: string }) => string;
 const at = (path: string, extra: Partial<{ method: string; mode: string }> = {}) => routeOf({ method: "GET", url: `https://app.example.test${path}`, ...extra });
 
@@ -27,7 +30,28 @@ describe("the app-shell worker (D-33)", () => {
     expect(at("/guide/cost-control-2.jpg")).toBe("network");
   });
 
+  it("NEGATIVE: a ready solution's page (/tools/, drizzle/0086) is left to the network, so it never replaces the kept shell", () => {
+    expect(at("/tools/menu-profit/index.html", { mode: "navigate" })).toBe("network");
+    expect(at("/tools/kit/kit.js")).toBe("network");
+    expect(at("/products/menu-profit", { mode: "navigate" })).toBe("page");
+  });
   it("listens for install, activate, fetch, and the page's list of files", () => {
     expect(Object.keys(listeners).sort()).toEqual(["activate", "fetch", "install", "message"]);
+  });
+
+  it("a brand mark is fetched past the browser's day-long copy before it is kept; a hashed file is fetched as it is", () => {
+    const fresh = self.dashioFreshRequest as (input: string) => unknown;
+    expect(fresh("https://app.example.test/brand/icon-primary.svg")).toMatchObject({ init: { cache: "no-cache" } });
+    expect(fresh("https://app.example.test/assets/index-abc12345.js")).toBe("https://app.example.test/assets/index-abc12345.js");
+  });
+
+  it("a change to the brand marks comes with a new worker version, so a returning visitor drops the kept old logo", () => {
+    // the worker serves a kept /brand/ file first and never asks again; only a new VERSION clears the kept copies (its activate step)
+    const dir = fileURLToPath(new URL("../../public/brand", import.meta.url));
+    const files = (sub: string): string[] => readdirSync(path.join(dir, sub)).sort().flatMap(name => statSync(path.join(dir, sub, name)).isDirectory() ? files(path.join(sub, name)) : [`./${path.join(sub, name)}`]);
+    const lines = files("").sort().flatMap(file => [file, createHash("sha256").update(readFileSync(path.join(dir, file))).digest("hex")]);
+    const fingerprint = createHash("sha256").update(lines.map(line => `${line}\n`).join("")).digest("hex").slice(0, 12);
+    const recorded = /const BRAND_FILES = "([0-9a-f]{12})";/.exec(source)?.[1];
+    expect(recorded, "client/public/brand/ changed: raise VERSION in client/public/sw.js and set BRAND_FILES to the new fingerprint").toBe(fingerprint);
   });
 });

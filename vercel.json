@@ -12,7 +12,8 @@
       "*": false,
       "**": false,
       "main": true,
-      "production": true
+      "production": true,
+      "staging": true
     }
   },
   "github": {

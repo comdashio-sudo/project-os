@@ -1,7 +1,8 @@
 // Q-70 (1): «سجل الإنجاز» — one row per entry a person made: when, who, the activity, the villas (as ranges), before → after, and the source (the progress
 // update, an import, a daily report, an undo, a single cell, a QC receipt). The dates are read on the server (pmc.progressLog); person, block, activity and
 // source are lists chosen on the screen, and the Excel export is exactly the rows the screen shows. Q-69 layout: the log first and wide, the filters beside it.
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { isLaptop, useDismiss } from "@/hooks/useDismiss";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { DelayAnswer } from "@/components/pmc/DelayAnswer";
 import { Badge, Button, Field, Select, TextInput, Modal } from "@/components/ds";
@@ -84,7 +85,10 @@ export default function ProgressLog() {
   };
   const setFrom = setParam("from"); const setTo = setParam("to"); const setPerson = setParam("person"); const setBlock = setParam("block"); const setActivity = setParam("activity"); const setSource = setParam("source"); const setVilla = setParam("villa");
   const [shownCount, setShownCount] = useState(PAGE);
-  const [filtersOpen, setFiltersOpen] = useState(() => { try { return window.matchMedia("(min-width: 1024px)").matches; } catch { return false; } });
+  const [filtersOpen, setFiltersOpen] = useState(isLaptop);
+  // on a phone the filters are a fold above the list: a press outside closes them; on a laptop they are part of the page and stay
+  const filtersRef = useRef<HTMLDetailsElement>(null);
+  useDismiss(filtersRef, filtersOpen && !isLaptop(), () => setFiltersOpen(false), { inline: true });
   const activeFilters = [person, block, activity, source].filter(value => value !== ALL).length + (villa ? 1 : 0);
   // review of #569 (C, change 1): every filter goes to the server, which narrows an entry to the chosen block's villas — the screen and the export show
   // exactly what the server answers, never a whole-project answer filtered here (which kept another block's villas inside a two-block entry)
@@ -110,9 +114,13 @@ export default function ProgressLog() {
   const statusLabel = (status: string | null) => (status ? (t.statuses as Record<string, string>)[status] ?? status : t.unknown);
   const sourceLabel = (value: string) => (t.sources as Record<string, string>)[value] ?? value;
   const shown = entries;
-  const activityOptions = [{ value: ALL, label: t.all }, ...(query.data?.filters.activities ?? []).map(item => ({ value: item.code, label: activityItemLabel(item.code, item.name) }))];
-  const people = [{ value: ALL, label: t.all }, ...(query.data?.filters.people ?? []).map(entry => ({ value: String(entry.id), label: entry.name ?? String(entry.id) }))];
-  const blocks = [{ value: ALL, label: t.all }, ...(query.data?.filters.blocks ?? []).map(code => ({ value: code, label: code }))];
+  // the lists of the last answer stay while the next one loads: without this every choice emptied the open list for a moment
+  const lastFilters = useRef(query.data?.filters);
+  if (query.data) lastFilters.current = query.data.filters;
+  const lists = lastFilters.current;
+  const activityOptions = [{ value: ALL, label: t.all }, ...(lists?.activities ?? []).map(item => ({ value: item.code, label: activityItemLabel(item.code, item.name) }))];
+  const people = [{ value: ALL, label: t.all }, ...(lists?.people ?? []).map(entry => ({ value: String(entry.id), label: entry.name ?? String(entry.id) }))];
+  const blocks = [{ value: ALL, label: t.all }, ...(lists?.blocks ?? []).map(code => ({ value: code, label: code }))];
   const sources = [{ value: ALL, label: t.all }, ...Object.keys(t.sources).map(value => ({ value, label: sourceLabel(value) }))];
   const when = (iso: string) => formatDateTime(iso, language);
   // owner's order 13-12 14:31: what the log is showing stays in view while the filter panel is folded, each choice comes off alone, and the Excel header lists them
@@ -193,13 +201,13 @@ export default function ProgressLog() {
         </section>
         {/* on a phone the filters fold into one line above the log (the log is what matters first); on a laptop they stand open beside it */}
         <aside className="order-first lg:order-last">
-          <details open={filtersOpen} onToggle={event => setFiltersOpen((event.target as HTMLDetailsElement).open)} className="rounded-[var(--radius)] border border-border bg-card" data-log-filters>
+          <details ref={filtersRef} open={filtersOpen} onToggle={event => setFiltersOpen((event.target as HTMLDetailsElement).open)} className="rounded-[var(--radius)] border border-border bg-card" data-log-filters>
             <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 py-2 font-semibold">{t.filters}{activeFilters ? <Badge tone="primary"><bdi dir="ltr">{activeFilters}</bdi></Badge> : null}</summary>
             <div className="grid gap-3 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-1">
               <Field label={t.from}>{props => <TextInput {...props} type="date" dir="ltr" max={to || today} value={from} onChange={event => setFrom(event.target.value)} />}</Field>
               <Field label={t.to}>{props => <TextInput {...props} type="date" dir="ltr" min={from || undefined} max={today} value={to} onChange={event => setTo(event.target.value)} />}</Field>
               <Field label={t.block}>{props => <Select id={props.id} options={blocks} value={block} onValueChange={setBlock} />}</Field>
-              <ItemMultiSelect label={t.activity} items={query.data?.filters.activities ?? []} selected={chosenItems} onChange={next => setActivity(next.length ? next.join(",") : ALL)} />
+              <ItemMultiSelect label={t.activity} items={lists?.activities ?? []} selected={chosenItems} onChange={next => setActivity(next.length ? next.join(",") : ALL)} />
               <details className="sm:col-span-2 lg:col-span-1" data-extra-filters open={Boolean(person !== ALL || source !== ALL || villa)}>
                 <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t.extra}</summary>
                 <div className="grid gap-3 pt-2">

@@ -142,6 +142,7 @@ import { sdk } from "./_core/sdk";
 import { sessionStore } from "./_core/sessionStore";
 import { systemRouter } from "./_core/systemRouter";
 import { mfaProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { companyIntentInput, companyQuoteInput, noteCompanyIntent, ratingInput, storeLeadInput, submitCompanyQuote, submitRating, submitStoreLead } from "./storeLeads";
 import { logInfo, logWarn, safePath } from "./_core/logger";
 import { createCompanyLogoUpload, getCompanyProfile, updateCompanyProfile } from "./companyProfile";
 import { listPmcQcHistory, pmcQcCounters, pmcVillaStates, updatePmcQcReceipts, pmcQcMap } from "./pmcQcReceipts";
@@ -362,6 +363,14 @@ export const appRouter = router({
     myConsent: protectedProcedure.query(({ ctx }) => myMarketingConsent(ctx.user.id)),
     setConsent: protectedProcedure.input(z.object({ optIn: z.boolean() }).strict()).mutation(({ ctx, input }) => setMarketingConsent(ctx.user.id, input.optIn)),
     unsubscribe: publicProcedure.input(z.object({ token: z.string().max(64) }).strict()).mutation(({ input }) => unsubscribeByToken(input.token)),
+    // a visitor asks to be contacted about a product: name and number go by e-mail to the owner's own inbox (server/storeLeads.ts), rate-limited, with a hidden field for bots
+    lead: publicProcedure.input(storeLeadInput).mutation(({ ctx, input }) => submitStoreLead(input, ctx.req.ip ?? "")),
+    // a company asks for a quote or a demo of the full DASHIO or TASLEEM platform: an urgent e-mail to the owner and to every alert address (server/storeLeads.ts)
+    companyQuote: publicProcedure.input(companyQuoteInput).mutation(({ ctx, input }) => submitCompanyQuote(input, ctx.req.ip ?? "")),
+    // a sign of serious interest on the companies page with nothing personal in it (prices seen again, the form left): one e-mail, tightly limited
+    companyIntent: publicProcedure.input(companyIntentInput).mutation(({ ctx, input }) => noteCompanyIntent(input, ctx.req.ip ?? "")),
+    // a rating after a use: one tap for the stars, the reasons optional; 3 or below also goes to the alert addresses
+    rate: publicProcedure.input(ratingInput).mutation(({ ctx, input }) => submitRating(input, ctx.req.ip ?? "")),
     adminOverview: protectedProcedure.query(({ ctx }) => storeAdminOverview(ctx.user.id)),
     setPrice: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), amountHalalas: z.number().int().positive().max(100_000_000).nullable() }).strict()).mutation(({ ctx, input }) => setStorePrice(ctx.user.id, input)),
     createOffer: protectedProcedure.input(storeOfferInput).mutation(({ ctx, input }) => createStoreOffer(ctx.user.id, input)),

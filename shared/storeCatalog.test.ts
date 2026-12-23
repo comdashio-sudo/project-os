@@ -1,13 +1,34 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DASHIO_PACKAGES, DASHIO_TOOLS, STORE_ITEMS, TASLEEM_PRODUCTS, tasleemUrl, toolFromSlug, toolSlug } from "./storeCatalog";
-import { TOOL_CODES } from "../server/productTrials";
+import { DASHIO_PACKAGES, DASHIO_TOOLS, STORE_ITEMS, TASLEEM_PRODUCTS, TOOL_SKU, tasleemUrl, toolFromSlug, toolSlug, toolStaticPath } from "./storeCatalog";
+import { READY_SOLUTION_CODES, TOOL_CODES } from "../server/productTrials";
 
 describe("the shared store catalogue (D121 / D126)", () => {
   it("lists every tool the trial layer knows, and only those, as DASHIO tools", () => {
     expect(DASHIO_TOOLS.map(item => item.id).sort()).toEqual([...TOOL_CODES].sort());
-    for (const item of DASHIO_TOOLS) { expect(item.trial).toBe("thirty_minutes"); expect(toolFromSlug(toolSlug(item.id))?.id).toBe(item.id); }
+    for (const item of DASHIO_TOOLS) { expect(item.trial).toBe((READY_SOLUTION_CODES as readonly string[]).includes(item.id) ? "in_browser" : "thirty_minutes"); expect(toolFromSlug(toolSlug(item.id))?.id).toBe(item.id); }
     expect(DASHIO_PACKAGES.map(item => item.id)).toEqual(["PROJECT", "PMO", "EXECUTIVE"]);
+  });
+  it("opens each ready solution as its own page of the site, with no sign-in, and sells it under its own price (drizzle/0086)", () => {
+    for (const code of READY_SOLUTION_CODES) {
+      const item = DASHIO_TOOLS.find(tool => tool.id === code)!;
+      expect(item.staticPath).toBe(`/tools/${toolSlug(code)}/index.html`);
+      expect(toolStaticPath(code)).toBe(item.staticPath);
+      expect(item.screenPath).toBeUndefined();
+      expect(TOOL_SKU[code]).toBe(code);
+      expect(existsSync(new URL(`../client/public${item.staticPath}`, import.meta.url))).toBe(true);
+      const migration = readFileSync(new URL("../drizzle/0086_store_ready_solutions.sql", import.meta.url), "utf8");
+      expect(migration).toContain(`('${code}', `);
+    }
+    for (const code of ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS"]) expect(toolStaticPath(code)).toBeNull();
+  });
+  it("ships no inline script in a ready solution: the site's CSP is script-src 'self'", () => {
+    for (const code of READY_SOLUTION_CODES) {
+      const html = readFileSync(new URL(`../client/public/tools/${toolSlug(code)}/index.html`, import.meta.url), "utf8");
+      expect(html.match(/<script(?![^>]*\bsrc=)[^>]*>/g), code).toBeNull();
+      expect(html, code).not.toMatch(/\son[a-z]+=/);
+      expect(html, code).not.toMatch(/(src|href)=["']https?:/); // nothing loads from another site
+    }
   });
   it("links TASLEEM only to its own site, by language for public pages, never with a query or secret", () => {
     expect(tasleemUrl("/products/tsl-daily", "ar")).toBe("https://app.tasleemsa.com/products/tsl-daily");

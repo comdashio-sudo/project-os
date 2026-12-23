@@ -37,6 +37,8 @@ export type AuthRoutesDependencies = {
   passwordChangeRequired?: (email: string) => Promise<boolean>;
   /** Q-79: the person has their own password now (chosen at the first sign-in, or set with a mailed code): the temporary-password mark is cleared. */
   markPasswordChosen?: (email: string) => Promise<void>;
+  /** Security review 2026-12-23: a new password ends every session opened before it (a stolen or forgotten one included). */
+  endSessions?: (email: string) => Promise<void>;
   /** Q-79 (review of #652): the person proved the mailbox by a mailed code or Google, so a temporary password a manager knows is replaced by one nobody knows. Failure never blocks the sign-in. */
   retireTemporaryPassword?: (email: string) => Promise<void>;
 };
@@ -126,6 +128,7 @@ export function registerAuthRoutes(app: Express, dependencies: AuthRoutesDepende
       try { email = normalizeEmail(req.body?.email); } catch { throw new EmailCodeError("CREDENTIALS_INVALID"); }
       if (!(await dependencies.isEligible(email, { sendsMail: false })) || !(await dependencies.passwordChangeRequired?.(email))) throw new EmailCodeError("CREDENTIALS_INVALID");
       await dependencies.emailCodes.changeTemporaryPassword(email, req.body?.password, req.body?.newPassword);
+      await dependencies.endSessions?.(email).catch(error => logError("auth.old_sessions_not_ended", error));
       await dependencies.markPasswordChosen?.(email);
       await startSession(req, res, email, "password");
       return res.status(200).json({ ok: true });
@@ -142,6 +145,8 @@ export function registerAuthRoutes(app: Express, dependencies: AuthRoutesDepende
       // an uninvited address was never sent a code (email/request answers it without mail), so it is refused like a wrong code, before anything is stored
       if (!(await dependencies.isEligible(email))) throw new EmailCodeError("CODE_INVALID");
       await dependencies.emailCodes.setPassword(email, req.body?.code, req.body?.password);
+      // the password is already changed: a failure here is logged and must not leave the person outside their own account
+      await dependencies.endSessions?.(email).catch(error => logError("auth.old_sessions_not_ended", error));
       await dependencies.markPasswordChosen?.(email);
       await startSession(req, res, email, "password");
       return res.status(200).json({ ok: true });

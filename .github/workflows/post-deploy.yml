@@ -11,7 +11,7 @@ on:
         description: "Site address to check"
         type: string
         required: false
-        default: "https://dashio-lovat.vercel.app"
+        default: "https://dashio.tasleemsa.com"
       rollback_on_failure:
         description: "Roll production back to the previous deployment if the check fails (needs VERCEL_TOKEN)"
         type: boolean

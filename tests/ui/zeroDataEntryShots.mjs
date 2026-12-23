@@ -37,7 +37,8 @@ const claimBytes = Buffer.from(await buildClaimWithLinesDocx("مستخلص جا�
   CLAIM_LINES_AR[2],
 ], { rtl: true }));
 const dailyBytes = Buffer.from(await buildReportDocx());
-const running = { state: "trial_running", trialEndsAt: new Date(Date.now() + 30 * 60_000).toISOString(), exportAllowed: false };
+// a week-long trial a few minutes after its first result, with 24 of its 25 files left: the line the customer really sees (owner 2026-12-22)
+const running = { state: "trial_running", trialEndsAt: new Date(Date.now() + (6 * 24 + 23) * 3_600_000 + 50 * 60_000).toISOString(), exportAllowed: false, resultsLeft: 24 };
 const answerOf = async (bytes, fileName) => { const read = await readConstructionFile(bytes, fileName); return { access: running, kind: read.kind, document: read.document, preview: read.preview }; };
 const RESULTS = { claim: await answerOf(claimBytes, "claim-08.docx"), daily: await answerOf(dailyBytes, "daily-report.docx") };
 const FILES = { claim: { name: "مستخلص رقم 08 - مشروع فلل المثال - ديسمبر 2026.docx", bytes: claimBytes }, daily: { name: "daily-report.docx", bytes: dailyBytes } };

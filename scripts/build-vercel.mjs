@@ -10,10 +10,13 @@
 // Region: the functions run in Singapore (sin1) to sit next to the Supabase project (vercel.json "regions" and the function's own config).
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { STORE_PAGES, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { pathToFileURL } from "node:url";
 import { payPageSecurityHeaders, responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
+import { stagingMigrationPlan } from "./lib/stagingMigrate.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const output = join(root, ".vercel", "output");
@@ -24,12 +27,35 @@ const MAX_DURATION_SECONDS = Number(process.env.VERCEL_FUNCTION_MAX_DURATION ?? 
 // screens accept is held below that: 3,000,000 bytes becomes about 4.0 MB on the wire.
 const UPLOAD_LIMIT_BYTES = process.env.VITE_MAX_UPLOAD_BYTES ?? "3000000";
 
+// The staging Preview (Moyasar test environment) brings its test database up to date first; every other build migrates nothing (scripts/lib/stagingMigrate.mjs).
+const staging = stagingMigrationPlan(process.env);
+if (staging.action === "refuse") { console.error(staging.reason); process.exit(1); }
+if (staging.action === "migrate") {
+  const migrated = spawnSync("node", ["scripts/migrate.mjs"], { cwd: root, stdio: "inherit", env: process.env });
+  if (migrated.status !== 0) process.exit(migrated.status ?? 1);
+}
+
 rmSync(output, { recursive: true, force: true });
 mkdirSync(join(output, "functions", "api.func"), { recursive: true });
 
 const client = spawnSync("pnpm", ["exec", "vite", "build"], { cwd: root, stdio: "inherit", env: { ...process.env, VITE_MAX_UPLOAD_BYTES: UPLOAD_LIMIT_BYTES } });
 if (client.status !== 0) process.exit(client.status ?? 1);
-cpSync(join(root, "dist", "public"), join(output, "static"), { recursive: true });
+cpSync(join(root, "dist", "public"), join(output, "static"), { recursive: true, filter: source => !source.includes(`${join("dist", "public", ".vite")}`) });
+// The store's own pages (owner's order 2026-12-23, speed): navy first paint, the page's scripts and the title font asked for at once (scripts/lib/storePages.mjs).
+const viteManifest = JSON.parse(readFileSync(join(root, "dist", "public", ".vite", "manifest.json"), "utf8"));
+const indexHtml = readFileSync(join(root, "dist", "public", "index.html"), "utf8");
+for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file), storePageHtml(indexHtml, pageAssets(viteManifest, store.page)));
+// ... and the store drawn at build time (client/src/ssr/storeEntry.tsx): the list and one page per offer show their content at the first byte
+const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
+if (ssr.status !== 0) process.exit(ssr.status ?? 1);
+installDrawingGlobals();
+const { renderStorePage } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+const listDrawn = renderStorePage("/products");
+const [listPage, offerPage] = STORE_PAGES;
+writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn));
+const drawnOffers = offerSlugs(listDrawn);
+mkdirSync(join(output, "static", "store-pages"), { recursive: true });
+for (const slug of drawnOffers) writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, renderStorePage(`/products/${slug}`)));
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
@@ -62,6 +88,9 @@ writeFileSync(join(output, "functions", "api.func", "package.json"), JSON.string
 writeFileSync(join(output, "config.json"), JSON.stringify({
   version: 3,
   routes: [
+    // The old address dashio-lovat.vercel.app sends every visitor to the same path on dashio.tasleemsa.com (owner's move, 2026-12-23). It lives here, not
+    // in vercel.json: a Build Output API deployment takes its routing from this file only.
+    { src: "/(.*)", has: [{ type: "host", value: "dashio-lovat.vercel.app" }], status: 308, headers: { Location: "https://dashio.tasleemsa.com/$1" } },
     // The page and its files come from the CDN, not from Express, so the security headers (CSP, HSTS, ...) are attached here to every response.
     { src: "/(.*)", headers: responseSecurityHeaders(true), continue: true },
     // The card payment page alone also allows Moyasar's own form (server/_core/securityHeaders.ts); this later match replaces the policy for that path.
@@ -71,7 +100,12 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     ...staticCacheRules.map(rule => ({ src: rule.pattern, headers: { "Cache-Control": rule.cacheControl }, continue: true })),
     { src: "/api/(.*)", dest: "/api" },
     { src: "/healthz", dest: "/api" },
+    // the site's root is the store for a visitor (client/src/App.tsx Root), so it opens on the store's drawn page (before the filesystem, which would answer "/" with index.html); a signed-in person moves on to the workspace
+    { src: "^/$", dest: "/products.html", headers: { "Cache-Control": NO_CACHE } },
     { handle: "filesystem" },
+    // the store's pages open on the store's own first page (see above); every other route on the app's
+    ...drawnOffers.map(slug => ({ src: `^/products/${slug}/?$`, dest: `/${offerPageFile(slug)}`, headers: { "Cache-Control": NO_CACHE } })),
+    ...STORE_PAGES.map(store => ({ src: store.route, dest: `/${store.file}`, headers: { "Cache-Control": NO_CACHE } })),
     { src: "/(.*)", dest: "/index.html", headers: { "Cache-Control": NO_CACHE } },
   ],
   crons: PRO_CRONS

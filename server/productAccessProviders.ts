@@ -9,11 +9,11 @@ import { useInvestAccessProvider } from "./investSimulatorService";
 import { assertToolOperation, getToolAccess, previewThroughTrial, type ToolAccess, type ToolCode } from "./productTrials";
 import { useProductAccessProvider, type ProductAccess, type ProductAccessProvider } from "./zeroDataEntry";
 
-function toProductAccess(access: ToolAccess): ProductAccess {
+export function toProductAccess(access: ToolAccess): ProductAccess {
   const trialEndsAt = access.trialEndsAt ? new Date(access.trialEndsAt) : null;
   switch (access.state) {
     case "paid": return { state: "paid", trialEndsAt };
-    case "trial_active": return { state: "trial_running", trialEndsAt };
+    case "trial_active": return { state: "trial_running", trialEndsAt, resultsLeft: access.resultsLeft };
     case "trial_expired": return { state: "trial_ended", trialEndsAt };
     case "trial_available": return { state: "none", trialEndsAt: null };
     default: return { state: "trial_ended", trialEndsAt };

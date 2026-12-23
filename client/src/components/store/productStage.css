@@ -1,0 +1,179 @@
+/* Every offer's moving picture (ProductStage.tsx), drawn on LiveStage's frame (liveShift.css: .sl-stage, .sl-sheet, .sl-ledger, .sl-row, .sl-verdict) so
+   all pages read as one store. DASHIO colours only: navy planes, the aqua where the work is done, the soft red for what does not match, the amber for what
+   waits. Loaded only with the product page's lazy chunk. */
+.ps-stage .ps-paper{padding-top:34px}
+.ps-tag{position:absolute;top:10px;inset-inline-start:14px;padding:2px 10px;border-radius:999px;background:#E1E8F2;color:#2B4466;font-size:11.5px;font-weight:700}
+.ps-win{display:flex;flex-direction:column;gap:2px}
+.ps-win[data-wide]{width:74%}
+.ps-win[data-solo]{position:relative;width:min(560px,100%);margin:0 auto;inset:auto}
+.ps-stage:has(.ps-win[data-solo]){min-height:0;display:flex;flex-direction:column;justify-content:center}
+.ps-stage:has(.ps-win[data-solo]) .sl-note{position:static;margin-top:12px}
+.ps-dots{display:flex;align-items:center;gap:6px;margin:-4px 0 10px;color:var(--sl-mute);font-size:12px;font-weight:600}
+.ps-dots i{width:9px;height:9px;border-radius:50%;background:var(--sl-line)}
+.ps-dots i:first-child{background:var(--dashio-aqua)}
+.ps-dots span{margin-inline-start:6px}
+.sl-chip[data-warn]{background:#3D3218;color:#FBE3A6;box-shadow:inset 0 0 0 1px #6B5627}
+.sl-row[data-tone=bad] .sl-v{color:var(--sl-alert)}
+.sl-row[data-tone=warn] .sl-v{color:var(--sl-amber)}
+.sl-row[data-tone=ok] .sl-v{color:var(--dashio-aqua)}
+.ps-verdict[data-tone=ok]{background:#0E3B44;border-color:#1F6B73;color:#D7FBF7}
+.ps-verdict[data-tone=ok] .sl-ring,.ps-verdict[data-tone=ok] .sl-ring::after{border-color:var(--dashio-aqua)}
+.ps-verdict[data-tone=warn]{background:#3D3218;border-color:#6B5627;color:#FFF1CC}
+.ps-verdict[data-tone=warn] .sl-ring,.ps-verdict[data-tone=warn] .sl-ring::after{border-color:var(--sl-amber)}
+.ps-kpis{margin:4px 0 8px}
+.ps-kpis b{font-size:18px}
+
+/* bars: a figure that fills as the work is done */
+.ps-bars{display:grid;gap:12px;padding-top:6px}
+.ps-bar{display:grid;grid-template-columns:minmax(76px,30%) minmax(0,1fr) 46px;align-items:center;gap:10px;font-size:14px;color:var(--sl-soft)}
+.ps-bar i{position:relative;height:10px;border-radius:5px;background:color-mix(in srgb,var(--sl-night) 70%,transparent);overflow:hidden}
+.ps-bar i b{position:absolute;inset-block:0;inset-inline-start:0;border-radius:5px;background:linear-gradient(90deg,#1FA99E,var(--dashio-aqua));transition:width .7s cubic-bezier(.3,.7,.2,1)}
+.ps-bar[data-tone=warn] i b{background:linear-gradient(90deg,#C9962E,var(--sl-amber))}
+.ps-bar[data-tone=bad] i b{background:linear-gradient(90deg,#C25A72,var(--sl-alert))}
+.ps-bar em{font:700 14px var(--sl-display);color:#fff;text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* gantt: activities on a time line, the critical path marked */
+.ps-gantt{display:grid;gap:10px;padding-top:6px}
+.ps-task{display:grid;grid-template-columns:minmax(80px,30%) minmax(0,1fr);align-items:center;gap:10px;font-size:13.5px;color:var(--sl-soft)}
+.ps-task i{position:relative;height:16px;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),var(--sl-line) calc(20% - 1px) 20%)}
+.ps-task i b{position:absolute;inset-block:2px;border-radius:4px;background:#4B6E9C;transition:width .6s ease-out}
+.ps-task[data-critical] i b{background:var(--dashio-aqua);box-shadow:0 0 0 1px color-mix(in srgb,var(--dashio-aqua) 50%,transparent),0 0 14px -2px var(--dashio-aqua)}
+.ps-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:4px;color:var(--sl-mute);font-size:12.5px}
+.ps-legend span{display:inline-flex;align-items:center;gap:6px}
+.ps-legend i{width:16px;height:8px;border-radius:3px;background:#4B6E9C}
+.ps-legend i[data-critical]{background:var(--dashio-aqua)}
+
+/* flow: nodes light up as the work passes */
+.ps-flow{margin:6px 0 8px}
+.ps-flow .sl-node{transition:background .4s,box-shadow .4s,color .4s;color:var(--sl-soft)}
+.ps-flow .sl-node[data-on]{background:#0E3F4A;color:#fff;box-shadow:inset 0 0 0 1px var(--dashio-aqua)}
+
+/* invest: a cash-flow curve that draws itself */
+.ps-invest{display:grid;gap:14px}
+.ps-curve{width:100%;height:auto;overflow:visible}
+.ps-zero{stroke:var(--sl-line);stroke-width:1;stroke-dasharray:4 4}
+.ps-line{fill:none;stroke:var(--dashio-aqua);stroke-width:3;stroke-linecap:round;stroke-dasharray:420;stroke-dashoffset:420;transition:stroke-dashoffset 2.2s ease-out}
+.ps-curve[data-in] .ps-line{stroke-dashoffset:0}
+.ps-invest .sl-kpis span{transition:border-color .4s}
+.ps-invest .sl-kpis span[data-in]{border-color:color-mix(in srgb,var(--dashio-aqua) 60%,transparent)}
+
+/* chat: a conversation, one message at a time */
+.ps-chat{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.ps-bubble{margin:0;max-width:82%;padding:10px 14px;border-radius:16px;font-size:14.5px;line-height:1.55;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}
+.ps-bubble[data-in]{opacity:1;transform:none}
+.ps-bubble[data-from=bot]{align-self:flex-start;background:#0E3F4A;color:#D7FBF7;border-end-start-radius:4px}
+.ps-bubble[data-from=team]{align-self:flex-end;background:var(--sl-night);color:var(--sl-soft);border:1px solid var(--sl-line);border-end-end-radius:4px}
+
+@media (max-width:760px){
+  .ps-win[data-wide]{width:100%}
+  .ps-bar{grid-template-columns:minmax(64px,34%) minmax(0,1fr) 48px;font-size:13px}
+  .ps-task{grid-template-columns:minmax(70px,34%) minmax(0,1fr);font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){.ps-bubble{opacity:1;transform:none}.ps-line{stroke-dashoffset:0}}
+
+/* the store card's version: the result window alone, inside the card */
+.ps-compact{position:relative;margin:2px 0 0}
+.ps-compact .ps-win{position:relative;inset:auto;margin-top:0;width:100%!important;padding:14px 16px;border-radius:14px;box-shadow:none;background:color-mix(in srgb,var(--sl-night) 62%,transparent);backdrop-filter:none}
+.ps-compact .sl-ledger-hd strong{font-size:14px}
+.ps-compact .sl-chip{font-size:12px;padding:4px 10px}
+.ps-compact .sl-row{font-size:13.5px;padding:7px 2px}
+.ps-compact .sl-row .sl-v{font-size:14.5px}
+.ps-compact .ps-verdict{font-size:13px;padding:9px 12px;margin-top:8px}
+.ps-compact .ps-verdict .sl-ring{width:18px;height:18px}
+.ps-compact .ps-bar{font-size:13px}
+.ps-compact .ps-curve{max-height:70px}
+.ps-compact .sl-flow{margin:2px 0 4px}
+.ps-compact .sl-node{padding:8px 4px;font-size:12.5px}
+.ps-compact .ps-bubble{font-size:13px;padding:8px 12px}
+.ps-cap{margin-top:6px;color:var(--sl-mute);font-size:12px}
+
+/* owner 2026-12-23 10:03 «كل المنتجات تشبه بعضها»: each offer's own mark and its own kind of picture (ProductGlyph.tsx, storeStages.ts) */
+.ps-glyph{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:13px;color:var(--dashio-aqua);background:linear-gradient(145deg,color-mix(in srgb,var(--dashio-aqua) 22%,transparent),color-mix(in srgb,var(--dashio-aqua) 6%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dashio-aqua) 35%,transparent)}
+.ps-glyph svg{width:24px;height:24px}
+.ps-glyph[data-size=lg]{width:64px;height:64px;border-radius:18px}
+.ps-glyph[data-size=lg] svg{width:34px;height:34px}
+.ps-titled{display:flex;align-items:center;gap:12px}
+.ps-titled h3,.ps-titled h1{flex:1;min-width:0}
+
+/* week: each day a tile that fills and is stamped approved */
+.ps-week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding-top:4px}
+.ps-day{display:grid;justify-items:center;gap:6px;padding:10px 4px 8px;border-radius:12px;background:color-mix(in srgb,var(--sl-night) 70%,transparent);border:1px solid var(--sl-line);position:relative}
+.ps-day small{color:var(--sl-mute);font-size:11.5px}
+.ps-day i{position:relative;width:12px;height:64px;border-radius:6px;background:color-mix(in srgb,var(--sl-line) 60%,transparent);overflow:hidden}
+.ps-day i b{position:absolute;inset-inline:0;inset-block-end:0;border-radius:6px;background:linear-gradient(0deg,#1FA99E,var(--dashio-aqua));transition:height .7s cubic-bezier(.3,.7,.2,1)}
+.ps-day[data-tone=warn] i b{background:linear-gradient(0deg,#C9962E,var(--sl-amber))}
+.ps-day em{font:700 13px var(--sl-display);color:#fff;font-variant-numeric:tabular-nums}
+.ps-tick{position:absolute;inset-block-start:-7px;inset-inline-end:-5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--dashio-aqua);color:var(--sl-night);transform:scale(0);transition:transform .3s}
+.ps-day[data-in] .ps-tick{transform:scale(1)}
+
+/* ring: one gauge, approved over planned */
+.ps-ring{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px}
+.ps-ring svg{width:120px;height:120px;transform:rotate(-90deg)}
+.ps-ring circle{fill:none;stroke-width:10;stroke-linecap:round}
+.ps-ring-bg{stroke:color-mix(in srgb,var(--sl-line) 70%,transparent)}
+.ps-ring-plan{stroke:color-mix(in srgb,var(--sl-amber) 55%,transparent);stroke-width:4!important}
+.ps-ring-val{stroke:var(--dashio-aqua);transition:stroke-dasharray 1.2s cubic-bezier(.3,.7,.2,1)}
+.ps-ring text{transform:rotate(90deg);transform-origin:55px 55px;fill:#fff}
+.ps-ring-num{font:800 22px var(--sl-display)}
+.ps-ring-cap{font-size:10px;fill:var(--sl-mute)!important}
+
+/* tiles: the platform's modules, two by two */
+.ps-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ps-tile{display:grid;gap:4px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--sl-night) 70%,transparent);border:1px solid var(--sl-line);transition:border-color .4s}
+.ps-tile[data-in]{border-color:color-mix(in srgb,var(--dashio-aqua) 45%,transparent)}
+.ps-tile[data-tone=warn][data-in]{border-color:color-mix(in srgb,var(--sl-amber) 55%,transparent)}
+.ps-tile small{color:var(--sl-mute);font-size:12px}
+.ps-tile b{font:800 24px var(--sl-display);color:#fff}
+.ps-tile i{height:4px;border-radius:2px;background:var(--sl-line);overflow:hidden}
+.ps-tile i u{display:block;height:100%;background:var(--dashio-aqua);transition:width .7s}
+.ps-tile[data-tone=warn] i u{background:var(--sl-amber)}
+
+/* heat: projects placed on a risk grid */
+.ps-heat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px}
+.ps-grid{grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ps-grid span{min-height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px;background:color-mix(in srgb,var(--dashio-aqua) 10%,transparent)}
+.ps-grid span[data-level=mid]{background:color-mix(in srgb,var(--sl-amber) 16%,transparent)}
+.ps-grid span[data-level=hi]{background:color-mix(in srgb,var(--sl-alert) 20%,transparent)}
+.ps-grid b{font-size:11px;font-weight:700;line-height:1.3;padding:2px 7px;border-radius:999px;background:var(--sl-night);color:var(--sl-soft);text-align:center;animation:ps-pop .35s both}
+.ps-grid b[data-tone=bad]{box-shadow:0 0 0 1px var(--sl-alert);color:#FFD5DE}
+.ps-grid b[data-tone=warn]{box-shadow:0 0 0 1px var(--sl-amber)}
+.ps-axis-y{grid-column:1;grid-row:1;writing-mode:vertical-rl;justify-self:center;align-self:center;white-space:nowrap;line-height:1.2;padding-block:4px;color:var(--sl-mute);font-size:11px}
+.ps-axis-x{grid-column:2;grid-row:2;justify-self:center;color:var(--sl-mute);font-size:11px}
+@keyframes ps-pop{from{opacity:0;transform:scale(.6)}}
+
+/* columns: a dashboard's monthly columns */
+.ps-cols{display:flex;align-items:flex-end;justify-content:space-around;gap:12px;height:150px;padding-top:6px}
+.ps-col{flex:1;max-width:64px;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:6px}
+.ps-col em{font:700 13px var(--sl-display);color:#fff}
+.ps-col i{position:relative;width:100%;border-radius:8px 8px 3px 3px;background:color-mix(in srgb,var(--sl-line) 45%,transparent);overflow:hidden}
+.ps-col i b{position:absolute;inset-inline:0;inset-block-end:0;background:linear-gradient(0deg,#1FA99E,var(--dashio-aqua));transition:height .8s cubic-bezier(.3,.7,.2,1)}
+.ps-col small{color:var(--sl-mute);font-size:12px}
+
+/* ledger looks */
+.ps-list{position:relative;display:flex;flex-direction:column;gap:2px}
+.ps-list[data-look=aging],.ps-list[data-look=alerts]{gap:8px}
+.ps-list[data-look=aging] .sl-row,.ps-list[data-look=alerts] .sl-row{border:0;border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--sl-night) 70%,transparent);box-shadow:inset 4px 0 0 var(--dashio-aqua)}
+.ps-list[data-look=aging] .sl-row[data-tone=bad],.ps-list[data-look=alerts] .sl-row[data-tone=bad]{box-shadow:inset 4px 0 0 var(--sl-alert)}
+.ps-list[data-look=aging] .sl-row[data-tone=warn],.ps-list[data-look=alerts] .sl-row[data-tone=warn]{box-shadow:inset 4px 0 0 var(--sl-amber)}
+.ps-list[data-look=alerts] .sl-v{font-size:18px}
+.ps-check{flex:none;width:18px;height:18px;border-radius:5px;border:2px solid var(--sl-line);margin-inline-end:8px}
+.ps-check[data-on]{background:var(--dashio-aqua);border-color:var(--dashio-aqua)}
+.ps-photo{margin-inline:auto 8px;padding:1px 8px;border-radius:6px;font-size:11px;color:var(--sl-mute);border:1px dashed var(--sl-line)}
+.ps-stamp{position:absolute;inset-block-end:6px;inset-inline-start:38%;padding:4px 14px;border:3px solid var(--dashio-aqua);border-radius:10px;color:var(--dashio-aqua);font:800 18px var(--sl-display);transform:rotate(-12deg) scale(1.8);opacity:0;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.ps-stamp[data-in]{transform:rotate(-12deg) scale(1);opacity:.8}
+@media (max-width:760px){.ps-ring{grid-template-columns:96px minmax(0,1fr);gap:12px}.ps-ring svg{width:96px;height:96px}.ps-week{gap:5px}.ps-day i{height:52px}}
+@media (prefers-reduced-motion:reduce){.ps-grid b{animation:none}}
+.ps-list[data-look=checklist] .sl-row{grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center}
+.ps-stage:has(.ps-paper) .ps-invest .ps-curve{max-height:64px}
+/* owner 2026-12-23 10:03: during the replay an item not reached yet keeps its figure, dimmed, instead of a dash */
+.ps-stage [data-dim]{opacity:.45;transition:opacity .4s ease}
+.ps-stage .ps-bar b,.ps-stage .ps-day b,.ps-stage .ps-col b,.ps-stage .ps-tile u,.ps-stage .ps-task b{transition:width .6s ease,height .6s ease}
+.ps-verdict{opacity:.35}
+.ps-verdict[data-in]{opacity:1}
+.ps-list{position:relative}
+
+/* speed (owner 2026-12-23): a card's picture far below the screen is an empty frame until it comes near (ProductStage), and a picture off the screen holds
+   its CSS motion; the cards themselves are laid out only when near the screen (content-visibility), their last size kept */
+.ps-compact[data-wait]{min-height:170px;border-radius:14px;background:color-mix(in srgb,var(--sl-night) 62%,transparent)}
+.ps-compact[data-still] *,.ps-compact[data-still] *::before,.ps-compact[data-still] *::after{animation-play-state:paused!important}
+.store-live .sl-emp{content-visibility:auto;contain-intrinsic-size:auto 560px}

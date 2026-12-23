@@ -38,7 +38,7 @@ type Props = {
   headerTools?: React.ReactNode;
 };
 
-/** Q-54: a switcher on the dark menu — a dark card (#151B3A, edge #1C2350) with a small label over the chosen name, as the approved reference draws it; never the
+/** Q-54: a switcher on the dark menu — a dark card (#12284A, edge #1F3A5E) with a small label over the chosen name, as the approved reference draws it; never the
  * light form field (white on the dark menu, and in Safari the field's placeholder showed under the value). The name is written from the options, not by Radix. */
 export function SidebarSwitcher({ label, options, value, onValueChange }: { label: string; options: SelectOption[]; value: string; onValueChange: (value: string) => void }) {
   const chosen = options.find(option => option.value === value)?.label;

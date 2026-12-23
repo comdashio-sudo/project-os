@@ -6,6 +6,7 @@
 // The total rows, the subcontractor list and the summary are formulas: they are never read as headcounts, only compared with the sums of the cells (a mismatch is a
 // warning). The first sheet that holds a block is read, so a cover sheet before it does not matter. Nothing here touches the database.
 import ExcelJS from "exceljs";
+import { assertSafeZip } from "./domain/zipGuard";
 import type { ExportLocale } from "../shared/exportLocale";
 import { normalizeCompanyName, normalizeName, roleMatchKey, sheetCellKey, sheetCompanies, sheetRoles, type ManpowerCategory, type ManpowerShift, type SheetCompany, type SheetRole } from "../shared/manpowerSheet";
 
@@ -95,7 +96,7 @@ export function dateFromText(text: string): string | null {
 export async function parseManpowerWorkbook(bytes: Buffer | Uint8Array): Promise<ParsedManpower> {
   const result: ParsedManpower = { sheetName: null, date: null, dateAddress: null, blocks: [], companies: [], fileSubTotals: [], fileSummary: {}, errors: [], warnings: [] };
   const book = new ExcelJS.Workbook();
-  try { await book.xlsx.load(Buffer.from(bytes) as unknown as ArrayBuffer); } catch { result.errors.push({ code: "NOT_XLSX" }); return result; }
+  try { assertSafeZip(bytes); await book.xlsx.load(Buffer.from(bytes) as unknown as ArrayBuffer); } catch { result.errors.push({ code: "NOT_XLSX" }); return result; }
   // the first sheet that holds a block title followed by a shift row
   for (const sheet of book.worksheets) {
     const blocks = findBlocks(sheet);

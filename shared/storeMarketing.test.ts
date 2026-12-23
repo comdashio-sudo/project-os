@@ -16,7 +16,8 @@ describe("the store's commercial words", () => {
   it("each need, role and sector is used, and each pitch only names known ones", () => {
     const needs = new Set(STORE_NEEDS.map(need => need.id)), roles = new Set(STORE_ROLES.map(role => role.id)), sectors = new Set(STORE_SECTORS.map(sector => sector.id));
     for (const pitch of STORE_PITCHES) { pitch.needs.forEach(id => expect(needs.has(id)).toBe(true)); pitch.roles.forEach(id => expect(roles.has(id)).toBe(true)); pitch.sectors.forEach(id => expect(sectors.has(id)).toBe(true)); }
-    for (const id of needs) expect(STORE_PITCHES.some(pitch => pitch.needs.includes(id)), id).toBe(true);
+    // a ready section has products; a section marked soon has none, so no product is made up to fill it
+    for (const need of STORE_NEEDS) expect(STORE_PITCHES.some(pitch => pitch.needs.includes(need.id)), need.id).toBe(!need.soon);
     for (const id of roles) expect(STORE_PITCHES.some(pitch => pitch.roles.includes(id)), id).toBe(true);
     for (const id of sectors) expect(STORE_PITCHES.some(pitch => pitch.sectors.includes(id)), id).toBe(true);
   });

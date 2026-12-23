@@ -11,7 +11,8 @@ vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: sta
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/const", () => ({ startLogin: state.startLogin }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [{ sku: "P6_SMALL", name: { ar: "جدول P6 صغير", en: "Small P6" }, unit: "service", amountHalalas: 111900, tools: [], vatHalalas: 16785, offer: null }] }, isLoading: false, isError: false }) } } } }));
+const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => leadMutation }, paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [{ sku: "P6_SMALL", name: { ar: "جدول P6 صغير", en: "Small P6" }, unit: "service", amountHalalas: 111900, tools: [], vatHalalas: 16785, offer: null }] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products/pmo", state.navigate], useParams: () => ({ code: state.code }) }));
 
 afterEach(() => { cleanup(); sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.code = "pmo"; state.navigate.mockClear(); state.startLogin.mockClear(); document.title = ""; });
@@ -92,21 +93,65 @@ describe("product page (V4.0 §02)", () => {
   it("Zero Data Entry's page carries its landing copy: a search title and summary, who it is for, and the first questions", () => {
     state.code = "zero-data-entry";
     const { container } = render(<ProductDetail />);
-    expect(document.title).toBe("تحويل تقارير PDF وWord إلى جدول Excel مراجَع | موظف المستندات من داشيو");
-    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع تقريراً بصيغة PDF أو Word");
-    expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("مكاتب الاستشارات");
+    expect(document.title).toBe("تحويل الفواتير والتقارير من PDF وWord إلى جدول Excel مراجَع | موظف المستندات من داشيو");
+    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع فاتورة أو تقريراً بصيغة PDF أو Word");
+    expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("أي نشاط تجاري"); // owner 2026-12-22: ZDE for every business, not contracting only
     // what it reads and its limits are said once, in the page's own scope section, not again here
     expect(container.querySelector('[data-section="reads"]')).toBeNull();
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
-    expect(faq.querySelectorAll("dt").length).toBe(2);
+    expect(faq.querySelectorAll("dt").length).toBe(3);
+    expect(faq.textContent).toContain("هل هو للمقاولات فقط؟");
     expect(faq.textContent).toContain("لا يُحفظ على الخادم");
     // the page claims nothing that is not built: no instant payment, no automatic activation
     expect(container.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
+  });
+
+  it("every page carries the template of 2026-12-23: a moving picture of its own work, three facts, today against tomorrow, who it is for, the questions and a closing band", () => {
+    for (const [code, kind] of [["invest", "invest"], ["collections", "ledger"], ["tsl-itp", "bars"], ["p6-small", "gantt"], ["pmo", "heat"], ["tsl-control", "ring"], ["tsl-daily", "week"], ["project", "tiles"], ["power-bi", "columns"], ["follow-up-whatsapp", "chat"]] as const) {
+      state.code = code;
+      const { container } = render(<ProductDetail />);
+      expect(container.querySelector(`[data-section="offer-hero"] figure[data-stage="${kind}"]`), code).toBeTruthy();
+      expect(container.querySelectorAll('[data-section="hero-facts"] li').length, code).toBeGreaterThanOrEqual(2);
+      expect(container.querySelector(".pd-before")?.textContent, code).toContain("المشكلة");
+      expect(container.querySelector(".pd-after")?.textContent, code).toContain("الحل");
+      expect(container.querySelector('[data-section="audience"] .pd-who'), code).toBeTruthy();
+      expect(container.querySelectorAll('[data-section="faq"] dt').length, code).toBeGreaterThan(0);
+      expect(container.querySelector('[data-section="close"]'), code).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("a tool's page shows its trial clock and says how payment works today, without claiming online payment", () => {
+    state.code = "invest";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-section="trial"] [data-clock="example"]')).toBeTruthy();
+    const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
+    expect(faq.textContent).toContain("هل أحتاج بطاقة لأجرّب؟");
+    expect(faq.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
+  });
+
+  it("what is coming closes on the store, not on a trial or buy button", () => {
+    state.code = "follow-up-whatsapp";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-section="close"] [data-cta="back-to-store"]')).toBeTruthy();
+    expect(container.querySelector(".sl-mbar")).toBeNull();
   });
 
   it("an unknown product says so instead of rendering an empty page", () => {
     state.code = "nothing";
     render(<ProductDetail />);
     expect(screen.getByRole("alert").textContent).toBe("هذا المنتج غير موجود.");
+  });
+  it("a ready solution that opens in the browser says so: no 30-minute clock, no 'your file' trial, the full version after buying, and not an AI model", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = "menu-profit";
+      const { container } = render(<ProductDetail />);
+      const text = container.textContent ?? "";
+      expect(text, language).not.toMatch(/30 دقيقة|30 minutes|30-minute|30 منٹ/);
+      expect(container.querySelector('[data-section="trial"]')?.textContent, language).toMatch(language === "ar" ? /نموذج ذكاء اصطناعي/ : language === "en" ? /not a language AI model/ : /AI ماڈل نہیں/);
+      expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على مثال جاهز", en: "Try it now on a ready example", ur: "ابھی تیار مثال پر آزمائیں" }[language]);
+      cleanup();
+    }
   });
 });

@@ -1,10 +1,11 @@
 import type { Express } from "express";
-import { isEligibleToSignIn, markPasswordChosen, passwordChangeRequired, retireTemporaryPassword, upsertUser } from "../../db";
+import { getUserByOpenId, isEligibleToSignIn, markPasswordChosen, passwordChangeRequired, retireTemporaryPassword, upsertUser } from "../../db";
 import { adminUserProvider } from "./supabaseAdmin";
 import { ENV } from "../env";
 import { sdk } from "../sdk";
 import { createDbAttemptLimiter } from "./attemptRepository";
-import { createEmailCodeService } from "./emailCode";
+import { createEmailCodeService, openIdForEmail } from "./emailCode";
+import { sessionStore } from "../sessionStore";
 import { googleConfigFromEnvironment, googleKeys, registerAuthRoutes } from "./routes";
 import { createSupabaseCodeProvider, supabaseAuthConfigFromEnv } from "./supabaseAuth";
 import { logWarn } from "../logger";
@@ -21,6 +22,7 @@ export function registerDefaultAuthRoutes(app: Express) {
     upsertUser: user => upsertUser(user),
     passwordChangeRequired: email => passwordChangeRequired(email),
     markPasswordChosen: email => markPasswordChosen(email),
+    endSessions: async email => { const user = await getUserByOpenId(openIdForEmail(email)); if (user) await sessionStore.revokeAllForUser(user.id); },
     retireTemporaryPassword: email => retireTemporaryPassword(email, adminUserProvider()),
     createSessionToken: (openId, options) => sdk.issueSession(openId, { name: options.name, expiresInMs: options.expiresInMs }),
   });

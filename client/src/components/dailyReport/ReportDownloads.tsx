@@ -1,7 +1,8 @@
 // Owner 2026-12-21 («يجب وجود خيار التنزيل من الخارج وبكامل الصيغ المتاحة»): each report in the list downloads in every format the report has — PDF, Word, the
 // labour sheet (Excel) and the manpower sheet in the site's layout (Excel) — without opening it. The same server export as inside the report (siteReports.export:
 // the read permission, the site section, an audit row per file); the file is saved, never opened in a viewer tab (saveServerFile).
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { useDismiss } from "@/hooks/useDismiss";
 import { ChevronDown, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -22,6 +23,8 @@ export function ReportDownloads({ scope, reportId, name }: { scope: { tenantId: 
   const { language } = useLanguage();
   const t = pickLanguage(language, text);
   const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useDismiss(root, open, () => setOpen(false));
   const [state, setState] = useState<{ kind: "busy" | "done" | "failed"; name?: string } | null>(null);
   const exporter = trpc.siteReports.export.useMutation();
   const run = async (format: DownloadFormat) => {
@@ -31,7 +34,7 @@ export function ReportDownloads({ scope, reportId, name }: { scope: { tenantId: 
   };
   const menuId = `report-downloads-${reportId}`;
   return (
-    <div className="relative" data-report-downloads={reportId}>
+    <div ref={root} className="relative" data-report-downloads={reportId}>
       <Button type="button" variant="outline" className="min-h-11 gap-1.5" aria-label={t.label(name)} aria-expanded={open} aria-controls={menuId} disabled={state?.kind === "busy"} onClick={() => setOpen(value => !value)} data-report-downloads-toggle>
         <Download className="h-4 w-4" aria-hidden="true" /><span className="max-sm:sr-only">{t.open}</span><ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
       </Button>

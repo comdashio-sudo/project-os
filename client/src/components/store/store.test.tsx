@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ storefront: null as unknown, quote: null as unknown, mutate: vi.fn(), cardMutate: vi.fn(), language: "ar" as "ar" | "en", mode: "test" as "test" | "bank_transfer" | "moyasar", bank: null as null | { iban: string; holder: string; bankName: string | null } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: {
+const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => leadMutation },
   storefront: { useQuery: () => ({ data: state.storefront, isLoading: false }) },
   quote: { useQuery: () => ({ data: state.quote, refetch: vi.fn() }) },
   paymentMode: { useQuery: () => ({ data: { mode: state.mode, bank: state.bank } }) },
@@ -57,11 +58,17 @@ describe("the store's prices and checkout (D126-STORE)", () => {
     state.quote = { sku: "DOCS_EMPLOYEE", unit: "month", listHalalas: 9900, discountHalalas: 0, netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385, offer: null, needsIdentityForOffers: false, codeRejected: false };
     const { container } = render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />);
     expect(container.querySelector("[data-quote]")?.textContent).toContain("113.85");
-    expect(container.querySelector('[data-payment="bank_transfer"]')?.textContent).toContain("bank transfer");
+    expect(container.querySelector('[data-payment="bank_transfer"]')?.textContent).toContain("How to subscribe now");
     expect(screen.queryByRole("button", { name: "Pay (test payment)" })).toBeNull();
     expect(state.mutate).not.toHaveBeenCalled();
     // until the owner sets the account on the server, it says so plainly and promises no e-mail that nobody sends
-    expect(container.querySelector('[data-bank="missing"]')?.textContent).toContain("not published here yet");
+    // until payment is linked, the buyer is sent to a real contact path (owner, 2026-12-23), never left at an empty box
+    const missing = container.querySelector('[data-bank="missing"]') as HTMLElement;
+    expect(missing.textContent).toContain("not linked yet");
+    expect(missing.querySelector("h3")?.textContent).toBe("How to subscribe now"); // no «bank transfer» heading over a block with no bank account
+    const contact = missing.querySelector('[data-cta="contact-tiktok"]') as HTMLAnchorElement;
+    expect(contact.getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
+    expect(contact.textContent).toContain("@dashio.sa");
   });
 
   it("shows the bank account the owner set on the server, the IBAN read left to right in groups of four, and asks for the account's e-mail in the note", () => {

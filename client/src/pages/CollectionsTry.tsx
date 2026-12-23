@@ -4,6 +4,7 @@
 // Nothing is sent from DASHIO: each day's reminders are shown as one batch the person confirms, then each opens in the person's OWN email app or
 // WhatsApp with the text filled in, and the person presses send there. The first successful import starts the 30-minute trial on the server's clock;
 // export (Excel) opens only once the product is paid, as the server checks; there is no automatic charge.
+import { RatingBar } from "@/components/store/RatingBar";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -322,6 +323,7 @@ export default function CollectionsTry() {
           </div>
         </>
       ) : null}
+      {result ? <RatingBar product="COLLECTIONS" /> : null}
     </main>
   );
 }

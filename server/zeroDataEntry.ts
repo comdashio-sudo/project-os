@@ -16,7 +16,8 @@ export const ZERO_DATA_ENTRY_PRODUCT = "zero-data-entry";
 export const ZERO_DATA_ENTRY_MAX_BYTES = 3 * 1024 * 1024;
 
 export type ProductAccessState = "none" | "trial_running" | "trial_ended" | "paid";
-export type ProductAccess = { state: ProductAccessState; trialEndsAt?: Date | null };
+/** resultsLeft: successful results a running trial may still read (a trial that used them all is refused by the layer with its own reason). */
+export type ProductAccess = { state: ProductAccessState; trialEndsAt?: Date | null; resultsLeft?: number };
 export type ProductAccessInput = { userId: number; product: string; now: Date };
 /** The shared product layer's answer for one person and one product, read on the server each time. */
 export type ProductAccessProvider = {
@@ -72,7 +73,8 @@ export function previewView(parsed: ParsedDailyReportDocument) {
 }
 export type ZeroDataEntryPreview = ReturnType<typeof previewView>;
 
-const accessOut = (access: ProductAccess) => ({ state: access.state, trialEndsAt: access.trialEndsAt ? access.trialEndsAt.toISOString() : null, exportAllowed: access.state === "paid" });
+const accessOut = (access: ProductAccess) => ({ state: access.state, trialEndsAt: access.trialEndsAt ? access.trialEndsAt.toISOString() : null, exportAllowed: access.state === "paid",
+  ...(access.state === "trial_running" && typeof access.resultsLeft === "number" ? { resultsLeft: access.resultsLeft } : {}) });
 
 type Reading =
   | { kind: "dailyReport"; parsed: ParsedDailyReportDocument }

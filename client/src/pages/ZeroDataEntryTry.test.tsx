@@ -9,7 +9,7 @@ import ZeroDataEntryTry from "./ZeroDataEntryTry";
 // was charged. Paid: export opens. Every name and figure is made up.
 const h = vi.hoisted(() => ({ access: null as unknown, previewData: undefined as unknown, previewMutate: vi.fn(), exportMutate: vi.fn(), language: "en" as "ar" | "en" | "ur", invalidate: vi.fn(), pending: false }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: h.language, isArabic: h.language === "ar", isRtl: h.language !== "en" }) }));
-vi.mock("@/lib/trpc", () => ({ trpc: {
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { rate: { useMutation: () => ({ mutate: () => undefined, isPending: false, isError: false }) } },
   useUtils: () => ({ zeroDataEntry: { access: { invalidate: h.invalidate } } }),
   zeroDataEntry: {
     access: { useQuery: () => ({ data: h.access, error: null }) },
@@ -163,5 +163,27 @@ describe("Zero Data Entry payment claim lines", () => {
     expect(container.textContent).toContain("Differs: Cover gross = sum of the lines 410000 / 400000");
     fireEvent.click(screen.getByRole("button", { name: "Excel for TASLEEM Money" }));
     expect(h.exportMutate).not.toHaveBeenCalled(); // no file chosen in this view: the button is there but waits for the file
+  });
+});
+
+// Daily improvement 2026-12-23: the trial line says the files left beside the time, counts days and hours the way Arabic counts them (no «0 يوم»),
+// (a trial that used its 25 files is already refused by the trial layer with its own message).
+describe("Zero Data Entry trial line", () => {
+  const at = (ms: number, extra: Record<string, unknown> = {}) => ({ state: "trial_running", trialEndsAt: new Date(NOW + ms).toISOString(), exportAllowed: false, ...extra });
+  it("shows days, hours and files left in English", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    h.access = at((6 * 24 + 23) * 3_600_000 + 30_000, { resultsLeft: 24 });
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("status").textContent).toBe("Trial running: 6 days, 23 hours and 24 files left");
+  });
+  it("counts in Arabic forms and leaves out a zero part", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    h.language = "ar"; h.access = at(5 * 3_600_000 + 30_000, { resultsLeft: 1 });
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("status").textContent).toBe("التجربة جارية: بقي 5 ساعات، وملف واحد");
+    cleanup();
+    h.access = at(2 * 86_400_000 + 30_000, { resultsLeft: 12 });
+    render(<ZeroDataEntryTry />);
+    expect(screen.getByRole("status").textContent).toBe("التجربة جارية: بقي يومان، و12 ملفاً");
   });
 });

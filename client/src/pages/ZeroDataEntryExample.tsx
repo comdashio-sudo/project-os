@@ -6,16 +6,16 @@ import React, { useState } from "react";
 // a figure typed with Eastern Arabic digits is read as the same figure (the screen itself shows 0-9 only)
 const toNumber = (value: string) => { const parsed = Number(value.trim().replace(/[\u0660-\u0669]/g, digit => String(digit.charCodeAt(0) - 0x660))); return value.trim() !== "" && Number.isFinite(parsed) ? parsed : null; };
 
-// Owner's order D121: the store's interactive example of Zero Data Entry, 12 + 8 against a stated 22. It runs in the browser on numbers the visitor types and
+// Owner's order D121: the store's interactive example of Zero Data Entry, 1,200 before VAT + 180 VAT against a stated total of 1,400 (the header fields the reader really checks; it reads no item lines) (an invoice since «ZDE for everyone», 2026-12-22). It runs in the browser on numbers the visitor types and
 // sends nothing anywhere; it is labelled as an example. The tool itself reads the visitor's own Word or PDF report, through the trial (server/productTrials.ts).
 export function ZeroDataEntryExample() {
   const { language } = useLanguage();
   const t = pickLanguage(language, {
-    ar: { title: "Zero Data Entry: المجموع الذي لا يطابق", label: "مثال تفاعلي توضيحي، لا يُرسل شيئاً", first: "البند الأول في التقرير", second: "البند الثاني", stated: "المجموع المكتوب في التقرير", ok: "المجموع صحيح", wrong: (sum: number, stated: number) => `البندان يساويان ${sum} والتقرير يقول ${stated}: فرق ${Math.abs(stated - sum)} يُوقف قبل أن يُكتب`, invalid: "اكتب أرقاماً" },
-    en: { title: "Zero Data Entry: the total that does not add up", label: "Interactive illustrative example, sends nothing", first: "First line in the report", second: "Second line", stated: "Total written in the report", ok: "The total is right", wrong: (sum: number, stated: number) => `The two lines make ${sum} and the report says ${stated}: a difference of ${Math.abs(stated - sum)} is stopped before it is written`, invalid: "Type numbers" },
-    ur: { title: "Zero Data Entry: وہ مجموعہ جو نہیں ملتا", label: "انٹرایکٹو وضاحتی مثال، کچھ نہیں بھیجتی", first: "رپورٹ کی پہلی سطر", second: "دوسری سطر", stated: "رپورٹ میں لکھا مجموعہ", ok: "مجموعہ درست ہے", wrong: (sum: number, stated: number) => `دونوں سطریں ${sum} بنتی ہیں اور رپورٹ ${stated} کہتی ہے: ${Math.abs(stated - sum)} کا فرق لکھنے سے پہلے روکا جاتا ہے`, invalid: "اعداد لکھیں" },
+    ar: { title: "Zero Data Entry: المجموع الذي لا يطابق", label: "مثال تفاعلي توضيحي، لا يُرسل شيئاً", first: "المبلغ قبل الضريبة", second: "ضريبة القيمة المضافة", stated: "الإجمالي المكتوب في الفاتورة", ok: "المجموع صحيح", wrong: (sum: number, stated: number) => `المبلغ مع الضريبة يساوي ${sum} والفاتورة تقول ${stated}: فرق ${Math.abs(stated - sum)} يُوقف قبل أن يُكتب`, invalid: "اكتب أرقاماً" },
+    en: { title: "Zero Data Entry: the total that does not add up", label: "Interactive illustrative example, sends nothing", first: "Amount before VAT", second: "VAT", stated: "Total written on the invoice", ok: "The total is right", wrong: (sum: number, stated: number) => `The amount plus VAT makes ${sum} and the invoice says ${stated}: a difference of ${Math.abs(stated - sum)} is stopped before it is written`, invalid: "Type numbers" },
+    ur: { title: "Zero Data Entry: وہ مجموعہ جو نہیں ملتا", label: "انٹرایکٹو وضاحتی مثال، کچھ نہیں بھیجتی", first: "ٹیکس سے پہلے رقم", second: "ویلیو ایڈڈ ٹیکس", stated: "انوائس میں لکھا کل", ok: "مجموعہ درست ہے", wrong: (sum: number, stated: number) => `دونوں چیزیں ${sum} بنتی ہیں اور انوائس ${stated} کہتی ہے: ${Math.abs(stated - sum)} کا فرق لکھنے سے پہلے روکا جاتا ہے`, invalid: "اعداد لکھیں" },
   });
-  const [values, setValues] = useState({ first: "12", second: "8", stated: "22" });
+  const [values, setValues] = useState({ first: "1200", second: "180", stated: "1400" });
   const first = toNumber(values.first), second = toNumber(values.second), stated = toNumber(values.stated);
   const sum = first !== null && second !== null ? first + second : null;
   const verdict = sum === null || stated === null ? t.invalid : sum === stated ? t.ok : t.wrong(sum, stated);

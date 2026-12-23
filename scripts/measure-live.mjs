@@ -1,13 +1,13 @@
 // Reads the LIVE site and says which Vercel region ran the function and how long a real request takes. Plain GETs of public addresses, no secret, no write.
 //
-//   node scripts/measure-live.mjs [url=https://dashio-lovat.vercel.app] [requests=15]
+//   node scripts/measure-live.mjs [url=https://dashio.tasleemsa.com] [requests=15]
 //
 // x-vercel-id is "<edge region>::<function region>::<id>" for a request a function served (and "<edge region>::<id>" for one the edge answered itself). The
 // function region must equal the one vercel.json asks for; otherwise the exit code is 1 and the line says so. Run from GitHub (workflow "Live probe"): the machine
 // that runs it is in a data centre, so the times are the platform's own, not those of a visitor in Riyadh (that needs a browser there; see docs/STATE.md).
 import { appendFileSync, readFileSync } from "node:fs";
 
-const base = (process.argv[2] ?? "https://dashio-lovat.vercel.app").replace(/\/+$/, "");
+const base = (process.argv[2] ?? "https://dashio.tasleemsa.com").replace(/\/+$/, "");
 const count = Math.max(3, Number(process.argv[3] ?? 15));
 const wanted = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")).regions?.[0];
 
