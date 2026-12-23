@@ -86,7 +86,7 @@ describe("every offer's moving picture", () => {
   it("no kind of picture is drawn for more than three offers that have their own", () => {
     const counts = new Map<string, number>();
     for (const spec of Object.values(STAGES)) { const key = `${spec.kind}:${spec.look ?? ""}`; counts.set(key, (counts.get(key) ?? 0) + 1); }
-    for (const [key, count] of counts) expect(count, key).toBeLessThanOrEqual(3);
+    for (const [key, count] of Array.from(counts)) expect(count, key).toBeLessThanOrEqual(3);
   });
 
   it("the first frame is the finished result: no empty figure while the walk-through has not started", () => {
