@@ -213,3 +213,19 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .sl-lead-trap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sl-lead-done{margin:0;padding:12px 14px;border-radius:12px;background:var(--success-soft);color:var(--success-soft-foreground);font-weight:600;line-height:1.8}
 .sl-lead-error{margin:0;color:var(--sl-alert);font-weight:600;line-height:1.8}
+
+/* the companies page (pages/ForCompanies.tsx, 2026-12-23) */
+.co-hero{display:block!important;max-width:980px}
+.co-grid{display:grid;gap:clamp(16px,2vw,24px);grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.co-card{display:flex;flex-direction:column;gap:6px}
+.co-h2{font-size:clamp(24px,2.4vw,32px)}
+.co-h3{margin:18px 0 6px;font:700 16px var(--sl-display);color:var(--dashio-aqua)}
+.co-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.co-list li{display:flex;gap:10px;align-items:flex-start;line-height:1.7;color:var(--sl-soft)}
+.co-list svg{flex:none;margin-top:5px;color:var(--dashio-aqua)}
+.co-prices{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.co-prices li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding-bottom:8px;border-bottom:1px solid var(--sl-line)}
+.co-prices b{font:800 18px var(--sl-display)}
+.co-card .sl-ctas{margin-top:auto;padding-top:16px}
+.co-form{display:grid;gap:16px}
+.co-two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
