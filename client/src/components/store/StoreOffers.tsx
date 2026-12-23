@@ -8,10 +8,11 @@ import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
 import { toolStaticPath } from "@shared/storeCatalog";
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { storeMoney, unitLabel, type StoreUnit } from "./money";
 import { buildOffers, matches, offerPath, tasleemStart, type Offer, type OfferFilter } from "./offers";
+import { RESTORE_FLAG, familyOf, readPlace, rememberPlace } from "./storeNav";
 import "./storeOffers.css";
 
 // Owner's order 2026-12-22 (P0): the store arranged by what the customer needs (the problem first), then by role and by sector. Each card leads with the
@@ -115,7 +116,7 @@ const SECONDARY = "sl-btn sl-btn-ghost";
 export function OfferCard({ offer, rows, language, actions, prices = "ready" }: { offer: Offer; rows: readonly PriceRow[]; language: Language; actions: StoreActions; prices?: PriceState }) {
   const lang: CatalogLanguage = language;
   return (
-    <Card as="article" className="sl-emp" data-product={offer.id} data-platform={offer.brand} data-kind={offer.kind} data-status={offer.pitch.readiness === "live" ? "ready" : "preparing"}>
+    <Card as="article" className="sl-emp" data-product={offer.id} data-family={familyOf(offer.id)} data-platform={offer.brand} data-kind={offer.kind} data-status={offer.pitch.readiness === "live" ? "ready" : "preparing"}>
       <div className="sl-emp-hd"><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
       <div className="ps-titled"><ProductGlyph id={offer.id} /><h3>{say(offer.pitch.outcome, lang)}</h3></div>
       <p className="text-sm font-semibold" data-name>{offer.name ? (offer.name[lang] ?? say(offer.name, lang)) : null}</p>
@@ -154,6 +155,26 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
   const shown = chosen || all ? offers.filter(offer => matches(offer, filter)) : best;
   const saving = bundleSaving(rows);
   const count = (need: StoreNeed) => offers.filter(offer => matches(offer, { ...filter, need })).length;
+  // where the buyer is in the list: the section in the address, the scroll in this tab's session (storeNav.ts), so the way back from an offer lands there
+  const needRef = useRef(filter.need);
+  needRef.current = filter.need;
+  useEffect(() => {
+    const valid = (value: string | null | undefined): value is StoreNeed => STORE_NEEDS.some(need => need.id === value);
+    const fromUrl = new URLSearchParams(window.location.search).get("need");
+    let restore = false;
+    try { restore = sessionStorage.getItem(RESTORE_FLAG) === "1"; sessionStorage.removeItem(RESTORE_FLAG); } catch { /* nothing kept */ }
+    const place = restore ? readPlace() : null;
+    const need = valid(fromUrl) ? fromUrl : place && valid(place.need) ? place.need : null;
+    if (need) setFilter(current => ({ ...current, need }));
+    if (place) window.requestAnimationFrame(() => window.scrollTo(0, place.y));
+    else if (need) window.setTimeout(() => document.getElementById("store-offers")?.scrollIntoView?.({ block: "start" }), 0);
+    return () => rememberPlace({ path: window.location.pathname, need: needRef.current, y: window.scrollY });
+  }, []);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (filter.need === "ALL") url.searchParams.delete("need"); else url.searchParams.set("need", filter.need);
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [filter.need]);
   const pick = (need: StoreNeed) => {
     setFilter(current => ({ ...current, need: current.need === need ? "ALL" : need }));
     // the offers come right under the cards: bring them into view on a phone, where the six cards fill the screen

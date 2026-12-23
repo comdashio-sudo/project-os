@@ -134,4 +134,13 @@ describe("rows and messages wait faint, not hidden", () => {
     expect(Number(rule![1])).toBeGreaterThanOrEqual(0.3);
     expect(css).toContain(".ps-stage .sl-row[data-in],.ps-stage .ps-bubble[data-in]{opacity:1}");
   });
+
+  it("the document employee's ledger keeps its rows faint too", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/components/store/liveShift.css`, "utf8");
+    const rule = css.match(/\.sl-ledger \.sl-row\{opacity:([\d.]+);transform:none\}/);
+    expect(rule, "faint ledger rule present").toBeTruthy();
+    expect(Number(rule![1])).toBeGreaterThanOrEqual(0.3);
+    expect(css).toContain(".sl-ledger .sl-row[data-in]{opacity:1}");
+  });
 });

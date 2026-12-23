@@ -21,7 +21,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () 
 ] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products", state.navigate] }));
 
-afterEach(() => { cleanup(); state.pricesPending = false; sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.navigate.mockClear(); state.startLogin.mockClear(); });
+afterEach(() => { cleanup(); state.pricesPending = false; sessionStorage.clear(); window.history.replaceState(null, "", "/"); state.authenticated = false; state.language = "ar"; state.navigate.mockClear(); state.startLogin.mockClear(); });
 
 // the store opens on the four most requested; the whole catalogue is one press away
 const showAll = (container: HTMLElement) => { fireEvent.click(container.querySelector('[data-cta="show-all"]') as HTMLElement); return container; };
