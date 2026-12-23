@@ -15,7 +15,7 @@ const GOOGLE = { clientId: "client-id.example.test", clientSecret: "client-secre
 const servers: Server[] = [];
 afterEach(async () => { await Promise.all(servers.splice(0).map(s => new Promise(resolve => s.close(resolve)))); });
 
-async function harness(options: { withGoogle?: boolean; fetchImpl?: typeof fetch; clock?: { value: number }; eligible?: (email: string) => boolean; temporary?: Set<string>; retired?: string[] } = {}) {
+async function harness(options: { withGoogle?: boolean; fetchImpl?: typeof fetch; clock?: { value: number }; eligible?: (email: string) => boolean; temporary?: Set<string>; retired?: string[]; ended?: string[]; endFails?: boolean } = {}) {
   const clock = options.clock ?? { value: Date.now() };
   const upserts: Array<Parameters<AuthRoutesDependencies["upsertUser"]>[0]> = [];
   const { publicKey, privateKey } = await generateKeyPair("RS256");
@@ -39,6 +39,7 @@ async function harness(options: { withGoogle?: boolean; fetchImpl?: typeof fetch
     passwordChangeRequired: async email => options.temporary?.has(email) ?? false,
     markPasswordChosen: async email => { options.temporary?.delete(email); },
     retireTemporaryPassword: async email => { options.retired?.push(email); },
+    endSessions: async email => { options.ended?.push(email); if (options.endFails) throw new Error("database away"); },
   });
   const server: Server = await new Promise(resolve => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
   servers.push(server);
@@ -330,6 +331,20 @@ describe("password sign-in (D-82)", () => {
       expect(r.status).toBe(401); expect(await r.json()).toEqual({ code: "PROJECT_OS_AUTH_CODE_INVALID" });
     }
     expect(h.fake.passwords.has("stranger@example.test")).toBe(false);
+  });
+
+  it("security review 2026-12-23: a new password ends the sessions opened before it, and only a password that was really changed does", async () => {
+    const ended: string[] = []; const h = await harness({ ended });
+    await h.post("/api/auth/email/request", { email: "engineer@example.test" });
+    for (const body of [{ code: "000000", password: SECRET_PASSWORD }, { code: "424242", password: "short" }]) await h.post("/api/auth/password/set", { email: "engineer@example.test", ...body });
+    expect(ended).toEqual([]);
+    expect((await h.post("/api/auth/password/set", { email: "engineer@example.test", code: "424242", password: SECRET_PASSWORD })).status).toBe(200);
+    expect(ended).toEqual(["engineer@example.test"]);
+    // an ordinary sign-in leaves the person's other devices alone
+    await h.post("/api/auth/password/sign-in", { email: "engineer@example.test", password: SECRET_PASSWORD }); expect(ended).toHaveLength(1);
+    const failing = await harness({ ended: [], endFails: true });
+    await failing.post("/api/auth/email/request", { email: "engineer@example.test" });
+    expect((await failing.post("/api/auth/password/set", { email: "engineer@example.test", code: "424242", password: SECRET_PASSWORD })).status).toBe(200);
   });
 
   it("never writes the password to the log, even when the server fails behind the route", async () => {

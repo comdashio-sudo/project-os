@@ -6,6 +6,7 @@ import { activityItemLabel, visibleActivityCode } from "@shared/activityCodes";
 import { Select } from "@/components/ds";
 import { formatDate } from "@/components/ds/format";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useDismiss } from "@/hooks/useDismiss";
 import { VillaBlockTable } from "@/components/VillaBlockTable";
 import { ChevronLeft, ChevronRight, Download, Maximize2, Printer, X } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -394,6 +395,8 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
   // survive a visit to a villa's page (kept for this tab, per project)
   const planText = usePlanFilterText();
   const [filters, setFiltersState] = useState<SiteFilters>(() => restored?.filters ? readFilters(restored.filters) : loadFilters(tenantId, projectId) ?? EMPTY_FILTERS);
+  const planFilters = useRef<HTMLDetailsElement>(null); const [planFiltersOpen, setPlanFiltersOpen] = useState(false);
+  useDismiss(planFilters, planFiltersOpen, () => { if (planFilters.current) planFilters.current.open = false; }, { inline: true });
   const setFilters = (next: Partial<SiteFilters> | ((current: SiteFilters) => SiteFilters)) => setFiltersState(current => typeof next === "function" ? next(current) : { ...current, ...next });
   useEffect(() => { saveFilters(tenantId, projectId, filters); }, [tenantId, projectId, filters]);
   const oneItem = filters.items.length === 1 ? filters.items[0]! : "";
@@ -536,7 +539,7 @@ export function MasterPlanSiteMap({ tenantId, projectId, initialModelColors = tr
         })}</div>
       </div>
     </section>
-    <details className="border-b border-border bg-muted/30">
+    <details ref={planFilters} className="border-b border-border bg-muted/30" onToggle={event => setPlanFiltersOpen(event.currentTarget.open)} data-plan-filters>
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold sm:px-6">{label("تصفية المخطط","Filter plan","نقشے کے فلٹر")}{activeFilters > 0 && <bdi className="ms-2 rounded-full bg-primary px-2 text-primary-foreground">{activeFilters}</bdi>}</summary>
       <div className="grid grid-cols-2 items-end gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-6">
       {field("workPackage",label("حزمة الأعمال","Work package","ورک پیکیج"),options((board.data?.units ?? []).map(row => row.package ?? null)))}

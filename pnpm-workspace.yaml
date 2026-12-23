@@ -1,5 +1,2 @@
 packages:
   - .
-overrides:
-  "tailwindcss>nanoid": "3.3.7"
-  qs: "6.16.0"

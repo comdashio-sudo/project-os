@@ -1,7 +1,8 @@
 // Q-70 (2): «تقرير الإنجاز» — one row per villa × activity of the villa's model: block, phase, model, weight, status, the day it started, the day it was
 // completed, the QC receipt, and who moved it last. The filters (block, phase, activity, status, villa) run on the server (pmc.completionReport), the table
 // shows a page of PAGE rows, and the Excel export fetches every page of the same filters in turn — a whole project is about 265 thousand rows. Q-69 layout.
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { isLaptop, useDismiss } from "@/hooks/useDismiss";
 import { Link, useParams } from "wouter";
 import { Badge, Button, DataTable, Field, Modal, Select, TextInput, type Column } from "@/components/ds";
 import { formatDateTime, formatNumber } from "@/components/ds/format";
@@ -132,7 +133,10 @@ export default function CompletionReport() {
   const [block, setBlock] = useState(() => { try { return new URLSearchParams(window.location.search).get("block") || ALL; } catch { return ALL; } }); const [phase, setPhase] = useState(ALL); const [activity, setActivity] = useState(ALL); const [status, setStatus] = useState(ALL); const [villa, setVilla] = useState("");
   const [offset, setOffset] = useState(0);
   const [exporting, setExporting] = useState<{ done: number; all: number } | null>(null); const [exportFailed, setExportFailed] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(() => { try { return window.matchMedia("(min-width: 1024px)").matches; } catch { return false; } });
+  const [filtersOpen, setFiltersOpen] = useState(isLaptop);
+  // on a phone the filters are a fold above the list: a press outside closes them; on a laptop they are part of the page and stay
+  const filtersRef = useRef<HTMLDetailsElement>(null);
+  useDismiss(filtersRef, filtersOpen && !isLaptop(), () => setFiltersOpen(false), { inline: true });
   const chosenItems = activity === ALL ? [] : activity.split(",").filter(Boolean);
   const filter = { tenantId, projectId, ...(block !== ALL ? { blockCode: block } : {}), ...(phase !== ALL ? { phase } : {}), ...(chosenItems.length ? { activityCodes: chosenItems } : {}), ...(status !== ALL ? { status: status as Status } : {}), ...(villa.trim() ? { villa: villa.trim() } : {}) };
   const query = trpc.pmc.completionReport.useQuery({ ...filter, offset, limit: PAGE }, { enabled: Boolean(tenantId && projectId) });
@@ -249,7 +253,7 @@ export default function CompletionReport() {
         </section>
         {/* a wide table: the filters stand in one row above it on a laptop (the table keeps the whole width), and fold into one line on a phone */}
         <aside className="order-first">
-          <details open={filtersOpen} onToggle={event => setFiltersOpen((event.target as HTMLDetailsElement).open)} className="rounded-[var(--radius)] border border-border bg-card" data-report-filters>
+          <details ref={filtersRef} open={filtersOpen} onToggle={event => setFiltersOpen((event.target as HTMLDetailsElement).open)} className="rounded-[var(--radius)] border border-border bg-card" data-report-filters>
             <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-4 py-2 font-semibold">{t.filters}{activeFilters ? <Badge tone="primary"><bdi dir="ltr">{activeFilters}</bdi></Badge> : null}</summary>
             <div className="grid gap-3 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-5">
               <Field label={t.villa}>{props => <TextInput {...props} dir="ltr" inputMode="numeric" value={villa} onChange={event => { setVilla(event.target.value); setOffset(0); }} />}</Field>

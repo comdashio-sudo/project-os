@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
+import { assertSafeZip, UnsafeZipError } from "./zipGuard";
 import { Readable } from "node:stream";
 
 // The file reaches the server by direct upload to Storage (not inside a request body), so the ceiling is 50 MB (owner decision, work order 6).
@@ -40,9 +41,9 @@ export async function readSpreadsheetSafely(input: Uint8Array | string, format: 
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b || bytes[2] !== 0x03 || bytes[3] !== 0x04) {
       return { ok: false, code: "IMPORT_WORKBOOK_INVALID" };
     }
+    // what the parts really unpack to, not the size the file declares
+    try { assertSafeZip(bytes, MAX_WORKBOOK_UNCOMPRESSED_BYTES); } catch (error) { return { ok: false, code: error instanceof UnsafeZipError && error.reason === "too_large" ? "IMPORT_FILE_TOO_LARGE" : "IMPORT_WORKBOOK_INVALID" }; }
     const zip = await JSZip.loadAsync(bytes);
-    const inflated = Object.values(zip.files).reduce((sum, entry) => sum + Number((entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0), 0);
-    if (inflated > MAX_WORKBOOK_UNCOMPRESSED_BYTES) return { ok: false, code: "IMPORT_FILE_TOO_LARGE" };
     if (Object.keys(zip.files).some(name => /(^|\/)vbaProject\.bin$/i.test(name))) {
       return { ok: false, code: "IMPORT_MACRO_WORKBOOK_REJECTED" };
     }

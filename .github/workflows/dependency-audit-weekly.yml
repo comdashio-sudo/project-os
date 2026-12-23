@@ -1,0 +1,23 @@
+name: Weekly dependency audit
+
+# Security review 2026-12-23: a published hole in a package we ship is found here, not by an attacker. Once a week, about a minute (Actions are rationed, see
+# ci.yml), and on demand. It fails on a HIGH or CRITICAL advisory in a production package; GitHub then writes to the repository's owner. The advisories that
+# do not reach this platform are named in package.json (pnpm.auditConfig.ignoreGhsas), each with its reason in docs/SECURITY.md. Reads only, no secret.
+on:
+  schedule:
+    - cron: "41 4 * * 1" # Mondays 04:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: production packages without a known high or critical hole
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - run: pnpm audit -P --audit-level high

@@ -9,6 +9,7 @@
 // its own seam (`useCollectionsAccessProvider`) so its trial is never confused with another product's; until the layer plugs in, every request is
 // refused (PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE) and the screen says the trial is not available yet.
 import ExcelJS from "exceljs";
+import { assertSafeZip } from "./domain/zipGuard";
 import { TRPCError } from "@trpc/server";
 import { getProjectError } from "../shared/projectErrors";
 import type { ProductAccess, ProductAccessProvider } from "./zeroDataEntry";
@@ -76,7 +77,7 @@ function cellValue(value: ExcelJS.CellValue): string | number | boolean | Date |
 async function sheetRows(bytes: Buffer, fileName: string): Promise<Array<{ name: string; rows: Array<Array<string | number | boolean | Date | null>> }>> {
   if (/\.(csv|tsv|txt)$/i.test(fileName)) return [{ name: fileName, rows: parseDelimited(bytes.toString("utf8")) }];
   const book = new ExcelJS.Workbook();
-  try { await book.xlsx.load(bytes as unknown as ArrayBuffer); } catch { throw refuse("BAD_REQUEST", "PROJECT_OS_COLLECTIONS_SHEET_UNREADABLE"); }
+  try { assertSafeZip(bytes); await book.xlsx.load(bytes as unknown as ArrayBuffer); } catch { throw refuse("BAD_REQUEST", "PROJECT_OS_COLLECTIONS_SHEET_UNREADABLE"); }
   return book.worksheets.map(sheet => {
     const rows: Array<Array<string | number | boolean | Date | null>> = [];
     sheet.eachRow({ includeEmpty: true }, (row, number) => { const values = row.values as ExcelJS.CellValue[]; rows[number - 1] = values.slice(1).map(cellValue); });
