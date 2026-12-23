@@ -31,3 +31,13 @@ describe("smart compare: units never match across dimensions", () => {
     expect(E.matchScore("سلك كهرباء 4 مم", item!.name)).toBeGreaterThanOrEqual(0.7);
   });
 });
+
+// 2026-12-23 live check: the purchase sheet inside the tools still said the price was «announced at launch» after the prices went live.
+describe("ready solutions: the purchase sheet", () => {
+  it("never says the price is announced at launch, and sends the buyer to the product page", () => {
+    const kit = readFileSync("client/public/tools/kit/kit.js", "utf8");
+    expect(kit).not.toMatch(/يُعلن عند الإطلاق|announced at launch/);
+    expect(kit).toContain("في صفحة المنتج");
+    expect(kit).toContain("on the product page");
+  });
+});
