@@ -121,3 +121,15 @@ describe("every offer's moving picture", () => {
     }
   });
 });
+
+// Owner 2026-12-23 («الموقع ميت»): a row or a message the walk-through has not reached yet stays in place, faint, so the window is never empty.
+describe("rows and messages wait faint, not hidden", () => {
+  it("the stage's own rule keeps unreached rows and messages visible", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/components/store/productStage.css`, "utf8");
+    const rule = css.match(/\.ps-stage \.sl-row,\.ps-stage \.ps-bubble\{opacity:([\d.]+);transform:none\}/);
+    expect(rule, "faint rule present").toBeTruthy();
+    expect(Number(rule![1])).toBeGreaterThanOrEqual(0.3);
+    expect(css).toContain(".ps-stage .sl-row[data-in],.ps-stage .ps-bubble[data-in]{opacity:1}");
+  });
+});
