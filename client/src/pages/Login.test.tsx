@@ -106,7 +106,8 @@ describe("login page", TYPING_TEST, () => {
     await user.click(screen.getByRole("button", { name: "Send code" }));
     await user.type(await screen.findByLabelText(/^Sign-in code/), "424242");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() => expect(state.assign).toHaveBeenCalledWith("/"));
+    // no return path: the workspace at its own address (the site's root is the store for everyone, 2026-12-23)
+    await waitFor(() => expect(state.assign).toHaveBeenCalledWith("/workspace"));
     expect(screen.queryByText("Set a password?")).toBeNull();
   });
 

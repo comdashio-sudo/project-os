@@ -8,6 +8,7 @@ import { z } from "zod";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
+import { STORE_ITEMS } from "../shared/storeCatalog";
 
 export const STORE_LEAD_GENERAL = "STORE";
 
@@ -42,7 +43,9 @@ let limiter = limits();
 export function resetStoreLeadLimitsForTests() { limiter = limits(); intentLimiter = intentLimits(); ratingLimiter = ratingLimits(); }
 
 export function buildLeadEmail(lead: { name: string; phone: string; product: string; message: string; language: string; page?: string }, to: string, at: Date) {
-  const product = lead.product === STORE_LEAD_GENERAL ? "المتجر عموماً" : lead.product;
+  // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
+  const named = STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
+  const product = lead.product === STORE_LEAD_GENERAL ? "المتجر عموماً" : named ? `${named} (${lead.product})` : lead.product;
   const subject = oneLine(`مهتم جديد في متجر داشيو: ${product} — ${lead.name}`).slice(0, 180);
   const lines = [
     `الاسم: ${lead.name}`,

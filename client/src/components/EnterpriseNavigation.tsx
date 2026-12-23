@@ -34,7 +34,7 @@ export function EnterpriseNavigation({ tenantId, projectId, context }: { tenantI
         <Button type="button" size="icon" variant="ghost" aria-label={t.forward} title={t.forward} onClick={() => window.history.forward()}><ArrowRight className="h-4 w-4" /></Button>
       </div>
       <ol aria-label={t.breadcrumb} className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-        <li><Link href="/" className="font-medium text-primary hover:underline">{t.workspace}</Link></li>
+        <li><Link href="/workspace" className="font-medium text-primary hover:underline">{t.workspace}</Link></li>
         <li aria-hidden="true"><ChevronRight className="h-3 w-3" /></li>
         <li className="flex min-w-0 items-center gap-1" aria-current="page"><Compass className="h-4 w-4 shrink-0 text-primary" /><span className="truncate font-medium text-foreground">{contextLabel}</span></li>
       </ol>

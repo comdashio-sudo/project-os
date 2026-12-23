@@ -73,6 +73,13 @@ export function formatDateTime(value: Date | string, language: Language): string
   return dateFormat(LOCALE[language], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
 }
 
+/** A store time (a try-out's end) in Riyadh's clock, whatever the visitor's device says, with the zone named (coordinator's buyer check 2026-12-23: it showed GMT). */
+export function formatRiyadhDateTime(value: Date | string, language: Language): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const zone = language === "ar" ? "بتوقيت الرياض" : language === "ur" ? "ریاض کے وقت" : "Riyadh time";
+  return `${dateFormat(LOCALE[language], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Riyadh" }).format(date)} ${zone}`;
+}
+
 /** 2026-11-01 -> "Nov" / "نوفمبر" / "نومبر": the short month name of a calendar's month list, in the language, never Eastern digits. */
 export function formatMonthShort(value: Date, language: Language): string {
   return dateFormat(LOCALE[language], { month: "short" }).format(value);

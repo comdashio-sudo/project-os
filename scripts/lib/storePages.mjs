@@ -28,6 +28,9 @@ export function pageAssets(manifest, key) {
 export const STORE_FONTS = ["/fonts/alexandria-arabic-variable.woff2"];
 // the same id as client/src/components/store/firstPaint.ts (a test keeps them equal)
 export const FIRST_PAINT_ID = "store-first-paint";
+// the store's prices as the live server gave them at build time (superjson, as /api/trpc answers), so the drawn page and the app show them at once and
+// the app refreshes them quietly (client/src/lib/storeSeed.ts); the same id there
+export const SEED_ID = "store-seed";
 
 // Same colours as the store's frame (liveShift.css: --sl-night #0B1A2E, --sl-deep #102440, --sl-line #2A4C7A) and StoreSkeleton.
 const STORE_BOOT_STYLE = `
@@ -53,7 +56,10 @@ const STORE_BOOT = `<div class="boot" role="status" aria-busy="true" aria-label=
 
 /** index.html turned into a store page: navy first paint, the page's own files and the title font asked for at once, and, when given, the page itself drawn
  *  at build time (client/src/ssr/storeEntry.tsx) over the app until the live page has started (client/src/components/store/firstPaint.ts). */
-export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "") {
+export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "", seed = "", readCss = null) {
+  // a drawn page's styles are written into it (readCss gives a built stylesheet's text), so the first paint waits for the page alone and not for two more
+  // requests sharing a slow line with the script and the fonts (measured live 2026-12-23: the phone's first paint was 1.8 s, the stylesheet arriving at 1.4 s)
+  const inline = drawn && readCss ? file => `<style data-inline="/${file}">${readCss(file).replace(/<\/style/gi, "<\\/style")}</style>` : null;
   const boot = /<div id="root">[\s\S]*<\/div>\s*<\/body>/;
   const style = /<style>[\s\S]*?<\/style>/;
   if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");
@@ -63,21 +69,37 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
     // full priority they slowed the first paint on a slow phone line from 1.0 s to 1.7 s)
     ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}"${drawn ? ' fetchpriority="low"' : ""} />`),
     // with a drawn page its styles are needed for the first paint, so they are stylesheets; without, they are only asked for early
-    ...styles.map(file => drawn ? `<link rel="stylesheet" crossorigin href="/${file}" />` : `<link rel="preload" as="style" crossorigin href="/${file}" />`),
+    ...styles.map(file => inline ? inline(file) : drawn ? `<link rel="stylesheet" crossorigin href="/${file}" />` : `<link rel="preload" as="style" crossorigin href="/${file}" />`),
+    // a drawn page asks the browser to get the next store page ready while the pointer rests on its link (or the finger presses it), so it opens at once
+    ...(drawn ? [`<script type="speculationrules">${JSON.stringify({ prerender: [{ where: { and: [{ href_matches: "/products/*" }, { not: { selector_matches: "[data-no-prerender]" } }] }, eagerness: "moderate" }], prefetch: [{ where: { href_matches: "/products*" }, eagerness: "moderate" }] })}</script>`] : []),
   ].map(line => `    ${line}`).join("\n");
-  return indexHtml
+  let page = indexHtml;
+  if (inline) page = page.replace(/<link rel="stylesheet" crossorigin href="\/(assets\/[^"]+\.css)">/g, (_, file) => inline(file));
+  // and its main script waits behind the drawn page: the page is on screen and its links work before the script has run
+  if (drawn) page = page.replace(/<script type="module" crossorigin src="/g, '<script type="module" crossorigin fetchpriority="low" src="');
+  return page
     .replace(/<!-- Q-18: first paint\.[\s\S]*?-->\s*/, "<!-- the store's first paint: its navy frame (scripts/lib/storePages.mjs) -->\n    ")
     .replace(/<meta name="theme-color"[^>]*>\s*/g, "")
     .replace("<meta charset=\"UTF-8\" />", `<meta charset="UTF-8" />\n    <meta name="theme-color" content="#0b1a2e" />`)
-    .replace(style, `<style>${STORE_BOOT_STYLE}</style>`)
+    // a drawn page is already on screen when the app takes over, so the app's fade-in (which dimmed the whole page for a moment) is off there; and the
+    // app's own copy stays transparent under the drawing until the drawing is taken away, so the browser does not count it as a second, later "largest
+    // paint" (measured live 2026-12-23: the visitor saw the page at 0.6 s on a slow phone, the browser reported 3.9 s)
+    .replace(style, `<style>${STORE_BOOT_STYLE}${drawn ? "      #root > :not(.boot) { animation: none; }\n      body:has(#store-first-paint) #root { opacity: 0; }\n    " : ""}</style>`)
     .replace("</head>", `${hints}\n  </head>`)
-    .replace(boot, `<div id="root">${STORE_BOOT}</div>${drawn ? `\n    <div id="${FIRST_PAINT_ID}" style="position:absolute;inset:0 0 auto 0;z-index:60">${drawn}</div>` : ""}\n  </body>`);
+    .replace(boot, `<div id="root">${STORE_BOOT}</div>${seed ? `\n    <script type="application/json" id="${SEED_ID}">${seed.replace(/</g, "\\u003c")}</script>` : ""}${drawn ? `\n    <div id="${FIRST_PAINT_ID}" style="position:absolute;inset:0 0 auto 0;z-index:60">${drawn}</div>` : ""}\n  </body>`);
 }
 
 /** The two store pages the build writes: name, the Vite manifest key of the page, and the route the CDN sends to it. */
 export const STORE_PAGES = [
   { file: "products.html", page: "src/pages/Products.tsx", route: "^/products/?$" },
   { file: "product.html", page: "src/pages/ProductDetail.tsx", route: "^/products/[^/]+/?$" },
+];
+
+/** Public pages outside the store drawn the same way (owner 2026-12-23, «fix every slowness»: on a slow phone they showed an empty frame for 2–4 s):
+ *  the path, the Vite manifest key of its page, and where the CDN keeps the drawing. The live page takes the drawing away when it mounts (App.tsx lazyPage). */
+export const DRAWN_PAGES = [
+  { path: "/for-companies", page: "src/pages/ForCompanies.tsx", file: "store-pages/_for-companies.html" },
+  { path: "/dashio", page: "src/pages/Home.tsx", file: "store-pages/_dashio.html" },
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
@@ -92,3 +114,18 @@ export const offerSlugs = listHtml => [...new Set([...listHtml.matchAll(/href="\
 
 /** Where the CDN keeps the drawn page of one offer. */
 export const offerPageFile = slug => `store-pages/${slug}.html`;
+
+/** The store's public reads (prices, payment mode) from the live server, as superjson ({ json, meta }); null when it does not answer in 8 s or answers
+ *  anything but both reads. `fetchImpl` is injected by the tests. */
+export async function fetchStoreSeed(origin, fetchImpl = fetch) {
+  const input = encodeURIComponent(JSON.stringify({ 0: { json: null, meta: { values: ["undefined"] } }, 1: { json: null, meta: { values: ["undefined"] } } }));
+  try {
+    const response = await fetchImpl(`${origin.replace(/\/+$/, "")}/api/trpc/storeCommerce.storefront,storeCommerce.paymentMode?batch=1&input=${input}`, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "dashio-build" } });
+    if (!response.ok) return null;
+    const [storefront, paymentMode] = await response.json();
+    if (!storefront?.result?.data?.json) return null;
+    return { storefront: storefront.result.data, paymentMode: paymentMode?.result?.data };
+  } catch {
+    return null;
+  }
+}

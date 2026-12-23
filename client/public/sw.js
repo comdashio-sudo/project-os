@@ -57,8 +57,9 @@ self.addEventListener("fetch", event => {
   const route = routeOf(event.request);
   if (route === "network") return;
   if (route === "page") {
-    // the store's pages are index.html with the store's own first paint (scripts/lib/storePages.mjs): they are not kept as the app's shell
-    const storePage = /^\/products(?:\/|$)/.test(new URL(event.request.url).pathname);
+    // the store's pages are index.html with the store's own first paint (scripts/lib/storePages.mjs): they are not kept as the app's shell.
+    // "/" is one of them since the site's root became the store (scripts/build-vercel.mjs serves it /products.html).
+    const storePage = /^\/(?:$|products(?:\/|$))/.test(new URL(event.request.url).pathname);
     event.respondWith(fetch(event.request).then(response => {
       if (response.ok && !storePage) { const copy = response.clone(); caches.open(VERSION).then(cache => cache.put(SHELL, copy)); }
       return response;
