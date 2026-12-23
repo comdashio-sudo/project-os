@@ -157,7 +157,7 @@ export default function ProductDetail() {
                 <span className="pd-arrow" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M6 14h16M15 7l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                 <section className="sl-panel pd-after" aria-label={t.solution}><span className="pd-eyebrow">{u.after}</span><h2 className="sl-h2 pd-h2">{t.solution}</h2><p className="sl-h2-line">{page ? page.solution[lang] : say(pitch.solution, lang)}</p></section>
               </div>
-              {panel(t.outputs, <ul className="pd-outputs">{pitch.outputs.map((output, index) => <li key={output.en}><span className="pd-num" dir="ltr">{String(index + 1).padStart(2, "0")}</span>{check}<span>{say(output, lang)}</span></li>)}</ul>, { "data-section": "outputs" })}
+              {panel(t.outputs, <ul className="pd-outputs">{pitch.outputs.map((output, index) => <li key={output.en}><span className="pd-out-head">{check}<span className="pd-num" dir="ltr">{String(index + 1).padStart(2, "0")}</span></span><span>{say(output, lang)}</span></li>)}</ul>, { "data-section": "outputs" })}
               {panel(t.how, <ol className="pd-how">{steps.map((step, index) => <li key={step}><span className="pd-step-n" aria-hidden="true">{index + 1}</span><small>{u.step} {index + 1}</small><span>{step}</span></li>)}</ol>)}
               {/* a real preview only where the product was tested; a package keeps its labelled made-up sample */}
               {pitch.preview === "zero-data-entry-example" ? <><ZeroDataEntryExample /><ZeroDataEntryScope /></> : null}

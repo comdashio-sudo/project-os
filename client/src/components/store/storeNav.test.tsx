@@ -22,11 +22,12 @@ describe("each family of services has its own accent", () => {
 });
 
 describe("the way back from an offer page", () => {
-  it("shows «كل الحلول» and every store section, this offer's section marked", () => {
+  it("shows «كل الحلول» and the sections that have something to buy, those first, this offer's section marked", () => {
     const { container, getByText } = render(<StoreNav need="engineering" />);
     expect(getByText("كل الحلول").closest("a")?.getAttribute("href")).toBe("/products");
-    const sections = container.querySelectorAll(".sl-nav-sections a");
-    expect(sections.length).toBe(STORE_NEEDS.length);
+    const sections = Array.from(container.querySelectorAll(".sl-nav-sections a"));
+    expect(sections.map(a => a.getAttribute("data-need"))).toEqual(["business", "automation", "engineering"]);
+    expect(STORE_NEEDS.filter(section => !section.soon).length).toBe(3);
     expect(container.querySelector(".sl-nav-sections a[aria-current]")?.getAttribute("href")).toBe("/products?need=engineering");
   });
 
@@ -42,12 +43,14 @@ describe("the way back from an offer page", () => {
 });
 
 describe("a phone gets every section behind one button, and the bar names where it returns", () => {
-  it("puts the six sections in a panel that works before the app starts, the current one named on the button", () => {
+  it("puts the sections in a panel that works before the app starts, the current one named on the button, «قريباً» not tappable", () => {
     const { container } = render(<StoreNav need="automation" />);
     const pick = container.querySelector("details.sl-nav-pick")!;
-    expect(pick.querySelectorAll("a[data-need]").length).toBe(STORE_NEEDS.length);
+    expect(pick.querySelectorAll("a[data-need]").length).toBe(STORE_NEEDS.filter(section => !section.soon).length);
     expect(pick.querySelector("summary")!.textContent).toContain("الأتمتة");
-    expect(pick.querySelectorAll("a[data-soon]").length).toBe(STORE_NEEDS.filter(section => section.soon).length);
+    const soon = pick.querySelectorAll(".sl-nav-soon");
+    expect(soon.length).toBe(STORE_NEEDS.filter(section => section.soon).length);
+    for (const one of Array.from(soon)) { expect(one.tagName).toBe("SPAN"); expect(one.textContent).toContain("قريباً"); }
   });
 
   it("names the section the buyer came from on «كل الحلول»", () => {
