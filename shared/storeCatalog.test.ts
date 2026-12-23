@@ -1,12 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DASHIO_PACKAGES, DASHIO_TOOLS, STORE_ITEMS, TASLEEM_PRODUCTS, TOOL_SKU, tasleemUrl, toolFromSlug, toolSlug, toolStaticPath } from "./storeCatalog";
-import { READY_SOLUTION_CODES, TOOL_CODES } from "../server/productTrials";
+import { PRICE_PENDING_SOLUTION_CODES, READY_SOLUTION_CODES, SOLD_TOOL_CODES, TOOL_CODES } from "../server/productTrials";
 
 describe("the shared store catalogue (D121 / D126)", () => {
   it("lists every tool the trial layer knows, and only those, as DASHIO tools", () => {
     expect(DASHIO_TOOLS.map(item => item.id).sort()).toEqual([...TOOL_CODES].sort());
-    for (const item of DASHIO_TOOLS) { expect(item.trial).toBe((READY_SOLUTION_CODES as readonly string[]).includes(item.id) ? "in_browser" : "thirty_minutes"); expect(toolFromSlug(toolSlug(item.id))?.id).toBe(item.id); }
+    for (const item of DASHIO_TOOLS) { expect(item.trial).toBe(([...READY_SOLUTION_CODES, ...PRICE_PENDING_SOLUTION_CODES] as readonly string[]).includes(item.id) ? "in_browser" : "thirty_minutes"); expect(toolFromSlug(toolSlug(item.id))?.id).toBe(item.id); }
     expect(DASHIO_PACKAGES.map(item => item.id)).toEqual(["PROJECT", "PMO", "EXECUTIVE"]);
   });
   it("opens each ready solution as its own page of the site, with no sign-in, and sells it under its own price (drizzle/0086)", () => {
@@ -22,8 +22,22 @@ describe("the shared store catalogue (D121 / D126)", () => {
     }
     for (const code of ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS"]) expect(toolStaticPath(code)).toBeNull();
   });
+  it("opens a ready solution whose price is pending on its own page too, but sells nothing until its price migration (Deck Builder, 2026-12-23)", () => {
+    const dir = new URL("../drizzle/", import.meta.url);
+    const migrations = readdirSync(dir).filter(name => name.endsWith(".sql")).map(name => readFileSync(new URL(name, dir), "utf8")).join("\n");
+    for (const code of PRICE_PENDING_SOLUTION_CODES) {
+      const item = DASHIO_TOOLS.find(tool => tool.id === code)!;
+      expect(item.staticPath).toBe(`/tools/${toolSlug(code)}/index.html`);
+      expect(existsSync(new URL(`../client/public${item.staticPath}`, import.meta.url))).toBe(true);
+      expect(TOOL_SKU[code]).toBe(code);
+      // NEGATIVE: not sellable yet: no price row in a migration, no test purchase, no campaign (SOLD_TOOL_CODES)
+      expect(migrations).not.toContain(`'${code}'`);
+      expect((SOLD_TOOL_CODES as readonly string[]).includes(code)).toBe(false);
+      expect((READY_SOLUTION_CODES as readonly string[]).includes(code)).toBe(false);
+    }
+  });
   it("ships no inline script in a ready solution: the site's CSP is script-src 'self'", () => {
-    for (const code of READY_SOLUTION_CODES) {
+    for (const code of [...READY_SOLUTION_CODES, ...PRICE_PENDING_SOLUTION_CODES]) {
       const html = readFileSync(new URL(`../client/public/tools/${toolSlug(code)}/index.html`, import.meta.url), "utf8");
       expect(html.match(/<script(?![^>]*\bsrc=)[^>]*>/g), code).toBeNull();
       expect(html, code).not.toMatch(/\son[a-z]+=/);

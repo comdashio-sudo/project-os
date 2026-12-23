@@ -26,7 +26,13 @@ import { WEEK_TRIAL_TOOLS } from "../shared/storeCatalog";
 // The eight ready solutions (drizzle/0086, owner 2026-12-23) run in the visitor's browser (client/public/tools/<slug>/): their trial is the tool on made-up
 // data, so they never start a server trial; only a recorded purchase («paid») unlocks their full version.
 export const READY_SOLUTION_CODES = ["PROFIT_LENS", "MENU_PROFIT", "SHOP_STOCK", "INSTANT_DASHBOARD", "REPORT_FACTORY", "QUOTE_BUILDER", "SMART_COMPARE", "CASHFLOW_SIMULATOR"] as const;
-export const TOOL_CODES = ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS", ...READY_SOLUTION_CODES] as const;
+/** A ready solution built and tested but with no price yet (the owner decides it): it opens in the browser on its sample and asks the server only whether a
+ *  purchase was recorded, which it never is before its price migration. That migration adds it to drizzle's CHECK lists and store_prices and moves it into
+ *  READY_SOLUTION_CODES; until then it cannot be test-bought or used in a campaign (SOLD_TOOL_CODES). Deck Builder: skill factory, 2026-12-23. */
+export const PRICE_PENDING_SOLUTION_CODES = ["DECK_BUILDER"] as const;
+/** The tools the store can sell today: each has its row in the database's CHECK lists. */
+export const SOLD_TOOL_CODES = ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS", ...READY_SOLUTION_CODES] as const;
+export const TOOL_CODES = [...SOLD_TOOL_CODES, ...PRICE_PENDING_SOLUTION_CODES] as const;
 export type ToolCode = (typeof TOOL_CODES)[number];
 export const TOOL_OPERATIONS = ["preview", "export", "download", "share", "raw", "bulk_api", "storage_link"] as const;
 export type ToolOperation = (typeof TOOL_OPERATIONS)[number];
