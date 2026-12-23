@@ -171,6 +171,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(stage.querySelector(".sl-verdict")?.textContent).toContain("1,380"); // 1,200 before VAT + VAT 180 against a stated 1,400; no item lines, as the reader reads none
     expect(stage.textContent).not.toContain("الصنف");
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
-    expect(container.querySelector('[data-clock="example"]')).toBeTruthy();
+    // NEGATIVE (coordinator, 2026-12-23): no example countdown on the store page, it read as pressure on the buyer
+    expect(container.querySelector("[data-clock]")).toBeNull();
   });
 });

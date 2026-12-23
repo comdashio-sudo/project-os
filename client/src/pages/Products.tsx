@@ -14,7 +14,7 @@ import { LeadForm } from "@/components/store/LeadForm";
 import { ComingLater, StoreOffers, type StoreActions } from "@/components/store/StoreOffers";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
-import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
+import { LiveStage, StoreTitle } from "@/components/store/LiveStage";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 
@@ -97,8 +97,8 @@ export default function Products() {
           <section className="sl-panel" data-section="companies" aria-label={t.companiesTitle} style={{ marginBottom: 40 }}><h2 className="sl-h2" style={{ fontSize: "clamp(24px,2.4vw,32px)" }}>{t.companiesTitle}</h2><p className="sl-h2-line">{t.companiesLine}</p><div className="sl-ctas"><Link href="/for-companies" className="sl-btn sl-btn-main" data-cta="companies-band">{t.companiesCta}</Link></div></section>
         </div>
         <section className="sl-sec sl-trial" aria-label={t.finalTitle} data-section="trial"><div className="sl-wrap">
-          <TrialClock caption={t.clockCaption} daysLeft={5} />
-          <div>
+          {/* no example countdown here (coordinator, 2026-12-23: «5 أيام متبقية، مثال» read as pressure); a clock shows only inside a real trial */}
+          <div style={{ gridColumn: "1 / -1", maxWidth: 820 }}>
             <h2 className="sl-h2">{t.finalTitle}</h2>
             <p className="sl-h2-line">{t.finalLine}</p>
             <ol className="sl-steps">
