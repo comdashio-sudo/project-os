@@ -30,18 +30,26 @@ describe("the store card's picture, drawn only when it comes near the screen (ow
     expect(container.querySelector("[role=img]")).not.toBeNull();
   });
 
-  it("a card on the first screen is drawn before the first paint, and its motion holds while it is off the screen", () => {
+  it("a card on the first screen is drawn before the first paint, still, and moves only while the pointer is on it", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 100, bottom: 300, left: 0, right: 300, width: 300, height: 200, x: 0, y: 100, toJSON() {} } as DOMRect);
     const { container } = render(<ProductStage id={id} compact />);
     const figure = container.querySelector("[role=img]");
     expect(figure).not.toBeNull();
-    expect(figure!.hasAttribute("data-still")).toBe(true); // nothing has said it is on screen yet
+    expect(figure!.hasAttribute("data-still")).toBe(true); // still until someone points at it, even on screen
     show();
+    expect(container.querySelector("[role=img]")!.hasAttribute("data-still")).toBe(true);
+    act(() => { figure!.dispatchEvent(new Event("pointerenter")); });
     expect(container.querySelector("[role=img]")!.hasAttribute("data-still")).toBe(false);
+    act(() => { figure!.dispatchEvent(new Event("pointerleave")); });
+    expect(container.querySelector("[role=img]")!.hasAttribute("data-still")).toBe(true);
   });
 
-  it("an offer's own page draws its full picture at once, whatever the screen", () => {
+  it("an offer's own page draws its full picture at once, whatever the screen, still on its result until the pointer is on it", () => {
     const { container } = render(<ProductStage id={id} />);
-    expect(container.querySelector("[role=img]")).not.toBeNull();
+    const figure = container.querySelector("[role=img]");
+    expect(figure).not.toBeNull();
+    expect(figure!.hasAttribute("data-still")).toBe(true);
+    act(() => { figure!.dispatchEvent(new Event("pointerenter")); });
+    expect(container.querySelector("[role=img]")!.hasAttribute("data-still")).toBe(false);
   });
 });

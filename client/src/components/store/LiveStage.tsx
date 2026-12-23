@@ -19,18 +19,29 @@ export function LiveStage() {
     ur: { label: "متحرک مثال: ٹیکس انوائس پڑھی جاتی ہے اور اس کا کل جانچا جاتا ہے", doc: "ٹیکس انوائس", meta: "21 دسمبر، فرضی سپلائر، فرضی ڈیٹا", lines: ["ٹیکس سے پہلے رقم", "ویلیو ایڈڈ ٹیکس 15%"], stated: "لکھا ہوا کل", table: "نکالا گیا جدول", rows: ["ٹیکس سے پہلے", "ٹیکس 15%"], sum: "حساب شدہ کل", reading: "فائل پڑھ رہا ہے", sorting: "خانے ترتیب دے رہا ہے", checking: "ٹیکس اور کل جانچ رہا ہے", found: "ایک فرق", verdict: (sum: number) => `میل نہیں کھاتا: حساب ${n(sum)} اور انوائس ${n(STATED)} کہتی ہے۔ ادائیگی سے پہلے دیکھ لیں۔`, note: "براؤزر میں ایک خاکہ: یہ کوئی فائل نہیں پڑھتا اور کچھ نہیں بھیجتا۔" },
   });
   const [step, setStep] = useState(LAST);
+  // owner 2026-12-23 15:32 («1/10 in speed»): the picture opens on its finished result, as the page drawn at build time shows it, and replays only while
+  // the pointer or the keyboard is on it, so nothing on the first screen empties and refills by itself
+  const ref = React.useRef<HTMLElement>(null);
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const start = () => setActive(true);
+    const stop = () => setActive(false);
+    element.addEventListener("pointerenter", start); element.addEventListener("pointerleave", stop); element.addEventListener("focusin", start); element.addEventListener("focusout", stop);
+    return () => { element.removeEventListener("pointerenter", start); element.removeEventListener("pointerleave", stop); element.removeEventListener("focusin", start); element.removeEventListener("focusout", stop); };
+  }, []);
   useEffect(() => {
     const still = typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still) return;
-    let current = 0;
-    setStep(0);
+    if (still || !active) { setStep(LAST); return; }
+    let current = LAST;
     const timer = window.setInterval(() => { current = current >= LAST + 6 ? 0 : current + 1; setStep(Math.min(current, LAST)); }, 700);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [active]);
   const sum = FIGURES.reduce((a, b) => a + b, 0);
   const status = step < 1 ? t.reading : step < FIGURES.length ? t.sorting : step < LAST ? t.checking : t.found;
   return (
-    <figure className="sl-stage" role="img" aria-label={t.label} data-stage="live" style={{ margin: 0 }}>
+    <figure ref={ref} className="sl-stage" role="img" aria-label={t.label} data-stage="live" data-still={active ? undefined : ""} style={{ margin: 0 }}>
       <div className="sl-sheet" aria-hidden="true">
         <h3>{t.doc}</h3><div className="sl-meta">{t.meta}</div>
         <div className="sl-bar" /><div className="sl-bar s" />

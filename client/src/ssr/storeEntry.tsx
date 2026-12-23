@@ -9,13 +9,17 @@ import superjson from "superjson";
 import { Route, Router, Switch } from "wouter";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
+import { createTRPCQueryUtils } from "@trpc/react-query";
+import { applyStoreSeed, type StoreSeed } from "@/lib/storeSeed";
 import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
 
-export function renderStorePage(path: string): string {
+export function renderStorePage(path: string, seed: StoreSeed | null = null): string {
   // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading
   const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   const client = trpc.createClient({ links: [httpBatchLink({ url: "/api/trpc", transformer: superjson, fetch: () => new Promise<Response>(() => undefined) })] });
+  // the prices the live server gave at build time, so the drawing shows them (scripts/build-vercel.mjs)
+  applyStoreSeed(createTRPCQueryUtils({ queryClient, client }) as never, seed);
   return renderToString(
     <trpc.Provider client={client} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>

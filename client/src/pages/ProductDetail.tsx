@@ -48,6 +48,13 @@ export default function ProductDetail() {
   const page = code ? PRODUCT_PAGES[code] : undefined;
   const tool = code ? null : toolFromSlug(slug);
   useDropFirstPaint();
+  // the other store page's code is fetched while the browser is idle, so opening an offer (or going back to the list) does not wait for it
+  useEffect(() => {
+    const fetchOther = () => { void import("./Products"); };
+    const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    const handle = idle ? idle(fetchOther, { timeout: 3000 }) : window.setTimeout(fetchOther, 1500);
+    return () => { if (!idle) window.clearTimeout(handle); };
+  }, []);
   // the eight ready solutions open in the browser on example data: no server clock, no sign-in (toolStaticPath), so the page says that and not the 30-minute trial
   const inBrowser = Boolean(tool && toolStaticPath(tool.id));
   const offers = useMemo(() => buildOffers(), []);
