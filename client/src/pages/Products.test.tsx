@@ -106,8 +106,8 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     const { container } = render(<Products />);
     const verdict = () => container.querySelector('[data-example="zero-data-entry"] [role="status"]') as HTMLElement;
     expect(verdict().getAttribute("data-verdict")).toBe("mismatch");
-    const stated = within(container.querySelector('[data-example="zero-data-entry"]') as HTMLElement).getByLabelText("المجموع المكتوب في الفاتورة");
-    await user.clear(stated); await user.type(stated, "1200");
+    const stated = within(container.querySelector('[data-example="zero-data-entry"]') as HTMLElement).getByLabelText("الإجمالي المكتوب في الفاتورة");
+    await user.clear(stated); await user.type(stated, "1380");
     expect(verdict().getAttribute("data-verdict")).toBe("ok");
   });
 
@@ -136,7 +136,8 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(stage.getAttribute("role")).toBe("img");
     expect(stage.textContent).toContain("لا يقرأ ملفاً ولا يرسل شيئاً");
     expect(stage.querySelector(".sl-verdict")?.hasAttribute("data-in")).toBe(true); // no matchMedia in jsdom: the still picture, ending on the verdict
-    expect(stage.querySelector(".sl-verdict")?.textContent).toContain("1,380"); // 800 + 400 + VAT 180 against a stated 1,400
+    expect(stage.querySelector(".sl-verdict")?.textContent).toContain("1,380"); // 1,200 before VAT + VAT 180 against a stated 1,400; no item lines, as the reader reads none
+    expect(stage.textContent).not.toContain("الصنف");
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
     expect(container.querySelector('[data-clock="example"]')).toBeTruthy();
   });

@@ -6,7 +6,7 @@ import React, { useEffect, useState } from "react";
 // The store's «live shift» picture (owner's choice, 2026-12-22; an invoice first since «وسع دائرة ZDE للجميع»): a made-up tax invoice is read line by line on
 // screen, its figures land in the extracted table, and the stated total that does not add up is flagged. It is a drawing in the browser: it reads no file
 // and sends nothing, and it says it is an example.
-const FIGURES = [800, 400, 180] as const; // two items before VAT, then the 15% VAT on their 1,200
+const FIGURES = [1200, 180] as const; // the amount before VAT, then the 15% VAT on it: the header fields the reader really checks (it reads no item lines)
 const STATED = 1400;
 const LAST = FIGURES.length + 2; // one step per figure, then the calculated total, then the verdict
 const n = (value: number) => formatNumber(value);
@@ -14,9 +14,9 @@ const n = (value: number) => formatNumber(value);
 export function LiveStage() {
   const { language } = useLanguage();
   const t = pickLanguage(language, {
-    ar: { label: "مثال متحرك: قراءة فاتورة ضريبية ومراجعة إجماليها", doc: "فاتورة ضريبية", meta: "21 ديسمبر، بائع اصطناعي، بيانات اصطناعية", lines: ["الصنف الأول", "الصنف الثاني", "ضريبة القيمة المضافة 15%"], stated: "الإجمالي المكتوب", table: "الجدول المستخرج", rows: ["الصنف الأول", "الصنف الثاني", "الضريبة 15%"], sum: "الإجمالي المحسوب", reading: "يقرأ الملف", sorting: "يرتّب الحقول", checking: "يراجع الضريبة والإجمالي", found: "فرق واحد", verdict: (sum: number) => `لا يطابق: المحسوب ${n(sum)} والفاتورة تقول ${n(STATED)}. راجِعها قبل الدفع.`, note: "رسم توضيحي في المتصفح، لا يقرأ ملفاً ولا يرسل شيئاً." },
-    en: { label: "Moving example: a tax invoice read and its total checked", doc: "Tax invoice", meta: "21 December, made-up supplier, synthetic data", lines: ["First item", "Second item", "VAT 15%"], stated: "Stated total", table: "Extracted table", rows: ["First item", "Second item", "VAT 15%"], sum: "Calculated total", reading: "Reading the file", sorting: "Sorting fields", checking: "Checking VAT and total", found: "1 mismatch", verdict: (sum: number) => `Doesn't match: we count ${n(sum)}, the invoice says ${n(STATED)}. Check it before paying.`, note: "A drawing in your browser: it reads no file and sends nothing." },
-    ur: { label: "متحرک مثال: ٹیکس انوائس پڑھی جاتی ہے اور اس کا کل جانچا جاتا ہے", doc: "ٹیکس انوائس", meta: "21 دسمبر، فرضی سپلائر، فرضی ڈیٹا", lines: ["پہلی چیز", "دوسری چیز", "ویلیو ایڈڈ ٹیکس 15%"], stated: "لکھا ہوا کل", table: "نکالا گیا جدول", rows: ["پہلی چیز", "دوسری چیز", "ٹیکس 15%"], sum: "حساب شدہ کل", reading: "فائل پڑھ رہا ہے", sorting: "خانے ترتیب دے رہا ہے", checking: "ٹیکس اور کل جانچ رہا ہے", found: "ایک فرق", verdict: (sum: number) => `میل نہیں کھاتا: حساب ${n(sum)} اور انوائس ${n(STATED)} کہتی ہے۔ ادائیگی سے پہلے دیکھ لیں۔`, note: "براؤزر میں ایک خاکہ: یہ کوئی فائل نہیں پڑھتا اور کچھ نہیں بھیجتا۔" },
+    ar: { label: "مثال متحرك: قراءة فاتورة ضريبية ومراجعة إجماليها", doc: "فاتورة ضريبية", meta: "21 ديسمبر، بائع اصطناعي، بيانات اصطناعية", lines: ["المبلغ قبل الضريبة", "ضريبة القيمة المضافة 15%"], stated: "الإجمالي المكتوب", table: "الجدول المستخرج", rows: ["قبل الضريبة", "الضريبة 15%"], sum: "الإجمالي المحسوب", reading: "يقرأ الملف", sorting: "يرتّب الحقول", checking: "يراجع الضريبة والإجمالي", found: "فرق واحد", verdict: (sum: number) => `لا يطابق: المحسوب ${n(sum)} والفاتورة تقول ${n(STATED)}. راجِعها قبل الدفع.`, note: "رسم توضيحي في المتصفح، لا يقرأ ملفاً ولا يرسل شيئاً." },
+    en: { label: "Moving example: a tax invoice read and its total checked", doc: "Tax invoice", meta: "21 December, made-up supplier, synthetic data", lines: ["Amount before VAT", "VAT 15%"], stated: "Stated total", table: "Extracted table", rows: ["Before VAT", "VAT 15%"], sum: "Calculated total", reading: "Reading the file", sorting: "Sorting fields", checking: "Checking VAT and total", found: "1 mismatch", verdict: (sum: number) => `Doesn't match: we count ${n(sum)}, the invoice says ${n(STATED)}. Check it before paying.`, note: "A drawing in your browser: it reads no file and sends nothing." },
+    ur: { label: "متحرک مثال: ٹیکس انوائس پڑھی جاتی ہے اور اس کا کل جانچا جاتا ہے", doc: "ٹیکس انوائس", meta: "21 دسمبر، فرضی سپلائر، فرضی ڈیٹا", lines: ["ٹیکس سے پہلے رقم", "ویلیو ایڈڈ ٹیکس 15%"], stated: "لکھا ہوا کل", table: "نکالا گیا جدول", rows: ["ٹیکس سے پہلے", "ٹیکس 15%"], sum: "حساب شدہ کل", reading: "فائل پڑھ رہا ہے", sorting: "خانے ترتیب دے رہا ہے", checking: "ٹیکس اور کل جانچ رہا ہے", found: "ایک فرق", verdict: (sum: number) => `میل نہیں کھاتا: حساب ${n(sum)} اور انوائس ${n(STATED)} کہتی ہے۔ ادائیگی سے پہلے دیکھ لیں۔`, note: "براؤزر میں ایک خاکہ: یہ کوئی فائل نہیں پڑھتا اور کچھ نہیں بھیجتا۔" },
   });
   const [step, setStep] = useState(LAST);
   useEffect(() => {
@@ -28,7 +28,7 @@ export function LiveStage() {
     return () => window.clearInterval(timer);
   }, []);
   const sum = FIGURES.reduce((a, b) => a + b, 0);
-  const status = step < 2 ? t.reading : step < FIGURES.length ? t.sorting : step < LAST ? t.checking : t.found;
+  const status = step < 1 ? t.reading : step < FIGURES.length ? t.sorting : step < LAST ? t.checking : t.found;
   return (
     <figure className="sl-stage" role="img" aria-label={t.label} data-stage="live" style={{ margin: 0 }}>
       <div className="sl-sheet" aria-hidden="true">

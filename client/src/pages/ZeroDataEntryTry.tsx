@@ -128,7 +128,8 @@ export default function ZeroDataEntryTry() {
   const d = pickLanguage(language, DOC);
   const utils = trpc.useUtils();
   const accessQuery = trpc.zeroDataEntry.access.useQuery(undefined, { retry: false });
-  const preview = trpc.zeroDataEntry.preview.useMutation();
+  // A result carries the trial's new state (the week starts at the first one); keep it once the next file is picked and the result is cleared, so the line does not go back to «starts at your first result» (prod test 2026-12-23).
+  const preview = trpc.zeroDataEntry.preview.useMutation({ onSuccess: result => { if (result?.access) utils.zeroDataEntry.access.setData(undefined, result.access); } });
   const exporter = trpc.zeroDataEntry.export.useMutation();
   const [file, setFile] = useState<{ name: string; base64: string; size: number } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
