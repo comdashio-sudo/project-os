@@ -4,7 +4,7 @@
 -- (product_trials_results_cap), nothing charged when it ends, and nothing is sent by DASHIO (the person sends each reminder from their own mail or WhatsApp).
 --   · the length CHECK becomes: 30 minutes for every tool, or 7 days for ZERO_DATA_ENTRY or COLLECTIONS. Trials already written (30 minutes) still satisfy it,
 --     and none is lengthened: a person who already used a 30-minute Collections trial does not get a week.
--- Numbered 0088 because 0087 is the first-paid-use record on the Moyasar test branch; scripts/migrate.mjs applies by name, so either may land first.
+-- The first-paid-use record on the Moyasar test branch (staging) also numbered itself 0087: it takes the next free number when it comes to main.
 -- Impact: one CHECK replaced in the same transaction. No row changes, no table rewrite (Postgres validates the new CHECK against the existing rows).
 -- Rollback (only while no Collections trial longer than 30 minutes exists): put back the CHECK exactly as drizzle/0085 wrote it:
 --   ALTER TABLE "product_trials" DROP CONSTRAINT "product_trials_length";

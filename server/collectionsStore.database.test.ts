@@ -61,7 +61,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
     expect(JSON.stringify(front)).toContain("COLLECTIONS");
   });
 
-  it("shows nothing without a phone number (as an answer, not an error), then, with no review, ONE one-week window from the first import (owner's «موافق» 2026-12-23, drizzle/0088)", async () => {
+  it("shows nothing without a phone number (as an answer, not an error), then, with no review, ONE one-week window from the first import (owner's «موافق» 2026-12-23, drizzle/0087)", async () => {
     expect(await code(caller("first").collections.preview({ sheet }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     expect(await caller("first").collections.access()).toMatchObject({ state: "blocked", reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED", exportAllowed: false });
     await caller("first").productTrials.registerIdentity({ phone: "0550000301" });

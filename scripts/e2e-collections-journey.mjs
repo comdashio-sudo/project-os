@@ -1,5 +1,5 @@
 // Collections agent journey (owner's yes 2026-12-23: the try-out opens as soon as a mobile number is entered, with no manual approval, like Zero Data
-// Entry and Invest; one try-out per number, a week long since the owner's «موافق» of 2026-12-23, drizzle/0088). Walked in a real browser against the production build and the real database, on a phone
+// Entry and Invest; one try-out per number, a week long since the owner's «موافق» of 2026-12-23, drizzle/0087). Walked in a real browser against the production build and the real database, on a phone
 // (390 px) and on a computer (1440 px), each with its own synthetic person:
 //
 //   the agent's page → «try» → the sign-in page wears the store (navy, the agent's name) → signed in: the mobile number alone opens the try-out
