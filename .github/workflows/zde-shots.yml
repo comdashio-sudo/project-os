@@ -102,6 +102,8 @@ jobs:
           test -d "$out"
           cd "$RUNNER_TEMP" && rm -rf images && mkdir images && cd images
           git init -q -b qa/zde-shots-images
+          # this branch has no vercel.json of its own, so Vercel would build it (one of the free plan's 100 deployments a day, every run): this file turns that off
+          printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
           cp "$out"/*.png "$out"/report.json .
           git -c user.name="zde-shots" -c user.email="actions@users.noreply.github.com" add -A
           git -c user.name="zde-shots" -c user.email="actions@users.noreply.github.com" commit -qm "Zero Data Entry screenshots from ${{ github.sha }}"
