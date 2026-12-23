@@ -109,7 +109,7 @@ export default function EvmCalculator() {
     <main className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-border/80 bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4">
-          <Link href="/" aria-label={t.returnWorkspace}>
+          <Link href="/workspace" aria-label={t.returnWorkspace}>
             <BrandMark className="h-8 w-auto max-w-36" />
           </Link>
           <div className="flex items-center gap-3">
@@ -120,7 +120,7 @@ export default function EvmCalculator() {
       </header>
 
       <div className="mx-auto max-w-7xl px-5 py-7 lg:py-10">
-        <Link href="/" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+        <Link href="/workspace" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
           <BackChevron className="h-4 w-4" />
           {t.workspace}
           <span className="text-muted-foreground">/</span>

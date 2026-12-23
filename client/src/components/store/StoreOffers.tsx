@@ -56,9 +56,11 @@ export function OfferPrice({ offer, rows, language, prices = "ready" }: { offer:
   if (offer.pitch.priceSkus.length && prices !== "ready") return prices === "loading" ? <p className="h-7 w-40 max-w-full animate-pulse rounded-md bg-muted" data-price-line="loading" aria-busy="true" aria-label={t.priceLoading} /> : null;
   const price = lowestPrice(offer.pitch.priceSkus, rows);
   if (!price) return <p className="text-sm font-semibold" data-price-line="none">{t.noPrice}</p>;
+  // «من» only when the offer has more than one price to choose from (coordinator's buyer check 2026-12-23: it stood before a single fixed price)
+  const several = new Set(rows.filter(row => offer.pitch.priceSkus.includes(row.sku) && row.amountHalalas !== null).map(row => row.offer?.netHalalas ?? row.amountHalalas)).size > 1;
   return (
     <p className="text-sm" data-price-line="live">
-      <span className="text-muted-foreground">{t.from} </span><b className="text-lg">{storeMoney(price.halalas, language)}</b> <span className="text-muted-foreground">{unitLabel(price.unit, language)} · {t.vat}</span>
+      {several ? <span className="text-muted-foreground">{t.from} </span> : null}<b className="text-lg">{storeMoney(price.halalas, language)}</b> <span className="text-muted-foreground">{unitLabel(price.unit, language)} · {t.vat}</span>
     </p>
   );
 }

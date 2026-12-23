@@ -175,5 +175,6 @@
 /* speed (owner 2026-12-23): a card's picture far below the screen is an empty frame until it comes near (ProductStage), and a picture off the screen holds
    its CSS motion; the cards themselves are laid out only when near the screen (content-visibility), their last size kept */
 .ps-compact[data-wait]{min-height:170px;border-radius:14px;background:color-mix(in srgb,var(--sl-night) 62%,transparent)}
-.ps-compact[data-still] *,.ps-compact[data-still] *::before,.ps-compact[data-still] *::after{animation-play-state:paused!important}
+/* a still picture shows its finished frame: no animation at all (a paused one would hold its first frame, a badge at nothing) */
+.ps-stage[data-still] *,.ps-stage[data-still] *::before,.ps-stage[data-still] *::after{animation:none!important}
 .store-live .sl-emp{content-visibility:auto;contain-intrinsic-size:auto 560px}

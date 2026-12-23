@@ -68,6 +68,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     expect(open.allowed).toMatchObject({ preview: true, export: false, download: false, share: false });
     // Dashio Invest opens the same way (owner's order 2026-12-22, «تلقائية بلا تحقق»)
     expect(await caller("sameA").productTrials.access({ product: "INVEST" })).toMatchObject({ state: "trial_available", identity: "pending_review", reviewRequired: false, allowed: { preview: true, export: false } });
+    // and the Collections Agent (owner's yes 2026-12-23, «موافق»): a number written is enough, a reviewed tool (Autopilot) still waits
+    expect(await caller("sameA").productTrials.access({ product: "COLLECTIONS" })).toMatchObject({ state: "trial_available", identity: "pending_review", reviewRequired: false, allowed: { preview: true, export: false } });
+    expect(await caller("sameA").productTrials.access({ product: "AUTOPILOT" })).toMatchObject({ state: "identity_pending", reviewRequired: true });
     // the identity itself is not rewritten: it still waits in the administrator's list
     expect((await caller("admin").productTrials.pendingIdentities()).length).toBeGreaterThan(0);
   });

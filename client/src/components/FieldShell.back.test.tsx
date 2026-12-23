@@ -30,7 +30,7 @@ describe("the way back on a field screen (Q-75)", () => {
     cleanup();
     h.denied = new Set(["fieldEntry", "controls"]);
     shell();
-    expect(back()?.getAttribute("href")).toBe("/");
+    expect(back()?.getAttribute("href")).toBe("/workspace");
     expect(back()?.textContent).toBe("Back");
   });
   it("the order of the destinations: own, then the previous page of this platform, then the controls, then the start page — never a page they cannot open", () => {
@@ -38,6 +38,6 @@ describe("the way back on a field screen (Q-75)", () => {
     expect(backTarget({ ...base, allowed: true, cameFromApp: true, controlsAllowed: true })).toEqual({ kind: "link", href: "/m/t/p" });
     expect(backTarget({ ...base, allowed: false, cameFromApp: true, controlsAllowed: true })).toEqual({ kind: "history" });
     expect(backTarget({ ...base, allowed: false, cameFromApp: false, controlsAllowed: true })).toEqual({ kind: "link", href: "/projects/t/p/controls" });
-    expect(backTarget({ ...base, allowed: false, cameFromApp: false, controlsAllowed: false })).toEqual({ kind: "link", href: "/" });
+    expect(backTarget({ ...base, allowed: false, cameFromApp: false, controlsAllowed: false })).toEqual({ kind: "link", href: "/workspace" });
   });
 });

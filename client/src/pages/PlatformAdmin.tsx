@@ -25,10 +25,10 @@ export default function PlatformAdmin() {
   const platformOwner = user?.role === "admin";
   const overview = trpc.platform.overview.useQuery(undefined, { enabled: platformOwner });
   if (loading) return <main className="min-h-screen bg-muted p-8"><p role="status">{t.loading}</p></main>;
-  if (!platformOwner) return <main dir={isRtl ? "rtl" : "ltr"} className="min-h-screen bg-muted p-8"><div className="mx-auto max-w-xl"><EmptyState isArabic={isArabic} title={t.forbidden} body={t.note} /><Link href="/" className="mt-4 inline-block font-semibold text-primary">{t.back}</Link></div></main>;
+  if (!platformOwner) return <main dir={isRtl ? "rtl" : "ltr"} className="min-h-screen bg-muted p-8"><div className="mx-auto max-w-xl"><EmptyState isArabic={isArabic} title={t.forbidden} body={t.note} /><Link href="/workspace" className="mt-4 inline-block font-semibold text-primary">{t.back}</Link></div></main>;
   const data = overview.data;
   return <main dir={isRtl ? "rtl" : "ltr"} className="min-h-screen bg-muted p-4 md:p-8"><div className="mx-auto max-w-6xl space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-primary"><ShieldCheck className="h-4 w-4" />{t.title}</p><h1 className="mt-1 text-2xl font-semibold">{t.title}</h1><p className="mt-1 text-sm text-muted-foreground">{t.note}</p></div><div className="flex flex-wrap gap-4"><Link href="/design-preview" className="font-semibold text-primary">{t.designPreview}</Link><Link href="/" className="font-semibold text-primary">{t.back}</Link></div></div>
+    <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="flex items-center gap-2 text-sm font-semibold text-primary"><ShieldCheck className="h-4 w-4" />{t.title}</p><h1 className="mt-1 text-2xl font-semibold">{t.title}</h1><p className="mt-1 text-sm text-muted-foreground">{t.note}</p></div><div className="flex flex-wrap gap-4"><Link href="/design-preview" className="font-semibold text-primary">{t.designPreview}</Link><Link href="/workspace" className="font-semibold text-primary">{t.back}</Link></div></div>
     <SourceNotice query={overview} isArabic={isArabic} title={t.planList} />
     {overview.isLoading ? <p role="status" className="text-muted-foreground">{t.loading}</p> : null}
     {data ? <>

@@ -61,11 +61,11 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
     expect(JSON.stringify(front)).toContain("COLLECTIONS");
   });
 
-  it("shows nothing without an approved identity (as an answer, not an error), then ONE 30-minute window from the first import", async () => {
+  it("shows nothing without a phone number (as an answer, not an error), then, with no review, ONE 30-minute window from the first import", async () => {
     expect(await code(caller("first").collections.preview({ sheet }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     expect(await caller("first").collections.access()).toMatchObject({ state: "blocked", reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED", exportAllowed: false });
     await caller("first").productTrials.registerIdentity({ phone: "0550000301" });
-    for (const item of await caller("admin").productTrials.pendingIdentities()) await caller("admin").productTrials.reviewIdentity({ identityId: item.identityId, approve: true });
+    // owner's yes 2026-12-23: the try-out opens as soon as the number is written, with no administrator's review (OPEN_TRIAL_TOOLS)
     expect(await caller("first").collections.access()).toEqual({ state: "none", trialEndsAt: null, exportAllowed: false });
     const start = clock.now;
     const first = await caller("first").collections.preview({ sheet });

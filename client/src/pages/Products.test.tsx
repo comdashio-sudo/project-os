@@ -141,6 +141,17 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(state.navigate).not.toHaveBeenCalled();
   });
 
+  // the root is the store for everyone (2026-12-23): a signed-in person gets a link to the workspace at its own address, a visitor the sign-in button
+  it("a signed-in person sees «مساحة عملي» to the workspace in the header, and a visitor sees the sign-in button instead", () => {
+    state.authenticated = true;
+    const signedIn = render(<Products />);
+    expect(signedIn.container.querySelector('header [data-cta="my-workspace"]')?.getAttribute("href")).toBe("/workspace");
+    signedIn.unmount();
+    state.authenticated = false;
+    const visitor = render(<Products />);
+    expect(visitor.container.querySelector('[data-cta="my-workspace"]')).toBeNull();
+  });
+
   it("a signed-in person who picks a tool, or the hero's trial, goes to its trial screen", async () => {
     state.authenticated = true;
     const user = userEvent.setup();
