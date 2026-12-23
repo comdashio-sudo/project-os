@@ -127,3 +127,21 @@
 .zl-band .zl-export { background: var(--zl-teal); color: var(--zl-teal-ink); min-height: 48px; font-weight: 700; }
 .zl-band .zl-export:disabled { background: transparent; color: var(--zl-soft); box-shadow: inset 0 0 0 1px var(--zl-line); opacity: 1; }
 .zl-band .zl-locked { color: var(--zl-mute); font-size: 14px; width: 100%; }
+
+/* «لم أستطع التحقق»: amber, never green, until the buyer enters what we could not read (live check 2026-12-23) */
+.zl-lead[data-lead="unverified"] { background: rgba(245, 196, 81, .14); color: #fbe3a6; box-shadow: inset 0 0 0 1px rgba(245, 196, 81, .45); }
+.zl-lead[data-lead="none"] { background: rgba(255, 255, 255, .06); color: var(--foreground); box-shadow: inset 0 0 0 1px var(--zl-line); }
+.zl-verdict.is-open { background: rgba(245, 196, 81, .12); color: #fbe3a6; }
+.zl-fill { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(245, 196, 81, .45); }
+.zl-fill-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+@media (min-width: 640px) { .zl-fill-row { grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); align-items: center; } }
+.zl-fill-row input { min-height: 44px; border-radius: 10px; padding: 0 12px; background: rgba(255, 255, 255, .06); color: var(--foreground); box-shadow: inset 0 0 0 1px var(--zl-line); border: 0; font-variant-numeric: tabular-nums; }
+.zl-fill-row input:focus-visible { outline: 2px solid var(--zl-teal); outline-offset: 2px; }
+/* each value opens to the printed line it was read from */
+.zl-src summary { cursor: pointer; list-style: none; text-decoration: underline dotted; text-underline-offset: 4px; min-height: 24px; }
+.zl-src summary::-webkit-details-marker { display: none; }
+.zl-src-line { display: block; margin-top: 6px; font-size: 13px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.zl-next { display: grid; gap: 10px; padding: 18px; border-radius: 18px; background: var(--zl-plane, #102440); color: #fff; }
+.zl-next h2 { font-weight: 700; font-size: 18px; }
+.zl-next-links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.zl-next .zl-cta { display: inline-flex; align-items: center; justify-content: center; padding: 0 20px; border-radius: 12px; }

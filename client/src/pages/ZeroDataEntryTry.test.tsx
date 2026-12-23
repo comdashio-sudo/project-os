@@ -189,3 +189,46 @@ describe("Zero Data Entry trial line", () => {
     expect(screen.getByRole("status").textContent).toBe("التجربة جارية: بقي يومان، و12 ملفاً");
   });
 });
+
+// the live check of 2026-12-23: «matches» only when every figure a check needs was read; otherwise «I couldn't check», the fields to enter, and the
+// checks again with what the buyer typed. Each value opens to the printed line it was read from. Made-up figures.
+describe("Zero Data Entry: no «matches» on a partial read", () => {
+  const field = (key: string, value: string | null, number: number | null, extra: Record<string, unknown> = {}) => ({ key, value, number, confidence: value === null ? "low" : "high", review: value === null ? ["UNREADABLE"] : [], required: true, ...extra });
+  const partial = {
+    kind: "invoice",
+    fields: [field("invoiceNo", "T-9", null, { source: { row: 1, text: "Invoice No: T-9" } }), field("vatNumber", "300000000000003", null), field("subtotal", "10,000", 10000), field("vat", "1,500", 1500), field("total", null, null, { labelFound: true })],
+    checks: [{ code: "VAT_15", ok: true, detail: "15% × 10000 = 1500 / 1500", fields: ["subtotal", "vat"], computed: 1500, stated: 1500 }, { code: "VAT_NUMBER", ok: true, detail: "300000000000003", fields: ["vatNumber"] }],
+    unchecked: [{ code: "INVOICE_TOTAL", reason: "MISSING_FIELDS", missing: ["total"], fields: ["subtotal", "vat", "total"] }],
+    lines: [], summaryLines: [], needsReview: 1,
+  };
+  it("says it could not check, names the total, and never says matches", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    h.access = running; h.previewData = { access: running, kind: "invoice", document: partial, preview: null };
+    render(<ZeroDataEntryTry />);
+    const lead = document.querySelector("[data-lead]")!;
+    expect(lead.getAttribute("data-lead")).toBe("unverified");
+    expect(lead.textContent).toContain("I couldn't check the arithmetic yet: I didn't read Total");
+    expect(lead.textContent).not.toMatch(/All the arithmetic/);
+    expect(document.querySelector("[data-unchecked=INVOICE_TOTAL]")!.textContent).toContain("Not done");
+  });
+  it("checks again with the figure the buyer enters: a wrong total becomes a finding", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    h.access = running; h.previewData = { access: running, kind: "invoice", document: partial, preview: null };
+    render(<ZeroDataEntryTry />);
+    fireEvent.change(document.querySelector("[data-fill] input")!, { target: { value: "11,600" } });
+    fireEvent.submit(document.querySelector("[data-fill]")!);
+    expect(document.querySelector("[data-lead]")!.getAttribute("data-lead")).toBe("bad");
+    expect(document.querySelector("[data-check=INVOICE_TOTAL]")!.textContent).toContain("Differs");
+    expect(screen.getByText("Checked with the figures you entered.")).toBeTruthy();
+  });
+  it("a value opens to its printed line; after the result there is a way to subscribe and back to the product, no empty rating box, no email promise", () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    h.access = running; h.previewData = { access: running, kind: "invoice", document: partial, preview: null };
+    render(<ZeroDataEntryTry />);
+    expect(document.querySelector("[data-source] .zl-src-line")!.textContent).toContain("Line 2: Invoice No: T-9");
+    expect(document.querySelector("[data-cta=zde-subscribe]")!.getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
+    expect(document.querySelector("[data-cta=zde-back]")!.getAttribute("href")).toBe("/products/zero-data-entry");
+    expect(document.body.textContent).not.toMatch(/email/i);
+    expect(document.querySelector("[data-rating]")).toBeNull();
+  });
+});
