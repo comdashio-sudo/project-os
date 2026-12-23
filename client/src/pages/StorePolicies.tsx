@@ -4,6 +4,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { STORE_CONTACT } from "@/components/store/contact";
+import { StoreTitle } from "@/components/store/LiveStage";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { PAYMENT } from "@shared/storeMarketing";
 import React from "react";
@@ -67,7 +68,7 @@ export default function StorePolicies() {
           <div className="sl-actions"><LanguageToggle dark /></div>
         </div></header>
         <div className="sl-wrap" style={{ maxWidth: 820, paddingBlock: "clamp(32px,6vw,72px) 96px" }}>
-          <h1 className="sl-h2">{t.title}</h1>
+          <StoreTitle className="sl-h2">{t.title}</StoreTitle>
           <p className="sl-h2-line">{t.lede}</p>
           <div className="flex flex-col gap-4" style={{ marginTop: 28 }}>
             <section data-seller aria-label={t.contact} className="flex flex-col gap-3 rounded-2xl p-5" style={{ background: "var(--sl-deep)", border: "1px solid var(--sl-line)" }}>
