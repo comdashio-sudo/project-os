@@ -13,26 +13,27 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2" }: 
   const { language } = useLanguage();
   const [location] = useLocation();
   const t = pickLanguage(language, {
-    ar: { title: "اطلب تواصلاً الآن", line: "اترك اسمك ورقمك، ونتواصل معك على واتساب أو بالاتصال لنفعّل لك المنتج.", name: "الاسم", phone: "رقم الجوال أو واتساب", phoneHint: "مثل 05xxxxxxxx", message: "ماذا تريد أن تنجز؟", send: "أرسل طلب التواصل", sending: "يُرسل...", done: "وصل طلبك. سنتواصل معك على الرقم الذي كتبته في أقرب وقت.", privacy: "نستعمل الاسم والرقم للتواصل معك بخصوص هذا الطلب فقط، ولا نشاركهما مع أحد.", or: "أو راسلنا على TikTok", errName: "اكتب اسمك (حرفان على الأقل).", errPhone: "اكتب رقم جوال صحيحاً، مثل 05xxxxxxxx.", errMany: "أرسلت طلبات كثيرة في وقت قصير. حاول بعد عشر دقائق، أو راسلنا على TikTok.", errSend: "لم يصل طلبك الآن. راسلنا على TikTok ونرد عليك." },
-    en: { title: "Ask us to contact you", line: "Leave your name and number, and we contact you on WhatsApp or by phone to set the product up for you.", name: "Name", phone: "Mobile or WhatsApp number", phoneHint: "For example 05xxxxxxxx", message: "What do you want to get done?", send: "Send the request", sending: "Sending...", done: "Your request arrived. We will contact you on the number you wrote as soon as we can.", privacy: "We use your name and number only to contact you about this request, and share them with no one.", or: "Or message us on TikTok", errName: "Enter your name (at least two letters).", errPhone: "Enter a valid mobile number, such as 05xxxxxxxx.", errMany: "Too many requests in a short time. Try again in ten minutes, or message us on TikTok.", errSend: "Your request did not go through just now. Message us on TikTok and we will reply." },
-    ur: { title: "رابطے کی درخواست کریں", line: "اپنا نام اور نمبر چھوڑیں، ہم واٹس ایپ یا کال پر آپ سے رابطہ کر کے پروڈکٹ فعال کریں گے۔", name: "نام", phone: "موبائل یا واٹس ایپ نمبر", phoneHint: "مثلاً 05xxxxxxxx", message: "آپ کیا کرنا چاہتے ہیں؟", send: "درخواست بھیجیں", sending: "بھیجی جا رہی ہے...", done: "آپ کی درخواست پہنچ گئی۔ ہم جلد آپ کے لکھے نمبر پر رابطہ کریں گے۔", privacy: "ہم نام اور نمبر صرف اس درخواست کے بارے میں رابطے کے لیے استعمال کرتے ہیں اور کسی سے شیئر نہیں کرتے۔", or: "یا TikTok پر پیغام بھیجیں", errName: "اپنا نام لکھیں (کم از کم دو حروف)۔", errPhone: "درست موبائل نمبر لکھیں، جیسے 05xxxxxxxx۔", errMany: "کم وقت میں بہت زیادہ درخواستیں۔ دس منٹ بعد کوشش کریں یا TikTok پر پیغام بھیجیں۔", errSend: "آپ کی درخواست ابھی نہیں پہنچی۔ TikTok پر پیغام بھیجیں۔" },
+    ar: { title: "اطلب تواصلاً الآن", line: "اترك اسمك ورقمك، ونتواصل معك على واتساب أو بالاتصال لنفعّل لك المنتج.", name: "الاسم", phone: "رقم الجوال أو واتساب", phoneHint: "مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩", message: "ماذا تريد أن تنجز؟", send: "أرسل طلب التواصل", sending: "يُرسل...", done: "وصل طلبك. سنتواصل معك على الرقم الذي كتبته في أقرب وقت.", privacy: "نستعمل الاسم والرقم للتواصل معك بخصوص هذا الطلب فقط، ولا نشاركهما مع أحد.", or: "أو راسلنا على TikTok", errName: "اكتب اسمك (حرفان على الأقل).", errPhone: "اكتب رقم جوال صحيحاً مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩.", errMany: "أرسلت طلبات كثيرة في وقت قصير. حاول بعد عشر دقائق، أو راسلنا على TikTok.", errSend: "لم يصل طلبك الآن. راسلنا على TikTok ونرد عليك." },
+    en: { title: "Ask us to contact you", line: "Leave your name and number, and we contact you on WhatsApp or by phone to set the product up for you.", name: "Name", phone: "Mobile or WhatsApp number", phoneHint: "With the country code, for example +966 5x xxx xxxx or +44 7xxx xxxxxx", message: "What do you want to get done?", send: "Send the request", sending: "Sending...", done: "Your request arrived. We will contact you on the number you wrote as soon as we can.", privacy: "We use your name and number only to contact you about this request, and share them with no one.", or: "Or message us on TikTok", errName: "Enter your name (at least two letters).", errPhone: "Enter a valid mobile number with its country code, such as +966 5x xxx xxxx or +44 7xxx xxxxxx.", errMany: "Too many requests in a short time. Try again in ten minutes, or message us on TikTok.", errSend: "Your request did not go through just now. Message us on TikTok and we will reply." },
+    ur: { title: "رابطے کی درخواست کریں", line: "اپنا نام اور نمبر چھوڑیں، ہم واٹس ایپ یا کال پر آپ سے رابطہ کر کے پروڈکٹ فعال کریں گے۔", name: "نام", phone: "موبائل یا واٹس ایپ نمبر", phoneHint: "ملک کے کوڈ کے ساتھ، مثلاً ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩", message: "آپ کیا کرنا چاہتے ہیں؟", send: "درخواست بھیجیں", sending: "بھیجی جا رہی ہے...", done: "آپ کی درخواست پہنچ گئی۔ ہم جلد آپ کے لکھے نمبر پر رابطہ کریں گے۔", privacy: "ہم نام اور نمبر صرف اس درخواست کے بارے میں رابطے کے لیے استعمال کرتے ہیں اور کسی سے شیئر نہیں کرتے۔", or: "یا TikTok پر پیغام بھیجیں", errName: "اپنا نام لکھیں (کم از کم دو حروف)۔", errPhone: "ملک کے کوڈ کے ساتھ درست موبائل نمبر لکھیں، جیسے ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩۔", errMany: "کم وقت میں بہت زیادہ درخواستیں۔ دس منٹ بعد کوشش کریں یا TikTok پر پیغام بھیجیں۔", errSend: "آپ کی درخواست ابھی نہیں پہنچی۔ TikTok پر پیغام بھیجیں۔" },
   });
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState("");
-  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  // the keys of the errors, not their words: an error shown before a language switch reads in the new language after it (language check 2026-12-23)
+  const [errors, setErrors] = useState<{ name?: "errName"; phone?: "errPhone" }>({});
   const lead = trpc.storeCommerce.lead.useMutation();
   const digits = phone.replace(/[\s()+-]/g, "");
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const next = { name: name.trim().length < 2 ? t.errName : undefined, phone: /^\d{8,15}$/.test(digits) ? undefined : t.errPhone };
+    const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, phone: /^\d{8,15}$/.test(digits) ? undefined : ("errPhone" as const) };
     setErrors(next);
     if (next.name || next.phone) return;
     lead.mutate({ name: name.trim(), phone: phone.trim(), product, message: message.trim(), language: language === "en" || language === "ur" ? language : "ar", page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("BAD_PHONE") ? t.errPhone : t.errSend) : null;
-  const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.handle}</bdi></a>;
+  const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
   return (
     <div className="sl-lead-form" data-lead-form={product} data-compact={compact ? "" : undefined}>
       <Heading className="sl-lead-title">{t.title}</Heading>
@@ -41,8 +42,8 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2" }: 
         <><p role="status" className="sl-lead-done" data-lead="sent">{t.done}</p><div className="sl-ctas">{tiktok}</div></>
       ) : (
         <form noValidate onSubmit={submit} className="sl-lead-fields">
-          <Field label={t.name} required error={errors.name}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} />}</Field>
-          <Field label={t.phone} hint={t.phoneHint} required error={errors.phone}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={phone} onChange={event => setPhone(event.target.value)} />}</Field>
+          <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} />}</Field>
+          <Field label={t.phone} hint={t.phoneHint} required error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={phone} onChange={event => setPhone(event.target.value)} />}</Field>
           {compact ? null : <Field label={t.message} optional>{props => <TextArea {...props} maxLength={500} rows={3} value={message} onChange={event => setMessage(event.target.value)} />}</Field>}
           {/* for bots only: hidden from people and from screen readers, never focused */}
           <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
