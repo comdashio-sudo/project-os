@@ -96,11 +96,13 @@ describe("every offer's moving picture", () => {
     try {
       for (const id of ["TSL-CONTROL", "TSL-DAILY", "PROJECT", "PMO", "POWER_BI", "P6_SMALL", "ZERO_DATA_ENTRY"]) {
         const { container } = render(<ProductStage id={id} />);
+        const chips = container.querySelectorAll(".ps-heat b").length;
         for (let tick = 0; tick < 24; tick += 1) {
           act(() => { vi.advanceTimersByTime(750); });
           const win = container.querySelector(".ps-win")!;
           expect(win.textContent, `${id} tick ${tick}`).not.toContain("—");
           expect(win.innerHTML, `${id} tick ${tick}`).not.toMatch(/(width|height): 0%/);
+          expect(container.querySelectorAll(".ps-heat b").length, `${id} tick ${tick} heat chips stay`).toBe(chips);
         }
         cleanup();
       }
@@ -119,5 +121,26 @@ describe("every offer's moving picture", () => {
         cleanup();
       }
     }
+  });
+});
+
+// Owner 2026-12-23 («الموقع ميت»): a row or a message the walk-through has not reached yet stays in place, faint, so the window is never empty.
+describe("rows and messages wait faint, not hidden", () => {
+  it("the stage's own rule keeps unreached rows and messages visible", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/components/store/productStage.css`, "utf8");
+    const rule = css.match(/\.ps-stage \.sl-row,\.ps-stage \.ps-bubble\{opacity:([\d.]+);transform:none\}/);
+    expect(rule, "faint rule present").toBeTruthy();
+    expect(Number(rule![1])).toBeGreaterThanOrEqual(0.3);
+    expect(css).toContain(".ps-stage .sl-row[data-in],.ps-stage .ps-bubble[data-in]{opacity:1}");
+  });
+
+  it("the document employee's ledger keeps its rows faint too", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/components/store/liveShift.css`, "utf8");
+    const rule = css.match(/\.sl-ledger \.sl-row\{opacity:([\d.]+);transform:none\}/);
+    expect(rule, "faint ledger rule present").toBeTruthy();
+    expect(Number(rule![1])).toBeGreaterThanOrEqual(0.3);
+    expect(css).toContain(".sl-ledger .sl-row[data-in]{opacity:1}");
   });
 });

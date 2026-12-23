@@ -140,7 +140,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
         return (
           <div className="ps-heat">
             <div className="ps-grid">{Array.from({ length: 9 }, (_, index) => (
-              <span key={index} data-level={index === 2 ? "hi" : index === 4 || index === 1 || index === 5 ? "mid" : "lo"}>{spec.bars!.filter((bar, i) => cell(bar.tone) === index && shown(i)).map((bar, i) => <b key={i} data-tone={bar.tone}>{say(bar.label, lang)}</b>)}</span>
+              <span key={index} data-level={index === 2 ? "hi" : index === 4 || index === 1 || index === 5 ? "mid" : "lo"}>{spec.bars!.map((bar, i) => (cell(bar.tone) === index ? <b key={i} data-tone={bar.tone} data-dim={dim(i)}>{say(bar.label, lang)}</b> : null))}</span>
             ))}</div>
             <small className="ps-axis-y">{t.likelihood}</small><small className="ps-axis-x">{t.impact}</small>
           </div>
