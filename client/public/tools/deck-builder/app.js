@@ -14,7 +14,7 @@ const D = {
     preview: 'المعاينة', prev: 'السابقة', next: 'التالية', slideOf: (a, b) => 'شريحة ' + a + ' من ' + b, inFull: 'في النسخة الكاملة',
     kinds: { title: 'غلاف', agenda: 'جدول أعمال', section: 'فاصل قسم', bullets: 'نقاط', cards: 'بطاقات', kpi: 'مؤشرات', chart: 'رسم بياني', nchart: 'رسم بياني', timeline: 'جدول زمني', gap: 'تفسير الفجوة', table: 'جدول', photos: 'صور', steps: 'خطوات تالية', closing: 'ختام' },
     picsT: 'صور (اختياري)', picBtn: 'أضف صوراً', picLim: 'JPG أو PNG، حتى 5 ميجابايت للصورة، وحتى 12 صورة. الأولى تظهر على الغلاف، و«قبل/بعد» تظهران متجاورتين.', capPh: 'تعليق الصورة', roleNone: 'صورة', roleBefore: 'قبل', roleAfter: 'بعد', picBad: 'تجاوزت حد الصور: JPG أو PNG حتى 5 ميجابايت، و12 صورة كحد أقصى.',
-    dataT: 'ملف بيانات Excel أو CSV (اختياري)', dataBtn: 'ارفع ملف البيانات', dataSample: 'جرّب ملف التقدم التجريبي', dataLim: 'xlsx أو csv حتى 2 ميجابايت. كل ورقة بأرقام تصير رسماً بيانياً حقيقياً قابلاً للتعديل في PowerPoint، والأوراق النصية تصير جدولاً.', dataBad: 'ارفع ملف xlsx أو csv أصغر من 2 ميجابايت.', dataOk: (n, k) => n + ': ' + k + ' أوراق', dataSampleName: 'ملف التقدم التجريبي', dataFaulty: 'جرّب ملفاً فيه خطأ', dataFaultyName: 'الملف التجريبي وفيه رقم خاطئ', prevBtn: 'أضف ملف الشهر الماضي', prevLim: 'اختياري: نفس الملف بأرقام الشهر الماضي، فيضيف العرض شريحة «ما تغيّر منذ التقرير السابق».', prevOk: (n) => 'الشهر الماضي: ' + n,
+    dataT: 'ملف بيانات Excel أو CSV (اختياري)', dataBtn: 'ارفع ملف البيانات', dataSample: 'جرّب ملف التقدم التجريبي', dataLim: 'xlsx أو csv حتى 2 ميجابايت. كل ورقة بأرقام تصير رسماً بيانياً حقيقياً قابلاً للتعديل في PowerPoint، والأوراق النصية تصير جدولاً.', dataBad: 'ارفع ملف xlsx أو csv أصغر من 2 ميجابايت.', dataOk: (n, k) => n + ': ' + (k === 1 ? 'ورقة واحدة' : k === 2 ? 'ورقتان' : k + (k <= 10 ? ' أوراق' : ' ورقة')), sampleCleared: 'مسحت ملاحظات المثال: العرض الآن من ملفك. أضف ملاحظاتك للقرار والأسباب.', dataSampleName: 'ملف التقدم التجريبي', dataFaulty: 'جرّب ملفاً فيه خطأ', dataFaultyName: 'الملف التجريبي وفيه رقم خاطئ', prevBtn: 'أضف ملف الشهر الماضي', prevLim: 'اختياري: نفس الملف بأرقام الشهر الماضي، فيضيف العرض شريحة «ما تغيّر منذ التقرير السابق».', prevOk: (n) => 'الشهر الماضي: ' + n,
     privacy: 'الشعار والصور والملف تبقى في متصفحك ولا تُرفع إلى أي خادم.',
     fixesT: 'أضف إلى ملاحظاتك:', fixAdd: (n) => 'قسم ' + n, fixDone: 'أضفت القالب في آخر ملاحظاتك، عدّل أرقامه ونصه',
     dlTitle: 'نزّل العرض', kSlides: 'شرائح', kVisual: 'شرائح مرئية', kVisualSub: 'مؤشرات ورسوم وجدول زمني', kTrial: 'في التجربة', kTrialSub: 'بعلامة مائية',
@@ -35,7 +35,7 @@ const D = {
     preview: 'Preview', prev: 'Previous', next: 'Next', slideOf: (a, b) => 'Slide ' + a + ' of ' + b, inFull: 'Full version',
     kinds: { title: 'Cover', agenda: 'Agenda', section: 'Section', bullets: 'Bullets', cards: 'Cards', kpi: 'KPIs', chart: 'Chart', nchart: 'Chart', timeline: 'Timeline', gap: 'Gap explained', table: 'Table', photos: 'Pictures', steps: 'Next steps', closing: 'Closing' },
     picsT: 'Pictures (optional)', picBtn: 'Add pictures', picLim: 'JPG or PNG, up to 5 MB each and up to 12. The first goes on the cover; a before/after pair is shown side by side.', capPh: 'Caption', roleNone: 'Picture', roleBefore: 'Before', roleAfter: 'After', picBad: 'Over the picture limits: JPG or PNG up to 5 MB, 12 pictures at most.',
-    dataT: 'Excel or CSV data file (optional)', dataBtn: 'Upload a data file', dataSample: 'Try the sample progress file', dataLim: 'xlsx or csv up to 2 MB. Each sheet of figures becomes a real chart you can edit in PowerPoint; text sheets become a table.', dataBad: 'Upload an xlsx or csv file under 2 MB.', dataOk: (n, k) => n + ': ' + k + ' sheet(s)', dataSampleName: 'Sample progress file', dataFaulty: 'Try a file with a mistake', dataFaultyName: 'Sample file with one wrong figure', prevBtn: 'Add last month’s file', prevLim: 'Optional: the same file with last month’s figures, so the deck adds a “What changed since the last report” slide.', prevOk: (n) => 'Last month: ' + n,
+    dataT: 'Excel or CSV data file (optional)', dataBtn: 'Upload a data file', dataSample: 'Try the sample progress file', dataLim: 'xlsx or csv up to 2 MB. Each sheet of figures becomes a real chart you can edit in PowerPoint; text sheets become a table.', dataBad: 'Upload an xlsx or csv file under 2 MB.', dataOk: (n, k) => n + ': ' + (k === 1 ? 'one sheet' : k + ' sheets'), sampleCleared: 'I cleared the sample notes: the deck now comes from your file. Add your own notes for the decision and causes.', dataSampleName: 'Sample progress file', dataFaulty: 'Try a file with a mistake', dataFaultyName: 'Sample file with one wrong figure', prevBtn: 'Add last month’s file', prevLim: 'Optional: the same file with last month’s figures, so the deck adds a “What changed since the last report” slide.', prevOk: (n) => 'Last month: ' + n,
     privacy: 'Your logo, pictures and file stay in your browser and are not uploaded anywhere.',
     fixesT: 'Add to your notes:', fixAdd: (n) => n.charAt(0).toUpperCase() + n.slice(1), fixDone: 'Outline added at the end of your notes; edit its text and figures',
     dlTitle: 'Download the deck', kSlides: 'slides', kVisual: 'visual slides', kVisualSub: 'KPIs, charts, timeline', kTrial: 'in the trial', kTrialSub: 'watermarked',
@@ -167,7 +167,13 @@ $('#dataFile').addEventListener('change', (e) => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   if (!/\.(xlsx|xls|csv)$/i.test(f.name) || f.size > 2 * MB) { DK.toast(DK.t('dataBad')); return; }
-  DK.readFile(f).then((wb) => { S.data = wb.sheets; S.dataName = f.name; build(); }).catch(() => DK.toast(DK.t('dataBad')));
+  DK.readFile(f).then((wb) => {
+    S.data = wb.sheets; S.dataName = f.name;
+    // the buyer's own file: the sample's notes and company go, so nothing of the sample project reaches their deck
+    const own = !E.SAMPLE_NAMES.test(JSON.stringify(wb.sheets));
+    if (own && (S.sample || E.SAMPLE_NAMES.test(notes.value) || E.SAMPLE_NAMES.test(company.value))) { notes.value = ''; if (E.SAMPLE_NAMES.test(company.value)) company.value = ''; S.sample = null; S.cur = 0; DK.toast(DK.t('sampleCleared')); }
+    build();
+  }).catch(() => DK.toast(DK.t('dataBad')));
 });
 $('#dataSample').addEventListener('click', () => { S.data = E.SAMPLES.status.data; S.dataName = 'sample'; build(); });
 $('#dataFaulty').addEventListener('click', () => { S.data = E.faultySample(S.lang === 'en' || (S.lang === 'auto' && E.detectLang(notes.value) === 'en') ? 'en' : 'ar'); S.dataName = 'faulty'; S.prev = null; S.prevName = ''; build(); });

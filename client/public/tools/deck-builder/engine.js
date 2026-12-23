@@ -353,10 +353,15 @@
     opts = opts || {};
     var type = TYPES[opts.type] ? opts.type : 'status';
     var text = String(notes || '');
+    // the buyer's own file: the sample's notes and company are dropped, so no sample name, cause or request is built into the buyer's deck
+    // (a file that is itself the sample project's, edited or not, keeps them: the notes then describe that file, and are checked against it)
+    var upload = Array.isArray(opts.data) && opts.data.length > 0 && !opts.data.sample && !SAMPLE_NAMES.test(JSON.stringify(opts.data)), sampleCleared = false;
+    if (upload && sampleNotes(text)) { text = ''; sampleCleared = true; }
+    if (upload && SAMPLE_NAMES.test(String(opts.company || ''))) { opts = Object.assign({}, opts, { company: '' }); sampleCleared = true; }
     var lang = opts.lang === 'ar' || opts.lang === 'en' ? opts.lang : detectLang(text);
     var A = AUTO[lang], parsed = parse(text);
     if (opts.data === 'sample') opts = Object.assign({}, opts, lang === 'en' ? { data: SAMPLES.status.dataEn, prevData: opts.prevData || SAMPLES.status.prevDataEn } : { data: SAMPLES.status.data, prevData: opts.prevData || SAMPLES.status.prevData }); // the sample workbook in the deck's language, with last month's for the «what changed» slide
-    var st = { punct: 0, signs: 0, splitBullets: 0, splitSlides: [], untitled: 0, numbers: 0, kpi: 0, chart: 0, timeline: 0, cards: 0, mixed: 0, rtlParas: 0, ltrParas: 0, emptyInput: !text.trim() };
+    var st = { punct: 0, signs: 0, splitBullets: 0, splitSlides: [], untitled: 0, numbers: 0, kpi: 0, chart: 0, timeline: 0, cards: 0, mixed: 0, rtlParas: 0, ltrParas: 0, emptyInput: !text.trim(), upload: upload, sampleCleared: sampleCleared, sampleLeft: upload && SAMPLE_NAMES.test(text) ? (text.match(SAMPLE_NAMES) || [])[0] : '' };
     var slides = [];
     function para(s) {
       // returns the text tidied for its direction, and counts what was fixed
@@ -482,7 +487,7 @@
     var web = text.match(/\b(?:https?:\/\/)?(?:www\.)[\w-]+(?:\.[\w-]+)+\b/); if (web) contact.push(web[0]);
     var ph = DK.latinDigits(text).match(/(?:\+966|00966|0)5\d(?:[\s-]?\d){7}/); if (ph) contact.push(ph[0]);
     slides.push({ kind: 'closing', title: A.thanks, subtitle: clean(opts.company || '') || deckTitle, contact: contact.join('   ·   ') });
-    generated(slides, parsed, lang, para, opts, st, type);
+    generated(slides, parsed, lang, para, opts, st, type, text);
 
     var deck = { lang: lang, dir: lang === 'ar' ? 'rtl' : 'ltr', type: type, title: deckTitle, company: clean(opts.company || ''), slides: slides, stats: st };
     deck.hasConclusion = parsed.blocks.some(function (b) { return TYPES[type].end.test(b.title || ''); });
@@ -585,7 +590,9 @@
     for (var c = 1; c < head.length; c++) if (body.filter(function (r) { return isNum(r[c]); }).length >= body.length * 0.8) numCols.push(c);
     if (!numCols.length) return null;
     var textCols = 0; for (var c2 = 1; c2 < head.length; c2++) if (numCols.indexOf(c2) < 0 && body.filter(function (r) { return r[c2] !== null && r[c2] !== undefined && String(r[c2]).trim() !== ''; }).length >= body.length * 0.5) textCols++;
-    if (textCols || /(سجل|جدول|قائمة|log|register|table|list)/i.test(sh.name || '')) return null;
+    if (textCols || /(سجل|جدول|قائمة|log|register|table|list|risk|مخاطر|خطر)/i.test(sh.name || '')) return null;
+    // a scale (probability, impact, score, rank) is not an amount to chart: it stays a table
+    if (numCols.every(function (c) { return /^(P|I|L|S|#)$|احتمال|أثر|الأثر|probab|impact|likelihood|severity|score|درجة|rating|تقييم|rank|ترتيب/i.test(head[c]); })) return null;
     numCols = numCols.slice(0, 4);
     var pctCol = function (c) { return /%|٪|نسبة|percent|progress/i.test(head[c]) || body.some(function (r) { return /%|٪/.test(String(r[c])); }); };
     var pct = numCols.every(pctCol);
@@ -609,12 +616,19 @@
     if (rows.length < 2) return null;
     var cols = Math.min(6, Math.max.apply(null, rows.map(function (r) { return r.length; })));
     var cell = function (v) { return v === null || v === undefined ? '' : typeof v === 'number' ? (Math.round(v * 100) / 100).toLocaleString('en-US') : clean(DK.latinDigits(String(v))); };
-    var head = rows[0].slice(0, cols).map(cell), body = rows.slice(1).map(function (r) { var o = []; for (var i = 0; i < cols; i++) o.push(cell(r[i])); return o; });
-    var numeric = head.map(function (h, i) { return i > 0 && body.every(function (r) { return r[i] === '' || isNum(r[i]); }); });
-    var sumCol = numeric.indexOf(true), total = 0;
+    var DATE_H = /(تاريخ|date|month|الشهر|شهر|period|الفترة|deadline|موعد)/i;
+    var headRaw = rows[0].slice(0, cols).map(cell);
+    // an Excel date serial is shown as a date when its column or its row is about a date, never as «45,809»
+    var asDate = function (v, ci, r) { if (typeof v !== 'number' || v < 30000 || v > 70000 || v % 1) return null; if (!DATE_H.test(headRaw[ci] || '') && !(ci > 0 && DATE_H.test(String(r[0] || '')))) return null; var d = DC ? DC.dateOf(v) : null; return d ? DC.fmtDate(d, lang) : null; };
+    var head = headRaw, body = rows.slice(1).map(function (r) { var o = []; for (var i = 0; i < cols; i++) { var dv = asDate(r[i], i, r); o.push(dv !== null ? dv : cell(r[i])); } return o; });
+    var numeric = head.map(function (h, i) { return i > 0 && body.every(function (r) { return r[i] === '' || isNum(r[i]); }) && body.some(function (r) { return r[i] !== ''; }); });
+    // a total only for amounts: not for a probability or impact scale, a score, a rank or a percentage
+    var NOT_SUM = /^(P|I|L|S|#|No\.?|م)$|احتمال|الأثر|أثر|probab|impact|likelihood|severity|score|درجة|rating|تقييم|rank|ترتيب|%|نسبة|percent|weight|وزن/i;
+    var sumCol = -1; numeric.forEach(function (ok, i) { if (sumCol < 0 && ok && !NOT_SUM.test(head[i] || '')) sumCol = i; });
+    var total = 0;
     if (sumCol > 0) body.forEach(function (r) { total += DK.num(r[sumCol]); });
     var unitM = sumCol > 0 && head[sumCol].match(/\(([^)]+)\)/);
-    return { head: head, rows: body, numeric: numeric, total: sumCol > 0 ? total : null, totalUnit: unitM ? clean(unitM[1]) : '' };
+    return { head: head, rows: body, numeric: numeric, total: sumCol > 0 ? total : null, totalUnit: unitM ? clean(unitM[1]) : '', sumCol: sumCol };
   }
   function fmtV(v, ds, lang) {
     var r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
@@ -676,7 +690,7 @@
   /** A sheet's own name, or a plain label when the file gave none (a CSV is read as "Sheet1"). */
   function sheetName(sh, ar) { var n = clean(sh.name || ''); return !n || /^(sheet|ورقة|ورقة العمل)\s*\d*$/i.test(n) ? (ar ? 'بيانات الملف المرفق' : 'Attached data') : n; }
   function insertAt(slides, i, arr) { Array.prototype.splice.apply(slides, [i, 0].concat(arr)); }
-  function generated(slides, parsed, lang, para, opts, st, type) {
+  function generated(slides, parsed, lang, para, opts, st, type, text) {
     var ar = lang === 'ar';
     // 1. action titles for figures and timelines that have no "> message" line
     slides.forEach(function (s) {
@@ -695,6 +709,7 @@
     // 2a. a project-control workbook: one model, checked against itself, drives the dashboard, S-curve and risk matrix
     var ctlRec = DC && opts.data ? DC.recognize(opts.data) : null, ctl = ctlRec ? DC.analyse(ctlRec) : null, ctlSkip = {};
     if (!ctl && type === 'status' && opts.data && opts.data.length) st.notControl = true;
+    if (ctl) notesAgainstFile(ctl, text);
     if (ctl) {
       var prevRec = opts.prevData ? DC.recognize(opts.prevData) : null, prev = prevRec ? DC.analyse(prevRec) : null;
       ctlSlides = DC.slides(ctl, lang, para, prev);
@@ -702,9 +717,11 @@
       st.control = { checks: ctl.checks, ok: ctl.ok, roles: Object.keys(ctlRec.roles), missing: ctl.missing || [], gap: ctl.gap, actual: ctl.actual, planned: ctl.planned };
       var I = ctl.info, cover = slides[0], late = ctl.delayDays > 0;
       cover.stats = [];
-      if (ctl.actual !== undefined) cover.stats.push({ label: ar ? 'الإنجاز الفعلي' : 'Actual progress', value: (Math.round(ctl.actual * 10) / 10) + '%', note: (ar ? 'المخطط ' : 'Planned ') + (Math.round(ctl.planned * 10) / 10) + '%', tone: ctl.gap <= -5 ? 'bad' : ctl.gap < -1 ? 'warn' : 'good' });
+      var dsp = ctl.disputed || {}, unsureNote = ar ? 'غير مؤكد: انظر الملحق' : 'Unconfirmed: see the appendix';
+      if (ctl.actual !== undefined) cover.stats.push({ label: ar ? 'الإنجاز الفعلي' : 'Actual progress', value: (Math.round(ctl.actual * 10) / 10) + '%', note: dsp.actual || dsp.planned ? unsureNote : (ar ? 'المخطط ' : 'Planned ') + (Math.round(ctl.planned * 10) / 10) + '%', tone: dsp.actual || dsp.planned ? 'warn' : ctl.gap <= -5 ? 'bad' : ctl.gap < -1 ? 'warn' : 'good' });
       if (ctl.forecastEnd) cover.stats.push({ label: ar ? 'التسليم المتوقع' : 'Forecast handover', value: DC.fmtDate(ctl.forecastEnd, lang, true), note: late ? (ar ? 'متأخر ' + arN(ctl.delayDays, ['يوماً واحداً', 'يومين', 'أيام', 'يوماً']) : ctl.delayDays + ' days late') : (ar ? 'في الموعد' : 'On time'), tone: late ? (ctl.delayDays > 30 ? 'bad' : 'warn') : 'good' });
-      if (ctl.bestOption && ctl.options && ctl.bestOption !== ctl.options[0]) cover.stats.push({ label: ar ? 'القرار المطلوب' : 'Decision needed', value: para(ctl.bestOption.name), note: ar ? 'يوفر ' + (Math.round((ctl.options[0].total - ctl.bestOption.total) * 10) / 10) + ' مليون ر.س' : 'Saves SAR ' + (Math.round((ctl.options[0].total - ctl.bestOption.total) * 10) / 10) + ' m', tone: 'good' });
+      if (dsp.options) { /* the decision's figures disagree: no decision on the cover */ }
+      else if (ctl.bestOption && ctl.options && ctl.bestOption !== ctl.options[0]) cover.stats.push({ label: ar ? 'القرار المطلوب' : 'Decision needed', value: para(ctl.bestOption.name), note: ar ? 'يوفر ' + (Math.round((ctl.options[0].total - ctl.bestOption.total) * 10) / 10) + ' مليون ر.س' : 'Saves SAR ' + (Math.round((ctl.options[0].total - ctl.bestOption.total) * 10) / 10) + ' m', tone: 'good' });
       else { var dS = ctlSlides.find(function (x) { return x.kind === 'decision' && x.tradeoff; }); if (dS) { var o0 = ctl.options[0], oA = ctl.options.find(function (o) { return o !== o0 && o.delay < o0.delay; });
         cover.stats.push({ label: ar ? 'القرار المطلوب' : 'Decision needed', value: para(oA.name), note: ar ? 'أسرع ' + (o0.delay - oA.delay) + ' يوماً بـ' + (Math.round((oA.total - o0.total) * 10) / 10) + ' مليون أكثر' : (o0.delay - oA.delay) + ' days sooner for SAR ' + (Math.round((oA.total - o0.total) * 10) / 10) + ' m more', tone: 'warn' }); } }
       if (!cover.subtitle && I.project) cover.subtitle = para(I.project);
@@ -720,7 +737,7 @@
         var tt = tb.total !== null ? (ar ? arN(n, ['بند واحد', 'بندان', 'بنود', 'بنداً']) + ' بإجمالي ' + (Math.round(tb.total * 10) / 10).toLocaleString('en-US') + (tb.totalUnit ? ' ' + tb.totalUnit : '') : n + ' items totalling ' + (Math.round(tb.total * 10) / 10).toLocaleString('en-US') + (tb.totalUnit ? ' ' + tb.totalUnit : '')) : nm;
         if (tb.total !== null && !ar) tt = tt.replace(nm + ': ', '');
         var totalRow = null;
-        if (tb.total !== null) { totalRow = tb.head.map(function () { return ''; }); totalRow[0] = ar ? 'الإجمالي' : 'Total'; totalRow[tb.numeric.indexOf(true)] = (Math.round(tb.total * 10) / 10).toLocaleString('en-US'); }
+        if (tb.total !== null) { totalRow = tb.head.map(function () { return ''; }); totalRow[0] = ar ? 'الإجمالي' : 'Total'; totalRow[tb.sumCol] = (Math.round(tb.total * 10) / 10).toLocaleString('en-US'); }
         chunk(tb.rows, 7).forEach(function (part, pi, all) { dataSlides.push({ kind: 'table', auto: true, kicker: nm, title: para(tt + (pi ? CONT[lang] : '')), head: tb.head.map(para), rows: part.map(function (r) { return r.map(para); }), numeric: tb.numeric, total: pi === all.length - 1 ? totalRow : null }); });
         st.datasets = (st.datasets || 0) + 1;
         return;
@@ -852,7 +869,9 @@
     L = L === 'en' ? 'en' : 'ar';
     var st = deck.stats, c = countKinds(deck), n = deck.slides.length, ins = [];
     var tname = TYPES[deck.type].name[L];
-    if (st.emptyInput) {
+    // no notes but a tracking file: the deck is the file's, and the file check still comes first
+    var fromFile = st.emptyInput && (st.control || st.notControl);
+    if (st.emptyInput && !fromFile) {
       return { summary: L === 'ar' ? 'الصق ملاحظاتك أو اكتب مخطط العرض، وسأرتبه في شرائح فوراً.' : 'Paste your notes or outline and I will arrange them into slides at once.',
         insights: [{ tone: 'info', title: L === 'ar' ? 'ابدأ بعنوان وأقسام' : 'Start with a title and sections', body: L === 'ar' ? 'سطر أول للعنوان، ثم عنوان لكل شريحة ينتهي بنقطتين (:) وتحته نقاط تبدأ بشرطة.' : 'First line is the title, then a heading per slide ending with a colon (:) and dash bullets under it.', action: L === 'ar' ? 'أو حمّل أحد الأمثلة الجاهزة.' : 'Or load one of the samples.' }] };
     }
@@ -860,7 +879,8 @@
     ['agenda', 'section', 'bullets', 'cards', 'kpi', 'chart', 'timeline'].forEach(function (k) { if (c[k]) parts.push(L === 'ar' ? arN(c[k], AR_FORMS[k]) : enN(c[k], EN_FORMS[k])); });
     if (st.control) { var auto = deck.slides.filter(function (x) { return x.auto; }).length; if (auto) parts.push(L === 'ar' ? arN(auto, ['شريحة من ملف المتابعة', 'شريحتين من ملف المتابعة', 'شرائح من ملف المتابعة', 'شريحة من ملف المتابعة']) : auto + ' slides from the tracking file'); }
     parts.push(L === 'ar' ? 'ختام' : 'a closing slide');
-    var summary = L === 'ar'
+    var summary = fromFile ? (L === 'ar' ? 'بنيت ' + arN(n, AR_FORMS.slide) + ' من ملف المتابعة وحده: ' + list(parts, L) + '. اكتب ملاحظاتك لتضيف القرار المطلوب والأسباب بكلماتك.' : 'I built ' + n + ' slides from the tracking file alone: ' + list(parts, L) + '. Add your notes to put the decision and the causes in your own words.')
+      : L === 'ar'
       ? 'رتّبت ملاحظاتك في ' + arN(n, AR_FORMS.slide) + ' لـ«' + tname + '»: ' + list(parts, L) + '. الملف نص حقيقي قابل للتعديل في PowerPoint.'
       : 'I arranged your notes into ' + n + ' slides for a ' + tname.toLowerCase() + ': ' + list(parts, L) + '. The file is real, editable text in PowerPoint.';
     // 0. the tracking file checked against itself, before anything else: the one thing a general chat tool does not do unasked
@@ -868,7 +888,7 @@
       var bad = st.control.checks.filter(function (k) { return !k.ok; }), nk = st.control.checks.length;
       var gaps = bad.some(function (k) { return k.key === 'empty month'; });
       ins.push(bad.length ? { tone: 'bad', w: 11,
-        title: L === 'ar' ? 'وجدت ' + arN(bad.length, gaps ? ['خطأً واحداً', 'خطأين', 'أخطاء', 'خطأً'] : ['تعارضاً واحداً', 'تعارضين', 'تعارضات', 'تعارضاً']) + ' في ملف المتابعة قبل صنع العرض' : 'I found ' + bad.length + (gaps ? ' problem' : ' contradiction') + (bad.length > 1 ? 's' : '') + ' in the tracking file before building the deck',
+        title: L === 'ar' ? 'وجدت ' + arN(bad.length, gaps ? ['خطأً واحداً', 'خطأين', 'أخطاء', 'خطأً'] : ['تعارضاً واحداً', 'تعارضين', 'تعارضات', 'تعارضاً']) + ' في ملف المتابعة قبل صنع العرض' : 'I found ' + (bad.length === 1 ? 'one' : bad.length) + (gaps ? ' problem' : ' contradiction') + (bad.length > 1 ? 's' : '') + ' in the tracking file before building the deck',
         body: bad.map(function (k) { return L === 'ar' ? k.ar : k.en; }).join(L === 'ar' ? '؛ ' : '; ') + '.',
         action: L === 'ar' ? 'صحّح الخلية في ملفك ثم ارفعه مرة أخرى؛ الملحق في آخر العرض يذكر الورقة والخلايا لكل رقم.' : 'Fix the cell in your file and upload it again; the appendix names the sheet and cells for every figure.' }
         : { tone: 'good', w: 11,
@@ -876,6 +896,14 @@
         body: (L === 'ar' ? 'منها: ' : 'Including: ') + st.control.checks.slice(0, 3).map(function (k) { return L === 'ar' ? k.ar : k.en; }).join(L === 'ar' ? '؛ ' : '; ') + '.',
         action: L === 'ar' ? 'ملحق «مصدر كل رقم» في آخر العرض يذكر الورقة والخلايا لكل رقم.' : 'The “where each figure comes from” appendix names the sheet and cells for every figure.' });
     }
+    if (st.sampleCleared) ins.push({ tone: 'info', w: 10.3,
+      title: L === 'ar' ? 'حذفت ملاحظات المثال لأنك رفعت ملفك' : 'I dropped the sample notes because you uploaded your own file',
+      body: L === 'ar' ? 'العرض الآن من ملفك وحده، بلا اسم أو سبب أو طلب من المثال.' : 'The deck now comes from your file alone, with no name, cause or request from the sample.',
+      action: L === 'ar' ? 'اكتب ملاحظاتك: القرار المطلوب، وأسباب التأخر، والخطوات التالية.' : 'Write your notes: the decision you need, the causes of delay and the next steps.' });
+    if (st.sampleLeft) ins.push({ tone: 'bad', w: 10.95,
+      title: L === 'ar' ? 'ملاحظاتك ما زالت تذكر «' + st.sampleLeft + '» من المثال' : 'Your notes still name “' + st.sampleLeft + '” from the sample',
+      body: L === 'ar' ? 'الملف المرفوع ملفك، والملاحظات من مشروع المثال، فسيخلط العرض بينهما.' : 'The uploaded file is yours but the notes are the sample project’s, so the deck would mix the two.',
+      action: L === 'ar' ? 'امسح الملاحظات أو اكتب ملاحظات مشروعك.' : 'Clear the notes or write your own project’s.' });
     if (st.notControl) ins.push({ tone: 'info', w: 10.4,
       title: L === 'ar' ? 'الملف المرفوع ليس ملف متابعة مشروع' : 'The file you uploaded is not a project tracking file',
       body: L === 'ar' ? 'لم أجد فيه أوراقاً مثل الأعمال بأوزانها أو منحنى التقدم أو المراحل، فحوّلت أوراقه إلى رسوم بيانية فقط، دون لوحة مؤشرات أو قرار محسوب.' : 'It has no sheets such as disciplines with weights, an S-curve or milestones, so its sheets became charts only, with no dashboard or costed decision.',
@@ -994,8 +1022,32 @@
   function faultySample(lang) {
     var b = JSON.parse(JSON.stringify(lang === 'en' ? SAMPLES.status.dataEn : SAMPLES.status.data));
     b.forEach(function (sh) { if (/(التدفق النقدي|cash)/i.test(sh.name)) sh.rows[3][3] = Math.round((sh.rows[3][3] + 2) * 10) / 10; });
-    return b;
+    return markSample(b);
   }
+  /** Sample workbooks carry a mark, so a file the buyer uploads is never mistaken for one (and the sample's notes never ride along with it). */
+  /** The figures the notes state against the same figures in the file: the cost of each option, the contract value, actual progress.
+      A difference is a failed check, so the slide built on that figure says so instead of stating it (control.js m.disputed). */
+  function notesAgainstFile(ctl, text) {
+    var lines = String(text || '').split(/\n/).map(function (l) { return DK.latinDigits(l); });
+    var near = function (re, unit) { for (var i = 0; i < lines.length; i++) if (re.test(lines[i])) { var m = lines[i].match(unit); if (m) return parseFloat(m[1].replace(/,/g, '')); } return null; };
+    var add = function (ok, ar, en, keys) { ctl.checks.push({ ok: ok, ar: ar, en: en, key: 'notes', keys: keys }); };
+    var esc = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    var MIL = /(\d[\d,]*\.?\d*)\s*(?:مليون|ملايين|m\b|million)/i;
+    (ctl.options || []).forEach(function (o, k) {
+      if (!k || !o.name) return;
+      var n = near(new RegExp(esc(o.name), 'i'), MIL);
+      if (n !== null && Math.abs(n - o.cost) > Math.max(0.05, 0.05 * Math.max(n, o.cost))) add(false, 'ملاحظاتك تقول إن «' + o.name + '» تكلف ' + n + ' مليون، وورقة الخيارات تقول ' + o.cost, 'Your notes say the ' + o.name.toLowerCase() + ' costs ' + n + ' m; the options sheet says ' + o.cost + ' m', ['options']);
+    });
+    var I = ctl.info || {};
+    if (I.contract) { var c = near(/(قيمة العقد|contract value|contract sum)/i, MIL); if (c !== null && Math.abs(c - I.contract) > Math.max(0.05, 0.01 * I.contract)) add(false, 'ملاحظاتك تقول إن قيمة العقد ' + c + ' مليون، وورقة بيانات المشروع تقول ' + I.contract, 'Your notes give a contract value of ' + c + ' m; the project data sheet says ' + I.contract + ' m', ['contract', 'margin']); }
+    if (ctl.actual !== undefined) { var a = near(/(الإنجاز الفعلي|نسبة الإنجاز|actual progress)/i, /(\d+\.?\d*)\s*%/); if (a !== null && Math.abs(a - ctl.actual) > 0.5) add(false, 'ملاحظاتك تقول إن الإنجاز ' + a + '%، والملف يقول ' + ctl.actual + '%', 'Your notes give progress as ' + a + '%; the file says ' + ctl.actual + '%', ['actual', 'gap']); }
+    ctl.disputed = {}; ctl.checks.forEach(function (c2) { if (!c2.ok) (c2.keys || []).forEach(function (k2) { if (!ctl.disputed[k2]) ctl.disputed[k2] = c2; }); });
+    ctl.ok = ctl.checks.every(function (c2) { return c2.ok; });
+  }
+  function markSample(book) { if (book && !book.sample) Object.defineProperty(book, 'sample', { value: true, enumerable: false }); return book; }
+  // names that belong to the samples alone: never in a deck built from the buyer's own file
+  var SAMPLE_NAMES = /(الرواسي|الواحة|أفق للاستشارات|Rawasi|Al-?Waha|Ofoq)/i;
+  function sampleNotes(t) { var x = String(t || '').trim(); if (!x) return false; return Object.keys(SAMPLES).some(function (k) { var S = SAMPLES[k]; return [S.notes, S.notesEn].some(function (n) { return n && String(n).trim() === x; }); }); }
   var SAMPLES = {
     status: { company: 'شركة الرواسي للمقاولات', lang: 'ar', notes: [
       '# تقرير حالة مشروع برج الواحة السكني',
@@ -1254,6 +1306,7 @@
     ].join('\n') }
   };
 
-  return { faultySample: faultySample, build: build, parse: parse, read: read, isRtl: isRtl, detectLang: detectLang, fixPunct: fixPunct, guardSigns: guardSigns,
+  ['status', 'statusLegacy'].forEach(function (k) { ['data', 'prevData', 'dataEn', 'prevDataEn'].forEach(function (f) { if (SAMPLES[k] && SAMPLES[k][f]) markSample(SAMPLES[k][f]); }); });
+  return { faultySample: faultySample, SAMPLE_NAMES: SAMPLE_NAMES, markSample: markSample, build: build, parse: parse, read: read, isRtl: isRtl, detectLang: detectLang, fixPunct: fixPunct, guardSigns: guardSigns,
     numbersIn: numbersIn, metricOf: metricOf, datasetOf: datasetOf, dataStory: dataStory, causesFrom: causesFrom, dateOf: dateOf, splitLong: splitLong, TYPES: TYPES, LIMITS: LIMITS, SAMPLES: SAMPLES, TEMPLATES: TEMPLATES, LRM: LRM };
 });

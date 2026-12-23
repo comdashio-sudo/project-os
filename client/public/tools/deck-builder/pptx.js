@@ -809,9 +809,9 @@
       sh.push(rect(X.b, by, bw, 12, th.track, { radius: 50000, name: 'Track' }));
       if (r.a > 0) sh.push(rect(X.b, by, Math.max(6, bw * r.a / 100), 12, tot ? th.hero : th.chart2, { radius: 50000, name: 'Actual' }));
       sh.push(rect(X.b + bw * r.p / 100 - 1.5, by - 5, 3, 22, th.ink, { name: 'Planned tick' }));
-      sh.push(text(X.v, y, cV - 20, rh - 6, [para([run((Math.round(r.a * 10) / 10).toFixed(1) + '%', 15, th.ink, { bold: true }), run(' / ' + (Math.round(r.p * 10) / 10).toFixed(1) + '%', 13, th.muted)], { align: 'ctr' })], { anchor: 'ctr', name: 'Values', autofit: false }));
-      var g = Math.round(r.gap * 10) / 10;
-      sh.push(text(X.g, y, cG, rh - 6, [para([run(g === 0 ? '0' : signed(g, 1), 15, g < -1 ? T.bad : g < 0 ? T.warn : th.ink2, { bold: true })], { align: 'ctr' })], { anchor: 'ctr', name: 'Gap share', autofit: false }));
+      sh.push(text(X.v, y, cV - 20, rh - 6, [para([run(r.aBlank ? (ar ? 'فارغ' : 'blank') : (Math.round(r.a * 10) / 10).toFixed(1) + '%', 15, r.aBlank ? T.warn || th.ink : th.ink, { bold: true }), run(' / ' + (r.pBlank ? (ar ? 'فارغ' : 'blank') : (Math.round(r.p * 10) / 10).toFixed(1) + '%'), 13, th.muted)], { align: 'ctr' })], { anchor: 'ctr', name: 'Values', autofit: false }));
+      var g = r.gap === null || r.gap === undefined ? null : Math.round(r.gap * 10) / 10;
+      sh.push(text(X.g, y, cG, rh - 6, [para([run(g === null ? (ar ? '؟' : '?') : g === 0 ? '0' : signed(g, 1), 15, g < -1 ? T.bad : g < 0 ? T.warn : th.ink2, { bold: true })], { align: 'ctr' })], { anchor: 'ctr', name: 'Gap share', autofit: false }));
     });
     return sh;
   }
@@ -827,15 +827,15 @@
     }
     if (sl.dataDate) { var xd = X(sl.dataDate); for (var yy = y0 + 22; yy < y0 + G.bodyH; yy += 7) sh.push({ t: 'rect', abs: true, x: xd - 0.6, y: yy, w: 1.2, h: 4, fill: th.ink2, name: 'Data date' }); sh.push({ t: 'text', abs: true, x: xd + 4, y: y0 + G.bodyH - 16, w: 110, h: 16, paras: [para([run(ar ? 'تاريخ البيانات' : 'Data date', 11, th.ink2, { bold: true })], { align: rtl ? 'end' : 'start', rtl: ar })], anchor: 't', name: 'Data date label', autofit: false }); }
     sl.rows.forEach(function (r, k) {
-      var y = y0 + 28 + k * rh, cy = y + rh / 2 - 3, late = r.delay > 0, col = r.done ? T.good : late ? T.bad : th.chart2;
+      var y = y0 + 28 + k * rh, cy = y + rh / 2 - 3, late = r.delay > 0, noFc = !r.fc && !r.done, col = r.done ? T.good : late ? T.bad : noFc ? th.muted : th.chart2;
       if (k % 2 === 0) sh.push(rect(MX, y - 2, CW, rh - 4, th.panel, { radius: 4000, alpha: 0.7, name: 'Row band' }));
       sh.push(text(MX + 8, y, cN - 16, rh - 8, [para([run(r.name, 14, th.ink, { bold: true })], { lnSp: 96 }), para([run((ar ? 'التعاقدي ' : 'Contract ') + r.baseT, 11, th.muted)])], { anchor: 'ctr', name: 'Milestone', autofit: false }));
       var xb = X(r.base), xf = X(r.fc || r.base);
       if (Math.abs(xf - xb) > 1) sh.push({ t: 'rect', abs: true, x: Math.min(xb, xf), y: cy - 2.5, w: Math.abs(xf - xb), h: 5, fill: col, alpha: 0.55, name: 'Slip' });
       sh.push({ t: 'rect', abs: true, x: xb - 6, y: cy - 6, w: 12, h: 12, fill: th.bg, line: { w: 1.6, color: th.ink2 }, rot: 45, name: 'Contract date' });
-      sh.push({ t: 'ellipse', abs: true, x: xf - 7, y: cy - 7, w: 14, h: 14, fill: col, name: 'Forecast date' });
+      if (!noFc) sh.push({ t: 'ellipse', abs: true, x: xf - 7, y: cy - 7, w: 14, h: 14, fill: col, name: 'Forecast date' });
       var dT = r.done ? (ar ? 'مكتمل' : 'Done') + (r.delay ? ' (' + signed(r.delay, 0) + ')' : '') : late ? signed(r.delay, 0) + (ar ? ' يوماً' : ' days') : (ar ? 'في الموعد' : 'On time');
-      sh.push(text(W - MX - cD - 40, y, cD + 34, rh - 8, [para([run(r.stateT || dT, r.done ? 13 : 15, col, { bold: true })], { align: 'end' }), para([run(r.done ? r.fcT : (ar ? 'المتوقع ' : 'Forecast ') + r.fcT, 11, th.muted)], { align: 'end' })], { anchor: 'ctr', name: 'Delay', autofit: false }));
+      sh.push(text(W - MX - cD - 40, y, cD + 34, rh - 8, [para([run(r.stateT || dT, r.done ? 13 : 15, col, { bold: true })], { align: 'end' }), para([run(r.done ? r.fcT : noFc ? (ar ? 'لا تاريخ متوقع في الملف' : 'No forecast date in the file') : (ar ? 'المتوقع ' : 'Forecast ') + r.fcT, 11, th.muted)], { align: 'end' })], { anchor: 'ctr', name: 'Delay', autofit: false }));
     });
     // legend
     sh.push(text(MX, G.lineY - 4 - 16, 420, 16, [para([run(ar ? '◇ التاريخ التعاقدي   ● الفعلي أو المتوقع' : '◇ contract date   ● actual or forecast', 11, th.muted)])], { name: 'Legend', autofit: false }));
@@ -917,7 +917,7 @@
       sh.push(text(lx, y + 6, 26, 26, [para([run(String(r.no), 13, 'FFFFFF', { bold: true })], { align: 'ctr', rtl: false })], { anchor: 'ctr', fill: levelColor(th, r.level), radius: 50000, autofit: false, name: 'Risk number' }));
       var tw = lw - 36 - 56, ts = 16; while (ts > 13 && lines(r.text, tw, ts, true) > 1) ts--;
       sh.push(text(lx + 36, y + 2, tw, 22, [para([run(r.text, ts, th.ink, { bold: true })])], { name: 'Risk', autofit: false }));
-      var sub = (r.owner ? r.owner + ': ' : '') + (r.resp || ''), ss = 13; while (ss > 11 && lines(sub, tw, ss) > 1) ss--;
+      var sub = r.owner && r.resp ? r.owner + ': ' + r.resp : (r.owner || r.resp || ''), ss = 13; while (ss > 11 && lines(sub, tw, ss) > 1) ss--;
       if (sub) sh.push(text(lx + 36, y + 25, tw, 20, [para([run(sub, ss, th.muted)])], { name: 'Risk response', autofit: false }));
       sh.push(chip(lx + lw - 46, y + 8, 46, 24, String(r.score), levelColor(th, r.level), 'FFFFFF', 13));
       if (k < sl.risks.length - 1) sh.push(rect(lx, y + rh - 2, lw, 0.75, th.line, { name: 'Divider' }));
