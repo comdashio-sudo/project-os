@@ -2,7 +2,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { pitchOf, say } from "@shared/storeMarketing";
 import type { CatalogLanguage } from "@shared/productCatalog";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { STAGES, fallbackStage, type StageSpec } from "@shared/storeStages";
 
 export { fallbackStage };
@@ -25,11 +25,22 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
   const spec = full && compact ? { ...full, paper: undefined, kpis: full.kind === "invest" || full.kind === "ring" ? full.kpis : undefined, rows: full.rows?.slice(0, 3), bars: full.bars?.slice(0, full.kind === "week" || full.kind === "tiles" || full.kind === "columns" || full.kind === "heat" ? 5 : 3), tasks: full.tasks?.slice(0, 4), chat: full.chat?.slice(0, 2) } : full;
   const ref = React.useRef<HTMLElement>(null);
   const [onScreen, setOnScreen] = useState(!compact);
+  // speed (owner 2026-12-23, «the store is slow»): a card's picture is drawn only once the card comes near the screen (600 px ahead), so the store does not
+  // build twenty pictures before the first one is seen; the cards on the first screen are drawn before the first paint (useLayoutEffect). Where the browser
+  // cannot tell (no IntersectionObserver, and the drawing made at build time) every picture is drawn.
+  const [near, setNear] = useState(!compact || typeof IntersectionObserver !== "function");
+  useLayoutEffect(() => {
+    if (near || !ref.current) return;
+    const box = ref.current.getBoundingClientRect();
+    if (box.top < window.innerHeight + 600 && box.bottom > -600) setNear(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only the first look decides; the observer below does the rest
   useEffect(() => {
     if (!compact || !ref.current || typeof IntersectionObserver !== "function") return;
-    const observer = new IntersectionObserver(entries => setOnScreen(entries.some(entry => entry.isIntersecting)), { rootMargin: "80px" });
-    observer.observe(ref.current);
-    return () => observer.disconnect();
+    const element = ref.current;
+    const moving = new IntersectionObserver(entries => setOnScreen(entries.some(entry => entry.isIntersecting)), { rootMargin: "80px" });
+    const coming = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { setNear(true); coming.disconnect(); } }, { rootMargin: "600px" });
+    moving.observe(element); coming.observe(element);
+    return () => { moving.disconnect(); coming.disconnect(); };
   }, [compact]);
   const { language } = useLanguage();
   const lang: CatalogLanguage = language === "en" ? "en" : language === "ur" ? "ur" : "ar";
@@ -51,6 +62,8 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
     return () => window.clearInterval(timer);
   }, [Boolean(spec), id, last, onScreen]); // eslint-disable-line react-hooks/exhaustive-deps -- spec is rebuilt each render in compact mode
   if (!spec) return null;
+  // a card far below the screen: the frame of its picture, empty, until it comes near
+  if (!near) return <figure ref={ref} className="ps-stage ps-compact" data-wait="" aria-hidden="true" style={{ margin: 0 }} />;
   const done = step >= last;
   const status = say(spec.status[done ? 2 : step < Math.ceil(count / 2) ? 0 : 1], lang);
   const shown = (index: number) => step > index;
@@ -139,7 +152,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
   })();
 
   return (
-    <figure ref={ref} className={compact ? "ps-stage ps-compact" : "sl-stage ps-stage"} role="img" aria-label={say(spec.label, lang)} data-stage={spec.kind} data-offer={id} style={{ margin: 0 }}>
+    <figure ref={ref} className={compact ? "ps-stage ps-compact" : "sl-stage ps-stage"} role="img" aria-label={say(spec.label, lang)} data-stage={spec.kind} data-offer={id} data-still={compact && !onScreen ? "" : undefined} style={{ margin: 0 }}>
       {spec.paper ? (
         <div className="sl-sheet ps-paper" aria-hidden="true">
           <span className="ps-tag">{t.today}</span>

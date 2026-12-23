@@ -169,3 +169,9 @@
 @media (prefers-reduced-motion:reduce){.ps-grid b{animation:none}}
 .ps-list[data-look=checklist] .sl-row{grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center}
 .ps-stage:has(.ps-paper) .ps-invest .ps-curve{max-height:64px}
+
+/* speed (owner 2026-12-23): a card's picture far below the screen is an empty frame until it comes near (ProductStage), and a picture off the screen holds
+   its CSS motion; the cards themselves are laid out only when near the screen (content-visibility), their last size kept */
+.ps-compact[data-wait]{min-height:170px;border-radius:14px;background:color-mix(in srgb,var(--sl-night) 62%,transparent)}
+.ps-compact[data-still] *,.ps-compact[data-still] *::before,.ps-compact[data-still] *::after{animation-play-state:paused!important}
+.store-live .sl-emp{content-visibility:auto;contain-intrinsic-size:auto 560px}
