@@ -12,7 +12,7 @@ import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { STORE_PAGES, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { POLICIES_PAGE, STORE_PAGES, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
 import { pathToFileURL } from "node:url";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
@@ -47,6 +47,7 @@ writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pa
 const drawnOffers = offerSlugs(listDrawn);
 mkdirSync(join(output, "static", "store-pages"), { recursive: true });
 for (const slug of drawnOffers) writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, renderStorePage(`/products/${slug}`)));
+writeFileSync(join(output, "static", POLICIES_PAGE.file), storePageHtml(indexHtml, pageAssets(viteManifest, POLICIES_PAGE.page), undefined, renderStorePage("/policies")));
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
@@ -95,6 +96,7 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     // the store's pages open on the store's own first page (see above); every other route on the app's
     ...drawnOffers.map(slug => ({ src: `^/products/${slug}/?$`, dest: `/${offerPageFile(slug)}`, headers: { "Cache-Control": NO_CACHE } })),
     ...STORE_PAGES.map(store => ({ src: store.route, dest: `/${store.file}`, headers: { "Cache-Control": NO_CACHE } })),
+    { src: POLICIES_PAGE.route, dest: `/${POLICIES_PAGE.file}`, headers: { "Cache-Control": NO_CACHE } },
     { src: "/(.*)", dest: "/index.html", headers: { "Cache-Control": NO_CACHE } },
   ],
   crons: PRO_CRONS

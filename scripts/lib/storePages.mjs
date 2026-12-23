@@ -80,6 +80,9 @@ export const STORE_PAGES = [
   { file: "product.html", page: "src/pages/ProductDetail.tsx", route: "^/products/[^/]+/?$" },
 ];
 
+/** The store's policies page (/policies), drawn at build time like the store (its seller details arrive live). */
+export const POLICIES_PAGE = { file: "policies.html", page: "src/pages/StorePolicies.tsx", route: "^/policies/?$" };
+
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
 export function installDrawingGlobals() {
   const storage = () => { const kept = new Map(); return { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)), removeItem: key => kept.delete(key), clear: () => kept.clear(), key: () => null, length: 0 }; };

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
+import { FIRST_PAINT_ID, POLICIES_PAGE, STORE_FONTS, STORE_PAGES, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
 import { FIRST_PAINT_ID as PAGE_FIRST_PAINT_ID } from "../../client/src/components/store/firstPaint";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -72,5 +72,15 @@ describe("the store's own first page (owner's order 2026-12-23, speed)", () => {
     expect(build.indexOf("...STORE_PAGES.map(")).toBeLessThan(build.indexOf('dest: "/index.html"'));
     expect(build.indexOf('handle: "filesystem"')).toBeLessThan(build.indexOf("...STORE_PAGES.map("));
     expect(build).toContain('!source.includes(`${join("dist", "public", ".vite")}`)');
+  });
+
+  it("the policies page (/policies) is drawn at build time like the store and the CDN sends it there, before the app's own fallback", () => {
+    expect(POLICIES_PAGE.file).toBe("policies.html");
+    expect(new RegExp(POLICIES_PAGE.route).test("/policies")).toBe(true);
+    expect(new RegExp(POLICIES_PAGE.route).test("/policies/")).toBe(true);
+    expect(new RegExp(POLICIES_PAGE.route).test("/policiesx")).toBe(false);
+    expect(build).toContain('renderStorePage("/policies")');
+    expect(build.indexOf("POLICIES_PAGE.route")).toBeLessThan(build.indexOf('dest: "/index.html"'));
+    expect(build.indexOf('handle: "filesystem"')).toBeLessThan(build.indexOf("POLICIES_PAGE.route"));
   });
 });

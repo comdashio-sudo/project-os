@@ -19,6 +19,7 @@ import { buildOffers, offerFromSlug, offerPath, tasleemPricing, type Offer } fro
 import { BrandMark, OfferActions, OfferPrice, ReadinessBadge, type StoreActions } from "@/components/store/StoreOffers";
 import type { Language } from "@/lib/language";
 import { Link, useLocation, useParams } from "wouter";
+import { PoliciesLink } from "@/components/store/PoliciesLink";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
@@ -215,7 +216,7 @@ export default function ProductDetail() {
             {primary ? <div className="sl-mbar" data-shown={barShown ? "" : undefined}>{primary}</div> : null}
           </>
         )}
-        <footer className="sl-foot"><div className="sl-wrap">DASHIO</div></footer>
+        <footer className="sl-foot"><div className="sl-wrap">DASHIO · <PoliciesLink /></div></footer>
       </main>
     </DirectionProvider>
   );

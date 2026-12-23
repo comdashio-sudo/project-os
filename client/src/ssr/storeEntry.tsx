@@ -11,6 +11,7 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
+import StorePolicies from "@/pages/StorePolicies";
 
 export function renderStorePage(path: string): string {
   // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading
@@ -21,7 +22,7 @@ export function renderStorePage(path: string): string {
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/policies" component={StorePolicies} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>
