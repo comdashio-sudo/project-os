@@ -1,4 +1,5 @@
 import { Badge, Card, Segmented } from "@/components/ds";
+import { ProductStage } from "./ProductStage";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
@@ -113,6 +114,8 @@ export function OfferCard({ offer, rows, language, actions, prices = "ready" }: 
       <div className="sl-emp-hd"><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
       <h3>{say(offer.pitch.outcome, lang)}</h3>
       <p className="text-sm font-semibold" data-name>{offer.name ? (offer.name[lang] ?? say(offer.name, lang)) : null}</p>
+      {/* owner 2026-12-23: the moving picture of each offer's own work, on its card too (ProductStage, compact) */}
+      <ProductStage id={offer.id} compact />
       <ul className="flex flex-col gap-1.5 text-[15px] leading-7">
         {offer.pitch.outputs.slice(0, 3).map(output => (
           <li key={output.en} className="flex items-start gap-2"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" className="mt-1.5 shrink-0 text-primary"><path d="M3 9.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg><span>{say(output, lang)}</span></li>

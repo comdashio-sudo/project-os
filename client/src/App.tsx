@@ -3,7 +3,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { LanguageAccountSync } from "./contexts/LanguageAccountSync";
 import RequireAuth from "./components/RequireAuth";
-import { ContentSkeleton } from "./components/ShellSkeleton";
+import { ContentSkeleton, StoreSkeleton } from "./components/ShellSkeleton";
 import { PageGate, PermissionProvider } from "./lib/permissions";
 import { IMPORT_HUB_READERS, REPORTS_HUB_READERS, SITE_HUB_READERS, type PageKey } from "@shared/pageAccess";
 import { RouteBoundary } from "./components/RouteBoundary";
@@ -25,8 +25,10 @@ const Toaster = lazy(() => import("@/components/ui/sonner").then(m => ({ default
 const ProductShell = lazy(() => import("./components/ProductShell").then(m => ({ default: m.ProductShell })));
 const Home = lazyPage(lazy(() => import("./pages/Home")));
 const Login = lazyPage(lazy(() => import("./pages/Login")));
-const Products = lazyPage(lazy(() => import("./pages/Products")));
-const ProductDetail = lazyPage(lazy(() => import("./pages/ProductDetail")));
+// the store's pages arrive on the store's own navy (liveShift.css loads with them), so a visitor never sees the light skeleton flash first (2026-12-23)
+const storePage = (Page: ComponentType<any>) => function LazyStoreRoute(props: any) { return <Suspense fallback={<StoreSkeleton />}><Page {...props} /></Suspense>; };
+const Products = storePage(lazy(() => import("./pages/Products")));
+const ProductDetail = storePage(lazy(() => import("./pages/ProductDetail")));
 const ProtectedTryTool = withAuth(lazyPage(lazy(() => import("./pages/TryTool"))));
 const ProtectedStoreAdmin = withAuth(lazyPage(lazy(() => import("./pages/StoreAdmin"))));
 const Unsubscribe = lazyPage(lazy(() => import("./pages/Unsubscribe")));

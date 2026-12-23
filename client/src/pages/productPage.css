@@ -1,0 +1,85 @@
+/* The offer page template of 2026-12-23 (owner: «لا أقبل إلا بأعلى من هذا المستوى»), on the store's «live shift» (liveShift.css). One page for every offer:
+   the hero with its moving picture and three facts, today against tomorrow, what comes out as numbered cards, the steps as a line of stations, who it is
+   for, the trial clock, the price, the questions, and a closing band; on a phone the one action stays at hand in a bar. DASHIO colours only. */
+.pd-page .pd-hero>.sl-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pd-hero .sl-h1{font-size:clamp(32px,3.4vw,54px)}
+.pd-price{margin-top:18px;min-height:28px}
+.pd-price b{font:800 22px var(--sl-display);color:#fff}
+.pd-facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 0;padding:0;list-style:none;color:var(--sl-soft);font-size:14.5px}
+.pd-facts li{display:inline-flex;align-items:center;gap:8px}
+.pd-facts svg{color:var(--dashio-aqua);flex:none}
+.pd-body{display:grid;gap:18px;padding-bottom:72px}
+.pd-h2{font-size:clamp(22px,2vw,28px)!important}
+
+/* today → tomorrow */
+.pd-ba{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:stretch;gap:12px}
+.pd-arrow{display:grid;place-items:center;color:var(--dashio-aqua)}
+.pd-arrow svg:dir(rtl){transform:scaleX(-1)}
+.pd-eyebrow{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;padding:3px 12px;border-radius:999px;font-size:12.5px;font-weight:700}
+.pd-before{background:linear-gradient(170deg,#1A2338 0%,var(--sl-deep) 70%)}
+.pd-before .pd-eyebrow{background:#45213A;color:#FFC9D5}
+.pd-after{position:relative;overflow:hidden;background:linear-gradient(170deg,#0F3A4A 0%,var(--sl-deep) 72%);border-color:#1F6B73!important}
+.pd-after .pd-eyebrow{background:#0E3F4A;color:#A7F3EC}
+.pd-after::after{content:"";position:absolute;inset-inline-end:-60px;top:-60px;width:180px;height:180px;border-radius:50%;border:26px solid color-mix(in srgb,var(--dashio-aqua) 12%,transparent);pointer-events:none}
+
+/* what comes out */
+.pd-outputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
+.pd-outputs li{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent);color:#fff;font-size:15.5px;line-height:1.6}
+.pd-outputs svg{color:var(--dashio-aqua)}
+.pd-num{position:absolute;top:14px;inset-inline-end:16px;font:800 13px var(--sl-display);color:var(--sl-mute);letter-spacing:.04em}
+
+/* how it works: stations on a line */
+.pd-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:22px 0 0;padding:0;list-style:none;position:relative}
+.pd-how li{position:relative;display:flex;flex-direction:column;gap:6px;padding:20px 18px 18px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent)}
+.pd-how li span:last-child{font-size:16px;line-height:1.6;color:#fff}
+.pd-how small{color:var(--sl-mute);font-size:12.5px;font-weight:700}
+.pd-step-n{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;margin-bottom:6px;border:1px solid var(--dashio-aqua);color:var(--dashio-aqua);font:800 17px var(--sl-display);background:var(--sl-deep)}
+.pd-how li:not(:last-child)::after{content:"";position:absolute;top:39px;inset-inline-start:calc(18px + 40px + 8px);inset-inline-end:-14px;height:2px;background:linear-gradient(90deg,var(--dashio-aqua),var(--sl-line));opacity:.55}
+.pd-how li:not(:last-child):dir(rtl)::after{background:linear-gradient(270deg,var(--dashio-aqua),var(--sl-line))}
+
+/* who it is for */
+.pd-who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}
+.pd-who h3{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--sl-mute)}
+
+/* the trial */
+.pd-trial{display:grid;grid-template-columns:minmax(160px,240px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.pd-trial .sl-clock{width:min(220px,100%)}
+.pd-trial .sl-clock-in b{font-size:clamp(38px,4vw,54px)}
+
+/* the sample, the previews */
+.pd-shot{border-radius:14px;border:1px solid var(--sl-line);box-shadow:0 30px 60px -30px rgb(0 0 0 / .7)}
+.pd-table th{color:var(--sl-mute);font-weight:700;border-bottom:1px solid var(--sl-line)}
+.pd-table td{border-bottom:1px solid color-mix(in srgb,var(--sl-line) 60%,transparent);color:var(--sl-soft)}
+
+/* questions */
+.pd-faq{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:18px 0 0}
+.pd-faq>div{padding:18px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent)}
+.pd-faq dt{font:700 16px/1.5 var(--sl-display);color:#fff}
+.pd-faq dt:lang(ur){font-family:var(--font-urdu)}
+.pd-faq dd{margin:8px 0 0;color:var(--sl-soft);font-size:15px;line-height:1.7}
+
+/* other solutions */
+.pd-related{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
+.pd-related a{display:flex;flex-direction:column;gap:6px;height:100%;padding:18px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent);text-decoration:none;transition:border-color .2s,transform .2s}
+.pd-related a:hover{border-color:var(--dashio-aqua);transform:translateY(-2px)}
+.pd-related span{font:700 16px/1.5 var(--sl-display);color:#fff}
+.pd-related small{color:var(--sl-mute);font-size:13.5px}
+
+/* the closing band */
+.pd-close{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;margin-top:8px;padding:clamp(24px,3.4vw,44px);border-radius:24px;border:1px solid #1F6B73;background:radial-gradient(120% 140% at 100% 0%,#0F3A4A 0%,var(--sl-deep) 58%);position:relative;overflow:hidden}
+.pd-close p{margin:8px 0 0;color:var(--sl-soft)}
+.pd-close .sl-ctas{margin-top:0}
+
+@media (max-width:1100px){.pd-page .pd-hero>.sl-wrap{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .pd-ba{grid-template-columns:1fr}
+  .pd-arrow{transform:rotate(90deg);height:28px}
+  .pd-arrow svg:dir(rtl){transform:none}
+  .pd-who,.pd-trial,.pd-close{grid-template-columns:1fr}
+  .pd-trial .sl-clock{width:170px}
+  .pd-how li:not(:last-child)::after{display:none}
+  .pd-facts{flex-direction:column;gap:8px}
+  .pd-hero .sl-h1{font-size:28px}
+  .pd-hero .sl-h1:lang(en){font-size:30px}
+  .pd-page .sl-mbar>*{flex:1}
+}
