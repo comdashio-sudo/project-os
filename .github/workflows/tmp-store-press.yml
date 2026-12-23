@@ -1,0 +1,31 @@
+name: tmp store press A/B
+on:
+  push:
+    branches: [check/store-press]
+permissions:
+  contents: read
+jobs:
+  press:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: base }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile && pnpm build:vercel
+      - run: cd base && pnpm install --frozen-lockfile && STORE_SEED_ORIGIN=https://dashio.tasleemsa.com pnpm build:vercel
+      - name: Playwright
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund "playwright@1.56.1"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+          echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_CHROMIUM=$(node -p "require('$RUNNER_TEMP/playwright/node_modules/playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Press A/B
+        run: |
+          node scripts/tmp-check/serve.mjs base/.vercel/output/static 4173 &
+          node scripts/tmp-check/serve.mjs .vercel/output/static 4174 &
+          sleep 1
+          node scripts/tmp-check/press.mjs
