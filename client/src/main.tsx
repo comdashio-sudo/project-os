@@ -14,6 +14,7 @@ import { ReleaseNotice } from "@/components/ReleaseNotice";
 import { createAppQueryClient } from "@/lib/queryDefaults";
 import { timedFetch } from "@/lib/requestTimeout";
 import { prefetchStartupReads } from "@/lib/startupReads";
+import { applyStoreSeed, readStoreSeed } from "@/lib/storeSeed";
 import "./index.css";
 
 // Q-73 (5): the fonts are hosted with the app (@font-face in index.css, files in client/public/fonts); no stylesheet from another host.
@@ -47,7 +48,10 @@ const trpcClient = trpc.createClient({
   ],
 });
 // the shell's reads asked together as soon as the session is known (lib/startupReads.ts), instead of one after another as the frame appears
-void prefetchStartupReads(createTRPCQueryUtils({ queryClient, client: trpcClient }), window.location.pathname);
+const startupUtils = createTRPCQueryUtils({ queryClient, client: trpcClient });
+// a store page carries the prices the server gave at build time: on screen at once, refreshed quietly (lib/storeSeed.ts)
+applyStoreSeed(startupUtils as never, readStoreSeed());
+void prefetchStartupReads(startupUtils, window.location.pathname);
 
 // D-33 (G-100): the app shell (the page and its built files, never /api/) is kept by client/public/sw.js, so the phone screens open from a cold
 // start with no network; their data comes from cachedReads above and the screens' own last copies. Production builds only.

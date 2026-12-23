@@ -42,6 +42,13 @@ export default function Products() {
 
   // the mobile bar appears once the first call to action has scrolled away, so the first screen never shows the same button twice
   useDropFirstPaint();
+  // the other store page's code is fetched while the browser is idle, so opening an offer (or going back to the list) does not wait for it
+  useEffect(() => {
+    const fetchOther = () => { void import("./ProductDetail"); };
+    const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    const handle = idle ? idle(fetchOther, { timeout: 3000 }) : window.setTimeout(fetchOther, 1500);
+    return () => { if (!idle) window.clearTimeout(handle); };
+  }, []);
   const [barShown, setBarShown] = useState(false);
   useEffect(() => {
     const onScroll = () => setBarShown(window.scrollY > 520);

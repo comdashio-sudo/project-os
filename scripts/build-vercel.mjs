@@ -12,8 +12,9 @@ import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { STORE_PAGES, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { STORE_PAGES, fetchStoreSeed, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
 import { pathToFileURL } from "node:url";
+import superjson from "superjson";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
 
@@ -41,12 +42,18 @@ const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeE
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
 const { renderStorePage } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
-const listDrawn = renderStorePage("/products");
+// the store's prices and payment mode as the live server gives them now (a public read), drawn into the pages and handed to the app; without an answer
+// the pages are drawn as before, the prices showing their placeholder until the app has asked
+const seed = await fetchStoreSeed(process.env.STORE_SEED_ORIGIN ?? "https://dashio.tasleemsa.com");
+console.log(JSON.stringify({ storeSeed: seed ? "live prices drawn in" : "no answer: prices load in the browser" }));
+const seedData = seed ? { storefront: superjson.deserialize(seed.storefront), paymentMode: seed.paymentMode ? superjson.deserialize(seed.paymentMode) : undefined } : null;
+const seedText = seed ? JSON.stringify(seed) : "";
+const listDrawn = renderStorePage("/products", seedData);
 const [listPage, offerPage] = STORE_PAGES;
-writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn));
+writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn, seedText));
 const drawnOffers = offerSlugs(listDrawn);
 mkdirSync(join(output, "static", "store-pages"), { recursive: true });
-for (const slug of drawnOffers) writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, renderStorePage(`/products/${slug}`)));
+for (const slug of drawnOffers) writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, renderStorePage(`/products/${slug}`, seedData), seedText));
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
