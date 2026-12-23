@@ -25,6 +25,7 @@ import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage"
 import { ProductStage, hasStage } from "@/components/store/ProductStage";
 import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
+import { useDropFirstPaint } from "@/components/store/firstPaint";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying
@@ -46,6 +47,7 @@ export default function ProductDetail() {
   const product = code ? PRODUCTS.find(item => item.code === code) : undefined;
   const page = code ? PRODUCT_PAGES[code] : undefined;
   const tool = code ? null : toolFromSlug(slug);
+  useDropFirstPaint();
   // the eight ready solutions open in the browser on example data: no server clock, no sign-in (toolStaticPath), so the page says that and not the 30-minute trial
   const inBrowser = Boolean(tool && toolStaticPath(tool.id));
   const offers = useMemo(() => buildOffers(), []);

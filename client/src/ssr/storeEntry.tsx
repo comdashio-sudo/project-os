@@ -1,0 +1,30 @@
+// Owner's order 2026-12-23 ("the store is slow", "the site is dead"): the store's pages are drawn once at build time, so a visitor sees the store itself at
+// the first byte instead of an empty navy screen while the app's scripts arrive (scripts/lib/storePages.mjs puts this markup in products.html and in one
+// page per offer; scripts/build-vercel.mjs builds this file with `vite build --ssr`). The drawing is the same React page in Arabic with no session and no
+// prices yet (they show their placeholder, as on a slow line); the app replaces it with the live page as soon as it has started (components/store/firstPaint.ts).
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { httpBatchLink } from "@trpc/client";
+import { renderToString } from "react-dom/server";
+import superjson from "superjson";
+import { Route, Router, Switch } from "wouter";
+import { LanguageProvider } from "@/contexts/LanguageContext";
+import { trpc } from "@/lib/trpc";
+import ProductDetail from "@/pages/ProductDetail";
+import Products from "@/pages/Products";
+
+export function renderStorePage(path: string): string {
+  // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading
+  const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
+  const client = trpc.createClient({ links: [httpBatchLink({ url: "/api/trpc", transformer: superjson, fetch: () => new Promise<Response>(() => undefined) })] });
+  return renderToString(
+    <trpc.Provider client={client} queryClient={queryClient}>
+      <QueryClientProvider client={queryClient}>
+        <LanguageProvider>
+          <Router ssrPath={path}>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /></Switch>
+          </Router>
+        </LanguageProvider>
+      </QueryClientProvider>
+    </trpc.Provider>
+  );
+}
