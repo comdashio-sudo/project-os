@@ -493,6 +493,12 @@
     } catch (e) { }
   }
 
+  // the page is shown once every script has written it (DOMContentLoaded comes after the last one ran); see html.dk-boot in kit.css
+  if (typeof document !== 'undefined') {
+    var shown = function () { document.documentElement.classList.remove('dk-boot'); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', shown); else shown();
+  }
+
   root.DK = DK;
   if (typeof module !== 'undefined' && module.exports) module.exports = DK;
 })(typeof window !== 'undefined' ? window : globalThis);
