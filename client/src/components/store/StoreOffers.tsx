@@ -1,5 +1,6 @@
 import { Badge, Card, Segmented } from "@/components/ds";
 import { ProductStage } from "./ProductStage";
+import { ProductGlyph } from "./ProductGlyph";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
@@ -112,7 +113,7 @@ export function OfferCard({ offer, rows, language, actions, prices = "ready" }: 
   return (
     <Card as="article" className="sl-emp" data-product={offer.id} data-platform={offer.brand} data-kind={offer.kind} data-status={offer.pitch.readiness === "live" ? "ready" : "preparing"}>
       <div className="sl-emp-hd"><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
-      <h3>{say(offer.pitch.outcome, lang)}</h3>
+      <div className="ps-titled"><ProductGlyph id={offer.id} /><h3>{say(offer.pitch.outcome, lang)}</h3></div>
       <p className="text-sm font-semibold" data-name>{offer.name ? (offer.name[lang] ?? say(offer.name, lang)) : null}</p>
       {/* owner 2026-12-23: the moving picture of each offer's own work, on its card too (ProductStage, compact) */}
       <ProductStage id={offer.id} compact />
