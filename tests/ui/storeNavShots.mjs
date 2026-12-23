@@ -97,6 +97,24 @@ for (const vp of VIEWPORTS) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     if (await sideScroll() > 1) fail(where("menu profit"), "scrolls sideways");
   }
+  // Deck Builder (skill factory, draft PR #970, price pending): its offer page with the file check at work, the wrong cell lit once the check is done,
+  // the price section saying the price awaits approval, and the tool itself opened from the store
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`${BASE_URL}/products/deck-builder`, { waitUntil: "domcontentloaded" }); await settle();
+  await shot("10-deck-builder-top");
+  const deck = await page.evaluate(() => ({ lit: document.querySelectorAll('[data-offer="DECK_BUILDER"] .ps-paper .sl-ln[data-state=bad]').length, bad: document.querySelectorAll('[data-offer="DECK_BUILDER"] .sl-row[data-tone=bad]').length, price: document.querySelector(".sl-buy[data-price]")?.getAttribute("data-price") ?? null, family: document.querySelector("main")?.getAttribute("data-family") ?? null }));
+  report.push({ where: where("deck builder"), deck, sideScroll: await sideScroll() });
+  if (deck.lit !== 1 || deck.bad !== 1) fail(where("deck builder"), `the scene does not light the one wrong cell: ${JSON.stringify(deck)}`);
+  if (deck.price !== "pending") fail(where("deck builder"), `price section reads ${deck.price}, not pending`);
+  if (await sideScroll() > 1) fail(where("deck builder"), "scrolls sideways");
+  const deckScene = page.locator('[data-offer="DECK_BUILDER"]').first();
+  if (await deckScene.count()) { await deckScene.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -90)); await shot("11-deck-builder-scene"); }
+  await page.locator(".sl-buy[data-price]").first().scrollIntoViewIfNeeded().catch(() => undefined); await page.evaluate(() => window.scrollBy(0, -90)); await shot("12-deck-builder-price");
+  await page.goto(`${BASE_URL}/tools/deck-builder/`, { waitUntil: "domcontentloaded" }); await settle();
+  await page.waitForSelector("#stage .slide", { timeout: 8000 }).catch(() => fail(where("deck builder tool"), "no slide drawn"));
+  await shot("13-deck-builder-tool");
+  if (await sideScroll() > 1) fail(where("deck builder tool"), "scrolls sideways");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   // a ready tool: one plain way back to the store in its own header
   await page.goto(`${BASE_URL}/tools/shop-stock/`, { waitUntil: "domcontentloaded" }); await settle();
   const toolBack = await page.evaluate(() => { const a = document.querySelector(".dk-back"); const r = a?.getBoundingClientRect(); const row = [...document.querySelectorAll(".dk-top .wrap > *")].map(el => el.getBoundingClientRect()).filter(b => b.width > 0); return a ? { text: a.textContent, href: a.getAttribute("href"), inView: r.top >= 0 && r.bottom <= 120 && r.width > 0, rows: row.some(b => b.top >= row[0].bottom - 2) ? 2 : 1 } : null; });
