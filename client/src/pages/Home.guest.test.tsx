@@ -10,7 +10,7 @@ vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ user: null, loading:
 vi.mock("@/components/BrandMark", () => ({ BrandIcon: () => <span>Dashio icon</span>, BrandMark: () => <span>Dashio</span> }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ isArabic: state.isArabic, language: (state.isArabic) ? "ar" : "en", isRtl: state.isArabic }) }));
-vi.mock("@/const", () => ({ startLogin: () => state.startLogin() }));
+vi.mock("@/const", async importOriginal => ({ ...(await importOriginal<typeof import("@/const")>()), startLogin: () => state.startLogin() }));
 vi.mock("@/lib/projectErrors", () => ({ getLocalizedProjectError: () => "Safe error" }));
 vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useLocation: () => ["/", vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { levelReads: { entry: { useQuery: () => ({ data: undefined }) } }, accessSummary: { mine: { useQuery: () => ({ data: undefined }) } }, tenant: { mine: { useQuery: () => ({ data: [], isLoading: false, isSuccess: true, isError: false, refetch: vi.fn() }) } }, selfService: { plans: { useQuery: () => ({ data: [], isLoading: false }) }, signup: { useMutation: () => ({ mutate: vi.fn(), isPending: false, error: null }) } } } }));

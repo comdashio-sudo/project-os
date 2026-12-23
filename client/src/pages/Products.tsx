@@ -2,7 +2,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { Button, DirectionProvider } from "@/components/ds";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { startLogin } from "@/const";
+import { signedOut, startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, isCatalogProductCode } from "@shared/productCatalog";

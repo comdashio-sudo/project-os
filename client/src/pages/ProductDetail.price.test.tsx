@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({ code: "invest", items: [] as unknown[], isErro
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: false, settled: true }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
-vi.mock("@/const", () => ({ startLogin: vi.fn() }));
+vi.mock("@/const", async importOriginal => ({ ...(await importOriginal<typeof import("@/const")>()), startLogin: vi.fn() }));
 vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useLocation: () => ["/products/invest", vi.fn()], useParams: () => ({ code: state.code }) }));
 const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: { access: { useQuery: () => ({ data: undefined }) } }, storeCommerce: { lead: { useMutation: () => leadMutation }, paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ((state as { loading?: boolean }).loading ? { data: undefined, isLoading: true, isPending: true, isError: false } : state.isError ? { data: undefined, isLoading: false, isError: true } : { data: { vatPercent: 15, items: state.items }, isLoading: false, isError: false }) } } } }));

@@ -130,6 +130,20 @@ describe("a press on the drawn store page before the app has started", () => {
     document.cookie = "dashio_lang=; max-age=0; path=/";
   });
 
+  it("a button that only opens the sign-in page for a visitor goes there at once, keeping the chosen product", () => {
+    document.body.innerHTML = `<div id="root"></div><div id="store-first-paint"><button type="button" data-cta="try-tool" data-signed-out-href="/login?next=%2Ftry%2Fzero-data-entry" data-keep="ZERO_DATA_ENTRY">try</button><button type="button" data-signed-out-href="//elsewhere.example">bad</button></div>`;
+    run();
+    const tryButton = document.querySelector("[data-cta=try-tool]") as HTMLElement;
+    tryButton.click();
+    expect(sessionStorage.getItem("dashio.chosenProduct")).toBe("ZERO_DATA_ENTRY");
+    expect(tryButton.hasAttribute("data-waiting")).toBe(true);
+    // an address that leaves the site is never followed: the press waits for the app as any other
+    const bad = document.querySelectorAll("#store-first-paint button")[1] as HTMLElement;
+    bad.click();
+    expect(bad.getAttribute("aria-busy")).toBe("true");
+    sessionStorage.clear();
+  });
+
   it("does nothing on a page that was not drawn", () => {
     document.body.innerHTML = `<div id="root"><button type="button">x</button></div>`;
     expect(() => run()).not.toThrow();

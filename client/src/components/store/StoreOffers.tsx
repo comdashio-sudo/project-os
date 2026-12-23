@@ -6,7 +6,9 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
-import { forBuyers, ownFileOpen, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
+import { forBuyers, ownFileOpen, toolSlug, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
+import { isCatalogProductCode } from "@shared/productCatalog";
+import { signedOut } from "@/const";
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { createContext, useContext, useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -115,14 +117,14 @@ export function OfferActions({ offer, language, actions, primaryClass, secondary
     // a tool that opens in the browser is a plain link, so it works from the page drawn at build time before the app has started
     primary = open
       ? <a className={primaryClass} href={open} data-cta="try-tool" onClick={event => { event.preventDefault(); actions.tryTool(offer.id); }}>{t.tryExample}</a>
-      : <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{offer.pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(offer.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
+      : <button type="button" className={primaryClass} data-cta="try-tool" {...signedOut(`/try/${toolSlug(offer.id)}`, offer.id)} onClick={() => actions.tryTool(offer.id)}>{offer.pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(offer.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
   }
-  else if (offer.kind === "package") primary = <button type="button" className={primaryClass} data-cta="choose-product" onClick={() => actions.choosePackage(offer.id)}>{t.startCompany}</button>;
+  else if (offer.kind === "package") primary = <button type="button" className={primaryClass} data-cta="choose-product" {...signedOut(undefined, isCatalogProductCode(offer.id) ? offer.id : undefined)} onClick={() => actions.choosePackage(offer.id)}>{t.startCompany}</button>;
   else if (offer.kind === "product") {
     const href = tasleemStart(offer, lang);
     const ask = offer.item?.status !== "ready";
     primary = <a className={primaryClass} href={href} rel="noopener" data-cta={ask ? "ask-tasleem" : "open-tasleem"}>{ask ? t.askTasleem : t.startTasleem}</a>;
-  } else if (offer.kind === "service") primary = <button type="button" className={primaryClass} data-cta="custom-service" onClick={() => actions.requestService(offer.id)}>{t.request}</button>;
+  } else if (offer.kind === "service") primary = <button type="button" className={primaryClass} data-cta="custom-service" {...signedOut()} onClick={() => actions.requestService(offer.id)}>{t.request}</button>;
   // on an offer's own page only the one action is drawn (bare), beside the page's other buttons
   if (bare) return <>{primary}</>;
   return (
@@ -253,7 +255,7 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
       {saving ? (
         <section className="sl-buy mb-10" aria-label={t.bundleTitle} data-section="bundle">
           <div><h2 className="sl-h2">{t.bundleTitle}</h2><p className="mt-2" data-saving>{t.bundleLine(storeMoney(saving.bundle, language), storeMoney(saving.separately, language))} <span className="text-muted-foreground">{t.vat}</span></p></div>
-          <button type="button" className={PRIMARY} data-cta="bundle-trial" onClick={() => actions.tryTool("ZERO_DATA_ENTRY")}>{t.tryWeek}</button>
+          <button type="button" className={PRIMARY} data-cta="bundle-trial" {...signedOut(`/try/${toolSlug("ZERO_DATA_ENTRY")}`, "ZERO_DATA_ENTRY")} onClick={() => actions.tryTool("ZERO_DATA_ENTRY")}>{t.tryWeek}</button>
         </section>
       ) : null}
     </>

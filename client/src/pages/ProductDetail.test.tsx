@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({ authenticated: false, language: "ar" as "ar" |
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated, settled: true }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
-vi.mock("@/const", () => ({ startLogin: state.startLogin }));
+vi.mock("@/const", async importOriginal => ({ ...(await importOriginal<typeof import("@/const")>()), startLogin: state.startLogin }));
 const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: { access: { useQuery: (_input: unknown, options?: { enabled?: boolean }) => ({ data: options?.enabled === false ? undefined : state.access }) } }, storeCommerce: { lead: { useMutation: () => leadMutation }, paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [{ sku: "P6_SMALL", name: { ar: "جدول P6 صغير", en: "Small P6" }, unit: "service", amountHalalas: 111900, tools: [], vatHalalas: 16785, offer: null }] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products/pmo", state.navigate], useParams: () => ({ code: state.code }) }));

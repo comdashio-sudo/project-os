@@ -3,7 +3,8 @@
 // - A section or "show all" is answered here, on the drawn page: it carries, hidden, what each of them shows ([data-drawn-view], StoreOffers), and the
 //   choice is left in window.__storeDrawnChoice, where the live list starts from it.
 // - The language switch opens the same page drawn in the chosen language (the CDN serves it on ?lang= and the cookie), keeping the choice as the app does.
-// - Any other button (try with sign-in, sign in) shows at once that the press was taken, and the same press is given to the app's own button
+// - A button that, for a visitor, only opens the sign-in page (try with an account, sign in) goes there at once (data-signed-out-href).
+// - Any other button shows at once that the press was taken, and the same press is given to the app's own button
 //   the moment the app has replaced the drawn copy.
 // It is loaded async in the head, so it listens before the drawn page has finished arriving on a slow line: a press is never lost (a first test had it
 // run after the whole page was read, and on a strained phone the first press, at 0.6 s, came before it).
@@ -65,6 +66,15 @@
       address.searchParams.set("lang", language);
       button.setAttribute("data-waiting", "");
       location.assign(address.pathname + address.search + address.hash);
+      return;
+    }
+    // a button that, for a visitor, only opens the sign-in page goes there at once (the drawn page is always a visitor's), keeping the chosen product
+    var signIn = button.getAttribute("data-signed-out-href");
+    if (signIn && signIn.charAt(0) === "/" && signIn.charAt(1) !== "/") {
+      var keep = button.getAttribute("data-keep");
+      if (keep) { try { sessionStorage.setItem("dashio.chosenProduct", keep); } catch (error) { /* no storage: the choice is only a convenience */ } }
+      button.setAttribute("data-waiting", "");
+      location.assign(signIn);
       return;
     }
     var need = button.getAttribute("data-need");

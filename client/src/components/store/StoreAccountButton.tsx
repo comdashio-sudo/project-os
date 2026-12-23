@@ -1,6 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ds";
-import { startLogin } from "@/const";
+import { signedOut, startLogin } from "@/const";
 import { Link } from "wouter";
 import React from "react";
 
@@ -17,7 +17,7 @@ export function StoreAccountButton({ myWorkspace, signIn }: { myWorkspace: strin
     ? null
     : isAuthenticated
       ? <Link key="workspace" href="/workspace" className="sl-btn sl-btn-ghost" data-cta="my-workspace">{myWorkspace}</Link>
-      : <Button key="sign-in" variant="secondary" data-cta="sign-in" onClick={() => startLogin()}>{signIn}</Button>;
+      : <Button key="sign-in" variant="secondary" data-cta="sign-in" {...signedOut()} onClick={() => startLogin()}>{signIn}</Button>;
   if (shown) return shown;
   return <span data-cta="account-loading" style={{ display: "inline-grid" }}>{ghost(signIn, "ghost-sign-in")}</span>;
 }

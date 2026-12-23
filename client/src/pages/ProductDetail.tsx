@@ -1,7 +1,7 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Button, Card, DirectionProvider, TableScroll } from "@/components/ds";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { startLogin } from "@/const";
+import { signedOut, startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFromSlug, productPath, type CatalogLanguage } from "@shared/productCatalog";
@@ -110,15 +110,15 @@ export default function ProductDetail() {
 
   // the one action that moves the buyer forward, and the second one beside it; the closing band and the phone's bar repeat the first
   const primary = !offer || !pitch ? null : product
-    ? <button type="button" className={PRIMARY} data-cta="product-trial" onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button>
+    ? <button type="button" className={PRIMARY} data-cta="product-trial" {...signedOut(undefined, product.code)} onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button>
     : tool && closed && !inBrowser ? <a className={PRIMARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
     : tool ? (inBrowser
       // opens in the browser: a plain link, so it works from the page drawn at build time before the app has started
       ? <a className={PRIMARY} href={toolStaticPath(tool.id) ?? undefined} data-cta="try-tool" onClick={event => { event.preventDefault(); actions.tryTool(tool.id); }}>{t.tryExample}</a>
-      : <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>)
+      : <button type="button" className={PRIMARY} data-cta="try-tool" {...signedOut(`/try/${toolSlug(tool.id)}`, tool.id)} onClick={() => actions.tryTool(tool.id)}>{pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>)
     : offer.kind !== "soon" ? <OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /> : null;
   const secondary = !offer || !pitch ? null : product
-    ? <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>
+    ? <button type="button" className={SECONDARY} data-cta="custom-service" {...signedOut()} onClick={toAccount}>{t.service}</button>
     : tool && closed && inBrowser ? <a className={SECONDARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
     : tool && !closed && pitch.readiness !== "preview" ? <a className={SECONDARY} href="#buy" data-cta="subscribe">{t.payNow}</a> : null;
   const ctas = primary ? <div className="sl-ctas">{primary}{secondary}</div> : null;
@@ -230,7 +230,7 @@ export default function ProductDetail() {
                   </section>
                 ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} /> : null}
               {/* a tool closed to the buyer's own file (OWN_FILE_CLOSED) is not sold: no payment panel, only its example and the contact form above; the server refuses too */}
-              {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview" && !closed) || offer.kind === "service") ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "contact") ? <div className="mt-3"><ContactToBuy product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}{offer.kind === "service" ? <ServiceRefundNote /> : <ToolRefundNote />}</>, { id: "buy" }) : null}
+              {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview" && !closed) || offer.kind === "service") ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "contact") ? <div className="mt-3"><ContactToBuy product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" {...signedOut()} onClick={toAccount}>{t.requestSub}</button></div></>}{offer.kind === "service" ? <ServiceRefundNote /> : <ToolRefundNote />}</>, { id: "buy" }) : null}
               {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? null : <section className="sl-panel" id="lead" data-section="lead"><LeadForm product={offer.id} /></section>}
               {product ? <p className="sl-fine">{t.serviceLine}</p> : null}
               {product ? panel(t.upgrade, <><p className="sl-h2-line">{t.upgradeLine}</p><ul className="sl-facts" style={{ marginTop: 16 }}>{PRODUCTS.filter(other => other.code !== product.code).map(other => <li key={other.code}><Link href={productPath(other.code)} data-cta="upgrade">{other.name[lang]}</Link></li>)}</ul></>) : null}
