@@ -5,12 +5,8 @@ import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFromSlug, productPath, type CatalogLanguage } from "@shared/productCatalog";
-<<<<<<< HEAD
-import { forBuyers, ownFileOpen, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath } from "@shared/storeCatalog";
+import { forBuyers, ownFileOpen, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
-=======
-import { WEEK_TRIAL_TOOLS, toolFromSlug, toolSlug, toolStaticPath } from "@shared/storeCatalog";
->>>>>>> origin/main
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
 import React, { useEffect, useMemo, useState } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
@@ -113,12 +109,8 @@ export default function ProductDetail() {
   // the one action that moves the buyer forward, and the second one beside it; the closing band and the phone's bar repeat the first
   const primary = !offer || !pitch ? null : product
     ? <button type="button" className={PRIMARY} data-cta="product-trial" onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button>
-<<<<<<< HEAD
     : tool && closed && !inBrowser ? <a className={PRIMARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
-    : tool ? <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{inBrowser ? t.tryExample : pitch.readiness === "live" ? (tool.id === "ZERO_DATA_ENTRY" ? t.tryWeek : t.tryNow) : t.seePreview}</button>
-=======
     : tool ? <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{inBrowser ? t.tryExample : pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>
->>>>>>> origin/main
     : offer.kind !== "soon" ? <OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /> : null;
   const secondary = !offer || !pitch ? null : product
     ? <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>
@@ -129,12 +121,8 @@ export default function ProductDetail() {
   // three short facts under the price, each one a line the page itself proves further down (the trial, the price, how buying works)
   const f = u.facts;
   const facts: string[] = !offer || !pitch ? [] : offer.kind === "soon" ? [f.building, f.notSold]
-<<<<<<< HEAD
     : tool && closed ? (inBrowser ? [f.example, f.inBrowser, f.closedSoon] : [f.exampleOnly, f.noCard, f.closedSoon])
-    : tool ? (tool.id === "ZERO_DATA_ENTRY" ? [f.week, f.noCard, f.bilingual] : inBrowser ? [f.example, f.inBrowser, f.fullAfter] : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
-=======
     : tool ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? [f.week, f.noCard, tool.id === "ZERO_DATA_ENTRY" ? f.bilingual : f.export] : inBrowser ? [f.example, f.inBrowser, f.fullAfter] : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
->>>>>>> origin/main
     : product ? [f.companyTrial, f.onQuote, f.activated]
     : offer.brand === "TASLEEM" ? [f.onTasleem, f.tasleemSub, ...(pitch.preview === "money-screens" ? [f.synthetic] : [])]
     : offer.kind === "service" ? [f.expert, f.scope, f.approved] : [];
@@ -218,13 +206,8 @@ export default function ProductDetail() {
               {product ? panel(t.inside, <ul className="sl-facts" style={{ marginTop: 16 }}>{modulesOf(product.code).map(module => <li key={module.id}>{module.name[lang]}</li>)}</ul>) : null}
               {tool ? (
                 <section className="sl-panel pd-trial" aria-label={t.trialTitle} data-section="trial">
-<<<<<<< HEAD
-                  {inBrowser || closed ? null : <TrialClock caption={tool.id === "ZERO_DATA_ENTRY" ? u.trialClock : u.trialMinutes} {...(tool.id === "ZERO_DATA_ENTRY" ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
-                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} /> : <><p className="sl-h2-line">{inBrowser ? t.trialLineBrowser : tool.id === "ZERO_DATA_ENTRY" ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
-=======
-                  {inBrowser ? null : <TrialClock caption={WEEK_TRIAL_TOOLS.includes(tool.id) ? u.trialClock : u.trialMinutes} {...(WEEK_TRIAL_TOOLS.includes(tool.id) ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
-                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2><p className="sl-h2-line">{inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</div>
->>>>>>> origin/main
+                  {inBrowser || closed ? null : <TrialClock caption={WEEK_TRIAL_TOOLS.includes(tool.id) ? u.trialClock : u.trialMinutes} {...(WEEK_TRIAL_TOOLS.includes(tool.id) ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
+                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} /> : <><p className="sl-h2-line">{inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
                 </section>
               ) : null}
               {/* the price, and how buying works today, said plainly */}
