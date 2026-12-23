@@ -33,7 +33,7 @@
 |---|---|
 | `CRON_PLAN`، `VERCEL_FUNCTION_MAX_DURATION`، `VITE_MAX_UPLOAD_BYTES` | `scripts/build-vercel.mjs` (والأخير في الواجهة أيضًا) |
 | `BACKUP_BUCKET`، `BACKUP_DATABASE_URL`، `BACKUP_ENCRYPTION_KEY` | `server/backup/*`، `scripts/export-database.mjs` |
-| `BACKUP_ENCRYPTION_PASSPHRASE` | `scripts/backup/backup.mjs`، `daily-backup.yml` (سرّ GitHub — O-2) |
+| `BACKUP_ENCRYPTION_PASSPHRASE` | `scripts/backup/backup.mjs`، `backup.yml`، `daily-backup.yml` (حتى يُثبت `backup.yml` أول استعادة) (سرّ GitHub — O-2) |
 | `PROJECT_OS_APP_DB_PASSWORD` | `scripts/provision-app-role.mjs`، `predeploy.mjs`، `verify-db-security.mjs` |
 | `SUPABASE_DB_PASSWORD`، `SUPABASE_POOLER_HOST` | `scripts/bootstrap/*`، `migrate-production.yml` |
 | `SUPABASE_ADMIN_DATABASE_URL`، `SUPABASE_DB_CA` | `supabase-setup.yml` |

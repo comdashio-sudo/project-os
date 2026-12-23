@@ -1,9 +1,10 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
+import { fakeS3 } from "./testing/fakeS3";
 
 // Work order 18, section 0 item 6. The daily backup script run for real against the test database with the real pg_dump, gpg and pg_restore: the dump, the encryption,
 // the decryption, the restore into a scratch database, the comparison of every table's count. Storage is off here (there is no bucket); the schemas are public + drizzle.
@@ -21,7 +22,7 @@ function run(extra: Record<string, string>) {
   folders.push(out);
   const result = spawnSync(process.execPath, [scripts], {
     encoding: "utf8",
-    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", DATABASE_URL: ownerUrl!, BACKUP_RESTORE_ADMIN_URL: adminUrl(), BACKUP_ENCRYPTION_PASSPHRASE: "local-test-passphrase-not-a-secret", BACKUP_SCHEMAS: "public,drizzle", BACKUP_STORAGE: "off", BACKUP_OUT: out, ...extra },
+    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", DATABASE_URL: ownerUrl!, BACKUP_RESTORE_ADMIN_URL: adminUrl(), BACKUP_ENCRYPTION_PASSPHRASE: "local-test-passphrase-not-a-secret", BACKUP_MODE: "weekly", BACKUP_SCHEMAS: "public,drizzle", BACKUP_STORAGE: "off", BACKUP_OUT: out, ...extra },
   });
   const lines = result.stdout.trim().split("\n").filter(Boolean).map(line => { try { return JSON.parse(line); } catch { return { raw: line }; } });
   return { out, status: result.status, lines, stdout: result.stdout, stderr: result.stderr };
@@ -46,6 +47,66 @@ describe.skipIf(!isTestDatabaseUrl(ownerUrl) || (!tooling && !mustHaveTools))("d
     expect(readFileSync(path.join(result.out, "database.dump.gpg")).includes("CREATE TABLE")).toBe(false);
     expect(readFileSync(path.join(result.out, "database.dump.gpg")).includes("audit_logs")).toBe(false);
   });
+
+  it("the daily kind leaves out the data of the weekly-only tables (their tables still come back, empty) and keeps every other row; the weekly kind keeps them too", () => {
+    const owner = (sql: string) => { const result = spawnSync("psql", [ownerUrl!, "-v", "ON_ERROR_STOP=1", "-tAc", sql], { encoding: "utf8" }); if (result.status !== 0) throw new Error(result.stderr); return result.stdout.trim(); };
+    owner("INSERT INTO auth_code_attempts (email_hash, failures) VALUES ('backup-daily-test', 2) ON CONFLICT (email_hash) DO NOTHING");
+    try {
+      const daily = run({ BACKUP_MODE: "daily" });
+      expect(daily.status, daily.stdout + daily.stderr).toBe(0);
+      const sets = daily.lines.find(line => line.step === "sets");
+      expect(sets.mode).toBe("daily");
+      expect(sets.weeklyOnlyTables.map((row: { name: string }) => row.name)).toContain("public.auth_code_attempts");
+      expect(sets.daily.tables + sets.weeklyOnly.tables).toBe(daily.lines.find(line => line.step === "dump").tables); // every table is in one set or the other
+      const manifest = JSON.parse(readFileSync(path.join(daily.out, "manifest.json"), "utf8"));
+      expect(manifest).toMatchObject({ mode: "daily", restoreProof: { mode: "daily", ok: true, missing: [], different: [] } });
+      expect(manifest.tableList.find((row: { name: string }) => row.name === "public.auth_code_attempts")).toMatchObject({ set: "weekly", rows: expect.any(Number) });
+      const weekly = run({ BACKUP_MODE: "weekly" });
+      expect(weekly.status, weekly.stdout + weekly.stderr).toBe(0);
+      expect(JSON.parse(readFileSync(path.join(weekly.out, "manifest.json"), "utf8"))).toMatchObject({ mode: "weekly", restoreProof: { ok: true } });
+      // the daily file is smaller only by what it left out: the restore check above compared the weekly-only tables with 0 and found them so
+    } finally { owner("DELETE FROM auth_code_attempts WHERE email_hash = 'backup-daily-test'"); }
+  });
+
+  it("storage: the first run takes every file, a daily run takes only the new and changed ones and records the deleted, a weekly run takes everything; each pack is read back and checked", async () => {
+    const objects = new Map<string, Buffer>([["files/a.pdf", Buffer.from("first file")], ["files/dir/b.png", Buffer.from("second file")], ["backups/c.txt", Buffer.from("third")]]);
+    const s3 = fakeS3(objects);
+    const endpoint = await s3.start();
+    const index = path.join(mkdtempSync(path.join(tmpdir(), "backup-index-")), "storage-index.json");
+    folders.push(path.dirname(index));
+    const storageEnv = { BACKUP_STORAGE: "on", STORAGE_S3_ENDPOINT: endpoint, STORAGE_S3_ACCESS_KEY_ID: "test", STORAGE_S3_SECRET_ACCESS_KEY: "test", BACKUP_STORAGE_INDEX_OUT: index };
+    const asyncRun = (extra: Record<string, string>) => new Promise<{ status: number | null; out: string; lines: Array<Record<string, any>>; text: string }>(resolve => {
+      const out = mkdtempSync(path.join(tmpdir(), "backup-test-")); folders.push(out);
+      const child = spawn(process.execPath, [scripts], { env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", DATABASE_URL: ownerUrl!, BACKUP_RESTORE_ADMIN_URL: adminUrl(), BACKUP_ENCRYPTION_PASSPHRASE: "local-test-passphrase-not-a-secret", BACKUP_SCHEMAS: "public,drizzle", BACKUP_OUT: out, ...storageEnv, ...extra } });
+      let text = ""; child.stdout.on("data", chunk => { text += chunk; }); child.stderr.on("data", chunk => { text += chunk; });
+      child.on("close", status => resolve({ status, out, text, lines: text.trim().split("\n").filter(Boolean).map(line => { try { return JSON.parse(line); } catch { return { raw: line }; } }) }));
+    });
+    const open = (file: string) => { const plain = `${file}.plain`; const result = spawnSync("gpg", ["--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase-fd", "0", "--decrypt", "--output", plain, file], { input: "local-test-passphrase-not-a-secret" }); if (result.status !== 0) throw new Error(String(result.stderr)); return plain; };
+    try {
+      const first = await asyncRun({ BACKUP_MODE: "daily" }); // no previous index: everything
+      expect(first.status, first.text).toBe(0);
+      expect(first.lines.find(line => line.step === "storage")).toMatchObject({ kind: "full", objects: 3, fetched: 3, packCheck: { ok: true } });
+      expect(existsSync(`${index}.gpg`) && !existsSync(index)).toBe(true); // the index is kept only encrypted
+      const previous = open(`${index}.gpg`);
+
+      objects.set("files/a.pdf", Buffer.from("first file, changed")); objects.delete("backups/c.txt"); objects.set("files/new.csv", Buffer.from("new"));
+      s3.gets.length = 0;
+      const daily = await asyncRun({ BACKUP_MODE: "daily", BACKUP_STORAGE_INDEX_IN: previous });
+      expect(daily.status, daily.text).toBe(0);
+      expect(daily.lines.find(line => line.step === "storage")).toMatchObject({ kind: "changes", objects: 3, fetched: 2, unchanged: 1, deleted: 1, packCheck: { ok: true } });
+      expect(s3.gets.sort()).toEqual(["files/a.pdf", "files/new.csv"]); // the unchanged file was not read out of storage again
+      const pack = open(path.join(daily.out, "storage.tar.gz.gpg"));
+      const listing = spawnSync("tar", ["-xzOf", pack, "storage/MANIFEST.json"], { encoding: "utf8" });
+      expect(JSON.parse(listing.stdout)).toMatchObject({ kind: "changes", deleted: ["backups/c.txt"], objectsNow: 3 });
+
+      s3.gets.length = 0;
+      const weekly = await asyncRun({ BACKUP_MODE: "weekly", BACKUP_STORAGE_INDEX_IN: previous });
+      expect(weekly.status, weekly.text).toBe(0);
+      expect(weekly.lines.find(line => line.step === "storage")).toMatchObject({ kind: "full", fetched: 3 });
+      expect(s3.gets).toHaveLength(3);
+      expect(readdirSync(weekly.out).sort()).toEqual(["database.dump.gpg", "manifest.json", "storage.tar.gz.gpg"]);
+    } finally { await s3.stop(); }
+  }, 120_000);
 
   it("the right passphrase opens it and a wrong one does not", () => {
     const result = run({});

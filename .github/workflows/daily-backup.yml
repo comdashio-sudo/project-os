@@ -78,6 +78,8 @@ jobs:
       - name: Back up, encrypt, restore, compare
         env:
           BACKUP_OUT: ${{ runner.temp }}/backup-out
+          # the old full backup, kept running until backup.yml (daily and weekly) has made a backup and proved its restore; then this file is removed
+          BACKUP_MODE: weekly
         run: node scripts/backup/backup.mjs
       - name: Name of the artifact
         if: ${{ always() }}
