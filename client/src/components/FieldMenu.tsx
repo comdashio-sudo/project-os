@@ -25,7 +25,7 @@ export function FieldMenu({ tenantId, projectId, className = "" }: { tenantId?: 
   const link = `${tap} inline-flex items-center gap-1 rounded-xl px-2 text-sm font-semibold`;
   return (
     <div data-field-menu className={`flex items-center gap-1 ${className}`}>
-      <Link href="/" data-field-home className={link}><Home aria-hidden className="h-4 w-4" />{t.home}</Link>
+      <Link href="/workspace" data-field-home className={link}><Home aria-hidden className="h-4 w-4" />{t.home}</Link>
       {tenantId ? (
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
@@ -61,7 +61,7 @@ function MenuList({ tenantId, projectId, close }: { tenantId: string; projectId?
   ].filter(group => group.items.length);
   return (
     <nav aria-label={t.title} className="mt-4 space-y-4" data-field-menu-list>
-      <Link href="/" onClick={close} className={`${tap} flex items-center gap-2 rounded-lg px-2 text-sm font-semibold text-primary hover:bg-muted`}><Home aria-hidden className="h-4 w-4" />{t.home}</Link>
+      <Link href="/workspace" onClick={close} className={`${tap} flex items-center gap-2 rounded-lg px-2 text-sm font-semibold text-primary hover:bg-muted`}><Home aria-hidden className="h-4 w-4" />{t.home}</Link>
       {navigation.isLoading ? <p role="status" className="text-sm text-muted-foreground">{t.loading}</p> : null}
       {navigation.error ? <p role="alert" className="text-sm text-muted-foreground" data-field-menu-failed>{t.failed}</p> : null}
       {groups.map(group => { const Icon = group.icon; return (

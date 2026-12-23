@@ -1,7 +1,8 @@
 // Field checks made by the form itself, in the person's language, shown next to the field. Browsers are not asked to check: a browser check says
 // its message in English whatever the language of the screen, and it cannot say what is wrong with the value.
-// Every message is a catalogue entry (shared/projectErrors.ts), so the form and the server speak with the same words.
-import { getProjectError, type ProjectErrorCode } from "@shared/projectErrors";
+// Every message is a catalogue entry (shared/projectErrors.ts), so the form and the server speak with the same words; they are read from the small copy
+// in shared/formErrorMessages.ts, so a form does not download the whole catalogue.
+import { FORM_ERROR_MESSAGES, type FormErrorCode as ProjectErrorCode } from "@shared/formErrorMessages";
 import { slugProblem, type SlugProblem } from "@shared/slug";
 import type { Language } from "./language";
 
@@ -13,7 +14,7 @@ const SLUG_CODES: Record<SlugProblem, ProjectErrorCode> = {
 };
 
 export function fieldMessage(code: ProjectErrorCode, language: Language): string {
-  return getProjectError(code).messages[language];
+  return FORM_ERROR_MESSAGES[code][language];
 }
 
 /** The message for an empty required field, or null when it has a value. */

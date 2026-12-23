@@ -81,8 +81,10 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
     .replace(/<!-- Q-18: first paint\.[\s\S]*?-->\s*/, "<!-- the store's first paint: its navy frame (scripts/lib/storePages.mjs) -->\n    ")
     .replace(/<meta name="theme-color"[^>]*>\s*/g, "")
     .replace("<meta charset=\"UTF-8\" />", `<meta charset="UTF-8" />\n    <meta name="theme-color" content="#0b1a2e" />`)
-    // a drawn page is already on screen when the app takes over, so the app's fade-in (which dimmed the whole page for a moment) is off there
-    .replace(style, `<style>${STORE_BOOT_STYLE}${drawn ? "      #root > :not(.boot) { animation: none; }\n    " : ""}</style>`)
+    // a drawn page is already on screen when the app takes over, so the app's fade-in (which dimmed the whole page for a moment) is off there; and the
+    // app's own copy stays transparent under the drawing until the drawing is taken away, so the browser does not count it as a second, later "largest
+    // paint" (measured live 2026-12-23: the visitor saw the page at 0.6 s on a slow phone, the browser reported 3.9 s)
+    .replace(style, `<style>${STORE_BOOT_STYLE}${drawn ? "      #root > :not(.boot) { animation: none; }\n      body:has(#store-first-paint) #root { opacity: 0; }\n    " : ""}</style>`)
     .replace("</head>", `${hints}\n  </head>`)
     .replace(boot, `<div id="root">${STORE_BOOT}</div>${seed ? `\n    <script type="application/json" id="${SEED_ID}">${seed.replace(/</g, "\\u003c")}</script>` : ""}${drawn ? `\n    <div id="${FIRST_PAINT_ID}" style="position:absolute;inset:0 0 auto 0;z-index:60">${drawn}</div>` : ""}\n  </body>`);
 }
@@ -91,6 +93,13 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
 export const STORE_PAGES = [
   { file: "products.html", page: "src/pages/Products.tsx", route: "^/products/?$" },
   { file: "product.html", page: "src/pages/ProductDetail.tsx", route: "^/products/[^/]+/?$" },
+];
+
+/** Public pages outside the store drawn the same way (owner 2026-12-23, «fix every slowness»: on a slow phone they showed an empty frame for 2–4 s):
+ *  the path, the Vite manifest key of its page, and where the CDN keeps the drawing. The live page takes the drawing away when it mounts (App.tsx lazyPage). */
+export const DRAWN_PAGES = [
+  { path: "/for-companies", page: "src/pages/ForCompanies.tsx", file: "store-pages/_for-companies.html" },
+  { path: "/dashio", page: "src/pages/Home.tsx", file: "store-pages/_dashio.html" },
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */

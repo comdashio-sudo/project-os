@@ -74,7 +74,7 @@ export function TenantDataCard({ tenantId }: { tenantId: string }) {
           <p>{t.files(report.files.deleted, report.files.found)}</p>
           {report.remaining.length ? <p>{report.remaining.map(item => `${item.table}: ${item.rows}`).join("، ")}</p> : null}
           {report.files.failedKeys.length ? <div><p>{t.leftover}</p><ul className="list-disc ps-5" dir="ltr">{report.files.failedKeys.map(key => <li key={key}>{key}</li>)}</ul></div> : null}
-          <a href="/" className="inline-block font-semibold text-primary underline">{t.home}</a>
+          <a href="/workspace" className="inline-block font-semibold text-primary underline">{t.home}</a>
         </CardContent>
       </Card>
     );

@@ -29,6 +29,9 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe("owner@example.com");
     expect(sent[0].subject).toContain("ZERO_DATA_ENTRY");
+    // the product's own name, not «المتجر عموماً» (coordinator's buyer check 2026-12-23)
+    expect(sent[0].subject).not.toContain("المتجر عموماً");
+    expect(sent[0].subject).toMatch(/Zero Data Entry|ZDE|موظف|المستندات|بلا إدخال/);
     expect(sent[0].text).toContain("+966551234567");
     expect(sent[0].text).toContain("https://wa.me/966551234567");
     expect(sent[0].text).toContain("فواتير الشهر");

@@ -102,10 +102,10 @@ describe("Q-33: pages and links follow what the server answers", () => {
     const backHrefs = () => Array.from(document.querySelectorAll("[data-field-back]")).map(link => link.getAttribute("href"));
     shell("/m/t1/p1");
     // Q-75 (owner, 29-11): a way back is never missing — here the start page, still never the field entry or the controls page they cannot open
-    expect(backHrefs()).toEqual(["/"]);
+    expect(backHrefs()).toEqual(["/workspace"]);
     cleanup();
     shell("/projects/t1/p1/controls");
-    expect(backHrefs()).toEqual(["/"]);
+    expect(backHrefs()).toEqual(["/workspace"]);
     cleanup();
     shell("/projects/t1/p1/pmc");
     expect(backHrefs()).toEqual(["/projects/t1/p1/pmc"]);

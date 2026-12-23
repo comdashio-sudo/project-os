@@ -20,7 +20,7 @@ afterEach(() => { cleanup(); state.nav = { data: undefined, isLoading: false, er
 describe("FieldMenu (owner's order 20-12: no dead-end screen)", () => {
   it("always offers the home page, also with no company (tenant-less pages)", () => {
     render(<FieldMenu />);
-    expect(screen.getByRole("link", { name: /الصفحة الرئيسية/ }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: /الصفحة الرئيسية/ }).getAttribute("href")).toBe("/workspace");
     expect(screen.queryByRole("button", { name: "القائمة" })).toBeNull();
   });
 
@@ -31,7 +31,7 @@ describe("FieldMenu (owner's order 20-12: no dead-end screen)", () => {
     await waitFor(() => expect(document.querySelector("[data-field-menu-list]")).not.toBeNull());
     const list = document.querySelector("[data-field-menu-list]")!;
     const hrefs = Array.from(list.querySelectorAll("a")).map(a => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/m/t/p/report", "/levels/t"]);
+    expect(hrefs).toEqual(["/workspace", "/m/t/p/report", "/levels/t"]);
     expect(list.textContent).toContain("المشروع");
     expect(list.textContent).toContain("الشركة");
     fireEvent.click(list.querySelector("[data-field-sign-out]")!);
@@ -43,7 +43,7 @@ describe("FieldMenu (owner's order 20-12: no dead-end screen)", () => {
     render(<FieldMenu tenantId="t" />);
     fireEvent.click(screen.getByRole("button", { name: "القائمة" }));
     await waitFor(() => expect(document.querySelector("[data-field-menu-failed]")).not.toBeNull());
-    expect(Array.from(document.querySelectorAll("[data-field-menu-list] a")).map(a => a.getAttribute("href"))).toEqual(["/"]);
+    expect(Array.from(document.querySelectorAll("[data-field-menu-list] a")).map(a => a.getAttribute("href"))).toEqual(["/workspace"]);
   });
 
   it("owner's note 2026-12-21: the same groups as the side menu — the board above, then each section with its title and icon, then the company — and the open page marked", async () => {
