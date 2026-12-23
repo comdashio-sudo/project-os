@@ -20,7 +20,7 @@ export function buildEngine(src) {
   cut(/\/\*\* SHA-256 hex[^\n]*\nexport async function fingerprint\([\s\S]*?\n}\n/, "fingerprint");
   e = e.replace(/^export /gm, "").replace(/\basync function\b/g, "function").replace(/\bawait\s+/g, "");
   for (const [bad, re] of [["async", /\basync\s/], ["await", /\bawait\s/], ["DecompressionStream", /DecompressionStream/], ["crypto.subtle", /crypto\.subtle/], ["import", /^\s*import\s/m], ["export", /^\s*export\s/m]]) if (re.test(e)) throw new Error("build: engine still contains " + bad);
-  const names = ["readFile", "extract", "records", "num", "keyOf", "dateOf", "sampleDailyReport", "sampleInvoiceRows", "xlsxFromRows", "TEMPLATES"];
+  const names = ["readFile", "extract", "records", "num", "keyOf", "dateOf", "sampleDailyReport", "sampleTaxInvoice", "sampleInvoiceRows", "xlsxFromRows", "TEMPLATES"];
   return `var ZDE = (function () {
 const TextDecoder = typeof globalThis.TextDecoder === "function" ? globalThis.TextDecoder : function () { this.decode = b => Utilities.newBlob(apToSigned_(b)).getDataAsString("UTF-8"); };
 const TextEncoder = typeof globalThis.TextEncoder === "function" ? globalThis.TextEncoder : function () { this.encode = s => apToUnsigned_(Utilities.newBlob("").setDataFromString(String(s), "UTF-8").getBytes()); };
