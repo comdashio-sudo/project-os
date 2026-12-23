@@ -6,7 +6,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
-import { toolStaticPath } from "@shared/storeCatalog";
+import { WEEK_TRIAL_TOOLS, toolStaticPath } from "@shared/storeCatalog";
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -91,7 +91,7 @@ export function OfferActions({ offer, language, actions, primaryClass, secondary
   const t = useStoreTexts(language);
   const lang: CatalogLanguage = language;
   let primary: React.ReactNode = null;
-  if (offer.kind === "tool") primary = <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{toolStaticPath(offer.id) ? t.tryExample : offer.pitch.readiness === "live" ? (offer.id === "ZERO_DATA_ENTRY" ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
+  if (offer.kind === "tool") primary = <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{toolStaticPath(offer.id) ? t.tryExample : offer.pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(offer.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
   else if (offer.kind === "package") primary = <button type="button" className={primaryClass} data-cta="choose-product" onClick={() => actions.choosePackage(offer.id)}>{t.startCompany}</button>;
   else if (offer.kind === "product") {
     const href = tasleemStart(offer, lang);
