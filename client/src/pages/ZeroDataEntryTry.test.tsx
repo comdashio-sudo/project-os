@@ -37,7 +37,7 @@ describe("Zero Data Entry trial screen", () => {
     render(<ZeroDataEntryTry />);
     expect(screen.getByRole("status").textContent).toMatch(/starts at your file's first successful result/);
     expect((screen.getByRole("button", { name: "Export Excel" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/not saved in DASHIO/)).toBeTruthy();
+    expect(screen.getByText(/goes to DASHIO.s server, is read in memory .*name are not saved/)).toBeTruthy(); // V7 privacy review: the file is uploaded, so it does not "stay with you"
   });
 
   it("after the file: its rows, the file's wrong total, the time left; export still locked", () => {
