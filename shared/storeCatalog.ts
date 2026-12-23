@@ -74,6 +74,8 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
 
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. */
 export const toolStaticPath = (id: string) => DASHIO_TOOLS.find(item => item.id === id)?.staticPath ?? null;
+/** Where a bought tool is used: its page in the browser for a ready solution, its screen for the others (null for an id that is not a DASHIO tool). */
+export const toolWorkPath = (id: string) => { const item = DASHIO_TOOLS.find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({

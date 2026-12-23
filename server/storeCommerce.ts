@@ -501,14 +501,14 @@ type IntentRow = { id: string; user_id: number; sku: string; offer_id: string | 
 /** One intent of the signed-in person, with the settings the pay page starts Moyasar.js with while it is still payable. Another person's intent is not found. */
 export async function moyasarIntentForUser(userId: number, intentId: string, baseUrl: string, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
   const db = await database();
-  const [intent] = rowsOf<IntentRow & { name_ar: string; name_en: string }>(await db.execute(sql`SELECT i.*, p.name_ar, p.name_en FROM store_payment_intents i
+  const [intent] = rowsOf<IntentRow & { name_ar: string; name_en: string; tools: string[] }>(await db.execute(sql`SELECT i.*, p.name_ar, p.name_en, p.tools FROM store_payment_intents i
     JOIN store_prices p ON p.sku = i.sku WHERE i.id = ${intentId} AND i.user_id = ${userId}`));
   if (!intent) throw refuse("NOT_FOUND", "PROJECT_OS_MOYASAR_INTENT_NOT_FOUND");
   const cfg = moyasarStoreConfig(env);
   const expired = new Date(intent.expires_at).getTime() <= clock().getTime();
   const payable = intent.status === "pending" && !expired && cfg !== null && cfg.live === intent.live;
   return {
-    id: intent.id, sku: intent.sku, name: { ar: intent.name_ar, en: intent.name_en }, status: intent.status === "pending" && expired ? "expired" : intent.status,
+    id: intent.id, sku: intent.sku, name: { ar: intent.name_ar, en: intent.name_en }, tools: intent.tools ?? [], status: intent.status === "pending" && expired ? "expired" : intent.status,
     netHalalas: intent.net_halalas, vatHalalas: intent.vat_halalas, totalHalalas: intent.total_halalas, live: intent.live, expiresAt: new Date(intent.expires_at).toISOString(),
     form: payable && cfg ? moyasarFormSettings(cfg, { intentId: intent.id, totalHalalas: intent.total_halalas, description: `DASHIO ${intent.sku}`,
       callbackUrl: `${baseUrl.replace(/\/$/, "")}/pay/${intent.id}` }) : null,

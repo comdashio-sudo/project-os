@@ -71,7 +71,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the DASHIO s
     expect(started.quote.totalHalalas).toBe(11385);
     expect(started.payUrl).toBe(`/pay/${started.intentId}`);
     const mine = await caller("buyer").storeCommerce.moyasarIntent({ id: started.intentId });
-    expect(mine).toMatchObject({ status: "pending", totalHalalas: 11385, live: false });
+    expect(mine).toMatchObject({ status: "pending", totalHalalas: 11385, live: false, tools: ["ZERO_DATA_ENTRY", "AUTOPILOT"] }); // the bought tools: the pay page opens the first once paid
     expect(mine.form).toMatchObject({ amount: 11385, currency: "SAR", publishable_api_key: "pk_test_dashiotest", metadata: { platform: "dashio", intent_id: started.intentId } });
     expect(JSON.stringify(mine)).not.toContain(SECRET);
     expect(await code(caller("other").storeCommerce.moyasarIntent({ id: started.intentId }))).toBe("PROJECT_OS_MOYASAR_INTENT_NOT_FOUND");
