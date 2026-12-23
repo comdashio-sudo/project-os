@@ -206,13 +206,13 @@
   var BASE = {
     ar: { lang: 'English', langAria: 'Switch to English', buy: 'النسخة الكاملة', trial: 'تجربة مجانية', ready: 'جاهز', dev: 'قيد التطوير',
       sample: 'بيانات تجريبية للتوضيح', gateTitle: 'هذه من مزايا النسخة الكاملة', gateLead: 'أنت الآن في التجربة المجانية. جرّب كل شيء على البيانات التجريبية، وعند الشراء تُفتح لك:',
-      gatePay: 'الدفع حالياً بالتحويل البنكي، ويُفعَّل حسابك بعد تأكيد وصول المبلغ. السعر يُعلن عند الإطلاق.', gateGo: 'اطلب النسخة الكاملة', gateStay: 'أكمل التجربة',
+      gatePay: 'السعر لمرة واحدة وطريقة الدفع في صفحة المنتج. بعد تأكيد الدفع سجّل الدخول بالبريد الذي اشتريت به، فتُفتح النسخة الكاملة هنا.', gateGo: 'اطلب النسخة الكاملة', gateStay: 'أكمل التجربة',
       footA: 'من DASHIO · حلول رقمية جاهزة', footB: 'الحساب يجري في متصفحك ولا تُرسل بياناتك إلى أي جهة.', copied: 'نُسخ', copyFail: 'تعذّر النسخ، حدّد النص وانسخه يدوياً',
       thinking: 'يقرأ البيانات…', read: 'قراءة DASHIO', readSub: 'تحليل آلي داخل متصفحك', s1: 'قراءة', s2: 'فهم', s3: 'مقارنة', s4: 'توصية',
       fileBad: 'لم أستطع قراءة هذا الملف. جرّب Excel ‏(xlsx) أو CSV.', fileBig: 'الملف أكبر من 15 ميجابايت.', ownLimit: function (n) { return 'التجربة تحلل أول ' + n + ' صفاً من ملفك. النسخة الكاملة تحلل الملف كله.'; } },
     en: { lang: 'العربية', langAria: 'التبديل إلى العربية', buy: 'Full version', trial: 'Free trial', ready: 'Ready', dev: 'In development',
       sample: 'Sample data for illustration', gateTitle: 'This is part of the full version', gateLead: 'You are in the free trial. Try everything on the sample data; buying unlocks:',
-      gatePay: 'Payment is by bank transfer for now, and your account is activated once the transfer arrives. The price is announced at launch.', gateGo: 'Ask for the full version', gateStay: 'Keep trying',
+      gatePay: 'The one-time price and how to pay are on the product page. Once the payment is confirmed, sign in with the e-mail you bought with and the full version opens here.', gateGo: 'Ask for the full version', gateStay: 'Keep trying',
       footA: 'By DASHIO · ready digital solutions', footB: 'Everything is calculated in your browser; your data is not sent anywhere.', copied: 'Copied', copyFail: 'Copy failed. Select the text and copy it by hand',
       thinking: 'Reading the data…', read: 'DASHIO reading', readSub: 'Automatic analysis in your browser', s1: 'Read', s2: 'Understand', s3: 'Compare', s4: 'Recommend',
       fileBad: 'I could not read this file. Try Excel (xlsx) or CSV.', fileBig: 'The file is larger than 15 MB.', ownLimit: function (n) { return 'The trial analyses the first ' + n + ' rows of your file. The full version analyses all of it.'; } }
