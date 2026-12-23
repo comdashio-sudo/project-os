@@ -78,6 +78,7 @@ import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
 import { READY_SOLUTION_CODES, TOOL_CODES, getToolAccess, recordFirstPaidUse, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
 import { storeBaseUrl } from "./storeMoyasar";
+import { listMyStoreInvoices, storeInvoicePdfForUser } from "./storeInvoices";
 import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, storeSellerDetails, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeBankDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
@@ -352,6 +353,9 @@ export const appRouter = router({
   storeCommerce: router({
     storefront: publicProcedure.query(() => storefront()),
     seller: publicProcedure.query(() => storeSellerDetails()),
+    // the signed-in person's own store tax invoices and credit notes, and one of them as a PDF (server/storeInvoices.ts); another person's is not found
+    myInvoices: protectedProcedure.query(({ ctx }) => listMyStoreInvoices(ctx.user.id)),
+    invoicePdf: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).mutation(({ ctx, input }) => storeInvoicePdfForUser(ctx.user.id, input.id)),
     // D126 journey: which payment this environment takes (the test one off production; in production a bank transfer the owner confirms, D-37)
     // how a buyer pays today, and, for a bank transfer, the account the owner set on the server (null until he does): public, as on an invoice
     paymentMode: publicProcedure.query(() => { const mode = storePaymentMode(); return { mode, bank: mode === "bank_transfer" ? storeBankDetails() : null }; }),

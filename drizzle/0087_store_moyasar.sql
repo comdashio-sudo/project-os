@@ -10,9 +10,10 @@
 --     Moyasar's dashboard ends the access (every access check reads status = 'paid').
 --   · product_tool_purchases gains first_used_at (nullable): when the buyer first used what they paid for, written once by the server. The store's refund
 --     rule reads it (7 days only if unused); an empty value counts as unused.
+--   · store_invoices: the simplified tax invoice of each card sale and the credit note of a full refund, append-only, numbered by one counter (STORE_INVOICE).
 -- The intent is a person's record, not a company's: a global table in project_os_apply_conventions() (like product_tool_purchases).
 -- Impact: expand-only. One new, empty table; two CHECKs re-added wider in the same transaction; no existing row changes.
--- Rollback (only while no row names 'moyasar' or 'refunded'): DROP TABLE store_payment_intents; ALTER TABLE product_tool_purchases DROP COLUMN first_used_at; put back the two CHECKs as drizzle/0080 wrote them; and
+-- Rollback (only while no row names 'moyasar' or 'refunded'): DROP TABLE store_payment_intents; ALTER TABLE product_tool_purchases DROP COLUMN first_used_at; DROP TABLE store_invoices; DROP FUNCTION store_invoices_append_only(); DELETE FROM invoice_counters WHERE id = 'STORE_INVOICE'; put back the two CHECKs as drizzle/0080 wrote them; and
 --   re-create project_os_apply_conventions() from drizzle/0082_invest_studies.sql.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
@@ -57,10 +58,58 @@ ALTER TABLE "product_tool_purchases" ADD CONSTRAINT "product_tool_purchases_stat
 -- Written once by the server after the first paid result (server/productTrials.ts recordFirstPaidUse); empty means unused, in the buyer's favour.
 ALTER TABLE "product_tool_purchases" ADD COLUMN IF NOT EXISTS "first_used_at" timestamp with time zone;
 --> statement-breakpoint
+-- the simplified tax invoice of each card sale, and the credit note of its full refund (ZATCA: Article 53 of the VAT Implementing Regulations; one
+-- sequential counter for invoices and notes, never reset; a note names the invoice it amends). Written once by the server in the payment's own
+-- transaction (server/storeInvoices.ts); never changed or deleted: a refund is a new credit note, not an edit. The seller's details are copied from the
+-- owner's settings at the moment of issue, as the invoice must keep them.
+CREATE TABLE IF NOT EXISTS "store_invoices" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"number" integer NOT NULL,
+	"kind" varchar(12) NOT NULL,
+	"intent_id" varchar(36) NOT NULL,
+	"user_id" integer NOT NULL,
+	"original_invoice_id" varchar(36),
+	"issued_at" timestamp with time zone NOT NULL,
+	"seller_name" varchar(120) NOT NULL,
+	"seller_vat" varchar(15) NOT NULL,
+	"seller_address" varchar(200) NOT NULL,
+	"item_ar" varchar(200) NOT NULL,
+	"item_en" varchar(200) NOT NULL,
+	"net_halalas" integer NOT NULL,
+	"vat_halalas" integer NOT NULL,
+	"total_halalas" integer NOT NULL,
+	"qr" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "store_invoices_number_unique" UNIQUE ("number"),
+	CONSTRAINT "store_invoices_intent_kind_unique" UNIQUE ("intent_id", "kind"),
+	CONSTRAINT "store_invoices_intent_fk" FOREIGN KEY ("intent_id") REFERENCES "store_payment_intents"("id"),
+	CONSTRAINT "store_invoices_user_fk" FOREIGN KEY ("user_id") REFERENCES "users"("id"),
+	CONSTRAINT "store_invoices_original_fk" FOREIGN KEY ("original_invoice_id") REFERENCES "store_invoices"("id"),
+	CONSTRAINT "store_invoices_kind_check" CHECK (("kind" = 'invoice' AND "original_invoice_id" IS NULL) OR ("kind" = 'credit_note' AND "original_invoice_id" IS NOT NULL)),
+	CONSTRAINT "store_invoices_amounts_check" CHECK ("net_halalas" > 0 AND "vat_halalas" >= 0 AND "total_halalas" = "net_halalas" + "vat_halalas"),
+	CONSTRAINT "store_invoices_vat_check" CHECK ("seller_vat" ~ '^3[0-9]{13}3$')
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "store_invoices_user_idx" ON "store_invoices" ("user_id", "issued_at");
+--> statement-breakpoint
+CREATE OR REPLACE FUNCTION store_invoices_append_only() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+  RAISE EXCEPTION 'store_invoices is append-only: an invoice is never changed or deleted, a refund is a new credit note' USING ERRCODE = '42501';
+END $fn$;
+--> statement-breakpoint
+DROP TRIGGER IF EXISTS store_invoices_append_only ON "store_invoices";
+--> statement-breakpoint
+CREATE TRIGGER store_invoices_append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON "store_invoices" FOR EACH STATEMENT EXECUTE FUNCTION store_invoices_append_only();
+--> statement-breakpoint
+ALTER TABLE "store_invoices" ENABLE ALWAYS TRIGGER store_invoices_append_only;
+--> statement-breakpoint
+-- the store's own counter (invoices and credit notes together), apart from the platform's subscription invoices (SALES_INVOICE)
+INSERT INTO "invoice_counters" ("id", "next_number") VALUES ('STORE_INVOICE', 1) ON CONFLICT ("id") DO NOTHING;
+--> statement-breakpoint
 CREATE OR REPLACE FUNCTION project_os_apply_conventions() RETURNS integer LANGUAGE plpgsql AS $fn$
 DECLARE
   t record;
-  global_tables constant text[] := ARRAY['users', 'auth_sessions', 'user_language_preferences', 'user_profile_details', 'product_trial_identities', 'product_trial_accounts', 'product_trials', 'product_tool_purchases', 'store_prices', 'store_offers', 'store_offer_redemptions', 'store_admin_log', 'store_marketing_consents', 'store_campaigns', 'store_campaign_recipients', 'invest_studies', 'invest_study_checks', 'store_payment_intents', 'permissions', 'commercial_features', 'commercial_plans', 'plan_feature_entitlements', 'scheduled_jobs', 'self_service_signup_attempts', 'invoice_counters', 'auth_code_attempts', 'user_mfa'];
+  global_tables constant text[] := ARRAY['users', 'auth_sessions', 'user_language_preferences', 'user_profile_details', 'product_trial_identities', 'product_trial_accounts', 'product_trials', 'product_tool_purchases', 'store_prices', 'store_offers', 'store_offer_redemptions', 'store_admin_log', 'store_marketing_consents', 'store_campaigns', 'store_campaign_recipients', 'invest_studies', 'invest_study_checks', 'store_payment_intents', 'store_invoices', 'permissions', 'commercial_features', 'commercial_plans', 'plan_feature_entitlements', 'scheduled_jobs', 'self_service_signup_attempts', 'invoice_counters', 'auth_code_attempts', 'user_mfa'];
   child_tables constant jsonb := '{
     "data_import_errors":            ["import_id",         "data_imports"],
     "data_import_row_results":       ["import_id",         "data_imports"],

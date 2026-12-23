@@ -2,6 +2,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { RatingBar } from "@/components/store/RatingBar";
 import { Badge, Button, Card, DirectionProvider, Field, PageIntro, TextInput } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
+import { StoreInvoices } from "@/components/store/StoreInvoices";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
@@ -60,6 +61,7 @@ export default function TryTool() {
                 <Card as="section" className="flex flex-col gap-3 p-4" data-trial-state={state}>
                   <p className="text-sm font-semibold" role="status">{state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
                   {/* owner, 2026-12-23 («لا يُجدَّد تلقائياً»): a paid month shows its end; after it, «the period ended, renew», and the checkout below takes the renewal */}
+                  {state === "paid" || access.data?.subscriptionEnded ? <StoreInvoices /> : null}
                   {state === "paid" && access.data?.paidUntil ? <p className="text-sm" data-paid-until>{t.paidUntil}: {formatDateTime(new Date(access.data.paidUntil), language)}</p> : null}
                   {state !== "paid" && access.data?.subscriptionEnded ? <div className="flex flex-col gap-1" data-subscription-ended><p className="text-sm font-semibold">{t.ended}</p><p className="text-sm">{t.endedLine} {access.data.paidUntil ? formatDateTime(new Date(access.data.paidUntil), language) : ""}. {t.keptLine}</p></div> : null}
                   {state === "trial_active" && endsAt ? <p className="text-sm" dir={week ? undefined : "ltr"} data-countdown>{t.left}: {clockText} · {t.ends}: {formatDateTime(endsAt, language)}</p> : null}

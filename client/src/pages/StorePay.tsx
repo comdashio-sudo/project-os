@@ -1,6 +1,8 @@
+import { toolWorkPath } from "@shared/storeCatalog";
 import { Card, DirectionProvider } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
+import { StoreInvoices } from "@/components/store/StoreInvoices";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import React, { useEffect, useRef, useState } from "react";
@@ -35,9 +37,9 @@ export default function StorePay() {
   const { intent: id } = useParams<{ intent: string }>();
   const { language } = useLanguage();
   const t = pickLanguage(language, {
-    ar: { title: "الدفع", total: "الإجمالي شامل الضريبة", net: "السعر قبل الضريبة", vat: "ضريبة القيمة المضافة 15%", test: "بيئة اختبار: استعمل بطاقات Moyasar الاختبارية، ولا يُخصم أي مبلغ.", paid: "تم الدفع، وفُتح المنتج في حسابك.", waiting: "استلمنا عودتك من صفحة الدفع، ونتحقق من الدفع لدى Moyasar…", slow: "لم يصلنا تأكيد الدفع بعد. إن خُصم المبلغ فسيُفتح المنتج تلقائياً حين يصل التأكيد، ويمكنك تحديث الصفحة لاحقاً.", expired: "انتهت مهلة هذا الطلب (30 دقيقة). ارجع إلى المتجر وابدأ الدفع من جديد.", failed: "لم يكتمل الدفع. يمكنك المحاولة مرة أخرى.", review: "وصلنا دفعك ويراجعه الفريق قبل فتح المنتج، وسنتواصل معك.", refunded: "أُعيد مبلغ هذا الطلب.", unavailable: "الدفع بالبطاقة غير متاح الآن. ارجع إلى المتجر لطرق الدفع الأخرى.", loadFailed: "تعذّر تحميل نموذج الدفع. حدّث الصفحة.", store: "العودة إلى المتجر" },
-    en: { title: "Payment", total: "Total including VAT", net: "Price before VAT", vat: "VAT 15%", test: "Test environment: use Moyasar's test cards; nothing is charged.", paid: "Paid. The product is open in your account.", waiting: "You are back from the payment page; we are checking the payment with Moyasar…", slow: "The payment confirmation has not reached us yet. If you were charged, the product opens by itself when it arrives; you can refresh this page later.", expired: "This order expired (30 minutes). Go back to the store and start the payment again.", failed: "The payment did not complete. You can try again.", review: "Your payment arrived and the team reviews it before opening the product; we will contact you.", refunded: "This order was refunded.", unavailable: "Card payment is not available now. Go back to the store for the other ways to pay.", loadFailed: "The payment form could not load. Refresh the page.", store: "Back to the store" },
-    ur: { title: "ادائیگی", total: "VAT سمیت کل", net: "ٹیکس سے پہلے قیمت", vat: "ٹیکس 15%", test: "ٹیسٹ ماحول: Moyasar کے ٹیسٹ کارڈ استعمال کریں؛ کچھ نہیں کٹے گا۔", paid: "ادائیگی ہو گئی، پروڈکٹ آپ کے اکاؤنٹ میں کھل گئی۔", waiting: "ہم Moyasar سے ادائیگی کی تصدیق کر رہے ہیں…", slow: "ادائیگی کی تصدیق ابھی نہیں پہنچی۔ اگر رقم کٹی ہے تو تصدیق آتے ہی پروڈکٹ خود کھل جائے گی۔", expired: "اس آرڈر کی مدت ختم ہو گئی (30 منٹ)۔ اسٹور پر واپس جا کر دوبارہ شروع کریں۔", failed: "ادائیگی مکمل نہیں ہوئی۔ دوبارہ کوشش کریں۔", review: "آپ کی ادائیگی پہنچ گئی ہے اور ٹیم اسے دیکھ رہی ہے۔", refunded: "اس آرڈر کی رقم واپس کر دی گئی۔", unavailable: "کارڈ سے ادائیگی ابھی دستیاب نہیں۔", loadFailed: "ادائیگی فارم لوڈ نہیں ہوا۔ صفحہ ریفریش کریں۔", store: "اسٹور پر واپس" },
+    ar: { title: "الدفع", total: "الإجمالي شامل الضريبة", net: "السعر قبل الضريبة", vat: "ضريبة القيمة المضافة 15%", test: "بيئة اختبار: استعمل بطاقات Moyasar الاختبارية، ولا يُخصم أي مبلغ.", paid: "تم الدفع، وفُتح المنتج في حسابك.", open: "افتح الأداة وابدأ ملفك الأول", waiting: "استلمنا عودتك من صفحة الدفع، ونتحقق من الدفع لدى Moyasar…", slow: "لم يصلنا تأكيد الدفع بعد. إن خُصم المبلغ فسيُفتح المنتج تلقائياً حين يصل التأكيد، ويمكنك تحديث الصفحة لاحقاً.", expired: "انتهت مهلة هذا الطلب (30 دقيقة). ارجع إلى المتجر وابدأ الدفع من جديد.", failed: "لم يكتمل الدفع. يمكنك المحاولة مرة أخرى.", review: "وصلنا دفعك ويراجعه الفريق قبل فتح المنتج، وسنتواصل معك.", refunded: "أُعيد مبلغ هذا الطلب.", unavailable: "الدفع بالبطاقة غير متاح الآن. ارجع إلى المتجر لطرق الدفع الأخرى.", loadFailed: "تعذّر تحميل نموذج الدفع. حدّث الصفحة.", store: "العودة إلى المتجر" },
+    en: { title: "Payment", total: "Total including VAT", net: "Price before VAT", vat: "VAT 15%", test: "Test environment: use Moyasar's test cards; nothing is charged.", paid: "Paid. The product is open in your account.", open: "Open the tool and start your first file", waiting: "You are back from the payment page; we are checking the payment with Moyasar…", slow: "The payment confirmation has not reached us yet. If you were charged, the product opens by itself when it arrives; you can refresh this page later.", expired: "This order expired (30 minutes). Go back to the store and start the payment again.", failed: "The payment did not complete. You can try again.", review: "Your payment arrived and the team reviews it before opening the product; we will contact you.", refunded: "This order was refunded.", unavailable: "Card payment is not available now. Go back to the store for the other ways to pay.", loadFailed: "The payment form could not load. Refresh the page.", store: "Back to the store" },
+    ur: { title: "ادائیگی", total: "VAT سمیت کل", net: "ٹیکس سے پہلے قیمت", vat: "ٹیکس 15%", test: "ٹیسٹ ماحول: Moyasar کے ٹیسٹ کارڈ استعمال کریں؛ کچھ نہیں کٹے گا۔", paid: "ادائیگی ہو گئی، پروڈکٹ آپ کے اکاؤنٹ میں کھل گئی۔", open: "ٹول کھولیں اور پہلی فائل شروع کریں", waiting: "ہم Moyasar سے ادائیگی کی تصدیق کر رہے ہیں…", slow: "ادائیگی کی تصدیق ابھی نہیں پہنچی۔ اگر رقم کٹی ہے تو تصدیق آتے ہی پروڈکٹ خود کھل جائے گی۔", expired: "اس آرڈر کی مدت ختم ہو گئی (30 منٹ)۔ اسٹور پر واپس جا کر دوبارہ شروع کریں۔", failed: "ادائیگی مکمل نہیں ہوئی۔ دوبارہ کوشش کریں۔", review: "آپ کی ادائیگی پہنچ گئی ہے اور ٹیم اسے دیکھ رہی ہے۔", refunded: "اس آرڈر کی رقم واپس کر دی گئی۔", unavailable: "کارڈ سے ادائیگی ابھی دستیاب نہیں۔", loadFailed: "ادائیگی فارم لوڈ نہیں ہوا۔ صفحہ ریفریش کریں۔", store: "اسٹور پر واپس" },
   });
   const returned = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("id");
   const [polls, setPolls] = useState(0);
@@ -55,6 +57,9 @@ export default function StorePay() {
     return () => { cancelled = true; };
   }, [showForm, data?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const status = data?.status;
+  // owner, 2026-12-23: after payment the buyer lands on the tool itself, ready for the first file (the button stays for a browser that blocks the move)
+  const workPath = data?.tools?.map(toolWorkPath).find((path): path is string => Boolean(path)) ?? null;
+  useEffect(() => { if (status === "paid" && workPath) { const timer = window.setTimeout(() => window.location.assign(workPath), 1500); return () => window.clearTimeout(timer); } }, [status, workPath]);
   const message = status === "paid" ? t.paid : status === "expired" ? t.expired : status === "needs_review" ? t.review : status === "refunded" ? t.refunded
     : status === "failed" && returned ? t.failed : returned && status === "pending" ? (polls >= 30 ? t.slow : t.waiting) : !data?.form && data ? t.unavailable : null;
   return (
@@ -72,6 +77,8 @@ export default function StorePay() {
           ) : null}
           {data && !data.live ? <p className="text-sm text-muted-foreground" data-test-mode>{t.test}</p> : null}
           {message ? <p role="status" className="text-sm font-semibold" data-pay-status={status}>{message}</p> : null}
+          {status === "paid" && id ? <StoreInvoices intentId={id} /> : null}
+          {status === "paid" && workPath ? <a href={workPath} className="inline-flex min-h-11 w-fit items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground" data-cta="open-bought-tool">{t.open}</a> : null}
           {showForm ? <div ref={formRef} className="dashio-moyasar-form" /> : null}
           {loadError ? <p role="alert" className="text-sm text-destructive">{t.loadFailed}</p> : null}
           <Link href="/products" className="text-primary underline">{t.store}</Link>
