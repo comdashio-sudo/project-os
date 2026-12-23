@@ -5,7 +5,7 @@ import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFromSlug, productPath, type CatalogLanguage } from "@shared/productCatalog";
-import { ownFileOpen, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath } from "@shared/storeCatalog";
+import { forBuyers, ownFileOpen, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath } from "@shared/storeCatalog";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
 import React, { useEffect, useMemo, useState } from "react";
@@ -99,7 +99,7 @@ export default function ProductDetail() {
   // a tool is bought by bank transfer while online payment is off: its «Payment and activation» panel shows the account (BankTransferDetails)
   const payMode = trpc.storeCommerce.paymentMode.useQuery(undefined, { staleTime: 300_000 });
   // a failed read shows no price line at all here; the price section below says it could not be loaded (ToolPrice)
-  const rows = (prices.isError ? [] : prices.data?.items ?? []) as unknown as Parameters<typeof OfferPrice>[0]["rows"];
+  const rows = forBuyers({ items: (prices.isError ? [] : prices.data?.items ?? []) as unknown as Parameters<typeof OfferPrice>[0]["rows"] }).items;
   const panel = (title: string, children: React.ReactNode, extra?: Record<string, string>) => <section className="sl-panel" aria-label={title} {...extra}><h2 className="sl-h2 pd-h2">{title}</h2>{children}</section>;
   const PRIMARY = "sl-btn sl-btn-main";
   const SECONDARY = "sl-btn sl-btn-ghost";
@@ -281,7 +281,7 @@ const PAGE_WORDS = { ar: { before: "اليوم", after: "مع المنتج", for
 // with none, it keeps the pending line. A checkout still never takes a number from a page: the server computes it again.
 function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: { tool?: string; sku?: string; language: Language; title: string; pending: string; failed: string; vat: string; lang: "ar" | "en" }) {
   const query = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
-  const items = (query.data?.items ?? []).filter(item => item.amountHalalas !== null && (sku ? item.sku === sku : item.tools.includes(tool as string)));
+  const items = forBuyers({ items: query.data?.items ?? [] }).items.filter(item => item.amountHalalas !== null && (sku ? item.sku === sku : item.tools.includes(tool as string)));
   // a failed read is never shown as «awaiting approval»: the visitor is told it could not be loaded and where the price is
   // and a price still on its way is never «awaiting approval» either (the buyer check, 2026-12-23: that line showed for a second before every price)
   const state = query.isError ? "error" : items.length ? "live" : query.isPending ? "loading" : "pending";

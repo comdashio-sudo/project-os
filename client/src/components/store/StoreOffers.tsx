@@ -6,7 +6,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
-import { ownFileOpen, toolStaticPath } from "@shared/storeCatalog";
+import { forBuyers, ownFileOpen, toolStaticPath } from "@shared/storeCatalog";
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -151,7 +151,8 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
   const [filter, setFilter] = useState<OfferFilter>({ need: initialNeed, role: "ALL", sector: "ALL" });
   const [all, setAll] = useState(false);
   const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
-  const rows = (prices.data?.items ?? []) as unknown as PriceRow[];
+  // whatever answer arrives (a cached or older one too), nothing off sale is drawn (shared/storeCatalog.ts forBuyers)
+  const rows = forBuyers({ items: (prices.data?.items ?? []) as unknown as PriceRow[] }).items;
   const pricesFailed = prices.isError;
   const priceState: PriceState = prices.isError ? "failed" : prices.isPending ? "loading" : "ready";
   const chosen = STORE_NEEDS.find(need => need.id === filter.need) ?? null;

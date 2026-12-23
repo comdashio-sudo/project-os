@@ -82,11 +82,10 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(container.querySelector('article[data-product="TSL-ITP"] [data-price-line="tasleem"]')).toBeTruthy();
   });
 
-  it("shows the bundle's saving against the single prices, both from the server", () => {
+  it("NEGATIVE (coordinator, 2026-12-23): the 169 SAR bundle sells Autopilot, a preview, so even an answer that still holds its row draws no bundle and no 169", () => {
     const { container } = render(<Products />);
-    const line = container.querySelector('[data-section="bundle"] [data-saving]')?.textContent ?? "";
-    expect(line).toContain("169");
-    expect(line).toContain("198");
+    expect(container.querySelector('[data-section="bundle"]')).toBeNull();
+    expect(container.textContent).not.toContain("169");
   });
 
   it("opens on the best sellers that work today, then shows a chosen section, and never a section with nothing that works", async () => {
