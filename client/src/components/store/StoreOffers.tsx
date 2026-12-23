@@ -1,10 +1,11 @@
-import { Badge, Card, Segmented } from "@/components/ds";
+import { Badge, Card } from "@/components/ds";
+import { LeadForm } from "./LeadForm";
 import { ProductStage } from "./ProductStage";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
-import { STORE_NEEDS, STORE_ROLES, STORE_SECTORS, say, type StoreNeed, type StoreRole, type StoreSector } from "@shared/storeMarketing";
+import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { storeMoney, unitLabel, type StoreUnit } from "./money";
@@ -31,9 +32,9 @@ export function bundleSaving(rows: readonly PriceRow[], bundleSku = "DASHIO_THRE
 }
 
 export const useStoreTexts = (language: Language) => pickLanguage(language, {
-  ar: { pricesFailed: "تعذّر تحميل الأسعار الآن. أعد فتح الصفحة بعد قليل.", bundleTitle: "وفّر بالباقة", bundleLine: (bundle: string, separately: string) => `موظفو داشيو الثلاثة معاً، Zero Data Entry وAutopilot وInvest، بـ ${bundle} شهرياً بدل ${separately} منفردين.`, needsTitle: "ما الذي تريد حله؟", needsLine: "اختر المشكلة، ونعرض لك ما يحلها من داشيو وتسليم.", allNeeds: "كل الحلول", role: "وظيفتك", sector: "قطاعك", allRoles: "كل الوظائف", allSectors: "كل القطاعات", results: (n: number) => `${n} ${n === 1 ? "حل" : n === 2 ? "حلّان" : n <= 10 ? "حلول" : "حلاً"}`, live: "يعمل الآن", preview: "معاينة", soon: "قريباً", onRequest: "بالطلب", tryNow: "جرّب على ملفك 30 دقيقة", tryWeek: "جرّب أسبوعاً على ملفاتك", seePreview: "شاهد المعاينة", startCompany: "ابدأ تجربة الشركة", startTasleem: "ابدأ تجربة تسليم المجانية", openMoney: "جرّب Money", askTasleem: "اطلبه من تسليم", request: "اطلب الخدمة", details: "التفاصيل والسعر", from: "من", quote: "بعرض سعر حسب الشركة", tasleemPrice: "ضمن اشتراك تسليم، والأسعار على موقع تسليم", noPrice: "السعر يُعلن عند الإطلاق", priceLoading: "جارٍ تحميل السعر", vat: "قبل ضريبة القيمة المضافة 15%", empty: "لا حل يطابق هذا الاختيار. جرّب وظيفة أو قطاعاً آخر.", reset: "اعرض كل الحلول", brandTasleem: "تسليم" },
-  en: { pricesFailed: "The prices could not be loaded just now. Open the page again in a moment.", bundleTitle: "Save with the bundle", bundleLine: (bundle: string, separately: string) => `The three DASHIO employees together, Zero Data Entry, Autopilot and Invest, for ${bundle} a month instead of ${separately} separately.`, needsTitle: "What do you need to solve?", needsLine: "Pick the problem, and we show what solves it from DASHIO and TASLEEM.", allNeeds: "All solutions", role: "Your role", sector: "Your sector", allRoles: "All roles", allSectors: "All sectors", results: (n: number) => `${n} ${n === 1 ? "solution" : "solutions"}`, live: "Works today", preview: "Preview", soon: "Coming soon", onRequest: "On request", tryNow: "Try it on your file for 30 minutes", tryWeek: "Try it on your files for a week", seePreview: "See the preview", startCompany: "Start the company trial", startTasleem: "Start TASLEEM's free trial", openMoney: "Try Money", askTasleem: "Ask TASLEEM for it", request: "Order the service", details: "Details and price", from: "From", quote: "Priced on quote for each company", tasleemPrice: "Part of a TASLEEM subscription, prices on TASLEEM's site", noPrice: "The price is announced at launch", priceLoading: "Loading the price", vat: "before the 15% VAT", empty: "No solution matches this choice. Try another role or sector.", reset: "Show every solution", brandTasleem: "TASLEEM" },
-  ur: { pricesFailed: "قیمتیں ابھی لوڈ نہیں ہو سکیں۔ تھوڑی دیر بعد صفحہ دوبارہ کھولیں۔", bundleTitle: "پیکج میں بچت", bundleLine: (bundle: string, separately: string) => `داشیو کے تینوں ملازمین ایک ساتھ ${bundle} ماہانہ، الگ الگ ${separately} کے بجائے۔`, needsTitle: "آپ کیا حل کرنا چاہتے ہیں؟", needsLine: "مسئلہ چنیں، ہم داشیو اور تسلیم سے اس کا حل دکھاتے ہیں۔", allNeeds: "تمام حل", role: "آپ کا کردار", sector: "آپ کا شعبہ", allRoles: "تمام کردار", allSectors: "تمام شعبے", results: (n: number) => `${n} حل`, live: "آج کام کرتا ہے", preview: "جھلک", soon: "جلد", onRequest: "درخواست پر", tryNow: "اپنی فائل پر 30 منٹ آزمائیں", tryWeek: "اپنی فائلوں پر ایک ہفتہ آزمائیں", seePreview: "جھلک دیکھیں", startCompany: "کمپنی کا ٹرائل شروع کریں", startTasleem: "تسلیم کا مفت ٹرائل شروع کریں", openMoney: "Money آزمائیں", askTasleem: "تسلیم سے مانگیں", request: "سروس منگوائیں", details: "تفصیل اور قیمت", from: "سے", quote: "ہر کمپنی کے لیے قیمت پر بات", tasleemPrice: "تسلیم کی سبسکرپشن میں، قیمتیں تسلیم کی سائٹ پر", noPrice: "قیمت لانچ پر بتائی جائے گی", priceLoading: "قیمت لوڈ ہو رہی ہے", vat: "15% VAT سے پہلے", empty: "اس انتخاب سے کوئی حل نہیں ملتا۔", reset: "تمام حل دکھائیں", brandTasleem: "تسلیم" },
+  ar: { pricesFailed: "تعذّر تحميل الأسعار الآن. أعد فتح الصفحة بعد قليل.", bundleTitle: "وفّر بالباقة", bundleLine: (bundle: string, separately: string) => `موظفو داشيو الثلاثة معاً، Zero Data Entry وAutopilot وInvest، بـ ${bundle} شهرياً بدل ${separately} منفردين.`, needsTitle: "ماذا تريد أن تنجز اليوم؟", needsLine: "اختر ما تحتاجه، ونعرض لك النتائج الجاهزة له.", bestTitle: "الأكثر طلباً: جرّبها مجاناً", bestLine: "أسعار واضحة قبل أن تبدأ، وتجربة على ملفاتك بلا بطاقة.", showAll: "عرض كل الحلول", soonBadge: "قريباً", soonTitle: "هذا القسم قريباً", soonLine: "نجهّز منتجاته الآن. اترك رقمك ونخبرك أول ما تجهز، أو نصنع لك ما تحتاجه.", allNeeds: "كل الحلول", role: "وظيفتك", sector: "قطاعك", allRoles: "كل الوظائف", allSectors: "كل القطاعات", results: (n: number) => `${n} ${n === 1 ? "حل" : n === 2 ? "حلّان" : n <= 10 ? "حلول" : "حلاً"}`, live: "يعمل الآن", preview: "معاينة", soon: "قريباً", onRequest: "بالطلب", tryNow: "جرّب على ملفك 30 دقيقة", tryWeek: "جرّب أسبوعاً على ملفاتك", seePreview: "شاهد المعاينة", startCompany: "ابدأ تجربة الشركة", startTasleem: "ابدأ تجربة تسليم المجانية", openMoney: "جرّب Money", askTasleem: "اطلبه من تسليم", request: "اطلب الخدمة", details: "التفاصيل والسعر", from: "من", quote: "بعرض سعر حسب الشركة", tasleemPrice: "ضمن اشتراك تسليم، والأسعار على موقع تسليم", noPrice: "السعر يُعلن عند الإطلاق", priceLoading: "جارٍ تحميل السعر", vat: "قبل ضريبة القيمة المضافة 15%", empty: "لا حل يطابق هذا الاختيار. جرّب وظيفة أو قطاعاً آخر.", reset: "اعرض كل الحلول", brandTasleem: "تسليم" },
+  en: { pricesFailed: "The prices could not be loaded just now. Open the page again in a moment.", bundleTitle: "Save with the bundle", bundleLine: (bundle: string, separately: string) => `The three DASHIO employees together, Zero Data Entry, Autopilot and Invest, for ${bundle} a month instead of ${separately} separately.`, needsTitle: "What do you want to get done today?", needsLine: "Pick what you need, and we show the ready results for it.", bestTitle: "Most requested: try them free", bestLine: "Clear prices before you start, and a trial on your own files with no card.", showAll: "Show all solutions", soonBadge: "Coming soon", soonTitle: "This section is coming soon", soonLine: "Its products are being prepared. Leave your number and we tell you as soon as they are ready, or we make what you need.", allNeeds: "All solutions", role: "Your role", sector: "Your sector", allRoles: "All roles", allSectors: "All sectors", results: (n: number) => `${n} ${n === 1 ? "solution" : "solutions"}`, live: "Works today", preview: "Preview", soon: "Coming soon", onRequest: "On request", tryNow: "Try it on your file for 30 minutes", tryWeek: "Try it on your files for a week", seePreview: "See the preview", startCompany: "Start the company trial", startTasleem: "Start TASLEEM's free trial", openMoney: "Try Money", askTasleem: "Ask TASLEEM for it", request: "Order the service", details: "Details and price", from: "From", quote: "Priced on quote for each company", tasleemPrice: "Part of a TASLEEM subscription, prices on TASLEEM's site", noPrice: "The price is announced at launch", priceLoading: "Loading the price", vat: "before the 15% VAT", empty: "No solution matches this choice. Try another role or sector.", reset: "Show every solution", brandTasleem: "TASLEEM" },
+  ur: { pricesFailed: "قیمتیں ابھی لوڈ نہیں ہو سکیں۔ تھوڑی دیر بعد صفحہ دوبارہ کھولیں۔", bundleTitle: "پیکج میں بچت", bundleLine: (bundle: string, separately: string) => `داشیو کے تینوں ملازمین ایک ساتھ ${bundle} ماہانہ، الگ الگ ${separately} کے بجائے۔`, needsTitle: "آج آپ کیا کرنا چاہتے ہیں؟", needsLine: "اپنی ضرورت چنیں، ہم اس کے تیار نتائج دکھاتے ہیں۔", bestTitle: "سب سے زیادہ مانگے جانے والے: مفت آزمائیں", bestLine: "شروع کرنے سے پہلے واضح قیمتیں، اور بغیر کارڈ اپنی فائلوں پر آزمائش۔", showAll: "تمام حل دکھائیں", soonBadge: "جلد آ رہا ہے", soonTitle: "یہ حصہ جلد آ رہا ہے", soonLine: "اس کی پروڈکٹس تیار ہو رہی ہیں۔ اپنا نمبر چھوڑیں، تیار ہوتے ہی ہم بتائیں گے، یا ہم آپ کی ضرورت بنا دیں گے۔", allNeeds: "تمام حل", role: "آپ کا کردار", sector: "آپ کا شعبہ", allRoles: "تمام کردار", allSectors: "تمام شعبے", results: (n: number) => `${n} حل`, live: "آج کام کرتا ہے", preview: "جھلک", soon: "جلد", onRequest: "درخواست پر", tryNow: "اپنی فائل پر 30 منٹ آزمائیں", tryWeek: "اپنی فائلوں پر ایک ہفتہ آزمائیں", seePreview: "جھلک دیکھیں", startCompany: "کمپنی کا ٹرائل شروع کریں", startTasleem: "تسلیم کا مفت ٹرائل شروع کریں", openMoney: "Money آزمائیں", askTasleem: "تسلیم سے مانگیں", request: "سروس منگوائیں", details: "تفصیل اور قیمت", from: "سے", quote: "ہر کمپنی کے لیے قیمت پر بات", tasleemPrice: "تسلیم کی سبسکرپشن میں، قیمتیں تسلیم کی سائٹ پر", noPrice: "قیمت لانچ پر بتائی جائے گی", priceLoading: "قیمت لوڈ ہو رہی ہے", vat: "15% VAT سے پہلے", empty: "اس انتخاب سے کوئی حل نہیں ملتا۔", reset: "تمام حل دکھائیں", brandTasleem: "تسلیم" },
 });
 
 /** The lowest approved price that covers an offer (after an open offer's discount), from the server's own list. */
@@ -128,50 +129,65 @@ export function OfferCard({ offer, rows, language, actions, prices = "ready" }: 
   );
 }
 
-/** The finder: problems as large tiles, then role and sector, then the matching offers. */
+/** The four the store leads with before a section is chosen (owner, 2026-12-23: «الأكثر طلباً»): what can be tried today, each with its price. */
+export const BEST_SELLERS = ["ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD"] as const;
+
+/** «ماذا تريد أن تنجز اليوم؟»: six large section cards with a picture and an example result, then the chosen section's offers, the four most requested
+ *  while none is chosen. A section with nothing ready says so and takes a contact request; it never shows a made-up product. */
 export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreActions; initialNeed?: StoreNeed | "ALL" }) {
   const { language } = useLanguage();
   const lang: CatalogLanguage = language;
   const t = useStoreTexts(language);
   const offers = useMemo(() => buildOffers(), []);
   const [filter, setFilter] = useState<OfferFilter>({ need: initialNeed, role: "ALL", sector: "ALL" });
+  const [all, setAll] = useState(false);
   const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   const rows = (prices.data?.items ?? []) as unknown as PriceRow[];
   const pricesFailed = prices.isError;
   const priceState: PriceState = prices.isError ? "failed" : prices.isPending ? "loading" : "ready";
-  const shown = offers.filter(offer => matches(offer, filter));
+  const chosen = STORE_NEEDS.find(need => need.id === filter.need) ?? null;
+  const best = BEST_SELLERS.map(id => offers.find(offer => offer.id === id)).filter((offer): offer is Offer => Boolean(offer));
+  const shown = chosen || all ? offers.filter(offer => matches(offer, filter)) : best;
   const saving = bundleSaving(rows);
   const count = (need: StoreNeed) => offers.filter(offer => matches(offer, { ...filter, need })).length;
+  const pick = (need: StoreNeed) => {
+    setFilter(current => ({ ...current, need: current.need === need ? "ALL" : need }));
+    // the offers come right under the cards: bring them into view on a phone, where the six cards fill the screen
+    window.setTimeout(() => document.getElementById("store-offers")?.scrollIntoView?.({ behavior: "smooth", block: "start" }), 0);
+  };
   return (
     <>
       <section id="store-needs" className="sl-sec flex flex-col gap-6" aria-labelledby="store-needs-title" data-section="needs">
         <div><h2 id="store-needs-title" className="sl-h2">{t.needsTitle}</h2><p className="sl-h2-line">{t.needsLine}</p></div>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3" role="group" aria-label={t.needsTitle}>
+        <div className="sl-sections" role="group" aria-label={t.needsTitle}>
           {STORE_NEEDS.map(need => {
             const active = filter.need === need.id;
             return (
-              <button key={need.id} type="button" aria-pressed={active} data-need={need.id} onClick={() => setFilter(current => ({ ...current, need: active ? "ALL" : need.id }))}
-                className={`store-need flex min-h-20 flex-col items-start gap-1 rounded-[calc(var(--radius)+4px)] border p-3 text-start sm:min-h-24 sm:p-4 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-card-foreground hover:border-primary"}`}>
-                <span className="text-sm font-bold sm:text-base">{say(need.title, lang)}</span>
-                <span className={`hidden text-sm leading-6 sm:block ${active ? "" : "text-muted-foreground"}`}>{say(need.pain, lang)}</span>
-                <span className="mt-auto text-xs font-semibold" data-count>{t.results(count(need.id))}</span>
+              <button key={need.id} type="button" aria-pressed={active} data-need={need.id} data-soon={need.soon ? "" : undefined} onClick={() => pick(need.id)} className="sl-section">
+                <img src={need.image} alt="" width={640} height={400} loading="lazy" decoding="async" />
+                <span className="sl-section-body">
+                  <span className="sl-section-title">{say(need.title, lang)}</span>
+                  <span className="sl-section-line">{say(need.pain, lang)}</span>
+                  <span className="sl-section-example">{say(need.example, lang)}</span>
+                  <span className="sl-section-count" data-count>{need.soon ? t.soonBadge : t.results(count(need.id))}</span>
+                </span>
               </button>
             );
           })}
         </div>
       </section>
-      <section id="store-offers" className="flex flex-col gap-5 pb-10" aria-label={t.allNeeds} data-section="offers">
-        <div className="sl-filters">
-          <Segmented layout="grid" columns={3} label={t.role} value={filter.role} onValueChange={value => setFilter(current => ({ ...current, role: value as StoreRole | "ALL" }))} options={[{ value: "ALL", label: t.allRoles }, ...STORE_ROLES.map(role => ({ value: role.id, label: say(role.title, lang) }))]} />
-          <Segmented layout="grid" columns={3} label={t.sector} value={filter.sector} onValueChange={value => setFilter(current => ({ ...current, sector: value as StoreSector | "ALL" }))} options={[{ value: "ALL", label: t.allSectors }, ...STORE_SECTORS.map(sector => ({ value: sector.id, label: say(sector.title, lang) }))]} />
-        </div>
-        <p className="text-sm font-semibold" role="status" aria-live="polite" data-results>{t.results(shown.length)}</p>
+      <section id="store-offers" className="flex flex-col gap-5 pb-10" aria-label={chosen ? say(chosen.title, lang) : t.bestTitle} data-section="offers">
+        {chosen ? <h2 className="sl-h2" style={{ fontSize: "clamp(24px,2.4vw,32px)" }}>{say(chosen.title, lang)}</h2> : all ? <h2 className="sl-h2" style={{ fontSize: "clamp(24px,2.4vw,32px)" }}>{t.allNeeds}</h2> : <div data-section="best"><h2 className="sl-h2" style={{ fontSize: "clamp(24px,2.4vw,32px)" }}>{t.bestTitle}</h2><p className="sl-h2-line">{t.bestLine}</p></div>}
+        {chosen || all ? <p className="text-sm font-semibold" role="status" aria-live="polite" data-results>{t.results(shown.length)}</p> : null}
         {pricesFailed ? <p className="text-sm" role="alert" data-prices-failed>{t.pricesFailed}</p> : null}
-        {shown.length ? (
+        {chosen?.soon ? (
+          <div className="flex flex-col gap-4" data-soon-section={chosen.id}><div><h3 className="sl-h2" style={{ fontSize: 22 }}>{t.soonTitle}</h3><p className="sl-h2-line">{t.soonLine}</p></div><LeadForm product={`SOON_${chosen.id.toUpperCase()}`} heading="h3" /></div>
+        ) : shown.length ? (
           <div className="sl-roster">{shown.map(offer => <OfferCard key={offer.id} offer={offer} rows={rows} language={language} actions={actions} prices={priceState} />)}</div>
         ) : (
           <div className="flex flex-col items-start gap-2"><p className="text-sm">{t.empty}</p><button type="button" className={SECONDARY} onClick={() => setFilter({ need: "ALL", role: "ALL", sector: "ALL" })}>{t.reset}</button></div>
         )}
+        {chosen || all ? null : <div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="show-all" onClick={() => setAll(true)}>{t.showAll}</button></div>}
       </section>
       {saving ? (
         <section className="sl-buy mb-10" aria-label={t.bundleTitle} data-section="bundle">
