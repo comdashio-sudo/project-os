@@ -13,6 +13,8 @@ import { createTRPCQueryUtils } from "@trpc/react-query";
 import { applyStoreSeed, type StoreSeed } from "@/lib/storeSeed";
 import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
+import ForCompanies from "@/pages/ForCompanies";
+import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
 
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
@@ -30,7 +32,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>
