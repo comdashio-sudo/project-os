@@ -97,6 +97,19 @@ for (const vp of VIEWPORTS) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     if (await sideScroll() > 1) fail(where("menu profit"), "scrolls sideways");
   }
+  // every working scene (the contact sheet): the page's first screen as the buyer meets it, then the whole scene, still (reduced motion)
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const slug of ["zero-data-entry", "collections", "shop-stock", "quote-builder", "cashflow-simulator", "instant-dashboard", "menu-profit"]) {
+    await page.goto(`${BASE_URL}/products/${slug}`, { waitUntil: "domcontentloaded" }); await settle();
+    const one = page.locator(`[data-scene="${slug}"]`);
+    if (!(await one.count())) { fail(where(slug), "no working scene"); continue; }
+    await shot(`20-${slug}-first-screen`);
+    await one.screenshot({ path: path.join(OUT, `${vp.width}-21-${slug}-scene.png`) });
+    const box = await one.boundingBox();
+    report.push({ where: where(slug), sceneTop: Math.round(box?.y ?? -1), sceneHeight: Math.round(box?.height ?? -1) });
+    if (await sideScroll() > 1) fail(where(slug), "scrolls sideways");
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   // a ready tool: one plain way back to the store in its own header
   await page.goto(`${BASE_URL}/tools/shop-stock/`, { waitUntil: "domcontentloaded" }); await settle();
   const toolBack = await page.evaluate(() => { const a = document.querySelector(".dk-back"); const r = a?.getBoundingClientRect(); const row = [...document.querySelectorAll(".dk-top .wrap > *")].map(el => el.getBoundingClientRect()).filter(b => b.width > 0); return a ? { text: a.textContent, href: a.getAttribute("href"), inView: r.top >= 0 && r.bottom <= 120 && r.width > 0, rows: row.some(b => b.top >= row[0].bottom - 2) ? 2 : 1 } : null; });
