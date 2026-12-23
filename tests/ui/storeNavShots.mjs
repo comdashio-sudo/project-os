@@ -66,12 +66,13 @@ for (const vp of VIEWPORTS) {
     if (await walk.count()) { await walk.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -120)); await shot(`04-${family}-walk`); } else fail(where(family), "no walk through the section");
     if (family === "business") {
       if (vp.width < 900) { await page.evaluate(() => window.scrollTo(0, 0)); await page.locator(".sl-nav-pick summary").click(); await shot("05-sections-panel"); await page.locator(".sl-nav-pick summary").click(); }
+      const kept = await page.evaluate(() => { try { return JSON.parse(sessionStorage.getItem("dashio.store.return") ?? "null"); } catch { return null; } });
       await page.locator(".sl-back").click();
       await page.waitForURL(url => !url.pathname.startsWith("/products/")).catch(() => undefined); await settle();
       const back = await page.evaluate(() => ({ y: Math.round(window.scrollY), url: location.pathname + location.search, chosen: document.querySelector("[aria-pressed=true],[data-need-chip][aria-current],[role=tab][aria-selected=true]")?.textContent ?? null }));
-      report.push({ where: where("back to the list"), leftAt, back });
+      report.push({ where: where("back to the list"), leftAt, kept, back });
       if (!back.url.includes("need=business")) fail(where("back"), `came back to ${back.url}`);
-      if (Math.abs(back.y - leftAt) > 120) fail(where("back"), `scroll ${back.y}, left at ${leftAt}`);
+      if (!kept || Math.abs(back.y - kept.y) > 120) fail(where("back"), `scroll ${back.y}, kept ${kept ? kept.y : "nothing"}`);
       await shot("06-back-to-list");
     }
   }
@@ -81,6 +82,12 @@ for (const vp of VIEWPORTS) {
     await page.waitForURL("**need=automation").catch(() => undefined); await settle();
     await shot("05-section-from-bar");
   }
+  // a ready tool: one plain way back to the store in its own header
+  await page.goto(`${BASE_URL}/tools/shop-stock/`, { waitUntil: "domcontentloaded" }); await settle();
+  const toolBack = await page.evaluate(() => { const a = document.querySelector(".dk-back"); const r = a?.getBoundingClientRect(); return a ? { text: a.textContent, href: a.getAttribute("href"), inView: r.top >= 0 && r.bottom <= 120 && r.width > 0 } : null; });
+  report.push({ where: where("ready tool"), toolBack });
+  if (!toolBack?.inView || !toolBack.text) fail(where("ready tool"), `no way back in view: ${JSON.stringify(toolBack)}`);
+  await shot("07-ready-tool");
   if (errors.length) fail(where("page errors"), errors.join(" | "));
   await context.close();
 }
