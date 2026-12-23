@@ -41,7 +41,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the DASHIO s
   };
 
   beforeAll(async () => {
-    for (const key of ["MOYASAR_TEST_PUBLISHABLE_KEY", "MOYASAR_WEBHOOK_SECRET", "VERCEL_ENV"]) saved[key] = process.env[key];
+    for (const key of ["MOYASAR_TEST_PUBLISHABLE_KEY", "MOYASAR_WEBHOOK_SECRET", "VERCEL_ENV", "STORE_SELLER_NAME", "STORE_SELLER_VAT", "STORE_SELLER_ADDRESS"]) saved[key] = process.env[key];
+    // a synthetic seller for the tax invoice (no card sale starts without one); not any real company's details
+    process.env.STORE_SELLER_NAME = "بائع اختبار"; process.env.STORE_SELLER_VAT = "300000000000003"; process.env.STORE_SELLER_ADDRESS = "الرياض، عنوان اختبار";
     process.env.MOYASAR_TEST_PUBLISHABLE_KEY = "pk_test_dashiotest";
     process.env.MOYASAR_WEBHOOK_SECRET = SECRET;
     delete process.env.VERCEL_ENV;
@@ -61,7 +63,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the DASHIO s
     const db = await getDb();
     if (!db) return;
     await db.execute(sql`DELETE FROM product_tool_purchases WHERE user_id IN (${ids.buyer}, ${ids.other})`);
-    await db.execute(sql`DELETE FROM store_payment_intents WHERE user_id IN (${ids.buyer}, ${ids.other})`);
+    // a sale with a tax invoice stays (invoices are append-only, and the invoice keeps its sale); the rest is removed
+    await db.execute(sql`DELETE FROM store_payment_intents i WHERE user_id IN (${ids.buyer}, ${ids.other}) AND NOT EXISTS (SELECT 1 FROM store_invoices v WHERE v.intent_id = i.id)`);
     await db.execute(sql`DELETE FROM store_prices WHERE sku = ${SKU}`);
   });
 

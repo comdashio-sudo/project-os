@@ -18,6 +18,8 @@ import { getDb } from "./_core/database";
 import type { Mailer } from "./_core/auth/mailer";
 import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
 import { moyasarFormSettings, moyasarStoreConfig, type MoyasarDecision, type MoyasarStoreConfig } from "./storeMoyasar";
+import { issueStoreCreditNote, issueStoreInvoice, storeInvoiceSeller } from "./storeInvoices";
+import { logError } from "./_core/logger";
 
 export const VAT_RATE_PERCENT = 15;
 export const STORE_UNITS = ["month", "once", "file", "study", "service"] as const;
@@ -482,6 +484,8 @@ export async function startMoyasarCheckout(userId: number, input: { sku: string;
   env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
   const cfg = moyasarStoreConfig(env);
   if (!cfg) throw refuse("FORBIDDEN", "PROJECT_OS_MOYASAR_NOT_CONFIGURED");
+  // no card sale starts while the tax invoice cannot name its seller (name, VAT number, address: the owner's settings)
+  if (!storeInvoiceSeller(env)) throw refuse("FORBIDDEN", "PROJECT_OS_STORE_SELLER_NOT_SET");
   const db = await database();
   const now = clock();
   const { row, quote, codeRejected } = await quoteIn(db, userId, input.sku, input.code ?? null, now);
@@ -524,7 +528,7 @@ export type MoyasarRecordResult = { outcome: "paid" | "duplicate" | "refunded" |
  * A full refund (or a void) ends the access; a partial one is kept for the owner.
  */
 export async function recordMoyasarEvent(decision: Exclude<MoyasarDecision, { kind: "reject" } | { kind: "ignore" }>, cfg: MoyasarStoreConfig,
-  clock: Clock = serverClock): Promise<MoyasarRecordResult> {
+  clock: Clock = serverClock, env: NodeJS.ProcessEnv = process.env): Promise<MoyasarRecordResult> {
   const db = await database();
   const now = clock();
   return db.transaction(async (tx: Tx) => {
@@ -550,6 +554,8 @@ export async function recordMoyasarEvent(decision: Exclude<MoyasarDecision, { ki
       if (decision.refunded < intent.total_halalas) return review("partial_refund");
       await tx.execute(sql`UPDATE product_tool_purchases SET status = 'refunded' WHERE provider = 'moyasar' AND (provider_ref = ${decision.paymentId} OR provider_ref LIKE ${`${decision.paymentId}-%`})`);
       await tx.execute(sql`UPDATE store_payment_intents SET status = 'refunded' WHERE id = ${intent.id}`);
+      // the refund's credit note, naming the invoice it cancels (ZATCA: a note references its invoice)
+      await issueStoreCreditNote(tx, intent.id, now);
       return { outcome: "refunded" } as MoyasarRecordResult;
     }
     // a payment
@@ -579,6 +585,11 @@ export async function recordMoyasarEvent(decision: Exclude<MoyasarDecision, { ki
       } else reason = "offer_without_identity";
     }
     if (intent.consent) await setConsentIn(tx, intent.user_id, true, now);
+    // the simplified tax invoice, in the same transaction as the sale, so a paid sale always has its invoice; a seller removed from the settings since the
+    // payment started keeps the sale (the buyer paid) and leaves it for the owner, without an invoice that would name no seller
+    const seller = storeInvoiceSeller(env);
+    if (seller) await issueStoreInvoice(tx, intent, seller, now);
+    else { reason = reason ?? "invoice_seller_missing"; logError("store.invoice.seller_missing", undefined, { intent: intent.id }); }
     await tx.execute(sql`UPDATE store_payment_intents SET status = 'paid', moyasar_payment_id = ${decision.paymentId}, paid_at = ${now.toISOString()}::timestamptz,
       review_reason = ${reason ?? null} WHERE id = ${intent.id}`);
     return { outcome: "paid", reason } as MoyasarRecordResult;

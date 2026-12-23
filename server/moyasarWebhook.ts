@@ -2,7 +2,9 @@ import type { Request, Response } from "express";
 import { createHash } from "node:crypto";
 import { logError, logInfo } from "./_core/logger";
 import { recordMoyasarEvent } from "./storeCommerce";
-import { decideMoyasarWebhook, moyasarStoreConfig, type MoyasarWebhookPayload } from "./storeMoyasar";
+import { sendStoreReceipt } from "./storeInvoices";
+import { mailerFromEnv } from "./emailNotifications";
+import { decideMoyasarWebhook, moyasarStoreConfig, storeBaseUrl, type MoyasarWebhookPayload } from "./storeMoyasar";
 
 /**
  * POST /api/payments/moyasar/webhook — Moyasar's notice of a payment (owner's P0 order 2026-12-22, «المسار المجاني»). Public: its authority is the shared
@@ -21,6 +23,9 @@ export async function moyasarWebhookHandler(req: Request, res: Response) {
   try {
     const result = await recordMoyasarEvent(decision, cfg);
     logInfo("payments.moyasar_webhook", { digest, kind: decision.kind, outcome: result.outcome, reason: result.reason ?? "-" });
+    // the receipt mail, after the sale is recorded (a serverless function may stop once it has answered, so it is sent before the answer); it never throws,
+    // and a repeated notice is a duplicate that sends nothing again
+    if (result.outcome === "paid") await sendStoreReceipt(decision.intentId, { mailer: mailerFromEnv(), baseUrl: storeBaseUrl() || null });
     res.status(200).json({ ok: true, outcome: result.outcome });
   } catch (error) {
     logError("payments.moyasar_webhook_failed", error, { digest });

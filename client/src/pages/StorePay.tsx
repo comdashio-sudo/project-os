@@ -2,6 +2,7 @@ import { toolWorkPath } from "@shared/storeCatalog";
 import { Card, DirectionProvider } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
+import { StoreInvoices } from "@/components/store/StoreInvoices";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import React, { useEffect, useRef, useState } from "react";
@@ -76,6 +77,7 @@ export default function StorePay() {
           ) : null}
           {data && !data.live ? <p className="text-sm text-muted-foreground" data-test-mode>{t.test}</p> : null}
           {message ? <p role="status" className="text-sm font-semibold" data-pay-status={status}>{message}</p> : null}
+          {status === "paid" && id ? <StoreInvoices intentId={id} /> : null}
           {status === "paid" && workPath ? <a href={workPath} className="inline-flex min-h-11 w-fit items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground" data-cta="open-bought-tool">{t.open}</a> : null}
           {showForm ? <div ref={formRef} className="dashio-moyasar-form" /> : null}
           {loadError ? <p role="alert" className="text-sm text-destructive">{t.loadFailed}</p> : null}
