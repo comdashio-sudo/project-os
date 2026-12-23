@@ -10,6 +10,7 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { installCachedReads } from "@/lib/cachedReads";
 import { installReleaseNotice } from "@/lib/chunkReload";
 import { installWebVitals } from "@/lib/webVitals";
+import { installVisitStats } from "@/lib/visitStats";
 import { ReleaseNotice } from "@/components/ReleaseNotice";
 import { createAppQueryClient } from "@/lib/queryDefaults";
 import { timedFetch } from "@/lib/requestTimeout";
@@ -26,6 +27,7 @@ const cachedReads = installCachedReads(queryClient);
 installReleaseNotice();
 // Q-73 (6): LCP, INP and CLS of each page view, sent once when the page is hidden (no personal data; the library loads after start-up)
 void installWebVitals();
+installVisitStats();
 
 /** Reads that compute over the whole project (every villa × item), each on its own request; and the plan list, which the map waits for. */
 const HEAVY_READS = new Set(["pmc.progressBoard", "pmc.siteMap", "pmc.completionReport", "pmc.activitySummary", "reportPeriods.monthly", "masterPlans.list", "masterPlans.siteDrawing"]);
