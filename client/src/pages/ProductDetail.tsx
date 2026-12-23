@@ -7,6 +7,7 @@ import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFromSlug, productPath, type CatalogLanguage } from "@shared/productCatalog";
 import { toolFromSlug, toolSlug, toolStaticPath } from "@shared/storeCatalog";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
+import { priceName } from "@shared/storeMarketingUr";
 import React, { useEffect, useMemo, useState, type ComponentType } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
@@ -214,7 +215,7 @@ export default function ProductDetail() {
                 </section>
               ) : null}
               {/* the price, and how buying works today, said plainly */}
-              {tool ? <ToolPrice tool={tool.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} />
+              {tool ? <ToolPrice tool={tool.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang} />
                 : product ? (
                   <section className="sl-buy" aria-label={t.price} data-price="quote">
                     <div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.quote}</p><h3 style={{ marginTop: 18, fontWeight: 700 }}>{t.buying}</h3><p style={{ marginTop: 4 }}>{t.buyingLine}</p></div>
@@ -225,7 +226,7 @@ export default function ProductDetail() {
                     <div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.tasleemPrice}</p></div>
                     <div className="sl-ctas" style={{ marginTop: 0, flexDirection: "column" }}><a className={SECONDARY} href={tasleemPricing(lang)} rel="noopener" data-cta="tasleem-pricing">{t.tasleemPriceLink}</a></div>
                   </section>
-                ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} /> : null}
+                ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang} /> : null}
               {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "bank_transfer") ? <div className="mt-3"><BankTransferDetails product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}</>, { id: "buy" }) : null}
               {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? null : <section className="sl-panel" id="lead" data-section="lead"><LeadForm product={offer.id} /></section>}
               {product ? <p className="sl-fine">{t.serviceLine}</p> : null}
@@ -279,7 +280,7 @@ const PAGE_WORDS = { ar: { before: "اليوم", after: "مع المنتج", for
 // Live check 2026-12-22: the store showed the owner's approved prices (store_prices, «اعتمد الأسعار» 21-12) while this page still said «awaiting approval».
 // A tool's page reads the same server prices as the store (storeCommerce.storefront) and shows every price that covers this tool (or the one service SKU);
 // with none, it keeps the pending line. A checkout still never takes a number from a page: the server computes it again.
-function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: { tool?: string; sku?: string; language: Language; title: string; pending: string; failed: string; vat: string; lang: "ar" | "en" }) {
+function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: { tool?: string; sku?: string; language: Language; title: string; pending: string; failed: string; vat: string; lang: CatalogLanguage }) {
   const query = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   const items = (query.data?.items ?? []).filter(item => item.amountHalalas !== null && (sku ? item.sku === sku : item.tools.includes(tool as string)));
   // a failed read is never shown as «awaiting approval»: the visitor is told it could not be loaded and where the price is
@@ -294,7 +295,7 @@ function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: {
             {items.map(item => {
               const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);
               const tax = item.offer ? item.offer.netVatHalalas : (item.vatHalalas as number);
-              return <li key={item.sku} data-price={item.sku}><span>{item.name[lang]}</span><span><b>{storeMoney(net, language)}</b> <small>{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</small></span></li>;
+              return <li key={item.sku} data-price={item.sku}><span>{priceName(item.name, lang)}</span><span><b>{storeMoney(net, language)}</b> <small>{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</small></span></li>;
             })}
           </ul>
         )}

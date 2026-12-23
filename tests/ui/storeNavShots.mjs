@@ -114,7 +114,7 @@ for (const vp of VIEWPORTS) {
   const mock = readFileSync(new URL("./mock/storeOpening.html", import.meta.url), "utf8");
   const burger = `data:image/png;base64,${readFileSync(path.join(OUT, `${vp.width}-21-menu-profit-scene.png`)).toString("base64")}`;
   for (const direction of ["A", "B"]) for (const lang of ["ar", "en"]) {
-    await page.goto(`${BASE_URL}/brand/favicon.svg`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/products`, { waitUntil: "domcontentloaded" });
     await page.setContent(mock.replaceAll("{{SHOT_BURGER}}", burger).replace("<body>", `<body><script>window.MOCK_LANG=${JSON.stringify(lang)};window.MOCK_DIRECTION=${JSON.stringify(direction)};</script>`), { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     await shot(`30-opening-${direction}-${lang}-first`);

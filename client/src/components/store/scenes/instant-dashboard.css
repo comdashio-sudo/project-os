@@ -78,3 +78,4 @@
 @keyframes sc-id-rise{from{transform:scaleY(.05)}to{transform:none}}
 @keyframes sc-id-grow{from{transform:scaleX(.05)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.sc-id *{transition:none!important;animation:none!important}}
+.sc-id-sheet td[data-col=date],.sc-id-sheet td[data-col=amount]{direction:ltr;unicode-bidi:isolate;text-align:right}
