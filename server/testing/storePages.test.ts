@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import { STORE_FONTS, STORE_PAGES, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
-const indexHtml = readFileSync(path.join(root, "client", "index.html"), "utf8");
+// index.html as Vite writes it: the entry script moves from the end of the body into the head, with the built names
+const indexHtml = readFileSync(path.join(root, "client", "index.html"), "utf8")
+  .replace(/\s*<script type="module" src="\/src\/main.tsx"><\/script>/, "")
+  .replace("</head>", '  <script type="module" crossorigin src="/assets/index-AAAAAAAA.js"></script>\n    <link rel="stylesheet" crossorigin href="/assets/index-BBBBBBBB.css">\n  </head>');
 const build = readFileSync(path.join(root, "scripts", "build-vercel.mjs"), "utf8");
 
 // the shape Vite writes (build.manifest): the entry, a lazily loaded page, the chunks it imports and their styles

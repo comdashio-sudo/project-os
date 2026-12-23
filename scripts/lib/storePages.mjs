@@ -60,6 +60,7 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
     ...styles.map(file => `<link rel="preload" as="style" crossorigin href="/${file}" />`),
   ].map(line => `    ${line}`).join("\n");
   return indexHtml
+    .replace(/<!-- Q-18: first paint\.[\s\S]*?-->\s*/, "<!-- the store's first paint: its navy frame (scripts/lib/storePages.mjs) -->\n    ")
     .replace(/<meta name="theme-color"[^>]*>\s*/g, "")
     .replace("<meta charset=\"UTF-8\" />", `<meta charset="UTF-8" />\n    <meta name="theme-color" content="#0b1a2e" />`)
     .replace(style, `<style>${STORE_BOOT_STYLE}</style>`)
