@@ -1,286 +1,250 @@
 {
-const E = window.InstantDashEngine, TRIAL_ROWS = 200;
-const P = { slug: 'instant-dashboard', name: { ar: 'الداشبورد الفوري', en: 'Instant Dashboard' }, tagline: { ar: 'داشبورد فوري لملف المبيعات', en: 'A dashboard from any sales file' }, status: 'trial',
-  full: { ar: ['تحليل الملف كاملاً بلا حد للصفوف', 'تصدير الداشبورد PDF جاهز للطباعة والإرسال', 'ملف Excel بكل الملخصات: شهري، المنتجات، الفروع، العملاء، القراءة', 'حفظ ربط الأعمدة لملفك ليُفهم تلقائياً كل شهر'],
-    en: ['Analyse the whole file, no row limit', 'Export the dashboard as a print-ready PDF', 'An Excel file of every summary: monthly, products, branches, customers, the reading', 'Save the column mapping so next month\'s file is understood instantly'] } };
-const D = {
-  ar: { eyebrow: 'داشبورد فوري · بدون إعداد', h1a: 'ارفع ملف مبيعاتك…', h1b: 'ويطلع لك داشبورد في ثوانٍ',
-    lead: 'ملف Excel أو CSV كما يخرج من نظامك، حتى لو فيه عناوين فوق الجدول وصفوف إجماليات وأرقام هندية. DASHIO يفهم الأعمدة وحده، يبني المؤشرات والرسوم، ثم يقرأ لك النتيجة: من يقود المبيعات، أين التراجع، وما الذي تفعله بعدها.',
-    c1: 'بدون قوالب ولا ترتيب مسبق', c2: 'يفهم العناوين العربية والإنجليزية', c3: 'توقع الشهر القادم', c4: 'ملفك لا يغادر جهازك',
-    dropAria: 'ارفع ملف المبيعات', drop: 'اسحب ملف المبيعات هنا أو اضغط للاختيار', dropSub: 'Excel ‏(xlsx, xls) أو CSV · أي ترتيب للأعمدة',
-    srcTitle: 'مصدر البيانات', nowShowing: 'تعرض الآن', sampleName: 'بيانات تجريبية: سلسلة مقاهي «ركن البن» (3 فروع)', backSample: 'ارجع للبيانات التجريبية', tryMessy: 'ليس عندك ملف؟ جرّب ملفاً فوضوياً', messyName: 'ملف فوضوي تجريبي: نفس بيانات المقاهي بعناوين وإجماليات وأرقام هندية', messyDone: v => 'نظّفت الفوضى كلها: النتيجة نفسها ' + v,
-    rowsN: n => n + ' صف', speed: (n, s) => 'فهمت ' + n + ' صف وبنيت الداشبورد في ' + s + ' ثانية',
-    mapTitle: 'فهمت ملفك هكذا', mapPill: (a, b) => a + ' من ' + b + ' أعمدة مفهومة', mapNote: 'إن أخطأت في عمود، غيّر دوره من القائمة وسيُعاد بناء الداشبورد فوراً.', saveMap: 'احفظ هذا الربط لملفاتك القادمة', gSave: 'حفظ ربط الأعمدة',
-    role: 'الدور', ty_date: 'تاريخ', ty_number: 'رقم', ty_text: 'نص', ty_category: 'قائمة',
-    r_date: 'التاريخ', r_amount: 'المبلغ', r_qty: 'الكمية', r_price: 'سعر الوحدة', r_cost: 'التكلفة', r_order: 'رقم الفاتورة', r_product: 'المنتج', r_category: 'الفئة', r_branch: 'الفرع/القناة', r_customer: 'العميل', r_person: 'البائع', r_dim: 'تصنيف آخر', r_ignore: 'تجاهل',
-    lgTitle: n => 'وجدت الجدول تحت ' + n + (n === 1 ? ' سطر عنوان' : ' أسطر عنوان'), lgHead1: 'صف العناوين في أول سطر', lgTotals: n => 'تجاهلت صفوف الإجماليات والمجاميع (' + n + ')', lgHeaders: n => 'حذفت صف العناوين المكرر (' + n + ')',
-    lgEmpty: n => 'تخطيت الصفوف الفارغة (' + n + ')', lgIndic: n => 'حوّلت الأرقام الهندية (' + n + ' خلية)', lgDates: (a, b) => 'قرأت التواريخ: ' + a + ' بصيغة Excel و' + b + ' مكتوبة كنص', lgTextNum: n => 'قرأت المبالغ المكتوبة كنص بفواصل أو عملة (' + n + ')',
-    lgFilled: n => 'أكملت المبالغ الفارغة من الكمية × السعر (' + n + ')', lgNoDate: n => 'استبعدت صفوفاً بلا تاريخ مقروء (' + n + ')', lgNoAmt: n => 'استبعدت صفوفاً بلا مبلغ (' + n + ')', lgQP: 'لا يوجد عمود مبلغ: حسبت المبيعات = الكمية × السعر',
-    lgGeneric: k => 'عاملت «' + k + '» كعملاء متفرقين لا كعميل واحد', lgTrial: (a, b) => 'التجربة: حللت أول ' + a + ' صف من ' + b,
-    filters: 'التصفية', from: 'من شهر', to: 'إلى شهر', all: 'الكل', reset: 'إلغاء التصفية', clickHint: 'اضغط على أي سطر للتصفية', remove: v => 'إزالة تصفية ' + v,
-    kTotal: 'إجمالي المبيعات', kOrders: 'عدد الفواتير', kRows: 'عدد العمليات', kAvg: 'متوسط الفاتورة', kAvgR: 'متوسط العملية', kUnits: 'الوحدات المباعة', kGrowth: 'النمو', kTop: 'أكبر عميل', kNoGrowth: 'يحتاج شهرين كاملين على الأقل',
-    kRet: v => 'منها مرتجعات ' + v, kMargin: v => 'هامش إجمالي ' + v, kUnitsNone: 'لا يوجد عمود كمية',
-    trend: 'المبيعات الشهرية', lgA: 'فعلي', lgF: 'توقع (اتجاه)', lgO: 'شهر غير معتاد', fcRange: (m, a, b) => 'توقع ' + m + ': من ' + a + ' إلى ' + b, partialNote: (m, d, v, r) => m + ' حتى يوم ' + d + ': ' + v + ' · بنفس الوتيرة ≈ ' + r,
-    best: 'أفضل شهر', worst: 'أضعف شهر', avgM: 'متوسط الشهر', noDate: 'لا يوجد عمود تاريخ مفهوم: اختر دور «التاريخ» لأحد الأعمدة أعلاه لترى الاتجاه والتوقع.',
-    tProd: 'أعلى المنتجات', tBranch: 'الفروع', tCust: 'أكبر العملاء', tCat: 'توزيع المبيعات حسب ', moreN: n => 'و' + n + ' أخرى', noDim: 'لا يوجد هذا العمود في ملفك. اختره من «فهمت ملفك هكذا» إن وجد.',
-    concT: (a, b) => 'أكبر عميل ' + a + ' · أكبر 3 عملاء ' + b, concTop: 'أكبر عميل', conc3: 'العميلان التاليان', concRest: 'بقية العملاء المسمّين', concGen: 'نقدي / متفرق',
-    wdTitle: 'حسب يوم الأسبوع', wdSub: 'متوسط مبيعات اليوم', wdNone: 'يحتاج تواريخ يومية في الملف.',
-    outTitle: 'عمليات وأشهر غير معتادة', outSub: 'ما يبتعد كثيراً عن المعتاد', outNone: 'لا توجد عمليات أو أشهر بعيدة عن المعتاد بشكل لافت. بياناتك متسقة.', oDate: 'التاريخ', oWhat: 'التفاصيل', oAmt: 'المبلغ', oTimes: 'مقارنة بالمعتاد', times: n => '≈ ' + n + ' عملية معتادة', oMonths: 'أشهر غير معتادة: ',
-    noAmount: 'لم أجد عموداً للمبيعات. اختر دور «المبلغ» لأحد الأعمدة الرقمية في «فهمت ملفك هكذا»، أو عمودي الكمية وسعر الوحدة.',
-    pdf: 'صدّر الداشبورد PDF', xlsx: 'صدّر ملخصات Excel', copy: 'انسخ قراءة DASHIO', expTitle: 'التصدير', expNote: 'النسخ مجاني. التصدير والحفظ وتحليل الملف كاملاً في النسخة الكاملة.', gPdf: 'تصدير الداشبورد PDF', gXlsx: 'ملف Excel بالملخصات',
-    howTitle: 'كيف يعمل', h1t: '١. ارفع الملف كما هو', h1d: 'لا تعدّل شيئاً: العناوين فوق الجدول وصفوف الإجمالي والأرقام الهندية تُعالج تلقائياً.', h2t: '٢. يفهم الأعمدة', h2d: 'يتعرّف على التاريخ والمبلغ والمنتج والفرع والعميل، ويريك ما فهمه لتعدّله بنقرة.',
-    h3t: '٣. يبني الداشبورد', h3d: 'مؤشرات، اتجاه شهري مع توقع، أعلى المنتجات والفروع والعملاء، وتصفية بالتاريخ وأي تصنيف.', h4t: '٤. يقرأ لك النتيجة', h4d: 'ملخص بلغة واضحة وأهم 4–6 ملاحظات بأرقامها وما تفعله بعدها. تحليل آلي إحصائي داخل متصفحك.',
-    reading: 'قراءة DASHIO', loading: 'يقرأ الملف…', badFile: 'لم أجد جدولاً في هذا الملف. تأكد أن فيه صف عناوين وصفوف بيانات.', copyHead: 'قراءة DASHIO للمبيعات' },
-  en: { eyebrow: 'Instant dashboard · no setup', h1a: 'Drop your sales file…', h1b: 'get a dashboard in seconds',
-    lead: 'An Excel or CSV file exactly as your system exports it, even with title rows above the table, total rows and Arabic digits. DASHIO works out the columns by itself, builds the KPIs and charts, then reads the result for you: who drives sales, where they drop, and what to do next.',
-    c1: 'No templates, no prep', c2: 'Reads Arabic and English headers', c3: 'Next-month forecast', c4: 'Your file never leaves your device',
-    dropAria: 'Upload a sales file', drop: 'Drop your sales file here or click to choose', dropSub: 'Excel (xlsx, xls) or CSV · any column order',
-    srcTitle: 'Data source', nowShowing: 'Now showing', sampleName: 'Sample data: “Rukn Al Bun” coffee chain (3 branches)', backSample: 'Back to the sample data', tryMessy: 'No file? Try a messy one', messyName: 'Messy demo file: the same café data with title rows, subtotals and Arabic digits', messyDone: v => 'Cleaned all the mess: same result, ' + v,
-    rowsN: n => n + ' rows', speed: (n, s) => 'Read ' + n + ' rows and built the dashboard in ' + s + ' s',
-    mapTitle: 'How I read your file', mapPill: (a, b) => a + ' of ' + b + ' columns understood', mapNote: 'If I got a column wrong, change its role in the list and the dashboard rebuilds at once.', saveMap: 'Save this mapping for future files', gSave: 'Saving the column mapping',
-    role: 'Role', ty_date: 'date', ty_number: 'number', ty_text: 'text', ty_category: 'list',
-    r_date: 'Date', r_amount: 'Amount', r_qty: 'Quantity', r_price: 'Unit price', r_cost: 'Cost', r_order: 'Invoice no.', r_product: 'Product', r_category: 'Category', r_branch: 'Branch', r_customer: 'Customer', r_person: 'Sales rep', r_dim: 'Other group', r_ignore: 'Ignore',
-    lgTitle: n => 'Found the table under ' + n + ' title row' + (n === 1 ? '' : 's'), lgHead1: 'Header is the first row', lgTotals: n => 'Skipped total and subtotal rows (' + n + ')', lgHeaders: n => 'Removed repeated header rows (' + n + ')',
-    lgEmpty: n => 'Skipped empty rows (' + n + ')', lgIndic: n => 'Converted Arabic-Indic digits (' + n + ' cells)', lgDates: (a, b) => 'Read dates: ' + a + ' Excel dates and ' + b + ' typed as text', lgTextNum: n => 'Read amounts typed as text with commas or currency (' + n + ')',
-    lgFilled: n => 'Filled empty amounts from quantity × price (' + n + ')', lgNoDate: n => 'Left out rows without a readable date (' + n + ')', lgNoAmt: n => 'Left out rows without an amount (' + n + ')', lgQP: 'No amount column: sales = quantity × price',
-    lgGeneric: k => 'Treated “' + k + '” as many walk-in customers, not one', lgTrial: (a, b) => 'Trial: analysed the first ' + a + ' of ' + b + ' rows',
-    filters: 'Filters', from: 'From month', to: 'To month', all: 'All', reset: 'Clear filters', clickHint: 'Click a row to filter', remove: v => 'Remove filter ' + v,
-    kTotal: 'Total sales', kOrders: 'Invoices', kRows: 'Sales', kAvg: 'Average invoice', kAvgR: 'Average sale', kUnits: 'Units sold', kGrowth: 'Growth', kTop: 'Top customer', kNoGrowth: 'Needs at least two full months',
-    kRet: v => 'incl. returns ' + v, kMargin: v => 'gross margin ' + v, kUnitsNone: 'No quantity column',
-    trend: 'Monthly sales', lgA: 'Actual', lgF: 'Forecast (trend)', lgO: 'Unusual month', fcRange: (m, a, b) => m + ' forecast: ' + a + ' to ' + b, partialNote: (m, d, v, r) => m + ' to day ' + d + ': ' + v + ' · at this pace ≈ ' + r,
-    best: 'Best month', worst: 'Weakest month', avgM: 'Average month', noDate: 'No date column understood: give one column the “Date” role above to see the trend and forecast.',
-    tProd: 'Top products', tBranch: 'Branches', tCust: 'Top customers', tCat: 'Sales split by ', moreN: n => 'and ' + n + ' more', noDim: 'Your file has no such column. Pick it under “How I read your file” if it exists.',
-    concT: (a, b) => 'Top customer ' + a + ' · top 3 ' + b, concTop: 'Top customer', conc3: 'Next two', concRest: 'Other named customers', concGen: 'Cash / walk-in',
-    wdTitle: 'By day of week', wdSub: 'average sales per day', wdNone: 'Needs daily dates in the file.',
-    outTitle: 'Unusual sales and months', outSub: 'far from the usual', outNone: 'No sales or months stand far from the usual. Your data is consistent.', oDate: 'Date', oWhat: 'Details', oAmt: 'Amount', oTimes: 'Versus typical', times: n => '≈ ' + n + ' typical sales', oMonths: 'Unusual months: ',
-    noAmount: 'I could not find a sales column. Give one numeric column the “Amount” role under “How I read your file”, or the quantity and unit price columns.',
-    pdf: 'Export dashboard PDF', xlsx: 'Export Excel summaries', copy: 'Copy the DASHIO reading', expTitle: 'Export', expNote: 'Copying is free. Export, saving and whole-file analysis are in the full version.', gPdf: 'Dashboard PDF export', gXlsx: 'Excel file of summaries',
-    howTitle: 'How it works', h1t: '1. Drop the file as it is', h1d: 'Do not tidy it: title rows, total rows and Arabic digits are handled for you.', h2t: '2. It reads the columns', h2d: 'It recognises date, amount, product, branch and customer, and shows you what it understood so you can fix it in one click.',
-    h3t: '3. It builds the dashboard', h3d: 'KPIs, a monthly trend with forecast, top products, branches and customers, and filters by date and any grouping.', h4t: '4. It reads the result', h4d: 'A plain summary and the 4–6 points that matter, with numbers and next steps. Automatic statistical analysis in your browser.',
-    reading: 'DASHIO reading', loading: 'Reading the file…', badFile: 'I could not find a table in this file. Make sure it has a header row and data rows.', copyHead: 'DASHIO sales reading' }
-};
+const R = window.DashRead, U = window.DashUnderstand, E = window.InstantDashEngine, D = window.DASH_WORDS, TRIAL_ROWS = 200;
+const P = { slug: 'instant-dashboard', name: { ar: 'الداشبورد الفوري', en: 'Instant Dashboard', ur: 'فوری ڈیش بورڈ' }, tagline: { ar: 'لوحة من ملف مبيعاتك', en: 'A dashboard from your sales file', ur: 'آپ کی سیلز فائل سے ڈیش بورڈ' }, status: 'trial',
+  full: { ar: ['قراءة الملف كاملاً بلا حد للصفوف', 'ملف Excel بمعادلات حية ورسوم، ومصدر كل صف', 'اللوحة بصيغة PDF للطباعة والإرسال', 'حفظ إجاباتك وترتيبك لملف الشهر القادم'], en: ['The whole file, with no row limit', 'An Excel file with live formulas, charts and the source of every row', 'The dashboard as a PDF to print or send', 'Your answers and layout kept for next month’s file'], ur: ['پوری فائل، قطاروں کی کوئی حد نہیں', 'زندہ فارمولوں، چارٹس اور ہر قطار کے ماخذ والی Excel فائل', 'پرنٹ یا بھیجنے کے لیے PDF ڈیش بورڈ', 'اگلے مہینے کی فائل کے لیے آپ کے جواب اور ترتیب محفوظ'] } };
 DK.init(P, D);
-const S = { source: 'sample', name: '', aoa: null, prep: null, model: null, mapping: null, filters: {}, from: null, to: null, ms: 0, out: null };
-const $ = DK.$, esc = DK.esc, L = () => DK.lang, T = (k, ...a) => { const v = D[L()][k]; return typeof v === 'function' ? v(...a) : DK.t(k); };
-const money = n => Math.abs(n) >= 1e7 ? (L() === 'en' ? 'SAR ' + DK.compact(n) : DK.compact(n) + ' ر.س') : DK.money(Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 100) / 100);
+const $ = DK.$, $$ = DK.$$, esc = DK.esc, L = () => DK.lang, T = (k, ...a) => { const v = D[L()][k]; return typeof v === 'function' ? v(...a) : v === undefined ? k : v; };
+const pc = x => '\u2066' + E.pct(x) + '\u2069', n0 = n => DK.fmt(n, 0), M = n => E.money(n, L()), short = n => { const a = Math.abs(n); return a >= 1e6 ? DK.fmt(n / 1e6, a >= 1e7 ? 0 : 1) + 'M' : a >= 1e4 ? DK.fmt(n / 1e3, 0) + 'K' : a >= 1e3 ? DK.fmt(n / 1e3, 1) + 'K' : DK.fmt(n, a % 1 && a < 100 ? 1 : 0); };
+const OWN_CLOSED = document.documentElement.dataset.own === 'closed', still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* one state: the grids that were read, the buyer's decisions, the layout. Everything on screen is worked out from these. */
+const S = { src: 'sample', name: '', books: null, full: 0, dec: {}, lay: null, hist: [], u: null, o: null, from: null, to: null, filters: {}, seen: {}, ms: 0, editing: false, prev: null };
 
-function load(aoa, source, name) {
-  const t0 = performance.now();
-  const limit = source === 'file' && !DK.entitled() ? TRIAL_ROWS : 0;
-  const prep = E.prepare(aoa, { limit, lang: L() });
-  $('#err').hidden = true;
-  if (!prep.ok) { showErr(D[L()].badFile); return false; }
-  S.source = source; S.name = name || ''; S.aoa = aoa; S.prep = prep; S.filters = {}; S.from = null; S.to = null;
-  S.mapping = prep.mapping;
-  if (source === 'file' && DK.entitled()) { const saved = DK.load('map-' + sig(prep.header)); if (saved && saved.length === prep.header.length) saved.forEach((r, i) => { S.mapping = E.setRole(S.mapping, prep.cols, i, r); }); }
-  $('#mapDet').open = source !== 'sample';
-  rebuild(true);
-  S.ms = (performance.now() - t0) / 1000;
-  renderSource();
-  return true;
+/* ---------- reading and working out ---------- */
+const optsNow = src => ({ lang: L(), today: new Date(), limit: src === 'file' && !DK.entitled() ? TRIAL_ROWS : 0 });
+function work(books) { S.u = U.understand(books, S.dec, optsNow(S.src)); return S.u; }
+function run(ready) {
+  const u = ready || work(S.books); S.u = u; S.o = null; if (u.error || !u.ready) return draw();
+  if (S.from && !u.recs.some(r => r.ym === S.from)) S.from = null; if (S.to && !u.recs.some(r => r.ym === S.to)) S.to = null; Object.keys(S.filters).forEach(ci => { if (!u.recs.some(r => r.dims[ci] === S.filters[ci])) delete S.filters[ci]; });
+  if (S.prev) { const ch = E.compareSaved(S.prev, E.analyze(u.model, { lang: L() })); if (ch.length) u.flags.unshift({ kind: 'OLD_CHANGED', sev: 'bad', list: ch }); }
+  draw();
 }
-function sig(h) { return h.map(x => DK.norm(x)).join('|'); }
-function rebuild(scan) { S.model = E.build(S.prep, S.mapping); renderMap(scan); renderFilters(); renderDash(); }
-function showErr(msg) { const e = $('#err'); e.textContent = msg; e.hidden = false; DK.toast(msg); }
+function decide(fn) { S.hist.push(JSON.stringify([S.dec, S.lay, S.seen])); if (S.hist.length > 60) S.hist.shift(); fn(); run(); }
+function open(books, src, name, t0, u0) {
+  S.src = src; S.name = name; S.books = books; S.dec = {}; S.lay = null; S.hist = []; S.from = S.to = null; S.filters = {}; S.seen = {}; S.prev = null; S.full = 0; S.editing = false; $('#remember').hidden = true;
+  if (src === 'file' && DK.entitled()) { const sv = u0.signature && DK.load('v7-' + u0.signature); if (sv) { u0 = null; S.dec = sv.dec || {}; S.lay = sv.lay || null; S.prev = sv.months || null; const p = $('#remember'); p.innerHTML = esc(T('remembered')) + ' <button type="button" class="link" data-act="forget">' + esc(T('forget')) + '</button>'; p.hidden = false; } }
+  run(u0); S.ms = (performance.now() - t0) / 1000; drawSource();
+}
+const demo = messy => open([R.fromRows(messy ? E.messy(L()) : E.sample(L()))], messy ? 'messy' : 'sample', '', performance.now());
+function fail(code) { const e = $('#err'); e.textContent = T('e_' + (D.ar['e_' + code] ? code : 'bad')) + (S.src === 'file' ? ' ' + T('oldFile') : ''); e.hidden = false; e.scrollIntoView({ block: 'nearest' }); }
+// the Excel reader (860 KB) is fetched only when a buyer's own file needs it, so the page itself opens fast on a phone
+let xl = null; const needXlsx = () => xl || (xl = window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../kit/vendor/xlsx.full.min.js'; s.onload = ok; s.onerror = () => { xl = null; no(new Error('xlsx')); }; document.head.append(s); }));
+async function take(files) {
+  $('#err').hidden = true; if (OWN_CLOSED) { $('#ownClosed').classList.add('hey'); return; }
+  const t0 = performance.now(), list = Array.from(files); $('#took').textContent = T('loading'); await new Promise(r => setTimeout(r, 20));
+  const books = []; for (const f of list) { try { const by = new Uint8Array(await f.arrayBuffer()); try { books.push(R.read(f.name, by)); } catch (e) { if (e.code !== 'needsLibrary') throw e; await needXlsx(); books.push(R.read(f.name, by)); } } catch (e) { drawSource(); return fail(e.code || 'bad'); } }
+  const u = U.understand(books, {}, optsNow('file')); if (u.error && (u.error !== 'noAmount' || !u.cols.some(c => c.num > 0))) { drawSource(); return fail(u.error === 'noAmount' ? 'noRows' : u.error); }
+  open(books, 'file', list.length === 1 ? list[0].name : T('filesN', list.length) + ': ' + list.map(f => f.name).join('، '), t0, u);
+  $('.srcbar').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+}
 
-function renderSource() {
-  const r = S.prep.report;
-  $('#srcName').textContent = S.source === 'sample' ? DK.t('sampleName') : S.source === 'messy' ? DK.t('messyName') : S.name;
-  $('#srcBadge').innerHTML = S.source !== 'file' ? '<span class="sample">' + esc(DK.t('sample')) + '</span>' : '<span class="pill info">' + esc(DK.t('rowsN', r.fullRows || r.dataRows)) + '</span>';
-  $('#speed').textContent = DK.t('speed', DK.fmt(r.dataRows), DK.fmt(Math.max(0.01, S.ms), 2));
-  $('#backSample').hidden = S.source === 'sample'; $('#tryMessy').hidden = S.source === 'messy';
-  const lim = $('#limit'); lim.hidden = !r.truncated; if (r.truncated) lim.textContent = DK.t('ownLimit', TRIAL_ROWS);
+/* ---------- drawing ---------- */
+function draw() {
+  const u = S.u; S.full = u.full || 0; drawSource(); drawAsks(); const ok = !u.error && u.ready; $('#board').hidden = !ok; drawHow(); if (!ok) { if (u.error) { fail(u.error); $('#howDet').open = u.error === 'noAmount'; } return; } $('#err').hidden = true;
+  S.o = E.analyze(u.model, { lang: L(), from: S.from, to: S.to, filters: S.filters }); if (!S.lay) S.lay = layout(); fixLayout();
+  const ti = $('#title'); if (document.activeElement !== ti) ti.value = S.lay.title || T('titleDef'); $('#undo').hidden = !S.hist.length; $('#edit').textContent = T(S.editing ? 'done' : 'edit'); $('#edit').setAttribute('aria-pressed', S.editing); document.body.classList.toggle('editing', S.editing);
+  drawFilters(); drawTrust(); drawKpis(); drawCards(); drawEditor();
 }
+function drawSource() {
+  $('#h1').innerHTML = T('h1'); if (DK.entitled()) $$('.lock').forEach(x => x.classList.remove('lock')); $('#srcName').textContent = S.src === 'sample' ? T('sampleName') : S.src === 'messy' ? T('messyName') : S.name; const b = $('#srcBadge'); b.hidden = S.src === 'file'; b.textContent = DK.t('sample');
+  $('#took').textContent = S.ms && S.u && S.u.ready ? T('took', DK.fmt(Math.max(0.01, S.ms), 2)) : ''; $('#tryMessy').hidden = S.src === 'messy'; $('#backSample').hidden = S.src === 'sample'; const l = $('#limit'); l.hidden = !S.full; if (S.full) l.textContent = T('limit', TRIAL_ROWS, n0(S.full));
+}
+/* questions come before any figure */
+function rowShown(a) { const u = S.u; if (a.col === undefined || !u.rows) return ''; const r = u.rows.find((x, i) => u.kinds[i] === 'data' && String(x.v[a.col] instanceof Date ? '' : x.v[a.col]).trim() === String(a.raw).trim()) || null; if (!r) return ''; const idx = u.cols.map((c, i) => i).filter(i => !u.cols[i].virtual && (i === a.col || u.roles[i] !== 'ignore')).slice(0, 7); if (idx.indexOf(a.col) < 0) idx.push(a.col); const sh = v => (v === null || v === undefined ? '' : v instanceof Date ? E.iso(v) : typeof v === 'object' ? v.text || '' : String(v)); return '<div class="scroll rowx" data-raw><table><caption>' + esc(T('fromFile', r.r)) + '</caption><tr>' + idx.map(i => '<th' + (i === a.col ? ' class="me"' : '') + '>' + esc(u.cols[i].name) + '</th>').join('') + '</tr><tr>' + idx.map(i => '<td dir="auto"' + (i === a.col ? ' class="me"' : '') + '>' + esc(sh(r.v[i])) + '</td>').join('') + '</tr></table></div>'; }
+function askHtml(a, soft) { const t = E.askText(a, L()); return '<article class="ask" data-ask="' + esc(a.id) + '"><h3>' + esc(t.title) + '</h3><p>' + esc(t.help) + '</p>' + (soft ? '' : rowShown(a)) + '<div class="opts">' + t.options.map((o, i) => '<button type="button" data-opt="' + i + '"><b>' + esc(o.label) + '</b>' + (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</button>').join('') + '</div></article>'; }
+function drawAsks() { const el = $('#asks'), hard = S.u.error ? [] : S.u.asks.filter(a => !a.soft); el.hidden = !hard.length; el.innerHTML = hard.length ? '<header><h2>' + esc(T('asksT', hard.length)) + '</h2><p>' + esc(T('asksS')) + '</p></header><div class="asklist">' + hard.map(a => askHtml(a)).join('') + '</div>' : ''; }
+document.addEventListener('click', e => { const b = e.target.closest('.ask [data-opt]'); if (!b) return; const id = b.closest('.ask').dataset.ask, a = S.u.asks.find(x => x.id === id); if (!a) return; const v = E.askText(a, L()).options[+b.dataset.opt].v; decide(() => { S.dec = E.decide(S.dec, a, v); }); const nx = $('#asks .ask button') || $('#board'); if (nx.focus) nx.focus({ preventScroll: true }); if (!$('#asks').hidden) $('#asks').scrollIntoView({ block: 'nearest' }); });
 
-function readAs(i) {
-  const role = S.mapping.roles[i], vals = S.prep.rows.map(r => r[i]).filter(v => v !== null && v !== undefined && String(v).trim() !== '');
-  let out = [];
-  if (role === 'date') out = vals.slice(0, 3).map(v => { const d = DK.toDate(v); return d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : '?'; });
-  else if (['amount', 'qty', 'price', 'cost'].includes(role)) out = vals.slice(0, 3).map(v => DK.fmt(DK.num(v)));
-  if (!out.length || out.join(' · ') === vals.slice(0, 3).map(String).join(' · ')) return '';
-  return '<div class="rd">→ ' + esc(out.join(' · ')) + '</div>';
+/* ---------- layout ---------- */
+const DIMR = ['branch', 'product', 'customer', 'category', 'person', 'dim', 'status'];
+function dimCols() { const u = S.u, l = []; DIMR.forEach(r => u.roles.forEach((x, i) => { if (x === r && u.recs.length && new Set(u.recs.map(q => q.dims[i])).size > 1) l.push(i); })); return l; }
+const colKey = ci => S.u.cols[ci].key, byKey = k => S.u.cols.findIndex(c => c.key === k), nameOf = ci => S.u.cols[ci].name;
+function layout() { const c = [{ id: 'trend', w: 2 }, { id: 'finds', w: 1 }, { id: 'read', w: 3 }]; if (!S.u.model.hasDate) c.shift(); dimCols().slice(0, 6).forEach(ci => c.push({ id: 'd:' + colKey(ci), w: 1 })); if (S.o && S.o.weekday) c.push({ id: 'week', w: 1 }); const n = c.filter(x => x.w === 1).length - 1; if (S.u.model.hasDate) c.push({ id: 'months', w: n % 3 ? 3 - n % 3 : 3 }); return { title: '', cards: c, kpiOff: {}, target: null }; }
+function fixLayout() { S.lay.cards = S.lay.cards.filter(c => !/^d:/.test(c.id) || byKey(c.id.slice(2)) >= 0); }
+const cardTitle = c => c.name || (c.id === 'trend' ? T('trend') : c.id === 'finds' ? T('finds') : c.id === 'read' ? T('read') : c.id === 'week' ? T('week') : c.id === 'months' ? T('months') : /^d:/.test(c.id) ? T('dimT', nameOf(byKey(c.id.slice(2)))) : T('addName', T('m_' + c.m), byName(c.by)));
+const byName = by => (by === 'month' ? T('by_month') : by === 'week' ? T('by_week') : byKey(by) >= 0 ? nameOf(byKey(by)) : '');
+
+function drawFilters() {
+  const o = S.o, u = S.u, all = o.monthsAll || [], sel = (id, lab, ops, v) => '<label><span>' + esc(lab) + '</span><select id="' + id + '">' + ops.map(x => '<option value="' + esc(x[0]) + '"' + (String(x[0]) === String(v) ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</select></label>'; let h = '';
+  if (all.length > 1) { const mo = all.map(y => [y, E.monthLabel(y, L())]); h += sel('fFrom', T('from'), mo, o.from) + sel('fTo', T('to'), mo, o.to); }
+  Object.keys(S.filters).forEach(ci => { h += '<button type="button" class="chip" data-unf="' + ci + '"><span>' + esc(nameOf(ci)) + ': <b data-raw>' + esc(S.filters[ci]) + '</b></span><i aria-hidden="true">×</i></button>'; });
+  if (o.filtered) h += '<button type="button" class="link" data-act="clearf">' + esc(T('reset')) + '</button>'; $('#filters').innerHTML = h;
 }
-function renderMap(scan) {
-  const p = S.prep, r = S.model.report, m = S.mapping, roles = m.roles, logs = [];
-  logs.push(r.titleRows ? DK.t('lgTitle', r.titleRows) : DK.t('lgHead1'));
-  if (r.skippedTotals) logs.push(DK.t('lgTotals', r.skippedTotals));
-  if (r.skippedHeaders) logs.push(DK.t('lgHeaders', r.skippedHeaders));
-  if (r.skippedEmpty) logs.push(DK.t('lgEmpty', r.skippedEmpty));
-  if (r.indicDigits) logs.push(DK.t('lgIndic', DK.fmt(r.indicDigits)));
-  if (r.serialDates && r.textDates) logs.push(DK.t('lgDates', DK.fmt(r.serialDates), DK.fmt(r.textDates)));
-  if (r.textNumbers) logs.push(DK.t('lgTextNum', DK.fmt(r.textNumbers)));
-  if (r.filledAmounts) logs.push(DK.t('lgFilled', r.filledAmounts));
-  if (r.computedAmount) logs.push(DK.t('lgQP'));
-  if (m.customer !== undefined) { const gk = [...new Set(S.model.recs.map(x => x.dims[m.customer]))].filter(k => E.GENERIC_CUSTOMER.test(DK.norm(k))); if (gk.length) logs.push(DK.t('lgGeneric', gk[0])); }
-  const warn = [];
-  if (r.noDate) warn.push(DK.t('lgNoDate', r.noDate));
-  if (r.noAmount) warn.push(DK.t('lgNoAmt', r.noAmount));
-  if (r.truncated) warn.push(DK.t('lgTrial', TRIAL_ROWS, DK.fmt(r.fullRows)));
-  $('#log').innerHTML = logs.map((x, i) => '<li style="animation-delay:' + i * 70 + 'ms">' + esc(x) + '</li>').join('') + warn.map(x => '<li class="w">' + esc(x) + '</li>').join('');
-  const used = roles.filter(x => x !== 'ignore').length;
-  $('#mapPill').textContent = DK.t('mapPill', used, roles.length);
-  $('#cols').innerHTML = p.cols.map((c, i) => {
-    const opts = E.ROLES.map(rr => '<option value="' + rr + '"' + (rr === roles[i] ? ' selected' : '') + '>' + esc(DK.t('r_' + rr)) + '</option>').join('');
-    return '<div class="colc ' + (roles[i] === 'ignore' ? 'off' : 'on') + (scan ? ' scan' : '') + '" style="animation-delay:' + (i * 60) + 'ms"><div class="h"><b>' + esc(c.name) + '</b><span class="ty">' + esc(DK.t('ty_' + c.type)) + '</span></div>' +
-      '<div class="smp" dir="auto">' + esc(c.samples.join(' · ') || '—') + '</div>' + readAs(i) +
-      '<label class="sr" for="role' + i + '">' + esc(DK.t('role') + ': ' + c.name) + '</label><select class="plain" id="role' + i + '" data-col="' + i + '">' + opts + '</select></div>';
-  }).join('');
+$('#filters').addEventListener('change', e => { if (e.target.id === 'fFrom') S.from = e.target.value; if (e.target.id === 'fTo') S.to = e.target.value; if (S.from && S.to && S.from > S.to) { if (e.target.id === 'fFrom') S.to = S.from; else S.from = S.to; } draw(); });
+function openFlags() { return S.u.flags.filter(f => f.sev !== 'info' && !S.seen[flagId(f)]); }
+const flagId = f => f.kind + ':' + ((f.rows || (f.list || []).map(x => x.id || x.row || x.i || x.ym || x)).slice(0, 3).join(',') || f.row || f.ym || f.n || '') + ':' + (f.n || (f.rows || f.list || []).length);
+function drawTrust() {
+  const u = S.u, tot = u.checks.find(c => c.k === 'totals'), bad = u.flags.filter(f => f.kind === 'TOTAL_MISMATCH').length, fl = openFlags().length, h = [];
+  h.push('<button type="button" class="good" data-ref=\'{"t":"total"}\'>' + esc(T('tRows', n0(S.o.recs.length))) + '</button>'); if (tot) h.push('<button type="button" class="' + (bad ? 'bad' : 'good') + '" data-act="checks">' + esc(T('tTotals', u.okTotals, u.okTotals + bad)) + '</button>'); h.push('<button type="button" class="' + (fl ? 'warn' : 'good') + '" data-act="gofinds">' + esc(fl ? T('tFlags', fl) : T('tNoFlags')) + '</button>'); $('#trust').innerHTML = h.join('');
 }
-$('#cols').addEventListener('change', e => {
-  const s = e.target.closest('select[data-col]'); if (!s) return;
-  const ci = +s.dataset.col; S.mapping = E.setRole(S.mapping, S.prep.cols, ci, s.value); S.filters = {};
-  rebuild(false); const again = $('#role' + ci); if (again) again.focus();
+function kpiList() {
+  const o = S.o, k = o.kpi, g = o.growth, l = []; if (o.empty) return l;
+  l.push({ id: 'total', t: T('kTotal'), v: M(k.total), s: o.monthly.length ? E.rangeLabel(o.monthly.map(x => x.ym), L()) : T('kCells', n0(o.rows)), ref: { t: 'total' } });
+  if (g) l.push({ id: 'growth', t: T('kGrowth'), v: g.thin ? '—' : E.spct(g.g), s: g.thin ? T('kThin') : o.growthLabel, c: g.thin ? '' : g.g >= 0 ? 'up' : 'down', ref: { t: 'growth' } }); else if (o.hasDate) l.push({ id: 'growth', t: T('kGrowth'), v: '—', s: T('kNoGrowth'), ref: null });
+  l.push({ id: 'orders', t: T(k.ordersAreRows ? 'kRows' : 'kOrders'), v: n0(k.orders), s: g && !g.thin && g.ordersG !== null ? E.spct(g.ordersG) + ' · ' + g.curLabel : '', ref: { t: 'orders' } });
+  l.push({ id: 'avg', t: T(k.ordersAreRows ? 'kAvgR' : 'kAvg'), v: M(k.avg), s: g && !g.thin && g.avgG !== null ? E.spct(g.avgG) + ' · ' + g.curLabel : '', ref: { t: 'avg' } });
+  if (S.u.model.hasQty) l.push({ id: 'units', t: T('kUnits'), v: DK.fmt(k.units, k.units % 1 ? 2 : 0), s: '', ref: { t: 'units' } });
+  if (k.margin !== null) l.push({ id: 'margin', t: T('kMargin'), v: pc(k.margin), s: k.costRows < o.rows ? T('kCostRows', n0(k.costRows)) : '', ref: { t: 'margin' } });
+  if (k.returns > 0) l.push({ id: 'returns', t: T('kReturns'), v: M(k.returns), s: pc(k.returnShare) + ' ' + T('kDays'), c: k.returnShare > 0.05 ? 'down' : '', ref: { t: 'returns' } }); return l;
+}
+const refAttr = r => (r ? " data-ref='" + esc(JSON.stringify(r)) + "'" : '');
+function drawKpis() { const l = kpiList(), el = $('#kpis'); if (S.o.empty) { el.innerHTML = '<p class="none">' + esc(S.o.summary) + '</p>'; return; } const on = l.filter(x => S.editing || !S.lay.kpiOff[x.id]); el.style.setProperty('--n', Math.max(1, on.length)); el.innerHTML = on.map((x, i) => '<div class="k' + (i === 0 ? ' lead1' : '') + (S.lay.kpiOff[x.id] ? ' off' : '') + '"><' + (x.ref ? 'button type="button"' + refAttr(x.ref) : 'div') + ' class="kb"><span>' + esc(x.t) + '</span><b class="' + (x.c || '') + '">' + esc(x.v) + '</b><i>' + esc(x.s) + '</i></' + (x.ref ? 'button' : 'div') + '>' + (S.editing ? '<button type="button" class="tg" data-kpi="' + x.id + '">' + esc(T(S.lay.kpiOff[x.id] ? 'show' : 'hide')) + '</button>' : '') + '</div>').join(''); }
+
+function drawCards() {
+  const box = $('#cards'); if (S.o.empty) { box.innerHTML = ''; return; } const vis = S.lay.cards.filter(c => !c.off); box.innerHTML = vis.map(c => '<section class="card cd w' + c.w + (c.id === 'read' ? ' reading' : '') + '" data-id="' + esc(c.id) + '"><h2>' + esc(cardTitle(c)) + '</h2>' + (S.editing ? ctl(c) : '') + '<div class="in"></div></section>').join('');
+  $$('#cards .cd').forEach((el, i) => { const c = vis[i], inn = el.querySelector('.in'); (c.id === 'trend' ? dTrend : c.id === 'finds' ? dFinds : c.id === 'read' ? dRead : c.id === 'week' ? dWeek : c.id === 'months' ? dMonths : dGroup)(inn, c); });
+}
+const FORMS = c => (c.id === 'trend' ? ['col', 'line'] : c.id === 'week' ? ['col', 'bar'] : /^(finds|read|months)$/.test(c.id) ? [] : c.by === 'month' ? ['col', 'line', 'table'] : c.by === 'week' ? ['col', 'bar'] : ['bar', 'share', 'col', 'table']);
+function ctl(c) { const f = FORMS(c), b = (a, k) => '<button type="button" class="sm" data-lay="' + a + '">' + esc(T(k || a)) + '</button>'; return '<div class="ctl"><label class="nm"><span class="sr">' + esc(T('cardName')) + '</span><input class="plain" data-name value="' + esc(cardTitle(c)) + '" maxlength="60"></label>' + (f.length ? '<label><span class="sr">' + esc(T('form')) + '</span><select class="plain" data-form>' + f.map(x => '<option value="' + x + '"' + (x === (c.f || f[0]) ? ' selected' : '') + '>' + esc(T('f_' + x)) + '</option>').join('') + '</select></label>' : '') + (c.id === 'trend' ? '<label class="tgt"><span>' + esc(T('target')) + '</span><input class="plain" data-target inputmode="decimal" value="' + (S.lay.target || '') + '"></label>' : '') + '<div class="mv">' + b('up') + b('down') + b(c.w < 3 ? 'wide' : 'narrow') + b('hide') + '</div></div>'; }
+
+/* ---------- charts: plain SVG, every mark is a button that opens its cells ---------- */
+const NS = 'http://www.w3.org/2000/svg', el = (t, a, tx) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (tx !== undefined) e.textContent = tx; return e; };
+/** Round steps for the scale: 1, 2, 2.5 or 5 times a power of ten, four or five of them. */
+const stepOf = v => { if (v <= 0) return 1; const r = v / 4, p = Math.pow(10, Math.floor(Math.log10(r))), f = r / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
+function plot(holder, items, op) {
+  op = op || {}; const paint = () => {
+    holder.innerHTML = ''; const out = document.createElement('p'); out.className = 'readout'; const def = op.hint || ''; out.textContent = def; const sc = document.createElement('div'); sc.className = 'plot'; holder.append(out, sc);
+    const n = items.length, base = Math.max(240, holder.clientWidth || 600), W = Math.max(base, 46 + n * 13), H = op.h || 236, rtl = DK.rtl(), pl = 40, pr = 6, pt = 18, pb = 26, vals = items.map(x => x.value).concat(op.target ? [op.target] : []); const hi = Math.max(...vals, 0), lo = Math.min(...vals, 0), st = stepOf(Math.max(hi, -lo)), mx = hi > 0 ? Math.ceil(hi / st - 1e-9) * st : 0, mn = lo < 0 ? -Math.ceil(-lo / st - 1e-9) * st : 0, sp = (mx - mn) || 1, Y = v => pt + (mx - v) * (H - pt - pb) / sp, step = (W - pl - pr) / n, X = i => { const x = pl + (i + 0.5) * step; return rtl ? W - x : x; }; if (W > base) sc.classList.add('scroll');
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'chart', role: 'group', 'aria-label': op.aria || '' });
+    for (let v = mn; v <= mx + st / 1e6; v += st) { const y = Y(v); svg.append(el('line', { x1: rtl ? pr : pl, x2: rtl ? W - pl : W - pr, y1: y, y2: y, class: Math.abs(v) < 1e-9 ? 'zero' : 'grid' }), el('text', { x: rtl ? W - pl + 6 : pl - 6, y: y + 4, 'text-anchor': 'end', direction: 'ltr', class: 'ax' }, short(v))); if (rtl) svg.lastChild.setAttribute('text-anchor', 'start'); }
+    const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - pl) / (op.lw || 58))))), bw = Math.min(46, step * 0.72), pts = [];
+    const top = items.reduce((b, x, i) => (!x.ghost && x.value > (b < 0 ? 0 : items[b].value) ? i : b), -1);
+    items.forEach((x, i) => {
+      const g = el('g', x.ref ? { class: 'mk', tabindex: 0, role: 'button', 'aria-label': x.full + ': ' + x.text, 'data-ref': JSON.stringify(x.ref) } : { class: 'mk0' }), y = Y(Math.max(x.value, 0)), h = Math.max(x.value ? 2 : 0, Math.abs(Y(x.value) - Y(0)));
+      g.append(el('rect', { x: X(i) - step / 2, y: pt - 8, width: step, height: H - pb - pt + 8, class: 'hit' }));
+      if (op.line) { if (!x.ghost) pts.push([X(i), Y(x.value)]); g.append(el('circle', { cx: X(i), cy: Y(x.value), r: n > 30 ? 2.5 : 4, class: 'pt' + (x.partial ? ' part' : x.ghost ? ' gh' : '') })); } else if (x.value) g.append(el('rect', { x: X(i) - bw / 2, y: x.value < 0 ? Y(0) : y, width: bw, height: h, rx: Math.min(4, bw / 4), class: 'b' + (x.partial ? ' part' : x.ghost ? ' gh' : x.value < 0 ? ' neg' : '') })); if (x.none) g.append(el('text', { x: X(i), y: Y(0) - 6, 'text-anchor': 'middle', class: 'no' }, '∅'));
+      if (i === top || n <= 8 && x.value) g.append(el('text', { x: X(i), y: (x.value < 0 ? Y(x.value) + 14 : y - 6), 'text-anchor': 'middle', direction: 'ltr', class: 'val' }, short(x.value)));
+      if (i % every === 0 && (n - 1 - i >= every * 0.6 || i === n - 1) || i === n - 1) g.append(el('text', { x: X(i), y: H - 8, 'text-anchor': 'middle', class: 'lb' }, x.label));
+      const say = () => { out.textContent = x.full + ': ' + x.text; }; g.addEventListener('pointerenter', say); g.addEventListener('focus', say); g.addEventListener('pointerleave', () => { out.textContent = def; }); svg.append(g);
+    });
+    if (op.line && pts.length > 1) svg.insertBefore(el('path', { d: 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), class: 'ln' }), svg.querySelector('.mk'));
+    if (op.target) svg.append(el('line', { x1: rtl ? pr : pl, x2: rtl ? W - pl : W - pr, y1: Y(op.target), y2: Y(op.target), class: 'tline' })); sc.append(svg); if (W > base) sc.scrollLeft = rtl ? -W : W;
+  }; paint(); if (window.ResizeObserver) { let w = holder.clientWidth; new ResizeObserver(() => { if (Math.abs(holder.clientWidth - w) > 4 && holder.isConnected) { w = holder.clientWidth; paint(); } }).observe(holder); }
+}
+const monthShort = (y, i, n) => { const a = E.MON[L()][+y.slice(5) - 1]; return i === 0 || y.slice(5) === '01' ? a + (n > 12 && L() !== 'en' ? ' ' : ' ') + y.slice(2, 4) : a; };
+function dTrend(box, c) {
+  const o = S.o, m = o.monthly; if (!o.hasDate || !m.length) { box.innerHTML = '<p class="none">' + esc(T('noDate')) + '</p>'; return; } const ch = document.createElement('div'); box.append(ch);
+  const items = m.map((x, i) => ({ label: monthShort(x.ym, i, m.length), full: x.label + (x.partial || x.first ? ' (' + T('legendP') + ')' : ''), value: x.value, text: x.missing ? T('legendM') : M(x.value), ref: x.rows ? { t: 'month', ym: x.ym } : null, partial: x.partial || x.first, none: x.missing })); if (o.forecast && !m.some(x => x.ym === o.forecast.ym)) items.push({ label: monthShort(o.forecast.ym, 1, 1), full: T('legendF') + ' ' + o.forecast.label, value: Math.round(o.forecast.value), text: M(Math.round(o.forecast.value)), ghost: true, ref: null });
+  plot(ch, items, { line: c.f === 'line', target: S.lay.target, hint: T('tapHint'), aria: T('trend'), h: innerWidth > 760 ? 330 : 262, lw: L() === 'en' ? 44 : 54 });
+  const lg = []; if (m.some(x => x.partial || x.first)) lg.push('<li><i class="lp"></i>' + esc(T('legendP')) + '</li>'); if (o.forecast) lg.push('<li><i class="lf"></i>' + esc(T('est', o.forecast.label, M(Math.round(o.forecast.lo)), M(Math.round(o.forecast.hi)))) + '</li>'); if (o.pace) lg.push('<li>' + esc(T('pace', o.pace.label, o.pace.day, M(Math.round(o.pace.runRate)))) + '</li>'); if (S.lay.target) { const f = m.filter(x => !x.partial && !x.first); lg.push('<li><i class="lt"></i>' + esc(T('hit', f.filter(x => x.value >= S.lay.target).length, f.length)) + '</li>'); } if (lg.length) box.insertAdjacentHTML('beforeend', '<ul class="lgd">' + lg.join('') + '</ul>');
+}
+function series(by, m) {
+  const o = S.o, val = rs => (m === 'count' ? E.countOrders(rs) : m === 'units' ? DK.r2(rs.reduce((s, r) => s + r.qty, 0)) : m === 'avg' ? (n => (n ? U.add(rs.map(r => r.amt)) / n : 0))(E.countOrders(rs)) : U.add(rs.map(r => r.amt))), txt = v => (m === 'count' || m === 'units' ? DK.fmt(v, v % 1 ? 2 : 0) : M(v));
+  if (by === 'month') return o.monthly.map((x, i) => { const v = val(E.pick(o, { t: 'month', ym: x.ym })); return { key: x.ym, label: monthShort(x.ym, i, o.monthly.length), full: x.label, value: v, text: txt(v), partial: x.partial || x.first, none: x.missing, ref: x.rows ? { t: 'month', ym: x.ym } : null }; });
+  if (by === 'week') { const w = [6, 0, 1, 2, 3, 4, 5]; return w.map(d => { const rs = o.recs.filter(r => r.d && !r.far && r.wd === d), v = val(rs), nm = new Date(2026, 1, 1 + d).toLocaleDateString({ ar: 'ar-u-nu-latn', en: 'en', ur: 'ur-u-nu-latn' }[L()], { weekday: 'long' }); return { key: d, label: L() === 'en' ? nm.slice(0, 3) : nm, full: nm, value: v, text: txt(v), ref: rs.length ? { t: 'weekday', wd: d } : null }; }); }
+  const ci = byKey(by), g = new Map(); o.recs.forEach(r => { const k = r.dims[ci]; if (!g.has(k)) g.set(k, []); g.get(k).push(r); }); const tot = val(o.recs); return Array.from(g.entries()).map(e => { const v = val(e[1]); return { key: e[0], label: e[0], full: e[0], value: v, text: txt(v), share: m === 'avg' || !tot ? null : v / tot, ref: { t: 'dim', col: ci, key: e[0] } }; }).sort((a, b) => b.value - a.value);
+}
+const SH = ['#2ED3C6', '#5B9BF0', '#E9B44C', '#B08BE6', '#EF8A7B', '#7FC97A', '#5C7590'];
+function bars(list, all, max) { const mx = Math.max(...all.map(x => Math.abs(x.value)), 1e-9); return '<ul class="hb">' + list.map(x => '<li><button type="button"' + refAttr(x.ref) + '><span class="n" data-raw>' + esc(x.label) + '</span><span class="v">' + esc(x.text) + (x.share !== null && x.share !== undefined ? '<small>' + esc(pc(x.share)) + '</small>' : '') + '</span><span class="t"><i class="' + (x.value < 0 ? 'neg' : '') + '" style="width:' + Math.max(x.value ? 1 : 0, Math.abs(x.value) / mx * 100).toFixed(1) + '%"></i></span></button></li>').join('') + '</ul>'; }
+function tableHtml(list, h1, h2) { const sh = list.some(x => x.share !== null && x.share !== undefined); return '<div class="scroll"><table class="tbl"><thead><tr><th>' + esc(h1) + '</th><th class="n">' + esc(h2) + '</th>' + (sh ? '<th class="n">%</th>' : '') + '</tr></thead><tbody>' + list.map(x => '<tr><td data-raw>' + esc(x.full) + '</td><td class="n"><button type="button" class="num"' + refAttr(x.ref) + '>' + esc(x.text) + '</button></td>' + (sh ? '<td class="n">' + (x.share === null ? '' : esc(pc(x.share))) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>'; }
+function dGroup(box, c, all) {
+  const by = /^d:/.test(c.id) ? c.id.slice(2) : c.by, m = c.m || 'sales', list = series(by, m), f = c.f || FORMS(c)[0], cap = f === 'share' ? 6 : f === 'col' ? 16 : 7, time = by === 'month' || by === 'week';
+  if (f === 'col' || f === 'line') { const ch = document.createElement('div'); box.append(ch); plot(ch, time ? list : list.slice(0, cap).map(x => Object.assign({}, x, { label: x.label.length > 9 ? x.label.slice(0, 8) + '…' : x.label })), { line: f === 'line', hint: T('tapHint'), aria: cardTitle(c), lw: time ? 54 : 62 }); }
+  else if (f === 'share') { const pos = list.filter(x => x.value > 0), tot = pos.reduce((s, x) => s + x.value, 0) || 1, top = pos.slice(0, cap), rest = pos.slice(cap).reduce((s, x) => s + x.value, 0), seg = top.concat(rest ? [{ label: T('others'), full: T('others'), value: rest, ref: null }] : []); box.innerHTML = '<div class="stack1" aria-hidden="true">' + seg.map((x, i) => '<i style="flex:' + x.value / tot + ' 0 0;background:' + SH[i] + '"></i>').join('') + '</div><ul class="shl">' + seg.map((x, i) => '<li><' + (x.ref ? 'button type="button"' + refAttr(x.ref) : 'div') + '><i style="background:' + SH[i] + '"></i><span data-raw>' + esc(x.label) + '</span><b>' + esc(pc(x.value / tot)) + '</b></' + (x.ref ? 'button' : 'div') + '></li>').join('') + '</ul>'; }
+  else if (f === 'table') box.innerHTML = tableHtml(list.slice(0, c.w === 1 ? 8 : 12), byName(by), T('m_' + m)); else box.innerHTML = bars(list.slice(0, cap), list);
+  if (!time && list.length > cap) box.insertAdjacentHTML('beforeend', '<button type="button" class="link" data-all="' + esc(c.id) + '">' + esc(T('allOf', n0(list.length))) + '</button>');
+}
+function dWeek(box, c) { const w = S.o.weekday; if (!w) { box.innerHTML = '<p class="none">' + esc(T('empty')) + '</p>'; return; } const it = w.order.map((d, i) => ({ label: L() === 'en' && c.f !== 'bar' ? w.labels[i].slice(0, 3) : w.labels[i], full: w.labels[i], value: w.values[i], text: M(Math.round(w.values[i])), share: null, ref: { t: 'weekday', wd: d } })); if (c.f === 'bar') { box.innerHTML = bars(it, it); return; } const ch = document.createElement('div'); box.append(ch); plot(ch, it, { hint: T('tapHint'), aria: T('week'), lw: 44, h: 220 }); }
+function dMonths(box) { const o = S.o, k = o.kpi; box.innerHTML = '<div class="scroll tall"><table class="tbl"><thead><tr><th>' + esc(T('by_month')) + '</th><th class="n">' + esc(T('m_sales')) + '</th><th class="n">' + esc(T(k.ordersAreRows ? 'kRows' : 'kOrders')) + '</th><th class="n">' + esc(T('kGrowth')) + '</th></tr></thead><tbody>' + o.monthly.map((x, i) => { const p = o.monthly[i - 1], ch = p && p.value > 0 && !x.partial && !p.first && !x.missing ? E.spct(x.value / p.value - 1) : ''; return '<tr><td>' + esc(x.label) + (x.partial || x.first ? ' <small>' + esc(T('legendP')) + '</small>' : '') + '</td><td class="n">' + (x.rows ? '<button type="button" class="num"' + refAttr({ t: 'month', ym: x.ym }) + '>' + esc(M(x.value)) + '</button>' : esc(T('legendM'))) + '</td><td class="n">' + n0(x.orders) + '</td><td class="n">' + esc(ch) + '</td></tr>'; }).reverse().join('') + (o.undated ? '<tr><td>' + esc(T('colDate')) + ' —</td><td class="n"><button type="button" class="num"' + refAttr({ t: 'undated' }) + '>' + esc(M(o.undated.value)) + '</button></td><td class="n">' + n0(o.undated.count) + '</td><td></td></tr>' : '') + '</tbody></table></div>'; }
+function dRead(box) { const o = S.o; box.innerHTML = '<p class="sum">' + esc(o.summary) + '</p><ul class="ins">' + (o.insights || []).map(i => '<li class="' + i.tone + '"><' + (i.ref ? 'button type="button"' + refAttr(i.ref) : 'div') + '><b>' + esc(i.title) + '</b><span>' + esc(i.body) + '</span><em>' + esc(i.action) + '</em></' + (i.ref ? 'button' : 'div') + '></li>').join('') + '</ul><button type="button" class="link no-print" data-act="copy">' + esc(T('copy')) + '</button>'; }
+
+/* ---------- findings, each with its fix ---------- */
+function flagHtml(f, i) {
+  const t = E.flagText(f, S.u, L()), b = (a, k, x) => '<button type="button" class="sm" data-fix="' + a + '" data-i="' + i + '"' + (x || '') + '>' + esc(T(k)) + '</button>', rows = f.rows || (f.groups ? [].concat(...f.groups) : (f.list || []).map(x => x.i).filter(x => x !== undefined)); let act = '';
+  if (t.fix === 'once') act += b('once', 'once'); if (t.fix === 'type') act += f.list.slice(0, 4).map(x => (x.id ? '<form class="ty" data-id="' + esc(x.id) + '"><label><span data-raw>' + esc(E.where(x, S.u, L())) + (x.what ? ' · ' + esc(x.what) : '') + '</span><input class="plain" inputmode="decimal" placeholder="' + esc(T('typeAmt')) + '"></label><button class="sm">' + esc(T('add')) + '</button></form>' : '')).join(''); if (t.fix === 'merge') act += f.list.slice(0, 4).map((x, j) => '<div class="mg"><span data-raw>' + x.forms.slice(0, 3).map(esc).join(' = ') + '</span>' + b('merge', 'merge', ' data-j="' + j + '"') + b('apart', 'apart', ' data-j="' + j + '"') + '</div>').join('');
+  if (rows.length) act += b('see', 'seeCells'); act += b('ok', 'reviewed'); return '<li class="fl ' + f.sev + (S.seen[flagId(f)] ? ' seen' : '') + '"><b>' + esc(t.title) + '</b><p>' + esc(t.body) + '</p><div class="fx no-print">' + act + '</div></li>';
+}
+const ordered = () => S.u.flags.map((f, i) => [f, i]).sort((a, b) => (S.seen[flagId(a[0])] ? 1 : 0) - (S.seen[flagId(b[0])] ? 1 : 0) || 'bad warn info'.indexOf(a[0].sev) - 'bad warn info'.indexOf(b[0].sev));
+const checksHtml = () => '<ul class="chk">' + S.u.checks.map(c => '<li class="' + (c.ok ? 'ok' : 'no') + '">' + esc(E.checkText(c, L())) + '</li>').join('') + '</ul>';
+function dFinds(box) { const l = ordered(), soft = S.u.asks.filter(a => a.soft), open = l.filter(x => !S.seen[flagId(x[0])]); box.innerHTML = soft.map(a => askHtml(a, true)).join('') + (open.length ? '<ul class="fls">' + open.slice(0, 3).map(x => flagHtml(x[0], x[1])).join('') + '</ul>' + (open.length < 3 ? '<h3>' + esc(T('checks')) + '</h3>' + checksHtml() : '') + (l.length > 3 || open.length < l.length ? '<button type="button" class="link no-print" data-act="allfinds">' + esc(T('allOf', l.length)) + '</button>' : '') : '<p class="sub">' + esc(T('noFinds')) + '</p>' + checksHtml()) + (open.length > 2 ? '<button type="button" class="link no-print" data-act="checks">' + esc(T('checks')) + '</button>' : ''); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fix]'); if (!b) return; const f = S.u.flags[+b.dataset.i], a = b.dataset.fix; if (!f) return; const inSheet = !!b.closest('#sheet');
+  if (a === 'see') return trace({ t: 'flag', i: +b.dataset.i }); if (a === 'ok') { S.hist.push(JSON.stringify([S.dec, S.lay, S.seen])); const id = flagId(f); S.seen = Object.assign({}, S.seen, { [id]: !S.seen[id] }); draw(); }
+  if (a === 'once') { decide(() => { const k = Object.assign({}, S.dec.skip); f.groups.forEach(g => g.slice(1).forEach(i => { k[S.u.recs[i].key] = true; })); S.dec = Object.assign({}, S.dec, { skip: k }); }); DK.toast(T('fixDone')); }
+  if (a === 'merge' || a === 'apart') { const x = f.list[+b.dataset.j]; decide(() => { S.dec = Object.assign({}, S.dec, { merge: Object.assign({}, S.dec.merge, { [x.id]: a === 'merge' }) }); }); DK.toast(T('fixDone')); } if (inSheet) allFinds();
 });
+/* a typed amount goes through the shared reader: 1,250 alone could be 1250 or 1.25, so the buyer is asked to type it plainly */
+const amountOf = s => { const v = DK.readTyped(s); if (v.ambiguous) { DK.toast(T('twoWays', v.raw, v.dot, v.comma)); return undefined; } return typeof v.value === 'number' && isFinite(v.value) ? v.value : null; };
+function setAmount(id, text) { const n = amountOf(text); if (n === undefined) return false; if (n === null) { DK.toast(T('badNum')); return false; } decide(() => { S.dec = Object.assign({}, S.dec, { edits: Object.assign({}, S.dec.edits, { [id]: n }) }); }); DK.toast(T('fixDone')); return true; }
+document.addEventListener('submit', e => { const f = e.target.closest('form.ty'); if (!f) return; e.preventDefault(); const sh = !!f.closest('#sheet'), tr = f.dataset.tr; if (setAmount(f.dataset.id, f.querySelector('input').value) && sh) { if (tr) trace(JSON.parse(tr), true); else allFinds(); } });
 
-function dimCols() { const out = []; S.mapping.roles.forEach((r, i) => { if (['branch', 'category', 'product', 'customer', 'person', 'dim'].includes(r)) out.push(i); }); const order = ['branch', 'category', 'product', 'customer', 'person', 'dim']; return out.sort((a, b) => order.indexOf(S.mapping.roles[a]) - order.indexOf(S.mapping.roles[b])); }
-function renderFilters() {
-  const ms = S.model.hasDate ? (() => { const set = {}; S.model.recs.forEach(r => set[r.ym] = 1); const k = Object.keys(set).sort(); if (!k.length) return []; const out = []; let x = k[0]; while (x <= k[k.length - 1]) { out.push(x); x = E.nextYm(x); } return out; })() : [];
-  const sel = (id, label, options, val) => '<label for="' + id + '">' + esc(label) + '<div class="field"><select id="' + id + '">' + options.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></div></label>';
-  let h = '';
-  if (ms.length) {
-    const mo = ms.map(y => [y, E.monthLabel(y, L())]);
-    h += sel('fFrom', DK.t('from'), mo, S.from || ms[0]) + sel('fTo', DK.t('to'), mo, S.to || ms[ms.length - 1]);
-  }
-  dimCols().forEach(ci => {
-    const vals = {}; S.model.recs.forEach(r => { vals[r.dims[ci]] = (vals[r.dims[ci]] || 0) + r.amt; });
-    const keys = Object.keys(vals).sort((a, b) => vals[b] - vals[a]).slice(0, 300);
-    if (keys.length < 2) return;
-    h += sel('fd' + ci, S.prep.header[ci], [['', DK.t('all')]].concat(keys.map(k => [k, k])), S.filters[ci] || '');
-  });
-  h += '<div class="act"><button type="button" id="fReset" class="sm" style="min-height:44px">' + esc(DK.t('reset')) + '</button></div>';
-  $('#fbar').innerHTML = h;
-  renderChips();
+/* ---------- the source of a figure ---------- */
+let shBack = null; const veil = $('#veil'), sheet = $('#sheet'), TR = { ref: null, n: 60, big: false };
+function openSheet(html) { if (veil.hidden) shBack = document.activeElement; sheet.innerHTML = html; veil.hidden = false; document.body.classList.add('lockd'); sheet.scrollTop = 0; sheet.focus({ preventScroll: true }); }
+function closeSheet() { veil.hidden = true; document.body.classList.remove('lockd'); if (shBack && shBack.isConnected) shBack.focus({ preventScroll: true }); }
+const head = (t, v) => '<header><div><h2 id="shT" data-raw>' + esc(t) + '</h2>' + (v ? '<p class="bigv">' + esc(v) + '</p>' : '') + '</div><button type="button" class="sm" data-act="close">' + esc(T('close')) + '</button></header>';
+veil.addEventListener('click', e => { if (e.target === veil) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !veil.hidden) closeSheet(); if (e.key === 'Tab' && !veil.hidden) { const f = $$('button,input,select', sheet).filter(x => x.offsetParent); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && (document.activeElement === a || document.activeElement === sheet)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g.mk')) { e.preventDefault(); trace(JSON.parse(e.target.dataset.ref)); } });
+function traceData(ref) {
+  const o = S.o, k = o.kpi, g = o.growth, sum = rs => U.add(rs.map(r => r.amt)), r = { recs: E.pick(o, ref) }; const cells = n0(r.recs.length), std = () => { r.v = M(sum(r.recs)); r.line = T('trSum', cells, r.v); };
+  if (ref.t === 'flag') { const f = S.u.flags[ref.i], ids = f.rows || (f.groups ? [].concat(...f.groups) : f.list.map(x => x.i)); r.recs = ids.map(i => S.u.recs[i]).filter(Boolean); r.title = E.flagText(f, S.u, L()).title; r.line = T('trCount', n0(r.recs.length)); }
+  else if (ref.t === 'month') { r.title = E.monthLabel(ref.ym, L()); std(); } else if (ref.t === 'dim') { r.title = nameOf(ref.col) + ': ' + ref.key; std(); r.filter = S.filters[ref.col] !== ref.key ? ref : null; }
+  else if (ref.t === 'months') { r.title = E.rangeLabel(ref.yms, L()); std(); } else if (ref.t === 'returns') { r.title = T('kReturns'); std(); } else if (ref.t === 'undated') { r.title = T('colDate') + ' —'; std(); } else if (ref.t === 'weekday') { r.title = series('week', 'sales').find(x => x.key === ref.wd).full; std(); }
+  else if (ref.t === 'orders') { r.title = T(k.ordersAreRows ? 'kRows' : 'kOrders'); r.v = n0(k.orders); r.line = T('trCount', cells); } else if (ref.t === 'avg') { r.title = T(k.ordersAreRows ? 'kAvgR' : 'kAvg'); r.v = M(k.avg); r.line = T('trAvg', M(k.total), n0(k.orders), M(k.avg)); }
+  else if (ref.t === 'units') { r.title = T('kUnits'); r.v = DK.fmt(k.units, k.units % 1 ? 2 : 0); r.line = T('unitsHint'); r.qty = true; } else if (ref.t === 'margin') { r.recs = o.recs.filter(x => x.cost !== null); r.title = T('kMargin'); r.v = pc(k.margin); r.line = T('costHint') + ': (' + M(sum(r.recs)) + ' − ' + M(k.cost) + ') ÷ ' + M(sum(r.recs)); r.cost = true; }
+  else if (ref.t === 'growth') { const s = new Set(g.months.concat(g.prevMonths)); r.recs = o.recs.filter(x => x.ym && !x.far && s.has(x.ym)); r.title = T('kGrowth'); r.v = E.spct(g.g); r.two = [[T('growthA') + ' · ' + g.curLabel, M(g.cur), g.months], [T('growthB') + ' · ' + g.prevLabel, M(g.prev), g.prevMonths]]; r.line = M(g.cur) + ' ÷ ' + M(g.prev) + ' − 1 = ' + E.spct(g.g); }
+  else { r.title = T('kTotal'); std(); } return r;
 }
-function renderChips() {
-  $('#fchips').innerHTML = Object.keys(S.filters).filter(k => S.filters[k]).map(k => '<li><button type="button" data-clear="' + k + '" aria-label="' + esc(DK.t('remove', S.filters[k])) + '">' + esc(S.prep.header[k] + ': ' + S.filters[k]) + ' ×</button></li>').join('');
+function trace(ref, keep) {
+  if (!keep) { TR.n = 60; TR.big = false; } TR.ref = ref; let d; try { d = traceData(ref); } catch (e) { return closeSheet(); } const u = S.u, recs = TR.big ? d.recs.slice().sort((a, b) => Math.abs(b.amt) - Math.abs(a.amt)) : d.recs, dims = dimCols().slice(0, 3), top = sheet.scrollTop;
+  openSheet(head(d.title, d.v) + '<p class="eq">' + esc(d.line || '') + '</p>' + (d.two ? '<div class="two">' + d.two.map(x => '<button type="button"' + refAttr({ t: 'months', yms: x[2] }) + '><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></button>').join('') + '</div>' : '') + '<div class="trb">' + (d.filter ? '<button type="button" class="sm primary" data-act="filterby">' + esc(T('filterBy')) + '</button>' : '') + (d.recs.length > 5 ? '<button type="button" class="sm" data-act="trsort">' + esc(T(TR.big ? 'byOrder' : 'byBig')) + '</button>' : '') + '</div><ol class="cells">' +
+    recs.slice(0, TR.n).map(r => { const s = r.src, id = s.id; return '<li><div class="c1"><span class="cell">' + esc(s.cell || String(s.row)) + '</span>' + (u.many || s.file ? '<small data-raw>' + esc([S.books.length > 1 ? s.file : '', s.sheet && s.sheet !== s.file ? s.sheet : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</div><div class="c2"><span data-raw>' + esc([r.d ? E.dayText(r.d, L()) : '—'].concat(dims.map(ci => r.dims[ci]).filter(x => x && x !== '—'), r.order && !S.o.kpi.ordersAreRows ? [r.order] : []).join(' · ')) + '</span><small>' + (r.edited ? esc(T('edited')) + ' · ' : '') + esc(T('cellRead')) + ': <bdi data-raw>' + esc(s.qp && r.computed ? T('fromQP', s.qp[0], s.qp[1]) : s.raw || '—') + '</bdi></small></div><b class="c3">' + esc(d.qty ? DK.fmt(r.qty, r.qty % 1 ? 2 : 0) : M(r.amt)) + '</b><div class="c4">' + (id ? '<button type="button" class="link" data-cfix="' + esc(id) + '">' + esc(T('fixCell')) + '</button>' : '') + '<button type="button" class="link" data-cdrop="' + esc(r.key) + '">' + esc(T('dropCell')) + '</button></div></li>'; }).join('') + '</ol>' + (recs.length > TR.n ? '<p class="moreb"><span>' + esc(T('trShown', n0(TR.n), n0(recs.length))) + '</span><button type="button" class="sm" data-act="trmore">' + esc(T('showMore')) + '</button></p>' : '')); if (keep) sheet.scrollTop = top;
 }
-$('#fbar').addEventListener('change', e => {
-  const id = e.target.id;
-  if (id === 'fFrom') S.from = e.target.value; else if (id === 'fTo') S.to = e.target.value;
-  else if (id.startsWith('fd')) { const ci = id.slice(2); if (e.target.value) S.filters[ci] = e.target.value; else delete S.filters[ci]; }
-  renderChips(); renderDash();
+function allFinds() { const l = ordered(); openSheet(head(T('finds')) + (l.length ? '<ul class="fls">' + l.map(x => flagHtml(x[0], x[1])).join('') + '</ul>' : '') + '<h3>' + esc(T('checks')) + '</h3>' + checksHtml()); }
+document.addEventListener('click', e => {
+  const t = e.target, r = t.closest('[data-ref]'); if (r && !t.closest('[data-lay],[data-kpi]')) return trace(JSON.parse(r.dataset.ref));
+  const all = t.closest('[data-all]'); if (all) { const c = S.lay.cards.find(x => x.id === all.dataset.all), by = /^d:/.test(c.id) ? c.id.slice(2) : c.by, l = series(by, c.m || 'sales'); return openSheet(head(cardTitle(c)) + bars(l.slice(0, 1000), l)); }
+  const cf = t.closest('[data-cfix]'); if (cf) { const li = cf.closest('li'); if (li.querySelector('form')) return; li.insertAdjacentHTML('beforeend', '<form class="ty" data-id="' + esc(cf.dataset.cfix) + "\" data-tr='" + esc(JSON.stringify(TR.ref)) + "'><label><span>" + esc(T('newVal')) + '</span><input class="plain" inputmode="decimal"></label><button class="sm primary">' + esc(T('saveCell')) + '</button></form>'); li.querySelector('input').focus(); return; }
+  const cd = t.closest('[data-cdrop]'); if (cd) { decide(() => { S.dec = Object.assign({}, S.dec, { skip: Object.assign({}, S.dec.skip, { [cd.dataset.cdrop]: true }) }); }); DK.toast(T('fixDone')); return S.o ? trace(TR.ref, true) : closeSheet(); }
+  const uf = t.closest('[data-unf]'); if (uf) { delete S.filters[uf.dataset.unf]; return draw(); }
+  const k = t.closest('[data-kpi]'); if (k) { S.hist.push(JSON.stringify([S.dec, S.lay, S.seen])); S.lay.kpiOff[k.dataset.kpi] = !S.lay.kpiOff[k.dataset.kpi]; return draw(); }
+  const a = t.closest('[data-act]'); if (!a) return; const x = a.dataset.act;
+  if (x === 'close') closeSheet(); if (x === 'trmore') { TR.n += 200; trace(TR.ref, true); } if (x === 'trsort') { TR.big = !TR.big; trace(TR.ref, true); sheet.scrollTop = 0; } if (x === 'filterby') { S.filters[TR.ref.col] = TR.ref.key; closeSheet(); draw(); $('#filters').scrollIntoView({ block: 'center' }); }
+  if (x === 'clearf') { S.filters = {}; S.from = S.to = null; draw(); } if (x === 'checks') openSheet(head(T('checks')) + checksHtml()); if (x === 'allfinds') allFinds(); if (x === 'gofinds') { const c = $('#cards [data-id=finds]'); if (c) c.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); else allFinds(); }
+  if (x === 'copy') DK.copy(($('#title').value || T('titleDef')) + '\n\n' + plain(S.o.summary) + '\n\n' + S.o.insights.map(i => '• ' + plain(i.title) + '\n' + plain(i.body)).join('\n')); if (x === 'forget') { $('#remember').hidden = true; S.prev = null; decide(() => { S.dec = {}; S.lay = null; }); }
+  if (x === 'save' && DK.gate('gSave')) { const o = E.analyze(S.u.model, { lang: L() }); DK.save('v7-' + S.u.signature, { dec: E.lasting(S.dec), lay: S.lay, months: E.savedMonths(o, S.prev) }); DK.toast(T('saved')); } if (x === 'over') decide(() => { S.dec = {}; }); if (x === 'layreset') { S.hist.push(JSON.stringify([S.dec, S.lay, S.seen])); S.lay = null; draw(); }
+  if (x === 'addcard') { const by = $('#aBy').value, m = $('#aM').value; S.hist.push(JSON.stringify([S.dec, S.lay, S.seen])); S.lay.cards.push({ id: 'x' + Date.now(), by: by, m: m, w: by === 'month' ? 2 : 1 }); draw(); const n = $('#cards .cd:last-child'); n.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); }
 });
-$('#fbar').addEventListener('click', e => { if (e.target.id === 'fReset') { S.filters = {}; S.from = null; S.to = null; renderFilters(); renderDash(); } });
-$('#fchips').addEventListener('click', e => { const b = e.target.closest('[data-clear]'); if (!b) return; delete S.filters[b.dataset.clear]; renderFilters(); renderDash(); });
-function toggleFilter(ci, key) { if (S.filters[ci] === key) delete S.filters[ci]; else S.filters[ci] = key; const sEl = $('#fd' + ci); if (sEl) sEl.value = S.filters[ci] || ''; renderChips(); renderDash(); }
+const plain = s => String(s).replace(/[\u2066-\u2069]/g, '');
 
-function chartLabel(ym, first) { const mo = +ym.slice(5); const full = E.monthLabel(ym, L()); return first || mo === 1 ? full : full.split(' ')[0]; }
-function spark(values) {
-  if (values.length < 2) return '';
-  const mx = Math.max(...values, 1), mn = Math.min(...values, 0), W = 200, H = 34, rtl = L() === 'ar';
-  const pts = values.map((v, i) => { const x = i * W / (values.length - 1); return ((rtl ? W - x : x).toFixed(1)) + ',' + (H - 2 - (v - mn) / ((mx - mn) || 1) * (H - 6)).toFixed(1); });
-  return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts.join(' ') + '" fill="none" stroke="#2ED3C6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+/* ---------- editing the board ---------- */
+$('#edit').addEventListener('click', () => { S.editing = !S.editing; draw(); });
+$('#undo').addEventListener('click', () => { if (!S.hist.length) return; const h = JSON.parse(S.hist.pop()); S.dec = h[0]; S.lay = h[1]; S.seen = h[2]; run(); });
+$('#title').addEventListener('change', e => { S.hist.push(JSON.stringify([S.dec, S.lay, S.seen])); S.lay.title = e.target.value.trim(); draw(); });
+$('#cards').addEventListener('click', e => { const b = e.target.closest('[data-lay]'); if (!b) return; S.hist.push(JSON.stringify([S.dec, S.lay, S.seen])); const id = b.closest('.cd').dataset.id, l = S.lay.cards, i = l.findIndex(c => c.id === id), a = b.dataset.lay, sw = d => { let j = i + d; while (l[j] && l[j].off) j += d; if (l[j]) { const x = l[i]; l.splice(i, 1); l.splice(j, 0, x); } }; if (a === 'up') sw(-1); if (a === 'down') sw(1); if (a === 'wide') l[i].w++; if (a === 'narrow') l[i].w = 1; if (a === 'hide') { if (/^x/.test(id)) l.splice(i, 1); else l[i].off = true; } draw(); const n = $$('#cards .cd').find(c => c.dataset.id === id); if (n) { const f = n.querySelector('[data-lay="' + a + '"]') || n.querySelector('[data-lay]'); if (f) f.focus(); } });
+$('#cards').addEventListener('change', e => { const c = e.target.closest('.cd'), t = e.target; if (!c || !t.matches('[data-name],[data-form],[data-target]')) return; S.hist.push(JSON.stringify([S.dec, S.lay, S.seen])); const x = S.lay.cards.find(q => q.id === c.dataset.id); if (t.matches('[data-name]')) x.name = t.value.trim() || undefined; if (t.matches('[data-form]')) x.f = t.value; if (t.matches('[data-target]')) { const v = t.value.trim() ? amountOf(t.value) : null; if (t.value.trim() && v !== undefined && !(v > 0)) DK.toast(T('badNum')); S.lay.target = v > 0 ? v : null; } draw(); });
+function drawEditor() {
+  const ed = $('#editor'); ed.hidden = !S.editing; if (!S.editing) return; const u = S.u, dims = dimCols(), off = S.lay.cards.filter(c => c.off), opt = l => l.map(x => '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>').join('');
+  ed.innerHTML = '<div class="card"><h2>' + esc(T('addT')) + '</h2><div class="addr"><label><span>' + esc(T('addM')) + '</span><select id="aM" class="plain">' + opt([['sales', T('m_sales')], ['count', T('m_count')], ['avg', T('m_avg')]].concat(u.model.hasQty ? [['units', T('m_units')]] : [])) + '</select></label><label><span>' + esc(T('addBy')) + '</span><select id="aBy" class="plain">' + opt((u.model.hasDate ? [['month', T('by_month')]].concat(u.model.dailyDates ? [['week', T('by_week')]] : []) : []).concat(dims.map(ci => [colKey(ci), nameOf(ci)]))) + '</select></label><button type="button" class="primary" data-act="addcard">' + esc(T('addGo')) + '</button></div>' + (off.length ? '<p class="offs">' + off.map(c => '<button type="button" class="chip" data-on="' + esc(c.id) + '">' + esc(T('show') + ': ' + cardTitle(c)) + '</button>').join('') + '</p>' : '') + '<button type="button" class="link" data-act="layreset">' + esc(T('layoutReset')) + '</button></div>' +
+    '<div class="card"><h2>' + esc(T('renameT')) + '</h2><p class="sub">' + esc(T('renameHint')) + '</p><div class="ren">' + dims.slice(0, 4).map(ci => { const l = series(colKey(ci), 'sales').filter(x => x.key !== '—'); return '<fieldset><legend data-raw>' + esc(nameOf(ci)) + '</legend>' + l.slice(0, 6).map(x => '<input class="plain" aria-label="' + esc(x.key) + '" data-ren="' + esc(colKey(ci)) + '" data-old="' + esc(x.key) + '" value="' + esc(x.key) + '">').join('') + '</fieldset>'; }).join('') + '</div></div>';
 }
+$('#editor').addEventListener('click', e => { const b = e.target.closest('[data-on]'); if (!b) return; S.lay.cards.find(c => c.id === b.dataset.on).off = false; draw(); });
+$('#editor').addEventListener('change', e => { const i = e.target.closest('[data-ren]'); if (!i) return; const v = i.value.trim(); if (!v || v === i.dataset.old) return; decide(() => { const r = Object.assign({}, S.dec.rename), k = i.dataset.ren + '|', prev = Object.keys(r).filter(x => x.indexOf(k) === 0 && r[x] === i.dataset.old); if (prev.length) prev.forEach(x => { r[x] = v; }); else r[k + i.dataset.old] = v; S.dec = Object.assign({}, S.dec, { rename: r }); }); });
 
-function renderDash() {
-  const m = S.mapping, model = S.model, root = $('#dashRoot');
-  if (!model.hasAmount) { $('#kpis').innerHTML = '<div class="card empty" style="grid-column:1/-1">' + esc(DK.t('noAmount')) + '</div>'; $('#dash').hidden = true; DK.analyst($('#ai'), { summary: DK.t('noAmount'), insights: [] }); S.out = null; return; }
-  $('#dash').hidden = false;
-  const o = E.analyze(model, { lang: L(), from: S.from, to: S.to, filters: S.filters }); S.out = o;
-  if (o.empty) { $('#kpis').innerHTML = '<div class="card empty" style="grid-column:1/-1">' + esc(o.summary) + '</div>'; $('#dash').hidden = true; return; }
-  const k = o.kpi, ar = L() === 'ar';
-  // KPIs
-  const series = o.monthly.filter(x => !x.partial).map(x => x.value);
-  const tiles = [];
-  tiles.push(['kTotal', money(k.total), k.returns > 0 ? DK.t('kRet', money(k.returns)) : (k.margin !== null ? DK.t('kMargin', E.pct(k.margin)) : (o.hasDate ? E.rangeLabel(o.monthly.map(x => x.ym), L()) : '')), '', spark(series)]);
-  tiles.push([k.ordersAreRows ? 'kRows' : 'kOrders', DK.fmt(k.orders), o.growth && o.growth.ordersG !== null ? E.spct(o.growth.ordersG) + ' ' + o.growthLabel : '', o.growth && o.growth.ordersG !== null ? (o.growth.ordersG >= 0 ? 'up' : 'down') : '']);
-  tiles.push([k.ordersAreRows ? 'kAvgR' : 'kAvg', money(k.avg), o.growth && o.growth.avgG !== null ? E.spct(o.growth.avgG) + ' ' + o.growthLabel : '', o.growth && o.growth.avgG !== null ? (o.growth.avgG >= 0 ? 'up' : 'down') : '']);
-  tiles.push(['kUnits', model.hasQty ? DK.fmt(k.units) : '—', model.hasQty ? '' : DK.t('kUnitsNone'), '']);
-  tiles.push(['kGrowth', o.growth ? E.spct(o.growth.g) : '—', o.growth ? o.growthLabel : DK.t('kNoGrowth'), o.growth ? (o.growth.g >= 0 ? 'up' : 'down') : '']);
-  if (o.concentration) tiles.push(['kTop', E.pct(o.concentration.top.share), o.concentration.top.key, o.concentration.top.share >= 0.15 ? 'down' : '']);
-  $('#kpis').innerHTML = tiles.map(t => '<div class="kpi"><span>' + esc(DK.t(t[0])) + '</span><b>' + esc(t[1]) + '</b><i class="' + t[3] + '">' + esc(t[2]) + '</i>' + (t[4] || '') + '</div>').join('');
-
-  // trend + forecast
-  const tr = $('#trend'), note = $('#trendNote'), bw = $('#bw');
-  if (o.hasDate && o.monthly.length) {
-    const labels = o.monthly.map((x, i) => chartLabel(x.ym, i === 0)), act = o.monthly.map(x => x.partial ? null : x.value), fc = o.forecast;
-    let dash = labels.map(() => null);
-    if (fc) {
-      let fi = o.monthly.findIndex(x => x.ym === fc.ym);
-      if (fi < 0) { labels.push(chartLabel(fc.ym, false)); act.push(null); dash.push(null); fi = labels.length - 1; }
-      const li = (() => { for (let i = fi - 1; i >= 0; i--) if (act[i] !== null) return i; return -1; })();
-      if (li >= 0) { dash = labels.map(() => null); dash[li] = act[li]; dash[fi] = fc.value; }
-    }
-    const marks = o.outMonths.map(x => o.monthly.findIndex(y => y.ym === x.ym)).filter(i => i >= 0);
-    DK.lineChart(tr, labels, [{ label: DK.t('lgA'), values: act }, { label: DK.t('lgF'), values: dash, dashed: true }], { height: 250, mark: marks, aria: DK.t('trend') });
-    $('#trendSub').textContent = E.rangeLabel(o.monthly.map(x => x.ym), L());
-    let nh = '<span><i class="lg-a"></i>' + esc(DK.t('lgA')) + '</span>' + (fc ? '<span><i class="lg-f"></i>' + esc(T('fcRange', fc.label, money(fc.lo), money(fc.hi))) + '</span>' : '') + (marks.length ? '<span><i class="lg-o"></i>' + esc(DK.t('lgO')) + '</span>' : '');
-    if (fc && fc.soFar !== undefined) nh += '<span class="pill info">' + esc(T('partialNote', fc.label, fc.day, money(fc.soFar), money(fc.runRate))) + '</span>';
-    note.innerHTML = nh;
-    bw.innerHTML = o.best ? '<div><span>' + esc(DK.t('best')) + '</span><b>' + esc(money(o.best.value)) + '</b><small>' + esc(o.best.label) + '</small></div><div><span>' + esc(DK.t('worst')) + '</span><b>' + esc(money(o.worst.value)) + '</b><small>' + esc(o.worst.label) + '</small></div><div><span>' + esc(DK.t('avgM')) + '</span><b>' + esc(money(o.avgMonth)) + '</b><small>' + esc(o.complete + (ar ? ' شهر مكتمل' : ' full months')) + '</small></div>' : '';
-  } else { tr.innerHTML = '<p class="empty">' + esc(DK.t('noDate')) + '</p>'; note.innerHTML = ''; bw.innerHTML = ''; $('#trendSub').textContent = ''; }
-
-  // rankings (clickable to filter)
-  const ranking = (role, ul, more, title, fallbackTitle) => {
-    const tp = o.tops[role]; $(title).textContent = tp ? (role === 'product' ? DK.t('tProd') : role === 'branch' ? tp.name : DK.t('tCust')) : fallbackTitle;
-    const el = $(ul);
-    if (!tp) { el.innerHTML = '<li class="sub" style="display:block">' + esc(DK.t('noDim')) + '</li>'; $(more).textContent = ''; return; }
-    const list = tp.list.slice(0, 7);
-    DK.barList(el, list.map((x, i) => ({ label: x.key, value: x.value, tone: S.filters[tp.col] === x.key || (!S.filters[tp.col] && i === 0) ? 'on' : '' })), v => money(v));
-    [...el.children].forEach((li, i) => { const x = list[i]; li.setAttribute('role', 'button'); li.tabIndex = 0; li.setAttribute('aria-pressed', S.filters[tp.col] === x.key ? 'true' : 'false'); li.dataset.col = tp.col; li.dataset.key = x.key; li.querySelector('.v').insertAdjacentHTML('beforeend', '<span class="sh">' + esc(E.pct(x.share)) + '</span>'); });
-    $(more).textContent = tp.list.length > 7 ? DK.t('moreN', tp.list.length - 7) : '';
-  };
-  ranking('product', '#bProd', '#mProd', '#tProd', DK.t('tProd'));
-  ranking('branch', '#bBranch', '#mBranch', '#tBranch', DK.t('tBranch'));
-  // customers: concentration meter, named customers only
-  const c = o.concentration, cu = o.tops.customer;
-  $('#tCust').textContent = DK.t('tCust');
-  if (c) {
-    const seg = [[c.top.share, '#FF9F7A', DK.t('concTop')], [c.top3 - c.top.share, '#FFC857', DK.t('conc3')], [Math.max(0, 1 - c.top3 - c.genericShare), '#4E7BA6', DK.t('concRest')], [c.genericShare, '#28507A', DK.t('concGen')]];
-    $('#conc').innerHTML = '<p class="sub">' + esc(DK.t('concT', E.pct(c.top.share), E.pct(c.top3))) + '</p><div class="meter" role="img" aria-label="' + esc(DK.t('concT', E.pct(c.top.share), E.pct(c.top3))) + '">' + seg.map(s => '<i style="width:' + (s[0] * 100).toFixed(2) + '%;background:' + s[1] + '"></i>').join('') + '</div><ul class="legend" style="margin:0 0 12px">' + seg.map(s => '<li><i style="background:' + s[1] + '"></i>' + esc(s[2]) + ' ' + esc(E.pct(s[0])) + '</li>').join('') + '</ul>';
-    const list = c.list.slice(0, 6), el = $('#bCust');
-    DK.barList(el, list.map((x, i) => ({ label: x.key, value: x.value, tone: i === 0 ? (x.share >= 0.15 ? 'bad' : 'on') : '' })), v => money(v));
-    [...el.children].forEach((li, i) => { const x = list[i]; li.setAttribute('role', 'button'); li.tabIndex = 0; li.setAttribute('aria-pressed', S.filters[cu.col] === x.key ? 'true' : 'false'); li.dataset.col = cu.col; li.dataset.key = x.key; li.querySelector('.v').insertAdjacentHTML('beforeend', '<span class="sh">' + esc(E.pct(x.share)) + '</span>'); });
-    $('#mCust').textContent = c.list.length > 6 ? DK.t('moreN', c.list.length - 6) : '';
-  } else if (cu) { $('#conc').innerHTML = ''; DK.barList($('#bCust'), cu.list.slice(0, 6).map(x => ({ label: x.key, value: x.value })), v => money(v)); $('#mCust').textContent = ''; }
-  else { $('#conc').innerHTML = ''; $('#bCust').innerHTML = '<li class="sub" style="display:block">' + esc(DK.t('noDim')) + '</li>'; $('#mCust').textContent = ''; }
-  // donut
-  if (o.share) {
-    $('#tShare').textContent = DK.t('tCat') + o.share.name;
-    const tot = o.share.parts.reduce((s, x) => s + Math.max(0, x.value), 0) || 1, cols = ['#2ED3C6', '#7FB2FF', '#FFC857', '#4E7BA6', '#B8E986', '#9DB3C8'];
-    const parts = o.share.parts.map((x, i) => ({ label: x.label, value: x.value, color: cols[i % cols.length] }));
-    DK.donut($('#donut'), parts, E.pct(parts[0].value / tot));
-    $('#dLegend').innerHTML = parts.map(x => '<li><span><i style="background:' + x.color + '"></i>' + esc(x.label) + '</span><b>' + esc(E.pct(x.value / tot)) + '</b></li>').join('');
-  } else { $('#tShare').textContent = DK.t('tCat'); $('#donut').innerHTML = ''; $('#dLegend').innerHTML = ''; }
-  // weekday
-  if (o.weekday) { const w = o.weekday; DK.barList($('#wd'), w.labels.map((x, i) => ({ label: x, value: w.values[i], tone: w.order[i] === w.top ? 'on' : (w.order[i] === w.low ? 'bad' : '') })), v => money(v)); }
-  else $('#wd').innerHTML = '<li class="sub" style="display:block">' + esc(DK.t('wdNone')) + '</li>';
-  // unusual
-  let oh = '';
-  if (o.outMonths.length) oh += '<p class="sub" style="margin-bottom:10px">' + esc(DK.t('oMonths')) + o.outMonths.map(x => '<span class="pill ' + (x.vsMedian > 0 ? 'info' : 'warn') + '">' + esc(x.label + ' ' + E.spct(x.vsMedian)) + '</span>').join(' ') + '</p>';
-  if (o.outRows.length) oh += '<div class="scroll"><table class="tbl"><thead><tr><th>' + esc(DK.t('oDate')) + '</th><th>' + esc(DK.t('oWhat')) + '</th><th class="n">' + esc(DK.t('oAmt')) + '</th><th class="n">' + esc(DK.t('oTimes')) + '</th></tr></thead><tbody>' +
-    o.outRows.map(r => '<tr><td class="n" style="text-align:start">' + esc(r.date) + '</td><td class="what">' + esc(r.what + (r.order ? ' · ' + r.order : '')) + '</td><td class="n">' + esc(money(r.amt)) + '</td><td class="n">' + esc(DK.t('times', DK.fmt(r.times, 0))) + '</td></tr>').join('') + '</tbody></table></div>';
-  $('#outBox').innerHTML = oh || '<p class="sub">' + esc(DK.t('outNone')) + '</p>';
-  $('#outSub').textContent = o.medianSale ? (ar ? 'العملية المعتادة ' : 'a typical sale is ') + money(o.medianSale) : '';
-  DK.analyst($('#ai'), { summary: o.summary, insights: o.insights });
+/* ---------- how the file was read ---------- */
+function yours() {
+  const d = S.dec, l = [], u = S.u, cell = id => { const r = (u.recs || []).find(x => x.src.id === id); return r ? plain(E.where(r.src, u, L())) : String(id).split('|').pop(); }, sub = (k, id) => () => { const o = Object.assign({}, d[k]); delete o[id]; S.dec = Object.assign({}, d, { [k]: o }); }, whole = k => () => { S.dec = Object.assign({}, d); delete S.dec[k]; };
+  Object.keys(d.edits || {}).forEach(id => l.push([T('yEdit', cell(id), plain(M(d.edits[id]))), sub('edits', id)])); Object.keys(d.skip || {}).forEach(id => l.push([T('ySkip', (id.split('|')[1] ? id.split('|')[1] + ' · ' : '') + T('fromFile', id.split('|')[2])), sub('skip', id)])); Object.keys(d.merge || {}).forEach(id => { const n = id.split(/[~≈|]/).slice(1).join(''); l.push([d.merge[id] ? T('yMerge', n.split('>')[0], n.split('>')[1] || n) : T('ySplit', n), sub('merge', id)]); }); Object.keys(d.rename || {}).forEach(id => l.push([T('yRename', id.split('|').slice(1).join('|'), d.rename[id]), sub('rename', id)])); Object.keys(d.roles || {}).forEach(id => l.push([T('yRole', (u.cols && u.cols.find(c => c.key === id) || { name: id }).name, T('r_' + d.roles[id])), sub('roles', id)]));
+  ['style', 'order', 'flip', 'fill', 'status', 'spread', 'copy'].forEach(k => Object.keys(d[k] || {}).forEach(id => l.push([T('yAns') + ': ' + id.replace(/^\w+:/, '') + ' = ' + ansWord(k, d[k][id]), sub(k, id)]))); ['amount', 'dateCol', 'currency', 'year', 'sheet', 'cost'].forEach(k => { if (d[k] !== undefined) l.push([T('yAns') + ': ' + (d[k].v || d[k]), whole(k)]); }); return l;
 }
-document.addEventListener('click', e => { const li = e.target.closest('.bars li[role=button]'); if (li) toggleFilter(li.dataset.col, li.dataset.key); });
-document.addEventListener('keydown', e => { const li = e.target.closest && e.target.closest('.bars li[role=button]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleFilter(li.dataset.col, li.dataset.key); const again = DK.$$('.bars li[role=button]').find(x => x.dataset.col === li.dataset.col && x.dataset.key === li.dataset.key); if (again) again.focus(); } });
+const ansWord = (k, v) => ({ dot: '1.5', comma: '1,5', dmy: E.T3(L(), 'يوم/شهر', 'day/month', 'دن/مہینہ'), mdy: E.T3(L(), 'شهر/يوم', 'month/day', 'مہینہ/دن'), true: E.T3(L(), 'نعم', 'yes', 'ہاں'), false: E.T3(L(), 'لا', 'no', 'نہیں'), yes: E.T3(L(), 'نعم', 'yes', 'ہاں'), out: T('dropCell'), swap: E.T3(L(), 'مقلوب', 'swapped', 'الٹ'), keep: E.T3(L(), 'كما هو', 'as is', 'جیسا ہے') }[String(v)] || String(v));
+let YOURS = [];
+function drawHow() {
+  const u = S.u, cols = (u.cols || []).filter(c => !c.virtual), box = $('#howBody'); $('#how').hidden = !cols.length; if (!cols.length) return; $('#howS').textContent = T('howS', cols.filter(c => u.roles[c.i] !== 'ignore').length, cols.length); YOURS = yours(); const notes = u.notes.map(n => E.noteText(n, L())).filter(Boolean);
+  box.innerHTML = '<p class="sub">' + esc(T('howHint')) + '</p><div class="colg">' + cols.map(c => { const rd = (c.read || []).slice(0, 2), diff = rd.filter(x => String(x[0]) !== String(x[1])); return '<div class="cg' + (u.roles[c.i] === 'ignore' ? ' off' : '') + '"><div class="cn"><b data-raw>' + esc(c.name) + '</b><span class="cell">' + esc(c.letter || '') + '</span></div><p class="rd" data-raw dir="auto">' + (diff.length ? diff.map(x => '<bdi>' + esc(x[0]) + '</bdi> → <bdi>' + esc(typeof x[1] === 'number' ? DK.fmt(x[1], x[1] % 1 ? 2 : 0) : x[1]) + '</bdi>').join(' · ') : (c.samples || []).slice(0, 2).map(x => '<bdi>' + esc(x) + '</bdi>').join(' · ')) + '</p><label><span class="sr">' + esc(T('role') + ' ' + c.name) + '</span><select class="plain" data-role="' + esc(c.key) + '">' + U.ROLES.map(r => '<option value="' + r + '"' + (r === u.roles[c.i] ? ' selected' : '') + '>' + esc(T('r_' + r)) + '</option>').join('') + '</select></label></div>'; }).join('') + '</div><div class="howcols"><div><h3>' + esc(T('did')) + '</h3><ul class="did">' + notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></div><div><h3>' + esc(T('your')) + '</h3>' + (YOURS.length ? '<ul class="yours">' + YOURS.slice(0, 40).map((y, i) => '<li><span data-raw>' + esc(y[0]) + '</span><button type="button" class="link" data-back="' + i + '">' + esc(T('undoOne')) + '</button></li>').join('') + '</ul><button type="button" class="link" data-act="over">' + esc(T('startOver')) + '</button>' : '<p class="sub">' + esc(T('noYour')) + '</p>') + '<p><button type="button" class="sm' + (DK.entitled() ? '' : ' lock') + '" data-act="save">' + esc(T('save')) + '</button></p></div></div>';
+}
+$('#howBody').addEventListener('change', e => { const s = e.target.closest('[data-role]'); if (!s) return; const k = s.dataset.role; decide(() => { S.dec = Object.assign({}, S.dec, { roles: Object.assign({}, S.dec.roles, { [k]: s.value }) }); }); const n = $$('#howBody [data-role]').find(x => x.dataset.role === k); if (n) n.focus({ preventScroll: true }); });
+$('#howBody').addEventListener('click', e => { const b = e.target.closest('[data-back]'); if (b) decide(YOURS[+b.dataset.back][1]); });
 
-// file input
-DK.dropzone($('#drop'), f => {
-  $('#err').hidden = true; $('#speed').textContent = DK.t('loading');
-  DK.readFile(f).then(res => {
-    const sh = res.sheets.map(s => ({ s, n: s.rows.filter(r => r && r.some(c => c !== null && c !== '')).length })).sort((a, b) => b.n - a.n)[0];
-    if (!sh || !sh.n) return showErr(DK.t('badFile'));
-    if (load(sh.s.rows, 'file', res.name + (res.sheets.length > 1 ? ' · ' + sh.s.name : ''))) { $('#mapDet').open = true; }
-  }, err => showErr(err.message || DK.t('fileBad')));
-});
-$('#tryMessy').addEventListener('click', () => { if (load(E.messy(L()), 'messy')) { DK.toast(T('messyDone', money(S.out ? S.out.kpi.total : 0))); $('#mapDet').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } });
-$('#backSample').addEventListener('click', () => { load(E.sample(L()), 'sample'); $('#drop').focus(); });
-$('#saveMap').addEventListener('click', () => { if (DK.gate('gSave')) { DK.save('map-' + sig(S.prep.header), S.mapping.roles); DK.toast(DK.t('saveMap') + ' ✓'); } });
+/* ---------- taking it away ---------- */
 $('#pdf').addEventListener('click', () => { if (DK.gate('gPdf')) window.print(); });
-$('#xlsx').addEventListener('click', () => {
-  if (!DK.gate('gXlsx') || !S.out) return;
-  const sheets = E.exportSheets(S.out, L());
-  sheets.push({ name: L() === 'ar' ? 'البيانات بعد التنظيف' : 'Clean data', rows: [S.prep.header].concat(S.prep.rows) });
-  DK.exportXlsx('dashio-dashboard.xlsx', sheets);
-});
-$('#copy').addEventListener('click', () => { if (!S.out) return; DK.copy(DK.t('copyHead') + '\n\n' + S.out.summary + '\n\n' + S.out.insights.map(i => '• ' + i.title + '\n' + (i.body || '') + (i.action ? '\n← ' + i.action : '')).join('\n\n')); });
-document.addEventListener('dk:lang', () => {
-  if (S.source === 'sample') load(E.sample(L()), 'sample');
-  else if (S.source === 'messy') load(E.messy(L()), 'messy');
-  else { renderSource(); renderMap(false); renderFilters(); renderDash(); }
-});
-load(E.sample(L()), 'sample');
+$('#xlsx').addEventListener('click', async () => { if (!DK.gate('gXlsx') || !S.o || S.o.empty) return; DK.toast(T('making')); const lab = {}; S.lay.cards.forEach(c => { if (c.name && /^d:/.test(c.id)) lab['c' + byKey(c.id.slice(2))] = c.name; }); const ft = Object.keys(S.filters).map(ci => nameOf(ci) + ' = ' + S.filters[ci]).join('، '); const b = await window.DashXlsx.dashboardBook(S.o, S.u, L(), { title: S.lay.title || T('titleDef'), labels: lab, filterText: ft }); DK.downloadBlob('dashio-dashboard.xlsx', new Blob([b], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); });
+
+/* ---------- start ---------- */
+const drop = $('#drop'), file = $('#file');
+if (OWN_CLOSED) { $('#ownClosed').hidden = false; drop.setAttribute('aria-disabled', 'true'); file.disabled = true; }
+drop.addEventListener('click', e => { if (e.target !== file) { if (OWN_CLOSED) take([]); else file.click(); } }); drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drop.click(); } }); file.addEventListener('change', () => { if (file.files.length) take(file.files); file.value = ''; });
+['dragenter', 'dragover'].forEach(v => drop.addEventListener(v, e => { e.preventDefault(); drop.classList.add('over'); })); ['dragleave', 'drop'].forEach(v => drop.addEventListener(v, e => { e.preventDefault(); drop.classList.remove('over'); })); drop.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) take(e.dataTransfer.files); });
+$('#tryMessy').addEventListener('click', () => { demo(true); $('.srcbar').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }); }); $('#backSample').addEventListener('click', () => demo(false));
+document.addEventListener('dk:lang', () => { closeSheet(); if (S.src === 'file') run(); else demo(S.src === 'messy'); });
+demo(false); document.documentElement.classList.remove('dk-boot'); if (!OWN_CLOSED) drop.addEventListener('pointerenter', () => { needXlsx().catch(() => {}); }, { once: true });
 }
