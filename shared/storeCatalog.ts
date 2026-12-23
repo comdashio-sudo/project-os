@@ -118,6 +118,18 @@ export const toolFromSlug = (slug: string | undefined) => DASHIO_TOOLS.find(item
 /** D126-STORE: which store price a tool's checkout uses (store_prices, drizzle/0081). Zero Data Entry and Autopilot are sold together as «the documents employee». */
 /** The tools whose try-out lasts a week instead of 30 minutes (owner's decision 2026-12-22 for Zero Data Entry). One list for the server's clock
  * (server/productTrials.ts trialLengthMs) and for the try-out page's first paint, so the page never says «30 minutes» before the server answers. */
+/**
+ * Owner's rule 2026-12-23 («لا إعلان عن جاهزية منتج لم يجتز الاختبارات»): nothing is sold before it passed. These price rows stay in store_prices (hidden,
+ * not deleted) and are left out of the storefront, the quote and a recorded transfer until what they hold is proven.
+ *   · DASHIO_THREE (169 a month): it holds Autopilot, whose scheduled run from the mail is still a preview.
+ */
+export const OFF_SALE_SKUS: readonly string[] = ["DASHIO_THREE"];
+/** Tools that can be previewed but are not sold yet: no price is shown for them and no price row names them to the buyer. */
+export const PREVIEW_ONLY_TOOLS: readonly string[] = ["AUTOPILOT"];
+/** The name a price is shown under while its row's own name (store_prices) still names a tool that is not sold. */
+export const SALE_NAMES: Readonly<Record<string, { ar: string; en: string }>> = {
+  DOCS_EMPLOYEE: { ar: "موظف المستندات (Zero Data Entry)", en: "The documents employee (Zero Data Entry)" },
+};
 export const WEEK_TRIAL_TOOLS: readonly string[] = ["ZERO_DATA_ENTRY"];
 export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR", string> = {
   ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST", COLLECTIONS: "COLLECTIONS",

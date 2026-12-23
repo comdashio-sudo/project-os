@@ -31,11 +31,15 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
   it("while the server's prices load, a priced card shows a neutral placeholder, never «announced at launch»", () => {
     state.pricesPending = true;
     const container = showAll(render(<Products />).container);
-    for (const id of ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "P6_SMALL"]) {
+    for (const id of ["ZERO_DATA_ENTRY", "INVEST", "P6_SMALL"]) {
       const card = container.querySelector(`article[data-product="${id}"]`) as HTMLElement;
       expect(card.querySelector('[data-price-line="loading"]')).toBeTruthy();
       expect(card.textContent).not.toContain("السعر يُعلن عند الإطلاق");
     }
+    // Autopilot is only previewed: no price at all, and it says it is not sold yet (owner's rule 2026-12-23, nothing sold before it passed)
+    const autopilot = container.querySelector('article[data-product="AUTOPILOT"]') as HTMLElement;
+    expect(autopilot.querySelector('[data-price-line="soon"]')?.textContent).toBe("قريباً: المعاينة مجانية، ولا يُباع قبل أن يُثبت");
+    expect(autopilot.querySelector('[data-price-line="loading"], [data-price-line="live"]')).toBeNull();
     // the follow-up manager has no approved price on its card, and keeps saying so
     expect(container.querySelector('article[data-product="FOLLOW_UP_WHATSAPP"] [data-price-line="none"]')?.textContent).toBe("السعر يُعلن عند الإطلاق");
   });
