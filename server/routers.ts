@@ -141,6 +141,7 @@ import { sdk } from "./_core/sdk";
 import { sessionStore } from "./_core/sessionStore";
 import { systemRouter } from "./_core/systemRouter";
 import { mfaProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { storeLeadInput, submitStoreLead } from "./storeLeads";
 import { logInfo, logWarn, safePath } from "./_core/logger";
 import { createCompanyLogoUpload, getCompanyProfile, updateCompanyProfile } from "./companyProfile";
 import { listPmcQcHistory, pmcQcCounters, pmcVillaStates, updatePmcQcReceipts, pmcQcMap } from "./pmcQcReceipts";
@@ -356,6 +357,8 @@ export const appRouter = router({
     myConsent: protectedProcedure.query(({ ctx }) => myMarketingConsent(ctx.user.id)),
     setConsent: protectedProcedure.input(z.object({ optIn: z.boolean() }).strict()).mutation(({ ctx, input }) => setMarketingConsent(ctx.user.id, input.optIn)),
     unsubscribe: publicProcedure.input(z.object({ token: z.string().max(64) }).strict()).mutation(({ input }) => unsubscribeByToken(input.token)),
+    // a visitor asks to be contacted about a product: name and number go by e-mail to the owner's own inbox (server/storeLeads.ts), rate-limited, with a hidden field for bots
+    lead: publicProcedure.input(storeLeadInput).mutation(({ ctx, input }) => submitStoreLead(input, ctx.req.ip ?? "")),
     adminOverview: protectedProcedure.query(({ ctx }) => storeAdminOverview(ctx.user.id)),
     setPrice: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), amountHalalas: z.number().int().positive().max(100_000_000).nullable() }).strict()).mutation(({ ctx, input }) => setStorePrice(ctx.user.id, input)),
     createOffer: protectedProcedure.input(storeOfferInput).mutation(({ ctx, input }) => createStoreOffer(ctx.user.id, input)),
