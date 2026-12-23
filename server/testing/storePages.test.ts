@@ -48,6 +48,7 @@ describe("the store's own first page (owner's order 2026-12-23, speed)", () => {
     expect(html).toContain(`<div id="${FIRST_PAINT_ID}" style="position:absolute;inset:0 0 auto 0;z-index:60"><main class="store-live">drawn</main></div>\n  </body>`);
     expect(html).toContain('<link rel="stylesheet" crossorigin href="/assets/LiveStage-GGGGGGGG.css" />');
     expect(html).not.toContain('rel="preload" as="style"');
+    expect(html).toContain('<link rel="modulepreload" crossorigin href="/assets/Products-CCCCCCCC.js" fetchpriority="low" />');
     expect(html).toMatch(/<div id="root"><div class="boot"/); // the app still starts in #root, under the drawing
   });
 

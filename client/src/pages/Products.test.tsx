@@ -50,7 +50,12 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     // the hero product (coordinator's order 2026-12-23): ZDE first, with its week trial, the free VAT template and the request-contact form
     expect(container.querySelector('[data-section="hero"] .sl-h1-main')?.textContent).toBe("أنجز في دقائق ما يأخذ منك يوماً كاملاً.");
     expect(container.querySelector('[data-cta="hero-trial"]')?.textContent).toBe("ابدأ مجاناً");
-    expect(container.querySelector('[data-cta="hero-free-template"]')?.getAttribute("href")).toBe("/free/vat-invoice-check");
+    // the hero keeps two buttons so the demo shows on a phone's first screen; the free template sits in the closing section (coordinator, 2026-12-23)
+    expect(container.querySelectorAll('[data-section="hero"] .sl-ctas .sl-btn').length).toBe(2);
+    expect(container.querySelector('[data-section="trial"] [data-cta="hero-free-template"]')?.getAttribute("href")).toBe("/free/vat-invoice-check");
+    // the line under the headline names only what sells today, never a section that is still «قريباً»
+    expect(container.querySelector('[data-section="hero"] .sl-h1-sub')?.textContent).toBe("نتائج جاهزة اليوم في الأعمال والأتمتة والمشاريع الهندسية.");
+    expect(container.textContent).not.toContain("الأكثر طلباً");
     expect(container.querySelector('[data-section="lead"] [data-lead-form="STORE"]')).toBeTruthy();
     // no headline speaks only to construction sites
     expect(container.querySelector("h1")?.textContent).not.toMatch(/موقعك|الموقع/);
