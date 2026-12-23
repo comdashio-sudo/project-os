@@ -93,6 +93,13 @@ export const STORE_PAGES = [
   { file: "product.html", page: "src/pages/ProductDetail.tsx", route: "^/products/[^/]+/?$" },
 ];
 
+/** Public pages outside the store drawn the same way (owner 2026-12-23, «fix every slowness»: on a slow phone they showed an empty frame for 2–4 s):
+ *  the path, the Vite manifest key of its page, and where the CDN keeps the drawing. The live page takes the drawing away when it mounts (App.tsx lazyPage). */
+export const DRAWN_PAGES = [
+  { path: "/for-companies", page: "src/pages/ForCompanies.tsx", file: "store-pages/_for-companies.html" },
+  { path: "/dashio", page: "src/pages/Home.tsx", file: "store-pages/_dashio.html" },
+];
+
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
 export function installDrawingGlobals() {
   const storage = () => { const kept = new Map(); return { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)), removeItem: key => kept.delete(key), clear: () => kept.clear(), key: () => null, length: 0 }; };

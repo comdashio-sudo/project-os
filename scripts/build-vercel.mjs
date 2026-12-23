@@ -12,7 +12,7 @@ import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { STORE_PAGES, fetchStoreSeed, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
@@ -62,6 +62,11 @@ for (const slug of drawnOffers) {
   writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, drawn, seedText, readBuiltCss));
 }
 console.log(JSON.stringify({ drawnOfferPages: drawnOffers.length }));
+for (const page of DRAWN_PAGES) {
+  const drawn = renderStorePage(page.path, seedData);
+  if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of ${page.path} has no title`);
+  writeFileSync(join(output, "static", page.file), storePageHtml(indexHtml, pageAssets(viteManifest, page.page), undefined, drawn, seedText, readBuiltCss));
+}
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
@@ -109,6 +114,7 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { handle: "filesystem" },
     // the store's pages open on the store's own first page (see above); every other route on the app's
     ...drawnOffers.map(slug => ({ src: `^/products/${slug}/?$`, dest: `/${offerPageFile(slug)}`, headers: { "Cache-Control": NO_CACHE } })),
+    ...DRAWN_PAGES.map(page => ({ src: `^${page.path}/?$`, dest: `/${page.file}`, headers: { "Cache-Control": NO_CACHE } })),
     ...STORE_PAGES.map(store => ({ src: store.route, dest: `/${store.file}`, headers: { "Cache-Control": NO_CACHE } })),
     { src: "/(.*)", dest: "/index.html", headers: { "Cache-Control": NO_CACHE } },
   ],

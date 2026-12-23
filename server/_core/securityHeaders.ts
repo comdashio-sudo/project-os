@@ -5,7 +5,9 @@ import type { RequestHandler } from "express";
 const policy = (connectSources: readonly string[]) => [
   "default-src 'self'",
   // wasm-unsafe-eval lets the browser compile WebAssembly (OpenCV.js and Tesseract.js in the master-plan drawing); it does not allow JavaScript eval.
-  "script-src 'self' 'wasm-unsafe-eval'",
+  // inline-speculation-rules lets the store's drawn pages carry their <script type="speculationrules"> (which page to get ready on hover,
+  // scripts/lib/storePages.mjs); it allows no inline JavaScript.
+  "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'",
   // Component libraries inject <style> elements and React sets style attributes, so styles need 'unsafe-inline'; scripts do not.
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
