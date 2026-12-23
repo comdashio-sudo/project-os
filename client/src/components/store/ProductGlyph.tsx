@@ -24,8 +24,3 @@ export function ProductGlyph({ id, size = "md" }: { id: string; size?: "md" | "l
   return <span className="ps-glyph" data-size={size} data-offer={id} aria-hidden="true"><Icon strokeWidth={1.8} /></span>;
 }
 
-/** The same mark, large and faint, behind the result window. */
-export function GlyphMark({ id }: { id: string }) {
-  const Icon = GLYPHS[id] ?? Sparkles;
-  return <span className="ps-mark" aria-hidden="true"><Icon strokeWidth={1.2} /></span>;
-}
