@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { ctaName, installVisitStats } from "./visitStats";
+import { countsOn, ctaName, installVisitStats } from "./visitStats";
 
 afterEach(() => { delete window.va; delete window.vaq; document.head.innerHTML = ""; document.body.innerHTML = ""; });
 
@@ -27,5 +27,10 @@ describe("visitor measurement (coordinator, 2026-12-23)", () => {
     expect(ctaName("hero-trial")).toBe("hero-trial");
     expect(ctaName("a@b.com")).toBeNull();
     expect(ctaName("")).toBeNull();
+  });
+  // the production build served from a CI runner or a local server has no counting script: loading it there is a refused script in the console
+  it("counts only on the live address and Vercel's own deployments", () => {
+    for (const host of ["dashio.tasleemsa.com", "dashio-abc123-comdashio-sudos-projects.vercel.app", "DASHIO.tasleemsa.com"]) expect(countsOn(host), host).toBe(true);
+    for (const host of ["127.0.0.1", "localhost", "app.tasleemsa.com", "evil.example", "dashio.tasleemsa.com.evil.example", "vercel.app"]) expect(countsOn(host), host).toBe(false);
   });
 });
