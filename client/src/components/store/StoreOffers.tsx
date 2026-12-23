@@ -166,9 +166,19 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
     const place = restore ? readPlace() : null;
     const need = valid(fromUrl) ? fromUrl : place && valid(place.need) ? place.need : null;
     if (need) setFilter(current => ({ ...current, need }));
-    if (place) window.requestAnimationFrame(() => window.scrollTo(0, place.y));
+    // the list may still be growing (the filter just applied, prices arriving): go to the place now, and again once it has settled if it fell short
+    if (place) { const go = () => window.scrollTo(0, place.y); window.requestAnimationFrame(go); window.setTimeout(() => { if (Math.abs(window.scrollY - place.y) > 40) go(); }, 350); }
     else if (need) window.setTimeout(() => document.getElementById("store-offers")?.scrollIntoView?.({ block: "start" }), 0);
-    return () => rememberPlace({ path: window.location.pathname, need: needRef.current, y: window.scrollY });
+    // the place is kept while the buyer is still here: by the time the list unmounts, the address and the scroll already belong to the next page
+    const here = window.location.pathname;
+    let y = window.scrollY;
+    const keep = () => rememberPlace({ path: here, need: needRef.current, y });
+    const onScroll = () => { y = window.scrollY; };
+    const onPress = () => { y = window.scrollY; keep(); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("pointerdown", onPress, true);
+    document.addEventListener("keydown", onPress, true);
+    return () => { window.removeEventListener("scroll", onScroll); document.removeEventListener("pointerdown", onPress, true); document.removeEventListener("keydown", onPress, true); keep(); };
   }, []);
   useEffect(() => {
     const url = new URL(window.location.href);
