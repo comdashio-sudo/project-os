@@ -21,8 +21,9 @@ describe("the ready tools open steady", () => {
   });
   it("kit.js shows the page once every script ran", () => {
     const listeners: Record<string, () => void> = {};
+    // more than one script part may wait for the page (kit.js also runs the own-data lock then): keep them all and call them in order
     const classes = new Set(["dk-boot"]);
-    const document = { readyState: "loading", documentElement: { classList: { remove: (name: string) => classes.delete(name) } }, addEventListener: (type: string, fn: () => void) => { listeners[type] = fn; } };
+    const document = { readyState: "loading", documentElement: { classList: { remove: (name: string) => classes.delete(name) } }, addEventListener: (type: string, fn: () => void) => { const before = listeners[type]; listeners[type] = before ? () => { before(); fn(); } : fn; } };
     runInNewContext(readFileSync(`${dir}/kit/kit.js`, "utf8"), { window: undefined, document, globalThis: {} });
     expect(classes.has("dk-boot")).toBe(true);
     listeners.DOMContentLoaded();

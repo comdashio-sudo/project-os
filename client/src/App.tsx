@@ -9,6 +9,8 @@ import { IMPORT_HUB_READERS, REPORTS_HUB_READERS, SITE_HUB_READERS, type PageKey
 import { RouteBoundary } from "./components/RouteBoundary";
 import { useDropFirstPaint } from "./components/store/firstPaint";
 import { isFramedPath } from "./components/framedPath";
+import { ownFileOpen } from "@shared/storeCatalog";
+import { useEffect } from "react";
 import { Suspense, lazy, type ComponentType } from "react";
 import { Route, Switch, useLocation, useParams } from "wouter";
 
@@ -123,9 +125,16 @@ function withAuth(Component: ComponentType<any>) {
 const ProtectedDesignPreview = withAuth(lazyPage(DesignPreview));
 const ProtectedDesignFrame = withAuth(lazyPage(DesignPreviewFrame));
 const ProtectedProfile = withAuth(UserProfile);
-const ProtectedZeroDataEntryTry = withAuth(ZeroDataEntryTry);
-const ProtectedCollectionsTry = withAuth(CollectionsTry);
-const ProtectedAutopilotPreview = withAuth(AutopilotPreview);
+// Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool in OWN_FILE_CLOSED (shared/storeCatalog.ts) takes no buyer's own file or figures yet. Its trial page
+// sends the visitor, before any sign-in, to the tool's own page at its form: the ready example is there, said to be one, with the line and the form.
+function ClosedTry({ slug }: { slug: string }) {
+  useEffect(() => { window.location.replace(`/products/${slug}#lead`); }, [slug]);
+  return null;
+}
+const closedOr = <P extends object>(tool: string, slug: string, Page: ComponentType<P>): ComponentType<P> => (ownFileOpen(tool) ? Page : () => <ClosedTry slug={slug} />);
+const ProtectedZeroDataEntryTry = closedOr("ZERO_DATA_ENTRY", "zero-data-entry", withAuth(ZeroDataEntryTry));
+const ProtectedCollectionsTry = closedOr("COLLECTIONS", "collections", withAuth(CollectionsTry));
+const ProtectedAutopilotPreview = closedOr("AUTOPILOT", "autopilot", withAuth(AutopilotPreview));
 const ProtectedEvm = withAuth(EvmCalculator);
 const ProtectedExecutive = withAuth(ExecutiveDashboard);
 const ProtectedPmo = withAuth(PmoDashboard);
@@ -193,7 +202,7 @@ const ProtectedMyCompanies = withAuth(MyCompanies);
 const ProtectedTeam = withAuth(gatedPage(ProjectTeam, "team"));
 const ProtectedSetupWizard = withAuth(ProjectSetupWizard);
 const ProtectedPlanner = withAuth(DevPlanner);
-const ProtectedInvest = withAuth(InvestSimulator);
+const ProtectedInvest = closedOr("INVEST", "invest", withAuth(InvestSimulator));
 const ProtectedGuide = withAuth(UserGuide);
 const ProtectedLevelEntry = withAuth(LevelEntry);
 const ProtectedLevelCompany = withAuth(LevelCompany);

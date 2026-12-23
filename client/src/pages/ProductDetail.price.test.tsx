@@ -38,7 +38,9 @@ describe("a tool's page shows the store's approved prices", () => {
     expect(container.querySelector('[data-price="soon"]')?.textContent).toContain("قريباً");
     expect(container.querySelector('[data-price="live"], [data-price="pending"], [data-price="loading"]')).toBeNull();
     expect(container.textContent).not.toContain("169");
-    expect(container.querySelector('[data-checkout], [data-payment], #lead, [data-cta="test-checkout"]')).toBeNull();
+    expect(container.querySelector('[data-checkout], [data-payment], [data-cta="test-checkout"]')).toBeNull();
+    // closed to the buyer's own data (OWN_FILE_CLOSED): the only form is the one to leave a number, never an order
+    expect(container.querySelector('#lead')?.getAttribute("data-own-file")).toBe("closed");
     expect(screen.queryByRole("heading", { name: "الدفع والتفعيل" })).toBeNull();
     expect(container.querySelector('[data-cta="subscribe"], a[href="#buy"]')).toBeNull(); // no «Payment and activation» link beside the preview
   });
