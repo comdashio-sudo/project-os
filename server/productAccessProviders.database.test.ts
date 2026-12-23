@@ -54,7 +54,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
     const start = clock.now;
     const first = await caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word });
     expect(first.preview.errors).toEqual([]);
-    expect(first.access).toEqual({ state: "trial_running", trialEndsAt: new Date(start + 7 * 24 * 60 * 60_000).toISOString(), exportAllowed: false });
+    expect(first.access).toEqual({ state: "trial_running", trialEndsAt: new Date(start + 7 * 24 * 60 * 60_000).toISOString(), exportAllowed: false, resultsLeft: 24 });
     clock.now += 10 * 60_000;
     expect((await caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word })).access.trialEndsAt).toBe(first.access.trialEndsAt);
     expect(await caller("first").productTrials.access({ product: "ZERO_DATA_ENTRY" })).toMatchObject({ state: "trial_active", resultsLeft: 23, trialLengthMs: 7 * 24 * 60 * 60_000 });
