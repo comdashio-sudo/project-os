@@ -76,7 +76,7 @@ import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
-import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
+import { READY_SOLUTION_CODES, TOOL_CODES, getToolAccess, recordFirstPaidUse, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
 import { storeBaseUrl } from "./storeMoyasar";
 import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, storeSellerDetails, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeBankDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { mailerFromEnv } from "./emailNotifications";
@@ -340,6 +340,9 @@ export const appRouter = router({
     access: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).query(({ ctx, input }) => getToolAccess(ctx.user.id, input.product)),
     registerIdentity: protectedProcedure.input(z.object({ phone: z.string().trim().min(6).max(24) }).strict()).mutation(({ ctx, input }) => registerTrialIdentity(ctx.user.id, input.phone)),
     testPurchase: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).mutation(({ ctx, input }) => recordTestPurchase(ctx.user.id, input.product)),
+    // the eight ready solutions run in the buyer's browser, so the full version's first action tells the server once (tools/kit/kit.js DK.gate); it
+    // stamps only a paid purchase of that tool with no first use yet (productTrials.recordFirstPaidUse), and answers the same either way
+    usedFullVersion: protectedProcedure.input(z.object({ product: z.enum(READY_SOLUTION_CODES) }).strict()).mutation(async ({ ctx, input }) => { await recordFirstPaidUse(ctx.user.id, input.product); return { ok: true as const }; }),
     pendingIdentities: protectedProcedure.query(({ ctx }) => listPendingTrialIdentities(ctx.user.id)),
     reviewIdentity: protectedProcedure.input(z.object({ identityId: z.string().uuid(), approve: z.boolean() }).strict()).mutation(({ ctx, input }) => reviewTrialIdentity(ctx.user.id, input)),
     recentTrials: protectedProcedure.query(({ ctx }) => listRecentTrials(ctx.user.id)),

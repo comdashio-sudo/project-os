@@ -16,11 +16,12 @@
 // Every function takes the user id of the signed-in caller from routers.ts (ctx.user.id); no input carries a user id. The tables are created only by
 // drizzle/0080_store_trials.sql (global tables: per person, not per company).
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, sql } from "drizzle-orm";
 import { foreignKey, index, integer, pgTable, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core";
 import { TRPCError } from "@trpc/server";
 import { users } from "../drizzle/schema";
 import { getDb, isUniqueViolation } from "./_core/database";
+import { logError } from "./_core/logger";
 
 // The eight ready solutions (drizzle/0086, owner 2026-12-23) run in the visitor's browser (client/public/tools/<slug>/): their trial is the tool on made-up
 // data, so they never start a server trial; only a recorded purchase («paid») unlocks their full version.
@@ -89,6 +90,8 @@ export const productToolPurchases = pgTable(
     providerRef: varchar("provider_ref", { length: 120 }).notNull(),
     status: varchar("status", { length: 20 }).default("paid").notNull(),
     paidAt: timestamp("paid_at", { withTimezone: true }).defaultNow().notNull(),
+    // the first time the buyer used what they paid for (drizzle/0087): the store's refund rule (7 days only if unused) is decided by it, never guessed
+    firstUsedAt: timestamp("first_used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -340,4 +343,24 @@ export async function recordTestPurchase(userId: number, product: ToolCode, env:
   const purchaseRef = `MOCK-${randomUUID()}`;
   await db.insert(productToolPurchases).values({ id: randomUUID(), userId, productCode: product, provider: "mock", providerRef: purchaseRef, status: "paid" });
   return { purchaseRef, access: await getToolAccess(userId, product) };
+}
+
+/**
+ * The first use of a paid tool (owner, 2026-12-23: a refund within 7 days only if nothing was used, none after the first use). Called after a paid
+ * operation on the buyer's own work succeeds; it stamps every paid purchase of that tool that has no first use yet, once (first_used_at stays as first
+ * written). It never refuses or slows the buyer's work: a failure is logged and the work goes on. A purchase with no stamp counts as unused, in the
+ * buyer's favour. Returns how many purchases it stamped (0 when there is no paid purchase, or all were stamped before).
+ */
+export async function recordFirstPaidUse(userId: number, product: ToolCode, clock: Clock = serverClock): Promise<number> {
+  try {
+    const now = clock();
+    const db = await database();
+    const stamped = await db.update(productToolPurchases).set({ firstUsedAt: now, updatedAt: now })
+      .where(and(eq(productToolPurchases.userId, userId), eq(productToolPurchases.productCode, product), eq(productToolPurchases.status, "paid"), isNull(productToolPurchases.firstUsedAt), lte(productToolPurchases.paidAt, now)))
+      .returning({ id: productToolPurchases.id });
+    return stamped.length;
+  } catch (error) {
+    logError("store.first_use.not_recorded", error, { product });
+    return 0;
+  }
 }

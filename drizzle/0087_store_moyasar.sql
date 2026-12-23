@@ -8,9 +8,11 @@
 --     resent webhook records nothing twice. Anything else is kept for the owner as needs_review, with its reason; nothing is opened and nothing is refunded here.
 --   · product_tool_purchases gains the provider 'moyasar' (the purchase keeps the payment id as provider_ref) and the status 'refunded': a full refund from
 --     Moyasar's dashboard ends the access (every access check reads status = 'paid').
+--   · product_tool_purchases gains first_used_at (nullable): when the buyer first used what they paid for, written once by the server. The store's refund
+--     rule reads it (7 days only if unused); an empty value counts as unused.
 -- The intent is a person's record, not a company's: a global table in project_os_apply_conventions() (like product_tool_purchases).
 -- Impact: expand-only. One new, empty table; two CHECKs re-added wider in the same transaction; no existing row changes.
--- Rollback (only while no row names 'moyasar' or 'refunded'): DROP TABLE store_payment_intents; put back the two CHECKs as drizzle/0080 wrote them; and
+-- Rollback (only while no row names 'moyasar' or 'refunded'): DROP TABLE store_payment_intents; ALTER TABLE product_tool_purchases DROP COLUMN first_used_at; put back the two CHECKs as drizzle/0080 wrote them; and
 --   re-create project_os_apply_conventions() from drizzle/0082_invest_studies.sql.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
@@ -50,6 +52,10 @@ ALTER TABLE "product_tool_purchases" ADD CONSTRAINT "product_tool_purchases_prov
 ALTER TABLE "product_tool_purchases" DROP CONSTRAINT IF EXISTS "product_tool_purchases_status_check";
 --> statement-breakpoint
 ALTER TABLE "product_tool_purchases" ADD CONSTRAINT "product_tool_purchases_status_check" CHECK ("status" IN ('paid', 'cancelled', 'refunded'));
+--> statement-breakpoint
+-- the first time the buyer used what they paid for (owner, 2026-12-23: a refund within 7 days only if nothing was used, none after the first use).
+-- Written once by the server after the first paid result (server/productTrials.ts recordFirstPaidUse); empty means unused, in the buyer's favour.
+ALTER TABLE "product_tool_purchases" ADD COLUMN IF NOT EXISTS "first_used_at" timestamp with time zone;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION project_os_apply_conventions() RETURNS integer LANGUAGE plpgsql AS $fn$
 DECLARE
