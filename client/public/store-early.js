@@ -11,6 +11,13 @@
   var drawn = null;
   var watching = false;
   var kept = null;
+  var waiting = null;
+  document.addEventListener("readystatechange", function () {
+    if (!waiting || document.readyState === "loading") return;
+    drawn = document.getElementById(ID);
+    var next = waiting; waiting = null;
+    if (drawn) show(next);
+  });
   var choice = { need: null, all: false };
   var KEYS = ["data-cta", "data-need", "lang", "data-variant"];
   var list = function (root, selector) { return Array.prototype.slice.call(root.querySelectorAll(selector)); };
@@ -49,8 +56,15 @@
     watch();
     event.preventDefault();
     var need = button.getAttribute("data-need");
-    if (need && !button.hasAttribute("data-soon") && show({ need: choice.need === need ? null : need, all: false })) return;
-    if (button.getAttribute("data-cta") === "show-all" && show({ need: null, all: true })) return;
+    var next = need && !button.hasAttribute("data-soon") ? { need: choice.need === need ? null : need, all: false } : button.getAttribute("data-cta") === "show-all" ? { need: null, all: true } : null;
+    if (next && show(next)) return;
+    // on a slow line the section buttons can arrive before the offers under them: the choice is taken now and shown once the page has been read
+    if (next && document.readyState === "loading") {
+      waiting = next;
+      window.__storeDrawnChoice = { need: next.need || undefined, all: next.all || undefined };
+      list(drawn, "button[data-need]").forEach(function (other) { other.setAttribute("aria-pressed", String(other.getAttribute("data-need") === next.need)); });
+      return;
+    }
     var before = drawn.querySelector("[data-waiting]");
     if (before) { before.removeAttribute("data-waiting"); before.removeAttribute("aria-busy"); }
     button.setAttribute("data-waiting", "");

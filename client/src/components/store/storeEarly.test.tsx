@@ -100,6 +100,24 @@ describe("a press on the drawn store page before the app has started", () => {
     delete holder.__storeDrawnChoice;
   });
 
+  it("a section pressed before the offers under it have arrived is shown as soon as the page has been read", () => {
+    document.body.innerHTML = `<div id="root"></div><div id="store-first-paint"><button type="button" data-need="business" aria-pressed="false">business</button></div>`;
+    const state = { value: "loading" };
+    Object.defineProperty(document, "readyState", { configurable: true, get: () => state.value });
+    run();
+    const holder = window as unknown as { __storeDrawnChoice?: unknown };
+    (document.querySelector("[data-need=business]") as HTMLElement).click();
+    expect(document.querySelector("[data-need=business]")!.getAttribute("aria-pressed")).toBe("true");
+    expect(holder.__storeDrawnChoice).toEqual({ need: "business", all: undefined });
+    document.getElementById("store-first-paint")!.insertAdjacentHTML("beforeend", `<section id="store-offers"><div>best</div><div data-drawn-view="business" hidden>business offers</div></section>`);
+    state.value = "interactive";
+    document.dispatchEvent(new Event("readystatechange"));
+    const offers = document.getElementById("store-offers")!;
+    expect(Array.from(offers.children).filter(child => !(child as HTMLElement).hidden).map(child => child.textContent)).toEqual(["business offers"]);
+    delete (document as unknown as { readyState?: string }).readyState;
+    delete holder.__storeDrawnChoice;
+  });
+
   it("does nothing on a page that was not drawn", () => {
     document.body.innerHTML = `<div id="root"><button type="button">x</button></div>`;
     expect(() => run()).not.toThrow();
