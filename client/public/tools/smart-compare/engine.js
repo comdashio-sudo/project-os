@@ -111,7 +111,9 @@
     'و|من|في|مع|على|ل|حجم|وزن|طول|عرض|model|brand|ماركه|اصلي|original|new|جديد|std|standard|قياسي|طازج|طازجه|fresh');
   var CONTAINERS = { 'كيس': 1, 'كرتون': 1, 'علبه': 1, 'باكيت': 1, 'سطل': 1, 'لفه': 1, 'لوح': 1, 'حبه': 1, 'درزن': 1, 'صندوق': 1, 'طقم': 1, 'برميل': 1, 'صحن': 1 };
   var MEASURE = { 'كجم': ['kg', 1], 'جم': ['kg', 0.001], 'طن': ['kg', 1000], 'لتر': ['l', 1], 'مل': ['l', 0.001], 'متر': ['m', 1], 'مترمربع': ['m2', 1], 'مترمكعب': ['m3', 1] };
-  var SIZE_UNITS = { 'مم': 1, 'سم': 1, 'بوصه': 1, 'واط': 1 };
+  var SIZE_UNITS = { 'مم': 1, 'سم': 1, 'بوصه': 1, 'واط': 1, 'ملمربع': 1, 'سممربع': 1 };
+  // what each unit measures: a spec number only matches the same number in the same dimension (4 mm, a length, is never 4 mm², an area)
+  var DIM = { 'مم': 'len', 'سم': 'len', 'بوصه': 'len', 'متر': 'len', 'ملمربع': 'area', 'سممربع': 'area', 'مترمربع': 'area', 'مترمكعب': 'vol', 'لتر': 'vol', 'مل': 'vol', 'كجم': 'mass', 'جم': 'mass', 'طن': 'mass', 'واط': 'power' };
   var AFTER_NUM = { 'م': 'متر', 'm': 'متر', 'ل': 'لتر', 'l': 'لتر', 't': 'طن', 'ط': 'طن', 'ك': 'كجم', 'غ': 'جم', 'ج': 'جم', 'g': 'جم', 'w': 'واط', 'و': 'واط' };
 
   function prep(s) {
@@ -119,6 +121,12 @@
     s = s.replace(/بي\s*في\s*سي|بى\s*فى\s*سى/g, ' pvc ').replace(/سبوت\s*لايت/g, ' سبوت ').replace(/دوار\s*(ال)?شمس/g, ' دوار ');
     s = s.replace(/(\d)\s*[×xX*]\s*(\d)/g, '$1 x $2');
     s = s.replace(/(\d)\s*(?:"|''|”|″)/g, '$1 بوصه ');
+    // mm² and cm² (cable sections, areas): "4mm2", "4 mm²", "4 مم2", "4 ملم مربع", "4 sq mm"; a bare "مربع"/"square" after a metre word is m²
+    s = s.replace(/(\d)\s*(?:mm|مم|ملم|مليمتر|ملي\s*متر)(?:2(?![\d.])|\s*²|\s+مربع|\s+sq(?:uare)?\b)/giu, '$1 ملمربع ')
+      .replace(/(\d)\s*(?:sq\.?\s*mm|square\s*(?:mm|millimet(?:er|re)s?))\b/giu, '$1 ملمربع ')
+      .replace(/(\d)\s*(?:cm|سم|سنتيمتر|سنتي\s*متر)(?:2(?![\d.])|\s*²|\s+مربع)/giu, '$1 سممربع ')
+      .replace(/(^|[^\p{L}])(?:متر|م|m)\s+(?:مربع|square)(?!\p{L})/giu, '$1 مترمربع ').replace(/(^|[^\p{L}])(?:متر|م|m)\s+(?:مكعب|cubic)(?!\p{L})/giu, '$1 مترمكعب ')
+      .replace(/\b(?:square|sq\.?)\s*(?:m|meters?|metres?)\b/giu, ' مترمربع ').replace(/\b(?:cubic|cu\.?)\s*(?:m|meters?|metres?)\b/giu, ' مترمكعب ');
     s = s.replace(/(^|[^\p{L}])(m|م|متر)\s?(2|²)(?![\d.])/giu, '$1 مترمربع ').replace(/(^|[^\p{L}])(m|م|متر)\s?(3|³)(?![\d.])/giu, '$1 مترمكعب ');
     s = s.replace(/(\p{L})(\d)/gu, '$1 $2').replace(/(\d)(\p{L})/gu, '$1 $2');
     return s;
@@ -163,7 +171,7 @@
       if (x.n !== undefined) {
         var next = tk[i + 1], prev = tk[i - 1];
         var isPack = (next && next.t === 'حبه') || (prev && CONTAINERS[prev.t] && prev.t !== 'لفه' && !(next && (MEASURE[next.t] || SIZE_UNITS[next.t])));
-        if (!isPack) nums.push(x.n);
+        if (!isPack) nums.push({ n: x.n, d: x.u ? DIM[x.u] || '' : '' });
         return;
       }
       var t = x.t;
@@ -194,7 +202,8 @@
     var f = 1;
     if (A.nums.length && B.nums.length) {
       var bl = B.nums.slice(), inter = 0;
-      A.nums.forEach(function (n) { var k = bl.indexOf(n); if (k >= 0) { inter++; bl.splice(k, 1); } });
+      // same value AND same dimension; a number with no unit may stand for either ("12" beside "12 mm"), never a length for an area
+      A.nums.forEach(function (a) { var k = -1; bl.some(function (b, j) { if (b.n === a.n && (a.d === b.d || !a.d || !b.d)) { k = j; return true; } return false; }); if (k >= 0) { inter++; bl.splice(k, 1); } });
       var ns = 2 * inter / (A.nums.length + B.nums.length);
       f = ns === 1 ? 1.06 : ns === 0 ? 0.3 : 0.62 + 0.38 * ns;
     } else if (A.nums.length || B.nums.length) f = 0.93;

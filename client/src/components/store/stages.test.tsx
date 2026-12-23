@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { STORE_PITCHES } from "@shared/storeMarketing";
 import { STAGES } from "@shared/storeStages";
 import { ProductStage, fallbackStage, hasStage } from "./ProductStage";
+import { ProductGlyph, hasGlyph } from "./ProductGlyph";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur" }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
@@ -67,5 +68,35 @@ describe("every offer's moving picture", () => {
   it("an unknown offer draws nothing", () => {
     const { container } = render(<ProductStage id="NOTHING" />);
     expect(container.innerHTML).toBe("");
+  });
+
+  // Owner 2026-12-23 10:03 «كل المنتجات تشبه بعضها فقط فرق كتابه»
+  it("every offer in the store has its own mark, and no two offers share one", () => {
+    const marks = new Map<string, string>();
+    for (const pitch of STORE_PITCHES) {
+      expect(hasGlyph(pitch.id), pitch.id).toBe(true);
+      const { container } = render(<ProductGlyph id={pitch.id} />);
+      const shape = container.querySelector("svg")!.innerHTML;
+      expect(marks.get(shape), `${pitch.id} shares its mark with ${marks.get(shape)}`).toBeUndefined();
+      marks.set(shape, pitch.id);
+      cleanup();
+    }
+  });
+
+  it("no kind of picture is drawn for more than three offers that have their own", () => {
+    const counts = new Map<string, number>();
+    for (const spec of Object.values(STAGES)) { const key = `${spec.kind}:${spec.look ?? ""}`; counts.set(key, (counts.get(key) ?? 0) + 1); }
+    for (const [key, count] of Array.from(counts)) expect(count, key).toBeLessThanOrEqual(3);
+  });
+
+  it("the first frame is the finished result: no empty figure while the walk-through has not started", () => {
+    for (const id of ["TSL-CONTROL", "TSL-DAILY", "PROJECT", "PMO", "POWER_BI", "TSL-VALUATIONS"]) {
+      for (const compact of [false, true]) {
+        const { container } = render(<ProductStage id={id} compact={compact} />);
+        expect(container.querySelector(".ps-win")!.textContent, `${id} ${compact}`).not.toContain("—");
+        expect(container.querySelector(".ps-verdict[data-in]"), `${id} ${compact}`).toBeTruthy();
+        cleanup();
+      }
+    }
   });
 });
