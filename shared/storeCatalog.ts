@@ -145,6 +145,11 @@ export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> 
   en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
   ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
 };
+/** Owner, 2026-12-23 22:05 («موافق ولكن اريد ان ينتهوا الجميع بشكل قوي وصحيح»): until each passes its quality card (dashio/quality/beat-ai.md), the store's
+ *  lists, sections and counts show only these. Nothing is deleted: every other offer keeps its page (a direct link opens it, said to be in testing), and
+ *  it is listed again by adding its id here. */
+export const STORE_LISTED: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS"];
+export const storeListed = (id: string) => STORE_LISTED.includes(id);
 /** The same setting by a browser-only tool's folder name (client/public/tools/<slug>), for the build. */
 export const ownFileOpenSlug = (slug: string) => ownFileOpen(slug.toUpperCase().replace(/-/g, "_"));
 
