@@ -8,7 +8,7 @@ import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
 import { forBuyers, ownFileOpen, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
-import React, { useMemo, useState } from "react";
+import React, { createContext, useContext, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { storeMoney, unitLabel, type StoreUnit } from "./money";
 import { SALES_ORDER, availableToday, buildOffers, matches, offerPath, tasleemStart, type Offer, type OfferFilter } from "./offers";
@@ -17,6 +17,21 @@ import "./storeOffers.css";
 // Owner's order 2026-12-22 (P0): the store arranged by what the customer needs (the problem first), then by role and by sector. Each card leads with the
 // business result, names the product second and its brand beside it, says honestly whether it can be used today, and shows the lowest approved price
 // from the server. The buttons go where they always went (the trial, the company sign-up, TASLEEM's own site, Support); nothing here grants access.
+
+/** True only while the page is drawn at build time (client/src/ssr/storeEntry.tsx): the list then also carries, hidden, what each section and "show all"
+ *  shows, so client/public/store-early.js can answer those presses on the drawn page itself, before the app has started. */
+export const StoreDrawing = createContext(false);
+
+/** What the visitor chose on the drawn page before the app had started (window.__storeDrawnChoice, written by client/public/store-early.js), read once. */
+function takeDrawnChoice(): { need?: StoreNeed; all?: boolean } | null {
+  if (typeof window === "undefined") return null;
+  const holder = window as unknown as { __storeDrawnChoice?: { need?: string; all?: boolean } };
+  const choice = holder.__storeDrawnChoice;
+  delete holder.__storeDrawnChoice;
+  if (!choice) return null;
+  const need = STORE_NEEDS.find(one => one.id === choice.need && !one.soon)?.id;
+  return need ? { need } : choice.all ? { all: true } : null;
+}
 
 export type StoreActions = { tryTool: (id: string) => void; choosePackage: (id: string) => void; requestService: (id: string) => void };
 type PriceRow = { sku: string; amountHalalas: number | null; unit: StoreUnit; tools?: readonly string[]; offer: { netHalalas: number | null } | null };
@@ -154,8 +169,10 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
   const lang: CatalogLanguage = language;
   const t = useStoreTexts(language);
   const offers = useMemo(() => buildOffers(), []);
-  const [filter, setFilter] = useState<OfferFilter>({ need: initialNeed, role: "ALL", sector: "ALL" });
-  const [all, setAll] = useState(false);
+  // a section or "show all" already pressed on the drawn page (client/public/store-early.js) is where the live list starts, so the two look the same
+  const [drawnChoice] = useState(takeDrawnChoice);
+  const [filter, setFilter] = useState<OfferFilter>({ need: drawnChoice?.need ?? initialNeed, role: "ALL", sector: "ALL" });
+  const [all, setAll] = useState(Boolean(drawnChoice?.all));
   const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   // whatever answer arrives (a cached or older one too), nothing off sale is drawn (shared/storeCatalog.ts forBuyers)
   const rows = forBuyers({ items: (prices.data?.items ?? []) as unknown as PriceRow[] }).items;
@@ -170,10 +187,23 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
   const sections = STORE_NEEDS.filter(need => !need.soon && live.some(offer => offer.pitch.needs.includes(need.id)));
   const saving = bundleSaving(rows);
   const count = (need: StoreNeed) => live.filter(offer => matches(offer, { ...filter, need })).length;
+  const drawing = useContext(StoreDrawing);
   const pick = (need: StoreNeed) => {
     setFilter(current => ({ ...current, need: current.need === need ? "ALL" : need }));
     // the offers come right under the cards: bring them into view on a phone, where the six cards fill the screen
     window.setTimeout(() => document.getElementById("store-offers")?.scrollIntoView?.({ behavior: "smooth", block: "start" }), 0);
+  };
+  // what one choice shows under the cards: its heading, how many, and the cards (as below, so the drawn answer and the app's look the same)
+  const view = (need: StoreNeed | null) => {
+    const section = need ? STORE_NEEDS.find(one => one.id === need) ?? null : null;
+    const list = live.filter(offer => matches(offer, { ...filter, need: need ?? "ALL" }));
+    return (
+      <>
+        <h2 className="sl-h2" style={{ fontSize: "clamp(24px,2.4vw,32px)" }}>{section ? say(section.title, lang) : t.allNeeds}</h2>
+        <p className="text-sm font-semibold" role="status" aria-live="polite" data-results>{t.results(list.length)}</p>
+        <div className="sl-roster">{list.map(offer => <OfferCard key={offer.id} offer={offer} rows={rows} language={language} actions={actions} prices={priceState} />)}</div>
+      </>
+    );
   };
   return (
     <>
@@ -208,6 +238,12 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
           <div className="flex flex-col items-start gap-2"><p className="text-sm">{t.empty}</p><button type="button" className={SECONDARY} onClick={() => setFilter({ need: "ALL", role: "ALL", sector: "ALL" })}>{t.reset}</button></div>
         )}
         {chosen || all || live.length <= best.length ? null : <div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="show-all" onClick={() => setAll(true)}>{t.showAll}</button></div>}
+        {drawing && !chosen && !all ? (
+          <>
+            <div data-drawn-view="ALL" hidden>{view(null)}</div>
+            {STORE_NEEDS.filter(need => !need.soon).map(need => <div key={need.id} data-drawn-view={need.id} hidden>{view(need.id)}</div>)}
+          </>
+        ) : null}
       </section>
       {/* owner, 2026-12-23: «اطلب أداتك» is the first way to buy while only three tools are listed: a tool we build and check ourselves before delivery */}
       <section id="store-custom" className="sl-panel mb-10" aria-label={t.customTitle} data-section="custom-tool">

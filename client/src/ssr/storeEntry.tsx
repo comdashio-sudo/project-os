@@ -19,6 +19,7 @@ import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
 // the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
 export { ownFileOpenSlug } from "@shared/storeCatalog";
+import { StoreDrawing } from "@/components/store/StoreOffers";
 
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
@@ -34,9 +35,11 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
     <trpc.Provider client={client} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
+          <StoreDrawing.Provider value={true}>
           <Router ssrPath={path}>
             <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /></Switch>
           </Router>
+          </StoreDrawing.Provider>
         </LanguageProvider>
       </QueryClientProvider>
     </trpc.Provider>

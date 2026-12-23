@@ -66,6 +66,40 @@ describe("a press on the drawn store page before the app has started", () => {
     expect(pressed).toEqual([]);
   });
 
+  it("answers a section and \"show all\" on the drawn page itself, and leaves the choice for the live list", () => {
+    document.body.innerHTML = `
+      <div id="root"></div>
+      <div id="store-first-paint">
+        <button type="button" data-need="business" aria-pressed="false">business</button>
+        <button type="button" data-need="careers" data-soon="">careers</button>
+        <section id="store-offers">
+          <div data-best>best</div>
+          <div class="sl-ctas"><button type="button" data-cta="show-all">all</button></div>
+          <div data-drawn-view="ALL" hidden>every offer</div>
+          <div data-drawn-view="business" hidden>business offers</div>
+        </section>
+      </div>`;
+    run();
+    const offers = document.getElementById("store-offers")!;
+    const visible = () => Array.from(offers.children).filter(child => !(child as HTMLElement).hidden).map(child => child.textContent!.trim());
+    const holder = window as unknown as { __storeDrawnChoice?: unknown };
+    (document.querySelector("[data-need=business]") as HTMLElement).click();
+    expect(visible()).toEqual(["business offers"]);
+    expect(document.querySelector("[data-need=business]")!.getAttribute("aria-pressed")).toBe("true");
+    expect(holder.__storeDrawnChoice).toEqual({ need: "business", all: undefined });
+    (document.querySelector("[data-need=business]") as HTMLElement).click(); // pressed again: back to the best sellers
+    expect(visible()).toEqual(["best", "all"]);
+    expect(holder.__storeDrawnChoice).toEqual({ need: undefined, all: undefined });
+    (document.querySelector("[data-cta=show-all]") as HTMLElement).click();
+    expect(visible()).toEqual(["every offer"]);
+    expect(holder.__storeDrawnChoice).toEqual({ need: undefined, all: true });
+    // a section with nothing ready has no drawn answer: it waits for the app, as any other button
+    const soon = document.querySelector("[data-need=careers]") as HTMLElement;
+    soon.click();
+    expect(soon.hasAttribute("data-waiting")).toBe(true);
+    delete holder.__storeDrawnChoice;
+  });
+
   it("does nothing on a page that was not drawn", () => {
     document.body.innerHTML = `<div id="root"><button type="button">x</button></div>`;
     expect(() => run()).not.toThrow();

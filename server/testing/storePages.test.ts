@@ -48,7 +48,7 @@ describe("the store's own first page (owner's order 2026-12-23, speed)", () => {
     expect(html).toContain(`<div id="${FIRST_PAINT_ID}" style="position:absolute;inset:0 0 auto 0;z-index:60"><main class="store-live">drawn</main></div>\n  </body>`);
     expect(html).toContain('<link rel="stylesheet" crossorigin href="/assets/LiveStage-GGGGGGGG.css" />');
     expect(html).not.toContain('rel="preload" as="style"');
-    expect(html).toContain('<link rel="modulepreload" crossorigin href="/assets/Products-CCCCCCCC.js" fetchpriority="low" />');
+    expect(html).toContain('<link rel="modulepreload" crossorigin href="/assets/Products-CCCCCCCC.js" />');
     expect(html).toMatch(/<div id="root"><div class="boot"/); // the app still starts in #root, under the drawing
   });
 
@@ -130,7 +130,8 @@ describe("a drawn store page needs nothing else for its first paint (owner 2026-
     expect(html).toContain('<style data-inline="/assets/index-BBBBBBBB.css">body{color:red}</style>');
     expect(html).toContain('<style data-inline="/assets/LiveStage-GGGGGGGG.css">.x{y:z}</style>');
     expect(html).not.toContain("</style><script>x");
-    expect(html).toContain('<script type="module" crossorigin fetchpriority="low" src="/assets/index-AAAAAAAA.js">');
+    expect(html).toContain('<script type="module" crossorigin src="/assets/index-AAAAAAAA.js">');
+    expect(html).not.toContain('fetchpriority="low"');
     const rules = JSON.parse(html.match(/<script type="speculationrules">([\s\S]*?)<\/script>/)![1]!);
     expect(rules.prerender[0].eagerness).toBe("moderate");
     // a press on a drawn button is kept for the app (client/public/store-early.js), and shows at once that it was taken
