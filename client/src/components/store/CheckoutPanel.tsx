@@ -40,7 +40,7 @@ export function CheckoutPanel({ sku, onBought }: { sku: string; onBought: () => 
         </dl>
       ) : null}
       {q?.needsIdentityForOffers ? <p className="text-sm text-muted-foreground">{t.identity}</p> : null}
-      {bank ? <BankTransferDetails compact /> : null}
+      {bank ? <BankTransferDetails compact product={sku} /> : null}
       {bank ? null : <>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <Field label={t.code}>{props => <TextInput {...props} dir="ltr" value={code} maxLength={40} onChange={event => setCode(event.target.value)} />}</Field>

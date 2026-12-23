@@ -1,7 +1,6 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { RatingBar } from "@/components/store/RatingBar";
-import { Badge, Button, Card, DirectionProvider, Field, PageIntro, TextInput } from "@/components/ds";
-import { formatDateTime } from "@/components/ds/format";
+import { Badge, Button, Card, DirectionProvider, Field, PageIntro, TextInput, formatRiyadhDateTime } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
@@ -59,7 +58,7 @@ export default function TryTool() {
               {state ? (
                 <Card as="section" className="flex flex-col gap-3 p-4" data-trial-state={state}>
                   <p className="text-sm font-semibold" role="status">{state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
-                  {state === "trial_active" && endsAt ? <p className="text-sm" dir={week ? undefined : "ltr"} data-countdown>{t.left}: {clockText} · {t.ends}: {formatDateTime(endsAt, language)}</p> : null}
+                  {state === "trial_active" && endsAt ? <p className="text-sm" dir={week ? undefined : "ltr"} data-countdown>{t.left}: {clockText} · {t.ends}: {formatRiyadhDateTime(endsAt, language)}</p> : null}
                   {state === "trial_active" && week ? <p className="text-sm" data-files-left>{t.filesLeft(access.data?.resultsLeft ?? 0)}</p> : null}
                   {state === "identity_required" ? (
                     <CheckedForm className="flex flex-col gap-3 sm:flex-row sm:items-end" serverError={register.error} onSubmit={event => { event.preventDefault(); register.mutate({ phone }); }}>
