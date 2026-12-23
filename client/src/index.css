@@ -3,6 +3,8 @@
    «running» (a reminder's or a job's state), «filter» (Array.filter), «transform», «visible», «collapse», «lowercase», «ring». Not generating them
    keeps the stylesheet within its start-up budget (scripts/perf-budget.json) without touching a class that is used. */
 @source not inline("{paused,running,filter,transform,visible,collapse,lowercase,ring}");
+/* the ready-made browser tools under public/tools are plain pages with their own kit.css: their scripts and the vendored xlsx library are not app markup, so Tailwind does not scan them (they had put eight stray utilities in the start-up sheet) */
+@source not "../public/tools";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));

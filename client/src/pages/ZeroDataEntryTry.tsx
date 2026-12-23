@@ -20,8 +20,8 @@ const toBase64 = (file: File) => new Promise<string>((resolve, reject) => { cons
 const arCount = (n: number, [one, two, few, many]: readonly [string, string, string, string]) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
 const LEFT_PARTS = {
   ar: { day: (n: number) => arCount(n, ["يوم واحد", "يومان", "أيام", "يومًا"]), hour: (n: number) => arCount(n, ["ساعة واحدة", "ساعتان", "ساعات", "ساعة"]), and: " و" },
-  en: { day: (n: number) => `${n} ${n === 1 ? "day" : "days"}`, hour: (n: number) => `${n} ${n === 1 ? "hour" : "hours"}`, and: " " },
-  ur: { day: (n: number) => `${n} دن`, hour: (n: number) => `${n} گھنٹے`, and: " " },
+  en: { day: (n: number) => `${n} ${n === 1 ? "day" : "days"}`, hour: (n: number) => `${n} ${n === 1 ? "hour" : "hours"}`, and: ", " },
+  ur: { day: (n: number) => `${n} دن`, hour: (n: number) => `${n} گھنٹے`, and: "، " },
 } as const;
 const clock = (ms: number, language: string = "ar") => {
   const s = Math.max(0, Math.floor(ms / 1000));
