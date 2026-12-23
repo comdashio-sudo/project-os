@@ -34,7 +34,7 @@ p{margin:0}
 .dk-top{position:sticky;top:0;z-index:40;background:rgba(11,26,46,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .dk-top .wrap{display:flex;align-items:center;gap:10px;min-height:64px;flex-wrap:wrap;padding-block:8px}
 .dk-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;text-decoration:none;color:var(--ink);margin-inline-end:auto}
-.dk-back{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 10px;border-radius:999px;background:var(--tq);color:var(--bg);font-weight:700;font-size:14px;text-decoration:none}
+.dk-back{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border-radius:999px;background:var(--tq);color:var(--bg);font-weight:700;font-size:14px;text-decoration:none}
 .dk-back svg{width:16px;height:16px;flex:none}
 [dir=ltr] .dk-back svg{transform:scaleX(-1)}
 .dk-back-short{display:none}
