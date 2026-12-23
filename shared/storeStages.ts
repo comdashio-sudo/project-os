@@ -7,7 +7,10 @@ import type { StorePitch, Words } from "./storeMarketing";
 
 export type Tone = "ok" | "bad" | "warn";
 export type StageRow = { label: Words; value: string; tone?: Tone };
-export type StageKind = "ledger" | "bars" | "gantt" | "flow" | "invest" | "chat";
+// Owner 2026-12-23 10:03 «كل المنتجات تشبه بعضها فقط فرق كتابه»: no two neighbours share a picture. week (days as approved tiles), ring (one gauge of
+// approved against planned), tiles (the modules of one platform), heat (projects placed on a risk grid by their tone) and columns (a dashboard's monthly
+// columns) draw from the same fields as bars, so every figure stays the one the offer's words support.
+export type StageKind = "ledger" | "bars" | "gantt" | "flow" | "invest" | "chat" | "week" | "ring" | "tiles" | "heat" | "columns";
 export type StageSpec = {
   kind: StageKind;
   /** the paper behind: what the customer starts from today */
@@ -23,6 +26,9 @@ export type StageSpec = {
   kpis?: readonly StageRow[];
   chat?: readonly { from: "bot" | "team"; text: Words }[];
   verdict: { tone: Tone; text: Words };
+  /** how a ledger is drawn, so lists of rows do not look alike: checklist (ticks and photo marks), alerts (one card per exception), stamp (an approval stamp
+   *  lands when done), aging (each debtor as a card coloured by how late it is) */
+  look?: "checklist" | "alerts" | "stamp" | "aging";
   /** an accessible name for the whole picture */
   label: Words;
 };
@@ -57,7 +63,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "ok", text: w("بهامش 20%، لا تدفع أكثر من 31.6 مليون للأرض.", "At a 20% margin, pay no more than 31.6 million for the land.") },
   },
   COLLECTIONS: {
-    kind: "ledger", label: w("مثال متحرك: ترتيب المتأخرات حسب العمر وتجهيز التذكير", "Moving example: what is overdue sorted by age, with the reminder ready"),
+    kind: "ledger", look: "aging", label: w("مثال متحرك: ترتيب المتأخرات حسب العمر وتجهيز التذكير", "Moving example: what is overdue sorted by age, with the reminder ready"),
     paper: { title: w("كشف الفواتير المفتوحة", "Open invoices list"), meta: MADE_UP, lines: [{ label: w("عميل أ — فاتورة 114", "Customer A — inv. 114"), value: "48,000" }, { label: w("عميل ب — مستخلص 6", "Customer B — claim 6"), value: "120,500" }, { label: w("عميل ج — فاتورة 131", "Customer C — inv. 131"), value: "9,800" }] },
     title: w("أعمار المتأخرات", "Overdue by age"), status: [w("يقرأ الفواتير", "Reading the invoices"), w("يرتّب حسب العمر", "Sorting by age"), w("التذكير جاهز", "Reminder ready")],
     rows: [{ label: w("عميل ب — متأخر 94 يوماً", "Customer B — 94 days late"), value: "120,500", tone: "bad" }, { label: w("عميل أ — متأخر 41 يوماً", "Customer A — 41 days late"), value: "48,000", tone: "warn" }, { label: w("عميل ج — متأخر 12 يوماً", "Customer C — 12 days late"), value: "9,800" }],
@@ -79,21 +85,21 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "bad", text: w("المبلغ الموصى باعتماده أقل من المُطالَب به: راجع البندين قبل الاعتماد.", "The amount recommended is below the amount claimed: check the two lines before approving.") },
   },
   "TSL-VALUATIONS": {
-    kind: "ledger", label: w("مثال متحرك: مستخلص يُبنى من الأعمال المعتمدة", "Moving example: a valuation built from approved work"),
+    kind: "ledger", look: "stamp", label: w("مثال متحرك: مستخلص يُبنى من الأعمال المعتمدة", "Moving example: a valuation built from approved work"),
     paper: { title: w("الأعمال المعتمدة هذا الشهر", "Work approved this month"), meta: MADE_UP, lines: [{ label: w("طلب فحص 204 — معتمد", "Inspection 204 — approved"), value: "✓" }, { label: w("طلب فحص 211 — معتمد", "Inspection 211 — approved"), value: "✓" }, { label: w("طلب فحص 219 — معتمد", "Inspection 219 — approved"), value: "✓" }] },
     title: w("المستخلص", "The valuation"), status: [w("يجمع المعتمد", "Gathering approved work"), w("يحسب الكميات", "Working out quantities"), w("عند الاستشاري", "With the consultant")],
     rows: [{ label: w("خرسانة القواعد", "Footing concrete"), value: "320 m³" }, { label: w("حديد التسليح", "Reinforcement"), value: "41 t" }, { label: w("أعمال العزل", "Waterproofing"), value: "1,150 m²" }],
     verdict: { tone: "ok", text: w("كل كمية من عمل معتمد، فيُراجع ويُختم بلا ذهاب وإياب.", "Every quantity comes from approved work, so it is reviewed and stamped without back and forth.") },
   },
   "TSL-DAILY": {
-    kind: "bars", label: w("مثال متحرك: تقارير يومية معتمدة تُجمع أسبوعياً", "Moving example: approved daily reports rolling up into the week"),
+    kind: "week", label: w("مثال متحرك: تقارير يومية معتمدة تُجمع أسبوعياً", "Moving example: approved daily reports rolling up into the week"),
     paper: { title: w("التقرير اليومي للموقع", "Site daily report"), meta: MADE_UP, lines: [{ label: w("العمالة", "Labour"), value: "86" }, { label: w("المعدات", "Equipment"), value: "11" }, { label: w("الأنشطة المنفذة", "Activities done"), value: "14" }] },
     title: w("ملخص الأسبوع", "The week's summary"), status: [w("يعتمد التقارير", "Approving the reports"), w("يجمّع الأيام", "Rolling up the days"), w("الملخص جاهز", "Summary ready")],
     bars: [{ label: w("السبت", "Sat"), value: 72 }, { label: w("الأحد", "Sun"), value: 84 }, { label: w("الاثنين", "Mon"), value: 66, tone: "warn" }, { label: w("الثلاثاء", "Tue"), value: 90 }, { label: w("الأربعاء", "Wed"), value: 88 }],
     verdict: { tone: "ok", text: w("خمسة تقارير معتمدة ومجمّدة، والملخص الأسبوعي بلا يوم جمع.", "Five reports approved and frozen, and the weekly summary with no day of collecting.") },
   },
   "TSL-CONTROL": {
-    kind: "bars", label: w("مثال متحرك: إنجاز المشروع من الاعتمادات", "Moving example: project progress from the approvals"),
+    kind: "ring", label: w("مثال متحرك: إنجاز المشروع من الاعتمادات", "Moving example: project progress from the approvals"),
     paper: { title: w("أرقام الإنجاز من كل طرف", "Progress figures from each party"), meta: MADE_UP, lines: [{ label: w("المقاول", "Contractor"), value: "64%" }, { label: w("الاستشاري", "Consultant"), value: "51%" }, { label: w("المالك", "Owner"), value: "?" }] },
     title: w("لوحة الإنجاز", "Progress board"), status: [w("يقرأ الاعتمادات", "Reading the approvals"), w("يحسب الإنجاز", "Working out progress"), w("رقم واحد", "One figure")],
     bars: [{ label: w("الهيكل", "Structure"), value: 78 }, { label: w("التمديدات", "MEP"), value: 46 }, { label: w("التشطيبات", "Finishes"), value: 22, tone: "warn" }, { label: w("الأعمال الخارجية", "External works"), value: 9 }],
@@ -117,21 +123,21 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "warn", text: w("تعرف عند من كل طلب الآن، ويُنبَّه على المتأخر.", "You know who holds each request now, and what is overdue is flagged.") },
   },
   "TSL-CLOSEOUT": {
-    kind: "ledger", label: w("مثال متحرك: ملاحظات تُقفل بصورة قبل التسليم", "Moving example: snags closed with a photo before handover"),
+    kind: "ledger", look: "checklist", label: w("مثال متحرك: ملاحظات تُقفل بصورة قبل التسليم", "Moving example: snags closed with a photo before handover"),
     paper: { title: w("قائمة الملاحظات", "Snag list"), meta: MADE_UP, lines: [{ label: w("تشقق دهان — غرفة 2", "Paint crack — room 2"), value: "!" }, { label: w("باب لا يُغلق — المدخل", "Door won't close — entrance"), value: "!" }, { label: w("بلاط مكسور — المطبخ", "Broken tile — kitchen"), value: "!" }] },
     title: w("سجل الإقفال", "Close-out record"), status: [w("يجمع الملاحظات", "Gathering snags"), w("يقفل بالصور", "Closing with photos"), w("جاهز للتسليم", "Ready for handover")],
     rows: [{ label: w("تشقق دهان — مقفل بصورة", "Paint crack — closed with photo"), value: "✓", tone: "ok" }, { label: w("باب المدخل — مقفل بصورة", "Entrance door — closed with photo"), value: "✓", tone: "ok" }, { label: w("بلاط المطبخ — مفتوح", "Kitchen tile — open"), value: "1", tone: "bad" }],
     verdict: { tone: "warn", text: w("ملاحظة واحدة مفتوحة تظهر الآن، لا يوم التسليم.", "One open snag shows now, not on handover day.") },
   },
   PROJECT: {
-    kind: "bars", label: w("مثال متحرك: الموقع والجودة والتوريد والعقود في لوحة واحدة", "Moving example: site, quality, supply and contracts on one board"),
+    kind: "tiles", label: w("مثال متحرك: الموقع والجودة والتوريد والعقود في لوحة واحدة", "Moving example: site, quality, supply and contracts on one board"),
     paper: { title: w("أربعة ملفات منفصلة", "Four separate files"), meta: MADE_UP, lines: [{ label: w("تقدّم الموقع.xlsx", "site-progress.xlsx"), value: "v14" }, { label: w("سجل الجودة.xlsx", "quality-log.xlsx"), value: "v9" }, { label: w("التوريد.xlsx", "supply.xlsx"), value: "v22" }, { label: w("العقود.xlsx", "contracts.xlsx"), value: "v5" }] },
     title: w("لوحة المشروع", "Project board"), status: [w("يجمع الوحدات", "Bringing modules together"), w("يحسب الأسبوع", "Working out the week"), w("التقرير جاهز", "Report ready")],
     bars: [{ label: w("الموقع", "Site"), value: 62 }, { label: w("الجودة", "Quality"), value: 74 }, { label: w("التوريد", "Supply"), value: 48, tone: "warn" }, { label: w("العقود", "Contracts"), value: 81 }],
     verdict: { tone: "ok", text: w("تقرير الأسبوع من مكان واحد، لا من أربعة ملفات.", "The week's report from one place, not four files.") },
   },
   PMO: {
-    kind: "bars", label: w("مثال متحرك: تأخر ومخاطر المحفظة في لوحة واحدة", "Moving example: the portfolio's delay and risk on one board"),
+    kind: "heat", label: w("مثال متحرك: تأخر ومخاطر المحفظة في لوحة واحدة", "Moving example: the portfolio's delay and risk on one board"),
     paper: { title: w("تقارير المشاريع المتفرقة", "Separate project reports"), meta: MADE_UP, lines: [{ label: w("مشروع الشمال", "North project"), value: "?" }, { label: w("مشروع الواحة", "Oasis project"), value: "?" }, { label: w("مشروع البوابة", "Gate project"), value: "?" }] },
     title: w("لوحة المحفظة", "Portfolio board"), status: [w("يقرأ المشاريع", "Reading the projects"), w("يقيس التأخر", "Measuring delay"), w("المخاطر مرتّبة", "Risks ranked")],
     bars: [{ label: w("مشروع الشمال", "North project"), value: 92 }, { label: w("مشروع الواحة", "Oasis project"), value: 61, tone: "bad" }, { label: w("مشروع البوابة", "Gate project"), value: 78, tone: "warn" }],
@@ -139,7 +145,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "bad", text: w("مشروع الواحة متأخر وأعلى مخاطرة: ابدأ به.", "The Oasis project is late and riskiest: start there.") },
   },
   EXECUTIVE: {
-    kind: "ledger", label: w("مثال متحرك: لوحة الاستثناءات للإدارة العليا", "Moving example: the exceptions board for senior management"),
+    kind: "ledger", look: "alerts", label: w("مثال متحرك: لوحة الاستثناءات للإدارة العليا", "Moving example: the exceptions board for senior management"),
     paper: { title: w("عشرات التقارير الشهرية", "Dozens of monthly reports"), meta: MADE_UP, lines: [{ label: w("تقرير المشاريع", "Projects report"), value: "42p" }, { label: w("تقرير المالية", "Finance report"), value: "18p" }, { label: w("تقرير الموارد", "Resources report"), value: "11p" }] },
     title: w("الاستثناءات فقط", "Exceptions only"), status: [w("يقرأ المشاريع", "Reading the projects"), w("يفرز الاستثناءات", "Sorting exceptions"), w("3 قرارات تنتظرك", "3 decisions wait for you")],
     rows: [{ label: w("مشروع متأخر عن خط الأساس", "A project behind its baseline"), value: "−6%", tone: "bad" }, { label: w("افتراض سعر البيع تغيّر", "The sale-price assumption changed"), value: "!", tone: "warn" }, { label: w("بقية المشاريع ضمن الخطة", "The other projects are on plan"), value: "✓", tone: "ok" }],
@@ -161,7 +167,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "ok", text: w("كل نشاط بموارده وتكلفته، جاهز لطلب العرض أو المالك.", "Every activity with its resources and cost, ready for a tender or the owner.") },
   },
   POWER_BI: {
-    kind: "bars", label: w("مثال متحرك: لوحة Power BI من مصدر بيانات واحد", "Moving example: a Power BI dashboard from one data source"),
+    kind: "columns", label: w("مثال متحرك: لوحة Power BI من مصدر بيانات واحد", "Moving example: a Power BI dashboard from one data source"),
     paper: { title: w("ملف Excel للإدارة", "Management Excel file"), meta: MADE_UP, lines: [{ label: w("المبيعات الشهرية", "Monthly sales"), value: "12 tabs" }, { label: w("المصاريف", "Expenses"), value: "8 tabs" }, { label: w("المشاريع", "Projects"), value: "5 tabs" }] },
     title: w("لوحة الإدارة", "Management dashboard"), status: [w("يربط المصدر", "Connecting the source"), w("يبني الصفحات", "Building the pages"), w("اللوحة جاهزة", "Dashboard ready")],
     bars: [{ label: w("أكتوبر", "Oct"), value: 58 }, { label: w("نوفمبر", "Nov"), value: 71 }, { label: w("ديسمبر", "Dec"), value: 86 }],
