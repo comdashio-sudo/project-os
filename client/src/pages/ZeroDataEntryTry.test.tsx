@@ -174,7 +174,7 @@ describe("Zero Data Entry trial line", () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     h.access = at((6 * 24 + 23) * 3_600_000 + 30_000, { resultsLeft: 24 });
     render(<ZeroDataEntryTry />);
-    expect(screen.getByRole("status").textContent).toBe("Trial running: 6 days 23 hours and 24 files left");
+    expect(screen.getByRole("status").textContent).toBe("Trial running: 6 days, 23 hours and 24 files left");
   });
   it("counts in Arabic forms and leaves out a zero part", () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });

@@ -104,7 +104,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
           <div className="sl-beam" />
         </div>
       ) : null}
-      <div className="sl-ledger ps-win" data-kind={spec.kind} aria-hidden="true" data-wide={spec.kind === "gantt" || spec.kind === "bars" || spec.kind === "invest" ? "" : undefined} data-solo={spec.paper || compact ? undefined : ""}>
+      <div className="sl-ledger ps-win" data-kind={spec.kind} aria-hidden="true" data-wide={spec.kind === "gantt" || spec.kind === "bars" ? "" : undefined} data-solo={spec.paper || compact ? undefined : ""}>
         {compact ? null : <div className="ps-dots"><i /><i /><i /><span>{t.result}</span></div>}
         <div className="sl-ledger-hd"><strong>{say(spec.title, lang)}</strong><span className="sl-chip" data-bad={done && spec.verdict.tone === "bad" ? "" : undefined} data-warn={done && spec.verdict.tone === "warn" ? "" : undefined}>{status}</span></div>
         {spec.kind !== "invest" && spec.kpis ? <div className="sl-kpis ps-kpis">{spec.kpis.map((kpi, index) => <span key={index}>{say(kpi.label, lang)}<b dir="ltr" data-bad={kpi.tone === "bad" ? "" : undefined}>{done ? kpi.value : "—"}</b></span>)}</div> : null}
