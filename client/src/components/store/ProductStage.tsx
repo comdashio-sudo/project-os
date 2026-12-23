@@ -1,25 +1,19 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { pitchOf, say, type StorePitch } from "@shared/storeMarketing";
+import { pitchOf, say } from "@shared/storeMarketing";
 import type { CatalogLanguage } from "@shared/productCatalog";
 import React, { useEffect, useState } from "react";
-import { STAGES, type StageSpec } from "./stages";
+import { STAGES, fallbackStage, type StageSpec } from "@shared/storeStages";
+
+export { fallbackStage };
 import "./productStage.css";
 
-// Owner's order 2026-12-23: every offer's page opens on a moving picture of its own work, at Zero Data Entry's level or above (stages.ts says what each
+// Owner's order 2026-12-23: every offer's page opens on a moving picture of its own work, at Zero Data Entry's level or above (shared/storeStages.ts says what each
 // one draws and the honesty rule). The same frame as LiveStage: the paper the customer has today behind, the checked result in front, a chip that walks
 // through the work, and a verdict. It is a drawing in the browser: it reads no file, sends nothing, and says it is an example. Motion stops for people who
 // asked for less, and they see the finished picture.
 export const hasStage = (id: string) => Boolean(STAGES[id] ?? pitchOf(id));
 
-/** An offer with no picture of its own yet (a new one arrives with its pull request) gets one drawn from its own words: its steps as stations, what comes
- * out as the result's lines, and its outcome as the verdict. It says only what its page already says. */
-export const fallbackStage = (pitch: StorePitch): StageSpec => ({
-  kind: "flow", label: pitch.outcome, title: pitch.outcome,
-  status: [{ ar: "يعمل", en: "Working" }, { ar: "يعمل", en: "Working" }, { ar: "جاهز", en: "Ready" }],
-  nodes: pitch.how.slice(0, 3), rows: pitch.outputs.slice(0, 3).map(output => ({ label: output, value: "✓", tone: "ok" as const })),
-  verdict: { tone: pitch.readiness === "live" ? "ok" : "warn", text: pitch.limits && pitch.readiness !== "live" ? pitch.limits : pitch.solution },
-});
 
 const itemsOf = (spec: StageSpec) => spec.rows?.length ?? spec.bars?.length ?? spec.tasks?.length ?? spec.chat?.length ?? spec.kpis?.length ?? 3;
 
@@ -39,9 +33,9 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
   const { language } = useLanguage();
   const lang: CatalogLanguage = language === "en" ? "en" : language === "ur" ? "ur" : "ar";
   const t = pickLanguage(language, {
-    ar: { note: "رسم توضيحي ببيانات مختلقة في المتصفح، لا يقرأ ملفاً ولا يرسل شيئاً.", short: "مثال ببيانات مختلقة", today: "اليوم عندك", result: "مع المنتج" },
-    en: { note: "A drawing with made-up data in your browser: it reads no file and sends nothing.", short: "Example with made-up data", today: "What you have today", result: "With the product" },
-    ur: { note: "فرضی ڈیٹا کے ساتھ براؤزر میں ایک خاکہ: یہ کوئی فائل نہیں پڑھتا اور کچھ نہیں بھیجتا۔", short: "فرضی ڈیٹا کے ساتھ مثال", today: "آج آپ کے پاس", result: "پروڈکٹ کے ساتھ" },
+    ar: { note: "رسم توضيحي ببيانات مختلقة في المتصفح، لا يقرأ ملفاً ولا يرسل شيئاً.", short: "مثال ببيانات مختلقة", today: "اليوم عندك", result: "مع المنتج", critical: "المسار الحرج", other: "نشاط عادي", margin: "هامش الربح المطلوب" },
+    en: { note: "A drawing with made-up data in your browser: it reads no file and sends nothing.", short: "Example with made-up data", today: "What you have today", result: "With the product", critical: "Critical path", other: "Other activity", margin: "Target margin" },
+    ur: { note: "فرضی ڈیٹا کے ساتھ براؤزر میں ایک خاکہ: یہ کوئی فائل نہیں پڑھتا اور کچھ نہیں بھیجتا۔", short: "فرضی ڈیٹا کے ساتھ مثال", today: "آج آپ کے پاس", result: "پروڈکٹ کے ساتھ", critical: "اہم راستہ", other: "عام سرگرمی", margin: "مطلوبہ منافع کا مارجن" },
   });
   const count = spec ? itemsOf(spec) : 0;
   const last = count + 1; // one step per item, then the verdict
@@ -72,7 +66,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
           {spec.tasks!.map((task, index) => (
             <div key={index} className="ps-task" data-critical={task.critical ? "" : undefined}><span>{say(task.label, lang)}</span><i><b style={{ insetInlineStart: `${task.start}%`, width: `${shown(index) ? task.len : 0}%` }} /></i></div>
           ))}
-          {compact ? null : <div className="ps-legend"><span><i data-critical="" />{lang === "ar" ? "المسار الحرج" : "Critical path"}</span><span><i />{lang === "ar" ? "نشاط عادي" : "Other activity"}</span></div>}
+          {compact ? null : <div className="ps-legend"><span><i data-critical="" />{t.critical}</span><span><i />{t.other}</span></div>}
         </div>
       );
       case "flow": return (
@@ -87,7 +81,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
             <line x1="0" y1="62" x2="300" y2="62" className="ps-zero" />
             <path d="M0 62 C 30 70, 60 96, 95 98 S 150 80, 180 56 S 250 14, 300 8" className="ps-line" />
           </svg>
-          {compact ? null : <div className="sl-slider"><small>{lang === "ar" ? "هامش الربح المطلوب" : "Target margin"}</small><div className="sl-track"><i /><b /></div></div>}
+          {compact ? null : <div className="sl-slider"><small>{t.margin}</small><div className="sl-track"><i /><b /></div></div>}
           <div className="sl-kpis">{spec.kpis!.map((kpi, index) => <span key={index} data-in={shown(index) ? "" : undefined}>{say(kpi.label, lang)}<b dir="ltr" data-bad={kpi.tone === "bad" ? "" : undefined}>{shown(index) ? kpi.value : "—"}</b></span>)}</div>
         </div>
       );

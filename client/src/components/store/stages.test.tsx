@@ -3,7 +3,7 @@ import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STORE_PITCHES } from "@shared/storeMarketing";
-import { STAGES } from "./stages";
+import { STAGES } from "@shared/storeStages";
 import { ProductStage, fallbackStage, hasStage } from "./ProductStage";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur" }));

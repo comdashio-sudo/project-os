@@ -3,7 +3,7 @@
 // the right) and the checked result the offer gives (in front). Every figure is made up and the picture says so; nothing here is read from a file or a
 // server. Honesty rule: a picture shows only what the offer's own words (shared/storeMarketing.ts) say it does today, and never an amount of money with a
 // currency (a package is priced on quote). Zero Data Entry keeps its own LiveStage.
-import type { Words } from "@shared/storeMarketing";
+import type { StorePitch, Words } from "./storeMarketing";
 
 export type Tone = "ok" | "bad" | "warn";
 export type StageRow = { label: Words; value: string; tone?: Tone };
@@ -190,3 +190,12 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "warn", text: w("قيد البناء: هذه محاكاة ولا يُباع بعد.", "Being built: this is a simulation and not on sale yet.") },
   },
 };
+
+/** An offer with no picture of its own yet (a new one arrives with its pull request) gets one drawn from its own words: its steps as stations, what comes
+ * out as the result's lines, and its outcome as the verdict. It says only what its page already says. */
+export const fallbackStage = (pitch: StorePitch): StageSpec => ({
+  kind: "flow", label: pitch.outcome, title: pitch.outcome,
+  status: [w("يعمل", "Working"), w("يعمل", "Working"), w("جاهز", "Ready")],
+  nodes: pitch.how.slice(0, 3), rows: pitch.outputs.slice(0, 3).map(output => ({ label: output, value: "✓", tone: "ok" as const })),
+  verdict: { tone: pitch.readiness === "live" ? "ok" : "warn", text: pitch.limits && pitch.readiness !== "live" ? pitch.limits : pitch.solution },
+});
