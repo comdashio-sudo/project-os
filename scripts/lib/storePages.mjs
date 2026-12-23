@@ -26,6 +26,8 @@ export function pageAssets(manifest, key) {
 }
 
 export const STORE_FONTS = ["/fonts/alexandria-arabic-variable.woff2"];
+// the same id as client/src/components/store/firstPaint.ts (a test keeps them equal)
+export const FIRST_PAINT_ID = "store-first-paint";
 
 // Same colours as the store's frame (liveShift.css: --sl-night #0B1A2E, --sl-deep #102440, --sl-line #2A4C7A) and StoreSkeleton.
 const STORE_BOOT_STYLE = `
@@ -49,15 +51,17 @@ const STORE_BOOT = `<div class="boot" role="status" aria-busy="true" aria-label=
       <div class="boot-main"><span class="boot-bar" style="width:120px;height:14px"></span><span class="boot-bar" style="width:560px;height:44px"></span><span class="boot-bar" style="width:420px;height:44px"></span><span class="boot-bar" style="width:300px;height:18px;margin-top:8px"></span><span class="boot-bar" style="width:220px;height:48px;margin-top:18px;border-radius:12px"></span></div>
     </div>`;
 
-/** index.html turned into a store page: navy first paint, the page's own files and the title font asked for at once. */
-export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS) {
+/** index.html turned into a store page: navy first paint, the page's own files and the title font asked for at once, and, when given, the page itself drawn
+ *  at build time (client/src/ssr/storeEntry.tsx) over the app until the live page has started (client/src/components/store/firstPaint.ts). */
+export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "") {
   const boot = /<div id="root">[\s\S]*<\/div>\s*<\/body>/;
   const style = /<style>[\s\S]*?<\/style>/;
   if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");
   const hints = [
     ...fonts.map(href => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin />`),
     ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}" />`),
-    ...styles.map(file => `<link rel="preload" as="style" crossorigin href="/${file}" />`),
+    // with a drawn page its styles are needed for the first paint, so they are stylesheets; without, they are only asked for early
+    ...styles.map(file => drawn ? `<link rel="stylesheet" crossorigin href="/${file}" />` : `<link rel="preload" as="style" crossorigin href="/${file}" />`),
   ].map(line => `    ${line}`).join("\n");
   return indexHtml
     .replace(/<!-- Q-18: first paint\.[\s\S]*?-->\s*/, "<!-- the store's first paint: its navy frame (scripts/lib/storePages.mjs) -->\n    ")
@@ -65,7 +69,7 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
     .replace("<meta charset=\"UTF-8\" />", `<meta charset="UTF-8" />\n    <meta name="theme-color" content="#0b1a2e" />`)
     .replace(style, `<style>${STORE_BOOT_STYLE}</style>`)
     .replace("</head>", `${hints}\n  </head>`)
-    .replace(boot, `<div id="root">${STORE_BOOT}</div>\n  </body>`);
+    .replace(boot, `<div id="root">${STORE_BOOT}</div>${drawn ? `\n    <div id="${FIRST_PAINT_ID}" style="position:absolute;inset:0 0 auto 0;z-index:60">${drawn}</div>` : ""}\n  </body>`);
 }
 
 /** The two store pages the build writes: name, the Vite manifest key of the page, and the route the CDN sends to it. */
@@ -73,3 +77,16 @@ export const STORE_PAGES = [
   { file: "products.html", page: "src/pages/Products.tsx", route: "^/products/?$" },
   { file: "product.html", page: "src/pages/ProductDetail.tsx", route: "^/products/[^/]+/?$" },
 ];
+
+/** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
+export function installDrawingGlobals() {
+  const storage = () => { const kept = new Map(); return { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)), removeItem: key => kept.delete(key), clear: () => kept.clear(), key: () => null, length: 0 }; };
+  const quiet = { matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
+  Object.assign(globalThis, { window: globalThis, localStorage: storage(), sessionStorage: storage(), matchMedia: () => quiet, location: new URL("https://dashio.tasleemsa.com/products") });
+}
+
+/** The offers' own pages, as the list page links them (/products/<slug>), each once. */
+export const offerSlugs = listHtml => [...new Set([...listHtml.matchAll(/href="\/products\/([a-z0-9-]+)"/g)].map(match => match[1]))];
+
+/** Where the CDN keeps the drawn page of one offer. */
+export const offerPageFile = slug => `store-pages/${slug}.html`;

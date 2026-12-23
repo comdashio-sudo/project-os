@@ -15,6 +15,7 @@ import { StoreOffers, type StoreActions } from "@/components/store/StoreOffers";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
+import { useDropFirstPaint } from "@/components/store/firstPaint";
 
 // Owner's orders D121 / D125 / D126, the «live shift» design of 2026-12-22, and P0 of 2026-12-22 (the store from the customer's side): one store for DASHIO
 // and TASLEEM, without merging their accounts, arranged by what the customer needs, then by role and sector (components/store/StoreOffers.tsx, the words in
@@ -37,6 +38,7 @@ export default function Products() {
   };
 
   // the mobile bar appears once the first call to action has scrolled away, so the first screen never shows the same button twice
+  useDropFirstPaint();
   const [barShown, setBarShown] = useState(false);
   useEffect(() => {
     const onScroll = () => setBarShown(window.scrollY > 520);

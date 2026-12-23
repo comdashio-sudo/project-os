@@ -23,6 +23,7 @@ import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
 import { ProductStage, hasStage } from "@/components/store/ProductStage";
 import "./productPage.css";
+import { useDropFirstPaint } from "@/components/store/firstPaint";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying
@@ -44,6 +45,7 @@ export default function ProductDetail() {
   const product = code ? PRODUCTS.find(item => item.code === code) : undefined;
   const page = code ? PRODUCT_PAGES[code] : undefined;
   const tool = code ? null : toolFromSlug(slug);
+  useDropFirstPaint();
   const offers = useMemo(() => buildOffers(), []);
   // every offer has its page here: a DASHIO package or tool, a TASLEEM product, a done-for-you service, or what is coming
   const offer: Offer | null = product ? offers.find(candidate => candidate.id === product.code) ?? null : tool ? offers.find(candidate => candidate.id === tool.id) ?? null : offerFromSlug(slug);
