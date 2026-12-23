@@ -2,6 +2,7 @@
 // in memory and this screen shows what it holds and what does not add up (server/zeroDataEntry.ts). Nothing is saved in DASHIO: no report, no project, no
 // file kept, so there is nothing to delete; the person's file stays on their device. The first file read without errors starts the 30-minute trial on the
 // server's clock; when it ends the screen locks. Export (Excel) opens only once the product is paid, as the server checks; there is no automatic charge.
+import { RatingBar } from "@/components/store/RatingBar";
 import React, { useEffect, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { LanguageToggle } from "@/components/LanguageToggle";
@@ -273,6 +274,7 @@ export default function ZeroDataEntryTry() {
             {!access?.exportAllowed ? <span className="zl-locked">{t.exportLocked}</span> : null}
           </div>
         </section>
+        {resultFor ? <RatingBar product="ZERO_DATA_ENTRY" /> : null}
       </div>
     </main>
   );

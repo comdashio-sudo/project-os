@@ -8,10 +8,10 @@ const locked = { preview: false, export: false, download: false, share: false, r
 const state = vi.hoisted(() => ({ slug: "zero-data-entry", access: { state: "identity_required", trialEndsAt: null as string | null, allowed: {} as Record<string, boolean>, reviewRequired: true as boolean | undefined }, register: vi.fn(), refetch: vi.fn() }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
-vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({ slug: state.slug }) }));
+vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({ slug: state.slug }), useLocation: () => ["/try", () => undefined] }));
 // the checkout card has its own test (CheckoutPanel.test.tsx); here it only has to appear while a trial is open
 vi.mock("@/components/store/CheckoutPanel", () => ({ CheckoutPanel: ({ sku }: { sku: string }) => <section data-checkout={sku} /> }));
-vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: {
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { rate: { useMutation: () => ({ mutate: () => undefined, isPending: false, isError: false }) } }, productTrials: {
   access: { useQuery: () => ({ data: state.access, refetch: state.refetch, isLoading: false, isError: false, error: null, status: "success" }) },
   registerIdentity: { useMutation: () => ({ mutate: (input: unknown) => state.register(input), isPending: false, error: null }) },
 } } }));

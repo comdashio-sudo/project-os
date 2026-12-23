@@ -10,7 +10,7 @@ import { ART_132, FORECAST_ASSUMPTIONS, collectionsPlan, messageLinks, type Coll
 const h = vi.hoisted(() => ({ access: null as unknown, previewData: undefined as unknown, previewMutate: vi.fn(), exportMutate: vi.fn(), language: "en" as "ar" | "en" | "ur", invalidate: vi.fn(), pending: false }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: h.language, isArabic: h.language === "ar", isRtl: h.language !== "en" }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
-vi.mock("@/lib/trpc", () => ({ trpc: {
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { rate: { useMutation: () => ({ mutate: () => undefined, isPending: false, isError: false }) } },
   useUtils: () => ({ collections: { access: { invalidate: h.invalidate } } }),
   collections: {
     access: { useQuery: () => ({ data: h.access, error: null }) },

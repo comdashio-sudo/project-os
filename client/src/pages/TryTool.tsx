@@ -1,4 +1,5 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { RatingBar } from "@/components/store/RatingBar";
 import { Badge, Button, Card, DirectionProvider, Field, PageIntro, TextInput } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -74,6 +75,7 @@ export default function TryTool() {
               ) : null}
               {state && state !== "paid" && state !== "identity_required" && state !== "identity_pending" && state !== "identity_rejected" ? <CheckoutPanel sku={TOOL_SKU[product]} onBought={() => { void access.refetch(); }} /> : null}
               {item.status === "preparing" ? <p className="text-sm text-muted-foreground">{t.preparing}</p> : null}
+              {state === "trial_active" || state === "paid" ? <RatingBar product={product} /> : null}
             </>
           )}
         </div>

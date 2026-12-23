@@ -59,7 +59,9 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
   if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");
   const hints = [
     ...fonts.map(href => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin />`),
-    ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}" />`),
+    // with a drawn page the scripts are not needed for the first paint, so they wait behind its styles and font (measured live 2026-12-23: asked for at
+    // full priority they slowed the first paint on a slow phone line from 1.0 s to 1.7 s)
+    ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}"${drawn ? ' fetchpriority="low"' : ""} />`),
     // with a drawn page its styles are needed for the first paint, so they are stylesheets; without, they are only asked for early
     ...styles.map(file => drawn ? `<link rel="stylesheet" crossorigin href="/${file}" />` : `<link rel="preload" as="style" crossorigin href="/${file}" />`),
   ].map(line => `    ${line}`).join("\n");

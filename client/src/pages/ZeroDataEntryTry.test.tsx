@@ -9,7 +9,7 @@ import ZeroDataEntryTry from "./ZeroDataEntryTry";
 // was charged. Paid: export opens. Every name and figure is made up.
 const h = vi.hoisted(() => ({ access: null as unknown, previewData: undefined as unknown, previewMutate: vi.fn(), exportMutate: vi.fn(), language: "en" as "ar" | "en" | "ur", invalidate: vi.fn(), pending: false }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: h.language, isArabic: h.language === "ar", isRtl: h.language !== "en" }) }));
-vi.mock("@/lib/trpc", () => ({ trpc: {
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { rate: { useMutation: () => ({ mutate: () => undefined, isPending: false, isError: false }) } },
   useUtils: () => ({ zeroDataEntry: { access: { invalidate: h.invalidate } } }),
   zeroDataEntry: {
     access: { useQuery: () => ({ data: h.access, error: null }) },
