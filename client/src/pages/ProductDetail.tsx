@@ -7,7 +7,7 @@ import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFromSlug, productPath, type CatalogLanguage } from "@shared/productCatalog";
 import { toolFromSlug, toolSlug, toolStaticPath } from "@shared/storeCatalog";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, type ComponentType } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
 import { BankTransferDetails } from "@/components/store/BankTransferDetails";
@@ -24,6 +24,19 @@ import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
 import { ProductStage, hasStage } from "@/components/store/ProductStage";
 import { MenuProfitScene } from "@/components/store/scenes/MenuProfitScene";
+import { ShopStockScene } from "@/components/store/scenes/ShopStockScene";
+import { QuoteBuilderScene } from "@/components/store/scenes/QuoteBuilderScene";
+import { InstantDashboardScene } from "@/components/store/scenes/InstantDashboardScene";
+import { CashflowSimulatorScene } from "@/components/store/scenes/CashflowSimulatorScene";
+
+/** Products whose page holds a working scene drawn from the tool's own ready example. */
+const WORKING_SCENES: Record<string, ComponentType> = {
+  MENU_PROFIT: MenuProfitScene,
+  SHOP_STOCK: ShopStockScene,
+  QUOTE_BUILDER: QuoteBuilderScene,
+  INSTANT_DASHBOARD: InstantDashboardScene,
+  CASHFLOW_SIMULATOR: CashflowSimulatorScene,
+};
 import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
@@ -149,7 +162,7 @@ export default function ProductDetail() {
                 {facts.length ? <ul className="pd-facts" data-section="hero-facts">{facts.map(fact => <li key={fact}>{check}<span>{fact}</span></li>)}</ul> : null}
                 {pitch.limits && pitch.readiness !== "live" ? <p className="sl-fine" data-limits><b>{t.limits}: </b>{say(pitch.limits, lang)}</p> : null}
               </div>
-              {offer.id === "ZERO_DATA_ENTRY" ? <LiveStage /> : offer.id === "MENU_PROFIT" ? <MenuProfitScene /> : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
+              {offer.id === "ZERO_DATA_ENTRY" ? <LiveStage /> : WORKING_SCENES[offer.id] ? React.createElement(WORKING_SCENES[offer.id]) : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
             </div></section>
             <div className="sl-wrap pd-body">
               {/* today against tomorrow: the problem the buyer lives with, then what the offer does about it */}
