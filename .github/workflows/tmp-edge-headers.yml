@@ -1,0 +1,18 @@
+name: tmp edge headers
+on:
+  push:
+    branches: [check/edge-headers]
+permissions: {}
+jobs:
+  headers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Headers of the public pages, twice each (cold then warm)
+        run: |
+          base=https://dashio.tasleemsa.com
+          for p in / /products /products/zero-data-entry /products/invest /products/collections "/products?lang=en" "/products?lang=ur" /policies /dashio /for-companies /login /workspace /try/zero-data-entry /tools/quote-builder/index.html /store-early.js /sw.js "/api/trpc/storeCommerce.storefront?input=%7B%22json%22%3Anull%2C%22meta%22%3A%7B%22values%22%3A%5B%22undefined%22%5D%7D%7D" "/api/trpc/auth.me"; do
+            for round in 1 2; do
+              curl -s -o /dev/null -D - -w 'time_total=%{time_total} ttfb=%{time_starttransfer} size=%{size_download}\n' -H 'accept-encoding: gzip, br' "$base$p" | tr -d '\r' | grep -iE '^(HTTP/|x-vercel-cache|x-vercel-id|age|cache-control|content-encoding|server-timing|time_total)' | sed "s#^#$p [$round] #"
+            done
+          done
