@@ -34,7 +34,7 @@
 .pd-how li span:last-child{font-size:16px;line-height:1.6;color:#fff}
 .pd-how small{color:var(--sl-mute);font-size:12.5px;font-weight:700}
 .pd-step-n{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;margin-bottom:6px;border:1px solid var(--dashio-aqua);color:var(--dashio-aqua);font:800 17px var(--sl-display);background:var(--sl-deep)}
-.pd-how li:not(:last-child)::after{content:"";position:absolute;top:39px;inset-inline-start:calc(18px + 40px + 8px);inset-inline-end:-14px;height:2px;background:linear-gradient(90deg,var(--dashio-aqua),var(--sl-line));opacity:.45}
+.pd-how li:not(:last-child)::after{content:"";position:absolute;top:39px;inset-inline-start:calc(18px + 40px + 8px);inset-inline-end:-14px;height:2px;background:linear-gradient(90deg,var(--dashio-aqua),var(--sl-line));opacity:.55}
 .pd-how li:not(:last-child):dir(rtl)::after{background:linear-gradient(270deg,var(--dashio-aqua),var(--sl-line))}
 
 /* who it is for */
