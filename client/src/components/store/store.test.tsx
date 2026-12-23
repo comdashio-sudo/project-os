@@ -56,13 +56,14 @@ describe("the store's prices and checkout (D126-STORE)", () => {
     state.quote = { sku: "DOCS_EMPLOYEE", unit: "month", listHalalas: 9900, discountHalalas: 0, netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385, offer: null, needsIdentityForOffers: false, codeRejected: false };
     const { container } = render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />);
     expect(container.querySelector("[data-quote]")?.textContent).toContain("113.85");
-    expect(container.querySelector('[data-payment="bank_transfer"]')?.textContent).toContain("bank transfer");
+    expect(container.querySelector('[data-payment="bank_transfer"]')?.textContent).toContain("How to subscribe now");
     expect(screen.queryByRole("button", { name: "Pay (test payment)" })).toBeNull();
     expect(state.mutate).not.toHaveBeenCalled();
     // until the owner sets the account on the server, it says so plainly and promises no e-mail that nobody sends
     // until payment is linked, the buyer is sent to a real contact path (owner, 2026-12-23), never left at an empty box
     const missing = container.querySelector('[data-bank="missing"]') as HTMLElement;
     expect(missing.textContent).toContain("not linked yet");
+    expect(missing.querySelector("h3")?.textContent).toBe("How to subscribe now"); // no «bank transfer» heading over a block with no bank account
     const contact = missing.querySelector('[data-cta="contact-tiktok"]') as HTMLAnchorElement;
     expect(contact.getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
     expect(contact.textContent).toContain("@dashio.sa");

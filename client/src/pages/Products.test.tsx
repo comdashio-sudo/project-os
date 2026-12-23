@@ -41,7 +41,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     const { container } = render(<Products />);
     expect(screen.getByRole("heading", { name: "ما الذي تريد حله؟" })).toBeTruthy();
     for (const old of ["أدوات داشيو المستقلة", "باقات داشيو", "منتجات تسليم"]) expect(container.textContent).not.toContain(old);
-    expect(container.querySelectorAll("[data-need]").length).toBe(6);
+    expect(container.querySelectorAll("[data-need]").length).toBe(9); // + know_profit, understand_data, buy_and_sell (drizzle/0086)
     const zero = container.querySelector('article[data-product="ZERO_DATA_ENTRY"]') as HTMLElement;
     expect(zero.querySelector("h3")?.textContent).toBe("فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية");
     expect(zero.querySelector('[data-brand="DASHIO"]')).toBeTruthy();

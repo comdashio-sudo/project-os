@@ -22,7 +22,10 @@ import { TRPCError } from "@trpc/server";
 import { users } from "../drizzle/schema";
 import { getDb, isUniqueViolation } from "./_core/database";
 
-export const TOOL_CODES = ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS"] as const;
+// The eight ready solutions (drizzle/0086, owner 2026-12-23) run in the visitor's browser (client/public/tools/<slug>/): their trial is the tool on made-up
+// data, so they never start a server trial; only a recorded purchase («paid») unlocks their full version.
+export const READY_SOLUTION_CODES = ["PROFIT_LENS", "MENU_PROFIT", "SHOP_STOCK", "INSTANT_DASHBOARD", "REPORT_FACTORY", "QUOTE_BUILDER", "SMART_COMPARE", "CASHFLOW_SIMULATOR"] as const;
+export const TOOL_CODES = ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS", ...READY_SOLUTION_CODES] as const;
 export type ToolCode = (typeof TOOL_CODES)[number];
 export const TOOL_OPERATIONS = ["preview", "export", "download", "share", "raw", "bulk_api", "storage_link"] as const;
 export type ToolOperation = (typeof TOOL_OPERATIONS)[number];

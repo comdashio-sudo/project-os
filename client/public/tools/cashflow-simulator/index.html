@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محاكي التدفق النقدي · DASHIO</title>
+<meta name="claude:search" content="Cashflow Simulator by DASHIO: a bilingual Arabic and English cash-flow simulator for small businesses in Saudi Arabia. Monthly closing cash for 12 months with Ramadan and summer seasonality, customer collection after 30/60/90 days, salaries, rent, loan repayments, one-off purchases and approximate quarterly VAT; base, cautious and bad scenarios on one chart; lowest cash, runway, financing needed, break-even; and a plain-language reading of when and why cash runs short with the three levers that help most, each computed by re-running the model.">
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+.cf-hero h1 em{font-style:normal;color:var(--tq)}
+.cf-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.cf-two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
+.cf-two.tb{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+@media(max-width:980px){.cf-top,.cf-two,.cf-two.tb{grid-template-columns:minmax(0,1fr)}}
+.cf-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+.cf-head h2{font-size:19px}
+.cf-co{color:var(--mut);font-size:13px;width:100%;margin-top:-6px}
+.cf-head .seg{margin-inline-start:auto}
+@media(max-width:620px){.cf-head .seg{margin-inline-start:0;width:100%;justify-content:space-between}.cf-head .seg button{flex:1;padding:0 6px}}
+.kpis.cf-k{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:760px){.kpis.cf-k{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cf-k .kpi b{font-size:clamp(18px,1.55vw,23px);white-space:nowrap}
+@media(max-width:760px){.cf-k .kpi b{font-size:clamp(17px,5vw,22px)}}
+.kpi b.neg{color:var(--bad)}.kpi b.ok{color:var(--tq)}
+.kpi.alert{border-color:rgba(255,122,122,.45);background:linear-gradient(160deg,rgba(255,122,122,.14),var(--deep))}
+.cf-chart{position:relative;margin-top:16px;border-radius:var(--r-m);outline-offset:4px}
+.cf-chart svg{display:block;width:100%;overflow:visible}
+.cf-chart text{fill:var(--mut);font:12px "Plex",system-ui,sans-serif}
+.cf-chart .grid{stroke:var(--line);stroke-width:1}
+.cf-chart .zero{stroke:var(--line2);stroke-width:1.5}
+.cf-chart .negzone{fill:rgba(255,122,122,.08)}
+.cf-chart .minl{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:6 5;opacity:.9}
+.cf-chart .minl-t{fill:var(--warn);font-size:11px}
+.cf-chart .neg-t{fill:var(--bad);font-size:11px}
+.cf-chart .ln{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.cf-chart .guide{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+.cf-chart .callout{fill:var(--ink);font-weight:700;font-size:12.5px}
+.cf-tip{position:absolute;top:6px;z-index:5;pointer-events:none;background:rgba(11,26,46,.96);border:1px solid var(--line2);border-radius:12px;padding:8px 11px;font-size:13px;min-width:170px;box-shadow:var(--sh)}
+.cf-tip[hidden]{display:none}
+.cf-tip b{display:block;margin-bottom:4px}
+.cf-tip div{display:flex;justify-content:space-between;gap:14px;font-variant-numeric:tabular-nums}
+.cf-tip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px}
+.legend button.lg{min-height:32px;padding:0 10px;font-size:13px;font-weight:600;border-color:var(--line)}
+.legend button.lg[aria-pressed=true]{border-color:var(--ink2);background:rgba(18,58,99,.6)}
+.legend .mn{color:var(--warn)}
+.cf-cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:620px){.cf-cmp{grid-template-columns:minmax(0,1fr)}}
+.cf-cmp button{display:grid;gap:2px;justify-items:start;text-align:start;white-space:normal;min-height:0;padding:12px 14px;border-radius:var(--r-m);background:var(--bg);border:1px solid var(--line);font-weight:400}
+.cf-cmp button[aria-pressed=true]{border-color:var(--c,var(--tq));box-shadow:inset 0 0 0 1px var(--c,var(--tq))}
+.cf-cmp .nm{display:flex;align-items:center;gap:7px;font-weight:700;font-size:15px}
+.cf-cmp .nm i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.cf-cmp .d{font-size:12px;color:var(--mut);line-height:1.45}
+.cf-cmp .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25;margin-top:4px}
+.cf-cmp .v.neg{color:var(--bad)}
+.cf-cmp .s{font-size:12.5px;color:var(--ink2)}
+.cf-sl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:var(--r-m);background:rgba(11,26,46,.45)}
+@media(max-width:760px){.cf-sl{grid-template-columns:minmax(0,1fr)}}
+.cf-sl label{display:grid;gap:2px}
+.cf-sl .lh{display:flex;justify-content:space-between;gap:8px;color:var(--ink2);font-size:14px}
+.cf-sl output{font-weight:700;color:var(--tq);font-variant-numeric:tabular-nums}
+.cf-sl input[type=range]{min-height:44px}
+.cf-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.cf-acts .seg button{min-height:40px}
+.cf-acts .sp{flex:1}
+.cf-lv{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cf-lv li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg)}
+.cf-lv .t{font-weight:600;font-size:14.5px;line-height:1.45}
+.cf-lv .bar{grid-column:1/-1;height:6px;border-radius:4px;background:var(--card);overflow:hidden}
+.cf-lv .bar i{display:block;height:100%;background:var(--tq);border-radius:4px}
+.cf-lv .g{font-weight:700;color:var(--tq);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cf-lv .why{grid-column:1/-1;font-size:12.5px;color:var(--mut);margin-top:-2px}
+@media(max-width:480px){.cf-lv li{grid-template-columns:minmax(0,1fr) auto}.cf-lv .ap{grid-column:1/-1;justify-self:start}}
+.cf-lv li.top{border-color:rgba(46,211,198,.4)}
+.cf-lv .rk{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--deep);color:var(--tq);font-size:12px;font-weight:700;margin-inline-end:6px}
+button[hidden],.btn[hidden]{display:none!important}
+.tabs button{flex:none}
+@media(max-width:620px){#seaSeg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:var(--r-m);width:100%}#seaSeg button{white-space:normal;line-height:1.25;padding:4px 6px;border-radius:10px;min-height:44px}}
+.tabpanel[hidden]{display:none}
+.cf-sea{position:relative;margin-top:8px;border-radius:var(--r-m);background:var(--bg);border:1px solid var(--line);padding:6px 4px 2px;outline-offset:3px}
+.cf-sea svg{display:block;width:100%;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none}
+.cf-sea text{fill:var(--mut);font:11px "Plex",system-ui,sans-serif}
+.cf-sea .b{fill:#4E7BA6}.cf-sea .b.on{fill:var(--tq)}
+.cf-sea .band{fill:rgba(46,211,198,.07)}
+.cf-sea .band-t{fill:var(--tq);font-size:11px}
+.cf-sea .one{stroke:var(--ink2);stroke-dasharray:4 4;opacity:.5}
+.cf-sea .h{fill:#fff}
+.cf-ro{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--ink2)}
+.cf-ro b{color:var(--tq);font-variant-numeric:tabular-nums}
+details.cf-man{margin-top:10px}
+details.cf-man summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--tq);font-weight:600;font-size:14px}
+.cf-mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+@media(max-width:560px){.cf-mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cf-mgrid label{font-size:12px}
+.cf-stk{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--bg);margin-top:12px}
+.cf-stk i{display:block;height:100%}
+.cf-items{display:grid;gap:10px;margin-top:10px}
+.cf-item{border:1px solid var(--line);border-radius:var(--r-m);padding:12px;background:rgba(11,26,46,.45);display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+@media(max-width:760px){.cf-item{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-item .wide{grid-column:1/-1}}
+.cf-item .rm{grid-column:1/-1;justify-self:start}
+.cf-item .toggle{min-height:44px}
+.sec-h{font-size:15px;color:var(--tq);margin:18px 0 4px;font-weight:600}
+.sec-h:first-child{margin-top:0}
+.cf-be{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.cf-be b{font-size:24px;font-variant-numeric:tabular-nums}
+.cf-be .m{height:10px;border-radius:5px;background:var(--bg);grid-column:1/-1;position:relative;overflow:hidden}
+.cf-be .m i{position:absolute;top:0;bottom:0;inset-inline-start:0;background:var(--tq);border-radius:5px}
+.cf-be .m s{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--warn);text-decoration:none}
+.cf-net svg{display:block;width:100%}
+.cf-net text{fill:var(--mut);font:11px "Plex",system-ui,sans-serif}
+.cf-net .grid{stroke:var(--line)}.cf-net .zero{stroke:var(--line2);stroke-width:1.5}
+.tbl td.neg{color:var(--bad)}
+.tbl td.cl,.tbl th.cl{font-weight:700;color:var(--ink)}
+@media(max-width:560px){.tbl .pill.info{display:none}.tbl td .pill{padding:1px 6px}}
+.tbl tr.warn td{background:rgba(255,200,87,.06)}
+.tbl td .pill{margin-inline-start:6px}
+.cf-saved{display:grid;gap:8px;margin-top:12px}
+.cf-saved[hidden]{display:none}
+.sample[hidden],[data-sample][hidden]{display:none}
+.honest{font-size:13px;color:var(--mut);margin-top:14px;max-width:90ch}
+@media print{.cf-acts,.cf-sl,.cf-lv .ap,#inputs,.how{display:none!important}.cf-top,.cf-two{grid-template-columns:1fr}.cf-chart text{fill:#333}}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero cf-hero">
+    <h1 data-t="h1"></h1>
+    <p class="lead" data-t="lead"></p>
+    <ul class="chips"><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ul>
+  </section>
+
+  <div class="cf-top">
+    <section class="card" aria-labelledby="mainT">
+      <div class="cf-head">
+        <h2 id="mainT" data-t="mainT"></h2><span data-sample id="sampleBadge"></span>
+        <p class="cf-co" id="co"></p>
+        <div class="seg" role="group" data-t-aria="scenAria" id="scenSeg">
+          <button type="button" data-sc="base" data-t="sc_base"></button>
+          <button type="button" data-sc="cautious" data-t="sc_cautious"></button>
+          <button type="button" data-sc="bad" data-t="sc_bad"></button>
+          <button type="button" data-sc="custom" data-t="sc_custom" hidden></button>
+        </div>
+      </div>
+      <div class="kpis cf-k" id="kpis" aria-live="polite"></div>
+      <div class="cf-chart" id="chart" tabindex="0" role="img"></div>
+      <ul class="legend" id="legend"></ul>
+      <div class="cf-sl" role="group" data-t-aria="slAria">
+        <label><span class="lh"><span data-t="slSales"></span><output id="oSales"></output></span><input type="range" id="sSales" min="-40" max="40" step="5" value="0"></label>
+        <label><span class="lh"><span data-t="slDelay"></span><output id="oDelay"></output></span><input type="range" id="sDelay" min="0" max="90" step="5" value="0"></label>
+        <label><span class="lh"><span data-t="slCosts"></span><output id="oCosts"></output></span><input type="range" id="sCosts" min="-20" max="30" step="5" value="0"></label>
+      </div>
+      <div class="cf-cmp" id="cmp"></div>
+      <div class="cf-acts">
+        <div class="seg" role="group" data-t-aria="hzAria" id="hzSeg">
+          <button type="button" data-h="12" aria-pressed="true" data-t="h12"></button>
+          <button type="button" data-h="24" class="lock" data-t="h24"></button>
+          <button type="button" data-h="36" class="lock" data-t="h36"></button>
+        </div>
+        <span class="sp"></span>
+        <button type="button" class="primary lock" id="bExport" data-t="export"></button>
+        <button type="button" class="lock" id="bSave" data-t="save"></button>
+        <button type="button" class="lock" id="bPrint" data-t="print"></button>
+      </div>
+      <div class="cf-saved" id="saved" hidden></div>
+    </section>
+    <section id="ai"></section>
+  </div>
+
+  <div class="cf-two">
+    <section class="card" id="inputs" aria-labelledby="inT">
+      <h2 class="card-h"><span id="inT" data-t="inT"></span><button type="button" class="ghost sm grow" id="bReset" data-t="reset"></button></h2>
+      <p class="sub" data-t="inSub" style="margin:-8px 0 12px"></p>
+      <div class="tabs" role="tablist" data-t-aria="tabsAria">
+        <button type="button" role="tab" id="t-start" aria-controls="p-start" aria-selected="false" tabindex="-1" data-t="tStart"></button>
+        <button type="button" role="tab" id="t-sales" aria-controls="p-sales" aria-selected="true" data-t="tSales"></button>
+        <button type="button" role="tab" id="t-col" aria-controls="p-col" aria-selected="false" tabindex="-1" data-t="tCol"></button>
+        <button type="button" role="tab" id="t-cost" aria-controls="p-cost" aria-selected="false" tabindex="-1" data-t="tCost"></button>
+        <button type="button" role="tab" id="t-ob" aria-controls="p-ob" aria-selected="false" tabindex="-1" data-t="tOb"></button>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p-start" aria-labelledby="t-start" hidden>
+        <div class="grid2">
+          <label class="wide" style="grid-column:1/-1"><span data-t="fCompany"></span><input class="plain" id="fCompany" maxlength="60" style="margin-top:4px"></label>
+          <label><span data-t="fOpening"></span><div class="field"><input inputmode="decimal" data-k="openingCash"><span data-t="sar"></span></div></label>
+          <label><span data-t="fMin"></span><div class="field"><input inputmode="decimal" data-k="minBalance"><span data-t="sar"></span></div></label>
+          <label><span data-t="fStartM"></span><div class="field"><select id="fStartM"></select></div></label>
+          <label><span data-t="fStartY"></span><div class="field"><select id="fStartY"></select></div></label>
+        </div>
+        <label class="toggle" style="margin-top:10px"><input type="checkbox" id="fExisting"><span data-t="fExisting"></span></label>
+        <label class="toggle"><input type="checkbox" id="fVat"><span data-t="fVat"></span></label>
+        <p class="note" data-t="vatNote"></p>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p-sales" aria-labelledby="t-sales">
+        <div class="grid2">
+          <label><span data-t="fBase"></span><div class="field"><input inputmode="decimal" data-k="baseSales"><span data-t="sarMo"></span></div></label>
+          <label><span data-t="fPrice"></span><div class="field"><input inputmode="decimal" id="fPrice"><span>%</span></div></label>
+        </div>
+        <p class="sec-h" data-t="seaT"></p>
+        <div class="seg" role="group" data-t-aria="seaPresetAria" id="seaSeg">
+          <button type="button" data-sp="services" data-t="spServices"></button>
+          <button type="button" data-sp="retail" data-t="spRetail"></button>
+          <button type="button" data-sp="flat" data-t="spFlat"></button>
+        </div>
+        <div class="cf-sea" id="sea" tabindex="0" role="group"></div>
+        <div class="cf-ro"><span id="seaRo" aria-live="polite"></span><span class="sub" data-t="seaHelp"></span></div>
+        <details class="cf-man"><summary data-t="seaManual"></summary><div class="cf-mgrid" id="seaGrid"></div></details>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p-col" aria-labelledby="t-col" hidden>
+        <p class="sub" data-t="colSub" style="margin-bottom:10px"></p>
+        <div class="grid2">
+          <label><span data-t="c0"></span><div class="field"><input inputmode="decimal" data-c="0"><span>%</span></div></label>
+          <label><span data-t="c30"></span><div class="field"><input inputmode="decimal" data-c="1"><span>%</span></div></label>
+          <label><span data-t="c60"></span><div class="field"><input inputmode="decimal" data-c="2"><span>%</span></div></label>
+          <label><span data-t="c90"></span><div class="field"><input inputmode="decimal" data-c="3"><span>%</span></div></label>
+        </div>
+        <div class="cf-stk" id="colStk" aria-hidden="true"></div>
+        <div class="row" style="margin-top:10px"><span id="colSum"></span><span class="sub" id="colAvg"></span></div>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p-cost" aria-labelledby="t-cost" hidden>
+        <div class="grid2">
+          <label><span data-t="fCogs"></span><div class="field"><input inputmode="decimal" data-k="cogs"><span data-t="ofSales"></span></div></label>
+          <label><span data-t="fSup"></span><div class="field"><select id="fSup"></select></div></label>
+          <label><span data-t="fRent"></span><div class="field"><input inputmode="decimal" data-k="rent"><span data-t="sarMo"></span></div></label>
+          <label><span data-t="fRentF"></span><div class="field"><select id="fRentF"></select></div></label>
+          <label><span data-t="fSal"></span><div class="field"><input inputmode="decimal" data-k="salaries"><span data-t="sarMo"></span></div></label>
+          <label><span data-t="fMkt"></span><div class="field"><input inputmode="decimal" data-k="marketing"><span data-t="sarMo"></span></div></label>
+          <label style="grid-column:1/-1"><span data-t="fOther"></span><div class="field"><input inputmode="decimal" data-k="other"><span data-t="sarMo"></span></div></label>
+        </div>
+        <p class="note" data-t="costNote"></p>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="p-ob" aria-labelledby="t-ob" hidden>
+        <p class="sec-h" data-t="loansT"></p>
+        <div class="cf-items" id="loans"></div>
+        <button type="button" class="sm" id="addLoan" data-t="addLoan" style="margin-top:10px"></button>
+        <p class="sec-h" data-t="offT"></p>
+        <div class="cf-items" id="offs"></div>
+        <button type="button" class="sm" id="addOff" data-t="addOff" style="margin-top:10px"></button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="lvT">
+      <h2 id="lvT" data-t="lvT"></h2>
+      <p class="sub" data-t="lvSub" style="margin:-8px 0 12px"></p>
+      <ul class="cf-lv" id="levers"></ul>
+      <button type="button" class="ghost sm" id="bUndo" data-t="undo" hidden style="margin-top:10px"></button>
+    </section>
+  </div>
+
+  <div class="cf-two tb">
+    <section class="card" aria-labelledby="tbT">
+      <div class="cf-head" style="margin-bottom:10px">
+        <h2 id="tbT" data-t="tbT"></h2>
+        <div class="seg" role="group" data-t-aria="tbAria" id="tbSeg"><button type="button" data-v="short" aria-pressed="true" data-t="tbShort"></button><button type="button" data-v="full" aria-pressed="false" data-t="tbFull"></button></div>
+      </div>
+      <div class="scroll"><table class="tbl" id="tbl"></table></div>
+    </section>
+    <section class="card" aria-labelledby="goT">
+      <h2 id="goT" data-t="goT"></h2>
+      <ul id="outBars"></ul>
+      <p class="sec-h" data-t="netT" style="margin-top:16px"></p>
+      <div id="netChart" class="cf-net"></div>
+      <div class="cf-be" id="be"></div>
+    </section>
+  </div>
+
+  <section class="section how" style="margin-top:22px" aria-labelledby="howT">
+    <h2 id="howT" data-t="howT"></h2>
+    <ol><li><b data-t="how1t"></b><span data-t="how1"></span></li><li><b data-t="how2t"></b><span data-t="how2"></span></li><li><b data-t="how3t"></b><span data-t="how3"></span></li></ol>
+    <p class="honest" data-t="honest"></p>
+  </section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/vendor/xlsx.full.min.js"></script>
+<script src="../kit/kit.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
