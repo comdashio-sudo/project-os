@@ -11,6 +11,23 @@ export type Language = InterfaceLanguage;
  *  account (server/userLanguage.ts), and the account wins when the person signs in; this copy is what the device falls back to when the account cannot be reached. */
 export const LANGUAGE_STORAGE_KEY = "project-os-language";
 
+/** The cookie that tells the CDN which language to serve the store's drawn pages in (scripts/build-vercel.mjs routes on it), so a visitor who chose
+ *  English or Urdu sees the store in that language from the first byte, not Arabic until the app has started. It mirrors a choice, nothing else. */
+export const LANGUAGE_COOKIE = "dashio_lang";
+
+/** Keeps the choice in the cookie the CDN reads; a year, the whole site, sent only to this site. */
+export function rememberLanguageCookie(language: Language) {
+  try { document.cookie = `${LANGUAGE_COOKIE}=${language}; path=/; max-age=31536000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`; } catch { /* no cookies: the pages open in Arabic until the app has started */ }
+}
+
+/** The choice the cookie holds, if any. */
+export function languageFromCookie(): Language | null {
+  try {
+    const value = document.cookie.split("; ").find(part => part.startsWith(`${LANGUAGE_COOKIE}=`))?.slice(LANGUAGE_COOKIE.length + 1);
+    return isLanguage(value) ? value : null;
+  } catch { return null; }
+}
+
 /** The name of each language, written in that language, for the language switch. */
 export const LANGUAGE_NAMES: Record<Language, string> = { ar: "العربية", en: "English", ur: "اردو" };
 

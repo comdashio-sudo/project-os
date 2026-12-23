@@ -2,7 +2,8 @@
 // - Its links work by themselves.
 // - A section or "show all" is answered here, on the drawn page: it carries, hidden, what each of them shows ([data-drawn-view], StoreOffers), and the
 //   choice is left in window.__storeDrawnChoice, where the live list starts from it.
-// - Any other button (try with sign-in, language, sign in) shows at once that the press was taken, and the same press is given to the app's own button
+// - The language switch opens the same page drawn in the chosen language (the CDN serves it on ?lang= and the cookie), keeping the choice as the app does.
+// - Any other button (try with sign-in, sign in) shows at once that the press was taken, and the same press is given to the app's own button
 //   the moment the app has replaced the drawn copy.
 // It is loaded async in the head, so it listens before the drawn page has finished arriving on a slow line: a press is never lost (a first test had it
 // run after the whole page was read, and on a strained phone the first press, at 0.6 s, came before it).
@@ -55,6 +56,17 @@
     if (!drawn || !button || !drawn.contains(button)) return; // links go where they point, without the app; the live page is the app's
     watch();
     event.preventDefault();
+    // the language switch works as a link: the choice is kept (as the app keeps it) and the same page opens drawn in that language
+    var language = button.getAttribute("lang");
+    if (language && !button.hasAttribute("data-cta") && /^(ar|en|ur)$/.test(language)) {
+      try { localStorage.setItem("project-os-language", language); } catch (error) { /* storage blocked: the cookie and the address still carry it */ }
+      document.cookie = "dashio_lang=" + language + "; path=/; max-age=31536000; samesite=lax" + (location.protocol === "https:" ? "; secure" : "");
+      var address = new URL(location.href);
+      address.searchParams.set("lang", language);
+      button.setAttribute("data-waiting", "");
+      location.assign(address.pathname + address.search + address.hash);
+      return;
+    }
     var need = button.getAttribute("data-need");
     var next = need && !button.hasAttribute("data-soon") ? { need: choice.need === need ? null : need, all: false } : button.getAttribute("data-cta") === "show-all" ? { need: null, all: true } : null;
     if (next && show(next)) return;

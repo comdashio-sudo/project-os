@@ -25,7 +25,9 @@ import { StoreDrawing } from "@/components/store/StoreOffers";
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
 export const allOfferPaths = (): string[] => Array.from(new Set(buildOffers().map(offer => offerPath(offer, "ar")).filter(path => /^\/products\/[^/]+$/.test(path))));
 
-export function renderStorePage(path: string, seed: StoreSeed | null = null): string {
+export function renderStorePage(path: string, seed: StoreSeed | null = null, language: "ar" | "en" | "ur" = "ar"): string {
+  // the page in the language it is drawn for: LanguageProvider reads ?lang= (scripts/build-vercel.mjs serves each language's copy)
+  (globalThis as unknown as { location: URL }).location = new URL(`https://dashio.tasleemsa.com${path}${language === "ar" ? "" : `?lang=${language}`}`);
   // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading
   const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   const client = trpc.createClient({ links: [httpBatchLink({ url: "/api/trpc", transformer: superjson, fetch: () => new Promise<Response>(() => undefined) })] });

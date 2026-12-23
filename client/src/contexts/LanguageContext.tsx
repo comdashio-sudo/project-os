@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { isLanguage, isRtlLanguage, LANGUAGE_STORAGE_KEY, type Language } from "@/lib/language";
+import { isLanguage, isRtlLanguage, LANGUAGE_STORAGE_KEY, languageFromCookie, rememberLanguageCookie, type Language } from "@/lib/language";
 import { OptionalLanguageContext } from "./optionalLanguage";
 
 export type { Language } from "@/lib/language";
@@ -22,14 +22,21 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     // Arabic unless this browser has chosen another language: the product is Arabic-first, so a first visit (nothing stored) opens in Arabic.
     try {
       const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-      return isLanguage(stored) ? stored : "ar";
-    } catch { return "ar"; }
+      if (isLanguage(stored)) return stored;
+    } catch { /* storage blocked: the cookie may still hold the choice */ }
+    // a choice made on a drawn store page before the app had started is in the cookie only (client/public/store-early.js)
+    return languageFromCookie() ?? "ar";
   });
   // The device's copy is written when a choice is made (here, or the account's choice arriving on sign-in), never on opening: so what is stored is always a
   // choice, and LanguageAccountSync can tell a device that chose a language from one that never did.
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next);
     try { localStorage.setItem(LANGUAGE_STORAGE_KEY, next); } catch { /* storage blocked: the choice lasts for this visit only */ }
+    rememberLanguageCookie(next);
+  }, []);
+  // a device that chose before the cookie existed gets it too, so its next visit opens the store's drawn pages in its language
+  useEffect(() => {
+    try { const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY); if (isLanguage(stored) && languageFromCookie() !== stored) rememberLanguageCookie(stored); } catch { /* nothing stored */ }
   }, []);
   const isArabic = language === "ar";
   const isRtl = isRtlLanguage(language);

@@ -26,6 +26,26 @@ export function pageAssets(manifest, key) {
 }
 
 export const STORE_FONTS = ["/fonts/alexandria-arabic-variable.woff2"];
+// the fonts each language's drawn page asks for at once: only its own script's (an English visitor fetches no Arabic font, and the reverse)
+export const LANGUAGE_FONTS = {
+  ar: STORE_FONTS,
+  en: ["/fonts/alexandria-latin-variable.woff2", "/fonts/inter-latin-400-normal.woff2"],
+  ur: ["/fonts/noto-nastaliq-urdu-arabic-400.woff2"],
+};
+/** The languages the store's pages are drawn in: Arabic at the page's own address, the others where scripts/build-vercel.mjs routes ?lang= and the cookie. */
+export const DRAWN_LANGUAGES = ["ar", "en", "ur"];
+/** Where the CDN keeps a drawn page in one language: Arabic at its own file, the others under lang/<language>/. */
+export const languageFile = (file, language) => (language === "ar" ? file : `lang/${language}/${file}`);
+/** The routes that serve a drawn page in the visitor's language: ?lang= first (a link that names it), then the cookie of a choice made on this device,
+ *  then Arabic, the default for a visitor whose language is not known. */
+export function languageRoutes(src, file, headers) {
+  const extra = DRAWN_LANGUAGES.filter(language => language !== "ar");
+  return [
+    ...DRAWN_LANGUAGES.map(language => ({ src, has: [{ type: "query", key: "lang", value: language }], dest: `/${languageFile(file, language)}`, headers })),
+    ...extra.map(language => ({ src, has: [{ type: "cookie", key: "dashio_lang", value: language }], dest: `/${languageFile(file, language)}`, headers })),
+    { src, dest: `/${file}`, headers },
+  ];
+}
 // the same id as client/src/components/store/firstPaint.ts (a test keeps them equal)
 export const FIRST_PAINT_ID = "store-first-paint";
 // the store's prices as the live server gave them at build time (superjson, as /api/trpc answers), so the drawn page and the app show them at once and
@@ -56,7 +76,12 @@ const STORE_BOOT = `<div class="boot" role="status" aria-busy="true" aria-label=
 
 /** index.html turned into a store page: navy first paint, the page's own files and the title font asked for at once, and, when given, the page itself drawn
  *  at build time (client/src/ssr/storeEntry.tsx) over the app until the live page has started (client/src/components/store/firstPaint.ts). */
-export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "", seed = "", readCss = null) {
+export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "", seed = "", readCss = null, language = "ar") {
+  if (language !== "ar") {
+    // the page in its language from the first byte: its direction, and no Arabic font asked for ahead of the page's own
+    indexHtml = indexHtml.replace('<html lang="ar" dir="rtl">', `<html lang="${language}" dir="${language === "en" ? "ltr" : "rtl"}">`).replace(/\s*<link rel="preload" href="\/fonts\/ibm-plex-sans-arabic[^>]*>/, "");
+    if (fonts === STORE_FONTS) fonts = LANGUAGE_FONTS[language];
+  }
   // a drawn page's styles are written into it (readCss gives a built stylesheet's text), so the first paint waits for the page alone and not for two more
   // requests sharing a slow line with the script and the fonts (measured live 2026-12-23: the phone's first paint was 1.8 s, the stylesheet arriving at 1.4 s)
   const inline = drawn && readCss ? file => `<style data-inline="/${file}">${readCss(file).replace(/<\/style/gi, "<\\/style")}</style>` : null;

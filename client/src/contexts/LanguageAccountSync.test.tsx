@@ -29,6 +29,7 @@ const mount = () => render(tree());
 const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
 
 beforeEach(() => {
+  document.cookie = "dashio_lang=; max-age=0; path=/"; // the CDN language cookie a choice also writes (lib/language.ts)
   localStorage.clear();
   window.history.replaceState({}, "", "/");
   account.user = null;
