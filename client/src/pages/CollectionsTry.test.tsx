@@ -65,7 +65,7 @@ describe("Collections Agent screen", () => {
     expect(document.querySelector("[data-open]")).toBeNull();
     fireEvent.click(screen.getByLabelText(/I've looked over the message/));
     const email = document.querySelector("[data-open=email]") as HTMLAnchorElement;
-    expect(email.getAttribute("href")).toMatch(/^mailto:ap%40client\.example\.test\?subject=Follow-up/);
+    expect(email.getAttribute("href")).toMatch(/^mailto:ap%40client\.example\.test\?subject=Reminder%3A/);
     expect((document.querySelector("[data-open=whatsapp]") as HTMLAnchorElement).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/966500000001\?text=/);
     // the debtor with no contact is in the board but cannot be in the batch
     expect(screen.getAllByText("No email or WhatsApp for this customer. Add them in the file.")).toHaveLength(1);
@@ -122,6 +122,6 @@ describe("Collections Agent screen", () => {
     h.language = "ar"; h.access = running; h.previewData = previewData();
     render(<CollectionsTry />);
     expect(screen.getByText("وكيل التحصيل: جرّبه بفواتيرك")).toBeTruthy();
-    expect(document.querySelector("[data-reminder='example trading']")!.textContent).toContain("متابعة: مبالغ متأخرة");
+    expect(document.querySelector("[data-reminder='example trading']")!.textContent).toContain("تذكير: مبالغ متأخرة");
   });
 });

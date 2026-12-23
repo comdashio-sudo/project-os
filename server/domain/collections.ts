@@ -333,6 +333,9 @@ export type DebtorPlan = {
   /** Why the stage is what it is (for the screen): days late, or a broken promise that moved it up one stage. */
   stageReason: "days_overdue" | "broken_promise" | null;
   lastReminder: { date: string; stage: Stage; channel: Channel } | null;
+  /** Reminders on record for this debtor (the person's own «reminded» events), and the highest stage among them: a letter claims only these. */
+  remindersSent: number;
+  highestReminderStage: Stage | null;
   remindersAtStage: number;
   nextReminder: string | null;
   needsDecision: boolean;
@@ -373,6 +376,7 @@ export function debtorPlans(states: ItemState[], events: CollectionEvent[], toda
       items, open: money(open.reduce((s, i) => s + i.balance, 0)), overdue: money(open.filter(item => item.daysOverdue > 0).reduce((s, i) => s + i.balance, 0)),
       buckets, oldestDaysOverdue: Number.isFinite(oldest) ? oldest : 0, stage, stageReason, lastReminder: last ? { date: last.date, stage: last.stage, channel: last.channel } : null,
       remindersAtStage, nextReminder, needsDecision, paused,
+      remindersSent: reminders.length, highestReminderStage: reminders.reduce<Stage | null>((top, event) => (!top || RANK[event.stage] > RANK[top] ? event.stage : top), null),
     });
   }
   // the most overdue money first
@@ -381,7 +385,9 @@ export function debtorPlans(states: ItemState[], events: CollectionEvent[], toda
 
 // ── Drafts in Arabic and English ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export type Language = "ar" | "en";
-export type Draft = { debtor: string; key: string; stage: Stage; language: Language; subject: string; email: string; whatsapp: string; to: { email: string | null; phone: string | null } };
+/** The letter's wording: polite, a first reminder of a late or a very late debt (no reminder on record), firm (one on record), final (a firm one on record). */
+export type Voice = "polite" | "firstLate" | "firstVeryLate" | "firm" | "final";
+export type Draft = { debtor: string; key: string; stage: Stage; voice: Voice; language: Language; subject: string; email: string; whatsapp: string; to: { email: string | null; phone: string | null } };
 
 const formatMoney = (n: number, currency: string, language: Language) => `${new Intl.NumberFormat(language === "ar" ? "ar-SA-u-nu-latn" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${language === "ar" && currency === "SAR" ? "ريال" : currency}`;
 
@@ -399,7 +405,7 @@ export function draftReminder(plan: DebtorPlan, language: Language, options: { s
       : `• ${item.kind === "claim" ? "Claim" : "Invoice"} ${item.number}: ${formatMoney(item.balance, item.currency, language)}, ${late ? `due ${item.dueDate} (${item.daysOverdue} days ago)` : `due on ${item.dueDate}`}${item.status === "broken_promise" && item.promise ? `, promised for ${item.promise.date}` : ""}`;
   });
   const total = formatMoney(chased.reduce((s, i) => s + i.balance, 0), plan.currency, language);
-  const replyBy = nextWorkday(addDays(options.today, plan.stage === "final" ? 3 : plan.stage === "firm" ? 5 : 7));
+  const replyBy = nextWorkday(addDays(options.today, plan.stage === "polite" ? 7 : plan.stage === "final" && plan.highestReminderStage && RANK[plan.highestReminderStage] >= RANK.firm ? 3 : 5));
   const sender = options.sender.trim() || (language === "ar" ? "فريق الحسابات" : "Accounts team");
   const gov = chased.find(item => item.deadlines);
   const govLine = gov?.deadlines
@@ -407,18 +413,29 @@ export function draftReminder(plan: DebtorPlan, language: Language, options: { s
       ? `ووفق المادة 132 من اللائحة التنفيذية لنظام المنافسات والمشتريات الحكومية، كان موعد اعتماد المستخلص ${gov.number} وإرسال أمر الدفع ${gov.deadlines.approveBy}.`
       : `Under article 132 of the implementing regulations of the Government Tenders and Procurement Law, claim ${gov.number} was due for approval and a payment order by ${gov.deadlines.approveBy}.`
     : "";
-  const text = language === "ar" ? {
+  // The wording claims only reminders on record (coordinator's buyer check 2026-12-23: a first letter said «despite our earlier reminder» or «final
+  // notice before escalation» while the screen showed no reminder). With none on record the first letter is a first reminder: firmer the later it
+  // is, claiming nothing. «Despite our earlier reminder» needs one on record; the final notice needs a firm or final one on record.
+  const voice: Voice = plan.stage === "polite" ? "polite"
+    : !plan.remindersSent ? (plan.oldestDaysOverdue >= STAGE_FROM.final ? "firstVeryLate" : "firstLate")
+    : plan.stage === "final" && plan.highestReminderStage && RANK[plan.highestReminderStage] >= RANK.firm ? "final" : "firm";
+  const words = language === "ar" ? {
+    firstLate: { subject: `تذكير: مبالغ متأخرة ${total}`, open: `السلام عليكم ${plan.debtor}،`, body: "نذكّركم بالمبالغ التالية التي تجاوزت موعد استحقاقها:", ask: `نرجو السداد أو تحديد موعد مؤكد للسداد قبل ${replyBy}، وإن كان هناك ما يمنع السداد فأخبرونا لنحلّه معاً.`, close: "مع التقدير،" },
+    firstVeryLate: { subject: `تذكير مهم: مبالغ متأخرة ${total}`, open: `السلام عليكم ${plan.debtor}،`, body: "نذكّركم بالمبالغ التالية، وقد تجاوز بعضها موعد استحقاقه بأكثر من شهرين:", ask: `نرجو إعطاء هذا الأمر أولوية، والسداد أو تحديد موعد مؤكد للسداد قبل ${replyBy}. وإن كان هناك ما يمنع السداد فأخبرونا لنحلّه معاً.`, close: "مع التقدير،" },
     polite: { subject: `تذكير ودي: مبالغ مستحقة ${total}`, open: `السلام عليكم ${plan.debtor}،`, body: "نود تذكيركم بلطف بالمبالغ التالية:", ask: `نرجو التكرم بالسداد أو إفادتنا بموعد السداد المتوقع قبل ${replyBy}.`, close: "شاكرين تعاونكم،" },
     firm: { subject: `متابعة: مبالغ متأخرة ${total}`, open: `السلام عليكم ${plan.debtor}،`, body: "لم يصلنا بعد سداد المبالغ التالية رغم تذكيرنا السابق:", ask: `نرجو السداد أو تحديد موعد مؤكد للسداد قبل ${replyBy}، وإن كان هناك ما يمنع السداد فأخبرونا لنحلّه معاً.`, close: "مع التقدير،" },
     final: { subject: `إشعار أخير قبل التصعيد: ${total}`, open: `السلام عليكم ${plan.debtor}،`, body: "هذا إشعار أخير بشأن المبالغ التالية المتأخرة:", ask: `نرجو السداد قبل ${replyBy}. إن لم نتلقَّ السداد أو موعداً مؤكداً، سنتابع الأمر عبر القنوات المتفق عليها في العقد.`, close: "مع التحية،" },
-  }[plan.stage] : {
+  }[voice] : {
+    firstLate: { subject: `Reminder: ${total} overdue`, open: `Hello ${plan.debtor},`, body: "This is a reminder of the following amounts, which are past their due date:", ask: `Please pay or confirm a payment date by ${replyBy}. If something is holding the payment, tell us and we will sort it out together.`, close: "Kind regards," },
+    firstVeryLate: { subject: `Important reminder: ${total} overdue`, open: `Hello ${plan.debtor},`, body: "This is a reminder of the following amounts, some of them more than two months past their due date:", ask: `Please treat this as a priority and pay or confirm a payment date by ${replyBy}. If something is holding the payment, tell us and we will sort it out together.`, close: "Kind regards," },
     polite: { subject: `Friendly reminder: ${total} outstanding`, open: `Hello ${plan.debtor},`, body: "A friendly reminder of the following amounts:", ask: `Could you arrange payment, or let us know the expected payment date, by ${replyBy}?`, close: "Thank you," },
     firm: { subject: `Follow-up: ${total} overdue`, open: `Hello ${plan.debtor},`, body: "We have not yet received payment for the following, despite our earlier reminder:", ask: `Please pay or confirm a payment date by ${replyBy}. If something is holding the payment, tell us and we will sort it out together.`, close: "Kind regards," },
     final: { subject: `Final notice before escalation: ${total}`, open: `Hello ${plan.debtor},`, body: "This is a final notice about the following overdue amounts:", ask: `Please pay by ${replyBy}. If we do not receive payment or a confirmed date, we will follow up through the channels agreed in our contract.`, close: "Regards," },
-  }[plan.stage];
+  }[voice];
+  const text = words;
   const email = [text.open, "", text.body, ...lines, "", language === "ar" ? `الإجمالي: ${total}` : `Total: ${total}`, ...(govLine ? ["", govLine] : []), "", text.ask, "", text.close, sender].join("\n");
   const whatsapp = [text.open, text.body, ...lines, language === "ar" ? `الإجمالي: ${total}` : `Total: ${total}`, ...(govLine ? [govLine] : []), text.ask, `${text.close} ${sender}`].join("\n");
-  return { debtor: plan.debtor, key: plan.key, stage: plan.stage, language, subject: text.subject, email, whatsapp, to: { email: plan.email, phone: plan.phone } };
+  return { debtor: plan.debtor, key: plan.key, stage: plan.stage, voice, language, subject: text.subject, email, whatsapp, to: { email: plan.email, phone: plan.phone } };
 }
 
 /** Links that open the person's OWN email app or WhatsApp with the message filled in. Nothing is sent from DASHIO: the person presses send there. */
