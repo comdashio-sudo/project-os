@@ -10,9 +10,10 @@
 // Region: the functions run in Singapore (sin1) to sit next to the Supabase project (vercel.json "regions" and the function's own config).
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
+import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
@@ -41,7 +42,7 @@ for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file
 const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
-const { renderStorePage, allOfferPaths, ownFileOpenSlug } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+const { renderStorePage, allOfferPaths, ownFileOpenSlug, storeSeoPages } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
 // which browser-only tools take the buyer's own file: every page is committed closed, and only a tool out of the one setting (shared/storeCatalog.ts
 // OWN_FILE_CLOSED) is opened here, so a page the build does not reach stays closed
 for (const slug of readdirSync(join(output, "static", "tools")).filter(name => name !== "kit")) {
@@ -75,6 +76,31 @@ for (const page of DRAWN_PAGES) {
   if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of ${page.path} has no title`);
   writeFileSync(join(output, "static", page.file), storePageHtml(indexHtml, pageAssets(viteManifest, page.page), undefined, drawn, seedText, readBuiltCss));
 }
+
+// Search and link previews (coordinator's order 2026-12-24; shared/storeSeo.ts): each store page gets its own title, description, canonical, language
+// addresses, sharing card and, with a true price, its product data, in Arabic (the page itself) and in an English and an Urdu copy that the CDN serves
+// for ?lang=en and ?lang=ur. The copies differ in their <head> only: the drawing below it is the same Arabic page the app replaces.
+const seoPages = storeSeoPages(seedData?.storefront);
+const seoFile = page => (page.path === "/" ? listPage.file : page.path === "/policies" ? DRAWN_PAGES.find(drawnPage => drawnPage.path === "/policies").file : offerPageFile(page.slug));
+const languageRoutes = [];
+for (const page of seoPages) {
+  const file = seoFile(page);
+  const arabic = readFileSync(join(output, "static", file), "utf8");
+  const own = page.slug ? `/store/og/${page.slug}.png` : null;
+  const image = own && existsSync(join(output, "static", own)) ? own : DEFAULT_OG_IMAGE;
+  if (!existsSync(join(output, "static", image))) throw new Error(`build-vercel: the sharing picture ${image} is missing`);
+  for (const language of SEO_LANGUAGES) {
+    const target = languagePageFile(file, language);
+    mkdirSync(join(output, "static", target, ".."), { recursive: true });
+    writeFileSync(join(output, "static", target), withSeoHead(arabic, seoHead(page, language, { origin: SITE_ORIGIN, siteName: SITE_NAME, image, imageSize: OG_IMAGE_SIZE, languages: SEO_LANGUAGES, pageUrl, site: STORE_PAGE_SEO["/"] })));
+    if (language === "ar") continue;
+    const paths = page.path === "/" ? ["^/$", "^/products/?$"] : [`^${page.path}/?$`];
+    for (const src of paths) languageRoutes.push({ src, has: [{ type: "query", key: "lang", value: language }], dest: `/${target}`, headers: { "Cache-Control": NO_CACHE } });
+  }
+}
+writeFileSync(join(output, "static", "sitemap.xml"), sitemapXml(seoPages.map(page => page.path), SEO_LANGUAGES, pageUrl));
+writeFileSync(join(output, "static", "robots.txt"), robotsTxt(SITE_ORIGIN));
+console.log(JSON.stringify({ seoPages: seoPages.length, withPrice: seoPages.filter(page => page.prices.length).map(page => page.path) }));
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
@@ -118,6 +144,8 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: "/api/(.*)", dest: "/api" },
     { src: "/healthz", dest: "/api" },
     // the site's root is the store for a visitor (client/src/App.tsx Root), so it opens on the store's drawn page (before the filesystem, which would answer "/" with index.html); a signed-in person moves on to the workspace
+    // ?lang=en and ?lang=ur get the copy of the page whose <head> is in that language (search and link previews, above), before the Arabic page
+    ...languageRoutes,
     { src: "^/$", dest: "/products.html", headers: { "Cache-Control": NO_CACHE } },
     { handle: "filesystem" },
     // the store's pages open on the store's own first page (see above); every other route on the app's

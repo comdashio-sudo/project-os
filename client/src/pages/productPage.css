@@ -8,6 +8,10 @@
 .pd-facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 0;padding:0;list-style:none;color:var(--sl-soft);font-size:14.5px}
 .pd-facts li{display:inline-flex;align-items:center;gap:8px}
 .pd-facts svg{color:var(--dashio-aqua);flex:none}
+/* the three facts keep room for two lines from 761 px, so the hero does not change height when the store font arrives: in the stand-in font they wrapped
+   onto a second line (52 px) and in the store font they fit one (22 px), and the centred picture beside them moved (live, 2026-12-24: page jump 0.249 at
+   413 ms on the ZDE page, before the app had started; proof in /mnt/project-files/dashio/speed/lcp-proof-2026-12-24/) */
+@media (min-width:761px){.pd-facts{min-height:52px;align-content:flex-start}}
 .pd-body{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:72px}
 .pd-h2{font-size:clamp(22px,2vw,28px)!important}
 
