@@ -8,12 +8,12 @@
 //   · a "soon" item has no trial or buy button, and no item claims instant online payment while PAYMENT.online is false.
 //   · the only previews are ones made from the product itself on made-up data, and they say so.
 import type { CatalogLanguage } from "./productCatalog";
-import { UR } from "./storeMarketingUr";
+import { urduWord } from "./storeUrdu";
 import { ZDE_PRIVACY } from "./zeroDataEntryPrivacy";
 
 export type Words = { ar: string; en: string; ur?: string };
 /** Urdu readers get the Urdu written beside the words, else the store's Urdu dictionary (shared/storeMarketingUr.ts), and English only where neither has it. */
-export const say = (words: Words, language: CatalogLanguage) => (language === "ar" ? words.ar : language === "ur" ? words.ur ?? UR[words.en] ?? words.en : words.en);
+export const say = (words: Words, language: CatalogLanguage) => (language === "ar" ? words.ar : language === "ur" ? words.ur ?? urduWord(words.en) ?? words.en : words.en);
 
 export type StoreNeed = "education" | "business" | "careers" | "design" | "automation" | "engineering";
 export type StoreRole = "owner" | "finance" | "operations" | "sales";
