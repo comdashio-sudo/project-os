@@ -5,6 +5,8 @@
 import type { ClosedPeriod } from "./ownFilePause";
 import { TRYOUTS } from "./storeTryouts";
 import { PRODUCTS, PRODUCT_PAGES, productPath, type CatalogLanguage, type CatalogProductCode } from "./productCatalog";
+import { urduOf } from "./storeCatalogUr";
+import { urduWord } from "./storeUrdu";
 
 export type StorePlatform = "DASHIO" | "TASLEEM";
 export type StoreKind = "tool" | "package" | "product";
@@ -55,14 +57,14 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     { ar: "جاهز الآن: معاينة ملفك وما سيُكتب في جدولك والتنبيهات ومسودة الرد. الالتقاط التلقائي المجدول من بريدك إلى Drive وGoogle Sheets لم يُثبت بعد، ولا يُباع قبل أن يثبت.", en: "Ready now: a preview of your file, what would be written to your sheet, the alerts and the reply draft. The scheduled pick-up from your mail into Drive and Google Sheets is not proven yet and is not sold until it is.", ur: "ابھی تیار: آپ کی فائل کا پیش منظر، شیٹ میں کیا لکھا جائے گا، الرٹس اور جواب کا مسودہ۔ میل سے Drive اور Google Sheets میں خودکار شیڈول ابھی ثابت نہیں ہوا اور ثابت ہونے تک نہیں بیچا جاتا۔" },
     "ready", "/autopilot/preview"),
   tool("INVEST", ["investment", "money"],
-    { ar: "Investment Risk Simulator — محاكي مخاطر الاستثمار (Dashio Invest)", en: "Investment Risk Simulator (Dashio Invest)", ur: "Investment Risk Simulator (Dashio Invest)" },
+    { ar: "Investment Risk Simulator — محاكي مخاطر الاستثمار (Dashio Invest)", en: "Investment Risk Simulator (Dashio Invest)", ur: "سرمایہ کاری رسک سمیولیٹر (Dashio Invest)" },
     { ar: "حوّل دراسة Excel إلى محاكٍ: سعر التعادل وأقصى ثمن للأرض لهامش تختاره.", en: "Turn an Excel study into a simulator: the break-even price and the most you can pay for the land for the margin you choose.", ur: "Excel اسٹڈی کو سمیولیٹر بنائیں: بریک ایون قیمت اور زمین کی زیادہ سے زیادہ قیمت۔" },
     "ready", "/invest", "/tools/invest/index.html"),
   tool("COLLECTIONS", ["money"],
     { ar: "وكيل التحصيل", en: "The collections agent", ur: "وصولی ایجنٹ" },
     { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسائل التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or progress claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself.", ur: "اپنی رسیدیں یا بل اپ لوڈ کریں: یہ واجب الادا رقم کو عمر کے لحاظ سے ترتیب دے کر ہر گاہک کی یاد دہانی تیار کرتا ہے، جو آپ خود بھیجتے ہیں۔" },
     "ready", "/collections/try"),
-  // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; Urdu readers get the English line.
+  // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; their Urdu is in shared/storeMarketingUr.ts.
   ...([
     ["PROFIT_LENS", ["money"], "Profit Lens — الربح الحقيقي للمتجر", "Profit Lens — your store's true profit", "كم يبقى لك فعلاً من كل طلب بعد عمولة المنصة والشحن والإعلان والمرتجعات والضريبة، وما الذي يرفع ربحك أكثر.", "What you really keep from each order after the platform fee, shipping, ads, returns and VAT, and what lifts your profit most."],
     ["MENU_PROFIT", ["money", "reports"], "Menu Profit — ربح المنيو", "Menu Profit", "تكلفة كل طبق من مكوناته، وربحه في الصالة والتوصيل وكل تطبيق، والسعر الذي يصحح الخسارة.", "The cost of every dish from its ingredients, its profit in the hall, own delivery and each app, and the price that fixes a loss."],
@@ -73,13 +75,15 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     ["SMART_COMPARE", ["money"], "Smart Compare — مقارنة عروض الموردين", "Smart Compare", "يطابق بنود عروض الموردين رغم اختلاف كتابتها، ويوحّد الوحدات والضريبة، ويقول لك من أين تشتري وكم توفر.", "It matches supplier quote lines however they are written, aligns units and VAT, and tells you where to buy and how much you save."],
     ["CASHFLOW_SIMULATOR", ["money", "planning"], "محاكي التدفق النقدي", "Cashflow Simulator", "رصيدك شهراً بشهر مع رمضان والصيف والرواتب والضريبة، ومتى يحدث العجز ولماذا، وأي إجراء يحميك أكثر.", "Your cash month by month with Ramadan, summer, salaries and VAT, when the shortfall comes and why, and which step protects you most."],
   ] as [string, StoreTask[], string, string, string, string][]).map(([id, tasks, ar, en, benefitAr, benefitEn]): StoreItem =>
-    ({ ...tool(id, tasks, { ar, en, ur: en }, { ar: benefitAr, en: benefitEn, ur: benefitEn }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` })),
+    ({ ...tool(id, tasks, { ar, en, ur: urduOf(en) }, { ar: benefitAr, en: benefitEn, ur: urduOf(benefitEn) }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` })),
 ];
 
+/** Words whose Urdu is looked up when it is read, not when the catalogue loads: the dictionary reaches the browser only for an Urdu reader (storeUrdu.ts). */
+const lateUrdu = (words: { ar: string; en: string }): Record<CatalogLanguage, string> => ({ ar: words.ar, en: words.en, get ur() { return urduWord(words.en) ?? words.en; } });
 /** The newer try-outs of the owner's list of thirty (2026-12-24, shared/storeTryouts.ts): the same kind of page as a ready solution, but no server tool, no
  *  price and no sale. Kept apart from DASHIO_TOOLS, which is exactly the list the trial layer knows (server/productTrials.ts TOOL_CODES). */
 export const DASHIO_TRYOUTS: readonly StoreItem[] = TRYOUTS.map(({ id, name, outcome }) =>
-  ({ ...tool(id, ["management"], { ...name, ur: name.en }, { ar: outcome.ar, en: outcome.en, ur: outcome.ur ?? outcome.en }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` }));
+  ({ ...tool(id, ["management"], lateUrdu(name), lateUrdu(outcome), "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` }));
 const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS];
 
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. A server tool closed to the

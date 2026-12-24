@@ -24,7 +24,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () 
 ] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products", state.navigate] }));
 
-afterEach(() => { cleanup(); state.listAll = true; state.pricesPending = false; sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.navigate.mockClear(); state.startLogin.mockClear(); });
+afterEach(() => { cleanup(); state.listAll = true; state.pricesPending = false; sessionStorage.clear(); window.history.replaceState(null, "", "/"); state.authenticated = false; state.language = "ar"; state.navigate.mockClear(); state.startLogin.mockClear(); });
 
 // the store opens on the four most requested; the whole catalogue is one press away
 const showAll = (container: HTMLElement) => { fireEvent.click(container.querySelector('[data-cta="show-all"]') as HTMLElement); return container; };
@@ -51,17 +51,13 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(Array.from(container.querySelectorAll("[data-need]")).map(need => need.getAttribute("data-need"))).toEqual(["business", "automation", "engineering"]);
     expect(container.querySelector("[data-need] [data-count]")?.textContent).not.toContain("قريباً");
     for (const need of Array.from(container.querySelectorAll("[data-need] img"))) expect(need.getAttribute("src")).toMatch(/^\/store\/sections\/[a-z]+\.svg$/);
-    // the hero product (coordinator's order 2026-12-23): ZDE first, with its week trial, the free VAT template and the request-contact form
-    expect(container.querySelector('[data-section="hero"] .sl-h1-main')?.textContent).toBe("أنجز في دقائق ما يأخذ منك يوماً كاملاً.");
-    // owner, 2026-12-23: with the tools closed to the buyer's own file, the first screen leads with the examples and the form, never a trial on the buyer's data
-    expect(container.querySelector('[data-cta="hero-examples"]')?.textContent).toBe("شاهد الأمثلة");
-    expect(container.querySelector('[data-cta="hero-lead"]')?.getAttribute("href")).toBe("#store-lead");
+    // the opening (owner's pick «نافذة حية», 2026-12-24): «متجر» in the one title, who it is for, one button to the window, never a trial on the buyer's data
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    expect(container.querySelector('[data-section="hero"] h1')?.textContent).toBe("متجر داشيو: موظفون رقميون ينجزون شغلك");
+    expect(container.querySelector('[data-section="hero"] .sl-lead')?.textContent).toMatch(/^لأصحاب المحلات ومحاسبيهم: أدوات تراها تعمل الآن على أمثلة/);
+    expect(container.querySelector('[data-cta="hero-window"]')?.getAttribute("href")).toBe("#store-window");
     expect(container.querySelector('[data-cta="hero-trial"]')).toBeNull();
-    // the hero keeps two buttons so the demo shows on a phone's first screen; the free template sits in the closing section (coordinator, 2026-12-23)
-    expect(container.querySelectorAll('[data-section="hero"] .sl-ctas .sl-btn').length).toBe(2);
     expect(container.querySelector('[data-section="trial"] [data-cta="hero-free-template"]')?.getAttribute("href")).toBe("/free/vat-invoice-check");
-    // the line under the headline names only what sells today, never a section that is still «قريباً»
-    expect(container.querySelector('[data-section="hero"] .sl-h1-sub')?.textContent).toBe("أمثلة جاهزة اليوم في الأعمال والأتمتة والمشاريع الهندسية.");
     expect(container.textContent).not.toContain("الأكثر طلباً");
     expect(container.querySelector('[data-section="lead"] [data-lead-form="STORE"]')).toBeTruthy();
     // no headline speaks only to construction sites
@@ -80,6 +76,14 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(container.querySelector('article[data-product="ZERO_DATA_ENTRY"] [data-price-line="live"]')?.textContent).toContain("99");
     expect(container.querySelector('article[data-product="PMO"] [data-price-line="quote"]')).toBeTruthy();
     expect(container.querySelector('article[data-product="TSL-ITP"] [data-price-line="tasleem"]')).toBeTruthy();
+  });
+
+  it("no price on the list stands without its total with VAT (the owner's approved /policies: every price before and with VAT)", () => {
+    const container = showAll(render(<Products />).container);
+    const live = Array.from(container.querySelectorAll('[data-price-line="live"]'));
+    expect(live.length).toBeGreaterThan(0);
+    for (const line of live) expect(line.querySelector("[data-with-vat]")?.textContent, line.textContent ?? "").toMatch(/شامل الضريبة/);
+    expect(container.querySelector('article[data-product="ZERO_DATA_ENTRY"] [data-with-vat]')?.textContent).toContain("113.85");
   });
 
   it("NEGATIVE (coordinator, 2026-12-23): the 169 SAR bundle sells Autopilot, a preview, so even an answer that still holds its row draws no bundle and no 169", () => {
@@ -132,16 +136,6 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     for (const link of Array.from(container.querySelectorAll("a[href]"))) expect(link.getAttribute("href")).not.toMatch(/token|key|secret|session/i);
   });
 
-  it("the Zero Data Entry example finds 800 + 400 against an invoice's stated 1250, in the browser only", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<Products />);
-    const verdict = () => container.querySelector('[data-example="zero-data-entry"] [role="status"]') as HTMLElement;
-    expect(verdict().getAttribute("data-verdict")).toBe("mismatch");
-    const stated = within(container.querySelector('[data-example="zero-data-entry"]') as HTMLElement).getByLabelText("الإجمالي المكتوب في الفاتورة");
-    await user.clear(stated); await user.type(stated, "1380");
-    expect(verdict().getAttribute("data-verdict")).toBe("ok");
-  });
-
   it("a visitor who chooses a company package is sent to sign in with the choice kept for the sign-up form", async () => {
     const user = userEvent.setup();
     const container = showAll(render(<Products />).container);
@@ -173,17 +167,57 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(state.navigate).not.toHaveBeenCalledWith(expect.stringMatching(/^\/try\//));
   });
 
-  it("the live-shift hero shows a synthetic tax invoice read to a mismatch, says it is an example, and keeps the mobile bar hidden on the first screen", () => {
+  it("the window holds the three listed tools, opens on Zero Data Entry catching 1,380 against a stated 1,400, and sells nothing while they are closed", () => {
     const { container } = render(<Products />);
-    const stage = container.querySelector('[data-stage="live"]') as HTMLElement;
-    expect(stage.getAttribute("role")).toBe("img");
-    expect(stage.textContent).toContain("لا يقرأ ملفاً ولا يرسل شيئاً");
-    expect(stage.querySelector(".sl-verdict")?.hasAttribute("data-in")).toBe(true); // no matchMedia in jsdom: the still picture, ending on the verdict
-    expect(stage.querySelector(".sl-verdict")?.textContent).toContain("1,380"); // 1,200 before VAT + VAT 180 against a stated 1,400; no item lines, as the reader reads none
-    expect(stage.textContent).not.toContain("الصنف");
+    const window_ = container.querySelector('[data-section="window"]') as HTMLElement;
+    // one tab per listed tool, as radio buttons with no script, the first one chosen in the drawing and in the app alike
+    expect(Array.from(window_.querySelectorAll("input[type=radio]")).map(input => [input.id, (input as HTMLInputElement).checked])).toEqual([["sw-zde", true], ["sw-dash", false], ["sw-lens", false]]);
+    expect(Array.from(window_.querySelectorAll("label[for]")).map(label => label.getAttribute("for"))).toEqual(["sw-zde", "sw-dash", "sw-lens"]);
+    // the caught mistake, from the reader's own output on the made-up invoice (shared/storeScenes/zeroDataEntry.ts)
+    const found = window_.querySelector('[data-pane="zde"] [data-found]') as HTMLElement;
+    expect(found.textContent).toContain("1,200");
+    expect(found.textContent).toContain("1,380");
+    expect(found.textContent).toContain("1,400");
+    expect(found.textContent).toContain("يزيد 20 ريال");
+    expect(window_.querySelector('[data-pane="zde"] [data-scene="zero-data-entry"]')).toBeTruthy();
+    // NEGATIVE: closed to the buyer's own file (OWN_FILE_CLOSED), so no price, no «جرّبه», only the example and «tell me when it opens»
+    expect(window_.textContent).not.toMatch(/ريال شهرياً|مرة واحدة|جرّبه/);
+    expect(window_.querySelector('[data-cta="window-try-zde"]')).toBeNull();
+    for (const key of ["zde", "dash", "lens"]) expect(window_.querySelector(`[data-cta="window-notify-${key}"]`)?.getAttribute("href")).toBe("#store-lead");
+    // nothing that waits on the app: the window's links are plain links, its tabs plain labels
+    expect(window_.querySelectorAll("button:not([data-scene] button)").length).toBe(0);
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
-    // NEGATIVE (coordinator, 2026-12-23): no example countdown on the store page, it read as pressure on the buyer
     expect(container.querySelector("[data-clock]")).toBeNull();
+    // the store has more than the window shows: one link to every product and section, and no count of products anywhere in the opening
+    expect(window_.querySelector('[data-cta="window-all"]')?.getAttribute("href")).toBe("#store-offers");
+    expect(container.querySelector("#store-offers")).toBeTruthy();
+    expect(container.querySelector('[data-section="hero"]')?.textContent).not.toMatch(/(ثلاث|ثلاثة|\d+) (أدوات|منتجات|حلول)/);
+  });
+
+  it("the window draws the same in English, with no Arabic in it", () => {
+    state.language = "en";
+    const { container } = render(<Products />);
+    const window_ = container.querySelector('[data-section="window"]') as HTMLElement;
+    expect(window_.textContent).toContain("SAR 20 too much");
+    for (const buy of Array.from(window_.querySelectorAll(".sw-buy"))) expect(buy.textContent).not.toMatch(/[\u0600-\u06FF]/);
+  });
+});
+
+// Owner 2026-12-23 («لم اعرف كيف اعود للقائمة»): the list keeps the buyer's place while he is on it, not when it unmounts, because by then the address and the
+// scroll already belong to the offer page he opened (the first build kept /products/shop-stock as the way back, seen in the 390 px screenshots).
+describe("the list keeps the place the buyer leaves it at", () => {
+  it("keeps this page, the section and the scroll at the moment of the press", async () => {
+    window.history.replaceState(null, "", "/products?need=business");
+    const { container, unmount } = render(<Products />);
+    Object.defineProperty(window, "scrollY", { value: 2400, configurable: true });
+    window.dispatchEvent(new Event("scroll"));
+    const link = container.querySelector('[data-section="offers"] a') as HTMLElement;
+    fireEvent.pointerDown(link);
+    window.history.replaceState(null, "", "/products/shop-stock");
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    unmount();
+    // and the page the press leads to, so that page knows the buyer came from the list
+    expect(JSON.parse(sessionStorage.getItem("dashio.store.return")!)).toEqual({ path: "/products", need: "business", y: 2400, next: link.getAttribute("href")!.split("?")[0] });
   });
   it("the store's own two forms ask about a tool to agree on, never promise to set a product up (coordinator, 2026-12-24)", () => {
     const { container } = render(<Products />);

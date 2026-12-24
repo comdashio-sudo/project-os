@@ -26,7 +26,8 @@
 .pd-outputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
 .pd-outputs li{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent);color:#fff;font-size:15.5px;line-height:1.6}
 .pd-outputs svg{color:var(--dashio-aqua)}
-.pd-num{position:absolute;top:14px;inset-inline-end:16px;font:800 13px var(--sl-display);color:var(--sl-mute);letter-spacing:.04em}
+.pd-out-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pd-num{font:800 13px var(--sl-display);color:var(--sl-mute);letter-spacing:.04em}
 
 /* how it works: stations on a line */
 .pd-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0 0;padding:0;list-style:none;position:relative}
@@ -65,6 +66,20 @@
 .pd-related span{font:700 16px/1.5 var(--sl-display);color:#fff}
 .pd-related small{color:var(--sl-mute);font-size:13.5px}
 
+/* «بعد الدفع» (owner's order V6, 2026-12-23): three short lines with their icons, one under the other at every width so each reads whole on a 390 px phone */
+.pd-paid ul{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
+.pd-paid li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;padding:14px 16px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent)}
+.pd-paid-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--dashio-aqua);color:var(--dashio-aqua);background:var(--sl-deep)}
+.pd-paid b{display:block;font:700 15.5px/1.5 var(--sl-display);color:#fff}
+.pd-paid b:lang(ur){font-family:var(--font-urdu)}
+.pd-paid p{margin:4px 0 0;color:var(--sl-soft);font-size:15px;line-height:1.7}
+.pd-paid a{color:var(--dashio-aqua);font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+/* «منتجات مشابهة»: the related cards with the price and the way in */
+.pd-related [data-price-line]{color:var(--sl-soft)}
+.pd-related [data-price-line] span{font:inherit;font-size:13px;color:var(--sl-mute)}
+.pd-related [data-price-line] b{color:#fff}
+.pd-related .pd-similar-go{margin-top:auto;padding-top:6px;font-style:normal;font-weight:700;font-size:14px;color:var(--dashio-aqua)}
+
 /* the closing band */
 .pd-close{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;margin-top:8px;padding:clamp(24px,3.4vw,44px);border-radius:24px;border:1px solid #1F6B73;background:radial-gradient(120% 140% at 100% 0%,#0F3A4A 0%,var(--sl-deep) 58%);position:relative;overflow:hidden}
 .pd-close p{margin:8px 0 0;color:var(--sl-soft)}
@@ -84,6 +99,30 @@
   .pd-page .sl-mbar>*{flex:1}
 }
 
+/* Owner 2026-12-23 («اريد ابداع… وليس شيئاً عادياً»): each family of services draws its own world behind the offer's title, in light inline SVG and
+   gradients (no image file, nothing to wait for, nothing that moves the page): engineering a blueprint with a building and a tower crane, business a
+   ruled ledger with rising bars and coins, automation a circuit board around a chip. With the words covered, the drawing alone tells the family. On a wide
+   screen the drawing spreads out behind the scene, so the offer's scene stands on its own world and no line crosses the title; on a phone it sits faint
+   behind the title. */
+.pd-hero[data-family]::before{-webkit-mask-image:linear-gradient(to bottom,#000 30%,transparent);mask-image:linear-gradient(to bottom,#000 30%,transparent)}
+.pd-hero[data-family=engineering]::before{background-image:linear-gradient(color-mix(in srgb,#2ED3C6 9%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,#2ED3C6 9%,transparent) 1px,transparent 1px);background-size:32px 32px}
+.pd-hero[data-family=business]::before{background-image:linear-gradient(color-mix(in srgb,#9BE36B 10%,transparent) 1px,transparent 1px);background-size:100% 30px}
+.pd-hero[data-family=automation]::before{background-image:radial-gradient(color-mix(in srgb,#6FC3FF 26%,transparent) 1.3px,transparent 1.6px);background-size:22px 22px}
+.pd-hero[data-family]::after{content:"";position:absolute;pointer-events:none;top:42%;inset-inline-end:-3%;width:min(900px,58%);aspect-ratio:600/420;transform:translateY(-50%);background:no-repeat center/contain;opacity:.6;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 80%);mask-image:linear-gradient(to bottom,#000 55%,transparent 80%)}
+.pd-hero[data-family=engineering]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 420' fill='none' stroke='%232ED3C6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke-opacity='.55'%3E%3Cpath d='M150 380V170h120v210M270 380V230h110v150M150 200h120M150 230h120M150 260h120M150 290h120M150 320h120M150 350h120M270 260h110M270 290h110M270 320h110M270 350h110'/%3E%3Cpath d='M180 170v210M210 170v210M240 170v210M305 230v150M340 230v150'/%3E%3Cpath d='M440 380V60M440 60l-210 0M440 60l60 0M440 60l-30-30h30zM430 380h20M440 90l-22 -30M440 130l-22 -40M440 170l-22 -40M440 210l-22 -40M440 250l-22 -40M440 290l-22 -40M440 330l-22 -40M418 60V380'/%3E%3Cpath d='M260 60v64M250 124h20v14h-20z'/%3E%3Cpath d='M500 60h30v24h-30z'/%3E%3C/g%3E%3Cg stroke-opacity='.8' stroke-width='1.5'%3E%3Cpath d='M150 400h230M150 394v12M380 394v12M150 400l10-4M150 400l10 4M380 400l-10-4M380 400l-10 4'/%3E%3Cpath d='M120 170v210M114 170h12M114 380h12'/%3E%3C/g%3E%3C/svg%3E")}
+.pd-hero[data-family=business]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 420' fill='none' stroke='%239BE36B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke-opacity='.55'%3E%3Cpath d='M110 380h420'/%3E%3Cpath d='M140 380v-70h44v70M210 380v-110h44v110M280 380v-90h44v90M350 380v-160h44v160M420 380v-220h44v220'/%3E%3Cpath d='M130 290l80-60 70 30 70-90 90-70' stroke-opacity='.9' stroke-width='3'/%3E%3Cpath d='M440 100l30-10-6 32' stroke-opacity='.9' stroke-width='3'/%3E%3Cellipse cx='520' cy='350' rx='34' ry='10'/%3E%3Cpath d='M486 350v-14M554 350v-14'/%3E%3Cellipse cx='520' cy='336' rx='34' ry='10'/%3E%3Cpath d='M486 336v-14M554 336v-14'/%3E%3Cellipse cx='520' cy='322' rx='34' ry='10'/%3E%3Cpath d='M486 322v-14M554 322v-14'/%3E%3Cellipse cx='520' cy='308' rx='34' ry='10'/%3E%3Cpath d='M60 60h120v170l-15-10-15 10-15-10-15 10-15-10-15 10-15-10-15 10z'/%3E%3Cpath d='M78 90h84M78 115h60M78 140h84M78 165h50M78 195h84' stroke-opacity='.8'/%3E%3C/g%3E%3C/svg%3E")}
+.pd-hero[data-family=automation]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 420' fill='none' stroke='%236FC3FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke-opacity='.55'%3E%3Crect x='250' y='150' width='110' height='110' rx='14'/%3E%3Crect x='275' y='175' width='60' height='60' rx='8' stroke-opacity='.9'/%3E%3Cpath d='M270 150v-30M290 150v-50M310 150v-30M330 150v-50M270 260v30M290 260v50M310 260v30M330 260v50M250 170h-40M250 190h-80M250 220h-60M250 240h-90M360 170h40M360 190h80M360 220h60M360 240h90'/%3E%3Cpath d='M290 100h-90v-40M330 100h110l30-30M170 190v-70h-60M160 240v80h-70M440 190l40-40h50M450 240v70h60M290 310v40h-80M330 310v60h120'/%3E%3C/g%3E%3Cg fill='%236FC3FF' fill-opacity='.7' stroke='none'%3E%3Ccircle cx='200' cy='60' r='5'/%3E%3Ccircle cx='470' cy='70' r='5'/%3E%3Ccircle cx='110' cy='120' r='5'/%3E%3Ccircle cx='90' cy='320' r='5'/%3E%3Ccircle cx='530' cy='150' r='5'/%3E%3Ccircle cx='510' cy='310' r='5'/%3E%3Ccircle cx='210' cy='350' r='5'/%3E%3Ccircle cx='450' cy='370' r='5'/%3E%3Ccircle cx='270' cy='120' r='4'/%3E%3Ccircle cx='330' cy='290' r='4'/%3E%3C/g%3E%3Cg stroke-opacity='.5' transform='translate(500 380)'%3E%3Ccircle r='18'/%3E%3Cpath d='M0-30v8M0 22v8M-30 0h8M22 0h8M-21-21l6 6M15 15l6 6M-21 21l6-6M15-15l6-6'/%3E%3C/g%3E%3C/svg%3E")}
+.pd-hero[data-family]>.sl-wrap{z-index:1}
+@media (max-width:1100px){.pd-hero[data-family]::after{top:8px;transform:none;inset-inline-end:-6%;width:min(520px,92%);opacity:.3;-webkit-mask-image:linear-gradient(to bottom,#000 25%,transparent 72%);mask-image:linear-gradient(to bottom,#000 25%,transparent 72%)}}
+/* on a phone the offer's picture comes right after its title and price, before the buttons: the visitor meets the product at work on the first screen
+   (the coordinator's review of the 390 px pictures, 2026-12-23: it sat below both buttons and three ticks) */
+@media (max-width:1100px){
+  .pd-page .pd-hero>.sl-wrap{display:flex;flex-direction:column;align-items:stretch;gap:0}
+  .pd-hero-text{display:contents}
+  .pd-hero-text>.sl-kicker{order:1}.pd-hero-text>.sl-h1{order:2}.pd-hero-text>.sl-lead{order:3}.pd-hero-text>.pd-price{order:4}
+  .pd-hero>.sl-wrap>:not(.pd-hero-text){order:5;margin-block:20px 4px}
+  .pd-hero-text>.sl-ctas{order:6}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
+}
 /* a try-out panel with no clock (the tool is closed to the buyer's own file) takes the whole row; from 720px its line and its form sit side by side
    (coordinator, 2026-12-24: at 768 the form sat in a narrow column with two thirds of the row empty) */
 .pd-trial.pd-trial-solo{grid-template-columns:minmax(0,1fr)}

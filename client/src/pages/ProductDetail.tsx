@@ -10,26 +10,48 @@ import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
 import { withPageWords } from "@shared/storeTryoutPages";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
-import React, { useEffect, useMemo, useState } from "react";
+import { priceName } from "@shared/storeUrdu";
+import React, { useEffect, useMemo, useState, type ComponentType } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
 import { ContactToBuy } from "@/components/store/ContactToBuy";
 import { LeadForm } from "@/components/store/LeadForm";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { trpc } from "@/lib/trpc";
-import { storeMoney, unitLabel } from "@/components/store/money";
-import { availableToday, buildOffers, offerFromSlug, offerPath, tasleemPricing, type Offer } from "@/components/store/offers";
+import { storeMoney, unitLabel, withVat } from "@/components/store/money";
+import { availableToday, buildOffers, forSale, offerFromSlug, offerPath, tasleemPricing, type Offer } from "@/components/store/offers";
+import { AfterPayment, BeforeOrder, SimilarOffers } from "@/components/store/AfterPurchase";
 import { BrandMark, OfferActions, OfferPrice, ReadinessBadge, type StoreActions } from "@/components/store/StoreOffers";
 import type { Language } from "@/lib/language";
 import { Link, useLocation, useParams } from "wouter";
 import { PoliciesLink, ServiceRefundNote, ToolRefundNote } from "@/components/store/PoliciesLink";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
-import { LiveStage, StoreTitle, TrialClock } from "@/components/store/LiveStage";
+import { StoreTitle, TrialClock } from "@/components/store/LiveStage";
 import { ProductStage, hasStage } from "@/components/store/ProductStage";
+import { MenuProfitScene } from "@/components/store/scenes/MenuProfitScene";
+import { ShopStockScene } from "@/components/store/scenes/ShopStockScene";
+import { QuoteBuilderScene } from "@/components/store/scenes/QuoteBuilderScene";
+import { InstantDashboardScene } from "@/components/store/scenes/InstantDashboardScene";
+import { CashflowSimulatorScene } from "@/components/store/scenes/CashflowSimulatorScene";
+import { ZeroDataEntryScene } from "@/components/store/scenes/ZeroDataEntryScene";
+import { CollectionsScene } from "@/components/store/scenes/CollectionsScene";
+
+/** Products whose page holds a working scene drawn from the tool's own ready example. */
+const WORKING_SCENES: Record<string, ComponentType> = {
+  ZERO_DATA_ENTRY: ZeroDataEntryScene,
+  COLLECTIONS: CollectionsScene,
+  MENU_PROFIT: MenuProfitScene,
+  SHOP_STOCK: ShopStockScene,
+  QUOTE_BUILDER: QuoteBuilderScene,
+  INSTANT_DASHBOARD: InstantDashboardScene,
+  CASHFLOW_SIMULATOR: CashflowSimulatorScene,
+};
 import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { SectionWalk, StoreNav } from "@/components/store/StoreNav";
+import { familyOf, needOf } from "@/components/store/storeNav";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying
@@ -139,11 +161,11 @@ export default function ProductDetail() {
   // «الوردية الحية» (owner's choice, 2026-12-22, liveShift.css), the same navy night as the store; the page template of 2026-12-23 in productPage.css.
   return (
     <DirectionProvider direction="a">
-      <main className="store-live pd-page min-h-screen">
+      <main className="store-live pd-page min-h-screen" data-family={offer ? familyOf(offer.id) : undefined}>
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark /><StoreAccountButton myWorkspace={t.myWorkspace} signIn={t.signIn} /></div>
-        </div></header>
+        </div><StoreNav need={offer ? needOf(offer.id) : null} /></header>
         {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p><Link href="/products" className="sl-btn sl-btn-main" style={{ marginTop: 20 }} data-cta="back-to-store">{t.all}</Link></div> : (
           <>
             {/* the result first, then the product's name and brand, its price, the one action and its proof: a moving picture of its own work */}
@@ -156,9 +178,8 @@ export default function ProductDetail() {
                 </div>
               </section>
             ) : null}
-            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id}><div className="sl-wrap">
-              <div>
-                <Link href="/products" className="sl-crumb">{t.all}</Link>
+            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)}><div className="sl-wrap">
+              <div className="pd-hero-text">
                 <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
                 <p className="sl-lead" data-name>{name}{product ? ` · ${t.buyer}: ${product.buyer[lang]}` : ""}</p>
@@ -167,7 +188,7 @@ export default function ProductDetail() {
                 {facts.length ? <ul className="pd-facts" data-section="hero-facts">{facts.map(fact => <li key={fact}>{check}<span>{fact}</span></li>)}</ul> : null}
                 {pitch.limits && pitch.readiness !== "live" ? <p className="sl-fine" data-limits><b>{t.limits}: </b>{say(pitch.limits, lang)}</p> : null}
               </div>
-              {offer.id === "ZERO_DATA_ENTRY" ? <LiveStage /> : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
+              {WORKING_SCENES[offer.id] ? React.createElement(WORKING_SCENES[offer.id]) : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
             </div></section>
             <div className="sl-wrap pd-body">
               {/* today against tomorrow: the problem the buyer lives with, then what the offer does about it */}
@@ -176,7 +197,7 @@ export default function ProductDetail() {
                 <span className="pd-arrow" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M6 14h16M15 7l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                 <section className="sl-panel pd-after" aria-label={t.solution}><span className="pd-eyebrow">{u.after}</span><h2 className="sl-h2 pd-h2">{t.solution}</h2><p className="sl-h2-line">{page ? page.solution[lang] : say(pitch.solution, lang)}</p></section>
               </div>
-              {panel(t.outputs, <ul className="pd-outputs">{pitch.outputs.map((output, index) => <li key={output.en}><span className="pd-num">{String(index + 1).padStart(2, "0")}</span>{check}<span>{say(output, lang)}</span></li>)}</ul>, { "data-section": "outputs" })}
+              {panel(t.outputs, <ul className="pd-outputs">{pitch.outputs.map((output, index) => <li key={output.en}><span className="pd-out-head">{check}<span className="pd-num" dir="ltr">{String(index + 1).padStart(2, "0")}</span></span><span>{say(output, lang)}</span></li>)}</ul>, { "data-section": "outputs" })}
               {panel(t.how, <ol className="pd-how">{steps.map((step, index) => <li key={step}><span className="pd-step-n" aria-hidden="true">{index + 1}</span><small>{u.step} {index + 1}</small><span>{step}</span></li>)}</ol>)}
               {/* a real preview only where the product was tested; a package keeps its labelled made-up sample */}
               {pitch.preview === "zero-data-entry-example" ? <><ZeroDataEntryExample /><ZeroDataEntryScope /></> : null}
@@ -213,10 +234,10 @@ export default function ProductDetail() {
                   {inBrowser || closed ? null : <TrialClock caption={WEEK_TRIAL_TOOLS.includes(tool.id) ? u.trialClock : u.trialMinutes} {...(WEEK_TRIAL_TOOLS.includes(tool.id) ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
                   <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
                 </section>
-              ) : null}
+              ) : offer.kind === "service" ? <BeforeOrder action={primary} /> : null}
               {/* the price, and how buying works today, said plainly */}
               {tool && pitch?.readiness === "preview" ? <section className="sl-buy" aria-label={t.price} data-price="soon"><div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.soonSale}</p></div></section>
-                : tool ? <ToolPrice tool={tool.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} />
+                : tool ? <ToolPrice tool={tool.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang} />
                 : product ? (
                   <section className="sl-buy" aria-label={t.price} data-price="quote">
                     <div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.quote}</p><h3 style={{ marginTop: 18, fontWeight: 700 }}>{t.buying}</h3><p style={{ marginTop: 4 }}>{t.buyingLine}</p></div>
@@ -227,19 +248,22 @@ export default function ProductDetail() {
                     <div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.tasleemPrice}</p></div>
                     <div className="sl-ctas" style={{ marginTop: 0, flexDirection: "column" }}><a className={SECONDARY} href={tasleemPricing(lang)} rel="noopener" data-cta="tasleem-pricing">{t.tasleemPriceLink}</a></div>
                   </section>
-                ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang === "en" ? "en" : "ar"} /> : null}
+                ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang} /> : null}
               {/* a tool closed to the buyer's own file (OWN_FILE_CLOSED) is not sold: no payment panel, only its example and the contact form above; the server refuses too */}
               {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview" && !closed) || offer.kind === "service") ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "contact") ? <div className="mt-3"><ContactToBuy product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}{offer.kind === "service" ? <ServiceRefundNote /> : <ToolRefundNote />}</>, { id: "buy" }) : null}
+              {/* owner's order V6 (2026-12-23): what happens after paying, on every offer for sale */}
+              {forSale(offer) ? <AfterPayment offer={offer} /> : null}
               {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? null : <section className="sl-panel" id="lead" data-section="lead"><LeadForm product={offer.id} /></section>}
               {product ? <p className="sl-fine">{t.serviceLine}</p> : null}
               {product ? panel(t.upgrade, <><p className="sl-h2-line">{t.upgradeLine}</p><ul className="sl-facts" style={{ marginTop: 16 }}>{PRODUCTS.filter(other => other.code !== product.code).map(other => <li key={other.code}><Link href={productPath(other.code)} data-cta="upgrade">{other.name[lang]}</Link></li>)}</ul></>) : null}
               {faq.length ? panel(t.faq, <dl className="pd-faq">{faq.map(item => <div key={item.q}><dt>{item.q}</dt><dd>{item.a}</dd></div>)}</dl>, { "data-section": "faq" }) : null}
-              {related.length ? panel(t.related, <ul className="pd-related">{related.map(other => <li key={other.id}><Link href={offerPath(other, lang)} data-cta="related"><span>{say(other.pitch.outcome, lang)}</span><small>{other.name ? say(other.name, lang) : ""}</small></Link></li>)}</ul>) : null}
+              <SimilarOffers offer={offer} offers={offers} rows={rows} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} />
               {/* the closing band: the same one action, once the buyer has read the page */}
               <section className="pd-close" aria-label={offer.kind === "soon" ? u.soonReady : u.ready} data-section="close">
                 <div><h2 className="sl-h2 pd-h2">{offer.kind === "soon" ? u.soonReady : u.ready}</h2><p>{offer.kind === "soon" ? u.soonLine : u.readyLine}</p></div>
                 {offer.kind === "soon" ? <div className="sl-ctas"><Link href="/products" className={PRIMARY} data-cta="back-to-store">{t.all}</Link></div> : ctas}
               </section>
+              <SectionWalk offer={offer} offers={offers} />
             </div>
             {primary ? <div className="sl-mbar" data-shown={barShown ? "" : undefined}>{primary}</div> : null}
           </>
@@ -284,14 +308,14 @@ const PAGE_WORDS = { ar: { before: "اليوم", after: "مع المنتج", for
 // Live check 2026-12-22: the store showed the owner's approved prices (store_prices, «اعتمد الأسعار» 21-12) while this page still said «awaiting approval».
 // A tool's page reads the same server prices as the store (storeCommerce.storefront) and shows every price that covers this tool (or the one service SKU);
 // with none, it keeps the pending line. A checkout still never takes a number from a page: the server computes it again.
-function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: { tool?: string; sku?: string; language: Language; title: string; pending: string; failed: string; vat: string; lang: "ar" | "en" }) {
+function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: { tool?: string; sku?: string; language: Language; title: string; pending: string; failed: string; vat: string; lang: CatalogLanguage }) {
   const query = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   const items = forBuyers({ items: query.data?.items ?? [] }).items.filter(item => item.amountHalalas !== null && (sku ? item.sku === sku : item.tools.includes(tool as string)));
   // a failed read is never shown as «awaiting approval»: the visitor is told it could not be loaded and where the price is
   // and a price still on its way is never «awaiting approval» either (the buyer check, 2026-12-23: that line showed for a second before every price)
   const state = query.isError ? "error" : items.length ? "live" : query.isPending ? "loading" : "pending";
   return (
-    <section className="sl-buy" aria-label={title} data-price={state}>
+    <section className="sl-buy" aria-label={title} data-price={state} data-section="price">
       <div>
         <h2 className="sl-h2">{title}</h2>
         {state === "error" ? <p role="status" style={{ marginTop: 10 }}>{failed}</p> : state === "loading" ? <p aria-busy="true" style={{ marginTop: 10, minHeight: 28 }} /> : state === "pending" ? <p style={{ marginTop: 10 }}>{pending}</p> : (
@@ -299,7 +323,7 @@ function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: {
             {items.map(item => {
               const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);
               const tax = item.offer ? item.offer.netVatHalalas : (item.vatHalalas as number);
-              return <li key={item.sku} data-price={item.sku}><span>{item.name[lang]}</span><span><b>{storeMoney(net, language)}</b> <small>{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</small></span></li>;
+              return <li key={item.sku} data-price={item.sku}><span>{priceName(item.name, lang)}</span><span><b>{storeMoney(net, language)}</b> <small>{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</small> <span data-with-vat>{withVat(net, language, tax)}</span></span></li>;
             })}
           </ul>
         )}

@@ -178,3 +178,6 @@
 /* a still picture shows its finished frame: no animation at all (a paused one would hold its first frame, a badge at nothing) */
 .ps-stage[data-still] *,.ps-stage[data-still] *::before,.ps-stage[data-still] *::after{animation:none!important}
 .store-live .sl-emp{content-visibility:auto;contain-intrinsic-size:auto 560px}
+/* the walk-through never shows an empty window (owner 2026-12-23, "الموقع ميت"): rows and messages not yet reached wait faint in their place, not hidden */
+.ps-stage .sl-row,.ps-stage .ps-bubble{opacity:.4;transform:none}
+.ps-stage .sl-row[data-in],.ps-stage .ps-bubble[data-in]{opacity:1}
