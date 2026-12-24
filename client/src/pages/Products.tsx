@@ -100,7 +100,7 @@ export default function Products() {
             <div className="sl-ctas"><a href="#store-lead" className="sl-btn sl-btn-main" data-cta="final-lead">{t.leaveNumber}</a><Link href="/free/vat-invoice-check" className="sl-btn sl-btn-ghost" data-cta="hero-free-template">{t.freeTemplate}</Link></div>
           </div>
         </div></section>
-        <div className="sl-wrap"><section id="store-lead" className="sl-sec" data-section="lead"><LeadForm product="STORE" /></section></div>
+        <div className="sl-wrap"><section id="store-lead" className="sl-sec" data-section="lead"><LeadForm product="STORE" forTool /></section></div>
         <footer className="sl-foot"><div className="sl-wrap">{t.foot} <Link href="/dashio" data-cta="platform-page">{t.platform}</Link> · <PoliciesLink /></div></footer>
         <div className="sl-mbar" data-shown={barShown ? "" : undefined}><a href="#store-lead" className="sl-btn sl-btn-main" data-cta="bar-lead">{t.leaveNumber}</a></div>
       </main>

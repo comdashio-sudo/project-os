@@ -52,6 +52,8 @@ export function useAuth(options?: UseAuthOptions) {
     return {
       user: meQuery.data ?? null,
       loading: meQuery.isLoading || logoutMutation.isPending,
+      // the sign-in state has been asked and answered (false while drawing a page at build time, where no query runs, and until the first answer)
+      settled: meQuery.isFetched || meQuery.isError,
       error: meQuery.error ?? logoutMutation.error ?? null,
       isAuthenticated: Boolean(meQuery.data),
     };
@@ -59,6 +61,8 @@ export function useAuth(options?: UseAuthOptions) {
     meQuery.data,
     meQuery.error,
     meQuery.isLoading,
+    meQuery.isFetched,
+    meQuery.isError,
     logoutMutation.error,
     logoutMutation.isPending,
   ]);

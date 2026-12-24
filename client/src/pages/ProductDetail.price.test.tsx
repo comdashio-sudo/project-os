@@ -6,7 +6,7 @@ import ProductDetail from "./ProductDetail";
 
 // Live check 2026-12-22: the store showed 99 SAR for Dashio Invest while the tool's own page said the price awaited approval.
 const state = vi.hoisted(() => ({ code: "invest", items: [] as unknown[], isError: false }));
-vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: false }) }));
+vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: false, settled: true }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("@/const", () => ({ startLogin: vi.fn() }));
