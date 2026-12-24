@@ -109,6 +109,8 @@ const closedJourney = async (size, me) => {
   const lead = visitor.page.locator('[data-cta="own-file-lead"]').first();
   check(`${v}: the page's button leads to that form, not to a sign-in or a payment`, (await lead.getAttribute("href")) === "#lead" && (await visitor.page.locator('[data-cta="try-tool"], [data-cta="subscribe"], [data-cta="product-trial"]').count()) === 0);
   check(`${v}: no bank account or IBAN on the page`, (await visitor.page.locator("[data-iban], [data-bank-account]").count()) === 0 && !/SA84/.test(await visitor.page.locator("main").innerText()));
+  // a closed tool is not sold: no «Payment and activation» panel and no pay button on its page (the server refuses too: PROJECT_OS_OWN_FILE_CLOSED)
+  check(`${v}: the closed tool's page offers no payment`, (await visitor.page.locator('[data-payment], [data-cta="request-subscription"], [data-cta="subscribe"]').count()) === 0);
   check(`${v}: the tool's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-2-tool-page`);
   for (const way of ["/try/zero-data-entry", "/zero-data-entry/try"]) {
