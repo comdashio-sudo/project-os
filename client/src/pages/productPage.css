@@ -42,7 +42,7 @@
 .pd-who h3{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--sl-mute)}
 
 /* the trial */
-.pd-trial{display:grid;grid-template-columns:minmax(160px,240px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.pd-trial{display:grid;grid-template-columns:minmax(min(160px,100%),240px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
 .pd-trial .sl-clock{width:min(220px,100%)}
 .pd-trial .sl-clock-in b{font-size:clamp(38px,4vw,54px)}
 
@@ -70,12 +70,12 @@
 .pd-close p{margin:8px 0 0;color:var(--sl-soft)}
 .pd-close .sl-ctas{margin-top:0}
 
-@media (max-width:1100px){.pd-page .pd-hero>.sl-wrap{grid-template-columns:1fr}}
+@media (max-width:1100px){.pd-page .pd-hero>.sl-wrap{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
-  .pd-ba{grid-template-columns:1fr}
+  .pd-ba{grid-template-columns:minmax(0,1fr)}
   .pd-arrow{transform:rotate(90deg);height:28px}
   .pd-arrow svg:dir(rtl){transform:none}
-  .pd-who,.pd-trial,.pd-close{grid-template-columns:1fr}
+  .pd-who,.pd-trial,.pd-close{grid-template-columns:minmax(0,1fr)}
   .pd-trial .sl-clock{width:170px}
   .pd-how li:not(:last-child)::after{display:none}
   .pd-facts{flex-direction:column;gap:8px}

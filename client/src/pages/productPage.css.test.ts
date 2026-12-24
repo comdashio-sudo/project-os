@@ -11,5 +11,7 @@ describe("a product page never scrolls sideways on a phone", () => {
   });
   it("NEGATIVE: no grid track asks for a fixed minimum the screen may not have", () => {
     expect(css.match(/minmax\(\d+px,/g) ?? []).toEqual([]);
+    // a bare 1fr column is minmax(auto,1fr): it grows to its widest child (the contact form did, at 360)
+    expect(css.match(/grid-template-columns:1fr/g) ?? []).toEqual([]);
   });
 });
