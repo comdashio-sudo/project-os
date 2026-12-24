@@ -5,6 +5,26 @@ const w = (ar: string, en: string): Words => ({ ar, en });
 export type TryoutPage = { problem: Words; solution: Words; how: readonly Words[]; audience?: Words; faq?: readonly { q: Words; a: Words }[] };
 
 export const TRYOUT_PAGES: Readonly<Record<string, TryoutPage>> = {
+  BOOKING_AGENT: {
+    problem: w("الحجوزات تأتي في الرسائل، فيُحجز موعدان في وقت واحد، وتتصل بخمس عميلات حين تغيب موظفة.", "Bookings arrive in messages, two land at the same time, and you ring five customers when someone is away."),
+    solution: w("يعرف مدة كل خدمة ومن يقدمها ووقت التنظيف بعدها والاستراحات، فلا يعرض إلا وقتاً يصلح. وحين يغيب موظف ينقل مواعيده ويجهّز رسالة لكل عميل، وحين يُلغى موعد يعرضه على قائمة الانتظار.", "It knows how long each service takes, who does it, the tidy-up after it and the breaks, so it offers only times that work. When someone is away it moves their bookings and prepares each customer's message; when a visit is cancelled it offers the place to the waiting list."),
+    how: [w("احجز كأنك عميل", "Book as a customer"), w("غيّب موظفاً أو ألغِ موعداً", "Send someone home or cancel a visit"), w("شاهد الجدول والرسائل الجاهزة", "See the calendar and the ready messages")],
+    faq: [{ q: w("هل يرد على واتساب؟", "Does it answer on WhatsApp?"), a: w("ليس بعد. التجربة تعمل باختيارات جاهزة داخل الصفحة، ولا ترسل أي رسالة ولا تفهم الكلام الحر.", "Not yet. The try-out works by ready choices inside the page, sends no message and does not understand free text.") }],
+  },
+  WEDDING_PLANNER: {
+    problem: w("تطبع الدعوات ثم تكتشف أن العدد أكبر من الميزانية، وأن القاعة كان يجب أن تُحجز قبل شهر.", "You print the cards, then find the list is bigger than the budget and the hall should have been booked a month ago."),
+    solution: w("يفصل التكاليف الثابتة عن التي تكبر مع كل ضيف فيعطيك أكثر عدد يناسبك، ويحسب من يوم الحفل إلى الوراء آخر أسبوع لكل مهمة، ويوزّع العائلات على أقل عدد طاولات بقواعدك أنت.", "It splits fixed costs from those that grow with each guest to give the most you can invite, counts back from the day to each task's last week, and seats the families at the fewest tables by your own rules."),
+    audience: w("للعروسين وأهلهما، ولمن ينظم الحفل نيابة عنهم.", "For couples and their families, and for whoever arranges the day for them."),
+    how: [w("ضع الميزانية وعدد المدعوين", "Set the budget and the guests"), w("شاهد المهام التي تبدأ الآن", "See which tasks start now"), w("رتّب من يجلس مع من", "Settle who sits with whom")],
+    faq: [{ q: w("هل الأسعار أسعار قاعات حقيقية؟", "Are the prices from real halls?"), a: w("لا. كلها أرقام مثال، فاستبدلها بعروض الأسعار التي تصلك.", "No. They are all example figures; replace them with the quotes you get.") }],
+  },
+  TRAVEL_PLANNER: {
+    problem: w("تكتب قائمة أماكن، ثم تقطع المدينة ذهاباً وإياباً وتصل إلى المتحف بعد أن أغلق.", "You write a list of places, then cross the city back and forth and reach the museum after it closed."),
+    solution: w("يجمع القريب مع القريب في يوم واحد، ويرتّب كل يوم حسب ساعات العمل ويترك وقتاً للغداء، ويقول لك ما لا يسعه الوقت. ويعيد الترتيب فور أن تضيف مكاناً أو تحذفه.", "It puts near places on the same day, orders each day by opening hours with time for lunch, and says what does not fit. Add or drop a place and it is rearranged at once."),
+    audience: w("للمسافرين أفراداً وعائلات، ولمن يرتّب رحلة لغيره.", "For people and families who travel, and for whoever plans a trip for others."),
+    how: [w("اختر الأماكن وعدد الأيام", "Pick the places and the days"), w("شاهد كل يوم على الخريطة", "See each day on the map"), w("احذف أو أضف حتى يناسبك", "Drop or add until it suits you")],
+    faq: [{ q: w("هل المدينة حقيقية؟", "Is the city real?"), a: w("لا. المدينة والأماكن والأسعار مختلقة للتجربة، والأوقات تقدير بلا زحام.", "No. The city, places and prices are made up for the try-out, and times are estimates with no traffic.") }],
+  },
   SHIFT_PLANNER: {
     problem: w("تكتب جدول الأسبوع بيدك، ثم تكتشف يوم الخميس أن موظفاً أغلق المحل ليلاً ويفتحه صباحاً، وأن وردية بلا أحد.", "You write the week by hand, then find on Thursday that someone closes at night and opens the next morning, and one shift has nobody."),
     solution: w("يعرف لكل موظف إجازته وساعاته القصوى وما يجيده، ولكل وردية كم تحتاج. يملأ الأسبوع بلا تعارض، ويشرح كل تعارض في جدولك بسببه، ويقترح من يغطي الغياب ومن يبادل من.", "It knows each person's days off, hour limit and skills, and what each shift needs. It fills the week with no clash, explains every clash in your own table by its reason, and says who can cover an absence or who can swap."),

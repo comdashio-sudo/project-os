@@ -1,7 +1,7 @@
 import React from "react";
 import {
-  BarChart3, Boxes, Building2, Calculator, CalendarCheck, CalendarClock, CalendarRange, ChartGantt, ClipboardCheck, Factory, FilePen, Gauge, HandCoins, HardHat, KeyRound, Landmark,
-  LandPlot, Layers, LayoutDashboard, MailCheck, MessagesSquare, Radar, ReceiptText, Route, Scale, ScanSearch, SearchCheck, Sparkles, Stamp, Target,
+  BarChart3, Boxes, Building2, Calculator, CalendarCheck, CalendarClock, CalendarHeart, CalendarRange, ChartGantt, ClipboardCheck, Factory, FilePen, Gauge, Gem, HandCoins, HardHat, KeyRound, Landmark,
+  LandPlot, Layers, LayoutDashboard, MailCheck, MapPinned, MessagesSquare, Radar, ReceiptText, Route, Scale, ScanSearch, SearchCheck, Sparkles, Stamp, Target,
   TrendingUp, UtensilsCrossed, Wallet, Workflow, type LucideIcon,
 } from "lucide-react";
 
@@ -13,7 +13,8 @@ const GLYPHS: Readonly<Record<string, LucideIcon>> = {
   PROJECT: HardHat, PMO: Radar, EXECUTIVE: Target,
   P6_MONTHLY_UPDATE: CalendarClock, P6_SMALL: ChartGantt, P6_MEDIUM: Layers, POWER_BI: BarChart3, FEASIBILITY_STUDY: Calculator, SMALL_AUTOMATION: Workflow, FOLLOW_UP_WHATSAPP: MessagesSquare,
   CASHFLOW_SIMULATOR: TrendingUp, INSTANT_DASHBOARD: LayoutDashboard, MENU_PROFIT: UtensilsCrossed, PROFIT_LENS: ScanSearch, QUOTE_BUILDER: FilePen,
-  REPORT_FACTORY: Factory, FEASIBILITY_BUILDER: Landmark, SHIFT_PLANNER: CalendarRange, LIFE_BUDGET: Wallet, PROPERTY_SIMULATOR: Building2, SHOP_STOCK: Boxes, SMART_COMPARE: Scale,
+  REPORT_FACTORY: Factory, FEASIBILITY_BUILDER: Landmark, SHIFT_PLANNER: CalendarRange, LIFE_BUDGET: Wallet, PROPERTY_SIMULATOR: Building2,
+  BOOKING_AGENT: CalendarHeart, WEDDING_PLANNER: Gem, TRAVEL_PLANNER: MapPinned, SHOP_STOCK: Boxes, SMART_COMPARE: Scale,
 };
 
 export const hasGlyph = (id: string) => id in GLYPHS;

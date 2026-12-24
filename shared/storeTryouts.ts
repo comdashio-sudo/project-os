@@ -21,6 +21,12 @@ const w = (ar: string, en: string): Words => ({ ar, en });
 
 export const TRYOUTS: readonly Tryout[] = [
   {
+    id: "BOOKING_AGENT", need: "agents", roles: ["owner", "operations"], sectors: ["small_business"],
+    name: { ar: "Booking Agent — وكيل الحجوزات", en: "Booking Agent" },
+    outcome: w("يحجز لعملائك في الوقت الذي يصلح فعلاً، ويعيد ترتيب اليوم حين يغيب موظف أو يُلغى موعد", "Books your customers at a time that really works, and rearranges the day when someone is away or cancels"),
+    outputs: [w("مواعيد بلا تعارض", "Bookings that never clash"), w("بديل قريب حين يمتلئ اليوم", "A near alternative when the day is full"), w("رسالة جاهزة لكل من تغيّر موعده", "A ready message for each moved customer")],
+  },
+  {
     id: "SHIFT_PLANNER", need: "agents", roles: ["owner", "operations"], sectors: ["restaurants", "retail", "small_business"],
     name: { ar: "Shift Planner — جدول الورديات", en: "Shift Planner" },
     outcome: w("جدول الأسبوع بلا تعارض: كل وردية لها من يغطيها، وكل موظف يأخذ إجازته وراحته", "The week's shifts with no clash: every shift covered, every person with their day off and their rest"),
@@ -31,6 +37,18 @@ export const TRYOUTS: readonly Tryout[] = [
     name: { ar: "Life Budget — ميزانية حياتك", en: "Life Budget" },
     outcome: w("راتبك على سنة كاملة: في أي شهر ينكسر رصيدك، وأصغر تغيير يمنعه", "Your salary over a full year: the month your balance breaks, and the smallest change that stops it"),
     outputs: [w("رصيدك شهراً بشهر", "Your balance month by month"), w("كم تصرف يومياً بأمان", "What is safe to spend a day"), w("متى تنتهي ديونك", "When your debts are gone")],
+  },
+  {
+    id: "WEDDING_PLANNER", need: "careers", roles: [], sectors: [],
+    name: { ar: "Wedding Planner — مخطط الزواج", en: "Wedding Planner" },
+    outcome: w("كم ضيفاً تتحمل ميزانيتك، ومتى تبدأ كل مهمة، ومن يجلس مع من", "How many guests your budget can take, when to start each task, and who sits with whom"),
+    outputs: [w("أكثر عدد ضيوف تتحمله الميزانية", "The most guests the budget can take"), w("آخر أسبوع لكل مهمة", "The last week for each task"), w("توزيع الطاولات بقواعدك", "Tables seated by your rules")],
+  },
+  {
+    id: "TRAVEL_PLANNER", need: "careers", roles: [], sectors: [],
+    name: { ar: "Travel Planner — مخطط الرحلات", en: "Travel Planner" },
+    outcome: w("أيام رحلتك مرتبة بأقل تنقل، وكل مكان في ساعات عمله", "Your trip's days in order with the least travel, every place inside its opening hours"),
+    outputs: [w("خط سير كل يوم بالساعة", "Each day's route by the hour"), w("خريطة لكل يوم", "A map for each day"), w("تكلفة التذاكر والتنقل", "Tickets and rides added up")],
   },
   {
     id: "PROPERTY_SIMULATOR", need: "education", roles: ["owner", "finance"], sectors: ["real_estate"],

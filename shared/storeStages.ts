@@ -84,6 +84,26 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     rows: [{ label: w("العائد السنوي كما هو", "Yearly return as planned"), value: "9.9%", tone: "ok" }, { label: w("مع شهرين فارغين وسعر ثابت", "With two empty months and a flat price"), value: "3.9%", tone: "warn" }, { label: w("ما يبقى كل شهر عندها", "What is left each month then"), value: "−393", tone: "bad" }],
     verdict: { tone: "warn", text: w("يبقى رابحاً، لكنك تدفع 393 من جيبك كل شهر.", "It still gains, but you add 393 of your own each month.") },
   },
+  BOOKING_AGENT: {
+    kind: "chat", label: w("مثال متحرك: عميلة تحجز في الوقت الذي يصلح", "Moving example: a customer books at a time that works"),
+    title: w("حجوزات الصالون", "The salon's bookings"), status: [w("يقرأ جدول الخميس", "Reading Thursday's calendar"), w("يبحث عن وقت يصلح", "Finding a time that works"), w("تم الحجز بلا تعارض", "Booked with no clash")],
+    chat: [{ from: "team", text: w("أريد قص وتصفيف الخميس مساءً", "A cut and style on Thursday evening") }, { from: "bot", text: w("عندي الخميس 8:30 مساءً مع رنا. أحجزه لك؟", "I have Thursday 8:30 PM with Rana. Shall I book it?") }, { from: "team", text: w("نعم، احجزه", "Yes, book it") }],
+    verdict: { tone: "ok", text: w("وإن غابت موظفة ذلك اليوم، نُقلت مواعيدها وجُهّزت الرسائل.", "And if someone is away that day, her bookings move and the messages are ready.") },
+  },
+  WEDDING_PLANNER: {
+    kind: "ledger", look: "checklist", label: w("مثال متحرك: ميزانية زواج تتحول إلى عدد ضيوف ومواعيد", "Moving example: a wedding budget becomes a guest count and dates"),
+    paper: { title: w("قائمة الزواج", "The wedding list"), meta: MADE_UP, lines: [{ label: w("الميزانية", "Budget"), value: "120,000" }, { label: w("المدعوون", "Invited"), value: "180" }, { label: w("هل تكفي؟", "Is it enough?"), value: "?" }] },
+    title: w("خطة الحفل", "The wedding plan"), status: [w("يفصل الثابت عن المتغيّر", "Splitting fixed from per guest"), w("يحسب المواعيد", "Working out the dates"), w("الخطة جاهزة", "The plan is ready")],
+    rows: [{ label: w("التكلفة بهذا العدد", "Cost at this count"), value: "123,560", tone: "bad" }, { label: w("أكثر عدد تتحمله الميزانية", "The most the budget can take"), value: "168", tone: "ok" }, { label: w("طاولات الأهل والأصدقاء", "Tables for family and friends"), value: "8" }],
+    verdict: { tone: "warn", text: w("12 ضيفاً أقل تعيدك إلى الميزانية.", "12 fewer guests bring you back inside the budget.") },
+  },
+  TRAVEL_PLANNER: {
+    kind: "ledger", look: "aging", label: w("مثال متحرك: قائمة أماكن تتحول إلى رحلة مرتبة", "Moving example: a list of places becomes an ordered trip"),
+    paper: { title: w("قائمة الأماكن", "The list of places"), meta: MADE_UP, lines: [{ label: w("أماكن نريد زيارتها", "Places to visit"), value: "12" }, { label: w("أيام", "Days"), value: "3" }, { label: w("بأي ترتيب؟", "In what order?"), value: "?" }] },
+    title: w("الرحلة مرتبة", "The trip in order"), status: [w("يقرأ ساعات العمل", "Reading opening hours"), w("يجمع القريب مع القريب", "Putting near with near"), w("كل يوم جاهز", "Every day is ready")],
+    rows: [{ label: w("أماكن بترتيب القائمة", "Places down the list"), value: "10", tone: "bad" }, { label: w("أماكن بعد الترتيب", "Places after ordering"), value: "12", tone: "ok" }, { label: w("دقائق أقل في الطريق", "Fewer minutes on the road"), value: "38", tone: "ok" }],
+    verdict: { tone: "ok", text: w("الأماكن الاثنا عشر كلها في ثلاثة أيام، ومع ذلك وقت أقل في الطريق.", "All twelve places in three days, and still less time on the road.") },
+  },
   // the figures of the tool's own ready example (client/public/tools/feasibility-builder, the car wash)
   FEASIBILITY_BUILDER: {
     kind: "ledger", look: "checklist", label: w("مثال متحرك: أرقام مشروع تتحول إلى حكم وسببه", "Moving example: a business's figures become a verdict and its reason"),

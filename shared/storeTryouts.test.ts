@@ -121,3 +121,89 @@ describe("life budget", () => {
     expect(E.run(family).low.month).toBe(8);
   });
 });
+
+type Slot = { day: number; start: number; staff: string };
+type Visit = Slot & { id: string; svc: string; name: number | string };
+type Salon = { open: ({ from: number; to: number } | null)[]; services: { id: string; min: number; tidy: number }[]; staff: { id: string; does: string[]; off: number[]; breaks: [number, number][] }[]; bookings: Visit[]; waiting: { id: string }[] };
+type Booking = { sample: () => Salon; ask: (w: Salon, q: object) => { offer: Slot | null; near: Slot[] }; book: (w: Salon, s: Slot, svc: string, name: string) => Salon | null; away: (w: Salon, id: string, day: number) => { week: Salon; moves: { booking: Visit; to: Slot | null }[] }; cancel: (w: Salon, id: string) => { week: Salon; taken: { who: { id: string } } | null } };
+
+describe("booking agent", () => {
+  const E = engine<Booking>("booking-agent", "BookingEngine"), salon = E.sample();
+  // its own check, written apart from the engine: the person does this service, is in, is not on a break, and holds one customer at a time with the tidy-up
+  const wrong = (w: Salon) => w.bookings.filter(visit => {
+    const service = w.services.find(item => item.id === visit.svc)!, person = w.staff.find(item => item.id === visit.staff)!, hours = w.open[visit.day], end = visit.start + service.min;
+    if (!hours || visit.start < hours.from || end > hours.to || !person.does.includes(visit.svc) || person.off.includes(visit.day)) return true;
+    if (person.breaks.some(([from, to]) => visit.start < to && end > from)) return true;
+    return w.bookings.some(other => other !== visit && other.staff === visit.staff && other.day === visit.day && other.start >= visit.start && other.start < end + service.tidy);
+  }).map(visit => visit.id);
+  it("starts clean, and stays clean through a hundred bookings asked at random", () => {
+    expect(wrong(salon)).toEqual([]);
+    let week = salon, seed = 11; const next = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
+    for (let turn = 0; turn < 100; turn++) {
+      const svc = week.services[next(4)].id, from = 780 + next(9) * 60, answer = E.ask(week, { svc, day: [0, 1, 2, 3, 4, 6][next(6)], from, to: from + 120 }), slot = answer.offer ?? answer.near[0];
+      if (slot) week = E.book(week, slot, svc, "x")!;
+      expect(wrong(week), `turn ${turn}`).toEqual([]);
+    }
+    expect(week.bookings.length).toBeGreaterThan(salon.bookings.length + 20);
+  });
+  it("someone away: every one of her bookings is answered for and nothing clashes", () => {
+    for (const person of salon.staff) for (let day = 0; day < 7; day++) { const held = salon.bookings.filter(visit => visit.staff === person.id && visit.day === day).length, after = E.away(salon, person.id, day); expect(after.moves.length).toBe(held); expect(wrong(after.week), `${person.id} ${day}`).toEqual([]); }
+  });
+  it("the waiting list holds only those with no place now, and a cancellation gives the place to one of them", () => {
+    for (const waiting of salon.waiting) expect(E.ask(salon, waiting).offer).toBeNull();
+    const nails = salon.bookings.find(visit => visit.day === 4 && visit.svc === "nails" && visit.start === 18.5 * 60)!, after = E.cancel(salon, nails.id);
+    expect(after.taken?.who.id).toBe("w2"); expect(wrong(after.week)).toEqual([]); expect(after.week.waiting.length).toBe(salon.waiting.length - 1);
+  });
+  it("the store's picture shows the answer it gives", () => expect(E.ask(salon, { svc: "cut", day: 4, from: 1080, to: 1320 }).offer).toEqual({ day: 4, start: 20.5 * 60, staff: "rana", gap: 0 }));
+});
+
+type Party = { budget: number; invited: number; weeks: number; cap: number; tables: number; tasks: { id: string; before: number; takes: number; after: string[] }[]; groups: { id: string; size: number; side: string }[]; apart: string[][]; near: string[][] };
+type Wedding = { sample: () => Party; cost: (p: Party, guests?: number) => { total: number; left: number; most: number }; timeline: (p: Party) => { id: string; start: number; end: number; late: number }[]; seat: (p: Party) => { plan: { id: string; size: number }[][]; tables: number; broken: unknown[] } };
+
+describe("wedding planner", () => {
+  const E = engine<Wedding>("wedding-planner", "WeddingEngine"), party = E.sample();
+  it("the most guests it allows fits the budget, and one more does not", () => {
+    const { most, total } = E.cost(party);
+    expect(E.cost(party, most).left).toBeGreaterThanOrEqual(0); expect(E.cost(party, most + 1).left).toBeLessThan(0);
+    expect(figures("WEDDING_PLANNER")).toEqual([whole(total), String(most), String(E.seat(party).tables)]);
+    expect(STAGES.WEDDING_PLANNER.verdict.text.en).toContain(String(party.invited - most));
+  });
+  it("no task starts before the ones it waits for have ended", () => {
+    const at = Object.fromEntries(E.timeline(party).map(task => [task.id, task]));
+    for (const task of party.tasks) { expect(at[task.id].end, task.id).toBeGreaterThanOrEqual(task.before); for (const first of task.after) expect(at[first].end, `${first} before ${task.id}`).toBeGreaterThanOrEqual(at[task.id].start); }
+    expect(E.timeline({ ...party, weeks: 13 }).filter(task => task.late > 0).map(task => task.id)).toEqual(["hall"]);
+  });
+  it("seats everyone once, inside the table, by the rules", () => {
+    for (const cap of [9, 10, 11, 12]) {
+      const { plan, broken } = E.seat({ ...party, cap }), where = (id: string) => plan.findIndex(table => table.some(group => group.id === id));
+      expect(broken).toEqual(cap === 9 ? [{ rule: "near", a: "g5", b: "g1" }] : []); // 7 and 3 cannot share nine seats, and the page says so
+      expect(plan.flat().map(group => group.id).sort()).toEqual(party.groups.map(group => group.id).sort());
+      for (const table of plan) expect(table.reduce((sum, group) => sum + group.size, 0)).toBeLessThanOrEqual(cap);
+      for (const [a, b] of party.apart) expect(where(a)).not.toBe(where(b));
+      if (cap > 9) for (const [a, b] of party.near) expect(where(a)).toBe(where(b));
+    }
+  });
+});
+
+type Place = { id: string; open: number; close: number; min: number; closed: number[] };
+type Trip = { days: number; most: number; start: number; end: number; places: Place[] };
+type Route = { days: { list: Place[]; run: { stops: { id?: string; lunch?: boolean; from: number; to: number }[]; back: number } }[]; out: Place[]; move: number; seen: number };
+type Travel = { sample: () => Trip; plan: (t: Trip, ids: string[]) => Route; asListed: (t: Trip, ids: string[]) => Route };
+
+describe("travel planner", () => {
+  const E = engine<Travel>("travel-planner", "TravelEngine"), trip = E.sample(), all = trip.places.map(place => place.id);
+  it("every visit is inside its opening hours, one at a time, with every place planned or named as left out", () => {
+    for (const days of [1, 2, 3, 4, 5]) for (const most of [2, 4, 6]) {
+      const route = E.plan({ ...trip, days, most }, all), seen = route.days.flatMap(day => day.list.map(place => place.id));
+      expect([...seen, ...route.out.map(place => place.id)].sort(), `${days}/${most}`).toEqual([...all].sort());
+      route.days.forEach((day, index) => {
+        expect(day.list.length).toBeLessThanOrEqual(most); expect(day.run.back).toBeLessThanOrEqual(trip.end); let at = trip.start;
+        for (const stop of day.run.stops) { expect(stop.from).toBeGreaterThanOrEqual(at); at = stop.to; if (stop.lunch) continue; const place = trip.places.find(item => item.id === stop.id)!; expect(stop.from).toBeGreaterThanOrEqual(place.open); expect(stop.to).toBeLessThanOrEqual(place.close); expect(place.closed.includes(index)).toBe(false); }
+      });
+    }
+  });
+  it("beats the list's own order, by the figures in the store's picture", () => {
+    const route = E.plan(trip, all), list = E.asListed(trip, all);
+    expect(figures("TRAVEL_PLANNER")).toEqual([String(list.seen), String(route.seen), String(Math.round(list.move) - Math.round(route.move))]);
+  });
+});
