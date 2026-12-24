@@ -51,17 +51,13 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(Array.from(container.querySelectorAll("[data-need]")).map(need => need.getAttribute("data-need"))).toEqual(["business", "automation", "engineering"]);
     expect(container.querySelector("[data-need] [data-count]")?.textContent).not.toContain("قريباً");
     for (const need of Array.from(container.querySelectorAll("[data-need] img"))) expect(need.getAttribute("src")).toMatch(/^\/store\/sections\/[a-z]+\.svg$/);
-    // the hero product (coordinator's order 2026-12-23): ZDE first, with its week trial, the free VAT template and the request-contact form
-    expect(container.querySelector('[data-section="hero"] .sl-h1-main')?.textContent).toBe("أنجز في دقائق ما يأخذ منك يوماً كاملاً.");
-    // owner, 2026-12-23: with the tools closed to the buyer's own file, the first screen leads with the examples and the form, never a trial on the buyer's data
-    expect(container.querySelector('[data-cta="hero-examples"]')?.textContent).toBe("شاهد الأمثلة");
-    expect(container.querySelector('[data-cta="hero-lead"]')?.getAttribute("href")).toBe("#store-lead");
+    // the opening (owner's pick «نافذة حية», 2026-12-24): «متجر» in the one title, who it is for, one button to the window, never a trial on the buyer's data
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    expect(container.querySelector('[data-section="hero"] h1')?.textContent).toBe("متجر داشيو: موظفون رقميون ينجزون شغلك");
+    expect(container.querySelector('[data-section="hero"] .sl-lead')?.textContent).toMatch(/^لأصحاب المحلات ومحاسبيهم: أدوات تراها تعمل الآن على أمثلة/);
+    expect(container.querySelector('[data-cta="hero-window"]')?.getAttribute("href")).toBe("#store-window");
     expect(container.querySelector('[data-cta="hero-trial"]')).toBeNull();
-    // the hero keeps two buttons so the demo shows on a phone's first screen; the free template sits in the closing section (coordinator, 2026-12-23)
-    expect(container.querySelectorAll('[data-section="hero"] .sl-ctas .sl-btn').length).toBe(2);
     expect(container.querySelector('[data-section="trial"] [data-cta="hero-free-template"]')?.getAttribute("href")).toBe("/free/vat-invoice-check");
-    // the line under the headline names only what sells today, never a section that is still «قريباً»
-    expect(container.querySelector('[data-section="hero"] .sl-h1-sub')?.textContent).toBe("أمثلة جاهزة اليوم في الأعمال والأتمتة والمشاريع الهندسية.");
     expect(container.textContent).not.toContain("الأكثر طلباً");
     expect(container.querySelector('[data-section="lead"] [data-lead-form="STORE"]')).toBeTruthy();
     // no headline speaks only to construction sites
@@ -140,16 +136,6 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     for (const link of Array.from(container.querySelectorAll("a[href]"))) expect(link.getAttribute("href")).not.toMatch(/token|key|secret|session/i);
   });
 
-  it("the Zero Data Entry example finds 800 + 400 against an invoice's stated 1250, in the browser only", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<Products />);
-    const verdict = () => container.querySelector('[data-example="zero-data-entry"] [role="status"]') as HTMLElement;
-    expect(verdict().getAttribute("data-verdict")).toBe("mismatch");
-    const stated = within(container.querySelector('[data-example="zero-data-entry"]') as HTMLElement).getByLabelText("الإجمالي المكتوب في الفاتورة");
-    await user.clear(stated); await user.type(stated, "1380");
-    expect(verdict().getAttribute("data-verdict")).toBe("ok");
-  });
-
   it("a visitor who chooses a company package is sent to sign in with the choice kept for the sign-up form", async () => {
     const user = userEvent.setup();
     const container = showAll(render(<Products />).container);
@@ -181,17 +167,35 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(state.navigate).not.toHaveBeenCalledWith(expect.stringMatching(/^\/try\//));
   });
 
-  it("the live-shift hero shows a synthetic tax invoice read to a mismatch, says it is an example, and keeps the mobile bar hidden on the first screen", () => {
+  it("the window holds the three listed tools, opens on Zero Data Entry catching 1,380 against a stated 1,400, and sells nothing while they are closed", () => {
     const { container } = render(<Products />);
-    const stage = container.querySelector('[data-stage="live"]') as HTMLElement;
-    expect(stage.getAttribute("role")).toBe("img");
-    expect(stage.textContent).toContain("لا يقرأ ملفاً ولا يرسل شيئاً");
-    expect(stage.querySelector(".sl-verdict")?.hasAttribute("data-in")).toBe(true); // no matchMedia in jsdom: the still picture, ending on the verdict
-    expect(stage.querySelector(".sl-verdict")?.textContent).toContain("1,380"); // 1,200 before VAT + VAT 180 against a stated 1,400; no item lines, as the reader reads none
-    expect(stage.textContent).not.toContain("الصنف");
+    const window_ = container.querySelector('[data-section="window"]') as HTMLElement;
+    // one tab per listed tool, as radio buttons with no script, the first one chosen in the drawing and in the app alike
+    expect(Array.from(window_.querySelectorAll("input[type=radio]")).map(input => [input.id, (input as HTMLInputElement).checked])).toEqual([["sw-zde", true], ["sw-dash", false], ["sw-lens", false]]);
+    expect(Array.from(window_.querySelectorAll("label[for]")).map(label => label.getAttribute("for"))).toEqual(["sw-zde", "sw-dash", "sw-lens"]);
+    // the caught mistake, from the reader's own output on the made-up invoice (shared/storeScenes/zeroDataEntry.ts)
+    const found = window_.querySelector('[data-pane="zde"] [data-found]') as HTMLElement;
+    expect(found.textContent).toContain("1,200");
+    expect(found.textContent).toContain("1,380");
+    expect(found.textContent).toContain("1,400");
+    expect(found.textContent).toContain("يزيد 20 ريال");
+    expect(window_.querySelector('[data-pane="zde"] [data-scene="zero-data-entry"]')).toBeTruthy();
+    // NEGATIVE: closed to the buyer's own file (OWN_FILE_CLOSED), so no price, no «جرّبه», only the example and «tell me when it opens»
+    expect(window_.textContent).not.toMatch(/ريال شهرياً|مرة واحدة|جرّبه/);
+    expect(window_.querySelector('[data-cta="window-try-zde"]')).toBeNull();
+    for (const key of ["zde", "dash", "lens"]) expect(window_.querySelector(`[data-cta="window-notify-${key}"]`)?.getAttribute("href")).toBe("#store-lead");
+    // nothing that waits on the app: the window's links are plain links, its tabs plain labels
+    expect(window_.querySelectorAll("button:not([data-scene] button)").length).toBe(0);
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
-    // NEGATIVE (coordinator, 2026-12-23): no example countdown on the store page, it read as pressure on the buyer
     expect(container.querySelector("[data-clock]")).toBeNull();
+  });
+
+  it("the window draws the same in English, with no Arabic in it", () => {
+    state.language = "en";
+    const { container } = render(<Products />);
+    const window_ = container.querySelector('[data-section="window"]') as HTMLElement;
+    expect(window_.textContent).toContain("SAR 20 too much");
+    for (const buy of Array.from(window_.querySelectorAll(".sw-buy"))) expect(buy.textContent).not.toMatch(/[\u0600-\u06FF]/);
   });
 });
 

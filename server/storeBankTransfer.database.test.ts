@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { like, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { appRouter } from "./routers";
 import { storePaymentMode } from "./storeCommerce";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
+// every tool counts as open here; the closed-tool gate has its own test (server/storeSaleGate.database.test.ts)
+vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true }));
 
 // D126 journey (2026-12-22): the steps between a visitor's trial and the first collected sale, through the real router on a real database under the
 // application's restricted role — the owner sees who asks for a trial and approves it, sees who tried, and after a bank transfer he has seen arrive (D-37)
@@ -62,10 +64,10 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("trial reques
     expect((await caller("buyer").productTrials.access({ product: "AUTOPILOT" })).state).toBe("trial_available");
   });
 
-  it("in production the store takes a bank transfer, never the test payment", async () => {
-    expect(await caller("buyer").storeCommerce.paymentMode()).toEqual({ mode: "test", bank: null });
-    expect(storePaymentMode({ VERCEL_ENV: "production", NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe("bank_transfer");
-    expect(storePaymentMode({ NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe("bank_transfer");
+  it("in production, until card payment is live, the store says «contact us», never the test payment, and shows no bank account (owner's order V6)", async () => {
+    expect(await caller("buyer").storeCommerce.paymentMode()).toEqual({ mode: "test" });
+    expect(storePaymentMode({ VERCEL_ENV: "production", NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe("contact");
+    expect(storePaymentMode({ NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe("contact");
     expect(storePaymentMode({ NODE_ENV: "test" } as NodeJS.ProcessEnv)).toBe("test");
   });
 

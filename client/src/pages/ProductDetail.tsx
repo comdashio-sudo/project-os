@@ -12,7 +12,7 @@ import { priceName } from "@shared/storeMarketingUr";
 import React, { useEffect, useMemo, useState, type ComponentType } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
-import { BankTransferDetails } from "@/components/store/BankTransferDetails";
+import { ContactToBuy } from "@/components/store/ContactToBuy";
 import { LeadForm } from "@/components/store/LeadForm";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { trpc } from "@/lib/trpc";
@@ -118,7 +118,7 @@ export default function ProductDetail() {
     requestService: () => toAccount(),
   };
   const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
-  // a tool is bought by bank transfer while online payment is off: its «Payment and activation» panel shows the account (BankTransferDetails)
+  // while card payment is not live, a tool's «Payment and activation» panel says how to subscribe now: contact us (ContactToBuy; owner's order V6, no bank transfer)
   const payMode = trpc.storeCommerce.paymentMode.useQuery(undefined, { staleTime: 300_000 });
   // a failed read shows no price line at all here; the price section below says it could not be loaded (ToolPrice)
   const rows = forBuyers({ items: (prices.isError ? [] : prices.data?.items ?? []) as unknown as Parameters<typeof OfferPrice>[0]["rows"] }).items;
@@ -150,7 +150,7 @@ export default function ProductDetail() {
     : offer.brand === "TASLEEM" ? [f.onTasleem, f.tasleemSub, ...(pitch.preview === "money-screens" ? [f.synthetic] : [])]
     : offer.kind === "service" ? [f.expert, f.scope, f.approved] : [];
   const faq: { q: string; a: string }[] = !offer || !pitch ? [] : pitch.faq?.length ? pitch.faq.map(item => ({ q: say(item.q, lang), a: say(item.a, lang) }))
-    : (offer.kind === "soon" ? u.faqSoon : closed ? [...u.faqClosed, u.faqTool[2]] : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: tool && index === 2 && !(payMode.isError || payMode.data?.mode === "bank_transfer") ? t.payLine : a }));
+    : (offer.kind === "soon" ? u.faqSoon : closed ? [...u.faqClosed, u.faqTool[2]] : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: tool && index === 2 && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
   const roles = pitch ? STORE_ROLES.filter(role => pitch.roles.includes(role.id)) : [];
   const sectors = pitch ? STORE_SECTORS.filter(sector => pitch.sectors.includes(sector.id)) : [];
   const steps = !pitch ? [] : page ? page.steps[lang] : pitch.how.map(step => say(step, lang));
@@ -246,7 +246,8 @@ export default function ProductDetail() {
                     <div className="sl-ctas" style={{ marginTop: 0, flexDirection: "column" }}><a className={SECONDARY} href={tasleemPricing(lang)} rel="noopener" data-cta="tasleem-pricing">{t.tasleemPriceLink}</a></div>
                   </section>
                 ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang} /> : null}
-              {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview") || offer.kind === "service") ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "bank_transfer") ? <div className="mt-3"><BankTransferDetails product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}{offer.kind === "service" ? <ServiceRefundNote /> : <ToolRefundNote />}</>, { id: "buy" }) : null}
+              {/* a tool closed to the buyer's own file (OWN_FILE_CLOSED) is not sold: no payment panel, only its example and the contact form above; the server refuses too */}
+              {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview" && !closed) || offer.kind === "service") ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "contact") ? <div className="mt-3"><ContactToBuy product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}{offer.kind === "service" ? <ServiceRefundNote /> : <ToolRefundNote />}</>, { id: "buy" }) : null}
               {/* owner's order V6 (2026-12-23): what happens after paying, on every offer for sale */}
               {forSale(offer) ? <AfterPayment offer={offer} /> : null}
               {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? null : <section className="sl-panel" id="lead" data-section="lead"><LeadForm product={offer.id} /></section>}
