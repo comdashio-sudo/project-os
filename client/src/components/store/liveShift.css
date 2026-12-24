@@ -213,6 +213,8 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 /* the form never grows past its card (coordinator, 2026-12-23, 360 shot): every box, button and line takes the card's inner width, in any language */
 .sl-lead-form *{min-width:0;max-width:100%;box-sizing:border-box}
 .sl-lead-form .sl-btn,.sl-lead-form button{white-space:normal;overflow-wrap:anywhere}
+/* a button whose label wraps grows with it, keeps room above and below, and sits centred and full-width like the one above it (TikTok, coordinator 2026-12-24) */
+.sl-lead-form .sl-btn{display:flex;width:100%;height:auto;padding:12px 22px;text-align:center;line-height:1.45}
 .sl-lead-form input,.sl-lead-form textarea{width:100%}
 @media (min-width:720px){.sl-lead-form:not([data-compact]) .sl-lead-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sl-lead-form:not([data-compact]) .sl-lead-fields>:nth-child(n+3){grid-column:1/-1}}
 .sl-lead-trap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

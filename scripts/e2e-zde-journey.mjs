@@ -21,6 +21,16 @@ import path from "node:path";
 import pg from "pg";
 import { sdk } from "../server/_core/sdk.ts";
 import { openIdForEmail } from "../server/_core/auth/emailCode.ts";
+import { ownFileOpen, storeListed } from "../shared/storeCatalog.ts";
+import { projectErrorMessages } from "../shared/projectErrors.ts";
+// the server answers in the visitor's language, so the refusal is known by its code or by one of that code's messages
+const isOwnFileClosed = error => typeof error === "string" && (error === "PROJECT_OS_OWN_FILE_CLOSED" || Object.values(projectErrorMessages.PROJECT_OS_OWN_FILE_CLOSED).includes(error));
+
+// Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool stays closed to buyers' own files until its quality card passes. The journey reads open or closed from the
+// same catalogue the store and the server use, walks the try-out as it is today, and fails where the page or the server says otherwise. The full journey below
+// runs once the tool opens; scripts/e2e-open-journeys-local.sh walks it while the tool is still closed, by opening it in a throw-away copy only.
+const OPEN = ownFileOpen("ZERO_DATA_ENTRY");
+console.log(`Zero Data Entry is ${OPEN ? "open" : "closed"} to buyers' own files in shared/storeCatalog.ts`);
 
 const PORT = Number(process.env.ZDE_JOURNEY_PORT ?? 3331);
 const BASE_URL = `http://localhost:${PORT}`;
@@ -82,10 +92,51 @@ const open = async (who, viewport) => {
 const shot = async (page, name) => { await page.screenshot({ path: path.join(OUT_DIR, `${name}.png`), fullPage: true }); };
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+// ---- the try-out while the tool is closed to buyers' own files: the store lists it with its example, its page asks for a number, every way into the try-out
+// ends at that form before any sign-in, and the server reads no file
+const closedJourney = async (size, me) => {
+  const v = size.label;
+  const visitor = await open(null, size.viewport);
+  await visitor.page.goto(`${BASE_URL}/products`);
+  const card = visitor.page.locator('article[data-product="ZERO_DATA_ENTRY"]');
+  check(`${v}: the store lists Zero Data Entry, as the catalogue does`, storeListed("ZERO_DATA_ENTRY") && await waitFor(() => card.isVisible()));
+  check(`${v}: the store fits the screen (no sideways scroll)`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
+  await shot(visitor.page, `${v}-1-store`);
+  await card.locator('[data-cta="details"]').first().click();
+  await visitor.page.waitForURL(/\/products\/zero-data-entry$/);
+  const closedPanel = visitor.page.locator('[data-own-file="closed"]');
+  check(`${v}: the tool's page says it is closed to the buyer's own file, with the form to leave a number`, await waitFor(() => closedPanel.isVisible()) && (await closedPanel.locator("form").count()) === 1);
+  const lead = visitor.page.locator('[data-cta="own-file-lead"]').first();
+  check(`${v}: the page's button leads to that form, not to a sign-in or a payment`, (await lead.getAttribute("href")) === "#lead" && (await visitor.page.locator('[data-cta="try-tool"], [data-cta="subscribe"], [data-cta="product-trial"]').count()) === 0);
+  check(`${v}: no bank account or IBAN on the page`, (await visitor.page.locator("[data-iban], [data-bank-account]").count()) === 0 && !/SA84/.test(await visitor.page.locator("main").innerText()));
+  check(`${v}: the tool's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
+  await shot(visitor.page, `${v}-2-tool-page`);
+  for (const way of ["/try/zero-data-entry", "/zero-data-entry/try"]) {
+    await visitor.page.goto(`${BASE_URL}${way}`);
+    check(`${v}: a visitor opening ${way} lands on the tool's form, before any sign-in`, await waitFor(async () => /\/products\/zero-data-entry#lead$/.test(visitor.page.url())), visitor.page.url());
+  }
+  check(`${v}: no page error on the way`, visitor.errors.length === 0, visitor.errors);
+  await visitor.context.close();
+  const signedIn = await open(me, size.viewport);
+  for (const way of ["/try/zero-data-entry", "/zero-data-entry/try"]) {
+    await signedIn.page.goto(`${BASE_URL}${way}`);
+    check(`${v}: signed in, ${way} also lands on the form, and no file field is shown`, await waitFor(async () => /\/products\/zero-data-entry#lead$/.test(signedIn.page.url())) && (await signedIn.page.locator('input[type="file"]').count()) === 0, signedIn.page.url());
+  }
+  await signedIn.context.close();
+  const pdf = readFileSync(fixture("daily-report-ar-libreoffice.pdf")).toString("base64");
+  for (const procedure of ["zeroDataEntry.preview", "zeroDataEntry.export"]) {
+    const refused = await call(me, procedure, { fileName: "daily.pdf", fileBase64: pdf }, "POST");
+    check(`${v}: the server reads no file through ${procedure}`, isOwnFileClosed(refused.error), refused);
+  }
+  const trial = await one("SELECT count(*)::int AS n FROM product_trials WHERE started_by_user_id = $1", [people[me].id]);
+  check(`${v}: nothing started a try-out for this person`, trial.n === 0, trial);
+};
+
 const SIZES = [{ label: "390", viewport: { width: 390, height: 844 }, phone: "0551230390" }, { label: "1440", viewport: { width: 1440, height: 900 }, phone: "0551231440" }];
 for (const size of SIZES) {
   const v = size.label; const me = `visitor${v}`; const twin = `twin${v}`;
   await person(me); await person(twin);
+  if (!OPEN) { await closedJourney(size, me); continue; }
 
   // 1. the store, as a visitor (no session)
   const visitor = await open(null, size.viewport);
@@ -109,8 +160,9 @@ for (const size of SIZES) {
   check(`${v}: the tool's page shows the approved price, 99 SAR a month`, await waitFor(async () => /99|٩٩/.test(await price.innerText())), await price.innerText().catch(() => null));
   check(`${v}: the tool's page says exactly what it delivers and its limits`, (await visitor.page.locator('[data-section="zde-scope"] [data-scope="ready"] li').count()) >= 5 && (await visitor.page.locator('[data-section="zde-scope"] [data-scope="limits"] li').count()) >= 3);
   // a buyer sees how to pay on the tool's page: the bank account the owner set on the server (a synthetic, check-digit-valid IBAN here), never an e-mail promise
-  const buy = visitor.page.locator('#buy [data-bank="published"]');
-  check(`${v}: the tool's page shows how to pay: the bank account and the IBAN`, await waitFor(async () => (await buy.locator("[data-iban]").innerText()).replace(/\s/g, "") === "SA8400000000000000012345"), await buy.innerText().catch(() => null));
+  // owner, 2026-12-23 10:36 and V6: no bank account or IBAN in the store, even when one is set on the server; the buyer leaves a contact instead
+  const buy = visitor.page.locator('#buy [data-bank="missing"]');
+  check(`${v}: the tool's page shows how to buy without any bank account or IBAN`, await waitFor(() => buy.isVisible()) && (await visitor.page.locator("[data-iban], [data-bank-account]").count()) === 0 && !/SA84/.test(await visitor.page.locator("main").innerText()), await buy.innerText().catch(() => null));
   check(`${v}: the tool's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-2-tool-page`);
   await visitor.page.locator('[data-cta="try-tool"]').first().click();
