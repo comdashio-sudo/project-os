@@ -174,7 +174,7 @@ html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--
   .sv-checks li{grid-template-columns:minmax(0,1fr);gap:2px}.sv-checks b{order:-1;text-align:start}
   .sv-sheets>div{padding:12px 10px}
   .sv-sheets table{font-size:13px}.sv-sheets th,.sv-sheets td{padding:5px}
-  .sv-sheets :is(th,td):nth-child(2){width:84px}.sv-sheets :is(th,td):nth-child(3){width:72px}
-  .sv-sheets bdi{white-space:nowrap}
+  .sv-sheets :is(th,td):nth-child(2){width:92px}.sv-sheets :is(th,td):nth-child(3){width:70px}
+  .sv-sheets bdi{white-space:nowrap;font-size:12.5px}
   .sv-paper table{font-size:13.5px}.sv-paper th,.sv-paper td{padding:8px 4px}
 }
