@@ -327,7 +327,9 @@ const OWN_FILE_CLOSED_CODE = "PROJECT_OS_OWN_FILE_CLOSED";
 // The one exception is the owner's own account with a code of his (2026-12-24, ownerPreviewOpen): every file it hands back is marked as not yet checked.
 const ownFile = (tool: string, allow?: (input: unknown) => boolean) => protectedProcedure.use(async ({ ctx, next, getRawInput }) => {
   if (ownFileOpen(tool) || (allow && allow(await getRawInput()))) return next();
-  if (!(await ownerPreviewOpen(ctx.user.id, tool))) throw new TRPCError({ code: "FORBIDDEN", message: OWN_FILE_CLOSED_CODE });
+  // everyone else is refused here, before any question to the database; and when the answer cannot be read, the tool stays closed for the owner as well
+  const preview = ctx.user.role === "admin" && (await ownerPreviewOpen(ctx.user.id, tool).catch(() => false));
+  if (!preview) throw new TRPCError({ code: "FORBIDDEN", message: OWN_FILE_CLOSED_CODE });
   const result = await next();
   return result.ok ? { ...result, data: await markExperimentalResult(result.data) } : result;
 });
