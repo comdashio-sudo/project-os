@@ -3,6 +3,7 @@
 import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem, ownFileOpen, storeListed } from "@shared/storeCatalog";
 import { STORE_PITCHES, TASLEEM_PRODUCT_PAGES_LIVE, type StoreNeed, type StorePitch, type StoreRole, type StoreSector, type Words } from "@shared/storeMarketing";
 import type { CatalogLanguage } from "@shared/productCatalog";
+import { TRYOUTS } from "@shared/storeTryouts";
 
 export type OfferKind = "tool" | "package" | "product" | "service" | "soon";
 export type Offer = { id: string; brand: "DASHIO" | "TASLEEM"; kind: OfferKind; item: StoreItem | null; pitch: StorePitch; name: Words | null };
@@ -28,22 +29,24 @@ export const availableToday = (offer: Offer) =>
 export const shownInStore = (offer: Offer) => storeListed(offer.id) && offer.kind !== "soon";
 
 /** The honest state on a card, in the words of the owner's list (جاهز / تجريبي / قيد التطوير): a tool closed to the buyer's own data runs on its ready example only. */
-export type OfferState = "ready" | "trial" | "building" | "request" | "preview" | "soon";
+/** A try-out that works with choices written beforehand, because its real job (free words, a voice) needs a language model that is not approved yet. */
+const READY_CHOICES = new Set(TRYOUTS.filter(item => item.choices).map(item => item.id));
+export type OfferState = "ready" | "trial" | "choices" | "building" | "request" | "preview" | "soon";
 export const stateOf = (offer: Offer): OfferState =>
   offer.kind === "soon" || offer.pitch.readiness === "soon" ? "soon"
     : offer.item?.platform === "TASLEEM" && offer.item.status !== "ready" ? "building"
     : offer.kind === "service" ? "request"
     : offer.pitch.readiness === "preview" ? "preview"
-    : offer.kind === "tool" && !ownFileOpen(offer.id) ? "trial" : "ready";
+    : offer.kind === "tool" && !ownFileOpen(offer.id) ? (READY_CHOICES.has(offer.id) ? "choices" : "trial") : "ready";
 /** What sells first among what works today (coordinator's order for the owner, 2026-12-23); the rest follow in the store's own order. */
 export const SALES_ORDER: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"];
 
-/** Every offer, in the order a buyer should meet them: what can be tried or ordered today first (SALES_ORDER leading), then companies' platforms,
+/** Every offer, in the order a buyer should meet them: what can be tried or ordered today first (SALES_ORDER leading, the ones on ready choices last), then companies' platforms,
  *  services, and last whatever is not available today. */
 export function buildOffers(items: readonly StoreItem[] = STORE_ITEMS): Offer[] {
   const kindRank = (offer: Offer) => (offer.kind === "soon" ? 5 : offer.kind === "service" ? 4 : offer.kind === "package" ? 3 : offer.pitch.readiness === "preview" ? 2 : offer.kind === "tool" ? 0 : 1);
   const salesRank = (offer: Offer) => { const at = SALES_ORDER.indexOf(offer.id); return at === -1 ? SALES_ORDER.length : at; };
-  const rank = (offer: Offer) => (availableToday(offer) ? 0 : 1000) + salesRank(offer) * 10 + kindRank(offer);
+  const rank = (offer: Offer) => (availableToday(offer) ? 0 : 1000) + (READY_CHOICES.has(offer.id) ? 500 : 0) + salesRank(offer) * 10 + kindRank(offer);
   return STORE_PITCHES.flatMap((pitch): Offer[] => {
     const item = items.find(candidate => candidate.id === pitch.id) ?? null;
     if (item) return [{ id: pitch.id, brand: item.platform, kind: pitch.readiness === "soon" ? "soon" : item.kind, item, pitch, name: item.name }];

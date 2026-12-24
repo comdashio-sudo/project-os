@@ -10,6 +10,7 @@ import { STORE_PITCHES } from "./storeMarketing";
 import { STAGES } from "./storeStages";
 import { TRYOUT_PAGES, withPageWords } from "./storeTryoutPages";
 import { TRYOUTS } from "./storeTryouts";
+import { buildOffers, shownInStore, stateOf } from "../client/src/components/store/offers";
 
 const engine = <T,>(slug: string, name: string): T => {
   const context: Record<string, unknown> = {}; context.window = context;
@@ -36,6 +37,17 @@ describe("the try-outs in the store", () => {
     expect(words.how.length).toBe(3);
     expect(item.roles.length + item.sectors.length > 0 || words.audience, `${id}: who it is for`).toBeTruthy(); // a product for a person says so in words
     expect(STAGES[id], id).toBeTruthy();
+  });
+  it("marks on their cards the four that work with ready choices, and shows them after the ones that do their whole job", () => {
+    expect(TRYOUTS.filter(item => item.choices).map(item => item.id)).toEqual(["SUPPORT_AGENT", "MEETING_TO_ACTION", "INTERVIEW_SIMULATOR", "ENGLISH_COACH"]);
+    for (const item of TRYOUTS.filter(entry => entry.choices)) { // and the page itself says what is missing
+      const text = readFileSync(`client/public/tools/${slugOf(item.id)}/app.js`, "utf8"); expect(text, item.id).toMatch(/AI we have not approved yet/);
+      expect(stateOf(buildOffers().find(offer => offer.id === item.id)!)).toBe("choices");
+    }
+    for (const need of ["agents", "careers"] as const) {
+      const states = buildOffers().filter(offer => offer.pitch.needs.includes(need) && shownInStore(offer)).map(stateOf);
+      expect(states.lastIndexOf("trial"), need).toBeLessThan(states.indexOf("choices"));
+    }
   });
   it("keeps the page's words out of the store's first load", () => {
     expect(Object.keys(TRYOUT_PAGES).sort()).toEqual(TRYOUTS.map(item => item.id).sort());

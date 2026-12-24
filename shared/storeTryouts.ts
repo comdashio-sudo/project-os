@@ -15,6 +15,8 @@ export type Tryout = {
   /** the one line of its card: what the buyer gets */
   outcome: Words;
   outputs: readonly Words[];
+  /** its real job needs a language model that is not approved yet: until then it works with choices written beforehand, and its card says so */
+  choices?: true;
 };
 
 const w = (ar: string, en: string): Words => ({ ar, en });
@@ -28,7 +30,7 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("مواعيد بلا تعارض", "Bookings that never clash"), w("بديل قريب حين يمتلئ اليوم", "A near alternative when the day is full"), w("رسالة جاهزة لكل من تغيّر موعده", "A ready message for each moved customer")],
   },
   {
-    id: "SUPPORT_AGENT", need: "agents", roles: ["owner", "operations", "sales"], sectors: ["retail", "small_business"],
+    id: "SUPPORT_AGENT", choices: true, need: "agents", roles: ["owner", "operations", "sales"], sectors: ["retail", "small_business"],
     name: { ar: "Customer Support Agent — وكيل خدمة العملاء", en: "Customer Support Agent" },
     outcome: w("يرد على أسئلة عملائك من سياستك المكتوبة، ويحوّل إلى موظفك ما لا يحق له أن يقرره", "Answers customers from your written rules, and passes to your staff what it has no right to decide"),
     outputs: [w("رد مع القاعدة التي بُني عليها", "An answer with the rule behind it"), w("بدء الاسترجاع والاستبدال", "Returns and exchanges started"), w("ملخص لكل سؤال يصل إلى موظف", "A summary of each question a person gets")],
@@ -52,7 +54,7 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("جدول أسبوع كامل في لمسة", "A full week in one tap"), w("كل تعارض باسمه وسببه", "Every clash with its name and reason"), w("من يغطي حين يغيب أحدهم", "Who covers when someone is away")],
   },
   {
-    id: "MEETING_TO_ACTION", need: "agents", roles: ["operations", "owner"], sectors: ["consulting", "contracting", "small_business"],
+    id: "MEETING_TO_ACTION", choices: true, need: "agents", roles: ["operations", "owner"], sectors: ["consulting", "contracting", "small_business"],
     name: { ar: "Meeting to Action — من الاجتماع إلى المهام", en: "Meeting to Action" },
     outcome: w("من نص الاجتماع إلى محضر ومهام، لكل منها صاحب وموعد أكدتهما أنت", "From the meeting's text to minutes and tasks, each with an owner and a day you confirmed"),
     outputs: [w("مهام مرتبة بالموعد", "Tasks in order of day"), w("القرارات والأسئلة المفتوحة", "Decisions and open questions"), w("تنبيه لما ينقصه صاحب أو موعد", "A flag on what lacks an owner or a day")],
@@ -64,13 +66,13 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("سيرة بثلاثة أشكال ولغتين", "A CV in three looks and two languages"), w("ما تثبته سيرتك وما ينقصها", "What your CV proves and what it lacks"), w("فحص للفجوات والأرقام", "A check for gaps and figures")],
   },
   {
-    id: "INTERVIEW_SIMULATOR", need: "careers", roles: [], sectors: [],
+    id: "INTERVIEW_SIMULATOR", choices: true, need: "careers", roles: [], sectors: [],
     name: { ar: "Interview Simulator — محاكي المقابلات", en: "Interview Simulator" },
     outcome: w("تدرّب على المقابلة بصوتك، بسؤال متابعة عن كل جزء نسيته", "Practise the interview aloud, with a follow-up on every part you forgot"),
     outputs: [w("أسئلة لثلاث وظائف", "Questions for three jobs"), w("وقت كل إجابة", "The time of each answer"), w("تقرير بما تبدأ به", "A report on where to start")],
   },
   {
-    id: "ENGLISH_COACH", need: "careers", roles: [], sectors: [],
+    id: "ENGLISH_COACH", choices: true, need: "careers", roles: [], sectors: [],
     name: { ar: "English Coach — مدرب الإنجليزية", en: "English Coach" },
     outcome: w("تمارين على الأخطاء التي يقع فيها المتحدث بالعربية، تعيد لك ما أخطأت فيه", "Practice on the slips Arabic speakers make, bringing back what you missed"),
     outputs: [w("شرح في سطر بعد كل إجابة", "One line of why after each answer"), w("مستواك في خمس مهارات", "Your level in five skills"), w("مراجعة في وقتها", "Review at the right time")],
