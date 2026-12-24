@@ -38,6 +38,8 @@ import { linkConsultantColumns, listConsultantColumns } from "./consultantImport
 import { exportComparisonWorkbook, exportDeliveryWorkbook, exportMonthlyReportWorkbook } from "./wo22Exports";
 import { discardImportAttempt, previewImportRollback, rollbackImport } from "./importAttempts";
 import { TRPCError } from "@trpc/server";
+import { ownFileOpen } from "../shared/storeCatalog";
+import { isSampleInvestInput } from "../shared/investFeasibility";
 import { SLUG_MAX_LENGTH, SLUG_MIN_LENGTH, SLUG_RULE } from "@shared/slug";
 import { API_SCOPES, createApiKeyForManager, listApiKeysForManager, revokeApiKeyForManager } from "./integrations/apiKeys";
 import { EXPORT_ENTITIES } from "./integrations/erpOutbound";
@@ -77,7 +79,7 @@ import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
 import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
-import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeBankDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeBankDetails, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
@@ -317,6 +319,15 @@ const storeCampaignInput = z.object({
   subjectAr: z.string().trim().min(1).max(160), subjectEn: z.string().trim().min(1).max(160), bodyAr: z.string().trim().min(1).max(2000), bodyEn: z.string().trim().min(1).max(2000),
 }).strict();
 
+// Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool in OWN_FILE_CLOSED (shared/storeCatalog.ts) reads no buyer's own file or figures until the quality
+// thread records its pass; the page shows its ready example instead. The server refuses too, so the closed tool cannot be reached around the page.
+const OWN_FILE_CLOSED_CODE = "PROJECT_OS_OWN_FILE_CLOSED";
+const ownFile = (tool: string, allow?: (input: unknown) => boolean) => protectedProcedure.use(async ({ next, getRawInput }) => {
+  if (!ownFileOpen(tool) && !(allow && allow(await getRawInput()))) throw new TRPCError({ code: "FORBIDDEN", message: OWN_FILE_CLOSED_CODE });
+  return next();
+});
+const investSampleOnly = (raw: unknown) => { const data = (raw as { data?: unknown } | null)?.data; try { return Boolean(data) && isSampleInvestInput(data as never); } catch { return false; } };
+
 export const appRouter = router({
   system: systemRouter,
   // Work order 16, item 4 (G-203): the interface language kept on the signed-in person's account. Only their own row (server/userLanguage.ts).
@@ -347,6 +358,8 @@ export const appRouter = router({
   // a quote and a test checkout are the caller's own; everything under admin checks users.role = 'admin' in the database on every call.
   storeCommerce: router({
     storefront: publicProcedure.query(() => storefront()),
+    // the seller and contact details on the public policies page (/policies), from the owner's own settings on the server
+    seller: publicProcedure.query(() => storeSellerDetails()),
     // D126 journey: which payment this environment takes (the test one off production; in production a bank transfer the owner confirms, D-37)
     // how a buyer pays today, and, for a bank transfer, the account the owner set on the server (null until he does): public, as on an invoice
     paymentMode: publicProcedure.query(() => { const mode = storePaymentMode(); return { mode, bank: mode === "bank_transfer" ? storeBankDetails() : null }; }),
@@ -691,14 +704,14 @@ export const appRouter = router({
   // D126-ZERO: the Zero Data Entry trial (server/zeroDataEntry.ts): a daily report file read in memory and shown, nothing written; export only once paid
   zeroDataEntry: router({
     access: protectedProcedure.query(({ ctx }) => zeroDataEntryAccess({ userId: ctx.user.id })),
-    preview: protectedProcedure.input(zeroDataEntryFileInput).mutation(({ ctx, input }) => previewZeroDataEntry({ userId: ctx.user.id, ...input })),
-    export: protectedProcedure.input(zeroDataEntryFileInput.extend({ language: z.enum(["ar", "en", "ur"]).optional(), template: z.literal("money").optional() })).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
+    preview: ownFile("ZERO_DATA_ENTRY").input(zeroDataEntryFileInput).mutation(({ ctx, input }) => previewZeroDataEntry({ userId: ctx.user.id, ...input })),
+    export: ownFile("ZERO_DATA_ENTRY").input(zeroDataEntryFileInput.extend({ language: z.enum(["ar", "en", "ur"]).optional(), template: z.literal("money").optional() })).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
   }),
   // D127-COLLECT: the Collections Agent: invoices and claims read in memory and planned, nothing written, nothing sent; export only once paid
   collections: router({
     access: protectedProcedure.query(({ ctx }) => collectionsAccess({ userId: ctx.user.id })),
-    preview: protectedProcedure.input(collectionsInput).mutation(({ ctx, input }) => previewCollections({ userId: ctx.user.id, ...input })),
-    export: protectedProcedure.input(collectionsInput.extend({ language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportCollections({ userId: ctx.user.id, ...input })),
+    preview: ownFile("COLLECTIONS").input(collectionsInput).mutation(({ ctx, input }) => previewCollections({ userId: ctx.user.id, ...input })),
+    export: ownFile("COLLECTIONS").input(collectionsInput.extend({ language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportCollections({ userId: ctx.user.id, ...input })),
   }),
   selfService: router({
     plans: protectedProcedure.query(() => getPublicCommercialPlans()),
@@ -1072,15 +1085,15 @@ export const appRouter = router({
   // D126-INVEST: DASHIO Invest, the feasibility simulator (server/investSimulatorService.ts). Nothing is stored here; the trial clock and the payment that opens
   // export belong to the shared store layer (D126-STORE), reached through the same ProductAccessProvider as Zero Data Entry (useInvestAccessProvider), closed until it is connected.
   investSimulator: router({
-    simulate: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => simulateInvestmentForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow })),
-    export: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), format: z.enum(["csv", "pdf"]).optional(), language: z.enum(["ar", "en"]).optional() })).mutation(({ ctx, input }) => exportInvestment({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, format: input.format, language: input.language })),
+    simulate: ownFile("INVEST", investSampleOnly).input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => simulateInvestmentForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow })),
+    export: ownFile("INVEST").input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), format: z.enum(["csv", "pdf"]).optional(), language: z.enum(["ar", "en"]).optional() })).mutation(({ ctx, input }) => exportInvestment({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, format: input.format, language: input.language })),
     // step 6: a study the buyer already has, read in memory for the form; nothing stored, no figures computed, so no trial is touched
-    extract: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(200), fileBase64: z.string().min(1).max(Math.ceil((3 * 1024 * 1024 * 4) / 3) + 8) })).mutation(({ input }) => extractStudy(input)),
-    compare: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), options: investOptionsSchema })).mutation(({ ctx, input }) => compareInvestmentOptions({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, options: input.options })),
+    extract: ownFile("INVEST").input(z.object({ fileName: z.string().trim().min(1).max(200), fileBase64: z.string().min(1).max(Math.ceil((3 * 1024 * 1024 * 4) / 3) + 8) })).mutation(({ input }) => extractStudy(input)),
+    compare: ownFile("INVEST").input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), options: investOptionsSchema })).mutation(({ ctx, input }) => compareInvestmentOptions({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, options: input.options })),
     // step 7: a study followed with what actually happened; re-reading goes through the trial, keeping needs a verified payment, reading and deleting your own stay open
-    monitor: protectedProcedure.input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), actuals: actualsSchema })).mutation(({ ctx, input }) => monitorForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, actuals: input.actuals })),
-    saveStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid().optional(), name: z.string().trim().min(1).max(120), data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => saveStudyForUser({ userId: ctx.user.id, ...input })),
-    addStudyCheck: protectedProcedure.input(z.object({ studyId: z.string().uuid(), actuals: actualsSchema, note: z.string().max(500).optional() })).mutation(({ ctx, input }) => addStudyCheckForUser({ userId: ctx.user.id, ...input })),
+    monitor: ownFile("INVEST").input(z.object({ data: investInputSchema, cashflow: cashflowOptionsSchema.optional(), actuals: actualsSchema })).mutation(({ ctx, input }) => monitorForUser({ userId: ctx.user.id, data: input.data, cashflow: input.cashflow, actuals: input.actuals })),
+    saveStudy: ownFile("INVEST").input(z.object({ studyId: z.string().uuid().optional(), name: z.string().trim().min(1).max(120), data: investInputSchema, cashflow: cashflowOptionsSchema.optional() })).mutation(({ ctx, input }) => saveStudyForUser({ userId: ctx.user.id, ...input })),
+    addStudyCheck: ownFile("INVEST").input(z.object({ studyId: z.string().uuid(), actuals: actualsSchema, note: z.string().max(500).optional() })).mutation(({ ctx, input }) => addStudyCheckForUser({ userId: ctx.user.id, ...input })),
     listStudies: protectedProcedure.query(({ ctx }) => listStudiesForUser({ userId: ctx.user.id })),
     getStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid() })).query(({ ctx, input }) => getStudyForUser({ userId: ctx.user.id, studyId: input.studyId })),
     deleteStudy: protectedProcedure.input(z.object({ studyId: z.string().uuid() })).mutation(({ ctx, input }) => deleteStudyForUser({ userId: ctx.user.id, studyId: input.studyId })),
@@ -1363,7 +1376,7 @@ export const appRouter = router({
   // D126 (owner's order 2026-12-21): the in-product DASHIO Autopilot preview — the person's own file (≤ 3 MB inside the request) through the built Code.gs
   // in memory; writes nothing anywhere and has no export. The trial is Zero Data Entry's (one product, two entry points), through the shared seam in server/zeroDataEntry.ts.
   autopilot: router({
-    preview: protectedProcedure.input(z.object({ fileName: z.string().trim().min(1).max(255).regex(/\.(docx|xlsx|csv)$/i), fileBase64: z.string().min(1).max(4_100_000), language: z.enum(["ar", "en"]).optional() }).strict()).mutation(({ ctx, input }) => previewAutopilotForUser({ userId: ctx.user.id, ...input })),
+    preview: ownFile("AUTOPILOT").input(z.object({ fileName: z.string().trim().min(1).max(255).regex(/\.(docx|xlsx|csv)$/i), fileBase64: z.string().min(1).max(4_100_000), language: z.enum(["ar", "en"]).optional() }).strict()).mutation(({ ctx, input }) => previewAutopilotForUser({ userId: ctx.user.id, ...input })),
   }),
   strategy: router({
     assumptions: protectedProcedure.input(z.object({ tenantId: z.string().uuid(), module: z.enum(["general", "market"]).optional() })).query(({ ctx, input }) => listStrategyAssumptions({ userId: ctx.user.id, ...input })),

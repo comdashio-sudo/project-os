@@ -14,8 +14,11 @@ import { applyStoreSeed, type StoreSeed } from "@/lib/storeSeed";
 import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
 import ForCompanies from "@/pages/ForCompanies";
+import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
+// the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
+export { ownFileOpenSlug } from "@shared/storeCatalog";
 
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
@@ -32,7 +35,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>

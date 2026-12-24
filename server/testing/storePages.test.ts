@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
+import { DRAWN_PAGES, FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
 import { FIRST_PAINT_ID as PAGE_FIRST_PAINT_ID } from "../../client/src/components/store/firstPaint";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -50,6 +50,10 @@ describe("the store's own first page (owner's order 2026-12-23, speed)", () => {
     expect(html).not.toContain('rel="preload" as="style"');
     expect(html).toContain('<link rel="modulepreload" crossorigin href="/assets/Products-CCCCCCCC.js" fetchpriority="low" />');
     expect(html).toMatch(/<div id="root"><div class="boot"/); // the app still starts in #root, under the drawing
+  });
+
+  it("draws the store's policies page (/policies) at build time like the other public pages (owner, 2026-12-23 «انشره»)", () => {
+    expect(DRAWN_PAGES).toContainEqual({ path: "/policies", page: "src/pages/StorePolicies.tsx", file: "store-pages/_policies.html" });
   });
 
   it("finds each offer's page once from the list's links, and keeps every drawn page under one folder", () => {

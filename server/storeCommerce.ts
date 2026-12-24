@@ -17,6 +17,7 @@ import { TRPCError } from "@trpc/server";
 import { getDb } from "./_core/database";
 import type { Mailer } from "./_core/auth/mailer";
 import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
+import { OFF_SALE_SKUS, PREVIEW_ONLY_TOOLS, SALE_NAMES } from "../shared/storeCatalog";
 
 export const VAT_RATE_PERCENT = 15;
 export const STORE_UNITS = ["month", "once", "file", "study", "service"] as const;
@@ -76,6 +77,9 @@ const live = (offer: OfferRow, now: Date) => offer.active && offer.starts_at.get
 const seatsLeft = (offer: OfferRow) => (offer.max_people === null ? null : Math.max(0, offer.max_people - offer.used));
 
 const priceOut = (row: PriceRow) => ({ sku: row.sku, name: { ar: row.name_ar, en: row.name_en }, unit: row.unit, amountHalalas: row.amount_halalas, tools: row.tools });
+/** What a buyer may see of a price row: none for a row off sale, and a row's tools without the ones only previewed (OFF_SALE_SKUS, PREVIEW_ONLY_TOOLS). */
+const onSale = (row: PriceRow) => !OFF_SALE_SKUS.includes(row.sku);
+const buyerPrice = (row: PriceRow) => ({ ...priceOut(row), name: SALE_NAMES[row.sku] ?? priceOut(row).name, tools: (row.tools as string[]).filter(tool => !PREVIEW_ONLY_TOOLS.includes(tool)) });
 
 /**
  * What the public store shows: every price with its VAT, and for each price the best offer anyone can use right now without a code (an offer behind a code is
@@ -88,11 +92,11 @@ export async function storefront(clock: Clock = serverClock) {
   const open = all.filter(offer => offer.code === null && live(offer, now));
   return {
     vatPercent: VAT_RATE_PERCENT,
-    items: rows.map(row => {
+    items: rows.filter(onSale).map(row => {
       const best = row.amount_halalas === null ? null : open.filter(offer => offer.skus.includes(row.sku))
         .map(offer => ({ offer, discount: discountOf(offer.kind, offer.value, row.amount_halalas as number) })).sort((a, b) => b.discount - a.discount)[0] ?? null;
       const net = row.amount_halalas === null ? null : row.amount_halalas - (best?.discount ?? 0);
-      return { ...priceOut(row), vatHalalas: row.amount_halalas === null ? null : vatOf(row.amount_halalas),
+      return { ...buyerPrice(row), vatHalalas: row.amount_halalas === null ? null : vatOf(row.amount_halalas),
         offer: best ? { id: best.offer.id, title: { ar: best.offer.title_ar, en: best.offer.title_en }, kind: best.offer.kind, value: best.offer.value, endsAt: best.offer.ends_at.toISOString(),
           netHalalas: net, netVatHalalas: vatOf(net as number), seatsLeft: best.offer.show_seats_left ? seatsLeft(best.offer) : null } : null };
     }),
@@ -214,7 +218,7 @@ async function identityIdOf(runner: Runner, userId: number) {
  */
 async function quoteIn(runner: Runner, userId: number, sku: string, code: string | null, now: Date, lockOfferId?: string) {
   const [row] = rowsOf<PriceRow>(await runner.execute(sql`SELECT sku, name_ar, name_en, unit, amount_halalas, tools, sort_order FROM store_prices WHERE sku = ${sku}`));
-  if (!row) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
+  if (!row || !onSale(row)) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
   if (row.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_QUOTE_ONLY");
   const wanted = code?.trim() ? code.trim().toUpperCase() : null;
   const identityId = await identityIdOf(runner, userId);
@@ -325,7 +329,7 @@ export async function recordBankTransfer(actorUserId: number, input: { email: st
     if (buyers.length !== 1) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_BUYER_NOT_FOUND");
     const buyer = buyers[0].id;
     const [row] = rowsOf<PriceRow>(await tx.execute(sql`SELECT sku, name_ar, name_en, unit, amount_halalas, tools, sort_order FROM store_prices WHERE sku = ${input.sku} FOR SHARE`));
-    if (!row) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
+    if (!row || !onSale(row)) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
     if (row.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_QUOTE_ONLY");
     const tools = (row.tools as string[]).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
     if (!tools.length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
@@ -464,3 +468,19 @@ export async function sendStoreCampaign(actorUserId: number, input: CampaignInpu
 
 /** A token's fingerprint for logs (never the token itself). */
 export const tokenFingerprint = (token: string) => createHash("sha256").update(token).digest("hex").slice(0, 8);
+
+/**
+ * Who sells in the store and how to reach them, for the public policies page (/policies): the owner's own settings on the server, never in this code
+ * (STORE_SELLER_NAME, STORE_SELLER_CR, STORE_SELLER_VAT, STORE_CONTACT_EMAIL, STORE_CONTACT_PHONE). Each is null until he sets it, and the page says so
+ * rather than show a made-up value. Moyasar reviews the seller, the prices, the refund policy and the contact channel before it enables live payments.
+ */
+export const storeSellerDetails = (env: NodeJS.ProcessEnv = process.env) => {
+  const pick = (name: string, pattern: RegExp, max: number) => { const value = (env[name] ?? "").trim().slice(0, max); return pattern.test(value) ? value : null; };
+  return {
+    name: pick("STORE_SELLER_NAME", /^[^\n]{2,}$/, 120),
+    cr: pick("STORE_SELLER_CR", /^\d{10}$/, 10),
+    vat: pick("STORE_SELLER_VAT", /^3\d{13}3$/, 15),
+    email: pick("STORE_CONTACT_EMAIL", /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 200),
+    phone: pick("STORE_CONTACT_PHONE", /^\+?[0-9 ]{8,20}$/, 20),
+  };
+};
