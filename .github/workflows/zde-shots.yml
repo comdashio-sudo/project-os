@@ -1,8 +1,11 @@
-name: Zero Data Entry screenshots
+name: Fonts compared in pictures
 
-# D126-ZERO (owner 2026-12-22: «I did not like this formatting»): the Zero Data Entry trial page photographed in Arabic and English at 390, 768,
-# 1440 and 1920 px (tests/ui/zeroDataEntryShots.mjs), and the pictures pushed to the branch qa/zde-shots-images, so a session that cannot download
-# Actions artifacts can look at them through git. On demand only (Actions are rationed): about 12 minutes, the page alone, no full audit.
+# Store-speed thread, 2026-12-24 (coordinator: «compare today, two weights and three weights in pictures»): three builds that differ only in their fonts,
+# today (main), two weights (perf/store-fonts) and three weights (perf/store-fonts-3w), served side by side on this runner over the demonstration company,
+# and the store front, the Zero Data Entry product page and the workspace photographed in Arabic and English at 360 and 1440 px
+# (tests/ui/fontCompareShots.mjs). The pictures go to the branch qa/font-compare-images. Deploys nothing and reads nothing outside this runner.
+# It lives on the branch perf/font-compare in place of zde-shots.yml, because a workflow can be started by hand only under a name main already has;
+# this branch is never merged.
 on:
   workflow_dispatch:
 
@@ -15,9 +18,9 @@ concurrency:
 
 jobs:
   shots:
-    name: Zero Data Entry at four widths (Arabic and English)
+    name: three font builds, photographed
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:16
@@ -30,6 +33,8 @@ jobs:
       PLAYWRIGHT_VERSION: 1.56.1
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -54,28 +59,39 @@ jobs:
           ' "$RUNNER_TEMP/seed.out"
         env:
           DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
-      - name: Production build
-        run: pnpm build
+      - name: Three builds, the fonts alone differing (each variant's change applied to this commit)
+        run: |
+          set -euo pipefail
+          git fetch -q origin main perf/store-fonts perf/store-fonts-3w
+          paths=(client/public/fonts client/src scripts/fonts)
+          for variant in today:"" two:origin/perf/store-fonts three:origin/perf/store-fonts-3w; do
+            name="${variant%%:*}"; ref="${variant#*:}"
+            git checkout -q HEAD -- client/public/fonts client/src
+            git clean -fdq client/public/fonts
+            if [ -n "$ref" ]; then git diff --binary "origin/main...$ref" -- "${paths[@]}" | git apply --binary; fi
+            echo "$name: $(ls client/public/fonts/*.woff2 | wc -l) font files, $(du -cb client/public/fonts/ibm-plex-sans-arabic-*.woff2 | tail -1 | cut -f1) bytes of Plex Arabic"
+            pnpm build > "$RUNNER_TEMP/build-$name.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build-$name.log"; exit 1; }
+            rm -rf "dist-$name"; mv dist "dist-$name"
+          done
+          git checkout -q HEAD -- client/public/fonts client/src && git clean -fdq client/public/fonts
       - name: Throw-away session secret (this run only)
         run: |
           secret="$(openssl rand -hex 32)"
           echo "::add-mask::$secret"
           echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
-      - name: Production server on 127.0.0.1:3200
+      - name: The three servers on 127.0.0.1:3201, 3202 and 3203
         run: |
-          nohup node dist/index.js > "$RUNNER_TEMP/server.log" 2>&1 < /dev/null &
-          for _ in $(seq 1 60); do
-            if curl -fsS -o /dev/null http://127.0.0.1:3200/healthz; then
-              echo "server answered"
-              exit 0
-            fi
-            sleep 2
+          port=3201
+          for name in today two three; do
+            PORT=$port nohup node "dist-$name/index.js" > "$RUNNER_TEMP/server-$name.log" 2>&1 < /dev/null &
+            port=$((port + 1))
           done
-          echo "server did not answer within two minutes"
-          exit 1
+          for port in 3201 3202 3203; do
+            for _ in $(seq 1 60); do curl -fsS -o /dev/null "http://127.0.0.1:$port/healthz" && break; sleep 2; done
+            curl -fsS -o /dev/null "http://127.0.0.1:$port/healthz" || { echo "server on $port did not answer"; exit 1; }
+          done
         env:
           NODE_ENV: production
-          PORT: "3200"
           DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
       - name: Demo administrator session (token to a protected file outside the repo)
         run: node --import tsx tests/ui/mintSession.mjs "$RUNNER_TEMP/ui-session"
@@ -89,24 +105,22 @@ jobs:
           test -x "$chromium"
           echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_CHROMIUM=$chromium" >> "$GITHUB_ENV"
-      - name: Zero Data Entry at 390, 768, 1440 and 1920 px (Arabic and English)
-        run: node --import tsx tests/ui/zeroDataEntryShots.mjs || echo "SHOTS_FAILED=1" >> "$GITHUB_ENV"
+      - name: The three builds photographed
+        run: node tests/ui/fontCompareShots.mjs || echo "SHOTS_FAILED=1" >> "$GITHUB_ENV"
         env:
-          BASE_URL: http://127.0.0.1:3200
+          VARIANTS: today:3201,two:3202,three:3203
           SESSION_FILE: ${{ runner.temp }}/ui-session
-          OUT_DIR: ${{ runner.temp }}/ui-screenshots
-          SHOTS_LANGUAGES: ar,en
-      - name: Push the pictures to qa/zde-shots-images (one commit, the branch replaced each run)
+          OUT_DIR: ${{ runner.temp }}/font-compare
+      - name: Push the pictures to qa/font-compare-images (one commit, the branch replaced each run)
         run: |
-          out="$RUNNER_TEMP/ui-screenshots/zero-data-entry"
+          out="$RUNNER_TEMP/font-compare"
           test -d "$out"
           cd "$RUNNER_TEMP" && rm -rf images && mkdir images && cd images
-          git init -q -b qa/zde-shots-images
-          # this branch has no vercel.json of its own, so Vercel would build it (one of the free plan's 100 deployments a day, every run): this file turns that off
+          git init -q -b qa/font-compare-images
           printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
-          cp "$out"/*.png "$out"/report.json .
-          git -c user.name="zde-shots" -c user.email="actions@users.noreply.github.com" add -A
-          git -c user.name="zde-shots" -c user.email="actions@users.noreply.github.com" commit -qm "Zero Data Entry screenshots from ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:qa/zde-shots-images
-      - name: Fail when a shot failed its checks
+          cp "$out"/*.png "$out"/fonts.json .
+          git -c user.name="font-compare" -c user.email="actions@users.noreply.github.com" add -A
+          git -c user.name="font-compare" -c user.email="actions@users.noreply.github.com" commit -qm "Fonts compared from ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:qa/font-compare-images
+      - name: Fail when a shot failed
         run: test -z "$SHOTS_FAILED"
