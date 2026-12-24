@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
-import { OWN_FILE_CLOSED } from "../shared/storeCatalog";
+import { OWN_FILE_CLOSED, ownFileOpen } from "../shared/storeCatalog";
 import { sampleInvestInput } from "../shared/investFeasibility";
 
 // Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool in OWN_FILE_CLOSED reads no buyer's own file or figures on the server either, so the closed page cannot
@@ -26,5 +28,28 @@ describe("a tool closed to the buyer's own data refuses it on the server", () =>
     await expect(caller.investSimulator.extract(file)).rejects.toMatchObject(closedError);
     // the sample goes on to the simulator (whatever it answers there, it is not the closed refusal)
     await caller.investSimulator.simulate({ data: sampleInvestInput() }).then(() => undefined, (error: { message?: string }) => expect(error.message).not.toBe("PROJECT_OS_OWN_FILE_CLOSED"));
+  });
+  // the database tests of these tools (zeroDataEntry, investSimulator, investStudies, investTrial, investWeeklySummary, productAccessProviders, collectionsStore,
+  // collectionsAgent) walk the full path with the tool opened in their own setup only; this is the one place that holds every gated procedure to the real catalogue
+  it("NEGATIVE: every procedure the router gates for a closed tool refuses with the real catalogue, before its input is even read", async () => {
+    const routers = readFileSync(join(__dirname, "routers.ts"), "utf8");
+    const gated: Array<[string, string, string]> = [];
+    let group = "";
+    for (const line of routers.split("\n")) {
+      const opened = line.match(/^  ([a-zA-Z]+): router\(/);
+      if (opened) group = opened[1];
+      const gate = line.match(/^    ([a-zA-Z]+): ownFile\("([A-Z_]+)"/);
+      if (gate) gated.push([group, gate[1], gate[2]]);
+    }
+    expect(gated.length).toBe(12);
+    for (const [group, name, tool] of gated) {
+      expect(ownFileOpen(tool)).toBe(false);
+      const procedure = (caller as unknown as Record<string, Record<string, (input: unknown) => Promise<unknown>>>)[group][name];
+      await expect(procedure({}), `${group}.${name}`).rejects.toMatchObject(closedError);
+    }
+  });
+  it("saved work stays readable while a tool is closed: an Invest study can still be listed, opened and deleted, and each tool still says where its trial stands", () => {
+    const routers = readFileSync(join(__dirname, "routers.ts"), "utf8");
+    for (const name of ["listStudies", "getStudy", "deleteStudy", "access"]) expect(routers).toMatch(new RegExp(`^    ${name}: protectedProcedure`, "m"));
   });
 });

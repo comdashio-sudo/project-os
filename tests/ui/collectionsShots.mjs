@@ -14,6 +14,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { ownFileOpen } from "../../shared/storeCatalog.ts";
+import { closedToolShots } from "./closedToolShots.mjs";
 import { ART_132, FORECAST_ASSUMPTIONS, collectionsPlan, messageLinks, readCollectionRows } from "../../server/domain/collections.ts";
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
@@ -52,6 +54,8 @@ const START = { ar: "ابدأ الوكيل", en: "Start the agent" };
 const BOARD = { ar: "اليوم،", en: "Today," };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
+// closed to buyers' own files (shared/storeCatalog.ts): photograph where its screen sends a visitor, the tool's lead form (tests/ui/closedToolShots.mjs)
+if (!ownFileOpen("COLLECTIONS")) process.exit(await closedToolShots({ browser, BASE_URL, OUT_DIR, token, screen: "/collections/try", slug: "collections", viewports: VIEWPORTS, label: "collections" }));
 const report = [];
 let hard = 0;
 // the account's own language before this script touches the switch: the switch saves to the account, so it is put back at the end and the steps

@@ -210,7 +210,7 @@ jobs:
       # a real preview result; fails on sideways scroll, content cut off, a control under 44px on a phone or tablet, or a page that is not right to left.
       - name: Autopilot preview at 390, 768, 1440 and 1920 px (Arabic)
         if: matrix.language == 'ar'
-        run: node tests/ui/autopilotPreviewShots.mjs
+        run: node --import tsx tests/ui/autopilotPreviewShots.mjs
         env:
           BASE_URL: http://127.0.0.1:3200
           SESSION_FILE: ${{ runner.temp }}/ui-session

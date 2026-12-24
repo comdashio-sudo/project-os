@@ -9,7 +9,7 @@ import { IMPORT_HUB_READERS, REPORTS_HUB_READERS, SITE_HUB_READERS, type PageKey
 import { RouteBoundary } from "./components/RouteBoundary";
 import { useDropFirstPaint } from "./components/store/firstPaint";
 import { isFramedPath } from "./components/framedPath";
-import { ownFileOpen } from "@shared/storeCatalog";
+import { ownFileOpen, ownFileOpenSlug } from "@shared/storeCatalog";
 import { useEffect } from "react";
 import { Suspense, lazy, type ComponentType } from "react";
 import { Route, Switch, useLocation, useParams } from "wouter";
@@ -42,7 +42,6 @@ const ProductDetail = storePage(lazy(() => import("./pages/ProductDetail")));
 const StorePolicies = storePage(lazy(() => import("./pages/StorePolicies")));
 const FreeVatTemplate = lazyPage(lazy(() => import("./pages/FreeVatTemplate")));
 const ForCompanies = lazyPage(lazy(() => import("./pages/ForCompanies")));
-const ProtectedTryTool = withAuth(storePage(lazy(() => import("./pages/TryTool"))));
 const ProtectedWorkspace = withAuth(Home);
 const ProtectedStoreAdmin = withAuth(lazyPage(lazy(() => import("./pages/StoreAdmin"))));
 const Unsubscribe = lazyPage(lazy(() => import("./pages/Unsubscribe")));
@@ -133,6 +132,10 @@ function ClosedTry({ slug }: { slug: string }) {
   return null;
 }
 const closedOr = <P extends object>(tool: string, slug: string, Page: ComponentType<P>): ComponentType<P> => (ownFileOpen(tool) ? Page : () => <ClosedTry slug={slug} />);
+// the try-out sign-up (/try/<slug>) of a tool still closed to buyers' own files goes to the tool's lead form like its screen does, before any sign-in,
+// so the page, the server and the catalogue agree (browser tools open their example through toolStaticPath and never reach /try/)
+const closedBySlug = (Page: ComponentType<{ params: { slug: string } }>) => (props: { params: { slug: string } }) => (ownFileOpenSlug(props.params.slug) ? <Page {...props} /> : <ClosedTry slug={props.params.slug} />);
+const ProtectedTryTool = closedBySlug(withAuth(storePage(lazy(() => import("./pages/TryTool")))));
 const ProtectedZeroDataEntryTry = closedOr("ZERO_DATA_ENTRY", "zero-data-entry", withAuth(ZeroDataEntryTry));
 const ProtectedCollectionsTry = closedOr("COLLECTIONS", "collections", withAuth(CollectionsTry));
 const ProtectedAutopilotPreview = closedOr("AUTOPILOT", "autopilot", withAuth(AutopilotPreview));
