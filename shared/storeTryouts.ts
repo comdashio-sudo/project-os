@@ -122,7 +122,7 @@ export const TRYOUTS: readonly Tryout[] = [
   {
     id: "VIEWER_3D", need: "education", roles: ["owner", "sales"], sectors: ["real_estate", "consulting"],
     name: { ar: "Interactive 3D Viewer — العارض ثلاثي الأبعاد", en: "Interactive 3D Viewer" },
-    outcome: w("مجسم يدور حوله المشتري داخل موقعك، ويفتح أدواره ويعرف مساحة كل غرفة", "A model the buyer turns inside your site, opens floor by floor and reads each room's area from"),
+    outcome: w("مجسم يدور حوله المشتري داخل موقعك، ويفتح أدواره ويعرف مساحة كل غرفة", "A model the buyer turns inside your site, opens floor by floor and reads each room's area"),
     outputs: [w("مجسم حي على الجوال والكمبيوتر", "A live model on phone and computer"), w("أدوار مفصولة ومخطط مقطوع", "Floors lifted apart and a cut plan"), w("مساحة كل غرفة", "Each room's area")],
   },
 ];
