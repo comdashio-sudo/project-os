@@ -202,7 +202,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
 export const fallbackStage = (pitch: StorePitch): StageSpec => ({
   kind: "flow", label: pitch.outcome, title: pitch.outcome,
   // coordinator, 2026-12-23: no «جاهز» on a picture of a tool that has not passed its quality card; the picture is an example and says so
-  status: [w("يعمل", "Working"), w("يعمل", "Working"), w("انتهى المثال", "Example done")],
+  status: [w("يقرأ المثال", "Reading the example"), w("يحسب", "Working it out"), w("نتيجة المثال", "The example's result")],
   nodes: pitch.how.slice(0, 3), rows: pitch.outputs.slice(0, 3).map(output => ({ label: output, value: "✓", tone: "ok" as const })),
   verdict: { tone: pitch.readiness === "live" ? "ok" : "warn", text: pitch.limits && pitch.readiness !== "live" ? pitch.limits : pitch.solution },
 });

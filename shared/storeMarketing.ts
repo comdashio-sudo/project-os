@@ -9,6 +9,7 @@
 //   · the only previews are ones made from the product itself on made-up data, and they say so.
 import type { CatalogLanguage } from "./productCatalog";
 import { UR } from "./storeMarketingUr";
+import { ZDE_PRIVACY } from "./zeroDataEntryPrivacy";
 
 export type Words = { ar: string; en: string; ur?: string };
 /** Urdu readers get the Urdu written beside the words, else the store's Urdu dictionary (shared/storeMarketingUr.ts), and English only where neither has it. */
@@ -105,7 +106,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     },
     audience: { ar: "أي نشاط تجاري: المحاسبون وأصحاب المحلات والشركات الصغيرة والمكاتب، ومهندسو المواقع ومديرو المشاريع، وكل من تصله فواتير أو تقارير يعيد كتابتها في Excel.", en: "Any business: accountants, shop owners, small companies and offices, site engineers and project managers, and anyone who receives invoices or reports and retypes them into Excel." },
     faq: [
-      { q: { ar: "هل يُحفظ ملفي؟", en: "Is my file kept?" }, a: { ar: "لا. يُقرأ الملف في الذاكرة أثناء الطلب ولا يُحفظ على الخادم، ونسختك تبقى عندك.", en: "No. The file is read in memory during the request and is not kept on the server; your own copy stays with you." } },
+      { q: { ar: "هل يُحفظ ملفي؟", en: "Is my file kept?" }, a: { ar: `لا. ${ZDE_PRIVACY.ar} ونسختك تبقى عندك.`, en: `No. ${ZDE_PRIVACY.en} Your own copy stays with you.` } },
       { q: { ar: "هل هو للمقاولات فقط؟", en: "Is it only for contracting?" }, a: { ar: "لا. الفاتورة الضريبية تُقرأ لأي نشاط تجاري. التقرير اليومي وطلب الفحص والمستخلص مستندات المقاولات، ويقرؤها كذلك. أي مستند غير هذه الأنواع الأربعة يُرفض اليوم برسالة واضحة.", en: "No. A tax invoice is read for any business. Site daily reports, inspection requests and payment claims are contracting documents, and it reads them too. Any other kind of document is refused today with a clear message." } },
       { q: { ar: "هل يكتب في نظامي أو يغيّر التقرير؟", en: "Does it write into my system or change the report?" }, a: { ar: "لا. يعرض لك ما قرأه وما لا يتطابق، وأنت تقرر. التصدير إلى Excel يُفتح بعد الاشتراك.", en: "No. It shows you what it read and what does not add up, and you decide. Export to Excel opens once you subscribe." } },
     ],

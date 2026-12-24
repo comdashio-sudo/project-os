@@ -216,6 +216,8 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 /* a button whose label wraps grows with it, keeps room above and below, and sits centred and full-width like the one above it (TikTok, coordinator 2026-12-24) */
 .sl-lead-form .sl-btn{display:flex;width:100%;height:auto;padding:12px 22px;text-align:center;line-height:1.45}
 .sl-lead-form input,.sl-lead-form textarea{width:100%}
+/* a form inside a frame of its own draws none, so a phone keeps its width (coordinator 2026-12-24: three frames inside each other) */
+.sl-lead-form[data-bare]{border:0;padding:0;background:none;box-shadow:none;border-radius:0}
 @media (min-width:720px){.sl-lead-form:not([data-compact]) .sl-lead-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sl-lead-form:not([data-compact]) .sl-lead-fields>:nth-child(n+3){grid-column:1/-1}}
 .sl-lead-trap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sl-lead-done{margin:0;padding:12px 14px;border-radius:12px;background:var(--success-soft);color:var(--success-soft-foreground);font-weight:600;line-height:1.8}
@@ -272,3 +274,10 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 /* the document employee's ledger keeps its rows faint while the loop starts over, as the other scenes do (productStage.css): nothing jumps out and back */
 .sl-ledger .sl-row{opacity:.4;transform:none}
 .sl-ledger .sl-row[data-in]{opacity:1}
+
+/* the closed tool's line: its first sentence as a heading, the rest under it, and clear space before the form (coordinator 2026-12-24) */
+.sl-own-closed{display:grid;gap:clamp(18px,3vw,28px);min-width:0}
+.sl-own-closed:not(.sl-panel){margin-top:14px}
+.sl-own-closed-line{display:grid;gap:8px;min-width:0}
+.sl-own-closed-line .sl-h2-line{margin:0}
+.sl-own-closed-title{margin:0;font-size:clamp(18px,2.2vw,22px);font-weight:800;line-height:1.5;color:inherit}
