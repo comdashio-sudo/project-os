@@ -10,6 +10,23 @@ function engine(): { r2: (x: number) => number } {
   return context.module.exports as { r2: (x: number) => number };
 }
 
+function kit(): { r2: (x: number) => number } {
+  const context: { module: { exports: unknown } } = { module: { exports: {} } };
+  runInNewContext(readFileSync("client/public/tools/kit/kit.js", "utf8"), context);
+  return context.module.exports as { r2: (x: number) => number };
+}
+
+describe("the store's shared tool kit (Shop Stock, Instant Dashboard, Cashflow Simulator) rounds the same way", () => {
+  const { r2 } = kit();
+  it("VAT on 33.30 is 5.00, not 4.99", () => {
+    expect(r2(33.3 * 0.15)).toBe(5);
+    expect(r2(1.005)).toBe(1.01);
+    expect(r2(-4.995)).toBe(-5);
+    expect(r2(12.344)).toBe(12.34);
+    expect(r2(Number.NaN)).toBe(0); // as before: an empty or wrong entry counts as 0
+  });
+});
+
 describe("Profit Lens in the store rounds money half up to the halala", () => {
   const { r2 } = engine();
   it("VAT on 33.30 is 5.00, not 4.99", () => {
