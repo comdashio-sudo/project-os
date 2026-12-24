@@ -66,14 +66,14 @@ jobs:
           paths=(client/public/fonts client/src scripts/fonts)
           for variant in today:"" two:origin/perf/store-fonts three:origin/perf/store-fonts-3w; do
             name="${variant%%:*}"; ref="${variant#*:}"
-            git checkout -q HEAD -- "${paths[@]}"
+            git checkout -q HEAD -- client/public/fonts client/src
             git clean -fdq -- "${paths[@]}"
             if [ -n "$ref" ]; then git diff --binary "origin/main...$ref" -- "${paths[@]}" | git apply --binary; fi
             echo "$name: $(ls client/public/fonts/*.woff2 | wc -l) font files, $(du -cb client/public/fonts/ibm-plex-sans-arabic-*.woff2 | tail -1 | cut -f1) bytes of Plex Arabic"
             pnpm build > "$RUNNER_TEMP/build-$name.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build-$name.log"; exit 1; }
             rm -rf "dist-$name"; mv dist "dist-$name"
           done
-          git checkout -q HEAD -- "${paths[@]}" && git clean -fdq -- "${paths[@]}"
+          git checkout -q HEAD -- client/public/fonts client/src && git clean -fdq -- "${paths[@]}"
       - name: Throw-away session secret (this run only)
         run: |
           secret="$(openssl rand -hex 32)"
