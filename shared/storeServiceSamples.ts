@@ -59,3 +59,7 @@ export const villaFigures = () => {
   const payback = line.reduce((last, value, month) => (value < 0 ? month : last), 0) + 1;
   return { line, buildCost, income, profit: income - buildCost - land, peak: -lowest, peakMonth: line.indexOf(lowest), payback, maxLand: income / (1 + margin / 100) - buildCost };
 };
+
+/** AI: one morning of a digital employee that follows a contracts sheet: what it read, what ends within thirty days, and the one line it cannot judge. */
+export const CONTRACTS = { read: 48, within: 30, ending: [{ key: "lift", days: 6 }, { key: "cooling", days: 19 }, { key: "cleaning", days: 28 }], undated: 1 } as const;
+export const contractFigures = () => ({ ending: CONTRACTS.ending.length, fine: CONTRACTS.read - CONTRACTS.ending.length - CONTRACTS.undated });

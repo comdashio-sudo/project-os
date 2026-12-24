@@ -32,4 +32,8 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "دراسة جدوى مبدئية لمشروع سكني | DASHIO", en: "Preliminary feasibility study, housing project | DASHIO", ur: "رہائشی پروجیکٹ کی ابتدائی فزیبلٹی اسٹڈی | DASHIO" },
     { ar: "أرقام مشروعك شهراً بشهر: أقصى ثمن للأرض، وأعلى تمويل تحتاجه، ومتى يعود مالك، وماذا يحدث إن نزل السعر أو تأخر البيع.", en: "Your project month by month: the most to pay for the land, the most funding you need, when your money is back, and what a lower price or late sales do.", ur: "آپ کا پروجیکٹ ماہ بہ ماہ: زمین کی زیادہ سے زیادہ قیمت، درکار سرمایہ، رقم کی واپسی کا مہینہ، اور قیمت گرنے یا فروخت میں تاخیر کا اثر۔" },
   ),
+  "/services/ai": e(
+    { ar: "خدمات الذكاء الاصطناعي للأعمال: أتمتة ومستندات | DASHIO", en: "AI services for business: automation, documents | DASHIO", ur: "کاروبار کے لیے AI خدمات: آٹومیشن، دستاویزات | DASHIO" },
+    { ar: "موظف رقمي لمهمة متكررة، وتحويل مستنداتك إلى جداول، وتطبيقات ومواقع واختبارها بعرض سعر. كل خدمة بحالتها الحقيقية قبل أن تطلب.", en: "A digital employee for a repeated job, documents turned into tables, and apps, websites and their testing on quote. Each service shows its true state first.", ur: "دہرائے جانے والے کام کے لیے ڈیجیٹل ملازم، دستاویزات سے جدول، اور ایپس، ویب سائٹس اور ان کی جانچ قیمت لکھوا کر۔ ہر سروس کی اصل حالت پہلے۔" },
+  ),
 };

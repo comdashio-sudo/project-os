@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DRAWN_PAGES } from "../scripts/lib/storePages.mjs";
 import { SEO_LANGUAGES } from "./storeSeo";
 import { SERVICE_PAGE_SEO } from "./storeServiceSeo";
-import { GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
-import { SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceGroupPath, serviceHalalas, servicePath, servicesOf, workingDays } from "./storeServices";
+import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
+import { AI_SERVICES, SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, urgentHalalas, workingDays } from "./storeServices";
 
 // the owner's approved table (2026-12-21 «اعتمد الأسعار» and «559 موافق», 2026-12-22 «اعتمدها كلها»): riyals before VAT and working days. A change here is his word.
 const APPROVED: Record<string, [number, number]> = {
@@ -20,6 +20,37 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(Object.fromEntries(STORE_SERVICES.map(item => [item.id, [item.halalas / 100, item.days]]))).toEqual(APPROVED);
   });
 
+  it("urgent: the owner's five approved prices exactly, the rest by the same rule, each ending in 9 and never less than 80 SAR more (2026-12-24 «اعتمدها»)", () => {
+    expect([419, 559, 839, 1119, 2779].map(price => urgentHalalas(price * 100) / 100)).toEqual([499, 669, 999, 1339, 3329]);
+    expect([699, 1389, 1669, 2229].map(price => urgentHalalas(price * 100) / 100)).toEqual([829, 1659, 1999, 2669]);
+    for (const service of STORE_SERVICES) {
+      const more = speedHalalas(service, "urgent") - speedHalalas(service, "normal");
+      expect(more, service.id).toBeGreaterThanOrEqual(8000); expect(more / service.halalas, service.id).toBeLessThanOrEqual(0.2);
+      expect((speedHalalas(service, "urgent") / 100) % 10).toBe(9);
+      // two or three days become one, five become three, ten become five; the usual time never changes
+      expect(speedDays(service, "urgent")).toBe({ 2: 1, 3: 1, 5: 3, 10: 5 }[service.days]); expect(speedDays(service, "normal")).toBe(service.days);
+    }
+    // a price the owner changes in the store's admin carries its urgent price with it
+    const small = serviceById("P6_SMALL")!;
+    expect(speedHalalas(small, "urgent", [{ sku: "P6_SMALL", amountHalalas: 120000 }])).toBe(143900);
+    expect(speedHalalas(small, "urgent", [{ sku: "P6_SMALL", amountHalalas: 20000 }])).toBe(28000);
+  });
+
+  it("the AI services: all eight the owner asked for and the branch closing, each in its true state, with a price only through a service that has an approved one", () => {
+    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "soon", AI_ADS: "soon", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
+    expect(Object.keys(AI_PAGES).sort()).toEqual(AI_SERVICES.map(item => item.id).sort());
+    for (const item of AI_SERVICES) {
+      const page = AI_PAGES[item.id];
+      expect(item.by?.length ?? 0, item.id).toBe(item.state === "open" ? item.by!.length : 0);
+      for (const id of item.by ?? []) expect(APPROVED[id], id).toBeTruthy();
+      expect(Boolean(page.gets && page.needs && page.outside), item.id).toBe(item.state === "quote"); expect(Boolean(page.waits), item.id).toBe(item.state === "soon");
+      expect(serviceById(item.id)).toBeNull();
+      for (const text of [item.name, page.purpose, page.outside, page.waits, ...(page.gets ?? []), ...(page.needs ?? [])]) if (text) { for (const lang of ["ar", "en", "ur"] as const) expect(text[lang].trim().length).toBeGreaterThan(3); expect(text.en).not.toMatch(/[\u0600-\u06FF]/); }
+    }
+    // no amount anywhere: the pasted order's prices were never approved
+    expect(words(AI_PAGES).join(" ")).not.toMatch(/ريال|SAR|\d{3,}/);
+  });
+
   it("takes the store's own price row only where the service has one, an open offer included", () => {
     const small = STORE_SERVICES.find(item => item.id === "P6_SMALL")!, check = STORE_SERVICES.find(item => item.id === "SCHEDULE_CHECK")!;
     expect(serviceHalalas(small, [])).toBe(111900);
@@ -32,7 +63,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   it("gives every group and every service its words in the three languages, with nothing left empty and no page without a service", () => {
     expect(Object.keys(SERVICE_PAGES).sort()).toEqual(STORE_SERVICES.map(item => item.id).sort());
     expect(Object.keys(GROUP_PAGES).sort()).toEqual(SERVICE_GROUPS.map(item => item.id).sort());
-    for (const group of SERVICE_GROUPS) expect(servicesOf(group.id).length).toBeGreaterThan(0);
+    for (const group of SERVICE_GROUPS) expect(servicesOf(group.id).length > 0, group.id).toBe(group.id !== "ai");
     for (const page of Object.values(SERVICE_PAGES)) {
       expect(page.gets.length).toBeGreaterThan(0); expect(page.needs.length).toBeGreaterThan(0);
       for (const item of [page.purpose, page.outside, ...page.gets, ...page.needs, ...(page.condition ? [page.condition] : [])]) {
@@ -48,22 +79,22 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   });
 
   it("NEGATIVE: no person, account, bank detail, rating or client count in any word, and no digits other than 0-9", () => {
-    const all = words([SERVICE_GROUPS, STORE_SERVICES.map(item => item.name), GROUP_PAGES, SERVICE_PAGES]).join("\n");
+    const all = words([SERVICE_GROUPS, STORE_SERVICES.map(item => item.name), AI_SERVICES.map(item => item.name), GROUP_PAGES, SERVICE_PAGES, AI_PAGES]).join("\n");
     expect(all).not.toMatch(/linkedin|@|https?:|\bSA\d{2}|IBAN|آيبان|\+?966|05\d{8}/i);
     expect(all).not.toMatch(/عميل راضٍ|تقييم \d|happy clients|\d+ clients|we guarantee|نضمن/i);
     expect(all).not.toMatch(/[٠-٩۰-۹]/);
   });
 
   it("gives each service one address: its place on its group's page, all of them drawn at build time", () => {
-    const anchors = STORE_SERVICES.map(item => serviceAnchor(item.id));
-    expect(new Set(anchors).size).toBe(STORE_SERVICES.length);
+    const anchors = [...STORE_SERVICES, ...AI_SERVICES].map(item => serviceAnchor(item.id));
+    expect(new Set(anchors).size).toBe(STORE_SERVICES.length + AI_SERVICES.length);
     for (const anchor of [...anchors, ...SERVICE_GROUPS.map(item => item.id)]) expect(anchor).toMatch(/^[a-z0-9-]+$/);
     for (const taken of ["order", "prices", "services"]) expect(anchors).not.toContain(taken);
     expect(servicePath({ id: "P6_SMALL", group: "planning" })).toBe("/services/planning#p6-small");
     expect(DRAWN_PAGES.map((page: { path: string }) => page.path).filter((path: string) => path.startsWith(SERVICES_PATH))).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id))]);
   });
 
-  it("each of the seven pages has search words of a length a result shows, with no price in them (prices may change)", () => {
+  it("each of the eight pages has search words of a length a result shows, with no price in them (prices may change)", () => {
     expect(Object.keys(SERVICE_PAGE_SEO)).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id))]);
     for (const entry of Object.values(SERVICE_PAGE_SEO)) for (const language of SEO_LANGUAGES) {
       expect(entry.title[language].length, entry.title[language]).toBeLessThanOrEqual(70);

@@ -8,7 +8,7 @@
 import type { CatalogLanguage } from "./productCatalog";
 
 export type ServiceWords = Record<CatalogLanguage, string>;
-export type ServiceGroupId = "planning" | "dashboards" | "automation" | "data" | "cost" | "real-estate";
+export type ServiceGroupId = "planning" | "dashboards" | "automation" | "data" | "cost" | "real-estate" | "ai";
 export type StoreService = { id: string; group: ServiceGroupId; halalas: number; days: number; name: ServiceWords; priced?: true };
 export type ServiceGroup = { id: ServiceGroupId; title: ServiceWords; line: ServiceWords };
 
@@ -21,6 +21,8 @@ export const SERVICE_GROUPS: readonly ServiceGroup[] = [
   { id: "data", title: w("البيانات والمستندات", "Data and documents", "ڈیٹا اور دستاویزات"), line: w("ملفات مبعثرة تصير جدولاً واحداً نظيفاً.", "Scattered files become one clean table.", "بکھری فائلیں ایک صاف جدول بن جاتی ہیں۔") },
   { id: "cost", title: w("التكلفة والمستخلصات", "Cost and payment claims", "لاگت اور ادائیگی کے بل"), line: w("تعرف الفرق بالريال قبل أن توقّع.", "Know the difference in riyals before you sign.", "دستخط سے پہلے ریال میں فرق جانیں۔") },
   { id: "real-estate", title: w("التطوير العقاري", "Real-estate development", "رئیل اسٹیٹ ڈیولپمنٹ"), line: w("كم تدفع في الأرض، ومتى يعود مالك.", "What to pay for the land, and when your money comes back.", "زمین کی کتنی قیمت دیں، اور رقم کب واپس آئے گی۔") },
+  // the owner's order of 2026-12-23 («اريد ان تكون لدي هذه الخدمات»): its services are in AI_SERVICES below, each with its own state
+  { id: "ai", title: w("خدمات الذكاء الاصطناعي", "AI services", "مصنوعی ذہانت کی خدمات"), line: w("كل خدمة بحالتها الحقيقية: ما تطلبه اليوم، وما نسعّره لك، وما نعمل عليه.", "Each service in its true state: what you can order today, what we price for you, and what we are working on.", "ہر سروس اپنی اصل حالت کے ساتھ: جو آج منگوا سکتے ہیں، جس کی قیمت لکھ کر دیتے ہیں، اور جس پر کام جاری ہے۔") },
 ];
 
 export const STORE_SERVICES: readonly StoreService[] = [
@@ -47,11 +49,29 @@ export const STORE_SERVICES: readonly StoreService[] = [
   { id: "FEASIBILITY_STUDY", group: "real-estate", halalas: 138900, days: 5, priced: true, name: w("دراسة جدوى مبدئية لمشروع سكني", "Preliminary feasibility study, residential project", "رہائشی پروجیکٹ کی ابتدائی فزیبلٹی اسٹڈی") },
 ];
 
+/** Where an AI service stands: `open` is ordered today through priced services we already sell (`by`); `quote` is work we take on, its scope and price written
+ *  for each buyer; `soon` is not sold yet, and the buyer may ask to be told. A state changes only when its proof is there (docs/STATE.md). */
+export type AiState = "open" | "quote" | "soon";
+export type AiService = { id: string; state: AiState; name: ServiceWords; by?: readonly string[] };
+export const AI_SERVICES: readonly AiService[] = [
+  { id: "AI_EMPLOYEE", state: "open", by: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], name: w("موظف رقمي ينجز مهمة متكررة", "A digital employee for one repeated job", "دہرائے جانے والے کام کے لیے ڈیجیٹل ملازم") },
+  { id: "AI_DOCUMENTS", state: "open", by: ["DOCS_TO_EXCEL", "DATA_CLEANUP", "POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD"], name: w("تحليل البيانات وتحويل المستندات", "Data analysis and documents turned into tables", "ڈیٹا کا تجزیہ اور دستاویزات کی تبدیلی") },
+  { id: "AI_APPS", state: "quote", name: w("إنشاء تطبيق أو موقع ذكي", "A smart app or website, built for you", "سمارٹ ایپ یا ویب سائٹ کی تیاری") },
+  { id: "AI_APP_REPAIR", state: "quote", name: w("إصلاح تطبيق بُني بالذكاء ونشره", "An AI-built app repaired and published", "AI سے بنی ایپ کی مرمت اور اشاعت") },
+  { id: "AI_SITE_TEST", state: "quote", name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ") },
+  { id: "BRANCH_CLOSING", state: "soon", name: w("إغلاق الفروع في تقرير واحد", "Every branch's closing in one report", "تمام شاخوں کی کلوزنگ ایک رپورٹ میں") },
+  { id: "AI_ADS", state: "soon", name: w("إعلانات وفيديوهات بالذكاء", "AI ads and videos", "AI اشتہارات اور ویڈیوز") },
+  { id: "AI_SUPPORT", state: "soon", name: w("روبوت خدمة العملاء والمساعد الذكي", "Customer service bot and assistant", "کسٹمر سروس بوٹ اور اسسٹنٹ") },
+  { id: "AI_VISIBILITY", state: "soon", name: w("الظهور في إجابات الذكاء (GEO)", "Being found in AI answers (GEO)", "AI کے جوابات میں ظاہر ہونا (GEO)") },
+];
+export const aiServiceById = (id: string | null | undefined) => AI_SERVICES.find(service => service.id === id) ?? null;
+
 export const SERVICES_PATH = "/services";
 export const serviceGroupPath = (group: ServiceGroupId) => `${SERVICES_PATH}/${group}`;
 /** A service's place on its group's page: P6_SMALL → p6-small. */
 export const serviceAnchor = (id: string) => id.toLowerCase().replace(/_/g, "-");
 export const servicePath = (service: Pick<StoreService, "id" | "group">) => `${serviceGroupPath(service.group)}#${serviceAnchor(service.id)}`;
+export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
 export const serviceById = (id: string | null | undefined) => STORE_SERVICES.find(service => service.id === id) ?? null;
 export const servicesOf = (group: ServiceGroupId) => STORE_SERVICES.filter(service => service.group === group);
 
@@ -61,6 +81,18 @@ export function serviceHalalas(service: StoreService, rows: readonly PriceRow[] 
   const row = service.priced ? rows.find(candidate => candidate.sku === service.id) : undefined;
   return row?.offer?.netHalalas ?? row?.amountHalalas ?? service.halalas;
 }
+
+// Two speeds for every priced service (owner, 2026-12-24 20:42 UTC «اعتمدها», after refusing 50% as too much): urgent is a fifth more, brought down to a price
+// ending in 9, and never less than 80 SAR more. His five approved prices come out of this rule exactly (419→499, 559→669, 839→999, 1,119→1,339, 2,779→3,329),
+// and a price he changes in the store's admin gets its urgent price from it too. The clock of both starts when the payment and all the files have arrived.
+export type ServiceSpeed = "normal" | "urgent";
+export const SERVICE_SPEEDS: readonly ServiceSpeed[] = ["normal", "urgent"];
+const URGENT_LEAST = 8000;
+export const urgentHalalas = (halalas: number) => Math.max(halalas + URGENT_LEAST, (Math.floor((Math.floor((halalas * 12) / 1000) - 9) / 10) * 10 + 9) * 100);
+/** Two or three days become one; five become three, ten become five. */
+export const urgentDays = (days: number) => (days <= 3 ? 1 : Math.ceil(days / 2));
+export const speedHalalas = (service: StoreService, speed: ServiceSpeed, rows: readonly PriceRow[] = []) => { const halalas = serviceHalalas(service, rows); return speed === "urgent" ? urgentHalalas(halalas) : halalas; };
+export const speedDays = (service: Pick<StoreService, "days">, speed: ServiceSpeed) => (speed === "urgent" ? urgentDays(service.days) : service.days);
 
 /** «يومان», «3 أيام», «10 أيام»: a number of working days in the reader's language. */
 export function workingDays(days: number, language: CatalogLanguage): string {
