@@ -174,7 +174,8 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
   .sl-emp:nth-child(3n+2):last-child:not(:nth-child(2)):nth-child(odd){grid-column:span 6}
 }
 @media (max-width:760px){
-  .sl-roster>.sl-emp{grid-column:span 12}
+  /* one card to a row on a phone, whatever the bento rules above would share (with six cards, the fifth and sixth were squeezed side by side) */
+  .sl-roster>.sl-emp{grid-column:span 12!important}
   .sl-brand span{display:none}
   .sl-top .sl-wrap{gap:8px}
   .sl-actions{gap:6px;min-width:0}

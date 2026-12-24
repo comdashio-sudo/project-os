@@ -31,6 +31,20 @@ describe("a tool's page shows the store's approved prices", () => {
     expect(screen.getByRole("heading", { name: "السعر" })).toBeTruthy();
   });
 
+  it("Autopilot is only previewed: «coming soon», no price and no order panel, even if a price row still names it (owner's rule 2026-12-23)", () => {
+    state.code = "autopilot";
+    state.items = [item("DOCS_EMPLOYEE", ["ZERO_DATA_ENTRY", "AUTOPILOT"], 9900), item("DASHIO_THREE", ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST"], 16900)];
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-price="soon"]')?.textContent).toContain("قريباً");
+    expect(container.querySelector('[data-price="live"], [data-price="pending"], [data-price="loading"]')).toBeNull();
+    expect(container.textContent).not.toContain("169");
+    expect(container.querySelector('[data-checkout], [data-payment], [data-cta="test-checkout"]')).toBeNull();
+    // closed to the buyer's own data (OWN_FILE_CLOSED): the only form is the one to leave a number, never an order
+    expect(container.querySelector('#lead')?.getAttribute("data-own-file")).toBe("closed");
+    expect(screen.queryByRole("heading", { name: "الدفع والتفعيل" })).toBeNull();
+    expect(container.querySelector('[data-cta="subscribe"], a[href="#buy"]')).toBeNull(); // no «Payment and activation» link beside the preview
+  });
+
   it("keeps the pending line when the server has no price for the tool", () => {
     state.items = [item("DOCS_EMPLOYEE", ["ZERO_DATA_ENTRY", "AUTOPILOT"], 9900)];
     const { container } = render(<ProductDetail />);

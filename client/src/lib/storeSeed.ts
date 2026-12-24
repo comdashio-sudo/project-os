@@ -1,4 +1,5 @@
 import superjson from "superjson";
+import { forBuyers } from "@shared/storeCatalog";
 
 // The store's prices and payment mode as the live server gave them when the site was built (scripts/build-vercel.mjs writes them into the store's drawn
 // pages), so the prices are on screen at once instead of an empty placeholder while the app asks the server (owner 2026-12-23, «the store is slow»). They
@@ -24,6 +25,7 @@ type Utils = { storeCommerce: { storefront: { setData: (input: undefined, data: 
 /** Puts the seed in the query cache, marked as old (updatedAt 1), so it shows now and is refreshed in the background. */
 export function applyStoreSeed(utils: Utils, seed: StoreSeed | null) {
   if (!seed) return;
-  if (seed.storefront !== undefined) utils.storeCommerce.storefront.setData(undefined, seed.storefront as never, { updatedAt: 1 });
+  // the seed is the live server's answer when the site was built, which can be the release before this one: what is off sale now is taken out first
+  if (seed.storefront !== undefined) utils.storeCommerce.storefront.setData(undefined, forBuyers(seed.storefront as { items?: [] }) as never, { updatedAt: 1 });
   if (seed.paymentMode !== undefined) utils.storeCommerce.paymentMode.setData(undefined, seed.paymentMode as never, { updatedAt: 1 });
 }

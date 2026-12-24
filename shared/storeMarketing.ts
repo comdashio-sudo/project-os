@@ -96,7 +96,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     solution: { ar: "ارفع الفاتورة كما هي بصيغة Word أو PDF: يُقرأ رقمها وتاريخها ومورّدها ورقمها الضريبي ومبالغها، وتُراجع ضريبة 15% والإجمالي، ويُعلَّم كل فرق قبل أن تُدفع. ويقرأ كذلك التقرير اليومي للموقع وطلب الفحص والمستخلص.", en: "Upload the invoice as it is, in Word or PDF: its number, date, supplier, VAT number and amounts are read, the 15% VAT and the total checked, and every difference flagged before it is paid. It also reads site daily reports, inspection requests and payment claims." },
     outputs: [{ ar: "حقول الفاتورة مرتبة: الرقم والتاريخ والمورد والرقم الضريبي والمبالغ", en: "The invoice's fields in order: number, date, supplier, VAT number and amounts" }, { ar: "قائمة الفروق بين المكتوب والمحسوب", en: "A list of differences between what was written and what adds up" }, { ar: "ملف Excel بعد الاشتراك", en: "An Excel file once subscribed" }],
     how: [{ ar: "ارفع فاتورة أو تقريراً بصيغة Word أو PDF", en: "Upload an invoice or a report, in Word or PDF" }, { ar: "راجع الجدول والفروق المعلّمة", en: "Review the table and the flagged differences" }, { ar: "اشترك لتصدّر وتحتفظ بالنتائج", en: "Subscribe to export and keep the results" }],
-    priceSkus: ["DOCS_EMPLOYEE", "DASHIO_THREE"], preview: "zero-data-entry-example",
+    priceSkus: ["DOCS_EMPLOYEE"], preview: "zero-data-entry-example",
     limits: { ar: "الملفات الممسوحة ضوئياً (صور) لا تُقرأ بعد؛ Word وPDF النصي فقط.", en: "Scanned image files are not read yet: Word and text PDF only." },
     // server/zeroDataEntry.ts: the file is read in memory and never kept, and nothing is written
     seo: {
@@ -117,7 +117,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     solution: { ar: "يلتقط المرفقات من Gmail ويحفظها في Drive ويرتّب بياناتها في Google Sheets.", en: "Picks the attachments from Gmail, keeps them in Drive and lays their data out in Google Sheets." },
     outputs: [{ ar: "مجلد Drive مرتب لكل مستند", en: "A tidy Drive folder for every document" }, { ar: "صف في Google Sheets لكل مرفق", en: "A Google Sheets row for every attachment" }],
     how: [{ ar: "اربط بريدك وجدولك", en: "Connect your mail and your sheet" }, { ar: "حدّد نوع المرفقات", en: "Choose which attachments" }, { ar: "يعمل على جدول زمني", en: "It runs on a schedule" }],
-    priceSkus: ["DOCS_EMPLOYEE", "DASHIO_THREE"],
+    priceSkus: [],
     limits: { ar: "معاينة: التشغيل المجدول على المحرك الحي لم يُثبت بعد.", en: "Preview: the scheduled run on the live engine is not proven yet." },
   },
   {
@@ -127,7 +127,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     solution: { ar: "استورد دراستك من Excel فتصبح محاكياً: سعر التعادل، وأقصى ثمن للأرض لهامش تختاره، والتدفق الشهري وIRR وNPV، ومقارنة الخيارات.", en: "Import your Excel study and it becomes a simulator: break-even price, the most you can pay for the land for the margin you choose, monthly cash flow, IRR and NPV, and options compared." },
     outputs: [{ ar: "تقرير جدوى PDF بالعربية والإنجليزية", en: "A feasibility report as PDF, in Arabic and English" }, { ar: "حساسية السعر والتكلفة والمدة", en: "Sensitivity to price, cost and duration" }, { ar: "متابعة الدراسة أمام الأرقام الفعلية", en: "The study followed against the actual figures" }],
     how: [{ ar: "استورد ملف الدراسة أو أدخل الأرقام", en: "Import the study file or enter the figures" }, { ar: "حرّك الهامش والسعر وشاهد الأثر", en: "Move the margin and the price and watch the effect" }, { ar: "صدّر التقرير بعد الاشتراك", en: "Export the report once subscribed" }],
-    priceSkus: ["INVEST", "INVEST_STUDY", "DASHIO_THREE"], preview: "invest-report",
+    priceSkus: ["INVEST", "INVEST_STUDY"], preview: "invest-report",
   },
   {
     id: "TSL-MONEY", needs: ["engineering"], roles: ["finance", "owner", "operations"], sectors: ["contracting", "consulting", "project_owner"], readiness: "preview",

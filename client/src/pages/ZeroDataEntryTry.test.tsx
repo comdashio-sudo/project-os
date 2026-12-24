@@ -37,7 +37,7 @@ describe("Zero Data Entry trial screen", () => {
     render(<ZeroDataEntryTry />);
     expect(screen.getByRole("status").textContent).toMatch(/starts at your file's first successful result/);
     expect((screen.getByRole("button", { name: "Export Excel" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/not saved in DASHIO/)).toBeTruthy();
+    expect(screen.getByText(/goes to DASHIO.s server, is read in memory .*name are not saved/)).toBeTruthy(); // V7 privacy review: the file is uploaded, so it does not "stay with you"
   });
 
   it("after the file: its rows, the file's wrong total, the time left; export still locked", () => {
@@ -143,10 +143,13 @@ describe("Zero Data Entry approved price", () => {
   it("shows the approved monthly price until the product is paid, in English and Arabic", () => {
     h.access = { state: "trial_running", trialEndsAt: new Date(Date.now() + 600_000).toISOString(), exportAllowed: false };
     const first = render(<ZeroDataEntryTry />);
-    expect(first.container.querySelector("[data-price]")!.textContent).toContain("SAR 99 per company per month before 15% VAT");
+    expect(first.container.querySelector("[data-price]")!.textContent).toContain("99 SAR per company per month before 15% VAT");
+    // NEGATIVE (language check 2026-12-23): no promise of picking documents up from the mail, which the tool does not do
+    expect(first.container.querySelector("[data-price]")!.textContent).not.toMatch(/intake|email/i);
     cleanup(); h.language = "ar";
     const arabic = render(<ZeroDataEntryTry />);
     expect(arabic.container.querySelector("[data-price]")!.textContent).toContain("99 ريالًا للشركة شهريًا");
+    expect(arabic.container.querySelector("[data-price]")!.textContent).not.toContain("البريد");
     cleanup(); h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
     expect(render(<ZeroDataEntryTry />).container.querySelector("[data-price]")).toBeNull();
   });

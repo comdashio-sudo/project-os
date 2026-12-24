@@ -56,7 +56,7 @@ export const COLLECTIONS_TEXT = {
     government: { title: "المستخلصات الحكومية: المهل النظامية", lead: "حسب المادة 132 من اللائحة التنفيذية لنظام المنافسات والمشتريات الحكومية: تعيد الجهة المستخلص الخاطئ خلال 15 يوم عمل، وتعتمد السليم وترسل أمر الدفع خلال 25 يوم عمل، وتصرف المالية خلال 22 يوم عمل، ويُصرف الجزء غير المتنازع عليه. معلومات للاسترشاد وليست استشارة نظامية.",
       submitted: "التقديم", returnBy: "الإعادة أو الاعتماد قبل", approveBy: "الاعتماد وأمر الدفع قبل", payBy: "الصرف قبل", passed: "فاتت المهلة", limit: "أيام العمل من الأحد إلى الخميس، والإجازات الرسمية غير محسوبة." },
     clear: "امسح سجلاتي من هذا الجهاز", clearConfirm: "تمسح الوعود والسداد والتذكيرات المسجلة على هذا الجهاز. هل تريد المتابعة؟", clearNote: "سجلاتك محفوظة على هذا الجهاز فقط.", sar: "ريال",
-    trialNone: "تبدأ التجربة (30 دقيقة) عند أول استيراد ناجح.", trialRunning: (left: string) => `التجربة جارية: بقي ${left}`, trialEnded: "انتهت تجربتك. لم يُخصم أي مبلغ. التصدير يُفتح بعد تأكيد الدفع.", paid: "الخطة مفعّلة: التصدير متاح.",
+    trialNone: "تبدأ التجربة (أسبوع، حتى 25 استيراداً) عند أول استيراد ناجح.", daysHours: (d: number, h: number) => `${d} يوم و${h} ساعة`, trialRunning: (left: string) => `التجربة جارية: بقي ${left}`, trialEnded: "انتهت تجربتك. لم يُخصم أي مبلغ. التصدير يُفتح بعد تأكيد الدفع.", endedTitle: "تابع التحصيل بعد التجربة", endedLine: "ما قرأته يبقى أمامك هنا. استيراد جديد وروابط إرسال التذكيرات وتصدير Excel تُفتح بعد الاشتراك، والسعر أدناه من خادمنا.", paid: "الخطة مفعّلة: التصدير متاح.",
     errors: errorsAr,
   },
   en: {
@@ -90,7 +90,7 @@ export const COLLECTIONS_TEXT = {
     government: { title: "Government claims: legal deadlines", lead: "Under article 132 of the implementing regulations of the Government Tenders and Procurement Law, the agency returns an invalid claim within 15 working days, approves a valid one and sends the payment order within 25, and the Ministry of Finance pays within 22; the undisputed part is paid. Information for guidance, not legal advice.",
       submitted: "Submitted", returnBy: "Return or approve by", approveBy: "Approve and payment order by", payBy: "Payment by", passed: "deadline passed", limit: "Working days are Sunday to Thursday; public holidays are not counted." },
     clear: "Clear my records on this device", clearConfirm: "This clears the promises, payments and reminders recorded on this device. Continue?", clearNote: "Your records are kept on this device only.", sar: "SAR",
-    trialNone: "The 30-minute trial starts at your first successful import.", trialRunning: (left: string) => `Trial running: ${left} left`, trialEnded: "Your trial has ended. Nothing was charged. Export opens once payment is confirmed.", paid: "Plan active: export is open.",
+    trialNone: "The one-week trial (up to 25 imports) starts at your first successful import.", daysHours: (d: number, h: number) => `${d} days ${h} hours`, trialRunning: (left: string) => `Trial running: ${left} left`, trialEnded: "Your trial has ended. Nothing was charged. Export opens once payment is confirmed.", endedTitle: "Keep collecting after the trial", endedLine: "What was read stays here for you. A new import, the reminder links and the Excel export open once you subscribe; the price below comes from our server.", paid: "Plan active: export is open.",
     errors: errorsEn,
   },
   ur: {
@@ -124,7 +124,7 @@ export const COLLECTIONS_TEXT = {
     government: { title: "سرکاری کلیمز: قانونی مدتیں", lead: "سرکاری مشتریات کے قانون کے ضوابط کی دفعہ 132 کے مطابق: غلط کلیم 15 کاروباری دن میں واپس، درست کلیم کی منظوری اور ادائیگی کا حکم 25 دن میں، اور وزارت خزانہ 22 دن میں ادا کرتی ہے۔ رہنمائی کے لیے معلومات، قانونی مشورہ نہیں۔",
       submitted: "جمع", returnBy: "واپسی یا منظوری سے پہلے", approveBy: "منظوری اور ادائیگی کا حکم سے پہلے", payBy: "ادائیگی سے پہلے", passed: "مدت گزر گئی", limit: "کاروباری دن اتوار تا جمعرات؛ سرکاری چھٹیاں شامل نہیں۔" },
     clear: "اس آلے سے میرے ریکارڈ صاف کریں", clearConfirm: "اس آلے پر درج وعدے، ادائیگیاں اور یاد دہانیاں صاف ہو جائیں گی۔ جاری رکھیں؟", clearNote: "آپ کے ریکارڈ صرف اسی آلے پر ہیں۔", sar: "SAR",
-    trialNone: "30 منٹ کی آزمائش پہلی کامیاب درآمد پر شروع ہوتی ہے۔", trialRunning: (left: string) => `آزمائش جاری: ${left} باقی`, trialEnded: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔", paid: "پلان فعال: ایکسپورٹ کھلا ہے۔",
+    trialNone: "ایک ہفتے کی آزمائش (25 درآمدات تک) پہلی کامیاب درآمد پر شروع ہوتی ہے۔", daysHours: (d: number, h: number) => `${d} دن ${h} گھنٹے`, trialRunning: (left: string) => `آزمائش جاری: ${left} باقی`, trialEnded: "آپ کی آزمائش ختم ہو گئی۔ کچھ وصول نہیں ہوا۔", endedTitle: "آزمائش کے بعد وصولی جاری رکھیں", endedLine: "جو پڑھا گیا وہ یہیں آپ کے سامنے رہتا ہے۔ نئی درآمد، یاد دہانی کے لنکس اور Excel ایکسپورٹ سبسکرپشن کے بعد کھلتے ہیں؛ نیچے قیمت ہمارے سرور سے ہے۔", paid: "پلان فعال: ایکسپورٹ کھلا ہے۔",
     errors: errorsUr,
   },
 };
