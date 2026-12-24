@@ -188,6 +188,10 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(window_.querySelectorAll("button:not([data-scene] button)").length).toBe(0);
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
     expect(container.querySelector("[data-clock]")).toBeNull();
+    // the store has more than the window shows: one link to every product and section, and no count of products anywhere in the opening
+    expect(window_.querySelector('[data-cta="window-all"]')?.getAttribute("href")).toBe("#store-offers");
+    expect(container.querySelector("#store-offers")).toBeTruthy();
+    expect(container.querySelector('[data-section="hero"]')?.textContent).not.toMatch(/(ثلاث|ثلاثة|\d+) (أدوات|منتجات|حلول)/);
   });
 
   it("the window draws the same in English, with no Arabic in it", () => {

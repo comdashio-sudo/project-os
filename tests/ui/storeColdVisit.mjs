@@ -42,9 +42,10 @@ const report = [];
 let hard = 0;
 const fail = (where, what) => { hard += 1; report.push({ where, fail: what }); console.error(`FAIL ${where}: ${what}`); };
 
-for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+for (const [vp, lang] of [[{ width: 360, height: 780 }, "ar"], [{ width: 390, height: 844 }, "ar"], [{ width: 1440, height: 900 }, "ar"], [{ width: 360, height: 780 }, "en"], [{ width: 1440, height: 900 }, "en"]]) {
   const phone = vp.width < 500;
-  const context = await browser.newContext({ viewport: vp, locale: "ar-SA", isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, serviceWorkers: "block" });
+  const context = await browser.newContext({ viewport: vp, locale: lang === "en" ? "en-US" : "ar-SA", isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, serviceWorkers: "block" });
+  await context.addInitScript(chosen => { try { window.localStorage.setItem("project-os-language", chosen); } catch { /* blocked */ } }, lang);
   await context.addInitScript(() => {
     window.__shift = 0; window.__lcp = 0;
     window.__shifts = [];
@@ -71,12 +72,12 @@ for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { wi
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 0.75e6 / 8 });
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   }
-  const where = name => `${vp.width} ${name}`;
+  const where = name => `${vp.width} ${lang} ${name}`;
   await page.goto(`${ORIGIN}/products`, { waitUntil: "commit" });
   await page.waitForSelector('[data-section="window"]', { timeout: 15000 }).catch(() => fail(where("drawn page"), "no window"));
   await page.waitForTimeout(600);
   const where_ = () => page.evaluate(() => Object.fromEntries([["header", "header"], ["h1", "h1"], ["lead", ".sl-lead"], ["window", "[data-section=window]"], ["pane", "[data-pane=zde]"], ["offers", "[data-section=offers]"], ["root", "#root"], ["drawn", "[data-first-paint], #first-paint, .first-paint"]].map(([k, sel]) => { const el = document.querySelector(sel); const r = el?.getBoundingClientRect(); return [k, r ? `${Math.round(r.top)}+${Math.round(r.height)}` : "none"]; })));
-  await page.screenshot({ path: path.join(OUT, `${vp.width}-40-cold-drawn-first.png`) });
+  await page.screenshot({ path: path.join(OUT, `${vp.width}-40-cold-${lang}-drawn-first.png`) });
   const drawnAt = await where_();
   // the tabs switch on the drawing, before the app arrives
   await page.locator('#store-first-paint label[data-tab="dash"]').click({ timeout: 5000 }).catch(() => undefined);
@@ -85,16 +86,17 @@ for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { wi
   await page.locator('#store-first-paint label[data-tab="zde"]').click({ timeout: 5000 }).catch(() => undefined);
   // the app takes over, then the shift and the largest paint are read
   await page.waitForTimeout(HOLD_MS + (phone ? 12000 : 4000));
-  await page.screenshot({ path: path.join(OUT, `${vp.width}-41-cold-app-first.png`) });
+  await page.screenshot({ path: path.join(OUT, `${vp.width}-41-cold-${lang}-app-first.png`) });
+  await page.screenshot({ path: path.join(OUT, `${vp.width}-42-cold-${lang}-app-full.png`), fullPage: true });
   const appAt = await where_();
   console.log(`  PLACES ${vp.width} drawn ${JSON.stringify(drawnAt)}`);
   console.log(`  PLACES ${vp.width} app   ${JSON.stringify(appAt)}`);
   const handover = await page.evaluate(() => window.__handover);
-  console.log(`  HANDOVER ${vp.width} ${JSON.stringify(handover)}`);
+  console.log(`  HANDOVER ${vp.width} ${lang} ${JSON.stringify(handover)}`);
   const measured = await page.evaluate(() => ({ shift: Math.round(window.__shift * 1000) / 1000, lcp: Math.round(window.__lcp), shifts: window.__shifts }));
-  for (const one of measured.shifts) console.log(`  SHIFT ${vp.width} at ${one.at} ms: ${one.value} ${one.moved.join(" | ")}`);
+  for (const one of measured.shifts) console.log(`  SHIFT ${vp.width} ${lang} at ${one.at} ms: ${one.value} ${one.moved.join(" | ")}`);
   report.push({ where: where("cold first visit"), ...measured, switched });
-  console.log(`COLD ${vp.width}: layout shift ${measured.shift}, largest paint ${measured.lcp} ms, tabs before the app ${switched ? "switch" : "do not switch"}`);
+  console.log(`COLD ${vp.width} ${lang}: layout shift ${measured.shift}, largest paint ${measured.lcp} ms, tabs before the app ${switched ? "switch" : "do not switch"}`);
   if (measured.shift > 0.1) fail(where("cold first visit"), `layout shift ${measured.shift}`);
   await context.close();
 }

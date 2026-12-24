@@ -31,6 +31,7 @@
 .sw-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sl-amber)}
 .sw-note{margin:0;font-size:13px;color:var(--sl-mute);line-height:1.6}
 .sw-buy .sl-btn{width:100%;justify-content:center}
+.sw-all{display:flex;align-items:center;justify-content:center;min-height:48px;border-top:1px solid var(--sl-line);color:var(--dashio-aqua);font-weight:700;font-size:15px;text-decoration:none}
 .sw-see{margin:0 22px 22px;justify-content:center}
 .sw-scene{position:relative;min-width:0;padding:16px;overflow:hidden}
 .sw-scene::after{content:"";position:absolute;inset:auto 0 0 0;height:110px;pointer-events:none;background:linear-gradient(transparent,var(--sl-deep))}
