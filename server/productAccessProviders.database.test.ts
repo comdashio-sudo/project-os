@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CLOSED_REFUSAL, whileOwnFileClosed } from "./testing/whileOwnFileClosed";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
@@ -44,7 +45,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
     await db.delete(users).where(like(users.email, `%-${stamp}@example.test`));
   });
 
-  it("shows nothing without a phone number, then (no review: owner's decision 2026-12-22) starts ONE week-long window at the first good file (owner's decision 2026-12-22), keeps it, and counts each good file", async () => {
+  it("shows nothing without a phone number, then (no review: owner's decision 2026-12-22) starts ONE week-long window at the first good file (owner's decision 2026-12-22), keeps it, and counts each good file", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     expect(await code(caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     // the screen hears why as an answer (no 403 on the page) and sends the person to the store's trial page; the preview above still refuses
     expect(await caller("first").zeroDataEntry.access()).toMatchObject({ state: "blocked", trialEndsAt: null, exportAllowed: false, reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED" });
@@ -59,9 +60,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
     expect((await caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word })).access.trialEndsAt).toBe(first.access.trialEndsAt);
     expect(await caller("first").productTrials.access({ product: "ZERO_DATA_ENTRY" })).toMatchObject({ state: "trial_active", resultsLeft: 23, trialLengthMs: 7 * 24 * 60 * 60_000 });
     expect(await code(caller("first").zeroDataEntry.export({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
-  });
+  }));
 
-  it("a number an administrator rejected stays refused, even though the trial is open", async () => {
+  it("a number an administrator rejected stays refused, even though the trial is open", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     await caller("third").productTrials.registerIdentity({ phone: "0550000277" });
     const mine = (await caller("admin").productTrials.pendingIdentities()).filter(item => item.accounts === 1);
     const db = await getDb();
@@ -70,14 +71,14 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
     expect(mine.some(item => item.identityId === identityId)).toBe(true);
     await caller("admin").productTrials.reviewIdentity({ identityId, approve: false });
     expect(await code(caller("third").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REJECTED");
-  });
+  }));
 
-  it("a second account of the same person gets no second trial", async () => {
+  it("a second account of the same person gets no second trial", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     await caller("second").productTrials.registerIdentity({ phone: "+966 55 000 0201" });
     expect(await code(caller("second").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_ALREADY_USED");
-  });
+  }));
 
-  it("ends on the server's clock with no charge, and opens export only after a recorded purchase", async () => {
+  it("ends on the server's clock with no charge, and opens export only after a recorded purchase", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     clock.now += 7 * 24 * 60 * 60_000 - 10 * 60_000 + 1; // a week and a millisecond after the first result
     expect(await caller("first").zeroDataEntry.access()).toEqual({ state: "trial_ended", trialEndsAt: expect.any(String), exportAllowed: false });
     expect(await code(caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_ZDE_TRIAL_ENDED");
@@ -88,5 +89,10 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Zero Data En
     expect((await caller("first").zeroDataEntry.access()).exportAllowed).toBe(true);
     const file = await caller("first").zeroDataEntry.export({ fileName: "daily.docx", fileBase64: word });
     expect(file).toBeTruthy();
-  });
+  }, async () => {
+    // closed: no trial could start, and even a recorded purchase opens no reading or export of the buyer's file
+    await expect(caller("first").zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word })).rejects.toMatchObject(CLOSED_REFUSAL);
+    await caller("first").productTrials.testPurchase({ product: "ZERO_DATA_ENTRY" });
+    await expect(caller("first").zeroDataEntry.export({ fileName: "daily.docx", fileBase64: word })).rejects.toMatchObject(CLOSED_REFUSAL);
+  }));
 });

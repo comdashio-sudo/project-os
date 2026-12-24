@@ -18,6 +18,7 @@ import { getDb } from "./_core/database";
 import type { Mailer } from "./_core/auth/mailer";
 import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
 import { OFF_SALE_SKUS, PREVIEW_ONLY_TOOLS, SALE_NAMES } from "../shared/storeCatalog";
+import { OWN_FILE_CLOSED_SALE, saleBlocked } from "./storeSaleGate";
 
 export const VAT_RATE_PERCENT = 15;
 export const STORE_UNITS = ["month", "once", "file", "study", "service"] as const;
@@ -261,6 +262,7 @@ export async function testCheckout(userId: number, input: { sku: string; code?: 
     const finalQuote = first.offer ? await quoteIn(tx, userId, input.sku, input.code ?? null, now, first.offer.id) : first;
     if (first.offer && !finalQuote.offer) throw refuse("CONFLICT", "PROJECT_OS_OFFER_FULL");
     if (!(finalQuote.row.tools as string[]).length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
+    if (saleBlocked(finalQuote.row.tools as string[], env)) throw refuse("FORBIDDEN", OWN_FILE_CLOSED_SALE);
     const ref = `MOCK-${randomUUID()}`;
     if (finalQuote.offer && finalQuote.identityId) {
       try {
@@ -283,32 +285,12 @@ export async function testCheckout(userId: number, input: { sku: string; code?: 
   return result;
 }
 
-/** Which payment the store takes in this environment: the TEST one off production, and in production a bank transfer that the owner confirms (D-37). */
-export const storePaymentMode = (env: NodeJS.ProcessEnv = process.env): "test" | "bank_transfer" => (testPaymentAllowed(env) ? "test" : "bank_transfer");
-
 /**
- * Where a buyer sends a bank transfer (owner's critique, 2026-12-22: «no visible way to pay»). The account is the owner's own setting on the server, never in
- * this code or the database: STORE_BANK_IBAN (a Saudi IBAN, SA and 22 digits; spaces allowed), STORE_BANK_HOLDER (the account holder's name as the bank shows
- * it) and STORE_BANK_NAME (optional). It is public on purpose, as it is printed on an invoice, but it is shown only when the IBAN is a well-formed Saudi IBAN
- * whose check digits are right (ISO 13616, mod 97) and a holder is set: a mistyped number is never shown to a buyer, and until both are set the store says
- * the details are not published yet.
+ * Which payment the store takes in this environment: the TEST one off production, and in production «contact us»: the buyer leaves a number or writes to
+ * the store, and no bank account is shown (owner's order V6, 2026-12-23: the store does not rely on bank transfer to sell; 2026-12-23 10:36: buyers contact
+ * us until payment is linked). The owner can still record a transfer he has seen on /store-admin (recordBankTransfer).
  */
-export const SAUDI_IBAN = /^SA\d{22}$/;
-export const ibanChecksumOk = (iban: string) => {
-  const moved = iban.slice(4) + iban.slice(0, 4);
-  const digits = moved.replace(/[A-Z]/g, letter => String(letter.charCodeAt(0) - 55));
-  let rest = 0;
-  for (const digit of digits) rest = (rest * 10 + Number(digit)) % 97;
-  return rest === 1;
-};
-export type StoreBankDetails = { iban: string; holder: string; bankName: string | null };
-export const storeBankDetails = (env: NodeJS.ProcessEnv = process.env): StoreBankDetails | null => {
-  const iban = (env.STORE_BANK_IBAN ?? "").replace(/\s+/g, "").toUpperCase();
-  const holder = (env.STORE_BANK_HOLDER ?? "").trim().slice(0, 120);
-  const bankName = (env.STORE_BANK_NAME ?? "").trim().slice(0, 80) || null;
-  if (!SAUDI_IBAN.test(iban) || !ibanChecksumOk(iban) || !holder) return null;
-  return { iban, holder, bankName };
-};
+export const storePaymentMode = (env: NodeJS.ProcessEnv = process.env): "test" | "contact" => (testPaymentAllowed(env) ? "test" : "contact");
 
 /** A bank transfer's reference as the owner reads it on his statement: letters, digits and dashes, 4 to 40. */
 export const TRANSFER_REF = /^[A-Za-z0-9-]{4,40}$/;
@@ -333,6 +315,8 @@ export async function recordBankTransfer(actorUserId: number, input: { email: st
     if (row.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_QUOTE_ONLY");
     const tools = (row.tools as string[]).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
     if (!tools.length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
+    // a closed tool is not delivered by any route, the owner's own record included
+    if (saleBlocked(tools, process.env, { manual: true })) throw refuse("FORBIDDEN", OWN_FILE_CLOSED_SALE);
     const ref = `BANK-${input.transferRef.trim().toUpperCase()}`;
     const [seen] = rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM product_tool_purchases WHERE provider = 'manual' AND (provider_ref = ${ref} OR provider_ref LIKE ${`${ref}-%`})`));
     if (Number(seen?.n ?? 0) > 0) throw refuse("CONFLICT", "PROJECT_OS_STORE_TRANSFER_ALREADY_RECORDED");

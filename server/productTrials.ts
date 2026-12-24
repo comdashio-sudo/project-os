@@ -21,7 +21,8 @@ import { foreignKey, index, integer, pgTable, timestamp, uniqueIndex, varchar } 
 import { TRPCError } from "@trpc/server";
 import { users } from "../drizzle/schema";
 import { getDb, isUniqueViolation } from "./_core/database";
-import { WEEK_TRIAL_TOOLS } from "../shared/storeCatalog";
+import { OWN_FILE_CLOSED_PERIODS, WEEK_TRIAL_TOOLS } from "../shared/storeCatalog";
+import { effectiveEnd, type ClosedPeriod } from "../shared/ownFilePause";
 
 // The eight ready solutions (drizzle/0086, owner 2026-12-23) run in the visitor's browser (client/public/tools/<slug>/): their trial is the tool on made-up
 // data, so they never start a server trial; only a recorded purchase («paid») unlocks their full version.
@@ -169,6 +170,12 @@ async function identityOf(userId: number) {
   return row ?? null;
 }
 
+/** A try-out's end as the person lives it: the stored end, plus the time its tool was closed to buyers' own files inside the window. Paid access has no
+ *  end date yet (a purchase opens the tool for good); when it gets one, it goes through the same effectiveEnd, once, from the same periods. */
+export function trialEnd(product: ToolCode, start: Date, storedEnd: Date, now: number, periods: Readonly<Record<string, readonly ClosedPeriod[]>> = OWN_FILE_CLOSED_PERIODS): Date {
+  return effectiveEnd(start, storedEnd, periods[product] ?? [], now);
+}
+
 async function hasPurchase(userId: number, product: ToolCode) {
   const db = await database();
   const [row] = await db.select({ id: productToolPurchases.id }).from(productToolPurchases)
@@ -245,11 +252,13 @@ export async function listRecentTrials(actorUserId: number): Promise<{ product: 
   const rows = await db.select({ product: productTrials.productCode, email: users.email, startedAt: productTrials.firstResultAt, endsAt: productTrials.expiresAt,
     paid: sql<boolean>`EXISTS (SELECT 1 FROM product_tool_purchases p WHERE p.user_id = product_trials.started_by_user_id AND p.product_code = product_trials.product_code AND p.status = 'paid')` })
     .from(productTrials).innerJoin(users, eq(users.id, productTrials.startedByUserId)).orderBy(sql`${productTrials.firstResultAt} DESC`).limit(100);
-  return rows.map(row => ({ product: row.product as ToolCode, email: row.email ?? null, startedAt: row.startedAt.toISOString(), endsAt: row.endsAt.toISOString(), paid: Boolean(row.paid) }));
+  const now = serverClock().getTime();
+  return rows.map(row => ({ product: row.product as ToolCode, email: row.email ?? null, startedAt: row.startedAt.toISOString(), endsAt: trialEnd(row.product as ToolCode, row.startedAt, row.endsAt, now).toISOString(), paid: Boolean(row.paid) }));
 }
 
 /** What the signed-in person may do with one tool right now, by the server's clock. */
-export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock): Promise<ToolAccess> {
+// `periods` is when each tool was closed (the catalogue's OWN_FILE_CLOSED_PERIODS); a test passes {} to read the same trial as if its tool had never closed
+export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock, periods: Readonly<Record<string, readonly ClosedPeriod[]>> = OWN_FILE_CLOSED_PERIODS): Promise<ToolAccess> {
   const now = clock().getTime();
   const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, reviewRequired: trialNeedsReview(product) } as const;
   if (await hasPurchase(userId, product)) {
@@ -262,8 +271,10 @@ export async function getToolAccess(userId: number, product: ToolCode, clock: Cl
   if (identity.status === "rejected") return { ...base, identity: "rejected", state: "identity_rejected", allowed: NONE_ALLOWED };
   const label = identity.status as IdentityState;
   const db = await database();
-  const [trial] = await db.select({ startedBy: productTrials.startedByUserId, expiresAt: productTrials.expiresAt, resultsUsed: productTrials.resultsUsed }).from(productTrials)
+  const [stored] = await db.select({ startedBy: productTrials.startedByUserId, firstResultAt: productTrials.firstResultAt, expiresAt: productTrials.expiresAt, resultsUsed: productTrials.resultsUsed }).from(productTrials)
     .where(and(eq(productTrials.identityId, identity.id), eq(productTrials.productCode, product))).limit(1);
+  // the days of a try-out stand still while its tool is closed to buyers' own files (shared/ownFilePause.ts); the stored end never changes
+  const trial = stored ? { ...stored, expiresAt: trialEnd(product, stored.firstResultAt, stored.expiresAt, now, periods) } : undefined;
   if (!trial) return { ...base, identity: label, state: "trial_available", resultsLeft: TRIAL_RESULT_LIMIT, allowed: PREVIEW_ONLY };
   if (trial.startedBy !== userId) return { ...base, identity: label, state: "trial_used_by_other_account", trialEndsAt: trial.expiresAt.toISOString(), allowed: NONE_ALLOWED };
   const remainingMs = Math.max(0, trial.expiresAt.getTime() - now);

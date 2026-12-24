@@ -2,6 +2,7 @@
 // links: a DASHIO item opens its page here; a TASLEEM item opens TASLEEM's own page on its own site (a plain link, no shared account, database or key), in
 // the visitor's language. It names no amount of money (prices are the owner's decision) and decides no access: access is server/productTrials.ts (DASHIO's
 // tools), server/domain/authorization.ts (DASHIO's packages) and TASLEEM's own server.
+import type { ClosedPeriod } from "./ownFilePause";
 import { PRODUCTS, PRODUCT_PAGES, productPath, type CatalogLanguage, type CatalogProductCode } from "./productCatalog";
 
 export type StorePlatform = "DASHIO" | "TASLEEM";
@@ -140,6 +141,26 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS", "AUTOPILOT",
 ];
 export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
+/** When each tool was closed to buyers' own files on the live site, and opened again (shared/ownFilePause.ts): the days of a try-out or of paid access
+ *  running at the closing stand still for that time. A period is added when a release closes a tool and ends (`to`) when a release opens it again; it is
+ *  never removed, so a window that spanned it keeps the days it was owed. `from` is the time the release that closed the tool went live. */
+/** The release that closed every tool in OWN_FILE_CLOSED at once (#972 with #977, main bc491a5e): production served it from this time, as the
+ *  promotion's log shows (run 51526413471, «dashio was promoted to … dpl_4M2WGredPTxEpiaQUJVGyLdyGgQb» at 06:36:41 UTC). */
+const CLOSED_BY_972 = "2026-12-24T06:36:41Z";
+export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPeriod[]>> = {
+  ZERO_DATA_ENTRY: [{ from: CLOSED_BY_972 }],
+  PROFIT_LENS: [{ from: CLOSED_BY_972 }],
+  QUOTE_BUILDER: [{ from: CLOSED_BY_972 }],
+  INSTANT_DASHBOARD: [{ from: CLOSED_BY_972 }],
+  MENU_PROFIT: [{ from: CLOSED_BY_972 }],
+  SHOP_STOCK: [{ from: CLOSED_BY_972 }],
+  REPORT_FACTORY: [{ from: CLOSED_BY_972 }],
+  SMART_COMPARE: [{ from: CLOSED_BY_972 }],
+  CASHFLOW_SIMULATOR: [{ from: CLOSED_BY_972 }],
+  INVEST: [{ from: CLOSED_BY_972 }],
+  COLLECTIONS: [{ from: CLOSED_BY_972 }],
+  AUTOPILOT: [{ from: CLOSED_BY_972 }],
+};
 export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
   ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.",
   en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",

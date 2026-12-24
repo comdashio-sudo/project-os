@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { whileOwnFileClosed } from "./testing/whileOwnFileClosed";
 import type { TrpcContext } from "./_core/context";
 import { suggestedOptions } from "../shared/investOptions";
 import { sampleInvestInput } from "../shared/investFeasibility";
@@ -25,18 +26,18 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("DASHIO Invest simulator 
     expect(answer.kind).toBe("sample");
   });
 
-  it("NEGATIVE: with no store layer, the customer's own inputs return no figures and export is refused", async () => {
+  it("NEGATIVE: with no store layer, the customer's own inputs return no figures and export is refused", whileOwnFileClosed("INVEST", async () => {
     expect(await signedIn.investSimulator.simulate({ data: own })).toEqual({ kind: "locked", access: { state: "not_connected", endsAt: null } });
     expect(await code(signedIn.investSimulator.export({ data: own }))).toBe("PROJECT_OS_INVEST_EXPORT_LOCKED");
-  });
+  }));
 
-  it("NEGATIVE: impossible values and anonymous callers are refused", async () => {
+  it("NEGATIVE: impossible values and anonymous callers are refused", whileOwnFileClosed("INVEST", async () => {
     expect(await code(signedIn.investSimulator.simulate({ data: { ...own, sellableArea: 20_000 } }))).toBe("PROJECT_OS_INVEST_INPUT_INVALID");
     expect(await code(anonymous.investSimulator.simulate({ data: sampleInvestInput() }))).not.toBe("no error");
     expect(await code(anonymous.investSimulator.export({ data: own }))).not.toBe("no error");
-  });
+  }));
 
-  it("options: the untouched sample compares for anyone signed in; a changed figure stays locked with no store layer; a fourth option and anonymous callers are refused", async () => {
+  it("options: the untouched sample compares for anyone signed in; a changed figure stays locked with no store layer; a fourth option and anonymous callers are refused", whileOwnFileClosed("INVEST", async () => {
     const free = await signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "A", changes: {} }] });
     expect(free.kind).toBe("sample");
     expect(await signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "B", changes: { landPrice: 18_000_000 } }] })).toEqual({ kind: "locked", access: { state: "not_connected", endsAt: null } });
@@ -46,12 +47,12 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("DASHIO Invest simulator 
     expect(await signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [readyMade[0], readyMade[1], { ...readyMade[2], changes: { offPlanPercent: 45 } }] })).toEqual({ kind: "locked", access: { state: "not_connected", endsAt: null } });
     expect(await code(signedIn.investSimulator.compare({ data: sampleInvestInput(), options: [1, 2, 3, 4].map(i => ({ name: String(i), changes: {} })) }))).not.toBe("no error");
     expect(await code(anonymous.investSimulator.compare({ data: sampleInvestInput(), options: [{ name: "A", changes: {} }] }))).not.toBe("no error");
-  });
-  it("reading a study: a signed-in visitor gets the figures proposed from a CSV, nothing is computed or stored; an unknown file and anonymous callers are refused", async () => {
+  }));
+  it("reading a study: a signed-in visitor gets the figures proposed from a CSV, nothing is computed or stored; an unknown file and anonymous callers are refused", whileOwnFileClosed("INVEST", async () => {
     const csv = Buffer.from("Item,Value\nLand area (sq m),\"10,000\"\nLand price,\"22,000,000\"\nBank debt share,50%\n").toString("base64");
     const out = await signedIn.investSimulator.extract({ fileName: "study.csv", fileBase64: csv });
     expect(Object.fromEntries(out.proposals.map(p => [p.field, p.value]))).toEqual({ landArea: 10_000, landPrice: 22_000_000, debtPercent: 50 });
     expect(await code(signedIn.investSimulator.extract({ fileName: "study.docx", fileBase64: csv }))).toBe("PROJECT_OS_INVEST_FILE_UNSUPPORTED");
     expect(await code(anonymous.investSimulator.extract({ fileName: "study.csv", fileBase64: csv }))).not.toBe("no error");
-  });
+  }));
 });

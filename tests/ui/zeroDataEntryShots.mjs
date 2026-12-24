@@ -16,6 +16,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { ownFileOpen } from "../../shared/storeCatalog.ts";
+import { closedToolShots } from "./closedToolShots.mjs";
 import { readConstructionFile } from "../../server/zeroDataEntry.ts";
 import { buildClaimWithLinesDocx, CLAIM_AR, CLAIM_LINES_AR, CLAIM_LINES_AR_HEADER } from "../../server/testing/constructionDocumentFixture.ts";
 import { buildReportDocx } from "../../server/testing/dailyReportDocumentFixture.ts";
@@ -50,6 +52,8 @@ const VIEWPORTS = [
 const READ = { ar: "اقرأ الملف وأظهر النتيجة", en: "Read the file and show the result" };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
+// closed to buyers' own files (shared/storeCatalog.ts): photograph where its screen sends a visitor, the tool's lead form (tests/ui/closedToolShots.mjs)
+if (!ownFileOpen("ZERO_DATA_ENTRY")) process.exit(await closedToolShots({ browser, BASE_URL, OUT_DIR, token, screen: "/zero-data-entry/try", slug: "zero-data-entry", viewports: VIEWPORTS, label: "zero-data-entry" }));
 const report = [];
 let hard = 0;
 for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
