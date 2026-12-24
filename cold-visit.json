@@ -1,0 +1,234 @@
+{
+  "hard": 1,
+  "report": [
+    {
+      "where": "360 ar cold first visit",
+      "shift": 0.084,
+      "lcp": 1636,
+      "shifts": [
+        {
+          "at": 3756,
+          "value": 0.003,
+          "moved": [
+            "div.inline-flex.flex-col 12→12 h44→44",
+            "? 518→518 h19→19",
+            "? 550→550 h56→56",
+            "div.sw-scene@window 0→773 h0→7"
+          ]
+        },
+        {
+          "at": 5368,
+          "value": 0,
+          "moved": [
+            "? 518→518 h19→19"
+          ]
+        },
+        {
+          "at": 5997,
+          "value": 0.009,
+          "moved": [
+            "p.sw-note@window 735→703 h21→21",
+            "a.sl-btn.sl-btn-main@window 673→641 h48→48",
+            "div.sw-scene@window 773→741 h7→39",
+            "? 550→550 h24→24"
+          ]
+        },
+        {
+          "at": 8591,
+          "value": 0.037,
+          "moved": [
+            "? 99→95 h118→118",
+            "p.sl-lead@hero 189→225 h84→84",
+            "section#store-window.sw@window 289→325 h491→455"
+          ]
+        },
+        {
+          "at": 8873,
+          "value": 0.036,
+          "moved": [
+            "? 95→99 h73→73",
+            "p.sl-lead@hero 225→189 h84→84",
+            "section#store-window.sw@window 325→289 h455→491"
+          ]
+        }
+      ],
+      "switched": true
+    },
+    {
+      "where": "390 ar cold first visit",
+      "shift": 0.096,
+      "lcp": 1656,
+      "shifts": [
+        {
+          "at": 3728,
+          "value": 0.01,
+          "moved": [
+            "p.sw-note@window 735→703 h21→21",
+            "div.sw-scene@window 773→741 h71→103",
+            "? 554→554 h19→19",
+            "span.sw-tag@window 639→607 h20→20"
+          ]
+        },
+        {
+          "at": 5362,
+          "value": 0,
+          "moved": [
+            "? 518→518 h19→19"
+          ]
+        },
+        {
+          "at": 5987,
+          "value": 0.018,
+          "moved": [
+            "? 301→301 h16→16",
+            "? 301→301 h16→16",
+            "? 301→301 h16→16",
+            "div.sw-pane@window 348→330 h496→514"
+          ]
+        },
+        {
+          "at": 8513,
+          "value": 0.035,
+          "moved": [
+            "? 99→95 h118→118",
+            "p.sl-lead@hero 189→225 h84→84",
+            "section#store-window.sw@window 289→325 h555→519"
+          ]
+        },
+        {
+          "at": 8781,
+          "value": 0.034,
+          "moved": [
+            "? 95→99 h73→73",
+            "p.sl-lead@hero 225→189 h84→84",
+            "section#store-window.sw@window 325→289 h519→555"
+          ]
+        }
+      ],
+      "switched": true
+    },
+    {
+      "where": "1440 ar cold first visit",
+      "shift": 0.006,
+      "lcp": 248,
+      "shifts": [
+        {
+          "at": 3075,
+          "value": 0.004,
+          "moved": [
+            "ul.sw-checks@window 759→733 h126→127",
+            "? 594→594 h24→24",
+            "? 117→117 h65→65",
+            "? 211→211 h58→58"
+          ]
+        },
+        {
+          "at": 3238,
+          "value": 0.002,
+          "moved": [
+            "? 594→594 h24→24",
+            "? 117→117 h65→65",
+            "? 211→211 h58→58",
+            "a.sl-btn.sl-btn-main@hero 304→304 h48→48"
+          ]
+        }
+      ],
+      "switched": true
+    },
+    {
+      "where": "360 en cold first visit",
+      "shift": 0.104,
+      "lcp": 1636,
+      "shifts": [
+        {
+          "at": 3718,
+          "value": 0.003,
+          "moved": [
+            "div.inline-flex.flex-col 12→12 h44→44",
+            "? 518→518 h19→19",
+            "? 550→550 h56→56",
+            "div.sw-scene@window 0→773 h0→7"
+          ]
+        },
+        {
+          "at": 5357,
+          "value": 0,
+          "moved": [
+            "? 518→518 h19→19"
+          ]
+        },
+        {
+          "at": 5979,
+          "value": 0.009,
+          "moved": [
+            "p.sw-note@window 735→703 h21→21",
+            "a.sl-btn.sl-btn-main@window 673→641 h48→48",
+            "div.sw-scene@window 773→741 h7→39",
+            "? 550→550 h24→24"
+          ]
+        },
+        {
+          "at": 8356,
+          "value": 0.019,
+          "moved": [
+            "p.sw-note@window 703→735 h21→41",
+            "span.sw-tag@window 607→639 h20→20",
+            "? 550→550 h56→56",
+            "a.sl-btn.sl-btn-main@window 641→673 h48→48"
+          ]
+        },
+        {
+          "at": 8530,
+          "value": 0.037,
+          "moved": [
+            "? 99→95 h118→118",
+            "p.sl-lead@hero 189→225 h84→84",
+            "section#store-window.sw@window 289→325 h491→455"
+          ]
+        },
+        {
+          "at": 8780,
+          "value": 0.036,
+          "moved": [
+            "? 95→99 h73→73",
+            "p.sl-lead@hero 225→189 h84→84",
+            "section#store-window.sw@window 325→289 h455→491"
+          ]
+        }
+      ],
+      "switched": true
+    },
+    {
+      "where": "360 en cold first visit",
+      "fail": "layout shift 0.104"
+    },
+    {
+      "where": "1440 en cold first visit",
+      "shift": 0.009,
+      "lcp": 240,
+      "shifts": [
+        {
+          "at": 3094,
+          "value": 0.004,
+          "moved": [
+            "ul.sw-checks@window 759→733 h126→127",
+            "? 594→594 h24→24",
+            "? 117→117 h65→65",
+            "? 211→211 h58→58"
+          ]
+        },
+        {
+          "at": 3205,
+          "value": 0.004,
+          "moved": [
+            "ul.sw-checks@window 733→759 h127→126",
+            "? 594→594 h24→24",
+            "? 117→117 h65→65",
+            "? 211→211 h58→58"
+          ]
+        }
+      ],
+      "switched": true
+    }
+  ]
+}

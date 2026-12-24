@@ -1,0 +1,190 @@
+{
+  "hard": 10,
+  "report": [
+    {
+      "where": "360 ar drawn page",
+      "fail": "no window"
+    },
+    {
+      "where": "360 ar drawn tabs",
+      "fail": "the dashboard tab did not open before the app"
+    },
+    {
+      "where": "360 ar cold first visit",
+      "shift": 0.026,
+      "lcp": 1636,
+      "shifts": [
+        {
+          "at": 3720,
+          "value": 0.008,
+          "moved": [
+            "div.inline-flex.flex-col 12→12 h44→44",
+            "figure.sl-stage@hero 601→580 h179→200",
+            "div.sl-sheet@hero 583→562 h197→218",
+            "div.sl-beam@hero 575→575 h21→0"
+          ]
+        },
+        {
+          "at": 4944,
+          "value": 0.018,
+          "moved": [
+            "p.sl-lead@hero 297→322 h84→84",
+            "div.sl-ctas@hero 411→436 h108→108",
+            "p.sl-fine@hero 531→556 h21→21",
+            "figure.sl-stage@hero 580→605 h200→175"
+          ]
+        }
+      ],
+      "switched": false
+    },
+    {
+      "where": "390 ar drawn page",
+      "fail": "no window"
+    },
+    {
+      "where": "390 ar drawn tabs",
+      "fail": "the dashboard tab did not open before the app"
+    },
+    {
+      "where": "390 ar cold first visit",
+      "shift": 0.018,
+      "lcp": 1616,
+      "shifts": [
+        {
+          "at": 3705,
+          "value": 0.018,
+          "moved": [
+            "div.sl-ledger@hero 755→727 h89→117",
+            "div.sl-ctas@hero 411→383 h108→108",
+            "p.sl-fine@hero 531→503 h21→21",
+            "figure.sl-stage@hero 580→552 h264→292"
+          ]
+        }
+      ],
+      "switched": false
+    },
+    {
+      "where": "1440 ar drawn page",
+      "fail": "no window"
+    },
+    {
+      "where": "1440 ar drawn tabs",
+      "fail": "the dashboard tab did not open before the app"
+    },
+    {
+      "where": "1440 ar cold first visit",
+      "shift": 0.022,
+      "lcp": 32912,
+      "shifts": [
+        {
+          "at": 3105,
+          "value": 0.022,
+          "moved": [
+            "a.sl-btn.sl-btn-ghost 10→10 h48→48",
+            "div.inline-flex.flex-col 12→12 h44→44",
+            "div@hero 182→161 h467→509",
+            "? 598→598 h40→40"
+          ]
+        },
+        {
+          "at": 3278,
+          "value": 0,
+          "moved": [
+            "a.sl-btn.sl-btn-ghost 10→10 h48→48",
+            "a.sl-btn.sl-btn-ghost@hero 589→589 h48→48",
+            "figcaption.sl-note@hero 686→686 h20→20"
+          ]
+        }
+      ],
+      "switched": false
+    },
+    {
+      "where": "360 en drawn page",
+      "fail": "no window"
+    },
+    {
+      "where": "360 en drawn tabs",
+      "fail": "the dashboard tab did not open before the app"
+    },
+    {
+      "where": "360 en cold first visit",
+      "shift": 0.033,
+      "lcp": 8808,
+      "shifts": [
+        {
+          "at": 3698,
+          "value": 0.008,
+          "moved": [
+            "div.inline-flex.flex-col 12→12 h44→44",
+            "figure.sl-stage@hero 601→580 h179→200",
+            "div.sl-sheet@hero 583→562 h197→218",
+            "div.sl-beam@hero 575→575 h21→0"
+          ]
+        },
+        {
+          "at": 4921,
+          "value": 0.018,
+          "moved": [
+            "p.sl-lead@hero 297→322 h84→84",
+            "div.sl-ctas@hero 411→436 h108→108",
+            "p.sl-fine@hero 531→556 h21→21",
+            "figure.sl-stage@hero 580→605 h200→175"
+          ]
+        },
+        {
+          "at": 8134,
+          "value": 0.007,
+          "moved": [
+            "div.inline-flex.flex-col 12→12 h44→44",
+            "figure.sl-stage@hero 606→627 h174→153",
+            "div.sl-sheet@hero 588→609 h192→171"
+          ]
+        }
+      ],
+      "switched": false
+    },
+    {
+      "where": "1440 en drawn page",
+      "fail": "no window"
+    },
+    {
+      "where": "1440 en drawn tabs",
+      "fail": "the dashboard tab did not open before the app"
+    },
+    {
+      "where": "1440 en cold first visit",
+      "shift": 0.024,
+      "lcp": 32856,
+      "shifts": [
+        {
+          "at": 3070,
+          "value": 0.022,
+          "moved": [
+            "a.sl-btn.sl-btn-ghost 10→10 h48→48",
+            "div.inline-flex.flex-col 12→12 h44→44",
+            "div@hero 182→161 h467→509",
+            "? 598→598 h40→40"
+          ]
+        },
+        {
+          "at": 3173,
+          "value": 0.003,
+          "moved": [
+            "a.sl-btn.sl-btn-ghost 10→10 h48→48",
+            "div.inline-flex.flex-col 12→12 h44→44",
+            "figcaption.sl-note@hero 686→686 h20→19",
+            "? 499→499 h19→19"
+          ]
+        },
+        {
+          "at": 3233,
+          "value": 0,
+          "moved": [
+            "figcaption.sl-note@hero 686→686 h19→19"
+          ]
+        }
+      ],
+      "switched": false
+    }
+  ]
+}

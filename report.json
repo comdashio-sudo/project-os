@@ -1,0 +1,313 @@
+{
+  "hard": 0,
+  "report": [
+    {
+      "where": "390 engineering",
+      "leftAt": 1878,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الهندسة",
+        "summaryShown": "الأقسام",
+        "family": "engineering",
+        "backText": "كل الحلولالهندسة"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "390 business",
+      "leftAt": 3291,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الأعمال",
+        "summaryShown": "الأقسام",
+        "family": "business",
+        "backText": "كل الحلولالأعمال"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "390 back to the list",
+      "leftAt": 3291,
+      "kept": {
+        "path": "/products",
+        "need": "business",
+        "y": 3291,
+        "next": "/products/profit-lens"
+      },
+      "back": {
+        "y": 3291,
+        "url": "/products?need=business",
+        "chosen": "العربية"
+      }
+    },
+    {
+      "where": "390 automation",
+      "leftAt": 3310,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الأتمتة",
+        "summaryShown": "الأقسام",
+        "family": "automation",
+        "backText": "كل الحلولالأتمتة"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "390 zero-data-entry",
+      "sceneTop": 1,
+      "sceneHeight": 1435
+    },
+    {
+      "where": "390 collections",
+      "sceneTop": 1,
+      "sceneHeight": 1290
+    },
+    {
+      "where": "390 shop-stock",
+      "sceneTop": 1,
+      "sceneHeight": 1143
+    },
+    {
+      "where": "390 quote-builder",
+      "sceneTop": 1,
+      "sceneHeight": 1501
+    },
+    {
+      "where": "390 cashflow-simulator",
+      "sceneTop": 103,
+      "sceneHeight": 741
+    },
+    {
+      "where": "390 instant-dashboard",
+      "sceneTop": 1,
+      "sceneHeight": 1277
+    },
+    {
+      "where": "390 menu-profit",
+      "sceneTop": 185,
+      "sceneHeight": 658
+    },
+    {
+      "where": "390 opening B ar today",
+      "triesWithinTwoScreens": 1,
+      "drawnChars": 1575
+    },
+    {
+      "where": "390 opening B ar passed",
+      "triesWithinTwoScreens": 2,
+      "drawnChars": 1641
+    },
+    {
+      "where": "390 opening B en today",
+      "triesWithinTwoScreens": 0,
+      "drawnChars": 2065
+    },
+    {
+      "where": "390 opening B en passed",
+      "triesWithinTwoScreens": 1,
+      "drawnChars": 2020
+    },
+    {
+      "where": "390 opening R ar today",
+      "triesWithinTwoScreens": 0,
+      "drawnChars": 1261
+    },
+    {
+      "where": "390 opening B ar today",
+      "triesWithinTwoScreens": 2,
+      "drawnChars": 1575
+    },
+    {
+      "where": "390 opening B ar passed",
+      "triesWithinTwoScreens": 3,
+      "drawnChars": 1641
+    },
+    {
+      "where": "390 opening B en today",
+      "triesWithinTwoScreens": 1,
+      "drawnChars": 2065
+    },
+    {
+      "where": "390 opening B en passed",
+      "triesWithinTwoScreens": 2,
+      "drawnChars": 2020
+    },
+    {
+      "where": "390 opening R ar today",
+      "triesWithinTwoScreens": 0,
+      "drawnChars": 1261
+    },
+    {
+      "where": "390 ready tool",
+      "toolBack": {
+        "text": "رجوع للمتجرالمتجر",
+        "href": "/products",
+        "inView": true,
+        "rows": 1
+      }
+    },
+    {
+      "where": "1440 engineering",
+      "leftAt": 1952,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الهندسة",
+        "summaryShown": null,
+        "family": "engineering",
+        "backText": "كل الحلولالهندسة"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "1440 business",
+      "leftAt": 1952,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الأعمال",
+        "summaryShown": null,
+        "family": "business",
+        "backText": "كل الحلولالأعمال"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "1440 back to the list",
+      "leftAt": 1952,
+      "kept": {
+        "path": "/products",
+        "need": "business",
+        "y": 1952,
+        "next": "/products/profit-lens"
+      },
+      "back": {
+        "y": 1952,
+        "url": "/products?need=business",
+        "chosen": "العربية"
+      }
+    },
+    {
+      "where": "1440 automation",
+      "leftAt": 1952,
+      "bar": {
+        "navOver": 0,
+        "outside": 0,
+        "rows": 1,
+        "marked": "الأتمتة",
+        "summaryShown": null,
+        "family": "automation",
+        "backText": "كل الحلولالأتمتة"
+      },
+      "sideScroll": 0,
+      "errors": []
+    },
+    {
+      "where": "1440 zero-data-entry",
+      "sceneTop": 0,
+      "sceneHeight": 992
+    },
+    {
+      "where": "1440 collections",
+      "sceneTop": 0,
+      "sceneHeight": 1184
+    },
+    {
+      "where": "1440 shop-stock",
+      "sceneTop": 0,
+      "sceneHeight": 1066
+    },
+    {
+      "where": "1440 quote-builder",
+      "sceneTop": 0,
+      "sceneHeight": 1179
+    },
+    {
+      "where": "1440 cashflow-simulator",
+      "sceneTop": 236,
+      "sceneHeight": 664
+    },
+    {
+      "where": "1440 instant-dashboard",
+      "sceneTop": 0,
+      "sceneHeight": 1091
+    },
+    {
+      "where": "1440 menu-profit",
+      "sceneTop": 261,
+      "sceneHeight": 638
+    },
+    {
+      "where": "1440 opening B ar today",
+      "triesWithinTwoScreens": 0,
+      "drawnChars": 1575
+    },
+    {
+      "where": "1440 opening B ar passed",
+      "triesWithinTwoScreens": 1,
+      "drawnChars": 1641
+    },
+    {
+      "where": "1440 opening B en today",
+      "triesWithinTwoScreens": 0,
+      "drawnChars": 2065
+    },
+    {
+      "where": "1440 opening B en passed",
+      "triesWithinTwoScreens": 1,
+      "drawnChars": 2020
+    },
+    {
+      "where": "1440 opening R ar today",
+      "triesWithinTwoScreens": 0,
+      "drawnChars": 1261
+    },
+    {
+      "where": "1440 opening B ar today",
+      "triesWithinTwoScreens": 3,
+      "drawnChars": 1575
+    },
+    {
+      "where": "1440 opening B ar passed",
+      "triesWithinTwoScreens": 4,
+      "drawnChars": 1641
+    },
+    {
+      "where": "1440 opening B en today",
+      "triesWithinTwoScreens": 3,
+      "drawnChars": 2065
+    },
+    {
+      "where": "1440 opening B en passed",
+      "triesWithinTwoScreens": 4,
+      "drawnChars": 2020
+    },
+    {
+      "where": "1440 opening R ar today",
+      "triesWithinTwoScreens": 0,
+      "drawnChars": 1261
+    },
+    {
+      "where": "1440 ready tool",
+      "toolBack": {
+        "text": "رجوع للمتجرالمتجر",
+        "href": "/products",
+        "inView": true,
+        "rows": 1
+      }
+    }
+  ]
+}
