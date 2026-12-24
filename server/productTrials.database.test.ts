@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { TRIAL_MS, TRIAL_RESULT_LIMIT, WEEK_TRIAL_MS, assertToolOperation, getToolAccess, identityHash, normalisePhone, previewThroughTrial, recordTestPurchase } from "./productTrials";
+import { OWN_FILE_CLOSED_PERIODS } from "../shared/storeCatalog";
+import { TRIAL_MS, TRIAL_RESULT_LIMIT, WEEK_TRIAL_MS, assertToolOperation, getToolAccess, identityHash, normalisePhone, previewThroughTrial, recordTestPurchase, trialEnd } from "./productTrials";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 
@@ -117,11 +118,19 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     const db = await getDb();
     const [trial] = (await db!.execute(sql`SELECT first_result_at, expires_at FROM product_trials WHERE started_by_user_id = ${ids.sameA} AND product_code = 'ZERO_DATA_ENTRY'`) as unknown as { rows: { first_result_at: Date; expires_at: Date }[] }).rows;
     const after = () => new Date(new Date(trial!.expires_at).getTime() + 1000);
-    const expired = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", after);
-    expect(expired.state).toBe("trial_expired");
-    expect(Object.values(expired.allowed).every(value => value === false)).toBe(true);
-    await expect(assertToolOperation(ids.sameA, "ZERO_DATA_ENTRY", "preview", after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
-    await expect(previewThroughTrial(ids.sameA, "ZERO_DATA_ENTRY", success("again"), after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
+    if ((OWN_FILE_CLOSED_PERIODS.ZERO_DATA_ENTRY ?? []).some(period => !period.to)) {
+      // while the tool is closed to buyers' own files the week stands still: a second past its stored end it has not ended
+      const paused = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", after);
+      expect(paused.state).not.toBe("trial_expired");
+      // and with no closing it ends exactly at its stored end, which is what getToolAccess reads through trialEnd
+      expect(trialEnd("ZERO_DATA_ENTRY", new Date(trial!.first_result_at), new Date(trial!.expires_at), after().getTime(), {}).getTime()).toBe(new Date(trial!.expires_at).getTime());
+    } else {
+      const expired = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", after);
+      expect(expired.state).toBe("trial_expired");
+      expect(Object.values(expired.allowed).every(value => value === false)).toBe(true);
+      await expect(assertToolOperation(ids.sameA, "ZERO_DATA_ENTRY", "preview", after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
+      await expect(previewThroughTrial(ids.sameA, "ZERO_DATA_ENTRY", success("again"), after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
+    }
     // nothing was bought or charged on the way
     const purchases = await db!.execute(sql`SELECT count(*)::int AS n FROM product_tool_purchases WHERE user_id = ${ids.sameA}`);
     expect((purchases as unknown as { rows: { n: number }[] }).rows[0]!.n).toBe(0);
