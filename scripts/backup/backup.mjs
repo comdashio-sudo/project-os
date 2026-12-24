@@ -35,12 +35,22 @@ const mode = backupMode(env.BACKUP_MODE);
 // the previous run's storage index (decrypted by the workflow from its cache) and where to write this run's, encrypted; without a previous index the storage part is full
 const indexIn = env.BACKUP_STORAGE_INDEX_IN ? path.resolve(env.BACKUP_STORAGE_INDEX_IN) : null;
 const indexOut = path.resolve(env.BACKUP_STORAGE_INDEX_OUT ?? path.join(out, "..", "storage-index.json"));
-const say = (step, detail = {}) => console.log(JSON.stringify({ step, ...detail }));
-const fail = (message, detail = {}) => { say("FAILED", { message, ...detail }); process.exitCode = 1; };
+// BACKUP_LOG=private (backup.yml, 2026-12-24): the repository is public, so its run log shows only that the run passed or failed and when. Every step's
+// detail goes into manifest.json, which is encrypted like the backup itself (manifest.json.gpg) and kept only in the private store. Without it (the old
+// daily-backup.yml), the steps print as before, with sizes and never a row count per table or a value (lib.mjs publicTableList, publicErrorLine).
+const privateLog = env.BACKUP_LOG === "private";
+const steps = [];
+let lastStep = "start";
+const say = (step, detail = {}) => { lastStep = step; if (privateLog) steps.push({ at: new Date().toISOString(), step, ...detail }); else console.log(JSON.stringify({ step, ...detail })); };
+const fail = (message, detail = {}) => {
+  if (privateLog) { steps.push({ at: new Date().toISOString(), step: "FAILED", after: lastStep, message, ...detail }); console.log(JSON.stringify({ step: "FAILED", after: lastStep })); }
+  else say("FAILED", { message, ...detail });
+  process.exitCode = 1;
+};
 
 const required = ["DATABASE_URL", "BACKUP_ENCRYPTION_PASSPHRASE", "BACKUP_RESTORE_ADMIN_URL", ...(withStorage ? ["STORAGE_S3_ACCESS_KEY_ID", "STORAGE_S3_SECRET_ACCESS_KEY", "STORAGE_S3_ENDPOINT"] : [])];
 const absent = missingSecrets(env, required);
-if (absent.length) { fail(`these settings are missing: ${absent.join(", ")}`); process.exit(1); }
+if (absent.length) { console.log(JSON.stringify({ step: "FAILED", message: `these settings are missing: ${absent.join(", ")}` })); process.exit(1); }
 
 const isLocal = url => ["localhost", "127.0.0.1", "::1", "[::1]"].includes(new URL(url).hostname);
 const sslFor = url => (isLocal(url) || env.DATABASE_SSL === "off" ? undefined : { rejectUnauthorized: true, ...(env.DATABASE_SSL_CA ? { ca: env.DATABASE_SSL_CA.replace(/\\n/g, "\n").trim() } : {}) });
@@ -235,5 +245,17 @@ try {
   await source.end().catch(() => undefined);
   // whatever happened, no unencrypted copy of the data stays in the folder the workflow uploads
   if (statSync(indexOut, { throwIfNoEntry: false })) rmSync(indexOut, { force: true });
+  if (privateLog) {
+    // the manifest holds every step's detail: encrypted like the backup, and the plain copy removed, so nothing readable is left for the log or an upload
+    manifest.steps = steps;
+    const plainManifest = path.join(out, "manifest.json");
+    writeFileSync(plainManifest, JSON.stringify(manifest, null, 1));
+    try {
+      await run("gpg", ["--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase-fd", "0", "--symmetric", "--cipher-algo", "AES256", "--s2k-mode", "3", "--s2k-digest-algo", "SHA512", "--s2k-count", "65011712", "--output", `${plainManifest}.gpg`, plainManifest], { input: env.BACKUP_ENCRYPTION_PASSPHRASE });
+    } catch { process.exitCode = 1; }
+    rmSync(plainManifest, { force: true });
+    writeFileSync(path.join(out, ".mode"), mode);
+    console.log(JSON.stringify({ step: "result", ok: process.exitCode !== 1, date: new Date().toISOString().slice(0, 10) }));
+  }
   for (const file of readdirSync(out)) if (file.startsWith(".ca-") || file.startsWith(".storage-check-") || file === "database.dump" || file === "storage.tar.gz" || file.startsWith(".restore-") || file === "storage") rmSync(path.join(out, file), { force: true, recursive: true });
 }

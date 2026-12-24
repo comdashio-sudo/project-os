@@ -2,12 +2,15 @@ name: Backup (daily and weekly)
 
 # Every day, and by hand (Actions <- Daily backup <- Run workflow). The free Supabase plan keeps no backups of its own, so this takes them:
 #   pg_dump (version 17, the server's) of the schemas public + drizzle + auth + storage in ONE snapshot, plus every file in the storage buckets,
-#   encrypted with gpg (AES-256), kept as a GitHub artifact for 90 days (the longest GitHub allows; the repository's own setting can only shorten it),
+#   encrypted with gpg (AES-256) and kept ONLY in the private repository comdashio-sudo/project-os-backups as release files (2026-12-24: this repository is
+#   public, so an artifact here can be downloaded by anyone signed in to GitHub). Nothing is uploaded here, and the run log says only passed or failed and the date:
+#   every step's detail is in manifest.json.gpg, encrypted with the backup (BACKUP_LOG=private).
 #   and the restore PROVEN in the same run: the dump is decrypted again, restored into a scratch PostgreSQL 17 that lives only inside this job, and the exact
 #   row count of every table is compared with the count taken in the dump's snapshot. A restore that does not reproduce the data turns the run red AFTER the
 #   encrypted files are uploaded, so the evidence is kept.
 # Secrets (Settings <- Secrets and variables <- Actions): SUPABASE_DB_PASSWORD (the connection is `run.ts direct`: no Supabase access token is read, D-104), STORAGE_S3_ACCESS_KEY_ID, STORAGE_S3_SECRET_ACCESS_KEY (the ones the
-# launch button already uses) and ONE new one: BACKUP_ENCRYPTION_PASSPHRASE (docs/OWNER_ACTIONS.md says how to make it; without it the run stops before touching anything).
+# launch button already uses), BACKUP_ENCRYPTION_PASSPHRASE (docs/OWNER_ACTIONS.md says how to make it) and BACKUP_STORE_TOKEN (a fine-grained token for the private
+# repository only, Contents read and write). Without any of them, or when the store is not private, the run stops before touching anything: there is no fallback to a public upload.
 # How to read a backup back: docs/BACKUP_RESTORE.md.
 #
 # Two kinds (2026-12-23: each full run read about 0.13-0.15 GB out of Supabase, whose free plan allows 5 GB a month and keeps no backups of its own):
@@ -58,15 +61,27 @@ jobs:
       STORAGE_S3_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_S3_SECRET_ACCESS_KEY }}
       BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
       BACKUP_RESTORE_ADMIN_URL: postgresql://postgres@localhost:5433/postgres
+      BACKUP_STORE_TOKEN: ${{ secrets.BACKUP_STORE_TOKEN }}
+      BACKUP_STORE: comdashio-sudo/project-os-backups
+      BACKUP_LOG: private
     steps:
       - name: Refuse to run without the secrets
         run: |
           missing=""
-          for name in SUPABASE_DB_PASSWORD STORAGE_S3_ACCESS_KEY_ID STORAGE_S3_SECRET_ACCESS_KEY BACKUP_ENCRYPTION_PASSPHRASE; do
+          for name in SUPABASE_DB_PASSWORD STORAGE_S3_ACCESS_KEY_ID STORAGE_S3_SECRET_ACCESS_KEY BACKUP_ENCRYPTION_PASSPHRASE BACKUP_STORE_TOKEN; do
             if [ -z "${!name}" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
-            echo "::error::Missing secrets:$missing (Settings > Secrets and variables > Actions). BACKUP_ENCRYPTION_PASSPHRASE: see docs/OWNER_ACTIONS.md."
+            echo "::error::Missing secrets:$missing (Settings > Secrets and variables > Actions). See docs/OWNER_ACTIONS.md. Nothing was backed up and nothing was uploaded."
+            exit 1
+          fi
+      - name: Refuse to run unless the store is reachable and private
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_STORE_TOKEN }}
+        run: |
+          private="$(gh api "repos/$BACKUP_STORE" --jq '.private' 2>/dev/null || true)"
+          if [ "$private" != "true" ]; then
+            echo "::error::The backup store $BACKUP_STORE is missing, not reachable with BACKUP_STORE_TOKEN, or not private. Nothing was backed up and nothing was uploaded."
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -110,26 +125,47 @@ jobs:
         run: |
           node scripts/backup/backup.mjs
           rm -f "$RUNNER_TEMP/previous-index.json"
-      - name: Keep this run's storage index for the next run (only after a good run)
+      - name: Keep the encrypted files in the private store, read them back and compare
+        id: store
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_STORE_TOKEN }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/backup-out"
+          mode="$(cat "$dir/.mode")"
+          tag="backup-$(date -u +%Y%m%d-%H%M)-$mode"
+          shopt -s nullglob
+          files=("$dir"/*.gpg)
+          if [ "${#files[@]}" -lt 2 ]; then echo "::error::the backup left fewer files than expected"; exit 1; fi
+          # only encrypted files leave the runner: anything else in the folder stops the run
+          for f in "$dir"/*; do case "$f" in *.gpg) ;; *) echo "::error::an unencrypted file was left in the folder"; exit 1 ;; esac; done
+          release="$(gh api -X POST "repos/$BACKUP_STORE/releases" -f tag_name="$tag" -f name="$tag" -F draft=false -F prerelease=false --jq '.id')"
+          for f in "${files[@]}"; do
+            name="$(basename "$f")"
+            asset="$(gh api -X POST "https://uploads.github.com/repos/$BACKUP_STORE/releases/$release/assets?name=$name" -H "Content-Type: application/octet-stream" --input "$f" --jq '.id')"
+            gh api -H "Accept: application/octet-stream" "repos/$BACKUP_STORE/releases/assets/$asset" > "$RUNNER_TEMP/readback.gpg"
+            if [ "$(sha256sum < "$f")" != "$(sha256sum < "$RUNNER_TEMP/readback.gpg")" ]; then echo "::error::a stored file does not match what was uploaded"; exit 1; fi
+            rm -f "$RUNNER_TEMP/readback.gpg"
+          done
+          echo "stored and read back: $(date -u +%Y-%m-%d)"
+      - name: Keep 30 daily and 13 weekly backups in the store, delete the older ones
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_STORE_TOKEN }}
+        run: |
+          set -euo pipefail
+          # newest first by tag (backup-YYYYMMDD-HHMM-kind); the tag's date orders them
+          gh api "repos/$BACKUP_STORE/releases?per_page=100" --paginate --jq '.[] | select(.tag_name | startswith("backup-")) | "\(.id) \(.tag_name)"' | sort -k2,2r > "$RUNNER_TEMP/releases.txt"
+          { awk '$2 ~ /-daily$/' "$RUNNER_TEMP/releases.txt" | tail -n +31; awk '$2 ~ /-weekly$/' "$RUNNER_TEMP/releases.txt" | tail -n +14; } | while read -r id tag; do
+            gh api -X DELETE "repos/$BACKUP_STORE/releases/$id" > /dev/null
+            gh api -X DELETE "repos/$BACKUP_STORE/git/refs/tags/$tag" > /dev/null || true
+          done
+          rm -f "$RUNNER_TEMP/releases.txt"
+      - name: Keep this run's storage index for the next run (only after the files are stored)
         if: ${{ success() }}
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/storage-index.json.gpg
           key: backup-storage-index-${{ github.run_id }}
-      - name: Name of the artifact
-        if: ${{ always() }}
-        id: stamp
-        run: echo "name=backup-$(date -u +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
-      - name: Keep the encrypted files outside Supabase (90 days)
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.stamp.outputs.name }}
-          path: |
-            ${{ runner.temp }}/backup-out/*.gpg
-            ${{ runner.temp }}/backup-out/manifest.json
-          if-no-files-found: error
-          retention-days: 90
       - name: Alert when the backup failed (one open issue, no details beyond the run's link)
         if: ${{ failure() }}
         env:
@@ -140,7 +176,7 @@ jobs:
           if [ -n "$number" ]; then
             gh api "repos/${{ github.repository }}/issues/$number/comments" -f body="Failed again: $run_url" > /dev/null
           else
-            gh api "repos/${{ github.repository }}/issues" -f title="The backup failed" -f body="The backup run failed: $run_url. Until a run is green, the newest good backup is the last green run's artifact." -f "labels[]=backup-failed" > /dev/null
+            gh api "repos/${{ github.repository }}/issues" -f title="The backup failed" -f body="The backup run failed: $run_url. Until a run is green, the newest good backup is the newest release in the private store." -f "labels[]=backup-failed" > /dev/null
           fi
       - name: Close the alert after a good run
         if: ${{ success() }}

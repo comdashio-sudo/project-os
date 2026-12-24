@@ -100,13 +100,12 @@ describe("daily backup: the workflow", () => {
     }
     expect(workflow).toContain("exit 1");
   });
-  it("keeps only encrypted files and the manifest, for 90 days, even when the proof turned the run red", () => {
-    const upload = workflow.slice(workflow.indexOf("upload-artifact"));
-    expect(upload).toMatch(/\*\.gpg/);
-    expect(upload).toContain("manifest.json");
-    expect(upload).not.toMatch(/\.dump\b(?!\.gpg)/);
-    expect(upload).toContain("retention-days: 90");
-    expect(workflow.slice(workflow.indexOf("Keep the encrypted files"), workflow.indexOf("upload-artifact"))).toContain("if: ${{ always() }}");
+  it("stores only after a good run: a backup whose restore proof failed is not kept, and the storage index is saved only after the files are stored", () => {
+    const store = workflow.slice(workflow.indexOf("Keep the encrypted files in the private store"));
+    expect(store.slice(0, store.indexOf("run:"))).not.toContain("always()");
+    expect(workflow.indexOf("Keep the encrypted files in the private store")).toBeLessThan(workflow.indexOf("actions/cache/save"));
+    expect(store).toMatch(/\*\.gpg/);
+    expect(store).not.toMatch(/\.dump\b(?!\.gpg)/);
   });
   it("takes the database connection from the password-only step (the project is fixed in the code); it reads no Supabase access token (D-104: its pooler endpoint answered 403)", () => {
     expect(workflow).toContain("scripts/bootstrap/run.ts direct");
@@ -146,5 +145,26 @@ describe("daily backup: what the public log and plain manifest may show (the rep
   });
   it("NEGATIVE: the restore proof names a wrong table without the counts it compared", () => {
     expect(publicDifferences([{ table: "public.payments", source: 120, restored: 119 }])).toEqual(["public.payments"]);
+  });
+});
+
+describe("backup.yml keeps the backup only in the private store (2026-12-24: this repository is public)", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/backup.yml", import.meta.url), "utf8");
+  it("NEGATIVE: nothing is uploaded as an artifact of this repository, plain or encrypted", () => {
+    expect(workflow).not.toContain("upload-artifact");
+    expect(workflow).not.toMatch(/backup-out\/manifest\.json\b(?!\.gpg)/);
+  });
+  it("refuses to run without the store's token, or when the store is not private: no fallback to a public upload", () => {
+    const refuse = workflow.slice(workflow.indexOf("Refuse to run without the secrets"), workflow.indexOf("uses: actions/checkout"));
+    expect(refuse).toContain("BACKUP_STORE_TOKEN");
+    expect(refuse).toContain("Refuse to run unless the store is reachable and private");
+    expect(refuse).toContain(`if [ "$private" != "true" ]`);
+    expect(workflow.indexOf("Refuse to run unless the store is reachable and private")).toBeLessThan(workflow.indexOf("Back up, encrypt, restore, compare"));
+  });
+  it("the log is private (only passed or failed and the date), only .gpg files leave, and each stored file is read back and compared", () => {
+    expect(workflow).toMatch(/BACKUP_LOG: private/);
+    expect(workflow).toContain("an unencrypted file was left in the folder");
+    expect(workflow).toContain("a stored file does not match what was uploaded");
+    expect(workflow).toMatch(/BACKUP_STORE: comdashio-sudo\/project-os-backups/);
   });
 });

@@ -32,6 +32,22 @@ afterAll(() => { for (const folder of folders) rmSync(folder, { recursive: true,
 describe.skipIf(!isTestDatabaseUrl(ownerUrl) || (!tooling && !mustHaveTools))("daily backup on a real database (real pg_dump, gpg and pg_restore)", () => {
   it("the tools are installed where this must run", () => { if (mustHaveTools) expect(tooling).toBe(true); });
 
+  it("BACKUP_LOG=private (the public repository's log, 2026-12-24): the log says only passed and the date; every detail is in the encrypted manifest; only .gpg files are left", () => {
+    const result = run({ BACKUP_LOG: "private" });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.lines).toEqual([{ step: "result", ok: true, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }]);
+    expect(result.stdout).not.toMatch(/audit_logs|users|rows|bytes|mb/);
+    expect(readdirSync(result.out).filter(name => !name.startsWith(".")).sort()).toEqual(["database.dump.gpg", "manifest.json.gpg"]);
+    expect(readFileSync(path.join(result.out, ".mode"), "utf8")).toBe("weekly");
+    const opened = spawnSync("gpg", ["--batch", "--quiet", "--pinentry-mode", "loopback", "--passphrase", "local-test-passphrase-not-a-secret", "--decrypt", path.join(result.out, "manifest.json.gpg")], { encoding: "utf8" });
+    expect(opened.status, opened.stderr).toBe(0);
+    const manifest = JSON.parse(opened.stdout);
+    expect(manifest.restoreProof).toMatchObject({ ok: true, missing: [], different: [] });
+    expect(manifest.steps.map((step: { step: string }) => step.step)).toEqual(expect.arrayContaining(["dump", "encrypted", "restore-proof"]));
+    // the wrong passphrase opens nothing
+    expect(spawnSync("gpg", ["--batch", "--quiet", "--pinentry-mode", "loopback", "--passphrase", "wrong", "--decrypt", path.join(result.out, "manifest.json.gpg")]).status).not.toBe(0);
+  });
+
   it("dumps in one snapshot, encrypts, decrypts again, restores into a scratch database and finds EVERY table's row count equal — then leaves only encrypted files", () => {
     const result = run({});
     expect(result.status, result.stdout + result.stderr).toBe(0);
