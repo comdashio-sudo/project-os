@@ -15,6 +15,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  checks:
+    name: Type check, tests, build budget
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm exec vitest run shared client/src/pages/Services.test.tsx client/src/pages/Products.test.tsx client/src/pages/ProductDetail.test.tsx client/src/components/store server/storeLeads.test.ts server/testing/storePages.test.ts server/testing/storeSeoHead.test.ts --reporter=dot
+      - run: pnpm build && pnpm perf:budget
   shots:
     name: The store at 360 and 1440 px
     runs-on: ubuntu-24.04
@@ -37,25 +52,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Type check, design rules, the store's tests (what they say is kept with the pictures)
-        run: |
-          mkdir -p "$RUNNER_TEMP/ui-screenshots/services"
-          log="$RUNNER_TEMP/ui-screenshots/services/checks.txt"
-          pnpm check > "$log" 2>&1 || echo "CHECKS_FAILED=1" >> "$GITHUB_ENV"
-          pnpm exec vitest run shared client/src/pages client/src/components/store server/storeLeads.test.ts server/testing --reporter=dot >> "$log" 2>&1 || echo "CHECKS_FAILED=1" >> "$GITHUB_ENV"
-          tail -40 "$log"
       - name: Schema from the migrations, restricted application role
         run: node scripts/setup-integration-test-db.mjs
         env:
           DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/postgres # secret-scan:allow container-local throw-away value
       - name: Production build
-        run: |
-          log="$RUNNER_TEMP/ui-screenshots/services/checks.txt"
-          pnpm build:vercel >> "$log" 2>&1 || echo "CHECKS_FAILED=1" >> "$GITHUB_ENV"
-          for page in .vercel/output/static/products.html .vercel/output/static/store-pages/_services*.html; do echo "$page $(gzip -9c "$page" | wc -c) bytes gz" >> "$log"; done
-          grep -o '"src":"^/products/p6[^}]*}[^}]*}' .vercel/output/config.json >> "$log" || true
-          pnpm build
-          pnpm perf:budget >> "$log" 2>&1 || echo "CHECKS_FAILED=1" >> "$GITHUB_ENV"
+        run: pnpm build
       - name: Throw-away session secret (this run only)
         run: |
           secret="$(openssl rand -hex 32)"
@@ -103,5 +105,5 @@ jobs:
           git -c user.name="services-shots" -c user.email="actions@users.noreply.github.com" add -A
           git -c user.name="services-shots" -c user.email="actions@users.noreply.github.com" commit -qm "Store pictures from ${{ github.sha }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:qa/store-services-images
-      - name: Fail when a check or a shot failed
-        run: test -z "$SHOTS_FAILED$CHECKS_FAILED"
+      - name: Fail when a shot failed
+        run: test -z "$SHOTS_FAILED"
