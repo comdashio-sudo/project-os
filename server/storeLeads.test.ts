@@ -37,6 +37,15 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
     expect(sent[0].text).toContain("فواتير الشهر");
   });
 
+  it("names a done-for-you service (owner, 2026-12-24) with its price and days, not its code alone, and keeps the subject the mail searches look for", () => {
+    const mail = buildLeadEmail({ name: "أحمد", phone: "966551234567", product: "CLAIM_REVIEW", message: "", language: "ar", page: "/services/cost" }, "o@example.com", new Date(0));
+    expect(mail.subject).toMatch(/^مهتم جديد في متجر داشيو: خدمة: مراجعة مستخلص مقاول \(CLAIM_REVIEW\)/);
+    expect(mail.text).toContain("السعر المعتمد: 839 ريال قبل الضريبة، والمدة 3 أيام عمل");
+    expect(mail.text).toContain("الصفحة: /services/cost");
+    // a tool's request has no such line
+    expect(buildLeadEmail({ name: "أحمد", phone: "966551234567", product: "ZERO_DATA_ENTRY", message: "", language: "ar" }, "o@example.com", new Date(0)).text).not.toContain("السعر المعتمد");
+  });
+
   it("escapes what the visitor typed in the HTML, and never lets a line break into the subject", () => {
     const mail = buildLeadEmail({ name: "<b>x</b>\nBcc: a@b.c", phone: "966551234567", product: "STORE", message: "<script>", language: "ar" }, "o@example.com", new Date(0));
     expect(mail.html).not.toContain("<script>");

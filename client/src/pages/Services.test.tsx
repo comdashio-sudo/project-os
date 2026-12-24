@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import React from "react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
+
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
+vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
+vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({ group: state.group }), useLocation: () => [state.group ? `/services/${state.group}` : "/services", vi.fn()] }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: state.items }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.isSuccess, error: state.error }) } } } }));
+import { ServicesSection } from "@/components/store/ServicesSection";
+import Services from "./Services";
+
+beforeAll(() => {
+  // what the ds Select (Radix) asks of a browser and jsdom lacks
+  Object.assign(Element.prototype, { hasPointerCapture: () => false, setPointerCapture: () => undefined, releasePointerCapture: () => undefined, scrollIntoView: () => undefined });
+});
+afterEach(() => { cleanup(); state.language = "ar"; state.group = undefined; state.items = []; state.isSuccess = false; state.error = null; state.mutate.mockClear(); });
+
+describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم الخدمات»)", () => {
+  it("shows the six groups with every service, its price before and with VAT, its days, and the way to its own place", () => {
+    const { container } = render(<ServicesSection />);
+    expect(Array.from(container.querySelectorAll("[data-service-group]")).map(card => card.getAttribute("data-service-group"))).toEqual(SERVICE_GROUPS.map(group => group.id));
+    const rows = Array.from(container.querySelectorAll("a[data-service]"));
+    expect(rows.map(row => row.getAttribute("href"))).toEqual(SERVICE_GROUPS.flatMap(group => servicesOf(group.id).map(servicePath)));
+    const check = container.querySelector('a[data-service="SCHEDULE_CHECK"]')?.textContent ?? "";
+    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يوما عمل");
+    expect(container.querySelector('[data-cta="order-service"]')?.getAttribute("href")).toBe("/services#order");
+  });
+
+  it("follows the price the owner sets in the store for a service that has a price row", () => {
+    state.items = [{ sku: "P6_SMALL", name: { ar: "x", en: "x" }, unit: "service", amountHalalas: 120000, tools: [], vatHalalas: 18000, offer: null }];
+    const { container } = render(<ServicesSection />);
+    expect(container.querySelector('a[data-service="P6_SMALL"]')?.textContent).toContain("1,200");
+  });
+});
+
+describe("a group's page", () => {
+  it("holds each service with what the buyer receives, what we need, what is outside, its price and its order button", () => {
+    for (const group of SERVICE_GROUPS) {
+      state.group = group.id;
+      const { container } = render(<Services />);
+      expect(container.querySelectorAll("h1")).toHaveLength(1);
+      expect(container.querySelector(`[data-sample="${group.id}"]`)?.textContent).toContain("ببيانات مختلقة");
+      for (const service of servicesOf(group.id)) {
+        const item = container.querySelector(`#${serviceAnchor(service.id)}`) as HTMLElement;
+        for (const part of ["[data-gets] li", "[data-needs] li", ".sv-outside", ".sv-buy b", '[data-cta="order-this"]']) expect(item.querySelector(part), `${service.id} ${part}`).toBeTruthy();
+      }
+      expect(container.querySelector("[data-service-refund]")?.textContent).toContain("كامل المبلغ قبل بدء التنفيذ");
+      // the other five groups, never this one again
+      expect(container.querySelectorAll('[data-section="other-services"] [data-service-group]')).toHaveLength(5);
+      cleanup();
+    }
+  });
+
+  it("says the P6 licence condition before the order, and never asks for a card or a file, or shows a bank account", () => {
+    state.group = "planning";
+    const { container } = render(<Services />);
+    expect(container.querySelectorAll("[data-condition]")).toHaveLength(2);
+    expect(container.querySelector('input[type="file"], [data-cta="pay"], [data-payment]')).toBeNull();
+    expect(container.textContent).toContain("الدفع بالبطاقة لم يُفتح بعد");
+    expect(container.textContent).not.toMatch(/IBAN|آيبان|linkedin/i);
+  });
+
+  it("no Arabic is left on the English page", () => {
+    state.language = "en";
+    for (const group of [undefined, ...SERVICE_GROUPS.map(item => item.id)]) {
+      state.group = group;
+      const { container } = render(<Services />);
+      expect(container.querySelector("main")?.textContent).not.toMatch(/[\u0600-\u06FF]/);
+      cleanup();
+    }
+  });
+
+  it("an address with no group says so and leads to all the services", () => {
+    state.group = "nothing-here";
+    const { container } = render(<Services />);
+    expect(screen.getByRole("alert").textContent).toContain("لا توجد مجموعة");
+    expect(container.querySelector('a[href="/services"]')).toBeTruthy();
+  });
+});
+
+describe("ordering a service", () => {
+  it("«order this service» fills the form with it, and the order carries its code, the number and the page", async () => {
+    state.group = "cost";
+    const user = userEvent.setup();
+    const { container } = render(<Services />);
+    await user.click((container.querySelector("#claim-review") as HTMLElement).querySelector('[data-cta="order-this"]') as HTMLElement);
+    const form = container.querySelector('[data-order="form"]') as HTMLElement;
+    expect(form.querySelector(".sv-chosen")?.textContent).toContain("مراجعة مستخلص مقاول");
+    expect(form.querySelector(".sv-chosen")?.textContent).toContain("964.85");
+    await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
+    await user.type(within(form).getByLabelText(/رقم الجوال/), "055 123 4567");
+    await user.type(within(form).getByLabelText(/ماذا تحتاج/), "مستخلص 3 لمبنى مكاتب");
+    await user.click(within(form).getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", phone: "055 123 4567", product: "CLAIM_REVIEW", message: "مستخلص 3 لمبنى مكاتب", language: "ar", page: "/services/cost", website: "" });
+  });
+
+  it("sends nothing before a name, a number and a service are there, and says which is missing", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Services />);
+    await user.click(screen.getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).not.toHaveBeenCalled();
+    for (const text of ["اكتب اسمك (حرفان على الأقل).", "اختر الخدمة التي تريدها."]) expect(screen.getByText(text)).toBeTruthy();
+    expect(container.querySelector(".sl-lead-trap")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("a group of one service has it chosen already", () => {
+    state.group = "real-estate";
+    const { container } = render(<Services />);
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("دراسة جدوى");
+  });
+
+  it("after the order: when we answer, what happens next, and that nothing was paid", () => {
+    state.group = "real-estate"; state.isSuccess = true;
+    const { container } = render(<Services />);
+    const done = container.querySelector('[data-order="sent"]') as HTMLElement;
+    expect(done.textContent).toContain("خلال يوم عمل واحد");
+    expect(done.querySelectorAll("ol li")).toHaveLength(3);
+    expect(done.textContent).toContain("لم تدفع شيئاً");
+    expect(done.querySelector("form")).toBeNull();
+  });
+
+  it("NEGATIVE: an order that did not arrive says so and offers TikTok, never «it arrived»", () => {
+    state.error = { message: "PROJECT_OS_STORE_LEAD_NOT_SENT" };
+    const { container } = render(<Services />);
+    expect(container.querySelector('[data-order="failed"]')?.textContent).toContain("لم يصل طلبك");
+    expect(container.querySelector('[data-cta="contact-tiktok"]')).toBeTruthy();
+    expect(container.querySelector('[data-order="sent"]')).toBeNull();
+  });
+
+  it("every service can be chosen in the form", () => { expect(STORE_SERVICES.every(service => /^[A-Z0-9_-]{2,40}$/.test(service.id))).toBe(true); });
+});

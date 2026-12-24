@@ -14,9 +14,11 @@ import { applyStoreSeed, type StoreSeed } from "@/lib/storeSeed";
 import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
 import ForCompanies from "@/pages/ForCompanies";
+import Services from "@/pages/Services";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
+import { serviceById, servicePath } from "@shared/storeServices";
 import { UR } from "@shared/storeMarketingUr";
 import { setStoreUrdu } from "@shared/storeUrdu";
 // the drawing is made at build time, so it holds the whole Urdu dictionary (the browser's first load does not: shared/storeUrdu.ts)
@@ -27,6 +29,12 @@ export { ownFileOpenSlug } from "@shared/storeCatalog";
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
 export const allOfferPaths = (): string[] => Array.from(new Set(buildOffers().map(offer => offerPath(offer, "ar")).filter(path => /^\/products\/[^/]+$/.test(path))));
+
+/** The old pages of the six services that had one (/products/p6-medium and so on), and their place on the services pages (scripts/build-vercel.mjs). */
+export const servicePageMoves = (): { from: string; to: string }[] => buildOffers().flatMap(offer => {
+  const service = offer.kind === "service" ? serviceById(offer.id) : null;
+  return service ? [{ from: offerPath(offer, "ar"), to: servicePath(service) }] : [];
+});
 
 export function renderStorePage(path: string, seed: StoreSeed | null = null): string {
   // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading
@@ -39,7 +47,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>

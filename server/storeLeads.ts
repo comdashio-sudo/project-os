@@ -9,6 +9,7 @@ import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
 import { STORE_ITEMS } from "../shared/storeCatalog";
+import { serviceById, workingDays } from "../shared/storeServices";
 
 export const STORE_LEAD_GENERAL = "STORE";
 
@@ -44,13 +45,16 @@ export function resetStoreLeadLimitsForTests() { limiter = limits(); intentLimit
 
 export function buildLeadEmail(lead: { name: string; phone: string; product: string; message: string; language: string; page?: string }, to: string, at: Date) {
   // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
-  const named = STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
+  // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name; its price and days follow, so the answer can be written from the mail
+  const service = serviceById(lead.product);
+  const named = service ? `خدمة: ${service.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
   const product = lead.product === STORE_LEAD_GENERAL ? "المتجر عموماً" : named ? `${named} (${lead.product})` : lead.product;
   const subject = oneLine(`مهتم جديد في متجر داشيو: ${product} — ${lead.name}`).slice(0, 180);
   const lines = [
     `الاسم: ${lead.name}`,
     `الجوال أو واتساب: +${lead.phone}`,
     `المنتج: ${product}`,
+    service ? `السعر المعتمد: ${service.halalas / 100} ريال قبل الضريبة، والمدة ${workingDays(service.days, "ar")}` : "",
     `لغة الصفحة: ${lead.language}`,
     lead.page ? `الصفحة: ${lead.page}` : "",
     `الوقت: ${at.toISOString()}`,

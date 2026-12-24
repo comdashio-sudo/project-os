@@ -41,7 +41,7 @@ for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file
 const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
-const { renderStorePage, allOfferPaths, ownFileOpenSlug } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+const { renderStorePage, allOfferPaths, ownFileOpenSlug, servicePageMoves } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
 // which browser-only tools take the buyer's own file: every page is committed closed, and only a tool out of the one setting (shared/storeCatalog.ts
 // OWN_FILE_CLOSED) is opened here, so a page the build does not reach stays closed
 for (const slug of readdirSync(join(output, "static", "tools")).filter(name => name !== "kit")) {
@@ -119,6 +119,8 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: "/healthz", dest: "/api" },
     // the site's root is the store for a visitor (client/src/App.tsx Root), so it opens on the store's drawn page (before the filesystem, which would answer "/" with index.html); a signed-in person moves on to the workspace
     { src: "^/$", dest: "/products.html", headers: { "Cache-Control": NO_CACHE } },
+    // a done-for-you service has one address: its place on the services pages (owner, 2026-12-24)
+    ...servicePageMoves().map(move => ({ src: `^${move.from}/?$`, status: 308, headers: { Location: move.to } })),
     { handle: "filesystem" },
     // the store's pages open on the store's own first page (see above); every other route on the app's
     ...drawnOffers.map(slug => ({ src: `^/products/${slug}/?$`, dest: `/${offerPageFile(slug)}`, headers: { "Cache-Control": NO_CACHE } })),
