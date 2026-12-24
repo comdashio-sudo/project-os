@@ -2,6 +2,7 @@ import fixtureDb from "./testing/pgCompat";
 import { readFileSync } from "node:fs";
 import ExcelJS from "exceljs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { whileOwnFileClosed } from "./testing/whileOwnFileClosed";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 import { buildReportDocx } from "./testing/dailyReportDocumentFixture";
@@ -62,14 +63,14 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
   });
   afterAll(async () => { Date.now = realNow; useProductAccessProvider(null); await connection?.end(); });
 
-  it("refuses everything while no product layer is plugged in: no trial opens by mistake", async () => {
+  it("refuses everything while no product layer is plugged in: no trial opens by mistake", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     useProductAccessProvider(null);
     expect(await code(ahmed.zeroDataEntry.preview({ fileName: "report.pdf", fileBase64: pdf }))).toBe("PROJECT_OS_ZDE_TRIAL_UNAVAILABLE");
     expect(await ahmed.zeroDataEntry.access()).toEqual({ state: "unavailable", trialEndsAt: null, exportAllowed: false });
     expect(await code(anonymous.zeroDataEntry.preview({ fileName: "report.pdf", fileBase64: pdf }))).toMatch(/login|UNAUTHORIZED|10001/i);
-  });
+  }));
 
-  it("previews an Arabic PDF and a Word file without writing a single row; a refused file does not start the trial; the first good one does", async () => {
+  it("previews an Arabic PDF and a Word file without writing a single row; a refused file does not start the trial; the first good one does", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     useProductAccessProvider(layer);
     const before = await snapshot();
     // a scanned page: refused as such, and the 30 minutes have not started
@@ -93,9 +94,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
     expect(docx.access.trialEndsAt).toBe(first.access.trialEndsAt);
     expect(starts).toEqual([990_001]);
     expect(await snapshot()).toEqual(before);
-  });
+  }));
 
-  it("export, download and raw data stay closed during the trial; the trial ends on the server's clock, with no charge, and does not start again", async () => {
+  it("export, download and raw data stay closed during the trial; the trial ends on the server's clock, with no charge, and does not start again", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     expect(await code(ahmed.zeroDataEntry.export({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
     clock.now += 25 * 60_000 + 1; // 30 minutes and a millisecond after the first result
     expect(await ahmed.zeroDataEntry.access()).toEqual({ state: "trial_ended", trialEndsAt: expect.any(String), exportAllowed: false });
@@ -103,16 +104,16 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
     expect(await code(ahmed.zeroDataEntry.export({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
     expect(paid.has(990_001)).toBe(false);
     expect(starts).toEqual([990_001]);
-  });
+  }));
 
-  it("a second person has their own trial; the first person's state is not theirs", async () => {
+  it("a second person has their own trial; the first person's state is not theirs", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     expect(await sara.zeroDataEntry.access()).toEqual({ state: "none", trialEndsAt: null, exportAllowed: false });
     const hers = await sara.zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word });
     expect(hers.access.state).toBe("trial_running");
     expect(await code(ahmed.zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_ZDE_TRIAL_ENDED");
-  });
+  }));
 
-  it("once the layer says paid, export gives the rows as read (20, not the file's 22) and still writes nothing", async () => {
+  it("once the layer says paid, export gives the rows as read (20, not the file's 22) and still writes nothing", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     const before = await snapshot();
     paid.add(990_001);
     const out = await ahmed.zeroDataEntry.export({ fileName: "تقرير.pdf", fileBase64: pdf });
@@ -123,9 +124,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
     expect(await code(ahmed.zeroDataEntry.export({ fileName: "scan.pdf", fileBase64: scanned }))).toBe("PROJECT_OS_ZDE_FILE_NOT_READ:PDF_SCANNED");
     expect(await code(sara.zeroDataEntry.export({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
     expect(await snapshot()).toEqual(before);
-  });
+  }));
 
-  it("an Arabic invoice PDF is recognised as an invoice, its fields come with a confidence, it starts the trial, and still nothing is written", async () => {
+  it("an Arabic invoice PDF is recognised as an invoice, its fields come with a confidence, it starts the trial, and still nothing is written", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     const before = await snapshot();
     const omar = callerFor(990_003);
     const out = await omar.zeroDataEntry.preview({ fileName: "فاتورة.pdf", fileBase64: fixture("invoice-ar-libreoffice.pdf") });
@@ -144,9 +145,9 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
     expect(arabic.getWorksheet("الحقول")!.getRow(1).values).toEqual([undefined, "المستند", "الحقل", "القيمة", "الرقم", "الثقة", "للمراجعة"]);
     expect(arabic.getWorksheet("الحقول")!.views[0]).toMatchObject({ rightToLeft: true });
     expect(await snapshot()).toEqual(before);
-  });
+  }));
 
-  it("a payment claim with its item lines: the lines are read and checked, and once paid it comes out in TASLEEM Money's own template; nothing is written", async () => {
+  it("a payment claim with its item lines: the lines are read and checked, and once paid it comes out in TASLEEM Money's own template; nothing is written", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     const before = await snapshot();
     const salma = callerFor(990_006);
     const fileBase64 = Buffer.from(await buildClaimWithLinesDocx("مستخلص جاري", CLAIM_AR, CLAIM_LINES_AR_HEADER, CLAIM_LINES_AR, { rtl: true })).toString("base64");
@@ -165,20 +166,20 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Zero Data Entry trial pr
     const bare = Buffer.from(await buildClaimWithLinesDocx("مستخلص جاري", CLAIM_AR, ["ملاحظات"], [["لا شيء"]], { rtl: true })).toString("base64");
     await expect(salma.zeroDataEntry.export({ fileName: "x.docx", fileBase64: bare, template: "money" })).rejects.toThrow("PROJECT_OS_ZDE_NO_CLAIM_LINES");
     expect(await snapshot()).toEqual(before);
-  });
+  }));
 
-  it("a person the shared layer refuses (no approved identity yet): the screen's access read answers with the reason, the preview stays refused", async () => {
+  it("a person the shared layer refuses (no approved identity yet): the screen's access read answers with the reason, the preview stays refused", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     const { TRPCError } = await import("@trpc/server");
     const refusing: ProductAccessProvider = { get: async () => { throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED" }); }, startTrial: async () => { throw new Error("not reached"); } };
     useProductAccessProvider(refusing);
     expect(await sara.zeroDataEntry.access()).toMatchObject({ state: "blocked", reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED", exportAllowed: false, messages: { ar: expect.any(String), en: expect.any(String), ur: expect.any(String) } });
     expect(await code(sara.zeroDataEntry.preview({ fileName: "daily.docx", fileBase64: word }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     useProductAccessProvider(layer);
-  });
+  }));
 
-  it("refuses an empty file, a file over 3 MB and fields it does not know", async () => {
+  it("refuses an empty file, a file over 3 MB and fields it does not know", whileOwnFileClosed("ZERO_DATA_ENTRY", async () => {
     expect(await code(sara.zeroDataEntry.preview({ fileName: "x.pdf", fileBase64: "" }))).toMatch(/too_small|String must contain/i);
     expect(await code(sara.zeroDataEntry.preview({ fileName: "x.pdf", fileBase64: Buffer.alloc(3 * 1024 * 1024 + 1).toString("base64") }))).toMatch(/PROJECT_OS_ZDE_FILE_TOO_LARGE|too_big/);
     expect(await code(sara.zeroDataEntry.preview({ fileName: "x.pdf", fileBase64: pdf, tenantId: "x" } as never))).toMatch(/unrecognized/i);
-  });
+  }));
 });

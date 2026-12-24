@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { whileOwnFileClosed } from "./testing/whileOwnFileClosed";
 import { users } from "../drizzle/schema";
 import { sampleInvestInput } from "../shared/investFeasibility";
 import type { TrpcContext } from "./_core/context";
@@ -47,15 +48,15 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
   });
   const approveAll = async () => { for (const item of await caller("admin").productTrials.pendingIdentities()) await caller("admin").productTrials.reviewIdentity({ identityId: item.identityId, approve: true }); };
 
-  it("the sample computes for anyone; the customer's own figures need a phone identity first, and are ready at once after one", async () => {
+  it("the sample computes for anyone; the customer's own figures need a phone identity first, and are ready at once after one", whileOwnFileClosed("INVEST", async () => {
     expect((await caller("first").investSimulator.simulate({ data: sampleInvestInput() })).kind).toBe("sample");
     expect(await code(caller("first").investSimulator.simulate({ data: own }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     await caller("first").productTrials.registerIdentity({ phone: "0550000301" });
     // owner's order 2026-12-22 («تلقائية بلا تحقق»): ready at once after the phone, no review (the 30 minutes start only at the first result, below)
     expect((await caller("first").productTrials.access({ product: "INVEST" })).state).toBe("trial_available");
-  });
+  }));
 
-  it("the first result on the customer's own figures starts ONE 30-minute window, kept by later results; export stays locked", async () => {
+  it("the first result on the customer's own figures starts ONE 30-minute window, kept by later results; export stays locked", whileOwnFileClosed("INVEST", async () => {
     const start = clock.now;
     const first = await caller("first").investSimulator.simulate({ data: own });
     if (first.kind !== "result") throw new Error(`expected a result, got ${first.kind}`);
@@ -66,18 +67,18 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     expect(later.kind === "result" && later.access.endsAt).toBe(first.access.endsAt);
     expect((await caller("first").productTrials.access({ product: "INVEST" })).state).toBe("trial_active");
     expect(await code(caller("first").investSimulator.export({ data: own }))).toBe("PROJECT_OS_INVEST_EXPORT_LOCKED");
-  });
+  }));
 
-  it("a second account of the same person gets no second trial; another person on the same network gets their own", async () => {
+  it("a second account of the same person gets no second trial; another person on the same network gets their own", whileOwnFileClosed("INVEST", async () => {
     await caller("second").productTrials.registerIdentity({ phone: "+966 55 000 0301" });
     await approveAll();
     expect(await code(caller("second").investSimulator.simulate({ data: own }))).toBe("PROJECT_OS_TRIAL_ALREADY_USED");
     await caller("neighbour").productTrials.registerIdentity({ phone: "0550000302" });
     await approveAll();
     expect((await caller("neighbour").investSimulator.simulate({ data: own })).kind).toBe("result");
-  });
+  }));
 
-  it("ends on the server's clock with no charge, and opens export only after a recorded purchase", async () => {
+  it("ends on the server's clock with no charge, and opens export only after a recorded purchase", whileOwnFileClosed("INVEST", async () => {
     clock.now += 18 * 60_000 + 1;
     expect(await caller("first").investSimulator.simulate({ data: own })).toEqual({ kind: "locked", access: { state: "ended", endsAt: expect.any(String) } });
     const db = await getDb();
@@ -88,5 +89,5 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     const file = await caller("first").investSimulator.export({ data: own });
     expect(Buffer.from(file.base64, "base64").toString("utf8").includes("الربح الصافي")).toBe(true);
     expect((await caller("first").investSimulator.simulate({ data: own })).kind).toBe("result");
-  });
+  }));
 });

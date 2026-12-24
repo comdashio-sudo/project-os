@@ -13,6 +13,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { ownFileOpen } from "../../shared/storeCatalog.ts";
+import { closedToolShots } from "./closedToolShots.mjs";
 import * as E from "../../autopilot/google-workspace/src/engine.js";
 import { previewAutopilotFile } from "../../autopilot/google-workspace/src/preview.mjs";
 
@@ -34,6 +36,8 @@ const VIEWPORTS = [
 ];
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
+// closed to buyers' own files (shared/storeCatalog.ts): photograph where its screen sends a visitor, the tool's lead form (tests/ui/closedToolShots.mjs)
+if (!ownFileOpen("AUTOPILOT")) process.exit(await closedToolShots({ browser, BASE_URL, OUT_DIR, token, screen: "/autopilot/preview", slug: "autopilot", viewports: VIEWPORTS, label: "autopilot" }));
 const report = [];
 let hard = 0;
 for (const vp of VIEWPORTS) {
