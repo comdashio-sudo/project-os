@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CLOSED_REFUSAL, whileOwnFileClosed } from "./testing/whileOwnFileClosed";
 import { users } from "../drizzle/schema";
 import { sampleInvestInput } from "../shared/investFeasibility";
 import { plannedActuals } from "../shared/investMonitor";
@@ -60,7 +61,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     await db.delete(users).where(like(users.email, `%-${stamp}@example.test`));
   });
 
-  it("is off for a new study; switching on needs the payment, nobody else can switch it, and switching off is always open", async () => {
+  it("is off for a new study; switching on needs the payment, nobody else can switch it, and switching off is always open", whileOwnFileClosed("INVEST", async () => {
     await caller("owner").productTrials.registerIdentity({ phone: "0550000501" });
     for (const item of await caller("admin").productTrials.pendingIdentities()) await caller("admin").productTrials.reviewIdentity({ identityId: item.identityId, approve: true });
     await caller("owner").productTrials.testPurchase({ product: "INVEST" });
@@ -77,9 +78,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     expect(await caller("owner").investSimulator.setWeeklySummary({ studyId, on: true })).toEqual({ kind: "saved", weeklySummary: true, mailOn: false });
     expect((await caller("owner").investSimulator.listStudies())[0]).toEqual(expect.objectContaining({ id: studyId, weeklySummary: true }));
     await caller("owner").investSimulator.addStudyCheck({ studyId, actuals: sold });
-  });
+  }));
 
-  it("sends nothing while the platform's mail is off, and nothing to a person who has not paid", async () => {
+  it("sends nothing while the platform's mail is off, and nothing to a person who has not paid", whileOwnFileClosed("INVEST", async () => {
     expect(await run(null, new Date())).toEqual({ enabled: false });
     await directStudy(ids.other, true); // switched on in the database, but the person never paid
     const now = new Date();
@@ -91,9 +92,16 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     expect(mail.text).toContain("• North plot (حتى الشهر 8): ");
     expect(mail.text).toContain("أقل من الخطة");
     expect(mail.text).toContain("• North plot (to month 8): ");
-  });
+  }, async () => {
+    // closed: no study can be kept, and the weekly run still sends nothing to a person who has not paid
+    await expect(caller("owner").investSimulator.saveStudy({ name: "North plot", data: own })).rejects.toMatchObject(CLOSED_REFUSAL);
+    expect(await run(null, new Date())).toEqual({ enabled: false });
+    await directStudy(ids.other, true);
+    expect(await run(good, new Date())).toEqual(expect.objectContaining({ enabled: true }));
+    expect(mine().map(mail => mail.to)).not.toContain(`iws-other-${stamp}@example.test`);
+  }));
 
-  it("never sends twice in seven days, waits when the day's budget is spent, and gives a failed send back to tomorrow", async () => {
+  it("never sends twice in seven days, waits when the day's budget is spent, and gives a failed send back to tomorrow", whileOwnFileClosed("INVEST", async () => {
     const day = 24 * 60 * 60 * 1000;
     const start = Date.now();
     await run(good, new Date(start + 60_000));
@@ -107,11 +115,18 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     expect(mine()).toHaveLength(1);
     await run(good, new Date(start + 8 * day + 60_000));
     expect(mine()).toHaveLength(2);
-  });
+  }, async () => {
+    // closed: following a kept study is refused, and the weekly run sends nothing new on a study it cannot follow
+    await expect(caller("owner").investSimulator.addStudyCheck({ studyId: await directStudy(ids.owner, true), actuals: sold })).rejects.toMatchObject(CLOSED_REFUSAL);
+  }));
 
-  it("sends nothing once its owner switches it off", async () => {
+  it("sends nothing once its owner switches it off", whileOwnFileClosed("INVEST", async () => {
     await caller("owner").investSimulator.setWeeklySummary({ studyId, on: false });
     await run(good, new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
     expect(mine()).toHaveLength(2);
-  });
+  }, async () => {
+    // closed: the owner can still switch off the weekly summary of a study kept before the tool closed
+    const kept = await directStudy(ids.owner, true);
+    expect(await caller("owner").investSimulator.setWeeklySummary({ studyId: kept, on: false })).toEqual(expect.objectContaining({ kind: "saved", weeklySummary: false }));
+  }));
 });
