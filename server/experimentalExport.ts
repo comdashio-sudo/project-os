@@ -10,7 +10,10 @@ const PREFIX = "EXPERIMENTAL-";
 async function markXlsx(bytes: Buffer): Promise<Buffer> {
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes as unknown as ArrayBuffer);
-  for (const sheet of book.worksheets) sheet.headerFooter.oddHeader = `&C${EXPERIMENTAL_WORDS.ar} | ${EXPERIMENTAL_WORDS.en}`;
+  for (const sheet of book.worksheets) {
+    // a file with no header of its own loads with none at all
+    sheet.headerFooter = { ...((sheet.headerFooter as typeof sheet.headerFooter | null) ?? {}), oddHeader: `&C${EXPERIMENTAL_WORDS.ar} | ${EXPERIMENTAL_WORDS.en}` };
+  }
   const note = book.addWorksheet(EXPERIMENTAL_WORDS.sheet, { views: [{ rightToLeft: true }], properties: { tabColor: { argb: "FFB45309" } } });
   // the notice is the first sheet a person sees when the file opens
   const sheets = book.worksheets.filter(sheet => sheet !== note);
