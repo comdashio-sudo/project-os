@@ -1,4 +1,6 @@
 {
+  // owner, 2026-12-23: a closed page (<html data-own="closed">) runs only with its lock (../kit/own-lock.js); without it the tool stays shut, not open
+  if (document.documentElement.getAttribute('data-own') === 'closed' && typeof DashioOwnLock !== 'function') throw new Error('DASHIO own-data lock missing');
   const EN = {
     h1: 'You sell a lot… but how much do you <em>actually keep</em>?',
     lead: 'Enter your price and costs. Profit Lens works out your net profit per order and per month, shows where your money leaks, and ranks the changes that pay most.',

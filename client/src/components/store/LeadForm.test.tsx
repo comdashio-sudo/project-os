@@ -13,13 +13,28 @@ import { LeadForm } from "./LeadForm";
 afterEach(() => { cleanup(); state.mutate.mockClear(); state.language = "ar"; state.isSuccess = false; state.error = null; });
 
 describe("the request-contact form (coordinator's order 2026-12-23)", () => {
+  it("an error already shown changes language with the page (language check 2026-12-23), and a number with any country code is accepted", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<LeadForm product="ZERO_DATA_ENTRY" />);
+    await user.click(screen.getByRole("button", { name: "أرسل طلب التواصل" }));
+    expect(screen.getByText("اكتب اسمك (حرفان على الأقل).")).toBeTruthy();
+    state.language = "en";
+    rerender(<LeadForm product="ZERO_DATA_ENTRY" />);
+    expect(screen.getByText("Enter your name (at least two letters).")).toBeTruthy();
+    expect(screen.queryByText("اكتب اسمك (حرفان على الأقل).")).toBeNull();
+    await user.type(screen.getByLabelText(/^Name/), "Sam");
+    await user.type(screen.getByLabelText(/^Mobile/), "+44 7700 900123");
+    await user.click(screen.getByRole("button", { name: /Send/ }));
+    expect(state.mutate).toHaveBeenCalledTimes(1);
+  });
+
   it("asks for a name and a valid number before it sends anything", async () => {
     const user = userEvent.setup();
     render(<LeadForm product="ZERO_DATA_ENTRY" />);
     await user.click(screen.getByRole("button", { name: "أرسل طلب التواصل" }));
     expect(state.mutate).not.toHaveBeenCalled();
     expect(screen.getByText("اكتب اسمك (حرفان على الأقل).")).toBeTruthy();
-    expect(screen.getByText("اكتب رقم جوال صحيحاً، مثل 05xxxxxxxx.")).toBeTruthy();
+    expect(screen.getByText("اكتب رقم جوال صحيحاً مع رمز الدولة، مثل \u2066+966 5x xxx xxxx\u2069 أو \u2066+44 7xxx xxxxxx\u2069.")).toBeTruthy();
   });
 
   it("sends the name, the number, the product and the page, with the hidden field empty", async () => {

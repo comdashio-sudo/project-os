@@ -4,7 +4,7 @@
 // reminded) are kept on their device and passed back with each request. Nothing is ever sent from here: the drafts open in the person's OWN email app
 // or WhatsApp, and the screen asks them to confirm each day's batch first.
 //
-// Trial and payment follow the shared product layer exactly as Zero Data Entry does (server/zeroDataEntry.ts): one trial per person, 30 minutes of
+// Trial and payment follow the shared product layer exactly as Zero Data Entry does (server/zeroDataEntry.ts): one trial per person, a week (WEEK_TRIAL_TOOLS, drizzle/0087) of
 // server time from the first successful result, export only once a payment is verified on the server, never an automatic charge. This product has
 // its own seam (`useCollectionsAccessProvider`) so its trial is never confused with another product's; until the layer plugs in, every request is
 // refused (PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE) and the screen says the trial is not available yet.

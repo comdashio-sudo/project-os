@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { STORE_LISTED } from "@shared/storeCatalog";
 import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -63,8 +64,9 @@ afterEach(() => { cleanup(); state.language = "ar"; });
 
 describe("every product page for sale carries the owner's seven items (order V6, 2026-12-23)", () => {
   it("the store has offers for sale, and only live priced ones count", () => {
-    expect(onSale.length).toBeGreaterThan(10);
-    expect(onSale.every(offer => offer.kind !== "soon" && offer.pitch.readiness === "live")).toBe(true);
+    // owner, 2026-12-23 22:05: only what the store lists today (STORE_LISTED) is for sale until the rest pass their quality cards
+    expect(onSale.length).toBeGreaterThanOrEqual(3);
+    expect(onSale.every(offer => offer.kind !== "soon" && offer.pitch.readiness === "live" && STORE_LISTED.includes(offer.id))).toBe(true);
   });
 
   for (const offer of onSale) {
@@ -83,18 +85,16 @@ describe("every product page for sale carries the owner's seven items (order V6,
 
   it("the after-payment block says the rule of its kind: a ready tool, a subscription, a done-for-you service", () => {
     const text = (code: string) => { state.code = code; const { container } = render(<ProductDetail />); const block = container.querySelector('[data-section="after-pay"]') as HTMLElement; const out = { kind: block.dataset.afterKind, text: block.textContent ?? "" }; cleanup(); return out; };
-    const once = text("menu-profit");
+    const once = text("instant-dashboard");
     expect(once.kind).toBe("once");
     expect(once.text).toContain("بالبريد الذي اشتريت به");
     expect(once.text).toContain("سبعة أيام");
     const monthly = text("zero-data-entry");
     expect(monthly.kind).toBe("subscription");
     expect(monthly.text).toContain("لا يتجدد وحده");
-    expect(text("collections").kind).toBe("subscription");
-    const service = text("p6-small");
-    expect(service.kind).toBe("service");
-    expect(service.text).toContain("استرداد كامل قبل بدء التنفيذ");
-    expect(service.text).toContain("يوم عمل واحد");
+    // a page the store does not list today (in testing) promises nothing after paying
+    state.code = "menu-profit";
+    expect(render(<ProductDetail />).container.querySelector('[data-section="after-pay"]')).toBeNull();
   });
 
   it("a page not for sale (a package on quote, a TASLEEM product, what is coming) shows no after-payment block", () => {

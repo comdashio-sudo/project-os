@@ -70,16 +70,13 @@ describe("the store's prices and checkout (D126-STORE)", () => {
     expect(contact.textContent).toContain("@dashio.sa");
   });
 
-  it("shows the bank account the owner set on the server, the IBAN read left to right in groups of four, and asks for the account's e-mail in the note", () => {
+  it("NEGATIVE (owner, 2026-12-23, V6): even with a bank account set on the server, the store shows no IBAN and no transfer steps, only the way to ask us", () => {
     state.language = "ar"; state.mode = "bank_transfer";
     state.bank = { iban: "SA8400000000000000012345", holder: "شركة اختبار", bankName: "بنك اختبار" };
     state.quote = { sku: "DOCS_EMPLOYEE", unit: "month", listHalalas: 9900, discountHalalas: 0, netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385, offer: null, needsIdentityForOffers: false, codeRejected: false };
     const { container } = render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />);
-    const block = container.querySelector('[data-bank="published"]') as HTMLElement;
-    expect(block.querySelector("[data-iban]")?.textContent).toBe("SA84 0000 0000 0000 0001 2345");
-    expect(block.querySelector("[data-iban]")?.getAttribute("dir")).toBe("ltr");
-    expect(block.textContent).toContain("شركة اختبار");
-    expect(block.textContent).toContain("بريد حسابك");
-    expect(block.querySelector('[data-cta="copy-iban"]')).toBeTruthy();
+    expect(container.querySelector('[data-bank="published"], [data-iban], [data-cta="copy-iban"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/SA84|آيبان|IBAN|شركة اختبار/);
+    expect(container.querySelector('[data-bank="missing"] [data-lead-form]')).toBeTruthy();
   });
 });

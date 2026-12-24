@@ -36,7 +36,8 @@ export default function ForCompanies() {
   const [kind, setKind] = useState<"quote" | "demo">("quote");
   const [teamSize, setTeamSize] = useState<TeamSize>("11-50");
   const [fields, setFields] = useState({ company: "", name: "", role: "", phone: "", email: "", projects: "", need: "", website: "" });
-  const [errors, setErrors] = useState<Partial<Record<"company" | "name" | "phone" | "email" | "projects", string>>>({});
+  // the keys of the errors, not their words, so a language switch changes them too (language check 2026-12-23)
+  const [errors, setErrors] = useState<Partial<Record<"company" | "name" | "phone" | "email" | "projects", "errCompany" | "errName" | "errPhone" | "errEmail" | "errProjects">>>({});
   const started = useRef(false);
   const done = useRef(false);
   const lang = language === "en" || language === "ur" ? language : "ar";
@@ -65,11 +66,11 @@ export default function ForCompanies() {
     const digits = fields.phone.replace(/[\s()+-]/g, "");
     const projects = fields.projects.trim() === "" ? undefined : Number(fields.projects);
     const next = {
-      company: fields.company.trim().length < 2 ? t.errCompany : undefined,
-      name: fields.name.trim().length < 2 ? t.errName : undefined,
-      phone: /^\d{8,15}$/.test(digits) ? undefined : t.errPhone,
-      email: fields.email.trim() === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim()) ? undefined : t.errEmail,
-      projects: projects === undefined || (Number.isInteger(projects) && projects >= 0 && projects <= 10_000) ? undefined : t.errProjects,
+      company: fields.company.trim().length < 2 ? ("errCompany" as const) : undefined,
+      name: fields.name.trim().length < 2 ? ("errName" as const) : undefined,
+      phone: /^\d{8,15}$/.test(digits) ? undefined : ("errPhone" as const),
+      email: fields.email.trim() === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim()) ? undefined : ("errEmail" as const),
+      projects: projects === undefined || (Number.isInteger(projects) && projects >= 0 && projects <= 10_000) ? undefined : ("errProjects" as const),
     };
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
@@ -129,12 +130,12 @@ export default function ForCompanies() {
                   <Segmented label={t.platformLabel} value={platform} onValueChange={value => { started.current = true; setPlatform(value as Platform); }} options={[{ value: "DASHIO", label: t.dashio }, { value: "TASLEEM", label: t.tasleem }, { value: "BOTH", label: t.both }]} />
                   <Segmented label={t.kindLabel} value={kind} onValueChange={value => { started.current = true; setKind(value as "quote" | "demo"); }} options={[{ value: "quote", label: t.kindQuote }, { value: "demo", label: t.kindDemo }]} />
                   <div className="co-two">
-                    <Field label={t.company} required error={errors.company}>{props => <TextInput {...props} autoComplete="organization" maxLength={120} value={fields.company} onChange={set("company")} />}</Field>
-                    <Field label={t.name} required error={errors.name}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={fields.name} onChange={set("name")} />}</Field>
+                    <Field label={t.company} required error={errors.company ? t[errors.company] : undefined}>{props => <TextInput {...props} autoComplete="organization" maxLength={120} value={fields.company} onChange={set("company")} />}</Field>
+                    <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={fields.name} onChange={set("name")} />}</Field>
                     <Field label={t.role} optional>{props => <TextInput {...props} autoComplete="organization-title" maxLength={80} value={fields.role} onChange={set("role")} />}</Field>
-                    <Field label={t.phone} hint={t.phoneHint} required error={errors.phone}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={fields.phone} onChange={set("phone")} />}</Field>
-                    <Field label={t.email} optional error={errors.email}>{props => <TextInput {...props} type="email" autoComplete="email" dir="ltr" maxLength={200} value={fields.email} onChange={set("email")} />}</Field>
-                    <Field label={t.projects} optional error={errors.projects}>{props => <TextInput {...props} inputMode="numeric" dir="ltr" maxLength={5} value={fields.projects} onChange={set("projects")} />}</Field>
+                    <Field label={t.phone} hint={t.phoneHint} required error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={fields.phone} onChange={set("phone")} />}</Field>
+                    <Field label={t.email} optional error={errors.email ? t[errors.email] : undefined}>{props => <TextInput {...props} type="email" autoComplete="email" dir="ltr" maxLength={200} value={fields.email} onChange={set("email")} />}</Field>
+                    <Field label={t.projects} optional error={errors.projects ? t[errors.projects] : undefined}>{props => <TextInput {...props} inputMode="numeric" dir="ltr" maxLength={5} value={fields.projects} onChange={set("projects")} />}</Field>
                   </div>
                   <Segmented label={t.teamSize} value={teamSize} onValueChange={value => { started.current = true; setTeamSize(value as TeamSize); }} layout="grid" columns={4} options={(["1-10", "11-50", "51-200", "200+"] as const).map(value => ({ value, label: value }))} />
                   <Field label={t.need} optional>{props => <TextArea {...props} maxLength={1000} rows={4} value={fields.need} onChange={set("need")} />}</Field>
@@ -170,10 +171,10 @@ const WORDS = {
     howTitle: "كيف يُسعَّر اشتراك شركتك", how: [["أخبرنا عن شركتك", "عدد المشاريع والفريق وما تحتاجه، في دقيقتين."], ["نرسل لك العرض", "سعراً مكتوباً على قدر مشاريعك، مع عرض توضيحي إن أردت."], ["نفعّل منصتك", "بعد الاتفاق، ونهيّئ مشروعك الأول معك."]] as [string, string][],
     formTitle: "اطلب عرض سعر أو عرضاً توضيحياً", formLine: "نتواصل معك على واتساب أو بالاتصال، عادة في اليوم نفسه.",
     platformLabel: "المنصة", dashio: "داشيو", tasleem: "تسليم", both: "كلاهما", kindLabel: "تريد", kindQuote: "عرض سعر", kindDemo: "عرضاً توضيحياً",
-    company: "اسم الشركة", name: "اسمك", role: "منصبك", phone: "الجوال أو واتساب", phoneHint: "مثل 05xxxxxxxx", email: "البريد", projects: "عدد المشاريع", teamSize: "حجم الفريق", need: "ما الذي تحتاجه؟",
+    company: "اسم الشركة", name: "اسمك", role: "منصبك", phone: "الجوال أو واتساب", phoneHint: "مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩", email: "البريد", projects: "عدد المشاريع", teamSize: "حجم الفريق", need: "ما الذي تحتاجه؟",
     sendQuote: "أرسل طلب عرض السعر", sendDemo: "أرسل طلب العرض التوضيحي", sending: "يُرسل...", or: "أو راسلنا على TikTok",
     done: "وصل طلبك. سنتواصل معك على الرقم الذي كتبته في أقرب وقت.", privacy: "نستعمل ما كتبته للرد على هذا الطلب فقط، ولا نشاركه مع أحد.",
-    errCompany: "اكتب اسم الشركة.", errName: "اكتب اسمك (حرفان على الأقل).", errPhone: "اكتب رقم جوال صحيحاً، مثل 05xxxxxxxx.", errEmail: "اكتب بريداً صحيحاً أو اتركه فارغاً.", errProjects: "اكتب عدد المشاريع رقماً.",
+    errCompany: "اكتب اسم الشركة.", errName: "اكتب اسمك (حرفان على الأقل).", errPhone: "اكتب رقم جوال صحيحاً مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩.", errEmail: "اكتب بريداً صحيحاً أو اتركه فارغاً.", errProjects: "اكتب عدد المشاريع رقماً.",
     errMany: "أرسلت طلبات كثيرة في وقت قصير. حاول بعد عشر دقائق، أو راسلنا على TikTok.", errSend: "لم يصل طلبك الآن. راسلنا على TikTok ونرد عليك.",
   },
   en: {
@@ -191,10 +192,10 @@ const WORDS = {
     howTitle: "How your company's subscription is priced", how: [["Tell us about your company", "Projects, team and what you need, in two minutes."], ["We send you the quote", "A written price sized to your projects, with a demo if you like."], ["We activate your platform", "Once agreed, and set up your first project with you."]] as [string, string][],
     formTitle: "Request a quote or a demo", formLine: "We contact you on WhatsApp or by phone, usually the same day.",
     platformLabel: "Platform", dashio: "DASHIO", tasleem: "TASLEEM", both: "Both", kindLabel: "You want", kindQuote: "A quote", kindDemo: "A demo",
-    company: "Company name", name: "Your name", role: "Your role", phone: "Mobile or WhatsApp", phoneHint: "For example 05xxxxxxxx", email: "E-mail", projects: "Number of projects", teamSize: "Team size", need: "What do you need?",
+    company: "Company name", name: "Your name", role: "Your role", phone: "Mobile or WhatsApp", phoneHint: "With the country code, for example +966 5x xxx xxxx or +44 7xxx xxxxxx", email: "E-mail", projects: "Number of projects", teamSize: "Team size", need: "What do you need?",
     sendQuote: "Send the quote request", sendDemo: "Send the demo request", sending: "Sending...", or: "Or message us on TikTok",
     done: "Your request arrived. We will contact you on the number you wrote as soon as we can.", privacy: "We use what you wrote only to answer this request, and share it with no one.",
-    errCompany: "Enter the company name.", errName: "Enter your name (at least two letters).", errPhone: "Enter a valid mobile number, such as 05xxxxxxxx.", errEmail: "Enter a valid e-mail or leave it empty.", errProjects: "Enter the number of projects as a number.",
+    errCompany: "Enter the company name.", errName: "Enter your name (at least two letters).", errPhone: "Enter a valid mobile number with its country code, such as +966 5x xxx xxxx or +44 7xxx xxxxxx.", errEmail: "Enter a valid e-mail or leave it empty.", errProjects: "Enter the number of projects as a number.",
     errMany: "Too many requests in a short time. Try again in ten minutes, or message us on TikTok.", errSend: "Your request did not go through just now. Message us on TikTok and we will reply.",
   },
   ur: {
@@ -212,10 +213,10 @@ const WORDS = {
     howTitle: "آپ کی کمپنی کی سبسکرپشن کی قیمت کیسے طے ہوتی ہے", how: [["اپنی کمپنی کے بارے میں بتائیں", "پروجیکٹس، ٹیم اور ضرورت، دو منٹ میں۔"], ["ہم پیشکش بھیجتے ہیں", "آپ کے پروجیکٹس کے مطابق تحریری قیمت، اور چاہیں تو ڈیمو۔"], ["ہم پلیٹ فارم فعال کرتے ہیں", "معاہدے کے بعد، اور آپ کے ساتھ پہلا پروجیکٹ ترتیب دیتے ہیں۔"]] as [string, string][],
     formTitle: "قیمت کی پیشکش یا ڈیمو مانگیں", formLine: "ہم واٹس ایپ یا کال پر رابطہ کرتے ہیں، عموماً اسی دن۔",
     platformLabel: "پلیٹ فارم", dashio: "داشیو", tasleem: "تسلیم", both: "دونوں", kindLabel: "آپ چاہتے ہیں", kindQuote: "قیمت کی پیشکش", kindDemo: "ڈیمو",
-    company: "کمپنی کا نام", name: "آپ کا نام", role: "آپ کا عہدہ", phone: "موبائل یا واٹس ایپ", phoneHint: "مثلاً 05xxxxxxxx", email: "ای میل", projects: "پروجیکٹس کی تعداد", teamSize: "ٹیم کا سائز", need: "آپ کو کیا چاہیے؟",
+    company: "کمپنی کا نام", name: "آپ کا نام", role: "آپ کا عہدہ", phone: "موبائل یا واٹس ایپ", phoneHint: "ملک کے کوڈ کے ساتھ، مثلاً ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩", email: "ای میل", projects: "پروجیکٹس کی تعداد", teamSize: "ٹیم کا سائز", need: "آپ کو کیا چاہیے؟",
     sendQuote: "پیشکش کی درخواست بھیجیں", sendDemo: "ڈیمو کی درخواست بھیجیں", sending: "بھیجی جا رہی ہے...", or: "یا TikTok پر پیغام بھیجیں",
     done: "آپ کی درخواست پہنچ گئی۔ ہم جلد آپ کے لکھے نمبر پر رابطہ کریں گے۔", privacy: "ہم آپ کا لکھا صرف اس درخواست کے جواب کے لیے استعمال کرتے ہیں اور کسی سے شیئر نہیں کرتے۔",
-    errCompany: "کمپنی کا نام لکھیں۔", errName: "اپنا نام لکھیں (کم از کم دو حروف)۔", errPhone: "درست موبائل نمبر لکھیں، جیسے 05xxxxxxxx۔", errEmail: "درست ای میل لکھیں یا خالی چھوڑیں۔", errProjects: "پروجیکٹس کی تعداد عدد میں لکھیں۔",
+    errCompany: "کمپنی کا نام لکھیں۔", errName: "اپنا نام لکھیں (کم از کم دو حروف)۔", errPhone: "ملک کے کوڈ کے ساتھ درست موبائل نمبر لکھیں، جیسے ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩۔", errEmail: "درست ای میل لکھیں یا خالی چھوڑیں۔", errProjects: "پروجیکٹس کی تعداد عدد میں لکھیں۔",
     errMany: "کم وقت میں بہت زیادہ درخواستیں۔ دس منٹ بعد کوشش کریں یا TikTok پر پیغام بھیجیں۔", errSend: "آپ کی درخواست ابھی نہیں پہنچی۔ TikTok پر پیغام بھیجیں۔",
   },
 };

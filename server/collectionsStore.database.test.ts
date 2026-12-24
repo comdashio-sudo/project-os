@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CLOSED_REFUSAL, whileOwnFileClosed } from "./testing/whileOwnFileClosed";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
@@ -61,7 +62,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
     expect(JSON.stringify(front)).toContain("COLLECTIONS");
   });
 
-  it("shows nothing without a phone number (as an answer, not an error), then, with no review, ONE 30-minute window from the first import", async () => {
+  it("shows nothing without a phone number (as an answer, not an error), then, with no review, ONE one-week window from the first import (owner's «موافق» 2026-12-23, drizzle/0087)", whileOwnFileClosed("COLLECTIONS", async () => {
     expect(await code(caller("first").collections.preview({ sheet }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     expect(await caller("first").collections.access()).toMatchObject({ state: "blocked", reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED", exportAllowed: false });
     await caller("first").productTrials.registerIdentity({ phone: "0550000301" });
@@ -70,21 +71,21 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
     const start = clock.now;
     const first = await caller("first").collections.preview({ sheet });
     expect(first.import.imported).toBe(1);
-    expect(first.access).toEqual({ state: "trial_running", trialEndsAt: new Date(start + 30 * 60_000).toISOString(), exportAllowed: false });
+    expect(first.access).toEqual({ state: "trial_running", trialEndsAt: new Date(start + 7 * 86_400_000).toISOString(), exportAllowed: false });
     clock.now += 10 * 60_000;
     expect((await caller("first").collections.preview({ sheet })).access.trialEndsAt).toBe(first.access.trialEndsAt);
     // its own trial: the other tools' trials are untouched
     expect((await caller("first").productTrials.access({ product: "ZERO_DATA_ENTRY" })).state).toBe("trial_available");
     expect(await code(caller("first").collections.export({ sheet }))).toBe("PROJECT_OS_COLLECTIONS_EXPORT_NEEDS_PAYMENT");
-  });
+  }));
 
-  it("a second account of the same person gets no second trial", async () => {
+  it("a second account of the same person gets no second trial", whileOwnFileClosed("COLLECTIONS", async () => {
     await caller("second").productTrials.registerIdentity({ phone: "+966 55 000 0301" });
     expect(await code(caller("second").collections.preview({ sheet }))).toBe("PROJECT_OS_TRIAL_ALREADY_USED");
-  });
+  }));
 
-  it("ends on the server's clock with no charge, and opens export only after a recorded purchase", async () => {
-    clock.now += 20 * 60_000 + 1;
+  it("ends on the server's clock with no charge, and opens export only after a recorded purchase", whileOwnFileClosed("COLLECTIONS", async () => {
+    clock.now += 7 * 86_400_000 - 10 * 60_000 + 1; // the week from the first import, ten minutes of it spent above
     expect(await caller("first").collections.access()).toMatchObject({ state: "trial_ended", exportAllowed: false });
     expect(await code(caller("first").collections.preview({ sheet }))).toBe("PROJECT_OS_COLLECTIONS_TRIAL_ENDED");
     const db = await getDb();
@@ -93,5 +94,10 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
     await caller("first").productTrials.testPurchase({ product: "COLLECTIONS" });
     expect((await caller("first").collections.access()).exportAllowed).toBe(true);
     expect((await caller("first").collections.export({ sheet })).fileBase64).toBeTruthy();
-  });
+  }, async () => {
+    // closed: no trial could start, and even a recorded purchase opens no reading or export of the buyer's invoices
+    await expect(caller("first").collections.preview({ sheet })).rejects.toMatchObject(CLOSED_REFUSAL);
+    await caller("first").productTrials.testPurchase({ product: "COLLECTIONS" });
+    await expect(caller("first").collections.export({ sheet })).rejects.toMatchObject(CLOSED_REFUSAL);
+  }));
 });

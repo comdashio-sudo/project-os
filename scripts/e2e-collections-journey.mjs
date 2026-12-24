@@ -1,13 +1,13 @@
 // Collections agent journey (owner's yes 2026-12-23: the try-out opens as soon as a mobile number is entered, with no manual approval, like Zero Data
-// Entry and Invest; same 30 minutes, one try-out per number). Walked in a real browser against the production build and the real database, on a phone
+// Entry and Invest; one try-out per number, a week long since the owner's «موافق» of 2026-12-23, drizzle/0087). Walked in a real browser against the production build and the real database, on a phone
 // (390 px) and on a computer (1440 px), each with its own synthetic person:
 //
 //   the agent's page → «try» → the sign-in page wears the store (navy, the agent's name) → signed in: the mobile number alone opens the try-out
-//   → the agent's screen: pasted invoices → a ranked board and a reminder text, nothing sent to anyone → the 30 minutes end → the screen locks
+//   → the agent's screen: pasted invoices → a ranked board and a reminder text, nothing sent to anyone → the week ends → new runs and sending lock, the subscribe panel shows
 //   → the same number on a second e-mail gets no second try-out → a person whose number was still waiting for review before this change is not stuck.
 //
-// The 30 minutes are ended by moving the trial's start and end 31 minutes into the past in the database, with its fixed-start trigger lifted for that one update (a browser
-// cannot wait half an hour); that is the one write outside setup.
+// The week is ended by moving the trial's start and end a week and a minute into the past in the database, with its fixed-start trigger lifted for that one update (a browser
+// cannot wait a week); that is the one write outside setup.
 // Every person is synthetic (*.example.test), every phone number made up.
 //
 //   . env as scripts/e2e-zde-journey.mjs   pnpm build   node --import tsx scripts/e2e-collections-journey.mjs   OUT_DIR=./collections-journey-out
@@ -18,6 +18,17 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import pg from "pg";
 import { sdk } from "../server/_core/sdk.ts";
+import { ownFileOpen, storeListed } from "../shared/storeCatalog.ts";
+import { projectErrorMessages } from "../shared/projectErrors.ts";
+// the server answers in the visitor's language, so the refusal is known by its code or by one of that code's messages
+const isOwnFileClosed = error => typeof error === "string" && (error === "PROJECT_OS_OWN_FILE_CLOSED" || Object.values(projectErrorMessages.PROJECT_OS_OWN_FILE_CLOSED).includes(error));
+
+// Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): the agent stays closed to buyers' own invoices, and off the store's list, until its quality card passes. The journey
+// reads both from the same catalogue the store and the server use, walks the agent as it is today, and fails where the page or the server says otherwise.
+// The full journey below runs once it opens; scripts/e2e-open-journeys-local.sh walks it while it is closed, by opening it in a throw-away copy only.
+const OPEN = ownFileOpen("COLLECTIONS");
+const LISTED = storeListed("COLLECTIONS");
+console.log(`Collections is ${OPEN ? "open" : "closed"} to buyers' own files and ${LISTED ? "listed" : "not listed"} in the store (shared/storeCatalog.ts)`);
 
 const PORT = Number(process.env.COLLECTIONS_JOURNEY_PORT ?? 3332);
 const BASE_URL = `http://localhost:${PORT}`;
@@ -81,10 +92,47 @@ const PASTED = ["رقم الفاتورة\tالعميل\tتاريخ الاستح�
   `INV-102\tمؤسسة النموذج التجارية\t${due(20)}\t12500\t0\tfinance@client-b.example.test\t0500000102`,
   `INV-103\tمكتب العينة الهندسي\t${due(-10)}\t6000\t0\tpay@client-c.example.test\t0500000103`].join("\n");
 
+// ---- the agent while it is closed to buyers' own files: the store does not list it (as the catalogue says), its page says it is being tested and asks for a
+// number, every way into the try-out ends at that form before any sign-in, and the server reads no invoice
+const closedJourney = async (size, me) => {
+  const v = size.label;
+  const visitor = await open(null, size.viewport);
+  await visitor.page.goto(`${BASE_URL}/products`);
+  await waitFor(() => visitor.page.locator("article[data-product]").first().isVisible());
+  const showAll = visitor.page.locator('button[data-cta="show-all"]');
+  if (await showAll.count()) await showAll.first().click();
+  const listed = await visitor.page.locator('article[data-product="COLLECTIONS"]').count();
+  check(`${v}: the store ${LISTED ? "lists" : "does not list"} the agent, as the catalogue says`, (listed > 0) === LISTED, listed);
+  await visitor.page.goto(`${BASE_URL}/products/collections`);
+  const closedPanel = visitor.page.locator('[data-own-file="closed"]');
+  check(`${v}: the agent's page says it is closed to the buyer's own file, with the form to leave a number`, await waitFor(() => closedPanel.isVisible()) && (await closedPanel.locator("form").count()) === 1);
+  if (!LISTED) check(`${v}: the agent's page says it is being tested and is not in the store yet`, await visitor.page.locator('[data-section="testing"]').isVisible());
+  check(`${v}: the page's button leads to that form, not to a sign-in or a payment`, (await visitor.page.locator('[data-cta="own-file-lead"]').first().getAttribute("href")) === "#lead" && (await visitor.page.locator('[data-cta="try-tool"], [data-cta="subscribe"], [data-cta="product-trial"]').count()) === 0);
+  check(`${v}: the agent's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
+  await shot(visitor.page, `${v}-1-agent-page`);
+  for (const way of ["/try/collections", "/collections/try"]) {
+    await visitor.page.goto(`${BASE_URL}${way}`);
+    check(`${v}: a visitor opening ${way} lands on the agent's form, before any sign-in`, await waitFor(async () => /\/products\/collections#lead$/.test(visitor.page.url())), visitor.page.url());
+  }
+  check(`${v}: no page error on the way`, visitor.errors.length === 0, visitor.errors);
+  await visitor.context.close();
+  const signedIn = await open(me, size.viewport);
+  for (const way of ["/try/collections", "/collections/try"]) {
+    await signedIn.page.goto(`${BASE_URL}${way}`);
+    check(`${v}: signed in, ${way} also lands on the form, and no field takes invoices`, await waitFor(async () => /\/products\/collections#lead$/.test(signedIn.page.url())) && (await signedIn.page.locator('textarea, input[type="file"]').count()) === 0, signedIn.page.url());
+  }
+  await signedIn.context.close();
+  const refused = await call(me, "collections.preview", { sheet: null, pasted: PASTED, documents: [], events: [], sender: "" }, "POST");
+  check(`${v}: the server reads no invoice through collections.preview`, isOwnFileClosed(refused.error), refused);
+  const trial = await one("SELECT count(*)::int AS n FROM product_trials WHERE started_by_user_id = $1", [people[me].id]);
+  check(`${v}: nothing started a try-out for this person`, trial.n === 0, trial);
+};
+
 const SIZES = [{ label: "390", viewport: { width: 390, height: 844 }, phone: "0551240390" }, { label: "1440", viewport: { width: 1440, height: 900 }, phone: "0551241440" }];
 for (const size of SIZES) {
   const v = size.label; const me = `visitor${v}`; const twin = `twin${v}`; const waiting = `waiting${v}`;
   await person(me); await person(twin); await person(waiting);
+  if (!OPEN) { await closedJourney(size, me); continue; }
 
   // 1. the agent's page as a visitor → «try» → the sign-in page, in the store's own look
   const visitor = await open(null, size.viewport);
@@ -103,10 +151,9 @@ for (const size of SIZES) {
   await visitor.context.close();
 
   // 2. a person whose number was already waiting for a review (a review-only tool) is not stuck on the agent
+  // the number is given through the API: the review-only tool's sign-up page (/try/autopilot) now goes to its lead form while that tool is closed
   const w = await open(waiting, size.viewport);
-  await w.page.goto(`${BASE_URL}/try/autopilot`);
-  if (await waitFor(async () => (await state(w.page)) === "identity_required", 8000)) await giveNumber(w.page, `05512${v.padStart(5, "9")}`);
-  await waitFor(async () => (await state(w.page)) === "identity_pending", 8000);
+  await call(waiting, "productTrials.registerIdentity", { phone: `05512${v.padStart(5, "9")}` }, "POST");
   const waitingRow = await one("SELECT i.status FROM product_trial_identities i JOIN product_trial_accounts a ON a.identity_id = i.id WHERE a.user_id = $1", [people[waiting].id]);
   const waitingAccess = await call(waiting, "collections.access");
   check(`${v}: a number still waiting for review can start the agent's try-out at once`, waitingRow?.status === "pending_review" && waitingAccess.data?.state === "none", { waitingRow, waitingAccess });
@@ -139,7 +186,7 @@ for (const size of SIZES) {
   // 4. the agent: pasted invoices → a ranked board and a reminder text; nothing is sent to anyone
   await a.page.goto(`${BASE_URL}/collections/try`);
   check(`${v}: the agent's screen wears the store's navy`, await waitFor(async () => isDark(await a.page.locator('main[data-page="collections-try"]').evaluate(el => getComputedStyle(el).backgroundColor))));
-  check(`${v}: before the first result the screen says the 30 minutes start then`, await waitFor(async () => /30/.test(await a.page.locator("[data-trial-state]").innerText())));
+  check(`${v}: before the first result the screen says the week starts then`, await waitFor(async () => /أسبوع|week/i.test(await a.page.locator("[data-trial-state]").innerText())));
   await a.page.getByText("لصق من Google Sheets").first().click();
   await a.page.locator("textarea").first().fill(PASTED);
   const outboundBefore = (serverLog.match(/resend|sendMail|whatsapp/gi) ?? []).length;
@@ -153,26 +200,28 @@ for (const size of SIZES) {
   check(`${v}: a reminder text is ready for the person to send themselves`, draft.length > 40 && /INV-101/.test(draft), draft.slice(0, 160));
   check(`${v}: nothing was sent to the debtors by the server`, (serverLog.match(/resend|sendMail|whatsapp/gi) ?? []).length === outboundBefore);
   const row = await one("SELECT first_result_at, expires_at FROM product_trials WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
-  check(`${v}: the first result started 30 minutes on the server's clock`, row && new Date(row.expires_at).getTime() - new Date(row.first_result_at).getTime() === 30 * 60 * 1000, row);
+  check(`${v}: the first result started one week on the server's clock`, row && new Date(row.expires_at).getTime() - new Date(row.first_result_at).getTime() === 7 * 86_400_000, row);
   check(`${v}: the screen counts the time left`, await waitFor(async () => (await state(a.page)) === "trial_running"));
   const clipped = await a.page.evaluate(() => [...document.querySelectorAll("main p, main h1, main h2")].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > window.innerWidth + 1); }).map(el => ({ text: el.textContent.slice(0, 40), left: Math.round(el.getBoundingClientRect().left), right: Math.round(el.getBoundingClientRect().right), ws: getComputedStyle(el).whiteSpace })));
   check(`${v}: no line of the agent's screen runs off the screen`, clipped.length === 0, clipped);
   check(`${v}: the agent's screen fits the screen`, (await overflow(a.page)) <= 1, await overflow(a.page));
   await shot(a.page, `${v}-3-board`);
 
-  // 5. the 30 minutes end: the screen locks and the server refuses a new plan
+  // 5. the week ends: new runs and sending lock, what was read stays with the way to subscribe, and the server refuses a new plan
   // the trial's start and end are fixed by a trigger in production; the test lifts it for this one row, as the database owner, and puts it straight back
   const db = await pool.connect();
   try {
     await db.query("BEGIN"); await db.query("ALTER TABLE product_trials DISABLE TRIGGER product_trials_start_is_fixed");
-    await db.query("UPDATE product_trials SET first_result_at = first_result_at - interval '31 minutes', expires_at = expires_at - interval '31 minutes' WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
+    await db.query("UPDATE product_trials SET first_result_at = first_result_at - interval '7 days 1 minute', expires_at = expires_at - interval '7 days 1 minute' WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
     await db.query("ALTER TABLE product_trials ENABLE TRIGGER product_trials_start_is_fixed"); await db.query("COMMIT");
   } finally { db.release(); }
   await a.page.reload();
-  check(`${v}: after 30 minutes the screen says the try-out ended, with nothing charged`, await waitFor(async () => (await state(a.page)) === "trial_ended"));
+  check(`${v}: after the week the screen says the try-out ended, with nothing charged`, await waitFor(async () => (await state(a.page)) === "trial_ended"));
   check(`${v}: and the start button is locked`, await a.page.locator("[data-start]").isDisabled());
+  check(`${v}: the end is not a dead end: the subscribe panel for Collections shows`, await waitFor(async () => (await a.page.locator('[data-trial-end] [data-checkout="COLLECTIONS"]').count()) === 1));
+  check(`${v}: and no reminder link can be opened after the end`, (await a.page.locator('a[href^="mailto:"], a[href*="wa.me"]').count()) === 0);
   const late = await call(me, "collections.preview", { sheet: null, pasted: PASTED, documents: [], events: [], sender: "" }, "POST");
-  check(`${v}: the server refuses a plan after the 30 minutes`, Boolean(late.error), late);
+  check(`${v}: the server refuses a plan after the week`, Boolean(late.error), late);
   await shot(a.page, `${v}-4-ended`);
   check(`${v}: no page error on the way`, a.errors.length === 0, a.errors);
   await a.context.close();

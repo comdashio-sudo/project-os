@@ -8,7 +8,7 @@
 .pd-facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 0;padding:0;list-style:none;color:var(--sl-soft);font-size:14.5px}
 .pd-facts li{display:inline-flex;align-items:center;gap:8px}
 .pd-facts svg{color:var(--dashio-aqua);flex:none}
-.pd-body{display:grid;gap:18px;padding-bottom:72px}
+.pd-body{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:72px}
 .pd-h2{font-size:clamp(22px,2vw,28px)!important}
 
 /* today → tomorrow */
@@ -23,14 +23,14 @@
 .pd-after::after{content:"";position:absolute;inset-inline-end:-60px;top:-60px;width:180px;height:180px;border-radius:50%;border:26px solid color-mix(in srgb,var(--dashio-aqua) 12%,transparent);pointer-events:none}
 
 /* what comes out */
-.pd-outputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
+.pd-outputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
 .pd-outputs li{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent);color:#fff;font-size:15.5px;line-height:1.6}
 .pd-outputs svg{color:var(--dashio-aqua)}
 .pd-out-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pd-num{font:800 13px var(--sl-display);color:var(--sl-mute);letter-spacing:.04em}
 
 /* how it works: stations on a line */
-.pd-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:22px 0 0;padding:0;list-style:none;position:relative}
+.pd-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin:22px 0 0;padding:0;list-style:none;position:relative}
 .pd-how li{position:relative;display:flex;flex-direction:column;gap:6px;padding:20px 18px 18px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent)}
 .pd-how li span:last-child{font-size:16px;line-height:1.6;color:#fff}
 .pd-how small{color:var(--sl-mute);font-size:12.5px;font-weight:700}
@@ -43,7 +43,7 @@
 .pd-who h3{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--sl-mute)}
 
 /* the trial */
-.pd-trial{display:grid;grid-template-columns:minmax(160px,240px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.pd-trial{display:grid;grid-template-columns:minmax(min(160px,100%),240px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
 .pd-trial .sl-clock{width:min(220px,100%)}
 .pd-trial .sl-clock-in b{font-size:clamp(38px,4vw,54px)}
 
@@ -53,14 +53,14 @@
 .pd-table td{border-bottom:1px solid color-mix(in srgb,var(--sl-line) 60%,transparent);color:var(--sl-soft)}
 
 /* questions */
-.pd-faq{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:18px 0 0}
+.pd-faq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin:18px 0 0}
 .pd-faq>div{padding:18px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent)}
 .pd-faq dt{font:700 16px/1.5 var(--sl-display);color:#fff}
 .pd-faq dt:lang(ur){font-family:var(--font-urdu)}
 .pd-faq dd{margin:8px 0 0;color:var(--sl-soft);font-size:15px;line-height:1.7}
 
 /* other solutions */
-.pd-related{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
+.pd-related{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
 .pd-related a{display:flex;flex-direction:column;gap:6px;height:100%;padding:18px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent);text-decoration:none;transition:border-color .2s,transform .2s}
 .pd-related a:hover{border-color:var(--dashio-aqua);transform:translateY(-2px)}
 .pd-related span{font:700 16px/1.5 var(--sl-display);color:#fff}
@@ -85,12 +85,12 @@
 .pd-close p{margin:8px 0 0;color:var(--sl-soft)}
 .pd-close .sl-ctas{margin-top:0}
 
-@media (max-width:1100px){.pd-page .pd-hero>.sl-wrap{grid-template-columns:1fr}}
+@media (max-width:1100px){.pd-page .pd-hero>.sl-wrap{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
-  .pd-ba{grid-template-columns:1fr}
+  .pd-ba{grid-template-columns:minmax(0,1fr)}
   .pd-arrow{transform:rotate(90deg);height:28px}
   .pd-arrow svg:dir(rtl){transform:none}
-  .pd-who,.pd-trial,.pd-close{grid-template-columns:1fr}
+  .pd-who,.pd-trial,.pd-close{grid-template-columns:minmax(0,1fr)}
   .pd-trial .sl-clock{width:170px}
   .pd-how li:not(:last-child)::after{display:none}
   .pd-facts{flex-direction:column;gap:8px}
@@ -123,3 +123,7 @@
   .pd-hero>.sl-wrap>:not(.pd-hero-text){order:5;margin-block:20px 4px}
   .pd-hero-text>.sl-ctas{order:6}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
 }
+/* a try-out panel with no clock (the tool is closed to the buyer's own file) takes the whole row; from 720px its line and its form sit side by side
+   (coordinator, 2026-12-24: at 768 the form sat in a narrow column with two thirds of the row empty) */
+.pd-trial.pd-trial-solo{grid-template-columns:minmax(0,1fr)}
+@media (min-width:720px){.pd-trial-solo [data-own-file="closed"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,3vw,40px);align-items:start}}

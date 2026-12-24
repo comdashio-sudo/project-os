@@ -9,6 +9,8 @@ import { IMPORT_HUB_READERS, REPORTS_HUB_READERS, SITE_HUB_READERS, type PageKey
 import { RouteBoundary } from "./components/RouteBoundary";
 import { useDropFirstPaint } from "./components/store/firstPaint";
 import { isFramedPath } from "./components/framedPath";
+import { ownFileOpen, ownFileOpenSlug } from "@shared/storeCatalog";
+import { useEffect } from "react";
 import { Suspense, lazy, type ComponentType } from "react";
 import { Route, Switch, useLocation, useParams } from "wouter";
 
@@ -40,7 +42,6 @@ const ProductDetail = storePage(lazy(() => import("./pages/ProductDetail")));
 const StorePolicies = storePage(lazy(() => import("./pages/StorePolicies")));
 const FreeVatTemplate = lazyPage(lazy(() => import("./pages/FreeVatTemplate")));
 const ForCompanies = lazyPage(lazy(() => import("./pages/ForCompanies")));
-const ProtectedTryTool = withAuth(storePage(lazy(() => import("./pages/TryTool"))));
 const ProtectedWorkspace = withAuth(Home);
 const ProtectedStoreAdmin = withAuth(lazyPage(lazy(() => import("./pages/StoreAdmin"))));
 const Unsubscribe = lazyPage(lazy(() => import("./pages/Unsubscribe")));
@@ -123,9 +124,20 @@ function withAuth(Component: ComponentType<any>) {
 const ProtectedDesignPreview = withAuth(lazyPage(DesignPreview));
 const ProtectedDesignFrame = withAuth(lazyPage(DesignPreviewFrame));
 const ProtectedProfile = withAuth(UserProfile);
-const ProtectedZeroDataEntryTry = withAuth(ZeroDataEntryTry);
-const ProtectedCollectionsTry = withAuth(CollectionsTry);
-const ProtectedAutopilotPreview = withAuth(AutopilotPreview);
+// Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool in OWN_FILE_CLOSED (shared/storeCatalog.ts) takes no buyer's own file or figures yet. Its trial page
+// sends the visitor, before any sign-in, to the tool's own page at its form: the ready example is there, said to be one, with the line and the form.
+function ClosedTry({ slug }: { slug: string }) {
+  useEffect(() => { window.location.replace(`/products/${slug}#lead`); }, [slug]);
+  return null;
+}
+const closedOr = <P extends object>(tool: string, slug: string, Page: ComponentType<P>): ComponentType<P> => (ownFileOpen(tool) ? Page : () => <ClosedTry slug={slug} />);
+// the try-out sign-up (/try/<slug>) of a tool still closed to buyers' own files goes to the tool's lead form like its screen does, before any sign-in,
+// so the page, the server and the catalogue agree (browser tools open their example through toolStaticPath and never reach /try/)
+const closedBySlug = (Page: ComponentType<{ params: { slug: string } }>) => (props: { params: { slug: string } }) => (ownFileOpenSlug(props.params.slug) ? <Page {...props} /> : <ClosedTry slug={props.params.slug} />);
+const ProtectedTryTool = closedBySlug(withAuth(storePage(lazy(() => import("./pages/TryTool")))));
+const ProtectedZeroDataEntryTry = closedOr("ZERO_DATA_ENTRY", "zero-data-entry", withAuth(ZeroDataEntryTry));
+const ProtectedCollectionsTry = closedOr("COLLECTIONS", "collections", withAuth(CollectionsTry));
+const ProtectedAutopilotPreview = closedOr("AUTOPILOT", "autopilot", withAuth(AutopilotPreview));
 const ProtectedEvm = withAuth(EvmCalculator);
 const ProtectedExecutive = withAuth(ExecutiveDashboard);
 const ProtectedPmo = withAuth(PmoDashboard);
@@ -193,7 +205,7 @@ const ProtectedMyCompanies = withAuth(MyCompanies);
 const ProtectedTeam = withAuth(gatedPage(ProjectTeam, "team"));
 const ProtectedSetupWizard = withAuth(ProjectSetupWizard);
 const ProtectedPlanner = withAuth(DevPlanner);
-const ProtectedInvest = withAuth(InvestSimulator);
+const ProtectedInvest = closedOr("INVEST", "invest", withAuth(InvestSimulator));
 const ProtectedGuide = withAuth(UserGuide);
 const ProtectedLevelEntry = withAuth(LevelEntry);
 const ProtectedLevelCompany = withAuth(LevelCompany);

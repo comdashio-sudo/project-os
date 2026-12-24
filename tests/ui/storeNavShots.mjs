@@ -112,11 +112,12 @@ for (const vp of VIEWPORTS) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   // the store's opening, two directions as pictures only (tests/ui/mock/storeOpening.html), Arabic and English, with the real burger scene in them
   const mock = readFileSync(new URL("./mock/storeOpening.html", import.meta.url), "utf8");
-  const burger = `data:image/png;base64,${readFileSync(path.join(OUT, `${vp.width}-21-menu-profit-scene.png`)).toString("base64")}`;
+  const zdeShot = `data:image/png;base64,${readFileSync(path.join(OUT, `${vp.width}-21-zero-data-entry-scene.png`)).toString("base64")}`;
   // drawn in a context of its own on a made-up origin (no service worker, none of the server's headers, which blank an inline script),
   // with the fonts and the logo fetched from the production server
   const mockSize = vp.width < 500 ? { width: 360, height: 780 } : vp;
   const mockContext = await browser.newContext({ viewport: mockSize, serviceWorkers: "block", isMobile: vp.width < 500, hasTouch: vp.width < 500, deviceScaleFactor: vp.width < 500 ? 2 : 1 });
+  await mockContext.addInitScript(() => { try { window.localStorage.setItem("project-os-language", "ar"); } catch { /* blocked */ } });
   const mockPage = await mockContext.newPage();
   let mockHtml = "";
   await mockPage.route("http://opening.mock.test/**", async route => {
@@ -125,20 +126,30 @@ for (const vp of VIEWPORTS) {
     const answer = await fetch(`${BASE_URL}${url.pathname}`);
     return route.fulfill({ status: answer.status, contentType: answer.headers.get("content-type") ?? "application/octet-stream", body: Buffer.from(await answer.arrayBuffer()) });
   });
-  for (const direction of ["A", "B", "R"]) for (const lang of ["ar", "en"]) {
-    mockHtml = mock.replaceAll("{{SHOT_BURGER}}", burger).replace("<body>", `<body><script>window.MOCK_LANG=${JSON.stringify(lang)};window.MOCK_DIRECTION=${JSON.stringify(direction)};</script>`);
+  const runs = [];
+  for (const direction of ["A", "B"]) for (const lang of ["ar", "en"]) for (const state of ["today", "passed"]) runs.push([direction, lang, state]);
+  for (const lang of ["ar", "en"]) runs.push(["R", lang, "today"]);
+  for (const [direction, lang, state] of runs) {
+    mockHtml = mock.replaceAll("{{SHOT_ZDE}}", zdeShot).replace("<body>", `<body><script>window.MOCK_LANG=${JSON.stringify(lang)};window.MOCK_DIRECTION=${JSON.stringify(direction)};window.MOCK_STATE=${JSON.stringify(state)};</script>`);
     await mockPage.goto("http://opening.mock.test/", { waitUntil: "load" });
     await mockPage.evaluate(() => document.fonts.ready);
     await mockPage.waitForTimeout(400);
-    await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-30-opening-${direction}-${lang}-first.png`) });
-    await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-31-opening-${direction}-${lang}-full.png`), fullPage: true });
+    await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-30-opening-${direction}-${lang}-${state}-first.png`) });
+    await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-31-opening-${direction}-${lang}-${state}-full.png`), fullPage: true });
     const seen = await mockPage.evaluate(() => [...document.querySelectorAll(".try")].filter(el => el.getBoundingClientRect().top < window.innerHeight * 2).length);
     const drawn = await mockPage.evaluate(() => document.getElementById("root")?.textContent?.length ?? 0);
     const wide = await mockPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    report.push({ where: where(`opening ${direction} ${lang}`), triesWithinTwoScreens: seen, drawnChars: drawn });
+    report.push({ where: where(`opening ${direction} ${lang} ${state}`), triesWithinTwoScreens: seen, drawnChars: drawn });
     if (drawn < 500) fail(where(`opening ${direction} ${lang}`), `the mock did not draw (${drawn} characters)`);
     if (wide > 1) fail(where(`opening ${direction} ${lang}`), "scrolls sideways");
   }
+  // today's opening on the same build, for comparison
+  await mockPage.unrouteAll();
+  await mockPage.goto(`${BASE_URL}/products`, { waitUntil: "domcontentloaded" });
+  await mockPage.waitForLoadState("networkidle").catch(() => undefined);
+  await mockPage.waitForTimeout(800);
+  await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-32-opening-current-ar-first.png`) });
+  await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-33-opening-current-ar-full.png`), fullPage: true });
   await mockContext.close();
   // a ready tool: one plain way back to the store in its own header
   await page.goto(`${BASE_URL}/tools/shop-stock/`, { waitUntil: "domcontentloaded" }); await settle();
