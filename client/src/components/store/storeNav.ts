@@ -1,11 +1,11 @@
 import { STORE_PITCHES, type StoreNeed } from "@shared/storeMarketing";
 
 // Owner 2026-12-23 («لماذا كل المنتجات نفس اللون… لا مانع من التغير حسب الخدمة»): the shared navy frame stays, and each family of services gets its own
-// accent (storeOffers.css, [data-family]): engineering and project management keep the turquoise, business and trade green, AI and automation sky blue.
-export type StoreFamily = "engineering" | "business" | "automation";
+// accent (liveShift.css, [data-family]). Each of the six sections is a family (coordinator's review, 2026-12-24): specialist platforms keep the turquoise, business
+// tools sky blue, trade green, agents orange, individuals pink, education and property gold.
+export type StoreFamily = StoreNeed;
 export const needOf = (id: string): StoreNeed | null => STORE_PITCHES.find(pitch => pitch.id === id)?.needs[0] ?? null;
-const FAMILY: Record<StoreNeed, StoreFamily> = { automation: "automation", agents: "automation", business: "business", careers: "business", education: "business", engineering: "engineering" };
-export const familyOf = (id: string): StoreFamily => { const need = needOf(id); return need ? FAMILY[need] : "engineering"; };
+export const familyOf = (id: string): StoreFamily => needOf(id) ?? "engineering";
 
 // Owner 2026-12-23 («لا يوجد رجوع للقائمة بشكل جميل… لم اعرف كيف اعود للقائمة الرئيسية او الى الاقسام»): the list remembers where the buyer was. Its section
 // goes in the address (?need=), and the page and the scroll position stay in this tab's session, so «كل الحلول» on an offer page lands where he left.

@@ -4,6 +4,7 @@ import { STORE_ITEMS } from "./storeCatalog";
 import { STORE_NEEDS, STORE_PITCHES, STORE_ROLES, STORE_SECTORS, say, type Words } from "./storeMarketing";
 import { UR, priceName } from "./storeMarketingUr";
 import { STAGES } from "./storeStages";
+import { TRYOUT_PAGES } from "./storeTryoutPages";
 
 // The language check of the live store (2026-12-23) found the Urdu store half English and its price names in Arabic. Every text the store shows an
 // Urdu reader is Urdu: no English word outside the brands and file formats below, never the Arabic text, never the English text. English pages carry no
@@ -43,6 +44,7 @@ const storeTexts = (): Text[] => {
   collect(STORE_ROLES, "STORE_ROLES", out);
   collect(STORE_SECTORS, "STORE_SECTORS", out);
   collect(STAGES, "STAGES", out);
+  collect(TRYOUT_PAGES, "TRYOUT_PAGES", out);
   return out;
 };
 
