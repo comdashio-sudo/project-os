@@ -66,7 +66,7 @@ export const TRYOUTS_UR: Record<string, string> = {
   "Capital, break-even and payback month": "سرمایہ، برابری کا نقطہ اور واپسی کا مہینہ",
   "A 36-month cash flow and its hardest month": "36 ماہ کا نقد بہاؤ اور اس کا سب سے مشکل مہینہ",
   "What if the price or the sales drop": "اگر قیمت یا فروخت گر جائے تو کیا",
-  "A model the buyer turns inside your site, opens floor by floor and reads each room's area from": "ایک ماڈل جسے خریدار آپ کی سائٹ کے اندر گھمائے، منزل بہ منزل کھولے اور ہر کمرے کا رقبہ پڑھے",
+  "A model the buyer turns inside your site, opens floor by floor and reads each room's area": "ایک ماڈل جسے خریدار آپ کی سائٹ کے اندر گھمائے، منزل بہ منزل کھولے اور ہر کمرے کا رقبہ پڑھے",
   "A live model on phone and computer": "فون اور کمپیوٹر پر زندہ ماڈل",
   "Floors lifted apart and a cut plan": "الگ الگ اٹھتی منزلیں اور کٹا ہوا نقشہ",
   "Each room's area": "ہر کمرے کا رقبہ",

@@ -14,7 +14,7 @@ const { chromium } = require("playwright");
 const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
 const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "catalog");
 mkdirSync(OUT, { recursive: true });
-const PICTURED = ["instant-dashboard", "profit-lens", "shift-planner", "support-agent", "life-budget", "invest", "tsl-docs"];
+const PICTURED = ["instant-dashboard", "profit-lens", "shift-planner", "support-agent", "life-budget", "invest", "tsl-docs", "english-coach", "property-simulator", "interview-simulator"];
 const report = [];
 let hard = 0;
 const fail = (where, what) => { hard += 1; report.push({ where, fail: what }); console.error(`FAIL ${where}: ${what}`); };
@@ -62,7 +62,7 @@ for (const lang of ["ar", "en"]) for (const width of [360, 1440]) {
     if (facts.barOut) fail(at(slug), "the bar of sections runs off the screen");
     if (lang === "en" && facts.arabicBlocks) fail(at(slug), `${facts.arabicBlocks} blocks of Arabic text on the English page`);
     if (errors.length) fail(at(slug), errors.join(" | "));
-    if (PICTURED.includes(slug)) { await shot(`1${PICTURED.indexOf(slug)}-${slug}`); await shot(`1${PICTURED.indexOf(slug)}-${slug}-full`, { fullPage: true }); }
+    if (PICTURED.includes(slug)) { await shot(`${10 + PICTURED.indexOf(slug)}-${slug}`); await shot(`${10 + PICTURED.indexOf(slug)}-${slug}-full`, { fullPage: true }); }
     if (facts.tryIt) {
       await page.locator("[data-cta=try-tool]").first().click();
       await page.waitForURL(url => url.pathname.startsWith("/tools/"), { timeout: 15_000 }).catch(() => undefined); await settle();
