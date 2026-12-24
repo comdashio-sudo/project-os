@@ -129,6 +129,9 @@ describe("product page (V4.0 §02)", () => {
     expect(container.querySelector('[data-section="trial"] [data-own-file="closed"] [data-lead-form="INVEST"]')).toBeTruthy();
     expect(container.querySelector('[data-section="trial"]')?.textContent).toContain("نراجع دقة الأداة على ملفات أكثر");
     expect(container.querySelector('[data-cta="try-tool"], [data-cta="subscribe"]')).toBeNull();
+    // and it is not sold: no «Payment and activation» panel, no pay or subscription-request button (the server refuses too: PROJECT_OS_OWN_FILE_CLOSED)
+    expect(container.querySelector('section[aria-label="الدفع والتفعيل"], [data-payment], [data-cta="request-subscription"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: /ادفع|دفع تجريبي|Pay/ })).toBeNull();
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
     expect(faq.textContent).toContain("هل أستطيع تجربة الأداة على ملفي الآن؟");
     expect(faq.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
