@@ -547,7 +547,7 @@ var DashioOwnLock = function () {
       var say = function () { var l = document.documentElement.lang; line.textContent = W[l] || W.ar; };
       say(); new MutationObserver(say).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
       // on paper a fixed line is drawn on every page (the id twice: menu-profit hides everything but its sheet by an id of its own)
-      var css = document.createElement('style'); css.textContent = '@media print{#dashio-experimental#dashio-experimental{position:fixed!important;top:0;left:0;right:0;display:block!important}body{padding-top:44px!important}}'; document.head.appendChild(css);
+      var css = document.createElement('style'); css.textContent = '@media print{#dashio-experimental#dashio-experimental{position:fixed!important;top:0;left:0;right:0;display:block!important}body{padding-top:44px!important}} .dk-top{top:' + line.offsetHeight + 'px}'; document.head.appendChild(css);
     };
     if (document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
     return;
