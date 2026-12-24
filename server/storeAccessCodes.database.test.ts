@@ -46,6 +46,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the owner's 
     if (saved === undefined) delete process.env.INTEGRATION_SECRET_KEY; else process.env.INTEGRATION_SECRET_KEY = saved;
     await (await db()).execute(sql`DELETE FROM store_access_grants WHERE code_id IN (SELECT id FROM store_access_codes WHERE created_by_user_id = ${ids.admin})`);
     await (await db()).execute(sql`DELETE FROM store_access_codes WHERE created_by_user_id = ${ids.admin}`);
+    // an identity left waiting here would be reviewed by the next test file's administrator, who could then not be removed
+    const mine = sql.join(Object.values(ids).map(id => sql`${id}`), sql`, `);
+    const identities = await (await db()).execute(sql`SELECT DISTINCT identity_id FROM product_trial_accounts WHERE user_id IN (${mine})`);
+    await (await db()).execute(sql`DELETE FROM product_trials WHERE started_by_user_id IN (${mine})`);
+    await (await db()).execute(sql`DELETE FROM product_trial_accounts WHERE user_id IN (${mine})`);
+    for (const row of (identities as unknown as { rows: { identity_id: string }[] }).rows) await (await db()).execute(sql`DELETE FROM product_trial_identities WHERE id = ${row.identity_id}`);
   });
 
   it("only the store owner makes, lists, copies, stops a code or ends an access; anyone else is refused and nothing is written", async () => {
