@@ -104,6 +104,8 @@ for (const vp of VIEWPORTS) {
     const one = page.locator(`[data-scene="${slug}"]`);
     if (!(await one.count())) { fail(where(slug), "no working scene"); continue; }
     await shot(`20-${slug}-first-screen`);
+    // the scene alone: the page's sticky header and language bar would otherwise cover its top in the picture
+    await page.evaluate(() => { for (const el of document.querySelectorAll("body *")) { const p = getComputedStyle(el).position; if (p === "sticky" || p === "fixed") el.style.visibility = "hidden"; } });
     await one.screenshot({ path: path.join(OUT, `${vp.width}-21-${slug}-scene.png`) });
     const box = await one.boundingBox();
     report.push({ where: where(slug), sceneTop: Math.round(box?.y ?? -1), sceneHeight: Math.round(box?.height ?? -1) });
