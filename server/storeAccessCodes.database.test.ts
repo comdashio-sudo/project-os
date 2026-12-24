@@ -19,7 +19,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the owner's 
   const stamp = randomUUID().slice(0, 8);
   const names = ["admin", "anna", "badr", "carl", "dina", "emad", "faye", "gala", "hadi"] as const;
   type Name = (typeof names)[number];
-  const crowd = ["anna", "badr", "carl", "dina", "emad", "faye", "gala", "hadi"] as const;
+  // seven different people: dina shares carl's mobile number in a test below, so she is the same person as him
+  const crowd = ["anna", "badr", "carl", "emad", "faye", "gala", "hadi"] as const;
   const ids = {} as Record<Name, number>;
   const email = (name: Name) => `code-${name}-${stamp}@example.test`;
   const caller = (name: Name) => appRouter.createCaller({ user: { id: ids[name], openId: `code-${name}-${stamp}`, name, email: email(name), loginMethod: "test", role: name === "admin" ? "admin" : "user" } } as unknown as TrpcContext);
@@ -139,7 +140,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the owner's 
     expect(await answer(caller("dina").storeAccess.redeem({ code: made.code }))).toBe("PROJECT_OS_ACCESS_CODE_USED_BY_YOU");
   });
 
-  it("eight people at the same moment on a code for three: exactly three get in", async () => {
+  it("seven people at the same moment on a code for three: exactly three get in", async () => {
     const made = await make({ product: "AUTOPILOT", maxPeople: 3 });
     const results = await Promise.all(crowd.map(name => answer(caller(name).storeAccess.redeem({ code: made.code }))));
     expect(results.filter(one => one === "ok")).toHaveLength(3);
