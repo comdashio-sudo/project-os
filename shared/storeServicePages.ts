@@ -41,6 +41,10 @@ export const GROUP_PAGES: Record<ServiceGroupId, { headline: ServiceWords; lead:
     headline: w("اعرف أقصى ثمن للأرض قبل أن تشتريها", "Know the most to pay for the land before you buy it", "خریدنے سے پہلے زمین کی زیادہ سے زیادہ قیمت جانیں"),
     lead: w("لمطوّر أو مستثمر يدرس أرضاً أو مشروعاً سكنياً: أرقام شهراً بشهر، وما يحدث إن نزل السعر أو تأخر البيع.", "For a developer or investor studying a plot or a residential project: figures month by month, and what happens if the price drops or sales are late.", "ایسے ڈیولپر یا سرمایہ کار کے لیے جو زمین یا رہائشی پروجیکٹ پر غور کر رہا ہو: ماہ بہ ماہ اعداد، اور قیمت گرنے یا فروخت میں تاخیر کا اثر۔"),
   },
+  ai: {
+    headline: w("الذكاء الاصطناعي يعمل لك، ونحن نراجع", "AI does the work for you, and we check it", "مصنوعی ذہانت آپ کا کام کرے، اور ہم جانچیں"),
+    lead: w("لصاحب عمل يريد النتيجة لا أداة جديدة يتعلمها: اطلب المتاح اليوم بسعره، واطلب عرض سعر لما يحتاج نطاقاً خاصاً بك، ونخبرك حين يُفتح الباقي.", "For a business that wants the result, not one more tool to learn: order what is available today at its price, ask for a quote where the scope is your own, and we tell you when the rest opens.", "ایسے کاروبار کے لیے جو نتیجہ چاہتا ہے، سیکھنے کو ایک اور ٹول نہیں: جو دستیاب ہے آج اس کی قیمت پر منگوائیں، جہاں دائرہ آپ کا اپنا ہو وہاں قیمت لکھوائیں، اور باقی کھلنے پر ہم بتائیں گے۔"),
+  },
 };
 
 const P6_LICENCE = w(
@@ -184,5 +188,47 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
     gets: [w("تقرير من 6 إلى 8 صفحات بالعربية أو الإنجليزية", "A 6 to 8 page report in Arabic or English", "عربی یا انگریزی میں 6 سے 8 صفحات کی رپورٹ"), w("تدفق نقدي شهري والعائد (IRR) وصافي القيمة (NPV) وفترة الاسترداد", "Monthly cash flow, return (IRR), net present value (NPV) and payback", "ماہانہ نقد بہاؤ، منافع کی شرح (IRR)، خالص قدر (NPV) اور واپسی کی مدت"), w("سعر التعادل وأقصى ثمن للأرض، وحالة ضغط: سعر أقل وتكلفة أعلى وبيع أبطأ", "The break-even price and the most to pay for the land, with a stress case: lower price, higher cost, slower sales", "بریک ایون قیمت اور زمین کی زیادہ سے زیادہ قیمت، اور دباؤ کی صورت: کم قیمت، زیادہ لاگت، سست فروخت"), w("ملف Excel بالافتراضات وجلسة شرح 30 دقيقة", "An Excel file of the assumptions and a 30-minute walkthrough", "مفروضات کی Excel فائل اور 30 منٹ کی وضاحت")],
     needs: [w("موقع الأرض ومساحتها وسعرها المعروض", "The plot's location, area and asking price", "زمین کا مقام، رقبہ اور مانگی گئی قیمت"), w("المنتج والمساحات المقترحة", "The product and areas you propose", "مجوزہ پروڈکٹ اور رقبے"), w("أسعار البيع المتوقعة وتكلفة البناء إن وُجدت، وطريقة التمويل", "Expected sale prices and build cost if known, and how you will finance it", "متوقع فروخت کی قیمت اور تعمیر کی لاگت اگر معلوم ہو، اور مالی انتظام")],
     outside: w("دراسة مبدئية لقرارك الداخلي، وليست تقييماً عقارياً معتمداً ولا دراسة سوق ميدانية.", "A preliminary study for your own decision, not a certified property valuation or a field market study.", "آپ کے اندرونی فیصلے کے لیے ابتدائی مطالعہ، مصدقہ جائیداد کی قیمت یا فیلڈ مارکیٹ اسٹڈی نہیں۔"),
+  },
+};
+
+/** The AI services' own words. An open one says what it is and leads to the priced services that do it; a quoted one has a scope but no price; one that is not
+ *  open yet says what it waits for, and nothing of it is promised. */
+export type AiPage = { purpose: ServiceWords; gets?: readonly ServiceWords[]; needs?: readonly ServiceWords[]; outside?: ServiceWords; waits?: ServiceWords };
+export const AI_PAGES: Record<string, AiPage> = {
+  AI_EMPLOYEE: { purpose: w("برنامج يعمل في موعده بالقاعدة نفسها كل مرة: يجمع، ويذكّر، ويكتب التقرير. تختار مهمة واحدة تتكرر عندك، ونبنيها على حسابك أنت.", "A program that runs on time by the same rule every time: it collects, reminds and writes the report. You pick one job that keeps repeating, and we build it in your own account.", "ایسا پروگرام جو ہر بار اسی اصول سے وقت پر چلتا ہے: جمع کرتا، یاد دلاتا اور رپورٹ لکھتا ہے۔ آپ ایک دہرایا جانے والا کام چنتے ہیں، ہم اسے آپ کے اکاؤنٹ میں بناتے ہیں۔") },
+  AI_DOCUMENTS: { purpose: w("مستنداتك تصير جدولاً نظيفاً، وجدولك يصير لوحة تقرؤها في دقيقة. الذكاء يستخرج، وشخص يراجع قبل أن يصلك الملف.", "Your documents become a clean table, and your table becomes a dashboard you read in a minute. AI extracts, and a person checks before the file reaches you.", "آپ کی دستاویزات صاف جدول بنتی ہیں، اور جدول ایسا ڈیش بورڈ جو ایک منٹ میں پڑھا جائے۔ AI نکالتا ہے، اور فائل آپ تک پہنچنے سے پہلے ایک شخص جانچتا ہے۔") },
+  AI_APPS: {
+    purpose: w("أداة تحل مشكلة واحدة في عملك، مثل حاسبة عروض أو نموذج طلب ذكي، أو موقع يشرح ما تبيعه ويستقبل الطلبات.", "A tool that solves one problem in your business, such as a quote calculator or a smart request form, or a website that explains what you sell and takes requests.", "ایسا ٹول جو کاروبار کا ایک مسئلہ حل کرے، جیسے قیمت کا کیلکولیٹر یا سمارٹ فارم، یا ویب سائٹ جو آپ کی چیز سمجھائے اور درخواستیں لے۔"),
+    gets: [w("رابط يعمل على الجوال والكمبيوتر", "A link that works on phone and computer", "ایسا لنک جو موبائل اور کمپیوٹر پر چلے"), w("ملفات العمل كاملة", "All the files of the work", "کام کی تمام فائلیں"), w("كلفة التشغيل الشهرية مكتوبة قبل أن توافق", "The monthly running cost, in writing before you agree", "ماہانہ چلانے کی لاگت، منظوری سے پہلے تحریری")],
+    needs: [w("المشكلة بكلامك، ومن سيستعمل الأداة", "The problem in your own words, and who will use it", "مسئلہ آپ کے الفاظ میں، اور کون استعمال کرے گا"), w("مثال لما يُدخله المستخدم وما ينتظره", "An example of what a user enters and expects back", "مثال کہ صارف کیا لکھے گا اور کیا توقع رکھے گا")],
+    outside: w("رسوم الاستضافة والنطاق واشتراكات الذكاء، وتطبيقات متجري Apple وGoogle.", "Hosting, domain and AI subscription fees, and apps for the Apple and Google stores.", "ہوسٹنگ، ڈومین اور AI سبسکرپشن کی فیس، اور Apple و Google اسٹور کی ایپس۔"),
+  },
+  AI_APP_REPAIR: {
+    purpose: w("بنيت تطبيقاً بالذكاء الاصطناعي، ويعمل عندك أنت، لكن عملاءك لا يستطيعون استعماله بعد.", "You built an app with AI and it works for you, but your customers cannot use it yet.", "آپ نے AI سے ایپ بنائی، وہ آپ کے پاس چلتی ہے، مگر آپ کے گاہک ابھی استعمال نہیں کر سکتے۔"),
+    gets: [w("الأعطال التي وجدناها مصلحة ومجرَّبة على النسخة المنشورة", "The faults we found, fixed and tried on the published version", "ملنے والی خرابیاں ٹھیک، اور شائع شدہ نسخے پر آزمائی ہوئی"), w("رابط منشور يعمل على استضافتك", "A published link that works, on your own hosting", "آپ کی اپنی ہوسٹنگ پر چلتا ہوا شائع شدہ لنک"), w("بياناتك القديمة منقولة ومطابقة للأصل", "Your existing data moved and matched to the original", "آپ کا پرانا ڈیٹا منتقل اور اصل سے ملایا ہوا"), w("صفحة واحدة تشرح ما تغيّر", "One page that explains what changed", "ایک صفحہ جو بتائے کیا بدلا")],
+    needs: [w("رابط المشروع أو ملفاته", "The project's link or files", "پروجیکٹ کا لنک یا فائلیں"), w("أهم 3 خطوات يجب أن تنجح لعميلك", "The 3 steps that must work for your customer", "وہ 3 مراحل جو گاہک کے لیے لازماً چلیں")],
+    outside: w("المزايا الجديدة، وتطبيقات متجري Apple وGoogle، والأنظمة الصحية والبنكية، ورسوم الاستضافة.", "New features, apps for the Apple and Google stores, health and banking systems, and hosting fees.", "نئی خصوصیات، Apple و Google اسٹور کی ایپس، صحت اور بینکنگ کے نظام، اور ہوسٹنگ فیس۔"),
+  },
+  AI_SITE_TEST: {
+    purpose: w("نمشي في موقعك أو تطبيقك كما يمشي المشتري، على الجوال والكمبيوتر، قبل أن يصطدم عميلك بالعطل.", "We walk through your website or app the way a buyer does, on phone and computer, before your customer meets the fault.", "ہم آپ کی ویب سائٹ یا ایپ میں خریدار کی طرح چلتے ہیں، موبائل اور کمپیوٹر پر، اس سے پہلے کہ گاہک کو خرابی ملے۔"),
+    gets: [w("قائمة أعطال بصورها، يبدأ أولها بما يمنع البيع", "A list of faults with pictures, starting with what blocks a sale", "تصاویر کے ساتھ خرابیوں کی فہرست، پہلے وہ جو فروخت روکتی ہیں"), w("خطوات إعادة كل عطل، ليصلحه مطوّرك مباشرة", "The steps that repeat each fault, so your developer can fix it at once", "ہر خرابی دہرانے کے مراحل، تاکہ آپ کا ڈیولپر فوراً ٹھیک کرے")],
+    needs: [w("الرابط، وحساب تجربة إن كان الدخول مطلوباً", "The link, and a test account if signing in is needed", "لنک، اور اگر لاگ اِن ضروری ہو تو آزمائشی اکاؤنٹ"), w("أهم ما يجب أن ينجح فيه الزائر", "What a visitor must be able to do", "وہ کام جو وزیٹر لازماً کر سکے")],
+    outside: w("إصلاح الأعطال، ونسعّره لك وحده، واختبار الاختراق.", "Fixing the faults, which we price separately, and penetration testing.", "خرابیوں کی مرمت، جس کی قیمت الگ ہے، اور پینیٹریشن ٹیسٹنگ۔"),
+  },
+  BRANCH_CLOSING: {
+    purpose: w("ملفات فروعك كل ليلة، بأشكالها المختلفة، تصير تقريراً واحداً يذكر مصدر كل رقم، ويوقف الملف الذي لا يطابق.", "Your branches' files each night, in their different layouts, become one report that names the source of every figure and holds back the file that does not match.", "ہر رات شاخوں کی مختلف شکل کی فائلیں ایک رپورٹ بنتی ہیں جو ہر عدد کا ماخذ بتائے اور نہ ملنے والی فائل روک لے۔"),
+    waits: w("اجتازت فحص الأرقام على ملفات مختلقة، وبقيت تجربتها على أجهزة ويندوز.", "It passed our figures check on made-up files. Its trial on Windows computers is left.", "فرضی فائلوں پر اعداد کی جانچ پاس کر چکی، ونڈوز کمپیوٹر پر آزمائش باقی ہے۔"),
+  },
+  AI_ADS: {
+    purpose: w("إعلان قصير لمنتجك من صوره ولقطاته، بعبارات عربية وسعره وطريقة طلبه.", "A short ad for your product from its photos and clips, with its words, its price and how to order.", "آپ کی مصنوعات کا مختصر اشتہار، اس کی تصاویر اور کلپس سے، قیمت اور آرڈر کے طریقے کے ساتھ۔"),
+    waits: w("لا نفتحها حتى يتفوق إعلاننا في المقارنة على ما تصنعه الأدوات العامة.", "We open it only when our ad beats what the general tools make, side by side.", "ہم اسے تب کھولیں گے جب ہمارا اشتہار مقابلے میں عام ٹولز سے بہتر ہو۔"),
+  },
+  AI_SUPPORT: {
+    purpose: w("مساعد يجيب عملاءك من سياساتك وأسئلتك الشائعة وحدها، ويحوّل ما لا يعرفه إلى موظف.", "An assistant that answers your customers from your own policies and common questions only, and passes on to a person what it does not know.", "ایسا اسسٹنٹ جو گاہکوں کو صرف آپ کی پالیسیوں اور عام سوالات سے جواب دے، اور جو نہ جانتا ہو ملازم کو بھیج دے۔"),
+    waits: w("نفتحها بعد أن تجتاز اختباراً بمئة سؤال بالعربية.", "We open it after it passes a test of one hundred questions in Arabic.", "ہم اسے عربی کے سو سوالات کا امتحان پاس کرنے کے بعد کھولیں گے۔"),
+  },
+  AI_VISIBILITY: {
+    purpose: w("نسأل مساعدات الذكاء ما يسأله عملاؤك ونسجل هل تُذكر، ثم نرتب صفحاتك لتكون أوضح لها. لا نعد بترتيب ولا بظهور.", "We ask the AI assistants what your customers ask and record whether you are mentioned, then arrange your pages to be clearer to them. We promise no rank and no mention.", "ہم AI اسسٹنٹس سے وہ پوچھتے ہیں جو آپ کے گاہک پوچھتے ہیں اور لکھتے ہیں کہ آپ کا ذکر ہوا یا نہیں، پھر آپ کے صفحات ان کے لیے واضح کرتے ہیں۔ درجے یا ذکر کا وعدہ نہیں۔"),
+    waits: w("نفتحها بعد تجربتها على متجرنا 30 يوماً، بقياس قبلها وبعدها.", "We open it after a 30-day trial on our own store, measured before and after.", "ہم اسے اپنے اسٹور پر 30 دن کی آزمائش کے بعد کھولیں گے، پہلے اور بعد کی پیمائش کے ساتھ۔"),
   },
 };

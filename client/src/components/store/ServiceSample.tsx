@@ -2,11 +2,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { formatNumber } from "@/components/ds/format";
 import { pickLanguage } from "@/lib/language";
 import type { ServiceGroupId } from "@shared/storeServices";
-import { CLAIM, DASHBOARD, GANTT, REGISTER, VILLAS, claimTotals, dashboardTotals, percentOf, villaFigures } from "@shared/storeServiceSamples";
+import { CLAIM, CONTRACTS, DASHBOARD, GANTT, REGISTER, VILLAS, claimTotals, contractFigures, dashboardTotals, percentOf, villaFigures } from "@shared/storeServiceSamples";
 import React from "react";
 
 // One drawn sample per group of services, each on a ground of its own: a schedule on blueprint paper, a light report page, a phone and the register it
-// feeds, a messy sheet beside the clean one, a claim marked by hand, and a night skyline over its cash line. All made-up data, said under each one, and
+// feeds, a messy sheet beside the clean one, a claim marked by hand, a night skyline over its cash line, and one morning of a digital employee. All made-up data, said under each one, and
 // every figure comes from shared/storeServiceSamples.ts. Still pictures: nothing moves and nothing waits for the app.
 
 const n = (value: number, decimals = 0) => formatNumber(value, decimals);
@@ -145,7 +145,27 @@ function RealEstate() {
   );
 }
 
-const SAMPLES: Record<ServiceGroupId, () => React.ReactElement> = { planning: Planning, dashboards: Dashboards, automation: Automation, data: Data, cost: Cost, "real-estate": RealEstate };
+function DigitalEmployee() {
+  const { language } = useLanguage();
+  const f = contractFigures();
+  const t = pickLanguage(language, {
+    ar: { title: "صباح موظف رقمي يتابع العقود", steps: [["فتح جدول العقود", `${CONTRACTS.read} عقداً`], ["بحث عمّا ينتهي قريباً", `${f.ending} خلال ${CONTRACTS.within} يوماً`], ["ذكّر المسؤول بالبريد", `${f.ending} تذكيرات`], ["كتب تقرير الأسبوع", `${f.fine} عقداً لا تحتاج شيئاً`]], ending: "ينتهي قريباً", rows: { lift: ["صيانة المصاعد", "بعد 6 أيام"], cooling: ["صيانة التكييف", "بعد 19 يوماً"], cleaning: ["النظافة", "بعد 28 يوماً"] }, ask: "عقد الحراسة بلا تاريخ انتهاء", askLine: "لم يخمّنه. ينتظر أن تكتبه أنت." },
+    en: { title: "A digital employee's morning, following contracts", steps: [["Opened the contracts sheet", `${CONTRACTS.read} contracts`], ["Looked for what ends soon", `${f.ending} within ${CONTRACTS.within} days`], ["Reminded the owner by e-mail", `${f.ending} reminders`], ["Wrote the weekly report", `${f.fine} contracts need nothing`]], ending: "Ending soon", rows: { lift: ["Lift maintenance", "in 6 days"], cooling: ["Air conditioning", "in 19 days"], cleaning: ["Cleaning", "in 28 days"] }, ask: "The security contract has no end date", askLine: "It did not guess. It waits for you to write it." },
+    ur: { title: "معاہدوں پر نظر رکھنے والے ڈیجیٹل ملازم کی صبح", steps: [["معاہدوں کی شیٹ کھولی", `${CONTRACTS.read} معاہدے`], ["جلد ختم ہونے والے ڈھونڈے", `${CONTRACTS.within} دن میں ${f.ending}`], ["ذمہ دار کو ای میل سے یاد دلایا", `${f.ending} یاد دہانیاں`], ["ہفتہ وار رپورٹ لکھی", `${f.fine} معاہدوں کو کچھ نہیں چاہیے`]], ending: "جلد ختم", rows: { lift: ["لفٹ کی دیکھ بھال", "6 دن بعد"], cooling: ["اے سی کی دیکھ بھال", "19 دن بعد"], cleaning: ["صفائی", "28 دن بعد"] }, ask: "سیکیورٹی کے معاہدے کی آخری تاریخ نہیں", askLine: "اندازہ نہیں لگایا۔ آپ کے لکھنے کا انتظار ہے۔" },
+  });
+  return (
+    <div className="sv-shift">
+      <div className="sv-sample-hd"><b>{t.title}</b></div>
+      <ol>{t.steps.map(([step, result], index) => <li key={step}><bdi>{`06:0${index}`}</bdi><span>{step}</span><b>{result}</b></li>)}</ol>
+      <div className="sv-shift-out">
+        <div><small>{t.ending}</small><ul>{CONTRACTS.ending.map(({ key }) => <li key={key}><span>{t.rows[key][0]}</span><b>{t.rows[key][1]}</b></li>)}</ul></div>
+        <p><b>{t.ask}</b>{t.askLine}</p>
+      </div>
+    </div>
+  );
+}
+
+const SAMPLES: Record<ServiceGroupId, () => React.ReactElement> = { planning: Planning, dashboards: Dashboards, automation: Automation, data: Data, cost: Cost, "real-estate": RealEstate, ai: DigitalEmployee };
 export function ServiceSample({ group }: { group: ServiceGroupId }) {
   const { language } = useLanguage();
   return (

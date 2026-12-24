@@ -3,7 +3,7 @@ import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
+import { AI_SERVICES, aiServicePath, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
@@ -20,13 +20,19 @@ beforeAll(() => {
 afterEach(() => { cleanup(); state.language = "ar"; state.group = undefined; state.items = []; state.isSuccess = false; state.error = null; state.mutate.mockClear(); });
 
 describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم الخدمات»)", () => {
-  it("shows the six groups with every service, its price before and with VAT, its days, and the way to its own place", () => {
+  it("shows the seven groups with every service, its two speeds side by side with the price before and with VAT and the days, and the way to its own place", () => {
     const { container } = render(<ServicesSection />);
     expect(Array.from(container.querySelectorAll("[data-service-group]")).map(card => card.getAttribute("data-service-group"))).toEqual(SERVICE_GROUPS.map(group => group.id));
     const rows = Array.from(container.querySelectorAll("a[data-service]"));
     expect(rows.map(row => row.getAttribute("href"))).toEqual(SERVICE_GROUPS.flatMap(group => servicesOf(group.id).map(servicePath)));
     const check = container.querySelector('a[data-service="SCHEDULE_CHECK"]')?.textContent ?? "";
     expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يوما عمل");
+    const urgent = container.querySelector('a[data-service="SCHEDULE_CHECK"] [data-speed="urgent"]')?.textContent ?? "";
+    for (const part of ["مستعجل", "499", "573.85", "يوم عمل واحد"]) expect(urgent).toContain(part);
+    // the AI services: a state, never a price
+    const ai = Array.from(container.querySelectorAll("a[data-ai-service]"));
+    expect(ai.map(row => row.getAttribute("href"))).toEqual(AI_SERVICES.map(aiServicePath));
+    for (const row of ai) { expect(row.textContent).toMatch(/متاحة|بعرض سعر|قيد التطوير/); expect(row.textContent).not.toMatch(/ريال/); }
     expect(container.querySelector('[data-cta="order-service"]')?.getAttribute("href")).toBe("/services#order");
   });
 
@@ -34,6 +40,7 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     state.items = [{ sku: "P6_SMALL", name: { ar: "x", en: "x" }, unit: "service", amountHalalas: 120000, tools: [], vatHalalas: 18000, offer: null }];
     const { container } = render(<ServicesSection />);
     expect(container.querySelector('a[data-service="P6_SMALL"]')?.textContent).toContain("1,200");
+    expect(container.querySelector('a[data-service="P6_SMALL"] [data-speed="urgent"]')?.textContent).toContain("1,439");
   });
 });
 
@@ -46,12 +53,25 @@ describe("a group's page", () => {
       expect(container.querySelector(`[data-sample="${group.id}"]`)?.textContent).toContain("ببيانات مختلقة");
       for (const service of servicesOf(group.id)) {
         const item = container.querySelector(`#${serviceAnchor(service.id)}`) as HTMLElement;
-        for (const part of ["[data-gets] li", "[data-needs] li", ".sv-outside", ".sv-buy b", '[data-cta="order-this"]']) expect(item.querySelector(part), `${service.id} ${part}`).toBeTruthy();
+        for (const part of ["[data-gets] li", "[data-needs] li", ".sv-outside", ".sv-buy [data-speed=normal] b", ".sv-buy [data-speed=urgent] b", '[data-cta="order-this"]']) expect(item.querySelector(part), `${service.id} ${part}`).toBeTruthy();
       }
       expect(container.querySelector("[data-service-refund]")?.textContent).toContain("كامل المبلغ قبل بدء التنفيذ");
-      // the other five groups, never this one again
-      expect(container.querySelectorAll('[data-section="other-services"] [data-service-group]')).toHaveLength(5);
+      // the other six groups, never this one again
+      expect(container.querySelectorAll('[data-section="other-services"] [data-service-group]')).toHaveLength(6);
       cleanup();
+    }
+  });
+
+  it("the AI page: an open service leads to priced ones, a quoted one shows no price, and one in development says what it waits for", () => {
+    state.group = "ai";
+    const { container } = render(<Services />);
+    expect(container.querySelectorAll("[data-service-item]")).toHaveLength(AI_SERVICES.length);
+    for (const service of AI_SERVICES) {
+      const item = container.querySelector(`#${serviceAnchor(service.id)}`) as HTMLElement;
+      expect(item.querySelectorAll("a[data-service]"), service.id).toHaveLength(service.by?.length ?? 0);
+      expect(Boolean(item.querySelector('[data-cta="quote-this"]')), service.id).toBe(service.state === "quote");
+      expect(Boolean(item.querySelector('[data-cta="tell-me"]') && item.querySelector("[data-waits]")), service.id).toBe(service.state === "soon");
+      if (service.state !== "open") expect(item.textContent, service.id).not.toMatch(/ريال/);
     }
   });
 
@@ -95,7 +115,36 @@ describe("ordering a service", () => {
     await user.type(within(form).getByLabelText(/رقم الجوال/), "055 123 4567");
     await user.type(within(form).getByLabelText(/ماذا تحتاج/), "مستخلص 3 لمبنى مكاتب");
     await user.click(within(form).getByRole("button", { name: "أرسل الطلب" }));
-    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", phone: "055 123 4567", product: "CLAIM_REVIEW", message: "مستخلص 3 لمبنى مكاتب", language: "ar", page: "/services/cost", website: "" });
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", phone: "055 123 4567", product: "CLAIM_REVIEW", message: "مستخلص 3 لمبنى مكاتب", speed: "normal", language: "ar", page: "/services/cost", website: "" });
+  });
+
+  it("the speed chosen on the service's card is the one in the form, with its price and time, and the one sent", async () => {
+    state.group = "cost";
+    const user = userEvent.setup();
+    const { container } = render(<Services />);
+    const card = container.querySelector("#claim-review") as HTMLElement;
+    await user.click(within(card).getByRole("radio", { name: /مستعجل/ }));
+    await user.click(card.querySelector('[data-cta="order-this"]') as HTMLElement);
+    const form = container.querySelector('[data-order="form"]') as HTMLElement;
+    for (const part of ["مستعجل", "999", "1,148.85", "يوم عمل واحد"]) expect(form.querySelector(".sv-chosen")?.textContent).toContain(part);
+    expect((within(form).getByRole("radio", { name: /مستعجل/ }) as HTMLInputElement).checked).toBe(true);
+    await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
+    await user.type(within(form).getByLabelText(/رقم الجوال/), "0551234567");
+    await user.click(within(form).getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CLAIM_REVIEW", speed: "urgent" }));
+  });
+
+  it("«tell me when it opens» sends the service's code and no speed, and says it is a notice, not an order", async () => {
+    state.group = "ai";
+    const user = userEvent.setup();
+    const { container } = render(<Services />);
+    await user.click((container.querySelector("#branch-closing") as HTMLElement).querySelector('[data-cta="tell-me"]') as HTMLElement);
+    const form = container.querySelector('[data-order="form"]') as HTMLElement;
+    expect(form.querySelector("h2")?.textContent).toBe("أخبرني حين تُفتح"); expect(form.querySelector('input[type="radio"]')).toBeNull();
+    await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
+    await user.type(within(form).getByLabelText(/رقم الجوال/), "0551234567");
+    await user.click(within(form).getByRole("button", { name: "أخبرني" }));
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", phone: "0551234567", product: "BRANCH_CLOSING", message: "", language: "ar", page: "/services/ai", website: "" });
   });
 
   it("sends nothing before a name, a number and a service are there, and says which is missing", async () => {

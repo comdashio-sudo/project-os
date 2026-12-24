@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLAIM, DASHBOARD, GANTT, REGISTER, VILLAS, claimTotals, dashboardTotals, percentOf, villaFigures } from "./storeServiceSamples";
+import { CLAIM, CONTRACTS, contractFigures, DASHBOARD, GANTT, REGISTER, VILLAS, claimTotals, dashboardTotals, percentOf, villaFigures } from "./storeServiceSamples";
 
 // The figures drawn on the services pages, worked out a second way: a wrong sample on a page that sells checking would say everything.
 describe("the drawn samples of the services pages", () => {
@@ -37,5 +37,11 @@ describe("the drawn samples of the services pages", () => {
     expect(f.profit).toBe(13 * 2100 - 14 * 900 - 8000);
     expect((f.maxLand + 14 * 900) * 1.2).toBeCloseTo(13 * 2100, 6);
     expect(VILLAS.margin).toBe(20);
+  });
+
+  it("the digital employee: every contract it read is ending soon, without a date, or needs nothing", () => {
+    expect(contractFigures()).toEqual({ ending: 3, fine: 44 });
+    expect(contractFigures().ending + contractFigures().fine + CONTRACTS.undated).toBe(CONTRACTS.read);
+    for (const { days } of CONTRACTS.ending) expect(days).toBeLessThanOrEqual(CONTRACTS.within);
   });
 });

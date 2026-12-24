@@ -1,5 +1,5 @@
 // Owner 2026-12-24 («جهّز قسم الخدمات»): the done-for-you services photographed against the production build at 360 and 1440 px in Arabic, English and
-// Urdu: the store's first screen, its services section, the seven services pages, a service chosen in the order form, and what the buyer sees after sending.
+// Urdu: the store's first screen, its services section, the eight services pages, a service and its speed chosen in the order form, and what the buyer sees after sending.
 // Hard failures (exit 1): a page that scrolls sideways, a page error, no title or two, Arabic left on an English page, a service whose link does not land
 // on it, words cut inside a card, text under 12 px, text of low contrast on a plain ground, an order button that does not fill the form.
 // No order leaves the browser: the answer to it is written here.
@@ -13,7 +13,7 @@ const { chromium } = require("playwright");
 const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
 const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "services");
 mkdirSync(OUT, { recursive: true });
-const GROUPS = ["planning", "dashboards", "automation", "data", "cost", "real-estate"];
+const GROUPS = ["planning", "dashboards", "automation", "data", "cost", "real-estate", "ai"];
 const report = [];
 let hard = 0;
 const fail = (where, what) => { hard += 1; report.push({ where, fail: what }); console.error(`FAIL ${where}: ${what}`); };
@@ -71,6 +71,8 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("#services").screenshot({ path: file("02-section") });
   const links = await page.locator("#services a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
   if (links.length !== 21) fail(at("store"), `${links.length} services on the front, not 21`);
+  const speeds = await page.locator("#services a[data-service] [data-speed]").count(), ai = await page.locator("#services a[data-ai-service] .sv-state").count();
+  if (speeds !== 42 || ai !== 9) fail(at("store"), `${speeds} speeds and ${ai} AI states on the front, not 42 and 9`);
 
   await open("/services"); await look("all"); await still();
   await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
@@ -80,7 +82,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.screenshot({ path: file(`${10 + index}-${group}`) });
     await still();
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
-    if (lang === "ar" || group === "planning") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
+    if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
     await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
   }
   // a service's own link lands on it, under the header
@@ -92,7 +94,10 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the order: from the service's own button to what the buyer sees after sending
   const names = { ar: "أحمد", en: "Ahmed", ur: "احمد" }, needs = { ar: "مستخلص 3 لمبنى مكاتب، 40 بنداً", en: "Claim 3 for an office building, 40 lines", ur: "دفتری عمارت کا بل نمبر 3، 40 مدیں" };
   await open("/services/cost");
+  await page.locator("#claim-review [data-speed=urgent] input").check();
+  await page.locator("#claim-review").screenshot({ path: file("30-card-urgent") });
   await page.locator("#claim-review [data-cta=order-this]").click(); await page.waitForTimeout(500);
+  if (!/\b999\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText().catch(() => ""))) fail(at("order"), "the form does not carry the urgent price");
   if (!(await page.locator("[data-order=form] .sv-chosen").count())) fail(at("order"), "the service's button did not fill the form");
   if (phone) await page.screenshot({ path: file("30-order-opened") });
   await page.locator("[data-order=form] [role=combobox]").click(); await page.waitForTimeout(300);
@@ -107,6 +112,11 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-order=sent]").waitFor({ timeout: 10_000 }).catch(() => fail(at("order"), "nothing after sending"));
   await settle(); await look("order-sent");
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
+  // an AI service in development: a notice, not an order
+  await open("/services/ai");
+  await page.locator("#branch-closing [data-cta=tell-me]").click(); await page.waitForTimeout(400);
+  await still(); await look("ai-tell-me");
+  await page.locator("#order").screenshot({ path: file("33-ai-tell-me") });
   await context.close();
 } }));
 await browser.close();
