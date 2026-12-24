@@ -116,7 +116,9 @@ for (const profile of PROFILES) {
     await link.click({ timeout: 20_000 });
     await page.waitForURL(url => url.pathname === target, { timeout: 20_000, waitUntil: "commit" }); // not its load: the title, not every file of the page
     // the offer's title as the visitor sees it: in the drawn page or in the app, whichever shows first
-    await page.locator("h1:visible").first().waitFor({ state: "visible", timeout: 20_000 });
+    // checked on every animation frame, not by the locator's own waits, which grow to 500 ms apart and added up to about 450 ms to the measured tap
+    // (live trace 2026-12-24: the title showed 356 ms after the press, the locator saw it at 811 ms)
+    await page.waitForFunction(() => [...document.querySelectorAll("h1")].some(h1 => { const box = h1.getBoundingClientRect(); return box.width > 0 && box.height > 0 && getComputedStyle(h1).visibility !== "hidden"; }), null, { polling: "raf", timeout: 20_000 });
     tap = Date.now() - pressed;
   } catch { tap = null; }
   taps.push({ profile: profile.name, tap });
