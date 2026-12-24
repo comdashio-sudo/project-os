@@ -1,6 +1,6 @@
 {
 const E = window.FeasEngine;
-const P = { slug: 'feasibility-builder', name: { ar: 'دراسة جدوى', en: 'Feasibility study for your business' }, tagline: { ar: 'رأس المال · التعادل · الاسترداد · التدفق النقدي', en: 'Capital · break-even · payback · cash flow' }, status: 'trial',
+const P = { slug: 'feasibility-builder', name: { ar: 'دراسة جدوى', en: 'Feasibility Builder' }, tagline: { ar: 'رأس المال · التعادل · الاسترداد · التدفق النقدي', en: 'Capital · break-even · payback · cash flow' }, status: 'trial',
   full: { ar: ['تصدير الدراسة إلى Excel: الافتراضات، والتدفق النقدي 36 شهراً، والحساسية، والملخص', 'دراسة مرتبة للطباعة أو الحفظ PDF: غلاف، وملخص تنفيذي، وافتراضات، وتوقعات، ومخاطر، وإخلاء مسؤولية', 'حفظ نسخ مسمّاة من دراستك والرجوع لأي نسخة'],
     en: ['Excel export: assumptions, 36-month cash flow, sensitivity and summary', 'A clean printable study (or PDF): cover, executive summary, assumptions, projections, risks and disclaimer', 'Save named versions of your study and go back to any of them'] } };
 const fmtN = (n, d) => DK.fmt(n, d);
