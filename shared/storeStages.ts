@@ -147,6 +147,31 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     bars: [{ label: w("المجلس: 33 م²", "Majlis: 33 m²"), value: 100 }, { label: w("المطبخ: 28 م²", "Kitchen: 28 m²"), value: 100 }, { label: w("المدخل: 27 م²", "Entrance: 27 m²"), value: 100 }, { label: w("الطعام: 24 م²", "Dining: 24 m²"), value: 100 }],
     verdict: { tone: "ok", text: w("كل مساحة محسوبة من أبعاد المجسم نفسه.", "Every area is worked out from the model's own dimensions.") },
   },
+  SUPPORT_AGENT: {
+    kind: "chat", label: w("مثال متحرك: عميلة تطلب استرجاعاً فيُجاب من السياسة", "Moving example: a customer asks for a return and is answered from the rules"),
+    title: w("خدمة العملاء", "Customer support"), status: [w("يقرأ الطلب 1041", "Reading order 1041"), w("يطبّق سياسة 7 أيام", "Applying the 7-day rule"), w("بدأ الاسترجاع", "Return started")],
+    chat: [{ from: "team", text: w("أريد استرجاع الفستان", "I want to return the dress") }, { from: "bot", text: w("نعم، بقي لك يومان. بدأت الطلب.", "Yes, you have 2 days left. I started it.") }, { from: "team", text: w("والعطر المفتوح؟", "And the opened perfume?") }, { from: "bot", text: w("لا، المفتوح لا يُسترجع حسب السياسة.", "No, opened items are not returned under the rules.") }],
+    verdict: { tone: "ok", text: w("36 من 49 سؤالاً تنتهي وحدها، و13 تذهب إلى موظفك.", "36 of 49 questions settle alone, and 13 go to your staff.") },
+  },
+  MEETING_TO_ACTION: {
+    kind: "ledger", look: "checklist", label: w("مثال متحرك: نص اجتماع يتحول إلى مهام", "Moving example: a meeting's text becomes tasks"),
+    paper: { title: w("نص الاجتماع", "The meeting's text"), meta: MADE_UP, lines: [{ label: w("سطور قيلت", "Lines said"), value: "12" }, { label: w("حضور", "People"), value: "4" }, { label: w("من يفعل ماذا؟", "Who does what?"), value: "?" }] },
+    title: w("المحضر", "The minutes"), status: [w("يبحث عن الوعود", "Looking for promises"), w("أنت تؤكد", "You confirm"), w("المهام جاهزة", "The tasks are ready")],
+    rows: [{ label: w("مهام", "Tasks"), value: "4", tone: "ok" }, { label: w("قرارات", "Decisions"), value: "2", tone: "ok" }, { label: w("مهام ينقصها موعد", "Tasks with no day"), value: "1", tone: "warn" }],
+    verdict: { tone: "warn", text: w("طلبية المورد بلا موعد: حدده قبل أن تنسى.", "The supplier order has no day: set one before it is forgotten.") },
+  },
+  INTERVIEW_SIMULATOR: {
+    kind: "chat", label: w("مثال متحرك: مقابلة تسأل عن الجزء الناقص", "Moving example: an interview that asks for the missing part"),
+    title: w("المقابلة", "The interview"), status: [w("السؤال الأول", "First question"), w("ينتظر إجابتك", "Waiting for your answer"), w("سؤال متابعة", "A follow-up")],
+    chat: [{ from: "bot", text: w("حدثني عن عميل كان سيتركك، وكيف أبقيته.", "Tell me about a customer who was about to leave, and how you kept them.") }, { from: "team", text: w("اتصلت به، وعرضت عليه حلاً…", "I called them and offered a solution…") }, { from: "bot", text: w("وكيف انتهى الأمر؟", "And how did it end?") }],
+    verdict: { tone: "ok", text: w("تعرف أي جزء تنساه قبل أن يلاحظه المدير.", "You learn which part you forget before a manager notices.") },
+  },
+  ENGLISH_COACH: {
+    kind: "chat", label: w("مثال متحرك: تمرين إنجليزي يشرح السبب", "Moving example: an English exercise that explains why"),
+    title: w("تمرين اليوم", "Today's practice"), status: [w("سؤال من مستواك", "A question at your level"), w("إجابتك", "Your answer"), w("السبب في سطر", "Why, in one line")],
+    chat: [{ from: "bot", text: w("She is ___ engineer.", "She is ___ engineer.") }, { from: "team", text: w("a", "a") }, { from: "bot", text: w("an: لأن engineer تبدأ بصوت متحرك.", "an: “engineer” starts with a vowel sound.") }],
+    verdict: { tone: "ok", text: w("يعود إليك السؤال بعد قليل حتى تتقنه.", "The question comes back shortly until you have it.") },
+  },
   // the figures of the tool's own ready example (client/public/tools/feasibility-builder, the car wash)
   FEASIBILITY_BUILDER: {
     kind: "ledger", look: "checklist", label: w("مثال متحرك: أرقام مشروع تتحول إلى حكم وسببه", "Moving example: a business's figures become a verdict and its reason"),

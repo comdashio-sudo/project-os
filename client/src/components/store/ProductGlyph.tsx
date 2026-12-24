@@ -1,7 +1,7 @@
 import React from "react";
 import {
-  BarChart3, BellRing, Box, Boxes, Building2, Calculator, CalendarCheck, CalendarClock, CalendarHeart, CalendarRange, ChartGantt, ClipboardCheck, Factory, FilePen, FileUser, Gauge, Gem, GraduationCap, HandCoins, HardHat, KeyRound, Landmark,
-  LandPlot, Layers, LayoutDashboard, ListChecks, MailCheck, MapPinned, MessagesSquare, Radar, ReceiptText, Route, Scale, ScanSearch, SearchCheck, Sparkles, Stamp, Target,
+  BarChart3, BellRing, Box, Boxes, Building2, Calculator, CalendarCheck, CalendarClock, CalendarHeart, CalendarRange, ChartGantt, ClipboardCheck, Factory, FilePen, FileUser, Gauge, Gem, GraduationCap, HandCoins, Headset, HardHat, KeyRound, Landmark, Languages,
+  LandPlot, Layers, LayoutDashboard, ListChecks, MailCheck, MapPinned, MessagesSquare, Mic, NotebookPen, Radar, ReceiptText, Route, Scale, ScanSearch, SearchCheck, Sparkles, Stamp, Target,
   TrendingUp, UserCheck, UtensilsCrossed, Wallet, Workflow, type LucideIcon,
 } from "lucide-react";
 
@@ -15,7 +15,8 @@ const GLYPHS: Readonly<Record<string, LucideIcon>> = {
   CASHFLOW_SIMULATOR: TrendingUp, INSTANT_DASHBOARD: LayoutDashboard, MENU_PROFIT: UtensilsCrossed, PROFIT_LENS: ScanSearch, QUOTE_BUILDER: FilePen,
   REPORT_FACTORY: Factory, FEASIBILITY_BUILDER: Landmark, SHIFT_PLANNER: CalendarRange, LIFE_BUDGET: Wallet, PROPERTY_SIMULATOR: Building2,
   BOOKING_AGENT: CalendarHeart, WEDDING_PLANNER: Gem, TRAVEL_PLANNER: MapPinned, FOLLOW_UP_MANAGER: BellRing, RECRUITMENT_ASSISTANT: UserCheck, CV_STUDIO: FileUser,
-  EXAM_BUILDER: ListChecks, TEACHER_KIT: GraduationCap, VIEWER_3D: Box, SHOP_STOCK: Boxes, SMART_COMPARE: Scale,
+  EXAM_BUILDER: ListChecks, TEACHER_KIT: GraduationCap, VIEWER_3D: Box,
+  SUPPORT_AGENT: Headset, MEETING_TO_ACTION: NotebookPen, INTERVIEW_SIMULATOR: Mic, ENGLISH_COACH: Languages, SHOP_STOCK: Boxes, SMART_COMPARE: Scale,
 };
 
 export const hasGlyph = (id: string) => id in GLYPHS;

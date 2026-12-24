@@ -5,6 +5,32 @@ const w = (ar: string, en: string): Words => ({ ar, en });
 export type TryoutPage = { problem: Words; solution: Words; how: readonly Words[]; audience?: Words; faq?: readonly { q: Words; a: Words }[] };
 
 export const TRYOUT_PAGES: Readonly<Record<string, TryoutPage>> = {
+  SUPPORT_AGENT: {
+    problem: w("السؤال نفسه يصلك عشرين مرة، وموظف يعد باسترجاع لا تسمح به سياستك.", "The same question reaches you twenty times, and someone promises a return your rules do not allow."),
+    solution: w("يقرأ حالة الطلب وسياستك، فيجيب أو يبدأ الاسترجاع أو يعتذر مع السبب. وتحت كل رد القاعدة التي بُني عليها. والمنتج المعيب والمبلغ الكبير والسؤال الغريب يذهب إلى موظفك مع ملخص جاهز.", "It reads the order's state and your rules, then answers, starts the return or declines with the reason. Under each answer is the rule it used. A faulty item, a large amount or an unusual question goes to your staff with a summary ready."),
+    how: [w("اسأل كأنك عميل", "Ask as a customer"), w("غيّر السياسة وشاهد الرد", "Change the rules and watch the answer"), w("شاهد ما يصل إلى موظفك", "See what reaches your staff")],
+    faq: [{ q: w("هل يفهم أي سؤال يكتبه العميل؟", "Does it understand anything a customer writes?"), a: w("ليس بعد. يعمل بأسئلة جاهزة. فهم الكلام الحر يحتاج ذكاءً اصطناعياً لم نعتمده بعد، ولن نفتحه قبل أن يجتاز اختبار الدقة.", "Not yet. It works with ready questions. Understanding free text needs AI we have not approved yet, and it will not open before it passes the accuracy test.") }],
+  },
+  MEETING_TO_ACTION: {
+    problem: w("ينتهي الاجتماع ويظن كل واحد أن غيره سيقوم بالمهمة.", "The meeting ends and everyone thinks someone else will do it."),
+    solution: w("يشير في نص الاجتماع إلى الوعود والقرارات والأسئلة المفتوحة، وأنت تؤكد كل سطر. ثم يرتّب المهام بالموعد، ويلوّن ما ينقصه صاحب أو موعد حتى تكمله.", "It points in the meeting's text at promises, decisions and open questions, and you confirm each line. Then it orders the tasks by day and colours whatever lacks an owner or a day until you complete it."),
+    how: [w("اقرأ السطور المعلّمة", "Read the marked lines"), w("أكّد أو غيّر", "Confirm or change"), w("أكمل ما ينقص المهام", "Complete what the tasks lack")],
+    faq: [{ q: w("هل يستمع إلى التسجيل؟", "Does it listen to a recording?"), a: w("ليس بعد. يعمل على نص مكتوب. تحويل الصوت إلى نص وتلخيصه يحتاجان ذكاءً اصطناعياً لم نعتمده بعد.", "Not yet. It works on written text. Turning sound into text and summing it up needs AI we have not approved yet.") }],
+  },
+  INTERVIEW_SIMULATOR: {
+    problem: w("تعرف الإجابة في رأسك، ثم تقولها لأول مرة أمام المدير فتطول أو تنسى النتيجة.", "You know the answer in your head, then say it for the first time in front of the manager, run long and forget the result."),
+    solution: w("يسألك ويشغّل الوقت، فتجيب بصوت مسموع، ثم تؤشر على ما قلته فعلاً: الموقف ودورك وما فعلته والنتيجة ورقم يثبتها. فيسألك عن الناقص، ويعطيك تقريراً بما تبدأ به.", "It asks and starts the clock, you answer out loud, then tick what you really said: the situation, your part, what you did, the result and a figure that proves it. It asks about what was missing and reports where to start."),
+    audience: w("للخريجين ومن يستعد لمقابلة قريبة.", "For graduates and anyone with an interview coming up."),
+    how: [w("اختر الوظيفة", "Pick the job"), w("أجب بصوتك والوقت يعمل", "Answer aloud against the clock"), w("أكمل ما نسيته واقرأ التقرير", "Complete what you forgot and read the report")],
+    faq: [{ q: w("هل يسجّل صوتي؟", "Does it record my voice?"), a: w("لا. لا يستخدم الميكروفون أصلاً، وأنت من يقيّم إجابته.", "No. It never uses the microphone, and you judge your own answer.") }],
+  },
+  ENGLISH_COACH: {
+    problem: w("تدرس قواعد كثيرة وتكرر الخطأ نفسه، لأن الدرس لا يعرف أن لغتك العربية هي السبب.", "You study many rules and repeat the same slip, because the lesson does not know your Arabic is behind it."),
+    solution: w("يبدأ بما لا مقابل له في العربية: أدوات التعريف وفعل الكون وحروف الجر. يشرح كل إجابة في سطر، ويعيد ما أخطأت فيه بعد قليل، ويبعد ما أتقنته.", "It starts with what has no match in Arabic: articles, the verb “to be” and prepositions. It explains each answer in one line, brings back what you missed shortly, and moves away what you know."),
+    audience: w("لمن يقرأ الإنجليزية ويتردد حين يكتبها أو يتكلمها.", "For those who read English but hesitate when they write or speak it."),
+    how: [w("أجب عن السؤال", "Answer the question"), w("اقرأ السبب", "Read why"), w("شاهد مهاراتك تتحرك", "Watch your skills move")],
+    faq: [{ q: w("هل أتحدث معه؟", "Can I talk with it?"), a: w("ليس بعد. المحادثة وتصحيح النطق يحتاجان ذكاءً اصطناعياً لم نعتمده بعد.", "Not yet. Conversation and pronunciation need AI we have not approved yet.") }],
+  },
   EXAM_BUILDER: {
     problem: w("تكتب نموذجاً ثانياً بتغيير الأرقام باليد، ثم تكتشف أثناء التصحيح أن سؤالاً فيه إجابتان أو لا إجابة له.", "You write a second version by changing numbers by hand, then find while marking that a question has two answers or none."),
     solution: w("تحدد كم سؤالاً من كل موضوع ومستوى، فيكتب النماذج من أنماط مدروسة: الأرقام تختلف، والمستوى والدرجات تبقى، والإجابة تُحسب. وكل خيار خاطئ هو غلطة شائعة، فتعرف من الإجابات أين الخلل.", "You set how many questions from each topic and level, and it writes the versions from studied patterns: the numbers differ, the level and marks stay, and the answer is worked out. Each wrong choice is a common slip, so the answers show you where the trouble is."),

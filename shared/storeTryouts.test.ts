@@ -365,3 +365,93 @@ describe("3D viewer", () => {
     }
   });
 });
+
+type Order = { id: number; item: string; value: number; sent: number | null; came: number | null; opened: boolean; sale: boolean; kind: string };
+type Shop = { today: number; rules: Record<string, number>; orders: Order[] };
+type Reply = { does: string; why: string; left?: number; amount?: number };
+type Support = { sample: () => Shop; answer: (s: Shop, o: Order, ask: string) => Reply; load: (s: Shop) => Record<string, number>; ASKS: string[] };
+
+describe("customer support agent", () => {
+  const E = engine<Support>("support-agent", "SupportEngine"), shop = E.sample();
+  it("never starts a refund the rules do not allow, whatever the rules are", () => {
+    for (const back of [0, 3, 7, 30]) for (const most of [0, 200, 500, 5000]) {
+      const now = { ...shop, rules: { ...shop.rules, back, most } };
+      for (const order of now.orders) {
+        const reply = E.answer(now, order, "back"), allowed = order.came !== null && now.today - order.came <= back && !order.sale && !(order.opened && order.kind === "care") && order.value <= most;
+        expect(reply.does === "start", `${order.item} ${back}/${most}`).toBe(allowed);
+        const cancel = E.answer(now, order, "cancel"); expect(cancel.does === "start").toBe(order.sent === null && order.value <= most);
+      }
+    }
+  });
+  it("a faulty item that arrived and a question outside the rules always reach a person", () => {
+    for (const order of shop.orders) { expect(E.answer(shop, order, "other").does).toBe("person"); if (order.came !== null) expect(E.answer(shop, order, "broken").does).toBe("person"); }
+  });
+  it("the store's picture shows its figures", () => {
+    const load = E.load(shop), dress = E.answer(shop, shop.orders.find(order => order.id === 1041)!, "back"), perfume = E.answer(shop, shop.orders.find(order => order.item === "perfume")!, "back");
+    expect(STAGES.SUPPORT_AGENT.verdict.text.en).toBe(`${load.all - load.person} of ${load.all} questions settle alone, and ${load.person} go to your staff.`); expect([dress.does, dress.left, perfume.why]).toEqual(["start", 2, "opened"]);
+  });
+});
+
+type Answer = { has: string[]; secs: number; fixed?: string | null };
+type Interview = { PARTS: string[]; WORTH: Record<string, number>; score: (a: Answer) => number; follow: (a: Answer) => string | null; report: (l: Answer[]) => { score: number; parts: Record<string, number>; work: string | null } | null; sample: () => Record<string, string[]> };
+
+describe("interview simulator", () => {
+  const E = engine<Interview>("interview-simulator", "InterviewEngine");
+  it("a full answer in good time is 100, each part is worth its weight, and it asks for the heaviest part missing", () => {
+    expect(E.score({ has: E.PARTS, secs: 90 })).toBe(100); expect(E.score({ has: [], secs: 90 })).toBe(0); expect(E.score({ has: E.PARTS, secs: 200 })).toBe(85);
+    for (const part of E.PARTS) expect(E.score({ has: E.PARTS.filter(item => item !== part), secs: 90 })).toBe(100 - E.WORTH[part]);
+    expect(E.follow({ has: ["place", "task", "act"], secs: 90 })).toBe("result"); expect(E.follow({ has: E.PARTS, secs: 90 })).toBeNull();
+  });
+  it("what is answered on the follow-up counts, and the report names the part to work on", () => {
+    const report = E.report([{ has: ["place", "act"], secs: 90, fixed: "result" }, { has: ["place", "act", "result", "number"], secs: 90 }])!; expect(report.score).toBe((70 + 85) / 2); expect(report.work).toBe("task"); expect(E.report([])).toBeNull();
+  });
+});
+
+type Card = { id: string; skill: string; kind: string; en?: string; ar: string; choices: string[]; answer: string };
+type State = { seen: Record<string, { box: number; next: number }>; turn: number; level: Record<string, number>; log: { id: string; ok: boolean }[] };
+type Coach = { CARDS: Card[]; SKILLS: string[]; start: () => State; next: (s: State) => Card; mark: (s: State, id: string, given: string) => State; right: (c: Card, given: string) => boolean };
+
+describe("English coach", () => {
+  const E = engine<Coach>("english-coach", "CoachEngine"), app = readFileSync("client/public/tools/english-coach/app.js", "utf8");
+  it("every exercise has one right choice, four different ones, and its reason in both languages", () => {
+    for (const card of E.CARDS) {
+      if (card.kind === "pick") { expect(card.choices.filter(choice => E.right(card, choice)), card.id).toHaveLength(1); expect(new Set(card.choices).size, card.id).toBe(4); expect(card.en!.split("___"), card.id).toHaveLength(2); }
+      else expect(E.right(card, card.choices.join(" ")), card.id).toBe(true);
+      expect(app, card.id).toMatch(new RegExp(`\\b${card.id}: \\['[^']+', '[^']+'\\]`));
+    }
+    for (const skill of E.SKILLS) expect(E.CARDS.filter(card => card.skill === skill)).toHaveLength(4);
+  });
+  it("brings back a mistake within five questions, never the same question twice running, and spends more on the weak skill", () => {
+    let state = E.start(), last = ""; const missed: Record<string, number> = {}, count: Record<string, number> = {};
+    for (let turn = 0; turn < 40; turn++) {
+      const card = E.next(state); expect(card.id).not.toBe(last); last = card.id; count[card.skill] = (count[card.skill] ?? 0) + 1; delete missed[card.id];
+      for (const [id, at] of Object.entries(missed)) expect(turn - at, id).toBeLessThanOrEqual(6);
+      const ok = card.skill !== "prep"; state = E.mark(state, card.id, ok ? card.answer : "x"); if (!ok) missed[card.id] = turn;
+    }
+    expect(Object.keys(count).every(skill => skill === "prep" || count.prep > count[skill])).toBe(true); expect(state.level.prep).toBeLessThan(0.2);
+  });
+});
+
+type Talk = { day: number; lines: { id: string; who: string; ar: string; en: string }[] };
+type Hint = { line: string; kind: string; who: string | null; due: number | null };
+type Pick3 = { kind: string; who?: string | null; due?: number | null };
+type Meeting = { sample: () => Talk; suggest: (m: Talk) => Hint[]; dueIn: (l: { ar: string; en: string }, day: number) => number | null; minutes: (m: Talk, p: Record<string, Pick3>) => { tasks: { line: string; who: string | null; due: number | null; lack: string[] }[]; choices: string[]; open: string[]; lack: number } };
+
+describe("meeting to action", () => {
+  const E = engine<Meeting>("meeting-to-action", "MeetingEngine"), talk = E.sample(), hints = E.suggest(talk);
+  it("nothing enters the minutes unless it was confirmed", () => { const empty = E.minutes(talk, {}); expect([empty.tasks.length, empty.choices.length, empty.open.length]).toEqual([0, 0, 0]); });
+  it("the example's promises, their owners and days, as the store's picture shows", () => {
+    const done = E.minutes(talk, Object.fromEntries(hints.map(hint => [hint.line, hint])));
+    expect(done.tasks.map(task => [task.line, task.who, task.due])).toEqual([["n6", "reem", 1], ["n3", "majed", 3], ["n11", "majed", 6], ["n9", "salem", null]]);
+    expect(figures("MEETING_TO_ACTION")).toEqual([String(done.tasks.length), String(done.choices.length), String(done.lack)]);
+  });
+  it("reads the same day from either language, always ahead", () => { for (const line of talk.lines) { const ar = E.dueIn({ ar: line.ar, en: "" }, talk.day), en = E.dueIn({ ar: "", en: line.en }, talk.day); expect(ar, line.id).toBe(en); if (en !== null) expect(en).toBeGreaterThan(0); } });
+});
+
+// The kit is locked while a tool is closed; a try-out page must also never offer a buy button or a price of its own.
+describe("a try-out sells nothing", () => {
+  it.each(TRYOUTS.map(item => [item.id] as const))("%s has no buy button or price in its page", id => {
+    const text = ["index.html", "app.js"].map(file => readFileSync(`client/public/tools/${slugOf(id)}/${file}`, "utf8")).join("\n");
+    expect(text).not.toMatch(/dk-buy|اشترِ الآن|Buy now|checkout/i);
+  });
+});

@@ -20,12 +20,7 @@ export type Tryout = {
 const w = (ar: string, en: string): Words => ({ ar, en });
 
 export const TRYOUTS: readonly Tryout[] = [
-  {
-    id: "FOLLOW_UP_MANAGER", need: "agents", roles: ["sales", "owner"], sectors: ["small_business", "contracting"],
-    name: { ar: "Follow-up Manager — مدير المتابعة", en: "Follow-up Manager" },
-    outcome: w("كل يوم: من تكلّم من عملائك، ولماذا هو بالذات، والرسالة جاهزة", "Every day: which customers to talk to, why each one, and the message ready"),
-    outputs: [w("قائمة اليوم والأهم أولاً", "Today's list, what matters first"), w("رسالة لكل مرحلة", "A message for each stage"), w("تنبيه حين يحين وقت التوقف", "A sign when it is time to stop")],
-  },
+  // in the order of the owner's list
   {
     id: "BOOKING_AGENT", need: "agents", roles: ["owner", "operations"], sectors: ["small_business"],
     name: { ar: "Booking Agent — وكيل الحجوزات", en: "Booking Agent" },
@@ -33,10 +28,16 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("مواعيد بلا تعارض", "Bookings that never clash"), w("بديل قريب حين يمتلئ اليوم", "A near alternative when the day is full"), w("رسالة جاهزة لكل من تغيّر موعده", "A ready message for each moved customer")],
   },
   {
-    id: "SHIFT_PLANNER", need: "agents", roles: ["owner", "operations"], sectors: ["restaurants", "retail", "small_business"],
-    name: { ar: "Shift Planner — جدول الورديات", en: "Shift Planner" },
-    outcome: w("جدول الأسبوع بلا تعارض: كل وردية لها من يغطيها، وكل موظف يأخذ إجازته وراحته", "The week's shifts with no clash: every shift covered, every person with their day off and their rest"),
-    outputs: [w("جدول أسبوع كامل في لمسة", "A full week in one tap"), w("كل تعارض باسمه وسببه", "Every clash with its name and reason"), w("من يغطي حين يغيب أحدهم", "Who covers when someone is away")],
+    id: "SUPPORT_AGENT", need: "agents", roles: ["owner", "operations", "sales"], sectors: ["retail", "small_business"],
+    name: { ar: "Customer Support Agent — وكيل خدمة العملاء", en: "Customer Support Agent" },
+    outcome: w("يرد على أسئلة عملائك من سياستك المكتوبة، ويحوّل إلى موظفك ما لا يحق له أن يقرره", "Answers customers from your written rules, and passes to your staff what it has no right to decide"),
+    outputs: [w("رد مع القاعدة التي بُني عليها", "An answer with the rule behind it"), w("بدء الاسترجاع والاستبدال", "Returns and exchanges started"), w("ملخص لكل سؤال يصل إلى موظف", "A summary of each question a person gets")],
+  },
+  {
+    id: "FOLLOW_UP_MANAGER", need: "agents", roles: ["sales", "owner"], sectors: ["small_business", "contracting"],
+    name: { ar: "Follow-up Manager — مدير المتابعة", en: "Follow-up Manager" },
+    outcome: w("كل يوم: من تكلّم من عملائك، ولماذا هو بالذات، والرسالة جاهزة", "Every day: which customers to talk to, why each one, and the message ready"),
+    outputs: [w("قائمة اليوم والأهم أولاً", "Today's list, what matters first"), w("رسالة لكل مرحلة", "A message for each stage"), w("تنبيه حين يحين وقت التوقف", "A sign when it is time to stop")],
   },
   {
     id: "RECRUITMENT_ASSISTANT", need: "agents", roles: ["owner", "operations"], sectors: ["small_business", "retail"],
@@ -45,10 +46,34 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("ترتيب بسبب مكتوب", "A ranking with a written reason"), w("من ينقصه شرط لازم", "Who lacks a must"), w("أسئلة مقابلة لكل متقدم", "Interview questions for each one")],
   },
   {
+    id: "SHIFT_PLANNER", need: "agents", roles: ["owner", "operations"], sectors: ["restaurants", "retail", "small_business"],
+    name: { ar: "Shift Planner — جدول الورديات", en: "Shift Planner" },
+    outcome: w("جدول الأسبوع بلا تعارض: كل وردية لها من يغطيها، وكل موظف يأخذ إجازته وراحته", "The week's shifts with no clash: every shift covered, every person with their day off and their rest"),
+    outputs: [w("جدول أسبوع كامل في لمسة", "A full week in one tap"), w("كل تعارض باسمه وسببه", "Every clash with its name and reason"), w("من يغطي حين يغيب أحدهم", "Who covers when someone is away")],
+  },
+  {
+    id: "MEETING_TO_ACTION", need: "agents", roles: ["operations", "owner"], sectors: ["consulting", "contracting", "small_business"],
+    name: { ar: "Meeting to Action — من الاجتماع إلى المهام", en: "Meeting to Action" },
+    outcome: w("من نص الاجتماع إلى محضر ومهام، لكل منها صاحب وموعد أكدتهما أنت", "From the meeting's text to minutes and tasks, each with an owner and a day you confirmed"),
+    outputs: [w("مهام مرتبة بالموعد", "Tasks in order of day"), w("القرارات والأسئلة المفتوحة", "Decisions and open questions"), w("تنبيه لما ينقصه صاحب أو موعد", "A flag on what lacks an owner or a day")],
+  },
+  {
     id: "CV_STUDIO", need: "careers", roles: [], sectors: [],
     name: { ar: "CV Studio — استوديو السيرة", en: "CV Studio" },
     outcome: w("سيرتك مرتبة للوظيفة التي تريدها، بالعربية والإنجليزية، دون كلمة مخترعة عنك", "Your CV ordered for the job you want, in Arabic and English, with no word invented about you"),
     outputs: [w("سيرة بثلاثة أشكال ولغتين", "A CV in three looks and two languages"), w("ما تثبته سيرتك وما ينقصها", "What your CV proves and what it lacks"), w("فحص للفجوات والأرقام", "A check for gaps and figures")],
+  },
+  {
+    id: "INTERVIEW_SIMULATOR", need: "careers", roles: [], sectors: [],
+    name: { ar: "Interview Simulator — محاكي المقابلات", en: "Interview Simulator" },
+    outcome: w("تدرّب على المقابلة بصوتك، بسؤال متابعة عن كل جزء نسيته", "Practise the interview aloud, with a follow-up on every part you forgot"),
+    outputs: [w("أسئلة لثلاث وظائف", "Questions for three jobs"), w("وقت كل إجابة", "The time of each answer"), w("تقرير بما تبدأ به", "A report on where to start")],
+  },
+  {
+    id: "ENGLISH_COACH", need: "careers", roles: [], sectors: [],
+    name: { ar: "English Coach — مدرب الإنجليزية", en: "English Coach" },
+    outcome: w("تمارين على الأخطاء التي يقع فيها المتحدث بالعربية، تعيد لك ما أخطأت فيه", "Practice on the slips Arabic speakers make, bringing back what you missed"),
+    outputs: [w("شرح في سطر بعد كل إجابة", "One line of why after each answer"), w("مستواك في خمس مهارات", "Your level in five skills"), w("مراجعة في وقتها", "Review at the right time")],
   },
   {
     id: "LIFE_BUDGET", need: "careers", roles: [], sectors: [],
@@ -81,12 +106,6 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("المهارة الأضعف ومن يحتاجها", "The weakest skill and who needs it"), w("خطة الحصة بالدقيقة", "The lesson by the minute"), w("مجموعات متوازنة", "Balanced groups")],
   },
   {
-    id: "VIEWER_3D", need: "education", roles: ["owner", "sales"], sectors: ["real_estate", "consulting"],
-    name: { ar: "Interactive 3D Viewer — العارض ثلاثي الأبعاد", en: "Interactive 3D Viewer" },
-    outcome: w("مجسم يدور حوله المشتري داخل موقعك، ويفتح أدواره ويعرف مساحة كل غرفة", "A model the buyer turns inside your site, opens floor by floor and reads each room's area from"),
-    outputs: [w("مجسم حي على الجوال والكمبيوتر", "A live model on phone and computer"), w("أدوار مفصولة ومخطط مقطوع", "Floors lifted apart and a cut plan"), w("مساحة كل غرفة", "Each room's area")],
-  },
-  {
     id: "PROPERTY_SIMULATOR", need: "education", roles: ["owner", "finance"], sectors: ["real_estate"],
     name: { ar: "Property Simulator — محاكي العقار", en: "Property Simulator" },
     outcome: w("قبل أن تشتري للتأجير: ماذا يبقى لك كل شهر، وماذا لو فرغ العقار أو نزل السعر", "Before you buy to let: what you keep each month, and what if it stands empty or the price falls"),
@@ -97,6 +116,12 @@ export const TRYOUTS: readonly Tryout[] = [
     name: { ar: "Feasibility Builder — دراسة جدوى لمشروعك", en: "Feasibility Builder" },
     outcome: w("اعرف قبل أن تفتح مشروعك: كم تحتاج، ومتى تتعادل، ومتى تسترد مالك", "Know before you open: what you need, when you break even and when you get your money back"),
     outputs: [w("رأس المال ونقطة التعادل وشهر الاسترداد", "Capital, break-even and payback month"), w("تدفق نقدي 36 شهراً وأصعب شهر فيه", "A 36-month cash flow and its hardest month"), w("ماذا لو قلّ السعر أو المبيعات", "What if the price or the sales drop")],
+  },
+  {
+    id: "VIEWER_3D", need: "education", roles: ["owner", "sales"], sectors: ["real_estate", "consulting"],
+    name: { ar: "Interactive 3D Viewer — العارض ثلاثي الأبعاد", en: "Interactive 3D Viewer" },
+    outcome: w("مجسم يدور حوله المشتري داخل موقعك، ويفتح أدواره ويعرف مساحة كل غرفة", "A model the buyer turns inside your site, opens floor by floor and reads each room's area from"),
+    outputs: [w("مجسم حي على الجوال والكمبيوتر", "A live model on phone and computer"), w("أدوار مفصولة ومخطط مقطوع", "Floors lifted apart and a cut plan"), w("مساحة كل غرفة", "Each room's area")],
   },
 ];
 export const TRYOUT_IDS: readonly string[] = TRYOUTS.map(item => item.id);
