@@ -82,13 +82,15 @@ export function serviceHalalas(service: StoreService, rows: readonly PriceRow[] 
   return row?.offer?.netHalalas ?? row?.amountHalalas ?? service.halalas;
 }
 
-// Two speeds for every priced service (owner, 2026-12-24 20:42 UTC «اعتمدها», after refusing 50% as too much): urgent is a fifth more, brought down to a price
-// ending in 9, and never less than 80 SAR more. His five approved prices come out of this rule exactly (419→499, 559→669, 839→999, 1,119→1,339, 2,779→3,329),
-// and a price he changes in the store's admin gets its urgent price from it too. The clock of both starts when the payment and all the files have arrived.
+// Two speeds for every priced service (owner, 2026-12-24 20:42 UTC «اعتمدها», after refusing 50% as too much): urgent is about a fifth more, in a price ending
+// in 9, and never less than 80 SAR more. The nine prices of the services today are written out: five are his own words, four follow them in the same
+// proportion (the list sent to him the same evening). A price he changes in the store's admin gets its urgent price from the rule. The clock of both speeds
+// starts when the payment and all the files have arrived.
 export type ServiceSpeed = "normal" | "urgent";
 export const SERVICE_SPEEDS: readonly ServiceSpeed[] = ["normal", "urgent"];
+const URGENT_PRICES: Readonly<Record<number, number>> = { 41900: 49900, 55900: 66900, 69900: 83900, 83900: 99900, 111900: 133900, 138900: 166900, 166900: 199900, 222900: 266900, 277900: 332900 };
 const URGENT_LEAST = 8000;
-export const urgentHalalas = (halalas: number) => Math.max(halalas + URGENT_LEAST, (Math.floor((Math.floor((halalas * 12) / 1000) - 9) / 10) * 10 + 9) * 100);
+export const urgentHalalas = (halalas: number) => URGENT_PRICES[halalas] ?? Math.max(halalas + URGENT_LEAST, (Math.floor((Math.floor((halalas * 12) / 1000) - 9) / 10) * 10 + 9) * 100);
 /** Two or three days become one; five become three, ten become five. */
 export const urgentDays = (days: number) => (days <= 3 ? 1 : Math.ceil(days / 2));
 export const speedHalalas = (service: StoreService, speed: ServiceSpeed, rows: readonly PriceRow[] = []) => { const halalas = serviceHalalas(service, rows); return speed === "urgent" ? urgentHalalas(halalas) : halalas; };

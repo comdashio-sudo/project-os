@@ -4,14 +4,15 @@ import { FIRST_PAINT_ID, useDropFirstPaint } from "@/components/store/firstPaint
 import { StoreTitle } from "@/components/store/LiveStage";
 import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
+import { storeMoney } from "@/components/store/money";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { ServiceSample } from "@/components/store/ServiceSample";
-import { ServiceFacts, ServiceGroups, ServiceSpeeds, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
+import { ServiceFacts, ServiceGroups, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
 import { serviceWords } from "@/components/store/serviceWords";
 import { SpeedChoice } from "@/components/store/SpeedChoice";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { AI_SERVICES, SERVICE_GROUPS, SERVICES_PATH, serviceAnchor, serviceById, servicePath, servicesOf, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, SERVICE_GROUPS, SERVICES_PATH, serviceAnchor, serviceById, serviceHalalas, servicePath, servicesOf, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "@shared/storeServicePages";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "wouter";
@@ -73,7 +74,7 @@ function AiItem({ service, onOrder }: { service: AiService; onOrder: () => void 
   const { language } = useLanguage();
   const t = usePageWords();
   const rows = useServiceRows();
-  const page = AI_PAGES[service.id];
+  const page = AI_PAGES[service.id], words = serviceWords(language);
   return (
     <article id={serviceAnchor(service.id)} className="sv-item sv-ai-item" data-service-item={service.id} data-state={service.state}>
       <div>
@@ -82,7 +83,7 @@ function AiItem({ service, onOrder }: { service: AiService; onOrder: () => void 
         {page.gets && page.needs ? <Scope gets={page.gets} needs={page.needs} /> : null}
         {page.outside ? <p className="sv-outside"><b>{t.outside}</b> {page.outside[language]}</p> : null}
         {page.waits ? <p className="sv-outside" data-waits=""><b>{t.waits}</b> {page.waits[language]}</p> : null}
-        {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><ServiceSpeeds service={item} rows={rows} /></Link></li>)}</ul></> : null}
+        {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><span>{language === "ur" ? `${storeMoney(serviceHalalas(item, rows), language)} ${words.from}` : `${words.from} ${storeMoney(serviceHalalas(item, rows), language)}`}</span></Link></li>)}</ul></> : null}
       </div>
       {service.state === "open" ? null : <div className="sv-buy">
         {service.state === "quote" ? <span>{t.quoteLine}</span> : null}

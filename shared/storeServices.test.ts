@@ -20,12 +20,12 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(Object.fromEntries(STORE_SERVICES.map(item => [item.id, [item.halalas / 100, item.days]]))).toEqual(APPROVED);
   });
 
-  it("urgent: the owner's five approved prices exactly, the rest by the same rule, each ending in 9 and never less than 80 SAR more (2026-12-24 «اعتمدها»)", () => {
+  it("urgent: the owner's five approved prices exactly, the four others as listed to him, each ending in 9 and never less than 80 SAR more (2026-12-24 «اعتمدها»)", () => {
     expect([419, 559, 839, 1119, 2779].map(price => urgentHalalas(price * 100) / 100)).toEqual([499, 669, 999, 1339, 3329]);
-    expect([699, 1389, 1669, 2229].map(price => urgentHalalas(price * 100) / 100)).toEqual([829, 1659, 1999, 2669]);
+    expect([699, 1389, 1669, 2229].map(price => urgentHalalas(price * 100) / 100)).toEqual([839, 1669, 1999, 2669]);
     for (const service of STORE_SERVICES) {
       const more = speedHalalas(service, "urgent") - speedHalalas(service, "normal");
-      expect(more, service.id).toBeGreaterThanOrEqual(8000); expect(more / service.halalas, service.id).toBeLessThanOrEqual(0.2);
+      expect(more, service.id).toBeGreaterThanOrEqual(8000); expect(more / service.halalas, service.id).toBeLessThan(0.205);
       expect((speedHalalas(service, "urgent") / 100) % 10).toBe(9);
       // two or three days become one, five become three, ten become five; the usual time never changes
       expect(speedDays(service, "urgent")).toBe({ 2: 1, 3: 1, 5: 3, 10: 5 }[service.days]); expect(speedDays(service, "normal")).toBe(service.days);

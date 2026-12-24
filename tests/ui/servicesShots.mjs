@@ -95,7 +95,6 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   const names = { ar: "أحمد", en: "Ahmed", ur: "احمد" }, needs = { ar: "مستخلص 3 لمبنى مكاتب، 40 بنداً", en: "Claim 3 for an office building, 40 lines", ur: "دفتری عمارت کا بل نمبر 3، 40 مدیں" };
   await open("/services/cost");
   await page.locator("#claim-review [data-speed=urgent] input").check();
-  await page.locator("#claim-review").screenshot({ path: file("30-card-urgent") });
   await page.locator("#claim-review [data-cta=order-this]").click(); await page.waitForTimeout(500);
   if (!/\b999\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText().catch(() => ""))) fail(at("order"), "the form does not carry the urgent price");
   if (!(await page.locator("[data-order=form] .sv-chosen").count())) fail(at("order"), "the service's button did not fill the form");
@@ -108,6 +107,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-order=form] textarea").fill(needs[lang]);
   await still(); await look("order");
   await page.locator("#order").screenshot({ path: file("31-order-form") });
+  await page.locator("#claim-review").screenshot({ path: file("30-card-urgent") });
   await page.locator("[data-cta=order-submit]").click();
   await page.locator("[data-order=sent]").waitFor({ timeout: 10_000 }).catch(() => fail(at("order"), "nothing after sending"));
   await settle(); await look("order-sent");
