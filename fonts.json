@@ -1,0 +1,5128 @@
+[
+ {
+  "file": "store-ar-320-in-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ar",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": -41,
+   "right": 16,
+   "cut": [
+    "مساحة عملي"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 130,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 150,
+   "Inter Medium": 36,
+   "Inter": 455,
+   "IBM Plex Sans Arabic": 1639,
+   "Inter SemiBold": 49,
+   "IBM Plex Sans Arabic SemiBold": 126,
+   "Alexandria": 390
+  }
+ },
+ {
+  "file": "zde-ar-320-in-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ar",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": -41,
+   "right": 16,
+   "cut": [
+    "مساحة عملي"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 130,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 129,
+   "Inter Medium": 28,
+   "Inter": 752,
+   "IBM Plex Sans Arabic": 2498,
+   "Inter SemiBold": 42,
+   "Alexandria": 397,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-320-in-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ar",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 284,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 11,
+   "Inter Medium": 7,
+   "Alexandria": 13,
+   "IBM Plex Sans Arabic": 1150,
+   "Inter": 271,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-ar-320-in-today.png",
+  "variant": "today",
+  "screen": "workspace",
+  "language": "ar",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 268,
+  "lang": "ar",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 203,
+   "IBM Plex Sans Arabic SemiBold": 165,
+   "IBM Plex Sans Arabic": 415,
+   "IBM Plex Sans Arabic Medium": 145,
+   "Inter Medium": 137,
+   "Inter SemiBold": 105
+  }
+ },
+ {
+  "file": "store-ar-360-in-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ar",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": -1,
+   "right": 16,
+   "cut": [
+    "مساحة عملي"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 130,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 165,
+   "Inter Medium": 38,
+   "Inter": 503,
+   "IBM Plex Sans Arabic": 1789,
+   "Inter SemiBold": 75,
+   "IBM Plex Sans Arabic SemiBold": 137,
+   "Alexandria": 445
+  }
+ },
+ {
+  "file": "zde-ar-360-in-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ar",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": -1,
+   "right": 16,
+   "cut": [
+    "مساحة عملي"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 130,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 129,
+   "Inter Medium": 28,
+   "Inter": 769,
+   "IBM Plex Sans Arabic": 2498,
+   "Inter SemiBold": 42,
+   "Alexandria": 398,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-360-in-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ar",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 284,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 11,
+   "Inter Medium": 7,
+   "Alexandria": 13,
+   "IBM Plex Sans Arabic": 1150,
+   "Inter": 280,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-ar-360-in-today.png",
+  "variant": "today",
+  "screen": "workspace",
+  "language": "ar",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 268,
+  "lang": "ar",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 203,
+   "IBM Plex Sans Arabic SemiBold": 165,
+   "IBM Plex Sans Arabic": 415,
+   "IBM Plex Sans Arabic Medium": 145,
+   "Inter Medium": 138,
+   "Inter SemiBold": 106
+  }
+ },
+ {
+  "file": "store-ar-1440-in-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 130,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 536,
+   "IBM Plex Sans Arabic": 2057,
+   "IBM Plex Sans Arabic Medium": 195,
+   "Inter Medium": 42,
+   "Inter": 594,
+   "Inter SemiBold": 107,
+   "IBM Plex Sans Arabic SemiBold": 170
+  }
+ },
+ {
+  "file": "zde-ar-1440-in-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 130,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 409,
+   "IBM Plex Sans Arabic Medium": 129,
+   "Inter Medium": 28,
+   "Inter": 797,
+   "IBM Plex Sans Arabic": 2485,
+   "Inter SemiBold": 43,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-1440-in-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 284,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 19,
+   "IBM Plex Sans Arabic Medium": 11,
+   "Inter Medium": 7,
+   "IBM Plex Sans Arabic": 1150,
+   "Inter": 302,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-ar-1440-in-today.png",
+  "variant": "today",
+  "screen": "workspace",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 268,
+  "lang": "ar",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "IBM Plex Sans Arabic": 371,
+   "Liberation Mono": 6,
+   "IBM Plex Sans Arabic SemiBold": 187,
+   "Inter": 220,
+   "Inter SemiBold": 110,
+   "IBM Plex Sans Arabic Medium": 263,
+   "Inter Medium": 155
+  }
+ },
+ {
+  "file": "store-en-320-in-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "en",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": -74,
+   "cut": [
+    "My workspace"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 160,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 196,
+   "Inter": 2707,
+   "Inter SemiBold": 250,
+   "Alexandria": 530
+  }
+ },
+ {
+  "file": "zde-en-320-in-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "en",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": -74,
+   "cut": [
+    "My workspace"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 160,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 154,
+   "Inter": 4066,
+   "Inter SemiBold": 124,
+   "Alexandria": 532
+  }
+ },
+ {
+  "file": "policies-en-320-in-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "en",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 7,
+   "Alexandria": 14,
+   "Inter": 1877,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-en-320-in-today.png",
+  "variant": "today",
+  "screen": "workspace",
+  "language": "en",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 136,
+  "lang": "en",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 730,
+   "DejaVu Sans": 96,
+   "Inter Medium": 200,
+   "Inter SemiBold": 293
+  }
+ },
+ {
+  "file": "store-en-360-in-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "en",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": -34,
+   "cut": [
+    "My workspace"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 160,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 197,
+   "Inter": 2719,
+   "Inter SemiBold": 253,
+   "Alexandria": 533
+  }
+ },
+ {
+  "file": "zde-en-360-in-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "en",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": -34,
+   "cut": [
+    "My workspace"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 160,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 155,
+   "Inter": 4088,
+   "Inter SemiBold": 125,
+   "Alexandria": 534
+  }
+ },
+ {
+  "file": "policies-en-360-in-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "en",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 7,
+   "Alexandria": 14,
+   "Inter": 1885,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-en-360-in-today.png",
+  "variant": "today",
+  "screen": "workspace",
+  "language": "en",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 136,
+  "lang": "en",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 733,
+   "DejaVu Sans": 96,
+   "Inter Medium": 200,
+   "Inter SemiBold": 295
+  }
+ },
+ {
+  "file": "store-en-1440-in-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "en",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 160,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 624,
+   "Inter": 2999,
+   "DejaVu Sans": 11,
+   "Inter Medium": 217,
+   "Inter SemiBold": 279
+  }
+ },
+ {
+  "file": "zde-en-1440-in-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "en",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 160,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 547,
+   "DejaVu Sans": 11,
+   "Inter Medium": 155,
+   "Inter": 4128,
+   "Inter SemiBold": 127
+  }
+ },
+ {
+  "file": "policies-en-1440-in-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "en",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 20,
+   "DejaVu Sans": 11,
+   "Inter Medium": 7,
+   "Inter": 1919,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-en-1440-in-today.png",
+  "variant": "today",
+  "screen": "workspace",
+  "language": "en",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 136,
+  "lang": "en",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 708,
+   "Liberation Mono": 6,
+   "DejaVu Sans": 120,
+   "Inter SemiBold": 300,
+   "Inter Medium": 339
+  }
+ },
+ {
+  "file": "store-ur-320-in-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ur",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": -51,
+   "right": 16,
+   "cut": [
+    "میرا ورک اسپیس"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 141,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4809,
+   "Alexandria": 176
+  }
+ },
+ {
+  "file": "zde-ur-320-in-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ur",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": -51,
+   "right": 16,
+   "cut": [
+    "میرا ورک اسپیس"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 141,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5824,
+   "Alexandria": 200
+  }
+ },
+ {
+  "file": "policies-ur-320-in-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ur",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 232,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2791
+  }
+ },
+ {
+  "file": "workspace-ur-320-in-today.png",
+  "variant": "today",
+  "screen": "workspace",
+  "language": "ur",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 232,
+  "lang": "ur",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 1893
+  }
+ },
+ {
+  "file": "store-ur-360-in-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ur",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": -11,
+   "right": 16,
+   "cut": [
+    "میرا ورک اسپیس"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 141,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4816,
+   "Alexandria": 180
+  }
+ },
+ {
+  "file": "zde-ur-360-in-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ur",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": -11,
+   "right": 16,
+   "cut": [
+    "میرا ورک اسپیس"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 141,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5841,
+   "Alexandria": 202
+  }
+ },
+ {
+  "file": "policies-ur-360-in-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ur",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 232,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2797
+  }
+ },
+ {
+  "file": "workspace-ur-360-in-today.png",
+  "variant": "today",
+  "screen": "workspace",
+  "language": "ur",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 232,
+  "lang": "ur",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 1894
+  }
+ },
+ {
+  "file": "store-ur-1440-in-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 141,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 188,
+   "Noto Nastaliq Urdu": 5966
+  }
+ },
+ {
+  "file": "zde-ur-1440-in-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 141,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 211,
+   "Noto Nastaliq Urdu": 5856
+  }
+ },
+ {
+  "file": "policies-ur-1440-in-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 262,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 6,
+   "Noto Nastaliq Urdu": 2824
+  }
+ },
+ {
+  "file": "workspace-ur-1440-in-today.png",
+  "variant": "today",
+  "screen": "workspace",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 232,
+  "lang": "ur",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2040,
+   "Liberation Mono": 6
+  }
+ },
+ {
+  "file": "store-ar-320-out-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": -20,
+   "right": 16,
+   "cut": [
+    "تسجيل الدخول"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 109,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 161,
+   "Inter Medium": 37,
+   "Inter SemiBold": 49,
+   "IBM Plex Sans Arabic SemiBold": 126,
+   "Inter": 454,
+   "IBM Plex Sans Arabic": 1630,
+   "Alexandria": 390
+  }
+ },
+ {
+  "file": "zde-ar-320-out-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": -20,
+   "right": 16,
+   "cut": [
+    "تسجيل الدخول"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 109,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 140,
+   "Inter Medium": 29,
+   "IBM Plex Sans Arabic": 2489,
+   "Inter": 751,
+   "Inter SemiBold": 42,
+   "Alexandria": 397,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-320-out-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 284,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 11,
+   "Inter Medium": 7,
+   "Alexandria": 13,
+   "IBM Plex Sans Arabic": 1150,
+   "Inter": 271,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-ar-360-out-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 109,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 176,
+   "Inter Medium": 39,
+   "Inter SemiBold": 75,
+   "IBM Plex Sans Arabic SemiBold": 137,
+   "Inter": 502,
+   "IBM Plex Sans Arabic": 1780,
+   "Alexandria": 445
+  }
+ },
+ {
+  "file": "zde-ar-360-out-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 109,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 140,
+   "Inter Medium": 29,
+   "IBM Plex Sans Arabic": 2489,
+   "Inter": 768,
+   "Inter SemiBold": 42,
+   "Alexandria": 398,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-360-out-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 284,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 11,
+   "Inter Medium": 7,
+   "Alexandria": 13,
+   "IBM Plex Sans Arabic": 1150,
+   "Inter": 280,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-ar-1440-out-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 117,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 536,
+   "IBM Plex Sans Arabic": 2048,
+   "IBM Plex Sans Arabic Medium": 206,
+   "Inter Medium": 43,
+   "Inter SemiBold": 107,
+   "IBM Plex Sans Arabic SemiBold": 170,
+   "Inter": 593
+  }
+ },
+ {
+  "file": "zde-ar-1440-out-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 117,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 409,
+   "IBM Plex Sans Arabic Medium": 140,
+   "Inter Medium": 29,
+   "IBM Plex Sans Arabic": 2476,
+   "Inter": 796,
+   "Inter SemiBold": 43,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-1440-out-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 284,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 19,
+   "IBM Plex Sans Arabic Medium": 11,
+   "Inter Medium": 7,
+   "IBM Plex Sans Arabic": 1150,
+   "Inter": 302,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-en-320-out-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 14,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 71,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 203,
+   "Inter SemiBold": 250,
+   "Inter": 2695,
+   "Alexandria": 530
+  }
+ },
+ {
+  "file": "zde-en-320-out-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 14,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 71,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 161,
+   "Inter": 4054,
+   "Inter SemiBold": 124,
+   "Alexandria": 532
+  }
+ },
+ {
+  "file": "policies-en-320-out-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 7,
+   "Alexandria": 14,
+   "Inter": 1877,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-en-360-out-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 71,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 204,
+   "Inter SemiBold": 253,
+   "Inter": 2707,
+   "Alexandria": 533
+  }
+ },
+ {
+  "file": "zde-en-360-out-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 71,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 162,
+   "Inter": 4076,
+   "Inter SemiBold": 125,
+   "Alexandria": 534
+  }
+ },
+ {
+  "file": "policies-en-360-out-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 7,
+   "Alexandria": 14,
+   "Inter": 1885,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-en-1440-out-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "en",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 79,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 624,
+   "Inter": 2987,
+   "DejaVu Sans": 11,
+   "Inter Medium": 224,
+   "Inter SemiBold": 279
+  }
+ },
+ {
+  "file": "zde-en-1440-out-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "en",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 79,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 547,
+   "DejaVu Sans": 11,
+   "Inter Medium": 162,
+   "Inter": 4116,
+   "Inter SemiBold": 127
+  }
+ },
+ {
+  "file": "policies-en-1440-out-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "en",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 20,
+   "DejaVu Sans": 11,
+   "Inter Medium": 7,
+   "Inter": 1919,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-ur-320-out-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 71,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4803,
+   "Alexandria": 176
+  }
+ },
+ {
+  "file": "zde-ur-320-out-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 71,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5818,
+   "Alexandria": 200
+  }
+ },
+ {
+  "file": "policies-ur-320-out-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 232,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2791
+  }
+ },
+ {
+  "file": "store-ur-360-out-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 71,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4810,
+   "Alexandria": 180
+  }
+ },
+ {
+  "file": "zde-ur-360-out-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 71,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5835,
+   "Alexandria": 202
+  }
+ },
+ {
+  "file": "policies-ur-360-out-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 232,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2797
+  }
+ },
+ {
+  "file": "store-ur-1440-out-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 79,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 188,
+   "Noto Nastaliq Urdu": 5960
+  }
+ },
+ {
+  "file": "zde-ur-1440-out-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 79,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 211,
+   "Noto Nastaliq Urdu": 5850
+  }
+ },
+ {
+  "file": "policies-ur-1440-out-today.png",
+  "variant": "today",
+  "screen": "policies",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 262,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 6,
+   "Noto Nastaliq Urdu": 2824
+  }
+ },
+ {
+  "file": "store-ar-320-waiting-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "waiting",
+  "header": {
+   "left": -53,
+   "right": 16,
+   "cut": [
+    "تسجيل الدخول"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 142,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 150,
+   "Inter Medium": 36,
+   "Inter": 455,
+   "IBM Plex Sans Arabic": 1641,
+   "Inter SemiBold": 49,
+   "IBM Plex Sans Arabic SemiBold": 126,
+   "Alexandria": 390
+  }
+ },
+ {
+  "file": "zde-ar-320-waiting-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "waiting",
+  "header": {
+   "left": -53,
+   "right": 16,
+   "cut": [
+    "تسجيل الدخول"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 142,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 129,
+   "Inter Medium": 28,
+   "Inter": 752,
+   "IBM Plex Sans Arabic": 2500,
+   "Inter SemiBold": 42,
+   "Alexandria": 397,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "store-ar-360-waiting-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "waiting",
+  "header": {
+   "left": -13,
+   "right": 16,
+   "cut": [
+    "تسجيل الدخول"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 142,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 165,
+   "Inter Medium": 38,
+   "Inter": 503,
+   "IBM Plex Sans Arabic": 1791,
+   "Inter SemiBold": 75,
+   "IBM Plex Sans Arabic SemiBold": 137,
+   "Alexandria": 445
+  }
+ },
+ {
+  "file": "zde-ar-360-waiting-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400",
+   "IBM Plex Sans Arabic 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 328,
+  "lang": "ar",
+  "mode": "waiting",
+  "header": {
+   "left": -13,
+   "right": 16,
+   "cut": [
+    "تسجيل الدخول"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 142,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "IBM Plex Sans Arabic Medium": 129,
+   "Inter Medium": 28,
+   "Inter": 769,
+   "IBM Plex Sans Arabic": 2500,
+   "Inter SemiBold": 42,
+   "Alexandria": 398,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "store-en-320-waiting-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": -12,
+   "cut": [
+    "Sign in"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 97,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 196,
+   "Inter": 2702,
+   "Inter SemiBold": 250,
+   "Alexandria": 530
+  }
+ },
+ {
+  "file": "zde-en-320-waiting-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": -12,
+   "cut": [
+    "Sign in"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 97,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 154,
+   "Inter": 4061,
+   "Inter SemiBold": 124,
+   "Alexandria": 532
+  }
+ },
+ {
+  "file": "store-en-360-waiting-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 97,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 197,
+   "Inter": 2714,
+   "Inter SemiBold": 253,
+   "Alexandria": 533
+  }
+ },
+ {
+  "file": "zde-en-360-waiting-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Inter 400",
+   "Inter 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 166,
+  "lang": "en",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 97,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter Medium": 155,
+   "Inter": 4083,
+   "Inter SemiBold": 125,
+   "Alexandria": 534
+  }
+ },
+ {
+  "file": "store-ur-320-waiting-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "waiting",
+  "header": {
+   "left": -5,
+   "right": 16,
+   "cut": [
+    "سائن ان"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 95,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4803,
+   "Alexandria": 176
+  }
+ },
+ {
+  "file": "zde-ur-320-waiting-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "waiting",
+  "header": {
+   "left": -5,
+   "right": 16,
+   "cut": [
+    "سائن ان"
+   ],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 95,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5818,
+   "Alexandria": 200
+  }
+ },
+ {
+  "file": "store-ur-360-waiting-today.png",
+  "variant": "today",
+  "screen": "store",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 95,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4810,
+   "Alexandria": 180
+  }
+ },
+ {
+  "file": "zde-ur-360-waiting-today.png",
+  "variant": "today",
+  "screen": "zde",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 292,
+  "lang": "ur",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 95,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5835,
+   "Alexandria": 202
+  }
+ },
+ {
+  "file": "store-ar-320-in-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ar",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 106,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Inter": 487,
+   "IBM Plex Sans Arabic": 1782,
+   "Inter SemiBold": 49,
+   "IBM Plex Sans Arabic SemiBold": 126,
+   "Alexandria": 390,
+   "DejaVu Sans": 4
+  }
+ },
+ {
+  "file": "zde-ar-320-in-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ar",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 106,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Inter": 777,
+   "IBM Plex Sans Arabic": 2620,
+   "Inter SemiBold": 42,
+   "Alexandria": 393,
+   "DejaVu Sans": 4,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-320-in-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ar",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 165,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Inter": 278,
+   "IBM Plex Sans Arabic": 1154,
+   "Alexandria": 13,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-ar-320-in-new.png",
+  "variant": "new",
+  "screen": "workspace",
+  "language": "ar",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 143,
+  "lang": "ar",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 341,
+   "IBM Plex Sans Arabic SemiBold": 165,
+   "IBM Plex Sans Arabic": 560,
+   "Inter SemiBold": 105
+  }
+ },
+ {
+  "file": "store-ar-360-in-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ar",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 106,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Inter": 535,
+   "IBM Plex Sans Arabic": 1947,
+   "Inter SemiBold": 75,
+   "IBM Plex Sans Arabic SemiBold": 137,
+   "Alexandria": 445,
+   "DejaVu Sans": 5
+  }
+ },
+ {
+  "file": "zde-ar-360-in-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ar",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 106,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Inter": 794,
+   "IBM Plex Sans Arabic": 2620,
+   "Inter SemiBold": 42,
+   "Alexandria": 394,
+   "DejaVu Sans": 4,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-360-in-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ar",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 165,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Inter": 287,
+   "IBM Plex Sans Arabic": 1154,
+   "Alexandria": 13,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-ar-360-in-new.png",
+  "variant": "new",
+  "screen": "workspace",
+  "language": "ar",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 143,
+  "lang": "ar",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 341,
+   "IBM Plex Sans Arabic SemiBold": 165,
+   "IBM Plex Sans Arabic": 560,
+   "Inter SemiBold": 106
+  }
+ },
+ {
+  "file": "store-ar-1440-in-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 130,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 536,
+   "IBM Plex Sans Arabic": 2252,
+   "Inter": 626,
+   "Inter SemiBold": 107,
+   "IBM Plex Sans Arabic SemiBold": 170,
+   "DejaVu Sans": 7
+  }
+ },
+ {
+  "file": "zde-ar-1440-in-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 130,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 405,
+   "IBM Plex Sans Arabic": 2614,
+   "Inter": 822,
+   "Inter SemiBold": 43,
+   "DejaVu Sans": 4,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-1440-in-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 165,
+  "lang": "ar",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 19,
+   "IBM Plex Sans Arabic": 1161,
+   "Inter": 309,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-ar-1440-in-new.png",
+  "variant": "new",
+  "screen": "workspace",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 143,
+  "lang": "ar",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "IBM Plex Sans Arabic": 634,
+   "Liberation Mono": 6,
+   "IBM Plex Sans Arabic SemiBold": 187,
+   "Inter": 376,
+   "Inter SemiBold": 110
+  }
+ },
+ {
+  "file": "store-en-320-in-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "en",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 136,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 2896,
+   "Inter SemiBold": 250,
+   "Alexandria": 530
+  }
+ },
+ {
+  "file": "zde-en-320-in-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "en",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 136,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 4213,
+   "Inter SemiBold": 124,
+   "Alexandria": 532
+  }
+ },
+ {
+  "file": "policies-en-320-in-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "en",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Alexandria": 14,
+   "Inter": 1877,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-en-320-in-new.png",
+  "variant": "new",
+  "screen": "workspace",
+  "language": "en",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 82,
+  "lang": "en",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 930,
+   "DejaVu Sans": 96,
+   "Inter SemiBold": 293
+  }
+ },
+ {
+  "file": "store-en-360-in-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "en",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 136,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 2909,
+   "Inter SemiBold": 253,
+   "Alexandria": 533
+  }
+ },
+ {
+  "file": "zde-en-360-in-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "en",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 136,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 4236,
+   "Inter SemiBold": 125,
+   "Alexandria": 534
+  }
+ },
+ {
+  "file": "policies-en-360-in-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "en",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Alexandria": 14,
+   "Inter": 1885,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-en-360-in-new.png",
+  "variant": "new",
+  "screen": "workspace",
+  "language": "en",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 82,
+  "lang": "en",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 933,
+   "DejaVu Sans": 96,
+   "Inter SemiBold": 295
+  }
+ },
+ {
+  "file": "store-en-1440-in-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "en",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 160,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 624,
+   "Inter": 3216,
+   "DejaVu Sans": 11,
+   "Inter SemiBold": 279
+  }
+ },
+ {
+  "file": "zde-en-1440-in-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "en",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 160,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 547,
+   "DejaVu Sans": 11,
+   "Inter": 4283,
+   "Inter SemiBold": 127
+  }
+ },
+ {
+  "file": "policies-en-1440-in-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "en",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 20,
+   "DejaVu Sans": 11,
+   "Inter": 1926,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "workspace-en-1440-in-new.png",
+  "variant": "new",
+  "screen": "workspace",
+  "language": "en",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 82,
+  "lang": "en",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Inter": 1047,
+   "Liberation Mono": 6,
+   "DejaVu Sans": 120,
+   "Inter SemiBold": 300
+  }
+ },
+ {
+  "file": "store-ur-320-in-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ur",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 117,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4805,
+   "Alexandria": 176
+  }
+ },
+ {
+  "file": "zde-ur-320-in-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ur",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 117,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5820,
+   "Alexandria": 196,
+   "DejaVu Sans": 2
+  }
+ },
+ {
+  "file": "policies-ur-320-in-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ur",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 213,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2787
+  }
+ },
+ {
+  "file": "workspace-ur-320-in-new.png",
+  "variant": "new",
+  "screen": "workspace",
+  "language": "ur",
+  "width": 320,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 213,
+  "lang": "ur",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 1893
+  }
+ },
+ {
+  "file": "store-ur-360-in-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ur",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 117,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4812,
+   "Alexandria": 180
+  }
+ },
+ {
+  "file": "zde-ur-360-in-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ur",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 117,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5837,
+   "Alexandria": 198,
+   "DejaVu Sans": 2
+  }
+ },
+ {
+  "file": "policies-ur-360-in-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ur",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 213,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2793
+  }
+ },
+ {
+  "file": "workspace-ur-360-in-new.png",
+  "variant": "new",
+  "screen": "workspace",
+  "language": "ur",
+  "width": 360,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 213,
+  "lang": "ur",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 1894
+  }
+ },
+ {
+  "file": "store-ur-1440-in-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 141,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 188,
+   "Noto Nastaliq Urdu": 5966
+  }
+ },
+ {
+  "file": "zde-ur-1440-in-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "my-workspace",
+    "width": 141,
+    "height": 48
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 207,
+   "Noto Nastaliq Urdu": 5856,
+   "DejaVu Sans": 2
+  }
+ },
+ {
+  "file": "policies-ur-1440-in-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 238,
+  "lang": "ur",
+  "mode": "in",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 6,
+   "Noto Nastaliq Urdu": 2824
+  }
+ },
+ {
+  "file": "workspace-ur-1440-in-new.png",
+  "variant": "new",
+  "screen": "workspace",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": true,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 213,
+  "lang": "ur",
+  "mode": "in",
+  "header": null,
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2040,
+   "Liberation Mono": 6
+  }
+ },
+ {
+  "file": "store-ar-320-out-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 103,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Inter": 487,
+   "IBM Plex Sans Arabic": 1784,
+   "Inter SemiBold": 49,
+   "IBM Plex Sans Arabic SemiBold": 126,
+   "Alexandria": 390,
+   "DejaVu Sans": 4
+  }
+ },
+ {
+  "file": "zde-ar-320-out-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 103,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Inter": 777,
+   "IBM Plex Sans Arabic": 2622,
+   "Inter SemiBold": 42,
+   "Alexandria": 393,
+   "DejaVu Sans": 4,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-320-out-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 165,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Inter": 278,
+   "IBM Plex Sans Arabic": 1154,
+   "Alexandria": 13,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-ar-360-out-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 103,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Inter": 535,
+   "IBM Plex Sans Arabic": 1949,
+   "Inter SemiBold": 75,
+   "IBM Plex Sans Arabic SemiBold": 137,
+   "Alexandria": 445,
+   "DejaVu Sans": 5
+  }
+ },
+ {
+  "file": "zde-ar-360-out-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 103,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Inter": 794,
+   "IBM Plex Sans Arabic": 2622,
+   "Inter SemiBold": 42,
+   "Alexandria": 394,
+   "DejaVu Sans": 4,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-360-out-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 165,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Inter": 287,
+   "IBM Plex Sans Arabic": 1154,
+   "Alexandria": 13,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-ar-1440-out-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 115,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 536,
+   "IBM Plex Sans Arabic": 2254,
+   "Inter": 626,
+   "Inter SemiBold": 107,
+   "IBM Plex Sans Arabic SemiBold": 170,
+   "DejaVu Sans": 7
+  }
+ },
+ {
+  "file": "zde-ar-1440-out-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 115,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 405,
+   "IBM Plex Sans Arabic": 2616,
+   "Inter": 822,
+   "Inter SemiBold": 43,
+   "DejaVu Sans": 4,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "policies-ar-1440-out-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ar",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 165,
+  "lang": "ar",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 19,
+   "IBM Plex Sans Arabic": 1161,
+   "Inter": 309,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-en-320-out-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 2891,
+   "Inter SemiBold": 250,
+   "Alexandria": 530
+  }
+ },
+ {
+  "file": "zde-en-320-out-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 4208,
+   "Inter SemiBold": 124,
+   "Alexandria": 532
+  }
+ },
+ {
+  "file": "policies-en-320-out-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Alexandria": 14,
+   "Inter": 1877,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-en-360-out-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 2904,
+   "Inter SemiBold": 253,
+   "Alexandria": 533
+  }
+ },
+ {
+  "file": "zde-en-360-out-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 4231,
+   "Inter SemiBold": 125,
+   "Alexandria": 534
+  }
+ },
+ {
+  "file": "policies-en-360-out-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Alexandria": 14,
+   "Inter": 1885,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-en-1440-out-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "en",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 79,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 624,
+   "Inter": 3211,
+   "DejaVu Sans": 11,
+   "Inter SemiBold": 279
+  }
+ },
+ {
+  "file": "zde-en-1440-out-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "en",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 79,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 547,
+   "DejaVu Sans": 11,
+   "Inter": 4278,
+   "Inter SemiBold": 127
+  }
+ },
+ {
+  "file": "policies-en-1440-out-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "en",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 20,
+   "DejaVu Sans": 11,
+   "Inter": 1926,
+   "Inter SemiBold": 10
+  }
+ },
+ {
+  "file": "store-ur-320-out-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4799,
+   "Alexandria": 176
+  }
+ },
+ {
+  "file": "zde-ur-320-out-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5814,
+   "Alexandria": 196,
+   "DejaVu Sans": 2
+  }
+ },
+ {
+  "file": "policies-ur-320-out-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 213,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2787
+  }
+ },
+ {
+  "file": "store-ur-360-out-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4806,
+   "Alexandria": 180
+  }
+ },
+ {
+  "file": "zde-ur-360-out-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5831,
+   "Alexandria": 198,
+   "DejaVu Sans": 2
+  }
+ },
+ {
+  "file": "policies-ur-360-out-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 213,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 2793
+  }
+ },
+ {
+  "file": "store-ur-1440-out-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 79,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 188,
+   "Noto Nastaliq Urdu": 5960
+  }
+ },
+ {
+  "file": "zde-ur-1440-out-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "sign-in",
+    "width": 79,
+    "height": 40
+   }
+  },
+  "drawnWith": {
+   "Alexandria": 207,
+   "Noto Nastaliq Urdu": 5850,
+   "DejaVu Sans": 2
+  }
+ },
+ {
+  "file": "policies-ur-1440-out-new.png",
+  "variant": "new",
+  "screen": "policies",
+  "language": "ur",
+  "width": 1440,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 238,
+  "lang": "ur",
+  "mode": "out",
+  "header": {
+   "left": 60,
+   "right": 60,
+   "cut": [],
+   "pageWider": false,
+   "account": null
+  },
+  "drawnWith": {
+   "Alexandria": 6,
+   "Noto Nastaliq Urdu": 2824
+  }
+ },
+ {
+  "file": "store-ar-320-waiting-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 103,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Inter": 487,
+   "IBM Plex Sans Arabic": 1784,
+   "Inter SemiBold": 49,
+   "IBM Plex Sans Arabic SemiBold": 126,
+   "Alexandria": 390,
+   "DejaVu Sans": 4
+  }
+ },
+ {
+  "file": "zde-ar-320-waiting-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ar",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 103,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Inter": 777,
+   "IBM Plex Sans Arabic": 2622,
+   "Inter SemiBold": 42,
+   "Alexandria": 393,
+   "DejaVu Sans": 4,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "store-ar-360-waiting-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 103,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Inter": 535,
+   "IBM Plex Sans Arabic": 1949,
+   "Inter SemiBold": 75,
+   "IBM Plex Sans Arabic SemiBold": 137,
+   "Alexandria": 445,
+   "DejaVu Sans": 5
+  }
+ },
+ {
+  "file": "zde-ar-360-waiting-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ar",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "DASHIO Latin Fallback 600 700",
+   "IBM Plex Sans Arabic 400 500",
+   "IBM Plex Sans Arabic 600",
+   "IBM Plex Sans Arabic 700",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 196,
+  "lang": "ar",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 103,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Inter": 794,
+   "IBM Plex Sans Arabic": 2622,
+   "Inter SemiBold": 42,
+   "Alexandria": 394,
+   "DejaVu Sans": 4,
+   "IBM Plex Sans Arabic SemiBold": 50
+  }
+ },
+ {
+  "file": "store-en-320-waiting-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 2891,
+   "Inter SemiBold": 250,
+   "Alexandria": 530
+  }
+ },
+ {
+  "file": "zde-en-320-waiting-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "en",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 4208,
+   "Inter SemiBold": 124,
+   "Alexandria": 532
+  }
+ },
+ {
+  "file": "store-en-360-waiting-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 2904,
+   "Inter SemiBold": 253,
+   "Alexandria": 533
+  }
+ },
+ {
+  "file": "zde-en-360-waiting-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "en",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "DASHIO Latin Fallback 400 500",
+   "Inter 400 500",
+   "Inter 600",
+   "Inter 700"
+  ],
+  "fontKB": 107,
+  "lang": "en",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "DejaVu Sans": 11,
+   "Inter": 4231,
+   "Inter SemiBold": 125,
+   "Alexandria": 534
+  }
+ },
+ {
+  "file": "store-ur-320-waiting-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4799,
+   "Alexandria": 176
+  }
+ },
+ {
+  "file": "zde-ur-320-waiting-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ur",
+  "width": 320,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5814,
+   "Alexandria": 196,
+   "DejaVu Sans": 2
+  }
+ },
+ {
+  "file": "store-ur-360-waiting-new.png",
+  "variant": "new",
+  "screen": "store",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 4806,
+   "Alexandria": 180
+  }
+ },
+ {
+  "file": "zde-ur-360-waiting-new.png",
+  "variant": "new",
+  "screen": "zde",
+  "language": "ur",
+  "width": 360,
+  "signedIn": false,
+  "faces": [
+   "Alexandria 600 900",
+   "Alexandria 600 900",
+   "DASHIO Display Fallback 600 900",
+   "Noto Nastaliq Urdu 400",
+   "Noto Nastaliq Urdu 400"
+  ],
+  "fontKB": 266,
+  "lang": "ur",
+  "mode": "waiting",
+  "header": {
+   "left": 16,
+   "right": 16,
+   "cut": [],
+   "pageWider": false,
+   "account": {
+    "cta": "account-loading",
+    "width": 67,
+    "height": 44
+   }
+  },
+  "drawnWith": {
+   "Noto Nastaliq Urdu": 5831,
+   "Alexandria": 198,
+   "DejaVu Sans": 2
+  }
+ }
+]
