@@ -9,7 +9,9 @@ const MOYASAR = { script: ["https://cdn.moyasar.com"], style: ["https://cdn.moya
 const policy = (connectSources: readonly string[], pay = false) => [
   "default-src 'self'",
   // wasm-unsafe-eval lets the browser compile WebAssembly (OpenCV.js and Tesseract.js in the master-plan drawing); it does not allow JavaScript eval.
-  ["script-src 'self' 'wasm-unsafe-eval'", ...(pay ? MOYASAR.script : [])].join(" "),
+  // inline-speculation-rules lets the store's drawn pages carry their <script type="speculationrules"> (which page to get ready on hover,
+  // scripts/lib/storePages.mjs); it allows no inline JavaScript.
+  ["script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'", ...(pay ? MOYASAR.script : [])].join(" "),
   // Component libraries inject <style> elements and React sets style attributes, so styles need 'unsafe-inline'; scripts do not.
   ["style-src 'self' 'unsafe-inline'", ...(pay ? MOYASAR.style : [])].join(" "),
   "font-src 'self' data:",

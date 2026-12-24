@@ -55,3 +55,12 @@ describe("the app-shell worker (D-33)", () => {
     expect(recorded, "client/public/brand/ changed: raise VERSION in client/public/sw.js and set BRAND_FILES to the new fingerprint").toBe(fingerprint);
   });
 });
+
+describe("the store's pages are never kept as the shell (2026-12-23: the site's root became the store)", () => {
+  it("treats /, /products and an offer's page as store pages, and the workspace's pages as the shell", () => {
+    const pattern = new RegExp((/const storePage = \/(.+)\/\.test\(/.exec(source) ?? [])[1] ?? "^$");
+    for (const path of ["/", "/products", "/products/", "/products/menu-profit"]) expect(pattern.test(path), path).toBe(true);
+    for (const path of ["/dashio", "/m/t/p", "/login", "/productsx"]) expect(pattern.test(path), path).toBe(false);
+  });
+});
+

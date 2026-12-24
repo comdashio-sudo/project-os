@@ -9,7 +9,7 @@
 //   apStop()           removes the trigger
 //   apSetIntake("a@x.com, b@y.com", "daily report, تقرير")   also pick up documents from these senders or with these words in the subject, no label needed
 //   apMakeEngineKey()  makes a new engine key in this account and turns the engine on; the key shows once in the execution log, for Vercel
-//   apCheckEngine()    sends DASHIO's engine one synthetic invoice and says whether it answered (writes one line to the runs tab, never the key)
+//   apCheckEngine()    sends DASHIO's engine one synthetic invoice and says whether it answered (the scheduled check does it hourly until it works)
 //   apSetEngine("https://<DASHIO address>/api/engine/documents/read", "<secret>")   reads invoices, inspection requests, payment claims and PDFs with DASHIO's engine
 //   apSetLanguage("en") or apSetLanguage("ar")   the language of the sheet, the alerts, the drafts and these messages (Arabic by default)
 //   apMorning()        mails this account the morning summary now (apSetup schedules it every day at 7; apSetMorning(8) or apSetMorning("off") changes that)
@@ -163,7 +163,7 @@ var AP_SAY = {
     intakeOff: function (label) { return "يلتقط Autopilot الآن الرسائل التي عليها التصنيف «" + label + "» فقط.\nلإضافة مرسلين أو كلمات: شغّل apSetIntake."; },
     engineOn: "صار Autopilot يقرأ الفواتير الضريبية وطلبات الفحص والمستخلصات وملفات PDF بمحرك DASHIO، ويكتبها في «سجل الفواتير» و«سجل طلبات الفحص» و«سجل المستخلصات» مع ما يحتاج مراجعة. الملف يُقرأ في الذاكرة ولا يُحفظ عند DASHIO.\nالخطوة التالية: شغّل apRunNow أو انتظر الفحص المجدول.",
     engineOff: "أُوقف محرك DASHIO: يقرأ Autopilot التقارير اليومية وجداول الفواتير بالقارئ المحلي فقط.\nلتشغيله: شغّل apSetEngine بالعنوان والمفتاح.",
-    keyMade: function (url) { return "صُنع مفتاح محرك جديد وحُفظ في هذا الحساب، وشُغّل المحرك على " + url + ".\nالخطوة التالية: انسخ المفتاح الظاهر في السطر التالي من السجل إلى Vercel (مشروع dashio، متغير DOCUMENT_ENGINE_SECRET)، ثم أعد النشر، ثم شغّل apCheckEngine."; },
+    keyMade: function (url) { return "صُنع مفتاح محرك جديد وحُفظ في هذا الحساب، وشُغّل المحرك على " + url + ".\nالخطوة التالية: انسخ المفتاح الظاهر في السطر التالي من السجل إلى Vercel (مشروع dashio، متغير DOCUMENT_ENGINE_SECRET)، ثم أعد النشر. بعدها يفحص Autopilot المحرك وحده كل ساعة حتى يعمل، ويكتب النتيجة في «التشغيلات»."; },
     keyLine: function (k) { return "مفتاح المحرك (يظهر هنا مرة واحدة، لا ترسله لأحد): " + k; },
     checkOk: function (no) { return "المحرك يعمل: قرأ فاتورة اصطناعية رقم " + no + ". صار Autopilot يملأ السجلات الثلاثة من ملفات Word وPDF.\nالخطوة التالية: شغّل apSendSelfTest أو انتظر الفحص المجدول."; },
     checkNoKey: "لا يوجد مفتاح محرك في هذا الحساب.\nالخطوة التالية: شغّل apMakeEngineKey.",
@@ -193,7 +193,7 @@ var AP_SAY = {
     intakeOff: function (label) { return "Autopilot now picks up only messages labelled \"" + label + "\".\nTo add senders or words: run apSetIntake."; },
     engineOn: "Autopilot now reads tax invoices, inspection requests, payment claims and PDFs with the DASHIO engine, and writes them to \"Invoice register\", \"Inspection requests\" and \"Payment claims\" with what needs review. The file is read in memory and not kept at DASHIO.\nNext step: run apRunNow or wait for the scheduled check.",
     engineOff: "The DASHIO engine is off: Autopilot reads daily reports and invoice sheets with the local reader only.\nTo turn it on: run apSetEngine with the address and the key.",
-    keyMade: function (url) { return "A new engine key was made and saved in this account, and the engine is on at " + url + ".\nNext step: copy the key in the next log line to Vercel (project dashio, variable DOCUMENT_ENGINE_SECRET), redeploy, then run apCheckEngine."; },
+    keyMade: function (url) { return "A new engine key was made and saved in this account, and the engine is on at " + url + ".\nNext step: copy the key in the next log line to Vercel (project dashio, variable DOCUMENT_ENGINE_SECRET), redeploy. Autopilot then checks the engine by itself every hour until it works, and writes the result in \"Runs\"."; },
     keyLine: function (k) { return "Engine key (shown here once, send it to no one): " + k; },
     checkOk: function (no) { return "The engine works: it read synthetic invoice " + no + ". Autopilot now fills the three registers from Word and PDF files.\nNext step: run apSendSelfTest or wait for the scheduled check."; },
     checkNoKey: "There is no engine key in this account.\nNext step: run apMakeEngineKey.",
@@ -287,7 +287,16 @@ function apRunNow(how) {
   } finally { lock.releaseLock(); }
 }
 /** Called by the time-driven trigger that apSetup installs. */
-function apTrigger_() { return apRunNow("trigger"); }
+function apTrigger_() { apAutoEngineCheck_(); return apRunNow("trigger"); }
+/** Until the engine has answered once, the scheduled check tries it itself: at most once an hour, 48 times, so nobody has to run apCheckEngine. */
+function apAutoEngineCheck_() {
+  var p = apProps_();
+  if (!p.getProperty("AP_ENGINE_SECRET") || p.getProperty("AP_ENGINE_OK") === "1") return;
+  var last = Number(p.getProperty("AP_ENGINE_LAST_CHECK") || 0), tries = Number(p.getProperty("AP_ENGINE_CHECKS") || 0), now = new Date().getTime();
+  if (tries >= 48 || now - last < 55 * 60 * 1000) return;
+  p.setProperty("AP_ENGINE_LAST_CHECK", String(now)); p.setProperty("AP_ENGINE_CHECKS", String(tries + 1));
+  try { apCheckEngine(); } catch (e) { /* a failed check never stops the scheduled run */ }
+}
 
 /** Step 4: the morning summary, to this account only, from what the sheet holds for the last 24 hours. Quiet when nothing happened. */
 function apMorning(how) {
@@ -334,6 +343,7 @@ function apMakeEngineKey(url) {
   if (!/^https:\/\//.test(u)) { apConfig_(); return apSay_(apSays_().engineBadUrl); }
   var k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
   var p = apProps_(); p.setProperty("AP_ENGINE_URL", u); p.setProperty("AP_ENGINE_SECRET", k);
+  p.deleteProperty("AP_ENGINE_OK"); p.deleteProperty("AP_ENGINE_CHECKS"); p.deleteProperty("AP_ENGINE_LAST_CHECK");
   var message = apSay_(apSays_().keyMade(u), apConfig_().sheetId);
   Logger.log(apSays_().keyLine(k));
   return message;
@@ -347,6 +357,7 @@ function apCheckEngine() {
   var no = res && res.answer && res.answer.fields ? (res.answer.fields.invoiceNo || "") : "";
   var ok = !!(res && res.answer && res.answer.kind === "invoice" && res.answer.read);
   var message = ok ? t.checkOk(no || "INV-TEST-0001") : res && res.error && /^403/.test(res.error) ? t.checkAuth : t.checkFail(res && res.error ? res.error : (res && res.answer ? "kind " + res.answer.kind : "no answer"));
+  var p = apProps_(); if (ok) p.setProperty("AP_ENGINE_OK", "1"); else p.deleteProperty("AP_ENGINE_OK");
   try { env.appendRows("runs", [[env.stamp(new Date()), t.checkHow(ok ? "OK " + (no || "INV-TEST-0001") : (res && res.error) || "not read"), "", "", "", "", "", "", AP_VERSION]]); } catch (e) { /* the log has the message */ }
   return apSay_(message, cfg.sheetId);
 }

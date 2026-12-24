@@ -5,12 +5,12 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
 import { storeMoney } from "./money";
-import { BankTransferDetails } from "./BankTransferDetails";
+import { ContactToBuy } from "./ContactToBuy";
 
 // D126-STORE: buying one item. Every figure on this card is the SERVER's quote (server/storeCommerce.ts), and the checkout charges what the server computes
 // again inside its own transaction: nothing typed here is a price. The consent box is unticked until the buyer ticks it (Saudi PDPL), and it only says they
 // agree to hear about our other products. Off production the payment is the TEST one; in production (storeCommerce.paymentMode) the card says how to pay by
-// bank transfer, which the owner records on /store-admin once the money arrives (decision D-37), and the test button is not shown.
+// «contact us» until card payment is live (owner's order V6, 2026-12-23: no bank transfer in the buying path), and the test button is not shown.
 export function CheckoutPanel({ sku, onBought }: { sku: string; onBought: () => void }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, {
@@ -26,7 +26,7 @@ export function CheckoutPanel({ sku, onBought }: { sku: string; onBought: () => 
   // a full page load, so the pay page's own security policy (which allows Moyasar's script) applies
   const moyasar = trpc.storeCommerce.moyasarStart.useMutation({ onSuccess: started => { window.location.assign(started.payUrl); }, onError: () => { void quote.refetch(); } });
   const mode = trpc.storeCommerce.paymentMode.useQuery(undefined, { staleTime: 300_000 });
-  const bank = mode.data?.mode === "bank_transfer";
+  const contact = mode.data?.mode === "contact";
   const card = mode.data?.mode === "moyasar";
   const q = quote.data;
   const row = (label: string, value: string, strong = false) => <div className="flex items-baseline justify-between gap-3"><dt className={strong ? "font-semibold" : "text-muted-foreground"}>{label}</dt><dd className={strong ? "text-lg font-bold" : ""}>{value}</dd></div>;
@@ -43,8 +43,8 @@ export function CheckoutPanel({ sku, onBought }: { sku: string; onBought: () => 
         </dl>
       ) : null}
       {q?.needsIdentityForOffers ? <p className="text-sm text-muted-foreground">{t.identity}</p> : null}
-      {bank ? <BankTransferDetails compact /> : null}
-      {bank ? null : <>
+      {contact ? <ContactToBuy compact product={sku} /> : null}
+      {contact ? null : <>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <Field label={t.code}>{props => <TextInput {...props} dir="ltr" value={code} maxLength={40} onChange={event => setCode(event.target.value)} />}</Field>
         <Button variant="secondary" type="button" disabled={!code.trim()} onClick={() => setApplied(code.trim())}>{t.apply}</Button>

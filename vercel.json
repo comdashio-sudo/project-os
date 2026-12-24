@@ -11,9 +11,8 @@
     "deploymentEnabled": {
       "*": false,
       "**": false,
-      "main": true,
-      "production": true,
-      "staging": true
+      "main": false,
+      "production": false
     }
   },
   "github": {

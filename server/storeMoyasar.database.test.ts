@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { like, sql } from "drizzle-orm";
 import type { Request, Response } from "express";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { moyasarWebhookHandler } from "./moyasarWebhook";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
+// every tool counts as open here; the closed-tool gate has its own tests (server/storeSaleGate*.database.test.ts)
+vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true }));
 
 // Owner's P0 order 2026-12-22 («المسار المجاني»): a card payment through Moyasar opens the item only from Moyasar's verified webhook, at the server's own
 // frozen price, once. Through the real router and the real webhook handler on a real database under the application's restricted role. Synthetic people

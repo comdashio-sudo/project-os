@@ -39,7 +39,7 @@
 | `SUPABASE_ADMIN_DATABASE_URL`، `SUPABASE_DB_CA` | `supabase-setup.yml` |
 | `SUPABASE_ACCESS_TOKEN` | `bootstrap.yml`، `scripts/bootstrap/*` |
 | `VERCEL_TOKEN` | `scripts/ci/vercel-*`، `scripts/bootstrap/run.ts` |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | `post-deploy.yml`، `promote-production.yml`، `migrate-production.yml` |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `post-deploy.yml`، `migrate-production.yml` |
 | `TEST_DATABASE_URL`، `TEST_APP_DATABASE_URL`، `TEST_DB_NO_FALLBACK`، `GOTRUE_LIVE_URL`، `ODOO_*`، `LOAD_API_V1*`، `PROJECT_OS_P6_PERF`، `CI`، `VITEST` | الاختبارات وحدها |
 
 ## 3. مذكور في الوثائق وغير مستعمل في الكود

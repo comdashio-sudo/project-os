@@ -1,14 +1,13 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { RatingBar } from "@/components/store/RatingBar";
-import { Badge, Button, Card, DirectionProvider, Field, PageIntro, TextInput } from "@/components/ds";
-import { formatDateTime } from "@/components/ds/format";
+import { Badge, Button, Card, DirectionProvider, Field, PageIntro, TextInput, formatRiyadhDateTime } from "@/components/ds";
 import { StoreInvoices } from "@/components/store/StoreInvoices";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { CheckedForm } from "@/components/CheckedForm";
 import { SourceNotice } from "@/components/SectionResilience";
-import { TOOL_SKU, toolFromSlug, type StoreItem } from "@shared/storeCatalog";
+import { TOOL_SKU, WEEK_TRIAL_TOOLS, toolFromSlug, type StoreItem } from "@shared/storeCatalog";
 import { CheckoutPanel } from "@/components/store/CheckoutPanel";
 import React, { useEffect, useState } from "react";
 import "./Products.store.css";
@@ -42,7 +41,8 @@ export default function TryTool() {
   const endsAt = access.data?.trialEndsAt ? new Date(access.data.trialEndsAt) : null;
   const leftMs = state === "trial_active" && endsAt ? Math.max(0, endsAt.getTime() - now) : 0;
   // owner's decision 2026-12-22: Zero Data Entry's trial is a week (server/productTrials.ts trialLengthMs), so a long trial counts days and hours, not seconds
-  const week = (access.data?.trialLengthMs ?? 0) > 60 * 60 * 1000;
+  // before the server answers, the page already knows the length from the shared list, so it never says «30 minutes» and then «a week» (2026-12-23)
+  const week = access.data ? access.data.trialLengthMs > 60 * 60 * 1000 : WEEK_TRIAL_TOOLS.includes(product);
   const clockText = leftMs >= 60 * 60 * 1000
     ? `${t.days(Math.floor(leftMs / 86_400_000))} ${t.hours(Math.floor((leftMs % 86_400_000) / 3_600_000))}`
     : `${Math.floor(leftMs / 60000)}:${String(Math.floor((leftMs % 60000) / 1000)).padStart(2, "0")}`;
@@ -62,9 +62,9 @@ export default function TryTool() {
                   <p className="text-sm font-semibold" role="status">{state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
                   {/* owner, 2026-12-23 («لا يُجدَّد تلقائياً»): a paid month shows its end; after it, «the period ended, renew», and the checkout below takes the renewal */}
                   {state === "paid" || access.data?.subscriptionEnded ? <StoreInvoices /> : null}
-                  {state === "paid" && access.data?.paidUntil ? <p className="text-sm" data-paid-until>{t.paidUntil}: {formatDateTime(new Date(access.data.paidUntil), language)}</p> : null}
-                  {state !== "paid" && access.data?.subscriptionEnded ? <div className="flex flex-col gap-1" data-subscription-ended><p className="text-sm font-semibold">{t.ended}</p><p className="text-sm">{t.endedLine} {access.data.paidUntil ? formatDateTime(new Date(access.data.paidUntil), language) : ""}. {t.keptLine}</p></div> : null}
-                  {state === "trial_active" && endsAt ? <p className="text-sm" dir={week ? undefined : "ltr"} data-countdown>{t.left}: {clockText} · {t.ends}: {formatDateTime(endsAt, language)}</p> : null}
+                  {state === "paid" && access.data?.paidUntil ? <p className="text-sm" data-paid-until>{t.paidUntil}: {formatRiyadhDateTime(new Date(access.data.paidUntil), language)}</p> : null}
+                  {state !== "paid" && access.data?.subscriptionEnded ? <div className="flex flex-col gap-1" data-subscription-ended><p className="text-sm font-semibold">{t.ended}</p><p className="text-sm">{t.endedLine} {access.data.paidUntil ? formatRiyadhDateTime(new Date(access.data.paidUntil), language) : ""}. {t.keptLine}</p></div> : null}
+                  {state === "trial_active" && endsAt ? <p className="text-sm" dir={week ? undefined : "ltr"} data-countdown>{t.left}: {clockText} · {t.ends}: {formatRiyadhDateTime(endsAt, language)}</p> : null}
                   {state === "trial_active" && week ? <p className="text-sm" data-files-left>{t.filesLeft(access.data?.resultsLeft ?? 0)}</p> : null}
                   {state === "identity_required" ? (
                     <CheckedForm className="flex flex-col gap-3 sm:flex-row sm:items-end" serverError={register.error} onSubmit={event => { event.preventDefault(); register.mutate({ phone }); }}>

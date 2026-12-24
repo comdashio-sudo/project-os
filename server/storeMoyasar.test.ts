@@ -51,7 +51,7 @@ describe("what a webhook means", () => {
     expect(isPayPagePath(`/pay/${INTENT}`)).toBe(true);
     expect(isPayPagePath("/products")).toBe(false);
     expect(isPayPagePath(`/pay/${INTENT}/x`)).toBe(false);
-    expect(PAY_PAGE_CONTENT_SECURITY_POLICY).toContain("script-src 'self' 'wasm-unsafe-eval' https://cdn.moyasar.com");
+    expect(PAY_PAGE_CONTENT_SECURITY_POLICY).toContain("script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules' https://cdn.moyasar.com");
     expect(PAY_PAGE_CONTENT_SECURITY_POLICY).toContain("connect-src 'self' https://*.supabase.co https://api.moyasar.com");
     expect(CONTENT_SECURITY_POLICY).not.toContain("moyasar");
   });

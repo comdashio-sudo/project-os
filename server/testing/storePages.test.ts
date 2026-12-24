@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
+import { DRAWN_PAGES, FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
 import { FIRST_PAINT_ID as PAGE_FIRST_PAINT_ID } from "../../client/src/components/store/firstPaint";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -52,6 +52,10 @@ describe("the store's own first page (owner's order 2026-12-23, speed)", () => {
     expect(html).toMatch(/<div id="root"><div class="boot"/); // the app still starts in #root, under the drawing
   });
 
+  it("draws the store's policies page (/policies) at build time like the other public pages (owner, 2026-12-23 «انشره»)", () => {
+    expect(DRAWN_PAGES).toContainEqual({ path: "/policies", page: "src/pages/StorePolicies.tsx", file: "store-pages/_policies.html" });
+  });
+
   it("finds each offer's page once from the list's links, and keeps every drawn page under one folder", () => {
     expect(offerSlugs('<a href="/products/zero-data-entry">a</a><a href="/products/invest">b</a><a href="/products/zero-data-entry">c</a><a href="/products">all</a><a href="https://x.example/products/evil">x</a>')).toEqual(["zero-data-entry", "invest"]);
     expect(offerPageFile("invest")).toBe("store-pages/invest.html");
@@ -72,5 +76,67 @@ describe("the store's own first page (owner's order 2026-12-23, speed)", () => {
     expect(build.indexOf("...STORE_PAGES.map(")).toBeLessThan(build.indexOf('dest: "/index.html"'));
     expect(build.indexOf('handle: "filesystem"')).toBeLessThan(build.indexOf("...STORE_PAGES.map("));
     expect(build).toContain('!source.includes(`${join("dist", "public", ".vite")}`)');
+  });
+});
+
+describe("the store's prices drawn in at build time (owner 2026-12-23 15:32, speed)", async () => {
+  const { SEED_ID, fetchStoreSeed } = await import("../../scripts/lib/storePages.mjs");
+  const { SEED_ID: PAGE_SEED_ID, readStoreSeed, applyStoreSeed } = await import("../../client/src/lib/storeSeed");
+  const superjson = (await import("superjson")).default;
+
+  it("writes the seed as inert JSON that cannot close its script, and a drawn page no longer fades the app in", () => {
+    const seed = JSON.stringify({ storefront: superjson.serialize({ note: "</script><script>alert(1)</script>" }) });
+    const html = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "<main>drawn</main>", seed);
+    expect(SEED_ID).toBe(PAGE_SEED_ID);
+    expect(html).toContain(`<script type="application/json" id="${SEED_ID}">`);
+    expect(html).not.toContain("</script><script>alert(1)");
+    const unfaded = (page: string) => page.split("\n").filter(line => line.trim() === "#root > :not(.boot) { animation: none; }").length;
+    expect(unfaded(html)).toBe(1);
+    expect(html).toContain("body:has(#store-first-paint) #root { opacity: 0; }"); // the app's copy is not a second, later largest paint
+    expect(unfaded(storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx")))).toBe(0);
+    // the page reads back what the build wrote
+    const text = html.match(new RegExp(`<script type="application/json" id="${SEED_ID}">([\\s\\S]*?)</script>`))?.[1] ?? "";
+    const doc = { getElementById: (id: string) => (id === PAGE_SEED_ID ? ({ textContent: text } as HTMLElement) : null) };
+    expect(readStoreSeed(doc)).toEqual({ storefront: { note: "</script><script>alert(1)</script>" }, paymentMode: undefined });
+    expect(readStoreSeed({ getElementById: () => ({ textContent: "{not json" }) as unknown as HTMLElement })).toBeNull();
+  });
+
+  it("puts the seed in the cache marked old, so the app still asks the server; nothing when there is none", () => {
+    const calls: unknown[] = [];
+    const setData = (name: string) => (input: undefined, data: unknown, options?: { updatedAt?: number }) => calls.push([name, input, data, options]);
+    const utils = { storeCommerce: { storefront: { setData: setData("storefront") }, paymentMode: { setData: setData("paymentMode") } } };
+    applyStoreSeed(utils as never, null);
+    expect(calls).toEqual([]);
+    applyStoreSeed(utils as never, { storefront: { skus: [] }, paymentMode: { mode: "contact" } });
+    expect(calls).toEqual([["storefront", undefined, { skus: [] }, { updatedAt: 1 }], ["paymentMode", undefined, { mode: "contact" }, { updatedAt: 1 }]]);
+  });
+
+  it("asks the live server for both public reads and gives up quietly on any failure", async () => {
+    let asked = "";
+    const ok = async (url: string) => { asked = url; return { ok: true, json: async () => [{ result: { data: { json: { skus: [1] } } } }, { result: { data: { json: "contact" } } }] }; };
+    expect(await fetchStoreSeed("https://example.test/", ok as never)).toEqual({ storefront: { json: { skus: [1] } }, paymentMode: { json: "contact" } });
+    expect(asked.startsWith("https://example.test/api/trpc/storeCommerce.storefront,storeCommerce.paymentMode?batch=1&input=")).toBe(true);
+    expect(await fetchStoreSeed("https://example.test", (async () => ({ ok: false })) as never)).toBeNull();
+    expect(await fetchStoreSeed("https://example.test", (async () => ({ ok: true, json: async () => [{ error: {} }] })) as never)).toBeNull();
+    expect(await fetchStoreSeed("https://example.test", (async () => { throw new Error("offline"); }) as never)).toBeNull();
+  });
+});
+
+describe("a drawn store page needs nothing else for its first paint (owner 2026-12-23, «in the blink of an eye»)", () => {
+  it("writes its styles into the page, puts the main script behind it, and gets the next store page ready on hover", () => {
+    const css: Record<string, string> = { "assets/index-BBBBBBBB.css": "body{color:red}", "assets/Products-EEEEEEEE.css": "a{b:c}</style><script>x</script>", "assets/LiveStage-GGGGGGGG.css": ".x{y:z}" };
+    const html = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "<main>drawn</main>", "", file => css[file]!);
+    expect(html).not.toContain('rel="stylesheet"');
+    expect(html).toContain('<style data-inline="/assets/index-BBBBBBBB.css">body{color:red}</style>');
+    expect(html).toContain('<style data-inline="/assets/LiveStage-GGGGGGGG.css">.x{y:z}</style>');
+    expect(html).not.toContain("</style><script>x");
+    expect(html).toContain('<script type="module" crossorigin fetchpriority="low" src="/assets/index-AAAAAAAA.js">');
+    const rules = JSON.parse(html.match(/<script type="speculationrules">([\s\S]*?)<\/script>/)![1]!);
+    expect(rules.prerender[0].eagerness).toBe("moderate");
+    // a page that is not drawn keeps its stylesheet links and no speculation
+    const plain = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "", "", file => css[file]!);
+    expect(plain).toContain('<link rel="stylesheet" crossorigin href="/assets/index-BBBBBBBB.css">');
+    expect(plain).not.toContain("speculationrules");
+    expect(plain).not.toContain('fetchpriority="low" src=');
   });
 });

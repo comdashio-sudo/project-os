@@ -18,6 +18,8 @@ vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { rate: { useMutation: () 
     export: { useMutation: () => ({ mutate: h.exportMutate, isPending: false }) },
   },
 } }));
+// the subscribe panel has its own tests (CheckoutPanel); here it only has to be there, for this product
+vi.mock("@/components/store/CheckoutPanel", () => ({ CheckoutPanel: ({ sku }: { sku: string }) => <section data-checkout={sku} /> }));
 afterEach(() => { cleanup(); vi.useRealTimers(); h.previewMutate.mockReset(); h.exportMutate.mockReset(); h.previewData = undefined; h.access = null; h.language = "en"; window.localStorage.clear(); });
 
 const NOW = Date.UTC(2026, 11, 21, 7, 0, 0);
@@ -36,7 +38,7 @@ describe("Collections Agent screen", () => {
   it("before anything: the trial waits for the first import, the start button waits for a source, export is locked, and it says nothing is sent", () => {
     h.access = { state: "none", trialEndsAt: null, exportAllowed: false };
     render(<CollectionsTry />);
-    expect(screen.getByRole("status").textContent).toBe("The 30-minute trial starts at your first successful import.");
+    expect(screen.getByRole("status").textContent).toBe("The one-week trial (up to 25 imports) starts at your first successful import.");
     expect((screen.getByRole("button", { name: "Start the agent" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Export Excel" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/nothing is sent from it/)).toBeTruthy();
@@ -65,7 +67,7 @@ describe("Collections Agent screen", () => {
     expect(document.querySelector("[data-open]")).toBeNull();
     fireEvent.click(screen.getByLabelText(/I've looked over the message/));
     const email = document.querySelector("[data-open=email]") as HTMLAnchorElement;
-    expect(email.getAttribute("href")).toMatch(/^mailto:ap%40client\.example\.test\?subject=Follow-up/);
+    expect(email.getAttribute("href")).toMatch(/^mailto:ap%40client\.example\.test\?subject=Reminder%3A/);
     expect((document.querySelector("[data-open=whatsapp]") as HTMLAnchorElement).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/966500000001\?text=/);
     // the debtor with no contact is in the board but cannot be in the batch
     expect(screen.getAllByText("No email or WhatsApp for this customer. Add them in the file.")).toHaveLength(1);
@@ -98,13 +100,29 @@ describe("Collections Agent screen", () => {
     expect(Array.from(gov.querySelectorAll("a")).map(a => a.getAttribute("href"))).toEqual(ART_132.sources.map(s => s.url));
   });
 
-  it("when the server's end time passes the plan is hidden, nothing was charged, and the start button locks", () => {
+  it("a week's trial counts days and hours, not minutes (owner's «موافق» 2026-12-23)", () => {
+    vi.useFakeTimers({ now: NOW });
+    const week = { ...running, trialEndsAt: new Date(NOW + 7 * 86_400_000 - 3_600_000).toISOString() };
+    h.access = week; h.previewData = previewData(week);
+    render(<CollectionsTry />);
+    expect(screen.getByRole("status").textContent).toBe("Trial running: 6 days 23 hours left");
+  });
+
+  it("when the server's end time passes the end is not a dead end: what was read stays, sending and new runs lock, and the price and the way to subscribe show", () => {
     vi.useFakeTimers({ now: NOW });
     h.access = running; h.previewData = previewData();
     render(<CollectionsTry />);
     act(() => { vi.advanceTimersByTime(30 * 60_000 + 1000); });
     expect(screen.getByRole("status").textContent).toBe("Your trial has ended. Nothing was charged. Export opens once payment is confirmed.");
-    expect(document.querySelector("[data-board]")).toBeNull();
+    expect(document.querySelector("[data-board]")).not.toBeNull(); // the plan stays readable
+    expect(document.querySelector("[data-trial-end] [data-checkout]")?.getAttribute("data-checkout")).toBe("COLLECTIONS");
+    expect((screen.getByRole("button", { name: "Recalculate" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Export Excel" }) as HTMLButtonElement).disabled).toBe(true);
+    // NEGATIVE: no reminder can be opened for sending once the trial ended, even with the day's batch confirmed
+    const confirm = document.querySelector("[data-batch] [role=checkbox], [data-batch] input[type=checkbox]") as HTMLElement | null;
+    expect(confirm).not.toBeNull();
+    fireEvent.click(confirm as HTMLElement);
+    expect(document.querySelector('a[href^="mailto:"], a[href*="wa.me"]')).toBeNull();
   });
 
   it("paid: export opens", () => {
@@ -122,6 +140,6 @@ describe("Collections Agent screen", () => {
     h.language = "ar"; h.access = running; h.previewData = previewData();
     render(<CollectionsTry />);
     expect(screen.getByText("وكيل التحصيل: جرّبه بفواتيرك")).toBeTruthy();
-    expect(document.querySelector("[data-reminder='example trading']")!.textContent).toContain("متابعة: مبالغ متأخرة");
+    expect(document.querySelector("[data-reminder='example trading']")!.textContent).toContain("تذكير: مبالغ متأخرة");
   });
 });

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { like, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import type { Mailer, OutgoingMail } from "./_core/auth/mailer";
@@ -8,6 +8,8 @@ import { getDb } from "./db";
 import { appRouter } from "./routers";
 import { sendStoreCampaign, testCheckout } from "./storeCommerce";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
+// every tool counts as open here; the closed-tool gate has its own test (server/storeSaleGate.database.test.ts)
+vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true }));
 
 // D126-STORE (owner, 2026-12-21: «تعديل الاسعار ب اعتباري صاحب المتجر», «او عمل عروض», «وبعدد اشخاص محددين», invitations to past buyers): prices, offers and
 // campaigns through the real router on a real database, under the application's restricted role. Synthetic people (*.example.test), made-up phone numbers,
@@ -66,6 +68,17 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("store prices
   const offer = (over: Partial<Parameters<ReturnType<typeof caller>["storeCommerce"]["createOffer"]>[0]> = {}) => ({
     titleAr: "عرض الإطلاق", titleEn: "Launch offer", kind: "percent" as const, value: 20, skus: [SKU], startsAt: iso(clock.now - 60_000), endsAt: iso(clock.now + 86_400_000),
     code: null, maxPeople: null, showSeatsLeft: true, active: true, ...over });
+
+  it("nothing unproven is sold: the 169 bundle (it holds Autopilot) is off the storefront and refused at quote, and the 99 offer names Zero Data Entry alone", async () => {
+    const front = (await caller("plain").storeCommerce.storefront()).items;
+    expect(front.find(i => i.sku === "DASHIO_THREE")).toBeUndefined();
+    expect(front.some(i => i.tools.includes("AUTOPILOT"))).toBe(false); // Autopilot is a preview: no price row names it to the buyer
+    const docs = front.find(i => i.sku === "DOCS_EMPLOYEE")!;
+    expect(docs.name).toEqual({ ar: "موظف المستندات (Zero Data Entry)", en: "The documents employee (Zero Data Entry)" });
+    expect(docs.tools).toEqual(["ZERO_DATA_ENTRY"]);
+    expect(await code(caller("buyer").storeCommerce.quote({ sku: "DASHIO_THREE" }))).toBe("PROJECT_OS_STORE_PRICE_NOT_FOUND");
+    expect((await adminView()).prices.find(p => p.sku === "DASHIO_THREE")?.amountHalalas).toBe(16900); // hidden, not deleted: the owner still sees the row
+  });
 
   it("only the platform administrator reads the admin view or changes a price or an offer, and every change is logged with before and after", async () => {
     expect(await caller("buyer").storeCommerce.adminOverview()).toEqual({ allowed: false }); // the screen shows «owner only»; nothing of the store is read

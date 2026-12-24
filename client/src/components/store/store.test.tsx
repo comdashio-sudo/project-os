@@ -4,13 +4,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ storefront: null as unknown, quote: null as unknown, mutate: vi.fn(), cardMutate: vi.fn(), language: "ar" as "ar" | "en", mode: "test" as "test" | "bank_transfer" | "moyasar", bank: null as null | { iban: string; holder: string; bankName: string | null } }));
+const state = vi.hoisted(() => ({ storefront: null as unknown, quote: null as unknown, mutate: vi.fn(), cardMutate: vi.fn(), language: "ar" as "ar" | "en", mode: "test" as "test" | "contact" | "moyasar", bank: null as null | { iban: string; holder: string; bankName: string | null } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => leadMutation },
   storefront: { useQuery: () => ({ data: state.storefront, isLoading: false }) },
   quote: { useQuery: () => ({ data: state.quote, refetch: vi.fn() }) },
-  paymentMode: { useQuery: () => ({ data: { mode: state.mode, bank: state.bank } }) },
+  paymentMode: { useQuery: () => ({ data: { mode: state.mode } }) },
   testCheckout: { useMutation: () => ({ mutate: state.mutate, isPending: false, data: undefined, error: null }) },
   moyasarStart: { useMutation: () => ({ mutate: state.cardMutate, isPending: false, data: undefined, error: null }) },
 } } }));
@@ -53,35 +53,29 @@ describe("the store's prices and checkout (D126-STORE)", () => {
     expect(state.mutate).toHaveBeenLastCalledWith({ sku: "INVEST", code: null, consent: true });
   });
 
-  it("D126 journey: in production the card explains the bank transfer and shows no test-payment button", () => {
-    state.language = "en"; state.mode = "bank_transfer";
+  it("in production the card says how to subscribe now by contacting us, with no bank account and no test-payment button (owner's order V6)", () => {
+    state.language = "en"; state.mode = "contact";
     state.quote = { sku: "DOCS_EMPLOYEE", unit: "month", listHalalas: 9900, discountHalalas: 0, netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385, offer: null, needsIdentityForOffers: false, codeRejected: false };
     const { container } = render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />);
     expect(container.querySelector("[data-quote]")?.textContent).toContain("113.85");
-    expect(container.querySelector('[data-payment="bank_transfer"]')?.textContent).toContain("How to subscribe now");
+    const block = container.querySelector('[data-payment="contact"]') as HTMLElement;
+    expect(block.querySelector("h3")?.textContent).toBe("How to subscribe now");
+    expect(block.textContent).toContain("not linked yet");
+    expect(block.textContent).not.toMatch(/IBAN|bank transfer/i);
+    expect(block.querySelector('[data-lead-form="DOCS_EMPLOYEE"]')).toBeTruthy();
+    expect((block.querySelector('[data-cta="contact-tiktok"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
     expect(screen.queryByRole("button", { name: "Pay (test payment)" })).toBeNull();
     expect(state.mutate).not.toHaveBeenCalled();
-    // until the owner sets the account on the server, it says so plainly and promises no e-mail that nobody sends
-    // until payment is linked, the buyer is sent to a real contact path (owner, 2026-12-23), never left at an empty box
-    const missing = container.querySelector('[data-bank="missing"]') as HTMLElement;
-    expect(missing.textContent).toContain("not linked yet");
-    expect(missing.querySelector("h3")?.textContent).toBe("How to subscribe now"); // no «bank transfer» heading over a block with no bank account
-    const contact = missing.querySelector('[data-cta="contact-tiktok"]') as HTMLAnchorElement;
-    expect(contact.getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
-    expect(contact.textContent).toContain("@dashio.sa");
   });
 
-  it("shows the bank account the owner set on the server, the IBAN read left to right in groups of four, and asks for the account's e-mail in the note", () => {
-    state.language = "ar"; state.mode = "bank_transfer";
-    state.bank = { iban: "SA8400000000000000012345", holder: "شركة اختبار", bankName: "بنك اختبار" };
+  it("NEGATIVE (owner, 2026-12-23, V6): even if the server still holds a bank account, the store shows no IBAN and no transfer steps, only the way to ask us", () => {
+    state.language = "ar"; state.mode = "contact";
+    (state as Record<string, unknown>).bank = { iban: "SA8400000000000000012345", holder: "شركة اختبار", bankName: "بنك اختبار" };
     state.quote = { sku: "DOCS_EMPLOYEE", unit: "month", listHalalas: 9900, discountHalalas: 0, netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385, offer: null, needsIdentityForOffers: false, codeRejected: false };
     const { container } = render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />);
-    const block = container.querySelector('[data-bank="published"]') as HTMLElement;
-    expect(block.querySelector("[data-iban]")?.textContent).toBe("SA84 0000 0000 0000 0001 2345");
-    expect(block.querySelector("[data-iban]")?.getAttribute("dir")).toBe("ltr");
-    expect(block.textContent).toContain("شركة اختبار");
-    expect(block.textContent).toContain("بريد حسابك");
-    expect(block.querySelector('[data-cta="copy-iban"]')).toBeTruthy();
+    expect(container.querySelector('[data-bank], [data-iban], [data-cta="copy-iban"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/SA84|آيبان|IBAN|شركة اختبار/);
+    expect(container.querySelector('[data-payment="contact"] [data-lead-form]')).toBeTruthy();
   });
   it("with Moyasar set up here, the button opens the card payment with the server's quote and never records a test purchase (owner's P0 order 2026-12-22)", async () => {
     state.language = "en";

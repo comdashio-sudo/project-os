@@ -61,16 +61,16 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
     expect(JSON.stringify(front)).toContain("COLLECTIONS");
   });
 
-  it("shows nothing without an approved identity (as an answer, not an error), then ONE 30-minute window from the first import", async () => {
+  it("shows nothing without a phone number (as an answer, not an error), then, with no review, ONE one-week window from the first import (owner's «موافق» 2026-12-23, drizzle/0087)", async () => {
     expect(await code(caller("first").collections.preview({ sheet }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
     expect(await caller("first").collections.access()).toMatchObject({ state: "blocked", reason: "PROJECT_OS_TRIAL_IDENTITY_REQUIRED", exportAllowed: false });
     await caller("first").productTrials.registerIdentity({ phone: "0550000301" });
-    for (const item of await caller("admin").productTrials.pendingIdentities()) await caller("admin").productTrials.reviewIdentity({ identityId: item.identityId, approve: true });
+    // owner's yes 2026-12-23: the try-out opens as soon as the number is written, with no administrator's review (OPEN_TRIAL_TOOLS)
     expect(await caller("first").collections.access()).toEqual({ state: "none", trialEndsAt: null, exportAllowed: false });
     const start = clock.now;
     const first = await caller("first").collections.preview({ sheet });
     expect(first.import.imported).toBe(1);
-    expect(first.access).toEqual({ state: "trial_running", trialEndsAt: new Date(start + 30 * 60_000).toISOString(), exportAllowed: false });
+    expect(first.access).toEqual({ state: "trial_running", trialEndsAt: new Date(start + 7 * 86_400_000).toISOString(), exportAllowed: false });
     clock.now += 10 * 60_000;
     expect((await caller("first").collections.preview({ sheet })).access.trialEndsAt).toBe(first.access.trialEndsAt);
     // its own trial: the other tools' trials are untouched
@@ -84,7 +84,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
   });
 
   it("ends on the server's clock with no charge, and opens export only after a recorded purchase", async () => {
-    clock.now += 20 * 60_000 + 1;
+    clock.now += 7 * 86_400_000 - 10 * 60_000 + 1; // the week from the first import, ten minutes of it spent above
     expect(await caller("first").collections.access()).toMatchObject({ state: "trial_ended", exportAllowed: false });
     expect(await code(caller("first").collections.preview({ sheet }))).toBe("PROJECT_OS_COLLECTIONS_TRIAL_ENDED");
     const db = await getDb();

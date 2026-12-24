@@ -22,6 +22,7 @@ import { TRPCError } from "@trpc/server";
 import { users } from "../drizzle/schema";
 import { getDb, isUniqueViolation } from "./_core/database";
 import { logError } from "./_core/logger";
+import { WEEK_TRIAL_TOOLS } from "../shared/storeCatalog";
 
 // The eight ready solutions (drizzle/0086, owner 2026-12-23) run in the visitor's browser (client/public/tools/<slug>/): their trial is the tool on made-up
 // data, so they never start a server trial; only a recorded purchase («paid») unlocks their full version.
@@ -34,7 +35,7 @@ export type ToolOperation = (typeof TOOL_OPERATIONS)[number];
 export const TRIAL_MS = 30 * 60 * 1000;
 /** Zero Data Entry's trial lasts a week (owner's decision 2026-12-22, «حوّلها لأسبوع»); every other tool keeps 30 minutes (drizzle/0085's CHECK). */
 export const WEEK_TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
-export const trialLengthMs = (product: ToolCode) => (product === "ZERO_DATA_ENTRY" ? WEEK_TRIAL_MS : TRIAL_MS);
+export const trialLengthMs = (product: ToolCode) => (WEEK_TRIAL_TOOLS.includes(product) ? WEEK_TRIAL_MS : TRIAL_MS);
 /** The most successful results one trial reads, its first included, so a week of preview cannot stand in for the paid tool (drizzle/0085's CHECK). */
 export const TRIAL_RESULT_LIMIT = 25;
 
@@ -90,7 +91,7 @@ export const productToolPurchases = pgTable(
     providerRef: varchar("provider_ref", { length: 120 }).notNull(),
     status: varchar("status", { length: 20 }).default("paid").notNull(),
     paidAt: timestamp("paid_at", { withTimezone: true }).defaultNow().notNull(),
-    // the first time the buyer used what they paid for (drizzle/0087): the store's refund rule (7 days only if unused) is decided by it, never guessed
+    // the first time the buyer used what they paid for (drizzle/0088): the store's refund rule (7 days only if unused) is decided by it, never guessed
     firstUsedAt: timestamp("first_used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -137,7 +138,9 @@ export type IdentityState = "none" | "pending_review" | "approved" | "rejected";
  */
 // Dashio Invest joined on the owner's order of the same day («تلقائية بلا تحقق», given after he was told that no text-message check of the number exists:
 // a person who types a second number gets a second trial; preview only and 30 minutes are what limit that).
-export const OPEN_TRIAL_TOOLS: readonly ToolCode[] = ["ZERO_DATA_ENTRY", "INVEST"];
+// The Collections Agent joined on the owner's yes of 2026-12-23 (16:31 Riyadh, «موافق» to opening it as soon as a mobile number is written): the same
+// 30 minutes, one trial per number, preview only, export after a recorded purchase; a try-out never sends anything to anyone's customers.
+export const OPEN_TRIAL_TOOLS: readonly ToolCode[] = ["ZERO_DATA_ENTRY", "INVEST", "COLLECTIONS"];
 /** Whether a tool's trial waits for an administrator to approve the person's phone number first. */
 export const trialNeedsReview = (product: ToolCode) => !OPEN_TRIAL_TOOLS.includes(product);
 export type ToolAccess = {

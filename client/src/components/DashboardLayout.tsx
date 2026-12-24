@@ -30,7 +30,7 @@ import { Button } from "./ui/button";
 import { BrandIcon, BrandMark } from "./BrandMark";
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Page 1", path: "/" },
+  { icon: LayoutDashboard, label: "Page 1", path: "/workspace" },
   { icon: Users, label: "Page 2", path: "/some-path" },
 ];
 

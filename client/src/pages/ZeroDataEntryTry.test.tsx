@@ -37,7 +37,7 @@ describe("Zero Data Entry trial screen", () => {
     render(<ZeroDataEntryTry />);
     expect(screen.getByRole("status").textContent).toMatch(/starts at your file's first successful result/);
     expect((screen.getByRole("button", { name: "Export Excel" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/not saved in DASHIO/)).toBeTruthy();
+    expect(screen.getByText(/goes to DASHIO.s server, is read in memory .*name are not saved/)).toBeTruthy(); // V7 privacy review: the file is uploaded, so it does not "stay with you"
   });
 
   it("after the file: its rows, the file's wrong total, the time left; export still locked", () => {
@@ -67,13 +67,15 @@ describe("Zero Data Entry trial screen", () => {
     h.access = running;
     h.previewData = { access: running, kind: "invoice", preview: null, document: { kind: "invoice", needsReview: 1, lines: [],
       fields: [{ key: "invoiceNo", value: "INV-1", number: null, confidence: "high", review: [], required: true }, { key: "total", value: "11,600.00", number: 11600, confidence: "medium", review: ["CHECK_FAILED"], required: true }],
-      checks: [{ code: "INVOICE_TOTAL", ok: false, detail: "10000 + 1500 = 11500 / 11600", fields: ["subtotal", "vat", "total"] }] } };
+      checks: [{ code: "INVOICE_TOTAL", ok: false, detail: "10000 + 1500 = 11500 / 11600", fields: ["subtotal", "vat", "total"], computed: 11500, stated: 11600 }] } };
     render(<ZeroDataEntryTry />);
     expect(document.querySelector("[data-result=done]")!.textContent).toBe("Read: Tax invoice, 2 fields read, 1 to check. The result is below.");
     expect(screen.getByText("1 field needs a look; it is marked in the table.")).toBeTruthy();
     expect(screen.getAllByText("Doesn't match the arithmetic")).toHaveLength(2);
-    const verdict = Array.from(document.querySelectorAll(".zl-verdict span")).find(el => el.textContent === "Differs: Before VAT + VAT = total 10000 + 1500 = 11500 / 11600");
-    expect(verdict?.querySelector("bdi[dir=ltr]")?.textContent).toBe("10000 + 1500 = 11500 / 11600");
+    // said in words, each figure left to right on its own (buyer check 2026-12-23), and the verdict leads the board
+    const verdict = Array.from(document.querySelectorAll(".zl-verdict span")).find(el => el.textContent === "Differs: Before VAT + VAT = total. We count 11,500 and on the invoice it says 11,600, a difference of 100");
+    expect(Array.from(verdict?.querySelectorAll("bdi[dir=ltr]") ?? []).map(el => el.textContent)).toEqual(["11,500", "11,600", "100"]);
+    expect(document.querySelector('.zl-lead[data-lead="bad"]')?.textContent).toBe("We found one error in the arithmetic on the invoice. Check before you pay or record it.");
     expect(document.querySelectorAll("[data-review=yes]")).toHaveLength(2);
   });
 
@@ -141,10 +143,13 @@ describe("Zero Data Entry approved price", () => {
   it("shows the approved monthly price until the product is paid, in English and Arabic", () => {
     h.access = { state: "trial_running", trialEndsAt: new Date(Date.now() + 600_000).toISOString(), exportAllowed: false };
     const first = render(<ZeroDataEntryTry />);
-    expect(first.container.querySelector("[data-price]")!.textContent).toContain("SAR 99 per company per month before 15% VAT");
+    expect(first.container.querySelector("[data-price]")!.textContent).toContain("99 SAR per company per month before 15% VAT");
+    // NEGATIVE (language check 2026-12-23): no promise of picking documents up from the mail, which the tool does not do
+    expect(first.container.querySelector("[data-price]")!.textContent).not.toMatch(/intake|email/i);
     cleanup(); h.language = "ar";
     const arabic = render(<ZeroDataEntryTry />);
     expect(arabic.container.querySelector("[data-price]")!.textContent).toContain("99 ريالًا للشركة شهريًا");
+    expect(arabic.container.querySelector("[data-price]")!.textContent).not.toContain("البريد");
     cleanup(); h.access = { state: "paid", trialEndsAt: null, exportAllowed: true };
     expect(render(<ZeroDataEntryTry />).container.querySelector("[data-price]")).toBeNull();
   });
@@ -160,7 +165,7 @@ describe("Zero Data Entry payment claim lines", () => {
     const { container } = render(<ZeroDataEntryTry />);
     expect(container.textContent).toContain("Item lines");
     expect(container.textContent).toContain("Quantity × rate is not the amount");
-    expect(container.textContent).toContain("Differs: Cover gross = sum of the lines 410000 / 400000");
+    expect(container.textContent).toContain("Differs: Cover gross = sum of the lines. 410000 / 400000"); // the test's check carries no computed/stated, so the bare figures stay
     fireEvent.click(screen.getByRole("button", { name: "Excel for TASLEEM Money" }));
     expect(h.exportMutate).not.toHaveBeenCalled(); // no file chosen in this view: the button is there but waits for the file
   });

@@ -1766,6 +1766,12 @@ export const projectErrorMessages = {
     en: "The document could not be read just now. Try again shortly.",
     ur: "دستاویز ابھی نہیں پڑھی جا سکی۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",
   },
+  // owner, 2026-12-23: a tool in OWN_FILE_CLOSED (shared/storeCatalog.ts) reads no buyer's own file or figures until its quality check passes
+  PROJECT_OS_OWN_FILE_CLOSED: {
+    ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.",
+    en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
+    ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
+  },
   PROJECT_OS_ZDE_TRIAL_ENDED: {
     ar: "انتهت تجربتك. لم يُخصم أي مبلغ.",
     en: "Your trial has ended. Nothing was charged.",

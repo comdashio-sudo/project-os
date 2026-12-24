@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { like, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
@@ -8,9 +8,11 @@ import { recordFirstPaidUse } from "./productTrials";
 import { appRouter } from "./routers";
 import { buildReportDocx } from "./testing/dailyReportDocumentFixture";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
+// every tool counts as open here; the closed-tool gate has its own tests (server/storeSaleGate*.database.test.ts)
+vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true }));
 
 // Owner, 2026-12-23: a refund within 7 days only if nothing was used, none after the first use. The first use of a paid tool is stamped once on its purchase
-// (product_tool_purchases.first_used_at, drizzle/0087), by the server, after a paid result on the buyer's own work; reading the access never stamps it.
+// (product_tool_purchases.first_used_at, drizzle/0088), by the server, after a paid result on the buyer's own work; reading the access never stamps it.
 // Synthetic people (*.example.test); the test removes every row it wrote.
 describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the first use of a paid tool", () => {
   const stamp = randomUUID().slice(0, 8);

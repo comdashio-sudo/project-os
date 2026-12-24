@@ -201,7 +201,7 @@ export default function DesignPreview() {
   const [direction, setDirection] = useState<DirectionId>(["a", "b", "c"].includes(initial.get("d") ?? "") ? (initial.get("d") as DirectionId) : "a");
   const [mode, setMode] = useState<Mode>(initial.get("mode") === "dark" ? "dark" : "light");
   if (loading) return <main className="p-8"><p role="status">…</p></main>;
-  if (user?.role !== "admin") return <main className="min-h-screen bg-background p-8 text-foreground"><div className="mx-auto max-w-xl"><EmptyState title={t.ownerOnly} line={t.summary} action={<Link href="/" className="font-semibold text-primary">{t.back}</Link>} /></div></main>;
+  if (user?.role !== "admin") return <main className="min-h-screen bg-background p-8 text-foreground"><div className="mx-auto max-w-xl"><EmptyState title={t.ownerOnly} line={t.summary} action={<Link href="/workspace" className="font-semibold text-primary">{t.back}</Link>} /></div></main>;
   const darkOk = DIRECTIONS[direction].darkMode;
   return (
     <DirectionProvider direction={direction} mode={mode}>

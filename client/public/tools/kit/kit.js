@@ -284,8 +284,25 @@
   function closeModal() { var m = document.getElementById('dk-modal'); if (m && !m.hidden) { m.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); } }
 
   /* ---------- browser: files ---------- */
+  // SheetJS (vendor/xlsx.full.min.js, 860 KB) is asked for only when a file is read or written, or once the page has been idle for a few seconds, never
+  // before the page is drawn (owner 2026-12-23, «in the blink of an eye»: loaded in the head it held the page's first paint and its main thread).
+  var kitSrc = root.document && root.document.currentScript ? root.document.currentScript.src : '';
+  var xlsxLoading = null;
+  DK.needXlsx = function () {
+    if (root.XLSX) return Promise.resolve(root.XLSX);
+    if (!xlsxLoading) xlsxLoading = new Promise(function (resolve, reject) {
+      var s = root.document.createElement('script');
+      s.src = kitSrc ? new URL('vendor/xlsx.full.min.js', kitSrc).href : '../kit/vendor/xlsx.full.min.js';
+      s.onload = function () { root.XLSX ? resolve(root.XLSX) : reject(new Error('xlsx')); };
+      s.onerror = function () { xlsxLoading = null; reject(new Error('xlsx')); };
+      root.document.head.appendChild(s);
+    });
+    return xlsxLoading;
+  };
+  if (root.document && root.addEventListener) root.addEventListener('load', function () { setTimeout(function () { (root.requestIdleCallback || function (f) { f(); })(function () { DK.needXlsx().catch(function () {}); }); }, 3000); });
   /** Reads an Excel or CSV file into {name, sheets:[{name, rows}]} using SheetJS (vendor/xlsx.full.min.js). */
   DK.readFile = function (file) {
+    if (file && file.size <= 15 * 1024 * 1024 && !root.XLSX && root.document) return DK.needXlsx().then(function () { return DK.readFile(file); }, function () { throw new Error(t('fileBad')); });
     return new Promise(function (resolve, reject) {
       if (!file) return reject(new Error('none'));
       if (file.size > 15 * 1024 * 1024) return reject(new Error(t('fileBig')));
@@ -315,6 +332,7 @@
   };
   /** Full version only: saves sheets as an .xlsx file. sheets: [{name, rows: array of arrays}] */
   DK.exportXlsx = function (filename, sheets) {
+    if (!root.XLSX && root.document) return DK.needXlsx().then(function () { DK.exportXlsx(filename, sheets); });
     var wb = root.XLSX.utils.book_new();
     sheets.forEach(function (s) { var ws = root.XLSX.utils.aoa_to_sheet(s.rows); if (DK.lang === 'ar') ws['!views'] = [{ RTL: true }]; root.XLSX.utils.book_append_sheet(wb, ws, String(s.name).slice(0, 31)); });
     if (DK.lang === 'ar') wb.Workbook = { Views: [{ RTL: true }] };
@@ -485,6 +503,59 @@
     } catch (e) { }
   }
 
+  // the page is shown once every script has written it (DOMContentLoaded comes after the last one ran); see html.dk-boot in kit.css
+  if (typeof document !== 'undefined') {
+    var shown = function () { document.documentElement.classList.remove('dk-boot'); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', shown); else shown();
+  }
+
   root.DK = DK;
   if (typeof module !== 'undefined' && module.exports) module.exports = DK;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+/* Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): while a tool's page says <html data-own="closed">, a buyer cannot run their own file through it, nor type
+   their own numbers or text: the ready example stays, marked as one, with the line (shared/storeCatalog.ts OWN_FILE_CLOSED_LINE) and a link to leave a
+   number. The example's own views (a filter, a language, a chart's choices) still work. It lives in the files the tool cannot run without (here, and in
+   tools/kit/own-lock.js for Profit Lens), so it cannot be skipped while the tool runs. */
+var DashioOwnLock = function () {
+  var LINE = { ar: 'نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.', en: 'We are checking the tool\'s accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.', ur: 'ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔' };
+
+  // the switch is in the tool's own page (<html data-own="closed">), written closed and opened only by the build from shared/storeCatalog.ts
+  // OWN_FILE_CLOSED (scripts/build-vercel.mjs): a page that is not rewritten, or a script that fails, leaves the tool closed
+  if (!document.documentElement || typeof document.documentElement.getAttribute !== 'function' || document.documentElement.getAttribute('data-own') !== 'closed') return;
+  var slug = (location.pathname.match(/\/tools\/([a-z0-9-]+)\//) || [])[1] || '';
+  var cfg = { line: LINE };
+  var LEAVE = { ar: 'اترك رقمك', en: 'Leave your number', ur: 'اپنا نمبر چھوڑیں' };
+  var EXAMPLE = { ar: 'هذا مثال جاهز على بيانات اصطناعية.', en: 'This is a ready example on made-up data.', ur: 'یہ فرضی ڈیٹا پر تیار مثال ہے۔' };
+  var TYPED = /^(text|number|range|search|tel|email|url|date|month|)$/;
+  function lang() { var l = document.documentElement.lang; return l === 'en' || l === 'ur' ? l : 'ar'; }
+  // what carries the buyer's own data: a file, a typed figure or text; never a button, a choice list or a box
+  function lock(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('input, textarea, [contenteditable="true"]'), function (el) {
+      if (el.closest && el.closest('[data-own-file-note]')) return;
+      if (el.tagName === 'INPUT' && el.type === 'file') { el.disabled = true; var zone = el.closest('.drop, label, [role=button]'); if (zone) zone.hidden = true; return; }
+      if (el.tagName === 'TEXTAREA' || el.isContentEditable || TYPED.test(el.getAttribute('type') || '')) { if (el.isContentEditable) el.setAttribute('contenteditable', 'false'); else el.readOnly = true; el.setAttribute('aria-readonly', 'true'); el.setAttribute('data-own-file', 'locked'); }
+    });
+  }
+  function close() {
+    document.documentElement.setAttribute('data-own-file', 'closed');
+    lock(document);
+    new MutationObserver(function () { lock(document); }).observe(document.body, { childList: true, subtree: true });
+    var note = document.createElement('div');
+    note.className = 'own-file-closed'; note.setAttribute('role', 'note'); note.setAttribute('data-own-file-note', '');
+    note.style.cssText = 'margin:12px auto;max-width:1100px;padding:12px 14px;border:1px solid rgba(46,211,198,.55);border-radius:12px;background:rgba(46,211,198,.10);line-height:1.7';
+    var after = document.querySelector('.hero, header, h1');
+    if (after && after.parentNode) after.parentNode.insertBefore(note, after.nextSibling); else document.body.insertBefore(note, document.body.firstChild);
+    function draw() {
+      var l = lang();
+      note.textContent = '';
+      var b = document.createElement('strong'); b.textContent = EXAMPLE[l] + ' '; note.appendChild(b);
+      note.appendChild(document.createTextNode(cfg.line[l] + ' '));
+      var a = document.createElement('a'); a.href = '/products/' + slug + '#lead'; a.textContent = LEAVE[l]; a.setAttribute('data-cta', 'own-file-lead'); a.style.fontWeight = '700'; a.style.textDecoration = 'underline'; note.appendChild(a);
+    }
+    draw();
+    new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', close); else close();
+};
+if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', DashioOwnLock); else DashioOwnLock(); }

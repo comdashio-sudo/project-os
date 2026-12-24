@@ -174,7 +174,8 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
   .sl-emp:nth-child(3n+2):last-child:not(:nth-child(2)):nth-child(odd){grid-column:span 6}
 }
 @media (max-width:760px){
-  .sl-roster>.sl-emp{grid-column:span 12}
+  /* one card to a row on a phone, whatever the bento rules above would share (with six cards, the fifth and sixth were squeezed side by side) */
+  .sl-roster>.sl-emp{grid-column:span 12!important}
   .sl-brand span{display:none}
   .sl-top .sl-wrap{gap:8px}
   .sl-actions{gap:6px;min-width:0}
@@ -247,3 +248,15 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .sl-section[data-soon] .sl-section-count{color:var(--sl-amber)}
 @media (prefers-reduced-motion:reduce){.sl-section{transition:none}.sl-section:hover{transform:none}}
 @media (max-width:599px){.sl-section-body{padding:12px}.sl-section-title{font-size:16px}.sl-section-line{font-size:13px;line-height:1.6}.sl-section-example{font-size:12px}}
+
+/* speed (owner 2026-12-23 15:32, «1/10 in speed», the page stopped answering on an ordinary laptop): the store holds still. Its CSS motion runs only on the
+   picture or card under the pointer; a still picture holds its finished frame. No backdrop blur (each blurred layer is redrawn on every scroll frame on a
+   computer without a strong graphics card): the bars are opaque navy instead, and the deep shadows are lighter. */
+.store-live :is(.sl-pulse,.sl-beam,.sl-state i,.sl-ticker span,.sl-track i,.sl-track b),.store-live :is(.sl-ring,.sl-wire)::after,.store-live .sl-emp::before{animation-play-state:paused!important}
+.store-live :is(.sl-stage,.sl-emp,.sl-hero):hover :is(.sl-pulse,.sl-beam,.sl-state i,.sl-ticker span,.sl-track i,.sl-track b),.store-live :is(.sl-stage,.sl-emp,.sl-hero):hover :is(.sl-ring,.sl-wire)::after,.store-live .sl-emp:hover::before{animation-play-state:running!important}
+.store-live .sl-top{backdrop-filter:none;background:var(--sl-night)}
+.store-live .sl-ledger{backdrop-filter:none;background:var(--sl-plane)}
+.store-live .sl-mbar{backdrop-filter:none;background:var(--sl-night)}
+.store-live .sl-sheet{box-shadow:0 16px 32px -20px rgb(0 0 0 / .55)}
+.store-live .sl-ticker:not(:hover) span:first-child{opacity:1!important;transform:none!important}
+.store-live .sl-section{transition:border-color .2s}.store-live .sl-section:hover{transform:none}

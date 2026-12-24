@@ -10,10 +10,11 @@
 // Region: the functions run in Singapore (sin1) to sit next to the Supabase project (vercel.json "regions" and the function's own config).
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { STORE_PAGES, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
 import { pathToFileURL } from "node:url";
+import superjson from "superjson";
 import { payPageSecurityHeaders, responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
 import { stagingMigrationPlan } from "./lib/stagingMigrate.mjs";
@@ -49,13 +50,40 @@ for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file
 const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
-const { renderStorePage } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
-const listDrawn = renderStorePage("/products");
+const { renderStorePage, allOfferPaths, ownFileOpenSlug } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+// which browser-only tools take the buyer's own file: every page is committed closed, and only a tool out of the one setting (shared/storeCatalog.ts
+// OWN_FILE_CLOSED) is opened here, so a page the build does not reach stays closed
+for (const slug of readdirSync(join(output, "static", "tools")).filter(name => name !== "kit")) {
+  const page = join(output, "static", "tools", slug, "index.html");
+  const html = readFileSync(page, "utf8");
+  if (!/<html [^>]*data-own="closed"/.test(html)) throw new Error(`build-vercel: tools/${slug}/index.html must be written closed (data-own="closed"); the build opens it`);
+  if (ownFileOpenSlug(slug)) writeFileSync(page, html.replace(/(<html [^>]*?) data-own="closed"/, "$1"));
+}
+// the store's prices and payment mode as the live server gives them now (a public read), drawn into the pages and handed to the app; without an answer
+// the pages are drawn as before, the prices showing their placeholder until the app has asked
+const seed = await fetchStoreSeed(process.env.STORE_SEED_ORIGIN ?? "https://dashio.tasleemsa.com");
+console.log(JSON.stringify({ storeSeed: seed ? "live prices drawn in" : "no answer: prices load in the browser" }));
+const seedData = seed ? { storefront: superjson.deserialize(seed.storefront), paymentMode: seed.paymentMode ? superjson.deserialize(seed.paymentMode) : undefined } : null;
+const seedText = seed ? JSON.stringify(seed) : "";
+const readBuiltCss = file => readFileSync(join(output, "static", file), "utf8");
+const listDrawn = renderStorePage("/products", seedData);
 const [listPage, offerPage] = STORE_PAGES;
-writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn));
-const drawnOffers = offerSlugs(listDrawn);
+writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn, seedText, readBuiltCss));
+const drawnOffers = [...new Set([...offerSlugs(listDrawn), ...allOfferPaths().map(path => path.slice("/products/".length))])];
 mkdirSync(join(output, "static", "store-pages"), { recursive: true });
-for (const slug of drawnOffers) writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, renderStorePage(`/products/${slug}`)));
+for (const slug of drawnOffers) {
+  const drawn = renderStorePage(`/products/${slug}`, seedData);
+  // no offer page ships as an empty screen: each drawing holds its title, and, when the build had the prices, its price section
+  if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} has no title`);
+  if (seedData && /data-price(-line)?="loading"/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} still waits for its price`);
+  writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, drawn, seedText, readBuiltCss));
+}
+console.log(JSON.stringify({ drawnOfferPages: drawnOffers.length }));
+for (const page of DRAWN_PAGES) {
+  const drawn = renderStorePage(page.path, seedData);
+  if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of ${page.path} has no title`);
+  writeFileSync(join(output, "static", page.file), storePageHtml(indexHtml, pageAssets(viteManifest, page.page), undefined, drawn, seedText, readBuiltCss));
+}
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
@@ -105,6 +133,7 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { handle: "filesystem" },
     // the store's pages open on the store's own first page (see above); every other route on the app's
     ...drawnOffers.map(slug => ({ src: `^/products/${slug}/?$`, dest: `/${offerPageFile(slug)}`, headers: { "Cache-Control": NO_CACHE } })),
+    ...DRAWN_PAGES.map(page => ({ src: `^${page.path}/?$`, dest: `/${page.file}`, headers: { "Cache-Control": NO_CACHE } })),
     ...STORE_PAGES.map(store => ({ src: store.route, dest: `/${store.file}`, headers: { "Cache-Control": NO_CACHE } })),
     { src: "/(.*)", dest: "/index.html", headers: { "Cache-Control": NO_CACHE } },
   ],

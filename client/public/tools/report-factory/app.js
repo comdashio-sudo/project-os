@@ -49,12 +49,15 @@ const draft = DK.load('draft', null);
 if (draft) { if (draft.tone) st.tone = draft.tone; if (draft.cover) st.cover = draft.cover; }
 
 function toISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+// A sample's report is issued today (coordinator's buyer check 2026-12-23: it showed yesterday's date). The task-list sample keeps its own date, because
+// which of its tasks are late is counted from that date.
+function sampleDate(key) { if (key === 'progress') return fromISO(SAMPLES[key].asOf); const today = new Date(); today.setHours(12, 0, 0, 0); return today; }
 function fromISO(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; }
 
 /* ---------- data in ---------- */
 function loadSample(key) {
   st.src = 'sample'; st.sample = key; st.rows = SAMPLES[key].rows(st.docLang); st.name = ''; st.truncated = 0;
-  st.model = E.detect(st.rows); st.typeAuto = true; st.asOf = fromISO(SAMPLES[key].asOf); st.edits = {}; $('#paste').value = '';
+  st.model = E.detect(st.rows); st.typeAuto = true; st.asOf = sampleDate(key); st.edits = {}; $('#paste').value = '';
   $('#asOf').value = toISO(st.asOf); render(true);
 }
 function loadOwn(rows, name) {

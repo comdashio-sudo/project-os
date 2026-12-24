@@ -144,7 +144,7 @@ export function ProductShell({ tenantId, projectId, children }: { tenantId: stri
       {canReadProjects && <SourceNotice query={projects} isArabic={isArabic} title={pickLanguage(language, SOURCE_TITLES.projects)} />}
     </>
   );
-  const crumbs: Crumb[] = [{ label: pickLanguage(language, WORKSPACE), href: "/" }];
+  const crumbs: Crumb[] = [{ label: pickLanguage(language, WORKSPACE), href: "/workspace" }];
   // a project screen names its project between the workspace and the module
   const currentProject = projectId ? (projects.data ?? []).find(item => item.id === projectId) : undefined;
   if (currentProject) crumbs.push({ label: `${currentProject.code} · ${currentProject.name}`, href: `/projects/${tenantId}/${projectId}/controls` });

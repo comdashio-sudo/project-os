@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { DashboardLayoutSkeleton } from "@/components/DashboardLayoutSkeleton";
+import { StoreSkeleton } from "@/components/ShellSkeleton";
 import { loginPath, startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isChunkLoadError } from "@/lib/chunkReload";
@@ -47,6 +48,9 @@ function SessionEndedNotice() {
   );
 }
 
+/** The store's own signed-in pages: a tool's try-out (/try/…, /zero-data-entry/try, /collections/try) and the card payment page (/pay/…). */
+export const isStoreRoute = (path: string) => /^\/(?:try\/|pay\/|zero-data-entry\/try|collections\/try)/.test(path);
+
 export default function RequireAuth({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
   // once this tab has shown the platform to a signed-in person, losing the session must not take the page away
@@ -58,7 +62,9 @@ export default function RequireAuth({ children }: { children: React.ReactNode })
     if (!loading && !user && !signedInOnce.current) startLogin(); // nothing on screen yet: going to the sign-in page loses nothing
   }, [loading, user]);
 
-  if (!endedMidWork && (loading || !user)) return <DashboardLayoutSkeleton />;
+  // a store try-out or payment page waits in the store's navy frame, not the dashboard's white one (coordinator's buyer check, 2026-12-23)
+  const Waiting = isStoreRoute(typeof window === "undefined" ? "" : window.location.pathname) ? StoreSkeleton : DashboardLayoutSkeleton;
+  if (!endedMidWork && (loading || !user)) return <Waiting />;
   // the same tree whether or not the session just ended, so the page under it is not remounted and keeps what was typed
-  return <><Suspense fallback={<DashboardLayoutSkeleton />}><MfaGate>{children}</MfaGate></Suspense>{endedMidWork ? <SessionEndedNotice /> : null}</>;
+  return <><Suspense fallback={<Waiting />}><MfaGate>{children}</MfaGate></Suspense>{endedMidWork ? <SessionEndedNotice /> : null}</>;
 }
