@@ -16,7 +16,7 @@ import { BankTransferDetails } from "@/components/store/BankTransferDetails";
 import { LeadForm } from "@/components/store/LeadForm";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { trpc } from "@/lib/trpc";
-import { storeMoney, unitLabel } from "@/components/store/money";
+import { storeMoney, unitLabel, withVat } from "@/components/store/money";
 import { availableToday, buildOffers, forSale, offerFromSlug, offerPath, tasleemPricing, type Offer } from "@/components/store/offers";
 import { AfterPayment, BeforeOrder, SimilarOffers } from "@/components/store/AfterPurchase";
 import { BrandMark, OfferActions, OfferPrice, ReadinessBadge, type StoreActions } from "@/components/store/StoreOffers";
@@ -319,7 +319,7 @@ function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: {
             {items.map(item => {
               const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);
               const tax = item.offer ? item.offer.netVatHalalas : (item.vatHalalas as number);
-              return <li key={item.sku} data-price={item.sku}><span>{priceName(item.name, lang)}</span><span><b>{storeMoney(net, language)}</b> <small>{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</small></span></li>;
+              return <li key={item.sku} data-price={item.sku}><span>{priceName(item.name, lang)}</span><span><b>{storeMoney(net, language)}</b> <small>{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</small> <span data-with-vat>{withVat(net, language, tax)}</span></span></li>;
             })}
           </ul>
         )}

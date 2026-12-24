@@ -6,7 +6,7 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import React from "react";
 import { priceName } from "@shared/storeMarketingUr";
-import { storeMoney, unitLabel } from "./money";
+import { storeMoney, unitLabel, withVat } from "./money";
 
 // D126-STORE (owner, 2026-12-21: «اعتمد الأسعار»): the store's prices as the SERVER holds them (server/storeCommerce.ts storefront), each before the 15% VAT with
 // the VAT beside it. An open offer shows its price with the original struck through, when it ends, and the seats left when the owner chose to show them.
@@ -31,13 +31,13 @@ export function StorePrices() {
             {item.amountHalalas === null ? <p className="text-lg font-bold">{t.quote}</p> : item.offer ? (
               <div className="flex flex-col gap-0.5">
                 <p className="text-2xl font-bold" data-net>{storeMoney(item.offer.netHalalas as number, language)} <span className="text-sm font-normal text-muted-foreground">{unitLabel(item.unit, language)}</span></p>
-                <p className="text-sm text-muted-foreground">{t.was} <s data-was>{storeMoney(item.amountHalalas, language)}</s> · {t.vat} {storeMoney(item.offer.netVatHalalas, language)}</p>
+                <p className="text-sm text-muted-foreground">{t.was} <s data-was>{storeMoney(item.amountHalalas, language)}</s> · {t.vat} {storeMoney(item.offer.netVatHalalas, language)} · <span data-with-vat>{withVat(item.offer.netHalalas as number, language, item.offer.netVatHalalas as number)}</span></p>
                 <p className="text-sm">{t.ends}: {formatDateTime(item.offer.endsAt, language)}{item.offer.seatsLeft !== null ? <> · <b data-seats>{t.seats(item.offer.seatsLeft)}</b></> : null}</p>
               </div>
             ) : (
               <div className="flex flex-col gap-0.5">
                 <p className="text-2xl font-bold">{storeMoney(item.amountHalalas, language)} <span className="text-sm font-normal text-muted-foreground">{unitLabel(item.unit, language)}</span></p>
-                <p className="text-sm text-muted-foreground">{t.vat} {storeMoney(item.vatHalalas as number, language)}</p>
+                <p className="text-sm text-muted-foreground">{t.vat} {storeMoney(item.vatHalalas as number, language)} · <span data-with-vat>{withVat(item.amountHalalas as number, language, item.vatHalalas as number)}</span></p>
               </div>
             )}
           </Card>
