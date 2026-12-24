@@ -27,7 +27,7 @@ h1{font-size:clamp(34px,5.2vw,62px);line-height:1.12;margin:0 0 14px;font-weight
 .fine{font-size:13px;color:var(--mute);margin:12px 0 0}
 .h2{font-size:clamp(24px,2.6vw,34px);margin:0 0 6px;font-weight:700}.h2line{color:var(--mute);margin:0 0 18px;font-size:15px}
 .sec{padding:34px 0}
-.price{font-weight:700;font-size:15px;white-space:nowrap}.price small{font-weight:400;color:var(--mute);font-size:12px}
+.price{font-weight:700;font-size:15px;min-width:0}.price small{font-weight:400;color:var(--mute);font-size:12px;display:block;line-height:1.5}
 .try{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:rgba(46,211,198,.12);color:var(--aqua);font-weight:700;font-size:15px;border:1px solid rgba(46,211,198,.35)}
 .fam-biz{--acc:var(--biz)}.fam-auto{--acc:var(--auto)}.fam-eng{--acc:var(--aqua)}
 .proofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -113,7 +113,9 @@ h1{font-size:clamp(34px,5.2vw,62px);line-height:1.12;margin:0 0 14px;font-weight
   .B .window{border-radius:20px;margin-top:16px}
   .btn{width:100%}
 }
-@media (max-width:600px){.B .heroproof{display:none}.B .tab{min-height:0;padding:10px 6px;font-size:13px;text-align:center}.B .tab b{display:none}.B .tab .tn{color:#fff;font-weight:700}}
+@media (min-width:821px){.B .pane .scene{max-height:600px;overflow:hidden;position:relative}.B .pane .scene::after{content:"";position:absolute;inset:auto 0 0 0;height:90px;background:linear-gradient(transparent,var(--deep))}}
+.checks{display:grid;gap:6px;margin:0;padding:0;list-style:none}.checks li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);font-size:13.5px}.checks li span{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}.checks li[data-ok="0"]{border-color:color-mix(in srgb,#FF8FA6 50%,transparent)}.checks li[data-ok="0"] span{color:#FF8FA6}.checks li[data-ok="1"] span::before{content:"✓ ";color:var(--acc)}
+@media (max-width:600px){.B .hero .wrap>a.btn-main{display:none}.B .heroproof{display:none}.B .tab{min-height:0;padding:10px 6px;font-size:13px;text-align:center}.B .tab b{display:none}.B .tab .tn{color:#fff;font-weight:700}}
 .B .tab .tn{display:block}
 .found{display:grid;gap:6px;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,#FF8FA6 50%,transparent);background:color-mix(in srgb,#FF8FA6 10%,transparent)}.found b{font-size:13px;color:#FF8FA6}.found span{font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums}.found strong{color:#FF8FA6;font-size:20px}
 </style></head>
@@ -190,6 +192,7 @@ const X = {
        h1:"متجر داشيو: موظفون رقميون ينجزون شغلك",
        leadToday:"لأصحاب المحلات ومحاسبيهم: أدوات تراها تعمل الآن على أمثلة. فاتورة يُكشف خطؤها، ومبيعات تصير داشبورد، وربحك بعد كل التكاليف.", notify:"أخبرني حين يُفتح لملفي", notifyLine:"اليوم مثال فقط. ملفك يُفتح حين تجتاز الأداة فحص الدقة.",
        buyToday:"شاهد كيف قرأ فاتورة مثال، ووضع كل رقم في خانته، وكشف خطأ إجماليها.",
+       checks:[["الضريبة = 15% من المبلغ","180",1],["المبلغ + الضريبة = الإجمالي","1,380 لا 1,400",0],["الرقم الضريبي: 15 خانة","15",1]], checksT:"الفحوص الثلاثة",
        found:["الخطأ الذي كشفه","المبلغ 1,200 + الضريبة 180 = 1,380","المكتوب في الفاتورة 1,400: ","يزيد 20 ريال"],
        how3:["اترك رقمك ونخبرك حين تُفتح","نراسلك حين تُفتح الأداة على ملفك، ولا شيء قبل ذلك."],
        chipsToday:["يكشف الخطأ ويقول أين","كل رقم يدلّك على خانته"],
@@ -205,6 +208,7 @@ const X = {
        h1:"The DASHIO store: digital employees that get your work done",
        leadToday:"For shop owners and their accountants: tools you can watch at work now, on examples. An invoice's error caught, sales turned into a dashboard, your profit after every cost.", notify:"Tell me when it opens to my file", notifyLine:"Today it is an example only. Your file opens once the tool passes its accuracy check.",
        buyToday:"Watch it read a sample invoice, put every figure in its cell, and catch the error in its total.",
+       checks:[["VAT = 15% of the amount","180",1],["Amount + VAT = total","1,380, not 1,400",0],["VAT number: 15 digits","15",1]], checksT:"The three checks",
        found:["The error it caught","Amount 1,200 + VAT 180 = 1,380","The invoice says 1,400: ","SAR 20 too much"],
        how3:["Leave your number, we tell you when it opens","We write when the tool opens to your own file, and not before."],
        chipsToday:["Catches the error and says where","Every figure points to its cell"],
@@ -252,7 +256,7 @@ if (DIR === "R") {
   const best = T.probs;
   body = `${head}<section class="hero"><div class="wrap"><h1>${T.h1}</h1><p class="lead">${T.lead}</p><a class="btn btn-main">${T.main}</a>${heroProof}
   <div class="window"><div class="tabs" role="tablist">${T.tabs.map(([a,b],k)=>`<span class="tab" role="tab" aria-selected="${k===0}"><b>${a}</b><span class="tn">${b}</span></span>`).join("")}</div>
-  <div class="pane"><div class="scene"><img class="shot" src="{{SHOT_ZDE}}" alt=""></div><div class="buy fam-biz"><span class="name">${T.buyName}</span><p>${T.buyLine}</p><div class="found"><b>${X.found[0]}</b><span>${X.found[1]}</span><span>${X.found[2]}<strong>${X.found[3]}</strong></span></div>${TODAY ? `<span class="row"><span class="price">${money()}</span></span><a class="btn btn-main">${X.notify}</a><p class="note">${X.notifyLine}</p>` : `<span class="row"><span class="price">${money(X.tools[0][4],X.tools[0][5])}</span><span class="try">${T.try}</span></span>`}</div></div></div></div></section>
+  <div class="pane"><div class="scene"><img class="shot" src="{{SHOT_ZDE}}" alt=""></div><div class="buy fam-biz"><span class="name">${T.buyName}</span><p>${T.buyLine}</p><div class="found"><b>${X.found[0]}</b><span>${X.found[1]}</span><span>${X.found[2]}<strong>${X.found[3]}</strong></span></div><ul class="checks" aria-label="${X.checksT}">${X.checks.map(([a,b,ok])=>`<li data-ok="${ok}">${a}<span>${b}</span></li>`).join("")}</ul>${TODAY ? `<span class="row"><span class="price">${money()}</span></span><a class="btn btn-main">${X.notify}</a><p class="note">${X.notifyLine}</p>` : `<span class="row"><span class="price">${money(X.tools[0][4],X.tools[0][5])}</span><span class="try">${T.try}</span></span>`}</div></div></div></div></section>
   <section class="sec"><div class="wrap"><h2 class="h2">${T.bestT} <span class="statetag">${TODAY ? X.todayTag : X.passedTag}</span></h2><div class="best" style="margin-top:14px">${best.map(([f,i,q,s,p,u])=>`<a class="card fam-${f}"><span class="k">${q}</span><span class="d">${s}</span><span class="row"><span class="price">${money(p,u)}</span><span class="try">${T.try}</span></span></a>`).join("")}</div>
   </div></section>${askBand}${how}${comp}${foot}`;
 }
