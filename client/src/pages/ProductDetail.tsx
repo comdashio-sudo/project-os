@@ -30,6 +30,16 @@ import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 
+/** This page's search words in one language, as the build wrote them into its HTML (#store-seo, scripts/lib/storePages.mjs), when the HTML is this page's:
+ *  after moving to another product inside the app, the HTML still holds the first page's, so they are not used. */
+function pageSeo(lang: CatalogLanguage): { title: string; description: string } | null {
+  try {
+    const own = JSON.parse(document.getElementById("store-seo")?.textContent ?? "null") as { path: string; title: Record<string, string>; description: Record<string, string> } | null;
+    if (!own || own.path.replace(/\/$/, "") !== window.location.pathname.replace(/\/$/, "")) return null;
+    return own.title[lang] && own.description[lang] ? { title: own.title[lang], description: own.description[lang] } : null;
+  } catch { return null; }
+}
+
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying
 // works today said plainly. A DASHIO package shows no amount of money (on quote); a tool and a service show the owner's approved prices from the server;
@@ -69,10 +79,12 @@ export default function ProductDetail() {
   const name = product?.name[lang] ?? tool?.name[lang] ?? (offer?.name ? say(offer.name, lang) : "");
 
   useEffect(() => {
-    const description = pitch?.seo ? say(pitch.seo.description, lang) : product?.problem[lang] ?? tool?.benefit[lang] ?? (pitch ? say(pitch.outcome, lang) : undefined);
+    // the page's own words for search, written into its HTML at build time in the three languages (scripts/build-vercel.mjs, shared/storeSeo.ts), win
+    const own = pageSeo(lang);
+    const description = own?.description ?? (pitch?.seo ? say(pitch.seo.description, lang) : product?.problem[lang] ?? tool?.benefit[lang] ?? (pitch ? say(pitch.outcome, lang) : undefined));
     if (!name || !description) return;
     const previous = document.title;
-    document.title = pitch?.seo ? say(pitch.seo.title, lang) : `${name} · DASHIO`;
+    document.title = own?.title ?? (pitch?.seo ? say(pitch.seo.title, lang) : `${name} · DASHIO`);
     let meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     const created = !meta;
     if (!meta) { meta = document.createElement("meta"); meta.name = "description"; document.head.appendChild(meta); }
