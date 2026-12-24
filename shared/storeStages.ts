@@ -104,6 +104,27 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     rows: [{ label: w("أماكن بترتيب القائمة", "Places down the list"), value: "10", tone: "bad" }, { label: w("أماكن بعد الترتيب", "Places after ordering"), value: "12", tone: "ok" }, { label: w("دقائق أقل في الطريق", "Fewer minutes on the road"), value: "38", tone: "ok" }],
     verdict: { tone: "ok", text: w("الأماكن الاثنا عشر كلها في ثلاثة أيام، ومع ذلك وقت أقل في الطريق.", "All twelve places in three days, and still less time on the road.") },
   },
+  FOLLOW_UP_MANAGER: {
+    kind: "ledger", look: "alerts", label: w("مثال متحرك: قائمة عملاء تتحول إلى متابعات اليوم", "Moving example: a customer list becomes today's follow-ups"),
+    paper: { title: w("دفتر العملاء", "The customer book"), meta: MADE_UP, lines: [{ label: w("عملاء مفتوحون", "Open customers"), value: "12" }, { label: w("قيمتهم", "What they are worth"), value: "180,400" }, { label: w("من أكلم اليوم؟", "Who do I call today?"), value: "?" }] },
+    title: w("متابعات اليوم", "Today's follow-ups"), status: [w("يحسب دور كل عميل", "Working out who is due"), w("يرتّب الأهم أولاً", "Putting what matters first"), w("القائمة جاهزة", "The list is ready")],
+    rows: [{ label: w("رسائل اليوم", "Messages today"), value: "5", tone: "ok" }, { label: w("متابعات تأخرت", "Follow-ups running late"), value: "4", tone: "bad" }, { label: w("قيمة المتأخر", "Worth of the late ones"), value: "59,400", tone: "warn" }],
+    verdict: { tone: "ok", text: w("ابدأ بمن حدّد لك هذا اليوم، ثم بالأكبر قيمة.", "Start with whoever named today, then the largest amount.") },
+  },
+  RECRUITMENT_ASSISTANT: {
+    kind: "bars", label: w("مثال متحرك: متقدمون يُرتبون بحسب الشروط", "Moving example: applicants ranked by the needs"),
+    paper: { title: w("ثمانية طلبات توظيف", "Eight applications"), meta: MADE_UP, lines: [{ label: w("خبرة المبيعات", "Sales experience"), value: "5" }, { label: w("قيادة فريق", "Leading a team"), value: "3" }, { label: w("من أقابل أولاً؟", "Who do I meet first?"), value: "?" }] },
+    title: w("ترتيب المتقدمين", "The applicants, ranked"), status: [w("يقيس كل شرط", "Measuring each need"), w("يستبعد من ينقصه شرط لازم", "Setting aside who lacks a must"), w("الترتيب وسببه", "The order and why")],
+    bars: [{ label: w("متقدم 4", "Applicant 4"), value: 95 }, { label: w("متقدم 1", "Applicant 1"), value: 84 }, { label: w("متقدم 2", "Applicant 2"), value: 70, tone: "warn" }],
+    verdict: { tone: "ok", text: w("ابدأ بمتقدم 4، واسأله عن الإنجليزية: هي أضعف ما عنده.", "Start with applicant 4 and ask about English: it is their weakest need.") },
+  },
+  CV_STUDIO: {
+    kind: "ledger", look: "checklist", label: w("مثال متحرك: سيرة تُقارن بوظيفة", "Moving example: a CV compared with a job"),
+    paper: { title: w("سيرة محاسب", "An accountant's CV"), meta: MADE_UP, lines: [{ label: w("وظائف سابقة", "Past jobs"), value: "3" }, { label: w("إنجازات مكتوبة", "Achievements written"), value: "7" }, { label: w("هل تناسب «محلل مالي»؟", "Does it suit “financial analyst”?"), value: "?" }] },
+    title: w("السيرة أمام الوظيفة", "The CV against the job"), status: [w("يقرأ المطالب", "Reading the needs"), w("يرتّب السطور", "Ordering the lines"), w("النتيجة جاهزة", "The result is ready")],
+    rows: [{ label: w("مطالب تثبتها السيرة", "Needs the CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
+    verdict: { tone: "warn", text: w("ينقصها مطلب أساسي واحد: لا نكتبه عنك، بل نخبرك به.", "One main need is missing: we do not write it for you, we tell you.") },
+  },
   // the figures of the tool's own ready example (client/public/tools/feasibility-builder, the car wash)
   FEASIBILITY_BUILDER: {
     kind: "ledger", look: "checklist", label: w("مثال متحرك: أرقام مشروع تتحول إلى حكم وسببه", "Moving example: a business's figures become a verdict and its reason"),

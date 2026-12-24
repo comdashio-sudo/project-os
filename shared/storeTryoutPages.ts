@@ -5,6 +5,25 @@ const w = (ar: string, en: string): Words => ({ ar, en });
 export type TryoutPage = { problem: Words; solution: Words; how: readonly Words[]; audience?: Words; faq?: readonly { q: Words; a: Words }[] };
 
 export const TRYOUT_PAGES: Readonly<Record<string, TryoutPage>> = {
+  FOLLOW_UP_MANAGER: {
+    problem: w("ترسل عرض السعر ثم تنشغل، فيشتري العميل من غيرك وأنت لم تسأله مرة ثانية.", "You send the quote, get busy, and the customer buys elsewhere while you never asked again."),
+    solution: w("يحسب متى يحين دور كل عميل حسب مرحلته وعدد رسائلك، ويقدّم من حدّد لك يوماً ثم الأكبر قيمة، ويعطيك رسالة مكتوبة لكل حالة. وبعد أربع رسائل بلا رد يطلب منك أن تتصل أو تغلق.", "It works out when each customer is due by their stage and how many messages you sent, puts whoever named a day first and then the largest amount, and gives you a written message for each case. After four messages with no answer it asks you to call or close."),
+    how: [w("افتح قائمة اليوم", "Open today's list"), w("أرسل الرسالة وقل ما حدث", "Send the message and say what happened"), w("يحسب الموعد التالي وحده", "It works out the next date itself")],
+    faq: [{ q: w("هل يرسل الرسائل عني؟", "Does it send the messages for me?"), a: w("لا. يجهّز الرسالة وأنت ترسلها. الرسائل نماذج مكتوبة، لا يؤلفها ذكاء اصطناعي.", "No. It prepares the message and you send it. The messages are written templates, not composed by AI.") }],
+  },
+  RECRUITMENT_ASSISTANT: {
+    problem: w("تصلك طلبات كثيرة، فتقابل من أعجبك اسمه أو شكل سيرته، ويفوتك الأنسب.", "Many applications arrive, you meet the ones whose name or layout you liked, and the best fit slips by."),
+    solution: w("تحدد شروطك وأهمية كل منها، فيقيس إجابات كل متقدم بقاعدة مكتوبة ويرتّبهم مع السبب، ويفصل من لم يجب عن سؤال عمن لا يحققه، ويخبرك إن كان الأول متقارباً مع غيره.", "You set your needs and how much each matters; it measures each applicant's answers by a written rule, ranks them with the reason, keeps an unanswered question apart from a no, and tells you when first place is close."),
+    how: [w("حدد أهمية كل شرط", "Set how much each need matters"), w("اقرأ الترتيب وسببه", "Read the order and the reason"), w("خذ أسئلة المقابلة معك", "Take the interview questions with you")],
+    faq: [{ q: w("هل يقرأ ملفات السير الذاتية؟", "Does it read CV files?"), a: w("ليس بعد. يعمل على إجابات نموذج تقديم منظم، لأن قراءة السير المختلفة تحتاج ذكاءً اصطناعياً لم نعتمده بعد.", "Not yet. It works on the answers of a structured application form; reading CVs of every shape needs AI we have not approved yet.") }, { q: w("هل يقرر عني؟", "Does it decide for me?"), a: w("لا. يرتّب ويشرح، والقرار والمقابلة لك.", "No. It ranks and explains; the decision and the interview are yours.") }],
+  },
+  CV_STUDIO: {
+    problem: w("ترسل السيرة نفسها لكل وظيفة، فلا يرى صاحب العمل ما يبحث عنه في الثواني الأولى.", "You send the same CV to every job, so the employer does not see what they look for in the first seconds."),
+    solution: w("يقارن سيرتك بمطالب الوظيفة، ويقدّم السطور التي تهمها، ويفرّق بين مهارة أثبتّها بعمل ومهارة ذكرتها فقط، ويقول ما ينقصك دون أن يكتبه عنك. ثم يفحص الفجوات والأرقام والطول.", "It compares your CV with the job's needs, moves up the lines that matter to it, tells a skill you proved from one you only listed, and says what is missing without writing it for you. Then it checks gaps, figures and length."),
+    audience: w("للباحثين عن عمل، ولمن يغيّر مجاله أو يتقدم لأكثر من وظيفة.", "For job seekers, and for anyone changing field or applying to more than one job."),
+    how: [w("اختر الوظيفة", "Pick the job"), w("شاهد ما تثبته سيرتك وما ينقصها", "See what your CV proves and what it lacks"), w("اختر الشكل واللغة", "Choose the look and the language")],
+    faq: [{ q: w("هل يضمن تجاوز أنظمة الفرز؟", "Does it guarantee passing screening systems?"), a: w("لا أحد يضمن ذلك. نفحص الوضوح والمطابقة بقواعد مكتوبة، ولا نعد بقبول.", "Nobody can guarantee that. We check clarity and match by written rules and promise no acceptance.") }],
+  },
   BOOKING_AGENT: {
     problem: w("الحجوزات تأتي في الرسائل، فيُحجز موعدان في وقت واحد، وتتصل بخمس عميلات حين تغيب موظفة.", "Bookings arrive in messages, two land at the same time, and you ring five customers when someone is away."),
     solution: w("يعرف مدة كل خدمة ومن يقدمها ووقت التنظيف بعدها والاستراحات، فلا يعرض إلا وقتاً يصلح. وحين يغيب موظف ينقل مواعيده ويجهّز رسالة لكل عميل، وحين يُلغى موعد يعرضه على قائمة الانتظار.", "It knows how long each service takes, who does it, the tidy-up after it and the breaks, so it offers only times that work. When someone is away it moves their bookings and prepares each customer's message; when a visit is cancelled it offers the place to the waiting list."),

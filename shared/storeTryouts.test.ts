@@ -207,3 +207,76 @@ describe("travel planner", () => {
     expect(figures("TRAVEL_PLANNER")).toEqual([String(list.seen), String(route.seen), String(Math.round(list.move) - Math.round(route.move))]);
   });
 });
+
+type Lead = { id: string; stage: string; value: number; last: number; tries: number; promise: number | null; done: string | null };
+type Desk = { today: number; daily: number; leads: Lead[] };
+type Due = { lead: Lead; next: { day: number; why: string }; late: number };
+type Follow = { sample: () => Desk; today: (w: Desk) => { list: Due[]; wait: Due[]; rest: boolean }; mark: (w: Desk, id: string, what: string) => Desk; totals: (w: Desk) => { open: number; lateN: number; late: number }; ahead: (w: Desk, n: number) => { count: number; rest: boolean }[] };
+
+describe("follow-up manager", () => {
+  const E = engine<Follow>("follow-up-manager", "FollowEngine"), desk = E.sample();
+  it("the store's picture shows its figures, and the day they named comes first", () => {
+    const totals = E.totals(desk), list = E.today(desk).list;
+    expect(figures("FOLLOW_UP_MANAGER")).toEqual([String(list.length), String(totals.lateN), whole(totals.late)]);
+    expect(STAGES.FOLLOW_UP_MANAGER.paper!.lines[1].value).toBe(whole(totals.open));
+    expect(list[0].next.why).toBe("promise");
+  });
+  it("with nobody answering for ten weeks: no day off is used, no day is over its limit, nobody gets more than four messages, everyone ends in a decision", () => {
+    let week = desk; const sent: Record<string, number> = {}, held: Record<string, number> = {};
+    for (let day = 0; day < 70; day++) {
+      const now = E.today(week); if ([5, 6].includes(week.today % 7)) { expect(now.rest).toBe(true); expect(now.list).toHaveLength(0); }
+      expect(now.list.length).toBeLessThanOrEqual(week.daily);
+      for (const due of now.list) {
+        if (due.next.why === "last") { held[due.lead.id] = 1; week = E.mark(week, due.lead.id, "lost"); }
+        else { sent[due.lead.id] = (sent[due.lead.id] ?? 0) + 1; expect(due.lead.tries).toBeLessThan(4); week = E.mark(week, due.lead.id, "sent"); }
+      }
+      week = { ...week, today: week.today + 1 };
+    }
+    expect(Object.keys(held).sort()).toEqual(desk.leads.map(lead => lead.id).sort()); expect(E.today(week).list).toHaveLength(0);
+  });
+  it("an answer starts the count again, a sale leaves the list", () => {
+    const after = E.mark(E.mark(desk, "l1", "answered"), "l4", "won"); expect(after.leads.find(lead => lead.id === "l1")!.tries).toBe(0);
+    expect(E.today(after).list.concat(E.today(after).wait).map(due => due.lead.id)).not.toContain("l4"); expect(E.totals(after).open).toBe(E.totals(desk).open - 42000);
+  });
+});
+
+type Need = { id: string; kind: string; want: number; weight: number; must: boolean };
+type Job = { pay: number; start: number; needs: Need[] };
+type Person = { id: string; pay: number; start: number; has: Record<string, number | boolean> };
+type Judged = { id: string; score: number; best: number; stop: string[]; ask: string[]; parts: { id: string; points: number; of: number }[] };
+type Hire = { sample: () => { job: Job; people: Person[] }; rank: (j: Job, p: Person[]) => Judged[]; judge: (j: Job, p: Person) => Judged; sturdy: (j: Job, p: Person[]) => { holds: boolean; moves: { need: string; by: number; who: string }[] }; ask: (j: Job, p: Person) => { need: string; why: string }[] };
+
+describe("recruitment assistant", () => {
+  const E = engine<Hire>("recruitment-assistant", "HireEngine"), { job, people } = E.sample();
+  it("scores by hand arithmetic: 5 of 5, 3 of 3, two thirds of 2, 3 of 3 and 1 of 1 make 13.33 of 14", () => {
+    expect(E.judge(job, people.find(person => person.id === "p4")!).score).toBeCloseTo((5 + 3 + 4 / 3 + 3 + 1) / 14, 6);
+    expect(STAGES.RECRUITMENT_ASSISTANT.bars!.map(bar => bar.value)).toEqual(E.rank(job, people).slice(0, 3).map(item => Math.round(item.score * 100)));
+    expect(E.ask(job, people.find(person => person.id === "p4")!)[0]).toEqual({ need: "english", why: "weak" });
+  });
+  it("a missing answer is asked about and never read as a no; a must that fails puts the person after everyone who passes", () => {
+    const silent = E.judge(job, people.find(person => person.id === "p6")!); expect(silent.ask).toEqual(["lead"]); expect(silent.stop).toEqual([]); expect(silent.best).toBeGreaterThan(silent.score);
+    const order = E.rank(job, people), first = order.findIndex(item => item.stop.length > 0); expect(order.slice(first).every(item => item.stop.length > 0)).toBe(true);
+  });
+  it("says so when one small change of weight would change who is first", () => {
+    const close: Job = { ...job, needs: job.needs.map(need => need.id === "lead" ? { ...need, weight: 0 } : need.id === "english" ? { ...need, weight: 1 } : need) }, result = E.sturdy(close, people);
+    for (const move of result.moves) { const next = { ...close, needs: close.needs.map(need => need.id === move.need ? { ...need, weight: need.weight + move.by } : need) }; expect(E.rank(next, people)[0].id).toBe(move.who); }
+    expect(E.sturdy(job, people).holds).toBe(true);
+  });
+});
+
+type Point = { ar: string; en: string; tags: string[]; hit?: boolean };
+type Cv = { jobs: { id: string; from: number; to: number | null; points: Point[] }[]; skills: { id: string; tags: string[] }[] };
+type Aim = { id: string; wants: { tag: string; must: boolean }[] };
+type CvTool = { sample: () => { cv: Cv; jobs: Aim[]; now: number }; match: (cv: Cv, job: Aim) => { shown: string[]; said: string[]; missing: string[]; must: string[]; score: number }; fit: (cv: Cv, job: Aim) => Cv; gaps: (cv: Cv, now: number) => { months: number }[]; months: (cv: Cv, now: number) => number };
+
+describe("CV studio", () => {
+  const E = engine<CvTool>("cv-studio", "CvEngine"), { cv, jobs, now } = E.sample();
+  it("ordering for a job adds nothing and drops nothing, and what the job asks for comes first", () => {
+    const words = (item: Cv) => item.jobs.map(job => job.points.map(point => point.en).sort());
+    for (const job of jobs) { const fit = E.fit(cv, job); expect(words(fit)).toEqual(words(cv)); expect(fit.skills.map(skill => skill.id).sort()).toEqual(cv.skills.map(skill => skill.id).sort()); for (const work of fit.jobs) { const hits = work.points.map(point => !!point.hit); expect(hits).toEqual([...hits].sort((a, b) => Number(b) - Number(a))); } }
+  });
+  it("tells proved from only listed from missing, as the store's picture shows", () => {
+    const result = E.match(cv, jobs.find(job => job.id === "analyst")!); expect(figures("CV_STUDIO")).toEqual([result.shown, result.said, result.missing].map(list => String(list.length))); expect(result.must).toEqual(["forecast"]);
+  });
+  it("finds the seven-month gap and counts the months at work once", () => { expect(E.gaps(cv, now).map(gap => gap.months)).toEqual([7]); expect(E.months(cv, now)).toBe(57 + 26 + 9); });
+});
