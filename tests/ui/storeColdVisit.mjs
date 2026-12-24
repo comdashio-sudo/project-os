@@ -64,15 +64,20 @@ for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { wi
   await page.goto(`${ORIGIN}/products`, { waitUntil: "commit" });
   await page.waitForSelector('[data-section="window"]', { timeout: 15000 }).catch(() => fail(where("drawn page"), "no window"));
   await page.waitForTimeout(600);
+  const where_ = () => page.evaluate(() => Object.fromEntries([["header", "header"], ["h1", "h1"], ["lead", ".sl-lead"], ["window", "[data-section=window]"], ["pane", "[data-pane=zde]"], ["offers", "[data-section=offers]"], ["root", "#root"], ["drawn", "[data-first-paint], #first-paint, .first-paint"]].map(([k, sel]) => { const el = document.querySelector(sel); const r = el?.getBoundingClientRect(); return [k, r ? `${Math.round(r.top)}+${Math.round(r.height)}` : "none"]; })));
   await page.screenshot({ path: path.join(OUT, `${vp.width}-40-cold-drawn-first.png`) });
+  const drawnAt = await where_();
   // the tabs switch on the drawing, before the app arrives
   await page.locator('label[for="sw-dash"]').click({ timeout: 5000 }).catch(() => undefined);
   const switched = await page.evaluate(() => { const pane = document.querySelector('[data-pane="dash"]'); return pane ? getComputedStyle(pane).display !== "none" : false; });
   if (!switched) fail(where("drawn tabs"), "the dashboard tab did not open before the app");
   await page.locator('label[for="sw-zde"]').click({ timeout: 5000 }).catch(() => undefined);
   // the app takes over, then the shift and the largest paint are read
-  await page.waitForTimeout(HOLD_MS + (phone ? 6000 : 3000));
+  await page.waitForTimeout(HOLD_MS + (phone ? 12000 : 4000));
   await page.screenshot({ path: path.join(OUT, `${vp.width}-41-cold-app-first.png`) });
+  const appAt = await where_();
+  console.log(`  PLACES ${vp.width} drawn ${JSON.stringify(drawnAt)}`);
+  console.log(`  PLACES ${vp.width} app   ${JSON.stringify(appAt)}`);
   const measured = await page.evaluate(() => ({ shift: Math.round(window.__shift * 1000) / 1000, lcp: Math.round(window.__lcp), shifts: window.__shifts }));
   for (const one of measured.shifts) console.log(`  SHIFT ${vp.width} at ${one.at} ms: ${one.value} ${one.moved.join(" | ")}`);
   report.push({ where: where("cold first visit"), ...measured, switched });
