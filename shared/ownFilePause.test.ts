@@ -51,4 +51,15 @@ describe("the days of a try-out stand still while its tool is closed", () => {
       expect(periods.some(period => !period.to && Number.isFinite(Date.parse(period.from))), `${code} has an open closed period`).toBe(true);
     }
   });
+  it("NEGATIVE (coordinator, 2026-12-24): a try-out that ended before the real closing gets no extra days, however long the tools stay closed", () => {
+    const trialEndForTest = (start: string, end: string, now: string) => effectiveEnd(new Date(start), new Date(end), OWN_FILE_CLOSED_PERIODS.ZERO_DATA_ENTRY ?? [], new Date(now).getTime()).toISOString();
+    const closing = OWN_FILE_CLOSED_PERIODS.ZERO_DATA_ENTRY![0]!.from;
+    expect(closing).toBe("2026-12-24T06:36:41Z");
+    // a week that ended a second before the closing, and one that ended days before it
+    expect(trialEndForTest("2026-12-17T06:36:40Z", "2026-12-24T06:36:40Z", "2027-02-01T00:00:00Z")).toBe("2026-12-24T06:36:40.000Z");
+    expect(trialEndForTest("2026-12-10T09:00:00Z", "2026-12-17T09:00:00Z", "2027-02-01T00:00:00Z")).toBe("2026-12-17T09:00:00.000Z");
+    // and one still running at the closing stands still from that moment
+    const running = trialEndForTest("2026-12-20T06:36:41Z", "2026-12-27T06:36:41Z", "2027-02-01T00:00:00Z");
+    expect(new Date(running).getTime()).toBeGreaterThan(new Date("2026-12-27T06:36:41Z").getTime());
+  });
 });

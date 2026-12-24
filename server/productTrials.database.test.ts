@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { OWN_FILE_CLOSED_PERIODS } from "../shared/storeCatalog";
+import { OWN_FILE_CLOSED_PERIODS, ownFileOpen } from "../shared/storeCatalog";
 import { TRIAL_MS, TRIAL_RESULT_LIMIT, WEEK_TRIAL_MS, assertToolOperation, getToolAccess, identityHash, normalisePhone, previewThroughTrial, recordTestPurchase, trialEnd } from "./productTrials";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
@@ -178,5 +178,17 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     for (const operation of ["export", "download", "share", "raw", "bulk_api", "storage_link"] as const) await expect(assertToolOperation(ids.payer, "AUTOPILOT", operation)).resolves.toMatchObject({ state: "paid" });
     // the purchase is for that tool only
     expect((await getToolAccess(ids.payer, "INVEST")).state).toBe("trial_available");
+  });
+  it("while a tool is closed to buyers' own files nobody can start its try-out: the server refuses the file and writes no trial (coordinator, 2026-12-24)", async () => {
+    const db = await getDb();
+    // netD has an approved identity and has never tried Zero Data Entry
+    const before = await getToolAccess(ids.netD, "ZERO_DATA_ENTRY");
+    expect(before.state).toBe("trial_available");
+    const tried = caller("netD").zeroDataEntry.preview({ fileName: "daily-report.docx", fileBase64: Buffer.from("PK synthetic").toString("base64") });
+    if (ownFileOpen("ZERO_DATA_ENTRY")) { await tried.catch(() => undefined); return; }
+    await expect(tried).rejects.toThrow("PROJECT_OS_OWN_FILE_CLOSED");
+    const rows = await db!.execute(sql`SELECT count(*)::int AS n FROM product_trials WHERE started_by_user_id = ${ids.netD} AND product_code = 'ZERO_DATA_ENTRY'`);
+    expect((rows as unknown as { rows: { n: number }[] }).rows[0]!.n).toBe(0);
+    expect((await getToolAccess(ids.netD, "ZERO_DATA_ENTRY")).state).toBe("trial_available");
   });
 });
