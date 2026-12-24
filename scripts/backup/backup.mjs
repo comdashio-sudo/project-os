@@ -22,7 +22,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import pg from "pg";
-import { backupMode, compareCounts, dumpIsSuspicious, expectedCounts, majorOf, missingSecrets, splitTables, storageChanges, tableDataEntries } from "./lib.mjs";
+import { backupMode, compareCounts, dumpIsSuspicious, expectedCounts, majorOf, missingSecrets, publicDifferences, publicErrorLine, publicSet, publicTableList, splitTables, storageChanges, tableDataEntries } from "./lib.mjs";
 
 const env = process.env;
 const out = path.resolve(env.BACKUP_OUT ?? "backup-out");
@@ -100,9 +100,12 @@ try {
   }
   // which tables go where, with their rows and size on the server, written every run so no table is dropped silently (a new table is daily: lib.mjs WEEKLY_ONLY_TABLES)
   const sets = splitTables(Object.keys(counts));
-  const describe = names => ({ tables: names.length, rows: names.reduce((sum, name) => sum + counts[name], 0), bytes: names.reduce((sum, name) => sum + sizes[name], 0) });
+  const describe = names => ({ tables: names.length, bytes: names.reduce((sum, name) => sum + sizes[name], 0) });
   manifest.sets = { daily: describe(sets.daily), weeklyOnly: describe(sets.weeklyOnly) };
   manifest.tableList = Object.keys(counts).map(name => ({ name, set: sets.weeklyOnly.includes(name) ? "weekly" : "daily", rows: counts[name], bytes: sizes[name] })).sort((a, b) => b.bytes - a.bytes);
+  // the log and the plain manifest are public (lib.mjs publicTableList): sizes only, no row count per table
+  manifest.sets = { daily: publicSet(manifest.sets.daily), weeklyOnly: publicSet(manifest.sets.weeklyOnly) };
+  manifest.tableList = publicTableList(manifest.tableList);
   say("sets", { mode, daily: manifest.sets.daily, weeklyOnly: manifest.sets.weeklyOnly, largestDaily: manifest.tableList.filter(row => row.set === "daily").slice(0, 15), weeklyOnlyTables: manifest.tableList.filter(row => row.set === "weekly") });
   const skipData = mode === "daily" ? sets.weeklyOnly.map(name => { const [schema, ...rest] = name.split("."); return `--exclude-table-data=${quote(schema)}.${quote(rest.join("."))}`; }) : [];
   const databaseFile = path.join(out, "database.dump");
@@ -214,8 +217,8 @@ try {
         if (exists) after[name] = Number((await scratch.query(`SELECT count(*)::bigint AS n FROM ${quote(schema)}.${quote(table)}`)).rows[0].n);
       }
       const verdict = compareCounts(expectedCounts(counts, mode), after);
-      manifest.restoreProof = { mode, ok: verdict.ok, tables: verdict.tables, rows: verdict.rows, missing: verdict.missing, different: verdict.different, restoreErrors: errors.length };
-      say("restore-proof", { ok: verdict.ok, tables: verdict.tables, rows: verdict.rows, missing: verdict.missing.slice(0, 10), different: verdict.different.slice(0, 10), restoreErrors: errors.length, firstErrors: errors.slice(0, 5).map(line => line.slice(0, 200)) });
+      manifest.restoreProof = { mode, ok: verdict.ok, tables: verdict.tables, rows: verdict.rows, missing: verdict.missing, different: publicDifferences(verdict.different), restoreErrors: errors.length };
+      say("restore-proof", { ok: verdict.ok, tables: verdict.tables, rows: verdict.rows, missing: verdict.missing.slice(0, 10), different: publicDifferences(verdict.different).slice(0, 10), restoreErrors: errors.length, firstErrors: errors.slice(0, 5).map(publicErrorLine) });
       if (!verdict.ok) process.exitCode = 1;
     } finally { await scratch.end().catch(() => undefined); }
   } finally {

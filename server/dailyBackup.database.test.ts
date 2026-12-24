@@ -60,7 +60,10 @@ describe.skipIf(!isTestDatabaseUrl(ownerUrl) || (!tooling && !mustHaveTools))("d
       expect(sets.daily.tables + sets.weeklyOnly.tables).toBe(daily.lines.find(line => line.step === "dump").tables); // every table is in one set or the other
       const manifest = JSON.parse(readFileSync(path.join(daily.out, "manifest.json"), "utf8"));
       expect(manifest).toMatchObject({ mode: "daily", restoreProof: { mode: "daily", ok: true, missing: [], different: [] } });
-      expect(manifest.tableList.find((row: { name: string }) => row.name === "public.auth_code_attempts")).toMatchObject({ set: "weekly", rows: expect.any(Number) });
+      expect(manifest.tableList.find((row: { name: string }) => row.name === "public.auth_code_attempts")).toMatchObject({ set: "weekly", mb: expect.any(Number) });
+      // the repository is public: neither the plain manifest nor the log holds a row count per table
+      for (const row of [...manifest.tableList, ...sets.largestDaily, ...sets.weeklyOnlyTables]) expect(row).not.toHaveProperty("rows");
+      expect(manifest.sets.daily).not.toHaveProperty("rows");
       const weekly = run({ BACKUP_MODE: "weekly" });
       expect(weekly.status, weekly.stdout + weekly.stderr).toBe(0);
       expect(JSON.parse(readFileSync(path.join(weekly.out, "manifest.json"), "utf8"))).toMatchObject({ mode: "weekly", restoreProof: { ok: true } });

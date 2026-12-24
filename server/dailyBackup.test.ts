@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { WEEKLY_ONLY_MUST_NOT_MATCH, WEEKLY_ONLY_TABLES, backupMode, compareCounts, dumpIsSuspicious, expectedCounts, majorOf, missingSecrets, splitTables, storageChanges, tableDataEntries } from "../scripts/backup/lib.mjs";
+import { WEEKLY_ONLY_MUST_NOT_MATCH, WEEKLY_ONLY_TABLES, backupMode, compareCounts, dumpIsSuspicious, expectedCounts, majorOf, missingSecrets, publicDifferences, publicErrorLine, publicTableList, splitTables, storageChanges, tableDataEntries } from "../scripts/backup/lib.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const workflow = readFileSync(path.join(root, ".github/workflows/backup.yml"), "utf8");
@@ -131,5 +131,20 @@ describe("daily backup: the workflow", () => {
     expect(oldWorkflow).toContain("BACKUP_MODE: weekly");
     expect(oldWorkflow).toContain("scripts/backup/backup.mjs");
     expect(oldWorkflow).not.toContain("BACKUP_STORAGE_INDEX"); // no index: every storage file, as before
+  });
+});
+
+describe("daily backup: what the public log and plain manifest may show (the repository is public)", () => {
+  it("sizes per table to a tenth of a megabyte, never a row count", () => {
+    expect(publicTableList([{ name: "public.users", set: "daily", rows: 4321, bytes: 3_460_000 }])).toEqual([{ name: "public.users", set: "daily", mb: 3.3 }]);
+  });
+  it("NEGATIVE: a restore error line keeps its reason and drops the values it quotes", () => {
+    const line = publicErrorLine("pg_restore: error: COPY failed for table \"users\": ERROR:  duplicate key value violates unique constraint \"users_email_key\" DETAIL:  Key (email)=(someone@example.test) already exists.");
+    expect(line).toContain("duplicate key value violates unique constraint");
+    expect(line).not.toContain("someone@example.test");
+    expect(publicErrorLine("ERROR:  invalid input syntax for type integer: 'Ahmad 0501234567' at (id)=(98765)")).not.toMatch(/Ahmad|0501234567|98765/);
+  });
+  it("NEGATIVE: the restore proof names a wrong table without the counts it compared", () => {
+    expect(publicDifferences([{ table: "public.payments", source: 120, restored: 119 }])).toEqual(["public.payments"]);
   });
 });

@@ -78,3 +78,18 @@ export const expectedCounts = (counts, mode, weeklyOnly = WEEKLY_ONLY_TABLES) =>
 
 /** "daily" or "weekly": BACKUP_MODE when it is one of them, otherwise weekly on Sundays (UTC) and daily on the other days. */
 export const backupMode = (value, date = new Date()) => (value === "daily" || value === "weekly" ? value : date.getUTCDay() === 0 ? "weekly" : "daily");
+
+// The repository is public, so its Actions logs and the plain manifest kept beside the encrypted files can be read by anyone signed in to GitHub.
+// What they show of the database is the table names (already in the code) and each table's size to a tenth of a megabyte: never a row count per
+// table, and never a value. Row counts stay inside the run, where the restore proof uses them.
+export const publicTableList = tableList => tableList.map(({ name, set, bytes }) => ({ name, set, mb: Math.round((Number(bytes) || 0) / 104857.6) / 10 }));
+export const publicSet = ({ tables, bytes }) => ({ tables, mb: Math.round((Number(bytes) || 0) / 104857.6) / 10 });
+// a restore error line without the values it may quote (a key, a string, a number from a row): kept short so the reason still shows
+export const publicErrorLine = line => String(line)
+  .replace(/\bDETAIL:.*$/s, "")
+  .replace(/\(([^()]*)\)=\(([^()]*)\)/g, "(…)=(…)")
+  .replace(/'(?:[^']|'')*'/g, "'…'")
+  .replace(/\b\d{4,}\b/g, "…")
+  .slice(0, 160);
+// which table the restore proof found wrong, without the counts it compared
+export const publicDifferences = different => different.map(({ table }) => table);
