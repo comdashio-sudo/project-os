@@ -15,11 +15,16 @@ type LanguageContextValue = {
 };
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
+/** The language a ?lang= link opened this tab's visit in (sessionStorage). */
+export const VISIT_LANGUAGE_KEY = "project-os-visit-language";
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
     const requested = new URLSearchParams(window.location.search).get("lang");
-    if (isLanguage(requested)) return requested;
+    // a link that names a language (a search result in English or Urdu, a shared ?lang= link) holds for the rest of the visit in this tab, so a reload or
+    // the next page opened from it stays in that language (coordinator, 2026-12-24); it is not the device's choice, so nothing goes into localStorage
+    if (isLanguage(requested)) { try { sessionStorage.setItem(VISIT_LANGUAGE_KEY, requested); } catch { /* storage blocked */ } return requested; }
+    try { const visit = sessionStorage.getItem(VISIT_LANGUAGE_KEY); if (isLanguage(visit)) return visit; } catch { /* storage blocked */ }
     // Arabic unless this browser has chosen another language: the product is Arabic-first, so a first visit (nothing stored) opens in Arabic.
     try {
       const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
@@ -32,6 +37,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     // the store's Urdu words are kept out of the first load (shared/storeUrdu.ts): turning to Urdu waits for them, so no store text shows in English
     const turn = () => setLanguageState(next);
     if (next === "ur" && !storeUrduReady()) void loadStoreUrdu().then(turn, turn); else turn();
+    try { sessionStorage.removeItem(VISIT_LANGUAGE_KEY); } catch { /* storage blocked */ }
     try { localStorage.setItem(LANGUAGE_STORAGE_KEY, next); } catch { /* storage blocked: the choice lasts for this visit only */ }
   }, []);
   const isArabic = language === "ar";

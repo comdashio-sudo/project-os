@@ -52,6 +52,7 @@ import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { SectionWalk, StoreNav } from "@/components/store/StoreNav";
 import { familyOf, needOf } from "@/components/store/storeNav";
+import { pageSeo } from "@/components/store/pageSeo";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying
@@ -93,10 +94,12 @@ export default function ProductDetail() {
   const name = product?.name[lang] ?? tool?.name[lang] ?? (offer?.name ? say(offer.name, lang) : "");
 
   useEffect(() => {
-    const description = pitch?.seo ? say(pitch.seo.description, lang) : product?.problem[lang] ?? tool?.benefit[lang] ?? (pitch ? say(pitch.outcome, lang) : undefined);
+    // the page's own words for search, written into its HTML at build time in the three languages (scripts/build-vercel.mjs, shared/storeSeo.ts), win
+    const own = pageSeo(lang);
+    const description = own?.description ?? (pitch?.seo ? say(pitch.seo.description, lang) : product?.problem[lang] ?? tool?.benefit[lang] ?? (pitch ? say(pitch.outcome, lang) : undefined));
     if (!name || !description) return;
     const previous = document.title;
-    document.title = pitch?.seo ? say(pitch.seo.title, lang) : `${name} · DASHIO`;
+    document.title = own?.title ?? (pitch?.seo ? say(pitch.seo.title, lang) : `${name} · DASHIO`);
     let meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     const created = !meta;
     if (!meta) { meta = document.createElement("meta"); meta.name = "description"; document.head.appendChild(meta); }

@@ -112,7 +112,7 @@ function syncSliders() {
 $$('#scenSeg button').forEach(function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-sc'); if (E.PRESETS[k]) setScen(E.PRESETS[k]); }); });
 
 /* ---------- inputs ---------- */
-function setV(el, v) { if (document.activeElement !== el) el.value = DK.fmt(Math.round(v * 100) / 100); }
+function setV(el, v) { if (document.activeElement !== el) el.value = DK.fmt(DK.r2(v)); }
 function monthOptions(sel, val) { var h = ''; for (var i = 0; i < state.model.horizon; i++) h += '<option value="' + i + '"' + (i === val ? ' selected' : '') + '>' + DK.esc(ml(i)) + '</option>'; sel.innerHTML = h; }
 function fillInputs() {
   var m = state.model;
