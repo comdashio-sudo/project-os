@@ -103,7 +103,7 @@ export async function gate(userId: number, now: Date): Promise<{ open: true; acc
   const ask = { userId, product: INVEST_PRODUCT, now };
   let access = normalise(await provider.get(ask), now);
   if (access.state === "none") access = normalise(await provider.startTrial(ask), now);
-  // the gate is asked only for the buyer's own figures: a paid answer is a use of what they bought (drizzle/0088)
+  // the gate is asked only for the buyer's own figures: a paid answer is a use of what they bought (drizzle/0089)
   else if (access.state === "paid") await provider.recordUse?.(ask);
   return { open: access.state === "trial_running" || access.state === "paid", access: stateOut(access) };
 }

@@ -87,6 +87,11 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   setStorePrice: "D126-STORE: the platform owner's price change; recorded with who, when, before and after in store_admin_log, which a trigger keeps append-only (audit_logs needs a company and the platform has none)",
   createStoreOffer: "D126-STORE: as setStorePrice: every offer change is written to the append-only store_admin_log with before and after",
   updateStoreOffer: "D126-STORE: as setStorePrice: the change, including on and off, is written to the append-only store_admin_log with before and after",
+  createAccessCode: "2026-12-24: the store owner's free-access code; written with who and when to the append-only store_admin_log (audit_logs needs a company and the store has none), never the code itself",
+  setAccessCodeActive: "2026-12-24: as createAccessCode: stopping or starting a code is written to store_admin_log with before and after",
+  endFreeAccess: "2026-12-24: as createAccessCode: the owner ending one person's free access is written to store_admin_log, and the row keeps when (ended_early_at)",
+  redeemAccessCode: "2026-12-24: a person uses a free-access code; the store_access_grants row is the record (who, which code, start and end, fixed by a trigger), no company and no money",
+  revealAccessCode: "2026-12-24: shows the store owner a code he made; writes nothing",
   sendStoreCampaign: "D126-STORE: an invitation the platform owner sends; store_campaigns and one store_campaign_recipients row per address record it, and store_admin_log keeps who sent it, when and to how many",
 };
 const PROJECT_GUARD = /assertProjectWithinTenant|pmcGate\(|resolveScopedAccess|authorizeInventory|authorizeNewImport|assertImportAccess|authorizeUpload|importAccess|authorizeExternalImport|authorizeDirectUpload|assertDesignAccess|assertTenderAccess|assertAttendanceAccess|assertPerformance|assertWbsItemWithinProject|where\(and\(eq\(projects\.id, input\.projectId\), eq\(projects\.tenantId, input\.tenantId\)\)\)|getProjectControlsForTenant/;

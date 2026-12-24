@@ -69,7 +69,7 @@ export type StoreInvoiceRow = { id: string; number: number; kind: "invoice" | "c
 /** The next number of the store's one counter (invoices and notes together), taken under a row lock in the caller's transaction: no gap, no repeat. */
 async function nextNumber(tx: Executor): Promise<number> {
   const [row] = rowsOf<{ next_number: number }>(await tx.execute(sql`UPDATE invoice_counters SET next_number = next_number + 1, updated_at = now() WHERE id = 'STORE_INVOICE' RETURNING next_number - 1 AS next_number`));
-  if (!row) throw new Error("the store invoice counter is missing (drizzle/0088)");
+  if (!row) throw new Error("the store invoice counter is missing (drizzle/0089)");
   return Number(row.next_number);
 }
 

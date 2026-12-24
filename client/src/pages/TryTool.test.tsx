@@ -59,6 +59,23 @@ describe("the trial screen of a tool (D126)", () => {
     expect(screen.queryByRole("link", { name: "افتح الأداة وارفع ملفك" })).toBeNull();
   });
 
+  // owner, 2026-12-24: free access opened by his code is «paid» for the tools, and this page says it is free and when it ends
+  it("says free access by a code is free and ends by itself, and offers the code page to whoever has not paid", () => {
+    const allOpen = Object.fromEntries(Object.keys(locked).map(op => [op, true]));
+    state.access = { state: "paid", trialEndsAt: null, allowed: allOpen, reviewRequired: false, freeUntil: "2027-01-24T12:00:00.000Z", freeEnded: false } as never;
+    const free = render(<TryTool />);
+    expect(screen.getByRole("status").textContent).toContain("ينتهي وحده ولا يُخصم منك شيء");
+    expect(free.container.querySelector("[data-free-until]")?.textContent).toContain("2027");
+    expect(free.container.querySelector('[data-cta="have-code"]')).toBeNull();
+    // the trial's own rules («locked until payment») would contradict it
+    expect(free.container.querySelector("[data-trial-rules]")).toBeNull();
+    free.unmount();
+    state.access = { state: "identity_required", trialEndsAt: null, allowed: locked, reviewRequired: false, freeUntil: null, freeEnded: true } as never;
+    const ended = render(<TryTool />);
+    expect(ended.container.querySelector("[data-free-ended]")?.textContent).toContain("لم يُخصم منك شيء");
+    expect(ended.container.querySelector('[data-cta="have-code"]')?.getAttribute("href")).toBe("/redeem");
+  });
+
   // marketing's check on the live site 2026-12-23: Zero Data Entry's page said «30 minutes» for a moment before the server's answer changed it to a week
   it("says the right trial length before the server answers: a week for Zero Data Entry and the collections agent, 30 minutes for Invest", () => {
     state.access = undefined as never;

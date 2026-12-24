@@ -12,7 +12,7 @@ import { isTestDatabaseUrl } from "./testing/testDatabase";
 vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true }));
 
 // Owner, 2026-12-23: a refund within 7 days only if nothing was used, none after the first use. The first use of a paid tool is stamped once on its purchase
-// (product_tool_purchases.first_used_at, drizzle/0088), by the server, after a paid result on the buyer's own work; reading the access never stamps it.
+// (product_tool_purchases.first_used_at, drizzle/0089), by the server, after a paid result on the buyer's own work; reading the access never stamps it.
 // Synthetic people (*.example.test); the test removes every row it wrote.
 describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the first use of a paid tool", () => {
   const stamp = randomUUID().slice(0, 8);

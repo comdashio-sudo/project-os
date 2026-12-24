@@ -1,4 +1,5 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { Button, DirectionProvider } from "@/components/ds";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
@@ -17,6 +18,7 @@ import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { LiveStage, StoreTitle } from "@/components/store/LiveStage";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 
 // Owner's orders D121 / D125 / D126, the «live shift» design of 2026-12-22, and P0 of 2026-12-22 (the store from the customer's side): one store for DASHIO
@@ -45,6 +47,8 @@ export default function Products() {
 
   // the mobile bar appears once the first call to action has scrolled away, so the first screen never shows the same button twice
   useDropFirstPaint();
+  // the tab's title and description in the visitor's language, from the page's own HTML (search words, shared/storeSeo.ts)
+  usePageSeo(language);
   // the other store page's code is fetched while the browser is idle, so opening an offer (or going back to the list) does not wait for it
   useEffect(() => {
     const fetchOther = () => { void import("./ProductDetail"); };
@@ -66,7 +70,7 @@ export default function Products() {
       <main className="store-live min-h-screen">
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
-          <div className="sl-actions"><Link href="/for-companies" className="sl-btn sl-btn-ghost" data-cta="for-companies">{t.companies}</Link><LanguageToggle dark />{isAuthenticated ? <Link href="/workspace" className="sl-btn sl-btn-ghost" data-cta="my-workspace">{t.myWorkspace}</Link> : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
+          <div className="sl-actions"><Link href="/for-companies" className="sl-btn sl-btn-ghost" data-cta="for-companies">{t.companies}</Link><LanguageToggle dark /><StoreAccountButton myWorkspace={t.myWorkspace} signIn={t.signIn} /></div>
         </div></header>
         <section className="sl-hero" data-section="hero"><div className="sl-wrap">
           <div>
@@ -110,7 +114,7 @@ export default function Products() {
             <div className="sl-ctas"><a href="#store-lead" className="sl-btn sl-btn-main" data-cta="final-lead">{t.leaveNumber}</a><Link href="/free/vat-invoice-check" className="sl-btn sl-btn-ghost" data-cta="hero-free-template">{t.freeTemplate}</Link></div>
           </div>
         </div></section>
-        <div className="sl-wrap"><section id="store-lead" className="sl-sec" data-section="lead"><LeadForm product="STORE" /></section></div>
+        <div className="sl-wrap"><section id="store-lead" className="sl-sec" data-section="lead"><LeadForm product="STORE" forTool /></section></div>
         <footer className="sl-foot"><div className="sl-wrap">{t.foot} <Link href="/dashio" data-cta="platform-page">{t.platform}</Link> · <PoliciesLink /></div></footer>
         <div className="sl-mbar" data-shown={barShown ? "" : undefined}><a href="#store-lead" className="sl-btn sl-btn-main" data-cta="bar-lead">{t.leaveNumber}</a></div>
       </main>

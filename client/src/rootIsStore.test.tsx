@@ -20,9 +20,10 @@ describe("the site's root (owner, 2026-12-23)", () => {
     expect(app).toContain("const ProtectedWorkspace = withAuth(Home);");
     for (const page of ["Products.tsx", "ProductDetail.tsx"]) {
       const source = readFileSync(join(__dirname, "pages", page), "utf8");
-      expect(source).toContain('<Link href="/workspace" className="sl-btn sl-btn-ghost" data-cta="my-workspace">{t.myWorkspace}</Link>');
+      expect(source).toContain("<StoreAccountButton myWorkspace={t.myWorkspace} signIn={t.signIn} />");
       expect(source).toContain('myWorkspace: "مساحة عملي"');
     }
+    expect(readFileSync(join(__dirname, "components", "store", "StoreAccountButton.tsx"), "utf8")).toContain('<Link key="workspace" href="/workspace" className="sl-btn sl-btn-ghost" data-cta="my-workspace"');
     expect(readFileSync(join(__dirname, "pages", "ForCompanies.tsx"), "utf8")).toContain('<Link href="/dashio"');
     expect(readFileSync(join(__dirname, "pages", "Products.tsx"), "utf8")).toContain('<Link href="/dashio"');
   });

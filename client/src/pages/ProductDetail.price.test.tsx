@@ -6,13 +6,13 @@ import ProductDetail from "./ProductDetail";
 
 // Live check 2026-12-22: the store showed 99 SAR for Dashio Invest while the tool's own page said the price awaited approval.
 const state = vi.hoisted(() => ({ code: "invest", items: [] as unknown[], isError: false }));
-vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: false }) }));
+vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: false, settled: true }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("@/const", () => ({ startLogin: vi.fn() }));
 vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>, useLocation: () => ["/products/invest", vi.fn()], useParams: () => ({ code: state.code }) }));
 const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => leadMutation }, paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ((state as { loading?: boolean }).loading ? { data: undefined, isLoading: true, isPending: true, isError: false } : state.isError ? { data: undefined, isLoading: false, isError: true } : { data: { vatPercent: 15, items: state.items }, isLoading: false, isError: false }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: { access: { useQuery: () => ({ data: undefined }) } }, storeCommerce: { lead: { useMutation: () => leadMutation }, paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ((state as { loading?: boolean }).loading ? { data: undefined, isLoading: true, isPending: true, isError: false } : state.isError ? { data: undefined, isLoading: false, isError: true } : { data: { vatPercent: 15, items: state.items }, isLoading: false, isError: false }) } } } }));
 
 const item = (sku: string, tools: string[], amount: number | null, unit = "month") => ({ sku, name: { ar: `اسم ${sku}`, en: sku }, unit, amountHalalas: amount, tools, vatHalalas: amount === null ? null : Math.round(amount * 0.15), offer: null });
 afterEach(() => { cleanup(); state.items = []; state.code = "invest"; state.isError = false; (state as { loading?: boolean }).loading = false; });

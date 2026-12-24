@@ -50,7 +50,7 @@ export async function startProductTrial(userId: number, product: string, now: Da
 }
 
 const accessOf = (userId: number, now: Date) => readProductAccess(userId, ZERO_DATA_ENTRY_PRODUCT, now);
-/** After a paid result on the buyer's own file: the first use of what they bought (drizzle/0088). A failure never stops the work (productTrials). */
+/** After a paid result on the buyer's own file: the first use of what they bought (drizzle/0089). A failure never stops the work (productTrials). */
 export async function recordPaidUse(userId: number, product: string, now: Date) { await provider?.recordUse?.({ userId, product, now }); }
 
 function bytesOf(fileBase64: string) {

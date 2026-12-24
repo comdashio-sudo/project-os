@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { isLanguage, LANGUAGE_STORAGE_KEY, type Language } from "@/lib/language";
-import { useLanguage } from "./LanguageContext";
+import { useLanguage, VISIT_LANGUAGE_KEY } from "./LanguageContext";
 import { AccountLanguageProvider } from "./accountLanguage";
 
 /** The device's own copy of the choice. The provider writes it only when a choice is made, so what is there is the device's own choice (or nothing). */
@@ -13,9 +13,9 @@ function deviceChoice(): Language | null {
   } catch { return null; }
 }
 
-/** An address that names a language (?lang=) wins for that visit, so the account does not override it. */
+/** An address that names a language (?lang=), or opened this tab's visit in one, wins for that visit, so the account does not override it. */
 function addressNamesLanguage(): boolean {
-  try { return isLanguage(new URLSearchParams(window.location.search).get("lang")); } catch { return false; }
+  try { return isLanguage(new URLSearchParams(window.location.search).get("lang")) || isLanguage(sessionStorage.getItem(VISIT_LANGUAGE_KEY)); } catch { return false; }
 }
 
 /** Keeps the interface language on the signed-in person's account (work order 16, item 4, G-203), so it follows them to any device.

@@ -152,7 +152,7 @@ describe("DASHIO Invest on the server", () => {
     expect(paid.kind === "result" && paid.access.state).toBe("paid");
   });
 
-  it("a paid buyer's own figures and export are a use of what they bought (the refund rule, drizzle/0088); the sample and a trial are not", async () => {
+  it("a paid buyer's own figures and export are a use of what they bought (the refund rule, drizzle/0089); the sample and a trial are not", async () => {
     const { layer, calls } = fakeLayer([9]);
     useInvestAccessProvider(layer);
     await simulateForUser({ userId: 9, data: sampleInvestInput(), now: T0 });
