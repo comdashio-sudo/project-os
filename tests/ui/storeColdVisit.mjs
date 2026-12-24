@@ -47,7 +47,9 @@ for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { wi
   const context = await browser.newContext({ viewport: vp, locale: "ar-SA", isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, serviceWorkers: "block" });
   await context.addInitScript(() => {
     window.__shift = 0; window.__lcp = 0;
-    new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__shift += entry.value; }).observe({ type: "layout-shift", buffered: true });
+    window.__shifts = [];
+    const name = node => { if (!node || !node.tagName) return "?"; const id = node.id ? `#${node.id}` : ""; const cls = typeof node.className === "string" && node.className ? `.${node.className.trim().split(/\s+/).slice(0, 2).join(".")}` : ""; const sec = node.closest?.("[data-section]")?.getAttribute("data-section"); return `${node.tagName.toLowerCase()}${id}${cls}${sec ? `@${sec}` : ""}`; };
+    new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) { window.__shift += entry.value; window.__shifts.push({ at: Math.round(entry.startTime), value: Math.round(entry.value * 1000) / 1000, moved: (entry.sources ?? []).slice(0, 4).map(source => `${name(source.node)} ${Math.round(source.previousRect.y)}→${Math.round(source.currentRect.y)} h${Math.round(source.previousRect.height)}→${Math.round(source.currentRect.height)}`) }); } }).observe({ type: "layout-shift", buffered: true });
     new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__lcp = entry.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
   });
   // the fonts and the app's code held back, as on a far first visit
@@ -71,7 +73,8 @@ for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { wi
   // the app takes over, then the shift and the largest paint are read
   await page.waitForTimeout(HOLD_MS + (phone ? 6000 : 3000));
   await page.screenshot({ path: path.join(OUT, `${vp.width}-41-cold-app-first.png`) });
-  const measured = await page.evaluate(() => ({ shift: Math.round(window.__shift * 1000) / 1000, lcp: Math.round(window.__lcp) }));
+  const measured = await page.evaluate(() => ({ shift: Math.round(window.__shift * 1000) / 1000, lcp: Math.round(window.__lcp), shifts: window.__shifts }));
+  for (const one of measured.shifts) console.log(`  SHIFT ${vp.width} at ${one.at} ms: ${one.value} ${one.moved.join(" | ")}`);
   report.push({ where: where("cold first visit"), ...measured, switched });
   console.log(`COLD ${vp.width}: layout shift ${measured.shift}, largest paint ${measured.lcp} ms, tabs before the app ${switched ? "switch" : "do not switch"}`);
   if (measured.shift > 0.1) fail(where("cold first visit"), `layout shift ${measured.shift}`);
