@@ -1,7 +1,7 @@
 import { CheckedForm } from "@/components/CheckedForm";
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Badge, Button, Card, DirectionProvider, Field, PageIntro, Select, TextInput, formatDate, type BadgeTone } from "@/components/ds";
-import { accessLength, freeAccessMessage } from "@/components/store/accessLength";
+import { Badge, Button, Card, DirectionProvider, Field, PageIntro, Select, TextInput, type BadgeTone } from "@/components/ds";
+import { accessLength, freeAccessMessage, riyadhDate } from "@/components/store/accessLength";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -64,7 +64,7 @@ export default function StoreAccessCodes() {
       <code dir="ltr" className="select-all break-all text-center text-xl font-bold tracking-wider">{shown[item.id]}</code>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="button" className="min-h-11" data-cta="copy-code" onClick={() => copy(`${item.id}-code`, shown[item.id])}>{copied === `${item.id}-code` ? t.copied : t.copy}</Button>
-        <Button type="button" variant="secondary" className="min-h-11" data-cta="copy-message" onClick={() => copy(`${item.id}-message`, freeAccessMessage({ tool: nameOf(item.product), length: accessLength(item.lengthCount, item.lengthUnit, language), code: shown[item.id], link: `${window.location.origin}/redeem`, until: formatDate(riyadhDay(Date.parse(item.usableUntil)), language) }, language))}>{copied === `${item.id}-message` ? t.copied : t.copyMessage}</Button>
+        <Button type="button" variant="secondary" className="min-h-11" data-cta="copy-message" onClick={() => copy(`${item.id}-message`, freeAccessMessage({ tool: nameOf(item.product), length: accessLength(item.lengthCount, item.lengthUnit, language), code: shown[item.id], link: `${window.location.origin}/redeem`, until: riyadhDate(item.usableUntil, language) }, language))}>{copied === `${item.id}-message` ? t.copied : t.copyMessage}</Button>
       </div>
     </div>
   ) : null;
@@ -96,7 +96,6 @@ export default function StoreAccessCodes() {
             </div>
             {chosen && !chosen.open && tools.some(tool => tool.open) ? <p role="note" className="text-sm font-semibold text-warning-soft-foreground" data-tool-closed>{t.closedNow}</p> : null}
             <Button type="submit" className="min-h-11 w-full sm:w-fit" data-cta="create-code" disabled={create.isPending || !product || !draft.until || presetCount < 1 || whole(draft.people) < 1}>{create.isPending ? t.creating : t.create}</Button>
-            {create.error ? <p role="alert" className="text-sm text-destructive">{getLocalizedProjectError(create.error, language)}</p> : null}
             {fresh ? <div role="status" className="flex flex-col gap-2" data-new-code><p className="text-sm font-semibold">{t.ready}: {nameOf(fresh.product)}، {accessLength(fresh.lengthCount, fresh.lengthUnit, language)}</p>{codeBox(fresh)}</div> : null}
           </CheckedForm></Card> : null}
 
@@ -108,7 +107,7 @@ export default function StoreAccessCodes() {
                 <Card key={item.id} className="flex flex-col gap-3 p-4" data-access-code={item.id}>
                   <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-base font-semibold">{nameOf(item.product)}</h3><Badge tone={TONES[item.state]}>{t.states[item.state]}</Badge></div>
                   <p className="text-sm">{accessLength(item.lengthCount, item.lengthUnit, language)} · {t.used(item.people.length, item.maxPeople)}</p>
-                  <p className="text-sm text-muted-foreground">{t.usable} {formatDate(riyadhDay(Date.parse(item.usableUntil)), language)}{item.note ? ` · ${item.note}` : ""}</p>
+                  <p className="text-sm text-muted-foreground">{t.usable} {riyadhDate(item.usableUntil, language)}{item.note ? ` · ${item.note}` : ""}</p>
                   {item.id !== made ? codeBox(item) : null}
                   <div className="flex flex-wrap gap-2">
                     {item.id === made && shown[item.id] ? null : <Button type="button" variant="secondary" className="min-h-11" data-cta="show-code" disabled={reveal.isPending} onClick={() => { if (shown[item.id]) { const { [item.id]: _gone, ...rest } = shown; setShown(rest); } else reveal.mutate({ id: item.id }); }}>{shown[item.id] ? t.hide : t.show}</Button>}
@@ -116,7 +115,7 @@ export default function StoreAccessCodes() {
                   </div>
                   {item.people.length ? <div className="border-t border-border pt-3"><h4 className="text-sm font-semibold">{t.people2}</h4><ul className="flex flex-col">
                     {item.people.map(person => <li key={person.grantId} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm last:border-b-0" data-person={person.grantId}>
-                      <span className="flex min-w-0 flex-col"><bdi className="break-all">{person.email}</bdi><span className="text-muted-foreground">{person.open ? t.ends : t.ended} {formatDate(riyadhDay(Date.parse(person.endsAt)), language)}</span></span>
+                      <span className="flex min-w-0 flex-col"><bdi className="break-all">{person.email}</bdi><span className="text-muted-foreground">{person.open ? t.ends : t.ended} {riyadhDate(person.endsAt, language)}</span></span>
                       {person.open ? ending === person.grantId
                         ? <span className="flex gap-2"><Button type="button" variant="danger" className="min-h-11" data-cta="confirm-end" disabled={endAccess.isPending} onClick={() => endAccess.mutate({ grantId: person.grantId })}>{t.confirmEnd}</Button><Button type="button" variant="secondary" className="min-h-11" onClick={() => setEnding("")}>{t.keep}</Button></span>
                         : <Button type="button" variant="ghost" className="min-h-11" data-cta="end-access" onClick={() => setEnding(person.grantId)}>{t.end}</Button> : null}

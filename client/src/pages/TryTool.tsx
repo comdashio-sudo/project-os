@@ -1,6 +1,7 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { RatingBar } from "@/components/store/RatingBar";
 import { Badge, Button, Card, DirectionProvider, Field, PageIntro, TextInput, formatRiyadhDateTime } from "@/components/ds";
+import { riyadhDate } from "@/components/store/accessLength";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
@@ -61,7 +62,7 @@ export default function TryTool() {
               {state ? (
                 <Card as="section" className="flex flex-col gap-3 p-4" data-trial-state={state}>
                   <p className="text-sm font-semibold" role="status">{freeUntil ? t.freeOpen : state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
-                  {freeUntil ? <p className="text-sm" data-free-until>{t.ends}: {formatRiyadhDateTime(freeUntil, language)}</p> : null}
+                  {freeUntil ? <p className="text-sm" data-free-until>{t.ends}: {riyadhDate(freeUntil, language)}</p> : null}
                   {access.data?.freeEnded ? <p className="text-sm" data-free-ended>{t.freeEnded}</p> : null}
                   {state === "trial_active" && endsAt ? <p className="text-sm" dir={week ? undefined : "ltr"} data-countdown>{t.left}: {clockText} · {t.ends}: {formatRiyadhDateTime(endsAt, language)}</p> : null}
                   {state === "trial_active" && week ? <p className="text-sm" data-files-left>{t.filesLeft(access.data?.resultsLeft ?? 0)}</p> : null}

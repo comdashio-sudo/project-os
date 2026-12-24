@@ -10,7 +10,7 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 // a mutation that answers at once with what the server would
-const mutation = (spy: (input: unknown) => unknown) => ({ useMutation: (options?: { onSuccess?: (result: unknown) => void }) => ({ mutate: (input: unknown) => { const result = spy(input); if (result) options?.onSuccess?.(result); }, isPending: false, error: null }) });
+const mutation = vi.hoisted(() => (spy: (input: unknown) => unknown) => ({ useMutation: (options?: { onSuccess?: (result: unknown) => void }) => ({ mutate: (input: unknown) => { const result = spy(input); if (result) options?.onSuccess?.(result); }, isPending: false, error: null }) }));
 vi.mock("@/lib/trpc", () => ({ trpc: {
   useUtils: () => ({ storeAccess: { overview: { invalidate: vi.fn() } } }),
   storeAccess: { overview: { useQuery: () => state.overview }, create: mutation(state.create), reveal: mutation(state.reveal), setActive: mutation(state.setActive), endAccess: mutation(state.endAccess) },

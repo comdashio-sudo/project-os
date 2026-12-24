@@ -1,4 +1,8 @@
+import { formatDate } from "@/components/ds/format";
 import type { Language } from "@/lib/language";
+
+/** The calendar day in Riyadh of a moment, with its year (a free access can end next year): "24 Jan 2027" in the words of the language. */
+export const riyadhDate = (moment: string, language: Language) => formatDate(new Date(Date.parse(moment) + 3 * 3_600_000), language);
 
 /** «شهر», «شهران», «3 أشهر», «أسبوع», «10 أيام»: the length of a free access as a person says it, Western digits in every language. */
 export function accessLength(count: number, unit: "day" | "month", language: Language): string {
