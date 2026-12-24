@@ -115,6 +115,56 @@ export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PAC
 /** A tool's code from its page slug (zero-data-entry → ZERO_DATA_ENTRY), or null. */
 export const toolFromSlug = (slug: string | undefined) => DASHIO_TOOLS.find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
 
+/**
+ * Owner's rule 2026-12-23 («لا إعلان عن جاهزية منتج لم يجتز الاختبارات»): nothing is sold before it passed. These price rows stay in store_prices (hidden,
+ * not deleted) and are left out of the storefront, the quote and a recorded transfer until what they hold is proven.
+ *   · DASHIO_THREE (169 a month): it holds Autopilot, whose scheduled run from the mail is still a preview.
+ */
+export const OFF_SALE_SKUS: readonly string[] = ["DASHIO_THREE"];
+/** Tools that can be previewed but are not sold yet: no price is shown for them and no price row names them to the buyer. */
+export const PREVIEW_ONLY_TOOLS: readonly string[] = ["AUTOPILOT"];
+/** The name a price is shown under while its row's own name (store_prices) still names a tool that is not sold. */
+export const SALE_NAMES: Readonly<Record<string, { ar: string; en: string }>> = {
+  DOCS_EMPLOYEE: { ar: "موظف المستندات (Zero Data Entry)", en: "The documents employee (Zero Data Entry)" },
+};
+
+/** Owner, 2026-12-23 («اي خطأ يحرق المتجر بالكامل… لا يوجد قبول لاي خطأ»): until the quality thread records a tool's pass, a buyer cannot run their own
+ *  file through it (nor, in Profit Lens, their own typed numbers). The tool keeps its ready example, said to be one, with the line below and the contact
+ *  form. ONE setting per tool: take its id out of this list to open it again; nothing else changes. The server refuses the closed tool's reading of a
+ *  file (server/zeroDataEntry.ts), the store's pages promise no result on the buyer's file, and each browser-only tool's page is committed closed
+ *  (<html data-own="closed">, locked by tools/kit/kit.js or own-lock.js) and the build opens only the ones out of this list (scripts/build-vercel.mjs). */
+export const OWN_FILE_CLOSED: readonly string[] = [
+  // the store's first page (dashio/quality/beat-ai.md, section 6)
+  "ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD",
+  // every other tool that computes numbers from what the buyer types or uploads
+  "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS", "AUTOPILOT",
+];
+export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
+export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
+  ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.",
+  en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
+  ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
+};
+/** Owner, 2026-12-23 22:05 («موافق ولكن اريد ان ينتهوا الجميع بشكل قوي وصحيح»): until each passes its quality card (dashio/quality/beat-ai.md), the store's
+ *  lists, sections and counts show only these. Nothing is deleted: every other offer keeps its page (a direct link opens it, said to be in testing), and
+ *  it is listed again by adding its id here. */
+export const STORE_LISTED: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS"];
+export const storeListed = (id: string) => STORE_LISTED.includes(id);
+/** The same setting by a browser-only tool's folder name (client/public/tools/<slug>), for the build. */
+export const ownFileOpenSlug = (slug: string) => ownFileOpen(slug.toUpperCase().replace(/-/g, "_"));
+
+/** The buyer's view of a storefront answer, applied wherever one is drawn: on the server, and on the copy the build takes from the live server
+ *  (scripts/build-vercel.mjs seeds the drawn pages from whatever the live server answers, which may be the release before this one). So a row off sale,
+ *  a preview tool or an old name never reaches the first paint of a page and then disappears under the buyer. */
+export function forBuyers<T extends { items?: readonly { sku: string; tools?: unknown; name?: unknown }[] }>(storefront: T): T {
+  if (!storefront || !Array.isArray(storefront.items)) return storefront;
+  return { ...storefront, items: storefront.items.filter(row => !OFF_SALE_SKUS.includes(row.sku)).map(row => ({
+    ...row,
+    name: SALE_NAMES[row.sku] ?? row.name,
+    tools: Array.isArray(row.tools) ? (row.tools as string[]).filter(tool => !PREVIEW_ONLY_TOOLS.includes(tool)) : row.tools,
+  })) };
+}
+
 /** D126-STORE: which store price a tool's checkout uses (store_prices, drizzle/0081). Zero Data Entry and Autopilot are sold together as «the documents employee». */
 /** The tools whose try-out lasts a week instead of 30 minutes (owner's decision 2026-12-22 for Zero Data Entry). One list for the server's clock
  * (server/productTrials.ts trialLengthMs) and for the try-out page's first paint, so the page never says «30 minutes» before the server answers. */

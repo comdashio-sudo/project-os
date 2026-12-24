@@ -121,12 +121,16 @@ describe("product page (V4.0 §02)", () => {
     }
   });
 
-  it("a tool's page shows its trial clock and says how payment works today, without claiming online payment", () => {
+  it("a tool closed to the buyer's own data shows no trial clock, says so with the form to leave a number, and says how payment works today, without claiming online payment", () => {
     state.code = "invest";
     const { container } = render(<ProductDetail />);
-    expect(container.querySelector('[data-section="trial"] [data-clock="example"]')).toBeTruthy();
+    // owner, 2026-12-23 (OWN_FILE_CLOSED): no clock and no trial on the buyer's file while the tool is closed; the line and the contact form instead
+    expect(container.querySelector('[data-section="trial"] [data-clock]')).toBeNull();
+    expect(container.querySelector('[data-section="trial"] [data-own-file="closed"] [data-lead-form="INVEST"]')).toBeTruthy();
+    expect(container.querySelector('[data-section="trial"]')?.textContent).toContain("نراجع دقة الأداة على ملفات أكثر");
+    expect(container.querySelector('[data-cta="try-tool"], [data-cta="subscribe"]')).toBeNull();
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
-    expect(faq.textContent).toContain("هل أحتاج بطاقة لأجرّب؟");
+    expect(faq.textContent).toContain("هل أستطيع تجربة الأداة على ملفي الآن؟");
     expect(faq.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
     // until card payment opens, buyers contact us: no bank transfer and no account details (coordinator's buyer check, 2026-12-23)
     expect(faq.textContent).toContain("كيف أدفع اليوم؟");
@@ -146,14 +150,16 @@ describe("product page (V4.0 §02)", () => {
     render(<ProductDetail />);
     expect(screen.getByRole("alert").textContent).toBe("هذا المنتج غير موجود.");
   });
-  it("a ready solution that opens in the browser says so: no 30-minute clock, no 'your file' trial, the full version after buying, and not an AI model", () => {
+  it("a ready solution that opens in the browser opens on its example: no 30-minute clock, no trial on the buyer's file while it is closed, and the form to leave a number", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
       state.code = "menu-profit";
       const { container } = render(<ProductDetail />);
       const text = container.textContent ?? "";
       expect(text, language).not.toMatch(/30 دقيقة|30 minutes|30-minute|30 منٹ/);
-      expect(container.querySelector('[data-section="trial"]')?.textContent, language).toMatch(language === "ar" ? /نموذج ذكاء اصطناعي/ : language === "en" ? /not a language AI model/ : /AI ماڈل نہیں/);
+      expect(container.querySelector('[data-section="trial"]')?.textContent, language).toMatch(language === "ar" ? /نراجع دقة الأداة/ : language === "en" ? /checking the tool's accuracy/ : /درستگی مزید فائلوں/);
+      expect(container.querySelector('[data-section="trial"] [data-lead-form="MENU_PROFIT"]'), language).toBeTruthy();
+      expect(container.querySelector('[data-section="hero-facts"]')?.textContent, language).not.toMatch(/على ملفك 30|30 دقيقة على/);
       expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على مثال جاهز", en: "Try it now on a ready example", ur: "ابھی تیار مثال پر آزمائیں" }[language]);
       cleanup();
     }

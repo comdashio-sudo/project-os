@@ -1,3 +1,4 @@
+import { forBuyers } from "@shared/storeCatalog";
 import { Badge, Card } from "@/components/ds";
 import { formatDateTime } from "@/components/ds/format";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -18,7 +19,7 @@ export function StorePrices() {
   });
   const lang = language === "en" ? "en" : "ar";
   const query = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
-  const items = query.data?.items ?? [];
+  const items = forBuyers({ items: query.data?.items ?? [] }).items;
   return (
     <section id="store-prices" className="flex flex-col gap-3" aria-label={t.title} data-section="prices">
       <div><h2 className="text-xl font-semibold">{t.title}</h2><p className="text-sm text-muted-foreground">{t.line}</p></div>

@@ -10,7 +10,7 @@
 // Region: the functions run in Singapore (sin1) to sit next to the Supabase project (vercel.json "regions" and the function's own config).
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
 import { pathToFileURL } from "node:url";
@@ -41,7 +41,15 @@ for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file
 const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
-const { renderStorePage, allOfferPaths } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+const { renderStorePage, allOfferPaths, ownFileOpenSlug } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+// which browser-only tools take the buyer's own file: every page is committed closed, and only a tool out of the one setting (shared/storeCatalog.ts
+// OWN_FILE_CLOSED) is opened here, so a page the build does not reach stays closed
+for (const slug of readdirSync(join(output, "static", "tools")).filter(name => name !== "kit")) {
+  const page = join(output, "static", "tools", slug, "index.html");
+  const html = readFileSync(page, "utf8");
+  if (!/<html [^>]*data-own="closed"/.test(html)) throw new Error(`build-vercel: tools/${slug}/index.html must be written closed (data-own="closed"); the build opens it`);
+  if (ownFileOpenSlug(slug)) writeFileSync(page, html.replace(/(<html [^>]*?) data-own="closed"/, "$1"));
+}
 // the store's prices and payment mode as the live server gives them now (a public read), drawn into the pages and handed to the app; without an answer
 // the pages are drawn as before, the prices showing their placeholder until the app has asked
 const seed = await fetchStoreSeed(process.env.STORE_SEED_ORIGIN ?? "https://dashio.tasleemsa.com");

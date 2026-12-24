@@ -32,9 +32,11 @@ describe("sign-in code e-mail template", () => {
   it("says in Arabic and in English: the code, the validity, only the newest code works, and ignore it if you did not ask", () => {
     for (const phrase of ["رمز الدخول إلى Dashio", "أحدث رمز وحده يعمل", "إن لم تطلب الدخول فتجاهل الرسالة"]) expect(text, phrase).toContain(phrase);
     for (const phrase of ["Your Dashio sign-in code", "Only the newest code works", "If you did not request to sign in, ignore this message"]) expect(text, phrase).toContain(phrase);
+    // Urdu too (language check 2026-12-23: the sign-in mail had no Urdu)
+    for (const phrase of ["Dashio میں داخلے کا کوڈ", "60 منٹ", "صرف تازہ ترین کوڈ کام کرتا ہے", "اس پیغام کو نظر انداز کریں"]) expect(text, phrase).toContain(phrase);
   });
   it("is short, and each language sits in a block with its own direction", () => {
-    expect(text.length).toBeLessThan(420);
+    expect(text.length).toBeLessThan(640); // three short languages
     expect(template.match(/dir="rtl"/g)?.length).toBeGreaterThanOrEqual(1);
     expect(template.match(/dir="ltr"/g)?.length).toBeGreaterThanOrEqual(1);
   });

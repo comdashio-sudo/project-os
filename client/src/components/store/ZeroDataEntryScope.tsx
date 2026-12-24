@@ -11,7 +11,7 @@ export function ZeroDataEntryScope() {
   const t = pickLanguage(language, {
     ar: {
       title: "ما يُسلَّم اليوم بالضبط",
-      readyTitle: "جاهز ويعمل الآن",
+      readyTitle: "ما تفعله الأداة",
       ready: [
         "يقرأ ملف Word (.docx) أو PDF نصياً حتى 3 ميجابايت، بالعربية أو الإنجليزية.",
         "يتعرّف على أربعة أنواع: الفاتورة الضريبية لأي نشاط تجاري، ومن مستندات المقاولات التقرير اليومي للموقع وطلب الفحص والمستخلص مع أسطر بنوده.",
@@ -32,7 +32,7 @@ export function ZeroDataEntryScope() {
     },
     en: {
       title: "Exactly what it delivers today",
-      readyTitle: "Ready and working now",
+      readyTitle: "What the tool does",
       ready: [
         "Reads a Word file (.docx) or a text PDF up to 3 MB, in Arabic or English.",
         "Recognises four kinds: the tax invoice, for any business, and the contracting documents: the site daily report, the inspection request, and the payment claim with its item lines.",
@@ -53,7 +53,7 @@ export function ZeroDataEntryScope() {
     },
     ur: {
       title: "آج بالکل کیا ملتا ہے",
-      readyTitle: "ابھی تیار اور کام کر رہا ہے",
+      readyTitle: "ٹول کیا کرتا ہے",
       ready: [
         "Word (.docx) یا متنی PDF، 3 MB تک، عربی یا انگریزی میں پڑھتا ہے۔",
         "چار اقسام پہچانتا ہے: ٹیکس انوائس کسی بھی کاروبار کے لیے، اور تعمیراتی دستاویزات: روزانہ سائٹ رپورٹ، معائنہ کی درخواست، اور بل اس کی سطروں کے ساتھ۔",
