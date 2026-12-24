@@ -14,19 +14,20 @@ const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/o
 const { chromium } = require("playwright");
 const OUT_DIR = process.env.OUT_DIR ?? "./font-compare-out";
 const token = readFileSync(process.env.SESSION_FILE, "utf8").trim();
-const VARIANTS = (process.env.VARIANTS ?? "today:3201,two:3202,three:3203").split(",").map(item => { const [name, port] = item.split(":"); return { name, base: `http://127.0.0.1:${port}` }; });
-const SCREENS = [{ name: "store", path: "/products" }, { name: "zde", path: "/products/zero-data-entry" }, { name: "workspace", path: "/workspace" }];
-const WIDTHS = [{ width: 360, height: 780, mobile: true }, { width: 1440, height: 900, mobile: false }];
+const VARIANTS = (process.env.VARIANTS ?? "today:3201,new:3202").split(",").map(item => { const [name, port] = item.split(":"); return { name, base: `http://127.0.0.1:${port}` }; });
+const SCREENS = [{ name: "store", path: "/products" }, { name: "zde", path: "/products/zero-data-entry" }, { name: "policies", path: "/policies" }, { name: "workspace", path: "/workspace", signedInOnly: true }];
+const WIDTHS = [{ width: 320, height: 700, mobile: true }, { width: 360, height: 780, mobile: true }, { width: 1440, height: 900, mobile: false }];
 mkdirSync(OUT_DIR, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
 const report = [];
 let failed = 0;
-for (const variant of VARIANTS) for (const language of ["ar", "en"]) for (const size of WIDTHS) {
-  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: size.mobile, hasTouch: size.mobile, deviceScaleFactor: 1, locale: language === "ar" ? "ar-SA" : "en-US", serviceWorkers: "block" });
-  await context.addCookies([{ name: "app_session_id", value: token, url: variant.base }]);
+for (const variant of VARIANTS) for (const signedIn of [true, false]) for (const language of ["ar", "en", "ur"]) for (const size of WIDTHS) {
+  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: size.mobile, hasTouch: size.mobile, deviceScaleFactor: 1, locale: language === "ar" ? "ar-SA" : language === "ur" ? "ur-PK" : "en-US", serviceWorkers: "block" });
+  if (signedIn) await context.addCookies([{ name: "app_session_id", value: token, url: variant.base }]);
   await context.addInitScript(lang => { try { window.localStorage.setItem("project-os-language", lang); } catch { /* storage blocked */ } }, language);
   for (const screen of SCREENS) {
+    if (screen.signedInOnly && !signedIn) continue;
     const page = await context.newPage();
     try {
       // ?lang= wins over the signed-in account's own language (Arabic for the demonstration company); the first English run came out in Arabic
@@ -35,12 +36,34 @@ for (const variant of VARIANTS) for (const language of ["ar", "en"]) for (const 
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(800);
       const height = Math.min(1600, await page.evaluate(() => document.documentElement.scrollHeight));
-      const file = `${screen.name}-${language}-${size.width}-${variant.name}.png`;
+      const file = `${screen.name}-${language}-${size.width}-${signedIn ? "in" : "out"}-${variant.name}.png`;
       await page.screenshot({ path: path.join(OUT_DIR, file), fullPage: true, clip: { x: 0, y: 0, width: size.width, height } });
       const faces = await page.evaluate(() => [...document.fonts].filter(face => face.status === "loaded").map(face => `${face.family} ${face.weight}`).sort());
       const fontBytes = await page.evaluate(() => Math.round(performance.getEntriesByType("resource").filter(entry => entry.name.endsWith(".woff2")).reduce((sum, entry) => sum + (entry.encodedBodySize || entry.transferSize || 0), 0) / 1024));
-      report.push({ file, variant: variant.name, screen: screen.name, language, width: size.width, faces, fontKB: fontBytes, lang: await page.evaluate(() => document.documentElement.lang) });
-    } catch (error) { failed += 1; report.push({ variant: variant.name, screen: screen.name, language, width: size.width, error: String(error).slice(0, 200) }); }
+      // the store header: the space left between the screen's edges and the first and last thing in it, and anything in it cut or pushed off screen
+      const header = await page.evaluate(() => {
+        const wrap = document.querySelector(".sl-top .sl-wrap"); if (!wrap) return null;
+        const shown = [...wrap.querySelectorAll("a,button,img,span,[data-cta]")].filter(el => { const box = el.getBoundingClientRect(); return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== "hidden"; });
+        const boxes = shown.map(el => el.getBoundingClientRect());
+        const cut = shown.filter(el => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().left < 0 || el.getBoundingClientRect().right > innerWidth).map(el => (el.textContent || el.tagName).trim().slice(0, 30));
+        return { left: Math.round(Math.min(...boxes.map(b => b.left))), right: Math.round(innerWidth - Math.max(...boxes.map(b => b.right))), cut, pageWider: document.documentElement.scrollWidth > innerWidth };
+      });
+      // which installed fonts the browser really drew each text with (Chrome's own answer, per element): a letter missing from a cut file shows up as
+      // another font here (DejaVu, Noto, Liberation …) even when the picture looks right
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("DOM.enable"); await cdp.send("CSS.enable");
+      const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+      const used = {};
+      const walk = async node => {
+        if (node.nodeType === 1 && (node.children ?? []).some(child => child.nodeType === 3 && child.nodeValue.trim())) {
+          try { const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId: node.nodeId }); for (const font of fonts) used[font.familyName] = (used[font.familyName] ?? 0) + font.glyphCount; } catch { /* node gone */ }
+        }
+        for (const child of node.children ?? []) await walk(child);
+      };
+      await walk(root);
+      await cdp.detach();
+      report.push({ file, variant: variant.name, screen: screen.name, language, width: size.width, signedIn, faces, fontKB: fontBytes, lang: await page.evaluate(() => document.documentElement.lang), header, drawnWith: used });
+    } catch (error) { failed += 1; report.push({ variant: variant.name, screen: screen.name, language, width: size.width, signedIn, error: String(error).slice(0, 200) }); }
     await page.close();
   }
   await context.close();

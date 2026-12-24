@@ -4,6 +4,7 @@ name: Fonts compared in pictures
 # today (main), two weights (perf/store-fonts) and three weights (perf/store-fonts-3w), served side by side on this runner over the demonstration company,
 # and the store front, the Zero Data Entry product page and the workspace photographed in Arabic and English at 360 and 1440 px
 # (tests/ui/fontCompareShots.mjs). The pictures go to the branch qa/font-compare-images. Deploys nothing and reads nothing outside this runner.
+# Since 15:10Z: today against perf/store-fonts-3w alone (three weights chosen), in three languages, at 320, 360 and 1440, signed in and out.
 # It lives on the branch perf/font-compare in place of zde-shots.yml, because a workflow can be started by hand only under a name main already has;
 # this branch is never merged.
 on:
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   shots:
-    name: three font builds, photographed
+    name: today and the font branch, photographed
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     services:
@@ -62,9 +63,9 @@ jobs:
       - name: Three builds, the fonts alone differing (each variant's change applied to this commit)
         run: |
           set -euo pipefail
-          git fetch -q origin main perf/store-fonts perf/store-fonts-3w
+          git fetch -q origin main perf/store-fonts-3w
           paths=(client/public/fonts client/src scripts/fonts)
-          for variant in today:"" two:origin/perf/store-fonts three:origin/perf/store-fonts-3w; do
+          for variant in today:"" new:origin/perf/store-fonts-3w; do
             name="${variant%%:*}"; ref="${variant#*:}"
             git checkout -q HEAD -- client/public/fonts client/src
             git clean -fdq -- "${paths[@]}"
@@ -79,14 +80,14 @@ jobs:
           secret="$(openssl rand -hex 32)"
           echo "::add-mask::$secret"
           echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
-      - name: The three servers on 127.0.0.1:3201, 3202 and 3203
+      - name: The two servers on 127.0.0.1:3201 and 3202
         run: |
           port=3201
-          for name in today two three; do
+          for name in today new; do
             PORT=$port nohup node "dist-$name/index.js" > "$RUNNER_TEMP/server-$name.log" 2>&1 < /dev/null &
             port=$((port + 1))
           done
-          for port in 3201 3202 3203; do
+          for port in 3201 3202; do
             for _ in $(seq 1 60); do curl -fsS -o /dev/null "http://127.0.0.1:$port/healthz" && break; sleep 2; done
             curl -fsS -o /dev/null "http://127.0.0.1:$port/healthz" || { echo "server on $port did not answer"; exit 1; }
           done
@@ -105,10 +106,10 @@ jobs:
           test -x "$chromium"
           echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_CHROMIUM=$chromium" >> "$GITHUB_ENV"
-      - name: The three builds photographed
+      - name: The two builds photographed
         run: node tests/ui/fontCompareShots.mjs || echo "SHOTS_FAILED=1" >> "$GITHUB_ENV"
         env:
-          VARIANTS: today:3201,two:3202,three:3203
+          VARIANTS: today:3201,new:3202
           SESSION_FILE: ${{ runner.temp }}/ui-session
           OUT_DIR: ${{ runner.temp }}/font-compare
       - name: Push the pictures to qa/font-compare-images (one commit, the branch replaced each run)
