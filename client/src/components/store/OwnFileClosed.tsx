@@ -26,16 +26,28 @@ function usePausedDays(tool: string): boolean {
   return Boolean(isAuthenticated && known && access.data && HAS_DAYS.has(access.data.state));
 }
 
-export function OwnFileClosed({ tool, example = true }: { tool: string; example?: boolean }) {
+// the first sentence stands alone as the heading, the rest under it with clear space before the form (coordinator, 2026-12-24)
+const firstSentence = (text: string): [string, string] => {
+  const end = text.search(/[.۔](\s|$)/);
+  return end < 0 ? [text, ""] : [text.slice(0, end + 1), text.slice(end + 1).trim()];
+};
+
+// `framed`: false where the panel already sits inside a frame (the tool page's try-out panel), so a phone shows one frame, not three
+export function OwnFileClosed({ tool, example = true, framed = true }: { tool: string; example?: boolean; framed?: boolean }) {
   const { language } = useLanguage();
   const lang = language === "en" || language === "ur" ? language : "ar";
   const exampleLine = { ar: "ما تراه هنا مثال جاهز على بيانات اصطناعية.", en: "What you see here is a ready example on made-up data.", ur: "یہاں جو نظر آتا ہے وہ فرضی ڈیٹا پر تیار مثال ہے۔" }[lang];
   const paused = usePausedDays(tool);
   const line = paused ? `${PAUSED_LINE[lang]}${tool === "INVEST" ? ` ${SAVED_STUDIES_LINE[lang]}` : ""}` : OWN_FILE_CLOSED_LINE[lang];
+  const [heading, rest] = firstSentence(line);
   return (
-    <section className="sl-panel" id="lead" data-own-file="closed" data-tool={tool} data-own-file-paused={paused ? "days" : undefined} aria-label={OWN_FILE_CLOSED_LINE[lang]}>
-      <p className="sl-h2-line" role="note" data-own-file-line>{example && !paused ? <><b>{exampleLine}</b> </> : null}{line}</p>
-      <LeadForm product={tool} compact heading="h3" />
+    <section className={framed ? "sl-panel sl-own-closed" : "sl-own-closed"} id="lead" data-own-file="closed" data-tool={tool} data-own-file-paused={paused ? "days" : undefined} aria-label={OWN_FILE_CLOSED_LINE[lang]}>
+      <div className="sl-own-closed-line" role="note" data-own-file-line>
+        {example && !paused ? <p className="sl-h2-line"><b>{exampleLine}</b></p> : null}
+        <h3 className="sl-own-closed-title">{heading}</h3>
+        {rest ? <p className="sl-h2-line">{rest}</p> : null}
+      </div>
+      <LeadForm product={tool} compact heading="h3" closed bare />
     </section>
   );
 }
