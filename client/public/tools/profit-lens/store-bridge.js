@@ -1,6 +1,6 @@
 /* Profit Lens in the DASHIO store (/tools/profit-lens/). Adds the full-version button: the buyer's Excel file.
    The store's server decides: a signed-in visitor whose purchase was recorded (productTrials.access → "paid") downloads it;
-   anyone else is sent to the product page to buy, by bank transfer for now. No price is written here. */
+   anyone else is sent to the product page to buy, where it says how to subscribe now. No price is written here. */
 (function () {
   'use strict';
   var row = document.getElementById('copy') && document.getElementById('copy').parentNode;
