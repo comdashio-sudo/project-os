@@ -8,7 +8,7 @@ import ProductDetail from "./ProductDetail";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
 
 const state = vi.hoisted(() => ({ authenticated: false, language: "ar" as "ar" | "en" | "ur", code: "pmo", navigate: vi.fn(), startLogin: vi.fn(), access: undefined as undefined | { state: string } }));
-vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated }) }));
+vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated, settled: true }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/const", () => ({ startLogin: state.startLogin }));
