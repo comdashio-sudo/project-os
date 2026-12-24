@@ -104,10 +104,13 @@ export function StoreWindow() {
       </div>
     );
   };
+  // the copy drawn at build time and the app's copy sit in the page together until the drawing is taken away, so each has its own radio group: with
+  // one shared name, the app's first tab unchecked the drawing's, which hid the drawing's pane and made the page jump (cold visit, 2026-12-24: 0.43)
+  const own = typeof window === "undefined" ? "swd" : "sw";
   return (
     <section id="store-window" className="sw" aria-label={t.label} data-section="window">
-      {TOOLS.map(({ key }, index) => <input key={key} type="radio" name="store-window" id={`sw-${key}`} className="sw-r" defaultChecked={index === 0} aria-label={t.tabs[key][1]} />)}
-      <div className="sw-tabs">{TOOLS.map(({ key }) => <label key={key} htmlFor={`sw-${key}`} className="sw-tab" data-tab={key}><b>{t.tabs[key][0]}</b><span>{t.tabs[key][1]}</span></label>)}</div>
+      {TOOLS.map(({ key }, index) => <input key={key} type="radio" name={`${own}-tab`} id={`${own}-${key}`} data-k={key} className="sw-r" defaultChecked={index === 0} aria-label={t.tabs[key][1]} />)}
+      <div className="sw-tabs">{TOOLS.map(({ key }) => <label key={key} htmlFor={`${own}-${key}`} className="sw-tab" data-tab={key}><b>{t.tabs[key][0]}</b><span>{t.tabs[key][1]}</span></label>)}</div>
       {TOOLS.map(({ key, id, slug }) => pane(key, id, slug))}
     </section>
   );
