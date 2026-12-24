@@ -541,13 +541,13 @@ var DashioOwnLock = function () {
     var W = { ar: 'تجريبي، لم يجتز فحص الدقة', en: 'EXPERIMENTAL: not yet passed its accuracy check', ur: 'تجرباتی، درستگی کی جانچ پاس نہیں ہوئی' };
     window.DASHIO_EXPERIMENTAL = W;
     var bar = function () {
-      var line = document.createElement('div'); line.setAttribute('role', 'note'); line.setAttribute('data-experimental', '');
+      var line = document.createElement('div'); line.setAttribute('role', 'note'); line.id = 'dashio-experimental'; line.setAttribute('data-experimental', '');
       line.style.cssText = 'position:sticky;top:0;z-index:9999;padding:8px 14px;background:#3A2D12;color:#FFDDA6;text-align:center;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact';
       document.body.insertBefore(line, document.body.firstChild);
       var say = function () { var l = document.documentElement.lang; line.textContent = W[l] || W.ar; };
       say(); new MutationObserver(say).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-      // on paper a fixed line is drawn on every page
-      var css = document.createElement('style'); css.textContent = '@media print{[data-experimental]{position:fixed!important;top:0;left:0;right:0;display:block!important}body{padding-top:44px!important}}'; document.head.appendChild(css);
+      // on paper a fixed line is drawn on every page (the id twice: menu-profit hides everything but its sheet by an id of its own)
+      var css = document.createElement('style'); css.textContent = '@media print{#dashio-experimental#dashio-experimental{position:fixed!important;top:0;left:0;right:0;display:block!important}body{padding-top:44px!important}}'; document.head.appendChild(css);
     };
     if (document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
     return;
