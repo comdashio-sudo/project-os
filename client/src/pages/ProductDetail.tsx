@@ -6,6 +6,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFromSlug, productPath, type CatalogLanguage } from "@shared/productCatalog";
 import { forBuyers, ownFileOpen, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
+import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
 import React, { useEffect, useMemo, useState } from "react";
@@ -128,7 +129,7 @@ export default function ProductDetail() {
     : offer.brand === "TASLEEM" ? [f.onTasleem, f.tasleemSub, ...(pitch.preview === "money-screens" ? [f.synthetic] : [])]
     : offer.kind === "service" ? [f.expert, f.scope, f.approved] : [];
   const faq: { q: string; a: string }[] = !offer || !pitch ? [] : pitch.faq?.length ? pitch.faq.map(item => ({ q: say(item.q, lang), a: say(item.a, lang) }))
-    : (offer.kind === "soon" ? u.faqSoon : closed ? [...u.faqClosed, u.faqTool[2]] : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: tool && index === 2 && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
+    : (offer.kind === "soon" ? u.faqSoon : closed ? u.faqClosed : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: tool && index === 2 && !closed && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
   const roles = pitch ? STORE_ROLES.filter(role => pitch.roles.includes(role.id)) : [];
   const sectors = pitch ? STORE_SECTORS.filter(sector => pitch.sectors.includes(sector.id)) : [];
   const steps = !pitch ? [] : page ? page.steps[lang] : pitch.how.map(step => say(step, lang));
@@ -139,7 +140,7 @@ export default function ProductDetail() {
       <main className="store-live pd-page min-h-screen">
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
-          <div className="sl-actions"><LanguageToggle dark />{isAuthenticated ? <Link href="/workspace" className="sl-btn sl-btn-ghost" data-cta="my-workspace">{t.myWorkspace}</Link> : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
+          <div className="sl-actions"><LanguageToggle dark /><StoreAccountButton myWorkspace={t.myWorkspace} signIn={t.signIn} /></div>
         </div></header>
         {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p><Link href="/products" className="sl-btn sl-btn-main" style={{ marginTop: 20 }} data-cta="back-to-store">{t.all}</Link></div> : (
           <>
@@ -208,7 +209,7 @@ export default function ProductDetail() {
               {tool ? (
                 <section className={`sl-panel pd-trial${inBrowser || closed ? " pd-trial-solo" : ""}`} aria-label={t.trialTitle} data-section="trial">
                   {inBrowser || closed ? null : <TrialClock caption={WEEK_TRIAL_TOOLS.includes(tool.id) ? u.trialClock : u.trialMinutes} {...(WEEK_TRIAL_TOOLS.includes(tool.id) ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
-                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} /> : <><p className="sl-h2-line">{inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
+                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
                 </section>
               ) : null}
               {/* the price, and how buying works today, said plainly */}

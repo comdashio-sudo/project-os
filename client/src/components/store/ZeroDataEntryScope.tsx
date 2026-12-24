@@ -1,4 +1,5 @@
 import { useLanguage } from "@/contexts/LanguageContext";
+import { ZDE_PRIVACY } from "@shared/zeroDataEntryPrivacy";
 import { pickLanguage } from "@/lib/language";
 import React from "react";
 
@@ -18,7 +19,7 @@ export function ZeroDataEntryScope() {
         "يعرض كل حقل مقروء بدرجة ثقة (عالية، متوسطة، منخفضة)، ويعلّم ما يحتاج مراجعتك.",
         "يراجع الحساب قبل أن يُكتب: المجاميع، وضريبة 15%، والرقم الضريبي، و«هذه الفترة = حتى تاريخه − السابق»، والمحتجزات والصافي.",
         "بعد الدفع: تصدير Excel بالعربية أو الإنجليزية، والمستخلص بقالب استيراد TASLEEM Money.",
-        "لا يحفظ ملفك: يُقرأ في الذاكرة ويُحذف بعد العرض.",
+        ZDE_PRIVACY.ar,
       ],
       limitsTitle: "حدود اليوم",
       limits: [
@@ -39,7 +40,7 @@ export function ZeroDataEntryScope() {
         "Shows every field it read with a confidence (high, medium, low) and marks what needs your look.",
         "Checks the arithmetic before anything is written: totals, the 15% VAT, the VAT number, «this period = to date − previous», retention and net.",
         "After payment: an Excel export in Arabic or English, and the payment claim in TASLEEM Money's import template.",
-        "Keeps no file: it is read in memory and discarded after the preview.",
+        ZDE_PRIVACY.en,
       ],
       limitsTitle: "Today's limits",
       limits: [
@@ -60,7 +61,7 @@ export function ZeroDataEntryScope() {
         "ہر پڑھا گیا خانہ اعتماد کے درجے (زیادہ، درمیانہ، کم) کے ساتھ دکھاتا ہے اور جو آپ کے دیکھنے کا ہے اس پر نشان لگاتا ہے۔",
         "لکھنے سے پہلے حساب جانچتا ہے: مجموعے، 15% ٹیکس، ٹیکس نمبر، «یہ مدت = آج تک − پچھلا»، روکی رقم اور خالص۔",
         "ادائیگی کے بعد: عربی یا انگریزی میں Excel، اور بل TASLEEM Money کے سانچے میں۔",
-        "آپ کی فائل نہیں رکھتا: میموری میں پڑھ کر پیش منظر کے بعد ہٹا دیتا ہے۔",
+        ZDE_PRIVACY.ur,
       ],
       limitsTitle: "آج کی حدود",
       limits: [

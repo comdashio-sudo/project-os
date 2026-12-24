@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# NEVER RUN IN CI: no workflow calls this script, and it must stay that way. It opens closed tools in a throw-away local copy only.
 # The full Zero Data Entry and Collections journeys, walked while both tools are still closed to buyers' own files in the store (owner, 2026-12-23), so the
 # full journeys don't rot while CI walks the closed ones. The tools are opened ONLY in a throw-away copy of this commit: a temporary git worktree whose
 # shared/storeCatalog.ts drops them from OWN_FILE_CLOSED (and lists Collections); this tree, the branch and production are untouched. Local use only.
