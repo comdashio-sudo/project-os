@@ -26,7 +26,7 @@ const START = S.invoices.findIndex(invoice => invoice.id === "total");
 const TEXT = {
   ar: {
     reader: "قارئ الفاتورة الضريبية", sample: "Zero Data Entry · فواتير مثال", types: "Word · PDF",
-    title: "ارفع الفاتورة كما هي: تخرج خاناتها إلى Excel ويُراجع حسابها",
+    title: "فاتورة مثال كما قرأها: خاناتها في Excel وحسابها مراجَع",
     pick: "اختر فاتورة", invoice: (n: number) => `فاتورة ${n}`, pickAria: (n: number, seller: string) => `اعرض الفاتورة ${n} من ${seller}`,
     seenClean: "سليمة", seenFlag: "فيها خطأ",
     tally: (invoices: number, cells: number) => `${invoices === 1 ? "فاتورة واحدة" : invoices === 2 ? "فاتورتان" : `${invoices} فواتير`}: ${cells} ${cells <= 10 ? "خانات" : "خانة"} قُرئت ولم تكتب منها حرفاً`,
@@ -44,7 +44,7 @@ const TEXT = {
   },
   en: {
     reader: "Tax invoice reader", sample: "Zero Data Entry · sample invoices", types: "Word · PDF",
-    title: "Upload the invoice as it is: its fields come out in Excel and its sums are checked",
+    title: "A sample invoice as it was read: its fields in Excel, its sums checked",
     pick: "Choose an invoice", invoice: (n: number) => `Invoice ${n}`, pickAria: (n: number, seller: string) => `Show invoice ${n} from ${seller}`,
     seenClean: "right", seenFlag: "has an error",
     tally: (invoices: number, cells: number) => `${invoices} ${invoices === 1 ? "invoice" : "invoices"}: ${cells} fields read, not one character typed by you`,
@@ -62,7 +62,7 @@ const TEXT = {
   },
   ur: {
     reader: "ٹیکس انوائس ریڈر", sample: "Zero Data Entry · مثالی انوائسز", types: "Word یا PDF فائل",
-    title: "انوائس جیسی ہے اپ لوڈ کریں: اس کے خانے Excel میں آتے ہیں اور حساب جانچا جاتا ہے",
+    title: "مثالی انوائس جیسی پڑھی گئی: اس کے خانے Excel میں اور حساب جانچا ہوا",
     pick: "انوائس چنیں", invoice: (n: number) => `انوائس ${n}`, pickAria: (n: number, seller: string) => `${seller} کی انوائس ${n} دکھائیں`,
     seenClean: "درست", seenFlag: "غلطی ہے",
     tally: (invoices: number, cells: number) => `${invoices} انوائس: ${cells} خانے پڑھے گئے، آپ نے ایک حرف بھی نہیں لکھا`,
