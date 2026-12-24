@@ -18,6 +18,7 @@ import { getDb } from "./_core/database";
 import type { Mailer } from "./_core/auth/mailer";
 import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
 import { OFF_SALE_SKUS, PREVIEW_ONLY_TOOLS, SALE_NAMES } from "../shared/storeCatalog";
+import { OWN_FILE_CLOSED_SALE, saleBlocked } from "./storeSaleGate";
 
 export const VAT_RATE_PERCENT = 15;
 export const STORE_UNITS = ["month", "once", "file", "study", "service"] as const;
@@ -261,6 +262,7 @@ export async function testCheckout(userId: number, input: { sku: string; code?: 
     const finalQuote = first.offer ? await quoteIn(tx, userId, input.sku, input.code ?? null, now, first.offer.id) : first;
     if (first.offer && !finalQuote.offer) throw refuse("CONFLICT", "PROJECT_OS_OFFER_FULL");
     if (!(finalQuote.row.tools as string[]).length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
+    if (saleBlocked(finalQuote.row.tools as string[], env)) throw refuse("FORBIDDEN", OWN_FILE_CLOSED_SALE);
     const ref = `MOCK-${randomUUID()}`;
     if (finalQuote.offer && finalQuote.identityId) {
       try {
@@ -313,6 +315,8 @@ export async function recordBankTransfer(actorUserId: number, input: { email: st
     if (row.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_QUOTE_ONLY");
     const tools = (row.tools as string[]).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
     if (!tools.length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
+    // a closed tool is not delivered by any route, the owner's own record included
+    if (saleBlocked(tools, process.env, { manual: true })) throw refuse("FORBIDDEN", OWN_FILE_CLOSED_SALE);
     const ref = `BANK-${input.transferRef.trim().toUpperCase()}`;
     const [seen] = rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM product_tool_purchases WHERE provider = 'manual' AND (provider_ref = ${ref} OR provider_ref LIKE ${`${ref}-%`})`));
     if (Number(seen?.n ?? 0) > 0) throw refuse("CONFLICT", "PROJECT_OS_STORE_TRANSFER_ALREADY_RECORDED");

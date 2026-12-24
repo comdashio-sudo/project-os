@@ -128,7 +128,7 @@ export default function ProductDetail() {
     : offer.brand === "TASLEEM" ? [f.onTasleem, f.tasleemSub, ...(pitch.preview === "money-screens" ? [f.synthetic] : [])]
     : offer.kind === "service" ? [f.expert, f.scope, f.approved] : [];
   const faq: { q: string; a: string }[] = !offer || !pitch ? [] : pitch.faq?.length ? pitch.faq.map(item => ({ q: say(item.q, lang), a: say(item.a, lang) }))
-    : (offer.kind === "soon" ? u.faqSoon : closed ? [...u.faqClosed, u.faqTool[2]] : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: tool && index === 2 && !(payMode.isError || payMode.data?.mode === "bank_transfer") ? t.payLine : a }));
+    : (offer.kind === "soon" ? u.faqSoon : closed ? [...u.faqClosed, u.faqTool[2]] : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: tool && index === 2 && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
   const roles = pitch ? STORE_ROLES.filter(role => pitch.roles.includes(role.id)) : [];
   const sectors = pitch ? STORE_SECTORS.filter(sector => pitch.sectors.includes(sector.id)) : [];
   const steps = !pitch ? [] : page ? page.steps[lang] : pitch.how.map(step => say(step, lang));
