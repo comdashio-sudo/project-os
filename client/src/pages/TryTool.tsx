@@ -8,6 +8,7 @@ import { CheckedForm } from "@/components/CheckedForm";
 import { SourceNotice } from "@/components/SectionResilience";
 import { TOOL_SKU, WEEK_TRIAL_TOOLS, toolFromSlug, type StoreItem } from "@shared/storeCatalog";
 import { CheckoutPanel } from "@/components/store/CheckoutPanel";
+import { TryBar } from "@/components/store/StoreNav";
 import React, { useEffect, useState } from "react";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
@@ -49,8 +50,9 @@ export default function TryTool() {
     <DirectionProvider direction="a">
       <main className="store-c min-h-screen bg-background text-foreground">
         <header className="border-b border-border bg-background"><div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3"><Link href="/products" className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={32} height={32} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-lg font-bold">Dashio</span></Link><LanguageToggle dark /></div></header>
+        {item ? <TryBar productId={item.id} /> : null}
         <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
-          <Link href="/products" className="text-sm text-primary underline">{t.back}</Link>
+          {item ? null : <Link href="/products" className="text-sm text-primary underline">{t.back}</Link>}
           {!item ? <p role="alert" className="text-sm">{t.missing}</p> : (
             <>
               <PageIntro title={item.name[lang]} summary={item.benefit[lang]} />

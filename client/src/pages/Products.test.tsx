@@ -24,7 +24,7 @@ vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () 
 ] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products", state.navigate] }));
 
-afterEach(() => { cleanup(); state.listAll = true; state.pricesPending = false; sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.navigate.mockClear(); state.startLogin.mockClear(); });
+afterEach(() => { cleanup(); state.listAll = true; state.pricesPending = false; sessionStorage.clear(); window.history.replaceState(null, "", "/"); state.authenticated = false; state.language = "ar"; state.navigate.mockClear(); state.startLogin.mockClear(); });
 
 // the store opens on the four most requested; the whole catalogue is one press away
 const showAll = (container: HTMLElement) => { fireEvent.click(container.querySelector('[data-cta="show-all"]') as HTMLElement); return container; };
@@ -192,5 +192,21 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
       expect(line, form).toBe("اترك اسمك ورقمك، ونتواصل معك على واتساب أو بالاتصال لنتفق على أداتك.");
     }
     expect(container.textContent).not.toContain("لنفعّل لك المنتج");
+  });
+});
+
+// Owner 2026-12-23 («لم اعرف كيف اعود للقائمة»): the list keeps the buyer's place while he is on it, not when it unmounts, because by then the address and the
+// scroll already belong to the offer page he opened (the first build kept /products/shop-stock as the way back, seen in the 390 px screenshots).
+describe("the list keeps the place the buyer leaves it at", () => {
+  it("keeps this page, the section and the scroll at the moment of the press", async () => {
+    window.history.replaceState(null, "", "/products?need=business");
+    const { container, unmount } = render(<Products />);
+    Object.defineProperty(window, "scrollY", { value: 2400, configurable: true });
+    window.dispatchEvent(new Event("scroll"));
+    fireEvent.pointerDown(container.querySelector('[data-section="offers"] a') as HTMLElement);
+    window.history.replaceState(null, "", "/products/shop-stock");
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    unmount();
+    expect(JSON.parse(sessionStorage.getItem("dashio.store.return")!)).toEqual({ path: "/products", need: "business", y: 2400 });
   });
 });
