@@ -831,8 +831,8 @@
     build: {
       title: { ar: 'تشطيب محل تجاري', en: 'Shop fit-out' }, overhead: 250,
       suppliers: [
-        { name: { ar: 'مؤسسة الركن المتين', en: 'Al-Rukn Al-Mateen Est.' }, mode: 'text', text: {
-          ar: ['عرض سعر رقم 2611 — مؤسسة الركن المتين',
+        { name: { ar: 'مؤسسة المثال', en: 'Example Est.' }, mode: 'text', text: {
+          ar: ['عرض سعر رقم 2611 — مؤسسة المثال',
             'أسمنت مقاوم 50 كجم  120 كيس × 21',
             'رمل ناعم مغسول  15 م3 × 95',
             'حديد تسليح 12 مم  2 طن × 3,150',
@@ -849,7 +849,7 @@
             'كشاف LED سقف 18 واط  60 حبة × 44',
             'سيليكون شفاف (كرتون 24 حبة)  2 كرتون × 216',
             'التوريد خلال 7 أيام عمل', 'الدفع: آجل 30 يوم', 'ضمان 12 شهر على الأدوات الكهربائية', 'الأسعار غير شاملة ضريبة القيمة المضافة'],
-          en: ['Quotation No. 2611 — Al-Rukn Al-Mateen Est.',
+          en: ['Quotation No. 2611 — Example Est.',
             'Resistant cement 50 kg  120 bag × 21',
             'Washed fine sand  15 m3 × 95',
             'Rebar 12 mm  2 ton × 3,150',
@@ -866,7 +866,7 @@
             'LED ceiling downlight 18 W  60 pcs × 44',
             'Clear silicone (carton of 24 pcs)  2 carton × 216',
             'Delivery within 7 working days', 'Payment: 30 days credit', 'Warranty 12 months on electrical items', 'Prices exclude VAT'] } },
-        { name: { ar: 'مستودعات الريم', en: 'Al-Reem Depots' }, mode: 'cells', text: {
+        { name: { ar: 'مستودعات المثال', en: 'Example Depots' }, mode: 'cells', text: {
           ar: ['البند\tالوحدة\tالكمية\tسعر الوحدة\tالإجمالي',
             'اسمنت مقاوم كيس50كغ\tكيس\t120\t21.85\t2622',
             'رمل ناعم\tم3\t15\t103.50\t1552.5',
@@ -901,8 +901,8 @@
             'LED spot light ceiling 18w\tpc\t60\t40.25\t2415',
             'Silicon clear\tpc\t48\t10.35\t496.8',
             'Prices include 15% VAT', 'Delivery in 3 days', 'Payment cash on delivery', 'Warranty 6 months'] } },
-        { name: { ar: 'تجارة الأفق', en: 'Al-Ufuq Trading' }, mode: 'text', text: {
-          ar: ['Al-Ufuq Trading — Quotation',
+        { name: { ar: 'تجارة المثال', en: 'Example Trading' }, mode: 'text', text: {
+          ar: ['Example Trading — Quotation',
             'Resistant cement 50kg bag, 120, 20.25',
             'رمل مغسول ناعم - 15 م3 - 88',
             'Rebar 12mm, 2 ton, 2,870',
@@ -918,7 +918,7 @@
             'Gypsum board 12.5mm, 120 sheet, 22.50',
             'Clear silicone, 2 carton, 199',
             'Delivery: 10 days', 'Payment: 60 days credit', 'Warranty: 2 years', 'Prices exclude VAT'],
-          en: ['عرض أسعار — تجارة الأفق',
+          en: ['عرض أسعار — تجارة المثال',
             'أسمنت مقاوم كيس 50 كجم - 120 كيس - 20.25',
             'رمل مغسول ناعم - 15 م3 - 88',
             'حديد تسليح 12مم - 2 طن - 2,870',
@@ -939,7 +939,7 @@
     food: {
       title: { ar: 'مشتريات مطعم أسبوعية', en: 'Weekly restaurant supplies' }, overhead: 40,
       suppliers: [
-        { name: { ar: 'مؤسسة الوفرة الغذائية', en: 'Al-Wafra Foods Est.' }, mode: 'text', text: {
+        { name: { ar: 'مؤسسة المثال الغذائية', en: 'Example Foods Est.' }, mode: 'text', text: {
           ar: ['أرز بسمتي 40 كجم  6 كيس × 299', 'زيت قلي دوار الشمس 18 لتر  8 سطل × 124', 'صدور دجاج مجمد 10 كجم  12 كرتون × 176',
             'طماطم طازجة صندوق 6 كجم  20 صندوق × 21', 'بصل أحمر 10 كجم  10 كيس × 19', 'بطاطس مقلية مجمدة 2.5 كجم  40 كيس × 23',
             'جبنة موزاريلا 2 كجم  15 حبة × 59', 'دقيق أبيض 45 كجم  3 كيس × 92', 'أكواب ورقية 8 أونص (كرتون 1000 حبة)  4 كرتون × 158',
@@ -950,7 +950,7 @@
             'Mozzarella cheese 2 kg  15 pcs × 59', 'White flour 45 kg  3 bag × 92', 'Paper cups 8 oz (carton of 1000 pcs)  4 carton × 158',
             'Table napkins (carton of 24 packs)  5 carton × 96', 'Nitrile gloves (box of 100 pcs)  20 box × 24', 'Tomato paste 800 g (carton of 12 cans)  6 carton × 66',
             'Delivery within 2 days', 'Payment: 15 days credit', 'Prices exclude VAT'] } },
-        { name: { ar: 'أسواق المذاق للجملة', en: 'Al-Mazaq Wholesale' }, mode: 'cells', text: {
+        { name: { ar: 'أسواق المثال للجملة', en: 'Example Wholesale' }, mode: 'cells', text: {
           ar: ['الصنف\tالوحدة\tالكمية\tالسعر\tالإجمالي', 'رز بسمتي كيس 40كغ\tكيس\t6\t316.25\t1897.5', 'زيت دوار الشمس للقلي 18ل\tجالون\t8\t126.50\t1012',
             'صدر دجاج مثلج 10كغ\tكرتون\t12\t178.25\t2139', 'طماطم 6كغ\tصندوق\t20\t26.45\t529', 'بصل احمر 10كغ\tكيس\t10\t20.70\t207',
             'بطاطس اصابع مجمدة 2.5كغ\tكيس\t40\t24.15\t966', 'موزاريلا 2كغ\tحبة\t15\t66.70\t1000.5', 'دقيق 45كغ\tكيس\t3\t101.20\t303.6',
@@ -961,7 +961,7 @@
             'Potato fries frozen 2.5kg\tbag\t40\t24.15\t966', 'Mozzarella 2kg\tpc\t15\t66.70\t1000.5', 'Flour 45kg\tbag\t3\t101.20\t303.6',
             'Paper cup 8oz\tpc\t4000\t0.16\t640', 'Napkins\tpack\t120\t4.60\t552', 'Gloves nitrile 100pcs\tbox\t20\t25.30\t506', 'Tomato paste 800g\tcan\t72\t6.90\t496.8',
             'Prices include VAT', 'Delivery same day', 'Payment cash'] } },
-        { name: { ar: 'مخازن السنبلة', en: 'Al-Sunbula Stores' }, mode: 'text', text: {
+        { name: { ar: 'مخازن المثال', en: 'Example Stores' }, mode: 'text', text: {
           ar: ['Basmati rice 40kg, 6 bag, 268', 'Sunflower frying oil 18L, 8 pail, 109', 'Frozen chicken breast 10kg, 12 carton, 149',
             'Tomato 6kg, 20 crate, 17', 'Red onion 10kg, 10 bag, 18', 'Frozen fries 2.5kg, 40 bag, 25', 'Mozzarella cheese 2kg, 15 pcs, 49',
             'Paper cup 8oz (carton 1000 pcs), 4 carton, 152', 'Nitrile gloves (box 100 pcs), 20 box, 21',

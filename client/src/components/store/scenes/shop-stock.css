@@ -1,0 +1,75 @@
+/* Shop Stock's working scene (owner 2026-12-23, «اريد ابداع… وليس شيئاً عادياً»): the sample shop's shelves, drawn with plain boxes. Lazy store stylesheet. */
+.ss-scene{position:relative;display:grid;gap:14px;min-width:0;padding:clamp(16px,2.4vw,24px);border-radius:22px;background:var(--sl-deep,#102440);border:1px solid var(--sl-line,#1E3352);box-shadow:0 30px 60px -30px rgba(0,0,0,.7);color:#fff}
+.ss-scene ul{margin:0;padding:0;list-style:none}
+
+/* the shelving unit: two posts, three planks; a box stands on each plank and its label sits on the plank's front edge, as in a shop */
+.ss-unit{--box:clamp(52px,8vw,66px);display:grid;gap:10px;min-width:0}
+.ss-shelves{display:grid;gap:8px;padding:clamp(6px,1.6vw,10px) clamp(5px,1.6vw,10px) 8px;border-radius:12px 12px 6px 6px;background:var(--sl-night,#0B1A2E);border-inline:clamp(4px,1vw,6px) solid var(--sl-line,#1E3352);border-top:clamp(4px,1vw,6px) solid var(--sl-line,#1E3352)}
+.ss-shelf{position:relative;min-width:0}
+.ss-shelf::after{content:"";position:absolute;inset-inline:calc(-1 * clamp(5px,1.6vw,10px));top:var(--box);bottom:0;z-index:0;border-radius:3px;background:var(--sl-line,#1E3352);box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 8px 12px -8px rgba(0,0,0,.7)}
+.ss-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.2vw,10px)}
+.ss-slot{position:relative;z-index:1;min-width:0}
+/* a lit carton is a button that opens the source of its number; the rest are plain boxes */
+.ss-pick{display:grid;grid-template-rows:var(--box) auto;width:100%;min-width:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit}
+button.ss-pick{cursor:pointer;border-radius:7px;-webkit-tap-highlight-color:transparent}
+button.ss-pick:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* a carton: what is inside rises from the bottom as high as the stock the engine finds (--fill), the rest of the box is empty */
+/* the fill line: a bright edge on top of the stock, where the engine's count stops */
+.ss-box{--content:color-mix(in srgb,var(--sl-soft,#C9D5E5) 24%,var(--sl-night,#0B1A2E));--edge:color-mix(in srgb,var(--sl-soft,#C9D5E5) 70%,transparent);--stock:linear-gradient(to top,var(--content) calc(var(--fill,100%) - 2px),var(--edge) calc(var(--fill,100%) - 2px) var(--fill,100%),transparent var(--fill,100%));position:relative;display:grid;place-items:center;align-self:end;height:calc(var(--box) - 4px);padding:12px 2px 4px;border:1px solid color-mix(in srgb,var(--sl-soft,#C9D5E5) 30%,transparent);border-radius:5px 5px 2px 2px;background:var(--stock),color-mix(in srgb,var(--sl-deep,#102440) 70%,var(--sl-night,#0B1A2E));transition:border-color .35s,box-shadow .35s,transform .25s}
+.ss-box::after{content:"";position:absolute;inset:0 0 auto;height:9px;border-bottom:1px solid color-mix(in srgb,var(--sl-soft,#C9D5E5) 22%,transparent);background:linear-gradient(90deg,transparent 49.5%,color-mix(in srgb,var(--sl-soft,#C9D5E5) 22%,transparent) 49.5% 50.5%,transparent 50.5%);pointer-events:none}
+.ss-box::before{content:"";position:absolute;inset-inline:18%;top:5px;height:0;border-top:1px dashed color-mix(in srgb,var(--sl-soft,#C9D5E5) 45%,transparent)}
+.ss-name{font-size:clamp(10.5px,1.4vw,12px);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere;hyphens:auto;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+
+/* the shelf-edge label: the money stuck in a dead box, the quantity to order for a box running low, an empty label for the rest */
+.ss-tag{position:relative;display:grid;place-items:center;min-height:34px;margin:4px 1px 4px;padding:3px 2px;border-radius:5px;font-size:11.5px;font-weight:800;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;color:var(--sl-soft,#C9D5E5);background:color-mix(in srgb,var(--sl-soft,#C9D5E5) 10%,transparent);transform-origin:50% 0;transition:background .35s,color .35s}
+/* a dead carton: red, and dusty from sitting on the shelf */
+.ss-slot[data-state=dead] .ss-box{--content:color-mix(in srgb,#FF8FA6 34%,var(--sl-night,#0B1A2E));--edge:#FF8FA6;border-color:#FF8FA6;box-shadow:0 0 0 1px color-mix(in srgb,#FF8FA6 40%,transparent),0 0 18px -6px #FF8FA6;background:radial-gradient(circle,color-mix(in srgb,#FFC2CF 55%,transparent) 0 .7px,transparent 1.2px) 0 0/9px 7px,radial-gradient(circle,color-mix(in srgb,#FFC2CF 35%,transparent) 0 .6px,transparent 1.1px) 4px 3px/13px 11px,var(--stock),color-mix(in srgb,var(--sl-deep,#102440) 70%,var(--sl-night,#0B1A2E))}
+.ss-slot[data-state=dead] .ss-tag::before,.ss-slot[data-state=order] .ss-tag::before{content:"";position:absolute;top:3px;inset-inline-start:4px;width:4px;height:4px;border-radius:50%;background:var(--sl-night,#0B1A2E);box-shadow:0 0 0 1px currentColor}
+.ss-slot[data-state=dead] .ss-tag{background:#FF8FA6;color:var(--sl-night,#0B1A2E)}
+.ss-slot[data-state=order] .ss-box{--content:color-mix(in srgb,var(--dashio-aqua,#9BE36B) 42%,var(--sl-night,#0B1A2E));border-color:var(--dashio-aqua,#9BE36B);box-shadow:0 0 0 1px color-mix(in srgb,var(--dashio-aqua,#9BE36B) 35%,transparent),0 0 18px -6px var(--dashio-aqua,#9BE36B)}
+.ss-slot[data-state=order] .ss-tag{background:var(--sl-night,#0B1A2E);color:var(--dashio-aqua,#9BE36B);box-shadow:inset 0 0 0 1px var(--dashio-aqua,#9BE36B),0 0 14px -3px var(--dashio-aqua,#9BE36B)}
+.ss-slot[data-open] .ss-box{transform:translateY(-3px);box-shadow:0 0 0 2px #fff,0 10px 18px -8px rgba(0,0,0,.8)}
+.ss-slot[data-open] .ss-tag{box-shadow:0 0 0 2px #fff}
+
+/* the source of the number: the item's row of the stock file, then the rule, each sum written out */
+.ss-hint{margin:-4px 0 0;font-size:12.5px;color:var(--sl-soft,#C9D5E5)}
+.ss-card{--c:var(--dashio-aqua,#9BE36B);display:grid;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-inline-start-width:4px;background:var(--sl-night,#0B1A2E)}
+.ss-card[data-state=dead]{--c:#FF8FA6}
+.ss-card[hidden]{display:none}
+.ss-card header{display:grid;gap:2px}
+.ss-card header b{font-size:13.5px;color:var(--c)}
+.ss-card header span,.ss-card small{font-size:12px;color:var(--sl-soft,#C9D5E5)}
+.ss-cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));margin:0;border:1px solid var(--sl-line,#1E3352);border-radius:8px;overflow:hidden;font-variant-numeric:tabular-nums}
+.ss-cells div{display:grid;gap:2px;padding:5px 7px;border-inline-end:1px solid var(--sl-line,#1E3352)}
+.ss-cells dt{font-size:11px;color:var(--sl-mute,#7E91AA)}
+.ss-cells dd{margin:0;font-size:13px;font-weight:700}
+.ss-steps{display:grid;gap:5px;margin:0;padding-inline-start:20px;font-size:13px;line-height:1.55;font-variant-numeric:tabular-nums}
+.ss-steps li::marker{color:var(--c);font-weight:800}
+.ss-steps li[data-note]{list-style:none;margin-inline-start:-20px;font-size:12px;color:var(--sl-soft,#C9D5E5)}
+.ss-result strong[data-counting]{text-shadow:0 0 18px color-mix(in srgb,#FF8FA6 60%,transparent)}
+
+.ss-keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--sl-soft,#C9D5E5)}
+.ss-keys li{display:flex;align-items:center;gap:6px}
+.ss-keys i{flex:none;width:10px;height:10px;border-radius:3px}
+.ss-keys [data-state=dead] i{background:#FF8FA6}
+.ss-keys [data-state=order] i{background:var(--dashio-aqua,#9BE36B)}
+
+.ss-result p{margin:6px 0 0;font-size:13.5px;line-height:1.55;color:#fff}
+.ss-ask{font-size:14px;color:var(--sl-soft,#C9D5E5)}
+.ss-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ss-chips button{min-width:44px;min-height:44px;padding:6px 4px;border-radius:12px;border:1px solid var(--sl-line,#1E3352);background:transparent;color:#fff;font:600 14px/1.2 inherit;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.ss-chips button[aria-pressed=true]{background:var(--dashio-aqua,#9BE36B);border-color:var(--dashio-aqua,#9BE36B);color:var(--sl-night,#0B1A2E);font-weight:800}
+.ss-chips button:focus-visible{outline:2px solid var(--dashio-aqua,#9BE36B);outline-offset:2px}
+.ss-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* once, when the scene comes into view: the red labels swing on the plank and the boxes to order glow; never again, and never with less motion */
+.ss-scene[data-play] .ss-slot[data-state=dead] .ss-tag{animation:ss-swing 1.1s ease-out 1 both}
+.ss-scene[data-play] .ss-slot[data-state=order] .ss-box{animation:ss-glow 1.4s ease-out 1}
+.ss-scene[data-play] .ss-slot:nth-child(2) .ss-tag,.ss-scene[data-play] .ss-slot:nth-child(2) .ss-box{animation-delay:.08s}
+.ss-scene[data-play] .ss-slot:nth-child(3) .ss-tag,.ss-scene[data-play] .ss-slot:nth-child(3) .ss-box{animation-delay:.16s}
+.ss-scene[data-play] .ss-slot:nth-child(4) .ss-tag,.ss-scene[data-play] .ss-slot:nth-child(4) .ss-box{animation-delay:.24s}
+.ss-scene[data-play] .ss-slot:nth-child(5) .ss-tag,.ss-scene[data-play] .ss-slot:nth-child(5) .ss-box{animation-delay:.32s}
+@keyframes ss-swing{0%{transform:rotate(0)}20%{transform:rotate(-7deg)}45%{transform:rotate(5deg)}70%{transform:rotate(-2deg)}100%{transform:rotate(0)}}
+@keyframes ss-glow{0%{box-shadow:0 0 0 1px transparent}40%{box-shadow:0 0 0 2px var(--dashio-aqua,#9BE36B),0 0 26px -2px var(--dashio-aqua,#9BE36B)}}
+@media (prefers-reduced-motion:reduce){.ss-box,.ss-tag,.ss-chips button{transition:none}.ss-slot[data-open] .ss-box{transform:none}.ss-scene[data-play] .ss-slot .ss-tag,.ss-scene[data-play] .ss-slot .ss-box{animation:none}}

@@ -19,6 +19,10 @@ import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
 import { OFF_SALE_SKUS, ownFileOpen, storeListed } from "@shared/storeCatalog";
 import { offerSeo, STORE_PAGE_SEO, type OfferState, type SeoEntry } from "@shared/storeSeo";
+import { UR } from "@shared/storeMarketingUr";
+import { setStoreUrdu } from "@shared/storeUrdu";
+// the drawing is made at build time, so it holds the whole Urdu dictionary (the browser's first load does not: shared/storeUrdu.ts)
+setStoreUrdu(UR);
 // the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
 export { ownFileOpenSlug } from "@shared/storeCatalog";
 

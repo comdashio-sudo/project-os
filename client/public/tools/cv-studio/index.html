@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dk-boot" data-family="careers" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Studio · DASHIO</title>
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../kit/tryout.css">
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:18px;align-items:start}
+@media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
+.verdict{font-size:clamp(20px,2.6vw,26px);font-weight:700;line-height:1.4}
+.verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
+.set{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.set button[aria-pressed=true]{background:var(--fam);color:#0B1A2E;border-color:var(--fam);font-weight:700}
+.lab{font-size:14px;color:var(--mut);margin:0}
+.want{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.want li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;line-height:1.55;font-size:15px}
+.want i{width:22px;height:22px;border-radius:50%;display:grid;place-content:center;font-style:normal;font-weight:700;font-size:13px;background:var(--k);color:#0B1A2E;margin-top:2px}
+.want small{display:block;color:var(--mut);font-size:13.5px}
+.ring{height:12px;border-radius:6px;background:rgba(11,26,46,.7);overflow:hidden;margin-top:12px}.ring i{display:block;height:100%;background:var(--fam);transition:width .4s}
+.paper{background:#fff;color:#1b2430;border-radius:10px;padding:clamp(20px,4.5vw,48px);line-height:1.65;font-size:15px;box-shadow:0 24px 60px rgba(0,0,0,.35);--a:#123A63}
+.paper h2{font-size:clamp(24px,3.4vw,32px);margin:0;color:var(--a);line-height:1.25}.paper h3{font-size:16px;margin:20px 0 8px;color:var(--a);border-bottom:1.5px solid currentColor;padding-bottom:3px}
+.paper .role{font-size:17px;font-weight:600;color:#3a4a5e;margin:2px 0 6px}.paper .con{color:#526175;font-size:14px;margin:0}
+.paper .jb{margin-bottom:12px}.paper .jb header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;font-weight:700}.paper .jb header span{font-weight:400;color:#526175;font-size:14px}
+.paper ul{margin:4px 0 0;padding-inline-start:20px}.paper li{margin:2px 0}
+.paper .sk{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0}.paper .sk li{border:1px solid #cbd6e2;border-radius:6px;padding:2px 9px;font-size:14px;margin:0}
+.paper[data-mark] [data-hit]{background:linear-gradient(transparent 55%,rgba(255,180,107,.55) 55%)}.paper[data-mark] .sk [data-hit]{background:#ffe3c4;border-color:#ffb46b}
+.paper[data-look=band]{padding-top:0;overflow:hidden}.paper[data-look=band] .hd{background:var(--a);color:#fff;margin:0 calc(-1*clamp(20px,4.5vw,48px)) 6px;padding:24px clamp(20px,4.5vw,48px)}.paper[data-look=band] .hd :is(h2,.role,.con){color:#fff}
+.paper[data-look=side] .bd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:0 26px}.paper[data-look=side] .bd .aside{border-inline-end:1.5px solid #d7e0ea;padding-inline-end:18px}
+@media(max-width:600px){.paper[data-look=side] .bd{grid-template-columns:minmax(0,1fr)}.paper[data-look=side] .bd .aside{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+  </section>
+  <div class="top">
+    <section class="card"><p class="lab" data-t="jobL"></p><div class="set" id="jobs"></div><p class="verdict" id="verdict" role="status"></p><div class="ring" aria-hidden="true"><i id="ring"></i></div>
+      <ul class="want" id="want"></ul>
+      <h2 data-t="chkT" style="margin-top:20px"></h2><ul class="want" id="chk"></ul></section>
+    <div class="paperbox"><section class="card"><p class="lab" data-t="lookL"></p><div class="set" id="looks"></div><p class="lab" data-t="langL"></p><div class="set" id="langs"></div>
+      <article class="paper" id="paper"></article>
+      <div class="row" style="margin-top:16px"><button type="button" class="lock" data-t="pdf"></button><button type="button" class="lock" data-t="own"></button><button type="button" id="reset" data-t="reset"></button></div></section></div>
+  </div>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/kit.js"></script>
+<script src="../kit/tryout.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

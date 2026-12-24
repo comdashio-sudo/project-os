@@ -183,8 +183,8 @@ function renderDash() {
   const series = o.monthly.filter(x => !x.partial).map(x => x.value);
   const tiles = [];
   tiles.push(['kTotal', money(k.total), k.returns > 0 ? DK.t('kRet', money(k.returns)) : (k.margin !== null ? DK.t('kMargin', E.pct(k.margin)) : (o.hasDate ? E.rangeLabel(o.monthly.map(x => x.ym), L()) : '')), '', spark(series)]);
-  tiles.push([k.ordersAreRows ? 'kRows' : 'kOrders', DK.fmt(k.orders), o.growth && o.growth.ordersG !== null ? E.spct(o.growth.ordersG) + ' ' + o.growthLabel : '', o.growth && o.growth.ordersG !== null ? (o.growth.ordersG >= 0 ? 'up' : 'down') : '']);
-  tiles.push([k.ordersAreRows ? 'kAvgR' : 'kAvg', money(k.avg), o.growth && o.growth.avgG !== null ? E.spct(o.growth.avgG) + ' ' + o.growthLabel : '', o.growth && o.growth.avgG !== null ? (o.growth.avgG >= 0 ? 'up' : 'down') : '']);
+  tiles.push([k.ordersAreRows ? 'kRows' : 'kOrders', DK.fmt(k.orders), o.growth && o.growth.ordersG !== null ? E.spct(o.growth.ordersG) + ' ' + o.growthVs : '', o.growth && o.growth.ordersG !== null ? (o.growth.ordersG >= 0 ? 'up' : 'down') : '']);
+  tiles.push([k.ordersAreRows ? 'kAvgR' : 'kAvg', money(k.avg), o.growth && o.growth.avgG !== null ? E.spct(o.growth.avgG) + ' ' + o.growthVs : '', o.growth && o.growth.avgG !== null ? (o.growth.avgG >= 0 ? 'up' : 'down') : '']);
   tiles.push(['kUnits', model.hasQty ? DK.fmt(k.units) : '—', model.hasQty ? '' : DK.t('kUnitsNone'), '']);
   tiles.push(['kGrowth', o.growth ? E.spct(o.growth.g) : '—', o.growth ? o.growthLabel : DK.t('kNoGrowth'), o.growth ? (o.growth.g >= 0 ? 'up' : 'down') : '']);
   if (o.concentration) tiles.push(['kTop', E.pct(o.concentration.top.share), o.concentration.top.key, o.concentration.top.share >= 0.15 ? 'down' : '']);
