@@ -1,17 +1,40 @@
 import React from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { trpc } from "@/lib/trpc";
 import { OWN_FILE_CLOSED_LINE } from "@shared/storeCatalog";
 import { LeadForm } from "./LeadForm";
 
 // Owner, 2026-12-23 («اي خطأ يحرق المتجر بالكامل… لا يوجد قبول لاي خطأ»): where a tool is in OWN_FILE_CLOSED (shared/storeCatalog.ts), the place that took
 // the buyer's own file or figures shows this instead: the line, and the form to leave a number. The page keeps its ready example, said to be one.
+// A signed-in person whose try-out was running, or who paid, reads instead that reading is paused, that their days stand still (shared/ownFilePause.ts)
+// and how to reach us; for Dashio Invest, that their saved studies are still there (listing, opening and deleting a study stay open while it is closed).
+const WITH_TRIAL = ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS"] as const;
+type ToolWithTrial = (typeof WITH_TRIAL)[number];
+const HAS_DAYS = new Set(["trial_active", "trial_limit_reached", "paid"]);
+export const PAUSED_LINE = {
+  ar: "أوقفنا قراءة الملفات مؤقتاً حتى نتأكد من دقة الأداة. أيامك متوقفة ولا تنقص. راسلنا على TikTok ⁦@dashio.sa⁩ أو اترك رقمك ونتواصل معك.",
+  en: "We've paused reading files until we're sure of the tool's accuracy. Your days are paused and don't run down. Message us on TikTok @dashio.sa, or leave your number and we'll contact you.",
+  ur: "ٹول کی درستگی یقینی ہونے تک ہم نے فائلیں پڑھنا عارضی طور پر روک دیا ہے۔ آپ کے دن رکے ہوئے ہیں اور کم نہیں ہوتے۔ TikTok پر ⁦@dashio.sa⁩ کو پیغام بھیجیں، یا اپنا نمبر چھوڑیں اور ہم آپ سے رابطہ کریں گے۔",
+} as const;
+export const SAVED_STUDIES_LINE = { ar: "دراساتك المحفوظة ما زالت هنا.", en: "Your saved studies are still here.", ur: "آپ کی محفوظ اسٹڈیز یہیں موجود ہیں۔" } as const;
+
+function usePausedDays(tool: string): boolean {
+  const { isAuthenticated } = useAuth();
+  const known = (WITH_TRIAL as readonly string[]).includes(tool);
+  const access = trpc.productTrials.access.useQuery({ product: tool as ToolWithTrial }, { enabled: isAuthenticated && known, retry: false });
+  return Boolean(isAuthenticated && known && access.data && HAS_DAYS.has(access.data.state));
+}
+
 export function OwnFileClosed({ tool, example = true }: { tool: string; example?: boolean }) {
   const { language } = useLanguage();
   const lang = language === "en" || language === "ur" ? language : "ar";
   const exampleLine = { ar: "ما تراه هنا مثال جاهز على بيانات اصطناعية.", en: "What you see here is a ready example on made-up data.", ur: "یہاں جو نظر آتا ہے وہ فرضی ڈیٹا پر تیار مثال ہے۔" }[lang];
+  const paused = usePausedDays(tool);
+  const line = paused ? `${PAUSED_LINE[lang]}${tool === "INVEST" ? ` ${SAVED_STUDIES_LINE[lang]}` : ""}` : OWN_FILE_CLOSED_LINE[lang];
   return (
-    <section className="sl-panel" id="lead" data-own-file="closed" data-tool={tool} aria-label={OWN_FILE_CLOSED_LINE[lang]}>
-      <p className="sl-h2-line" role="note" data-own-file-line>{example ? <><b>{exampleLine}</b> </> : null}{OWN_FILE_CLOSED_LINE[lang]}</p>
+    <section className="sl-panel" id="lead" data-own-file="closed" data-tool={tool} data-own-file-paused={paused ? "days" : undefined} aria-label={OWN_FILE_CLOSED_LINE[lang]}>
+      <p className="sl-h2-line" role="note" data-own-file-line>{example && !paused ? <><b>{exampleLine}</b> </> : null}{line}</p>
       <LeadForm product={tool} compact heading="h3" />
     </section>
   );

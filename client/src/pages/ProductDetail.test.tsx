@@ -6,16 +6,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import ProductDetail from "./ProductDetail";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
 
-const state = vi.hoisted(() => ({ authenticated: false, language: "ar" as "ar" | "en" | "ur", code: "pmo", navigate: vi.fn(), startLogin: vi.fn() }));
+const state = vi.hoisted(() => ({ authenticated: false, language: "ar" as "ar" | "en" | "ur", code: "pmo", navigate: vi.fn(), startLogin: vi.fn(), access: undefined as undefined | { state: string } }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/const", () => ({ startLogin: state.startLogin }));
 const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => leadMutation }, paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [{ sku: "P6_SMALL", name: { ar: "جدول P6 صغير", en: "Small P6" }, unit: "service", amountHalalas: 111900, tools: [], vatHalalas: 16785, offer: null }] }, isLoading: false, isError: false }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: { access: { useQuery: (_input: unknown, options?: { enabled?: boolean }) => ({ data: options?.enabled === false ? undefined : state.access }) } }, storeCommerce: { lead: { useMutation: () => leadMutation }, paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [{ sku: "P6_SMALL", name: { ar: "جدول P6 صغير", en: "Small P6" }, unit: "service", amountHalalas: 111900, tools: [], vatHalalas: 16785, offer: null }] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products/pmo", state.navigate], useParams: () => ({ code: state.code }) }));
 
-afterEach(() => { cleanup(); sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.code = "pmo"; state.navigate.mockClear(); state.startLogin.mockClear(); document.title = ""; });
+afterEach(() => { cleanup(); sessionStorage.clear(); state.access = undefined; state.authenticated = false; state.language = "ar"; state.code = "pmo"; state.navigate.mockClear(); state.startLogin.mockClear(); document.title = ""; });
 
 describe("product page (V4.0 §02)", () => {
   it("leads with the business result, then shows problem, solution, outputs, steps, modules, a labelled made-up sample, a price on quote and no amount of money", () => {
@@ -119,6 +119,41 @@ describe("product page (V4.0 §02)", () => {
       expect(container.querySelector('[data-section="close"]'), code).toBeTruthy();
       cleanup();
     }
+  });
+
+  it("a closed tool tells a signed-in person whose try-out was running, or who paid, that reading is paused and their days stand still; Invest adds that saved studies are there", () => {
+    state.authenticated = true;
+    state.access = { state: "trial_active" };
+    state.code = "invest";
+    let view = render(<ProductDetail />);
+    const invest = view.container.querySelector('[data-own-file="closed"]') as HTMLElement;
+    expect(invest.getAttribute("data-own-file-paused")).toBe("days");
+    expect(invest.textContent).toContain("أوقفنا قراءة الملفات مؤقتاً حتى نتأكد من دقة الأداة. أيامك متوقفة ولا تنقص.");
+    expect(invest.textContent).toContain("دراساتك المحفوظة ما زالت هنا.");
+    expect(invest.querySelector("[data-lead-form]")).toBeTruthy();
+    view.unmount();
+    state.access = { state: "paid" };
+    state.code = "zero-data-entry";
+    state.language = "en";
+    view = render(<ProductDetail />);
+    const zde = view.container.querySelector('[data-own-file="closed"]') as HTMLElement;
+    expect(zde.textContent).toContain("Your days are paused and don't run down.");
+    expect(zde.textContent).not.toContain("saved studies");
+    view.unmount();
+  });
+
+  it("NEGATIVE: a visitor, and a signed-in person whose try-out already ended, read the plain closed line with no promise about days", () => {
+    state.code = "invest";
+    let view = render(<ProductDetail />);
+    expect(view.container.querySelector('[data-own-file="closed"]')?.getAttribute("data-own-file-paused")).toBeNull();
+    expect(view.container.textContent).not.toContain("أيامك متوقفة");
+    view.unmount();
+    state.authenticated = true;
+    state.access = { state: "trial_expired" };
+    view = render(<ProductDetail />);
+    expect(view.container.textContent).toContain("نراجع دقة الأداة على ملفات أكثر");
+    expect(view.container.textContent).not.toContain("أيامك متوقفة");
+    view.unmount();
   });
 
   it("a tool closed to the buyer's own data shows no trial clock, says so with the form to leave a number, and says how payment works today, without claiming online payment", () => {

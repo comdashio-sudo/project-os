@@ -2,6 +2,7 @@
 // links: a DASHIO item opens its page here; a TASLEEM item opens TASLEEM's own page on its own site (a plain link, no shared account, database or key), in
 // the visitor's language. It names no amount of money (prices are the owner's decision) and decides no access: access is server/productTrials.ts (DASHIO's
 // tools), server/domain/authorization.ts (DASHIO's packages) and TASLEEM's own server.
+import type { ClosedPeriod } from "./ownFilePause";
 import { PRODUCTS, PRODUCT_PAGES, productPath, type CatalogLanguage, type CatalogProductCode } from "./productCatalog";
 
 export type StorePlatform = "DASHIO" | "TASLEEM";
@@ -140,6 +141,13 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS", "AUTOPILOT",
 ];
 export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
+/** When each tool was closed to buyers' own files on the live site, and opened again (shared/ownFilePause.ts): the days of a try-out or of paid access
+ *  running at the closing stand still for that time. A period is added when a release closes a tool and ends (`to`) when a release opens it again; it is
+ *  never removed, so a window that spanned it keeps the days it was owed. `from` is the time the release that closed the tool went live. */
+export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPeriod[]>> = {
+  // RELEASE_TIME: the live time of the release that closed these tools (#972 with #977), filled in when it is seen live; until then this list is empty
+  // and server/ownFilePause.test.ts fails, so this release cannot go out with the promise of paused days unkept
+};
 export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
   ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.",
   en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",

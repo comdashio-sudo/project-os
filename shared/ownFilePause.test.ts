@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { effectiveEnd, mergedPeriods } from "./ownFilePause";
+import { OWN_FILE_CLOSED, OWN_FILE_CLOSED_PERIODS } from "./storeCatalog";
+import { TOOL_CODES, trialEnd } from "../server/productTrials";
+
+// The coordinator's approved design (2026-12-24): while a tool is closed to buyers' own files, the days of a try-out running at the closing stand still,
+// worked out from the stored end and the closed periods, with nothing written to the database.
+const DAY = 86_400_000;
+const at = (day: number) => new Date(Date.UTC(2027, 0, 1) + day * DAY);
+const iso = (day: number) => at(day).toISOString();
+const later = at(100).getTime();
+
+describe("the days of a try-out stand still while its tool is closed", () => {
+  it("no closing: the stored end", () => {
+    expect(effectiveEnd(at(0), at(7), [], later)).toEqual(at(7));
+  });
+  it("a closing inside the week adds its own length: 3 days closed from day 4 moves the end from day 7 to day 10", () => {
+    expect(effectiveEnd(at(0), at(7), [{ from: iso(4), to: iso(7) }], later)).toEqual(at(10));
+  });
+  it("two closings in one week add up, also when the second falls after the stored end but before the moved one", () => {
+    // closed days 2-4 (end moves to day 9), then days 8-9 (end moves to day 10)
+    expect(effectiveEnd(at(0), at(7), [{ from: iso(2), to: iso(4) }, { from: iso(8), to: iso(9) }], later)).toEqual(at(10));
+  });
+  it("NEGATIVE: overlapping or repeated periods count once", () => {
+    const periods = [{ from: iso(2), to: iso(5) }, { from: iso(3), to: iso(6) }, { from: iso(3), to: iso(6) }];
+    expect(mergedPeriods(periods, later)).toEqual([[at(2).getTime(), at(6).getTime()]]);
+    expect(effectiveEnd(at(0), at(7), periods, later)).toEqual(at(11));
+  });
+  it("NEGATIVE: a closing after the week ended adds nothing, and one before it started counts only from the start", () => {
+    expect(effectiveEnd(at(0), at(7), [{ from: iso(8), to: iso(20) }], later)).toEqual(at(7));
+    expect(effectiveEnd(at(5), at(12), [{ from: iso(2), to: iso(6) }], later)).toEqual(at(13));
+  });
+  it("while a closing is still open the time left stands still, and it runs again from where it stopped once the tool opens", () => {
+    const open = [{ from: iso(4) }];
+    const left = (now: number) => effectiveEnd(at(0), at(7), open, now).getTime() - now;
+    expect(left(at(5).getTime())).toBe(3 * DAY);
+    expect(left(at(30).getTime())).toBe(3 * DAY);
+    const reopened = [{ from: iso(4), to: iso(30) }];
+    expect(effectiveEnd(at(0), at(7), reopened, at(31).getTime()).getTime() - at(31).getTime()).toBe(2 * DAY);
+  });
+  it("the server's try-out end goes through the same periods, for the tool's own list only", () => {
+    const periods = { ZERO_DATA_ENTRY: [{ from: iso(4), to: iso(7) }] };
+    expect(trialEnd("ZERO_DATA_ENTRY", at(0), at(7), later, periods)).toEqual(at(10));
+    expect(trialEnd("COLLECTIONS", at(0), at(7), later, periods)).toEqual(at(7));
+  });
+  it("every tool with a try-out that is closed to buyers' own files has its closed period recorded, so the promise of paused days is kept", () => {
+    const closedWithTrials = TOOL_CODES.filter(code => OWN_FILE_CLOSED.includes(code));
+    expect(closedWithTrials.length).toBeGreaterThan(0);
+    for (const code of closedWithTrials) {
+      const periods = OWN_FILE_CLOSED_PERIODS[code] ?? [];
+      expect(periods.some(period => !period.to && Number.isFinite(Date.parse(period.from))), `${code} has an open closed period`).toBe(true);
+    }
+  });
+});
