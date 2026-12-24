@@ -79,7 +79,7 @@ import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
 import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
-import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeBankDetails, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
@@ -362,7 +362,7 @@ export const appRouter = router({
     seller: publicProcedure.query(() => storeSellerDetails()),
     // D126 journey: which payment this environment takes (the test one off production; in production a bank transfer the owner confirms, D-37)
     // how a buyer pays today, and, for a bank transfer, the account the owner set on the server (null until he does): public, as on an invoice
-    paymentMode: publicProcedure.query(() => { const mode = storePaymentMode(); return { mode, bank: mode === "bank_transfer" ? storeBankDetails() : null }; }),
+    paymentMode: publicProcedure.query(() => ({ mode: storePaymentMode() })),
     recordBankTransfer: protectedProcedure.input(z.object({ email: z.string().trim().email().max(320), sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), transferRef: z.string().trim().regex(TRANSFER_REF) }).strict()).mutation(({ ctx, input }) => recordBankTransfer(ctx.user.id, input)),
     bankTransfers: protectedProcedure.query(({ ctx }) => listBankTransfers(ctx.user.id)),
     quote: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish() }).strict()).query(({ ctx, input }) => quoteStoreItem(ctx.user.id, input)),
