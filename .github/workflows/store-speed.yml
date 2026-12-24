@@ -17,6 +17,11 @@ on:
         type: string
         required: false
         default: ""
+      shots:
+        description: "Pictures of the phone's screen at 1, 2 and 4 s on the first visit (public pages only, kept 7 days)"
+        type: boolean
+        required: false
+        default: false
   workflow_run:
     workflows: ["Migrate and promote production"]
     types: [completed]
@@ -55,7 +60,17 @@ jobs:
           STORE_URL: ${{ inputs.url || 'https://dashio.tasleemsa.com' }}
           STORE_ASSERT: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
           STORE_PATHS: ${{ inputs.paths || '' }}
+          STORE_SHOTS: ${{ inputs.shots && '1' || '0' }}
+          STORE_TRACE: ${{ inputs.shots && '1' || '0' }}
         run: |
           # a push to perf/store-speed may name its pages in .perf-paths (one comma-separated line)
           if [ -z "$STORE_PATHS" ] && [ -f .perf-paths ]; then STORE_PATHS="$(cat .perf-paths)"; fi
           node scripts/measure-store-live.mjs "$STORE_URL" "${STORE_PATHS:-/,/products,/products/zero-data-entry,/products/invest}"
+      - name: The phone's screen at 1, 2 and 4 seconds (only when asked)
+        if: ${{ always() && inputs.shots }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-phone-screens
+          path: shots/*.png
+          if-no-files-found: warn
+          retention-days: 7

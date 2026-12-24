@@ -28,7 +28,11 @@ const PROFILES = [
 // the store's own frame (its navy top bar, drawn by the page itself, not by the grey placeholder), or the start page's title
 const READY = ".store-live .sl-top, section h1, main h1, h1";
 
-async function visit(page, url) {
+// STORE_SHOTS=1: on the first visit of the phone profile, a picture of the screen at 1, 2 and 4 seconds after the address is opened (shots/), to see
+// what a visitor sees then; public pages only, uploaded by the workflow as a 7-day artifact
+const SHOTS = process.env.STORE_SHOTS === "1";
+const TRACE = process.env.STORE_TRACE === "1";
+async function visit(page, url, label = "") {
   const requests = [];
   page.on("requestfinished", async request => {
     try {
@@ -44,10 +48,40 @@ async function visit(page, url) {
     window.__perf.shifts = [];
     const nameOf = node => { const el = node && node.nodeType === 1 ? node : node?.parentElement; if (!el) return "?"; const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).slice(0, 3).join(".") : ""; return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${cls ? `.${cls}` : ""}${el.dataset?.section ? `[data-section=${el.dataset.section}]` : ""}`; };
     new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) { window.__perf.cls += entry.value; window.__perf.shifts.push({ value: Math.round(entry.value * 1000) / 1000, at: Math.round(entry.startTime), moved: (entry.sources ?? []).map(source => `${nameOf(source.node)} ${Math.round(source.previousRect.y)}+${Math.round(source.previousRect.height)} → ${Math.round(source.currentRect.y)}+${Math.round(source.currentRect.height)}`) }); } }).observe({ type: "layout-shift", buffered: true });
-    new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__perf.lcp = entry.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
+    // every largest-paint candidate keeps its element, its text and whether that text was already on the page drawn at build time (its first paint),
+    // so a late largest paint can be told apart: new content, or the same words painted again by the app (2026-12-24, coordinator)
+    window.__perf.paints = [];
+    new PerformanceObserver(list => { for (const entry of list.getEntries()) if (entry.name === "first-contentful-paint") window.__perf.drawnText = (document.body?.innerText ?? "").replace(/\s+/g, " "); }).observe({ type: "paint", buffered: true });
+    new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        window.__perf.lcp = entry.startTime;
+        const el = entry.element; const text = (el?.innerText ?? el?.textContent ?? "").replace(/\s+/g, " ").trim();
+        window.__perf.paints.push({ at: Math.round(entry.startTime), size: Math.round(entry.size), element: el ? nameOf(el) : "(removed)", text: text.slice(0, 80), image: entry.url ? entry.url.replace(location.origin, "") : "", inDrawnPage: Boolean(el?.closest?.("#store-first-paint")), stillOnPage: Boolean(el?.isConnected), sameTextAlreadyDrawn: text.length > 0 && (window.__perf.drawnText ?? "").includes(text.slice(0, 60)) });
+      }
+    }).observe({ type: "largest-contentful-paint", buffered: true });
     new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__perf.tbt += Math.max(0, entry.duration - 50); }).observe({ type: "longtask", buffered: true });
   });
+  // STORE_TRACE=1 (store thread, 2026-12-24): on the computer profile, every animation frame for the first 1.5 s, logged only when it changed: whether the
+  // build-time drawing (#store-first-paint) is still there, each child of the hero's text column and the hero picture's height in the app (#root) and in the
+  // drawing, and the fonts loaded so far; plus when the product page's script, the style sheets, the fonts and the API calls finished
+  if (TRACE && label.startsWith("desktop")) await page.addInitScript(() => {
+    const trace = window.__heroTrace = []; let last = "";
+    const column = root => { const box = root?.querySelector(".pd-hero .sl-wrap > div"); return box ? [...box.children].map(child => `${child.tagName.toLowerCase()}${typeof child.className === "string" && child.className ? "." + child.className.trim().split(/\s+/).join(".") : ""} h${Math.round(child.getBoundingClientRect().height)} «${(child.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 30)}»`) : null; };
+    const figure = root => { const fig = root?.querySelector(".pd-hero figure"); return fig ? Math.round(fig.getBoundingClientRect().height) : null; };
+    const frame = () => {
+      const drawn = document.getElementById("store-first-paint");
+      const state = { drawing: Boolean(drawn), app: column(document.getElementById("root")), appFigure: figure(document.getElementById("root")), drawn: column(drawn), drawnFigure: figure(drawn), fonts: document.fonts ? [...document.fonts].filter(face => face.status === "loaded").map(face => `${face.family} ${face.weight}`) : [] };
+      const key = JSON.stringify(state);
+      if (key !== last) { last = key; trace.push({ at: Math.round(performance.now()), ...state }); }
+      if (performance.now() < 1500) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
   const started = Date.now();
+  const shooting = SHOTS && label.startsWith("phone") ? (async () => {
+    const { mkdirSync } = await import("node:fs"); mkdirSync("shots", { recursive: true });
+    for (const at of [1000, 2000, 4000]) { const wait = started + at - Date.now(); if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait)); await page.screenshot({ path: `shots/${label}-${at / 1000}s.png` }).catch(() => undefined); }
+  })() : null;
   await page.goto(url, { waitUntil: "commit", timeout: 60_000 });
   let ready = null;
   try { await page.waitForSelector(READY, { state: "visible", timeout: 30_000 }); ready = Date.now() - started; } catch { ready = null; }
@@ -57,8 +91,9 @@ async function visit(page, url) {
     const nav = performance.getEntriesByType("navigation")[0];
     const fcp = performance.getEntriesByName("first-contentful-paint")[0];
     const api = performance.getEntriesByType("resource").filter(entry => entry.name.includes("/api/"));
-    return { ttfb: Math.round(nav?.responseStart ?? 0), fcp: Math.round(fcp?.startTime ?? 0), lcp: Math.round(window.__perf.lcp), tbt: Math.round(window.__perf.tbt), cls: Math.round(window.__perf.cls * 1000) / 1000, shifts: window.__perf.shifts.filter(shift => shift.value >= 0.01), prices: Math.round(Math.max(0, ...api.map(entry => entry.responseEnd))) };
+    return { ttfb: Math.round(nav?.responseStart ?? 0), fcp: Math.round(fcp?.startTime ?? 0), lcp: Math.round(window.__perf.lcp), tbt: Math.round(window.__perf.tbt), cls: Math.round(window.__perf.cls * 1000) / 1000, shifts: window.__perf.shifts.filter(shift => shift.value >= 0.01), paints: window.__perf.paints, finished: performance.getEntriesByType("resource").filter(entry => /ProductDetail-[^/]*\.js$|\.css$|\.woff2$|\/api\/trpc/.test(entry.name)).map(entry => `${Math.round(entry.responseEnd)} ${entry.name.replace(location.origin, "").slice(0, 90)}`), heroTrace: window.__heroTrace ?? null, fontsDone: Math.round(Math.max(0, ...performance.getEntriesByType("resource").filter(entry => entry.name.endsWith(".woff2")).map(entry => entry.responseEnd))), fontsUsed: [...document.fonts].filter(face => face.status === "loaded").map(face => `${face.family} ${face.weight}`), prices: Math.round(Math.max(0, ...api.map(entry => entry.responseEnd))) };
   });
+  if (shooting) await shooting;
   const kb = Math.round(requests.reduce((sum, item) => sum + (item.bytes > 0 ? item.bytes : 0), 0) / 1024);
   return { ...metrics, ready, kb, requests };
 }
@@ -74,9 +109,11 @@ for (const profile of PROFILES.filter(item => !item.tapOnly)) {
       await cdp.send("Network.enable");
       await cdp.send("Network.emulateNetworkConditions", { offline: false, ...profile.network });
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu });
-      const result = await visit(page, `${base}${path}`);
+      const result = await visit(page, `${base}${path}`, profile.name === "phone" && round === "cold" ? `phone${path.replace(/\//g, "-")}` : profile.name === "desktop" ? `desktop-${round}` : "");
       rows.push({ profile: profile.name, path, round, ttfb: result.ttfb, fcp: result.fcp, lcp: result.lcp, ready: result.ready, prices: result.prices, tbt: result.tbt, cls: result.cls, kb: result.kb });
       if (result.shifts.length) console.log(JSON.stringify({ pageJump: { profile: profile.name, path, round, cls: result.cls, shifts: result.shifts } }));
+      if (result.heroTrace) console.log(JSON.stringify({ heroTrace: { profile: profile.name, path, round, frames: result.heroTrace, finished: result.finished } }));
+      console.log(JSON.stringify({ largestPaint: { profile: profile.name, path, round, fcp: result.fcp, lcp: result.lcp, fontsDone: result.fontsDone, fontsUsed: result.fontsUsed, paints: result.paints } }));
       if (round === "cold") details.push({ profile: profile.name, path, slowest: result.requests.sort((a, b) => b.ms - a.ms).slice(0, 10) });
       await page.close();
     }
