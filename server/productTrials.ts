@@ -13,6 +13,8 @@
 //   · when it ends, access ends, and nothing is charged: no card is stored for a trial and nothing here charges anyone.
 //   · a purchase is written only by a payment the server confirmed. Today that is the test provider (mock), which the server refuses in production, so in
 //     production a tool stays locked after its trial until a real payment provider is approved by the owner.
+//   · free access opened by the owner's own code (2026-12-24, server/storeAccessCodes.ts) opens the whole tool like a purchase, until its end date: the state
+//     is «paid» (every tool already knows it) with freeUntil set, and no purchase row exists for it.
 // Every function takes the user id of the signed-in caller from routers.ts (ctx.user.id); no input carries a user id. The tables are created only by
 // drizzle/0080_store_trials.sql (global tables: per person, not per company).
 import { createHash, randomUUID } from "node:crypto";
@@ -23,6 +25,7 @@ import { users } from "../drizzle/schema";
 import { getDb, isUniqueViolation } from "./_core/database";
 import { OWN_FILE_CLOSED_PERIODS, WEEK_TRIAL_TOOLS } from "../shared/storeCatalog";
 import { effectiveEnd, type ClosedPeriod } from "../shared/ownFilePause";
+import { freeAccessOf } from "./storeAccessCodes";
 
 // The eight ready solutions (drizzle/0086, owner 2026-12-23) run in the visitor's browser (client/public/tools/<slug>/): their trial is the tool on made-up
 // data, so they never start a server trial; only a recorded purchase («paid») unlocks their full version.
@@ -154,6 +157,10 @@ export type ToolAccess = {
   /** Successful results the trial may still read (TRIAL_RESULT_LIMIT before it starts), 0 when none. */
   resultsLeft: number;
   allowed: Record<ToolOperation, boolean>;
+  /** When the tool is open by the owner's free code (no payment): the moment it ends (ISO). Null for a purchase, a trial or no access. */
+  freeUntil: string | null;
+  /** The person's free access by a code has ended and nothing else opens the tool: the screens say so, and that nothing was charged. */
+  freeEnded: boolean;
   /** False for a tool in OPEN_TRIAL_TOOLS: giving a phone number is enough to start, with no review. */
   reviewRequired: boolean;
 };
@@ -260,12 +267,15 @@ export async function listRecentTrials(actorUserId: number): Promise<{ product: 
 // `periods` is when each tool was closed (the catalogue's OWN_FILE_CLOSED_PERIODS); a test passes {} to read the same trial as if its tool had never closed
 export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock, periods: Readonly<Record<string, readonly ClosedPeriod[]>> = OWN_FILE_CLOSED_PERIODS): Promise<ToolAccess> {
   const now = clock().getTime();
-  const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, reviewRequired: trialNeedsReview(product) } as const;
+  const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, freeUntil: null as string | null, freeEnded: false, reviewRequired: trialNeedsReview(product) };
   if (await hasPurchase(userId, product)) {
     const identity = await identityOf(userId);
     return { ...base, identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
   }
   const identity = await identityOf(userId);
+  const free = await freeAccessOf(userId, product, now, periods);
+  if (free.open) return { ...base, freeUntil: free.until!.toISOString(), identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
+  base.freeEnded = free.ended;
   if (!identity) return { ...base, identity: "none", state: "identity_required", allowed: NONE_ALLOWED };
   if (identity.status === "pending_review" && trialNeedsReview(product)) return { ...base, identity: "pending_review", state: "identity_pending", allowed: NONE_ALLOWED };
   if (identity.status === "rejected") return { ...base, identity: "rejected", state: "identity_rejected", allowed: NONE_ALLOWED };
