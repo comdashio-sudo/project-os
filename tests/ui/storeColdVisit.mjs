@@ -48,6 +48,17 @@ for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { wi
   await context.addInitScript(() => {
     window.__shift = 0; window.__lcp = 0;
     window.__shifts = [];
+    // just before the drawing is taken away, where its parts sit against the app's own copy under it: any difference is the jump the visitor sees
+    window.__handover = null;
+    const remove = Element.prototype.remove;
+    Element.prototype.remove = function () {
+      if (this.id === "store-first-paint") {
+        const at = (root, sel) => { const el = root?.querySelector(sel); const r = el?.getBoundingClientRect(); return r ? `${Math.round(r.top)}+${Math.round(r.height)}` : "none"; };
+        const app = document.getElementById("root");
+        window.__handover = { at: Math.round(performance.now()), scrollY: Math.round(window.scrollY), parts: ["header", "h1", ".sl-lead", ".sw-tabs", "[data-pane=zde] .sw-buy", "[data-pane=zde] .sw-scene", "[data-section=offers]"].map(sel => `${sel}: drawn ${at(this, sel)} app ${at(app, sel)}`) };
+      }
+      return remove.call(this);
+    };
     const name = node => { if (!node || !node.tagName) return "?"; const id = node.id ? `#${node.id}` : ""; const cls = typeof node.className === "string" && node.className ? `.${node.className.trim().split(/\s+/).slice(0, 2).join(".")}` : ""; const sec = node.closest?.("[data-section]")?.getAttribute("data-section"); return `${node.tagName.toLowerCase()}${id}${cls}${sec ? `@${sec}` : ""}`; };
     new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) { window.__shift += entry.value; window.__shifts.push({ at: Math.round(entry.startTime), value: Math.round(entry.value * 1000) / 1000, moved: (entry.sources ?? []).slice(0, 4).map(source => `${name(source.node)} ${Math.round(source.previousRect.y)}→${Math.round(source.currentRect.y)} h${Math.round(source.previousRect.height)}→${Math.round(source.currentRect.height)}`) }); } }).observe({ type: "layout-shift", buffered: true });
     new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__lcp = entry.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
@@ -78,6 +89,8 @@ for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { wi
   const appAt = await where_();
   console.log(`  PLACES ${vp.width} drawn ${JSON.stringify(drawnAt)}`);
   console.log(`  PLACES ${vp.width} app   ${JSON.stringify(appAt)}`);
+  const handover = await page.evaluate(() => window.__handover);
+  console.log(`  HANDOVER ${vp.width} ${JSON.stringify(handover)}`);
   const measured = await page.evaluate(() => ({ shift: Math.round(window.__shift * 1000) / 1000, lcp: Math.round(window.__lcp), shifts: window.__shifts }));
   for (const one of measured.shifts) console.log(`  SHIFT ${vp.width} at ${one.at} ms: ${one.value} ${one.moved.join(" | ")}`);
   report.push({ where: where("cold first visit"), ...measured, switched });
