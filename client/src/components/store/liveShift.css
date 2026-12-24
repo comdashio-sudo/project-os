@@ -185,6 +185,11 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
   .sl-actions [role=group]>svg{display:none}
   .sl-actions [role=group]>button{padding-inline:8px;font-size:13px;white-space:nowrap}
   .sl-actions>button{padding-inline:12px;font-size:14px;white-space:nowrap;min-height:44px}
+  /* the back link is a line of its own on a phone, so whether it shares the icon's row no longer depends on how wide the font draws «كل الحلول»
+     (coordinator, 2026-12-24: with the lighter 500 it slid onto the icon's row and sat below the badge) */
+  .sl-crumb{display:flex;width:fit-content}
+  .sl-actions{flex:0 1 auto}
+  .sl-actions [role=group]{flex-wrap:nowrap}
   .sl-stage{min-height:0;display:flex;flex-direction:column}
   .sl-sheet{position:relative;width:88%;height:290px;transform:rotate(-2deg);margin-inline-start:auto}
   .sl-sheet:dir(ltr){transform:rotate(2deg)}
@@ -277,3 +282,13 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .sl-own-closed-line{display:grid;gap:8px;min-width:0}
 .sl-own-closed-line .sl-h2-line{margin:0}
 .sl-own-closed-title{margin:0;font-size:clamp(18px,2.2vw,22px);font-weight:800;line-height:1.5;color:inherit}
+
+/* the header at 320 to 420 px (coordinator, 2026-12-24: «مساحة عملي» ran into the screen's left edge, «My workspace» was cut at the right, while the logo
+   kept its 16 px): the language you are reading needs no button to choose it, so only the other two are shown, and every button keeps its whole label */
+@media (max-width:420px){
+  .sl-top .sl-wrap{gap:6px}
+  .sl-actions{gap:4px}
+  .sl-actions [role=group]>button[aria-pressed="true"]{display:none}
+  .sl-actions [role=group]>button{padding-inline:7px}
+  .sl-actions>a,.sl-actions>button,.sl-actions>span{padding-inline:10px;white-space:nowrap;flex:none}
+}
