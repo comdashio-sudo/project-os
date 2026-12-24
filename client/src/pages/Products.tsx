@@ -6,7 +6,7 @@ import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, isCatalogProductCode } from "@shared/productCatalog";
-import { STORE_LISTED, ownFileOpen, toolSlug, toolStaticPath } from "@shared/storeCatalog";
+import { toolSlug, toolStaticPath } from "@shared/storeCatalog";
 import { PAYMENT } from "@shared/storeMarketing";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -15,7 +15,7 @@ import { StoreOffers, type StoreActions } from "@/components/store/StoreOffers";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { StoreTitle } from "@/components/store/LiveStage";
-import { StoreWindow } from "@/components/store/StoreWindow";
+import { StoreWindow, WINDOW_CLOSED } from "@/components/store/StoreWindow";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 
@@ -23,8 +23,6 @@ import { PoliciesLink } from "@/components/store/PoliciesLink";
 // and TASLEEM, without merging their accounts, arranged by what the customer needs, then by role and sector (components/store/StoreOffers.tsx, the words in
 // shared/storeMarketing.ts). Prices come from the server; what anyone may open is decided by the servers, never by this page.
 // The hero names only the sections that sell today; a section that opens (soon removed in shared/storeMarketing.ts) joins the line by itself.
-// the window speaks of the examples while every listed tool is closed to the buyer's own file (coordinator, 2026-12-24)
-const ALL_CLOSED = STORE_LISTED.every(id => !ownFileOpen(id));
 
 export default function Products() {
   const { language } = useLanguage();
@@ -72,7 +70,7 @@ export default function Products() {
             place of the old two-column hero and the hands-on example; the first screen is drawn text with no wait on the app */}
         <section className="sl-hero sl-hero-window" data-section="hero"><div className="sl-wrap">
           <StoreTitle className="sl-h1 sl-h1-store">{t.storeTitle}</StoreTitle>
-          <p className="sl-lead">{ALL_CLOSED ? t.windowLede : t.openLede}</p>
+          <p className="sl-lead">{WINDOW_CLOSED ? t.windowLede : t.openLede}</p>
           <div className="sl-ctas sw-hero-cta"><a href="#store-window" className="sl-btn sl-btn-main" data-cta="hero-window">{t.watch}</a></div>
           <StoreWindow />
         </div></section>

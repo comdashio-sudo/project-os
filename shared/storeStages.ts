@@ -10,7 +10,7 @@ export type StageRow = { label: Words; value: string; tone?: Tone };
 // Owner 2026-12-23 10:03 «كل المنتجات تشبه بعضها فقط فرق كتابه»: no two neighbours share a picture. week (days as approved tiles), ring (one gauge of
 // approved against planned), tiles (the modules of one platform), heat (projects placed on a risk grid by their tone) and columns (a dashboard's monthly
 // columns) draw from the same fields as bars, so every figure stays the one the offer's words support.
-export type StageKind = "ledger" | "bars" | "gantt" | "flow" | "invest" | "chat" | "week" | "ring" | "tiles" | "heat" | "columns";
+export type StageKind = "ledger" | "bars" | "gantt" | "flow" | "invest" | "chat" | "week" | "ring" | "tiles" | "heat" | "columns" | "quiz";
 export type StageSpec = {
   kind: StageKind;
   /** the paper behind: what the customer starts from today */
@@ -25,10 +25,14 @@ export type StageSpec = {
   nodes?: readonly Words[];
   kpis?: readonly StageRow[];
   chat?: readonly { from: "bot" | "team"; text: Words }[];
+  /** one exercise: the sentence (in English in every language), what was picked, what is right and why */
+  quiz?: { sentence: string; choices: readonly string[]; picked: string; answer: string; why: Words };
   verdict: { tone: Tone; text: Words };
   /** how a ledger is drawn, so lists of rows do not look alike: checklist (ticks and photo marks), alerts (one card per exception), stamp (an approval stamp
-   *  lands when done), aging (each debtor as a card coloured by how late it is) */
-  look?: "checklist" | "alerts" | "stamp" | "aging";
+   *  lands when done), aging (each debtor as a card coloured by how late it is), figures (each row a large figure over its words) */
+  look?: "checklist" | "alerts" | "stamp" | "aging" | "figures";
+  /** a checklist whose ticked rows carry a photo as proof */
+  photos?: true;
   /** an accessible name for the whole picture */
   label: Words;
 };
@@ -79,7 +83,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "ok", text: w("تغييران اثنان يبقيان كل شهر فوق الصفر.", "Two changes keep every month above zero.") },
   },
   PROPERTY_SIMULATOR: {
-    kind: "ledger", look: "checklist", label: w("مثال متحرك: عائد شقة للتأجير يتغير مع المخاطر", "Moving example: a rental flat's return moves with the risks"),
+    kind: "ledger", look: "figures", label: w("مثال متحرك: عائد شقة للتأجير يتغير مع المخاطر", "Moving example: a rental flat's return moves with the risks"),
     paper: { title: w("شقة معروضة للبيع", "A flat for sale"), meta: MADE_UP, lines: [{ label: w("السعر", "Price"), value: "640,000" }, { label: w("الإيجار الشهري", "Monthly rent"), value: "3,900" }, { label: w("هل تربح بعد القسط؟", "Does it pay after the instalment?"), value: "?" }] },
     title: w("محاكي العقار", "The property simulator"), status: [w("يحسب القسط", "Working out the instalment"), w("يضيف المخاطر", "Adding the risks"), w("الحكم جاهز", "The verdict is ready")],
     rows: [{ label: w("العائد السنوي على ما دفعته، مع البيع بعد 10 سنوات", "Yearly return on your money, sold after 10 years"), value: "9.9%", tone: "ok" }, { label: w("مع شهرين فارغين وسعر ثابت", "With two empty months and a flat price"), value: "3.9%", tone: "warn" }, { label: w("ما يبقى كل شهر عندها", "What is left each month then"), value: "−393", tone: "bad" }],
@@ -92,7 +96,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "ok", text: w("وإن غابت موظفة ذلك اليوم، نُقلت مواعيدها وجُهّزت الرسائل.", "And if someone is away that day, her bookings move and the messages are ready.") },
   },
   WEDDING_PLANNER: {
-    kind: "ledger", look: "checklist", label: w("مثال متحرك: ميزانية زواج تتحول إلى عدد ضيوف ومواعيد", "Moving example: a wedding budget becomes a guest count and dates"),
+    kind: "ledger", look: "figures", label: w("مثال متحرك: ميزانية زواج تتحول إلى عدد ضيوف ومواعيد", "Moving example: a wedding budget becomes a guest count and dates"),
     paper: { title: w("قائمة الزواج", "The wedding list"), meta: MADE_UP, lines: [{ label: w("الميزانية", "Budget"), value: "120,000" }, { label: w("المدعوون", "Invited"), value: "180" }, { label: w("هل تكفي؟", "Is it enough?"), value: "?" }] },
     title: w("خطة الحفل", "The wedding plan"), status: [w("يفصل الثابت عن المتغيّر", "Splitting fixed from per guest"), w("يحسب المواعيد", "Working out the dates"), w("الخطة جاهزة", "The plan is ready")],
     rows: [{ label: w("التكلفة بهذا العدد", "Cost at this count"), value: "123,560", tone: "bad" }, { label: w("أكثر عدد تتحمله الميزانية", "The most the budget can take"), value: "168", tone: "ok" }, { label: w("طاولات الأهل والأصدقاء", "Tables for family and friends"), value: "8" }],
@@ -120,7 +124,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "ok", text: w("ابدأ بمتقدم 4، واسأله عن الإنجليزية: هي أضعف ما عنده.", "Start with applicant 4 and ask about English: it is their weakest need.") },
   },
   CV_STUDIO: {
-    kind: "ledger", look: "checklist", label: w("مثال متحرك: سيرة تُقارن بوظيفة", "Moving example: a CV compared with a job"),
+    kind: "ledger", look: "figures", label: w("مثال متحرك: سيرة تُقارن بوظيفة", "Moving example: a CV compared with a job"),
     paper: { title: w("سيرة محاسب", "An accountant's CV"), meta: MADE_UP, lines: [{ label: w("وظائف سابقة", "Past jobs"), value: "3" }, { label: w("إنجازات مكتوبة", "Achievements written"), value: "7" }, { label: w("هل تناسب «محلل مالي»؟", "Does it suit “financial analyst”?"), value: "?" }] },
     title: w("السيرة أمام الوظيفة", "The CV against the job"), status: [w("يقرأ المطالب", "Reading the needs"), w("يرتّب السطور", "Ordering the lines"), w("النتيجة جاهزة", "The result is ready")],
     rows: [{ label: w("مطالب تثبتها السيرة", "Needs the CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
@@ -161,16 +165,18 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     rows: [{ label: w("مهام", "Tasks"), value: "4", tone: "ok" }, { label: w("قرارات", "Decisions"), value: "2", tone: "ok" }, { label: w("مهام ينقصها موعد", "Tasks with no day"), value: "1", tone: "warn" }],
     verdict: { tone: "warn", text: w("طلبية المورد بلا موعد: حدده قبل أن تنسى.", "The supplier order has no day: set one before it is forgotten.") },
   },
+  // four made-up answers, counted by the tool's own report (held to it by shared/storeTryouts.test.ts)
   INTERVIEW_SIMULATOR: {
-    kind: "chat", label: w("مثال متحرك: مقابلة تسأل عن الجزء الناقص", "Moving example: an interview that asks for the missing part"),
-    title: w("المقابلة", "The interview"), status: [w("السؤال الأول", "First question"), w("ينتظر إجابتك", "Waiting for your answer"), w("سؤال متابعة", "A follow-up")],
-    chat: [{ from: "bot", text: w("حدثني عن عميل كان سيتركك، وكيف أبقيته.", "Tell me about a customer who was about to leave, and how you kept them.") }, { from: "team", text: w("اتصلت به، وعرضت عليه حلاً…", "I called them and offered a solution…") }, { from: "bot", text: w("وكيف انتهى الأمر؟", "And how did it end?") }],
-    verdict: { tone: "ok", text: w("تعرف أي جزء تنساه قبل أن يلاحظه المدير.", "You learn which part you forget before a manager notices.") },
+    kind: "bars", label: w("مثال متحرك: مقابلة تكشف أي جزء تنساه من إجابتك", "Moving example: an interview shows which part of your answer you forget"),
+    paper: { title: w("أربع إجابات قلتها", "Four answers you gave"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Interview questions"), value: "4" }, { label: w("درجتك", "Your score"), value: "65" }, { label: w("ماذا أنسى دائماً؟", "What do I keep forgetting?"), value: "?" }] },
+    title: w("ما ذكرته في إجاباتك", "What your answers held"), status: [w("يسمع إجابتك", "Listening to your answer"), w("يسأل عن الناقص", "Asking for what is missing"), w("التقرير جاهز", "The report is ready")],
+    bars: [{ label: w("الموقف", "The situation"), value: 100 }, { label: w("ما فعلته أنت", "What you did"), value: 75 }, { label: w("النتيجة", "The result"), value: 50, tone: "warn" }, { label: w("رقم يثبتها", "A figure to prove it"), value: 25, tone: "bad" }],
+    verdict: { tone: "warn", text: w("ابدأ بالنتيجة: نصف إجاباتك لا تقول كيف انتهى الأمر.", "Start with the result: half your answers never say how it ended.") },
   },
   ENGLISH_COACH: {
-    kind: "chat", label: w("مثال متحرك: تمرين إنجليزي يشرح السبب", "Moving example: an English exercise that explains why"),
+    kind: "quiz", label: w("مثال متحرك: تمرين إنجليزي يشرح السبب", "Moving example: an English exercise that explains why"),
     title: w("تمرين اليوم", "Today's practice"), status: [w("سؤال من مستواك", "A question at your level"), w("إجابتك", "Your answer"), w("السبب في سطر", "Why, in one line")],
-    chat: [{ from: "bot", text: w("She is ___ engineer.", "She is ___ engineer.") }, { from: "team", text: w("a", "a") }, { from: "bot", text: w("an: لأن engineer تبدأ بصوت متحرك.", "an: “engineer” starts with a vowel sound.") }],
+    quiz: { sentence: "She is ___ engineer.", choices: ["a", "an", "the"], picked: "a", answer: "an", why: w("an: لأن engineer تبدأ بصوت متحرك.", "an: “engineer” starts with a vowel sound.") },
     verdict: { tone: "ok", text: w("يعود إليك السؤال بعد قليل حتى تتقنه.", "The question comes back shortly until you have it.") },
   },
   // the figures of the tool's own ready example (client/public/tools/feasibility-builder, the car wash)
@@ -242,7 +248,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "warn", text: w("تعرف عند من كل طلب الآن، ويُنبَّه على المتأخر.", "You know who holds each request now, and what is overdue is flagged.") },
   },
   "TSL-CLOSEOUT": {
-    kind: "ledger", look: "checklist", label: w("مثال متحرك: ملاحظات تُقفل بصورة قبل التسليم", "Moving example: snags closed with a photo before handover"),
+    kind: "ledger", look: "checklist", photos: true, label: w("مثال متحرك: ملاحظات تُقفل بصورة قبل التسليم", "Moving example: snags closed with a photo before handover"),
     paper: { title: w("قائمة الملاحظات", "Snag list"), meta: MADE_UP, lines: [{ label: w("تشقق دهان — غرفة 2", "Paint crack — room 2"), value: "!" }, { label: w("باب لا يُغلق — المدخل", "Door won't close — entrance"), value: "!" }, { label: w("بلاط مكسور — المطبخ", "Broken tile — kitchen"), value: "!" }] },
     title: w("سجل الإقفال", "Close-out record"), status: [w("يجمع الملاحظات", "Gathering snags"), w("يقفل بالصور", "Closing with photos"), w("جاهز للتسليم", "Ready for handover")],
     rows: [{ label: w("تشقق دهان — مقفل بصورة", "Paint crack — closed with photo"), value: "✓", tone: "ok" }, { label: w("باب المدخل — مقفل بصورة", "Entrance door — closed with photo"), value: "✓", tone: "ok" }, { label: w("بلاط المطبخ — مفتوح", "Kitchen tile — open"), value: "1", tone: "bad" }],

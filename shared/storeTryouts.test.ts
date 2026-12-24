@@ -415,6 +415,9 @@ describe("interview simulator", () => {
     expect(E.score({ has: E.PARTS, secs: 90 })).toBe(100); expect(E.score({ has: [], secs: 90 })).toBe(0); expect(E.score({ has: E.PARTS, secs: 200 })).toBe(85);
     for (const part of E.PARTS) expect(E.score({ has: E.PARTS.filter(item => item !== part), secs: 90 })).toBe(100 - E.WORTH[part]);
     expect(E.follow({ has: ["place", "task", "act"], secs: 90 })).toBe("result"); expect(E.follow({ has: E.PARTS, secs: 90 })).toBeNull();
+    // the store's picture: four answers through the same report
+    const four = E.report([["place", "task", "act", "result", "number"], ["place", "task", "act", "result"], ["place", "task", "act"], ["place"]].map(has => ({ has, secs: 90 })))!, scene = STAGES.INTERVIEW_SIMULATOR;
+    expect(scene.bars!.map(bar => bar.value)).toEqual(["place", "act", "result", "number"].map(part => four.parts[part] * 100)); expect(scene.paper!.lines[1].value).toBe(String(Math.round(four.score))); expect(four.work).toBe("result");
   });
   it("what is answered on the follow-up counts, and the report names the part to work on", () => {
     const report = E.report([{ has: ["place", "act"], secs: 90, fixed: "result" }, { has: ["place", "act", "result", "number"], secs: 90 }])!; expect(report.score).toBe((70 + 85) / 2); expect(report.work).toBe("task"); expect(E.report([])).toBeNull();
