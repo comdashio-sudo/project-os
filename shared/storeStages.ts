@@ -62,6 +62,28 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     kpis: [{ label: w("أقصى ثمن للأرض", "Most for the land"), value: "31.6M" }, { label: w("IRR", "IRR"), value: "18.4%" }, { label: w("NPV", "NPV"), value: "6.2M" }],
     verdict: { tone: "ok", text: w("بهامش 20%، لا تدفع أكثر من 31.6 مليون للأرض.", "At a 20% margin, pay no more than 31.6 million for the land.") },
   },
+  // the figures of each tool's own ready example (client/public/tools/<slug>/engine.js sample()), held to it by shared/storeTryouts.test.ts
+  SHIFT_PLANNER: {
+    kind: "ledger", look: "alerts", label: w("مثال متحرك: تعارضات جدول مكتوب باليد تُحل", "Moving example: a hand-written week's clashes get solved"),
+    paper: { title: w("جدول المقهى بخط اليد", "The café's week by hand"), meta: MADE_UP, lines: [{ label: w("أماكن مطلوبة في الأسبوع", "Places to fill in the week"), value: "37" }, { label: w("موظفون", "Staff"), value: "8" }, { label: w("هل يغطي الجدول كل وردية؟", "Is every shift covered?"), value: "?" }] },
+    title: w("جدول الأسبوع", "The week's shifts"), status: [w("يقرأ الإجازات والراحة", "Reading days off and rest"), w("يملأ الورديات", "Filling the shifts"), w("بلا تعارض", "No clash")],
+    rows: [{ label: w("عمر: 8 ساعات راحة فقط بين ورديتين", "Omar: only 8 hours between two shifts"), value: "✕", tone: "bad" }, { label: w("تعارضات الجدول المكتوب", "Clashes in the written week"), value: "4", tone: "bad" }, { label: w("أماكن مغطاة بعد الملء", "Places covered after filling"), value: "37", tone: "ok" }],
+    verdict: { tone: "ok", text: w("37 مكاناً من 37 مغطاة، وكل موظف ضمن ساعاته.", "37 of 37 places covered, everyone within their hours.") },
+  },
+  LIFE_BUDGET: {
+    kind: "ledger", look: "aging", label: w("مثال متحرك: سنة راتب تكشف الشهر الذي ينكسر فيه الرصيد", "Moving example: a year of one salary shows the month the balance breaks"),
+    paper: { title: w("أرقام أسرة مثال", "An example family's figures"), meta: MADE_UP, lines: [{ label: w("الدخل الشهري", "Monthly income"), value: "11,500" }, { label: w("الثابت والأقساط", "Fixed bills and instalments"), value: "6,480" }, { label: w("هل تكفي السنة؟", "Does the year add up?"), value: "?" }] },
+    title: w("السنة شهراً بشهر", "The year, month by month"), status: [w("يوزّع الراتب", "Splitting the salary"), w("يمشي على 12 شهراً", "Walking 12 months"), w("وجد الشهر الصعب", "Found the hard month")],
+    rows: [{ label: w("أدنى رصيد، في أغسطس", "Lowest balance, in August"), value: "−6,940", tone: "bad" }, { label: w("لو أُلغي سفر الصيف", "If the summer trip is skipped"), value: "−440", tone: "warn" }, { label: w("ومعه المطاعم أقل 30%", "And 30% less eating out"), value: "2,200", tone: "ok" }],
+    verdict: { tone: "ok", text: w("تغييران اثنان يبقيان كل شهر فوق الصفر.", "Two changes keep every month above zero.") },
+  },
+  PROPERTY_SIMULATOR: {
+    kind: "ledger", look: "checklist", label: w("مثال متحرك: عائد شقة للتأجير يتغير مع المخاطر", "Moving example: a rental flat's return moves with the risks"),
+    paper: { title: w("شقة معروضة للبيع", "A flat for sale"), meta: MADE_UP, lines: [{ label: w("السعر", "Price"), value: "640,000" }, { label: w("الإيجار الشهري", "Monthly rent"), value: "3,900" }, { label: w("هل تربح بعد القسط؟", "Does it pay after the instalment?"), value: "?" }] },
+    title: w("محاكي العقار", "The property simulator"), status: [w("يحسب القسط", "Working out the instalment"), w("يضيف المخاطر", "Adding the risks"), w("الحكم جاهز", "The verdict is ready")],
+    rows: [{ label: w("العائد السنوي كما هو", "Yearly return as planned"), value: "9.9%", tone: "ok" }, { label: w("مع شهرين فارغين وسعر ثابت", "With two empty months and a flat price"), value: "3.9%", tone: "warn" }, { label: w("ما يبقى كل شهر عندها", "What is left each month then"), value: "−393", tone: "bad" }],
+    verdict: { tone: "warn", text: w("يبقى رابحاً، لكنك تدفع 393 من جيبك كل شهر.", "It still gains, but you add 393 of your own each month.") },
+  },
   // the figures of the tool's own ready example (client/public/tools/feasibility-builder, the car wash)
   FEASIBILITY_BUILDER: {
     kind: "ledger", look: "checklist", label: w("مثال متحرك: أرقام مشروع تتحول إلى حكم وسببه", "Moving example: a business's figures become a verdict and its reason"),

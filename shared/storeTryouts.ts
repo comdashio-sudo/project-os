@@ -21,6 +21,24 @@ const w = (ar: string, en: string): Words => ({ ar, en });
 
 export const TRYOUTS: readonly Tryout[] = [
   {
+    id: "SHIFT_PLANNER", need: "agents", roles: ["owner", "operations"], sectors: ["restaurants", "retail", "small_business"],
+    name: { ar: "Shift Planner — جدول الورديات", en: "Shift Planner" },
+    outcome: w("جدول الأسبوع بلا تعارض: كل وردية لها من يغطيها، وكل موظف يأخذ إجازته وراحته", "The week's shifts with no clash: every shift covered, every person with their day off and their rest"),
+    outputs: [w("جدول أسبوع كامل في لمسة", "A full week in one tap"), w("كل تعارض باسمه وسببه", "Every clash with its name and reason"), w("من يغطي حين يغيب أحدهم", "Who covers when someone is away")],
+  },
+  {
+    id: "LIFE_BUDGET", need: "careers", roles: [], sectors: [],
+    name: { ar: "Life Budget — ميزانية حياتك", en: "Life Budget" },
+    outcome: w("راتبك على سنة كاملة: في أي شهر ينكسر رصيدك، وأصغر تغيير يمنعه", "Your salary over a full year: the month your balance breaks, and the smallest change that stops it"),
+    outputs: [w("رصيدك شهراً بشهر", "Your balance month by month"), w("كم تصرف يومياً بأمان", "What is safe to spend a day"), w("متى تنتهي ديونك", "When your debts are gone")],
+  },
+  {
+    id: "PROPERTY_SIMULATOR", need: "education", roles: ["owner", "finance"], sectors: ["real_estate"],
+    name: { ar: "Property Simulator — محاكي العقار", en: "Property Simulator" },
+    outcome: w("قبل أن تشتري للتأجير: ماذا يبقى لك كل شهر، وماذا لو فرغ العقار أو نزل السعر", "Before you buy to let: what you keep each month, and what if it stands empty or the price falls"),
+    outputs: [w("العائد السنوي على مالك", "The yearly return on your money"), w("أقل إيجار لا تدفع معه من جيبك", "The lowest rent that covers itself"), w("مقارنة عقارين تحت الظرف نفسه", "Two homes under the same conditions")],
+  },
+  {
     id: "FEASIBILITY_BUILDER", need: "education", roles: ["owner", "finance"], sectors: ["small_business", "restaurants", "retail"],
     name: { ar: "Feasibility Builder — دراسة جدوى لمشروعك", en: "Feasibility Builder" },
     outcome: w("اعرف قبل أن تفتح مشروعك: كم تحتاج، ومتى تتعادل، ومتى تسترد مالك", "Know before you open: what you need, when you break even and when you get your money back"),

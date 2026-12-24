@@ -202,10 +202,10 @@ export default function ProductDetail() {
               {/* who it is for: the page's own words where it has them, and always the roles and sectors the store files it under */}
               {panel(t.audience, <>
                 {pitch.audience ? <p className="sl-h2-line">{say(pitch.audience, lang)}</p> : null}
-                <div className="pd-who">
+                {roles.length || sectors.length ? <div className="pd-who">
                   <div><h3>{u.forRoles}</h3><ul className="sl-facts">{roles.map(role => <li key={role.id}>{say(role.title, lang)}</li>)}</ul></div>
                   <div><h3>{u.forSectors}</h3><ul className="sl-facts">{sectors.map(sector => <li key={sector.id}>{say(sector.title, lang)}</li>)}</ul></div>
-                </div>
+                </div> : null}
               </>, { "data-section": "audience" })}
               {product ? panel(t.inside, <ul className="sl-facts" style={{ marginTop: 16 }}>{modulesOf(product.code).map(module => <li key={module.id}>{module.name[lang]}</li>)}</ul>) : null}
               {tool ? (

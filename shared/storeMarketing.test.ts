@@ -8,7 +8,8 @@ describe("the store's commercial words", () => {
     for (const item of STORE_ITEMS) expect(STORE_PITCHES.find(pitch => pitch.id === item.id), item.id).toBeTruthy();
     for (const pitch of STORE_PITCHES) {
       for (const words of [pitch.outcome, pitch.problem, pitch.solution, ...pitch.outputs, ...pitch.how]) { expect(words.ar.trim(), pitch.id).not.toBe(""); expect(words.en.trim(), pitch.id).not.toBe(""); }
-      expect(pitch.needs.length && pitch.roles.length && pitch.sectors.length, pitch.id).toBeTruthy();
+      // a product for a person (the individuals' section) has no business role or sector; its page says who it is for (shared/storeTryouts.test.ts)
+      expect(pitch.needs.length && (pitch.needs.includes("careers") || (pitch.roles.length && pitch.sectors.length)), pitch.id).toBeTruthy();
       expect(pitch.outputs.length, pitch.id).toBeGreaterThan(0);
     }
   });
