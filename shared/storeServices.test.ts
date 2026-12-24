@@ -83,6 +83,8 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(all).not.toMatch(/linkedin|@|https?:|\bSA\d{2}|IBAN|آيبان|\+?966|05\d{8}/i);
     expect(all).not.toMatch(/عميل راضٍ|تقييم \d|happy clients|\d+ clients|we guarantee|نضمن/i);
     expect(all).not.toMatch(/[٠-٩۰-۹]/);
+    // we check the work; the pages never promise that a person does it
+    expect(all).not.toMatch(/شخص يراجع|راجعه شخص|a person checks|by a person|ایک شخص/);
   });
 
   it("gives each service one address: its place on its group's page, all of them drawn at build time", () => {
