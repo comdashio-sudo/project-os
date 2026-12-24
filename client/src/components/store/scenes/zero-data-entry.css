@@ -39,6 +39,9 @@
 .zd-key{color:#46566E;font:10.5px ui-monospace,monospace}
 .zd-book [dir=rtl] .zd-n{text-align:left}.zd-book [dir=ltr] .zd-n{text-align:right}
 .zd-n{font-variant-numeric:tabular-nums}
+/* a value is never cut: a long one (the 15-digit VAT number) wraps inside its cell (coordinator, 2026-12-24) */
+.zd-book tbody td{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;height:auto;line-height:1.35}
+.zd-paper dt{min-width:min-content;overflow-wrap:normal;word-break:normal}
 .zd-e{color:#2F6B1F;font-weight:600}
 .zd-book [data-level=medium] .zd-e,.zd-book [data-level=low] .zd-e{background:#FCE7B0;color:#5C4300}
 .zd-book [data-level=medium] .zd-c,.zd-book [data-level=low] .zd-c{box-shadow:inset 0 -2px 0 #D99A12}
