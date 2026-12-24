@@ -14,6 +14,8 @@ const { chromium } = require("playwright");
 const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
 const STATIC = path.resolve(process.env.STATIC_DIR ?? ".vercel/output/static");
 const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "store-nav");
+// LABEL names a second run (today's main build, to compare against): its pictures and figures carry it, and its jump is reported, not failed
+const LABEL = process.env.LABEL ? `${process.env.LABEL}-` : "";
 mkdirSync(OUT, { recursive: true });
 const HOLD_MS = 3000; // fonts and the app's code arrive this late
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json" };
@@ -77,7 +79,7 @@ for (const [vp, lang] of [[{ width: 360, height: 780 }, "ar"], [{ width: 390, he
   await page.waitForSelector('[data-section="window"]', { timeout: 15000 }).catch(() => fail(where("drawn page"), "no window"));
   await page.waitForTimeout(600);
   const where_ = () => page.evaluate(() => Object.fromEntries([["header", "header"], ["h1", "h1"], ["lead", ".sl-lead"], ["window", "[data-section=window]"], ["pane", "[data-pane=zde]"], ["offers", "[data-section=offers]"], ["root", "#root"], ["drawn", "[data-first-paint], #first-paint, .first-paint"]].map(([k, sel]) => { const el = document.querySelector(sel); const r = el?.getBoundingClientRect(); return [k, r ? `${Math.round(r.top)}+${Math.round(r.height)}` : "none"]; })));
-  await page.screenshot({ path: path.join(OUT, `${vp.width}-40-cold-${lang}-drawn-first.png`) });
+  await page.screenshot({ path: path.join(OUT, `${LABEL}${vp.width}-40-cold-${lang}-drawn-first.png`) });
   const drawnAt = await where_();
   // the tabs switch on the drawing, before the app arrives
   await page.locator('#store-first-paint label[data-tab="dash"]').click({ timeout: 5000 }).catch(() => undefined);
@@ -86,8 +88,8 @@ for (const [vp, lang] of [[{ width: 360, height: 780 }, "ar"], [{ width: 390, he
   await page.locator('#store-first-paint label[data-tab="zde"]').click({ timeout: 5000 }).catch(() => undefined);
   // the app takes over, then the shift and the largest paint are read
   await page.waitForTimeout(HOLD_MS + (phone ? 12000 : 4000));
-  await page.screenshot({ path: path.join(OUT, `${vp.width}-41-cold-${lang}-app-first.png`) });
-  await page.screenshot({ path: path.join(OUT, `${vp.width}-42-cold-${lang}-app-full.png`), fullPage: true });
+  await page.screenshot({ path: path.join(OUT, `${LABEL}${vp.width}-41-cold-${lang}-app-first.png`) });
+  await page.screenshot({ path: path.join(OUT, `${LABEL}${vp.width}-42-cold-${lang}-app-full.png`), fullPage: true });
   const appAt = await where_();
   console.log(`  PLACES ${vp.width} drawn ${JSON.stringify(drawnAt)}`);
   console.log(`  PLACES ${vp.width} app   ${JSON.stringify(appAt)}`);
@@ -102,5 +104,5 @@ for (const [vp, lang] of [[{ width: 360, height: 780 }, "ar"], [{ width: 390, he
 }
 await browser.close();
 server.close();
-writeFileSync(path.join(OUT, "cold-visit.json"), JSON.stringify({ hard, report }, null, 2));
+writeFileSync(path.join(OUT, `${LABEL}cold-visit.json`), JSON.stringify({ hard, report }, null, 2));
 process.exit(hard ? 1 : 0);
