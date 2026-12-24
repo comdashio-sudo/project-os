@@ -67,7 +67,7 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed }: { servi
           options={SERVICE_GROUPS.flatMap(group => group.id === "ai"
             ? AI_SERVICES.filter(item => item.state !== "open").map(item => ({ value: item.id, label: item.name[language], description: words.states[item.state], group: group.title[language] }))
             : STORE_SERVICES.filter(item => item.group === group.id).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(serviceHalalas(item, rows), language)} ${words.beforeVat}`, group: group.title[language] })))} />}</Field>
-        {soon ? null : <SpeedChoice name="speed-order" service={priced} speed={speed} onSpeed={onSpeed} />}
+        {soon ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
         {summary ? <p className="sv-chosen" aria-live="polite">{summary}</p> : null}
         <Field label={t.need} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
         {/* for bots only: hidden from people and from screen readers, never focused */}
