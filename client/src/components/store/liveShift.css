@@ -290,5 +290,6 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
   .sl-actions{gap:4px}
   .sl-actions [role=group]>button[aria-pressed="true"]{display:none}
   .sl-actions [role=group]>button{padding-inline:7px}
-  .sl-actions>a,.sl-actions>button,.sl-actions>span{padding-inline:10px;white-space:nowrap;flex:none}
+  .sl-actions>a,.sl-actions>button{padding-inline:10px;white-space:nowrap;flex:none}
+  .sl-actions>[data-cta="account-loading"]{flex:none}
 }
