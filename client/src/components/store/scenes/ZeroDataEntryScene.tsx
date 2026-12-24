@@ -157,7 +157,7 @@ export function ZeroDataEntryScene() {
                 <tr key={line.key} data-level={line.level} style={{ "--i": i } as React.CSSProperties}>
                   <th scope="row">{line.r}</th>
                   <td dir="ltr" className="zd-key">{line.key}</td>
-                  <td className="zd-c" dir="auto" title={line.value} data-long={line.value.length > 12 ? "" : undefined}>{line.value}</td>
+                  <td className="zd-c" dir="auto" title={line.value} data-long={/^\d{13,}$/.test(line.value) ? "" : undefined}>{line.value}</td>
                   <td dir="ltr" className="zd-n">{line.number === null ? null : String(line.number)}</td>
                   <td className="zd-e">{line.confidence}</td>
                 </tr>
