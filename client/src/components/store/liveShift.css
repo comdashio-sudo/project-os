@@ -206,11 +206,17 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 @media (prefers-reduced-motion:reduce){.store-live *,.store-live *::before,.store-live *::after{animation:none!important;transition:none!important}.sl-row{opacity:1;transform:none}.sl-verdict{opacity:1}.sl-ticker span:first-child{opacity:1}}
 
 /* the request-contact form (components/store/LeadForm.tsx, 2026-12-23): the store's main call to action while online payment is off */
-.sl-lead-form{display:grid;gap:12px;padding:clamp(18px,2.4vw,28px);border:1px solid color-mix(in srgb,var(--dashio-aqua) 45%,var(--sl-line));border-radius:20px;background:linear-gradient(160deg,var(--sl-deep),var(--sl-night))}
+.sl-lead-form{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;box-sizing:border-box;gap:12px;padding:clamp(18px,2.4vw,28px);border:1px solid color-mix(in srgb,var(--dashio-aqua) 45%,var(--sl-line));border-radius:20px;background:linear-gradient(160deg,var(--sl-deep),var(--sl-night))}
 .sl-lead-title{margin:0;font:800 clamp(20px,2vw,26px)/1.35 var(--sl-display)}
 .sl-lead-line{margin:0;color:var(--sl-soft);line-height:1.8}
-.sl-lead-fields{display:grid;gap:14px}
-@media (min-width:720px){.sl-lead-form:not([data-compact]) .sl-lead-fields{grid-template-columns:1fr 1fr}.sl-lead-form:not([data-compact]) .sl-lead-fields>:nth-child(n+3){grid-column:1/-1}}
+.sl-lead-fields{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:14px}
+/* the form never grows past its card (coordinator, 2026-12-23, 360 shot): every box, button and line takes the card's inner width, in any language */
+.sl-lead-form *{min-width:0;max-width:100%;box-sizing:border-box}
+.sl-lead-form .sl-btn,.sl-lead-form button{white-space:normal;overflow-wrap:anywhere}
+/* a button whose label wraps grows with it, keeps room above and below, and sits centred and full-width like the one above it (TikTok, coordinator 2026-12-24) */
+.sl-lead-form .sl-btn{display:flex;width:100%;height:auto;padding:12px 22px;text-align:center;line-height:1.45}
+.sl-lead-form input,.sl-lead-form textarea{width:100%}
+@media (min-width:720px){.sl-lead-form:not([data-compact]) .sl-lead-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sl-lead-form:not([data-compact]) .sl-lead-fields>:nth-child(n+3){grid-column:1/-1}}
 .sl-lead-trap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sl-lead-done{margin:0;padding:12px 14px;border-radius:12px;background:var(--success-soft);color:var(--success-soft-foreground);font-weight:600;line-height:1.8}
 .sl-lead-error{margin:0;color:var(--sl-alert);font-weight:600;line-height:1.8}

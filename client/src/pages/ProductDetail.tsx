@@ -227,7 +227,7 @@ export default function ProductDetail() {
               </>, { "data-section": "audience" })}
               {product ? panel(t.inside, <ul className="sl-facts" style={{ marginTop: 16 }}>{modulesOf(product.code).map(module => <li key={module.id}>{module.name[lang]}</li>)}</ul>) : null}
               {tool ? (
-                <section className="sl-panel pd-trial" aria-label={t.trialTitle} data-section="trial">
+                <section className={`sl-panel pd-trial${inBrowser || closed ? " pd-trial-solo" : ""}`} aria-label={t.trialTitle} data-section="trial">
                   {inBrowser || closed ? null : <TrialClock caption={WEEK_TRIAL_TOOLS.includes(tool.id) ? u.trialClock : u.trialMinutes} {...(WEEK_TRIAL_TOOLS.includes(tool.id) ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
                   <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} /> : <><p className="sl-h2-line">{inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
                 </section>
