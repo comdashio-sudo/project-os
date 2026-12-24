@@ -109,7 +109,7 @@ export const TRYOUTS: readonly Tryout[] = [
     id: "PROPERTY_SIMULATOR", need: "education", roles: ["owner", "finance"], sectors: ["real_estate"],
     name: { ar: "Property Simulator — محاكي العقار", en: "Property Simulator" },
     outcome: w("قبل أن تشتري للتأجير: ماذا يبقى لك كل شهر، وماذا لو فرغ العقار أو نزل السعر", "Before you buy to let: what you keep each month, and what if it stands empty or the price falls"),
-    outputs: [w("العائد السنوي على مالك", "The yearly return on your money"), w("أقل إيجار لا تدفع معه من جيبك", "The lowest rent that covers itself"), w("مقارنة عقارين تحت الظرف نفسه", "Two homes under the same conditions")],
+    outputs: [w("العائد السنوي على ما دفعته حتى يوم البيع", "The yearly return on your own money, up to the sale"), w("أقل إيجار لا تدفع معه من جيبك", "The lowest rent that covers itself"), w("مقارنة عقارين تحت الظرف نفسه", "Two homes under the same conditions")],
   },
   {
     id: "FEASIBILITY_BUILDER", need: "education", roles: ["owner", "finance"], sectors: ["small_business", "restaurants", "retail"],

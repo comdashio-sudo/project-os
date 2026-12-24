@@ -55,12 +55,13 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     rows: [{ label: w("المبلغ قبل الضريبة", "Amount before VAT"), value: "1,200" }, { label: w("الضريبة 15%", "VAT 15%"), value: "180", tone: "ok" }, { label: w("الإجمالي المحسوب", "Calculated total"), value: "1,380", tone: "bad" }],
     verdict: { tone: "bad", text: w("لا يطابق: المحسوب 1,380 والفاتورة تقول 1,400.", "Doesn't match: we count 1,380, the invoice says 1,400.") },
   },
+  // the figures of the open try-out's own example (client/public/tools/invest/engine.js sample()), held to it by shared/storeTryouts.test.ts
   INVEST: {
-    kind: "invest", label: w("مثال متحرك: هامش الربح يحرّك أقصى ثمن للأرض", "Moving example: the margin moves the most you can pay for the land"),
-    paper: { title: w("دراسة الجدوى في Excel", "The feasibility study in Excel"), meta: MADE_UP, lines: [{ label: w("مساحة البيع", "Sellable area"), value: "18,400" }, { label: w("سعر البيع للمتر", "Sale price per m²"), value: "5,200" }, { label: w("تكلفة البناء للمتر", "Build cost per m²"), value: "2,350" }, { label: w("مدة المشروع (شهر)", "Duration (months)"), value: "30" }] },
-    title: w("المحاكي", "The simulator"), status: [w("يستورد الدراسة", "Importing the study"), w("يحسب الحساسية", "Working out sensitivity"), w("جاهز للتفاوض", "Ready to negotiate")],
-    kpis: [{ label: w("أقصى ثمن للأرض", "Most for the land"), value: "31.6M" }, { label: w("IRR", "IRR"), value: "18.4%" }, { label: w("NPV", "NPV"), value: "6.2M" }],
-    verdict: { tone: "ok", text: w("بهامش 20%، لا تدفع أكثر من 31.6 مليون للأرض.", "At a 20% margin, pay no more than 31.6 million for the land.") },
+    kind: "invest", label: w("مثال متحرك: مشروع يُختبر بسعر أقل وبناء أغلى", "Moving example: a project tested with a lower price and a dearer build"),
+    paper: { title: w("دراسة مشروع شقق", "A study for an apartment project"), meta: MADE_UP, lines: [{ label: w("المساحة المبيعة (م²)", "Area sold (m²)"), value: "8,900" }, { label: w("سعر بيع المتر", "Sale price per m²"), value: "6,000" }, { label: w("تكلفة بناء المتر", "Build cost per m²"), value: "2,300" }, { label: w("مدة المشروع (شهر)", "Duration (months)"), value: "24" }] },
+    title: w("المحاكي", "The simulator"), status: [w("يحسب شهراً بشهر", "Working month by month"), w("يختبر عشرين حالة", "Testing twenty cases"), w("جاهز للتفاوض", "Ready to negotiate")],
+    kpis: [{ label: w("الربح كما هو", "Profit as planned"), value: "7.5M" }, { label: w("لو ساءت الأمور", "If things go wrong"), value: "−1.3M", tone: "bad" }, { label: w("أقصى ثمن للأرض", "Most for the land"), value: "16.0M" }],
+    verdict: { tone: "warn", text: w("بهامش 15%، لا تدفع أكثر من 16.0 مليون للأرض.", "At a 15% margin, pay no more than 16.0 million for the land.") },
   },
   // the figures of each tool's own ready example (client/public/tools/<slug>/engine.js sample()), held to it by shared/storeTryouts.test.ts
   SHIFT_PLANNER: {
@@ -81,7 +82,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     kind: "ledger", look: "checklist", label: w("مثال متحرك: عائد شقة للتأجير يتغير مع المخاطر", "Moving example: a rental flat's return moves with the risks"),
     paper: { title: w("شقة معروضة للبيع", "A flat for sale"), meta: MADE_UP, lines: [{ label: w("السعر", "Price"), value: "640,000" }, { label: w("الإيجار الشهري", "Monthly rent"), value: "3,900" }, { label: w("هل تربح بعد القسط؟", "Does it pay after the instalment?"), value: "?" }] },
     title: w("محاكي العقار", "The property simulator"), status: [w("يحسب القسط", "Working out the instalment"), w("يضيف المخاطر", "Adding the risks"), w("الحكم جاهز", "The verdict is ready")],
-    rows: [{ label: w("العائد السنوي كما هو", "Yearly return as planned"), value: "9.9%", tone: "ok" }, { label: w("مع شهرين فارغين وسعر ثابت", "With two empty months and a flat price"), value: "3.9%", tone: "warn" }, { label: w("ما يبقى كل شهر عندها", "What is left each month then"), value: "−393", tone: "bad" }],
+    rows: [{ label: w("العائد السنوي على ما دفعته، مع البيع بعد 10 سنوات", "Yearly return on your money, sold after 10 years"), value: "9.9%", tone: "ok" }, { label: w("مع شهرين فارغين وسعر ثابت", "With two empty months and a flat price"), value: "3.9%", tone: "warn" }, { label: w("ما يبقى كل شهر عندها", "What is left each month then"), value: "−393", tone: "bad" }],
     verdict: { tone: "warn", text: w("يبقى رابحاً، لكنك تدفع 393 من جيبك كل شهر.", "It still gains, but you add 393 of your own each month.") },
   },
   BOOKING_AGENT: {

@@ -30,6 +30,8 @@ export type StoreItem = {
   /** A ready solution that runs in the visitor's browser (client/public/tools/<slug>/index.html): opened directly, with no sign-in, on made-up data. A plain page of the
    *  site, not a route of the app, so it is opened with a full navigation. */
   staticPath?: string;
+  /** The open try-out of a tool that runs on the server (its ready example, in the browser): where «try it» leads while the tool is closed to the buyer's own data. */
+  examplePath?: string;
 };
 
 /** TASLEEM's public site. A link out, nothing more. */
@@ -40,8 +42,8 @@ export const tasleemUrl = (path: string, language: CatalogLanguage) => `${TASLEE
 /** A tool's page slug: ZERO_DATA_ENTRY → zero-data-entry. */
 export const toolSlug = (id: string) => id.toLowerCase().replace(/_/g, "-");
 
-const tool = (id: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"], screenPath?: string): StoreItem =>
-  ({ id, platform: "DASHIO", kind: "tool", tasks, name, benefit, status, trial: "thirty_minutes", pagePath: () => `/products/${toolSlug(id)}`, screenPath });
+const tool = (id: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"], screenPath?: string, examplePath?: string): StoreItem =>
+  ({ ...(examplePath ? { examplePath } : {}), id, platform: "DASHIO", kind: "tool", tasks, name, benefit, status, trial: "thirty_minutes", pagePath: () => `/products/${toolSlug(id)}`, screenPath });
 
 export const DASHIO_TOOLS: readonly StoreItem[] = [
   tool("ZERO_DATA_ENTRY", ["data_entry", "reports"],
@@ -55,7 +57,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
   tool("INVEST", ["investment", "money"],
     { ar: "Investment Risk Simulator — محاكي مخاطر الاستثمار (Dashio Invest)", en: "Investment Risk Simulator (Dashio Invest)", ur: "Investment Risk Simulator (Dashio Invest)" },
     { ar: "حوّل دراسة Excel إلى محاكٍ: سعر التعادل وأقصى ثمن للأرض لهامش تختاره.", en: "Turn an Excel study into a simulator: the break-even price and the most you can pay for the land for the margin you choose.", ur: "Excel اسٹڈی کو سمیولیٹر بنائیں: بریک ایون قیمت اور زمین کی زیادہ سے زیادہ قیمت۔" },
-    "ready", "/invest"),
+    "ready", "/invest", "/tools/invest/index.html"),
   tool("COLLECTIONS", ["money"],
     { ar: "وكيل التحصيل", en: "The collections agent", ur: "وصولی ایجنٹ" },
     { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسائل التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or progress claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself.", ur: "اپنی رسیدیں یا بل اپ لوڈ کریں: یہ واجب الادا رقم کو عمر کے لحاظ سے ترتیب دے کر ہر گاہک کی یاد دہانی تیار کرتا ہے، جو آپ خود بھیجتے ہیں۔" },
@@ -80,8 +82,9 @@ export const DASHIO_TRYOUTS: readonly StoreItem[] = TRYOUTS.map(({ id, name, out
   ({ ...tool(id, ["management"], { ...name, ur: name.en }, { ar: outcome.ar, en: outcome.en, ur: outcome.ur ?? outcome.en }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` }));
 const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS];
 
-/** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. */
-export const toolStaticPath = (id: string) => BROWSER_TOOLS().find(item => item.id === id)?.staticPath ?? null;
+/** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. A server tool closed to the
+ *  buyer's own data opens its ready example instead, where it has one; once it is opened again «try it» goes back to its own screen. */
+export const toolStaticPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? (item?.examplePath && !ownFileOpen(id) ? item.examplePath : null); };
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({

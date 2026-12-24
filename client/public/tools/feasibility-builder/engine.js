@@ -321,23 +321,23 @@
       item('deposit', 'تأمين ومقدّم الإيجار', 'Rent deposit & advance', a[3]), item('stock', 'البضاعة والمواد الأولية', 'Initial stock & materials', a[4]), item('marketing', 'تسويق الافتتاح', 'Launch marketing', a[5])];
   };
   var PRESETS = {
-    carwash: { name: L('مغسلة سيارات النخبة', 'Al Nokhba Car Wash'), unitName: { ar: 'سيارة', arPl: 'سيارات', arAcc: 'سيارة', en: 'cars' },
+    carwash: { name: L('مغسلة سيارات المثال', 'Example Car Wash'), unitName: { ar: 'سيارة', arPl: 'سيارات', arAcc: 'سيارة', en: 'cars' },
       items: BASE_ITEMS([95000, 80000, 9000, 30000, 7000, 12000]), reserveMonths: 2,
       fixed: { rent: 15000, salaries: 13000, gosi: 9, utilities: 4500, subscriptions: 600, maintenance: 1500, other: 1000 },
       unit: { ticket: 45, varPct: 20, perDay: 45, days: 30 }, rampMonths: 7, growth: 8, loan: { amount: 120000, rate: 6, years: 4 } },
-    coffee: { name: L('قهوة الركن', 'Al Rukn Coffee'), unitName: { ar: 'طلب', arPl: 'طلبات', arAcc: 'طلباً', en: 'orders' },
+    coffee: { name: L('مقهى المثال', 'Example Coffee'), unitName: { ar: 'طلب', arPl: 'طلبات', arAcc: 'طلباً', en: 'orders' },
       items: BASE_ITEMS([110000, 140000, 10000, 24000, 15000, 18000]), reserveMonths: 3,
       fixed: { rent: 11000, salaries: 15000, gosi: 9, utilities: 3000, subscriptions: 1200, maintenance: 800, other: 1500 },
       unit: { ticket: 24, varPct: 33, perDay: 160, days: 30 }, rampMonths: 6, growth: 8, loan: { amount: 0, rate: 6, years: 3 } },
-    abaya: { name: L('مشغل أناقة للعبايات والخياطة', 'Anaqa Abaya & Tailoring'), unitName: { ar: 'قطعة', arPl: 'قطع', arAcc: 'قطعة', en: 'pieces' },
+    abaya: { name: L('مشغل المثال للعبايات والخياطة', 'Example Abaya & Tailoring'), unitName: { ar: 'قطعة', arPl: 'قطع', arAcc: 'قطعة', en: 'pieces' },
       items: BASE_ITEMS([45000, 35000, 6000, 15000, 30000, 12000]), reserveMonths: 3,
       fixed: { rent: 5000, salaries: 10500, gosi: 9, utilities: 1200, subscriptions: 400, maintenance: 500, other: 800 },
       unit: { ticket: 320, varPct: 40, perDay: 5, days: 26 }, rampMonths: 5, growth: 10, loan: { amount: 0, rate: 6, years: 3 } },
-    sweets: { name: L('مطبخ حلا البيت', 'Hala Home Sweets'), unitName: { ar: 'طلب', arPl: 'طلبات', arAcc: 'طلباً', en: 'orders' },
+    sweets: { name: L('مطبخ المثال للحلويات', 'Example Home Sweets'), unitName: { ar: 'طلب', arPl: 'طلبات', arAcc: 'طلباً', en: 'orders' },
       items: BASE_ITEMS([18000, 6000, 1500, 0, 4000, 5000]), reserveMonths: 3,
       fixed: { rent: 0, salaries: 3000, gosi: 0, utilities: 600, subscriptions: 300, maintenance: 200, other: 400 },
       unit: { ticket: 120, varPct: 45, perDay: 6, days: 26 }, rampMonths: 4, growth: 15, loan: { amount: 0, rate: 6, years: 3 } },
-    office: { name: L('مكتب إنجاز للخدمات العامة', 'Enjaz Services Office'), unitName: { ar: 'معاملة', arPl: 'معاملات', arAcc: 'معاملة', en: 'transactions' },
+    office: { name: L('مكتب المثال للخدمات العامة', 'Example Services Office'), unitName: { ar: 'معاملة', arPl: 'معاملات', arAcc: 'معاملة', en: 'transactions' },
       items: BASE_ITEMS([25000, 30000, 5000, 12000, 2000, 8000]), reserveMonths: 3,
       fixed: { rent: 4000, salaries: 9000, gosi: 9, utilities: 800, subscriptions: 700, maintenance: 300, other: 600 },
       unit: { ticket: 150, varPct: 10, perDay: 8, days: 26 }, rampMonths: 6, growth: 10, loan: { amount: 0, rate: 6, years: 3 } }
@@ -351,7 +351,7 @@
     S.items.forEach(function (it) { it.est = true; });
     return markAll(S);
   }
-  /** The opening screen: «مغسلة سيارات النخبة» in Riyadh. */
+  /** The opening screen: «مغسلة سيارات المثال» in Riyadh. */
   function sample() { return preset('carwash'); }
   function blank(lang) {
     var S = { activity: 'blank', name: lang === 'en' ? 'My business' : 'مشروعي', city: L('الرياض', 'Riyadh'), unitName: { ar: 'عملية بيع', arPl: 'عمليات بيع', arAcc: 'عملية بيع', en: 'sales' },

@@ -3,6 +3,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import { buildCashflow } from "./investCashflow";
+import { sampleInvestInput } from "./investFeasibility";
 import { OWN_FILE_CLOSED, STORE_LISTED, toolStaticPath } from "./storeCatalog";
 import { STORE_PITCHES } from "./storeMarketing";
 import { STAGES } from "./storeStages";
@@ -453,5 +455,37 @@ describe("a try-out sells nothing", () => {
   it.each(TRYOUTS.map(item => [item.id] as const))("%s has no buy button or price in its page", id => {
     const text = ["index.html", "app.js"].map(file => readFileSync(`client/public/tools/${slugOf(id)}/${file}`, "utf8")).join("\n");
     expect(text).not.toMatch(/dk-buy|اشترِ الآن|Buy now|checkout/i);
+  });
+});
+
+// The investment simulator is a server tool; while it is closed to a buyer's own study its page opens this example in the browser.
+describe("the open try-out of the investment simulator", () => {
+  type Plan = { built: number; sell: number; price: number; cost: number; soft: number; land: number; months: number; pre: number; debt: number; rate: number; fee: number };
+  type Run = { profit: number; margin: number; irr: number | null; own: number; debt: number; interest: number; revenue: number };
+  const E = engine<{ sample: () => Plan; run: (p: Plan) => Run; move: (p: Plan, s: object) => Plan; HARD: object; breakPrice: (p: Plan) => number; breakCost: (p: Plan) => number; maxLand: (p: Plan, m: number) => number | null; verdict: (p: Plan, w: number) => { say: string; why: string[]; hard: number } }>("invest", "InvestEngine");
+  const product = (p: Plan) => buildCashflow({ ...sampleInvestInput(), builtArea: p.built, sellableArea: p.sell, salePricePerM2: p.price, constructionCostPerM2: p.cost, softCostPercent: p.soft * 100, landPrice: p.land, durationMonths: p.months, debtPercent: p.debt * 100, annualRatePercent: p.rate * 100, financingFeePercent: p.fee * 100 },
+    { preConstructionMonths: p.pre, offPlanPercent: 0, salesStartMonth: 6, discountRatePercent: 10 });
+  it("gives the product's own figures, on the plan and in every case it lets a visitor open", () => {
+    for (const price of [-0.2, -0.1, 0, 0.1, 0.2]) for (const cost of [-0.1, 0, 0.1, 0.2]) for (const late of [0, 6]) for (const rate of [0, 0.02]) {
+      const p = E.move(E.sample(), { price, cost, late, rate }), mine = E.run(p), theirs = product(p);
+      expect(mine.profit).toBeCloseTo(theirs.totals.netProfit, 2); expect(mine.interest).toBeCloseTo(theirs.totals.interest, 2);
+      expect(mine.irr! * 100).toBeCloseTo(theirs.equityIrrPercent!, 5); expect(mine.own).toBeCloseTo(theirs.peakEquity, 2); expect(mine.debt).toBeCloseTo(theirs.peakDebt, 2);
+    }
+  });
+  it("solves the lowest price and the most for the land exactly: put back in, they give zero and the margin asked for", () => {
+    const p = E.sample();
+    expect(Math.abs(E.run({ ...p, price: E.breakPrice(p) }).profit)).toBeLessThan(1); expect(Math.abs(E.run({ ...p, cost: E.breakCost(p) }).profit)).toBeLessThan(1);
+    for (const margin of [0.1, 0.15, 0.2, 0.25]) expect(E.run({ ...p, land: E.maxLand(p, margin)! }).margin).toBeCloseTo(margin, 7);
+    expect(E.maxLand(p, 0.6)).toBeNull(); // not even with free land
+  });
+  it("NEGATIVE: a plan that pays but breaks when things go wrong is not called safe", () => {
+    const v = E.verdict(E.sample(), 0.1); expect(v.say).toBe("review"); expect(v.why).toEqual(["hard"]); expect(v.hard).toBeLessThan(0);
+    expect(E.verdict({ ...E.sample(), price: 5000 }, 0.1).say).toBe("no");
+  });
+  it("shows its own example in the store's picture, and its page is closed and runs no inline script", () => {
+    const p = E.sample(), m = (n: number) => `${n < 0 ? "−" : ""}${(Math.abs(n) / 1e6).toFixed(1)}M`;
+    expect(STAGES.INVEST.kpis!.map(kpi => kpi.value)).toEqual([m(E.run(p).profit), m(E.run(E.move(p, E.HARD)).profit), m(E.maxLand(p, 0.15)!)]);
+    const html = readFileSync("client/public/tools/invest/index.html", "utf8");
+    expect(html).toContain('data-own="closed"'); expect(html).not.toMatch(/<script(?![^>]*\bsrc=)/); expect(toolStaticPath("INVEST")).toBe("/tools/invest/index.html");
   });
 });

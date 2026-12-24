@@ -2,6 +2,10 @@
 html[data-own="closed"] #dk-buy{display:none}
 .wrap .own-file-closed{margin-inline:0}
 @media(max-width:1130px){.own-file-closed{margin-inline:18px!important}}
+/* one line, so the tool itself is what the first screen shows */
+html[data-family] .own-file-closed{max-width:1204px!important;margin-block:10px 0!important;padding:4px 14px!important;font-size:14px;line-height:1.5!important}
+html[data-family] .own-file-closed a{display:inline-flex;align-items:center;min-height:32px;padding-inline:4px}
+@media(max-width:640px){html[data-family] .own-file-closed{font-size:12.5px;padding:2px 10px!important;text-align:center;white-space:nowrap}html[data-family] .hero{padding-top:18px}}
 html[data-family="agents"]{--fam:#B9A6FF}
 html[data-family="careers"]{--fam:#FFB46B}
 html[data-family="education"]{--fam:#7CC8FF}
