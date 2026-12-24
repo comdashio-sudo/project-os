@@ -2,12 +2,14 @@
    start-up stylesheet (scripts/perf-budget.json). DASHIO colours only (owner's choice 2026-12-22: navy + teal, in place of the indigo): a navy night ground, the logo's navy for raised planes, the aqua as the one signal
    that the AI is working. Contrast on --sl-night: white 17.5:1, --sl-soft 13.8:1, --sl-mute 9.7:1, aqua 9.4:1; ink on aqua 10.1:1; --sl-alert 8.1:1; --sl-mute on --sl-plane 7.1:1. Owner's review 2026-12-22: headline smaller, secondary text brighter, more air on phones, the mismatch mark clear but soft. TASLEEM's own navy (#0F172A) and sky
    (#38BDF8) never appear here: DASHIO's navy is bluer and its accent is its own teal. Display face: Alexandria (OFL, client/public/fonts/ALEXANDRIA-OFL.txt), self-hosted like the app's other fonts. */
-@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-arabic-variable.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
-@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-latin-variable.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-arabic-variable.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
+@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-latin-variable.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-203A, U+2044, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* until Alexandria arrives, Latin headings show in the system's bold Arial scaled to Alexandria's width (8% wider, measured over the store's English text, 2026-12-24) */
+@font-face { font-family: 'DASHIO Display Fallback'; font-style: normal; font-weight: 600 900; src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Helvetica Neue Bold'), local('Helvetica Bold'); size-adjust: 107.86%; ascent-override: 89.75%; descent-override: 23.27%; line-gap-override: 0%; unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-203A, U+2044, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 .store-live{
   --sl-night:#0B1A2E; --sl-deep:#102440; --sl-plane:#17325A; --sl-line:#2A4C7A; --sl-soft:#D9E6F5; --sl-mute:#AFC3DD; --sl-alert:#FF8FA6; --sl-amber:#F5C451;
-  --sl-display:'Alexandria','IBM Plex Sans Arabic',system-ui,sans-serif;
+  --sl-display:'Alexandria','IBM Plex Sans Arabic','DASHIO Display Fallback','DASHIO Arabic Fallback',system-ui,sans-serif;
   --background:var(--sl-night); --foreground:#fff; --card:var(--sl-deep); --card-foreground:#fff; --primary:var(--dashio-aqua); --primary-foreground:var(--dashio-ink);
   --secondary:var(--sl-plane); --secondary-foreground:#fff; --muted:var(--sl-plane); --muted-foreground:var(--sl-soft); --border:var(--sl-line); --input:#6F8DB8; --ring:var(--dashio-aqua);
   --success-soft:#0E3B44; --success-soft-foreground:#A7F3EC; --info-soft:#17325A; --info-soft-foreground:#D9E6F5; --warning-soft:#3D3218; --warning-soft-foreground:#FBE3A6;
