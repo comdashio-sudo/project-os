@@ -1,21 +1,22 @@
 // @vitest-environment jsdom
 import React from "react";
+import { ZDE_PRIVACY } from "@shared/zeroDataEntryPrivacy";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProductDetail from "./ProductDetail";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
 
-const state = vi.hoisted(() => ({ authenticated: false, language: "ar" as "ar" | "en" | "ur", code: "pmo", navigate: vi.fn(), startLogin: vi.fn() }));
+const state = vi.hoisted(() => ({ authenticated: false, language: "ar" as "ar" | "en" | "ur", code: "pmo", navigate: vi.fn(), startLogin: vi.fn(), access: undefined as undefined | { state: string } }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/const", () => ({ startLogin: state.startLogin }));
 const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => leadMutation }, paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [{ sku: "P6_SMALL", name: { ar: "جدول P6 صغير", en: "Small P6" }, unit: "service", amountHalalas: 111900, tools: [], vatHalalas: 16785, offer: null }] }, isLoading: false, isError: false }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: { access: { useQuery: (_input: unknown, options?: { enabled?: boolean }) => ({ data: options?.enabled === false ? undefined : state.access }) } }, storeCommerce: { lead: { useMutation: () => leadMutation }, paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) }, storefront: { useQuery: () => ({ data: { vatPercent: 15, items: [{ sku: "P6_SMALL", name: { ar: "جدول P6 صغير", en: "Small P6" }, unit: "service", amountHalalas: 111900, tools: [], vatHalalas: 16785, offer: null }] }, isLoading: false, isError: false }) } } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products/pmo", state.navigate], useParams: () => ({ code: state.code }) }));
 
-afterEach(() => { cleanup(); sessionStorage.clear(); state.authenticated = false; state.language = "ar"; state.code = "pmo"; state.navigate.mockClear(); state.startLogin.mockClear(); document.title = ""; });
+afterEach(() => { cleanup(); sessionStorage.clear(); state.access = undefined; state.authenticated = false; state.language = "ar"; state.code = "pmo"; state.navigate.mockClear(); state.startLogin.mockClear(); document.title = ""; });
 
 describe("product page (V4.0 §02)", () => {
   it("leads with the business result, then shows problem, solution, outputs, steps, modules, a labelled made-up sample, a price on quote and no amount of money", () => {
@@ -101,7 +102,10 @@ describe("product page (V4.0 §02)", () => {
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
     expect(faq.querySelectorAll("dt").length).toBe(3);
     expect(faq.textContent).toContain("هل هو للمقاولات فقط؟");
-    expect(faq.textContent).toContain("لا يُحفظ على الخادم");
+    expect(faq.textContent).toContain(`لا. ${ZDE_PRIVACY.ar}`);
+    // the page a visitor can read today says what the try screen says, word for word (privacy fix, 2026-12-24)
+    expect(container.querySelector('section[aria-label="ما يُسلَّم اليوم بالضبط"]')?.textContent).toContain(ZDE_PRIVACY.ar);
+    expect(container.textContent).not.toContain("يُحذف بعد العرض");
     // the page claims nothing that is not built: no instant payment, no automatic activation
     expect(container.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
   });
@@ -121,6 +125,51 @@ describe("product page (V4.0 §02)", () => {
     }
   });
 
+  it("a closed tool tells a signed-in person whose try-out was running, or who paid, that reading is paused and their days stand still; Invest adds that saved studies are there", () => {
+    state.authenticated = true;
+    state.access = { state: "trial_active" };
+    state.code = "invest";
+    let view = render(<ProductDetail />);
+    const invest = view.container.querySelector('[data-own-file="closed"]') as HTMLElement;
+    expect(invest.getAttribute("data-own-file-paused")).toBe("days");
+    expect(invest.querySelector(".sl-own-closed-title")?.textContent).toBe("أوقفنا قراءة الملفات مؤقتاً حتى نتأكد من دقة الأداة.");
+    expect(invest.textContent).toContain("أيامك متوقفة ولا تنقص.");
+    // one frame on a phone: the try-out panel is the frame; the closed panel and the form inside it draw none (coordinator, 2026-12-24)
+    expect(invest.classList.contains("sl-panel")).toBe(false);
+    expect(invest.querySelector("[data-lead-form]")?.hasAttribute("data-bare")).toBe(true);
+    // a closed tool's form promises to tell them when it opens, not to set the product up
+    expect(invest.textContent).toContain("ونخبرك على واتساب أو بالاتصال حين تُفتح الأداة.");
+    expect(invest.textContent).not.toContain("لنفعّل لك المنتج");
+    // one example number, kept on one line and left to right
+    expect(invest.textContent).toContain("مثل \u2066+966\u00a05x\u00a0xxx\u00a0xxxx\u2069");
+    expect(invest.textContent).not.toContain("+44");
+    expect(invest.textContent).toContain("دراساتك المحفوظة ما زالت هنا.");
+    expect(invest.querySelector("[data-lead-form]")).toBeTruthy();
+    view.unmount();
+    state.access = { state: "paid" };
+    state.code = "zero-data-entry";
+    state.language = "en";
+    view = render(<ProductDetail />);
+    const zde = view.container.querySelector('[data-own-file="closed"]') as HTMLElement;
+    expect(zde.textContent).toContain("Your days are paused and don't run down.");
+    expect(zde.textContent).not.toContain("saved studies");
+    view.unmount();
+  });
+
+  it("NEGATIVE: a visitor, and a signed-in person whose try-out already ended, read the plain closed line with no promise about days", () => {
+    state.code = "invest";
+    let view = render(<ProductDetail />);
+    expect(view.container.querySelector('[data-own-file="closed"]')?.getAttribute("data-own-file-paused")).toBeNull();
+    expect(view.container.textContent).not.toContain("أيامك متوقفة");
+    view.unmount();
+    state.authenticated = true;
+    state.access = { state: "trial_expired" };
+    view = render(<ProductDetail />);
+    expect(view.container.textContent).toContain("نراجع دقة الأداة على ملفات أكثر");
+    expect(view.container.textContent).not.toContain("أيامك متوقفة");
+    view.unmount();
+  });
+
   it("a tool closed to the buyer's own data shows no trial clock, says so with the form to leave a number, and says how payment works today, without claiming online payment", () => {
     state.code = "invest";
     const { container } = render(<ProductDetail />);
@@ -129,13 +178,20 @@ describe("product page (V4.0 §02)", () => {
     expect(container.querySelector('[data-section="trial"] [data-own-file="closed"] [data-lead-form="INVEST"]')).toBeTruthy();
     expect(container.querySelector('[data-section="trial"]')?.textContent).toContain("نراجع دقة الأداة على ملفات أكثر");
     expect(container.querySelector('[data-cta="try-tool"], [data-cta="subscribe"]')).toBeNull();
+    // and it is not sold: no «Payment and activation» panel, no pay or subscription-request button (the server refuses too: PROJECT_OS_OWN_FILE_CLOSED)
+    expect(container.querySelector('section[aria-label="الدفع والتفعيل"], [data-payment], [data-cta="request-subscription"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: /ادفع|دفع تجريبي|Pay/ })).toBeNull();
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
     expect(faq.textContent).toContain("هل أستطيع تجربة الأداة على ملفي الآن؟");
     expect(faq.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
-    // until card payment opens, buyers contact us: no bank transfer and no account details (coordinator's buyer check, 2026-12-23)
-    expect(faq.textContent).toContain("كيف أدفع اليوم؟");
-    expect(faq.textContent).toMatch(/TikTok/);
     expect(faq.textContent).not.toMatch(/تحويل|بنك|بيانات الحساب|IBAN|آيبان/);
+    // live check 2026-12-24: a closed tool is not sold, so it has no payment panel (#979) and no «how do I pay today?» question either (after #979 that
+    // question showed with an empty answer on closed tools); nothing on the page promises a payment method or an activation
+    expect(container.querySelector("#buy")).toBeNull();
+    expect(faq.textContent).not.toContain("كيف أدفع اليوم؟");
+    expect(Array.from(faq.querySelectorAll("dd")).every(answer => (answer.textContent ?? "").trim().length > 0)).toBe(true);
+    expect(container.textContent).not.toMatch(/لنرسل طريقة الدفع|نفعّل لك المنتج|ونرتّب اشتراكك/);
+    expect(container.querySelectorAll("[data-lead-form]")).toHaveLength(1);
   });
 
   it("what is coming closes on the store, not on a trial or buy button", () => {
