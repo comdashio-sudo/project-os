@@ -29,7 +29,9 @@ for (const variant of VARIANTS) for (const language of ["ar", "en"]) for (const 
   for (const screen of SCREENS) {
     const page = await context.newPage();
     try {
-      await page.goto(`${variant.base}${screen.path}`, { waitUntil: "networkidle", timeout: 60_000 });
+      // ?lang= wins over the signed-in account's own language (Arabic for the demonstration company); the first English run came out in Arabic
+      await page.goto(`${variant.base}${screen.path}${screen.path.includes("?") ? "&" : "?"}lang=${language}`, { waitUntil: "networkidle", timeout: 60_000 });
+      if (await page.evaluate(() => document.documentElement.lang) !== language) throw new Error(`page opened in ${await page.evaluate(() => document.documentElement.lang)}, not ${language}`);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(800);
       const height = Math.min(1600, await page.evaluate(() => document.documentElement.scrollHeight));
