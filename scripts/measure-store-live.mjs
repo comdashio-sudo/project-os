@@ -131,6 +131,7 @@ for (const profile of PROFILES) {
   await cdp.send("Network.emulateNetworkConditions", { offline: false, ...profile.network });
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu });
   let tap = null;
+  if (TRACE) await page.addInitScript(() => { const longs = window.__tapLongs = []; try { new PerformanceObserver(list => { for (const entry of list.getEntries()) longs.push([entry.startTime, entry.duration]); }).observe({ type: "longtask", buffered: true }); } catch { /* no long tasks here */ } });
   try {
     await page.goto(`${base}/products`, { waitUntil: "commit", timeout: 60_000 });
     await page.waitForTimeout(1000);
@@ -146,7 +147,7 @@ for (const profile of PROFILES) {
     tap = Date.now() - pressed;
     // STORE_TRACE: what the tap waited for — whether the drawn page or the app took it, and every file fetched after the press with its start and end
     if (TRACE) {
-      const after = await page.evaluate(pressedAt => { const nav = performance.getEntriesByType("navigation")[0]; const full = Boolean(nav && new URL(nav.name).pathname === location.pathname); const start = full ? 0 : pressedAt; return { full, url: location.pathname, drawnNow: Boolean(document.getElementById("store-first-paint")), files: performance.getEntriesByType("resource").filter(entry => entry.startTime >= start - 5).map(entry => `${Math.round(entry.startTime - start)}-${Math.round(entry.responseEnd - start)} ${entry.name.replace(location.origin, "").slice(0, 80)}`), h1: Math.round(performance.now() - start) }; }, before.at);
+      const after = await page.evaluate(pressedAt => { const nav = performance.getEntriesByType("navigation")[0]; const full = Boolean(nav && new URL(nav.name).pathname === location.pathname); const start = full ? 0 : pressedAt; return { full, url: location.pathname, drawnNow: Boolean(document.getElementById("store-first-paint")), longTasks: (window.__tapLongs ?? []).filter(item => item[0] + item[1] >= start).map(item => `${Math.round(item[0] - start)}+${Math.round(item[1])}`), files: performance.getEntriesByType("resource").filter(entry => entry.responseEnd >= start - 5).map(entry => `${Math.round(entry.startTime - start)}-${Math.round(entry.responseEnd - start)} ${entry.name.replace(location.origin, "").slice(0, 80)}`), h1: Math.round(performance.now() - start) }; }, before.at);
       console.log(JSON.stringify({ tapTrace: { profile: profile.name, tap, before, after } }));
     }
   } catch { tap = null; }
