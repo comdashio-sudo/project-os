@@ -24,6 +24,10 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .sl-brand{display:flex;align-items:center;gap:10px;min-height:44px;font:700 20px var(--sl-display)}
 .sl-brand img{border-radius:10px}
 .sl-actions{display:flex;align-items:center;gap:8px}
+/* the account button's waiting slot (StoreAccountButton: the drawn page always shows it, until the sign-in state is known) is sized like the sign-in
+   button that then takes its place (the design system's Button: 14 px, medium, 16 px padding and a 1 px border), so the header does not move when it
+   arrives; it had the store's own 16 px bold button size, about 40 px wider, which at 320 px pushed the header off the screen while the page was drawn */
+.sl-actions>[data-cta="account-loading"]>.sl-btn{font-size:14px;font-weight:500;padding-inline:17px;min-height:40px}
 
 .sl-hero{position:relative;padding:clamp(40px,6vw,96px) 0 clamp(48px,6vw,88px);overflow:hidden}
 .sl-hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(color-mix(in srgb,var(--sl-soft) 16%,transparent) 1px,transparent 1.2px);background-size:26px 26px;
@@ -190,6 +194,7 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
   .sl-crumb{display:flex;width:fit-content}
   .sl-actions{flex:0 1 auto}
   .sl-actions [role=group]{flex-wrap:nowrap}
+  .sl-actions>[data-cta="account-loading"]>.sl-btn{padding-inline:13px;min-height:44px}
   .sl-stage{min-height:0;display:flex;flex-direction:column}
   .sl-sheet{position:relative;width:88%;height:290px;transform:rotate(-2deg);margin-inline-start:auto}
   .sl-sheet:dir(ltr){transform:rotate(2deg)}
@@ -292,4 +297,5 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
   .sl-actions [role=group]>button{padding-inline:7px}
   .sl-actions>a,.sl-actions>button{padding-inline:10px;white-space:nowrap;flex:none}
   .sl-actions>[data-cta="account-loading"]{flex:none}
+  .sl-actions>[data-cta="account-loading"]>.sl-btn{padding-inline:11px}
 }
