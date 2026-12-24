@@ -117,6 +117,8 @@ for (const vp of VIEWPORTS) {
   const zdeShot = `data:image/png;base64,${readFileSync(path.join(OUT, `${vp.width}-21-zero-data-entry-scene.png`)).toString("base64")}`;
   // drawn in a context of its own on a made-up origin (no service worker, none of the server's headers, which blank an inline script),
   // with the fonts and the logo fetched from the production server
+  // how far the page, or any element on it, sticks out of the screen (a long line can stick out of a page that hides its overflow)
+  const widthOver = target => target.evaluate(() => { const vw = document.documentElement.clientWidth; let worst = document.documentElement.scrollWidth - vw; for (const el of document.querySelectorAll("body *")) { const r = el.getBoundingClientRect(); if (r.width && r.height) worst = Math.max(worst, r.right - vw, -r.left); } return Math.round(worst); });
   // the owner picked B («نافذة حية», 2026-12-24 10:07): B and «اطلب أداتك» at 360, 768 and 1440, with today's opening beside them
   for (const mockSize of vp.width < 500 ? [{ width: 360, height: 780 }, { width: 390, height: 844 }] : [{ width: 768, height: 1024 }, vp]) {
     const mockContext = await browser.newContext({ viewport: mockSize, serviceWorkers: "block", isMobile: mockSize.width < 500, hasTouch: mockSize.width < 900, deviceScaleFactor: mockSize.width < 500 ? 2 : 1 });
@@ -142,11 +144,19 @@ for (const vp of VIEWPORTS) {
       const seen = await mockPage.evaluate(() => [...document.querySelectorAll(".try")].filter(el => el.getBoundingClientRect().top < window.innerHeight * 2).length);
       const drawn = await mockPage.evaluate(() => document.getElementById("root")?.textContent?.length ?? 0);
       // nothing wider than the screen: the page itself, and every element on it (a long line can stick out of a page that hides its overflow)
-    const wide = await mockPage.evaluate(() => { const vw = document.documentElement.clientWidth; let worst = document.documentElement.scrollWidth - vw; for (const el of document.querySelectorAll("body *")) { const r = el.getBoundingClientRect(); if (r.width && r.height) worst = Math.max(worst, r.right - vw, -r.left); } return Math.round(worst); });
+    const wide = await widthOver(mockPage);
     console.log(`WIDTH ${mockSize.width} ${direction} ${lang} ${state}: ${wide > 1 ? `sticks out ${wide}px` : "fits"}`);
       report.push({ where: where(`opening ${direction} ${lang} ${state}`), triesWithinTwoScreens: seen, drawnChars: drawn });
       if (drawn < 500) fail(where(`opening ${direction} ${lang}`), `the mock did not draw (${drawn} characters)`);
       if (wide > 1) fail(where(`opening ${mockSize.width} ${direction} ${lang} ${state}`), `wider than the screen by ${wide}px`);
+    }
+    // the width check seen failing: the after-passing phone page with the old price line (one line, never wrapped), which made it 764 px wide
+    if (mockSize.width === 360) {
+      mockHtml = mock.replaceAll("{{SHOT_ZDE}}", zdeShot).replace("<body>", `<body><style>.price{white-space:nowrap}.price small{display:inline}</style><script>window.MOCK_LANG="ar";window.MOCK_DIRECTION="B";window.MOCK_STATE="passed";</script>`);
+      await mockPage.goto("http://opening.mock.test/", { waitUntil: "load" }); await mockPage.evaluate(() => document.fonts.ready); await mockPage.waitForTimeout(400);
+      const old = await widthOver(mockPage);
+      console.log(`WIDTH-NEGATIVE 360 B ar passed with the old price line: ${old > 1 ? `caught, sticks out ${old}px` : "NOT caught"}`);
+      if (old <= 1) fail(where("opening width check"), "did not catch the old price line");
     }
     // today's opening on the same build, for comparison
     await mockPage.unrouteAll();
