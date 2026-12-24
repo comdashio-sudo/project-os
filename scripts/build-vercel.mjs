@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
-import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, pageUrl } from "../shared/storeSeo.ts";
+import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
 import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
@@ -92,7 +92,7 @@ for (const page of seoPages) {
   for (const language of SEO_LANGUAGES) {
     const target = languagePageFile(file, language);
     mkdirSync(join(output, "static", target, ".."), { recursive: true });
-    writeFileSync(join(output, "static", target), withSeoHead(arabic, seoHead(page, language, { origin: SITE_ORIGIN, siteName: SITE_NAME, image, imageSize: OG_IMAGE_SIZE, languages: SEO_LANGUAGES, pageUrl })));
+    writeFileSync(join(output, "static", target), withSeoHead(arabic, seoHead(page, language, { origin: SITE_ORIGIN, siteName: SITE_NAME, image, imageSize: OG_IMAGE_SIZE, languages: SEO_LANGUAGES, pageUrl, site: STORE_PAGE_SEO["/"] })));
     if (language === "ar") continue;
     const paths = page.path === "/" ? ["^/$", "^/products/?$"] : [`^${page.path}/?$`];
     for (const src of paths) languageRoutes.push({ src, has: [{ type: "query", key: "lang", value: language }], dest: `/${target}`, headers: { "Cache-Control": NO_CACHE } });

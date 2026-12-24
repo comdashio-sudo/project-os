@@ -29,16 +29,8 @@ import { ProductStage, hasStage } from "@/components/store/ProductStage";
 import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { pageSeo } from "@/components/store/pageSeo";
 
-/** This page's search words in one language, as the build wrote them into its HTML (#store-seo, scripts/lib/storePages.mjs), when the HTML is this page's:
- *  after moving to another product inside the app, the HTML still holds the first page's, so they are not used. */
-function pageSeo(lang: CatalogLanguage): { title: string; description: string } | null {
-  try {
-    const own = JSON.parse(document.getElementById("store-seo")?.textContent ?? "null") as { path: string; title: Record<string, string>; description: Record<string, string> } | null;
-    if (!own || own.path.replace(/\/$/, "") !== window.location.pathname.replace(/\/$/, "")) return null;
-    return own.title[lang] && own.description[lang] ? { title: own.title[lang], description: own.description[lang] } : null;
-  } catch { return null; }
-}
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying

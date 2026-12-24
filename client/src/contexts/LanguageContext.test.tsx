@@ -9,7 +9,7 @@ import { AccountLanguageProvider } from "./accountLanguage";
 const Probe = () => { const { language, isArabic, isRtl } = useLanguage(); return <p>{language}:{String(isArabic)}:{String(isRtl)}</p>; };
 const visit = (search = "") => { window.history.replaceState({}, "", `/${search}`); render(<LanguageProvider><Probe /></LanguageProvider>); };
 
-beforeEach(() => { localStorage.clear(); window.history.replaceState({}, "", "/"); });
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); window.history.replaceState({}, "", "/"); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("the interface language (three languages: Arabic, English, Urdu)", () => {
@@ -39,6 +39,25 @@ describe("the interface language (three languages: Arabic, English, Urdu)", () =
     cleanup();
     visit("?lang=en");
     expect(screen.getByText("en:false:false")).toBeTruthy();
+  });
+
+  it("a ?lang= link holds for the rest of the visit in this tab (a reload or the next page without it), and is not saved as the device's choice", () => {
+    visit("?lang=en");
+    expect(screen.getByText("en:false:false")).toBeTruthy();
+    cleanup(); visit("");
+    expect(screen.getByText("en:false:false")).toBeTruthy();
+    expect(localStorage.getItem("project-os-language")).toBeNull();
+    cleanup(); sessionStorage.clear(); visit("");
+    expect(screen.getByText("ar:true:true")).toBeTruthy();
+  });
+
+  it("a choice made on the switch replaces the visit's ?lang= language", () => {
+    const Choose = () => { const { setLanguage } = useLanguage(); return <button type="button" onClick={() => setLanguage("ur")}>ur</button>; };
+    window.history.replaceState({}, "", "/?lang=en");
+    render(<LanguageProvider><Probe /><Choose /></LanguageProvider>);
+    fireEvent.click(screen.getByText("ur"));
+    expect(sessionStorage.getItem("project-os-visit-language")).toBeNull();
+    expect(localStorage.getItem("project-os-language")).toBe("ur");
   });
 
   it("an unknown stored value, or an unknown ?lang=, falls back to Arabic, not English", () => {

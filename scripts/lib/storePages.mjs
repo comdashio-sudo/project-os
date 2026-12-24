@@ -145,7 +145,7 @@ export const languagePageFile = (file, language) => (language === "ar" ? file : 
  * card (og: and twitter:), the product data (schema.org Product, only with a true price, no rating, no stock claim), and the page's own words in all three
  * languages for the app (#store-seo, read by ProductDetail when the visitor switches language). `page` comes from storeEntry's storeSeoPages.
  */
-export function seoHead(page, language, { origin, siteName, image, imageSize, languages, pageUrl }) {
+export function seoHead(page, language, { origin, siteName, image, imageSize, languages, pageUrl, site = null }) {
   const url = pageUrl(page.path, language);
   const title = page.seo.title[language]; const description = page.seo.description[language];
   const imageUrl = `${origin}${image}`;
@@ -180,7 +180,8 @@ export function seoHead(page, language, { origin, siteName, image, imageSize, la
         priceSpecification: { "@type": "UnitPriceSpecification", price: ((price.amountHalalas + price.vatHalalas) / 100).toFixed(2), priceCurrency: "SAR", valueAddedTaxIncluded: true, ...(price.unit === "month" ? { unitCode: "MON" } : {}) } })),
     }));
   }
-  lines.push(jsonBlock("application/json", { path: page.path, title: page.seo.title, description: page.seo.description }, SEO_ID));
+  // the store list's words ride with every page, so the list keeps its own title when the visitor reaches it inside the app
+  lines.push(jsonBlock("application/json", { path: page.path, title: page.seo.title, description: page.seo.description, ...(site && page.path !== "/" ? { site } : {}) }, SEO_ID));
   return lines.map(line => `    ${line}`).join("\n");
 }
 

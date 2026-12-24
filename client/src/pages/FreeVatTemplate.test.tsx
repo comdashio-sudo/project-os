@@ -45,9 +45,9 @@ describe("the free VAT invoice-check template page (owner, 2026-12-23)", () => {
     expect(container.textContent).toContain("Download the template (Excel)");
   });
 
-  it("ships the exact file the marketing team made, a workbook with no macros and no link out", () => {
+  it("ships the exact file the marketing team made (v3, passed the quality thread's 25 cases on 2026-12-24), a workbook with no macros and no link out", () => {
     const file = readFileSync(path.join(process.cwd(), "client/public", FREE_VAT_TEMPLATE_FILE));
-    expect(createHash("sha256").update(file).digest("hex").startsWith("d02ae57d")).toBe(true);
+    expect(createHash("sha256").update(file).digest("hex").startsWith("6debabfa")).toBe(true);
     expect(file.subarray(0, 2).toString()).toBe("PK"); // an .xlsx is a zip
     expect(file.includes(Buffer.from("vbaProject"))).toBe(false);
     expect(file.includes(Buffer.from("externalLink"))).toBe(false);
