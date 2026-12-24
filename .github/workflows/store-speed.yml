@@ -50,7 +50,18 @@ jobs:
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
           echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
           echo "PLAYWRIGHT_CHROMIUM=$(node -p "require('$RUNNER_TEMP/playwright/node_modules/playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Self-test of the first-tap measure (this branch only, never merged)
+        run: |
+          for delay in 900 0; do
+            bash tests/tapSelftest/make.sh $delay "$RUNNER_TEMP/site-$delay"
+            ( cd "$RUNNER_TEMP/site-$delay" && python3 -m http.server 8099 > /dev/null 2>&1 & echo $! > "$RUNNER_TEMP/server.pid" )
+            sleep 1
+            echo "=== title drawn $delay ms after the press"
+            STORE_ASSERT=1 node scripts/measure-store-live.mjs http://127.0.0.1:8099 /products 2>&1 | grep -E "first tap|target missed: .*tap" || true
+            kill "$(cat "$RUNNER_TEMP/server.pid")"
+          done
       - name: Measure
+        if: false
         env:
           STORE_URL: ${{ inputs.url || 'https://dashio.tasleemsa.com' }}
           STORE_ASSERT: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
