@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = { authenticated: false, loading: false, settled: false };
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated, loading: state.loading, settled: state.settled }) }));
-vi.mock("@/const", () => ({ startLogin: vi.fn() }));
+vi.mock("@/const", async importOriginal => ({ ...(await importOriginal<typeof import("@/const")>()), startLogin: vi.fn() }));
 vi.mock("@/components/ds", () => ({ Button: ({ variant: _variant, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string }) => <button type="button" {...props} /> }));
 import { StoreAccountButton } from "./StoreAccountButton";
 
