@@ -1,0 +1,55 @@
+name: The thirty products on the live site
+
+# After the release: opens the thirty products and their try-outs on the live store at 360 and 1440 px (tests/ui/catalogShots.mjs), plain visits of public
+# pages, nothing written. Runs only on a push to qa/catalog-30-live; never merged to main.
+on:
+  push:
+    branches: [qa/catalog-30-live]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-30-live
+  cancel-in-progress: true
+
+jobs:
+  live:
+    name: The live store at 360 and 1440 px
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_VERSION: 1.56.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright and Chromium (pinned version, installed outside the repo)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+          chromium="$(node -p "require('$RUNNER_TEMP/playwright/node_modules/playwright').chromium.executablePath()")"
+          test -x "$chromium"
+          echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+      - name: The thirty products at 360 and 1440 px
+        run: node tests/ui/catalogShots.mjs || echo "SHOTS_FAILED=1" >> "$GITHUB_ENV"
+        env:
+          BASE_URL: https://dashio.tasleemsa.com
+          OUT_DIR: ${{ runner.temp }}/ui-screenshots
+      - name: Push the pictures to qa/catalog-30-live-images (one commit, the branch replaced each run)
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/ui-screenshots/catalog"
+          test -d "$out"
+          cd "$RUNNER_TEMP" && rm -rf images && mkdir images && cd images
+          git init -q -b qa/catalog-30-live-images
+          cp "$out"/*.png "$out"/*.json . 2>/dev/null || true
+          # without this file Vercel builds the pictures branch as a Preview, and every such build counts against the daily limit
+          printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
+          git -c user.name="catalog-shots" -c user.email="actions@users.noreply.github.com" add -A
+          git -c user.name="catalog-shots" -c user.email="actions@users.noreply.github.com" commit -qm "Live store pictures, ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:qa/catalog-30-live-images
+      - name: Fail when a shot failed its checks
+        run: test -z "$SHOTS_FAILED"
