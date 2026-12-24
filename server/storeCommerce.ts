@@ -19,8 +19,8 @@ import type { Mailer } from "./_core/auth/mailer";
 import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
 import { OFF_SALE_SKUS, PREVIEW_ONLY_TOOLS, SALE_NAMES } from "../shared/storeCatalog";
 import { OWN_FILE_CLOSED_SALE, saleBlocked } from "./storeSaleGate";
+import { VAT_RATE_PERCENT, discountOf, vatOf } from "../shared/storeVat";
 
-export const VAT_RATE_PERCENT = 15;
 export const STORE_UNITS = ["month", "once", "file", "study", "service"] as const;
 export type StoreUnit = (typeof STORE_UNITS)[number];
 
@@ -53,10 +53,7 @@ async function log(runner: Runner, actor: number, entity: "price" | "offer" | "c
     VALUES (${randomUUID()}, ${actor}, ${entity}, ${entityId}, ${action}, ${before === null ? null : JSON.stringify(before)}::jsonb, ${after === null ? null : JSON.stringify(after)}::jsonb)`);
 }
 
-/** The VAT on an amount of halalas, rounded to the nearest halala (half up). */
-export const vatOf = (halalas: number) => Math.round((halalas * VAT_RATE_PERCENT) / 100);
-/** An offer's discount on an amount, never more than the amount (a price never goes below zero). */
-export const discountOf = (kind: "percent" | "fixed", value: number, halalas: number) => Math.min(halalas, kind === "percent" ? Math.round((halalas * value) / 100) : value);
+export { VAT_RATE_PERCENT, discountOf, vatOf };
 
 type PriceRow = { sku: string; name_ar: string; name_en: string; unit: StoreUnit; amount_halalas: number | null; tools: string[]; sort_order: number };
 type OfferRow = { id: string; title_ar: string; title_en: string; kind: "percent" | "fixed"; value: number; skus: string[]; starts_at: Date; ends_at: Date; code: string | null;
