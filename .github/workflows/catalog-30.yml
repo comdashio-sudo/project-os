@@ -1,7 +1,6 @@
 name: The thirty products, tests and pictures
 
-# Owner 2026-12-24: the full unit tests, the build and the start-up size limit of the branch that lists his thirty products (a pull request runs only the light
-# checks), and the store photographed at 360 and 1440 px in Arabic and English (tests/ui/catalogShots.mjs), pushed to qa/catalog-30-images so a session that
+# Owner 2026-12-24: the store with his thirty products (the full CI of this branch is started by hand, ci.yml workflow_dispatch), photographed at 360 and 1440 px in Arabic and English (tests/ui/catalogShots.mjs), pushed to qa/catalog-30-images so a session that
 # cannot download Actions artifacts can look at them through git. Runs only on a push to qa/catalog-30 (Actions are rationed); never merged to main.
 on:
   push:
@@ -15,30 +14,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests:
-    name: Unit tests, build and size
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - name: Start-up size limit
-        if: ${{ !cancelled() }}
-        run: pnpm perf:budget
-      - name: Unit tests
-        if: ${{ !cancelled() }}
-        run: pnpm test
-      - name: The pages as Vercel serves them
-        if: ${{ !cancelled() }}
-        run: pnpm build:vercel
   shots:
     name: The store at 360 and 1440 px
     runs-on: ubuntu-24.04
