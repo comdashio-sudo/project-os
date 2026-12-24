@@ -13,7 +13,7 @@ const { chromium } = require("playwright");
 const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
 const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "store-nav");
 mkdirSync(OUT, { recursive: true });
-const FAMILIES = [["engineering", "tsl-valuations"], ["business", "shop-stock"], ["automation", "instant-dashboard"]];
+const FAMILIES = [["engineering", "tsl-valuations"], ["business", "profit-lens"], ["automation", "instant-dashboard"]];
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
 const report = [];
@@ -115,42 +115,44 @@ for (const vp of VIEWPORTS) {
   const zdeShot = `data:image/png;base64,${readFileSync(path.join(OUT, `${vp.width}-21-zero-data-entry-scene.png`)).toString("base64")}`;
   // drawn in a context of its own on a made-up origin (no service worker, none of the server's headers, which blank an inline script),
   // with the fonts and the logo fetched from the production server
-  const mockSize = vp.width < 500 ? { width: 360, height: 780 } : vp;
-  const mockContext = await browser.newContext({ viewport: mockSize, serviceWorkers: "block", isMobile: vp.width < 500, hasTouch: vp.width < 500, deviceScaleFactor: vp.width < 500 ? 2 : 1 });
-  await mockContext.addInitScript(() => { try { window.localStorage.setItem("project-os-language", "ar"); } catch { /* blocked */ } });
-  const mockPage = await mockContext.newPage();
-  let mockHtml = "";
-  await mockPage.route("http://opening.mock.test/**", async route => {
-    const url = new URL(route.request().url());
-    if (url.pathname === "/") return route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: mockHtml });
-    const answer = await fetch(`${BASE_URL}${url.pathname}`);
-    return route.fulfill({ status: answer.status, contentType: answer.headers.get("content-type") ?? "application/octet-stream", body: Buffer.from(await answer.arrayBuffer()) });
-  });
-  const runs = [];
-  for (const direction of ["A", "B"]) for (const lang of ["ar", "en"]) for (const state of ["today", "passed"]) runs.push([direction, lang, state]);
-  for (const lang of ["ar", "en"]) runs.push(["R", lang, "today"]);
-  for (const [direction, lang, state] of runs) {
-    mockHtml = mock.replaceAll("{{SHOT_ZDE}}", zdeShot).replace("<body>", `<body><script>window.MOCK_LANG=${JSON.stringify(lang)};window.MOCK_DIRECTION=${JSON.stringify(direction)};window.MOCK_STATE=${JSON.stringify(state)};</script>`);
-    await mockPage.goto("http://opening.mock.test/", { waitUntil: "load" });
-    await mockPage.evaluate(() => document.fonts.ready);
-    await mockPage.waitForTimeout(400);
-    await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-30-opening-${direction}-${lang}-${state}-first.png`) });
-    await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-31-opening-${direction}-${lang}-${state}-full.png`), fullPage: true });
-    const seen = await mockPage.evaluate(() => [...document.querySelectorAll(".try")].filter(el => el.getBoundingClientRect().top < window.innerHeight * 2).length);
-    const drawn = await mockPage.evaluate(() => document.getElementById("root")?.textContent?.length ?? 0);
-    const wide = await mockPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    report.push({ where: where(`opening ${direction} ${lang} ${state}`), triesWithinTwoScreens: seen, drawnChars: drawn });
-    if (drawn < 500) fail(where(`opening ${direction} ${lang}`), `the mock did not draw (${drawn} characters)`);
-    if (wide > 1) fail(where(`opening ${direction} ${lang}`), "scrolls sideways");
+  // the owner picked B («نافذة حية», 2026-12-24 10:07): B and «اطلب أداتك» at 360, 768 and 1440, with today's opening beside them
+  for (const mockSize of vp.width < 500 ? [{ width: 360, height: 780 }] : [{ width: 768, height: 1024 }, vp]) {
+    const mockContext = await browser.newContext({ viewport: mockSize, serviceWorkers: "block", isMobile: mockSize.width < 500, hasTouch: mockSize.width < 900, deviceScaleFactor: mockSize.width < 500 ? 2 : 1 });
+    await mockContext.addInitScript(() => { try { window.localStorage.setItem("project-os-language", "ar"); } catch { /* blocked */ } });
+    const mockPage = await mockContext.newPage();
+    let mockHtml = "";
+    await mockPage.route("http://opening.mock.test/**", async route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === "/") return route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: mockHtml });
+      const answer = await fetch(`${BASE_URL}${url.pathname}`);
+      return route.fulfill({ status: answer.status, contentType: answer.headers.get("content-type") ?? "application/octet-stream", body: Buffer.from(await answer.arrayBuffer()) });
+    });
+    const runs = [];
+    for (const direction of ["B"]) for (const lang of ["ar", "en"]) for (const state of ["today", "passed"]) runs.push([direction, lang, state]);
+    runs.push(["R", "ar", "today"]);
+    for (const [direction, lang, state] of runs) {
+      mockHtml = mock.replaceAll("{{SHOT_ZDE}}", zdeShot).replace("<body>", `<body><script>window.MOCK_LANG=${JSON.stringify(lang)};window.MOCK_DIRECTION=${JSON.stringify(direction)};window.MOCK_STATE=${JSON.stringify(state)};</script>`);
+      await mockPage.goto("http://opening.mock.test/", { waitUntil: "load" });
+      await mockPage.evaluate(() => document.fonts.ready);
+      await mockPage.waitForTimeout(400);
+      await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-30-opening-${direction}-${lang}-${state}-first.png`) });
+      await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-31-opening-${direction}-${lang}-${state}-full.png`), fullPage: true });
+      const seen = await mockPage.evaluate(() => [...document.querySelectorAll(".try")].filter(el => el.getBoundingClientRect().top < window.innerHeight * 2).length);
+      const drawn = await mockPage.evaluate(() => document.getElementById("root")?.textContent?.length ?? 0);
+      const wide = await mockPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      report.push({ where: where(`opening ${direction} ${lang} ${state}`), triesWithinTwoScreens: seen, drawnChars: drawn });
+      if (drawn < 500) fail(where(`opening ${direction} ${lang}`), `the mock did not draw (${drawn} characters)`);
+      if (wide > 1) fail(where(`opening ${direction} ${lang}`), "scrolls sideways");
+    }
+    // today's opening on the same build, for comparison
+    await mockPage.unrouteAll();
+    await mockPage.goto(`${BASE_URL}/products`, { waitUntil: "domcontentloaded" });
+    await mockPage.waitForLoadState("networkidle").catch(() => undefined);
+    await mockPage.waitForTimeout(800);
+    await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-32-opening-current-ar-first.png`) });
+    await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-33-opening-current-ar-full.png`), fullPage: true });
+    await mockContext.close();
   }
-  // today's opening on the same build, for comparison
-  await mockPage.unrouteAll();
-  await mockPage.goto(`${BASE_URL}/products`, { waitUntil: "domcontentloaded" });
-  await mockPage.waitForLoadState("networkidle").catch(() => undefined);
-  await mockPage.waitForTimeout(800);
-  await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-32-opening-current-ar-first.png`) });
-  await mockPage.screenshot({ path: path.join(OUT, `${mockSize.width}-33-opening-current-ar-full.png`), fullPage: true });
-  await mockContext.close();
   // a ready tool: one plain way back to the store in its own header
   await page.goto(`${BASE_URL}/tools/shop-stock/`, { waitUntil: "domcontentloaded" }); await settle();
   const toolBack = await page.evaluate(() => { const a = document.querySelector(".dk-back"); const r = a?.getBoundingClientRect(); const row = [...document.querySelectorAll(".dk-top .wrap > *")].map(el => el.getBoundingClientRect()).filter(b => b.width > 0); return a ? { text: a.textContent, href: a.getAttribute("href"), inView: r.top >= 0 && r.bottom <= 120 && r.width > 0, rows: row.some(b => b.top >= row[0].bottom - 2) ? 2 : 1 } : null; });
