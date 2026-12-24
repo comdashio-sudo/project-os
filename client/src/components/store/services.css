@@ -41,7 +41,7 @@
 .sv-speeds>[data-speed=urgent]{border-color:var(--sv)}
 .sv-speeds>[data-speed=urgent] :is(i,em){color:var(--sv);font-weight:700}
 /* the state of an AI service: a word and a shape, never the colour alone */
-.sv-state{display:inline-flex;align-items:center;gap:7px;width:fit-content;font:700 13.5px/1.6 var(--font-arabic,inherit);color:var(--sl-soft)}
+.sv-state{display:inline-flex;align-items:center;gap:7px;width:fit-content;font-weight:700;font-size:13.5px;line-height:1.6;color:var(--sl-soft)}
 .sv-state::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid currentColor}
 .sv-state[data-state=open]{color:var(--sv)}.sv-state[data-state=open]::before{background:currentColor}
 .sv-state[data-state=soon]{color:var(--sl-amber)}.sv-state[data-state=soon]::before{border-style:dotted}
