@@ -200,6 +200,9 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     const window_ = container.querySelector('[data-section="window"]') as HTMLElement;
     expect(window_.textContent).toContain("SAR 20 too much");
     for (const buy of Array.from(window_.querySelectorAll(".sw-buy"))) expect(buy.textContent).not.toMatch(/[\u0600-\u06FF]/);
+    // the hero's two lines, as approved, in the reader's language and never the Arabic ones
+    const proof = Array.from(container.querySelectorAll(".sw-proof li"), li => li.textContent);
+    expect(proof).toEqual(["Catches the error and says where", "Every figure points to its cell"]);
   });
 });
 
