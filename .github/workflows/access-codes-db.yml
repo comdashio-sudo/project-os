@@ -1,0 +1,36 @@
+name: Access codes QA
+# On the throw-away branch qa/access-codes-db only (never merged): type check, tests, database tests and pictures of the free-access codes.
+on:
+  push:
+    branches: [qa/access-codes-db]
+permissions:
+  contents: write
+concurrency:
+  group: access-codes-qa
+  cancel-in-progress: true
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-throwaway-postgres # secret-scan:allow container-local throw-away value
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/setup-integration-test-db.mjs
+        env:
+          DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/postgres # secret-scan:allow container-local throw-away value
+      - run: pnpm vitest run --no-file-parallelism --sequence.shuffle.files --sequence.seed=7 server/storeAccessCodes.database.test.ts server/productTrials.database.test.ts server/productAccessProviders.database.test.ts server/storeBankTransfer.database.test.ts server/storeCommerce.database.test.ts server/storeSaleGate.database.test.ts server/readySolutionsStore.database.test.ts server/tenantData.database.test.ts server/gate6.matrix.database.test.ts
+        env:
+          DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password
+          TEST_DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
+          TEST_APP_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password
