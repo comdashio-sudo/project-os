@@ -113,16 +113,25 @@ for (const vp of VIEWPORTS) {
   // the store's opening, two directions as pictures only (tests/ui/mock/storeOpening.html), Arabic and English, with the real burger scene in them
   const mock = readFileSync(new URL("./mock/storeOpening.html", import.meta.url), "utf8");
   const burger = `data:image/png;base64,${readFileSync(path.join(OUT, `${vp.width}-21-menu-profit-scene.png`)).toString("base64")}`;
+  // served through page.route, so the production server's security headers (which block an inline script) do not apply to this picture-only file
+  const mockSize = vp.width < 500 ? { width: 360, height: 780 } : vp;
+  await page.setViewportSize(mockSize);
   for (const direction of ["A", "B", "R"]) for (const lang of ["ar", "en"]) {
-    await page.goto(`${BASE_URL}/products`, { waitUntil: "domcontentloaded" });
-    await page.setContent(mock.replaceAll("{{SHOT_BURGER}}", burger).replace("<body>", `<body><script>window.MOCK_LANG=${JSON.stringify(lang)};window.MOCK_DIRECTION=${JSON.stringify(direction)};</script>`), { waitUntil: "load" });
+    const html = mock.replaceAll("{{SHOT_BURGER}}", burger).replace("<body>", `<body><script>window.MOCK_LANG=${JSON.stringify(lang)};window.MOCK_DIRECTION=${JSON.stringify(direction)};</script>`);
+    await page.route(`${BASE_URL}/__opening-mock`, route => route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: html }));
+    await page.goto(`${BASE_URL}/__opening-mock`, { waitUntil: "load" });
+    await page.unroute(`${BASE_URL}/__opening-mock`);
     await page.evaluate(() => document.fonts.ready);
-    await shot(`30-opening-${direction}-${lang}-first`);
-    await page.screenshot({ path: path.join(OUT, `${vp.width}-31-opening-${direction}-${lang}-full.png`), fullPage: true });
+    const name = `${mockSize.width}-30-opening-${direction}-${lang}`;
+    await page.waitForTimeout(400); await page.screenshot({ path: path.join(OUT, `${name}-first.png`) });
+    await page.screenshot({ path: path.join(OUT, `${mockSize.width}-31-opening-${direction}-${lang}-full.png`), fullPage: true });
     const seen = await page.evaluate(() => [...document.querySelectorAll(".try")].filter(el => el.getBoundingClientRect().top < window.innerHeight * 2).length);
-    report.push({ where: where(`opening ${direction} ${lang}`), triesWithinTwoScreens: seen });
+    const drawn = await page.evaluate(() => document.getElementById("root")?.textContent?.length ?? 0);
+    report.push({ where: where(`opening ${direction} ${lang}`), triesWithinTwoScreens: seen, drawnChars: drawn });
+    if (drawn < 500) fail(where(`opening ${direction} ${lang}`), "the mock did not draw");
     if (await sideScroll() > 1) fail(where(`opening ${direction} ${lang}`), "scrolls sideways");
   }
+  await page.setViewportSize(vp);
   // a ready tool: one plain way back to the store in its own header
   await page.goto(`${BASE_URL}/tools/shop-stock/`, { waitUntil: "domcontentloaded" }); await settle();
   const toolBack = await page.evaluate(() => { const a = document.querySelector(".dk-back"); const r = a?.getBoundingClientRect(); const row = [...document.querySelectorAll(".dk-top .wrap > *")].map(el => el.getBoundingClientRect()).filter(b => b.width > 0); return a ? { text: a.textContent, href: a.getAttribute("href"), inView: r.top >= 0 && r.bottom <= 120 && r.width > 0, rows: row.some(b => b.top >= row[0].bottom - 2) ? 2 : 1 } : null; });
