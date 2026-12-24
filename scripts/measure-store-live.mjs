@@ -106,20 +106,36 @@ for (const profile of PROFILES) {
   await cdp.send("Network.emulateNetworkConditions", { offline: false, ...profile.network });
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu });
   let tap = null;
+  // timed inside the page, from the press itself to the first frame that shows the offer's title, by the page's own clock (2026-12-24: timed from this
+  // script, the tool's own waits added about 450 ms live, and about 900 ms on a page that drew its title at once). The press time is kept in
+  // sessionStorage, so a press that loads a new page (the drawn page's plain link) is timed the same way.
+  await page.addInitScript(() => {
+    const mark = () => { try { sessionStorage.setItem("speed-press", String(Date.now())); sessionStorage.setItem("speed-from", location.pathname); } catch { /* storage blocked */ } };
+    addEventListener("pointerdown", mark, { capture: true });
+    const watch = () => {
+      let press = null; let from = null;
+      try { press = Number(sessionStorage.getItem("speed-press")) || null; from = sessionStorage.getItem("speed-from"); } catch { /* storage blocked */ }
+      if (press && location.pathname !== from && [...document.querySelectorAll("h1")].some(h1 => { const box = h1.getBoundingClientRect(); return box.width > 0 && box.height > 0 && getComputedStyle(h1).visibility !== "hidden"; })) { window.__titleShownAt = Date.now() - press; return; }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
   try {
     await page.goto(`${base}/products`, { waitUntil: "commit", timeout: 60_000 });
     await page.waitForTimeout(1000);
     const link = page.locator('a[href^="/products/"][data-cta="details"], #store-first-paint a[href^="/products/"]').first();
     await link.waitFor({ state: "visible", timeout: 20_000 });
-    const target = await link.getAttribute("href");
-    const pressed = Date.now();
     await link.click({ timeout: 20_000 });
-    await page.waitForURL(url => url.pathname === target, { timeout: 20_000, waitUntil: "commit" }); // not its load: the title, not every file of the page
-    // the offer's title as the visitor sees it: in the drawn page or in the app, whichever shows first
-    // checked on every animation frame, not by the locator's own waits, which grow to 500 ms apart and added up to about 450 ms to the measured tap
-    // (live trace 2026-12-24: the title showed 356 ms after the press, the locator saw it at 811 ms)
-    await page.waitForFunction(() => [...document.querySelectorAll("h1")].some(h1 => { const box = h1.getBoundingClientRect(); return box.width > 0 && box.height > 0 && getComputedStyle(h1).visibility !== "hidden"; }), null, { polling: "raf", timeout: 20_000 });
-    tap = Date.now() - pressed;
+    // a press on the drawn page's plain link loads a new page, which ends the first page's context: then wait on the new one
+    for (let attempt = 0; attempt < 3 && tap === null; attempt += 1) {
+      try {
+        await page.waitForFunction(() => typeof window.__titleShownAt === "number", null, { polling: "raf", timeout: 20_000 });
+        tap = await page.evaluate(() => window.__titleShownAt);
+      } catch (error) {
+        if (!/context|navigat|destroyed/i.test(String(error))) throw error;
+        await page.waitForLoadState("domcontentloaded", { timeout: 20_000 }).catch(() => undefined);
+      }
+    }
   } catch { tap = null; }
   taps.push({ profile: profile.name, tap });
   await context.close();
