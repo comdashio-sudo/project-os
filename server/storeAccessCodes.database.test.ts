@@ -7,6 +7,7 @@ import { getDb } from "./db";
 import { assertToolOperation, getToolAccess } from "./productTrials";
 import { appRouter } from "./routers";
 import { accessEnd, freeAccessOf, redeemAccessCode, resetAccessCodeLimitsForTests } from "./storeAccessCodes";
+import { sampleInvestInput } from "@shared/investFeasibility";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 
 // every tool counts as open here except the ones a test closes, and none has a closed period (its days would stand still, shared/ownFilePause.ts)
@@ -188,7 +189,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the owner's 
 
   it("the owner's own code opens a closed tool on his own account only, marked as not yet checked; nobody else gets in, by the code or around it", async () => {
     closed.add("INVEST");
-    const sample = { data: SAMPLE_INVEST_INPUT as never, format: "csv" as const };
+    const sample = { data: sampleInvestInput(), format: "csv" as const };
     const mine = await make({ maxPeople: 5 });
     // before he uses a code, being the owner is not enough; and a customer with the same code stays out
     expect(await answer(caller("admin").investSimulator.export(sample))).toBe("PROJECT_OS_OWN_FILE_CLOSED");
