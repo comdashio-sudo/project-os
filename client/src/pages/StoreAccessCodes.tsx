@@ -68,6 +68,8 @@ export default function StoreAccessCodes() {
       </div>
     </div>
   ) : null;
+  // the list's button is written left to right by its library; in Arabic and Urdu its words start at the right like every other field here
+  const side = language === "en" ? undefined : "[direction:rtl]";
   const fresh = made ? data?.codes.find(item => item.id === made) : undefined;
   return (
     <DirectionProvider direction="a">
@@ -84,14 +86,14 @@ export default function StoreAccessCodes() {
           {data ? <Card className="p-4"><CheckedForm serverError={create.error} className="flex flex-col gap-4" aria-label={t.make} data-form="new-code" onSubmit={(event: React.FormEvent) => { event.preventDefault(); create.mutate({ product: product as Parameters<typeof create.mutate>[0]["product"], lengthCount: presetCount, lengthUnit: presetUnit, maxPeople: whole(draft.people), usableUntil: endOfRiyadhDay(draft.until).toISOString(), note: draft.note.trim() }); }}>
             <h2 className="text-xl font-semibold">{t.make}</h2>
             <div className="grid gap-4 md:grid-cols-2">
-              <Field label={t.tool}>{props => <Select id={props.id} aria-label={t.tool} value={product} onValueChange={value => setDraft({ ...draft, product: value })} options={tools.map(tool => ({ value: tool.id, label: tool.open ? tool.name[lang] : `${tool.name[lang]} (${t.closedMark})` }))} />}</Field>
-              <Field label={t.length}>{props => <Select id={props.id} aria-label={t.length} value={draft.length} onValueChange={value => setDraft({ ...draft, length: value as typeof draft.length })} options={LENGTHS.map(value => ({ value, label: value === "other" ? t.other : accessLength(Number(value.split("-")[0]), value.split("-")[1] as "day" | "month", language) }))} />}</Field>
+              <Field label={t.tool}>{props => <Select id={props.id} aria-label={t.tool} value={product} onValueChange={value => setDraft({ ...draft, product: value })} className={side} options={tools.map(tool => ({ value: tool.id, label: tool.name[lang], description: tool.open ? undefined : t.closedMark }))} />}</Field>
+              <Field label={t.length}>{props => <Select id={props.id} aria-label={t.length} value={draft.length} className={side} onValueChange={value => setDraft({ ...draft, length: value as typeof draft.length })} options={LENGTHS.map(value => ({ value, label: value === "other" ? t.other : accessLength(Number(value.split("-")[0]), value.split("-")[1] as "day" | "month", language) }))} />}</Field>
               {draft.length === "other" ? <>
                 <Field label={t.count}>{props => <TextInput {...props} dir="ltr" inputMode="numeric" required maxLength={3} value={draft.count} onChange={event => setDraft({ ...draft, count: event.target.value })} />}</Field>
-                <Field label={t.unit}>{props => <Select id={props.id} aria-label={t.unit} value={draft.unit} onValueChange={value => setDraft({ ...draft, unit: value as "day" | "month" })} options={[{ value: "day", label: t.day }, { value: "month", label: t.month }]} />}</Field>
+                <Field label={t.unit}>{props => <Select id={props.id} aria-label={t.unit} value={draft.unit} className={side} onValueChange={value => setDraft({ ...draft, unit: value as "day" | "month" })} options={[{ value: "day", label: t.day }, { value: "month", label: t.month }]} />}</Field>
               </> : null}
               <Field label={t.people} hint={t.peopleHint}>{props => <TextInput {...props} dir="ltr" inputMode="numeric" required maxLength={4} value={draft.people} onChange={event => setDraft({ ...draft, people: event.target.value })} />}</Field>
-              <Field label={t.until} hint={t.untilHint}>{props => <TextInput {...props} type="date" dir="ltr" required min={riyadhDay(Date.now())} value={draft.until} onChange={event => setDraft({ ...draft, until: event.target.value })} />}</Field>
+              <Field label={t.until} hint={t.untilHint}>{props => <TextInput {...props} type="date" dir="ltr" className="[color-scheme:dark]" required min={riyadhDay(Date.now())} value={draft.until} onChange={event => setDraft({ ...draft, until: event.target.value })} />}</Field>
               <Field label={t.note} hint={t.noteHint} optional className="md:col-span-2">{props => <TextInput {...props} maxLength={80} value={draft.note} onChange={event => setDraft({ ...draft, note: event.target.value })} />}</Field>
             </div>
             {chosen && !chosen.open && tools.some(tool => tool.open) ? <p role="note" className="text-sm font-semibold text-warning-soft-foreground" data-tool-closed>{t.closedNow}</p> : null}

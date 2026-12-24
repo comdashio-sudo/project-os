@@ -66,6 +66,8 @@ describe("the trial screen of a tool (D126)", () => {
     expect(screen.getByRole("status").textContent).toContain("ينتهي وحده ولا يُخصم منك شيء");
     expect(free.container.querySelector("[data-free-until]")?.textContent).toContain("2027");
     expect(free.container.querySelector('[data-cta="have-code"]')).toBeNull();
+    // the trial's own rules («locked until payment») would contradict it
+    expect(free.container.querySelector("[data-trial-rules]")).toBeNull();
     free.unmount();
     state.access = { state: "identity_required", trialEndsAt: null, allowed: locked, reviewRequired: false, freeUntil: null, freeEnded: true } as never;
     const ended = render(<TryTool />);
