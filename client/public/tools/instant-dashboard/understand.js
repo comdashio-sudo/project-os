@@ -160,6 +160,14 @@
     return Object.assign({}, t, { names: dims.map(d => t.names[d]).concat([dimHead, amountHead]), body: body, spreadCols: valueIdx.length });
   }
 
+  /* Words that say what kind of thing a name is, not which one. «فرع العليا» and «العليا» may be one branch: that is offered, never done silently.
+     Words on one line are the same kind; «معرض الرياض» and «مستودع الرياض» are two kinds, so those two are not offered as one. */
+  const KINDS = ['فرع الفرع فروع branch br برانچ شاخ', 'معرض المعرض صاله showroom gallery شوروم', 'مستودع المستودع مخزن المخزن warehouse depot گودام', 'متجر المتجر محل المحل بقاله store shop outlet mart اسٹور دکان', 'مكتب المكتب office دفتر', 'مطعم المطعم restaurant ریسٹورنٹ', 'مقهي المقهي كافيه كوفي cafe coffee کیفے', 'مصنع المصنع factory plant فیکٹری', 'شركه الشركه company co corp corporation inc incorporated ltd limited llc wll کمپنی لمیٹڈ', 'موسسه الموسسه establishment est ادارہ', 'مجموعه المجموعه group گروپ',
+    'منتج المنتج صنف الصنف product item sku پروڈکٹ آئٹم', 'فيه الفيه قسم القسم category dept department section کیٹیگری شعبہ', 'عميل العميل زبون customer client گاہک', 'السيد سيد الاستاذ استاذ السيده ا mr mrs ms miss جناب محترم صاحب', 'المهندس مهندس م eng engineer انجینئر', 'الدكتور دكتور د dr doctor ڈاکٹر', 'مندوب المندوب بائع البائع كاشير موظف salesperson salesman rep cashier agent سیلزمین', 'مدينه المدينه حي الحي منطقه city district area region شہر علاقہ'];
+  const TAIL = new Set('المحدوده محدوده ذ م مم التجاريه للتجاره trading'.split(' ').map(w => DK.nameKey(w)).filter(w => w.length > 1)), KIND = new Map(); KINDS.forEach((l, i) => l.split(' ').forEach(w => KIND.set(DK.nameKey(w), i)));
+  /** {core, kinds}: the name without kind words at its start or end, and without the article «ال». A name made of kind words only is left alone. */
+  const mCore = new Map(); function coreOf(name) { return memo(mCore, name, n => { let w = nameKey(n).split(' ').filter(Boolean); const all = w.slice(), kinds = []; const take = x => { if (w.length < 2 || !(KIND.has(x) || TAIL.has(x))) return false; if (KIND.has(x)) kinds.push(KIND.get(x)); return true; }; while (take(w[0])) w.shift(); while (take(w[w.length - 1])) w.pop(); if (w.length === 1 && KIND.has(w[0])) w = all; return { plain: w.join(' '), core: w.map(x => (/^ال.{3,}/.test(x) ? x.slice(2) : x)).join(' '), kinds: kinds.sort().join() }; }); }
+
   /* ---------- 2. understand ---------- */
   const TXT = { month: { ar: 'الشهر', en: 'Month', ur: 'مہینہ' }, sales: { ar: 'المبيعات', en: 'Sales', ur: 'فروخت' }, branch: { ar: 'الفرع', en: 'Branch', ur: 'برانچ' }, sheet: { ar: 'الورقة', en: 'Sheet', ur: 'شیٹ' }, file: { ar: 'الملف', en: 'File', ur: 'فائل' }, section: { ar: 'القسم في الملف', en: 'Section in the file', ur: 'فائل کا حصہ' }, col: { ar: 'عمود ', en: 'Column ', ur: 'کالم ' } };
   /** A number or a date that can be read two ways may still be proved by the file itself: only one reading makes the printed totals add up,
@@ -436,15 +444,21 @@
     /* ----- records ----- */
     const dimIdx = cols.map((c, i) => i).filter(i => DIM[roles[i]]), skip = D('skip'), left = { noAmount: [], broken: [], currency: 0, cancelled: 0, bare: [], user: [] }, recs = [];
     // names that differ only in case or spaces are one name (said, and can be undone); other spellings are offered
-    const canon = {}, merged = [], offers = [];
+    const canon = {}, merged = [], offers = [], compared = [];
     dimIdx.forEach(i => {
       if (cols[i].virtual) return; const cnt = new Map(); rows.forEach((r, k) => { if (kind[k] === 'data' && filled(r.v[i])) { const n = show(r.v[i]).replace(/\s+/g, ' '); cnt.set(n, (cnt.get(n) || 0) + 1); } });
       if (cnt.size > 4000) return; const map = canon[i] = {}, tier = f => { const g = new Map(); cnt.forEach((n, v) => { const k = f(map[v] || v); if (!g.has(k)) g.set(k, new Map()); const x = map[v] || v; g.get(k).set(x, (g.get(k).get(x) || 0) + n); }); return g; };
       tier(v => DK.latinDigits(v).normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0640]/g, '')).forEach((m, k) => { if (m.size < 2) return; const forms = Array.from(m.entries()).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? 1 : -1)), id = cols[i].key + '|' + k; if (D('merge')[id] === false) return; forms.slice(1).forEach(x => { map[x[0]] = forms[0][0]; }); merged.push({ id: id, col: i, column: cols[i].name, keep: forms[0][0], forms: forms.map(x => x[0]) }); });
       tier(v => nameKey(v)).forEach((m, k) => { if (m.size < 2 || !k) return; const forms = Array.from(m.entries()).sort((a, b) => b[1] - a[1]), id = cols[i].key + '~' + k, a = D('merge')[id], o = { id: id, col: i, column: cols[i].name, keep: forms[0][0], forms: forms.map(x => x[0]) }; if (a === true) { Object.keys(map).forEach(z => { if (forms.some(x => x[0] === map[z])) map[z] = forms[0][0]; }); forms.slice(1).forEach(x => { map[x[0]] = forms[0][0]; }); merged.push(o); } else if (a === undefined) offers.push(o); });
-      if (cnt.size <= 60 && ['branch', 'customer', 'person', 'category', 'product', 'dim'].includes(roles[i])) { // one letter apart, one of them rare
-        const names = Array.from(new Set(Array.from(cnt.keys()).map(v => map[v] || v))), c2 = v => add(Array.from(cnt.entries()).filter(e => (map[e[0]] || e[0]) === v).map(e => e[1]));
-        names.forEach(a => names.forEach(b => { if (a === b || c2(a) * 3 > c2(b) || a.length < 4 || /\d/.test(a + b) || !oneWordTypo(nameKey(a), nameKey(b))) return; const id = cols[i].key + '≈' + nameKey(a) + '>' + nameKey(b), x = D('merge')[id], o = { id: id, col: i, column: cols[i].name, keep: b, forms: [b, a], typo: true }; if (x === true) { Object.keys(map).forEach(z => { if (map[z] === a) map[z] = b; }); map[a] = b; merged.push(o); } else if (x === undefined) offers.push(o); }));
+      if (['branch', 'customer', 'person', 'category', 'product', 'dim'].includes(roles[i])) {
+        const names = Array.from(new Set(Array.from(cnt.keys()).map(v => map[v] || v))), c2 = new Map(); cnt.forEach((n, v) => { const x = map[v] || v; c2.set(x, (c2.get(x) || 0) + n); }); const at = v => map[v] || v, seenPair = new Set();
+        const offer = (a, b, more) => { const id = cols[i].key + '≈' + nameKey(a) + '>' + nameKey(b), x = D('merge')[id], o = Object.assign({ id: id, col: i, column: cols[i].name, keep: b, forms: [b, a] }, more); if (x === true) { const to = at(b), from = at(a); if (to !== from) { Object.keys(map).forEach(z => { if (map[z] === from) map[z] = to; }); map[from] = to; map[a] = to; } merged.push(o); } else if (x === undefined) offers.push(o); };
+        // one name with a kind word before or after it, or with «ال», and the same name without
+        const g = new Map(); names.forEach(v => { const c = coreOf(v).core; if (!c) return; if (!g.has(c)) g.set(c, []); g.get(c).push(v); });
+        g.forEach(l => { if (l.length < 2) return; l.sort((a, b) => c2.get(b) - c2.get(a) || (a < b ? -1 : 1)); const bare = l.filter(v => !coreOf(v).kinds), pair = (a, b) => { const k = [a, b].sort().join('\u0001'); if (seenPair.has(k)) return; seenPair.add(k); if (c2.get(a) > c2.get(b)) offer(b, a, { kindWord: true }); else offer(a, b, { kindWord: true }); }; l.forEach((v, x) => l.slice(x + 1).forEach(w => { if (nameKey(v) === nameKey(w)) return; const p = coreOf(v).kinds, q = coreOf(w).kinds; if (p === q || (!p || !q) && (bare[0] === v || bare[0] === w)) pair(w, v); })); });
+        // one letter apart, one of them rare
+        if (names.length <= 300) names.forEach(a => names.forEach(b => { if (a === b || c2.get(a) * 3 > c2.get(b) || a.length < 4 || /\d/.test(a + b) || coreOf(a).core === coreOf(b).core || !oneWordTypo(coreOf(a).plain, coreOf(b).plain)) return; offer(a, b, { typo: true }); }));
+        compared.push({ column: cols[i].name, n: names.length, typo: names.length <= 300, scripts: names.some(v => /[\u0600-\u06FF]/.test(v)) && names.some(v => /[a-z]/i.test(v) && !/[\u0600-\u06FF]/.test(v)) });
       }
     });
     const rename = D('rename');
@@ -564,7 +578,7 @@
 
     // what was checked, said plainly (instead of a blanket «your data is fine»)
     const C = (k, n, ok) => out.checks.push({ k: k, n: n, ok: ok }), bad = k => !flags.some(f => f.kind === k);
-    C('rows', recs.length, true); if (checkedTotals) C('totals', checkedTotals, bad('TOTAL_MISMATCH')); C('dup', recs.length, bad('DUPLICATE_ROW')); if (pos.length >= 5) C('odd', pos.length, bad('OUTLIER_LOW') && bad('OUTLIER_HIGH') && bad('PRICE_JUMP')); if (arithOn) C('arith', arith.n, bad('ARITHMETIC')); if (out.vatChecked) C('vat', out.vatChecked, bad('VAT')); if (line.length) C('months', new Set(line.map(x => x.ym)).size, !missing.length); if (oi >= 0 && out.invoiceRun) C('invoices', out.invoiceRun, bad('INVOICE_GAP') && bad('INVOICE_REUSED')); C('names', dimIdx.length, !offers.length);
+    C('rows', recs.length, true); if (checkedTotals) C('totals', checkedTotals, bad('TOTAL_MISMATCH')); C('dup', recs.length, bad('DUPLICATE_ROW')); if (pos.length >= 5) C('odd', pos.length, bad('OUTLIER_LOW') && bad('OUTLIER_HIGH') && bad('PRICE_JUMP')); if (arithOn) C('arith', arith.n, bad('ARITHMETIC')); if (out.vatChecked) C('vat', out.vatChecked, bad('VAT')); if (line.length) C('months', new Set(line.map(x => x.ym)).size, !missing.length); if (oi >= 0 && out.invoiceRun) C('invoices', out.invoiceRun, bad('INVOICE_GAP') && bad('INVOICE_REUSED')); if (compared.length) { C('names', compared.reduce((t, x) => t + x.n, 0), !offers.length); out.checks[out.checks.length - 1].cols = compared; }
 
     const mapping = { roles: roles }; roles.forEach((r, i) => { if (SINGLE.indexOf(r) >= 0) mapping[r] = i; });
     const missingAmount = amt < 0 && !useQP && !asks.some(a => a.id === 'amount' || a.kind === 'spread');
