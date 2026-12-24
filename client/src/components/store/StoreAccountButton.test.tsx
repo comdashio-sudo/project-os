@@ -26,16 +26,11 @@ describe("the store header's account button", () => {
       unmount();
     }
   });
-  it("reserves the room of both labels in every state, so the header beside it does not move when the label appears", () => {
-    for (const [settled, authenticated] of [[false, false], [true, true], [true, false]] as const) {
-      state.settled = settled; state.authenticated = authenticated;
-      const { container, unmount } = mount();
-      const slot = container.firstElementChild as HTMLElement;
-      expect(slot.style.display).toBe("inline-grid");
-      expect(Array.from(slot.children).map(child => child.textContent).sort()).toEqual(["تسجيل الدخول", "مساحة عملي"]);
-      expect(Array.from(slot.children).every(child => (child as HTMLElement).style.gridArea === "1 / 1")).toBe(true);
-      unmount();
-    }
+  it("while it waits, keeps the room of the sign-in button only, what a visitor then sees, and never both labels side by side", () => {
+    const { container } = mount();
+    const slot = container.querySelector('[data-cta="account-loading"]') as HTMLElement;
+    expect(Array.from(slot.children).map(child => child.textContent)).toEqual(["تسجيل الدخول"]);
+    expect((slot.firstElementChild as HTMLElement).style.visibility).toBe("hidden");
   });
   it("then shows the one label that is true: the workspace for a signed-in person, sign in for a visitor", () => {
     state.settled = true; state.authenticated = true;

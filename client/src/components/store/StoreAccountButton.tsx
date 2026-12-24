@@ -6,8 +6,9 @@ import React from "react";
 
 // One account button for every store header (the store and each product page), so both read the same. Live check 2026-12-24: the product page painted
 // «تسجيل الدخول» and then switched to «مساحة عملي» for a signed-in visitor, because the copy drawn at build time cannot know who is signed in. Until the
-// sign-in state has been asked and answered (always so in the drawn copy) the slot shows nothing. The slot holds both labels in one grid cell, the one
-// not shown invisible, so it is as wide as the wider label in every state and nothing beside it moves when the label appears.
+// sign-in state has been asked and answered (always so in the drawn copy) the slot shows nothing, and keeps the room of the sign-in button, which is what a
+// visitor (nearly every buyer) then sees, so nothing beside it moves. The two labels are not both reserved: «My workspace» is wider, and at 390 px in English
+// the two together pushed the header past the screen's edge (CI screenshots, 2026-12-24).
 export function StoreAccountButton({ myWorkspace, signIn }: { myWorkspace: string; signIn: string }) {
   const { isAuthenticated, loading, settled } = useAuth();
   const known = settled && !loading;
@@ -15,13 +16,8 @@ export function StoreAccountButton({ myWorkspace, signIn }: { myWorkspace: strin
   const shown = !known
     ? null
     : isAuthenticated
-      ? <Link key="workspace" href="/workspace" className="sl-btn sl-btn-ghost" data-cta="my-workspace" style={{ gridArea: "1 / 1" }}>{myWorkspace}</Link>
-      : <Button key="sign-in" variant="secondary" data-cta="sign-in" style={{ gridArea: "1 / 1" }} onClick={() => startLogin()}>{signIn}</Button>;
-  return (
-    <span data-cta={known ? undefined : "account-loading"} style={{ display: "inline-grid" }}>
-      {known && isAuthenticated ? null : ghost(myWorkspace, "ghost-workspace")}
-      {known && !isAuthenticated ? null : ghost(signIn, "ghost-sign-in")}
-      {shown}
-    </span>
-  );
+      ? <Link key="workspace" href="/workspace" className="sl-btn sl-btn-ghost" data-cta="my-workspace">{myWorkspace}</Link>
+      : <Button key="sign-in" variant="secondary" data-cta="sign-in" onClick={() => startLogin()}>{signIn}</Button>;
+  if (shown) return shown;
+  return <span data-cta="account-loading" style={{ display: "inline-grid" }}>{ghost(signIn, "ghost-sign-in")}</span>;
 }
