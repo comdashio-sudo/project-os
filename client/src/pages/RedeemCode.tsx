@@ -5,7 +5,7 @@ import { riyadhDate } from "@/components/store/accessLength";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
-import { DASHIO_TOOLS } from "@shared/storeCatalog";
+import { DASHIO_TOOLS, EXPERIMENTAL_WORDS } from "@shared/storeCatalog";
 import React, { useState } from "react";
 import { Link } from "wouter";
 import "./Products.store.css";
@@ -46,6 +46,7 @@ export default function RedeemCode() {
           {redeem.data?.opened ? (
             <Card as="section" className="flex flex-col gap-3 p-4" data-redeemed={redeem.data.product}>
               <p role="status" className="text-base font-semibold">{t.done(tool?.name[lang] ?? "")}</p>
+              {redeem.data.experimental ? <p role="note" className="rounded-[var(--radius)] bg-warning-soft p-3 text-sm font-semibold text-warning-soft-foreground" data-experimental>{EXPERIMENTAL_WORDS[lang]}</p> : null}
               <p className="text-sm">{t.until}: {riyadhDate(redeem.data.endsAt, language)}. {t.nothing}</p>
               {tool?.staticPath ? <a href={tool.staticPath} className={openClass} data-cta="open-tool">{t.open}</a> : tool?.screenPath ? <Link href={tool.screenPath} className={openClass} data-cta="open-tool">{t.open}</Link> : null}
             </Card>
