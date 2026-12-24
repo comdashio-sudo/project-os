@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
 import { Link } from "wouter";
 import "./Products.store.css";
+import "./storeAccessCodes.css";
 
 // Owner, 2026-12-24: he makes a free-access code from his phone (which tool, for how long), copies it, sees who used it, and stops it. Whether he may is
 // decided on the SERVER (server/storeAccessCodes.ts, users.role = 'admin' on every call); this page only shows what the server answers. The readable code
@@ -61,7 +62,7 @@ export default function StoreAccessCodes() {
   type Code = NonNullable<typeof data>["codes"][number];
   const codeBox = (item: Code) => shown[item.id] ? (
     <div className="flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-muted p-3" data-code-shown>
-      <code dir="ltr" className="select-all break-all text-center text-xl font-bold tracking-wider">{shown[item.id]}</code>
+      <code dir="ltr" className="select-all break-all text-center text-xl font-bold ac-code">{shown[item.id]}</code>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="button" className="min-h-11" data-cta="copy-code" onClick={() => copy(`${item.id}-code`, shown[item.id])}>{copied === `${item.id}-code` ? t.copied : t.copy}</Button>
         <Button type="button" variant="secondary" className="min-h-11" data-cta="copy-message" onClick={() => copy(`${item.id}-message`, freeAccessMessage({ tool: nameOf(item.product), length: accessLength(item.lengthCount, item.lengthUnit, language), code: shown[item.id], link: `${window.location.origin}/redeem`, until: riyadhDate(item.usableUntil, language) }, language))}>{copied === `${item.id}-message` ? t.copied : t.copyMessage}</Button>
@@ -69,7 +70,7 @@ export default function StoreAccessCodes() {
     </div>
   ) : null;
   // the list's button is written left to right by its library; in Arabic and Urdu its words start at the right like every other field here
-  const side = language === "en" ? undefined : "[direction:rtl]";
+  const side = language === "en" ? undefined : "ac-side";
   const fresh = made ? data?.codes.find(item => item.id === made) : undefined;
   return (
     <DirectionProvider direction="a">
@@ -93,11 +94,11 @@ export default function StoreAccessCodes() {
                 <Field label={t.unit}>{props => <Select id={props.id} aria-label={t.unit} value={draft.unit} className={side} onValueChange={value => setDraft({ ...draft, unit: value as "day" | "month" })} options={[{ value: "day", label: t.day }, { value: "month", label: t.month }]} />}</Field>
               </> : null}
               <Field label={t.people} hint={t.peopleHint}>{props => <TextInput {...props} dir="ltr" inputMode="numeric" required maxLength={4} value={draft.people} onChange={event => setDraft({ ...draft, people: event.target.value })} />}</Field>
-              <Field label={t.until} hint={t.untilHint}>{props => <><TextInput {...props} type="date" dir="ltr" className="[color-scheme:dark]" required min={riyadhDay(Date.now())} value={draft.until} onChange={event => setDraft({ ...draft, until: event.target.value })} />{/^\d{4}-\d{2}-\d{2}$/.test(draft.until) ? <span className="text-sm font-semibold" data-until-words>{formatDate(draft.until, language)}</span> : null}</>}</Field>
+              <Field label={t.until} hint={t.untilHint}>{props => <><TextInput {...props} type="date" dir="ltr" className="ac-date" required min={riyadhDay(Date.now())} value={draft.until} onChange={event => setDraft({ ...draft, until: event.target.value })} />{/^\d{4}-\d{2}-\d{2}$/.test(draft.until) ? <span className="text-sm font-semibold" data-until-words>{formatDate(draft.until, language)}</span> : null}</>}</Field>
               <Field label={t.note} hint={t.noteHint} optional className="md:col-span-2">{props => <TextInput {...props} maxLength={80} value={draft.note} onChange={event => setDraft({ ...draft, note: event.target.value })} />}</Field>
             </div>
             {chosen && !chosen.open && tools.some(tool => tool.open) ? <p role="note" className="text-sm font-semibold text-warning-soft-foreground" data-tool-closed>{t.closedNow}</p> : null}
-            <Button type="submit" className="min-h-11 w-full sm:w-fit" data-cta="create-code" disabled={create.isPending || !product || !draft.until || presetCount < 1 || whole(draft.people) < 1}>{create.isPending ? t.creating : t.create}</Button>
+            <Button type="submit" className="min-h-11 w-full ac-fit" data-cta="create-code" disabled={create.isPending || !product || !draft.until || presetCount < 1 || whole(draft.people) < 1}>{create.isPending ? t.creating : t.create}</Button>
             {fresh ? <div role="status" className="flex flex-col gap-2" data-new-code><p className="text-sm font-semibold">{t.ready}: {nameOf(fresh.product)}، {accessLength(fresh.lengthCount, fresh.lengthUnit, language)}</p>{codeBox(fresh)}</div> : null}
           </CheckedForm></Card> : null}
 

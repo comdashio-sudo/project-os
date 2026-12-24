@@ -9,6 +9,7 @@ import { DASHIO_TOOLS } from "@shared/storeCatalog";
 import React, { useState } from "react";
 import { Link } from "wouter";
 import "./Products.store.css";
+import "./storeAccessCodes.css";
 
 // Owner, 2026-12-24: where a customer enters the free-access code he gave them. The server decides everything (server/storeAccessCodes.ts); the code goes in
 // the request's body only, never in the address. A tool that runs in the browser opens on its own page with a full navigation, the others inside the app.
@@ -24,7 +25,7 @@ export default function RedeemCode() {
   const [code, setCode] = useState("");
   const redeem = trpc.storeAccess.redeem.useMutation({ onSuccess: result => { if (!result.opened) return; setCode(""); void utils.productTrials.access.invalidate(); } });
   const tool = redeem.data ? DASHIO_TOOLS.find(item => item.id === redeem.data?.product) : undefined;
-  const openClass = "inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground sm:w-fit";
+  const openClass = "inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground ac-fit";
   return (
     <DirectionProvider direction="a">
       <main className="store-c min-h-screen bg-background text-foreground" data-page="redeem">
@@ -50,8 +51,8 @@ export default function RedeemCode() {
             </Card>
           ) : (
             <Card as="section" className="p-4"><CheckedForm className="flex flex-col gap-4" serverError={redeem.error} aria-label={t.title} onSubmit={(event: React.FormEvent) => { event.preventDefault(); redeem.mutate({ code }); }}>
-              <Field label={t.code} hint={t.hint}>{props => <TextInput {...props} dir="ltr" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} className="min-h-12 text-center text-lg font-semibold tracking-wider" value={code} onChange={event => setCode(event.target.value)} />}</Field>
-              <Button type="submit" className="min-h-11 w-full sm:w-fit" data-cta="redeem-code" disabled={redeem.isPending || code.trim().length < 12}>{redeem.isPending ? t.going : t.go}</Button>
+              <Field label={t.code} hint={t.hint}>{props => <TextInput {...props} dir="ltr" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} className="min-h-12 text-center text-lg font-semibold ac-code" value={code} onChange={event => setCode(event.target.value)} />}</Field>
+              <Button type="submit" className="min-h-11 w-full ac-fit" data-cta="redeem-code" disabled={redeem.isPending || code.trim().length < 12}>{redeem.isPending ? t.going : t.go}</Button>
             </CheckedForm></Card>
           )}
         </div>
