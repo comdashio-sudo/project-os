@@ -17,6 +17,8 @@ import ForCompanies from "@/pages/ForCompanies";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
+import { OFF_SALE_SKUS, ownFileOpen, storeListed } from "@shared/storeCatalog";
+import { offerSeo, STORE_PAGE_SEO, type OfferState, type SeoEntry } from "@shared/storeSeo";
 // the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
 export { ownFileOpenSlug } from "@shared/storeCatalog";
 
@@ -41,4 +43,37 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
       </QueryClientProvider>
     </trpc.Provider>
   );
+}
+
+// ---- search and link previews (coordinator's order 2026-12-24): what each store page's <head> says, in the three languages (shared/storeSeo.ts) ----
+
+type SeedPrice = { sku: string; amountHalalas: number; vatHalalas: number; unit: string; tools?: readonly string[] };
+export type SeoPage = { path: string; slug: string | null; seo: SeoEntry; kind: "website" | "product"; state: OfferState; prices: SeedPrice[]; image: string | null };
+
+const offerState = (offer: ReturnType<typeof buildOffers>[number]): OfferState => {
+  if (offer.kind === "soon" || offer.pitch.readiness === "soon") return "soon";
+  if (offer.pitch.readiness === "preview") return "preview";
+  if (!storeListed(offer.id) || (offer.item?.platform === "TASLEEM" && offer.item.status !== "ready")) return "testing";
+  if (offer.item?.kind === "tool" && !ownFileOpen(offer.id)) return "sample_only";
+  return "open";
+};
+
+/** Every store page the build writes, with its words and, for an open product, the prices the live server gave at build time (none otherwise). */
+export function storeSeoPages(storefront: { items?: readonly SeedPrice[] } | null | undefined): SeoPage[] {
+  const priced = new Map((storefront?.items ?? []).filter(row => !OFF_SALE_SKUS.includes(row.sku)).map(row => [row.sku, row] as const));
+  const pages: SeoPage[] = [
+    { path: "/", slug: null, seo: STORE_PAGE_SEO["/"], kind: "website", state: "open", prices: [], image: null },
+    { path: "/policies", slug: null, seo: STORE_PAGE_SEO["/policies"], kind: "website", state: "open", prices: [], image: null },
+  ];
+  const seen = new Set<string>();
+  for (const offer of buildOffers()) {
+    const path = offerPath(offer, "ar");
+    if (!/^\/products\/[^/]+$/.test(path) || seen.has(path)) continue;
+    seen.add(path);
+    const state = offerState(offer);
+    const name = offer.name ?? offer.item?.name ?? offer.pitch.outcome;
+    const prices = state === "open" ? offer.pitch.priceSkus.map(sku => priced.get(sku)).filter((row): row is SeedPrice => !!row && (row.tools ?? []).every(ownFileOpen)) : [];
+    pages.push({ path, slug: path.slice("/products/".length), seo: offerSeo({ id: offer.id, name, outcome: offer.pitch.outcome, state }), kind: "product", state, prices, image: null });
+  }
+  return pages;
 }
