@@ -241,3 +241,12 @@ BEGIN
   RAISE NOTICE 'project_os_apply_conventions: % tables, % applied, % already matched', swept, reapplied, swept - reapplied;
   RETURN swept;
 END $fn$;
+--> statement-breakpoint
+-- The proof that this file touches no existing data, made by the database itself inside the release (owner's yes, 2026-12-24, covers two new tables and one
+-- wider rule only): if this transaction inserted, changed or deleted one row in any table, it stops here and nothing of it is kept.
+DO $c$
+DECLARE touched text;
+BEGIN
+  SELECT string_agg(relname, ', ') INTO touched FROM pg_stat_xact_user_tables WHERE schemaname = 'public' AND n_tup_ins + n_tup_upd + n_tup_del > 0;
+  IF touched IS NOT NULL THEN RAISE EXCEPTION 'PROJECT_OS_0088_TOUCHED_ROWS: %', touched; END IF;
+END $c$;
