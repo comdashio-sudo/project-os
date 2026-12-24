@@ -25,7 +25,7 @@ const START = S.invoices.findIndex(invoice => invoice.id === "total");
 
 const TEXT = {
   ar: {
-    reader: "قارئ الفاتورة الضريبية", sample: "Zero Data Entry · فواتير مثال", types: "Word · PDF",
+    reader: "موظف المستندات يقرأ الفاتورة", sample: "Zero Data Entry · فواتير مثال", types: "Word · PDF",
     title: "فاتورة مثال كما قرأها: خاناتها في Excel وحسابها مراجَع",
     pick: "اختر فاتورة", invoice: (n: number) => `فاتورة ${n}`, pickAria: (n: number, seller: string) => `اعرض الفاتورة ${n} من ${seller}`,
     seenClean: "سليمة", seenFlag: "فيها خطأ",
@@ -43,7 +43,7 @@ const TEXT = {
     note: "فواتير مختلَقة قرأها قارئ Zero Data Entry نفسه، والجدول هو ملف التصدير نفسه. يقرأ ترويسة الفاتورة ومجاميعها، لا أسطر البنود.",
   },
   en: {
-    reader: "Tax invoice reader", sample: "Zero Data Entry · sample invoices", types: "Word · PDF",
+    reader: "Zero Data Entry reads the invoice", sample: "Zero Data Entry · sample invoices", types: "Word · PDF",
     title: "A sample invoice as it was read: its fields in Excel, its sums checked",
     pick: "Choose an invoice", invoice: (n: number) => `Invoice ${n}`, pickAria: (n: number, seller: string) => `Show invoice ${n} from ${seller}`,
     seenClean: "right", seenFlag: "has an error",
@@ -61,7 +61,7 @@ const TEXT = {
     note: "Made-up invoices read by Zero Data Entry's own reader; the sheet is its own export file. It reads the invoice's header and totals, not its item lines.",
   },
   ur: {
-    reader: "ٹیکس انوائس ریڈر", sample: "Zero Data Entry · مثالی انوائسز", types: "Word یا PDF فائل",
+    reader: "Zero Data Entry انوائس پڑھتا ہے", sample: "Zero Data Entry · مثالی انوائسز", types: "Word یا PDF فائل",
     title: "مثالی انوائس جیسی پڑھی گئی: اس کے خانے Excel میں اور حساب جانچا ہوا",
     pick: "انوائس چنیں", invoice: (n: number) => `انوائس ${n}`, pickAria: (n: number, seller: string) => `${seller} کی انوائس ${n} دکھائیں`,
     seenClean: "درست", seenFlag: "غلطی ہے",
