@@ -16,7 +16,7 @@ import { LeadForm } from "@/components/store/LeadForm";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { trpc } from "@/lib/trpc";
 import { storeMoney, unitLabel } from "@/components/store/money";
-import { buildOffers, offerFromSlug, offerPath, tasleemPricing, type Offer } from "@/components/store/offers";
+import { availableToday, buildOffers, offerFromSlug, offerPath, tasleemPricing, type Offer } from "@/components/store/offers";
 import { BrandMark, OfferActions, OfferPrice, ReadinessBadge, type StoreActions } from "@/components/store/StoreOffers";
 import type { Language } from "@/lib/language";
 import { Link, useLocation, useParams } from "wouter";
@@ -103,7 +103,8 @@ export default function ProductDetail() {
   const panel = (title: string, children: React.ReactNode, extra?: Record<string, string>) => <section className="sl-panel" aria-label={title} {...extra}><h2 className="sl-h2 pd-h2">{title}</h2>{children}</section>;
   const PRIMARY = "sl-btn sl-btn-main";
   const SECONDARY = "sl-btn sl-btn-ghost";
-  const related = offer ? offers.filter(other => other.id !== offer.id && other.pitch.needs.some(need => offer.pitch.needs.includes(need))).slice(0, 3) : [];
+  // the same list as the store (availableToday: STORE_LISTED and what works), so a hidden tool is never offered as «another solution»
+  const related = offer ? offers.filter(other => other.id !== offer.id && availableToday(other) && other.pitch.needs.some(need => offer.pitch.needs.includes(need))).slice(0, 3) : [];
   const check = <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
   // the one action that moves the buyer forward, and the second one beside it; the closing band and the phone's bar repeat the first
@@ -172,7 +173,7 @@ export default function ProductDetail() {
                 <span className="pd-arrow" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M6 14h16M15 7l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
                 <section className="sl-panel pd-after" aria-label={t.solution}><span className="pd-eyebrow">{u.after}</span><h2 className="sl-h2 pd-h2">{t.solution}</h2><p className="sl-h2-line">{page ? page.solution[lang] : say(pitch.solution, lang)}</p></section>
               </div>
-              {panel(t.outputs, <ul className="pd-outputs">{pitch.outputs.map((output, index) => <li key={output.en}><span className="pd-num" dir="ltr">{String(index + 1).padStart(2, "0")}</span>{check}<span>{say(output, lang)}</span></li>)}</ul>, { "data-section": "outputs" })}
+              {panel(t.outputs, <ul className="pd-outputs">{pitch.outputs.map((output, index) => <li key={output.en}><span className="pd-num">{String(index + 1).padStart(2, "0")}</span>{check}<span>{say(output, lang)}</span></li>)}</ul>, { "data-section": "outputs" })}
               {panel(t.how, <ol className="pd-how">{steps.map((step, index) => <li key={step}><span className="pd-step-n" aria-hidden="true">{index + 1}</span><small>{u.step} {index + 1}</small><span>{step}</span></li>)}</ol>)}
               {/* a real preview only where the product was tested; a package keeps its labelled made-up sample */}
               {pitch.preview === "zero-data-entry-example" ? <><ZeroDataEntryExample /><ZeroDataEntryScope /></> : null}
