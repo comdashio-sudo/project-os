@@ -73,6 +73,11 @@ describe("every signed-in page goes through the boundary", () => {
     const unprotected = routed.filter(name => !publicPages.has(name) && !new RegExp(`const ${name} = (closedOr\\("[A-Z_]+", "[a-z-]+", |closedBySlug\\()?withAuth\\(`).test(app));
     expect(unprotected).toEqual([]);
   });
+  it("the try-out sign-up (/try/<slug>) of a closed tool goes to the tool's lead form before any sign-in, like the tool's own screen", () => {
+    expect(app).toContain('<Route path="/try/:slug" component={ProtectedTryTool} />');
+    expect(app).toMatch(/const ProtectedTryTool = closedBySlug\(withAuth\(/);
+    expect(app).toMatch(/const closedBySlug = [^\n]*ownFileOpenSlug\(props\.params\.slug\) \? <Page \{\.\.\.props\} \/> : <ClosedTry slug=\{props\.params\.slug\} \/>/);
+  });
 });
 
 describe("Q-56 (7): the error screen's code, and a page opened before a new release", () => {

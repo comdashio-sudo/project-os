@@ -20,4 +20,21 @@ describe("the contact form never grows past its card", () => {
   it("NEGATIVE: the two-column layout on a wide screen uses no bare 1fr, which would grow to its content", () => {
     expect(css).not.toMatch(/\.sl-lead-fields\{grid-template-columns:1fr 1fr\}/);
   });
+  it("a button whose label wraps (TikTok) grows with it, keeps room above and below, and is centred and full width like the one above it", () => {
+    const button = rule(".sl-lead-form .sl-btn");
+    for (const part of ["display:flex", "width:100%", "height:auto", "padding:12px 22px", "text-align:center"]) expect(button).toContain(part);
+  });
+});
+
+// Coordinator, 2026-12-24: at 768 the try-out panel kept the trial clock's narrow first column with no clock in it, so the form sat in a third of the row
+const page = readFileSync(join(__dirname, "../../pages/productPage.css"), "utf8");
+const detail = readFileSync(join(__dirname, "../../pages/ProductDetail.tsx"), "utf8");
+describe("a try-out panel with no clock takes the whole row", () => {
+  it("the panel drops the clock's column, and from 720px its line and its form sit side by side", () => {
+    expect(page).toContain(".pd-trial.pd-trial-solo{grid-template-columns:minmax(0,1fr)}");
+    expect(page).toMatch(/@media \(min-width:720px\)\{\.pd-trial-solo \[data-own-file="closed"\]\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1\.25fr\)/);
+  });
+  it("the page marks the panel solo whenever no clock is drawn (a browser tool, or a tool closed to the buyer's own file)", () => {
+    expect(detail).toContain('pd-trial${inBrowser || closed ? " pd-trial-solo" : ""}');
+  });
 });
