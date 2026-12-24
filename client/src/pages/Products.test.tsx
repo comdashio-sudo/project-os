@@ -231,6 +231,6 @@ describe("the store's sections answer on the drawn page before the app has start
     expect(ids(all).length).toBeGreaterThan(4);
     cleanup();
     holder.__storeDrawnChoice = { need: "careers" }; // a section with nothing ready is not answered on the drawn page
-    expect(ids(render(<Products />).container)).toEqual(["ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD"]);
+    expect(ids(render(<Products />).container)).toEqual(["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"]);
   });
 });
