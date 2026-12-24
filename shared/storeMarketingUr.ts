@@ -5,11 +5,13 @@
 // (Zero Data Entry, Autopilot, Dashio Invest, Profit Lens, TASLEEM Money), file formats and tools stay Latin (Excel, Word, PDF, Power BI, P6, VAT),
 // figures keep 0-9 digits. A text missing here falls back to English, and shared/storeMarketingUr.test.ts fails on it.
 
+import { TRYOUT_PAGES_UR } from "./storeTryoutPagesUr";
 import { TRYOUTS_UR } from "./storeTryoutsUr";
 import { ZDE_PRIVACY } from "./zeroDataEntryPrivacy";
 
 export const UR: Record<string, string> = {
   ...TRYOUTS_UR,
+  ...TRYOUT_PAGES_UR,
   // the privacy answer is built from the one sentence in zeroDataEntryPrivacy.ts, so its Urdu is built from the same sentence
   [`No. ${ZDE_PRIVACY.en} Your own copy stays with you.`]: `نہیں۔ ${ZDE_PRIVACY.ur} آپ کی اپنی کاپی آپ کے پاس رہتی ہے۔`,
   // ── Zero Data Entry
@@ -18,10 +20,10 @@ export const UR: Record<string, string> = {
   "Upload the invoice as it is, in Word or PDF: its number, date, supplier, VAT number and amounts are read, the 15% VAT and the total checked, and every difference flagged before it is paid. It also reads site daily reports, inspection requests and payment claims.": "انوائس جیسی ہے Word یا PDF میں اپ لوڈ کریں: اس کا نمبر، تاریخ، سپلائر، VAT نمبر اور رقمیں پڑھی جاتی ہیں، 15% VAT اور کل رقم جانچی جاتی ہے، اور ادائیگی سے پہلے ہر فرق پر نشان لگ جاتا ہے۔ یہ سائٹ کی روزانہ رپورٹس، معائنے کی درخواستیں اور ادائیگی کے بل بھی پڑھتا ہے۔",
   "The invoice's fields in order: number, date, supplier, VAT number and amounts": "انوائس کے خانے ترتیب سے: نمبر، تاریخ، سپلائر، VAT نمبر اور رقمیں",
   "A list of differences between what was written and what adds up": "لکھی ہوئی اور حساب سے بننے والی رقم کے فرق کی فہرست",
-  "An Excel file once subscribed": "سبسکرپشن کے بعد Excel فائل",
+  "An Excel file in the full version": "مکمل ورژن میں Excel فائل",
   "Upload an invoice or a report, in Word or PDF": "Word یا PDF میں انوائس یا رپورٹ اپ لوڈ کریں",
   "Review the table and the flagged differences": "جدول اور نشان زدہ فرق دیکھیں",
-  "Subscribe to export and keep the results": "نتائج ایکسپورٹ اور محفوظ کرنے کے لیے سبسکرائب کریں",
+  "Export and keep the results in the full version": "مکمل ورژن میں نتائج ایکسپورٹ کریں اور محفوظ رکھیں",
   "Scanned image files are not read yet: Word and text PDF only.": "اسکین شدہ تصویری فائلیں ابھی نہیں پڑھی جاتیں: صرف Word اور ٹیکسٹ والی PDF۔",
   "Turn PDF and Word invoices and reports into checked Excel tables | DASHIO": "PDF اور Word کی انوائسز اور رپورٹس کو جانچے ہوئے Excel جدول میں بدلیں | داشیو",
   "Upload a PDF or Word invoice or report and see a checked table: the fields read, the VAT and totals worked out, and what is duplicated or missing flagged before anything is entered.": "PDF یا Word میں انوائس یا رپورٹ اپ لوڈ کریں اور جانچا ہوا جدول دیکھیں: خانے پڑھے گئے، VAT اور مجموعے نکالے گئے، اور کچھ بھی درج ہونے سے پہلے دہرائی گئی یا غائب چیز پر نشان۔",
@@ -31,7 +33,7 @@ export const UR: Record<string, string> = {
   "Is it only for contracting?": "کیا یہ صرف ٹھیکیداری کے لیے ہے؟",
   "No. A tax invoice is read for any business. Site daily reports, inspection requests and payment claims are contracting documents, and it reads them too. Any other kind of document is refused today with a clear message.": "نہیں۔ ٹیکس انوائس ہر کاروبار کے لیے پڑھی جاتی ہے۔ سائٹ کی روزانہ رپورٹس، معائنے کی درخواستیں اور ادائیگی کے بل ٹھیکیداری کی دستاویزات ہیں، اور یہ انہیں بھی پڑھتا ہے۔ ان کے علاوہ کوئی دستاویز آج ایک واضح پیغام کے ساتھ واپس کر دی جاتی ہے۔",
   "Does it write into my system or change the report?": "کیا یہ میرے سسٹم میں کچھ لکھتا ہے یا رپورٹ بدلتا ہے؟",
-  "No. It shows you what it read and what does not add up, and you decide. Export to Excel opens once you subscribe.": "نہیں۔ یہ آپ کو دکھاتا ہے کہ اس نے کیا پڑھا اور کیا میل نہیں کھاتا، فیصلہ آپ کا ہے۔ Excel میں ایکسپورٹ سبسکرپشن کے بعد کھلتا ہے۔",
+  "No. It shows you what it read and what does not add up, and you decide. Export to Excel is part of the full version.": "نہیں۔ یہ آپ کو دکھاتا ہے کہ اس نے کیا پڑھا اور کیا میل نہیں کھاتا، فیصلہ آپ کا ہے۔ Excel میں ایکسپورٹ مکمل ورژن کا حصہ ہے۔",
 
   // ── Autopilot
   "Mail attachments filed and laid out in Sheets by themselves": "ای میل کے اٹیچمنٹس خود بخود محفوظ ہو کر Sheets میں ترتیب پاتے ہیں",
@@ -53,7 +55,7 @@ export const UR: Record<string, string> = {
   "The study followed against the actual figures": "اصل اعداد کے مقابلے میں اسٹڈی کی نگرانی",
   "Import the study file or enter the figures": "اسٹڈی کی فائل امپورٹ کریں یا اعداد درج کریں",
   "Move the margin and the price and watch the effect": "مارجن اور قیمت بدلیں اور اثر دیکھیں",
-  "Export the report once subscribed": "سبسکرپشن کے بعد رپورٹ ایکسپورٹ کریں",
+  "Export the report in the full version": "مکمل ورژن میں رپورٹ ایکسپورٹ کریں",
 
   // ── TASLEEM Money
   "Catch what a valuation would cost you before it is approved": "بل کی منظوری سے پہلے پکڑیں کہ وہ آپ کو کتنا مہنگا پڑے گا",
@@ -164,7 +166,7 @@ export const UR: Record<string, string> = {
   "Net profit per order and per month": "ہر آرڈر اور ہر مہینے کا خالص منافع",
   "Where the selling price goes": "فروخت کی قیمت کہاں جاتی ہے",
   "The lowest price without a loss and the most you can spend on ads": "نقصان کے بغیر کم سے کم قیمت اور اشتہارات پر زیادہ سے زیادہ خرچ",
-  "A full Excel file after purchase": "خریداری کے بعد مکمل Excel فائل",
+  "An Excel file with every figure in the full version": "مکمل ورژن میں تمام اعداد کے ساتھ Excel فائل",
   "Enter the price and costs": "قیمت اور لاگت درج کریں",
   "Pick your platform": "اپنا پلیٹ فارم چنیں",
   "Apply the strongest change": "سب سے مؤثر تبدیلی لاگو کریں",

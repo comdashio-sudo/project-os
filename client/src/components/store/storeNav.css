@@ -10,8 +10,11 @@
 /* every section carries its family's colour as a dot, so the bar is also the store's colour key */
 .sl-nav [data-need],.sl-walk{--dot:#6B7F99}
 .sl-nav [data-need=engineering],.sl-walk[data-need=engineering]{--dot:#2ED3C6}
-.sl-nav :is([data-need=business],[data-need=careers],[data-need=education]),.sl-walk:is([data-need=business],[data-need=careers],[data-need=education]){--dot:#9BE36B}
-.sl-nav :is([data-need=automation],[data-need=agents]),.sl-walk:is([data-need=automation],[data-need=agents]){--dot:#6FC3FF}
+.sl-nav [data-need=business],.sl-walk[data-need=business]{--dot:#9BE36B}
+.sl-nav [data-need=automation],.sl-walk[data-need=automation]{--dot:#6FC3FF}
+.sl-nav [data-need=agents],.sl-walk[data-need=agents]{--dot:#FFB27A}
+.sl-nav [data-need=careers],.sl-walk[data-need=careers]{--dot:#FFA6CB}
+.sl-nav [data-need=education],.sl-walk[data-need=education]{--dot:#F2D46B}
 .sl-nav [data-need] i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot)}
 .sl-nav [data-need] small{font-size:11.5px;color:var(--sl-mute,#7E91AA)}
 .sl-nav-sections{display:none;gap:6px;margin:0;padding:4px 0;list-style:none;min-width:0;margin-inline-start:auto}

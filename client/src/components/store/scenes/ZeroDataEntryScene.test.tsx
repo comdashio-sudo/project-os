@@ -30,7 +30,7 @@ describe("Zero Data Entry at work on its offer page", () => {
     expect(row.querySelector("th")!.textContent).toBe(String(total.r));
     expect(row.querySelector(".zd-c")!.textContent).toBe(total.value);
     expect(row.getAttribute("data-level")).toBe("medium");
-    expect(container.querySelector(".zd-bar")!.textContent).toContain("يُنزَّل بعد الاشتراك");
+    expect(container.querySelector(".zd-bar")!.textContent).toContain("في النسخة الكاملة");
   });
 
   it("is drawn at build time without the browser (renderToString), on the same invoice", () => {

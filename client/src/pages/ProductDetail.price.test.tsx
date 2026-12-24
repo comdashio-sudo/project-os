@@ -31,7 +31,7 @@ describe("a tool's page shows the store's approved prices", () => {
     expect(live.querySelector('[data-price="INVEST"] [data-with-vat]')?.textContent).toContain("113.85");
     expect(live.querySelector('[data-price="DOCS_EMPLOYEE"]')).toBeNull();
     expect(live.querySelector('[data-price="QUOTE_ONLY"]')).toBeNull();
-    expect(screen.getByRole("heading", { name: "السعر" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "السعر عند الفتح" })).toBeTruthy();
   });
 
   it("Autopilot is only previewed: «coming soon», no price and no order panel, even if a price row still names it (owner's rule 2026-12-23)", () => {
@@ -51,7 +51,8 @@ describe("a tool's page shows the store's approved prices", () => {
   it("keeps the pending line when the server has no price for the tool", () => {
     state.items = [item("DOCS_EMPLOYEE", ["ZERO_DATA_ENTRY", "AUTOPILOT"], 9900)];
     const { container } = render(<ProductDetail />);
-    expect(container.querySelector('[data-price="pending"]')?.textContent).toContain("بانتظار الاعتماد");
+    expect(container.querySelector('[data-price="pending"]')?.textContent).toContain("نعلن السعر حين تُفتح الأداة");
+    expect(container.textContent).not.toContain("بانتظار الاعتماد");
   });
 
   it("NEGATIVE: a price still on its way is never «awaiting approval»", () => {

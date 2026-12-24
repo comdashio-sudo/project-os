@@ -290,6 +290,9 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 /* each family of services has its own accent on the shared navy frame (storeNav.ts); every accent keeps above 8:1 against the navy */
 [data-family=business]{--dashio-aqua:#9BE36B;--primary:#9BE36B;--ring:#9BE36B}
 [data-family=automation]{--dashio-aqua:#6FC3FF;--primary:#6FC3FF;--ring:#6FC3FF}
+[data-family=agents]{--dashio-aqua:#FFB27A;--primary:#FFB27A;--ring:#FFB27A}
+[data-family=careers]{--dashio-aqua:#FFA6CB;--primary:#FFA6CB;--ring:#FFA6CB}
+[data-family=education]{--dashio-aqua:#F2D46B;--primary:#F2D46B;--ring:#F2D46B}
 /* the document employee's ledger keeps its rows faint while the loop starts over, as the other scenes do (productStage.css): nothing jumps out and back */
 .sl-ledger .sl-row{opacity:.4;transform:none}
 .sl-ledger .sl-row[data-in]{opacity:1}

@@ -96,8 +96,8 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     outcome: { ar: "فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية", en: "Your invoices and reports become a checked table in a minute, with no typing" },
     problem: { ar: "في أي نشاط تجاري، يقضي أحدهم ساعات في نسخ الفواتير والتقارير إلى Excel، ويمر خطأ في الضريبة أو المجموع دون أن يلاحظه أحد.", en: "In any business, someone spends hours copying invoices and reports into Excel, and a wrong VAT or total slips through unnoticed." },
     solution: { ar: "ارفع الفاتورة كما هي بصيغة Word أو PDF: يُقرأ رقمها وتاريخها ومورّدها ورقمها الضريبي ومبالغها، وتُراجع ضريبة 15% والإجمالي، ويُعلَّم كل فرق قبل أن تُدفع. ويقرأ كذلك التقرير اليومي للموقع وطلب الفحص والمستخلص.", en: "Upload the invoice as it is, in Word or PDF: its number, date, supplier, VAT number and amounts are read, the 15% VAT and the total checked, and every difference flagged before it is paid. It also reads site daily reports, inspection requests and payment claims." },
-    outputs: [{ ar: "حقول الفاتورة مرتبة: الرقم والتاريخ والمورد والرقم الضريبي والمبالغ", en: "The invoice's fields in order: number, date, supplier, VAT number and amounts" }, { ar: "قائمة الفروق بين المكتوب والمحسوب", en: "A list of differences between what was written and what adds up" }, { ar: "ملف Excel بعد الاشتراك", en: "An Excel file once subscribed" }],
-    how: [{ ar: "ارفع فاتورة أو تقريراً بصيغة Word أو PDF", en: "Upload an invoice or a report, in Word or PDF" }, { ar: "راجع الجدول والفروق المعلّمة", en: "Review the table and the flagged differences" }, { ar: "اشترك لتصدّر وتحتفظ بالنتائج", en: "Subscribe to export and keep the results" }],
+    outputs: [{ ar: "حقول الفاتورة مرتبة: الرقم والتاريخ والمورد والرقم الضريبي والمبالغ", en: "The invoice's fields in order: number, date, supplier, VAT number and amounts" }, { ar: "قائمة الفروق بين المكتوب والمحسوب", en: "A list of differences between what was written and what adds up" }, { ar: "ملف Excel في النسخة الكاملة", en: "An Excel file in the full version" }],
+    how: [{ ar: "ارفع فاتورة أو تقريراً بصيغة Word أو PDF", en: "Upload an invoice or a report, in Word or PDF" }, { ar: "راجع الجدول والفروق المعلّمة", en: "Review the table and the flagged differences" }, { ar: "صدّر النتائج واحتفظ بها في النسخة الكاملة", en: "Export and keep the results in the full version" }],
     priceSkus: ["DOCS_EMPLOYEE"], preview: "zero-data-entry-example",
     limits: { ar: "الملفات الممسوحة ضوئياً (صور) لا تُقرأ بعد؛ Word وPDF النصي فقط.", en: "Scanned image files are not read yet: Word and text PDF only." },
     // server/zeroDataEntry.ts: the file is read in memory and never kept, and nothing is written
@@ -109,7 +109,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     faq: [
       { q: { ar: "هل يُحفظ ملفي؟", en: "Is my file kept?" }, a: { ar: `لا. ${ZDE_PRIVACY.ar} ونسختك تبقى عندك.`, en: `No. ${ZDE_PRIVACY.en} Your own copy stays with you.` } },
       { q: { ar: "هل هو للمقاولات فقط؟", en: "Is it only for contracting?" }, a: { ar: "لا. الفاتورة الضريبية تُقرأ لأي نشاط تجاري. التقرير اليومي وطلب الفحص والمستخلص مستندات المقاولات، ويقرؤها كذلك. أي مستند غير هذه الأنواع الأربعة يُرفض اليوم برسالة واضحة.", en: "No. A tax invoice is read for any business. Site daily reports, inspection requests and payment claims are contracting documents, and it reads them too. Any other kind of document is refused today with a clear message." } },
-      { q: { ar: "هل يكتب في نظامي أو يغيّر التقرير؟", en: "Does it write into my system or change the report?" }, a: { ar: "لا. يعرض لك ما قرأه وما لا يتطابق، وأنت تقرر. التصدير إلى Excel يُفتح بعد الاشتراك.", en: "No. It shows you what it read and what does not add up, and you decide. Export to Excel opens once you subscribe." } },
+      { q: { ar: "هل يكتب في نظامي أو يغيّر التقرير؟", en: "Does it write into my system or change the report?" }, a: { ar: "لا. يعرض لك ما قرأه وما لا يتطابق، وأنت تقرر. التصدير إلى Excel من النسخة الكاملة.", en: "No. It shows you what it read and what does not add up, and you decide. Export to Excel is part of the full version." } },
     ],
   },
   {
@@ -128,7 +128,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     problem: { ar: "دراسة الجدوى ملف ثابت؛ كل سؤال «ماذا لو» يحتاج نسخة جديدة ويوماً من العمل.", en: "A feasibility study is a fixed file: every “what if” needs a new copy and a day of work." },
     solution: { ar: "استورد دراستك من Excel فتصبح محاكياً: سعر التعادل، وأقصى ثمن للأرض لهامش تختاره، والتدفق الشهري وIRR وNPV، ومقارنة الخيارات.", en: "Import your Excel study and it becomes a simulator: break-even price, the most you can pay for the land for the margin you choose, monthly cash flow, IRR and NPV, and options compared." },
     outputs: [{ ar: "تقرير جدوى PDF بالعربية والإنجليزية", en: "A feasibility report as PDF, in Arabic and English" }, { ar: "حساسية السعر والتكلفة والمدة", en: "Sensitivity to price, cost and duration" }, { ar: "متابعة الدراسة أمام الأرقام الفعلية", en: "The study followed against the actual figures" }],
-    how: [{ ar: "استورد ملف الدراسة أو أدخل الأرقام", en: "Import the study file or enter the figures" }, { ar: "حرّك الهامش والسعر وشاهد الأثر", en: "Move the margin and the price and watch the effect" }, { ar: "صدّر التقرير بعد الاشتراك", en: "Export the report once subscribed" }],
+    how: [{ ar: "استورد ملف الدراسة أو أدخل الأرقام", en: "Import the study file or enter the figures" }, { ar: "حرّك الهامش والسعر وشاهد الأثر", en: "Move the margin and the price and watch the effect" }, { ar: "صدّر التقرير في النسخة الكاملة", en: "Export the report in the full version" }],
     priceSkus: ["INVEST", "INVEST_STUDY"], preview: "invest-report",
   },
   {
@@ -237,7 +237,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     outcome: { ar: "اعرف كم يبقى لك فعلاً من كل طلب في متجرك", en: "Know what you really keep from every order in your store" },
     problem: { ar: "عمولة المنصة والشحن والإعلان والمرتجعات والضريبة تأكل الربح، فتبيع كثيراً ويبقى لك قليل.", en: "Platform fees, shipping, ads, returns and VAT eat the margin, so you sell a lot and keep little." },
     solution: { ar: "أدخل سعر منتجك وتكاليفه واختر منصتك، فيُحسب صافي ربحك من كل طلب وفي الشهر، وأين يذهب سعر البيع، وأقل سعر بلا خسارة، وأكبر ثلاثة تغييرات ترفع ربحك.", en: "Enter your product's price and costs and pick your platform: your net profit per order and per month, where the price goes, the lowest price without a loss, and the three changes that lift profit most are worked out." },
-    outputs: [{ ar: "صافي الربح من كل طلب وفي الشهر", en: "Net profit per order and per month" }, { ar: "أين يذهب سعر البيع", en: "Where the selling price goes" }, { ar: "أقل سعر بلا خسارة وأقصى ما تدفعه للإعلان", en: "The lowest price without a loss and the most you can spend on ads" }, { ar: "ملف Excel كامل بعد الشراء", en: "A full Excel file after purchase" }],
+    outputs: [{ ar: "صافي الربح من كل طلب وفي الشهر", en: "Net profit per order and per month" }, { ar: "أين يذهب سعر البيع", en: "Where the selling price goes" }, { ar: "أقل سعر بلا خسارة وأقصى ما تدفعه للإعلان", en: "The lowest price without a loss and the most you can spend on ads" }, { ar: "ملف Excel بكل الأرقام في النسخة الكاملة", en: "An Excel file with every figure in the full version" }],
     how: [{ ar: "أدخل السعر والتكاليف", en: "Enter the price and costs" }, { ar: "اختر منصتك", en: "Pick your platform" }, { ar: "طبّق التغيير الأقوى", en: "Apply the strongest change" }],
     priceSkus: ["PROFIT_LENS"],
   },

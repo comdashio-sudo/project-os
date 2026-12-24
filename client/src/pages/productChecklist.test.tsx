@@ -5,7 +5,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProductDetail from "./ProductDetail";
 import { buildOffers, forSale } from "@/components/store/offers";
-import { toolSlug } from "@shared/storeCatalog";
+import { ownFileOpen, toolSlug } from "@shared/storeCatalog";
 
 // Owner's order V6 (2026-12-23): every product page FOR SALE (live, not «قريباً», with an approved store price: offers.ts forSale) carries all seven:
 //   1 a live example of the real result      the hero's working scene or stage (a figure), or a video
@@ -29,6 +29,11 @@ vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: { access: { useQuery: () =
   storefront: { useQuery: () => ({ data: { vatPercent: 15, items: prices.items }, isLoading: false, isPending: false, isError: false }) },
 } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products", vi.fn()], useParams: () => ({ code: state.code }) }));
+
+// every priced tool is closed to the buyer's own data today (OWN_FILE_CLOSED), so nothing on its page is for sale: the seven items are the page each tool opens
+// with, checked with the switch open, and the page as it stands today is checked below
+const gate = vi.hoisted(() => ({ open: true }));
+vi.mock("@shared/storeCatalog", async original => { const real = await original<typeof import("@shared/storeCatalog")>(); return { ...real, ownFileOpen: (id: string) => gate.open || real.ownFileOpen(id) }; });
 
 const offers = buildOffers();
 const onSale = offers.filter(forSale);
@@ -60,7 +65,7 @@ function missingOn(container: HTMLElement): string[] {
   return missing;
 }
 
-afterEach(() => { cleanup(); state.language = "ar"; });
+afterEach(() => { cleanup(); state.language = "ar"; gate.open = true; });
 
 describe("every product page for sale carries the owner's seven items (order V6, 2026-12-23)", () => {
   it("the store has offers for sale, and only live priced ones count", () => {
@@ -95,6 +100,27 @@ describe("every product page for sale carries the owner's seven items (order V6,
     // a page the store does not list today (in testing) promises nothing after paying
     state.code = "cashflow-simulator";
     expect(render(<ProductDetail />).container.querySelector('[data-section="after-pay"]')).toBeNull();
+  });
+
+  it("a tool closed to the buyer's own data suggests no payment today: no after-payment block, no order button, and the price is the one it opens with", () => {
+    gate.open = false;
+    const closed = onSale.filter(offer => offer.kind === "tool" && !ownFileOpen(offer.id));
+    expect(closed.length).toBeGreaterThanOrEqual(3);
+    const opening = { ar: "السعر عند الفتح", en: "Price when it opens", ur: "کھلنے پر قیمت" } as const;
+    // the example's own subject may be a payment (a quote's payment terms, a cash-flow plan): the words that ask this buyer to pay are what may not appear
+    const PAY = /بعد الدفع|بعد الشراء|بعد الاشتراك|اطلب الاشتراك|الدفع والتفعيل|After you (?:pay|buy)|after you (?:pay|buy)|once subscribed|once you subscribe|Payment and activation|ادائیگی کے بعد|خریداری کے بعد|سبسکرپشن کے بعد/;
+    for (const offer of closed) for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = toolSlug(offer.id);
+      const { container } = render(<ProductDetail />);
+      const where = `${offer.id} (${language})`;
+      expect(container.querySelector('[data-section="after-pay"], [data-cta="subscribe"], [data-cta="request-subscription"], #buy'), where).toBeNull();
+      expect(container.querySelector('[data-section="price"] h2')?.textContent, where).toBe(opening[language]);
+      for (const line of Array.from(container.querySelectorAll('[data-price-line="live"]'))) expect(line.textContent, where).toContain(opening[language]);
+      expect(container.textContent?.match(PAY)?.[0], where).toBeUndefined();
+      expect(container.querySelector("#lead"), where).toBeTruthy();
+      cleanup();
+    }
   });
 
   it("a page not for sale (a package on quote, a TASLEEM product, what is coming) shows no after-payment block", () => {

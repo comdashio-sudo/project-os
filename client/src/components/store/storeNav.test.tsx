@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Owner 2026-12-23: «لا يوجد رجوع للقائمة بشكل جميل عند الدخول الى المنتج… لماذا كل المنتجات نفس اللون… لا مانع من التغير حسب الخدمة».
+import { readFileSync } from "node:fs";
 import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,15 +12,25 @@ import { RESTORE_FLAG, backHref, familyOf, needOf, rememberPlace } from "./store
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 afterEach(() => { cleanup(); sessionStorage.clear(); window.history.replaceState(null, "", "/"); });
 
-describe("each family of services has its own accent", () => {
-  it("every offer falls in one of three families, and the three are all used", () => {
+describe("each section of the store has its own accent", () => {
+  it("every offer falls in one of the six sections, and the six are all used", () => {
     const families = new Set(STORE_PITCHES.map(pitch => familyOf(pitch.id)));
-    expect(Array.from(families).sort()).toEqual(["automation", "business", "engineering"]);
+    expect(Array.from(families).sort()).toEqual(["agents", "automation", "business", "careers", "education", "engineering"]);
     expect(familyOf("TSL-VALUATIONS")).toBe("engineering");
     expect(familyOf("SHOP_STOCK")).toBe("business");
     expect(familyOf("INSTANT_DASHBOARD")).toBe("automation");
-    // the owner's newer sections fall in the same three colours (2026-12-24)
-    expect([familyOf("SHIFT_PLANNER"), familyOf("LIFE_BUDGET"), familyOf("INVEST"), familyOf("TSL-DOCS")]).toEqual(["automation", "business", "business", "engineering"]);
+    // the owner's newer sections have colours of their own (coordinator's review, 2026-12-24)
+    expect([familyOf("SHIFT_PLANNER"), familyOf("LIFE_BUDGET"), familyOf("INVEST"), familyOf("TSL-DOCS")]).toEqual(["agents", "careers", "education", "engineering"]);
+    // each one's colour is written once for the pages and once for the way-back bar, and they are the same
+    const css = (file: string) => readFileSync(`client/src/components/store/${file}`, "utf8");
+    const seen = new Set<string>();
+    for (const family of ["automation", "business", "agents", "careers", "education"]) {
+      const accent = css("liveShift.css").match(new RegExp(`\\[data-family=${family}\\]\\{--dashio-aqua:(#[0-9A-F]{6})`))?.[1];
+      expect(accent, family).toBeTruthy();
+      expect(css("storeNav.css"), family).toContain(`.sl-nav [data-need=${family}],.sl-walk[data-need=${family}]{--dot:${accent}}`);
+      seen.add(accent as string);
+    }
+    expect(seen.size).toBe(5);
   });
 });
 
