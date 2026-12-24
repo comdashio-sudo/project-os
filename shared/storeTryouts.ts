@@ -69,6 +69,24 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("خط سير كل يوم بالساعة", "Each day's route by the hour"), w("خريطة لكل يوم", "A map for each day"), w("تكلفة التذاكر والتنقل", "Tickets and rides added up")],
   },
   {
+    id: "EXAM_BUILDER", need: "education", roles: ["operations"], sectors: ["small_business"],
+    name: { ar: "Exam Builder — منشئ الاختبارات", en: "Exam Builder" },
+    outcome: w("نماذج مختلفة للاختبار نفسه، بمفتاح إجابة محسوب ودرجات متساوية", "Different versions of one exam, with a worked-out answer key and equal marks"),
+    outputs: [w("ثلاثة نماذج بأرقام مختلفة", "Three versions with different numbers"), w("مفتاح إجابة لكل نموذج", "An answer key for each"), w("الدرجات والوقت المتوقع", "Marks and expected time")],
+  },
+  {
+    id: "TEACHER_KIT", need: "education", roles: ["operations"], sectors: ["small_business"],
+    name: { ar: "Teacher Kit — حقيبة المعلم", en: "Teacher Kit" },
+    outcome: w("من درجات الاختبار إلى حصة الغد: ماذا تعيد شرحه، ولمن، وفي كم دقيقة", "From test marks to tomorrow's lesson: what to teach again, to whom, and for how many minutes"),
+    outputs: [w("المهارة الأضعف ومن يحتاجها", "The weakest skill and who needs it"), w("خطة الحصة بالدقيقة", "The lesson by the minute"), w("مجموعات متوازنة", "Balanced groups")],
+  },
+  {
+    id: "VIEWER_3D", need: "education", roles: ["owner", "sales"], sectors: ["real_estate", "consulting"],
+    name: { ar: "Interactive 3D Viewer — العارض ثلاثي الأبعاد", en: "Interactive 3D Viewer" },
+    outcome: w("مجسم يدور حوله المشتري داخل موقعك، ويفتح أدواره ويعرف مساحة كل غرفة", "A model the buyer turns inside your site, opens floor by floor and reads each room's area from"),
+    outputs: [w("مجسم حي على الجوال والكمبيوتر", "A live model on phone and computer"), w("أدوار مفصولة ومخطط مقطوع", "Floors lifted apart and a cut plan"), w("مساحة كل غرفة", "Each room's area")],
+  },
+  {
     id: "PROPERTY_SIMULATOR", need: "education", roles: ["owner", "finance"], sectors: ["real_estate"],
     name: { ar: "Property Simulator — محاكي العقار", en: "Property Simulator" },
     outcome: w("قبل أن تشتري للتأجير: ماذا يبقى لك كل شهر، وماذا لو فرغ العقار أو نزل السعر", "Before you buy to let: what you keep each month, and what if it stands empty or the price falls"),

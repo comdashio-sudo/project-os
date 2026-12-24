@@ -280,3 +280,88 @@ describe("CV studio", () => {
   });
   it("finds the seven-month gap and counts the months at work once", () => { expect(E.gaps(cv, now).map(gap => gap.months)).toEqual([7]); expect(E.months(cv, now)).toBe(57 + 26 + 9); });
 });
+
+type Question = { topic: string; level: string; ar: string; en: string; right: string; choices: string[]; key: number };
+type Plan3 = { seed: number; versions: number; mix: Record<string, Record<string, number>> };
+type Exam = { sample: () => Plan3; build: (x: Plan3) => Question[][]; facts: (p: Question[]) => { count: number; marks: number; minutes: number; letters: number[] }; TOPICS: string[]; LEVELS: string[] };
+
+describe("exam builder", () => {
+  const E = engine<Exam>("exam-builder", "ExamEngine");
+  const value = (text: string) => { const [top, low] = text.split("/").map(Number); return low ? top / low : top; };
+  // the answer worked out again from the question's own words, apart from the engine
+  const solve = (q: Question): number => {
+    const n = (q.en.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+    switch (`${q.topic}.${q.level}`) {
+      case "fractions.easy": case "fractions.mid": return n[0] / n[1] + n[2] / n[3];
+      case "fractions.hard": return (n[0] - n[0] * n[1] / n[2]) / 2;
+      case "percent.easy": return n[0] / 100 * n[1];
+      case "percent.mid": return n[0] * (1 - n[1] / 100);
+      case "percent.hard": return n[1] / (1 - n[0] / 100);
+      case "area.easy": return n[0] * n[1];
+      case "area.mid": return n[0] * n[1] / 2;
+      case "area.hard": return n[0] * n[1] - n[2] * n[2];
+      case "equations.easy": return n[1] - n[0];
+      case "equations.mid": return (n[2] - n[1]) / n[0];
+      default: return n[1] / (n[0] + 1);
+    }
+  };
+  it("two hundred exams: every answer is right, no other choice equals it, and no question is repeated across the versions", () => {
+    const mix = Object.fromEntries(E.TOPICS.map(topic => [topic, { easy: 1, mid: 1, hard: 1 }])); let seen = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const versions = E.build({ seed, versions: 3, mix }), all = versions.flat();
+      expect(new Set(all.map(q => q.en)).size, `seed ${seed}`).toBe(all.length);
+      for (const q of all) { const right = solve(q); seen++; expect(Math.abs(value(q.choices[q.key]) - right), q.en).toBeLessThan(0.006); expect(q.choices.filter(choice => Math.abs(value(choice) - right) < 0.006), q.en).toHaveLength(1); expect(new Set(q.choices).size).toBe(4); }
+      for (const paper of versions) { const { letters } = E.facts(paper); expect(Math.max(...letters) - Math.min(...letters)).toBeLessThanOrEqual(1); }
+    }
+    expect(seen).toBe(200 * 3 * 12);
+  });
+  it("the store's picture shows its figures, and every version has the same marks", () => {
+    const versions = E.build(E.sample()), marks = versions.map(paper => E.facts(paper).marks); expect(new Set(marks).size).toBe(1);
+    expect(figures("EXAM_BUILDER")).toEqual([String(new Set(versions.flat().map(q => q.en)).size), String(marks[0]), "0"]);
+  });
+});
+
+type Class = { pass: number; of: Record<string, number>; pupils: { id: number; right: Record<string, number> }[]; apart: number[][] };
+type Teacher = { sample: () => Class; skills: (c: Class) => { id: string; share: number; low: number[] }[]; plan: (c: Class, minutes: number) => { skills: { id: string; how: string; low: number[] }[]; steps: { id: string; min: number; skill: string | null }[] }; groups: (c: Class, n: number) => { pupils: number[]; share: number }[]; help: (c: Class) => { pairs: number[][] } };
+
+describe("teacher kit", () => {
+  const E = engine<Teacher>("teacher-kit", "TeacherEngine"), room = E.sample();
+  it("the lesson's minutes always add up, and its picture shows the class", () => {
+    for (let minutes = 30; minutes <= 90; minutes += 5) { const steps = E.plan(room, minutes).steps; expect(steps.reduce((sum, step) => sum + step.min, 0)).toBe(minutes); expect(steps.every(step => step.min > 0)).toBe(true); }
+    expect(STAGES.TEACHER_KIT.bars!.map(bar => bar.value)).toEqual(E.skills(room).map(skill => Math.round(skill.share * 100)));
+    const plan = E.plan(room, 45), teach = plan.steps.find(step => step.id === "teach")!; expect([teach.skill, teach.min]).toEqual(["percent", 20]);
+    expect(STAGES.TEACHER_KIT.kpis!.map(kpi => kpi.value)).toEqual([String(plan.skills.find(skill => skill.id === "percent")!.low.length), "20", "5"]);
+    expect(plan.skills.find(skill => skill.id === "word")!.low).toHaveLength(9);
+  });
+  it("groups hold everyone once, differ by one pupil at most, stay close in level and keep the named pairs apart", () => {
+    for (let n = 2; n <= 8; n++) {
+      const groups = E.groups(room, n), sizes = groups.map(group => group.pupils.length), share = groups.map(group => group.share);
+      expect(groups.flatMap(group => group.pupils).sort((a, b) => a - b)).toEqual(room.pupils.map(pupil => pupil.id)); expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1); expect(Math.max(...share) - Math.min(...share), `${n} groups`).toBeLessThan(n <= 6 ? 0.06 : 0.15);
+      for (const [a, b] of room.apart) expect(groups.some(group => group.pupils.includes(a) && group.pupils.includes(b))).toBe(false);
+    }
+  });
+});
+
+type Room3 = { id: string; floor: number; x: number; z: number; w: number; d: number };
+type House = { w: number; d: number; floors: number; rooms: Room3[] };
+type Box3 = { min: number[]; max: number[]; kind: string; floor: number; room?: string };
+type Camera = { turn: number; tilt: number; far: number; at: number[] };
+type House3 = { sample: () => House; boxes: (h: House, view: object) => Box3[]; areas: (h: House) => { rooms: { id: string; floor: number; area: number }[]; floor: number; all: number }; matrix: (c: Camera, aspect: number) => number[]; ray: (c: Camera, aspect: number, x: number, y: number) => { from: number[]; dir: number[] }; pick: (l: Box3[], r: object) => Box3 | null; roomAt: (h: House, b: Box3 | null) => string | null };
+
+describe("3D viewer", () => {
+  const E = engine<House3>("viewer-3d", "HouseEngine"), villa = E.sample();
+  it("rooms fill each floor exactly, with none over another", () => {
+    const areas = E.areas(villa);
+    for (const floor of [0, 1]) { expect(areas.rooms.filter(room => room.floor === floor).reduce((sum, room) => sum + room.area, 0)).toBe(areas.floor); const list = villa.rooms.filter(room => room.floor === floor); for (const a of list) for (const b of list) if (a !== b) expect(a.x < b.x + b.w && b.x < a.x + a.w && a.z < b.z + b.d && b.z < a.z + a.d, `${a.id} ${b.id}`).toBe(false); }
+    for (const bar of STAGES.VIEWER_3D.bars!) { const area = Number(bar.label.en.match(/\d+/)![0]), name = bar.label.en.split(":")[0]; expect(areas.rooms.find(room => room.id === ({ Majlis: "majlis", Kitchen: "kitchen", Entrance: "hall", Dining: "dining" } as Record<string, string>)[name])!.area).toBe(area); }
+  });
+  it("a tap on the middle of a room's floor, seen from above, names that room", () => {
+    for (const floor of [0, 1]) {
+      const view = { show: floor + 1, apart: 0, cut: floor, roof: true }, list = E.boxes(villa, view), camera = { turn: 0.25, tilt: 1.3, far: 30, at: [7, floor * 3.4, 5] }, m = E.matrix(camera, 1.5);
+      for (const room of villa.rooms.filter(item => item.floor === floor)) {
+        const p = [room.x + room.w / 2, floor * 3.4 + 0.4, room.z + room.d / 2, 1], clip = [0, 1, 3].map(row => p.reduce((sum, value, column) => sum + m[column * 4 + row] * value, 0));
+        expect(E.roomAt(villa, E.pick(list, E.ray(camera, 1.5, clip[0] / clip[2], clip[1] / clip[2]))), room.id).toBe(room.id);
+      }
+    }
+  });
+});

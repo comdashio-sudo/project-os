@@ -125,6 +125,28 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     rows: [{ label: w("مطالب تثبتها السيرة", "Needs the CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
     verdict: { tone: "warn", text: w("ينقصها مطلب أساسي واحد: لا نكتبه عنك، بل نخبرك به.", "One main need is missing: we do not write it for you, we tell you.") },
   },
+  EXAM_BUILDER: {
+    kind: "ledger", look: "stamp", label: w("مثال متحرك: خطة اختبار تتحول إلى ثلاثة نماذج", "Moving example: an exam plan becomes three versions"),
+    paper: { title: w("خطة الاختبار", "The exam plan"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Questions"), value: "11" }, { label: w("مواضيع", "Topics"), value: "4" }, { label: w("نماذج مختلفة؟", "Different versions?"), value: "?" }] },
+    title: w("النماذج الثلاثة", "The three versions"), status: [w("يكتب الأسئلة", "Writing the questions"), w("يحسب الإجابات", "Working out the answers"), w("النماذج جاهزة", "The versions are ready")],
+    rows: [{ label: w("أسئلة مختلفة في النماذج", "Different questions in all"), value: "33", tone: "ok" }, { label: w("درجة كل نموذج", "Marks in each version"), value: "21", tone: "ok" }, { label: w("أسئلة مكررة", "Repeated questions"), value: "0", tone: "ok" }],
+    verdict: { tone: "ok", text: w("الدرجات والوقت نفسها في كل نموذج، والأرقام مختلفة.", "The same marks and time in each version, with different numbers.") },
+  },
+  TEACHER_KIT: {
+    kind: "columns", label: w("مثال متحرك: درجات فصل تتحول إلى حصة الغد", "Moving example: a class's marks become tomorrow's lesson"),
+    paper: { title: w("كشف الدرجات", "The mark sheet"), meta: MADE_UP, lines: [{ label: w("طلاب", "Pupils"), value: "20" }, { label: w("مهارات", "Skills"), value: "5" }, { label: w("ماذا أعيد شرحه؟", "What do I teach again?"), value: "?" }] },
+    title: w("إتقان كل مهارة", "Mastery of each skill"), status: [w("يقرأ الدرجات", "Reading the marks"), w("يبحث عن الأضعف", "Finding the weakest"), w("خطة الغد جاهزة", "Tomorrow's plan is ready")],
+    bars: [{ label: w("لفظية", "Word problems"), value: 45, tone: "bad" }, { label: w("نسبة", "Percent"), value: 47, tone: "bad" }, { label: w("كسور", "Fractions"), value: 60, tone: "warn" }, { label: w("جمع", "Addition"), value: 79 }, { label: w("أشكال", "Shapes"), value: 88 }],
+    kpis: DASH_KPIS({ label: w("يحتاجون شرح النسبة", "Need percent taught"), value: "12", tone: "bad" }, { label: w("دقائق الشرح", "Teaching minutes"), value: "20" }, { label: w("مجموعات", "Groups"), value: "5" }),
+    verdict: { tone: "warn", text: w("اشرح النسبة للجميع، واجلس مع تسعة طلاب في المسائل اللفظية.", "Teach percent to everyone, and sit with nine pupils on word problems.") },
+  },
+  VIEWER_3D: {
+    kind: "tiles", label: w("مثال متحرك: فيلا تُفتح غرفة غرفة", "Moving example: a villa opened room by room"),
+    paper: { title: w("مخطط الفيلا", "The villa's plan"), meta: MADE_UP, lines: [{ label: w("أدوار", "Floors"), value: "2" }, { label: w("مساحة الدور", "One floor's area"), value: "140" }, { label: w("كيف تبدو؟", "What will it look like?"), value: "?" }] },
+    title: w("المجسم الحي", "The live model"), status: [w("يبني الجدران", "Raising the walls"), w("يفصل الأدوار", "Lifting the floors apart"), w("المس أي غرفة", "Tap any room")],
+    bars: [{ label: w("المجلس: 33 م²", "Majlis: 33 m²"), value: 100 }, { label: w("المطبخ: 28 م²", "Kitchen: 28 m²"), value: 100 }, { label: w("المدخل: 27 م²", "Entrance: 27 m²"), value: 100 }, { label: w("الطعام: 24 م²", "Dining: 24 m²"), value: 100 }],
+    verdict: { tone: "ok", text: w("كل مساحة محسوبة من أبعاد المجسم نفسه.", "Every area is worked out from the model's own dimensions.") },
+  },
   // the figures of the tool's own ready example (client/public/tools/feasibility-builder, the car wash)
   FEASIBILITY_BUILDER: {
     kind: "ledger", look: "checklist", label: w("مثال متحرك: أرقام مشروع تتحول إلى حكم وسببه", "Moving example: a business's figures become a verdict and its reason"),

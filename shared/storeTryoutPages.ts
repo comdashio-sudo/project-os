@@ -5,6 +5,26 @@ const w = (ar: string, en: string): Words => ({ ar, en });
 export type TryoutPage = { problem: Words; solution: Words; how: readonly Words[]; audience?: Words; faq?: readonly { q: Words; a: Words }[] };
 
 export const TRYOUT_PAGES: Readonly<Record<string, TryoutPage>> = {
+  EXAM_BUILDER: {
+    problem: w("تكتب نموذجاً ثانياً بتغيير الأرقام باليد، ثم تكتشف أثناء التصحيح أن سؤالاً فيه إجابتان أو لا إجابة له.", "You write a second version by changing numbers by hand, then find while marking that a question has two answers or none."),
+    solution: w("تحدد كم سؤالاً من كل موضوع ومستوى، فيكتب النماذج من أنماط مدروسة: الأرقام تختلف، والمستوى والدرجات تبقى، والإجابة تُحسب. وكل خيار خاطئ هو غلطة شائعة، فتعرف من الإجابات أين الخلل.", "You set how many questions from each topic and level, and it writes the versions from studied patterns: the numbers differ, the level and marks stay, and the answer is worked out. Each wrong choice is a common slip, so the answers show you where the trouble is."),
+    audience: w("لمعلمي الرياضيات والمراكز التعليمية ومن يدرّس أبناءه.", "For maths teachers, learning centres and parents who teach their children."),
+    how: [w("حدد خطة الاختبار", "Set the exam plan"), w("بدّل بين النماذج", "Switch between the versions"), w("أظهر مفتاح الإجابة", "Show the answer key")],
+    faq: [{ q: w("هل يكتب أسئلة من كتابي؟", "Does it write questions from my book?"), a: w("ليس بعد. فيه اثنا عشر نمطاً للرياضيات، وتوليد أسئلة من نص كتاب يحتاج ذكاءً اصطناعياً لم نعتمده بعد.", "Not yet. It has twelve maths patterns; writing questions from a book's text needs AI we have not approved yet.") }],
+  },
+  TEACHER_KIT: {
+    problem: w("تسجّل الدرجات ثم تنتقل إلى الدرس التالي، ولا وقت لتعرف من تعثّر في ماذا.", "You record the marks and move to the next lesson, with no time to see who stumbled on what."),
+    solution: w("يقرأ الدرجات حسب المهارة لا المجموع فقط، فيقول ما يُشرح للفصل كله وما تكفيه مجموعة صغيرة، ويقسم الحصة بالدقائق، ويوزّع الطلاب على مجموعات متقاربة المستوى مع مراعاة من لا يعملان معاً.", "It reads marks by skill, not only by total, so it says what to teach to everyone and what a small group can cover, splits the lesson into minutes, and puts pupils in even groups while keeping apart those who do not work well together."),
+    audience: w("للمعلمين والمعلمات ومشرفي المراحل في أي مادة لها مهارات تُقاس.", "For teachers and stage supervisors in any subject with skills you can measure."),
+    how: [w("شاهد خريطة المهارات", "See the skills map"), w("اقرأ خطة الحصة", "Read the lesson plan"), w("وزّع المجموعات", "Set the groups")],
+    faq: [{ q: w("هل يكتب محتوى الدرس؟", "Does it write the lesson's content?"), a: w("لا. يرتّب ما تعيد شرحه ولمن وكم دقيقة، والمحتوى منك.", "No. It arranges what to teach again, to whom and for how long; the content is yours.") }],
+  },
+  VIEWER_3D: {
+    problem: w("ترسل صوراً ومخططات، ولا يتخيل المشتري المكان، فيسأل أسئلة يجيب عنها مجسم واحد.", "You send pictures and plans, the buyer cannot picture the place, and asks what one model would answer."),
+    solution: w("مجسم حي داخل صفحتك: يدور المشتري حوله، ويفصل الأدوار، ويقطعها كما في المخطط، ويلمس أي غرفة فيعرف مساحتها، ويغيّر لون الواجهة. بلا برنامج ولا تحميل.", "A live model inside your page: the buyer turns it, lifts the floors apart, cuts them like a plan, taps any room for its area and changes the façade colour. Nothing to install."),
+    how: [w("أدر الفيلا", "Turn the villa"), w("افصل الأدوار أو اقطعها", "Lift or cut the floors"), w("المس غرفة لتعرف مساحتها", "Tap a room for its area")],
+    faq: [{ q: w("هل يقرأ ملفات المخططات؟", "Does it read plan files?"), a: w("ليس بعد. نبني المجسم من أبعاد مشروعك ونجهّزه لك، والعارض يعرضه.", "Not yet. We build the model from your project's dimensions and prepare it for you; the viewer shows it.") }],
+  },
   FOLLOW_UP_MANAGER: {
     problem: w("ترسل عرض السعر ثم تنشغل، فيشتري العميل من غيرك وأنت لم تسأله مرة ثانية.", "You send the quote, get busy, and the customer buys elsewhere while you never asked again."),
     solution: w("يحسب متى يحين دور كل عميل حسب مرحلته وعدد رسائلك، ويقدّم من حدّد لك يوماً ثم الأكبر قيمة، ويعطيك رسالة مكتوبة لكل حالة. وبعد أربع رسائل بلا رد يطلب منك أن تتصل أو تغلق.", "It works out when each customer is due by their stage and how many messages you sent, puts whoever named a day first and then the largest amount, and gives you a written message for each case. After four messages with no answer it asks you to call or close."),
