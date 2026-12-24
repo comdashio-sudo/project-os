@@ -16,6 +16,9 @@
 --   re-create project_os_apply_conventions() from drizzle/0082_invest_studies.sql. The wider CHECK on the log can stay (the log is append-only).
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
+-- rows this session has written so far, to compare at the end (the last statement of this file)
+SELECT set_config('project_os.m0088_rows', (SELECT coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0)::text FROM pg_stat_xact_user_tables WHERE schemaname = 'public'), true);
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "store_access_codes" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"code_hash" varchar(64) NOT NULL,
@@ -243,10 +246,10 @@ BEGIN
 END $fn$;
 --> statement-breakpoint
 -- The proof that this file touches no existing data, made by the database itself inside the release (owner's yes, 2026-12-24, covers two new tables and one
--- wider rule only): if this transaction inserted, changed or deleted one row in any table, it stops here and nothing of it is kept.
+-- wider rule only): if a statement above inserted, changed or deleted one row in any table, it stops here and nothing of it is kept.
 DO $c$
-DECLARE touched text;
+DECLARE written numeric;
 BEGIN
-  SELECT string_agg(relname, ', ') INTO touched FROM pg_stat_xact_user_tables WHERE schemaname = 'public' AND n_tup_ins + n_tup_upd + n_tup_del > 0;
-  IF touched IS NOT NULL THEN RAISE EXCEPTION 'PROJECT_OS_0088_TOUCHED_ROWS: %', touched; END IF;
+  SELECT coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) - current_setting('project_os.m0088_rows')::numeric INTO written FROM pg_stat_xact_user_tables WHERE schemaname = 'public';
+  IF written <> 0 THEN RAISE EXCEPTION 'PROJECT_OS_0088_TOUCHED_ROWS: %', written; END IF;
 END $c$;
