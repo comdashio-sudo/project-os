@@ -19,7 +19,7 @@ const SHORT: Record<StoreNeed, Record<CatalogLanguage, string>> = {
   business: { ar: "التجارة", en: "Trade", ur: "تجارت" },
   agents: { ar: "التشغيل", en: "Operations", ur: "آپریشنز" },
   careers: { ar: "للأفراد", en: "Personal", ur: "ذاتی" },
-  education: { ar: "التعليم والعقار", en: "Learning & property", ur: "تعلیم و جائیداد" },
+  education: { ar: "التعليم والعقار", en: "Education", ur: "تعلیم و جائیداد" },
   engineering: { ar: "المنصات", en: "Platforms", ur: "پلیٹ فارمز" },
 };
 // the sections with something to try are the only ones the bar links, in the store's own order; a section still «قريباً» shows in the phone's panel as not tappable

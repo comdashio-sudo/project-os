@@ -93,7 +93,7 @@ describe("every product page for sale carries the owner's seven items (order V6,
     expect(monthly.kind).toBe("subscription");
     expect(monthly.text).toContain("لا يتجدد وحده");
     // a page the store does not list today (in testing) promises nothing after paying
-    state.code = "menu-profit";
+    state.code = "cashflow-simulator";
     expect(render(<ProductDetail />).container.querySelector('[data-section="after-pay"]')).toBeNull();
   });
 

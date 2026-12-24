@@ -156,6 +156,22 @@
 .ps-list[data-look=aging] .sl-row[data-tone=bad],.ps-list[data-look=alerts] .sl-row[data-tone=bad]{box-shadow:inset 4px 0 0 var(--sl-alert)}
 .ps-list[data-look=aging] .sl-row[data-tone=warn],.ps-list[data-look=alerts] .sl-row[data-tone=warn]{box-shadow:inset 4px 0 0 var(--sl-amber)}
 .ps-list[data-look=alerts] .sl-v{font-size:18px}
+.ps-list[data-look=figures]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ps-list[data-look=figures] .sl-row{display:flex;flex-direction:column-reverse;align-items:flex-start;justify-content:flex-end;gap:4px;border:1px solid var(--sl-line);border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--sl-night) 70%,transparent);font-size:13px}
+.ps-list[data-look=figures] .sl-row:first-child{grid-column:1/-1}
+.ps-list[data-look=figures] .sl-row[data-tone=bad]{border-color:color-mix(in srgb,var(--sl-alert) 55%,transparent)}
+.ps-list[data-look=figures] .sl-row[data-tone=warn]{border-color:color-mix(in srgb,var(--sl-amber) 55%,transparent)}
+.ps-list[data-look=figures] .sl-v{font:800 24px var(--sl-display)}
+.ps-list[data-look=figures] .sl-row:first-child .sl-v{font-size:32px}
+/* quiz: one exercise, what was picked, what is right and why */
+.ps-quiz{display:grid;gap:14px;padding:6px 0}
+.ps-quiz p{margin:0;font:700 22px/1.4 var(--sl-display);color:#fff;text-align:center}
+.ps-quiz div{display:flex;justify-content:center;gap:10px}
+.ps-quiz div span{min-width:62px;padding:9px 14px;border-radius:12px;border:1px solid var(--sl-line);text-align:center;font-weight:700;opacity:.4;transition:opacity .4s}
+.ps-quiz div span[data-in]{opacity:1}
+.ps-quiz [data-pick=right]{border-color:var(--dashio-aqua);background:color-mix(in srgb,var(--dashio-aqua) 20%,transparent);color:#fff}
+.ps-quiz [data-pick=wrong]{border-color:var(--sl-alert);color:var(--sl-alert);text-decoration:line-through}
+.ps-quiz small{color:var(--sl-soft);font-size:14px;text-align:center}
 .ps-check{flex:none;width:18px;height:18px;border-radius:5px;border:2px solid var(--sl-line);margin-inline-end:8px}
 .ps-check[data-on]{background:var(--dashio-aqua);border-color:var(--dashio-aqua)}
 .ps-photo{margin-inline:auto 8px;padding:1px 8px;border-radius:6px;font-size:11px;color:var(--sl-mute);border:1px dashed var(--sl-line)}
