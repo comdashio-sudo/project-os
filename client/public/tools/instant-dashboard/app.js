@@ -62,7 +62,7 @@ const D = {
 DK.init(P, D);
 const S = { source: 'sample', name: '', aoa: null, prep: null, model: null, mapping: null, filters: {}, from: null, to: null, ms: 0, out: null };
 const $ = DK.$, esc = DK.esc, L = () => DK.lang, T = (k, ...a) => { const v = D[L()][k]; return typeof v === 'function' ? v(...a) : DK.t(k); };
-const money = n => Math.abs(n) >= 1e7 ? (L() === 'en' ? 'SAR ' + DK.compact(n) : DK.compact(n) + ' ر.س') : DK.money(Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 100) / 100);
+const money = n => Math.abs(n) >= 1e7 ? (L() === 'en' ? 'SAR ' + DK.compact(n) : DK.compact(n) + ' ر.س') : DK.money(Math.abs(n) >= 100 ? Math.round(n) : DK.r2(n));
 
 function load(aoa, source, name) {
   const t0 = performance.now();

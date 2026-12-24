@@ -133,7 +133,7 @@ export function ZeroDataEntryScene() {
       <h3 className="sc-title">{t.title}</h3>
       <div className="zd-stage" key={invoice.id}>
         <section className="zd-paper" dir={dir} aria-label={t.paper}>
-          <small className="zd-file"><bdi dir="ltr">{view.file}</bdi></small>
+          <small className="zd-file"><bdi dir="auto">{view.file}</bdi></small>
           <b className="zd-doc">{view.title}</b>
           <dl>
             {view.lines.map((line, i) => (
@@ -146,7 +146,7 @@ export function ZeroDataEntryScene() {
           <p className="zd-legend">{t.legend}</p>
         </section>
         <section className="zd-book" aria-label={t.book}>
-          <div className="zd-bar"><i aria-hidden="true" /><span><bdi dir="ltr">{view.workbook}</bdi></span><small>{t.locked}</small></div>
+          <div className="zd-bar"><i aria-hidden="true" /><span><bdi dir="auto">{view.workbook}</bdi></span><small>{t.locked}</small></div>
           <table dir={dir} aria-label={t.sheet(view.tabs[0])}>
             <thead>
               <tr><th aria-hidden="true" />{COLUMNS.map(col => <th key={col} scope="col" aria-hidden="true">{col}</th>)}</tr>
