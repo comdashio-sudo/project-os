@@ -73,7 +73,7 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let lang = 'ar', copyText = '', shown = 0, anim = 0;
   const loc = () => (lang === 'ar' ? 'ar-SA' : 'en-US');
-  const fmt = (x) => (Math.round(x * 100) / 100).toLocaleString(loc(), { maximumFractionDigits: 2 });
+  const fmt = (x) => window.DashioEngine.r2(x).toLocaleString(loc(), { maximumFractionDigits: 2 });
   const fmt0 = (x) => Math.round(x).toLocaleString(loc());
   const pct = (x) => ((Math.round(x * 1000) / 10) || 0).toLocaleString(loc()) + '%';
   const tx = (k) => { const el = document.querySelector('[data-t=' + k + ']'); return el ? el.textContent : ''; };

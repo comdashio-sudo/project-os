@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { StoreTitle } from "@/components/store/LiveStage";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { usePageSeo } from "@/components/store/pageSeo";
 import { PAYMENT } from "@shared/storeMarketing";
 import React from "react";
 import { Link } from "wouter";
@@ -28,6 +29,8 @@ const shown = (item: Item | Section) => !(typeof item === "object" && item.card)
 export default function StorePolicies() {
   const { language } = useLanguage();
   useDropFirstPaint();
+  // the tab's title and description in the visitor's language, from the page's own HTML (search words, shared/storeSeo.ts)
+  usePageSeo(language);
   const seller = trpc.storeCommerce.seller.useQuery(undefined, { staleTime: 300_000 });
   const s = seller.data;
   const t = pickLanguage(language, {
