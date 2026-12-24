@@ -4,6 +4,7 @@
 // tools), server/domain/authorization.ts (DASHIO's packages) and TASLEEM's own server.
 import type { ClosedPeriod } from "./ownFilePause";
 import { PRODUCTS, PRODUCT_PAGES, productPath, type CatalogLanguage, type CatalogProductCode } from "./productCatalog";
+import { urduOf } from "./storeCatalogUr";
 
 export type StorePlatform = "DASHIO" | "TASLEEM";
 export type StoreKind = "tool" | "package" | "product";
@@ -59,7 +60,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     { ar: "وكيل التحصيل", en: "The collections agent", ur: "وصولی ایجنٹ" },
     { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسائل التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or progress claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself.", ur: "اپنی رسیدیں یا بل اپ لوڈ کریں: یہ واجب الادا رقم کو عمر کے لحاظ سے ترتیب دے کر ہر گاہک کی یاد دہانی تیار کرتا ہے، جو آپ خود بھیجتے ہیں۔" },
     "ready", "/collections/try"),
-  // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; Urdu readers get the English line.
+  // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; their Urdu is in shared/storeMarketingUr.ts.
   ...([
     ["PROFIT_LENS", ["money"], "Profit Lens — الربح الحقيقي للمتجر", "Profit Lens — your store's true profit", "كم يبقى لك فعلاً من كل طلب بعد عمولة المنصة والشحن والإعلان والمرتجعات والضريبة، وما الذي يرفع ربحك أكثر.", "What you really keep from each order after the platform fee, shipping, ads, returns and VAT, and what lifts your profit most."],
     ["MENU_PROFIT", ["money", "reports"], "ربح المنيو", "Menu Profit", "تكلفة كل طبق من مكوناته، وربحه في الصالة والتوصيل وكل تطبيق، والسعر الذي يصحح الخسارة.", "The cost of every dish from its ingredients, its profit in the hall, own delivery and each app, and the price that fixes a loss."],
@@ -70,7 +71,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     ["SMART_COMPARE", ["money"], "مقارنة عروض الموردين", "Smart Compare", "يطابق بنود عروض الموردين رغم اختلاف كتابتها، ويوحّد الوحدات والضريبة، ويقول لك من أين تشتري وكم توفر.", "It matches supplier quote lines however they are written, aligns units and VAT, and tells you where to buy and how much you save."],
     ["CASHFLOW_SIMULATOR", ["money", "planning"], "محاكي التدفق النقدي", "Cashflow Simulator", "رصيدك شهراً بشهر مع رمضان والصيف والرواتب والضريبة، ومتى يحدث العجز ولماذا، وأي إجراء يحميك أكثر.", "Your cash month by month with Ramadan, summer, salaries and VAT, when the shortfall comes and why, and which step protects you most."],
   ] as [string, StoreTask[], string, string, string, string][]).map(([id, tasks, ar, en, benefitAr, benefitEn]): StoreItem =>
-    ({ ...tool(id, tasks, { ar, en, ur: en }, { ar: benefitAr, en: benefitEn, ur: benefitEn }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` })),
+    ({ ...tool(id, tasks, { ar, en, ur: urduOf(en) }, { ar: benefitAr, en: benefitEn, ur: urduOf(benefitEn) }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` })),
 ];
 
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. */

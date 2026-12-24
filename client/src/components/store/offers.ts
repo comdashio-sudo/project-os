@@ -61,3 +61,7 @@ export const tasleemPricing = (language: CatalogLanguage) => tasleemUrl("/pricin
 
 /** The offer behind a store page slug that is neither a DASHIO package nor a DASHIO tool (TASLEEM's products, services, what is coming). */
 export const offerFromSlug = (slug: string | undefined) => buildOffers().find(offer => toolSlug(offer.id) === (slug ?? "").toLowerCase()) ?? null;
+
+/** For sale in this store today (owner's order V6, 2026-12-23): live, not «قريباً», and with an approved store price SKU (a package on quote and a TASLEEM
+ *  product priced on TASLEEM's site are not). Every such offer's page carries the seven blocks of client/src/pages/productChecklist.test.tsx. */
+export const forSale = (offer: Offer) => availableToday(offer) && offer.pitch.priceSkus.length > 0; // only what the store lists today (STORE_LISTED)

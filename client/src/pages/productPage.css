@@ -66,6 +66,20 @@
 .pd-related span{font:700 16px/1.5 var(--sl-display);color:#fff}
 .pd-related small{color:var(--sl-mute);font-size:13.5px}
 
+/* «بعد الدفع» (owner's order V6, 2026-12-23): three short lines with their icons, one under the other at every width so each reads whole on a 390 px phone */
+.pd-paid ul{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
+.pd-paid li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;padding:14px 16px;border-radius:16px;border:1px solid var(--sl-line);background:color-mix(in srgb,var(--sl-night) 55%,transparent)}
+.pd-paid-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--dashio-aqua);color:var(--dashio-aqua);background:var(--sl-deep)}
+.pd-paid b{display:block;font:700 15.5px/1.5 var(--sl-display);color:#fff}
+.pd-paid b:lang(ur){font-family:var(--font-urdu)}
+.pd-paid p{margin:4px 0 0;color:var(--sl-soft);font-size:15px;line-height:1.7}
+.pd-paid a{color:var(--dashio-aqua);font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+/* «منتجات مشابهة»: the related cards with the price and the way in */
+.pd-related [data-price-line]{color:var(--sl-soft)}
+.pd-related [data-price-line] span{font:inherit;font-size:13px;color:var(--sl-mute)}
+.pd-related [data-price-line] b{color:#fff}
+.pd-related .pd-similar-go{margin-top:auto;padding-top:6px;font-style:normal;font-weight:700;font-size:14px;color:var(--dashio-aqua)}
+
 /* the closing band */
 .pd-close{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:center;margin-top:8px;padding:clamp(24px,3.4vw,44px);border-radius:24px;border:1px solid #1F6B73;background:radial-gradient(120% 140% at 100% 0%,#0F3A4A 0%,var(--sl-deep) 58%);position:relative;overflow:hidden}
 .pd-close p{margin:8px 0 0;color:var(--sl-soft)}
@@ -100,6 +114,15 @@
 .pd-hero[data-family=automation]::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 420' fill='none' stroke='%236FC3FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke-opacity='.55'%3E%3Crect x='250' y='150' width='110' height='110' rx='14'/%3E%3Crect x='275' y='175' width='60' height='60' rx='8' stroke-opacity='.9'/%3E%3Cpath d='M270 150v-30M290 150v-50M310 150v-30M330 150v-50M270 260v30M290 260v50M310 260v30M330 260v50M250 170h-40M250 190h-80M250 220h-60M250 240h-90M360 170h40M360 190h80M360 220h60M360 240h90'/%3E%3Cpath d='M290 100h-90v-40M330 100h110l30-30M170 190v-70h-60M160 240v80h-70M440 190l40-40h50M450 240v70h60M290 310v40h-80M330 310v60h120'/%3E%3C/g%3E%3Cg fill='%236FC3FF' fill-opacity='.7' stroke='none'%3E%3Ccircle cx='200' cy='60' r='5'/%3E%3Ccircle cx='470' cy='70' r='5'/%3E%3Ccircle cx='110' cy='120' r='5'/%3E%3Ccircle cx='90' cy='320' r='5'/%3E%3Ccircle cx='530' cy='150' r='5'/%3E%3Ccircle cx='510' cy='310' r='5'/%3E%3Ccircle cx='210' cy='350' r='5'/%3E%3Ccircle cx='450' cy='370' r='5'/%3E%3Ccircle cx='270' cy='120' r='4'/%3E%3Ccircle cx='330' cy='290' r='4'/%3E%3C/g%3E%3Cg stroke-opacity='.5' transform='translate(500 380)'%3E%3Ccircle r='18'/%3E%3Cpath d='M0-30v8M0 22v8M-30 0h8M22 0h8M-21-21l6 6M15 15l6 6M-21 21l6-6M15-15l6-6'/%3E%3C/g%3E%3C/svg%3E")}
 .pd-hero[data-family]>.sl-wrap{z-index:1}
 @media (max-width:1100px){.pd-hero[data-family]::after{top:8px;transform:none;inset-inline-end:-6%;width:min(520px,92%);opacity:.3;-webkit-mask-image:linear-gradient(to bottom,#000 25%,transparent 72%);mask-image:linear-gradient(to bottom,#000 25%,transparent 72%)}}
+/* on a phone the offer's picture comes right after its title and price, before the buttons: the visitor meets the product at work on the first screen
+   (the coordinator's review of the 390 px pictures, 2026-12-23: it sat below both buttons and three ticks) */
+@media (max-width:1100px){
+  .pd-page .pd-hero>.sl-wrap{display:flex;flex-direction:column;align-items:stretch;gap:0}
+  .pd-hero-text{display:contents}
+  .pd-hero-text>.sl-kicker{order:1}.pd-hero-text>.sl-h1{order:2}.pd-hero-text>.sl-lead{order:3}.pd-hero-text>.pd-price{order:4}
+  .pd-hero>.sl-wrap>:not(.pd-hero-text){order:5;margin-block:20px 4px}
+  .pd-hero-text>.sl-ctas{order:6}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
+}
 /* a try-out panel with no clock (the tool is closed to the buyer's own file) takes the whole row; from 720px its line and its form sit side by side
    (coordinator, 2026-12-24: at 768 the form sat in a narrow column with two thirds of the row empty) */
 .pd-trial.pd-trial-solo{grid-template-columns:minmax(0,1fr)}

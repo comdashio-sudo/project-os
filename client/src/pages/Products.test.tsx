@@ -82,6 +82,14 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(container.querySelector('article[data-product="TSL-ITP"] [data-price-line="tasleem"]')).toBeTruthy();
   });
 
+  it("no price on the list stands without its total with VAT (the owner's approved /policies: every price before and with VAT)", () => {
+    const container = showAll(render(<Products />).container);
+    const live = Array.from(container.querySelectorAll('[data-price-line="live"]'));
+    expect(live.length).toBeGreaterThan(0);
+    for (const line of live) expect(line.querySelector("[data-with-vat]")?.textContent, line.textContent ?? "").toMatch(/شامل الضريبة/);
+    expect(container.querySelector('article[data-product="ZERO_DATA_ENTRY"] [data-with-vat]')?.textContent).toContain("113.85");
+  });
+
   it("NEGATIVE (coordinator, 2026-12-23): the 169 SAR bundle sells Autopilot, a preview, so even an answer that still holds its row draws no bundle and no 169", () => {
     const { container } = render(<Products />);
     expect(container.querySelector('[data-section="bundle"]')).toBeNull();
@@ -195,10 +203,12 @@ describe("the list keeps the place the buyer leaves it at", () => {
     const { container, unmount } = render(<Products />);
     Object.defineProperty(window, "scrollY", { value: 2400, configurable: true });
     window.dispatchEvent(new Event("scroll"));
-    fireEvent.pointerDown(container.querySelector('[data-section="offers"] a') as HTMLElement);
+    const link = container.querySelector('[data-section="offers"] a') as HTMLElement;
+    fireEvent.pointerDown(link);
     window.history.replaceState(null, "", "/products/shop-stock");
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
     unmount();
-    expect(JSON.parse(sessionStorage.getItem("dashio.store.return")!)).toEqual({ path: "/products", need: "business", y: 2400 });
+    // and the page the press leads to, so that page knows the buyer came from the list
+    expect(JSON.parse(sessionStorage.getItem("dashio.store.return")!)).toEqual({ path: "/products", need: "business", y: 2400, next: link.getAttribute("href")!.split("?")[0] });
   });
 });

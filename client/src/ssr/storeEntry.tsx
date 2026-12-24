@@ -17,6 +17,10 @@ import ForCompanies from "@/pages/ForCompanies";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
+import { UR } from "@shared/storeMarketingUr";
+import { setStoreUrdu } from "@shared/storeUrdu";
+// the drawing is made at build time, so it holds the whole Urdu dictionary (the browser's first load does not: shared/storeUrdu.ts)
+setStoreUrdu(UR);
 // the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
 export { ownFileOpenSlug } from "@shared/storeCatalog";
 

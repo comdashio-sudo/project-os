@@ -17,6 +17,7 @@ import { timedFetch } from "@/lib/requestTimeout";
 import { prefetchStartupReads } from "@/lib/startupReads";
 import { applyStoreSeed, readStoreSeed } from "@/lib/storeSeed";
 import "./index.css";
+import { loadStoreUrdu } from "@shared/storeUrdu";
 
 // Q-73 (5): the fonts are hosted with the app (@font-face in index.css, files in client/public/fonts); no stylesheet from another host.
 
@@ -67,7 +68,9 @@ if (import.meta.env.PROD && typeof navigator !== "undefined" && "serviceWorker" 
   });
 }
 
-createRoot(document.getElementById("root")!).render(
+// an Urdu reader's first screen waits for the store's Urdu words (shared/storeUrdu.ts), kept out of the first load; until then the page drawn at build time
+// stays on screen, so no store text shows in English for a moment
+const startApp = () => createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>
       <LanguageProvider><OfflineCopyNotice copiedAt={cachedReads.hydratedAt} /><ReleaseNotice /></LanguageProvider>
@@ -75,3 +78,5 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </trpc.Provider>
 );
+const firstLanguage = (() => { try { return new URLSearchParams(window.location.search).get("lang") ?? localStorage.getItem("project-os-language"); } catch { return null; } })();
+if (firstLanguage === "ur") void loadStoreUrdu().then(startApp, startApp); else startApp();
