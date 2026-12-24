@@ -159,7 +159,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
   TECHNICAL_TRANSLATION: {
     purpose: w("مواصفات أو تقرير أو خطاب فني يجب أن يفهمه الطرف الآخر بلغته.", "Specifications, a report or a technical letter the other side must read in its own language.", "تفصیلات، رپورٹ یا تکنیکی خط جسے دوسرے فریق کو اپنی زبان میں سمجھنا ہے۔"),
-    gets: [w("ترجمة حتى 10 صفحات بين العربية والإنجليزية", "Up to 10 pages translated between Arabic and English", "عربی اور انگریزی کے درمیان 10 صفحات تک ترجمہ"), w("مراجعة بشرية للمصطلحات الفنية", "A person's review of the technical terms", "تکنیکی اصطلاحات کا انسانی جائزہ")],
+    gets: [w("ترجمة حتى 10 صفحات بين العربية والإنجليزية", "Up to 10 pages translated between Arabic and English", "عربی اور انگریزی کے درمیان 10 صفحات تک ترجمہ"), w("مراجعة للمصطلحات الفنية", "A review of the technical terms", "تکنیکی اصطلاحات کا جائزہ")],
     needs: [w("المستند بصيغة Word أو PDF", "The document in Word or PDF", "Word یا PDF میں دستاویز"), w("مصطلحاتك المعتمدة إن وُجدت", "Your approved terms, if you have them", "آپ کی منظور شدہ اصطلاحات، اگر ہوں")],
     outside: w("ليست ترجمة معتمدة بختم مكتب ترجمة، ولا تصلح للمحاكم والجهات التي تطلبها.", "It is not a certified translation with an office's stamp, so it does not suit courts or bodies that ask for one.", "یہ کسی دفتر کی مہر والا مصدقہ ترجمہ نہیں، اس لیے عدالتوں یا ایسے اداروں کے لیے موزوں نہیں جو یہ مانگتے ہیں۔"),
   },
