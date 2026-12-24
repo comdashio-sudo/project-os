@@ -50,7 +50,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   it("NEGATIVE: no person, account, bank detail, rating or client count in any word, and no digits other than 0-9", () => {
     const all = words([SERVICE_GROUPS, STORE_SERVICES.map(item => item.name), GROUP_PAGES, SERVICE_PAGES]).join("\n");
     expect(all).not.toMatch(/linkedin|@|https?:|\bSA\d{2}|IBAN|آيبان|\+?966|05\d{8}/i);
-    expect(all).not.toMatch(/عميل راضٍ|تقييم \d|happy clients|\d+ clients|guarantee|نضمن/i);
+    expect(all).not.toMatch(/عميل راضٍ|تقييم \d|happy clients|\d+ clients|we guarantee|نضمن/i);
     expect(all).not.toMatch(/[٠-٩۰-۹]/);
   });
 

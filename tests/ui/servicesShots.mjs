@@ -39,7 +39,7 @@ const audit = () => {
 };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
-for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
+await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [360, 1440]) {
   const phone = width < 500;
   const context = await browser.newContext({ viewport: { width, height: phone ? 780 : 900 }, locale: lang === "ar" ? "ar-SA" : lang === "ur" ? "ur-PK" : "en-GB", isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, reducedMotion: "reduce" });
   await context.addInitScript(language => { try { window.localStorage.setItem("project-os-language", language); } catch { /* blocked */ } }, lang);
@@ -95,6 +95,9 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   await page.locator("#claim-review [data-cta=order-this]").click(); await page.waitForTimeout(500);
   if (!(await page.locator("[data-order=form] .sv-chosen").count())) fail(at("order"), "the service's button did not fill the form");
   if (phone) await page.screenshot({ path: file("30-order-opened") });
+  await page.locator("[data-order=form] [role=combobox]").click(); await page.waitForTimeout(300);
+  await page.screenshot({ path: file("30-order-list") });
+  await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   await page.locator("[data-order=form] input[autocomplete=name]").fill(names[lang]);
   await page.locator("[data-order=form] input[type=tel]").fill("+966 50 000 0000");
   await page.locator("[data-order=form] textarea").fill(needs[lang]);
@@ -105,7 +108,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   await settle(); await look("order-sent");
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
   await context.close();
-}
+} }));
 await browser.close();
 writeFileSync(path.join(OUT, "report.json"), JSON.stringify({ hard, report }, null, 1));
 console.log(`services: ${report.length} records, ${hard} hard failures`);

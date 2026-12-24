@@ -18,13 +18,13 @@ export function useServiceRows(): NonNullable<Rows> {
   return forBuyers({ items: (prices.isError ? [] : prices.data?.items ?? []) as unknown as (NonNullable<Rows>[number] & { tools?: unknown })[] }).items;
 }
 
-export function ServicePrice({ service, rows, days = true }: { service: StoreService; rows: NonNullable<Rows>; days?: boolean }) {
+export function ServicePrice({ service, rows }: { service: StoreService; rows: NonNullable<Rows> }) {
   const { language } = useLanguage();
   const t = serviceWords(language);
   const halalas = serviceHalalas(service, rows);
   return (
     <span className="sv-price" data-service-price={service.id}>
-      <b>{storeMoney(halalas, language)}</b> <span>{t.beforeVat}{language === "en" ? "," : "،"} {withVat(halalas, language)}</span>{days ? <span className="sv-days">{workingDays(service.days, language)}</span> : null}
+      <b>{storeMoney(halalas, language)}</b> <span>{t.beforeVat}{language === "en" ? "," : "،"} {withVat(halalas, language)}</span>
     </span>
   );
 }
@@ -43,16 +43,16 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
         return (
           <article key={group.id} className="sv-group" data-service-group={group.id}>
             <Link href={serviceGroupPath(group.id)} className="sv-group-hd" data-cta="service-group">
-              <img src={`/store/services/${group.id}.svg`} alt="" width={320} height={180} loading="lazy" decoding="async" />
+              <picture>{group.id === "planning" && !except ? <source media="(min-width:1000px)" srcSet="/store/services/planning-wide.svg" width={1280} height={360} /> : null}<img src={`/store/services/${group.id}.svg`} alt="" width={320} height={180} loading="lazy" decoding="async" /></picture>
               <span className="sv-group-text">
                 <strong>{group.title[language]}</strong>
                 <span>{group.line[language]}</span>
-                <span className="sv-from">{t.count(services.length)}{language === "en" ? ", " : "، "}{language === "ur" ? `${from} ${services.length > 1 ? t.from : ""}`.trim() : `${services.length > 1 ? t.from : t.price} ${from}`} <small>{t.beforeVat}</small></span>
+                <span className="sv-from"><span className="sv-count">{t.count(services.length)}{language === "en" ? ", " : "، "}</span>{language === "ur" ? `${from} ${services.length > 1 ? t.from : ""}`.trim() : `${services.length > 1 ? t.from : t.price} ${from}`} <small>{t.beforeVat}</small></span>
               </span>
             </Link>
             {except ? null : (
               <ul className="sv-rows">{services.map(service => (
-                <li key={service.id}><Link href={servicePath(service)} data-service={service.id}><span className="sv-name">{service.name[language]}</span><ServicePrice service={service} rows={rows} /></Link></li>
+                <li key={service.id}><Link href={servicePath(service)} data-service={service.id}><span className="sv-name">{service.name[language]}</span><span className="sv-days">{workingDays(service.days, language)}</span><ServicePrice service={service} rows={rows} /></Link></li>
               ))}</ul>
             )}
           </article>
@@ -66,6 +66,15 @@ const CHECK = <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"
 export function ServiceFacts() {
   const { language } = useLanguage();
   return <ul className="sv-facts">{serviceWords(language).facts.map(fact => <li key={fact}>{CHECK}<span>{fact}</span></li>)}</ul>;
+}
+
+/** On a phone, where the store's first screen has no buttons: one line that leads to the services. */
+export function ServicesLink() {
+  const { language } = useLanguage();
+  const t = serviceWords(language);
+  const rows = useServiceRows();
+  const price = storeMoney(Math.min(...SERVICE_GROUPS.map(group => lowest(group.id, rows))), language);
+  return <a href="#services" className="sv-hero-link" data-cta="hero-services-phone">{t.title}{language === "en" ? ", " : "، "}{language === "ur" ? `${price} ${t.from}` : `${t.from} ${price}`}<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></a>;
 }
 
 export function ServicesSection() {

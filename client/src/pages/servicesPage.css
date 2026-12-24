@@ -10,7 +10,7 @@
 .sv-crumbs a{display:inline-flex;align-items:center;min-height:44px;color:var(--sl-soft);font-size:15px}
 .sv-hero-count{margin-top:14px;color:var(--sv);font-weight:700}
 @media (min-width:1000px){.sv-hero>.sl-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}}
-.sv-page[data-group=planning] .sv-hero{background:#0F2F52 repeating-linear-gradient(0deg,#1B4470 0 1px,transparent 1px 28px)}
+.sv-page[data-group=planning] .sv-hero{background:#0F2F52 linear-gradient(180deg,transparent 40%,#0B2341)}
 .sv-page[data-group=dashboards] .sv-hero{background:linear-gradient(100deg,#0B1A2E 30%,#0F4A55)}
 .sv-page[data-group=automation] .sv-hero{background:linear-gradient(160deg,#2B1B1C,#0B1A2E 75%)}
 .sv-page[data-group=data] .sv-hero{background:linear-gradient(180deg,#10301F,#0B1A2E)}
@@ -37,7 +37,7 @@
 .sv-buy>.sv-time{color:#fff;font-weight:700;margin-top:4px}
 .sv-buy .sl-btn{margin-top:12px;width:100%;white-space:normal;text-align:center}
 @media (min-width:640px){.sv-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:1000px){.sv-item{grid-template-columns:minmax(0,1fr) 270px}}
+@media (min-width:1000px){.sv-item{grid-template-columns:minmax(0,1fr) 316px}}
 
 /* how it goes, the terms and the order */
 .sv-how{display:grid;gap:clamp(28px,4vw,64px);grid-template-columns:minmax(0,1fr)}
@@ -47,6 +47,11 @@
 .sv-terms dd{margin:2px 0 0;color:var(--sl-soft);line-height:1.8}
 .sv-terms a{color:var(--sv);text-decoration:underline;text-underline-offset:4px}
 @media (min-width:1000px){.sv-how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* the store's list follows the page: its direction, the whole name of a long service, and the navy of the store in its open list (it opens outside the page's own frame) */
+[dir=rtl] .sv-order [role=combobox],html[dir=rtl]:has(.sv-page) [role=listbox]{direction:rtl}
+.sv-order [role=combobox]>span:first-child{white-space:normal;text-align:start}
+.sv-order [role=combobox]{height:auto}
+html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--border:#2A4C7A;--background:#0B1A2E;--foreground:#fff;--muted-foreground:#AFC3DD;--accent:#17325A;--accent-foreground:#fff;--muted:#17325A;--secondary:#17325A;--primary:#2ED3C6;--ring:#2ED3C6;color:#fff}
 .sv-order{max-width:860px;margin-inline:auto;scroll-margin-top:84px}
 .sv-chosen{display:grid;gap:2px;margin:0;padding:12px 14px;border-radius:10px;border-inline-start:3px solid var(--sv);background:var(--sl-night);color:var(--sl-soft);font-size:15px;line-height:1.7}
 .sv-chosen b{color:#fff}
@@ -70,7 +75,7 @@
 .sv-key i[data-critical]{background:#FFD166;border-color:#FFD166}
 .sv-gantt{display:grid;gap:6px}
 .sv-gantt-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
-.sv-gantt-row>div{position:relative;height:22px;border-inline-start:1px solid #6FA9D8}
+.sv-gantt-row>div{position:relative;height:22px}
 .sv-gantt-row i{position:absolute;top:3px;height:16px;border:1.5px solid #BFE3FF;border-radius:3px;background:#103A63}
 .sv-gantt-row i[data-critical]{background:#FFD166;border-color:#FFD166}
 .sv-gantt-axis{color:#BFE3FF;font-size:12.5px}
@@ -149,10 +154,11 @@
 /* real estate: the city at dusk and the cash line over it */
 .sv-skyline{padding:clamp(14px,1.8vw,24px);background:linear-gradient(180deg,#2B1636,#5E2B4C);border:1px solid #8E5474}
 .sv-skyline svg{display:block;width:100%;height:auto}
-.sv-skyline .sv-city{fill:#47203F}.sv-skyline .sv-zero{stroke:#FFD9C9;stroke-dasharray:4 5}
+.sv-skyline .sv-city{fill:#6E3659}.sv-skyline .sv-zero{stroke:#FFD9C9;stroke-dasharray:4 5}
 .sv-skyline .sv-cash{fill:none;stroke:#FFB199;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
 .sv-skyline circle{fill:#FFD58A;stroke:#2B1636;stroke-width:2}.sv-skyline .sv-low{fill:#fff}
-.sv-skyline text{fill:#FFE3D8;font-size:11px}
+.sv-skyline text{fill:#FFE3D8;font-size:12px}
+.sv-axis{margin:0;text-align:center;font-size:13px;color:#FFE3D8}
 .sv-skyline dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 0}
 .sv-skyline dl>div{display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px;border-radius:10px;background:#2B1636}
 .sv-skyline dt{font-size:14px;line-height:1.55;color:#FFE3D8}.sv-skyline dt small{display:block;font-size:12.5px;color:#E9BFC6}
@@ -164,6 +170,11 @@
   .sv-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sv-report-body,.sv-flow{grid-template-columns:minmax(0,1fr)}
   .sv-phone{min-height:0;width:210px;margin-inline:auto}
-  .sv-sheets table{font-size:13px}.sv-sheets th,.sv-sheets td{padding:5px 6px}
+  .sv-skyline text{font-size:17px}
+  .sv-checks li{grid-template-columns:minmax(0,1fr);gap:2px}.sv-checks b{order:-1;text-align:start}
+  .sv-sheets>div{padding:12px 10px}
+  .sv-sheets table{font-size:13px}.sv-sheets th,.sv-sheets td{padding:5px}
+  .sv-sheets :is(th,td):nth-child(2){width:84px}.sv-sheets :is(th,td):nth-child(3){width:72px}
+  .sv-sheets bdi{white-space:nowrap}
   .sv-paper table{font-size:13.5px}.sv-paper th,.sv-paper td{padding:8px 4px}
 }
