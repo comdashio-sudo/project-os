@@ -47,7 +47,7 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
               <span className="sv-group-text">
                 <strong>{group.title[language]}</strong>
                 <span>{group.line[language]}</span>
-                <span className="sv-from"><span className="sv-count">{t.count(services.length)}{language === "en" ? ", " : "، "}</span>{language === "ur" ? `${from} ${services.length > 1 ? t.from : ""}`.trim() : `${services.length > 1 ? t.from : t.price} ${from}`} <small>{t.beforeVat}</small></span>
+                <span className="sv-from"><span className="sv-count">{t.count(services.length)}<i>{language === "en" ? ", " : "، "}</i></span>{language === "ur" ? `${from} ${services.length > 1 ? t.from : ""}`.trim() : `${services.length > 1 ? t.from : t.price} ${from}`} <small>{t.beforeVat}</small></span>
               </span>
             </Link>
             {except ? null : (
