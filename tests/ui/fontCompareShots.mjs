@@ -22,21 +22,26 @@ mkdirSync(OUT_DIR, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
 const report = [];
 let failed = 0;
-for (const variant of VARIANTS) for (const signedIn of [true, false]) for (const language of ["ar", "en", "ur"]) for (const size of WIDTHS) {
+// "waiting": signed out, the sign-in check held unanswered, so the header shows its waiting slot as the drawn page does before the app knows who it is
+for (const variant of VARIANTS) for (const mode of ["in", "out", "waiting"]) for (const language of ["ar", "en", "ur"]) for (const size of WIDTHS) {
+  const signedIn = mode === "in";
+  if (mode === "waiting" && size.width > 420) continue;
   const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: size.mobile, hasTouch: size.mobile, deviceScaleFactor: 1, locale: language === "ar" ? "ar-SA" : language === "ur" ? "ur-PK" : "en-US", serviceWorkers: "block" });
   if (signedIn) await context.addCookies([{ name: "app_session_id", value: token, url: variant.base }]);
+  if (mode === "waiting") await context.route(/\/api\/trpc\/[^?]*auth\.me/, () => undefined);
   await context.addInitScript(lang => { try { window.localStorage.setItem("project-os-language", lang); } catch { /* storage blocked */ } }, language);
   for (const screen of SCREENS) {
-    if (screen.signedInOnly && !signedIn) continue;
+    if ((screen.signedInOnly && !signedIn) || (mode === "waiting" && screen.name === "policies")) continue;
     const page = await context.newPage();
     try {
       // ?lang= wins over the signed-in account's own language (Arabic for the demonstration company); the first English run came out in Arabic
-      await page.goto(`${variant.base}${screen.path}${screen.path.includes("?") ? "&" : "?"}lang=${language}`, { waitUntil: "networkidle", timeout: 60_000 });
+      await page.goto(`${variant.base}${screen.path}${screen.path.includes("?") ? "&" : "?"}lang=${language}`, { waitUntil: mode === "waiting" ? "load" : "networkidle", timeout: 60_000 });
+      if (mode === "waiting") await page.waitForTimeout(2500);
       if (await page.evaluate(() => document.documentElement.lang) !== language) throw new Error(`page opened in ${await page.evaluate(() => document.documentElement.lang)}, not ${language}`);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(800);
       const height = Math.min(1600, await page.evaluate(() => document.documentElement.scrollHeight));
-      const file = `${screen.name}-${language}-${size.width}-${signedIn ? "in" : "out"}-${variant.name}.png`;
+      const file = `${screen.name}-${language}-${size.width}-${mode}-${variant.name}.png`;
       await page.screenshot({ path: path.join(OUT_DIR, file), fullPage: true, clip: { x: 0, y: 0, width: size.width, height } });
       const faces = await page.evaluate(() => [...document.fonts].filter(face => face.status === "loaded").map(face => `${face.family} ${face.weight}`).sort());
       const fontBytes = await page.evaluate(() => Math.round(performance.getEntriesByType("resource").filter(entry => entry.name.endsWith(".woff2")).reduce((sum, entry) => sum + (entry.encodedBodySize || entry.transferSize || 0), 0) / 1024));
@@ -46,7 +51,8 @@ for (const variant of VARIANTS) for (const signedIn of [true, false]) for (const
         const shown = [...wrap.querySelectorAll("a,button,img,span,[data-cta]")].filter(el => { const box = el.getBoundingClientRect(); return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== "hidden"; });
         const boxes = shown.map(el => el.getBoundingClientRect());
         const cut = shown.filter(el => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().left < 0 || el.getBoundingClientRect().right > innerWidth).map(el => (el.textContent || el.tagName).trim().slice(0, 30));
-        return { left: Math.round(Math.min(...boxes.map(b => b.left))), right: Math.round(innerWidth - Math.max(...boxes.map(b => b.right))), cut, pageWider: document.documentElement.scrollWidth > innerWidth };
+        const account = wrap.querySelector('[data-cta="sign-in"],[data-cta="my-workspace"],[data-cta="account-loading"]');
+        return { left: Math.round(Math.min(...boxes.map(b => b.left))), right: Math.round(innerWidth - Math.max(...boxes.map(b => b.right))), cut, pageWider: document.documentElement.scrollWidth > innerWidth, account: account ? { cta: account.dataset.cta, width: Math.round(account.getBoundingClientRect().width), height: Math.round(account.getBoundingClientRect().height) } : null };
       });
       // which installed fonts the browser really drew each text with (Chrome's own answer, per element): a letter missing from a cut file shows up as
       // another font here (DejaVu, Noto, Liberation …) even when the picture looks right
@@ -62,7 +68,7 @@ for (const variant of VARIANTS) for (const signedIn of [true, false]) for (const
       };
       await walk(root);
       await cdp.detach();
-      report.push({ file, variant: variant.name, screen: screen.name, language, width: size.width, signedIn, faces, fontKB: fontBytes, lang: await page.evaluate(() => document.documentElement.lang), header, drawnWith: used });
+      report.push({ file, variant: variant.name, screen: screen.name, language, width: size.width, signedIn, faces, fontKB: fontBytes, lang: await page.evaluate(() => document.documentElement.lang), mode, header, drawnWith: used });
     } catch (error) { failed += 1; report.push({ variant: variant.name, screen: screen.name, language, width: size.width, signedIn, error: String(error).slice(0, 200) }); }
     await page.close();
   }
