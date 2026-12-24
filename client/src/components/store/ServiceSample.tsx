@@ -133,12 +133,13 @@ function RealEstate() {
   return (
     <div className="sv-skyline">
       <div className="sv-sample-hd"><b>{t.title}</b></div>
-      <svg viewBox="0 0 400 176" role="img" aria-label={`${t.back} ${f.payback}`} direction="ltr">
+      <svg viewBox="0 0 400 180" role="img" aria-label={`${t.back} ${f.payback}`} direction="ltr">
         <path className="sv-city" d="M20 160V112h26v48M54 160V92h22v68M84 160v-40h30v40M124 160V74h24v86M156 160v-56h32v56M198 160V60h26v100M232 160v-46h28v46M268 160V84h24v76M300 160v-58h34v58M342 160V96h28v64" />
         <path className="sv-zero" d={`M14 ${Y(0)}H386`} /><path className="sv-cash" d={path} />
         <circle className="sv-low" cx={X(f.peakMonth)} cy={Y(-f.peak)} r="4.5" /><circle cx={X(f.payback)} cy={Y(f.line[f.payback])} r="6" />
-        {[0, 5, 10, 15, 20].map(month => <text key={month} x={X(month)} y="173" textAnchor="middle">{month}</text>)}
+        {[0, 5, 10, 15, 20].map(month => <text key={month} x={X(month)} y="176" textAnchor="middle">{month}</text>)}
       </svg>
+      <p className="sv-axis">{t.month}</p>
       <dl><div data-main=""><dt>{t.back}</dt><dd>{n(f.payback)}</dd></div><div><dt>{t.peak}</dt><dd>{million(f.peak)} <small>{t.unit}</small></dd></div><div><dt>{t.profit}</dt><dd>{million(f.profit)} <small>{t.unit}</small></dd></div><div><dt>{t.land} <small>{t.landNote}</small></dt><dd>{million(f.maxLand)} <small>{t.unit}</small></dd></div></dl>
     </div>
   );
