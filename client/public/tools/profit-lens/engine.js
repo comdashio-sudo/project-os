@@ -8,7 +8,15 @@
    fixed costs except the product itself are lost, plus returnLoss per returned order. */
 (function (root) {
   'use strict';
-  function r2(x) { return Math.round(x * 100) / 100; }
+  // money to the halala, half up, from the number's decimal form (the kit's DK.r2 rule, inlined: this page loads no kit.js).
+  // Math.round(x * 100) / 100 made 4.995 (stored as 4.99499…) into 4.99.
+  function r2(x) {
+    x = +x || 0; if (!isFinite(x) || x === 0) return x;
+    var neg = x < 0, s = Math.abs(x).toPrecision(15);
+    if (/e/.test(s)) return (neg ? -1 : 1) * Math.round(Math.abs(x) * 100) / 100;
+    var p = s.split('.'), F = (p[1] || '') + '000', n = Number(p[0] + F.slice(0, 2)) + (F.charAt(2) >= '5' ? 1 : 0);
+    return (neg ? -1 : 1) * n / 100;
+  }
 
   // Linear model: profit(P) = A*P + B, where P = gross selling price.
   function coefficients(o) {
