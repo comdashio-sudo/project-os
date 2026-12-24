@@ -11,7 +11,7 @@ src="$1"; out="client/public/fonts"
 ARABIC="U+0600-06FF,U+200C-200F,U+2010-2011,U+25CC"
 LATIN="U+0020-007E,U+00A0-00FF,U+2010-2027,U+2030-203A,U+2044,U+20AC,U+2122,U+2190-2194,U+2212,U+2215,U+FEFF,U+FFFD"
 cut() { python3 -m fontTools.subset "$src/$1" --unicodes="$2" --layout-features='*' --flavor=woff2 --output-file="$out/$1"; }
-for weight in 400 700; do
+for weight in 400 600 700; do
   cut "ibm-plex-sans-arabic-arabic-$weight-normal.woff2" "$ARABIC"
   cut "inter-latin-$weight-normal.woff2" "$LATIN"
 done

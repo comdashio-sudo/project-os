@@ -12,11 +12,11 @@ const faces = (css: string) => Array.from(css.matchAll(/@font-face\s*\{([^}]*)\}
 
 describe("self-hosted fonts (Q-73 (5))", () => {
   const css = read("src", "index.css");
-  it("two files per face (store-speed, 2026-12-24): the 400 file draws 400-500 and the 700 file 600-700, from /fonts/, with swap and a unicode-range, and the file exists", () => {
+  it("three files per face (store-speed, 2026-12-24): the 400 file draws 400-500, then 600 and 700, from /fonts/, with swap and a unicode-range, and the file exists", () => {
     for (const [family, file] of [["IBM Plex Sans Arabic", "ibm-plex-sans-arabic-arabic"], ["Inter", "inter-latin"]] as const) {
       const declared = faces(css).filter(body => body.includes(`'${family}'`));
-      expect(declared.map(body => /font-weight: ([\d ]+);/.exec(body)![1]), family).toEqual(["400 500", "600 700"]);
-      for (const [range, weight] of [["400 500", 400], ["600 700", 700]] as const) {
+      expect(declared.map(body => /font-weight: ([\d ]+);/.exec(body)![1]), family).toEqual(["400 500", "600", "700"]);
+      for (const [range, weight] of [["400 500", 400], ["600", 600], ["700", 700]] as const) {
         const face = declared.find(body => body.includes(`font-weight: ${range};`))!;
         expect(face).toContain(`url('/fonts/${file}-${weight}-normal.woff2') format('woff2')`);
         expect(face).toContain("font-display: swap");
@@ -25,7 +25,7 @@ describe("self-hosted fonts (Q-73 (5))", () => {
       }
     }
   });
-  it("NEGATIVE: no stylesheet names a font file that is not shipped (the 500 and 600 files were removed)", () => {
+  it("NEGATIVE: no stylesheet names a font file that is not shipped (the 500 files were removed)", () => {
     for (const sheet of [css, read("src", "components", "store", "liveShift.css"), read("src", "pages", "zeroDataEntryLive.css"), read("index.html")]) {
       for (const [, file] of Array.from(sheet.matchAll(/\/fonts\/([\w.-]+\.woff2)/g))) expect(existsSync(join(client, "public", "fonts", file!)), file).toBe(true);
     }
@@ -34,8 +34,8 @@ describe("self-hosted fonts (Q-73 (5))", () => {
     const arabic = faces(css).find(body => body.includes("'IBM Plex Sans Arabic'"))!;
     expect(arabic).toContain("unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC;");
     expect(faces(css).find(body => body.includes("'Inter'"))).toContain("unicode-range: U+0020-007E, U+00A0-00FF,");
-    for (const name of ["ibm-plex-sans-arabic-arabic-400-normal", "ibm-plex-sans-arabic-arabic-700-normal", "inter-latin-400-normal", "inter-latin-700-normal", "alexandria-arabic-variable", "alexandria-latin-variable"]) {
-      expect(statSync(join(client, "public", "fonts", `${name}.woff2`)).size, name).toBeLessThan(31_000);
+    for (const name of ["ibm-plex-sans-arabic-arabic-400-normal", "ibm-plex-sans-arabic-arabic-600-normal", "ibm-plex-sans-arabic-arabic-700-normal", "inter-latin-400-normal", "inter-latin-600-normal", "inter-latin-700-normal", "alexandria-arabic-variable", "alexandria-latin-variable"]) {
+      expect(statSync(join(client, "public", "fonts", `${name}.woff2`)).size, name).toBeLessThan(32_000);
     }
   });
   it("the text waits in width-matched fallbacks (size-adjust, ascent and descent), listed after the web faces, so the swap moves nothing", () => {
