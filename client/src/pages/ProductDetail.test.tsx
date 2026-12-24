@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
+import { ZDE_PRIVACY } from "@shared/zeroDataEntryPrivacy";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -101,7 +102,10 @@ describe("product page (V4.0 §02)", () => {
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
     expect(faq.querySelectorAll("dt").length).toBe(3);
     expect(faq.textContent).toContain("هل هو للمقاولات فقط؟");
-    expect(faq.textContent).toContain("لا يُحفظ على الخادم");
+    expect(faq.textContent).toContain(`لا. ${ZDE_PRIVACY.ar}`);
+    // the page a visitor can read today says what the try screen says, word for word (privacy fix, 2026-12-24)
+    expect(container.querySelector('section[aria-label="ما يُسلَّم اليوم بالضبط"]')?.textContent).toContain(ZDE_PRIVACY.ar);
+    expect(container.textContent).not.toContain("يُحذف بعد العرض");
     // the page claims nothing that is not built: no instant payment, no automatic activation
     expect(container.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
   });
@@ -182,8 +186,12 @@ describe("product page (V4.0 §02)", () => {
     expect(faq.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
     // until card payment opens, buyers contact us: no bank transfer and no account details (coordinator's buyer check, 2026-12-23)
     expect(faq.textContent).toContain("كيف أدفع اليوم؟");
-    expect(faq.textContent).toMatch(/TikTok/);
     expect(faq.textContent).not.toMatch(/تحويل|بنك|بيانات الحساب|IBAN|آيبان/);
+    // live check 2026-12-24: a closed tool has no payment panel (#979) and its FAQ promises no payment method and no activation; it says we tell them when it opens
+    expect(container.querySelector("#buy")).toBeNull();
+    expect(faq.textContent).toContain("نخبرك حين تُفتح");
+    expect(container.textContent).not.toMatch(/لنرسل طريقة الدفع|نفعّل لك المنتج|ونرتّب اشتراكك/);
+    expect(container.querySelectorAll("[data-lead-form]")).toHaveLength(1);
   });
 
   it("what is coming closes on the store, not on a trial or buy button", () => {

@@ -125,11 +125,18 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
       // and with no closing it ends exactly at its stored end, which is what getToolAccess reads through trialEnd
       expect(trialEnd("ZERO_DATA_ENTRY", new Date(trial!.first_result_at), new Date(trial!.expires_at), after().getTime(), {}).getTime()).toBe(new Date(trial!.expires_at).getTime());
     } else {
-      const expired = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", after);
-      expect(expired.state).toBe("trial_expired");
-      expect(Object.values(expired.allowed).every(value => value === false)).toBe(true);
       await expect(assertToolOperation(ids.sameA, "ZERO_DATA_ENTRY", "preview", after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
       await expect(previewThroughTrial(ids.sameA, "ZERO_DATA_ENTRY", success("again"), after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
+    }
+    // the same trial with its tool open (no closing at all): the normal week ends on time, a second past its stored end, whether or not the tool is closed
+    // today, so this check never goes quiet while Zero Data Entry is closed (coordinator, 2026-12-24)
+    {
+      const ended = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", after, {});
+      expect(ended.state).toBe("trial_expired");
+      expect(ended.trialEndsAt).toBe(new Date(trial!.expires_at).toISOString());
+      expect(Object.values(ended.allowed).every(value => value === false)).toBe(true);
+      const justBefore = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", () => new Date(new Date(trial!.expires_at).getTime() - 1000), {});
+      expect(justBefore.state).not.toBe("trial_expired");
     }
     // nothing was bought or charged on the way
     const purchases = await db!.execute(sql`SELECT count(*)::int AS n FROM product_tool_purchases WHERE user_id = ${ids.sameA}`);

@@ -1,4 +1,5 @@
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { Button, DirectionProvider } from "@/components/ds";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
@@ -66,7 +67,7 @@ export default function Products() {
       <main className="store-live min-h-screen">
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
-          <div className="sl-actions"><Link href="/for-companies" className="sl-btn sl-btn-ghost" data-cta="for-companies">{t.companies}</Link><LanguageToggle dark />{isAuthenticated ? <Link href="/workspace" className="sl-btn sl-btn-ghost" data-cta="my-workspace">{t.myWorkspace}</Link> : <Button variant="secondary" onClick={() => startLogin()}>{t.signIn}</Button>}</div>
+          <div className="sl-actions"><Link href="/for-companies" className="sl-btn sl-btn-ghost" data-cta="for-companies">{t.companies}</Link><LanguageToggle dark /><StoreAccountButton myWorkspace={t.myWorkspace} signIn={t.signIn} /></div>
         </div></header>
         <section className="sl-hero" data-section="hero"><div className="sl-wrap">
           <div>

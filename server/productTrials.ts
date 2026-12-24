@@ -257,7 +257,8 @@ export async function listRecentTrials(actorUserId: number): Promise<{ product: 
 }
 
 /** What the signed-in person may do with one tool right now, by the server's clock. */
-export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock): Promise<ToolAccess> {
+// `periods` is when each tool was closed (the catalogue's OWN_FILE_CLOSED_PERIODS); a test passes {} to read the same trial as if its tool had never closed
+export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock, periods: Readonly<Record<string, readonly ClosedPeriod[]>> = OWN_FILE_CLOSED_PERIODS): Promise<ToolAccess> {
   const now = clock().getTime();
   const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, reviewRequired: trialNeedsReview(product) } as const;
   if (await hasPurchase(userId, product)) {
@@ -273,7 +274,7 @@ export async function getToolAccess(userId: number, product: ToolCode, clock: Cl
   const [stored] = await db.select({ startedBy: productTrials.startedByUserId, firstResultAt: productTrials.firstResultAt, expiresAt: productTrials.expiresAt, resultsUsed: productTrials.resultsUsed }).from(productTrials)
     .where(and(eq(productTrials.identityId, identity.id), eq(productTrials.productCode, product))).limit(1);
   // the days of a try-out stand still while its tool is closed to buyers' own files (shared/ownFilePause.ts); the stored end never changes
-  const trial = stored ? { ...stored, expiresAt: trialEnd(product, stored.firstResultAt, stored.expiresAt, now) } : undefined;
+  const trial = stored ? { ...stored, expiresAt: trialEnd(product, stored.firstResultAt, stored.expiresAt, now, periods) } : undefined;
   if (!trial) return { ...base, identity: label, state: "trial_available", resultsLeft: TRIAL_RESULT_LIMIT, allowed: PREVIEW_ONLY };
   if (trial.startedBy !== userId) return { ...base, identity: label, state: "trial_used_by_other_account", trialEndsAt: trial.expiresAt.toISOString(), allowed: NONE_ALLOWED };
   const remainingMs = Math.max(0, trial.expiresAt.getTime() - now);
