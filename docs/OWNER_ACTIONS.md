@@ -92,6 +92,7 @@
 
 ## 10. النسخ الاحتياطي اليومي: سرّ التشفير (BLOCKED_BY_OWNER — خطوة واحدة)
 
+**تحديث 24 ديسمبر 2026:** النسخ تنتقل إلى مستودع خاص، وسرّ تشفير جديد. الخطوات الخمس في `/mnt/project-files/dashio/payments/owner-steps-backup.md` (خارج المستودع العام)، وملخصها: مستودع خاص `project-os-backups` بملف README، ورمز دقيق (Fine-grained) له وحده بصلاحية Contents قراءة وكتابة يُحفظ في `BACKUP_STORE_TOKEN`، وسرّ جديد بـ `openssl rand -base64 48` يحل محل `BACKUP_ENCRYPTION_PASSPHRASE`، مع الاحتفاظ بالسرّ القديم حتى تُحذف النسخ العامة القديمة.
 الخطة المجانية في Supabase لا تحتفظ بنسخ. لذلك أُضيف workflow يومي (`.github/workflows/daily-backup.yml`) يأخذ نسخة مشفّرة من القاعدة وملفات التخزين ويثبت أنها تُستعاد (انظر `docs/BACKUP_RESTORE.md`). ينقصه سرّ واحد جديد، يصنعه المالك ولا يكتب قيمته لأي أحد:
 
 1. على جهازك افتح الطرفية ونفّذ: `openssl rand -base64 48` . سيطبع سطرًا عشوائيًا طويلًا. **هذا هو السرّ.**

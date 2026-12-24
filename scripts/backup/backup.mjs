@@ -1,6 +1,8 @@
 // Daily backup of the platform's data, off Supabase, encrypted, with the restore PROVEN in the same run (work order 18, section 0 item 6; docs/TASLEEM_LESSONS.md section 4).
 //
-//   node scripts/backup/backup.mjs        (run by .github/workflows/daily-backup.yml; the database URL comes from `scripts/bootstrap/run.ts database`)
+//   node scripts/backup/backup.mjs        (run by .github/workflows/backup.yml, daily and weekly; the database URL comes from `scripts/bootstrap/run.ts direct`)
+//   BACKUP_MODE=daily: no data for the weekly-only tables (lib.mjs WEEKLY_ONLY_TABLES; every other table, a new one included, is daily) and only the storage files that changed
+//   since BACKUP_STORAGE_INDEX_IN; BACKUP_MODE=weekly: everything. Empty: weekly on Sunday (UTC), daily otherwise.
 //
 // What it does, in this order, and stops at the first thing that is wrong:
 //   1. refuses to start without the secrets it needs, naming each one that is missing (never a value);
@@ -15,12 +17,12 @@
 // exits 1 AFTER the files are written, so the run is red and the evidence is still kept. Prints names, counts and sizes; never a URL, a password or a key.
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { createReadStream, createWriteStream, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, createWriteStream, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import pg from "pg";
-import { compareCounts, dumpIsSuspicious, majorOf, missingSecrets, tableDataEntries } from "./lib.mjs";
+import { backupMode, compareCounts, dumpIsSuspicious, expectedCounts, majorOf, missingSecrets, publicDifferences, publicErrorLine, publicSet, publicTableList, splitTables, storageChanges, tableDataEntries } from "./lib.mjs";
 
 const env = process.env;
 const out = path.resolve(env.BACKUP_OUT ?? "backup-out");
@@ -28,12 +30,27 @@ const wantedSchemas = (env.BACKUP_SCHEMAS ?? "public,drizzle,auth,storage").spli
 let schemas = wantedSchemas;
 const floor = Number(env.BACKUP_MIN_DUMP_BYTES ?? 150_000);
 const withStorage = (env.BACKUP_STORAGE ?? "on") !== "off";
-const say = (step, detail = {}) => console.log(JSON.stringify({ step, ...detail }));
-const fail = (message, detail = {}) => { say("FAILED", { message, ...detail }); process.exitCode = 1; };
+// daily: the database without the data of the weekly-only tables, and only the storage files that changed since the previous run; weekly: everything (lib.mjs)
+const mode = backupMode(env.BACKUP_MODE);
+// the previous run's storage index (decrypted by the workflow from its cache) and where to write this run's, encrypted; without a previous index the storage part is full
+const indexIn = env.BACKUP_STORAGE_INDEX_IN ? path.resolve(env.BACKUP_STORAGE_INDEX_IN) : null;
+const indexOut = path.resolve(env.BACKUP_STORAGE_INDEX_OUT ?? path.join(out, "..", "storage-index.json"));
+// BACKUP_LOG=private (backup.yml, 2026-12-24): the repository is public, so its run log shows only that the run passed or failed and when. Every step's
+// detail goes into manifest.json, which is encrypted like the backup itself (manifest.json.gpg) and kept only in the private store. Without it (the old
+// daily-backup.yml), the steps print as before, with sizes and never a row count per table or a value (lib.mjs publicTableList, publicErrorLine).
+const privateLog = env.BACKUP_LOG === "private";
+const steps = [];
+let lastStep = "start";
+const say = (step, detail = {}) => { lastStep = step; if (privateLog) steps.push({ at: new Date().toISOString(), step, ...detail }); else console.log(JSON.stringify({ step, ...detail })); };
+const fail = (message, detail = {}) => {
+  if (privateLog) { steps.push({ at: new Date().toISOString(), step: "FAILED", after: lastStep, message, ...detail }); console.log(JSON.stringify({ step: "FAILED", after: lastStep })); }
+  else say("FAILED", { message, ...detail });
+  process.exitCode = 1;
+};
 
 const required = ["DATABASE_URL", "BACKUP_ENCRYPTION_PASSPHRASE", "BACKUP_RESTORE_ADMIN_URL", ...(withStorage ? ["STORAGE_S3_ACCESS_KEY_ID", "STORAGE_S3_SECRET_ACCESS_KEY", "STORAGE_S3_ENDPOINT"] : [])];
 const absent = missingSecrets(env, required);
-if (absent.length) { fail(`these settings are missing: ${absent.join(", ")}`); process.exit(1); }
+if (absent.length) { console.log(JSON.stringify({ step: "FAILED", message: `these settings are missing: ${absent.join(", ")}` })); process.exit(1); }
 
 const isLocal = url => ["localhost", "127.0.0.1", "::1", "[::1]"].includes(new URL(url).hostname);
 const sslFor = url => (isLocal(url) || env.DATABASE_SSL === "off" ? undefined : { rejectUnauthorized: true, ...(env.DATABASE_SSL_CA ? { ca: env.DATABASE_SSL_CA.replace(/\\n/g, "\n").trim() } : {}) });
@@ -63,7 +80,7 @@ const libpq = url => { const u = new URL(url); return { PGHOST: u.hostname, PGPO
 
 const source = new pg.Client({ connectionString: env.DATABASE_URL, ssl: sslFor(env.DATABASE_URL) });
 await source.connect();
-const manifest = { startedAt: new Date().toISOString(), schemas, files: {} };
+const manifest = { startedAt: new Date().toISOString(), mode, schemas, files: {} };
 let counts = {};
 try {
   // ---- 2. versions
@@ -85,9 +102,24 @@ try {
   const tables = (await source.query(`SELECT n.nspname AS schema, c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE c.relkind IN ('r', 'p') AND n.nspname = ANY($1::text[]) AND NOT c.relispartition ORDER BY 1, 2`, [schemas])).rows;
   if (!tables.length) throw new Error(`no table found in the schemas ${schemas.join(", ")}`);
-  for (const table of tables) counts[`${table.schema}.${table.name}`] = Number((await source.query(`SELECT count(*)::bigint AS n FROM ${quote(table.schema)}.${quote(table.name)}`)).rows[0].n);
+  const sizes = {};
+  for (const table of tables) {
+    const name = `${table.schema}.${table.name}`;
+    counts[name] = Number((await source.query(`SELECT count(*)::bigint AS n FROM ${quote(table.schema)}.${quote(table.name)}`)).rows[0].n);
+    sizes[name] = Number((await source.query("SELECT pg_total_relation_size($1::regclass)::bigint AS b", [`${quote(table.schema)}.${quote(table.name)}`])).rows[0].b);
+  }
+  // which tables go where, with their rows and size on the server, written every run so no table is dropped silently (a new table is daily: lib.mjs WEEKLY_ONLY_TABLES)
+  const sets = splitTables(Object.keys(counts));
+  const describe = names => ({ tables: names.length, bytes: names.reduce((sum, name) => sum + sizes[name], 0) });
+  manifest.sets = { daily: describe(sets.daily), weeklyOnly: describe(sets.weeklyOnly) };
+  manifest.tableList = Object.keys(counts).map(name => ({ name, set: sets.weeklyOnly.includes(name) ? "weekly" : "daily", rows: counts[name], bytes: sizes[name] })).sort((a, b) => b.bytes - a.bytes);
+  // the log and the plain manifest are public (lib.mjs publicTableList): sizes only, no row count per table
+  manifest.sets = { daily: publicSet(manifest.sets.daily), weeklyOnly: publicSet(manifest.sets.weeklyOnly) };
+  manifest.tableList = publicTableList(manifest.tableList);
+  say("sets", { mode, daily: manifest.sets.daily, weeklyOnly: manifest.sets.weeklyOnly, largestDaily: manifest.tableList.filter(row => row.set === "daily").slice(0, 15), weeklyOnlyTables: manifest.tableList.filter(row => row.set === "weekly") });
+  const skipData = mode === "daily" ? sets.weeklyOnly.map(name => { const [schema, ...rest] = name.split("."); return `--exclude-table-data=${quote(schema)}.${quote(rest.join("."))}`; }) : [];
   const databaseFile = path.join(out, "database.dump");
-  await run("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", `--snapshot=${snapshot}`, ...schemas.map(schema => `--schema=${schema}`), `--file=${databaseFile}`], { envExtra: libpq(env.DATABASE_URL) });
+  await run("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", `--snapshot=${snapshot}`, ...schemas.map(schema => `--schema=${schema}`), ...skipData, `--file=${databaseFile}`], { envExtra: libpq(env.DATABASE_URL) });
   await source.query("ROLLBACK");
   const bytes = statSync(databaseFile).size;
   say("dump", { tables: tables.length, rows: Object.values(counts).reduce((a, b) => a + b, 0), bytes });
@@ -96,41 +128,59 @@ try {
   if (dumpIsSuspicious({ bytes, floor })) throw new Error(`the dump is ${bytes} bytes, under the floor of ${floor}: refusing it`);
   const listing = (await run("pg_restore", ["--list", databaseFile])).stdout;
   const dataEntries = new Set(tableDataEntries(listing));
-  const notInDump = Object.keys(counts).filter(table => !dataEntries.has(table));
+  const notInDump = Object.keys(counts).filter(table => !dataEntries.has(table) && !(mode === "daily" && sets.weeklyOnly.includes(table)));
   if (notInDump.length) throw new Error(`the dump has no data entry for ${notInDump.length} table(s), e.g. ${notInDump.slice(0, 5).join(", ")}`);
   manifest.tables = tables.length; manifest.rows = Object.values(counts).reduce((a, b) => a + b, 0);
 
-  // ---- 5. the files of the storage buckets
+  // ---- 5. the files of the storage buckets: the whole listing every run (it is small), the files themselves only when new or changed since the previous run's index,
+  //         all of them in the weekly run or when there is no previous index. Restoring = the newest full pack, then every daily pack after it in order (deleted = removed).
   let storageFile = null;
   if (withStorage) {
     const { S3Client, ListBucketsCommand, ListObjectsV2Command, GetObjectCommand } = await import("@aws-sdk/client-s3");
     const s3 = new S3Client({ region: env.STORAGE_S3_REGION || "us-east-1", endpoint: env.STORAGE_S3_ENDPOINT, forcePathStyle: true, credentials: { accessKeyId: env.STORAGE_S3_ACCESS_KEY_ID, secretAccessKey: env.STORAGE_S3_SECRET_ACCESS_KEY } });
     const root = path.join(out, "storage");
-    const files = [];
+    const listing = {};
     for (const bucket of (await s3.send(new ListBucketsCommand({}))).Buckets ?? []) {
       let token;
       do {
         const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket.Name, ContinuationToken: token }));
-        for (const object of page.Contents ?? []) {
-          if (object.Key.endsWith("/")) continue;
-          const target = path.join(root, bucket.Name, object.Key);
-          if (!path.resolve(target).startsWith(path.resolve(root) + path.sep)) throw new Error("an object key leaves the backup folder: refusing it");
-          mkdirSync(path.dirname(target), { recursive: true });
-          const body = (await s3.send(new GetObjectCommand({ Bucket: bucket.Name, Key: object.Key }))).Body;
-          await pipeline(body, createWriteStream(target));
-          files.push({ bucket: bucket.Name, key: object.Key, bytes: statSync(target).size, sha256: await sha256(target) });
-        }
+        for (const object of page.Contents ?? []) if (!object.Key.endsWith("/")) listing[`${bucket.Name}/${object.Key}`] = { bucket: bucket.Name, key: object.Key, etag: object.ETag ?? "", bytes: Number(object.Size ?? 0) };
         token = page.IsTruncated ? page.NextContinuationToken : undefined;
       } while (token);
     }
+    let previous = null;
+    if (mode === "daily" && indexIn) { try { previous = JSON.parse(readFileSync(indexIn, "utf8")).objects ?? null; } catch { previous = null; } }
+    const change = storageChanges(previous, listing);
+    const files = [];
+    for (const id of change.fetch) {
+      const { bucket, key } = listing[id];
+      const target = path.join(root, bucket, key);
+      if (!path.resolve(target).startsWith(path.resolve(root) + path.sep)) throw new Error("an object key leaves the backup folder: refusing it");
+      mkdirSync(path.dirname(target), { recursive: true });
+      const body = (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }))).Body;
+      await pipeline(body, createWriteStream(target));
+      files.push({ bucket, key, bytes: statSync(target).size, sha256: await sha256(target) });
+    }
     mkdirSync(root, { recursive: true });
-    await writeFile(path.join(root, "MANIFEST.json"), JSON.stringify(files, null, 1));
+    const pack = { kind: change.full ? "full" : "changes", since: previous ? "the previous run's index" : null, objectsNow: Object.keys(listing).length, files, deleted: change.deleted };
+    await writeFile(path.join(root, "MANIFEST.json"), JSON.stringify(pack, null, 1));
     storageFile = path.join(out, "storage.tar.gz");
     await run("tar", ["-czf", storageFile, "-C", out, "storage"]);
     rmSync(root, { recursive: true, force: true });
-    manifest.storageObjects = files.length; manifest.storageBytes = files.reduce((sum, file) => sum + file.bytes, 0);
-    say("storage", { objects: files.length, bytes: manifest.storageBytes });
-    if ("storage.objects" in counts && counts["storage.objects"] !== files.length) manifest.storageMismatch = { database: counts["storage.objects"], files: files.length };
+    // proof for the files: the pack is read back and every file in it has the size and SHA-256 that was recorded when it was fetched
+    const check = path.join(out, `.storage-check-${randomBytes(4).toString("hex")}`);
+    mkdirSync(check, { recursive: true });
+    await run("tar", ["-xzf", storageFile, "-C", check]);
+    const bad = [];
+    for (const file of files) { const local = path.join(check, "storage", file.bucket, file.key); if (statSync(local, { throwIfNoEntry: false })?.size !== file.bytes || (await sha256(local)) !== file.sha256) bad.push(`${file.bucket}/${file.key}`); }
+    rmSync(check, { recursive: true, force: true });
+    manifest.storage = { kind: pack.kind, objects: pack.objectsNow, fetched: files.length, fetchedBytes: files.reduce((sum, file) => sum + file.bytes, 0), unchanged: change.unchanged, deleted: change.deleted.length, packCheck: bad.length ? { ok: false, bad: bad.slice(0, 10) } : { ok: true } };
+    manifest.storageObjects = pack.objectsNow;
+    say("storage", manifest.storage);
+    if (bad.length) throw new Error(`${bad.length} file(s) in the storage pack do not match what was fetched`);
+    if ("storage.objects" in counts && counts["storage.objects"] !== pack.objectsNow) manifest.storageMismatch = { database: counts["storage.objects"], files: pack.objectsNow };
+    // the index the next daily run compares with (encrypted by step 6 like everything else)
+    writeFileSync(indexOut, JSON.stringify({ writtenAt: new Date().toISOString(), objects: Object.fromEntries(Object.entries(listing).map(([id, item]) => [id, { etag: item.etag, bytes: item.bytes }])) }));
   }
 
   // ---- 6. encrypt, then remove the plain files
@@ -141,6 +191,7 @@ try {
   };
   const encryptedDatabase = await encrypt(databaseFile);
   const encryptedStorage = storageFile ? await encrypt(storageFile) : null;
+  if (storageFile && statSync(indexOut, { throwIfNoEntry: false })) { await encrypt(indexOut); rmSync(indexOut, { force: true }); }
   for (const file of [encryptedDatabase, encryptedStorage].filter(Boolean)) manifest.files[path.basename(file)] = { bytes: statSync(file).size, sha256: await sha256(file) };
   rmSync(databaseFile, { force: true });
   if (storageFile) rmSync(storageFile, { force: true });
@@ -175,9 +226,9 @@ try {
         const exists = (await scratch.query("SELECT to_regclass($1) IS NOT NULL AS present", [`${quote(schema)}.${quote(table)}`])).rows[0].present;
         if (exists) after[name] = Number((await scratch.query(`SELECT count(*)::bigint AS n FROM ${quote(schema)}.${quote(table)}`)).rows[0].n);
       }
-      const verdict = compareCounts(counts, after);
-      manifest.restoreProof = { ok: verdict.ok, tables: verdict.tables, rows: verdict.rows, missing: verdict.missing, different: verdict.different, restoreErrors: errors.length };
-      say("restore-proof", { ok: verdict.ok, tables: verdict.tables, rows: verdict.rows, missing: verdict.missing.slice(0, 10), different: verdict.different.slice(0, 10), restoreErrors: errors.length, firstErrors: errors.slice(0, 5).map(line => line.slice(0, 200)) });
+      const verdict = compareCounts(expectedCounts(counts, mode), after);
+      manifest.restoreProof = { mode, ok: verdict.ok, tables: verdict.tables, rows: verdict.rows, missing: verdict.missing, different: publicDifferences(verdict.different), restoreErrors: errors.length };
+      say("restore-proof", { ok: verdict.ok, tables: verdict.tables, rows: verdict.rows, missing: verdict.missing.slice(0, 10), different: publicDifferences(verdict.different).slice(0, 10), restoreErrors: errors.length, firstErrors: errors.slice(0, 5).map(publicErrorLine) });
       if (!verdict.ok) process.exitCode = 1;
     } finally { await scratch.end().catch(() => undefined); }
   } finally {
@@ -193,5 +244,18 @@ try {
 } finally {
   await source.end().catch(() => undefined);
   // whatever happened, no unencrypted copy of the data stays in the folder the workflow uploads
-  for (const file of readdirSync(out)) if (file.startsWith(".ca-") || file === "database.dump" || file === "storage.tar.gz" || file.startsWith(".restore-") || file === "storage") rmSync(path.join(out, file), { force: true, recursive: true });
+  if (statSync(indexOut, { throwIfNoEntry: false })) rmSync(indexOut, { force: true });
+  if (privateLog) {
+    // the manifest holds every step's detail: encrypted like the backup, and the plain copy removed, so nothing readable is left for the log or an upload
+    manifest.steps = steps;
+    const plainManifest = path.join(out, "manifest.json");
+    writeFileSync(plainManifest, JSON.stringify(manifest, null, 1));
+    try {
+      await run("gpg", ["--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase-fd", "0", "--symmetric", "--cipher-algo", "AES256", "--s2k-mode", "3", "--s2k-digest-algo", "SHA512", "--s2k-count", "65011712", "--output", `${plainManifest}.gpg`, plainManifest], { input: env.BACKUP_ENCRYPTION_PASSPHRASE });
+    } catch { process.exitCode = 1; }
+    rmSync(plainManifest, { force: true });
+    writeFileSync(path.join(out, ".mode"), mode);
+    console.log(JSON.stringify({ step: "result", ok: process.exitCode !== 1, date: new Date().toISOString().slice(0, 10) }));
+  }
+  for (const file of readdirSync(out)) if (file.startsWith(".ca-") || file.startsWith(".storage-check-") || file === "database.dump" || file === "storage.tar.gz" || file.startsWith(".restore-") || file === "storage") rmSync(path.join(out, file), { force: true, recursive: true });
 }
