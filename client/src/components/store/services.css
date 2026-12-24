@@ -36,6 +36,8 @@
 .sv-speeds b{color:#fff;font:800 17px/1.5 var(--sl-display)}
 .sv-speeds small{color:var(--sl-mute);font-size:12.5px;line-height:1.6}
 .sv-speeds em{margin-top:auto;padding-top:2px;font-style:normal;font-size:13.5px;line-height:1.7;color:var(--sl-soft)}
+.sv-speed-hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px}
+.sv-speed-hd em{margin:0;padding:0;font-size:13px;line-height:1.6}
 .sv-speeds>[data-speed=urgent]{border-color:var(--sv)}
 .sv-speeds>[data-speed=urgent] :is(i,em){color:var(--sv);font-weight:700}
 /* the state of an AI service: a word and a shape, never the colour alone */
@@ -77,7 +79,11 @@
   .sv-group-text>.sv-from{font-size:15px;line-height:1.6}
   .sv-states{flex-direction:column}
   .sv-groups[data-full]>[data-service-group=ai] .sv-states{flex-direction:row}
-  .sv-groups[data-full]>[data-service-group=ai] img{aspect-ratio:5/2}
+  .sv-groups[data-full]>[data-service-group=ai] img{aspect-ratio:5/2;object-position:top}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-group-hd{height:auto}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-rows{display:flex;padding:0 12px 6px}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-rows a{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-name{font-size:15px}
   .sv-count{display:block;color:var(--sl-soft);font-weight:500;font-size:14px}
   .sv-count i{display:none}
   .sv-hero-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;color:var(--dashio-aqua);font-weight:700;font-size:16px;text-decoration:none}

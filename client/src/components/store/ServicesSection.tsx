@@ -25,9 +25,15 @@ export function SpeedFigures({ service, speed, rows }: { service: StoreService; 
   const t = serviceWords(language), halalas = speedHalalas(service, speed, rows);
   return <><i>{t.speeds[speed]}</i><b>{storeMoney(halalas, language)}</b><small>{t.beforeVat}{language === "en" ? "," : "،"} {withVat(halalas, language)}</small><em>{workingDays(speedDays(service, speed), language)}</em></>;
 }
-/** The two speeds side by side, to read (the front's list and the AI page); the page of the service has them to choose from (SpeedChoice.tsx). */
+/** The two speeds side by side, to read, on the front's list: the price before VAT, then the total with it. The service's own page has them to choose from
+ *  (SpeedChoice.tsx). */
 export function ServiceSpeeds({ service, rows }: { service: StoreService; rows: NonNullable<Rows> }) {
-  return <span className="sv-speeds" data-service-price={service.id}>{SERVICE_SPEEDS.map(speed => <span key={speed} data-speed={speed}><SpeedFigures service={service} speed={speed} rows={rows} /></span>)}</span>;
+  const { language } = useLanguage();
+  const t = serviceWords(language);
+  return <span className="sv-speeds" data-service-price={service.id}>{SERVICE_SPEEDS.map(speed => {
+    const halalas = speedHalalas(service, speed, rows);
+    return <span key={speed} data-speed={speed}><span className="sv-speed-hd"><i>{t.speeds[speed]}</i><em>{workingDays(speedDays(service, speed), language)}</em></span><b>{storeMoney(halalas, language)}</b><small>{withVat(halalas, language).replace(/^و/, "")}</small></span>;
+  })}</span>;
 }
 export function StateBadge({ state }: { state: AiState }) {
   const { language } = useLanguage();
