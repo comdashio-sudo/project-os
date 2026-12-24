@@ -235,7 +235,7 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
       {/* owner, 2026-12-23: «اطلب أداتك» is the first way to buy while only three tools are listed: a tool we build and check ourselves before delivery */}
       <section id="store-custom" className="sl-panel mb-10" aria-label={t.customTitle} data-section="custom-tool">
         <h2 className="sl-h2" style={{ fontSize: "clamp(24px,2.4vw,32px)" }}>{t.customTitle}</h2><p className="sl-h2-line">{t.customLine}</p>
-        <LeadForm product="CUSTOM_TOOL" compact heading="h3" />
+        <LeadForm product="CUSTOM_TOOL" compact heading="h3" forTool />
       </section>
       {saving ? (
         <section className="sl-buy mb-10" aria-label={t.bundleTitle} data-section="bundle">

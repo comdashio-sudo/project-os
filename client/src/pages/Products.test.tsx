@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({ listAll: true, pricesPending: false, authentic
 // owner, 2026-12-23 22:05: the store lists only STORE_LISTED until the rest pass their quality cards. The tests of the whole catalogue's behaviour (sections,
 // TASLEEM, packages) run with everything listed, as it will be again; the tests at the end check the store as it is tonight (listAll false).
 vi.mock("@shared/storeCatalog", async importOriginal => { const actual = await importOriginal<typeof import("@shared/storeCatalog")>(); return { ...actual, storeListed: (id: string) => state.listAll || actual.storeListed(id) }; });
-vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated }) }));
+vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated, settled: true }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/const", () => ({ startLogin: state.startLogin }));
@@ -184,5 +184,13 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
     // NEGATIVE (coordinator, 2026-12-23): no example countdown on the store page, it read as pressure on the buyer
     expect(container.querySelector("[data-clock]")).toBeNull();
+  });
+  it("the store's own two forms ask about a tool to agree on, never promise to set a product up (coordinator, 2026-12-24)", () => {
+    const { container } = render(<Products />);
+    for (const form of ['[data-lead-form="STORE"]', '[data-lead-form="CUSTOM_TOOL"]']) {
+      const line = container.querySelector(`${form} .sl-lead-line`)?.textContent;
+      expect(line, form).toBe("اترك اسمك ورقمك، ونتواصل معك على واتساب أو بالاتصال لنتفق على أداتك.");
+    }
+    expect(container.textContent).not.toContain("لنفعّل لك المنتج");
   });
 });
