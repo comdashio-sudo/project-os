@@ -47,5 +47,5 @@
   .sw-tab b{display:none}
   .sw-tab span{color:#fff;font-weight:700}
   .sw-checks{display:none}
-  .sw-hero-cta{display:none}
+  .sl-hero-window .sw-hero-cta{display:none}
 }

@@ -38,7 +38,7 @@ for (const vp of VIEWPORTS) {
   for (const [family, slug] of FAMILIES) {
     // arrive the way a buyer does: the section chosen in the list, scrolled down to the card, then the card
     await page.goto(`${BASE_URL}/products?need=${family}`, { waitUntil: "domcontentloaded" }); await settle();
-    const card = page.locator(`a[href="/products/${slug}"]`).first();
+    const card = page.locator(`[data-section="offers"] a[href="/products/${slug}"]`).first(); // the card in the list, not the opening window's link
     await card.scrollIntoViewIfNeeded().catch(() => undefined);
     const leftAt = await page.evaluate(() => Math.round(window.scrollY));
     await card.click().catch(() => page.goto(`${BASE_URL}/products/${slug}`));
