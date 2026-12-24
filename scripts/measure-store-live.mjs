@@ -137,12 +137,18 @@ for (const profile of PROFILES) {
     const link = page.locator('a[href^="/products/"][data-cta="details"], #store-first-paint a[href^="/products/"]').first();
     await link.waitFor({ state: "visible", timeout: 20_000 });
     const target = await link.getAttribute("href");
+    const before = await page.evaluate(() => ({ at: Math.round(performance.now()), drawn: Boolean(document.getElementById("store-first-paint")), appLinks: document.querySelectorAll('#root a[data-cta="details"]').length }));
     const pressed = Date.now();
     await link.click({ timeout: 20_000 });
     await page.waitForURL(url => url.pathname === target, { timeout: 20_000, waitUntil: "commit" }); // not its load: the title, not every file of the page
     // the offer's title as the visitor sees it: in the drawn page or in the app, whichever shows first
     await page.locator("h1:visible").first().waitFor({ state: "visible", timeout: 20_000 });
     tap = Date.now() - pressed;
+    // STORE_TRACE: what the tap waited for — whether the drawn page or the app took it, and every file fetched after the press with its start and end
+    if (TRACE) {
+      const after = await page.evaluate(pressedAt => { const nav = performance.getEntriesByType("navigation")[0]; const full = Boolean(nav && new URL(nav.name).pathname === location.pathname); const start = full ? 0 : pressedAt; return { full, url: location.pathname, drawnNow: Boolean(document.getElementById("store-first-paint")), files: performance.getEntriesByType("resource").filter(entry => entry.startTime >= start - 5).map(entry => `${Math.round(entry.startTime - start)}-${Math.round(entry.responseEnd - start)} ${entry.name.replace(location.origin, "").slice(0, 80)}`), h1: Math.round(performance.now() - start) }; }, before.at);
+      console.log(JSON.stringify({ tapTrace: { profile: profile.name, tap, before, after } }));
+    }
   } catch { tap = null; }
   taps.push({ profile: profile.name, tap });
   await context.close();
