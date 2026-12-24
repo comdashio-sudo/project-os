@@ -184,12 +184,12 @@ describe("product page (V4.0 §02)", () => {
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
     expect(faq.textContent).toContain("هل أستطيع تجربة الأداة على ملفي الآن؟");
     expect(faq.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
-    // until card payment opens, buyers contact us: no bank transfer and no account details (coordinator's buyer check, 2026-12-23)
-    expect(faq.textContent).toContain("كيف أدفع اليوم؟");
     expect(faq.textContent).not.toMatch(/تحويل|بنك|بيانات الحساب|IBAN|آيبان/);
-    // live check 2026-12-24: a closed tool has no payment panel (#979) and its FAQ promises no payment method and no activation; it says we tell them when it opens
+    // live check 2026-12-24: a closed tool is not sold, so it has no payment panel (#979) and no «how do I pay today?» question either (after #979 that
+    // question showed with an empty answer on closed tools); nothing on the page promises a payment method or an activation
     expect(container.querySelector("#buy")).toBeNull();
-    expect(faq.textContent).toContain("نخبرك حين تُفتح");
+    expect(faq.textContent).not.toContain("كيف أدفع اليوم؟");
+    expect(Array.from(faq.querySelectorAll("dd")).every(answer => (answer.textContent ?? "").trim().length > 0)).toBe(true);
     expect(container.textContent).not.toMatch(/لنرسل طريقة الدفع|نفعّل لك المنتج|ونرتّب اشتراكك/);
     expect(container.querySelectorAll("[data-lead-form]")).toHaveLength(1);
   });
