@@ -5,7 +5,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STORE_NEEDS, STORE_PITCHES } from "@shared/storeMarketing";
 import { SectionWalk, StoreNav, TryBar } from "./StoreNav";
-import { buildOffers } from "./offers";
+import { buildOffers, shownInStore } from "./offers";
 import { RESTORE_FLAG, backHref, familyOf, needOf, rememberPlace } from "./storeNav";
 
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
@@ -18,17 +18,18 @@ describe("each family of services has its own accent", () => {
     expect(familyOf("TSL-VALUATIONS")).toBe("engineering");
     expect(familyOf("SHOP_STOCK")).toBe("business");
     expect(familyOf("INSTANT_DASHBOARD")).toBe("automation");
+    // the owner's newer sections fall in the same three colours (2026-12-24)
+    expect([familyOf("SHIFT_PLANNER"), familyOf("LIFE_BUDGET"), familyOf("INVEST"), familyOf("TSL-DOCS")]).toEqual(["automation", "business", "business", "engineering"]);
   });
 });
 
 describe("the way back from an offer page", () => {
-  it("shows «كل الحلول» and the sections that have something to buy, those first, this offer's section marked", () => {
+  it("shows «كل الحلول» and the six sections in the store's order, this offer's section marked", () => {
     const { container, getByText } = render(<StoreNav need="engineering" />);
     // arrived without coming from the list: back to this offer's own section
     expect(getByText("كل الحلول").closest("a")?.getAttribute("href")).toBe("/products?need=engineering");
     const sections = Array.from(container.querySelectorAll(".sl-nav-sections a"));
-    expect(sections.map(a => a.getAttribute("data-need"))).toEqual(["business", "automation", "engineering"]);
-    expect(STORE_NEEDS.filter(section => !section.soon).length).toBe(3);
+    expect(sections.map(a => a.getAttribute("data-need"))).toEqual(["automation", "business", "agents", "careers", "education", "engineering"]);
     expect(container.querySelector(".sl-nav-sections a[aria-current]")?.getAttribute("href")).toBe("/products?need=engineering");
   });
 
@@ -39,7 +40,7 @@ describe("the way back from an offer page", () => {
     const { getByText, container } = render(<StoreNav need="business" />);
     const back = getByText("كل الحلول").closest("a")!;
     expect(back.getAttribute("href")).toBe("/?need=automation");
-    expect(container.querySelector(".sl-back small")?.textContent).toBe("الأتمتة");
+    expect(container.querySelector(".sl-back small")?.textContent).toBe("الأعمال");
     back.click();
     expect(sessionStorage.getItem(RESTORE_FLAG)).toBe("1");
   });
@@ -49,7 +50,7 @@ describe("the way back from an offer page", () => {
     rememberPlace({ path: "/products", need: "automation", y: 900, next: "/products/instant-dashboard" });
     const { getByText, container } = render(<StoreNav need="business" />);
     expect(getByText("كل الحلول").closest("a")?.getAttribute("href")).toBe("/products?need=business");
-    expect(container.querySelector(".sl-back small")?.textContent).toBe("الأعمال");
+    expect(container.querySelector(".sl-back small")?.textContent).toBe("التجارة");
     getByText("كل الحلول").closest("a")!.click();
     expect(sessionStorage.getItem(RESTORE_FLAG)).toBeNull();
   });
@@ -82,7 +83,7 @@ describe("walking on through a section", () => {
   it("links the previous and the next offer of the same section, and says where this one stands", () => {
     const offers = buildOffers();
     const offer = offers.find(one => one.id === "SHOP_STOCK")!;
-    const line = offers.filter(one => needOf(one.id) === "business" && one.kind !== "soon");
+    const line = offers.filter(one => needOf(one.id) === "business" && shownInStore(one)); // never a product kept off the store's list
     const { container } = render(<SectionWalk offer={offer} offers={offers} />);
     const cards = container.querySelectorAll(".sl-walk-card");
     expect(cards.length).toBe(2);

@@ -2,7 +2,6 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import type { CatalogLanguage } from "@shared/productCatalog";
 import { PAYMENT, say } from "@shared/storeMarketing";
-import { toolStaticPath } from "@shared/storeCatalog";
 import React from "react";
 import { Link } from "wouter";
 import { STORE_CONTACT } from "./contact";
@@ -22,7 +21,7 @@ import { OfferPrice } from "./StoreOffers";
 //  · refund: the policies' refund section, for a tool (seven days with no use, none after the first use) or a done-for-you service (in full before the work
 //    starts, none after unless the fault is ours).
 export type AfterKind = "once" | "subscription" | "service";
-export const afterKindOf = (offer: Offer): AfterKind => (offer.kind === "service" ? "service" : toolStaticPath(offer.id) ? "once" : "subscription");
+export const afterKindOf = (offer: Offer): AfterKind => (offer.kind === "service" ? "service" : offer.item?.staticPath ? "once" : "subscription");
 
 const ICONS = {
   delivery: <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" /></svg>,
@@ -103,7 +102,10 @@ export function SimilarOffers({ offer, offers, rows, prices }: { offer: Offer; o
   const lang: CatalogLanguage = language;
   const t = pickLanguage(language, SIMILAR);
   const shared = (other: Offer) => other.pitch.needs.filter(need => offer.pitch.needs.includes(need)).length;
-  const picks = offers.filter(other => other.id !== offer.id && forSale(other) && shared(other) > 0)
+  const selling = offers.filter(other => other.id !== offer.id && forSale(other));
+  const near = selling.filter(other => shared(other) > 0);
+  // the only offer for sale in its section (Dashio Invest among the owner's list) shows the store's first sellers instead of nothing
+  const picks = (near.length || !forSale(offer) ? near : selling)
     .map((other, index) => ({ other, index })).sort((a, b) => shared(b.other) - shared(a.other) || a.index - b.index).slice(0, 3).map(({ other }) => other);
   if (!picks.length) return null;
   return (

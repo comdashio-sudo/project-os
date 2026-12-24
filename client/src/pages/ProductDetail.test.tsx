@@ -177,7 +177,9 @@ describe("product page (V4.0 §02)", () => {
     expect(container.querySelector('[data-section="trial"] [data-clock]')).toBeNull();
     expect(container.querySelector('[data-section="trial"] [data-own-file="closed"] [data-lead-form="INVEST"]')).toBeTruthy();
     expect(container.querySelector('[data-section="trial"]')?.textContent).toContain("نراجع دقة الأداة على ملفات أكثر");
-    expect(container.querySelector('[data-cta="try-tool"], [data-cta="subscribe"]')).toBeNull();
+    // the one way in is its open try-out on made-up figures (the owner's list, 2026-12-24), never a trial on the buyer's own study
+    expect(container.querySelector('[data-cta="try-tool"]')?.textContent).toBe("جرّبه الآن على مثال جاهز");
+    expect(container.querySelector('[data-cta="subscribe"]')).toBeNull();
     // and it is not sold: no «Payment and activation» panel, no pay or subscription-request button (the server refuses too: PROJECT_OS_OWN_FILE_CLOSED)
     expect(container.querySelector('section[aria-label="الدفع والتفعيل"], [data-payment], [data-cta="request-subscription"]')).toBeNull();
     expect(screen.queryByRole("button", { name: /ادفع|دفع تجريبي|Pay/ })).toBeNull();

@@ -114,7 +114,7 @@ export function StoreWindow() {
       {TOOLS.map(({ key }, index) => <input key={key} type="radio" name={`${own}-tab`} id={`${own}-${key}`} data-k={key} className="sw-r" defaultChecked={index === 0} aria-label={t.tabs[key][1]} />)}
       <div className="sw-tabs">{TOOLS.map(({ key }) => <label key={key} htmlFor={`${own}-${key}`} className="sw-tab" data-tab={key}><b>{t.tabs[key][0]}</b><span>{t.tabs[key][1]}</span></label>)}</div>
       {TOOLS.map(({ key, id, slug }) => pane(key, id, slug))}
-      <a className="sw-all" href="#store-offers" data-cta="window-all">{t.all}</a>
+      <a className="sw-all" href="#store-needs" data-cta="window-all">{t.all}</a>
     </section>
   );
 }
