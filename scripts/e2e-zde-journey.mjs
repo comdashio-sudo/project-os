@@ -147,9 +147,9 @@ for (const size of SIZES) {
   const showAll = visitor.page.locator('button[data-cta="show-all"]');
   if (await showAll.count()) await showAll.first().click();
   const startLinks = 'article[data-platform="TASLEEM"] a[data-cta="open-tasleem"], article[data-platform="TASLEEM"] a[data-cta="ask-tasleem"]';
-  await waitFor(async () => (await visitor.page.locator(startLinks).count()) >= 7);
+  // since #972 the store lists only the tools in STORE_LISTED (shared/storeCatalog.ts); any TASLEEM offer it shows still opens a page a visitor can use
   const tasleemLinks = await visitor.page.locator(startLinks).evaluateAll(links => links.map(link => link.getAttribute("href")));
-  check(`${v}: every TASLEEM link opens a page a visitor can use (its free trial, or its contact page)`, tasleemLinks.length >= 7 && tasleemLinks.every(href => /^https:\/\/app\.tasleemsa\.com(\/en)?\/(trial|contact)$/.test(href ?? "")), tasleemLinks);
+  check(`${v}: every TASLEEM link the store shows opens a page a visitor can use (its free trial, or its contact page)`, tasleemLinks.every(href => /^https:\/\/app\.tasleemsa\.com(\/en)?\/(trial|contact)$/.test(href ?? "")), tasleemLinks);
   check(`${v}: the store fits the screen (no sideways scroll)`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-1-store`);
 

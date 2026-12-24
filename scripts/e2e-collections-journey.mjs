@@ -151,10 +151,9 @@ for (const size of SIZES) {
   await visitor.context.close();
 
   // 2. a person whose number was already waiting for a review (a review-only tool) is not stuck on the agent
+  // the number is given through the API: the review-only tool's sign-up page (/try/autopilot) now goes to its lead form while that tool is closed
   const w = await open(waiting, size.viewport);
-  await w.page.goto(`${BASE_URL}/try/autopilot`);
-  if (await waitFor(async () => (await state(w.page)) === "identity_required", 8000)) await giveNumber(w.page, `05512${v.padStart(5, "9")}`);
-  await waitFor(async () => (await state(w.page)) === "identity_pending", 8000);
+  await call(waiting, "productTrials.registerIdentity", { phone: `05512${v.padStart(5, "9")}` }, "POST");
   const waitingRow = await one("SELECT i.status FROM product_trial_identities i JOIN product_trial_accounts a ON a.identity_id = i.id WHERE a.user_id = $1", [people[waiting].id]);
   const waitingAccess = await call(waiting, "collections.access");
   check(`${v}: a number still waiting for review can start the agent's try-out at once`, waitingRow?.status === "pending_review" && waitingAccess.data?.state === "none", { waitingRow, waitingAccess });
