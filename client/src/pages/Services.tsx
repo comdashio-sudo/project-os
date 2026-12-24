@@ -3,6 +3,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { FIRST_PAINT_ID, useDropFirstPaint } from "@/components/store/firstPaint";
 import { StoreTitle } from "@/components/store/LiveStage";
 import { storeMoney, withVat } from "@/components/store/money";
+import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { ServiceSample } from "@/components/store/ServiceSample";
@@ -94,6 +95,8 @@ export default function Services() {
   }, []);
   const title = group ? `${group.title[language]}: ${GROUP_PAGES[group.id].headline[language]}` : words.title;
   useEffect(() => { const before = document.title; document.title = `${title} | DASHIO`; return () => { document.title = before; }; }, [title]);
+  // the page's own search words where the HTML is this page's (scripts/build-vercel.mjs, shared/storeServiceSeo.ts); after moving inside the app, the title above
+  usePageSeo(language, slug ? `${SERVICES_PATH}/${slug}` : SERVICES_PATH);
 
   if (slug && !group) return <Frame id={null}><div className="sl-wrap sl-sec"><StoreTitle className="sl-h2">{words.title}</StoreTitle><p role="alert" className="sl-h2-line">{t.missing}</p><div className="sl-ctas"><Link href={SERVICES_PATH} className="sl-btn sl-btn-main">{t.all}</Link></div></div></Frame>;
   const crumbs = <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{t.store}</Link>{group ? <Link href={SERVICES_PATH} data-cta="all-services">{t.all}</Link> : null}</nav>;

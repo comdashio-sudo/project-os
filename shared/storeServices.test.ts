@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DRAWN_PAGES } from "../scripts/lib/storePages.mjs";
+import { SEO_LANGUAGES } from "./storeSeo";
+import { SERVICE_PAGE_SEO } from "./storeServiceSeo";
 import { GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
 import { SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceGroupPath, serviceHalalas, servicePath, servicesOf, workingDays } from "./storeServices";
 
@@ -59,6 +61,16 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     for (const taken of ["order", "prices", "services"]) expect(anchors).not.toContain(taken);
     expect(servicePath({ id: "P6_SMALL", group: "planning" })).toBe("/services/planning#p6-small");
     expect(DRAWN_PAGES.map((page: { path: string }) => page.path).filter((path: string) => path.startsWith(SERVICES_PATH))).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id))]);
+  });
+
+  it("each of the seven pages has search words of a length a result shows, with no price in them (prices may change)", () => {
+    expect(Object.keys(SERVICE_PAGE_SEO)).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id))]);
+    for (const entry of Object.values(SERVICE_PAGE_SEO)) for (const language of SEO_LANGUAGES) {
+      expect(entry.title[language].length, entry.title[language]).toBeLessThanOrEqual(70);
+      expect(entry.description[language].length, entry.description[language]).toBeGreaterThan(50);
+      expect(entry.description[language].length, entry.description[language]).toBeLessThanOrEqual(170);
+    }
+    expect(words(SERVICE_PAGE_SEO).join(" ")).not.toMatch(/ريال|SAR|ضمان|guarantee|best|الأفضل/i);
   });
 
   it("writes the days as each language does", () => {

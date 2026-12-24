@@ -80,6 +80,7 @@ import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
 import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
 import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
@@ -384,6 +385,19 @@ export const appRouter = router({
     updateOffer: protectedProcedure.input(storeOfferInput.extend({ id: z.string().uuid() })).mutation(({ ctx, input }) => { const { id, ...offer } = input; return updateStoreOffer(ctx.user.id, id, offer); }),
     previewCampaign: protectedProcedure.input(storeCampaignInput).query(({ ctx, input }) => previewStoreCampaign(ctx.user.id, input, (process.env.APP_BASE_URL ?? "").replace(/\/+$/, ""))),
     sendCampaign: protectedProcedure.input(storeCampaignInput).mutation(({ ctx, input }) => sendStoreCampaign(ctx.user.id, input, mailerFromEnv(), (process.env.APP_BASE_URL ?? "").replace(/\/+$/, ""))),
+  }),
+  // Owner, 2026-12-24: free access by a code he issues (server/storeAccessCodes.ts). redeem is the caller's own; the rest is the store owner's, checked in the
+  // database on every call. The code travels only in a request body and in the owner's own answers, never in an address or a log.
+  storeAccess: router({
+    redeem: protectedProcedure.input(z.object({ code: z.string().trim().min(1).max(40) }).strict())
+      .mutation(({ ctx, input }) => redeemAccessCode(ctx.user.id, input.code, async product => { const access = await getToolAccess(ctx.user.id, z.enum(TOOL_CODES).parse(product)); return access.state === "paid" && access.freeUntil === null; })),
+    overview: protectedProcedure.query(({ ctx }) => accessCodesOverview(ctx.user.id)),
+    create: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES), lengthCount: z.number().int().min(1).max(366), lengthUnit: z.enum(ACCESS_LENGTH_UNITS), maxPeople: z.number().int().min(1).max(ACCESS_PEOPLE_MAX), usableUntil: z.string().datetime(), note: z.string().trim().max(80) }).strict())
+      .mutation(({ ctx, input }) => createAccessCode(ctx.user.id, input)),
+    // a mutation, not a query: the readable code never sits in the browser's query cache
+    reveal: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).mutation(({ ctx, input }) => revealAccessCode(ctx.user.id, input.id)),
+    setActive: protectedProcedure.input(z.object({ id: z.string().uuid(), active: z.boolean() }).strict()).mutation(({ ctx, input }) => setAccessCodeActive(ctx.user.id, input)),
+    endAccess: protectedProcedure.input(z.object({ grantId: z.string().uuid() }).strict()).mutation(({ ctx, input }) => endFreeAccess(ctx.user.id, input.grantId)),
   }),
   // Q-56 (7): a page that failed to render in the browser, by its short code — one log line so a person's report finds it. Signed-in only; every
   // field is closed and bounded (no error message ever leaves the browser), and the path goes through the log's own scrubber. Writes nothing.

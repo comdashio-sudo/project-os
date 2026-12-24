@@ -218,7 +218,7 @@
   function nextYm(ym, k) { var p = ym.split('-'), y = +p[0], mo = +p[1] - 1 + (k === undefined ? 1 : k); y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12; return y + '-' + String(mo + 1).padStart(2, '0'); }
   function monthsBetween(a, b) { var out = [], x = a, guard = 0; while (x <= b && guard++ < 600) { out.push(x); x = nextYm(x); } return out; }
   function daysIn(ym) { var p = ym.split('-'); return new Date(+p[0], +p[1], 0).getDate(); }
-  function money(n, lang) { var v = Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 100) / 100; return lang === 'en' ? 'SAR ' + DK.fmt(v) : DK.fmt(v) + ' ر.س'; }
+  function money(n, lang) { var v = Math.abs(n) >= 100 ? Math.round(n) : DK.r2(n); return lang === 'en' ? 'SAR ' + DK.fmt(v) : DK.fmt(v) + ' ر.س'; }
   function moneyC(n, lang) { // compact money for sentences: 1.2 million / 84K
     var a = Math.abs(n);
     if (a >= 1e6) return lang === 'en' ? 'SAR ' + DK.fmt(n / 1e6, 2) + 'M' : DK.fmt(n / 1e6, 2) + ' مليون ر.س';

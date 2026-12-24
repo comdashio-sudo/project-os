@@ -509,7 +509,7 @@
   function exportRows(R, kind, lang) {
     var L = lang === 'en' ? 'en' : 'ar', ar = L === 'ar';
     var ST = ar ? { out: 'نفد', risk: 'سينفد قبل التوريد', reorder: 'اطلب الآن', ok: 'سليم', slow: 'بطيء/فائض', dead: 'راكد' } : { out: 'Out of stock', risk: 'Runs out before delivery', reorder: 'Reorder now', ok: 'Healthy', slow: 'Slow / excess', dead: 'Dead' };
-    var r2 = function (x) { return isFinite(x) ? Math.round(x * 100) / 100 : ''; };
+    var r2 = function (x) { return isFinite(x) ? DK.r2(x) : ''; };
     if (kind === 'reorder') return [ar ? ['الكود', 'الصنف', 'القسم', 'المتوفر', 'يكفي (يوم)', 'مدة التوريد', 'نقطة إعادة الطلب', 'الكمية المقترحة', 'التكلفة', 'المموّل من الميزانية', 'الحالة'] : ['SKU', 'Item', 'Category', 'On hand', 'Cover (days)', 'Lead time', 'Reorder point', 'Suggested qty', 'Cost', 'Funded qty', 'Status']]
       .concat(R.reorder.map(function (i) { return [i.sku, lbl(i.name, L), lbl(i.cat, L), i.qty, r2(i.cover), i.lead, Math.ceil(i.rop), i.orderQty, r2(i.orderCost), i.fundQty, ST[i.status]]; }));
     if (kind === 'dead') return [ar ? ['الكود', 'الصنف', 'القسم', 'الكمية', 'أيام بلا بيع', 'المال المحبوس (تكلفة)', 'السعر الحالي', 'التخفيض المقترح', 'سعر التصفية', 'النقد المسترد'] : ['SKU', 'Item', 'Category', 'Qty', 'Days unsold', 'Cash tied (cost)', 'Current price', 'Suggested markdown', 'Clearance price', 'Cash back']]

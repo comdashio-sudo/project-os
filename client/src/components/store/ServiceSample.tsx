@@ -128,14 +128,14 @@ function RealEstate() {
     ur: { title: "مجموعی نقد، ملین ریال میں", month: "مہینہ", back: "رقم واپس آنے کا مہینہ", peak: "زیادہ سے زیادہ مالی ضرورت", profit: "متوقع منافع", land: "زمین کی زیادہ سے زیادہ قیمت", landNote: `لاگت پر ${VILLAS.margin}% منافع کے ساتھ`, unit: "ملین ریال" },
   });
   const f = villaFigures();
-  const top = Math.max(...f.line) + 1300, bottom = -f.peak - 1700, X = (month: number) => 14 + (month / VILLAS.months) * 372, Y = (value: number) => 8 + ((top - value) / (top - bottom)) * 144;
-  const path = f.line.map((value, month) => `${month ? "L" : "M"}${X(month).toFixed(1)} ${Y(value).toFixed(1)}`).join("");
+  const top = Math.max(...f.line) + 1300, bottom = -f.peak - 1700, at = (value: number) => Math.round(value * 10) / 10, X = (month: number) => at(14 + (month / VILLAS.months) * 372), Y = (value: number) => at(8 + ((top - value) / (top - bottom)) * 144);
+  const path = f.line.map((value, month) => `${month ? "L" : "M"}${X(month)} ${Y(value)}`).join("");
   return (
     <div className="sv-skyline">
       <div className="sv-sample-hd"><b>{t.title}</b></div>
       <svg viewBox="0 0 400 176" role="img" aria-label={`${t.back} ${f.payback}`} direction="ltr">
         <path className="sv-city" d="M20 160V112h26v48M54 160V92h22v68M84 160v-40h30v40M124 160V74h24v86M156 160v-56h32v56M198 160V60h26v100M232 160v-46h28v46M268 160V84h24v76M300 160v-58h34v58M342 160V96h28v64" />
-        <path className="sv-zero" d={`M14 ${Y(0).toFixed(1)}H386`} /><path className="sv-cash" d={path} />
+        <path className="sv-zero" d={`M14 ${Y(0)}H386`} /><path className="sv-cash" d={path} />
         <circle className="sv-low" cx={X(f.peakMonth)} cy={Y(-f.peak)} r="4.5" /><circle cx={X(f.payback)} cy={Y(f.line[f.payback])} r="6" />
         {[0, 5, 10, 15, 20].map(month => <text key={month} x={X(month)} y="173" textAnchor="middle">{month}</text>)}
       </svg>

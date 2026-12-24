@@ -19,6 +19,7 @@ import { ServicesSection } from "@/components/store/ServicesSection";
 import { serviceWords } from "@/components/store/serviceWords";
 import { StoreWindow, WINDOW_CLOSED } from "@/components/store/StoreWindow";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 
 // Owner's orders D121 / D125 / D126, the «live shift» design of 2026-12-22, and P0 of 2026-12-22 (the store from the customer's side): one store for DASHIO
@@ -45,6 +46,8 @@ export default function Products() {
 
   // the mobile bar appears once the first call to action has scrolled away, so the first screen never shows the same button twice
   useDropFirstPaint();
+  // the tab's title and description in the visitor's language, from the page's own HTML (search words, shared/storeSeo.ts)
+  usePageSeo(language);
   // the other store page's code is fetched while the browser is idle, so opening an offer (or going back to the list) does not wait for it
   useEffect(() => {
     const fetchOther = () => { void import("./ProductDetail"); };

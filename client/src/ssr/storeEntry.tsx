@@ -18,7 +18,10 @@ import Services from "@/pages/Services";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
-import { serviceById, servicePath } from "@shared/storeServices";
+import { OFF_SALE_SKUS, ownFileOpen, storeListed } from "@shared/storeCatalog";
+import { offerSeo, STORE_PAGE_SEO, type OfferState, type SeoEntry } from "@shared/storeSeo";
+import { SERVICE_GROUPS, SERVICES_PATH, serviceById, serviceGroupPath, servicePath } from "@shared/storeServices";
+import { SERVICE_PAGE_SEO } from "@shared/storeServiceSeo";
 import { UR } from "@shared/storeMarketingUr";
 import { setStoreUrdu } from "@shared/storeUrdu";
 // the drawing is made at build time, so it holds the whole Urdu dictionary (the browser's first load does not: shared/storeUrdu.ts)
@@ -53,4 +56,39 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
       </QueryClientProvider>
     </trpc.Provider>
   );
+}
+
+// ---- search and link previews (coordinator's order 2026-12-24): what each store page's <head> says, in the three languages (shared/storeSeo.ts) ----
+
+type SeedPrice = { sku: string; amountHalalas: number; vatHalalas: number; unit: string; tools?: readonly string[] };
+export type SeoPage = { path: string; slug: string | null; seo: SeoEntry; kind: "website" | "product"; state: OfferState; prices: SeedPrice[]; image: string | null };
+
+const offerState = (offer: ReturnType<typeof buildOffers>[number]): OfferState => {
+  if (offer.kind === "soon" || offer.pitch.readiness === "soon") return "soon";
+  if (offer.pitch.readiness === "preview") return "preview";
+  if (!storeListed(offer.id) || (offer.item?.platform === "TASLEEM" && offer.item.status !== "ready")) return "testing";
+  if (offer.item?.kind === "tool" && !ownFileOpen(offer.id)) return "sample_only";
+  return "open";
+};
+
+/** Every store page the build writes, with its words and, for an open product, the prices the live server gave at build time (none otherwise). */
+export function storeSeoPages(storefront: { items?: readonly SeedPrice[] } | null | undefined): SeoPage[] {
+  const priced = new Map((storefront?.items ?? []).filter(row => !OFF_SALE_SKUS.includes(row.sku)).map(row => [row.sku, row] as const));
+  const pages: SeoPage[] = [
+    { path: "/", slug: null, seo: STORE_PAGE_SEO["/"], kind: "website", state: "open", prices: [], image: null },
+    { path: "/policies", slug: null, seo: STORE_PAGE_SEO["/policies"], kind: "website", state: "open", prices: [], image: null },
+    // the done-for-you services (owner, 2026-12-24): the six groups and a page for each
+    ...[SERVICES_PATH, ...SERVICE_GROUPS.map(group => serviceGroupPath(group.id))].map((path): SeoPage => ({ path, slug: null, seo: SERVICE_PAGE_SEO[path], kind: "website", state: "open", prices: [], image: null })),
+  ];
+  const seen = new Set<string>();
+  for (const offer of buildOffers()) {
+    const path = offerPath(offer, "ar");
+    if (!/^\/products\/[^/]+$/.test(path) || seen.has(path) || (offer.kind === "service" && serviceById(offer.id))) continue; // a service's old page leads to its place on the services pages
+    seen.add(path);
+    const state = offerState(offer);
+    const name = offer.name ?? offer.item?.name ?? offer.pitch.outcome;
+    const prices = state === "open" ? offer.pitch.priceSkus.map(sku => priced.get(sku)).filter((row): row is SeedPrice => !!row && (row.tools ?? []).every(ownFileOpen)) : [];
+    pages.push({ path, slug: path.slice("/products/".length), seo: offerSeo({ id: offer.id, name, outcome: offer.pitch.outcome, state }), kind: "product", state, prices, image: null });
+  }
+  return pages;
 }
