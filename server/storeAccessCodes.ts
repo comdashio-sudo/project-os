@@ -9,7 +9,7 @@
 //   · one person uses one code once (by account, and by phone identity when there is one), the number of people is exact under simultaneous use (the code's
 //     row is locked, then counted), and a second free period of a tool cannot start while one is running, so periods are never added up;
 //   · a stopped, ended or full code opens nothing. Stopping a code does not take back access already given; the owner ends that person by person;
-//   · a tool closed to buyers' own files (OWN_FILE_CLOSED) is not opened by a code either: the code is refused and stays unused until the tool opens;
+//   · a tool closed to buyers' own files (OWN_FILE_CLOSED) is not opened by a code either: the answer says the tool is not open yet, and the code stays unused;
 //   · access ends by the server's clock. Nothing renews it, no card or price is involved, and no purchase row is written (sales stay money only).
 // server/productTrials.ts getToolAccess is still the one place every tool asks; it reads freeAccessOf() below.
 import { createHash, randomInt, randomUUID } from "node:crypto";
@@ -214,12 +214,13 @@ export async function redeemAccessCode(userId: number, raw: string, alreadyOpen:
       if (!row.active) throw refuse("FORBIDDEN", "PROJECT_OS_ACCESS_CODE_STOPPED");
       if (new Date(row.usable_until).getTime() <= now.getTime()) throw refuse("FORBIDDEN", "PROJECT_OS_ACCESS_CODE_EXPIRED");
       if (used.length >= Number(row.max_people)) throw refuse("CONFLICT", "PROJECT_OS_ACCESS_CODE_FULL");
-      if (!ownFileOpen(product)) throw refuse("FORBIDDEN", "PROJECT_OS_ACCESS_CODE_TOOL_CLOSED");
+      // a good code for a tool still closed is not a mistake of the person: nothing is written, and the screen says so and offers to tell them when it opens
+      if (!ownFileOpen(product)) return { opened: false as const, product, endsAt: null };
       if (bought || (await freeAccessOf(userId, product, now.getTime(), OWN_FILE_CLOSED_PERIODS, tx)).open) throw refuse("CONFLICT", "PROJECT_OS_ACCESS_ALREADY_OPEN");
       const endsAt = accessEnd(now, Number(row.length_count), row.length_unit);
       await tx.execute(sql`INSERT INTO store_access_grants (id, code_id, product_code, user_id, identity_id, starts_at, ends_at)
         VALUES (${randomUUID()}, ${found.id}, ${product}, ${userId}, ${identityId}, ${now.toISOString()}::timestamptz, ${endsAt.toISOString()}::timestamptz)`);
-      return { product, endsAt: endsAt.toISOString() };
+      return { opened: true as const, product, endsAt: endsAt.toISOString() };
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw refuse("CONFLICT", "PROJECT_OS_ACCESS_CODE_USED_BY_YOU");

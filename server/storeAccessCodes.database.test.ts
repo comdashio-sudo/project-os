@@ -93,7 +93,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the owner's 
     const start = Date.now();
     const got = await caller("anna").storeAccess.redeem({ code: ` ${made.code.toLowerCase().replace(/-/g, " ")} ` });
     expect(got.product).toBe("INVEST");
-    expect(Math.abs(new Date(got.endsAt).getTime() - accessEnd(new Date(start), 2, "month").getTime())).toBeLessThan(60_000);
+    expect(Math.abs(new Date(got.endsAt!).getTime() - accessEnd(new Date(start), 2, "month").getTime())).toBeLessThan(60_000);
     const access = await caller("anna").productTrials.access({ product: "INVEST" });
     expect(access).toMatchObject({ state: "paid", freeUntil: got.endsAt, freeEnded: false });
     expect(Object.values(access.allowed).every(Boolean)).toBe(true);
@@ -102,7 +102,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the owner's 
     expect((await caller("badr").productTrials.access({ product: "INVEST" })).state).not.toBe("paid");
     expect((await caller("anna").productTrials.access({ product: "ZERO_DATA_ENTRY" })).state).not.toBe("paid");
     // one second before its end it is open; at its end it is closed, and the screens are told why
-    const end = new Date(got.endsAt).getTime();
+    const end = new Date(got.endsAt!).getTime();
     expect((await getToolAccess(ids.anna, "INVEST", () => new Date(end - 1000))).state).toBe("paid");
     const after = await getToolAccess(ids.anna, "INVEST", () => new Date(end));
     expect(after).toMatchObject({ freeUntil: null, freeEnded: true });
@@ -179,10 +179,11 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the owner's 
     closed.add("INVEST");
     const made = await make();
     expect((await listed(made.id)).state).toBe("tool_closed");
-    expect(await answer(caller("gala").storeAccess.redeem({ code: made.code }))).toBe("PROJECT_OS_ACCESS_CODE_TOOL_CLOSED");
+    expect(await caller("gala").storeAccess.redeem({ code: made.code })).toEqual({ opened: false, product: "INVEST", endsAt: null });
+    expect((await caller("gala").productTrials.access({ product: "INVEST" })).state).not.toBe("paid");
     expect((await listed(made.id)).people).toHaveLength(0);
     closed.clear();
-    expect(await answer(caller("gala").storeAccess.redeem({ code: made.code }))).toBe("ok");
+    expect(await caller("gala").storeAccess.redeem({ code: made.code })).toMatchObject({ opened: true });
   });
 
   it("guessing is stopped after ten tries in ten minutes, and a wrong code says nothing more than wrong", async () => {

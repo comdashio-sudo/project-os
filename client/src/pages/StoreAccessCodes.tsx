@@ -1,6 +1,6 @@
 import { CheckedForm } from "@/components/CheckedForm";
 import { LanguageToggle } from "@/components/LanguageToggle";
-import { Badge, Button, Card, DirectionProvider, Field, PageIntro, Select, TextInput, type BadgeTone } from "@/components/ds";
+import { Badge, Button, Card, DirectionProvider, Field, PageIntro, Select, TextInput, formatDate, type BadgeTone } from "@/components/ds";
 import { accessLength, freeAccessMessage, riyadhDate } from "@/components/store/accessLength";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -93,7 +93,7 @@ export default function StoreAccessCodes() {
                 <Field label={t.unit}>{props => <Select id={props.id} aria-label={t.unit} value={draft.unit} className={side} onValueChange={value => setDraft({ ...draft, unit: value as "day" | "month" })} options={[{ value: "day", label: t.day }, { value: "month", label: t.month }]} />}</Field>
               </> : null}
               <Field label={t.people} hint={t.peopleHint}>{props => <TextInput {...props} dir="ltr" inputMode="numeric" required maxLength={4} value={draft.people} onChange={event => setDraft({ ...draft, people: event.target.value })} />}</Field>
-              <Field label={t.until} hint={t.untilHint}>{props => <TextInput {...props} type="date" dir="ltr" className="[color-scheme:dark]" required min={riyadhDay(Date.now())} value={draft.until} onChange={event => setDraft({ ...draft, until: event.target.value })} />}</Field>
+              <Field label={t.until} hint={t.untilHint}>{props => <><TextInput {...props} type="date" dir="ltr" className="[color-scheme:dark]" required min={riyadhDay(Date.now())} value={draft.until} onChange={event => setDraft({ ...draft, until: event.target.value })} />{/^\d{4}-\d{2}-\d{2}$/.test(draft.until) ? <span className="text-sm font-semibold" data-until-words>{formatDate(draft.until, language)}</span> : null}</>}</Field>
               <Field label={t.note} hint={t.noteHint} optional className="md:col-span-2">{props => <TextInput {...props} maxLength={80} value={draft.note} onChange={event => setDraft({ ...draft, note: event.target.value })} />}</Field>
             </div>
             {chosen && !chosen.open && tools.some(tool => tool.open) ? <p role="note" className="text-sm font-semibold text-warning-soft-foreground" data-tool-closed>{t.closedNow}</p> : null}

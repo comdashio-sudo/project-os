@@ -35,6 +35,8 @@ describe("the owner's free-access codes page (2026-12-24)", () => {
     show([]);
     const user = userEvent.setup();
     const { container } = render(<StoreAccessCodes />);
+    // the date box may show the month first: the same day stands under it in words
+    expect(container.querySelector("[data-until-words]")?.textContent).toMatch(/^\d{1,2} [\u0600-\u06ff]+ \d{4}$/);
     await user.click(container.querySelector('[data-cta="create-code"]') as HTMLElement);
     expect(state.create).toHaveBeenCalledTimes(1);
     const sent = state.create.mock.calls[0][0] as { usableUntil: string };
