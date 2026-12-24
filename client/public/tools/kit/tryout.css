@@ -1,0 +1,15 @@
+/* The newer try-outs (see tryout.js): one frame, navy and turquoise, and an accent per family of the store. */
+html[data-own="closed"] #dk-buy{display:none}
+.wrap .own-file-closed{margin-inline:0}
+@media(max-width:1130px){.own-file-closed{margin-inline:18px!important}}
+html[data-family="agents"]{--fam:#B9A6FF}
+html[data-family="careers"]{--fam:#FFB46B}
+html[data-family="education"]{--fam:#7CC8FF}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--fam,var(--tq));font-weight:600;font-size:14px;margin-bottom:10px}
+.eyebrow::before{content:"";width:22px;height:2px;background:currentColor;border-radius:2px}
+.hero h1 em{font-style:normal;color:var(--fam,var(--tq))}
+.back{display:inline-flex;align-items:center;min-height:44px;gap:6px;color:var(--soft,#B7C9DF);text-decoration:none;font-size:14px}
+.back:hover{color:#fff}
+[hidden]{display:none!important}
+.sm{min-height:44px}
+.seg button,.tabs button{min-height:44px}

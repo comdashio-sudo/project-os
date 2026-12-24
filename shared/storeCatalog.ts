@@ -3,6 +3,7 @@
 // the visitor's language. It names no amount of money (prices are the owner's decision) and decides no access: access is server/productTrials.ts (DASHIO's
 // tools), server/domain/authorization.ts (DASHIO's packages) and TASLEEM's own server.
 import type { ClosedPeriod } from "./ownFilePause";
+import { TRYOUTS } from "./storeTryouts";
 import { PRODUCTS, PRODUCT_PAGES, productPath, type CatalogLanguage, type CatalogProductCode } from "./productCatalog";
 
 export type StorePlatform = "DASHIO" | "TASLEEM";
@@ -52,7 +53,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     { ar: "جاهز الآن: معاينة ملفك وما سيُكتب في جدولك والتنبيهات ومسودة الرد. الالتقاط التلقائي المجدول من بريدك إلى Drive وGoogle Sheets لم يُثبت بعد، ولا يُباع قبل أن يثبت.", en: "Ready now: a preview of your file, what would be written to your sheet, the alerts and the reply draft. The scheduled pick-up from your mail into Drive and Google Sheets is not proven yet and is not sold until it is.", ur: "ابھی تیار: آپ کی فائل کا پیش منظر، شیٹ میں کیا لکھا جائے گا، الرٹس اور جواب کا مسودہ۔ میل سے Drive اور Google Sheets میں خودکار شیڈول ابھی ثابت نہیں ہوا اور ثابت ہونے تک نہیں بیچا جاتا۔" },
     "ready", "/autopilot/preview"),
   tool("INVEST", ["investment", "money"],
-    { ar: "Dashio Invest — محاكي الجدوى", en: "Dashio Invest — feasibility simulator", ur: "Dashio Invest — فزیبلٹی سمیولیٹر" },
+    { ar: "Investment Risk Simulator — محاكي مخاطر الاستثمار (Dashio Invest)", en: "Investment Risk Simulator (Dashio Invest)", ur: "Investment Risk Simulator (Dashio Invest)" },
     { ar: "حوّل دراسة Excel إلى محاكٍ: سعر التعادل وأقصى ثمن للأرض لهامش تختاره.", en: "Turn an Excel study into a simulator: the break-even price and the most you can pay for the land for the margin you choose.", ur: "Excel اسٹڈی کو سمیولیٹر بنائیں: بریک ایون قیمت اور زمین کی زیادہ سے زیادہ قیمت۔" },
     "ready", "/invest"),
   tool("COLLECTIONS", ["money"],
@@ -62,19 +63,25 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
   // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; Urdu readers get the English line.
   ...([
     ["PROFIT_LENS", ["money"], "Profit Lens — الربح الحقيقي للمتجر", "Profit Lens — your store's true profit", "كم يبقى لك فعلاً من كل طلب بعد عمولة المنصة والشحن والإعلان والمرتجعات والضريبة، وما الذي يرفع ربحك أكثر.", "What you really keep from each order after the platform fee, shipping, ads, returns and VAT, and what lifts your profit most."],
-    ["MENU_PROFIT", ["money", "reports"], "ربح المنيو", "Menu Profit", "تكلفة كل طبق من مكوناته، وربحه في الصالة والتوصيل وكل تطبيق، والسعر الذي يصحح الخسارة.", "The cost of every dish from its ingredients, its profit in the hall, own delivery and each app, and the price that fixes a loss."],
-    ["SHOP_STOCK", ["money", "management"], "مخزون وأرباح المحل", "Shop Stock & Profit", "الأصناف الراكدة وكم تخفض سعرها، وماذا تطلب هذا الأسبوع وكم، وأين يربح المحل فعلاً.", "Dead stock and the markdown that clears it, what to reorder this week and how much, and where the shop really earns."],
-    ["INSTANT_DASHBOARD", ["reports", "management"], "الداشبورد الفوري", "Instant Dashboard", "ارفع ملف مبيعاتك كما هو، فيفهمه ويبني المؤشرات والرسوم والتوقع، ويقول لك من يقود المبيعات وأين التراجع.", "Drop your sales file as it is: it understands it, builds the figures, charts and forecast, and tells you what drives sales and where they fall."],
-    ["REPORT_FACTORY", ["reports"], "مصنع التقارير", "Report Factory", "من جدول Excel إلى تقرير إداري بصفحات A4: ملخص وأرقام ورسوم ونتائج وتوصيات، وتعدّل أي فقرة.", "From an Excel table to an A4 management report: summary, figures, charts, findings and recommendations, every paragraph editable."],
-    ["QUOTE_BUILDER", ["money", "data_entry"], "منشئ عروض الأسعار", "Quote Builder", "اكتب البنود كما ترسلها على الواتساب، فيحسب الضريبة ويكتب المبلغ بالحروف ويراجع هامشك وشروطك قبل الإرسال.", "Type the items the way you send them on WhatsApp: it adds VAT, writes the amount in words and checks your margin and terms before you send."],
-    ["SMART_COMPARE", ["money"], "مقارنة عروض الموردين", "Smart Compare", "يطابق بنود عروض الموردين رغم اختلاف كتابتها، ويوحّد الوحدات والضريبة، ويقول لك من أين تشتري وكم توفر.", "It matches supplier quote lines however they are written, aligns units and VAT, and tells you where to buy and how much you save."],
+    ["MENU_PROFIT", ["money", "reports"], "Menu Profit — ربح المنيو", "Menu Profit", "تكلفة كل طبق من مكوناته، وربحه في الصالة والتوصيل وكل تطبيق، والسعر الذي يصحح الخسارة.", "The cost of every dish from its ingredients, its profit in the hall, own delivery and each app, and the price that fixes a loss."],
+    ["SHOP_STOCK", ["money", "management"], "Stock Intelligence — مخزون وأرباح المحل", "Stock Intelligence — shop stock & profit", "الأصناف الراكدة وكم تخفض سعرها، وماذا تطلب هذا الأسبوع وكم، وأين يربح المحل فعلاً.", "Dead stock and the markdown that clears it, what to reorder this week and how much, and where the shop really earns."],
+    ["INSTANT_DASHBOARD", ["reports", "management"], "Instant Dashboard — الداشبورد الفوري", "Instant Dashboard", "ارفع ملف مبيعاتك كما هو، فيفهمه ويبني المؤشرات والرسوم والتوقع، ويقول لك من يقود المبيعات وأين التراجع.", "Drop your sales file as it is: it understands it, builds the figures, charts and forecast, and tells you what drives sales and where they fall."],
+    ["REPORT_FACTORY", ["reports"], "Report Factory — مصنع التقارير", "Report Factory", "من جدول Excel إلى تقرير إداري بصفحات A4: ملخص وأرقام ورسوم ونتائج وتوصيات، وتعدّل أي فقرة.", "From an Excel table to an A4 management report: summary, figures, charts, findings and recommendations, every paragraph editable."],
+    ["QUOTE_BUILDER", ["money", "data_entry"], "Quote Builder — منشئ عروض الأسعار", "Quote Builder", "اكتب البنود كما ترسلها على الواتساب، فيحسب الضريبة ويكتب المبلغ بالحروف ويراجع هامشك وشروطك قبل الإرسال.", "Type the items the way you send them on WhatsApp: it adds VAT, writes the amount in words and checks your margin and terms before you send."],
+    ["SMART_COMPARE", ["money"], "Smart Compare — مقارنة عروض الموردين", "Smart Compare", "يطابق بنود عروض الموردين رغم اختلاف كتابتها، ويوحّد الوحدات والضريبة، ويقول لك من أين تشتري وكم توفر.", "It matches supplier quote lines however they are written, aligns units and VAT, and tells you where to buy and how much you save."],
     ["CASHFLOW_SIMULATOR", ["money", "planning"], "محاكي التدفق النقدي", "Cashflow Simulator", "رصيدك شهراً بشهر مع رمضان والصيف والرواتب والضريبة، ومتى يحدث العجز ولماذا، وأي إجراء يحميك أكثر.", "Your cash month by month with Ramadan, summer, salaries and VAT, when the shortfall comes and why, and which step protects you most."],
   ] as [string, StoreTask[], string, string, string, string][]).map(([id, tasks, ar, en, benefitAr, benefitEn]): StoreItem =>
     ({ ...tool(id, tasks, { ar, en, ur: en }, { ar: benefitAr, en: benefitEn, ur: benefitEn }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` })),
 ];
 
+/** The newer try-outs of the owner's list of thirty (2026-12-24, shared/storeTryouts.ts): the same kind of page as a ready solution, but no server tool, no
+ *  price and no sale. Kept apart from DASHIO_TOOLS, which is exactly the list the trial layer knows (server/productTrials.ts TOOL_CODES). */
+export const DASHIO_TRYOUTS: readonly StoreItem[] = TRYOUTS.map(({ id, name, outcome }) =>
+  ({ ...tool(id, ["management"], { ...name, ur: name.en }, { ar: outcome.ar, en: outcome.en, ur: outcome.ur ?? outcome.en }, "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` }));
+const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS];
+
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. */
-export const toolStaticPath = (id: string) => DASHIO_TOOLS.find(item => item.id === id)?.staticPath ?? null;
+export const toolStaticPath = (id: string) => BROWSER_TOOLS().find(item => item.id === id)?.staticPath ?? null;
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
@@ -95,13 +102,13 @@ const tasleem = (sku: string, tasks: StoreTask[], name: Record<CatalogLanguage, 
 
 /** TASLEEM's products that are shown ready on TASLEEM's own catalogue (its isReady), as TASLEEM writes them. */
 export const TASLEEM_PRODUCTS: readonly StoreItem[] = [
-  tasleem("TSL-DOCS", ["quality"], { ar: "الطلبات والاعتمادات", en: "Requests and approvals", ur: "درخواستیں اور منظوریاں" },
+  tasleem("TSL-DOCS", ["quality"], { ar: "TASLEEM DMS — الطلبات والاعتمادات", en: "TASLEEM DMS — requests and approvals", ur: "درخواستیں اور منظوریاں" },
     { ar: "طلبات الفحص والمواد وعدم المطابقة في مسار واحد يُعرف فيه عند من الطلب الآن.", en: "Inspection, material and non-conformance requests in one flow that shows who holds each one.", ur: "معائنہ، مواد اور عدم مطابقت کی درخواستیں ایک بہاؤ میں۔" }),
   tasleem("TSL-ITP", ["quality", "planning"], { ar: "خطة الفحص والأوزان", en: "Inspection plan and weights", ur: "معائنہ منصوبہ اور وزن" },
     { ar: "نسبة إنجاز يتفق عليها الطرفان، محسوبة من الاعتمادات لا من جداول يدوية.", en: "A progress figure both sides agree on, computed from approvals, not hand-made sheets.", ur: "ایسی پیش رفت جس پر دونوں فریق متفق ہوں۔" }),
   tasleem("TSL-DAILY", ["reports", "data_entry"], { ar: "التقرير اليومي للموقع", en: "Site daily report", ur: "روزانہ سائٹ رپورٹ" },
     { ar: "تقرير يوم يُعتمد ويُجمَّد ويُجمع أسبوعياً وشهرياً.", en: "A day's report that is approved, frozen and rolled up weekly and monthly.", ur: "روزانہ رپورٹ جو منظور ہو کر ہفتہ وار اور ماہانہ جمع ہوتی ہے۔" }),
-  tasleem("TSL-CONTROL", ["reports", "management"], { ar: "لوحة التحكم والتقارير", en: "Control dashboard and reports", ur: "کنٹرول ڈیش بورڈ اور رپورٹیں" },
+  tasleem("TSL-CONTROL", ["reports", "management"], { ar: "TASLEEM Project Controls — لوحة التحكم والتقارير", en: "TASLEEM Project Controls — dashboard and reports", ur: "کنٹرول ڈیش بورڈ اور رپورٹیں" },
     { ar: "تقرير الإنجاز الأسبوعي من المصدر نفسه، بلا يوم من الجمع اليدوي.", en: "The weekly progress report from the same source, without a day of manual collection.", ur: "ہفتہ وار پیش رفت رپورٹ اسی ماخذ سے۔" }),
   tasleem("TSL-VALUATIONS", ["money"], { ar: "المستخلصات", en: "Progress valuations", ur: "پیش رفت کی ادائیگیاں" },
     { ar: "مستخلص يُبنى من الأعمال المعتمدة ويُراجع ويُختم بلا إعادة.", en: "A valuation built from approved work, reviewed and stamped without going back and forth.", ur: "منظور شدہ کام سے بنا ہوا بل۔" }),
@@ -111,10 +118,10 @@ export const TASLEEM_PRODUCTS: readonly StoreItem[] = [
     { ar: "يكشف الأعمال غير المفوترة والتكرار وفروق الكميات والأسعار قبل الاعتماد. لم يُفتح للزوار بعد: اطلبه من تسليم.", en: "Finds unbilled work, duplicates and quantity or rate differences before approval. Not open to visitors yet: ask TASLEEM for it.", ur: "غیر بل شدہ کام، تکرار اور فرق منظوری سے پہلے۔ ابھی زائرین کے لیے نہیں کھلا: تسلیم سے مانگیں۔" }, "preparing"),
 ];
 
-export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_PACKAGES, ...TASLEEM_PRODUCTS];
+export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_TRYOUTS, ...DASHIO_PACKAGES, ...TASLEEM_PRODUCTS];
 
 /** A tool's code from its page slug (zero-data-entry → ZERO_DATA_ENTRY), or null. */
-export const toolFromSlug = (slug: string | undefined) => DASHIO_TOOLS.find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
+export const toolFromSlug = (slug: string | undefined) => BROWSER_TOOLS().find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
 
 /**
  * Owner's rule 2026-12-23 («لا إعلان عن جاهزية منتج لم يجتز الاختبارات»): nothing is sold before it passed. These price rows stay in store_prices (hidden,
@@ -139,6 +146,8 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   "ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD",
   // every other tool that computes numbers from what the buyer types or uploads
   "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS", "AUTOPILOT",
+  // the newer try-outs: closed from their first day, each opened by its own quality card
+  ...TRYOUTS.map(item => item.id),
 ];
 export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
 /** When each tool was closed to buyers' own files on the live site, and opened again (shared/ownFilePause.ts): the days of a try-out or of paid access
@@ -166,10 +175,17 @@ export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> 
   en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
   ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
 };
-/** Owner, 2026-12-23 22:05 («موافق ولكن اريد ان ينتهوا الجميع بشكل قوي وصحيح»): until each passes its quality card (dashio/quality/beat-ai.md), the store's
- *  lists, sections and counts show only these. Nothing is deleted: every other offer keeps its page (a direct link opens it, said to be in testing), and
- *  it is listed again by adding its id here. */
-export const STORE_LISTED: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS"];
+/** Owner, 2026-12-24 17:46 («علي بكل المنتجات اللذي رشحها تكون بالمتجر», «وبنفس الكفاءة والمواصفات… اللتي اتفقنا عليها»): the store shows his whole list of
+ *  thirty, in its six sections and its order, each with its ready example and its honest state (this replaces «only three» of 2026-12-23 22:05). Showing is not
+ *  selling: what is in OWN_FILE_CLOSED has no price button and no payment until its quality card passes. A product of the list joins here with its built
+ *  try-out; an offer not listed keeps its page for a direct link, said to be in testing. */
+export const STORE_LISTED: readonly string[] = [
+  "ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "SMART_COMPARE", "REPORT_FACTORY", // 1 business and management tools
+  "PROFIT_LENS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", // 2 trade and business owners
+  ...TRYOUTS.map(item => item.id), // 3 to 5, as each one's try-out is finished
+  "INVEST", // 5 (the list's Investment Risk Simulator)
+  "TSL-DOCS", "TSL-CONTROL", "PMO", "TSL-MONEY", // 6 the specialist platforms
+];
 export const storeListed = (id: string) => STORE_LISTED.includes(id);
 /** The same setting by a browser-only tool's folder name (client/public/tools/<slug>), for the build. */
 export const ownFileOpenSlug = (slug: string) => ownFileOpen(slug.toUpperCase().replace(/-/g, "_"));

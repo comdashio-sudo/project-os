@@ -8,27 +8,28 @@
 //   · a "soon" item has no trial or buy button, and no item claims instant online payment while PAYMENT.online is false.
 //   · the only previews are ones made from the product itself on made-up data, and they say so.
 import type { CatalogLanguage } from "./productCatalog";
+import { TRYOUTS } from "./storeTryouts";
 import { ZDE_PRIVACY } from "./zeroDataEntryPrivacy";
 
 export type Words = { ar: string; en: string; ur?: string };
 /** Urdu readers get the English words where no Urdu is written (the store's own buttons and headings are in all three languages). */
 export const say = (words: Words, language: CatalogLanguage) => (language === "ar" ? words.ar : language === "ur" ? words.ur ?? words.en : words.en);
 
-export type StoreNeed = "education" | "business" | "careers" | "design" | "automation" | "engineering";
+export type StoreNeed = "education" | "business" | "careers" | "agents" | "automation" | "engineering";
 export type StoreRole = "owner" | "finance" | "operations" | "sales";
 export type StoreSector = "contracting" | "real_estate" | "consulting" | "project_owner" | "restaurants" | "retail" | "small_business";
 export type Readiness = "live" | "preview" | "soon";
 
 export type StoreSection = { id: StoreNeed; title: Words; pain: Words; example: Words; image: string; soon?: true };
 export const STORE_NEEDS: readonly StoreSection[] = [
-  // «مصنع النتائج الرقمية» (owner, 2026-12-23, his screenshot): six sections by what the buyer wants done, the non-engineering ones first and engineering last.
-  // A section with nothing ready yet is marked soon: it shows «قريباً» and the request-contact form, never a made-up product.
-  { id: "education", soon: true, image: "/store/sections/education.svg", title: { ar: "التعليم والتدريب", en: "Education and training", ur: "تعلیم اور تربیت" }, pain: { ar: "عروض دروس، أوراق عمل، ملفات إنجاز وحقائب تدريبية.", en: "Lesson presentations, worksheets, portfolios and training packs.", ur: "اسباق کی پریزنٹیشنز، ورک شیٹس، پورٹ فولیو اور تربیتی پیکس۔" }, example: { ar: "مثال: عرض درس من 12 شريحة جاهز للطباعة", en: "Example: a 12-slide lesson ready to print", ur: "مثال: 12 سلائیڈ کا سبق، پرنٹ کے لیے تیار" } },
-  { id: "business", image: "/store/sections/business.svg", title: { ar: "الأعمال والتجارة", en: "Business and trade", ur: "کاروبار اور تجارت" }, pain: { ar: "دراسات جدوى، حاسبات أرباح، عروض أسعار وإدارة مخزون.", en: "Feasibility studies, profit calculators, quotes and stock control.", ur: "فزیبلٹی اسٹڈیز، منافع کیلکولیٹر، قیمت کی پیشکشیں اور اسٹاک۔" }, example: { ar: "مثال: صافي ربح متجرك بعد العمولات والرسوم", en: "Example: your shop's net profit after commissions and fees", ur: "مثال: کمیشن اور فیس کے بعد دکان کا خالص منافع" } },
-  { id: "careers", soon: true, image: "/store/sections/careers.svg", title: { ar: "الوظائف والتطوير المهني", en: "Jobs and careers", ur: "ملازمتیں اور کیریئر" }, pain: { ar: "السير الذاتية، ملفات الأعمال والاستعداد للمقابلات.", en: "CVs, work portfolios and interview preparation.", ur: "سی وی، کام کا پورٹ فولیو اور انٹرویو کی تیاری۔" }, example: { ar: "مثال: سيرة ذاتية بالعربية والإنجليزية", en: "Example: a CV in Arabic and English", ur: "مثال: عربی اور انگریزی میں سی وی" } },
-  { id: "design", soon: true, image: "/store/sections/design.svg", title: { ar: "التصميم والإبداع", en: "Design and creativity", ur: "ڈیزائن اور تخلیق" }, pain: { ar: "عروض PowerPoint احترافية، فيديوهات إعلانية ومحتوى بصري.", en: "Professional PowerPoint, promo videos and visual content.", ur: "پروفیشنل PowerPoint، تشہیری ویڈیوز اور بصری مواد۔" }, example: { ar: "مثال: عرض تقديمي لشركتك بهويتها", en: "Example: a company deck in your own brand", ur: "مثال: آپ کی برانڈنگ میں کمپنی ڈیک" } },
-  { id: "automation", image: "/store/sections/automation.svg", title: { ar: "الذكاء الاصطناعي والأتمتة", en: "AI and automation", ur: "مصنوعی ذہانت اور آٹومیشن" }, pain: { ar: "Zero Data Entry، تحليل الملفات، التقارير الآلية ولوحات البيانات.", en: "Zero Data Entry, file analysis, automatic reports and dashboards.", ur: "Zero Data Entry، فائلوں کا تجزیہ، خودکار رپورٹس اور ڈیش بورڈز۔" }, example: { ar: "مثال: فواتيرك جدول مراجَع في دقيقة", en: "Example: your invoices as a checked table in a minute", ur: "مثال: ایک منٹ میں آپ کی انوائسز کا جانچا ہوا جدول" } },
-  { id: "engineering", image: "/store/sections/engineering.svg", title: { ar: "الهندسة وإدارة المشاريع", en: "Engineering and project management", ur: "انجینئرنگ اور پروجیکٹ مینجمنٹ" }, pain: { ar: "منتجات TASLEEM وDASHIO المتخصصة للمقاولين والمكاتب.", en: "TASLEEM and DASHIO specialist products for contractors and offices.", ur: "ٹھیکیداروں اور دفاتر کے لیے TASLEEM اور DASHIO کی خصوصی پروڈکٹس۔" }, example: { ar: "مثال: مستخلص يُراجَع مقابل العقد قبل اعتماده", en: "Example: a valuation checked against the contract before approval", ur: "مثال: منظوری سے پہلے معاہدے کے مقابل بل کی جانچ" } },
+  // The six sections of the owner's list of thirty, in its order (2026-12-24, «بنفس الشكل المطلوب»; it replaces the six of 2026-12-23). The ids stay what the
+  // store's links already use. A section whose first product is still being built is marked soon and is not shown (nothing «coming soon» on the first page).
+  { id: "automation", image: "/store/sections/automation.svg", title: { ar: "أدوات الأعمال والإدارة", en: "Business and management tools", ur: "کاروبار اور انتظام کے ٹولز" }, pain: { ar: "ملفات تتحول إلى بيانات، ولوحات، ومقارنات، وتقارير.", en: "Files turned into data, dashboards, comparisons and reports.", ur: "فائلوں سے ڈیٹا، ڈیش بورڈز، موازنے اور رپورٹس۔" }, example: { ar: "مثال: فواتيرك جدول مراجَع في دقيقة", en: "Example: your invoices as a checked table in a minute", ur: "مثال: ایک منٹ میں آپ کی انوائسز کا جانچا ہوا جدول" } },
+  { id: "business", image: "/store/sections/business.svg", title: { ar: "التجارة وأصحاب المشاريع", en: "Trade and business owners", ur: "تجارت اور کاروباری مالکان" }, pain: { ar: "ربح المتجر والمنيو، والمخزون، وعروض الأسعار.", en: "Store and menu profit, stock and quotations.", ur: "دکان اور مینیو کا منافع، اسٹاک اور قیمت کی پیشکشیں۔" }, example: { ar: "مثال: صافي ربح متجرك بعد العمولات والرسوم", en: "Example: your shop's net profit after commissions and fees", ur: "مثال: کمیشن اور فیس کے بعد دکان کا خالص منافع" } },
+  { id: "agents", soon: true, image: "/store/sections/agents.svg", title: { ar: "التشغيل والوكلاء الأذكياء", en: "Operations and smart agents", ur: "آپریشنز اور ذہین ایجنٹس" }, pain: { ar: "الحجوزات، والورديات، ومتابعة العملاء، والتوظيف.", en: "Bookings, shifts, customer follow-up and hiring.", ur: "بکنگ، شفٹیں، گاہکوں کا فالو اپ اور بھرتی۔" }, example: { ar: "مثال: جدول ورديات الأسبوع بلا تعارض", en: "Example: the week's shifts with no clash", ur: "مثال: ہفتے کی شفٹیں بغیر ٹکراؤ" } },
+  { id: "careers", soon: true, image: "/store/sections/careers.svg", title: { ar: "للأفراد", en: "For individuals", ur: "افراد کے لیے" }, pain: { ar: "سيرتك، وميزانيتك، وزواجك، ورحلتك.", en: "Your CV, budget, wedding and trip.", ur: "آپ کا سی وی، بجٹ، شادی اور سفر۔" }, example: { ar: "مثال: كم يبقى من راتبك بعد كل التزام", en: "Example: what is left of your salary after every commitment", ur: "مثال: ہر ذمہ داری کے بعد تنخواہ میں کیا بچتا ہے" } },
+  { id: "education", image: "/store/sections/education.svg", title: { ar: "التعليم والعقارات والاستثمار", en: "Education, real estate and investment", ur: "تعلیم، رئیل اسٹیٹ اور سرمایہ کاری" }, pain: { ar: "دراسات الجدوى، ومخاطر الاستثمار، والعقار، والدروس.", en: "Feasibility, investment risk, property and lessons.", ur: "فزیبلٹی، سرمایہ کاری کا خطرہ، جائیداد اور اسباق۔" }, example: { ar: "مثال: الشهر الذي تسترد فيه رأس مالك", en: "Example: the month you get your capital back", ur: "مثال: وہ مہینہ جب آپ کا سرمایہ واپس آتا ہے" } },
+  { id: "engineering", image: "/store/sections/engineering.svg", title: { ar: "المنصات المتخصصة", en: "Specialist platforms", ur: "خصوصی پلیٹ فارمز" }, pain: { ar: "TASLEEM وDASHIO للمقاولين والمكاتب وملاك المشاريع.", en: "TASLEEM and DASHIO for contractors, offices and project owners.", ur: "ٹھیکیداروں، دفاتر اور پروجیکٹ مالکان کے لیے TASLEEM اور DASHIO۔" }, example: { ar: "مثال: مستخلص يُراجَع مقابل العقد قبل اعتماده", en: "Example: a valuation checked against the contract before approval", ur: "مثال: منظوری سے پہلے معاہدے کے مقابل بل کی جانچ" } },
 ];
 
 export const STORE_ROLES: readonly { id: StoreRole; title: Words }[] = [
@@ -89,7 +90,7 @@ const ALL_SECTORS: StoreSector[] = ["small_business", "retail", "restaurants", "
 
 export const STORE_PITCHES: readonly StorePitch[] = [
   {
-    id: "ZERO_DATA_ENTRY", needs: ["automation", "business"], roles: ["finance", "owner", "operations"], sectors: ALL_SECTORS, readiness: "live",
+    id: "ZERO_DATA_ENTRY", needs: ["automation"], roles: ["finance", "owner", "operations"], sectors: ALL_SECTORS, readiness: "live",
     // owner 2026-12-22 «وسع دائرة ZDE للجميع»: for any business, the tax invoice first (its reader is not construction-specific); the site documents follow
     outcome: { ar: "فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية", en: "Your invoices and reports become a checked table in a minute, with no typing" },
     problem: { ar: "في أي نشاط تجاري، يقضي أحدهم ساعات في نسخ الفواتير والتقارير إلى Excel، ويمر خطأ في الضريبة أو المجموع دون أن يلاحظه أحد.", en: "In any business, someone spends hours copying invoices and reports into Excel, and a wrong VAT or total slips through unnoticed." },
@@ -121,7 +122,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     limits: { ar: "معاينة: التشغيل المجدول على المحرك الحي لم يُثبت بعد.", en: "Preview: the scheduled run on the live engine is not proven yet." },
   },
   {
-    id: "INVEST", needs: ["business"], roles: ["owner", "finance"], sectors: ["real_estate", "project_owner"], readiness: "live",
+    id: "INVEST", needs: ["education"], roles: ["owner", "finance"], sectors: ["real_estate", "project_owner"], readiness: "live",
     outcome: { ar: "اعرف أقصى ثمن للأرض قبل أن تفاوض", en: "Know the most you can pay for the land before you negotiate" },
     problem: { ar: "دراسة الجدوى ملف ثابت؛ كل سؤال «ماذا لو» يحتاج نسخة جديدة ويوماً من العمل.", en: "A feasibility study is a fixed file: every “what if” needs a new copy and a day of work." },
     solution: { ar: "استورد دراستك من Excel فتصبح محاكياً: سعر التعادل، وأقصى ثمن للأرض لهامش تختاره، والتدفق الشهري وIRR وNPV، ومقارنة الخيارات.", en: "Import your Excel study and it becomes a simulator: break-even price, the most you can pay for the land for the margin you choose, monthly cash flow, IRR and NPV, and options compared." },
@@ -285,7 +286,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["QUOTE_BUILDER"],
   },
   {
-    id: "SMART_COMPARE", needs: ["business"], roles: ["finance", "owner", "operations", "sales"], sectors: ["contracting", "restaurants", "retail"], readiness: "live",
+    id: "SMART_COMPARE", needs: ["automation"], roles: ["finance", "owner", "operations", "sales"], sectors: ["contracting", "restaurants", "retail"], readiness: "live",
     outcome: { ar: "اعرف أي عروض الموردين أوفر فعلاً، وعلى ماذا تفاوض", en: "Know which supplier quote is really cheaper, and what to negotiate" },
     problem: { ar: "كل مورد يكتب عرضه بطريقته ووحداته، بعضها شامل الضريبة وبعضها لا، فتضيع المقارنة.", en: "Every supplier writes the quote their own way and in their own units, some with VAT and some without, so comparing gets lost." },
     solution: { ar: "الصق العروض أو ارفعها، فتُطابق البنود رغم اختلاف كتابتها وتُوحّد الوحدات والضريبة، ويُحسب أفضل مورد وأفضل تقسيم ونقاط التفاوض.", en: "Paste or upload the quotes: the lines are matched however they are written, units and VAT aligned, and the best supplier, the best split and the points to negotiate worked out." },
@@ -316,6 +317,8 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     solution, outputs: [solution], how: [{ ar: "اطلب الخدمة من حسابك", en: "Order the service from your account" }, { ar: "نتفق على النطاق والموعد", en: "We agree the scope and the date" }, { ar: "تستلم الملف", en: "You receive the file" }],
     priceSkus: [id],
   })),
+  // The newer try-outs of the owner's list (shared/storeTryouts.ts): the card's words here; the page's own words are joined on the page (shared/storeTryoutPages.ts)
+  ...TRYOUTS.map((item): StorePitch => ({ id: item.id, needs: [item.need], roles: item.roles, sectors: item.sectors, readiness: "live", outcome: item.outcome, problem: item.outcome, solution: item.outcome, outputs: item.outputs, how: item.outputs, priceSkus: [] })),
   {
     id: "FOLLOW_UP_WHATSAPP", needs: ["automation"], roles: ["operations", "owner"], sectors: ["contracting"], readiness: "soon",
     outcome: { ar: "متابعة فريق الموقع على واتساب دون مكالمات", en: "Follow the site team up on WhatsApp without phone calls" },

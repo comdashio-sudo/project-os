@@ -1,6 +1,6 @@
 // Owner's order 2026-12-22 (P0): the store as the customer reads it. One list of offers, each an item of shared/storeCatalog.ts (or a done-for-you
 // service sold by its price SKU) with its words from shared/storeMarketing.ts. Links and access stay where they were: this file only joins and filters.
-import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem, storeListed } from "@shared/storeCatalog";
+import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem, ownFileOpen, storeListed } from "@shared/storeCatalog";
 import { STORE_PITCHES, TASLEEM_PRODUCT_PAGES_LIVE, type StoreNeed, type StorePitch, type StoreRole, type StoreSector, type Words } from "@shared/storeMarketing";
 import type { CatalogLanguage } from "@shared/productCatalog";
 
@@ -23,8 +23,18 @@ const SERVICE_NAMES: Record<string, Words> = {
  * Owner, 2026-12-23: «لماذا تعطي اهمية لمنتج غير موجود والمنتج الموجود لا يظهر بشكل افضل» — what works comes first, what is coming is one line at the bottom.
  */
 export const availableToday = (offer: Offer) =>
-  // owner, 2026-12-23 22:05: only what is listed (STORE_LISTED) is shown until the rest pass their quality cards
   storeListed(offer.id) && offer.kind !== "soon" && offer.pitch.readiness === "live" && !(offer.item?.platform === "TASLEEM" && offer.item.status !== "ready");
+/** Every product the store shows (owner, 2026-12-24: his whole list), each with its honest state: what can be tried first, one still being built last in its section. */
+export const shownInStore = (offer: Offer) => storeListed(offer.id) && offer.kind !== "soon";
+
+/** The honest state on a card, in the words of the owner's list (جاهز / تجريبي / قيد التطوير): a tool closed to the buyer's own data runs on its ready example only. */
+export type OfferState = "ready" | "trial" | "building" | "request" | "preview" | "soon";
+export const stateOf = (offer: Offer): OfferState =>
+  offer.kind === "soon" || offer.pitch.readiness === "soon" ? "soon"
+    : offer.item?.platform === "TASLEEM" && offer.item.status !== "ready" ? "building"
+    : offer.kind === "service" ? "request"
+    : offer.pitch.readiness === "preview" ? "preview"
+    : offer.kind === "tool" && !ownFileOpen(offer.id) ? "trial" : "ready";
 /** What sells first among what works today (coordinator's order for the owner, 2026-12-23); the rest follow in the store's own order. */
 export const SALES_ORDER: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"];
 

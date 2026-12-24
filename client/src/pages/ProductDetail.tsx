@@ -8,6 +8,7 @@ import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFrom
 import { forBuyers, ownFileOpen, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
+import { withPageWords } from "@shared/storeTryoutPages";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
 import React, { useEffect, useMemo, useState } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
@@ -65,7 +66,8 @@ export default function ProductDetail() {
   const offers = useMemo(() => buildOffers(), []);
   // every offer has its page here: a DASHIO package or tool, a TASLEEM product, a done-for-you service, or what is coming
   const offer: Offer | null = product ? offers.find(candidate => candidate.id === product.code) ?? null : tool ? offers.find(candidate => candidate.id === tool.id) ?? null : offerFromSlug(slug);
-  const pitch = offer?.pitch ?? null;
+  // a newer try-out's problem, solution, steps and questions come with this page only, not with the store's first load (shared/storeTryoutPages.ts)
+  const pitch = useMemo(() => (offer ? withPageWords(offer.pitch) : null), [offer]);
   const name = product?.name[lang] ?? tool?.name[lang] ?? (offer?.name ? say(offer.name, lang) : "");
 
   useEffect(() => {

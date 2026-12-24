@@ -62,6 +62,14 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     kpis: [{ label: w("أقصى ثمن للأرض", "Most for the land"), value: "31.6M" }, { label: w("IRR", "IRR"), value: "18.4%" }, { label: w("NPV", "NPV"), value: "6.2M" }],
     verdict: { tone: "ok", text: w("بهامش 20%، لا تدفع أكثر من 31.6 مليون للأرض.", "At a 20% margin, pay no more than 31.6 million for the land.") },
   },
+  // the figures of the tool's own ready example (client/public/tools/feasibility-builder, the car wash)
+  FEASIBILITY_BUILDER: {
+    kind: "ledger", look: "checklist", label: w("مثال متحرك: أرقام مشروع تتحول إلى حكم وسببه", "Moving example: a business's figures become a verdict and its reason"),
+    paper: { title: w("تقدير مغسلة سيارات", "A car wash on paper"), meta: MADE_UP, lines: [{ label: w("سيارات يومياً", "Cars a day"), value: "45" }, { label: w("المصاريف الثابتة شهرياً", "Fixed costs a month"), value: "36,770" }, { label: w("متى أسترد مالي؟", "When do I get my money back?"), value: "?" }] },
+    title: w("دراسة الجدوى", "The feasibility study"), status: [w("يحسب التعادل", "Working out break-even"), w("يمشي على 36 شهراً", "Walking 36 months"), w("الحكم وسببه", "The verdict and why")],
+    rows: [{ label: w("التعادل: سيارة يومياً", "Break-even: cars a day"), value: "37", tone: "ok" }, { label: w("شهر استرداد رأس المال", "Payback month"), value: "29", tone: "warn" }, { label: w("أدنى رصيد، في الشهر 5", "Lowest cash, in month 5"), value: "−14,622", tone: "bad" }],
+    verdict: { tone: "warn", text: w("ممكن لكن هامشه ضيّق: الاحتياطي لا يكفي أصعب شهر.", "Possible, but tight: the reserve does not cover the hardest month.") },
+  },
   COLLECTIONS: {
     kind: "ledger", look: "aging", label: w("مثال متحرك: ترتيب المتأخرات حسب العمر وتجهيز التذكير", "Moving example: what is overdue sorted by age, with the reminder ready"),
     paper: { title: w("كشف الفواتير المفتوحة", "Open invoices list"), meta: MADE_UP, lines: [{ label: w("عميل أ — فاتورة 114", "Customer A — inv. 114"), value: "48,000" }, { label: w("عميل ب — مستخلص 6", "Customer B — claim 6"), value: "120,500" }, { label: w("عميل ج — فاتورة 131", "Customer C — inv. 131"), value: "9,800" }] },
