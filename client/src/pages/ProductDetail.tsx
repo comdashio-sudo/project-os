@@ -9,7 +9,7 @@ import { forBuyers, ownFileOpen, STORE_LISTED, storeListed, toolFromSlug, toolSl
 import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
-import { priceName } from "@shared/storeMarketingUr";
+import { priceName } from "@shared/storeUrdu";
 import React, { useEffect, useMemo, useState, type ComponentType } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";

@@ -23,7 +23,7 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: s
 vi.mock("@/const", () => ({ startLogin: vi.fn() }));
 // every SKU a for-sale offer is priced by, as the server lists it (made-up amounts: the test checks that a price shows, not what it is)
 const prices = vi.hoisted(() => ({ items: [] as unknown[] }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: {
+vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: { access: { useQuery: () => ({ data: undefined, isLoading: false }) } }, storeCommerce: {
   lead: { useMutation: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null }) },
   paymentMode: { useQuery: () => ({ data: { mode: "test", bank: null } }) },
   storefront: { useQuery: () => ({ data: { vatPercent: 15, items: prices.items }, isLoading: false, isPending: false, isError: false }) },

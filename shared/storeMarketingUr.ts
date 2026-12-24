@@ -5,7 +5,11 @@
 // (Zero Data Entry, Autopilot, Dashio Invest, Profit Lens, TASLEEM Money), file formats and tools stay Latin (Excel, Word, PDF, Power BI, P6, VAT),
 // figures keep 0-9 digits. A text missing here falls back to English, and shared/storeMarketingUr.test.ts fails on it.
 
+import { ZDE_PRIVACY } from "./zeroDataEntryPrivacy";
+
 export const UR: Record<string, string> = {
+  // the privacy answer is built from the one sentence in zeroDataEntryPrivacy.ts, so its Urdu is built from the same sentence
+  [`No. ${ZDE_PRIVACY.en} Your own copy stays with you.`]: `نہیں۔ ${ZDE_PRIVACY.ur} آپ کی اپنی کاپی آپ کے پاس رہتی ہے۔`,
   // ── Zero Data Entry
   "Your invoices and reports become a checked table in a minute, with no typing": "آپ کی انوائسز اور رپورٹس ایک منٹ میں جانچا ہوا جدول، بغیر کچھ ٹائپ کیے",
   "In any business, someone spends hours copying invoices and reports into Excel, and a wrong VAT or total slips through unnoticed.": "ہر کاروبار میں کوئی نہ کوئی گھنٹوں انوائسز اور رپورٹس Excel میں نقل کرتا ہے، اور غلط VAT یا غلط کل کسی کی نظر میں آئے بغیر نکل جاتا ہے۔",

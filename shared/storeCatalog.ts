@@ -4,7 +4,7 @@
 // tools), server/domain/authorization.ts (DASHIO's packages) and TASLEEM's own server.
 import type { ClosedPeriod } from "./ownFilePause";
 import { PRODUCTS, PRODUCT_PAGES, productPath, type CatalogLanguage, type CatalogProductCode } from "./productCatalog";
-import { urduOf } from "./storeMarketingUr";
+import { urduOf } from "./storeCatalogUr";
 
 export type StorePlatform = "DASHIO" | "TASLEEM";
 export type StoreKind = "tool" | "package" | "product";

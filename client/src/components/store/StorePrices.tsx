@@ -5,7 +5,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import React from "react";
-import { priceName } from "@shared/storeMarketingUr";
+import { priceName } from "@shared/storeUrdu";
 import { storeMoney, unitLabel, withVat } from "./money";
 
 // D126-STORE (owner, 2026-12-21: «اعتمد الأسعار»): the store's prices as the SERVER holds them (server/storeCommerce.ts storefront), each before the 15% VAT with
