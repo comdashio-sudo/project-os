@@ -79,10 +79,10 @@ for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { wi
   await page.screenshot({ path: path.join(OUT, `${vp.width}-40-cold-drawn-first.png`) });
   const drawnAt = await where_();
   // the tabs switch on the drawing, before the app arrives
-  await page.locator('label[for="sw-dash"]').click({ timeout: 5000 }).catch(() => undefined);
-  const switched = await page.evaluate(() => { const pane = document.querySelector('[data-pane="dash"]'); return pane ? getComputedStyle(pane).display !== "none" : false; });
+  await page.locator('#store-first-paint label[data-tab="dash"]').click({ timeout: 5000 }).catch(() => undefined);
+  const switched = await page.evaluate(() => { const pane = document.querySelector('#store-first-paint [data-pane="dash"]'); return pane ? getComputedStyle(pane).display !== "none" : false; });
   if (!switched) fail(where("drawn tabs"), "the dashboard tab did not open before the app");
-  await page.locator('label[for="sw-zde"]').click({ timeout: 5000 }).catch(() => undefined);
+  await page.locator('#store-first-paint label[data-tab="zde"]').click({ timeout: 5000 }).catch(() => undefined);
   // the app takes over, then the shift and the largest paint are read
   await page.waitForTimeout(HOLD_MS + (phone ? 12000 : 4000));
   await page.screenshot({ path: path.join(OUT, `${vp.width}-41-cold-app-first.png`) });
