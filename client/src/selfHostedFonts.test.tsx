@@ -39,8 +39,9 @@ describe("self-hosted fonts (Q-73 (5))", () => {
     }
   });
   it("the text waits in width-matched fallbacks (size-adjust, ascent and descent), listed after the web faces, so the swap moves nothing", () => {
-    for (const family of ["DASHIO Latin Fallback", "DASHIO Arabic Fallback"]) expect(faces(css).some(body => body.includes(`'${family}'`) && /ascent-override: [\d.]+%/.test(body) && /descent-override: [\d.]+%/.test(body)), family).toBe(true);
-    for (const body of faces(css).filter(face => face.includes("'DASHIO Latin Fallback'"))) expect(body).toMatch(/size-adjust: 10\d\.\d+%/);
+    const store = read("src", "components", "store", "liveShift.css");
+    for (const family of ["DASHIO Latin Fallback", "DASHIO Arabic Fallback"]) expect(faces(store).some(body => body.includes(`'${family}'`) && /ascent-override: [\d.]+%/.test(body) && /descent-override: [\d.]+%/.test(body)), family).toBe(true);
+    for (const body of faces(store).filter(face => face.includes("'DASHIO Latin Fallback'"))) expect(body).toMatch(/size-adjust: 10\d\.\d+%/);
     expect(css).toMatch(/--font-arabic: 'Inter', 'IBM Plex Sans Arabic', 'DASHIO Latin Fallback', 'DASHIO Arabic Fallback', system-ui/);
     expect(read("src", "components", "store", "liveShift.css")).toMatch(/--sl-display:'Alexandria','IBM Plex Sans Arabic','DASHIO Display Fallback','DASHIO Arabic Fallback',system-ui/);
   });
