@@ -12,7 +12,7 @@ import { serviceWords } from "@/components/store/serviceWords";
 import { SpeedChoice } from "@/components/store/SpeedChoice";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { AI_SERVICES, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, serviceAnchor, serviceById, serviceHalalas, servicePath, servicesOf, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, orderedBy, serviceAnchor, serviceById, serviceHalalas, servicePath, servicesOf, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "@shared/storeServicePages";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "wouter";
@@ -100,7 +100,7 @@ export function useAnchor(key: string) {
   const first = useRef(typeof document !== "undefined" && Boolean(document.getElementById(FIRST_PAINT_ID)));
   useEffect(() => {
     const anchor = window.location.hash.slice(1);
-    const target = /^[a-z0-9-]+$/.test(anchor) ? document.getElementById(anchor) : null;
+    const target = /^[a-z0-9-]+$/.test(anchor) ? document.getElementById(anchor.startsWith("order-") ? "order" : anchor) : null;
     if (target) target.scrollIntoView?.();
     else if (!anchor && window.scrollY > 0 && !first.current) window.scrollTo(0, 0);
     first.current = false;
@@ -129,8 +129,8 @@ export default function Services() {
   const [barShown, setBarShown] = useState(false);
   useDropFirstPaint();
   useAnchor(slug ?? "");
-  // another group's page starts with no service chosen; a group of one service has nothing to choose
-  useEffect(() => { setChosen(only(group)); }, [group]);
+  // another group's page starts with no service chosen, unless the link names one (#order-p6-small); a group of one service has nothing to choose
+  useEffect(() => { setChosen(orderedBy(window.location.hash)?.id ?? only(group)); }, [group]);
   useEffect(() => {
     // the phone's bar comes once the title's own button has scrolled away, and leaves when the order form is on screen
     const onScroll = () => { const form = document.getElementById("order")?.getBoundingClientRect(); setBarShown(window.scrollY > 520 && !(form && form.top < window.innerHeight * 0.8)); };

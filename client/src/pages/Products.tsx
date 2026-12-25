@@ -8,6 +8,7 @@ import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, isCatalogProductCode } from "@shared/productCatalog";
 import { toolSlug, toolStaticPath } from "@shared/storeCatalog";
 import { PAYMENT } from "@shared/storeMarketing";
+import { SERVICES_PATH, serviceById, serviceOrderPath } from "@shared/storeServices";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { LeadForm } from "@/components/store/LeadForm";
@@ -40,8 +41,8 @@ export default function Products() {
   const actions: StoreActions = {
     tryTool: id => { keep(id); const open = toolStaticPath(id); if (open) { window.location.assign(open); return; } if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(`/try/${toolSlug(id)}`); },
     choosePackage: id => { if (isCatalogProductCode(id)) keep(id); if (isAuthenticated) navigate("/workspace"); else startLogin(); },
-    // a service is ordered from Support inside the account (as before): the visitor signs in first
-    requestService: () => { if (isAuthenticated) navigate("/workspace"); else startLogin(); },
+    // a done-for-you service is ordered from its own form, with no account
+    requestService: id => { const service = serviceById(id); navigate(service ? serviceOrderPath(service) : SERVICES_PATH); },
   };
 
   // the mobile bar appears once the first call to action has scrolled away, so the first screen never shows the same button twice

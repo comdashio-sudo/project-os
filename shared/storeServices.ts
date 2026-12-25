@@ -74,6 +74,9 @@ export const serviceGroupPath = (group: ServiceGroupId) => `${SERVICES_PATH}/${g
 /** A service's place on its group's page: P6_SMALL → p6-small. */
 export const serviceAnchor = (id: string) => id.toLowerCase().replace(/_/g, "-");
 export const servicePath = (service: Pick<StoreService, "id" | "group">) => `${serviceGroupPath(service.group)}#${serviceAnchor(service.id)}`;
+/** The order form with this service already chosen in it; on the services page the same words come back as the service (orderedBy). */
+export const serviceOrderPath = (service: Pick<StoreService, "id" | "group">) => `${serviceGroupPath(service.group)}#order-${serviceAnchor(service.id)}`;
+export const orderedBy = (hash: string) => STORE_SERVICES.find(service => hash === `#order-${serviceAnchor(service.id)}`) ?? null;
 export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
 export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel" };
