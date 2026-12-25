@@ -116,3 +116,6 @@
 .zx-notes { margin: 8px 0 0; padding-inline-start: 20px; }
 .zx-notes li { margin: 0 0 10px; }
 .zx [data-docs-service] a { color: inherit; text-decoration: underline; }
+.zx-more { margin-top: 6px; }
+.zx-more summary { cursor: pointer; color: var(--zx-teal); min-height: 44px; display: flex; align-items: center; }
+.zx-date { white-space: nowrap; }

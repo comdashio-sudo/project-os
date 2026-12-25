@@ -119,7 +119,7 @@ export async function fileOf(bytes: Buffer, name: string): Promise<Filed> {
 
 /** says: the figure as the invoice states it; should: as the standard's arithmetic gives it (where the finding is about one figure) */
 /** `notice`: a question in its own group, about something that may well be right (coordinator 2026-12-25): never a fault, never in the VAT difference */
-export type Finding = { level: "fault" | "question"; notice?: true; code: string; files: string[]; seller?: string; invoice?: string; detail: string; ar: string; says?: string; should?: string };
+export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; detail: string; ar: string; says?: string; should?: string };
 // what each finding says, in Arabic, with its own figures (computed by us, then as the file states it)
 const AR: Record<string, string> = {
   LINE_NET: "الكمية × السعر (± خصم السطر ورسمه) لا تساوي صافي السطر", LINE_VAT: "صافي السطر × نسبته لا يساوي ضريبة السطر", LINE_WITH_VAT: "صافي السطر + ضريبته لا يساوي مبلغه شامل الضريبة",
@@ -240,16 +240,20 @@ export function monthOf(files: Filed[]): MonthReport {
         ar: `فاتورة من مورد آخر بين فواتير مورد واحد: ${main[1].length} من ${exact.length} من ${mainName}، وهذه من ${f.result.invoice.sellerName ?? vat}. هل هي من هذا الشهر وتخصّك؟`,
         detail: `${main[1].length} of ${exact.length} invoices are from ${main[0]}; this one is from ${vat}` });
   }
-  // 2. a seller's issue dates against its own counter (ICV): a later number with an earlier date and time
+  // 2. a seller's issue dates against its own counter (ICV): a later number with an earlier date and time. One line per seller, with the count and the
+  //    first pair; the other pairs under «show all» (coordinator, 2026-12-25: a shuffled batch raised one notice per pair)
   for (const [vat, group] of Array.from(sellers.entries())) {
     const dated = group.filter(f => Number.isInteger(Number(f.result.invoice.icv)) && f.result.invoice.issueDate)
       .map(f => ({ f, icv: Number(f.result.invoice.icv), at: `${f.result.invoice.issueDate}T${f.result.invoice.issueTime ?? "00:00:00"}` })).sort((a, b) => a.icv - b.icv);
-    for (let i = 1; i < dated.length; i++) if (dated[i].icv > dated[i - 1].icv && dated[i].at < dated[i - 1].at) {
-      const [a, b] = [dated[i - 1], dated[i]];
-      findings.push({ level: "question", notice: true, code: "DATE_AGAINST_COUNTER", files: [a.f.name, b.f.name], seller: b.f.result.invoice.sellerName ?? vat, invoice: b.f.result.invoice.id ?? undefined,
-        ar: `تاريخ الفاتورة يسبق فاتورة قبلها في عدّاد المورد: الفاتورة ${a.f.result.invoice.id ?? a.icv} (العدّاد ${a.icv}) بتاريخ \u2066${a.f.result.invoice.issueDate}\u2069، والفاتورة ${b.f.result.invoice.id ?? b.icv} (العدّاد ${b.icv}) بتاريخ \u2066${b.f.result.invoice.issueDate}\u2069. اسأل المورد أيّ التاريخين صحيح.`,
-        detail: `counter ${b.icv} is dated ${b.at}, before counter ${a.icv} at ${a.at}` });
-    }
+    const pairs: Array<[(typeof dated)[number], (typeof dated)[number]]> = [];
+    for (let i = 1; i < dated.length; i++) if (dated[i].icv > dated[i - 1].icv && dated[i].at < dated[i - 1].at) pairs.push([dated[i - 1], dated[i]]);
+    if (!pairs.length) continue;
+    const pairAr = ([a, b]: (typeof pairs)[number]) => `الفاتورة ${a.f.result.invoice.id ?? a.icv} (العدّاد ${a.icv}) بتاريخ \u2066${a.f.result.invoice.issueDate}\u2069، والفاتورة ${b.f.result.invoice.id ?? b.icv} (العدّاد ${b.icv}) بتاريخ \u2066${b.f.result.invoice.issueDate}\u2069`;
+    const [a, b] = pairs[0];
+    findings.push({ level: "question", notice: true, code: "DATE_AGAINST_COUNTER", files: Array.from(new Set(pairs.flatMap(([x, y]) => [x.f.name, y.f.name]))), seller: b.f.result.invoice.sellerName ?? vat, // one line for the seller: no one invoice in front of it
+      ar: `${pairs.length === 1 ? "تاريخ فاتورة يسبق فاتورة قبلها" : `${pairs.length} مرات يسبق فيها تاريخ فاتورة فاتورةً قبلها`} في عدّاد المورد: ${pairAr(pairs[0])}. اسأل المورد أيّ التاريخين صحيح.`,
+      ...(pairs.length > 1 ? { more: pairs.slice(1).map(pairAr) } : {}),
+      detail: `${pairs.length} time(s) a later counter has an earlier date; first: counter ${b.icv} at ${b.at}, before counter ${a.icv} at ${a.at}` });
   }
   // 3. a simplified invoice over 1,000 riyals before VAT made out to a buyer with a VAT number: ZATCA's guideline on tax invoicing (4.1.1, 4.3.1)
   //    asks for a tax invoice above 1,000 riyals, and allows the simplified one below that or for a natural person not registered for VAT
@@ -326,7 +330,7 @@ export async function monthBook(report: MonthReport): Promise<Buffer> {
   head(diff, "الفروق والأسئلة", ["النوع", "المورد", "رقم الفاتورة", "ما وجدته", "الملفات"]);
   const rank = (f: Finding) => (f.level === "fault" ? 0 : f.notice ? 2 : 1); // differences, then questions, then the notices in their own group
   const order = [...report.findings].sort((a, b) => rank(a) - rank(b));
-  for (const f of order) diff.addRow([f.notice ? "للسؤال" : LEVEL[f.level], f.seller ?? "", f.invoice ?? "", f.ar, f.files.join("، ")]);
+  for (const f of order) diff.addRow([f.notice ? "للسؤال" : LEVEL[f.level], f.seller ?? "", f.invoice ?? "", f.more?.length ? `${f.ar}\nوأيضاً: ${f.more.join("؛ ")}` : f.ar, f.files.join("، ")]);
   if (!order.length) diff.addRow(["", "", "", "لا فروق ولا أسئلة في الفواتير المفحوصة بالكامل"]);
   diff.columns.forEach((c, i) => { c.width = [10, 26, 16, 70, 40][i]; });
 

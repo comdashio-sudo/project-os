@@ -88,6 +88,9 @@ for (const width of [360, 1440]) {
   const got = await page.evaluate(() => ({ notices: [...document.querySelectorAll("[data-notice]")].map(n => n.getAttribute("data-notice")),
     inRows: [...document.querySelectorAll("[data-faults] .zx-row, [data-questions] *")].some(e => /مورد آخر بين فواتير|يسبق فاتورة قبلها|فاتورة مبسطة بمبلغ/.test(e.textContent ?? "")) }));
   if (got.notices.length !== 3) fail("notices", width, got.notices);
+  // a seller whose dates run against its counter more than once: one line, the rest under «show all» (coordinator, 2026-12-25)
+  const more = page.locator('[data-notice="DATE_AGAINST_COUNTER"] [data-notice-more]');
+  if (!(await more.count())) fail("no «show all» under the date notice", width); else { await more.locator("summary").click(); if ((await more.locator("li").count()) < 1) fail("«show all» opens nothing", width); }
   if (got.inRows) fail("a notice shows among the faults or the questions", width);
   if (errs.length) fail("console", width, errs);
   await (await page.$("[data-notices]")).screenshot({ path: path.join(out, `notices-ar-${width}.png`) });

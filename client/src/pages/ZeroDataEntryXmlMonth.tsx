@@ -102,6 +102,8 @@ function Example() {
   );
 }
 
+/** a notice's dates kept whole on one line (the engine marks each with an isolate, U+2066 … U+2069) */
+const dated = (text: string) => text.split(/\u2066(\d{4}-\d{2}-\d{2})\u2069/).map((part, i) => (i % 2 ? <bdi key={i} className="zx-date">{part}</bdi> : part));
 /** the month's files as the server takes them: base64, at most 200 files and 25 MB in all (server/zatcaTry.ts) */
 const MAX_FILES = 200, MAX_BYTES = 25 * 1024 * 1024;
 const asBase64 = (file: File) => new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(",")[1] ?? ""); r.onerror = () => reject(r.error); r.readAsDataURL(file); });
@@ -207,7 +209,7 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
             <section className="zx-block" data-notices>
               <h2>{view.notices!.length === 1 ? "ملاحظة للسؤال" : `${view.notices!.length} ملاحظات للسؤال`}</h2>
               <p className="zx-small">قد تكون صحيحة. ليست أخطاء، ولا تدخل في الفواتير المردودة ولا في فرق الضريبة.</p>
-              <ul className="zx-notes">{view.notices!.map((n, i) => <li key={`${n.code}-${i}`} data-notice={n.code}>{n.invoice ? <b>{n.invoice} · </b> : null}{n.ar}</li>)}</ul>
+              <ul className="zx-notes">{view.notices!.map((n, i) => <li key={`${n.code}-${i}`} data-notice={n.code}>{n.invoice ? <b>{n.invoice} · </b> : n.seller ? <b>{n.seller} · </b> : null}{dated(n.ar)}{n.more?.length ? <details className="zx-more" data-notice-more><summary>اعرض الكل ({n.more.length + 1})</summary><ul>{n.more.map(m => <li key={m}>{dated(m)}</li>)}</ul></details> : null}</li>)}</ul>
             </section>
           )}
 

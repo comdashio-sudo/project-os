@@ -18,7 +18,7 @@ const invoice = (s: typeof main, icv: number, date: string, type: "0100000" | "0
 };
 const files = [
   invoice(main, 1180, "2026-11-02"), invoice(main, 1181, "2026-11-05"), invoice(main, 1182, "2026-11-03"), invoice(main, 1183, "2026-11-09"),
-  invoice(main, 1184, "2026-11-12"), invoice(main, 1185, "2026-11-16", "0200000"), invoice(main, 1186, "2026-11-20"), invoice(other, 410, "2026-11-11"),
+  invoice(main, 1184, "2026-11-04"), invoice(main, 1185, "2026-11-16", "0200000"), invoice(main, 1186, "2026-11-20"), invoice(other, 410, "2026-11-11"),
 ];
 const { report, workbook } = await checkMonth(files);
 writeFileSync(new URL("./zde-xml-screen/view-notices.json", import.meta.url), JSON.stringify(monthView(report, workbook, "zero-data-entry-month.xlsx")));

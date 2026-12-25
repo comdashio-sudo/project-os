@@ -97,7 +97,18 @@ describe("the three notices", () => {
     const found = await notices([xml(one, 10, dated("2026-11-20")), xml(one, 11, dated("2026-11-12")), xml(one, 12, dated("2026-11-21"))]);
     const ask = found.filter(f => f.code === "DATE_AGAINST_COUNTER");
     expect(ask).toHaveLength(1);
-    expect(ask[0].ar).toContain("العدّاد 10"); expect(ask[0].ar).toContain("العدّاد 11");
+    expect(ask[0].ar).toContain("العدّاد 10"); expect(ask[0].ar).toContain("العدّاد 11"); expect(ask[0].ar).toMatch(/^تاريخ فاتورة يسبق فاتورة قبلها في عدّاد المورد/); expect(ask[0].more).toBeUndefined();
+    // a shuffled batch: one line for the seller, with the count and the first pair; the rest under «show all». Counts, faults and the first line stay
+    // the same as with one notice per pair (coordinator, 2026-12-25: wording only)
+    const shuffled = [xml(one, 20, dated("2026-11-20")), xml(one, 21, dated("2026-11-12")), xml(one, 22, dated("2026-11-25")), xml(one, 23, dated("2026-11-14")), xml(one, 24, dated("2026-11-28")), xml(one, 25, dated("2026-11-02"))];
+    const { report } = await checkMonth(shuffled);
+    const dates = report.findings.filter(f => f.code === "DATE_AGAINST_COUNTER");
+    expect(dates).toHaveLength(1);
+    expect(dates[0].ar).toMatch(/^3 مرات يسبق فيها تاريخ فاتورة فاتورةً قبلها في عدّاد المورد: الفاتورة T-20 \(العدّاد 20\)/);
+    expect(dates[0].more).toHaveLength(2);
+    expect(dates[0].files.length).toBe(6);
+    expect(report.counts).toEqual({ exact: 6, qr: 0, none: 0, pictures: 0, broken: 0 });
+    expect(report.findings.filter(f => !f.notice)).toEqual((await checkMonth(shuffled)).report.findings.filter(f => !f.notice));
     // NEGATIVE: dates that follow the counter ask nothing
     expect((await notices([xml(one, 10, dated("2026-11-01")), xml(one, 11, dated("2026-11-02"))])).filter(f => f.code === "DATE_AGAINST_COUNTER")).toEqual([]);
   });
