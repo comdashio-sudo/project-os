@@ -74,7 +74,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     paper: { title: w("منتج في متجر مثال", "A product in a sample store"), meta: MADE_UP, lines: [{ label: w("سعر البيع", "Selling price"), value: "100" }, { label: w("تكلفة المنتج", "Product cost"), value: "44" }, { label: w("الشحن والتغليف", "Shipping and packaging"), value: "23" }, { label: w("الإعلان لكل طلب", "Ads per order"), value: "17" }] },
     title: w("ما يبقى لك من الطلب", "What you keep per order"), status: [w("يطرح التكاليف", "Taking off the costs"), w("يحسب الرسوم والمرتجعات", "Working out fees and returns"), w("نتيجة المثال", "The example's result")],
     rows: [{ label: w("قبل رسوم الدفع والمرتجعات", "Before payment fees and returns"), value: "16" }, { label: w("بعد رسوم الدفع", "After payment fees"), value: "12.32", tone: "warn" }, { label: w("بعد مرتجعات 5%", "After 5% returns"), value: "9.15", tone: "bad" }],
-    verdict: { tone: "warn", text: w("من كل 100 يبقى لك 9.15، أي 2,744 في الشهر من 300 طلب.", "Of every 100 you keep 9.15, which is 2,744 a month from 300 orders.") },
+    verdict: { tone: "warn", text: w("من كل 100 يبقى لك 9.15، أي نحو 2,744 في الشهر من 300 طلب.", "Of every 100 you keep 9.15, which is about 2,744 a month from 300 orders.") },
   },
   // the figures of each tool's own ready example (client/public/tools/<slug>/engine.js sample()), held to it by shared/storeTryouts.test.ts
   SHIFT_PLANNER: {
