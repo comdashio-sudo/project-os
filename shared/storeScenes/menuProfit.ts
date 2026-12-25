@@ -116,7 +116,8 @@ export const MENU_PROFIT_SCENE = {
       "payment": 0.35,
       "delivery": 0,
       "returns": 0
-    }
+    },
+    "month": 4272.92
   },
   "steps": [
     {
@@ -135,7 +136,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": -555.51
     },
     {
       "price": 30,
@@ -153,7 +155,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": -392.53
     },
     {
       "price": 31,
@@ -171,7 +174,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": -229.55
     },
     {
       "price": 32,
@@ -189,7 +193,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": -66.57
     },
     {
       "price": 33,
@@ -207,7 +212,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 96.41
     },
     {
       "price": 34,
@@ -225,7 +231,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 259.39
     },
     {
       "price": 35,
@@ -243,7 +250,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 422.36
     },
     {
       "price": 36,
@@ -261,7 +269,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 585.34
     },
     {
       "price": 37,
@@ -279,7 +288,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 748.32
     },
     {
       "price": 38,
@@ -297,7 +307,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 911.3
     },
     {
       "price": 39,
@@ -315,7 +326,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 1074.28
     },
     {
       "price": 40,
@@ -333,7 +345,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 1237.25
     },
     {
       "price": 41,
@@ -351,7 +364,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 1400.23
     }
   ]
 } as const;
