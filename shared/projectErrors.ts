@@ -1780,6 +1780,12 @@ export const projectErrorMessages = {
     en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
     ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
   },
+  // server/zatcaTry.ts: the e-invoice month checker takes at most 25 MB of files at once
+  PROJECT_OS_XML_MONTH_TOO_BIG: {
+    ar: "الملفات أكبر من 25 ميغابايت في المرة الواحدة. قسّم الشهر إلى دفعتين.",
+    en: "The files are over 25 MB at once. Split the month into two batches.",
+    ur: "فائلیں ایک بار میں 25 MB سے بڑی ہیں۔ مہینے کو دو حصوں میں تقسیم کریں۔",
+  },
   // coordinator, 2026-12-25: a tool open to try on the buyer's own data but not on sale yet (shared/storeCatalog.ts SALE_HELD)
   PROJECT_OS_SALE_HELD: {
     ar: "البيع لم يُفتح بعد لهذه الأداة. جرّبها الآن مجاناً، واترك رقمك ونخبرك حين يُفتح.",
