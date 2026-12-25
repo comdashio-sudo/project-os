@@ -43,3 +43,12 @@
 @media (prefers-reduced-motion:reduce){.sc-burger i,.sc-line,.sc-over,.sc-result,.sc-result strong{transition:none}}
 /* every scene stays inside its column on a phone: a grid track never grows to its widest line (the 390 px shots of 2026-12-23 showed two scenes cut at the side) */
 .sc-cash,.sc-id,.sc-quote,.ss-scene,.zd-scene{min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}
+.sc-mp-month,.sc-mp-moves{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--sl-line,#1E3352)}
+.sc-mp-month h4,.sc-mp-moves h4{margin:0;font-size:15px}
+.sc-mp-month ul,.sc-mp-moves ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.sc-mp-month li,.sc-mp-month p,.sc-mp-moves li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0;font-size:13px;min-width:0}
+.sc-mp-month li span,.sc-mp-moves li span{min-width:0;overflow-wrap:anywhere}
+.sc-mp-month b,.sc-mp-moves b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-mp-month p{padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#fff 6%,transparent)}
+.sc-mp-moves b{color:var(--dashio-aqua,#2ED3C6)}.sc-mp-moves li[data-cost] b{color:#FF9A9A}
+.sc-mp-moves>p{margin:0;font-size:12px;color:var(--sl-mut,#9FB0C8)}

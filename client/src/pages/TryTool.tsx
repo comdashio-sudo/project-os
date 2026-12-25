@@ -67,7 +67,7 @@ export default function TryTool() {
               <SourceNotice query={access} isArabic={language === "ar"} title={item.name[lang]} />
               {state ? (
                 <Card as="section" className="flex flex-col gap-3 p-4" data-trial-state={state}>
-                  <p className="text-sm font-semibold" role="status">{freeUntil ? t.freeOpen : trying && state === "trial_available" ? W.ready[lang] : trying && (state === "trial_expired" || state === "trial_limit_reached") ? W.ended[lang] : state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
+                  <p className="text-sm font-semibold" role="status">{freeUntil ? t.freeOpen : trying && state === "trial_available" ? W.ready[lang] : trying && state === "trial_expired" ? W.ended[lang] : trying && state === "trial_limit_reached" ? W.used[lang] : state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
                   {freeUntil ? <p className="text-sm" data-free-until>{t.freeEnds}: {riyadhDate(freeUntil, language)}</p> : null}
                   {access.data?.freeEnded ? <p className="text-sm" data-free-ended>{t.freeEnded}</p> : null}
                   {state === "trial_active" && endsAt ? <p className="text-sm" dir={week ? undefined : "ltr"} data-countdown>{t.left}: {clockText} · {t.ends}: {formatRiyadhDateTime(endsAt, language)}</p> : null}

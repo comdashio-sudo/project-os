@@ -218,14 +218,15 @@ export const UR: Record<string, string> = {
   // ── Menu Profit
   "Know what each dish earns in the hall and on every delivery app": "جانیں کہ ہر ڈش ہال میں اور ہر ڈیلیوری ایپ پر کتنا کماتی ہے",
   "App commissions, packaging and discounts eat the margin, and a dish can sell at a loss on an app without anyone noticing.": "ایپس کا کمیشن، پیکنگ اور رعایتیں مارجن کھا جاتی ہیں، اور کوئی ڈش کسی ایپ پر نقصان میں بکتی رہتی ہے اور کسی کو پتا نہیں چلتا۔",
-  "Enter each dish's ingredients at your purchase prices: its cost and its profit on every channel at your contract's fees are worked out, with the price that fixes a loss and its effect on the month.": "ہر ڈش کے اجزا اپنی خریداری کی قیمتوں پر درج کریں: اس کی لاگت اور آپ کے معاہدے کی فیس پر ہر چینل میں اس کا منافع نکالا جاتا ہے، ساتھ ہی نقصان درست کرنے والی قیمت اور مہینے پر اس کا اثر۔",
+  "Enter each dish's ingredients at your purchase prices and paste your sales list with its dates: its cost and its profit on every channel at your contract's fees, the month from its periods at each period's supplier prices, and the moves of «What to change» ranked in riyals.": "ہر ڈش کے اجزا اپنی خریداری کی قیمتوں پر درج کریں اور تاریخوں کے ساتھ اپنی فروخت کی فہرست پیسٹ کریں: ہر چینل پر آپ کے معاہدے کی فیس کے ساتھ اس کی لاگت اور منافع، ہر مدت کی سپلائر قیمتوں پر مدتوں سے مہینہ، اور ریال کے حساب سے ترتیب میں «کیا بدلوں» کے قدم۔",
   "Each dish's cost and food-cost share": "ہر ڈش کی لاگت اور فوڈ کاسٹ کا تناسب",
   "The dish's profit in the hall, own delivery and each app": "ہال، اپنی ڈیلیوری اور ہر ایپ پر ڈش کا منافع",
   "Menu engineering: stars and dead weight": "مینو انجینئرنگ: کامیاب اور بوجھ بننے والی ڈشیں",
-  "The top 3 actions and their effect on the month": "سب سے اہم 3 اقدامات اور مہینے پر ان کا اثر",
+  "What to change: moves ranked in riyals on your sales": "کیا بدلوں: آپ کی فروخت پر ریال کے حساب سے ترتیب میں قدم",
+  "The month from your sales lists and their dates": "تاریخوں والی فروخت کی فہرستوں سے مہینہ",
   "Try the sample menu or enter your dishes": "مثالی مینو آزمائیں یا اپنی ڈشیں درج کریں",
   "Type each app's fee as in your contract": "ہر ایپ کی فیس اپنے معاہدے کے مطابق لکھیں",
-  "Apply the suggested price": "تجویز کردہ قیمت لاگو کریں",
+  "Paste your sales list and save it with its dates": "اپنی فروخت کی فہرست پیسٹ کریں اور تاریخوں کے ساتھ محفوظ کریں",
 
   // ── Shop Stock & Profit
   "See what sits unsold in your shop and what to reorder this week": "دیکھیں دکان میں کیا مال بغیر بکے پڑا ہے اور اس ہفتے کیا دوبارہ منگوانا ہے",
