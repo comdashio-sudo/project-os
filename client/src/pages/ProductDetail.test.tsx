@@ -88,6 +88,11 @@ describe("product page (V4.0 §02)", () => {
     const banner = container.querySelector('[data-section="testing"]')?.textContent ?? "";
     expect(banner).toContain("لم يكتمل فحص جودته بعد");
     expect(banner).not.toMatch(/لا تُعرض في المتجر|ولا تُباع/);
+    // the list of what can be tried today stands after the page's own words: above them it filled two phone screens before the product's name
+    const page = container.innerHTML;
+    expect(page.indexOf('data-section="offer-hero"')).toBeLessThan(page.indexOf('data-section="elsewhere"'));
+    expect(container.querySelector('[data-section="testing"] a')).toBeNull();
+    expect(container.querySelectorAll('[data-section="elsewhere"] [data-cta="listed-tool"]').length).toBeGreaterThan(3);
   });
   it("what is still being built says that, not that it is under test", () => {
     state.code = "follow-up-whatsapp";
