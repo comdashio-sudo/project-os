@@ -25,6 +25,19 @@ export function pageAssets(manifest, key) {
   return { scripts: [...new Set(scripts)], styles: [...new Set(styles)] };
 }
 
+/** The Vite manifest key of a source file that another page imports too: Vite keys such a shared chunk by its name ("_ZeroDataEntryScene-<hash>.js"),
+ *  not by its source path. */
+export function manifestKey(manifest, source) {
+  if (manifest[source]) return source;
+  const name = source.split("/").pop().replace(/\.[jt]sx?$/, "");
+  const shared = Object.keys(manifest).filter(key => key.startsWith(`_${name}-`) && key.endsWith(".js"));
+  if (shared.length !== 1) throw new Error(`storePages: ${source} is not in the Vite manifest (${shared.length} shared chunks by its name)`);
+  return shared[0];
+}
+
+/** Two pages' assets together (a page and the one scene it shows), each file once, the page's first. */
+export const withAssets = (first, second) => ({ scripts: [...new Set([...first.scripts, ...second.scripts])], styles: [...new Set([...first.styles, ...second.styles])] });
+
 export const STORE_FONTS = ["/fonts/alexandria-arabic-variable.woff2"];
 // the same id as client/src/components/store/firstPaint.ts (a test keeps them equal)
 export const FIRST_PAINT_ID = "store-first-paint";
@@ -59,7 +72,11 @@ const STORE_BOOT = `<div class="boot" role="status" aria-busy="true" aria-label=
 export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "", seed = "", readCss = null) {
   // a drawn page's styles are written into it (readCss gives a built stylesheet's text), so the first paint waits for the page alone and not for two more
   // requests sharing a slow line with the script and the fonts (measured live 2026-12-23: the phone's first paint was 1.8 s, the stylesheet arriving at 1.4 s)
-  const inline = drawn && readCss ? file => `<style data-inline="/${file}">${readCss(file).replace(/<\/style/gi, "<\\/style")}</style>` : null;
+  // Each written-in stylesheet keeps a disabled link to its file (never fetched, never applied), because the app's loader adds a stylesheet link for every
+  // file of a page it opens unless one is there already: added again at the end of the head, each file took its turn as the last one while it arrived,
+  // and the rule that won changed and changed back (measured live 2026-12-25: the store's title on a phone went 28 px, 34 px for 120 ms, then 28 px again,
+  // and the page below it jumped 36 px down and back; desktop 0.279)
+  const inline = drawn && readCss ? file => `<style data-inline="/${file}">${readCss(file).replace(/<\/style/gi, "<\\/style")}</style><link rel="stylesheet" href="/${file}" disabled />` : null;
   const boot = /<div id="root">[\s\S]*<\/div>\s*<\/body>/;
   const style = /<style>[\s\S]*?<\/style>/;
   if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");

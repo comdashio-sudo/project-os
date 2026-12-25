@@ -159,6 +159,6 @@ describe("the first screen stays still while the page arrives", () => {
     const css = readFileSync(`${process.cwd()}/client/src/pages/productPage.css`, "utf8");
     expect(css).toContain(".pd-hero[data-stage] .pd-hero-text:last-child>:is(.sl-ctas,.pd-facts,.sl-fine){visibility:hidden}");
     const page = readFileSync(`${process.cwd()}/client/src/pages/ProductDetail.tsx`, "utf8");
-    expect(page).toContain('data-stage={WORKING_SCENES[offer.id] || hasStage(offer.id) ? "" : undefined}');
+    expect(page).toContain('data-stage={hasScene(offer.id) || hasStage(offer.id) ? "" : undefined}');
   });
 });
