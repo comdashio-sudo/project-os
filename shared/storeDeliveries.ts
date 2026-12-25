@@ -41,5 +41,21 @@ export const DELIVERIES: Readonly<Record<string, Delivery>> = {
     "طلبات صيانة لشركة مختلقة خلال 35 يوماً: ترقيم آلي، وتنبيه لكل مسؤول بما تأخر عنده، وتقرير كل أحد. شغّلنا السكربت أمام بدائل لخدمات Google كتبناها، ولم يعمل داخل Google بعد.",
     "Maintenance requests of a made-up company over 35 days: automatic numbers, an alert to each owner about what is late, and a report every Sunday. We ran the script on stand-ins for Google's services that we wrote; it has not run inside Google yet.",
     "ایک فرضی کمپنی کی 35 دن کی مرمت کی درخواستیں: خودکار نمبر، ہر ذمہ دار کو تاخیر کی اطلاع، اور ہر اتوار رپورٹ۔ ہم نے اسکرپٹ کو Google کی سروسز کے اپنے بنائے متبادل پر چلایا؛ یہ ابھی Google کے اندر نہیں چلا۔") },
+  REPORT_TEMPLATE: { file: "report-template", size: REPORT, xlsx: true, line: w(
+    "تقرير أسبوعي من صفحة لمشروع مختلق: تملأ ورقة البيانات في Excel فيكتب التقرير نفسه، بالإنجاز والمعالم وما ينتظر رداً. جرّبنا معادلاته في LibreOffice، لا في Excel نفسه.",
+    "A one-page weekly report for a made-up project: fill the data sheet in Excel and the report writes itself, with progress, milestones and what waits for an answer. We tested its formulas in LibreOffice, not in Excel itself.",
+    "ایک فرضی پروجیکٹ کی ایک صفحے کی ہفتہ وار رپورٹ: Excel میں ڈیٹا شیٹ بھریں تو رپورٹ خود لکھی جاتی ہے، پیش رفت، سنگ میل اور جواب کے منتظر کاموں کے ساتھ۔ ہم نے فارمولے LibreOffice میں آزمائے، خود Excel میں نہیں۔") },
+  PROJECT_CASHFLOW: { file: "project-cashflow", size: REPORT, xlsx: true, line: w(
+    "مشروع مختلق رابح على الورق، ونقده ينزل تحت الصفر أربعة أشهر: كم ينقصه ومتى. غيّر 11 افتراضاً في ملف Excel فتتغير الأشهر كلها. جرّبناه في LibreOffice، لا في Excel نفسه.",
+    "A made-up project that earns on paper, yet its cash is below zero for four months: how much is missing, and when. Change 11 assumptions in the Excel file and every month follows. We tested it in LibreOffice, not in Excel itself.",
+    "ایک فرضی پروجیکٹ جو کاغذ پر منافع میں ہے مگر چار ماہ نقد صفر سے نیچے رہتا ہے: کتنی کمی اور کب۔ Excel فائل میں 11 مفروضات بدلیں تو ہر مہینہ بدل جاتا ہے۔ ہم نے اسے LibreOffice میں آزمایا، خود Excel میں نہیں۔") },
+  EARNED_VALUE: { file: "earned-value", size: REPORT, xlsx: true, line: w(
+    "تقرير على مشروع مختلق: أنجز 77% من المخطط حتى اليوم، وأين صُرف أكثر من قيمة العمل، وكم سيكلف ومتى ينتهي إن استمر هكذا. جرّبنا ملف Excel في LibreOffice، لا في Excel نفسه.",
+    "A report on a made-up project: 77% of the plan done to date, where more was spent than the work is worth, and what it will cost and when it ends if this goes on. We tested the Excel file in LibreOffice, not in Excel itself.",
+    "ایک فرضی پروجیکٹ کی رپورٹ: آج تک منصوبے کا 77% مکمل، کہاں کام کی قیمت سے زیادہ خرچ ہوا، اور یوں ہی چلا تو کتنی لاگت آئے گی اور کب ختم ہوگا۔ ہم نے Excel فائل LibreOffice میں آزمائی، خود Excel میں نہیں۔") },
+  DIGITAL_FORMS: { file: "digital-forms", size: REPORT, xlsx: true, line: w(
+    "ثلاث استمارات ورقية لموقع مختلق صارت نماذج على الجوال، ومعها الجدول الذي تصل إليه الإجابات. شكل الجوال رسم منا، ولم ننشئ هذه العينة على Google Forms.",
+    "Three paper forms of a made-up site turned into forms on the phone, with the table the answers reach. The phone is our drawing; we did not build this sample in Google Forms.",
+    "ایک فرضی سائٹ کے تین کاغذی فارم موبائل کے فارم بن گئے، ساتھ وہ جدول جہاں جوابات پہنچتے ہیں۔ موبائل ہماری ڈرائنگ ہے؛ یہ نمونہ ہم نے Google Forms میں نہیں بنایا۔") },
 };
 export const deliveryFile = (delivery: Delivery, language: "ar" | "en" | "ur", kind: "webp" | "pdf" | "xlsx") => `/store/samples/delivery/${delivery.file}-${language === "ar" ? "ar" : "en"}.${kind}`;
