@@ -17,7 +17,7 @@ beforeAll(() => {
   // what the ds Select (Radix) asks of a browser and jsdom lacks
   Object.assign(Element.prototype, { hasPointerCapture: () => false, setPointerCapture: () => undefined, releasePointerCapture: () => undefined, scrollIntoView: () => undefined });
 });
-afterEach(() => { cleanup(); state.language = "ar"; state.group = undefined; state.items = []; state.isSuccess = false; state.error = null; state.mutate.mockClear(); });
+afterEach(() => { cleanup(); state.language = "ar"; state.group = undefined; state.items = []; state.isSuccess = false; state.error = null; state.mutate.mockClear(); window.location.hash = ""; }); // a press on an «#order» link leaves its anchor in the address, which the next page would scroll to
 
 describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم الخدمات»)", () => {
   it("shows the seven groups with every service, its two speeds side by side with the price before and with VAT and the days, and the way to its own place", () => {
@@ -168,6 +168,26 @@ describe("ordering a service", () => {
     expect(state.mutate).not.toHaveBeenCalled();
     for (const text of ["اكتب اسمك (حرفان على الأقل).", "اختر الخدمة التي تريدها."]) expect(screen.getByText(text)).toBeTruthy();
     expect(container.querySelector(".sl-lead-trap")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it.each([
+    ["ar", "أرسل الطلب", /^الاسم/, /رقم الجوال/, /^الخدمة/, ["اكتب اسمك (حرفان على الأقل).", "اكتب رقم جوال صحيحاً", "اختر الخدمة التي تريدها."]],
+    ["en", "Send the order", /^Name/, /^Mobile/, /^Service/, ["Enter your name (at least two letters).", "Enter a valid mobile number", "Choose the service you want."]],
+    ["ur", "آرڈر بھیجیں", /^نام/, /^موبائل/, /^سروس/, ["اپنا نام لکھیں (کم از کم دو حروف)۔", "درست موبائل نمبر لکھیں", "مطلوبہ سروس چنیں۔"]],
+  ] as const)("a refused press takes the buyer to the first missing field, with its words beside it (%s)", async (language, send, name, phone, service, words) => {
+    state.language = language;
+    const seen: Element[] = [], scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { seen.push(this); });
+    const user = userEvent.setup();
+    const { container } = render(<Services />), form = within(container.querySelector('[data-order="form"]') as HTMLElement);
+    expect(seen).toEqual([]); // opening the page moves nothing
+    const press = () => user.click(form.getByRole("button", { name: send }));
+    const beside = (field: HTMLElement) => (field.getAttribute("aria-describedby") ?? "").split(" ").map(id => document.getElementById(id)?.textContent).join(" ");
+    const at = async (label: RegExp, says: string) => { await press(); const field = form.getByLabelText(label); expect(document.activeElement).toBe(field); expect(seen.at(-1)).toBe(field); expect(beside(field)).toContain(says); };
+    await at(name, words[0]); await at(name, words[0]); // a second press on the same missing field answers again
+    await user.type(form.getByLabelText(name), "Ahmed"); await at(phone, words[1]);
+    await user.type(form.getByLabelText(phone), "0551234567"); await at(service, words[2]);
+    expect(state.mutate).not.toHaveBeenCalled();
+    scroll.mockRestore();
   });
 
   it("a group of one service has it chosen already", () => {

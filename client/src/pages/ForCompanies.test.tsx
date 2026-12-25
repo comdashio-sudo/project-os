@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en", quote: vi.fn(), intent: vi.fn() }));
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", quote: vi.fn(), intent: vi.fn() }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar", setLanguage: vi.fn(), toggleLanguage: vi.fn() }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: {
@@ -45,6 +45,31 @@ describe("the companies page (owner's order 2026-12-23)", () => {
     await user.click(screen.getByRole("radio", { name: "تسليم" }));
     await user.click(screen.getByRole("button", { name: "أرسل طلب عرض السعر" }));
     expect(state.quote).toHaveBeenCalledWith(expect.objectContaining({ platform: "TASLEEM", intent: "quote", company: "شركة البناء", name: "سارة", phone: "0501112222", teamSize: "11-50", website: "" }), expect.anything());
+  });
+
+  it.each([
+    ["ar", "أرسل طلب عرض السعر", [[/^اسم الشركة/, "اكتب اسم الشركة.", "شركة"], [/^اسمك/, "اكتب اسمك (حرفان على الأقل).", "سارة"], [/^الجوال أو واتساب/, "اكتب رقم جوال صحيحاً", "0501112222"], [/^البريد/, "اكتب بريداً صحيحاً أو اتركه فارغاً.", ""]]],
+    ["en", "Send the quote request", [[/^Company name/, "Enter the company name.", "Acme"], [/^Your name/, "Enter your name (at least two letters).", "Sara"], [/^Mobile/, "Enter a valid mobile number", "0501112222"], [/^E-mail/, "Enter a valid e-mail or leave it empty.", ""]]],
+    ["ur", "پیشکش کی درخواست بھیجیں", [[/^کمپنی کا نام/, "کمپنی کا نام لکھیں۔", "Acme"], [/^آپ کا نام/, "اپنا نام لکھیں (کم از کم دو حروف)۔", "Sara"], [/^موبائل/, "درست موبائل نمبر لکھیں", "0501112222"], [/^ای میل/, "درست ای میل لکھیں یا خالی چھوڑیں۔", ""]]],
+  ] as const)("a refused press takes the visitor to the first missing field, with its words beside it (%s)", async (language, send, steps) => {
+    state.language = language;
+    const seen: Element[] = [], before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this); };
+    const user = userEvent.setup();
+    render(<ForCompanies />);
+    await user.type(screen.getByLabelText(steps[3][0]), "not an address"); // wrong too, and the last to be asked for
+    expect(seen).toEqual([]);
+    for (const [label, says, fill] of steps) {
+      await user.click(screen.getByRole("button", { name: send }));
+      const field = screen.getByLabelText(label);
+      expect(document.activeElement).toBe(field); expect(seen.at(-1)).toBe(field);
+      expect((field.getAttribute("aria-describedby") ?? "").split(" ").map(id => document.getElementById(id)?.textContent).join(" ")).toContain(says);
+      expect(state.quote).not.toHaveBeenCalled();
+      await user.clear(field); if (fill) await user.type(field, fill);
+    }
+    await user.click(screen.getByRole("button", { name: send }));
+    expect(state.quote).toHaveBeenCalledTimes(1); // the e-mail left empty is no longer in the way
+    Element.prototype.scrollIntoView = before;
   });
 
   it("tells the owner once when the same browser opens the companies prices a second time, with nothing personal", () => {

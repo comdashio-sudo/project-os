@@ -22,6 +22,7 @@ mkdirSync(OUT_DIR, { recursive: true });
 const FILE = ["Customer Code,Customer,Invoice No,Due Date,Amount,Paid", "C-01,شركة المثال للتجارة والمقاولات العامة المحدودة,INV-0417,2026-09-14,125000,25000",
   "C-02,Example Builders International Holding,INV-0433,2026-10-20,38500.75,0", "C-03,Example Builders International Holding,INV-0450,2026-08-25,9800,0"].join("\n");
 const TOTAL = "148,300.75";
+const NEXT = FILE.replace("C-03,Example Builders International Holding,INV-0450,2026-08-25,9800,0", ",Example Builders International Holding,INV-0450,2026-08-25,9800,9800");
 const failures = [], report = [];
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM, args: ["--no-sandbox"] } : {});
 for (const language of LANGUAGES) for (const width of [390, 768, 1440, 1920]) {
@@ -57,6 +58,11 @@ for (const language of LANGUAGES) for (const width of [390, 768, 1440, 1920]) {
     if (!(await check("confirm")).includes(TOTAL)) fail("confirm", `the total ${TOTAL} is not shown`);
     await page.locator("#yes").click(); await page.locator("#state").waitFor();
     const list = await check("list"); if (!list.includes(TOTAL)) fail("list", `the total ${TOTAL} is not shown`); if (!list.includes("C-02") || !list.includes("C-03")) fail("list", "the two customers of one name are not told apart");
+    // the next month: C-03 has paid, on a line without its code. The row that asks what happened to its invoice says that the file has it, and where
+    await page.locator("[data-view=file]").click(); await page.setInputFiles("#pick", { name: "next.csv", mimeType: "text/csv", buffer: Buffer.from(NEXT) }); await page.locator("#asks .ask, #yes").first().waitFor();
+    for (let i = 0; i < 9 && await page.locator("#asks .ask").count(); i++) { await page.locator("#asks .ask").first().locator(".opts button").first().click(); await page.waitForTimeout(80); }
+    await page.locator("#yes").click(); await page.locator("#changes").waitFor();
+    if (!(await check("changes")).includes(language === "ar" ? "السطر 4 في ملفك" : "Line 4 in your file")) fail("changes", "a paid line without its code reads as missing from the file");
   } catch (error) { fail("walk", String(error).slice(0, 300)); }
   await context.close();
 }
