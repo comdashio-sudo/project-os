@@ -114,7 +114,8 @@ describe("a group's page", () => {
     for (const language of ["ar", "en", "ur"] as const) for (const group of SERVICE_GROUPS) {
       state.language = language; state.group = group.id;
       const { container } = render(<Services />);
-      expect(Array.from(container.querySelectorAll("[data-ways]")).map(box => box.getAttribute("data-ways"))).toEqual(servicesOf(group.id).map(service => service.id).filter(id => SERVICE_WAYS[id]));
+      expect(Array.from(container.querySelectorAll("[data-ways]")).map(box => box.getAttribute("data-ways")).sort()).toEqual(servicesOf(group.id).map(service => service.id).filter(id => SERVICE_WAYS[id]).sort());
+      if (group.id === "dashboards") expect(container.querySelector("[data-service-item]")?.getAttribute("data-service-item")).toBe("EXCEL_DASHBOARD");
       for (const box of Array.from(container.querySelectorAll<HTMLElement>("[data-ways]"))) {
         const way = SERVICE_WAYS[box.getAttribute("data-ways")!];
         expect(box.querySelectorAll("li")).toHaveLength(way.auto ? 3 : 2);

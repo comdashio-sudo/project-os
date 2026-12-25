@@ -22,18 +22,20 @@ function useTopWords() {
 /** The priced services that do the AI services open today, each once. */
 export const AI_TODAY: readonly StoreService[] = Array.from(new Set(AI_SERVICES.flatMap(service => (service.state === "open" ? service.by ?? [] : [])))).map(id => serviceById(id)!);
 
-/** Under the title. `own`: the first of `services` is what this page sells, and a cheaper one on it is named beside; else the lowest of them by name. */
+const lowestOf = (services: readonly StoreService[], rows: ReturnType<typeof useServiceRows>) => services.reduce((low, item) => (serviceHalalas(item, rows) < serviceHalalas(low, rows) ? item : low));
+
+/** Under the title. `own`: the first of `services` is what this page sells (OrderHow then names a cheaper one on it); else the lowest of them by name. */
 export function ServicePriceTop({ services, own = false, ai = false }: { services: readonly StoreService[]; own?: boolean; ai?: boolean }) {
   const { language } = useLanguage();
   const rows = useServiceRows();
   const t = useTopWords();
-  const lowest = services.reduce((low, item) => (serviceHalalas(item, rows) < serviceHalalas(low, rows) ? item : low));
-  const service = own ? services[0] : lowest, cost = serviceHalalas(lowest, rows);
+  const lowest = lowestOf(services, rows);
+  const service = own ? services[0] : lowest;
   return (
     <div className="sv-top" data-price-top={service.id}>
       <p className="sv-top-name">{ai ? `${t.today} ` : !own && services.length > 1 ? `${t.from} ` : ""}<b>{service.name[language]}</b></p>
       <div className="sv-speeds">{SERVICE_SPEEDS.map(speed => <span key={speed} data-speed={speed}><SpeedFigures service={service} speed={speed} rows={rows} /></span>)}</div>
-      <p className="sv-top-note">{t.clock}{ai ? ` ${t.others}` : lowest === service ? null : ` ${t.less(lowest.name[language], storeMoney(cost + storeVat(cost), language))}`}</p>
+      <p className="sv-top-note">{t.clock}{ai ? ` ${t.others}` : null}</p>
     </div>
   );
 }
@@ -45,8 +47,11 @@ export function ServiceQuoteTop({ service }: { service: string }) {
   return <p className="sv-top sv-top-quote" data-price-top={aiServiceById(service)?.id}><b>{t.quote}</b> {AI_PAGES[service].decides?.[language]}</p>;
 }
 
-/** Under the title's buttons: when we answer, and how the files reach us. */
-export function OrderHow({ files = true }: { files?: boolean }) {
+/** Under the title's buttons: when we answer, how the files reach us, and a cheaper service on the same page. */
+export function OrderHow({ files = true, services = [] }: { files?: boolean; services?: readonly StoreService[] }) {
+  const { language } = useLanguage();
+  const rows = useServiceRows();
   const t = useTopWords();
-  return <p className="sv-top-note" data-order-how="">{t.answer}{files ? ` ${t.files}` : null}</p>;
+  const lowest = services.length ? lowestOf(services, rows) : null, cost = lowest ? serviceHalalas(lowest, rows) : 0;
+  return <p className="sv-top-note" data-order-how="">{t.answer}{files ? ` ${t.files}` : null}{lowest && lowest !== services[0] ? ` ${t.less(lowest.name[language], storeMoney(cost + storeVat(cost), language))}` : null}</p>;
 }

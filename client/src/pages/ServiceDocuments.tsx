@@ -50,7 +50,7 @@ export default function ServiceDocuments() {
           <ServicePriceTop services={SIZES} own />
           <p className="sl-lead">{t.lead}</p>
           <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{page.orderThis}</a><a href="/store/samples/documents-to-excel.xlsx" download className="sl-btn sl-btn-ghost" data-cta="open-sample">{t.open}</a></div>
-          <OrderHow />
+          <OrderHow services={SIZES} />
         </div>
         <DocsSample />
       </div></section>
