@@ -1780,6 +1780,12 @@ export const projectErrorMessages = {
     en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
     ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
   },
+  // server/experimentalExport.ts: a file kind that cannot carry the notice «تجريبي» is held back
+  PROJECT_OS_EXPERIMENTAL_KIND_UNKNOWN: {
+    ar: "هذا النوع من الملفات لا يُصدَّر من أداة تجريبية. اختر Excel أو PDF.",
+    en: "An experimental tool cannot export this kind of file. Choose Excel or PDF.",
+    ur: "تجرباتی ٹول اس قسم کی فائل ایکسپورٹ نہیں کرتا۔ Excel یا PDF منتخب کریں۔",
+  },
   PROJECT_OS_ZDE_TRIAL_ENDED: {
     ar: "انتهت تجربتك. لم يُخصم أي مبلغ.",
     en: "Your trial has ended. Nothing was charged.",

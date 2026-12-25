@@ -5,8 +5,8 @@ import type { SeoEntry } from "./storeSeo";
 const e = (title: SeoEntry["title"], description: SeoEntry["description"]): SeoEntry => ({ title, description });
 export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   "/services": e(
-    { ar: "خدمات تخطيط ولوحات وأتمتة بسعر ثابت | DASHIO", en: "Planning, dashboard and automation services | DASHIO", ur: "پلاننگ، ڈیش بورڈ اور آٹومیشن کی خدمات | DASHIO" },
-    { ar: "ترسل ملفك ونسلّمك العمل جاهزاً: جداول P6، ولوحات Power BI، وأتمتة، وتنظيف بيانات، ومراجعة مستخلصات. سعر ومدة مكتوبان لكل خدمة.", en: "Send your file and get the work finished: P6 schedules, Power BI dashboards, automation, data clean-up and claim reviews, each with a written price and time.", ur: "فائل بھیجیں اور تیار کام لیں: P6 شیڈول، Power BI ڈیش بورڈ، آٹومیشن، ڈیٹا کی صفائی اور بل کا جائزہ۔ ہر سروس کی قیمت اور مدت لکھی ہے۔" },
+    { ar: "خدمات أتمتة وبيانات ولوحات بسعر ثابت | DASHIO", en: "Automation, data and dashboard services | DASHIO", ur: "آٹومیشن، ڈیٹا اور ڈیش بورڈ کی خدمات | DASHIO" },
+    { ar: "ترسل ملفك ونسلّمك العمل جاهزاً: أتمتة، ومستندات إلى Excel، ولوحات Power BI، واختبار مواقع، وجداول P6. سعر ومدة مكتوبان لكل خدمة.", en: "Send your file and get the work finished: automation, documents to Excel, Power BI dashboards, website tests and P6 schedules, each with a written price and time.", ur: "فائل بھیجیں اور تیار کام لیں: آٹومیشن، دستاویزات سے Excel، Power BI ڈیش بورڈ، ویب سائٹ کی جانچ اور P6 شیڈول۔ ہر سروس کی قیمت اور مدت لکھی ہے۔" },
   ),
   "/services/planning": e(
     { ar: "جدول زمني Primavera P6 ومراجعته قبل التقديم | DASHIO", en: "Primavera P6 schedule, built or checked | DASHIO", ur: "Primavera P6 شیڈول بنوائیں یا جانچیں | DASHIO" },
@@ -35,5 +35,9 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   "/services/ai": e(
     { ar: "خدمات الذكاء الاصطناعي للأعمال: أتمتة ومستندات | DASHIO", en: "AI services for business: automation, documents | DASHIO", ur: "کاروبار کے لیے AI خدمات: آٹومیشن، دستاویزات | DASHIO" },
     { ar: "موظف رقمي لمهمة متكررة، وتحويل مستنداتك إلى جداول، وتطبيقات ومواقع واختبارها بعرض سعر. كل خدمة بحالتها الحقيقية قبل أن تطلب.", en: "A digital employee for a repeated job, documents turned into tables, and apps, websites and their testing on quote. Each service shows its true state first.", ur: "دہرائے جانے والے کام کے لیے ڈیجیٹل ملازم، دستاویزات سے جدول، اور ایپس، ویب سائٹس اور ان کی جانچ قیمت لکھوا کر۔ ہر سروس کی اصل حالت پہلے۔" },
+  ),
+  "/services/documents-to-excel": e(
+    { ar: "تحويل فواتير وسندات ممسوحة إلى Excel | DASHIO", en: "Scanned invoices and notes to Excel | DASHIO", ur: "اسکین شدہ انوائس اور رسیدیں Excel میں | DASHIO" },
+    { ar: "شاهد سندات ممسوحة صارت جدول Excel مطابقاً لمصدره، وجرّب المثال بنفسك، وافتح الملف الذي يستلمه المشتري. وما لا يُقرأ نسألك عنه ولا نخمّنه.", en: "See scanned delivery notes become an Excel table matched to its source, try the example yourself and open the buyer's file. What cannot be read, we ask about.", ur: "دیکھیں کہ اسکین شدہ رسیدیں ماخذ سے ملا ہوا Excel جدول کیسے بنیں، مثال خود آزمائیں اور خریدار کی فائل کھولیں۔ جو پڑھا نہ جائے، ہم پوچھتے ہیں۔" },
   ),
 };
