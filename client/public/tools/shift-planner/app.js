@@ -9,7 +9,7 @@
       howT: 'How it works', how1: 'Say what you need', how1b: 'How many people, in which role, on each shift and day.', how2: 'Write your team’s limits', how2b: 'Each person’s days off, their most hours and the rest between two shifts.', how3: 'It fills and checks', how3b: 'It never breaks a rule. A place nobody can take stays open, and it tells you why.', honest: 'Worked out and checked by fixed rules inside your browser, with no guessing. The café and the names are made up.' }
   };
   var NAMES = { khaled: ['خالد', 'Khaled'], sara: ['سارة', 'Sara'], omar: ['عمر', 'Omar'], huda: ['هدى', 'Huda'], yousef: ['يوسف', 'Yousef'], reem: ['ريم', 'Reem'], fahad: ['فهد', 'Fahad'], lama: ['لمى', 'Lama'] };
-  var OPEN = !TRYOUT.closed, M = window.ShiftTeam, KEY = 'dashio.shifts.v1', T = null, own = false, tab = 'week', at = null, called = {}, undo = [], saved = true, busy = 0, jobs = 0;
+  var OPEN = !TRYOUT.closed, M = window.ShiftTeam, KEY = 'dashio.shifts.week.v1', T = null, own = false, tab = 'week', at = null, called = {}, undo = [], saved = true, busy = 0, jobs = 0;
   var name = function (id) { return own ? called[id] || '؟' : L(NAMES[id][0], NAMES[id][1]); };
   var DAYS = [['الأحد', 'Sunday', 'أحد', 'Sun'], ['الاثنين', 'Monday', 'اثنين', 'Mon'], ['الثلاثاء', 'Tuesday', 'ثلاثاء', 'Tue'], ['الأربعاء', 'Wednesday', 'أربعاء', 'Wed'], ['الخميس', 'Thursday', 'خميس', 'Thu'], ['الجمعة', 'Friday', 'جمعة', 'Fri'], ['السبت', 'Saturday', 'سبت', 'Sat']];
   var wd = function (d) { return own ? ((T.first + d) % 7 + 7) % 7 : d; };
@@ -23,9 +23,18 @@
   function past() { return Boolean(own && T.weeks[at] && T.weeks[at].past); }
   function n1(n) { return String(Math.round(n * 100) / 100); }
   function hoursAr(n) { return n === 1 ? 'ساعة واحدة' : n === 2 ? 'ساعتين' : n1(n) + (n > 2 && n <= 10 && n % 1 === 0 ? ' ساعات' : ' ساعة'); }
-  function why(code, id) {
+  /** What the week before left with this person that stops shift s on day d: their last shift there, by day and end time. '' when it is something in this week. */
+  function lastWeek(code, id, d, s) {
+    var p = own && W.prev && W.prev[id], k; if (!p || d === undefined || (code !== 'rest' && code !== 'run')) return ''; for (k = 0; k < d; k++) if (code === 'rest' ? plan[id][k] : !plan[id][k]) return '';
+    if (code === 'rest' ? E.shiftOf(W, s).start + 24 * (d - p.day) - p.end >= W.rules.rest : p.day !== -1) return '';
+    var when = DAYS[(T.first + 7 + p.day) % 7], on = date(M.add(at, p.day)), end = clock(p.end);
+    return code === 'rest' ? L(' بعد وردية ' + when[0] + ' الماضي ' + on + '، وانتهت ' + end, ' after last week’s shift on ' + when[1] + ' ' + on + ', which ended ' + end) : L('، منها ' + p.run + ' من الأسبوع الماضي، آخرها ' + when[0] + ' ' + on + ' حتى ' + end, ', ' + p.run + ' of them last week, the last on ' + when[1] + ' ' + on + ' until ' + end);
+  }
+  /** Whether last week can stop anyone this week: only then is it said. */
+  function carried() { var p = own && W.prev || {}; return W.staff.some(function (x) { var q = p[x.id]; return q && (q.day === -1 || W.shifts.some(function (s) { return (x.not || []).indexOf(s.id) < 0 && s.start - 24 * q.day - q.end < W.rules.rest; })); }); }
+  function why(code, id, d, s) {
     var x = W.staff.filter(function (s) { return s.id === id; })[0];
-    return { off: L('يوم إجازة', 'day off'), leave: L('غياب مسجّل', 'away that day'), shift: L('وردية مستثناة', 'does not work this shift'), busy: L('وردية أخرى في اليوم نفسه', 'already has a shift that day'), hours: L('فوق ' + x.max + ' ساعة', 'goes over ' + x.max + ' hours'), rest: L('راحة أقل من ' + W.rules.rest + ' ساعة', 'rests less than ' + W.rules.rest + ' hours'), run: L('أكثر من ' + W.rules.run + ' أيام متتالية', 'more than ' + W.rules.run + ' days in a row'), role: L('دور آخر', 'not their role') }[code];
+    return { off: L('يوم إجازة', 'day off'), leave: L('غياب مسجّل', 'away that day'), shift: L('وردية مستثناة', 'does not work this shift'), busy: L('وردية أخرى في اليوم نفسه', 'already has a shift that day'), hours: L('فوق ' + x.max + ' ساعة', 'goes over ' + x.max + ' hours'), rest: L('راحة أقل من ' + W.rules.rest + ' ساعة', 'rests less than ' + W.rules.rest + ' hours'), run: L('أكثر من ' + W.rules.run + ' أيام متتالية', 'more than ' + W.rules.run + ' days in a row'), role: L('دور آخر', 'not their role') }[code] + lastWeek(code, id, d, s);
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function places(n) { return DK.lang === 'en' ? n + (n === 1 ? ' empty place' : ' empty places') : n === 1 ? 'مكان فارغ' : n === 2 ? 'مكانان فارغان' : n + (n <= 10 ? ' أماكن فارغة' : ' مكاناً فارغاً'); }
@@ -35,7 +44,7 @@
   function mark() { var t = JSON.stringify(W), h = 7; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
   /** What may be said about a week with places left open. «Nothing covers more» is said only when the fewest that must stay open has been worked out and this week meets it. */
   function verdict(c) {
-    if (past()) return L('أسبوع مضى', 'a past week'); if (c.missing === c.least) return L('لا توزيع يغطي أكثر من هذا دون كسر قاعدة', 'no filling covers more than this without breaking a rule');
+    if (past()) return L('أسبوع مضى', 'a past week'); if (c.missing === c.least) return L('لا توزيع يغطي أكثر من هذا دون كسر قاعدة', 'no filling covers more than this without breaking a rule') + (carried() ? L('، مع الأسبوع الماضي كما تم', ', with last week as it was') : '');
     if (c.someone) return L('يمكن ملء بعضها', 'some of them can be filled');
     if (c.least === undefined) return L('نتأكد إن كان يمكن تغطية أكثر', 'checking whether more can be covered');
     return T.weeks[at] && T.weeks[at].best === mark() ? L('هذا أفضل ما وجدناه، وقد يوجد أفضل', 'this is the best we found, and there may be a better one') : L('قد يوجد توزيع يغطي أكثر', 'there may be a filling that covers more');
@@ -84,12 +93,12 @@
     box.appendChild(el('h3', '', name(x.id) + ' · ' + day(d))); var opts = el('div', 'opts'); box.appendChild(opts);
     function option(label, note, bad, on, val) { var b = el('button', '', label); b.type = 'button'; b.appendChild(el('small', bad ? 'x' : '', note)); b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', function () { change(function (p) { p[x.id][d] = val; }); }); opts.appendChild(b); }
     option(L('بلا وردية', 'No shift'), L('راحة هذا اليوم', 'Rests that day'), false, !cur, null);
-    W.shifts.forEach(function (s) { x.roles.forEach(function (r) { var p = E.clone(plan); p[x.id][d] = null; var no = E.blocks(W, p, x.id, d, s.id, r); option(shift(s.id) + (many() ? ' · ' + role(r) : ''), no.length ? L('لا يناسب: ', 'Does not fit: ') + no.map(function (k) { return why(k, x.id); }).join(L('، ', ', ')) : L('مناسب', 'Fits'), no.length > 0, Boolean(cur && cur.s === s.id && cur.r === r), { s: s.id, r: r }); }); });
+    W.shifts.forEach(function (s) { x.roles.forEach(function (r) { var p = E.clone(plan); p[x.id][d] = null; var no = E.blocks(W, p, x.id, d, s.id, r); option(shift(s.id) + (many() ? ' · ' + role(r) : ''), no.length ? L('لا يناسب: ', 'Does not fit: ') + no.map(function (k) { return why(k, x.id, d, s.id); }).join(L('، ', ', ')) : L('مناسب', 'Fits'), no.length > 0, Boolean(cur && cur.s === s.id && cur.r === r), { s: s.id, r: r }); }); });
     if (!own) return; var gone = x.leave.indexOf(d) >= 0, b = el('button', '', gone ? L('ألغِ الغياب', 'Back, can work') : L('سجّل غياب هذا اليوم', 'Away this day')); b.type = 'button'; b.id = 'away'; b.appendChild(el('small', '', gone ? L('متاح من جديد في ' + date(M.add(at, d)), 'Free again on ' + date(M.add(at, d))) : L(cur ? 'تُرفع الوردية، ولا يُوزّع شيء في هذا اليوم' : 'لا يُوزّع شيء في هذا اليوم', cur ? 'Their shift is taken off and nothing is given to them' : 'Nothing is given to them')));
     b.addEventListener('click', function () { change(function (p) { p[x.id][d] = null; leave(x.id, d, !gone); }); }); opts.appendChild(b);
   }
   /** Why each of them cannot, the first few by name: a list of thirty reasons is not an answer. */
-  function reasons(list) { var some = list.slice(0, 5), rest = list.length - some.length; return some.map(function (q) { return name(q.id) + ' (' + why(q.why[0], q.id) + ')'; }).join(L('، ', ', ')) + (rest ? L('، و' + rest + ' غيرهم', ', and ' + rest + ' more') : ''); }
+  function reasons(list, d, s) { var some = list.slice(0, 5), rest = list.length - some.length; return some.map(function (q) { return name(q.id) + ' (' + why(q.why[0], q.id, d, s) + ')'; }).join(L('، ', ', ')) + (rest ? L('، و' + rest + ' غيرهم', ', and ' + rest + ' more') : ''); }
   function drawFound(c) {
     var ul = $('#found'); ul.replaceChildren();
     function item(tone, title, body) { var li = el('li'); li.dataset.tone = tone; li.appendChild(el('b', '', title)); li.appendChild(document.createTextNode(body)); ul.appendChild(li); }
@@ -117,9 +126,10 @@
     if (own && !W.staff.some(function (x) { return plan[x.id].some(Boolean); })) { item(c.proof.length ? 'warn' : 'good', L('لم يُوزّع هذا الأسبوع بعد', 'This week is not filled yet'), L('اضغط «وزّع الأسبوع»، أو املأ الخانات بيدك.', 'Press “Fill the week”, or fill the boxes by hand.')); return; }
     c.short.filter(function (s) { return !told[s.day + s.shift + '|' + s.role]; }).forEach(function (s) {
       var k = E.candidates(W, plan, s.day, s.shift, s.role), can = k.can.slice(0, 3).map(function (q) { return name(q.id); });
-      item('warn', day(s.day) + ' · ' + shift(s.shift) + (many() ? ' ' + role(s.role) : ''), L('ينقص ' + (s.need - s.have) + ' من ' + s.need + '. ', (s.need - s.have) + ' of ' + s.need + ' missing. ') + (can.length ? L('يستطيع: ', 'Can take it: ') + can.join(L('، ', ', ')) + '.' : !k.cannot.length ? L('لا أحد في فريقك يعمل هذا الدور.', 'Nobody on your team works this role.') : L('لا أحد يأخذها مباشرة: ', 'Nobody can take it directly: ') + reasons(k.cannot) + '.'));
+      item('warn', day(s.day) + ' · ' + shift(s.shift) + (many() ? ' ' + role(s.role) : ''), L('ينقص ' + (s.need - s.have) + ' من ' + s.need + '. ', (s.need - s.have) + ' of ' + s.need + ' missing. ') + (can.length ? L('يستطيع: ', 'Can take it: ') + can.join(L('، ', ', ')) + '.' : !k.cannot.length ? L('لا أحد في فريقك يعمل هذا الدور.', 'Nobody on your team works this role.') : L('لا أحد يأخذها مباشرة: ', 'Nobody can take it directly: ') + reasons(k.cannot, s.day, s.shift) + '.'));
     });
     c.extra.forEach(function (s) { item('warn', day(s.day) + ' · ' + shift(s.shift) + (many() ? ' ' + role(s.role) : ''), L('عدد أكثر من المطلوب: ' + s.have + ' والمطلوب ' + s.need + '.', 'More than needed: ' + s.have + ' for ' + s.need + '.')); });
+    drawMore(ul, c);
     if (!ul.children.length) item('good', L('لا شيء يحتاج تدخلك', 'Nothing needs you'), L('كل مكان مغطى، ولا قاعدة مكسورة. المس أي خانة لتجرّب تغييراً.', 'Every place is covered and no rule is broken. Tap any box to try a change.'));
   }
   function drawAbs() {
@@ -134,7 +144,7 @@
     if (!r.open) { item('good', L('لا وردية في هذا اليوم', 'No shift that day'), L('الغياب لا يؤثر في الجدول.', 'Their absence changes nothing.')); return; }
     r.who.can.slice(0, 2).forEach(function (k, i) { var p = E.clone(r.plan); p[k.id][absDay] = r.open; item('good', L('البديل: ' + name(k.id), name(k.id) + ' can take it directly'), L('الساعات الآن ' + n1(k.hours) + ' وتصبح ' + n1(k.hours + E.len(E.shiftOf(W, r.open.s))) + '.', 'Has ' + n1(k.hours) + ' hours now, ' + n1(k.hours + E.len(E.shiftOf(W, r.open.s))) + ' after.'), p); });
     if (!r.who.can.length) r.swaps.slice(0, 2).forEach(function (s) { item('good', L('تبديل: ' + name(s.takes) + ' بدلاً من ' + name(absWho), 'Swap: ' + name(s.takes) + ' takes it'), L('وتنتقل وردية ' + shift(s.gives.s) + ' ' + day(s.gives.day) + ' إلى ' + name(s.to) + '.', name(s.to) + ' takes over the ' + (own ? shift(s.gives.s) : shift(s.gives.s).toLowerCase()) + ' shift on ' + day(s.gives.day) + '.'), s.plan); });
-    if (!r.who.can.length && !r.swaps.length) item('bad', L('لا بديل مباشر ولا بتبديل واحد', 'No direct replacement, and no single swap'), others.length ? reasons(others) + '.' : L('لا أحد غير ' + name(absWho) + ' في فريقك يعمل هذا الدور.', 'Nobody else on your team works this role.'), null, own);
+    if (!r.who.can.length && !r.swaps.length) item('bad', L('لا بديل مباشر ولا بتبديل واحد', 'No direct replacement, and no single swap'), others.length ? reasons(others, absDay, r.open && r.open.s) + '.' : L('لا أحد غير ' + name(absWho) + ' في فريقك يعمل هذا الدور.', 'Nobody else on your team works this role.'), null, own);
   }
   function drawSide(c) {
     var ul = $('#hrs'); ul.replaceChildren(); c.hours.forEach(function (h) { var li = el('li', h.hours > h.max ? 'bad' : ''); li.appendChild(el('span', '', name(h.id))); var t = el('div', 't'), i = el('i'); i.style.width = Math.min(100, h.hours / h.max * 100) + '%'; t.appendChild(i); li.appendChild(t); li.appendChild(el('span', 'v', n1(h.hours) + ' / ' + n1(h.max))); ul.appendChild(li); });
@@ -184,6 +194,30 @@
   function leastOf(c) {
     if (past() || !c.missing || c.clashes.length || !W.staff.some(function (x) { return plan[x.id].some(Boolean); })) return undefined;
     var key = JSON.stringify(W); if (known[key] === undefined) { known[key] = null; ask({ ask: 'least', week: W }, function (m) { known[key] = m.least; if (own && tab === 'week' && !busy) draw(); }); } return known[key] === null ? undefined : known[key];
+  }
+  /** «What would cover more?» (more.js): asked for once the open places are proven the fewest, worked out beside the page, and kept for this very week. */
+  var helps = {}, helper = null, helpFor = '';
+  function helpOf(c) {
+    if (past() || !own || !c.missing || c.clashes.length || c.missing !== c.least || busy) return null; var key = JSON.stringify(W); if (helps[key]) return helps[key]; if (helpFor === key) return helps[key];
+    if (helper) helper.terminate(); helper = null; helpFor = key; var h = helps[key] = { done: 0, of: 0, more: null }, show = function () { if (own && tab === 'week' && !busy && JSON.stringify(W) === key) draw(); };
+    function here() { var m = window.ShiftMore.start(JSON.parse(key), c.missing); (function next() { setTimeout(function () { if (helpFor !== key) { delete helps[key]; return; } var on = m.step(); h.done = m.at(); h.of = m.total; if (on) { next(); showCount(h); } else { h.more = m.end(); show(); } }, 30); })(); }
+    try {
+      helper = new Worker(document.querySelector('script[src*="more"]').src); helper.onmessage = function (m) { if (m.data.key !== key) return; if (m.data.more) { h.more = m.data.more; helper.terminate(); helper = null; show(); } else { h.done = m.data.done; h.of = m.data.of; showCount(h); } };
+      helper.onerror = function (e) { if (e.preventDefault) e.preventDefault(); helper = null; here(); }; helper.postMessage({ key: key, week: W, open: c.missing });
+    } catch (e) { helper = null; here(); }
+    Object.keys(helps).forEach(function (k) { if (k !== key && !helps[k].more) delete helps[k]; }); return h;
+  }
+  function counted(h) { return L('نملأ الأسبوع من جديد مع موظف إضافي في كل دور، ثم مع سقف أعلى لكل شخص', 'Filling the week again with one more person in each role, then with a higher limit for each person') + (h.of ? L('، ' + h.done + ' من ' + h.of, ', ' + h.done + ' of ' + h.of) : '') + '…'; }
+  function showCount(h) { var p = $('#moreCount'); if (p) p.textContent = counted(h); }
+  function drawMore(ul, c) {
+    var h = helpOf(c); if (!h) return; var li = el('li'); li.id = 'more'; li.dataset.tone = 'good'; li.appendChild(el('b', '', L('ماذا يغطي أكثر؟', 'What would cover more?'))); ul.appendChild(li);
+    if (!h.more) { var p = el('p', '', counted(h)); p.id = 'moreCount'; li.appendChild(p); return; }
+    var hire = h.more.hire, up = h.more.raise, left = function (n) { return n ? L('يبقى ' + places(n) + ' بدل ' + c.missing, places(n) + ' left instead of ' + c.missing) : L('يكتمل الأسبوع', 'the week is full'); };
+    if (hire) { var by = {}; hire.cells.forEach(function (k) { (by[k.shift] = by[k.shift] || []).push(day(k.day)); }); li.appendChild(el('p', '', L('موظف واحد إضافي' + (many() ? '، ' + role(hire.role) : '') + ': ' + Object.keys(by).map(function (s) { return shift(s) + ' ' + by[s].join(' و'); }).join('، ') + ' (' + hoursAr(hire.hours) + '). ' + left(hire.open) + '.', 'One more person' + (many() ? ', ' + role(hire.role) : '') + ': ' + Object.keys(by).map(function (s) { return shift(s) + ' on ' + by[s].join(' and '); }).join('; ') + ' (' + n1(hire.hours) + ' hours): ' + left(hire.open) + '.'))); }
+    else li.appendChild(el('p', '', L('موظف واحد إضافي لا يغطي مكاناً أكثر.', 'One more person covers no more places.')));
+    if (up) li.appendChild(el('p', '', L('أو ارفع سقف ' + name(up.id) + ' من ' + n1(up.from) + ' إلى ' + n1(up.to) + ' ساعة. ' + left(up.open) + '.', 'Or raise ' + name(up.id) + '’s limit from ' + n1(up.from) + ' to ' + n1(up.to) + ' hours: ' + left(up.open) + '.')));
+    else li.appendChild(el('p', '', L('ورفع سقف شخص واحد بوردية أو ورديتين لا يغطي مكاناً أكثر.', 'Raising one person’s limit by a shift or two covers no more places.')));
+    li.appendChild(el('p', 'sub', (h.more.sure.hire && h.more.sure.raise ? L('جرّبنا كل دور وكل شخص، ووزّعنا الأسبوع من جديد كل مرة.', 'Every role and every person was tried, and the week filled again each time.') : L('أفضل ما وجدناه بعد تجربة كل دور وكل شخص، وقد يوجد أفضل.', 'The best we found after trying every role and every person; there may be better.')) + L(' الموظف الجديد بسقف ' + window.ShiftMore.LIMIT + ' ساعة، ورفع السقف وردية أو ورديتين، ولا يتجاوز ' + window.ShiftMore.TOP + ' ساعة.', ' A new person works up to ' + window.ShiftMore.LIMIT + ' hours; a limit is raised by a shift or two, never past ' + window.ShiftMore.TOP + '.')));
   }
   /** how: '' fills the week, 'keep' only the empty places, 'more' looks longer and changes the week only for a better one, 'again' fills it after a change already remembered. */
   function spread(how) {

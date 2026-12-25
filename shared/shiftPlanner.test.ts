@@ -23,7 +23,7 @@ type Model = {
   drop: (T: Team, kind: string, id: string) => void; problems: (T: Team) => { code: string }[]; week: (T: Team, start: string) => Week; plan: (T: Team, start: string) => Plan; keep: (T: Team, start: string, p: Plan) => void; close: (T: Team, today: string) => boolean; read: (text: string) => Team | null; weekStart: (T: Team, day: string) => string;
 };
 const context: Record<string, unknown> = {}; context.window = context;
-for (const file of ["engine", "team"]) runInNewContext(readFileSync(`client/public/tools/shift-planner/${file}.js`, "utf8"), context, { filename: `shift-planner/${file}.js` });
+for (const file of ["engine", "team", "more"]) runInNewContext(readFileSync(`client/public/tools/shift-planner/${file}.js`, "utf8"), context, { filename: `shift-planner/${file}.js` });
 const E = context.ShiftEngine as Engine, M = context.ShiftTeam as Model, plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const WEEKS = JSON.parse(readFileSync("tests/fixtures/shift-weeks.json", "utf8")) as { best: number; week: Week }[]; // made-up teams; best: fewest places left open, proven by an exact solver
 
@@ -110,5 +110,21 @@ describe("the team as its owner writes it", () => {
     expect(M.close(T, b)).toBe(true); T.shifts[0].from = 600; M.drop(T, "shifts", night.id); M.drop(T, "staff", T.staff[0].id); expect(M.week(T, a).shifts).toHaveLength(2); expect(M.week(T, a).shifts[0].start).toBe(8); expect(Object.keys(M.plan(T, a))).toHaveLength(4);
     expect(Object.keys(M.plan(T, b))).toHaveLength(3); expect(Object.values(M.plan(T, b)).flat().every(c => !c || c.s === day.id)).toBe(true); // what is no longer on the team leaves the weeks to come
     const back = M.read(JSON.stringify(T)); expect(plain(back)).toEqual(plain(T)); expect(M.read("{}")).toBeNull(); expect(M.read("not a team")).toBeNull();
+  });
+});
+
+describe("what would cover more", () => {
+  type More = { now: number; hire: { role: string; hours: number; open: number; cells: { day: number; shift: string }[] } | null; raise: { id: string; from: number; to: number; open: number } | null; sure: { hire: boolean; raise: boolean } };
+  const X = context.ShiftMore as { more: (w: Week, open: number) => More }, hours = (s: Shift) => s.end - s.start - s.brk / 60;
+  const short = WEEKS.map((item, i) => [i, item] as const).filter(([, item]) => item.best > 0 && item.week.staff.length <= 9);
+  const change = (w: Week, person: Person): Week => ({ ...w, staff: w.staff.some(x => x.id === person.id) ? w.staff.map(x => x.id === person.id ? person : x) : [...w.staff, person] });
+  it("has weeks to try it on", () => expect(short.length).toBeGreaterThan(3));
+  it.each(short)("made-up team %i: no other role and no other person closes more, and a smaller change closes less", (_, item) => {
+    const w = item.week, m = X.more(w, item.best), roles = [...new Set(w.shifts.flatMap(s => Object.keys(w.need[s.id]).filter(r => w.need[s.id][r].some(n => n > 0))))]; expect(m.sure).toEqual({ hire: true, raise: true });
+    const fresh = (r: string, max: number): Person => ({ id: "_new", roles: [r], off: [], leave: [], not: [], max, wish: null }), hire = roles.map(r => E.least(change(w, fresh(r, 48))));
+    expect(m.hire?.open ?? item.best).toBe(Math.min(item.best, ...hire));
+    if (m.hire) { const h = m.hire; expect(h.cells.reduce((a, c) => a + hours(w.shifts.find(s => s.id === c.shift)!), 0)).toBeLessThanOrEqual(h.hours + 1e-9); expect(E.least(change(w, fresh(h.role, h.hours)))).toBe(h.open); expect(E.least(change(w, fresh(h.role, h.hours - 0.01)))).toBeGreaterThan(h.open); }
+    const up = w.staff.map(x => { const able = w.shifts.filter(s => !x.not.includes(s.id)).map(hours); return able.length && x.max < 60 ? E.least(change(w, { ...x, max: Math.min(60, x.max + 2 * Math.max(...able)) })) : item.best; }); expect(m.raise?.open ?? item.best).toBe(Math.min(item.best, ...up));
+    if (m.raise) { const r = m.raise, x = w.staff.find(q => q.id === r.id)!; expect(r.from).toBe(x.max); expect(E.least(change(w, { ...x, max: r.to }))).toBe(r.open); expect(E.least(change(w, { ...x, max: r.to - 0.01 }))).toBeGreaterThan(r.open); }
   });
 });
