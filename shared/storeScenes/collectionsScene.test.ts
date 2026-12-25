@@ -53,11 +53,12 @@ describe("the Collections Agent scene's figures", () => {
   it("show the draft the agent wrote, the cell it read and the lines it left out", () => {
     for (const day of S.days) {
       const first = lane(day, day.first.key);
-      for (const item of first.items) {
-        expect(day.draft.ar).toContain(item.number);
-        expect(day.draft.en).toContain(item.number);
-        if (item.days > 0) expect(day.draft.en).toContain(`(${item.days} days ago)`);
-      }
+      // the letter asks for what is late and for nothing else; the invoice due in January is not in it (coordinator, 2026-12-25: it asked firmly for 82,000 when 57,160 was late)
+      for (const item of first.items) for (const text of [day.draft.ar, day.draft.en]) item.days > 0 ? expect(text, item.number).toContain(item.number) : expect(text, item.number).not.toContain(item.number);
+      for (const item of first.items) if (item.days > 0) expect(day.draft.en).toContain(`(${item.days} days ago)`);
+      expect(day.first.amount, day.date).toBe(first.overdue); expect(first.items.some(item => item.days <= 0), day.date).toBe(true);
+      const late = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 }).format(first.overdue);
+      expect(day.draft.ar).toContain(`الإجمالي: ${late} ريال`); expect(day.draft.en).toContain(`Total: ${late} SAR`);
       expect(day.draft.ar).toContain(S.debtors.find(debtor => debtor.key === day.first.key)!.name.ar);
       expect(day.draft.en).toContain(S.company.en);
       expect(parseDate(day.first.source.typed)).toBe(day.first.source.read);
