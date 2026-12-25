@@ -32,4 +32,14 @@ describe("Menu Profit at work on its offer page", () => {
     fireEvent.change(container.querySelector("input[type=range]")!, { target: { value: "0" } });
     expect(container.querySelector("[data-scene=menu-profit]")!.getAttribute("data-state")).toBe("loss");
   });
+
+  it("shows the month from two dated periods and the first five moves, each in riyals a month, costs marked as costs", () => {
+    const { container } = render(<MenuProfitScene />);
+    const month = container.querySelector(".sc-mp-month")!, moves = container.querySelectorAll(".sc-mp-moves li");
+    expect(plain(month.textContent)).toContain("31 يوماً من 31");
+    expect(month.querySelectorAll("li")).toHaveLength(2);
+    expect(moves).toHaveLength(5);
+    MENU_PROFIT_SCENE.moves.forEach((m, k) => expect(moves[k].hasAttribute("data-cost")).toBe(["promo", "pack", "rise"].includes(m.kind)));
+    expect(plain(container.querySelector(".sc-mp-moves")!.textContent)).toContain("لا تُجمع");
+  });
 });

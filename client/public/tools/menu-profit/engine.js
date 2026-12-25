@@ -182,7 +182,7 @@
     });
     var menuIssues = issues.filter(function (x) { return x.scope !== 'targets'; });
     return { N: N, fields: fields, issues: issues, shareSum: shareSum, chOk: chOk, dishOk: dishOk,
-      ready: { total: !menuIssues.length && N.dishes.length > 0 && N.channels.length > 0, targets: tOk } };
+      ready: { total: !menuIssues.length && N.dishes.length > 0 && N.channels.length > 0, targets: tOk, fc: N.targetFc !== null && N.targetFc !== undefined, margin: N.targetMargin !== null && N.targetMargin !== undefined } };
   }
 
   /* ---------- maths on the numbers as understood (full precision) ---------- */
@@ -508,7 +508,8 @@
       driftA: 'إن كان السعر الجديد هو الصحيح، حدّثه مرة واحدة في «أسعار الموردين» فيتغيّر في كل الأطباق.',
       tgtT: 'اكتب هدف تكلفة الطعام وهدف الهامش',
       tgtB: function (list) { return list.join('\n'); },
-      tgtA: 'بعدها تظهر الأسعار المقترحة وأفضل 3 خطوات.',
+      tgtA: 'بعدها تظهر الأسعار المقترحة وأفضل 3 خطوات.', tgtMT: 'اكتب هدف الهامش لترى خطوات أكثر',
+      tgtMA: 'هدف تكلفة الطعام يكفي لأسعار الصالة. هدف الهامش يضيف أسعار التطبيقات المقترحة وأفضل 3 خطوات.',
       gapsSum: function (n, first) { return 'لا أعطي ربح المنيو ولا حكماً عليه بعد: ' + arCount(n, 'بيان واحد يحتاج', 'بيانان يحتاجان', 'بيانات تحتاج', 'بياناً يحتاج') + ' إكمالاً أو تأكيداً، أولها ' + first + '.'; },
       gapsT: function (n) { return arCount(n, 'بيان واحد ناقص أو يحتاج تأكيداً', 'بيانان ناقصان أو يحتاجان تأكيداً', 'بيانات ناقصة أو تحتاج تأكيداً', 'بياناً ناقصاً أو يحتاج تأكيداً'); },
       gapsB: function (items, rest) { return '• ' + items.join('\n• ') + (rest ? '\n• و' + rest + ' غيرها.' : ''); },
@@ -567,7 +568,8 @@
       driftA: 'If the new price is right, update it once in “Supplier prices” and every dish changes.',
       tgtT: 'Type your target food cost and target margin',
       tgtB: function (list) { return list.join('\n'); },
-      tgtA: 'Then the suggested prices and the top 3 actions appear.',
+      tgtA: 'Then the suggested prices and the top 3 actions appear.', tgtMT: 'Type your target margin to see more',
+      tgtMA: 'Your food-cost target is enough for hall prices. A margin target adds suggested app prices and the top 3 actions.',
       gapsSum: function (n, first) { return 'No menu total or verdict yet: ' + (n === 1 ? 'one entry needs' : n + ' entries need') + ' filling in or confirming, starting with ' + first + '.'; },
       gapsT: function (n) { return n === 1 ? 'One entry is missing or needs confirming' : n + ' entries are missing or need confirming'; },
       gapsB: function (items, rest) { return '• ' + items.join('\n• ') + (rest ? '\n• And ' + rest + ' more.' : ''); },
@@ -626,7 +628,8 @@
       driftA: 'اگر نئی قیمت درست ہے تو “سپلائر کی قیمتیں” میں ایک بار بدلیں، ہر ڈش میں بدل جائے گی۔',
       tgtT: 'فوڈ کاسٹ اور مارجن کا ہدف لکھیں',
       tgtB: function (list) { return list.join('\n'); },
-      tgtA: 'اس کے بعد تجویز کردہ قیمتیں اور بہترین 3 اقدامات نظر آئیں گے۔',
+      tgtA: 'اس کے بعد تجویز کردہ قیمتیں اور بہترین 3 اقدامات نظر آئیں گے۔', tgtMT: 'مزید دیکھنے کے لیے مارجن کا ہدف لکھیں',
+      tgtMA: 'ہال کی قیمتوں کے لیے فوڈ کاسٹ کا ہدف کافی ہے۔ مارجن کا ہدف تجویز کردہ ایپ قیمتیں اور بہترین 3 اقدامات جوڑتا ہے۔',
       gapsSum: function (n, first) { return 'ابھی مینو کا کل منافع یا فیصلہ نہیں: ' + (n === 1 ? 'ایک اندراج' : n + ' اندراجات') + ' مکمل یا تصدیق ہونا باقی ہے، پہلا ' + first + '۔'; },
       gapsT: function (n) { return n === 1 ? 'ایک اندراج خالی ہے یا تصدیق چاہتا ہے' : n + ' اندراجات خالی ہیں یا تصدیق چاہتے ہیں'; },
       gapsB: function (items, rest) { return '• ' + items.join('\n• ') + (rest ? '\n• اور ' + rest + ' مزید۔' : ''); },
@@ -709,7 +712,7 @@
       }
     }
     // 3. cost driver of the dish whose food cost costs the most money above target
-    var tFc0 = R.ready.targets ? R.N.targetFc / 100 : null, stake = function (x) { return (x.cost.fc - (tFc0 || 0)) * x.price * x.qty; };
+    var tFc0 = R.ready.fc ? R.N.targetFc / 100 : null, stake = function (x) { return (x.cost.fc - (tFc0 || 0)) * x.price * x.qty; };
     var hi = A.dishes.filter(function (x) { return x.cost.fc !== null && x.cost.top && x.qty > 0; }).sort(function (a, b) { return stake(b) - stake(a) || b.cost.fc - a.cost.fc; })[0];
     if (hi) {
       var gi = R.N.dishes[hi.i].ingredients.filter(function (y) { return y.j === hi.cost.top.j; })[0], ch3 = function (m) { m.ingredients.forEach(function (y) { if (y.j === gi.j) y.packPrice = gi.packPrice * 0.9; }); }; ch3.ing = gi.j;
@@ -725,10 +728,14 @@
       ins.push({ key: 'eng', tone: 'info', title: T.engT(pz && pz.n, dd && dd.n), body: T.engB(pz, dd), action: T.engA(pz && pz.n, dd && dd.n) });
     }
     if (!R.ready.targets) {
-      ins.push({ key: 'targets', tone: 'bad', title: T.tgtT, body: T.tgtB(R.issues.filter(function (x) { return x.scope === 'targets'; }).map(function (x) { return '• ' + issueText(S, x, lang); })), action: T.tgtA });
-    } else {
+      // v7.1: the food-cost target alone opens the hall prices; the margin target adds the app prices and the top 3 actions
+      var fcOnly = R.ready.fc;
+      ins.push({ key: 'targets', tone: fcOnly ? 'info' : 'bad', title: fcOnly ? T.tgtMT : T.tgtT, body: T.tgtB(R.issues.filter(function (x) { return x.scope === 'targets'; }).map(function (x) { return '• ' + issueText(S, x, lang); })), action: fcOnly ? T.tgtMA : T.tgtA });
+    } else if (top.actions.length) {
       // 5. top actions
-      if (top.actions.length) ins.push({ key: 'top', tone: 'good', title: T.topT(money(lang, top.gain, 0)), body: T.topB(top.actions.map(function (a, k) { return (k + 1) + ') ' + describeAction(S, R, a, lang) + ' (' + plus(lang, money(lang, a.gain, 0)) + ')'; })), action: T.topA, actions: top.actions });
+      ins.push({ key: 'top', tone: 'good', title: T.topT(money(lang, top.gain, 0)), body: T.topB(top.actions.map(function (a, k) { return (k + 1) + ') ' + describeAction(S, R, a, lang) + ' (' + plus(lang, money(lang, a.gain, 0)) + ')'; })), action: T.topA, actions: top.actions });
+    }
+    if (R.ready.fc) {
       // 6. average food cost
       if (A.fcAvg !== null) {
         var t = tFc0, over = A.dishes.filter(function (x) { return x.cost.fc !== null && x.cost.fc > t + 0.03; }).sort(function (a, b) { return b.cost.fc - a.cost.fc; });
@@ -876,7 +883,8 @@
     if (out.problems.length) return out;
     var cell = function (r, c) { return map[c] === undefined ? '' : (r[map[c]] === undefined ? '' : r[map[c]]); };
     var numCols = Object.keys(NUMCOL).filter(function (c) { return map[c] !== undefined; });
-    var fileStyle = DK.fileStyle(numCols.map(function (c) { return rows.map(function (r) { return cell(r, c); }); }));
+    // only money and quantity cells may say how the file writes its numbers (coordinator 2026-12-25): a pack size, an amount per dish or a waste % never votes
+    var fileStyle = DK.fileStyle(numCols.filter(function (c) { return NUMCOL[c] === 'money' || c === 'qty'; }).map(function (c) { return rows.map(function (r) { return cell(r, c); }); }));
     var vals = {};
     numCols.forEach(function (c) {
       var rc = DK.readColumn(rows.map(function (r) { return cell(r, c); }), { style: picks[c], fileStyle: fileStyle, integer: c === 'qty' });
@@ -919,7 +927,160 @@
     return [H[lang] || H.ar, ['Classic burger', '29', '900', '3.4', 'Ground beef', '150', '5', 'kg', '150', 'g', '4'], ['', '', '', '', 'Brioche bun', '21', '12', 'pc', '1', 'pc', '0']];
   }
 
-  return { sample: sample, blankDish: blankDish, blankChannel: blankChannel, blankMenu: blankMenu, blankIng: blankIng, withIds: withIds, VAT: VAT, UNITS: UNITS, name: nm, chFields: chFields,
+
+  /* ---------- v6 (coordinator 2026-12-25, quality's café month): sales pasted, weeks into a month, dated supplier prices, what to change ---------- */
+  /** A pasted sales list (Excel, a POS or an app report): one line per dish and its quantity. Each name is matched to a dish of the menu by its
+      exact name or by a name the owner placed before (S.salesNames: nameKey → dish id); nothing else is matched by itself. Repeated names add
+      up (a daily report). A quantity is read by the shared reader as a whole count; one that reads two ways is asked, never guessed.
+      Returns {rows:[{raw, name, key, qty, ask, err, dish (id|null), how ('name'|'saved'|null)}], byDish {id: qty}, open (rows to place), asks}. */
+  function salesRead(text, S) {
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n').filter(function (l) { return l.trim() !== ''; });
+    var keyOf = {}; (S.dishes || []).forEach(function (d) { [nm(d.name, 'ar'), nm(d.name, 'en'), nm(d.name, 'ur')].forEach(function (x) { var k = DK.nameKey(x); if (k && keyOf[k] === undefined) keyOf[k] = d.id; }); });
+    var saved = S.salesNames || {}, ids = {}; (S.dishes || []).forEach(function (d) { ids[d.id] = 1; });
+    var rows = [], byDish = {};
+    lines.forEach(function (raw) {
+      var cells = raw.indexOf('\t') >= 0 ? raw.split('\t') : raw.indexOf(';') >= 0 ? raw.split(';') : raw.indexOf('|') >= 0 ? raw.split('|') : null, name = '', qt = '';
+      if (cells) { cells = cells.map(function (c) { return c.trim(); }).filter(function (c) { return c !== ''; });
+        var ni = -1, qi = -1; cells.forEach(function (c, k) { var r = DK.readTyped(c); if (r.text || r.empty) { if (ni < 0) ni = k; } else if (qi < 0 || ni >= 0) qi = k; });
+        name = ni >= 0 ? cells[ni] : ''; qt = qi >= 0 ? cells[qi] : ''; }
+      else { var m = DK.latinDigits(raw).match(/^(.*?\p{L}.*?)[\s:\-–=×x]*([\d.,٫٬]+)\s*(?:\p{L}{1,8})?\s*$/u); if (m) { name = m[1].trim(); qt = m[2]; } else name = raw.trim(); }
+      var row = { raw: raw.trim(), name: name, key: DK.nameKey(name), qty: null, ask: null, err: null, dish: null, how: null };
+      if (!row.key) { row.err = 'noName'; rows.push(row); return; }
+      if (/^(total|المجموع|الإجمالي|الاجمالي|اجمالي|إجمالي|مجموع|کل|ٹوٹل|subtotal|grand total)$/.test(row.key)) { row.err = 'total'; rows.push(row); return; }
+      var r = DK.readTyped(qt, { integer: true });
+      if (r.empty || r.text) row.err = 'noQty'; else if (r.ambiguous) row.ask = { dot: r.dot, comma: r.comma, raw: r.raw };
+      else if (r.value < 0 || !Number.isInteger(r.value)) row.err = 'badQty'; else row.qty = r.value;
+      if (saved[row.key] === '-') row.how = 'notSaved';
+      else if (saved[row.key] && ids[saved[row.key]]) { row.dish = saved[row.key]; row.how = 'saved'; }
+      else if (keyOf[row.key] !== undefined) { row.dish = keyOf[row.key]; row.how = 'name'; }
+      rows.push(row);
+    });
+    rows.forEach(function (r) { if (r.dish && r.qty !== null) byDish[r.dish] = (byDish[r.dish] || 0) + r.qty; });
+    return { rows: rows, byDish: byDish, open: rows.filter(function (r) { return !r.err && !r.dish && r.how !== 'notSaved'; }).length, asks: rows.filter(function (r) { return r.ask; }).length };
+  }
+  /** Prices with a date (S.priceLog: [{key, price, was, from}]): the pack price of a book entry in effect on a day ('YYYY-MM-DD'). Before the
+      first dated change the price is that change's «was»; with no dated change, today's price. */
+  function priceOn(S, key, day, current) {
+    var log = (S.priceLog || []).filter(function (e) { return e.key === key; }).sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+    if (!log.length) return null;
+    if (current !== undefined && current !== null && day >= log[log.length - 1].from) return current; // from the last dated change on, today's price (a later plain edit counts)
+    var p = log[0].was; log.forEach(function (e) { if (e.from <= day) p = e.price; });
+    return p;
+  }
+  /** One saved week (S.weeks: [{id, start, qty {dishId: n}}]) priced as on its first day: the menu with that week's quantities and the supplier
+      prices in effect then. Returns {start, end, ok, profit, revenue, perDish [{id, qty, profit}], prices [{key, name, price}], A}. */
+  function periodEnd(p) { return p.end && p.end >= p.start ? p.end : addDays(p.start, 6); }
+  function daysIn(a, b) { return Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5) + 1; }
+  /** v7: a saved period has the start and end the owner gave ({id, start, end, qty}); a v6 week without an end runs 7 days. Saved periods do not
+      overlap: overlaps(S, start, end, exceptId) lists the days of each saved period that a new one would share. */
+  function overlaps(S, start, end, exceptId) {
+    return (S.weeks || []).filter(function (w) { return w.id !== exceptId; }).map(function (w) { var e = periodEnd(w), a = w.start > start ? w.start : start, b = e < end ? e : end; return a <= b ? { id: w.id, start: w.start, end: e, from: a, to: b } : null; }).filter(Boolean)
+      .sort(function (x, y) { return x.from < y.from ? -1 : 1; });
+  }
+  function weekResult(S, wk) {
+    var m = clone(S); m.period = 'week';
+    var book = priceBook(m), used = [];
+    book.forEach(function (e) { var p = priceOn(S, e.key, wk.start, e.prices.length === 1 ? m.dishes[e.uses[0].dish].ingredients[e.uses[0].ing].packPrice : undefined); if (p === null || p === undefined) return; e.uses.forEach(function (u) { m.dishes[u.dish].ingredients[u.ing].packPrice = p; }); used.push({ key: e.key, name: e.name, price: p, packSize: e.packSize, packUnit: e.packUnit }); });
+    m.dishes.forEach(function (d) { d.qty = wk.qty && wk.qty[d.id] !== undefined ? wk.qty[d.id] : 0; });
+    var R = readMenu(m), A = analyse(R), end = periodEnd(wk);
+    // a dated supplier price that changes inside the period: the whole period uses its first day's price; the page says so and names the day
+    var inside = [];
+    book.forEach(function (e) { (S.priceLog || []).forEach(function (l) { if (l.key === e.key && l.from > wk.start && l.from <= end) { var u = used.filter(function (x) { return x.key === e.key; })[0]; inside.push({ key: e.key, name: e.name, used: u ? u.price : null, price: l.price, from: l.from, packSize: e.packSize, packUnit: e.packUnit }); } }); });
+    return { id: wk.id, start: wk.start, end: end, days: daysIn(wk.start, end), ok: !!R.ready.total, profit: A.total ? A.total.monthly : null, revenue: A.total ? A.total.revenue : null,
+      perDish: A.dishes.map(function (x) { return { id: x.id, qty: x.qty, profit: x.monthly }; }), prices: used, inside: inside, A: A };
+  }
+  function addDays(day, n) { var t = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) + n * 864e5, d = new Date(t); return d.toISOString().slice(0, 10); }
+  /** A month ('YYYY-MM') from its saved weeks: each week belongs to the month it starts in and is priced on its own first day. The sum is exact;
+      the page rounds once when it prints. Returns {month, weeks [weekResult], profit, revenue, ok, days (days the weeks cover), daysInMonth, gaps}. */
+  function monthResult(S, ym) {
+    var weeks = (S.weeks || []).filter(function (w) { return w.start.slice(0, 7) === ym; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }).map(function (w) { return weekResult(S, w); });
+    var dim = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate(), ok = weeks.length > 0 && weeks.every(function (w) { return w.ok; });
+    var profit = ok ? weeks.reduce(function (s, w) { return s + w.profit; }, 0) : null, revenue = ok ? weeks.reduce(function (s, w) { return s + w.revenue; }, 0) : null;
+    var gaps = []; for (var k = 1; k < weeks.length; k++) if (weeks[k].start !== addDays(weeks[k - 1].end, 1)) gaps.push({ after: weeks[k - 1].end, before: weeks[k].start });
+    var last = ym + '-' + (dim < 10 ? '0' : '') + dim, days = 0, spill = [];
+    weeks.forEach(function (w) { var e = w.end < last ? w.end : last; days += daysIn(w.start, e); if (w.end > last) spill.push({ start: w.start, end: w.end, out: daysIn(addDays(last, 1), w.end) }); });
+    return { month: ym, weeks: weeks, profit: profit, revenue: revenue, ok: ok, days: days, daysInMonth: dim, gaps: gaps, spill: spill };
+  }
+  /** What to change, ranked by riyals in the period the quantities are typed for, at the same sales: the app price that ends each loss, the dish to
+      take off an app, the ingredient whose rise costs most (against the last dated change or the price kept as last month's). Each move:
+      {kind: 'endLoss'|'takeOff'|'rise', dish, ch, ing key, from, to, gain (exact), perDish, qty, note}. Nothing is promised: a higher price can lower
+      sales, an order taken off an app can move to another channel or be lost; the gains are at today's quantities. */
+  function moves(S) {
+    var R = readMenu(S); if (!R.ready.total) return { ready: false, list: [] };
+    var A = analyse(R), N = R.N, out = [];
+    A.dishes.forEach(function (x) {
+      var n = N.dishes[x.i]; if (!x.ok || !x.qty) return;
+      x.cells.forEach(function (cell, ci) {
+        var c = N.channels[ci]; if (cell.off || !(cell.qty > 0) || !(cell.profit < 0) || halala(cell.profit) > -0.01 || c.kind === 'dine') return;
+        var be = breakEven(N, n, c, x.cost.food);
+        if (be !== null) { var to = ceilTo(be, 1); if (halala(cellAt(N, n, c, x.cost.food, to).profit) < 0) to = ceilTo(be + 1, 1);
+          var g = dishMonthlyWith(N, n, function (m) { m.chPrice[c.id] = to; }) - x.monthly;
+          if (g > 0) out.push({ kind: 'endLoss', dish: x.i, ch: c.id, from: cell.price, to: to, gain: g, perDish: cell.profit, qty: cell.qty, profitAfter: cellAt(N, n, c, x.cost.food, to).profit }); }
+        out.push({ kind: 'takeOff', dish: x.i, ch: c.id, gain: -cell.monthly, perDish: cell.profit, qty: cell.qty });
+      });
+    });
+    // the ingredient rise that costs most: today's price against the last dated change's «was», or the price kept as last month's
+    var book = priceBook(S), prev = S.prevPrices || {};
+    book.forEach(function (e) {
+      if (e.prices.length !== 1) return;
+      var now = R.fields['d' + e.uses[0].dish + '.g' + e.uses[0].ing + '.packPrice'];
+      var nowV = null; e.uses.forEach(function (u) { var f = R.N.dishes[u.dish] && R.N.dishes[u.dish].ingredients.filter(function (y) { return y.j === u.ing; })[0]; if (f) nowV = f.packPrice; });
+      var log = (S.priceLog || []).filter(function (l) { return l.key === e.key; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+      var was = log.length ? log[log.length - 1].was : prev[e.key] ? prev[e.key].price : null, since = log.length ? log[log.length - 1].from : S.prevAt || null;
+      if (nowV === null || was === null || !(nowV > was)) return;
+      var cost = 0;
+      A.dishes.forEach(function (x) {
+        var n = N.dishes[x.i]; if (!x.ok || !x.qty) return;
+        var js = e.uses.filter(function (u) { return u.dish === x.i; }).map(function (u) { return u.ing; }); if (!js.length) return;
+        var ch = function (m) { m.ingredients.forEach(function (y) { if (js.indexOf(y.j) >= 0) y.packPrice = was; }); }; ch.ing = js[0];
+        cost += dishMonthlyWith(N, n, function (m) { m.ingredients.forEach(function (y) { if (js.indexOf(y.j) >= 0) { y.packPrice = was; y.cost = y.packPrice / (y.packSize * UNITS[y.packUnit].f) * y.qty * UNITS[y.unit].f / (1 - y.waste / 100); } }); }) - x.monthly;
+      });
+      if (cost > 0) out.push({ kind: 'rise', key: e.key, name: e.name, from: was, to: nowV, since: since, gain: cost, dishes: e.uses.length, packSize: e.packSize, packUnit: e.packUnit });
+    });
+    // v7 (quality, café month): what the owner already typed costs or could earn, each in riyals at today's quantities
+    var at = function (N2) { var t = 0; A.dishes.forEach(function (x) { if (x.ok && x.qty) t += analyseDish(N2, N2.dishes[x.i], true).monthly - x.monthly; }); return t; };
+    N.channels.forEach(function (c, ci) {
+      var sold = A.dishes.some(function (x) { return x.ok && x.qty && !x.cells[ci].off && x.cells[ci].qty > 0; }); if (!sold) return;
+      var orders = 0; A.dishes.forEach(function (x) { if (x.ok && x.qty && !x.cells[ci].off) orders += x.cells[ci].qty / (c.items > 0 ? c.items : 1); });
+      // 1. the discounts you fund on an app: the profit they take at today's sales
+      if (c.kind === 'app' && c.promo > 0) { var N1 = clone(N); N1.channels[ci].promo = 0; var g1 = at(N1); if (g1 > 0) out.push({ kind: 'promo', ch: c.id, pct: c.promo, gain: g1, orders: orders }); }
+      // 2. packaging on a channel that packs: what it costs, and what one riyal less per order is worth
+      if (c.packaging) { var N2 = clone(N); N2.channels[ci].packaging = false; var g2 = at(N2), N3 = clone(N); N3.channels[ci].bag = (c.bag || 0) - 1; var r1 = at(N3);
+        if (g2 > 0) out.push({ kind: 'pack', ch: c.id, gain: g2, perRiyal: r1, orders: orders }); }
+      // 3. one rise across a whole app: the smallest whole percent that ends every loss on it, and what it adds
+      if (c.kind !== 'dine') {
+        var lose = A.losses.filter(function (l) { return l.ch === c.id; });
+        if (lose.length >= 2) {
+          var need = 0, ok3 = true;
+          lose.forEach(function (l) { var x = A.dishes[l.dish], be = breakEven(N, N.dishes[x.i], c, x.cost.food); if (be === null) ok3 = false; else need = Math.max(need, be / x.cells[ci].price - 1); });
+          if (ok3) {
+            var p = Math.max(1, Math.ceil(need * 100 - 1e-9)), price = function (n) { return halala(channelPrice(n, c) * (1 + p / 100)); };
+            var holds = function () { return lose.every(function (l) { var x = A.dishes[l.dish], n = N.dishes[x.i]; return halala(cellAt(N, n, c, x.cost.food, price(n)).profit) >= 0; }); };
+            while (!holds() && p < 300) p++;
+            if (holds()) { var g3 = 0; A.dishes.forEach(function (x) { var n = N.dishes[x.i]; if (!x.ok || !x.qty || x.cells[ci].off) return; var to = price(n); g3 += dishMonthlyWith(N, n, function (m) { m.chPrice[c.id] = to; }) - x.monthly; });
+              if (g3 > 0) out.push({ kind: 'appRise', ch: c.id, pct: p, gain: g3, losses: lose.length }); }
+          }
+        }
+      }
+    });
+    // 4. hall dishes above your target food cost: the hall price that brings each to the target (app prices stay as they are)
+    var dine = N.channels.filter(function (c) { return c.kind === 'dine'; })[0];
+    if (R.ready.fc && dine) {
+      var tFc = N.targetFc / 100;
+      A.dishes.forEach(function (x) {
+        var n = N.dishes[x.i]; if (!x.ok || !x.qty || n.off[dine.id] || x.cost.fc === null || !(x.cost.fc > tFc + 1e-9)) return;
+        var to = ceilTo(x.cost.food / tFc, 1); if (!(to > x.price)) return;
+        var g4 = dishMonthlyWith(N, n, function (m) { N.channels.forEach(function (c2) { if (c2.kind !== 'dine' && !m.off[c2.id]) m.chPrice[c2.id] = channelPrice(n, c2); }); m.price = to; }) - x.monthly;
+        if (g4 > 0) out.push({ kind: 'hallFc', dish: x.i, from: x.price, to: to, fc: x.cost.fc, fcAfter: x.cost.food / to, target: tFc, gain: g4 });
+      });
+    }
+    out.sort(function (a, b) { return b.gain - a.gain; });
+    // 5. the dishes that leave the most per plate (average over their channels), to push: listed after the riyal moves
+    A.dishes.filter(function (x) { return x.ok && x.qty > 0 && x.unitProfit > 0; }).sort(function (a, b) { return b.unitProfit - a.unitProfit; }).slice(0, 3)
+      .forEach(function (x) { out.push({ kind: 'push', dish: x.i, perDish: x.unitProfit, gain: 10 * x.unitProfit, push: true }); });
+    return { ready: true, list: out, total: A.total.monthly };
+  }
+  return { salesRead: salesRead, priceOn: priceOn, weekResult: weekResult, periodResult: weekResult, overlaps: overlaps, periodEnd: periodEnd, daysIn: daysIn, monthResult: monthResult, moves: moves, addDays: addDays, sample: sample, blankDish: blankDish, blankChannel: blankChannel, blankMenu: blankMenu, blankIng: blankIng, withIds: withIds, VAT: VAT, UNITS: UNITS, name: nm, chFields: chFields,
     weekly: weekly, txtFor: txtFor, readValue: readValue, readMenu: readMenu, analyse: analyse, evaluate: evaluate, read: read, ingredientCost: ingredientCost, dishCost: dishCost, dishShares: dishShares,
     channelPrice: channelPrice, model: model, cellAt: cellAt, breakEven: breakEven, priceForMarginRaw: priceForMarginRaw, priceForProfitRaw: priceForProfitRaw,
     engineering: engineering, applyAction: applyAction, candidates: candidates, topActions: topActions, channelAdvice: channelAdvice, applyRaise: applyRaise,

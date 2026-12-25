@@ -34,7 +34,18 @@ export function menuProfitScene(root = ".") {
   };
   const prices = [];
   for (let price = dish.price; price <= dish.price + 12; price += 1) prices.push(at(app, price));
+  // v7 (quality passed 953790e7, coordinator 2026-12-25): the sample's own month as two saved periods with real dates, each dish's monthly sales split by
+  // days (the second period takes what the first leaves, so the month's quantities are the sample's), and «ماذا أغيّر»'s top five on the sample
+  const first = {}, second = {};
+  S.dishes.forEach(d => { first[d.id] = Math.round((d.qty * 21) / 31); second[d.id] = d.qty - first[d.id]; });
+  const month = E.monthResult({ ...S, weeks: [{ id: "a", start: "2026-12-01", end: "2026-12-21", qty: first }, { id: "b", start: "2026-12-22", end: "2026-12-31", qty: second }] }, "2026-12");
+  const moves = E.moves(S).list.filter(move => !move.push).slice(0, 5).map(move => ({
+    kind: move.kind, dish: move.dish === undefined ? null : two(S.dishes[move.dish].name), channel: move.ch ? two(named(move.ch)) : null,
+    from: move.from ?? null, to: move.to ?? null, pct: move.pct ?? null, gain: r2(move.gain),
+  }));
   return {
+    month: { periods: month.weeks.map(w => ({ start: w.start, end: w.end, days: w.days, profit: r2(w.profit) })), profit: r2(month.profit), days: month.days, daysInMonth: month.daysInMonth },
+    moves,
     dish: two(raw.name), place: two(S.name || { ar: "برجر وكافيه الورد", en: "Al Ward Burger & Café" }), channel: two(named(app.id)), dineName: two(named(dine.id)), menuPrice: dish.price,
     monthlyOnApp: Math.round(dish.qty * E.dishShares(N, dish)[app.id]), breakEven: r2(E.priceForProfitRaw(N, dish, app, food, 0)), dine: at(dine, dish.price), steps: prices,
   };
