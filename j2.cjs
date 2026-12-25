@@ -6,7 +6,7 @@ const only = require("fs").readFileSync(".part","utf8").trim();
   const view = async (p, id, full) => { const o = await L.outline(p); L.save(id + ".txt", o.url + "\n" + o.title + "\n\n" + await L.text(p)); L.save(id + ".controls.txt", `h=${o.height} screens=${o.screens} sw=${o.sw}/${o.cw} y=${o.scrollY}\n` + o.controls.join("\n")); await L.shot(p, id); if (full) await L.shot(p, id + "-full", true); put(id, { url: o.url, y: o.scrollY, screens: o.screens, sw: o.sw }); };
   const yOf = (p, re) => p.evaluate(src => { const r = new RegExp(src); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (r.test(n.nodeValue)) { const g = document.createRange(); g.selectNodeContents(n); const q = g.getBoundingClientRect(); if (q.height > 0) return Math.round(q.top + scrollY); } return null; }, re);
   const run = async (name, fn, o) => { const c = await L.ctx(b, o); const p = await c.newPage(); await L.throttle(c, p, L.NET4G, 2); p.on("pageerror", e => put(name + "-pageerror", { m: e.message.slice(0, 200) })); try { await fn(p, c); } catch (e) { put(name + "-ERR", { m: e.message.slice(0, 300) }); await L.shot(p, name + "-ERR"); } put(name + "-blocked", { b: c.blocked }); await c.close(); };
-  const ORDER = only === "order"; const run0 = run; 
+  const ORDER = only === "order" || only === "pages"; const run0 = run; 
   // A: post link -> tool -> own number -> result -> price
   if (!ORDER) for (const id of ["profit-lens", "menu-profit"]) await run("A-" + id, async p => {
     await p.goto(L.BASE + "/products/" + id, { waitUntil: "commit" }); await p.locator("h1:visible").first().waitFor(); await settle(p);
@@ -28,7 +28,7 @@ const only = require("fs").readFileSync(".part","utf8").trim();
     let k = 0; const H = await p.evaluate(() => document.documentElement.scrollHeight); for (let y = 0; y < H; y += 700) { await p.evaluate(v => scrollTo(0, v), y); await p.waitForTimeout(350); if (y > 9500 && y < 13500) await L.shot(p, "B-2-scroll-" + String(k++).padStart(2, "0")); }
     put("B-where", { firstOpenTool: await yOf(p, "Profit Lens"), allProducts: await yOf(p, "^كل المنتجات"), height: H });
   });
-  await run("B-order", async p => {
+  if (only !== "pages") await run("B-order", async p => {
     await p.goto(L.BASE + "/", { waitUntil: "networkidle" }); let t = Date.now(); await p.locator('a[href="#services"]:visible').first().tap(); await p.waitForTimeout(800); await p.locator('a[href="/services/documents-to-excel"]:visible').first().tap(); await p.waitForURL(/documents-to-excel/); await settle(p);
     put("B-service-where", { price: await yOf(p, "199"), send: await yOf(p, "ترسل|ارفع|أرسل ملف"), seller: await yOf(p, "السجل التجاري|الرقم الضريبي|مؤسسة|شركة") });
     await p.locator('a[href="#order"]:visible').first().tap(); await p.waitForTimeout(1200); await view(p, "B-3-order");
@@ -37,11 +37,11 @@ const only = require("fs").readFileSync(".part","utf8").trim();
     await p.locator("button:visible").filter({ hasText: /حتى 100 صف/ }).last().tap(); await p.waitForTimeout(600); await view(p, "B-6-list");
     const dev = p.locator("[role=option]:visible,li:visible,button:visible").filter({ hasText: /روبوت خدمة/ }).last(); if (await dev.count()) { await dev.tap().catch(() => {}); await p.waitForTimeout(500); await view(p, "B-6-dev-chosen"); }
   });
-  await run("B-ai-dev", async p => { await p.goto(L.BASE + "/services/ai", { waitUntil: "networkidle" }); await p.locator("a:visible").filter({ hasText: "أخبرني حين تُفتح" }).nth(2).tap(); await p.waitForTimeout(1200); await view(p, "B-8-dev-form"); });
+  if (only !== "pages") await run("B-ai-dev", async p => { await p.goto(L.BASE + "/services/ai", { waitUntil: "networkidle" }); await p.locator("a:visible").filter({ hasText: "أخبرني حين تُفتح" }).nth(2).tap(); await p.waitForTimeout(1200); await view(p, "B-8-dev-form"); });
   if (!ORDER) await run("B-ai", async p => { await p.goto(L.BASE + "/services/ai#ai-support", { waitUntil: "networkidle" }); await p.waitForTimeout(800); await view(p, "B-7-ai", true); });
   L.save("log.json", log);
   // C: every page, three languages, two widths
-  if (only === "all") {
+  if (only === "all" || only === "pages") {
     const c0 = await L.ctx(b); const p0 = await c0.newPage(); await p0.goto(L.BASE + "/products", { waitUntil: "networkidle" }); const prods = await p0.evaluate(() => [...new Set([...document.querySelectorAll('a[href^="/products/"]')].map(a => a.getAttribute("href").split(/[?#]/)[0]))]);
     await p0.goto(L.BASE + "/services", { waitUntil: "networkidle" }); const servs = await p0.evaluate(() => [...new Set([...document.querySelectorAll('a[href^="/services/"]')].map(a => a.getAttribute("href").split(/[?#]/)[0]))]); await c0.close();
     const urls = ["/", "/products", "/services", "/policies", "/free/vat-invoice-check", ...prods, ...servs]; L.save("urls.json", urls); const jobs = []; for (const lang of ["ar", "en", "ur"]) for (const w of [390, 1440]) for (const u of urls) jobs.push({ lang, w, u }); const rows = []; let n = 0;
