@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
-import { SALE_HELD, STORE_LISTED, ownFileOpen } from "@shared/storeCatalog";
+import { SALE_HELD, STORE_LISTED, ownFileOpen, pageGate } from "@shared/storeCatalog";
 
 const state = vi.hoisted(() => ({ listAll: true, pricesPending: false, authenticated: false, language: "ar" as "ar" | "en" | "ur", navigate: vi.fn(), startLogin: vi.fn() }));
 // the store lists STORE_LISTED (the owner's thirty, 2026-12-24). The tests of the whole catalogue's behaviour (sections, TASLEEM, packages, services) run with
@@ -128,8 +128,9 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
         const id = line.getAttribute("data-catalog-item")!;
         expect(line.getAttribute("href"), id).toMatch(/^\/products\/[a-z0-9-]+$/);
         expect(line.querySelector("[data-readiness]")?.textContent?.trim().length, id).toBeGreaterThan(0);
-        if (!ownFileOpen(id)) expect(["trial", "choices"], id).toContain(line.getAttribute("data-state"));
-        if (SALE_HELD.includes(id)) expect(line.getAttribute("data-state"), id).toBe("open"); // passed its check: never said to be unchecked
+        // by the gate the product's page opens (pageGate): Zero Data Entry's page opens the e-invoice checker, held from sale, so it reads «open»
+        if (!ownFileOpen(pageGate(id))) expect(["trial", "choices"], id).toContain(line.getAttribute("data-state"));
+        if (SALE_HELD.includes(pageGate(id))) expect(line.getAttribute("data-state"), id).toBe("open"); // passed its check: never said to be unchecked
         expect(line.textContent, id).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/); // no price on the list of what is not for sale yet
       }
       const state_ = (id: string) => container.querySelector(`[data-catalog-item="${id}"]`)?.getAttribute("data-state");

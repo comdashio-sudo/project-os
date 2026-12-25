@@ -12,14 +12,18 @@ const pages = storeSeoPages(null).filter(page => page.kind === "product");
 const drawn = (path: string) => {
   const html = renderStorePage(path);
   // held: open to the buyer and not sold (the panel above the form, or a week trial's «sale not open» section)
-  return { closed: /data-own-file="closed"/.test(html), held: /data-own-file="held"|data-sale="not-open"/.test(html), html };
+  return { closed: /data-own-file="closed"/.test(html), held: /data-own-file="held"|data-sale="not-open"/.test(html), readiness: /data-readiness="(\w+)"/.exec(html)?.[1] ?? "", html };
 };
 
 describe("a product page's search words say what the page offers, no less and no more", () => {
   it("covers the store's product pages", () => expect(pages.length).toBeGreaterThan(10));
   for (const page of pages) {
     it(`${page.path}: ${page.state}`, () => {
-      const { closed, held } = drawn(page.path);
+      const { closed, held, readiness } = drawn(page.path);
+      // the badge beside the name follows what the page opens too (coordinator, 2026-12-25: Zero Data Entry read «تجريبي», «a ready example», beside a
+      // button for the visitor's own month): open to try means «مفتوح للتجربة», closed means «تجريبي» or less
+      if (held) expect(["open", "choices"]).toContain(readiness);
+      if (closed && !held) expect(["trial", "testing", "preview", "choices"]).toContain(readiness);
       const all = [page.seo.title.ar, page.seo.title.en, page.seo.title.ur, page.seo.description.ar, page.seo.description.en, page.seo.description.ur].join(" ");
       // a page that shows its sample with the contact form says the own file is not open, and nothing else does
       if (closed && !held) expect(["sample_only", "testing", "preview"]).toContain(page.state); // testing and preview promise even less
