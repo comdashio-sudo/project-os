@@ -68,7 +68,8 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
     if (slug !== "collections") check(at(slug), !/على مثال جاهز|ready example|تیار مثال/i.test(await page.locator("[data-cta=try-tool]").first().textContent()), "the button names an example only");
     await fits(at(slug));
     await shot(`${slug}-top`);
-    await page.locator('a[href="#lead"]').first().click();
+    // Collections leads to its example beside the trial, so its form is reached by its address
+    if (slug === "collections") await page.evaluate(() => { location.hash = "lead"; }); else await page.locator('a[href="#lead"]').first().click();
     await page.waitForTimeout(900);
     const place = await page.evaluate(() => ({ top: document.querySelector("#lead").getBoundingClientRect().top, bar: document.querySelector(".sl-top").getBoundingClientRect().bottom }));
     check(at(slug), place.top >= place.bar && place.top < place.bar + 120, `the form stops at ${Math.round(place.top)} under a header of ${Math.round(place.bar)}`);
